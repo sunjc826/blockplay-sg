@@ -18044,3 +18044,9 @@ TypeScript and the 30 focused voice, client and clip tests passed. Chrome render
 The webcam slider in setup and the live Usage panel offers Budget, Standard and Studio. Budget samples a softer image into a 320 × 240 frame with grain, coarser colour and compression blocks. Standard uses a clean 256 × 192 feed. Switching quality preserves the facecam state, including ongoing visits and desk physics. Reduced motion holds the Budget grain still.
 
 TypeScript and 57 focused tests passed. A 4.5-second Chrome capture of the same rager and visit produced 45, 81 and 108 frames respectively; each simulation advanced by the same 4.5 seconds. Browser checks covered setup, live keyboard changes, saved quality after reload and all three personas using a simulated provider.
+
+## 2026-11-28 — Streamer reactions to off-screen hits
+
+A directional shot indicator in the range or arena gives the streamer a heading at impact. The local pilot interrupts the route after its skill-dependent recognition delay, turns, and checks that direction briefly. A visible contact there goes through ordinary targeting. If the area is clear, the pilot resumes its plan. Repeated hits update the heading and a grenade dodge takes priority.
+
+The pilot tests cover all three skill levels, route resumption, a second hit across the yaw boundary, visible target acquisition, takeover and expiry, and a turn spanning a long frame. The typecheck and 60 focused tests passed.

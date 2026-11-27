@@ -874,6 +874,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const firearmShake = createFirearmCameraShake();
   // Being shot throws the view and a little of the aim: see fps-flinch.
   const flinch = createFlinch();
+  function showHitDirection(from: { x: number; z: number }, strength: number, kind: 'shot' | 'blast' = 'shot') {
+    const view = viewer();
+    const arc = hitDirections.add(view, from, strength, kind);
+    if (arc && kind === 'shot' && pilotEnabled && strategyMode === 'streamer' && hud.phase === 'playing' && hud.health > 0) {
+      pilot.noticeShot?.(view.yaw - hitBearing(view, arc), performance.now() / 1000);
+    }
+  }
   function flinchFrom(lost: number, from?: { x: number; z: number }, blast = false) {
     if (vehicles.active || hud.health <= 0 || hud.phase !== 'playing') return;
     flinch.hit(flinchStrength(lost, hud.maxHealth, blast), from ? hitBearing(viewer(), from) : undefined);
@@ -3987,7 +3994,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         }
         if (sees && playerPoint().distanceTo(attack.aim) < .75) {
           if (vehicles.active) vehicles.damage(vehicles.active, 36);
-          else { hurtPlayer(18, 5.56, false, 0, attackOrigin); hitDirections.add(viewer(), attackOrigin, hitStrength(18, hud.maxHealth)); }
+          else { hurtPlayer(18, 5.56, false, 0, attackOrigin); showHitDirection(attackOrigin, hitStrength(18, hud.maxHealth)); }
           resolveVehicleDestruction();
           publish();
         }
@@ -4161,7 +4168,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (previousSelf?.alive) hurtSound(previousSelf, frame.self, struck && struck.serial !== hurtSerial ? struck : undefined);
       if (struck && struck.serial !== hurtSerial) {
         const lost = previousSelf ? previousSelf.health + previousSelf.armor - frame.self.health - frame.self.armor : 0;
-        if (hurtSerial >= 0 && lost > 0) { hitDirections.add(viewer(), struck, hitStrength(lost, hud.maxHealth), struck.blast ? 'blast' : 'shot'); if (frame.self.alive) flinchFrom(lost, struck, struck.blast); }
+        if (hurtSerial >= 0 && lost > 0) { showHitDirection(struck, hitStrength(lost, hud.maxHealth), struck.blast ? 'blast' : 'shot'); if (frame.self.alive) flinchFrom(lost, struck, struck.blast); }
         // Struck for nothing: the host glanced the round off a lucky insert.
         else if (hurtSerial >= 0 && !struck.blast && equipment.insert.deflect > 0) { playTake('combat-hurt-deflect', .7, { pan: panTo({ x: struck.x, y: camera.position.y, z: struck.z }) * .5 }); comms.add('system', 'Inserts', DEFLECT_LINE); }
         hurtSerial = struck.serial;

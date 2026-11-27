@@ -33,7 +33,12 @@ export interface PilotAction {
 export interface PilotDecision { goal: PilotGoal; status: string; action: PilotAction; snapAim?: { yaw:number; pitch:number } }
 /** A future strategic planner chooses intentions; only this action path drives the player. */
 export interface PilotPlanner { chooseGoal(observation: Readonly<PilotObservation>): PilotGoal; preferredWaypoint?(): string | null; blocked?(): void; preferredSector?(): {name:string;x:number;z:number} | null }
-export interface PlayerPilot { decide(observation: Readonly<PilotObservation>): PilotDecision; reset(): void }
+export interface PlayerPilot {
+  decide(observation: Readonly<PilotObservation>): PilotDecision;
+  /** A world heading read from the player's hit indicator at impact, in game-camera yaw. */
+  noticeShot?(yaw: number, time: number): void;
+  reset(): void;
+}
 export const PILOT_SKILLS = ['Rookie', 'Practiced', 'Expert'] as const;
 export type PilotSkill = typeof PILOT_SKILLS[number];
 export const DEFAULT_PILOT_SKILL: PilotSkill = 'Practiced';
@@ -73,8 +78,14 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
   let adsBlockedUntil = 0;
   let stuck = 0, moving = false, evadeUntil = 0, previousTime = 0;
   let lastUnsafeAt: number | undefined, lastHealth: number | undefined, lastArmor: number | undefined;
-  const reset = () => { prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
-  return { reset, decide(o) {
+  let hitFocus: { yaw: number; readyAt: number; expiresAt: number; bestError?: number; holdUntil?: number } | undefined;
+  function noticeShot(yaw: number, time: number) {
+    // Repeated hits can change the bearing, but never restart the recognition delay.
+    const readyAt = hitFocus && time < hitFocus.expiresAt ? hitFocus.readyAt : time + reactionSeconds;
+    hitFocus = { yaw, readyAt, expiresAt: time + 4 };
+  }
+  const reset = () => { hitFocus = undefined; prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
+  return { reset, noticeShot, decide(o) {
     const dt = Math.min(.25, Math.max(0, o.time - previousTime)); previousTime = o.time;
     const goal = planner.chooseGoal(o);
     const unsafe = !!o.contacts.length || o.underThreat === true || (lastHealth !== undefined && o.health < lastHealth) || (lastArmor !== undefined && o.armor < lastArmor);
@@ -90,6 +101,31 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     const danger = o.grenades?.find(g => Math.hypot(g.x - o.position.x, g.z - o.position.z) < g.radius + 2);
     if (danger) { prediction?.clear(); const dx = o.position.x - danger.x, dz = o.position.z - danger.z; const forward = -Math.sin(o.yaw) * dx - Math.cos(o.yaw) * dz, side = Math.cos(o.yaw) * dx - Math.sin(o.yaw) * dz;
       return result('Dodging a live grenade', { forward: forward >= 0, backward: forward < 0, right: side >= 0, left: side < 0, sprint: true, cancelSupply: true }); }
+    let hitContact: PilotContact | undefined;
+    if (hitFocus && hitFocus.bestError === undefined && o.time >= hitFocus.expiresAt) hitFocus = undefined;
+    if (hitFocus && o.time >= hitFocus.readyAt) {
+      const turn = wrapAngle(hitFocus.yaw - o.yaw);
+      // A HUD arc identifies a direction. Only the normal visibility sensor can acquire a target.
+      hitContact = o.contacts.find(c => Math.abs(wrapAngle(c.yawError - turn)) < .32);
+      if (hitContact) hitFocus = undefined;
+      else {
+        const error = Math.abs(turn);
+        // Allow a bounded turn to finish on slower frames. A blocked turn still times out.
+        if (hitFocus.bestError === undefined || error < hitFocus.bestError - .02) {
+          hitFocus.bestError = error;
+          hitFocus.expiresAt = o.time + 4;
+        }
+        if (error > .075) hitFocus.holdUntil = undefined;
+        else hitFocus.holdUntil ??= o.time + .45;
+        if (o.time < hitFocus.expiresAt && o.time < (hitFocus.holdUntil ?? Infinity)) {
+          prediction?.clear(); target = ''; stuck = 0; evadeUntil = 0;
+          const limit = MAX_PILOT_MOUSE_DELTA * (.5 + tracking / 2);
+          const lookX = Math.max(-limit, Math.min(limit, -turn * tracking / .0023));
+          return result('Checking incoming fire', { lookX, cancelSupply: !!o.usingSupply, reload: !o.magazine && o.reserve > 0 && !o.reloading });
+        }
+        hitFocus = undefined;
+      }
+    }
     if (safeToRecover && o.usingSupply) return result('Recovering while the area is quiet', { crouch: true });
     if (safeToRecover && !o.reloading && o.health <= o.maxHealth * .85) {
       const missing = o.maxHealth - o.health;
@@ -126,14 +162,14 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     }
     // Raising the scope can briefly cover the current target. Hold the view rather
     // than snapping to a peripheral contact; do not shoot or track through cover.
-    if (target && o.aiming && !((aimbot || prediction) && o.contacts.length) && !o.contacts.some(c => c.id === target) && !o.reloading) {
+    if (!hitContact && target && o.aiming && !((aimbot || prediction) && o.contacts.length) && !o.contacts.some(c => c.id === target) && !o.reloading) {
       if (o.time - lastSeenAt < .6) return result('Checking sight picture', { aim: true });
       // If the sight still hides the target, reacquire at hip for a full burst.
       // Immediately raising it again would recreate the same visibility loop.
       adsBlockedUntil = o.time + 3; target = '';
       return result('Reacquiring without scope', {});
     }
-    const contact = o.contacts.find(c => c.id === target) ?? [...o.contacts].sort((a, b) => Math.hypot(a.yawError, a.pitchError) - Math.hypot(b.yawError, b.pitchError))[0];
+    const contact = hitContact ?? o.contacts.find(c => c.id === target) ?? [...o.contacts].sort((a, b) => Math.hypot(a.yawError, a.pitchError) - Math.hypot(b.yawError, b.pitchError))[0];
     if (contact && o.magazine > 0 && !o.reloading) {
       prediction?.see(o, contact);
       lastSeenAt = o.time;

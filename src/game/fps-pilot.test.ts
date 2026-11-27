@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayerPilot, localPilotPlanner, MAX_PILOT_MOUSE_DELTA, normalizePilotAction, PILOT_RECOVERY_QUIET, type PilotObservation } from './fps-pilot';
+import { turnFpsLook } from './fps-pointer';
 import { dropCompensation, HITSCAN } from './fps-ballistics';
 const observation = (patch: Partial<PilotObservation> = {}): PilotObservation => ({
   time: 1, alive: true, health: 100, maxHealth: 100, armor: 0, magazine: 30, reserve: 120, reloading: false, aiming: false, weapon: 0,
@@ -149,6 +150,83 @@ it('returns to an ammo station when every carried gun is dry, then resupplies ev
   const dry = observation({ magazine: 0, reserve: 0, availableWeapons: [], contacts: [{ id: 'target', yawError: 0, pitchError: 0, angularRadius: .02, distance: 20 }], waypoints: [{ id: 'range-resupply', x: 0, z: -10, kind: 'ammo' }] });
   expect(pilot.decide(dry).status).toBe('Returning for ammunition');
   expect(pilot.decide({ ...dry, time: 2, position: { x: 0, z: -8 }, lootPrompt: 'E · Range resupply' }).action.interact).toBe(true);
+});
+
+describe('streamer reactions to incoming fire', () => {
+  const route = observation({ waypoints: [{ id: 'exit', kind: 'checkpoint', x: 0, z: -20 }] });
+  it.each([['Expert', 2], ['Practiced', 4], ['Rookie', 7]] as const)(
+    '%s breaks off its route at tick %i, turns to the hit, then resumes its route',
+    (skill, firstTick) => {
+      const pilot = createPlayerPilot(undefined, skill, true);
+      let yaw = 0, checked = false, resumed = false;
+      pilot.noticeShot!(Math.PI / 2, 0);
+      for (let tick = 0; tick < 40; tick++) {
+        const { status, action, snapAim } = pilot.decide({ ...route, time: tick / 10, yaw });
+        expect(action.fire).toBe(false);
+        expect(snapAim).toBeUndefined();
+        if (tick < firstTick) {
+          expect(action).toMatchObject({ forward: true, sprint: true });
+        } else if (status === 'Checking incoming fire') {
+          checked = true;
+          expect(action).toMatchObject({ forward: false, sprint: false, aim: false, travel: false });
+          expect(action.lookX!).toBeLessThanOrEqual(0);
+          expect(Math.abs(action.lookX!)).toBeLessThanOrEqual(MAX_PILOT_MOUSE_DELTA);
+        } else {
+          expect(checked).toBe(true);
+          expect(status).toBe('Following planned route');
+          expect(yaw).toBeCloseTo(Math.PI / 2, 1);
+          resumed = true;
+          break;
+        }
+        yaw = turnFpsLook(yaw, 0, action.lookX!, 0, false).yaw;
+      }
+      expect(resumed).toBe(true);
+    },
+  );
+  it('finishes an active turn when frames are sparse', () => {
+    const pilot = createPlayerPilot(undefined, 'Expert');
+    pilot.noticeShot!(-1.7, 0);
+    let yaw = 0;
+    for (let tick = 1; tick <= 9; tick++) {
+      const decision = pilot.decide({ ...route, time: tick * 1.25 + (tick >= 4 ? 4 : 0), yaw });
+      expect(decision.status).toBe('Checking incoming fire');
+      yaw = turnFpsLook(yaw, 0, decision.action.lookX!, 0, false).yaw;
+    }
+    expect(yaw).toBeCloseTo(-1.7, 1);
+  });
+  it('keeps the first recognition time and takes the short turn to the latest bearing', () => {
+    const pilot = createPlayerPilot(undefined, 'Rookie');
+    pilot.noticeShot!(0, 1);
+    pilot.noticeShot!(-Math.PI + .15, 1.6);
+    const input = { ...route, yaw: Math.PI - .15 };
+    expect(pilot.decide({ ...input, time: 1.65 }).status).toBe('Following planned route');
+    const reaction = pilot.decide({ ...input, time: 1.71 });
+    expect(reaction.status).toBe('Checking incoming fire');
+    expect(reaction.action.lookX!).toBeLessThan(0);
+  });
+  it('releases the old target and engages a visible contact on the hit bearing', () => {
+    const pilot = createPlayerPilot(undefined, 'Expert');
+    const other = { id: 'other', yawError: 0, pitchError: 0, angularRadius: .02, distance: 20 };
+    const shooter = { ...other, id: 'shooter', yawError: -.4 };
+    pilot.decide({ ...route, contacts: [other] });
+    pilot.noticeShot!(-1, 1);
+    expect(pilot.decide({ ...route, time: 1.2, contacts: [other] }).action).toMatchObject({ fire: false, aim: false });
+    const acquired = pilot.decide({ ...route, time: 1.3, yaw: -.6, contacts: [other, shooter] });
+    expect(acquired.status).toBe('Engaging visible target');
+    expect(acquired.action.lookX!).toBeGreaterThan(0);
+    expect(pilot.decide({ ...route, time: 1.6, yaw: -1, contacts: [{ ...shooter, yawError: 0 }] }).action.fire).toBe(true);
+  });
+  it('dodges a grenade first and discards old hits after expiry or takeover', () => {
+    const pilot = createPlayerPilot(undefined, 'Expert');
+    pilot.noticeShot!(-1, 1);
+    const grenades = [{ x: 1, z: 0, radius: 4, remaining: 1 }];
+    expect(pilot.decide({ ...route, time: 1.2, grenades }).status).toBe('Dodging a live grenade');
+    expect(pilot.decide({ ...route, time: 1.3 }).action.lookX!).toBeGreaterThan(0);
+    expect(pilot.decide({ ...route, time: 5.4 }).action.forward).toBe(true);
+    pilot.noticeShot!(1, 6);
+    pilot.reset();
+    expect(pilot.decide({ ...route, time: 7 }).action.forward).toBe(true);
+  });
 });
 
 it('varies tracking and first-shot timing with playing skill while keeping the default handling', () => {
