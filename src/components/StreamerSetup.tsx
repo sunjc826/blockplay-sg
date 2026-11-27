@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AudioLines, Brain, Camera, Check, Crosshair, Flame, KeyRound, MessageSquare, Mic, Play, Radio, ShieldCheck, X } from 'lucide-react';
 import { CAST_PERSONAS } from '../game/ai-cast-personas';
-import { DEFAULT_PILOT_SKILL, PILOT_SKILLS } from '../game/fps-pilot';
+import { personaDefaultSkill, streamerSkill, withStreamerSkill } from '../game/streamer-skill';
+import { PILOT_SKILLS } from '../game/fps-pilot';
 import { LEVELS } from '../game/streamer-familiarity';
 import type { StreamSettings } from '../game/streamer-session';
 import { castResetTime, type CastQuota, type CastVoiceStatus } from '../lib/cast-client';
@@ -159,9 +160,9 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
           })}</div>
           <fieldset className="stream-experience">
             <legend>Starting experience</legend>
-            <ExperienceSlider label="Playing skill" names={PILOT_SKILLS} value={PILOT_SKILLS.indexOf(settings.skill ?? DEFAULT_PILOT_SKILL)}
-              detail="Sets how quickly the streamer tracks and reacts to opponents."
-              onChange={index => onSettings({...settings, skill:PILOT_SKILLS[index]})}/>
+            <ExperienceSlider label="Playing skill" names={PILOT_SKILLS} value={PILOT_SKILLS.indexOf(streamerSkill(settings))}
+              detail={`Starts at ${personaDefaultSkill(settings.personaId)}. Adjust how quickly this streamer tracks and reacts to opponents.`}
+              onChange={index => onSettings(withStreamerSkill(settings, PILOT_SKILLS[index]))}/>
             <ExperienceSlider label="Map knowledge" names={['Newcomer', 'Familiar', 'Local expert']} value={knowledge}
               detail={['Starts with the district layout. Can learn landmarks as it explores.', 'Recognizes local landmarks and supply spots on arrival.', 'Also knows shortcuts, lookouts and routes between sectors.'][knowledge]}
               onChange={index => onSettings({...settings, knowledge:LEVELS[index]})}/>

@@ -87,7 +87,7 @@ it('combines starting knowledge with earned learning without saving invented vis
   const disk = new Map<string,string>();
   vi.stubGlobal('localStorage',{getItem:(k:string)=>disk.get(k) ?? null,setItem:(k:string,v:string)=>disk.set(k,v),removeItem:(k:string)=>disk.delete(k)});
   const s = streamerSession();
-  s.start({...settings, skill:'Rookie', knowledge:'been through', keepLearning:true});
+  s.start({...settings, skillOverrides:{[settings.personaId]:'Rookie'}, knowledge:'been through', keepLearning:true});
   const other = zoneSectors(region).find(sector => sector.id !== court.id)!;
   expect(s.levels(region)[court.id]).toBe('been through');
   expect(Object.values(s.levels('changi'))).toEqual(zoneSectors('changi').map(() => 'been through'));
@@ -97,7 +97,7 @@ it('combines starting knowledge with earned learning without saving invented vis
   expect(s.levels(region)[court.id]).toBe('knows well');
   s.stop();
   expect(Object.keys(readLearning(disk.get(learningKey('pro'))!)[region]!)).toEqual([court.id]);
-  s.start({...settings, skill:'Expert', keepLearning:true});
+  s.start({...settings, skillOverrides:{[settings.personaId]:'Expert'}, keepLearning:true});
   expect(s.levels(region)).toEqual({[court.id]:'knows well'});
   s.start({...settings, knowledge:'knows well'});
   s.forget('pro');

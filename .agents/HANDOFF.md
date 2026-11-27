@@ -18000,3 +18000,7 @@ Verified a local Chrome tab recording with a visible test marker and an audible 
 Streamer setup offers three levels each for playing skill and starting map knowledge. The local pilot uses the selected tracking speed and reaction time. The familiarity tracker applies the selected starting level to each sector, then combines it with earned experience. Saving records only actual play, and Forget restores the current run’s starting level. Existing settings default to Practiced and Newcomer.
 
 Checked pilot handling, familiarity, session memory and remembered-place selection in the focused suites. Chrome covered keyboard operation, mixed settings, a 320 px viewport, starting a session and restoring its settings after reload.
+
+## 2026-11-27 — Persona-specific streamer skill
+
+The pro gamer starts at Expert, the try-hard rager at Practiced and the stand-up comedian at Rookie. Setup and the gameplay pilot resolve the same skill. Starting a stream saves slider overrides by persona. Older saved choices apply to the previously selected streamer. Chrome checks covered switching personas, independent map knowledge, session start, reload and migration.

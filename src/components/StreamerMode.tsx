@@ -1,7 +1,8 @@
 import type { CamState } from '../game/facecam/scene';
 import type { Signal } from '../game/facecam/acting';
 import { LEVELS } from '../game/streamer-familiarity';
-import { PILOT_SKILLS, type PilotAction, type PilotObservation } from '../game/fps-pilot';
+import { readSkillOverrides, streamerSkill } from '../game/streamer-skill';
+import type { PilotAction, PilotObservation } from '../game/fps-pilot';
 import { chosenDestination, destinationLabel, POLL_VOTE_SECONDS } from '../game/streamer-variety';
 import { StreamerPoll, type PollCard } from './StreamerPoll';
 import { gameRecorder } from '../game/streamer-game-record';
@@ -43,7 +44,7 @@ function controller() {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     session.settings = {personaId:castPersona(saved.personaId)?.role === 'streamer' ? saved.personaId : 'pro',
-      skill:PILOT_SKILLS.find(skill => skill === saved.skill), knowledge:LEVELS.find(level => level === saved.knowledge),
+      skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
       facecam:typeof saved.facecam==='boolean'?saved.facecam:undefined, clean:saved.clean === true, screenshots:saved.screenshots !== false, voice:saved.voice === true, keepLearning:saved.keepLearning === true};
   } catch { /* Use the session defaults. */ }
   const s = Object.assign(session, {
@@ -153,7 +154,7 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
       signal.throwIfAborted();
       return decision;
     },s.speak,mode === 'tutorial' ? [] : zoneSectors(e.castRegion).map(s => s.id));
-    e.setPilotStrategy('streamer',strategy,s.settings.skill);
+    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings));
     const timer = mode !== 'tutorial' ? window.setInterval(() => learnFromHud(s,e.castRegion,latest.current.hud),1000) : undefined;
     return () => {
       window.clearInterval(timer); s.leaveSector();
