@@ -40,6 +40,7 @@
 .streamer-record,.streamer-download{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .streamer-record svg{color:#ffaaa0}
 .streamer-chip .is-recording{background:#572d33;color:#fff1ed;border-color:#dd928c;font-variant-numeric:tabular-nums}
+.streamer-clip-format{min-height:30px;padding:3px 6px;border:1px solid #809997;border-radius:5px;background:#314648;color:#fff;font:inherit;cursor:pointer}
 .streamer-download{min-height:30px;padding:4px 9px;background:#d8bd83;color:#1c271e;border-radius:5px;text-decoration:none}
 .streamer-clip-result{top:auto;bottom:max(12px,env(safe-area-inset-bottom));padding:6px 8px}
 

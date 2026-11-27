@@ -1,8 +1,14 @@
+export type ClipFormat = 'mp4' | 'webm';
+export const clipFormatLabel = (format: ClipFormat) => format === 'mp4' ? 'MP4' : 'WebM';
+
+type ReadyClip = {phase:'ready'; url:string; filename:string; audio:boolean; format:ClipFormat; message?:string};
+
 export type ClipState =
   | { phase: 'idle' | 'finishing' }
+  | { phase: 'exporting'; format: ClipFormat; percent: number }
   | { phase: 'choosing' | 'starting'; started: number }
   | { phase: 'recording'; started: number; audio: boolean }
-  | { phase: 'ready'; url: string; filename: string; audio: boolean }
+  | ReadyClip
   | { phase: 'error'; message: string };
 
 const captureOptions = {
@@ -16,13 +22,81 @@ function release(stream: MediaStream) {
   for (const track of stream.getTracks()) track.stop();
 }
 
+function startMediaRecorder(stream: MediaStream, preferred: string) {
+  if (MediaRecorder.isTypeSupported?.(preferred)) {
+    try {
+      const recorder = new MediaRecorder(stream, {mimeType:preferred});
+      recorder.start(1000);
+      return recorder;
+    } catch { /* The advertised encoder may be unavailable at the capture resolution. */ }
+  }
+  const recorder = new MediaRecorder(stream);
+  recorder.start(1000);
+  return recorder;
+}
+
 /** Lives above the changing menu, fullscreen and game portals for one streamer host. */
 export function createClipRecorder(publish: (state: ClipState) => void) {
   let state: ClipState = { phase: 'idle' };
   let generation = 0;
   let recorder: MediaRecorder | null = null;
 
+  let clip: {source:Blob; native:ClipFormat; basename:string; audio:boolean; files:Map<ClipFormat,ReadyClip>} | undefined;
+  let exporting: AbortController | undefined;
+
   function set(next: ClipState) { state = next; publish(next); }
+
+  function clearClip() {
+    exporting?.abort();
+    exporting = undefined;
+    if (clip) for (const file of clip.files.values()) URL.revokeObjectURL(file.url);
+    clip = undefined;
+  }
+
+  async function prepare(format: ClipFormat) {
+    const recording = clip;
+    if (!recording || exporting) return;
+    const cached = recording.files.get(format);
+    if (cached) { set(cached); return; }
+
+    const job = new AbortController();
+    exporting = job;
+    set({phase:'exporting', format, percent:0});
+    const progress = (percent:number) => {
+      if (!job.signal.aborted && state.phase === 'exporting' && percent !== state.percent) set({phase:'exporting', format, percent});
+    };
+    let file: Blob;
+    let selected = format;
+    let message: string | undefined;
+    try {
+      const {exportClip} = await import('./streamer-clip-export');
+      file = await exportClip(recording.source, format, job.signal, progress);
+    } catch {
+      if (job.signal.aborted) return;
+      message = 'Couldn’t prepare ' + clipFormatLabel(format) + '.';
+      const [previous] = recording.files.values();
+      if (previous) {
+        set({...previous, message:[message, previous.message].filter(Boolean).join(' ')});
+        return;
+      }
+      selected = recording.native;
+      try {
+        const {exportClip} = await import('./streamer-clip-export');
+        file = await exportClip(recording.source, selected, job.signal, () => {}, true);
+        message = selected === format ? 'Using the original recorded codecs.' : message + ' WebM is ready to download.';
+      } catch {
+        file = recording.source;
+        message += ' The original recording is available. Seeking may be limited.';
+      }
+    } finally {
+      if (exporting === job) exporting = undefined;
+    }
+    if (job.signal.aborted) return;
+    const ready: ReadyClip = {phase:'ready', format:selected, url:URL.createObjectURL(file),
+      filename:recording.basename + '.' + selected, audio:recording.audio, message};
+    recording.files.set(selected, ready);
+    set(ready);
+  }
 
   function stop() {
     if (state.phase === 'choosing') {
@@ -48,10 +122,11 @@ export function createClipRecorder(publish: (state: ClipState) => void) {
       if (request !== generation) { release(stream); return; }
       const [video] = stream.getVideoTracks();
       if (!video || video.readyState === 'ended') throw new Error('Capture ended');
-      const media = new MediaRecorder(stream);
+      const audio = stream.getAudioTracks().length > 0;
+      const preferred = audio ? 'video/mp4;codecs=avc1,mp4a.40.2' : 'video/mp4;codecs=avc1';
+      const media = startMediaRecorder(stream, preferred);
       const chunks: Blob[] = [];
       const started = Date.now();
-      const audio = stream.getAudioTracks().length > 0;
       let interrupted = false;
       media.onstart = () => {
         if (request === generation && state.phase === 'starting') set({phase:'recording', started, audio});
@@ -67,13 +142,14 @@ export function createClipRecorder(publish: (state: ClipState) => void) {
           return;
         }
         const type = chunks[0].type || media.mimeType;
-        const url = URL.createObjectURL(new Blob(chunks, {type}));
-        const extension = type.includes('mp4') ? 'mp4' : 'webm';
+        const source = new Blob(chunks, {type});
+        chunks.length = 0;
+        const native = type.includes('mp4') ? 'mp4' : 'webm';
         const timestamp = new Date(started).toISOString().replace(/[:.]/g, '-');
-        set({phase:'ready', url, filename:'blockplay-' + persona + '-' + timestamp + '.' + extension, audio});
+        clip = {source, native, basename:'blockplay-' + persona + '-' + timestamp, audio, files:new Map()};
+        void prepare('mp4');
       };
       video.addEventListener('ended', stop, {once:true});
-      media.start(1000);
       recorder = media;
       set({phase:'starting', started});
     } catch (error) {
@@ -86,8 +162,9 @@ export function createClipRecorder(publish: (state: ClipState) => void) {
   }
 
   function dismiss() {
-    if (state.phase === 'ready') URL.revokeObjectURL(state.url);
-    if (state.phase === 'ready' || state.phase === 'error') set({phase:'idle'});
+    if (state.phase !== 'ready' && state.phase !== 'error') return;
+    clearClip();
+    set({phase:'idle'});
   }
 
   function dispose() {
@@ -98,9 +175,9 @@ export function createClipRecorder(publish: (state: ClipState) => void) {
       release(recorder.stream);
       recorder = null;
     }
-    if (state.phase === 'ready') URL.revokeObjectURL(state.url);
+    clearClip();
     state = {phase:'idle'};
   }
 
-  return { start, stop, dismiss, dispose, choosing: () => state.phase === 'choosing' };
+  return { start, stop, prepare, dismiss, dispose, choosing: () => state.phase === 'choosing' };
 }

@@ -18004,3 +18004,7 @@ Checked pilot handling, familiarity, session memory and remembered-place selecti
 ## 2026-11-27 — Persona-specific streamer skill
 
 The pro gamer starts at Expert, the try-hard rager at Practiced and the stand-up comedian at Rookie. Setup and the gameplay pilot resolve the same skill. Starting a stream saves slider overrides by persona. Older saved choices apply to the previously selected streamer. Chrome checks covered switching personas, independent map knowledge, session start, reload and migration.
+
+## 2026-11-27 — Seekable streamer clip downloads
+
+Finishing a clip prepares a local MP4 with H.264 video and AAC when audio is captured. The download format picker can also prepare an indexed WebM of the same recording. Formats are cached until dismissal. If an encoder or export fails, the recorder keeps a downloadable version with its original tracks. Chrome checks covered downloaded files with and without audio, finite duration, forward and backward seeks to distinct frames, and stopping the stream before download. Apple AVFoundation also decoded frames at both seek positions in the downloaded MP4.

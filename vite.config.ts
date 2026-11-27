@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
   // Static capture scripts continue to read VITE_GOOGLE_MAPS_API_KEY directly.
   const demo = loadEnv(mode, process.cwd(), 'GOOGLE_MAPS_DEMO_API_KEY').GOOGLE_MAPS_DEMO_API_KEY?.trim();
   return {
+  // Avoid a dev-server reload (and a lost recording) the first time a clip is exported.
+  optimizeDeps: { include: ['mediabunny'] },
   plugins: [react(), navigationBake(), serviceWorker()],
   test: { setupFiles: ['src/test-event-loop-yield.ts'], exclude: [...configDefaults.exclude, 'projects/**'] },
   server: { proxy: { '/api/ai': 'http://127.0.0.1:3001', '/api/adventure': 'http://127.0.0.1:3001', '^/api/(level|asset)-review': {

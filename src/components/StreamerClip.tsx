@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Circle, Download, LoaderCircle, Square, X } from 'lucide-react';
-import type { ClipState, createClipRecorder } from '../lib/streamer-clip';
+import { clipFormatLabel, type ClipState, type createClipRecorder } from '../lib/streamer-clip';
 
 function RecordingTime({started}: {started:number}) {
   const [now, setNow] = useState(Date.now);
@@ -28,8 +28,14 @@ export function StreamerClip({clip, recorder, persona}: {clip:ClipState; recorde
       </button>;
     case 'finishing':
       return <span role="status">Finishing clip…</span>;
+    case 'exporting':
+      return <span role="status">Preparing {clipFormatLabel(clip.format)}… {clip.percent}%</span>;
     case 'ready':
-      return <><a className="streamer-download" href={clip.url} download={clip.filename}><Download size={14}/> Download clip</a>
+      return <><select className="streamer-clip-format" aria-label="Clip download format" value={clip.format}
+        onChange={event => void recorder.prepare(event.target.value === 'webm' ? 'webm' : 'mp4')}>
+        <option value="mp4">MP4</option><option value="webm">WebM</option>
+      </select><a className="streamer-download" href={clip.url} download={clip.filename}><Download size={14}/> Download {clipFormatLabel(clip.format)}</a>
+        {clip.message && <span role="status">{clip.message}</span>}
         <button aria-label="Dismiss finished clip" onClick={recorder.dismiss}><X size={14}/></button></>;
     case 'error':
       return <><span role="status">{clip.message}</span><button aria-label="Dismiss recording message" onClick={recorder.dismiss}><X size={14}/></button></>;

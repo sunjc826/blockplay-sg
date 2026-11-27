@@ -123,6 +123,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "lucide-react": "^0.468.0",
+    "mediabunny": "^1.65.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.180.0"
