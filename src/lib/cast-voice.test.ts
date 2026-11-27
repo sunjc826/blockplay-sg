@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { requestCast } from './cast-client';
 import { CAST_CONTENT_TYPE, CAST_PCM } from '../game/cast-wire';
 import { getVoiceVolume, setVoiceVolume } from './voice-volume';
+import { readMicQuality } from './streamer-mic';
 import { createCastVoice } from './cast-voice';
 import { castSpeaking, CAST_MIX } from './cast-mix';
 import { createVolumeSetting } from './volume-setting';
@@ -17,6 +18,7 @@ function fixture() {
   const gains:ReturnType<typeof makeGain>[] = [];
   const context = Object.assign(new EventTarget(), {
     state:'running',currentTime:1,destination:{}, decodeAudioData:vi.fn(async()=>({duration:2})),
+    createBiquadFilter: vi.fn(() => ({...node(),type:'lowpass',frequency:param(),gain:param()})),
     createBuffer:vi.fn((_channels:number,length:number,_rate:number) => {
       const samples = new Float32Array(length); return {getChannelData:() => samples};
     }),
@@ -243,4 +245,36 @@ it('meters the audible signal only while the camera samples it and disconnects o
   expect(h.player.level()).toBe(.125);
   h.player.releaseMeter();expect(h.context.createAnalyser.mock.results[0].value.disconnect).toHaveBeenCalledOnce();
   expect(h.player.level()).toBe(.125);h.sources[0].onended!();expect(h.player.level()).toBe(0);
+});
+
+it.each(['streamed','buffered'])('filters %s streamer audio and retunes an active line', async mode => {
+  const streaming = mode === 'streamed' ? streamingFixture() : null;
+  const h = streaming ?? fixture();
+  h.player.setMicQuality('Budget headset');
+  h.play('mic test');
+  streaming?.stream.enqueue(new Uint8Array(leadBytes));
+  await vi.advanceTimersByTimeAsync(0);
+  const [low, high] = h.context.createBiquadFilter.mock.results.map(result => result.value);
+  expect(low.type).toBe('lowshelf');
+  expect(high.type).toBe('highshelf');
+  expect(low.connect).toHaveBeenCalledWith(high);
+  expect(low.gain.value).toBe(-15);
+  expect(high.gain.value).toBe(-23);
+  h.player.setMicQuality('USB mic');
+  expect(high.gain.setTargetAtTime).toHaveBeenCalledWith(-8,1,.025);
+  h.player.setMicQuality('Studio');
+  expect(high.gain.setTargetAtTime).toHaveBeenLastCalledWith(0,1,.025);
+  h.player.stop();
+  expect(low.disconnect).toHaveBeenCalledOnce();
+  expect(high.disconnect).toHaveBeenCalledOnce();
+});
+
+it('defaults older and invalid preferences to Studio and leaves ordinary commentary on its original graph', async () => {
+  expect([undefined, null, 7, 'bad'].map(readMicQuality)).toEqual(Array(4).fill('Studio'));
+  expect(readMicQuality('USB mic')).toBe('USB mic');
+  const h = fixture();
+  h.play('ordinary commentary');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(h.context.createBiquadFilter).not.toHaveBeenCalled();
+  h.player.stop();
 });

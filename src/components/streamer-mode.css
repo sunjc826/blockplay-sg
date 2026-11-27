@@ -48,3 +48,7 @@
 .streamer-choosing svg{animation:streamer-choosing-spin 1s linear infinite}
 @keyframes streamer-choosing-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.streamer-choosing svg{animation:none}}
+
+.streamer-usage .stream-experience-slider{margin:8px 0}
+.streamer-usage .stream-experience-slider>span{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.streamer-usage .stream-experience-slider input{display:block;width:100%;margin:0;accent-color:#afffe9}

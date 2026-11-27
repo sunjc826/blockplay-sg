@@ -11,6 +11,7 @@ import { zoneSectors, sectorAt } from '../game/zone-sectors';
 import { hudReadout, type HudPresentation } from '../game/cast-hud';
 import { noteHudEvents } from '../game/streamer-notes';
 import { holdCaption } from '../game/caption-time';
+import { readMicQuality } from '../lib/streamer-mic';
 import { createCastVoice } from '../lib/cast-voice';
 import { CastVoiceSwitch } from './CastVoiceSwitch';
 import { lazy, Suspense, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
@@ -28,7 +29,7 @@ import { castResetTime, requestCast, type CastAccounting } from '../lib/cast-cli
 import { handleStreamerInput } from '../lib/streamer-input';
 import { clickStreamerAction, readStreamerScreen } from '../lib/streamer-screen';
 import { Radio } from 'lucide-react';
-import { StreamerSetup, type StreamerStatus } from './StreamerSetup';
+import { MicQualitySlider, StreamerSetup, type StreamerStatus } from './StreamerSetup';
 import { requestLeave } from '../lib/navigation-guard';
 import { StreamerClip } from './StreamerClip';
 import { createClipRecorder, type ClipState } from '../lib/streamer-clip';
@@ -45,7 +46,7 @@ function controller() {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     session.settings = {personaId:castPersona(saved.personaId)?.role === 'streamer' ? saved.personaId : 'pro',
-      aimbot:saved.aimbot === true, aimMode:readAimMode(saved.aimMode), skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
+      micQuality:readMicQuality(saved.micQuality), aimbot:saved.aimbot === true, aimMode:readAimMode(saved.aimMode), skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
       facecam:typeof saved.facecam==='boolean'?saved.facecam:undefined, clean:saved.clean === true, screenshots:saved.screenshots !== false, voice:saved.voice === true, keepLearning:saved.keepLearning === true};
   } catch { /* Use the session defaults. */ }
   const s = Object.assign(session, {
@@ -53,7 +54,7 @@ function controller() {
     camState:null as {run:number;model:CamState}|null,
     engine:null as FpsEngine|null, menuAudio:null as AudioContext|null,
     save() { try { localStorage.setItem(key,JSON.stringify(s.settings)); } catch { /* session only */ } },
-    player:createCastVoice(),
+    player:createCastVoice(readMicQuality(session.settings.micQuality)),
     audioContext(): AudioContext | null {
       return s.engine?.castMuted ? null : s.engine?.getCastAudio() ?? s.menuAudio;
     },
@@ -308,7 +309,7 @@ function StreamerOverlay({session:s}:{session:ReturnType<typeof controller>}) {
     {panel && <StreamerSetup status={status} onStatus={setStatus} settings={settings} onSettings={setSettings}
       memorySummary={s.savedSummary(settings.personaId)} onForget={()=>s.forget(settings.personaId)} onKeepLearning={keepLearning}
       usage={usageLabel} onClose={()=>setPanel(false)} onStart={()=>{
-        setPanel(false); requestLeave(() => {setUsage({cost:0,tokens:0,priced:false}); s.nextPlan=0; s.defaultFacecam=defaultCamera(); s.start(settings); s.save(); s.unlock();});
+        setPanel(false); requestLeave(() => {setUsage({cost:0,tokens:0,priced:false}); s.nextPlan=0; s.defaultFacecam=defaultCamera(); s.start(settings); s.player.setMicQuality(readMicQuality(settings.micQuality)); s.save(); s.unlock();});
       }}/>}
     {active && createPortal(<div className="streamer-chip" data-streamer-controls><strong>{name}</strong>
       {state.phase === 'paused' && <><span>Paused</span><button onClick={()=>s.stop()}>Take control</button><button ref={resumeButton} onClick={()=>{ s.unlock(); s.resume(); }}>Resume</button></>}
@@ -326,6 +327,9 @@ function StreamerOverlay({session:s}:{session:ReturnType<typeof controller>}) {
         <progress aria-label="Daily AI calls" value={q.used} max={Math.max(q.limit,1)}/>
         <span>{q.used} / {q.limit} calls · Resets at {castResetTime(q.resetsAt)}</span>
         <CastVoiceSwitch enabled={!!s.settings.voice} voice={status?.voice} change={setVoice}/>
+        <MicQualitySlider value={s.settings.micQuality} change={micQuality => {
+          s.settings = {...s.settings, micQuality}; s.player.setMicQuality(micQuality); setSettings(s.settings); s.save();
+        }}/>
         <div className="streamer-learning">
           <label><input type="checkbox" checked={!!settings.keepLearning} onChange={e=>keepLearning(e.target.checked)}/> Keep what it learns</label>
           <small>{s.savedSummary(settings.personaId)}</small> <button type="button" onClick={()=>s.forget(settings.personaId)}>Forget</button>

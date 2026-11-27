@@ -1,6 +1,7 @@
 import type { CastAudio } from './cast-stream';
 import { beginCastSpeech, CAST_MIX } from './cast-mix';
 import { getVoiceVolume, voiceOutput } from './voice-volume';
+import { streamerMic, type MicQuality } from './streamer-mic';
 import processorUrl from './cast-pcm-worklet.ts?worker&url';
 
 const modules = new WeakMap<AudioContext, Promise<boolean>>();
@@ -23,7 +24,9 @@ function playable(context: AudioContext | null | undefined) {
   return context?.state === 'running' && !globalThis.document?.hidden && getVoiceVolume() > 0;
 }
 
-export function createCastVoice() {
+export function createCastVoice(initialMic?: MicQuality) {
+  let micQuality = initialMic;
+  let mic: ReturnType<typeof streamerMic> | undefined;
   let output:AudioNode|undefined, analyser:AnalyserNode|undefined, samples:Float32Array<ArrayBuffer>|undefined;
   function releaseMeter() {
     if(analyser){output?.disconnect(analyser);analyser.disconnect();}
@@ -81,6 +84,7 @@ export function createCastVoice() {
       }
       if (source) { source.onended = null; if (started) source.stop(); source.disconnect(); }
       releaseMeter();output=undefined;
+      mic?.disconnect(); mic = undefined;
       gain?.disconnect(); compressor?.disconnect(); release?.();
       const advance = () => {
         clearTimeout(timer);
@@ -104,7 +108,13 @@ export function createCastVoice() {
       compressor.threshold.value = CAST_MIX.threshold; compressor.knee.value = CAST_MIX.knee;
       compressor.ratio.value = CAST_MIX.ratio; compressor.attack.value = CAST_MIX.compressorAttack;
       compressor.release.value = CAST_MIX.compressorRelease;
-      node.connect(gain).connect(compressor).connect(voiceOutput(context));
+      node.connect(gain);
+      if (micQuality) {
+        mic = streamerMic(context, micQuality);
+        gain.connect(mic.input);
+        mic.output.connect(compressor);
+      } else gain.connect(compressor);
+      compressor.connect(voiceOutput(context));
       output=compressor;
       release = beginCastSpeech();
       mixTimer = setTimeout(() => {
@@ -186,6 +196,7 @@ export function createCastVoice() {
   }
   return {
     stop, level, releaseMeter,
+    setMicQuality(value: MicQuality) { micQuality = value; mic?.set(value); },
     idle: () => idle,
     permission: (context: AudioContext | null | undefined) =>
       playable(context) ? permission.signal : undefined,

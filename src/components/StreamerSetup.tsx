@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AudioLines, Brain, Camera, Check, Crosshair, Flame, KeyRound, MessageSquare, Mic, Play, Radio, ShieldCheck, X } from 'lucide-react';
+import { MIC_QUALITIES, DEFAULT_MIC, type MicQuality } from '../lib/streamer-mic';
 import { CAST_PERSONAS } from '../game/ai-cast-personas';
 import { AIM_MODES, DEFAULT_AIM_MODE } from '../game/streamer-prediction';
 import { personaDefaultSkill, streamerSkill, withStreamerSkill } from '../game/streamer-skill';
@@ -70,6 +71,12 @@ function SettingSlider({label, names, value, detail, onChange}: {
       onKeyDown={event => event.stopPropagation()} onChange={event => onChange(event.currentTarget.valueAsNumber)}/>
     <small id={detailId}>{detail}</small>
   </label>;
+}
+
+export function MicQualitySlider({value = DEFAULT_MIC, change}: {value?: MicQuality; change:(quality: MicQuality) => void}) {
+  return <SettingSlider label="Mic quality" names={MIC_QUALITIES} value={MIC_QUALITIES.indexOf(value)}
+    detail={{'Budget headset':'Thin, boxy speech.', 'USB mic':'A little less bass and treble.', Studio:'Full-range streamer voice.'}[value]}
+    onChange={index => change(MIC_QUALITIES[index])}/>;
 }
 
 export function StreamerSetup({status, onStatus, settings, onSettings, memorySummary, onForget, onKeepLearning, usage, onClose, onStart}: Props) {
@@ -186,6 +193,7 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
           <Setting icon={<AudioLines/>} title="Voice" checked={!!settings.voice && !!voice?.available} disabled={!voice?.available}
             detail={voice?.available ? settings.voice ? <CastVoiceBudget voice={voice}/> : 'Captions only' : (voice?.reason ?? (problem || status ? 'Voice unavailable' : 'Checking voice availability…'))}
             change={value => onSettings({...settings, voice:value})}/>
+          <MicQualitySlider value={settings.micQuality} change={micQuality => onSettings({...settings, micQuality})}/>
           <Setting icon={<MessageSquare/>} title="Clean language" checked={settings.clean} change={value => onSettings({...settings, clean:value})}/>
           <Setting icon={<Camera/>} title="Send gameplay screenshots" checked={settings.screenshots} change={value => onSettings({...settings, screenshots:value})}/>
           <Setting icon={<Brain/>} title="Keep what it learns" detail={memorySummary} checked={!!settings.keepLearning} change={onKeepLearning}/>

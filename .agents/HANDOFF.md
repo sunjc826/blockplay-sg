@@ -18026,3 +18026,9 @@ Focused pilot tests covered repeated sightings, abandoned and expired guesses, s
 All three rooms have an open view onto the HDB corridor with an occasional neighbour walking past. The pro has a side screen for a teammate's ready check and a practice-route review. The rager's mum comes in with laundry or asks for quiet. The comedian's flatmate raises a kopi mug or gives the set a handwritten 7. Each role alternates its two cameos between corridor walks. A visible cameo adds one observation to the ordinary commentary queue. The visitor timeline follows the session across camera remounts, freezes on pause and honours reduced motion.
 
 The desk-camera fixture links directly to each scene. Chrome previews at 240 × 180 covered all six cameos and the corridor at all three desks. TypeScript and 50 focused facecam/session tests passed, including per-persona scheduling, reduced motion, pause, remounts and the four-draw rendering budget.
+
+## 2026-11-27 — Streamer microphone quality
+
+Setup and the live Usage panel share a three-stop mic slider. Budget headset and USB mic shape the existing ElevenLabs line with two Web Audio shelves. Studio is the original response. Mid-line changes ease on the existing playback graph. Ordinary commentary keeps its original graph.
+
+TypeScript and 80 focused tests passed. Chrome exercised keyboard changes in setup and during a stream, saved settings after reload, and a visible cameo in each persona's running facecam using a simulated provider. An offline Chrome audio render used one cached rager recording for all three profiles. Measured response at 8 kHz was −22.94, −7.27 and 0 dB respectively. No new voice generation was needed.
