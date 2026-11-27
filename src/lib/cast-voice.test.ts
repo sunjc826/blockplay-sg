@@ -10,7 +10,7 @@ import { createEncikAudio } from '../game/encik-audio';
 
 const param = () => ({value:1,cancelScheduledValues:vi.fn(),setValueAtTime:vi.fn(),linearRampToValueAtTime:vi.fn(),setTargetAtTime:vi.fn()});
 const node = () => ({connect:vi.fn((next:AudioNode)=>next),disconnect:vi.fn()});
-const source = () => ({...node(),buffer:null,start:vi.fn(),stop:vi.fn(),onended:null as (()=>void)|null});
+const source = () => ({...node(),buffer:null,loop:false,start:vi.fn(),stop:vi.fn(),onended:null as (()=>void)|null});
 const audio = () => new Response(new Uint8Array([1,128,19]));
 function fixture() {
   const sources:ReturnType<typeof source>[] = [];
@@ -18,9 +18,10 @@ function fixture() {
   const gains:ReturnType<typeof makeGain>[] = [];
   const context = Object.assign(new EventTarget(), {
     state:'running',currentTime:1,destination:{}, decodeAudioData:vi.fn(async()=>({duration:2})),
+    createWaveShaper: vi.fn(() => ({...node(),curve:null})),
     createBiquadFilter: vi.fn(() => ({...node(),type:'lowpass',frequency:param(),gain:param()})),
-    createBuffer:vi.fn((_channels:number,length:number,_rate:number) => {
-      const samples = new Float32Array(length); return {getChannelData:() => samples};
+    createBuffer:vi.fn((_channels:number,length:number,rate:number) => {
+      const samples = new Float32Array(length); return {duration:length/rate,getChannelData:() => samples};
     }),
     createBufferSource() { const s = source(); sources.push(s); return s; },
     createGain() { const gain = makeGain(); gains.push(gain); return gain; },
@@ -258,13 +259,23 @@ it.each(['streamed','buffered'])('filters %s streamer audio and retunes an activ
   expect(low.type).toBe('lowshelf');
   expect(high.type).toBe('highshelf');
   expect(low.connect).toHaveBeenCalledWith(high);
+  const noise = h.sources.find(s => s.loop)!;
+  expect(noise.start).toHaveBeenCalledOnce();
+  const level = h.gains.find(gain => gain.gain.value === 0.85)!.gain;
   expect(low.gain.value).toBe(-15);
   expect(high.gain.value).toBe(-23);
   h.player.setMicQuality('USB mic');
+  expect(level.setTargetAtTime).toHaveBeenLastCalledWith(0,1,.025);
   expect(high.gain.setTargetAtTime).toHaveBeenCalledWith(-8,1,.025);
+  h.player.setMicQuality('Budget headset');
+  expect(level.setTargetAtTime).toHaveBeenLastCalledWith(.85,1,.025);
+  expect(h.sources.filter(s => s.loop)).toHaveLength(1);
   h.player.setMicQuality('Studio');
   expect(high.gain.setTargetAtTime).toHaveBeenLastCalledWith(0,1,.025);
   h.player.stop();
+  expect(h.context.createWaveShaper.mock.results[0].value.disconnect).toHaveBeenCalledOnce();
+  expect(noise.stop).toHaveBeenCalledOnce();
+  expect(noise.disconnect).toHaveBeenCalledOnce();
   expect(low.disconnect).toHaveBeenCalledOnce();
   expect(high.disconnect).toHaveBeenCalledOnce();
 });

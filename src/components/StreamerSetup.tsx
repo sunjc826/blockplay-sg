@@ -75,7 +75,7 @@ function SettingSlider({label, names, value, detail, onChange}: {
 
 export function MicQualitySlider({value = DEFAULT_MIC, change}: {value?: MicQuality; change:(quality: MicQuality) => void}) {
   return <SettingSlider label="Mic quality" names={MIC_QUALITIES} value={MIC_QUALITIES.indexOf(value)}
-    detail={{'Budget headset':'Thin, boxy speech.', 'USB mic':'A little less bass and treble.', Studio:'Full-range streamer voice.'}[value]}
+    detail={{'Budget headset':'Early YouTube sound. Hiss, cable crackle and clipped loud syllables.', 'USB mic':'A little less bass and treble.', Studio:'Full-range streamer voice.'}[value]}
     onChange={index => change(MIC_QUALITIES[index])}/>;
 }
 

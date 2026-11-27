@@ -18032,3 +18032,9 @@ The desk-camera fixture links directly to each scene. Chrome previews at 240 × 
 Setup and the live Usage panel share a three-stop mic slider. Budget headset and USB mic shape the existing ElevenLabs line with two Web Audio shelves. Studio is the original response. Mid-line changes ease on the existing playback graph. Ordinary commentary keeps its original graph.
 
 TypeScript and 80 focused tests passed. Chrome exercised keyboard changes in setup and during a stream, saved settings after reload, and a visible cameo in each persona's running facecam using a simulated provider. An offline Chrome audio render used one cached rager recording for all three profiles. Measured response at 8 kHz was −22.94, −7.27 and 0 dB respectively. No new voice generation was needed.
+
+## 2026-11-27 — Early YouTube headset sound
+
+Budget headset mixes a quiet open-mic noise floor, clusters of cable crackle modulated by speech, and asymmetric overload on loud syllables. The slider crossfades the effects during playback. Its noise buffer is cached per audio context and each voice line releases its source and nodes.
+
+TypeScript and the 30 focused voice, client and clip tests passed. Chrome rendered the same cached ElevenLabs rager line through the previous and revised graphs at 48 kHz. The revised Budget output had an approximately −54 dBFS noise floor in the trailing pause. USB mic and Studio matched their prior renders sample for sample.
