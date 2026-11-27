@@ -18014,3 +18014,9 @@ Finishing a clip prepares a local MP4 with H.264 video and AAC when audio is cap
 Streamer setup has an opt-in Aimbot checkbox independent of each persona’s skill and the starting map knowledge. It snaps to contacts from the existing visibility sensor and can fire on alignment without the usual reaction delay. A conspicuous turn produces a factual event for the regular commentary request. The optional menu and play prompts give each streamer a private, in-character way of playing it cool. Ending the streamer binding restores the previous pilot strategy.
 
 Chrome exercised the full Marina Bay training flow with a Rookie comedian and Local expert map knowledge. The local pilot produced a snap event in a play request. Switching personas, restoring settings, and turning the checkbox off also passed. Browser checks used simulated AI replies. Server tests inspected the actual prompt for each persona with the setting enabled and disabled.
+
+## 2026-11-27 — Predictive aiming modes
+
+The discrete Predictive aiming control below Aimbot defaults to Predictive for both fresh and older settings. Reactive uses ordinary sight reacquisition. Predictive remembers an observed opening and weighs repeat appearances according to playing skill. Lucky reads can occasionally extend an already chosen hold when a target remains near that spot. The local game answers only a yes/no question about the selected spot. The streamer commentary request contains no mode, hidden positions or hint, and the public pilot status is the same for both predictive modes.
+
+Focused pilot tests covered repeated sightings, abandoned and expired guesses, skill, scope direction, and visible-only firing with and without Aimbot. Browser checks covered all three stops, saved settings, keyboard use, the 320 px layout and the outgoing menu request.

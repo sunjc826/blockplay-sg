@@ -1,3 +1,4 @@
+import type { openingMemory } from './streamer-prediction';
 import { validWeaponIndex } from './fps-rules';
 /** Controller contract: no scene objects, authoritative actors, or hidden coordinates. */
 import { dropCompensation, type BallisticSpec } from './fps-ballistics';
@@ -66,13 +67,13 @@ export const localPilotPlanner: PilotPlanner = {
 };
 
 /** Local finite-state pilot. Memory contains only prior observations and attempted movement. */
-export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL, aimbot = false): PlayerPilot {
+export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL, aimbot = false, prediction?: ReturnType<typeof openingMemory>): PlayerPilot {
   const { tracking, reactionSeconds } = handling[skill];
   let target = '', seenSince = 0, lastSeenAt = -Infinity, lastPosition: PilotObservation['position'] | undefined;
   let adsBlockedUntil = 0;
   let stuck = 0, moving = false, evadeUntil = 0, previousTime = 0;
   let lastUnsafeAt: number | undefined, lastHealth: number | undefined, lastArmor: number | undefined;
-  const reset = () => { target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
+  const reset = () => { prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
   return { reset, decide(o) {
     const dt = Math.min(.25, Math.max(0, o.time - previousTime)); previousTime = o.time;
     const goal = planner.chooseGoal(o);
@@ -87,7 +88,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     };
     if (!o.alive) { reset(); return result('Waiting to respawn', {}); }
     const danger = o.grenades?.find(g => Math.hypot(g.x - o.position.x, g.z - o.position.z) < g.radius + 2);
-    if (danger) { const dx = o.position.x - danger.x, dz = o.position.z - danger.z; const forward = -Math.sin(o.yaw) * dx - Math.cos(o.yaw) * dz, side = Math.cos(o.yaw) * dx - Math.sin(o.yaw) * dz;
+    if (danger) { prediction?.clear(); const dx = o.position.x - danger.x, dz = o.position.z - danger.z; const forward = -Math.sin(o.yaw) * dx - Math.cos(o.yaw) * dz, side = Math.cos(o.yaw) * dx - Math.sin(o.yaw) * dz;
       return result('Dodging a live grenade', { forward: forward >= 0, backward: forward < 0, right: side >= 0, left: side < 0, sprint: true, cancelSupply: true }); }
     if (safeToRecover && o.usingSupply) return result('Recovering while the area is quiet', { crouch: true });
     if (safeToRecover && !o.reloading && o.health <= o.maxHealth * .85) {
@@ -102,6 +103,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     if (moving && lastPosition && Math.hypot(o.position.x - lastPosition.x, o.position.z - lastPosition.z) < .04) stuck += dt;
     else stuck = 0;
     if (stuck > .8) { planner.blocked?.(); evadeUntil = o.time + 1.2; stuck = 0; }
+    if (o.reloading || o.usingSupply || o.magazine < 5) prediction?.clear();
     if (!o.magazine && o.reserve) return result('Reloading', { reload: !o.reloading });
     const backup = (o.availableWeapons ?? [0, 1]).find(index => index !== o.weapon);
     if (!o.magazine && !o.reserve && backup !== undefined) return result('Trying carried backup', { weapon: backup });
@@ -114,9 +116,17 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       if (ammo) { const turn = wrapAngle(Math.atan2(-(ammo.x - o.position.x), -(ammo.z - o.position.z)) - o.yaw);
         return result('Returning for ammunition', { lookX: -turn / .0023 * .65, lookY: o.pitch / .0023 * .5, forward: Math.abs(turn) < .5 }); }
     }
+    if (prediction && !o.contacts.length) {
+      const hold = prediction.hold(o, goal);
+      if (hold) {
+        // An opening prediction is a new reason to scope after ordinary reacquisition.
+        target = '';
+        return result('Watching the last seen opening', hold);
+      }
+    }
     // Raising the scope can briefly cover the current target. Hold the view rather
     // than snapping to a peripheral contact; do not shoot or track through cover.
-    if (target && o.aiming && !(aimbot && o.contacts.length) && !o.contacts.some(c => c.id === target) && !o.reloading) {
+    if (target && o.aiming && !((aimbot || prediction) && o.contacts.length) && !o.contacts.some(c => c.id === target) && !o.reloading) {
       if (o.time - lastSeenAt < .6) return result('Checking sight picture', { aim: true });
       // If the sight still hides the target, reacquire at hip for a full burst.
       // Immediately raising it again would recreate the same visibility loop.
@@ -125,6 +135,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     }
     const contact = o.contacts.find(c => c.id === target) ?? [...o.contacts].sort((a, b) => Math.hypot(a.yawError, a.pitchError) - Math.hypot(b.yawError, b.pitchError))[0];
     if (contact && o.magazine > 0 && !o.reloading) {
+      prediction?.see(o, contact);
       lastSeenAt = o.time;
       if (target !== contact.id) { target = contact.id; seenSince = o.time; }
       const sensitivity = o.aiming ? .0013 : .0023;

@@ -197,7 +197,8 @@ import { createEncikRadio, type EncikAddress, type EncikCallout, type EncikEvent
 import { createEncikAudio } from './encik-audio';
 import { encikRecordingUrl } from './encik-recordings';
 import { createMatchAnnouncer, createMatchCallQueue, matchCallPriority, matchMode, matchResultEvent, matchStartEvent, type MatchCallEvent } from './match-callouts';
-import { createPlayerPilot, normalizePilotAction, PILOT_HEALING_KINDS, PILOT_INTERVAL, type PilotSkill, type PilotObservation, type PilotGoal, type PlayerPilot } from './fps-pilot';
+import { DEFAULT_AIM_MODE, openingMemory, type AimMode, type HoldHint } from './streamer-prediction';
+import { createPlayerPilot, DEFAULT_PILOT_SKILL, normalizePilotAction, PILOT_HEALING_KINDS, PILOT_INTERVAL, type PilotSkill, type PilotObservation, type PilotGoal, type PlayerPilot } from './fps-pilot';
 import { visiblePilotContacts, type PilotSubject } from './fps-pilot-perception';
 import { createStrategyPlanner, llmPilotStrategy } from './pilot-strategy';
 import { findWorldRoute } from './world-zones';
@@ -2444,7 +2445,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   let sectorNavigator:ReturnType<typeof createVerticalNavigator> | undefined;
-  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill, aimbot = false) {
+  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill, aimbot = false, aimMode: AimMode = DEFAULT_AIM_MODE) {
     if (disposed || (mode === 'streamer' && !streamer) || mode === strategyMode) return;
     pilot.reset(); strategicPlanner?.reset(); clearInput();
     strategyMode = mode; strategicPlanner = mode === 'streamer' && streamer ? createStrategyPlanner(streamer,undefined,{
@@ -2470,7 +2471,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         return support !== null && footMovement.canOccupy(p.x,support,p.z,.38,1.8,vehicles.footObstacles().slice(world.obstacles.length));
       }),
     }) : mode === 'llm' ? createStrategyPlanner(llmPilotStrategy()) : null;
-    pilot = createPlayerPilot(strategicPlanner ?? undefined, mode === 'streamer' ? skill : undefined, mode === 'streamer' && aimbot);
+    const prediction = mode === 'streamer' && aimMode !== 'Reactive'
+      ? openingMemory(skill ?? DEFAULT_PILOT_SKILL, aimMode === 'Lucky reads' ? occupiedOpening : undefined)
+      : undefined;
+    pilot = createPlayerPilot(strategicPlanner ?? undefined, mode === 'streamer' ? skill : undefined, mode === 'streamer' && aimbot, prediction);
     hud.pilotStrategy = mode; hud.pilotPlan = mode === 'llm' ? 'Waiting for the strategist' : 'Local utility planner';
     nextPilotAt = 0; publish();
   }
@@ -2527,6 +2531,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // Smoke hides a figure from the reader as it does from the eye.
     return subjects.map(subject => ({ ...subject, points: subject.points.filter(p => !grenadeSmokeBetween(activeGrenadeEvents(), now, camera.position, p)) }));
   }
+  // This local yes/no hint never enters the pilot observation or a commentary request.
+  const occupiedOpening: HoldHint = spot => combatSubjects().some(subject => subject.points.some(point =>
+    Math.hypot(point.x - spot.x, point.z - spot.z, point.y - camera.position.y - spot.heightFromEye) <= 3));
+
   function observePilot(time: number): PilotObservation {
     const subjects = combatSubjects();
     const weaponRay = new THREE.Raycaster(), weaponMeshes: THREE.Mesh[] = [];

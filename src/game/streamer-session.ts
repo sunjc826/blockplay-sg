@@ -8,10 +8,11 @@ import { castMemory } from './ai-cast';
 import { menuTrip } from './streamer-menu';
 import type { FpsHud } from './fps-engine';
 import type { Wallet } from './streamer-contract';
+import type { AimMode } from './streamer-prediction';
 import type { SkillOverrides } from './streamer-skill';
 
 export type StreamPhase = 'off' | 'menu' | 'play' | 'paused';
-export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; aimbot?:boolean; skillOverrides?:SkillOverrides; knowledge?:FamiliarityLevel; facecam?:boolean; voice?:boolean; keepLearning?:boolean }
+export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; aimbot?:boolean; aimMode?:AimMode; skillOverrides?:SkillOverrides; knowledge?:FamiliarityLevel; facecam?:boolean; voice?:boolean; keepLearning?:boolean }
 
 export function phaseForHud(hud: Pick<FpsHud,'phase'|'deathRecap'|'arenaSelf'>): 'menu' | 'play' {
   return hud.phase === 'deploying' || hud.phase === 'playing' && !hud.deathRecap && hud.arenaSelf?.alive !== false ? 'play' : 'menu';

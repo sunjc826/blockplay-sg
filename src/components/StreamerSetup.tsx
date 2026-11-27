@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AudioLines, Brain, Camera, Check, Crosshair, Flame, KeyRound, MessageSquare, Mic, Play, Radio, ShieldCheck, X } from 'lucide-react';
 import { CAST_PERSONAS } from '../game/ai-cast-personas';
+import { AIM_MODES, DEFAULT_AIM_MODE } from '../game/streamer-prediction';
 import { personaDefaultSkill, streamerSkill, withStreamerSkill } from '../game/streamer-skill';
 import { PILOT_SKILLS } from '../game/fps-pilot';
 import { LEVELS } from '../game/streamer-familiarity';
@@ -58,7 +59,7 @@ function Setting({icon, title, detail, checked, disabled, change}: {
   </label>;
 }
 
-function ExperienceSlider({label, names, value, detail, onChange}: {
+function SettingSlider({label, names, value, detail, onChange}: {
   label:string; names:readonly string[]; value:number; detail:string; onChange:(index:number) => void;
 }) {
   const detailId = useId();
@@ -108,6 +109,7 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
     }
   }
 
+  const aimMode = settings.aimMode ?? DEFAULT_AIM_MODE;
   const knowledge = LEVELS.indexOf(settings.knowledge ?? LEVELS[0]);
   const quota = status?.quota;
   const limitReached = !!quota && quota.used >= quota.limit;
@@ -160,10 +162,10 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
           })}</div>
           <fieldset className="stream-experience">
             <legend>Starting experience</legend>
-            <ExperienceSlider label="Playing skill" names={PILOT_SKILLS} value={PILOT_SKILLS.indexOf(streamerSkill(settings))}
+            <SettingSlider label="Playing skill" names={PILOT_SKILLS} value={PILOT_SKILLS.indexOf(streamerSkill(settings))}
               detail={`Starts at ${personaDefaultSkill(settings.personaId)}. Adjust how quickly this streamer tracks and reacts to opponents.`}
               onChange={index => onSettings(withStreamerSkill(settings, PILOT_SKILLS[index]))}/>
-            <ExperienceSlider label="Map knowledge" names={['Newcomer', 'Familiar', 'Local expert']} value={knowledge}
+            <SettingSlider label="Map knowledge" names={['Newcomer', 'Familiar', 'Local expert']} value={knowledge}
               detail={['Starts with the district layout. Can learn landmarks as it explores.', 'Recognizes local landmarks and supply spots on arrival.', 'Also knows shortcuts, lookouts and routes between sectors.'][knowledge]}
               onChange={index => onSettings({...settings, knowledge:LEVELS[index]})}/>
           </fieldset>
@@ -174,6 +176,13 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
             <Crosshair/><span><strong>Aimbot</strong><small id="stream-aimbot-detail">Snaps onto visible opponents. Your streamer tries to play it cool.</small></span>
             <input type="checkbox" aria-label="Aimbot" aria-describedby="stream-aimbot-detail" checked={!!settings.aimbot} onChange={event => onSettings({...settings, aimbot:event.target.checked})}/>
           </label>
+          <SettingSlider label="Predictive aiming" names={AIM_MODES} value={AIM_MODES.indexOf(aimMode)}
+            detail={{
+              Reactive:'Briefly holds the scope when a target disappears.',
+              Predictive:'Watches openings based on recent sightings and playing skill.',
+              'Lucky reads':'Predicts normally. The game occasionally hints when to hold a chosen spot a little longer.',
+            }[aimMode]}
+            onChange={index => onSettings({...settings, aimMode:AIM_MODES[index]})}/>
           <Setting icon={<AudioLines/>} title="Voice" checked={!!settings.voice && !!voice?.available} disabled={!voice?.available}
             detail={voice?.available ? settings.voice ? <CastVoiceBudget voice={voice}/> : 'Captions only' : (voice?.reason ?? (problem || status ? 'Voice unavailable' : 'Checking voice availability…'))}
             change={value => onSettings({...settings, voice:value})}/>
