@@ -18038,3 +18038,9 @@ TypeScript and 80 focused tests passed. Chrome exercised keyboard changes in set
 Budget headset mixes a quiet open-mic noise floor, clusters of cable crackle modulated by speech, and asymmetric overload on loud syllables. The slider crossfades the effects during playback. Its noise buffer is cached per audio context and each voice line releases its source and nodes.
 
 TypeScript and the 30 focused voice, client and clip tests passed. Chrome rendered the same cached ElevenLabs rager line through the previous and revised graphs at 48 kHz. The revised Budget output had an approximately −54 dBFS noise floor in the trailing pause. USB mic and Studio matched their prior renders sample for sample.
+
+## 2026-11-28 — Streamer webcam quality
+
+The webcam slider in setup and the live Usage panel offers Budget, Standard and Studio. Budget samples a softer image into a 320 × 240 frame with grain, coarser colour and compression blocks. Standard uses a clean 256 × 192 feed. Switching quality preserves the facecam state, including ongoing visits and desk physics. Reduced motion holds the Budget grain still.
+
+TypeScript and 57 focused tests passed. A 4.5-second Chrome capture of the same rager and visit produced 45, 81 and 108 frames respectively; each simulation advanced by the same 4.5 seconds. Browser checks covered setup, live keyboard changes, saved quality after reload and all three personas using a simulated provider.

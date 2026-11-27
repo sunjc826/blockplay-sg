@@ -5,6 +5,7 @@ import type { PilotAction } from '../fps-pilot';
 import { BODY_LIMIT, Desk, deskTop } from './desk';
 import { buildFacecam, facecamState } from './scene';
 import { Visitors, type Visit } from './visitors';
+import { readWebcamQuality, webcamCadence, type WebcamQuality } from './quality';
 import { schedule } from './playback';
 import { panelPosition } from './layout';
 import { streamerSession } from '../streamer-session';
@@ -429,6 +430,22 @@ describe('stream lifecycle', () => {
       expect(cam.scene.children).toHaveLength(0);
     }
   });
+  it('presents lower quality feeds at their own cadence and shows the first frame of a switch immediately', () => {
+    const present = webcamCadence();
+    for (const [quality, fps] of [['Budget',10], ['Standard',18], ['Studio',24]] as const) {
+      expect(present(0, quality)).toBe(true);
+      const updates = Array.from({length: 240}, () => present(1 / 24, quality));
+      expect(updates.filter(Boolean)).toHaveLength(fps * 10);
+    }
+    expect(present(0, 'Budget')).toBe(true);
+    expect(present(0, 'Budget')).toBe(false);
+  });
+
+  it('restores the clean camera for old or invalid preferences', () => {
+    expect([null, undefined, 'unknown', 0].map(readWebcamQuality)).toEqual(Array(4).fill('Studio'));
+    for (const quality of ['Budget','Standard','Studio'] as WebcamQuality[]) expect(readWebcamQuality(quality)).toBe(quality);
+  });
+
   it('only caches the desk camera on demand', () => {
     expect(shellPaths(['index.html', 'assets/StreamerFacecam-ab12.js', 'assets/StreamerFacecam-ab12.css'])).toEqual(['/']);
   });

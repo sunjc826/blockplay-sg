@@ -68,7 +68,9 @@ A fist gives a local impulse. A keyboard slam gives a stronger one and twists th
 
 ## Rendering and measurement
 
-The facecam uses its own 320 × 240 WebGL canvas. Menus can display it before an FPS renderer exists. During play it draws after the game's finished frame and screenshot capture, with no readback, game render-target switch or post-processing changes. The persistent game renderer and shader warm-up retain their existing lifetimes. Each room has one merged static draw and three instanced draws for the actor and props, with two lights and no shadow pass.
+**Webcam quality** is available in streamer setup and under **Usage** during a stream. Budget presents a grainy 320 × 240 picture at up to 10 fps. A 192 × 144 source, coarser colour detail and small compression blocks give it the look of an early YouTube upload. Reduced effects and reduced motion hold the grain pattern still. Standard presents a softer 256 × 192 picture at up to 18 fps. Studio keeps the original clean 320 × 240 feed at up to 24 fps and is the default for older settings. The slider can change during a reaction. The desk simulation, voice and game keep their own timing, and recording the game tab includes the selected look.
+
+The facecam uses its own WebGL canvas. Menus can display it before an FPS renderer exists. During play it draws after the game's finished frame and screenshot capture, with no readback, game render-target switch or post-processing changes. The persistent game renderer and shader warm-up retain their existing lifetimes. Each room has one merged static draw and three instanced draws for the actor and props, with two lights and no shadow pass. Budget adds one full-screen triangle in the facecam renderer.
 
 The cap is 24 Hz and the update budget is 2 ms of main-thread time. An expensive update delays the next one. The scheduler skips a game frame when its interval exceeds 1.45 times the frame budget or when the game has already spent 68% of that budget. Menus use a cancellable animation-frame callback. Hiding or stopping releases the GPU context, geometry, materials, listeners and playback tap. The service worker loads the optional JS and CSS on first use.
 
@@ -96,6 +98,7 @@ With the repository's Vite dev server running, open `/scripts/fixtures/streamer-
 | `inputs=all` or `inputs=right,left,up,walk,strafe,fire,reload` | One second per named input at 10 Hz. Also accepts `down`, `back`, `aim`, `sprint`, `crouch`, `jump`, `weapon` and `supply` |
 | `slam=1` | Start a rager slam. **Slam again** keeps the same desk and seed stream |
 | `seed=27` | Repeat the same sequence of impulses |
+| `quality=Budget`, `Standard`, `Studio` | Preview the corresponding webcam preset |
 | `at=1.38` | Advance to a deterministic frame and pause. **Step 100 ms** advances three simulation frames |
 | `talk=1`, `reduced=1` | Preview caption speech or reduced motion |
 | `bench=1` | Run the timing sample for a single selected persona |

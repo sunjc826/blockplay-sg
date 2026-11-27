@@ -126,7 +126,8 @@ export default function StreamerFacecam({
           dt,
           media.matches || getEnvironmentSettings().reducedEffects,
           s.settings.voice ? s.player.level() : undefined,
-          !!state.caption && state.phase !== 'paused'
+          !!state.caption && state.phase !== 'paused',
+          s.settings.webcamQuality
         );
       },
       () => document.hidden || !!panel.current?.hidden

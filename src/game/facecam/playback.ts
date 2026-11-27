@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { budgetFeed } from './budget-feed';
+import { webcamCadence, DEFAULT_WEBCAM, type WebcamQuality } from './quality';
 import { buildFacecam, type CamState } from './scene';
 
 export interface FrameClock {
@@ -60,17 +62,27 @@ export function cameraCanvas(canvas: HTMLCanvasElement, state: CamState, note: (
   const renderer = new T.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
   renderer.setSize(320, 240, false);
   const shot = buildFacecam(state, note);
+  const present = webcamCadence();
+  let budget: ReturnType<typeof budgetFeed> | undefined;
   let disposed = false;
   return {
     shot,
-    draw(dt: number, reduced: boolean, level: number | undefined, caption: boolean) {
-      if (disposed) return;
+    draw(dt: number, reduced: boolean, level: number | undefined, caption: boolean, quality: WebcamQuality = DEFAULT_WEBCAM) {
+      if (disposed) return false;
       shot.frame(dt, reduced, level, caption);
-      renderer.render(shot.scene, shot.camera);
+      if (!present(dt, quality)) return false;
+      const width = quality === 'Standard' ? 256 : 320;
+      if (canvas.width !== width) renderer.setSize(width, width * 0.75, false);
+      if (quality === 'Budget') {
+        budget ??= budgetFeed();
+        budget.render(renderer, shot.scene, shot.camera, reduced);
+      } else renderer.render(shot.scene, shot.camera);
+      return true;
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      budget?.dispose();
       shot.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

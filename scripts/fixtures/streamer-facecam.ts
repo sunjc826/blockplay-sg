@@ -1,10 +1,12 @@
 import type { Visit } from '../../src/game/facecam/visitors';
 import { facecamState } from '../../src/game/facecam/scene';
+import { readWebcamQuality } from '../../src/game/facecam/quality';
 import { cameraCanvas, schedule } from '../../src/game/facecam/playback';
 import { actions, type Reaction } from '../../src/game/facecam/acting';
 import type { Persona } from '../../src/game/facecam/controls';
 import type { PilotAction } from '../../src/game/fps-pilot';
 const query = new URLSearchParams(location.search);
+const quality = readWebcamQuality(query.get('quality'));
 const names = { pro: 'Pro gamer', rager: 'Try-hard rager', 'comic-streamer': 'Stand-up comedian' };
 const selection = query.get('persona') ?? 'all',
   named = query.get('reaction') as Reaction;
@@ -70,7 +72,7 @@ function step() {
       state.acting.input.pilot(presets[input], state.acting.handsBusy || cam.shot.handReturning);
       event.textContent = input;
     }
-    cam.draw(fixed, query.has('reduced'), undefined, query.has('talk'));
+    cam.draw(fixed, query.has('reduced'), undefined, query.has('talk'), quality);
   }
   ticks++;
 }
@@ -126,7 +128,7 @@ measure.onclick = () => {
     (dt) => {
       elapsed += dt;
       state.acting.input.pilot({ lookX: Math.sin(elapsed * 2) * 6, forward: true }, state.acting.handsBusy);
-      cam.draw(dt, false, undefined, false);
+      cam.draw(dt, false, undefined, false, quality);
       if (performance.now() - begin > 5000) {
         queueMicrotask(() => {
           const { frames, opportunities, cpuMs, skipped } = meter!.stats;

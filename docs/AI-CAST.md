@@ -59,7 +59,7 @@ During a stream, choose **Record clip**, select the game tab in the browser pick
 
 **Stop** and Escape end the session immediately. You can move the pointer freely while watching. Clicking, dragging, scrolling or pressing a key outside the streamer controls pauses the session, except when casting a numbered poll vote. **Resume** continues the sandbox run. **Take control** ends the sandbox and returns the player's own profile to the current route. Changing tabs also pauses the streamer.
 
-The streamer chip’s **Cam** control shows the persona at their desk during menus and play. The camera guide covers reactions, physical event notes, the controller mapping, rendering cost and the deterministic review fixture. [Streamer desk cameras](STREAMER-FACECAM.md)
+The streamer chip’s **Cam** control shows the persona at their desk during menus and play. Set **Webcam quality** in setup or under **Usage** while watching. Budget gives the camera an early YouTube look with grain and held frames, Standard is softer and smoother, and Studio is the original clean feed. The camera guide covers reactions, physical event notes, the controller mapping, rendering cost and the deterministic review fixture. [Streamer desk cameras](STREAMER-FACECAM.md)
 
 ### Two tiers of play
 

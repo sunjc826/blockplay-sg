@@ -1,3 +1,4 @@
+import type { WebcamQuality } from './facecam/quality';
 import type { MicQuality } from '../lib/streamer-mic';
 import type { CastAudio } from '../lib/cast-stream';
 import { playHistory, readHistory, type GameLocation, type GameStats } from './streamer-history';
@@ -13,7 +14,7 @@ import type { AimMode } from './streamer-prediction';
 import type { SkillOverrides } from './streamer-skill';
 
 export type StreamPhase = 'off' | 'menu' | 'play' | 'paused';
-export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; aimbot?:boolean; aimMode?:AimMode; skillOverrides?:SkillOverrides; knowledge?:FamiliarityLevel; facecam?:boolean; voice?:boolean; micQuality?:MicQuality; keepLearning?:boolean }
+export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; aimbot?:boolean; aimMode?:AimMode; skillOverrides?:SkillOverrides; knowledge?:FamiliarityLevel; facecam?:boolean; webcamQuality?:WebcamQuality; voice?:boolean; micQuality?:MicQuality; keepLearning?:boolean }
 
 export function phaseForHud(hud: Pick<FpsHud,'phase'|'deathRecap'|'arenaSelf'>): 'menu' | 'play' {
   return hud.phase === 'deploying' || hud.phase === 'playing' && !hud.deathRecap && hud.arenaSelf?.alive !== false ? 'play' : 'menu';
