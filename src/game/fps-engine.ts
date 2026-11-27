@@ -198,7 +198,7 @@ import { createEncikAudio } from './encik-audio';
 import { encikRecordingUrl } from './encik-recordings';
 import { createMatchAnnouncer, createMatchCallQueue, matchCallPriority, matchMode, matchResultEvent, matchStartEvent, type MatchCallEvent } from './match-callouts';
 import { DEFAULT_AIM_MODE, openingMemory, type AimMode, type HoldHint } from './streamer-prediction';
-import { createPlayerPilot, DEFAULT_PILOT_SKILL, normalizePilotAction, PILOT_HEALING_KINDS, PILOT_INTERVAL, type PilotSkill, type PilotObservation, type PilotGoal, type PlayerPilot } from './fps-pilot';
+import { createPlayerPilot, DEFAULT_PILOT_SKILL, normalizePilotAction, PILOT_HEALING_KINDS, PILOT_INTERVAL, type PilotSkill, type PilotObservation, type PilotContact, type PilotGoal, type PlayerPilot } from './fps-pilot';
 import { visiblePilotContacts, type PilotSubject } from './fps-pilot-perception';
 import { createStrategyPlanner, llmPilotStrategy } from './pilot-strategy';
 import { findWorldRoute } from './world-zones';
@@ -209,7 +209,7 @@ import { createStageView } from './levolution-stage';
 import { levolutionMarkers, stageDarkness, stagePace } from './levolution';
 import { bannerOf, threatens } from './combat-event-catalog';
 import { factionIdOf, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
-import { characterBounds, characterPoints, createIffTracker, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
+import { characterBounds, characterPoints, createIffTracker, projectIffFrame, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
 import { createRangeFigures } from './range-figures';
 import { HEAT_CALLS } from './faction-heat';
 import { createCombatAudio, distanceGain } from './combat-event-audio';
@@ -941,6 +941,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   /** Other people's rounds are drawn only when they start this close. */
   const REMOTE_TRACER_RANGE = MAX_WEAPON_RANGE;
   const roundRay = new THREE.Raycaster(), roundOrigin = new THREE.Vector3(), roundDirection = new THREE.Vector3(), splashPoint = new THREE.Vector3();
+  let streamerWallhacks = false;
+  const coveredDistances = new Map<string, number>();
   let strategyMode: FpsHud['pilotStrategy'] = expedition?.checkpoint?.pilotStrategy ?? 'local';
   let strategicPlanner = strategyMode === 'llm' ? createStrategyPlanner(llmPilotStrategy()) : null;
   let pilot = options.playerPilot ?? createPlayerPilot(strategicPlanner ?? undefined);
@@ -2452,9 +2454,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   let sectorNavigator:ReturnType<typeof createVerticalNavigator> | undefined;
-  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill, aimbot = false, aimMode: AimMode = DEFAULT_AIM_MODE) {
+  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill, aimbot = false, aimMode: AimMode = DEFAULT_AIM_MODE, wallhacks = false) {
     if (disposed || (mode === 'streamer' && !streamer) || mode === strategyMode) return;
     pilot.reset(); strategicPlanner?.reset(); clearInput();
+    coveredDistances.clear();
+    streamerWallhacks = mode === 'streamer' && wallhacks && (!options.arena || options.arena.session.role === 'solo');
     strategyMode = mode; strategicPlanner = mode === 'streamer' && streamer ? createStrategyPlanner(streamer,undefined,{
       sectors:options.tutorial ? [] : zoneSectors(region),
       height:() => playerFeet().y,
@@ -2542,7 +2546,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const occupiedOpening: HoldHint = spot => combatSubjects().some(subject => subject.points.some(point =>
     Math.hypot(point.x - spot.x, point.z - spot.z, point.y - camera.position.y - spot.heightFromEye) <= 3));
 
-  function observePilot(time: number): PilotObservation {
+  function observePilot(time: number, covered?: PilotContact[]): PilotObservation {
     const subjects = combatSubjects();
     const weaponRay = new THREE.Raycaster(), weaponMeshes: THREE.Mesh[] = [];
     rig.traverseVisible(node => { if (node instanceof THREE.Mesh) weaponMeshes.push(node); });
@@ -2571,7 +2575,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     return { time, alive: hud.arenaSelf?.alive !== false, health: hud.health, maxHealth: hud.maxHealth, armor: hud.armor,
       ...(vertical > .35 && !vehicles.active ? { vehiclePrompt: '' } : {}), magazine: roundReady(state, specs[hud.weapon]) ? state.magazine : 0, reserve: state.reserve, reloading: state.reloadRemaining > 0, aiming: actualAim, weapon: hud.weapon, availableWeapons: equipment.carriedFamilies.filter(index => loadout[index].magazine > 0 || loadout[index].reserve > 0 || !!loadout[index].pendingMagazine),
       position: { x: position.x, z: position.z }, yaw, pitch,
-      contacts: visiblePilotContacts(camera, world.scene, subjects, screenBlocked), waypoints, ballistics: specs[hud.weapon].ballistics,
+      contacts: visiblePilotContacts(camera, world.scene, subjects, screenBlocked, covered), waypoints, ballistics: specs[hud.weapon].ballistics,
       supplies: PILOT_HEALING_KINDS.flatMap(kind => {
         const item = pickUtility(kind, supplies, { health: hud.health, maxHealth: hud.maxHealth }, recoveryChoice);
         return item?.effect?.health ? [{ kind, health: item.effect.health, seconds: supplyProfile(item).seconds }] : [];
@@ -2582,8 +2586,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function updatePilot(time: number) {
     if (!pilotEnabled || hud.phase !== 'playing' || options.arena && !hud.arenaSelf) return;
     try {
-      lastPilotObservation = observePilot(time);
-      const decision = pilot.decide(structuredClone(lastPilotObservation));
+      const covered: PilotContact[] | undefined = streamerWallhacks ? [] : undefined;
+      lastPilotObservation = observePilot(time, covered);
+      if (covered) {
+        coveredDistances.clear();
+        for (const contact of covered) coveredDistances.set(contact.id, contact.distance);
+      }
+      const decision = pilot.decide(structuredClone(lastPilotObservation), covered);
       const action = normalizePilotAction(decision.action);
       hud.pilotPlan = strategicPlanner?.status() ?? 'Local utility planner';
       hud.pilotGoal = decision.goal; hud.pilotStatus = decision.status; hud.pilotContacts = lastPilotObservation.contacts.length;
@@ -2592,6 +2601,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (action.callout) radioCall(action.callout);
       for (const [key, held] of [['w', action.forward], ['s', action.backward], ['a', action.left], ['d', action.right], ['shift', action.sprint], ['c', action.crouch]] as const) setInput(key, held === true);
       setInput('fire', action.fire === true);
+      if (!action.fire) pullBuffer = 0;
       pilotObserver?.(action,lastPilotObservation);
       const snap = decision.snapAim;
       if (snap && strategyMode === 'streamer' && canLook() && !merlionOperating()) {
@@ -5224,15 +5234,20 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const lensTag = getGraphicsSettings().lensEffects ? `${lens.status.flare.toFixed(2)}:${lens.status.dust.toFixed(2)}:${lens.status.drops}` : 'off';
       if (lensTag !== canvas.dataset.lens) canvas.dataset.lens = lensTag;
       let iffFrame: IffFrame = EMPTY_IFF_FRAME;
-      if (iffActive(visionSpec, visionState) && visionSpec?.iff) {
-        // Linked to a magnified sight being looked through, the reader also boxes what the scope's picture shows.
+      let wallFrame: IffFrame = EMPTY_IFF_FRAME;
+      const reader = iffActive(visionSpec, visionState) && visionSpec?.iff;
+      const showCovered = streamerWallhacks && pilotEnabled && hud.phase === 'playing' && hud.health > 0 && coveredDistances.size > 0;
+      if (reader || showCovered) {
+        const subjects = iffSubjects();
         const scope = scopeActive && sight ? { camera: scopeRenderer.camera, lens: sight.lens, radius: sight.radius, viewCamera, visibility: sight.visibility.value } : undefined;
-        iffFrame = iffTracker.update(realDt, camera, world.scene, iffSubjects(), visionSpec.iff.range, scope);
-      } else iffTracker.reset();
+        if (reader) iffFrame = iffTracker.update(realDt, camera, world.scene, subjects, reader.range, scope);
+        if (showCovered) wallFrame = projectIffFrame(subjects.filter(s => s.side === 'enemy' && s.points.length), coveredDistances, camera, scope);
+      }
+      if (!reader) iffTracker.reset();
       // Unmagnified boxes as side:id, then a scope's as side:id:zoom, and the reticle's side.
       const iffTag = iffFrame.boxes.map(b => `${b.side[0]}:${b.id}${b.zoomed ? ':zoom' : ''}`).join(',') + (iffFrame.aim ? `|aim:${iffFrame.aim}` : '');
       if (iffTag !== (canvas.dataset.iff ?? '')) canvas.dataset.iff = iffTag;
-      vision.end(visionSpec, visionState, now / 1000, iffFrame);
+      vision.end(visionSpec, visionState, now / 1000, iffFrame, wallFrame);
       const visionMotion = `${visionState.mount.toFixed(2)}:${visionState.fading.toFixed(2)}`;
       if (visionMotion !== canvas.dataset.visionMotion) canvas.dataset.visionMotion = visionMotion;
       const visionTag = visionState.on && visionSpec ? `${visionSpec.kind}:${visionSpec.generation}:${activePalette(visionState, visionSpec) || (iffOnly(visionSpec, visionState) ? 'iff-only' : 'tube')}:${vision.swapped}` : '';

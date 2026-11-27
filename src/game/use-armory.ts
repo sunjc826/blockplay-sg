@@ -3,14 +3,14 @@ import { equipLoadoutItem, purchaseLoadoutItem, type LoadoutTarget } from './loa
 import type { WeaponTerm } from './weapon-rentals';
 import type { RaiderBounty } from './combat-rewards';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { setSupplyCarried, discardRental, spendRentalTime, expireRentals, selectCarryWeapon, chooseEncikTone, chooseRankSet, claimReward, claimElimination, consumeItem, equip, purchase, purchaseFromVendor, purchaseLevel, type ArmoryProfile, type ExerciseReward } from './armory-state';
+import { withStartingValues, setSupplyCarried, discardRental, spendRentalTime, expireRentals, selectCarryWeapon, chooseEncikTone, chooseRankSet, claimReward, claimElimination, consumeItem, equip, purchase, purchaseFromVendor, purchaseLevel, type ArmoryProfile, type ExerciseReward } from './armory-state';
 import type { MotorVehicleKind } from './vehicle-rules';
 import { getRankSet } from './rank-insignia';
 import type { EncikTone } from './encik-registers';
 
-export function useArmory(sandbox = false) {
+export function useArmory(sandbox = false, prepared?: ArmoryProfile) {
   const [scope] = useState(() => profileScope(sandbox));
-  const [profile, setProfile] = useState(scope.load);
+  const [profile, setProfile] = useState(() => prepared ?? scope.load());
   const current = useRef(profile); current.current = profile;
   const [message, setMessage] = useState(''), [saveError, setSaveError] = useState(false);
   useEffect(() => { try { scope.save(profile); setSaveError(false); } catch { setSaveError(true); } }, [profile]);
@@ -77,6 +77,11 @@ export function useArmory(sandbox = false) {
     if (!added) { setMessage('Demo credits are already at the 1,000,000 CR cap.'); return false; }
     update({ ...current.current, credits }); setMessage(`${added.toLocaleString()} demo credits added. No payment was made.`); return true;
   }, [update]);
-  return { profile, equipLoadout, buyLoadout, bringSupply, discardWeaponRental, advanceRentalTime, selectCarrySlot, buy, buyFromVendor, buyLevel, wearRankSet, setEncikTone, equipItem, award, awardElimination, consume, demoTopUp, demoCreditTopUp, message, saveError };
+  const setStartingValues = (level: number, credits: number, tokens: number) => {
+    const next = withStartingValues(current.current, level, credits, tokens);
+    update(next);
+    return next;
+  };
+  return { profile, setStartingValues, equipLoadout, buyLoadout, bringSupply, discardWeaponRental, advanceRentalTime, selectCarrySlot, buy, buyFromVendor, buyLevel, wearRankSet, setEncikTone, equipItem, award, awardElimination, consume, demoTopUp, demoCreditTopUp, message, saveError };
 }
-export type ArmoryStore = ReturnType<typeof useArmory>;
+export type ArmoryStore = Omit<ReturnType<typeof useArmory>, 'setStartingValues'>;

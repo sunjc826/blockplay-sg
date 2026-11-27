@@ -1,7 +1,8 @@
 import type { openingMemory } from './streamer-prediction';
 import { validWeaponIndex } from './fps-rules';
 /** Controller contract: no scene objects, authoritative actors, or hidden coordinates. */
-import { dropCompensation, type BallisticSpec } from './fps-ballistics';
+import { sampleTarget, type AimSample } from './pilot-target-motion';
+import { dropCompensation, flightTime, type BallisticSpec } from './fps-ballistics';
 export type PilotGoal = 'engage' | 'resupply' | 'travel' | 'explore';
 /** `distance` is what lets a controller compensate for a round's drop; without it
  * the sensor gives angles alone and the bot can only point straight at a target. */
@@ -34,7 +35,7 @@ export interface PilotDecision { goal: PilotGoal; status: string; action: PilotA
 /** A future strategic planner chooses intentions; only this action path drives the player. */
 export interface PilotPlanner { chooseGoal(observation: Readonly<PilotObservation>): PilotGoal; preferredWaypoint?(): string | null; blocked?(): void; preferredSector?(): {name:string;x:number;z:number} | null }
 export interface PlayerPilot {
-  decide(observation: Readonly<PilotObservation>): PilotDecision;
+  decide(observation: Readonly<PilotObservation>, covered?: readonly PilotContact[]): PilotDecision;
   /** A world heading read from the player's hit indicator at impact, in game-camera yaw. */
   noticeShot?(yaw: number, time: number): void;
   reset(): void;
@@ -76,6 +77,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
   const { tracking, reactionSeconds } = handling[skill];
   let target = '', seenSince = 0, lastSeenAt = -Infinity, lastPosition: PilotObservation['position'] | undefined;
   let adsBlockedUntil = 0;
+  let aimSample: AimSample | undefined;
   let stuck = 0, moving = false, evadeUntil = 0, previousTime = 0;
   let lastUnsafeAt: number | undefined, lastHealth: number | undefined, lastArmor: number | undefined;
   let hitFocus: { yaw: number; readyAt: number; expiresAt: number; bestError?: number; holdUntil?: number } | undefined;
@@ -84,11 +86,13 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     const readyAt = hitFocus && time < hitFocus.expiresAt ? hitFocus.readyAt : time + reactionSeconds;
     hitFocus = { yaw, readyAt, expiresAt: time + 4 };
   }
-  const reset = () => { hitFocus = undefined; prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
-  return { reset, noticeShot, decide(o) {
+  const reset = () => { aimSample = undefined; hitFocus = undefined; prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
+  return { reset, noticeShot, decide(o, covered) {
+    const previousAim = aimSample;
+    aimSample = undefined; // Any non-engagement decision breaks the sequence of sightings.
     const dt = Math.min(.25, Math.max(0, o.time - previousTime)); previousTime = o.time;
     const goal = planner.chooseGoal(o);
-    const unsafe = !!o.contacts.length || o.underThreat === true || (lastHealth !== undefined && o.health < lastHealth) || (lastArmor !== undefined && o.armor < lastArmor);
+    const unsafe = !!o.contacts.length || !!covered?.length || o.underThreat === true || (lastHealth !== undefined && o.health < lastHealth) || (lastArmor !== undefined && o.armor < lastArmor);
     if (lastUnsafeAt === undefined || unsafe) lastUnsafeAt = o.time;
     lastHealth = o.health; lastArmor = o.armor;
     const safeToRecover = !unsafe && o.time - lastUnsafeAt >= PILOT_RECOVERY_QUIET;
@@ -152,6 +156,15 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       if (ammo) { const turn = wrapAngle(Math.atan2(-(ammo.x - o.position.x), -(ammo.z - o.position.z)) - o.yaw);
         return result('Returning for ammunition', { lookX: -turn / .0023 * .65, lookY: o.pitch / .0023 * .5, forward: Math.abs(turn) < .5 }); }
     }
+    if (!o.contacts.length && covered?.length && o.magazine > 0 && !o.reloading) {
+      const watched = covered.reduce((a, b) => Math.hypot(a.yawError, a.pitchError) <= Math.hypot(b.yawError, b.pitchError) ? a : b);
+      const sensitivity = o.aiming ? .0013 : .0023;
+      prediction?.clear();
+      target = '';
+      return result('Watching opponent behind cover', {
+        lookX: -watched.yawError * tracking / sensitivity, lookY: -watched.pitchError * tracking / sensitivity,
+      });
+    }
     if (prediction && !o.contacts.length) {
       const hold = prediction.hold(o, goal);
       if (hold) {
@@ -181,13 +194,27 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       // one: on a dropping round the two disagree by more than the gate's floor.
       const holdOver = dropCompensation(contact.distance, o.ballistics);
       const aimPitch = contact.pitchError + holdOver;
-      const error = Math.hypot(contact.yawError, aimPitch);
-      const aligned = error < Math.max(.004, Math.min(.025, contact.angularRadius * .65));
+      const motion = sampleTarget(o, contact, previousAim);
+      const lead = motion.rate * Math.min(.4, flightTime(contact.distance, o.ballistics));
+      const aimYaw = contact.yawError + lead;
+      const follow = motion.rate * PILOT_INTERVAL / 2;
+      const lookX = finiteDelta(-((aimYaw + follow) * tracking + motion.rate * PILOT_INTERVAL * (1 - tracking)) / sensitivity);
+      const lookY = finiteDelta(-aimPitch * tracking / sensitivity);
+      const error = Math.hypot(aimYaw, aimPitch);
+      // Mouse movement and fire take effect in the same engine update. Check where the bounded
+      // correction will put the crosshair while tracking a moving target.
+      let firingError = error;
+      if (motion.rate !== 0) firingError = aimbot ? 0 : Math.hypot(aimYaw + follow + lookX * sensitivity, aimPitch + lookY * sensitivity);
+      const acquire = Math.max(.004, Math.min(.025, contact.angularRadius * .65));
+      const tolerance = motion.wasFiring ? Math.max(acquire, Math.min(.06, contact.angularRadius * 1.4)) : acquire;
+      const fire = firingError < tolerance && (aimbot || o.time - seenSince >= reactionSeconds) && !o.usingSupply;
+      aimSample = motion.sample;
+      aimSample.firing = fire;
       const decision = result('Engaging visible target', {
-        callout: 'contact', lookX: -contact.yawError / sensitivity * tracking, lookY: -aimPitch / sensitivity * tracking,
-        aim: o.time >= adsBlockedUntil && error < (o.aiming ? .15 : .035), fire: aligned && (aimbot || o.time - seenSince >= reactionSeconds),
+        callout: 'contact', lookX, lookY,
+        aim: o.time >= adsBlockedUntil && error < (o.aiming ? .15 : .035), fire,
       });
-      if (aimbot) decision.snapAim = {yaw:contact.yawError, pitch:aimPitch};
+      if (aimbot) decision.snapAim = {yaw:aimYaw, pitch:aimPitch};
       return decision;
     }
     target = ''; // Never track an enemy once it leaves view.

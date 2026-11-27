@@ -13,8 +13,8 @@ import type { MotorVehicleKind } from '../game/vehicle-rules';
 import ArmoryCarrySlots from './ArmoryCarrySlots';
 import './armory-inventory.css';
 
-export default function ArmoryInventory({ store, nav }: { store: ArmoryStore; nav: ReactNode }) {
-  const [tab, setTab] = useScreenState<'weapon' | 'gear' | 'supply'>('inventory.tab', 'weapon'), [family, setFamily] = useScreenState('inventory.family', 0), [vehicle, setVehicle] = useScreenState<MotorVehicleKind>('inventory.vehicle', 'car');
+export default function ArmoryInventory({ store, nav, stateKey = 'inventory' }: { store: ArmoryStore; nav: ReactNode; stateKey?: string }) {
+  const [tab, setTab] = useScreenState<'weapon' | 'gear' | 'supply'>(stateKey+'.tab', 'weapon'), [family, setFamily] = useScreenState(stateKey+'.family', 0), [vehicle, setVehicle] = useScreenState<MotorVehicleKind>(stateKey+'.vehicle', 'car');
   const { profile } = store;
   const available = ARMORY_CATALOG.filter(item => item.category === 'consumable' ? (profile.consumables[item.id] ?? 0) > 0 : hasItemAccess(profile, item.id));
   const items = available.filter(item => tab === 'weapon' ? item.category === 'weapon' : tab === 'supply' ? item.category === 'consumable' : item.category !== 'weapon' && item.category !== 'consumable');

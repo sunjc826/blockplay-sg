@@ -14,7 +14,7 @@ import type { AimMode } from './streamer-prediction';
 import type { SkillOverrides } from './streamer-skill';
 
 export type StreamPhase = 'off' | 'menu' | 'play' | 'paused';
-export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; aimbot?:boolean; aimMode?:AimMode; skillOverrides?:SkillOverrides; knowledge?:FamiliarityLevel; facecam?:boolean; webcamQuality?:WebcamQuality; voice?:boolean; micQuality?:MicQuality; keepLearning?:boolean }
+export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; aimbot?:boolean; wallhacks?:boolean; aimMode?:AimMode; skillOverrides?:SkillOverrides; knowledge?:FamiliarityLevel; facecam?:boolean; webcamQuality?:WebcamQuality; voice?:boolean; micQuality?:MicQuality; keepLearning?:boolean }
 
 export function phaseForHud(hud: Pick<FpsHud,'phase'|'deathRecap'|'arenaSelf'>): 'menu' | 'play' {
   return hud.phase === 'deploying' || hud.phase === 'playing' && !hud.deathRecap && hud.arenaSelf?.alive !== false ? 'play' : 'menu';

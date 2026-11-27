@@ -32,7 +32,15 @@ export interface ArmoryProfile { carry: CarrySlots; version: 1; xp: number; vehi
   vision: string }
 export const STORAGE_KEY = 'blockplay.armory.v1';
 export function createProfile(): ArmoryProfile { return { carry: { main: 0, extra: null }, version: 1, xp: 0, vehicleSkins: { car: 'paint-issued', helicopter: 'paint-issued' }, credits: 1600, tokens: 300, owned: [...issuedItems], rentalClock: 'playtime', rentals: {}, guns: DEFAULT_VARIANTS.map(variant => ({ variant, skin: 'skin-issued', attachments: {} })), rig: 'rig-ilbv', plate: 'plate-none', rewarded: [], exercises: 0, consumables: {}, stowedSupplies: [], quickItem: '', rankSet: DEFAULT_RANK_SET, encikTone: DEFAULT_ENCIK_TONE, vision: 'vision-none' }; }
-const finiteBalance = (n: unknown, fallback: number) => typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(1000000, Math.floor(n))) : fallback;
+export const MAX_PROFILE_BALANCE = 1_000_000;
+const finiteBalance = (n: unknown, fallback: number) => typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(MAX_PROFILE_BALANCE, Math.floor(n))) : fallback;
+export function withStartingValues(profile: ArmoryProfile, level: number, credits: number, tokens: number): ArmoryProfile {
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL ||
+      ![credits, tokens].every(n => Number.isInteger(n) && n >= 0 && n <= MAX_PROFILE_BALANCE)) return profile;
+  const xp = level === progression(profile.xp).level ? profile.xp : xpForLevel(level);
+  return xp === profile.xp && credits === profile.credits && tokens === profile.tokens ? profile : { ...profile, xp, credits, tokens };
+}
+
 /** Trusted in-memory expedition equipment. Never use this to admit a save or LAN peer. */
 export function restoreFieldProfile(value: ArmoryProfile, options: { deferRentalExpiry?: boolean } = {}): ArmoryProfile {
   const result = restoreProfile(JSON.stringify({ ...value, owned: value.owned.filter(id => !!itemById(id) && !canRentEquipment(itemById(id)!)) }));
@@ -411,7 +419,7 @@ export function completionXp(result: ExerciseReward) { return 200 + Math.round(M
 export function claimElimination(profile: ArmoryProfile, id: string, bounty?: RaiderBounty): ArmoryProfile {
   if (!id || profile.rewarded.includes(id)) return profile;
   const reward = validRaiderBounty(bounty) ? RAIDER_BOUNTIES[bounty] : { xp: ELIMINATION_XP, credits: ELIMINATION_CREDITS };
-  return { ...profile, xp: Math.min(1000000, profile.xp + reward.xp), credits: Math.min(1000000, profile.credits + reward.credits), rewarded: [...profile.rewarded, id].slice(-100) };
+  return { ...profile, xp: Math.min(MAX_PROFILE_BALANCE, profile.xp + reward.xp), credits: Math.min(MAX_PROFILE_BALANCE, profile.credits + reward.credits), rewarded: [...profile.rewarded, id].slice(-100) };
 }
 export function claimReward(profile: ArmoryProfile, result: ExerciseReward): ArmoryProfile {
   if (!result.id || profile.rewarded.includes(result.id) || !Number.isFinite(result.elapsed) || result.elapsed < 0 ||
@@ -422,7 +430,7 @@ export function claimReward(profile: ArmoryProfile, result: ExerciseReward): Arm
     if (result.drill === 'classic' && (!Number.isInteger(result.targetCount) || result.targetCount! < 1 || result.targetCount! > 64 || result.hits !== result.targetCount)) return profile;
     if (result.drill === 'timed' && (result.elapsed < RANGE_DURATION || result.elapsed > RANGE_DURATION + .25)) return profile;
   }
-  return { ...profile, xp: Math.min(1000000, profile.xp + completionXp(result)), credits: Math.min(1000000, profile.credits + rewardAmount(result)), rewarded: [...profile.rewarded, result.id].slice(-100), exercises: profile.exercises + 1 };
+  return { ...profile, xp: Math.min(MAX_PROFILE_BALANCE, profile.xp + completionXp(result)), credits: Math.min(MAX_PROFILE_BALANCE, profile.credits + rewardAmount(result)), rewarded: [...profile.rewarded, result.id].slice(-100), exercises: profile.exercises + 1 };
 }
 export const SHOP_CATEGORIES = [
   { id: 'weapon', label: 'Weapons' }, { id: 'skin', label: 'Skins' }, { id: 'armor', label: 'Armor' }, { id: 'vision', label: 'Vision' }, { id: 'food', label: 'Food' }, { id: 'utility', label: 'Utilities' }, { id: 'vehicleSkin', label: 'Vehicles' },

@@ -1,3 +1,4 @@
+import { observedSpot } from './pilot-target-motion';
 import type { PilotAction, PilotContact, PilotGoal, PilotObservation, PilotSkill } from './fps-pilot';
 
 export const AIM_MODES = ['Reactive', 'Predictive', 'Lucky reads'] as const;
@@ -35,13 +36,7 @@ export function openingMemory(skill: PilotSkill, hint?: HoldHint, random = Math.
   }
 
   function see(o: PilotObservation, contact: PilotContact) {
-    const yaw = o.yaw + contact.yawError, pitch = o.pitch + contact.pitchError;
-    const flat = contact.distance * Math.cos(pitch);
-    const spot = {
-      x: o.position.x - flat * Math.sin(yaw),
-      z: o.position.z - flat * Math.cos(yaw),
-      heightFromEye: contact.distance * Math.sin(pitch),
-    };
+    const spot = observedSpot(o, contact);
     const gap = sighting ? o.time - sighting.lastSeen : Infinity;
     const anchor = sighting?.anchor;
     const sameOpening = anchor && Math.hypot(spot.x - anchor.x, spot.z - anchor.z, spot.heightFromEye - anchor.heightFromEye) <= openingRadius;

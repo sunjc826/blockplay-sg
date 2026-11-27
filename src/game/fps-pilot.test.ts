@@ -152,6 +152,64 @@ it('returns to an ammo station when every carried gun is dry, then resupplies ev
   expect(pilot.decide({ ...dry, time: 2, position: { x: 0, z: -8 }, lootPrompt: 'E · Range resupply' }).action.interact).toBe(true);
 });
 
+it.each([false, true])('tracks a covered opponent without firing or snapping, with aimbot %s', aimbot => {
+  const pilot = createPlayerPilot(undefined, 'Expert', aimbot);
+  const hidden = { id:'behind-wall', distance:16, angularRadius:.02, yawError:.2, pitchError:.05 };
+  for (const time of [1, 1.3, 2]) {
+    const decision = pilot.decide(observation({time}), [hidden]);
+    expect(decision.action.fire).toBe(false);
+    expect(decision.snapAim).toBeUndefined();
+    expect(decision.action.lookX!).toBeLessThan(0);
+  }
+  const visible = { ...hidden, id:'outside', yawError:0, pitchError:0 };
+  expect(pilot.decide(observation({time:2.2, contacts:[visible]}), [hidden]).status).toBe('Engaging visible target');
+  expect(pilot.decide(observation({time:2.5, contacts:[visible]}), [hidden]).action.fire).toBe(true);
+  expect(pilot.decide(observation({time:2.6}), [visible]).action.fire).toBe(false);
+  expect(pilot.decide(observation({time:2.7})).status).toBe('Scanning and patrolling');
+});
+
+describe('visible strafing opponents', () => {
+  it.each([-1, 1])('leads a sustained strafe in direction %i and holds fire between ticks', sign => {
+    const pilot = createPlayerPilot(undefined, 'Expert');
+    let yaw = 0, aiming = false;
+    for (let tick = 0; tick < 16; tick++) {
+      const time = tick / 10, bearing = sign * time * .34;
+      const contact = { id: 'runner', distance: 40, angularRadius: .012, yawError: bearing - yaw, pitchError: 0 };
+      const { action } = pilot.decide(observation({ time, yaw, aiming, contacts: [contact], ballistics: { velocity: 200, drop: 0 } }));
+      yaw = turnFpsLook(yaw, 0, action.lookX!, 0, aiming).yaw;
+      aiming = !!action.aim;
+      if (tick >= 4) {
+        expect(action.fire).toBe(true);
+        // A round released halfway through this input tick reaches the visible runner.
+        const atImpact = bearing + sign * .34 * (.05 + .2);
+        expect(Math.abs(yaw - atImpact)).toBeLessThan(contact.angularRadius);
+      }
+    }
+    expect(pilot.decide(observation({ time: 1.6, yaw, contacts: [] })).action.fire).toBe(false);
+  });
+  it('drops the firing hold on a wide miss, occlusion, a target switch or a reload', () => {
+    const pilot = createPlayerPilot(undefined, 'Expert');
+    const c = { id:'first', distance:20, angularRadius:.02, yawError:0, pitchError:0 };
+    const tick = (time:number, patch:Partial<PilotObservation> = {}) => pilot.decide(observation({ time, contacts:[c], ...patch })).action.fire;
+    expect(tick(0)).toBe(false);
+    expect(tick(.2)).toBe(true);
+    expect(tick(.3, {contacts:[{...c, yawError:.02}]})).toBe(true);
+    expect(tick(.4, {contacts:[{...c, yawError:-.3}]})).toBe(false);
+    expect(tick(.5, {contacts:[]})).toBe(false);
+    expect(tick(.6, {contacts:[{...c,id:'second'}]})).toBe(false);
+    expect(tick(.8, {reloading:true})).toBe(false);
+  });
+  it('cancels camera rotation and observer movement when estimating a visible strafe', () => {
+    const pilot = createPlayerPilot(undefined, 'Expert', true);
+    for (let tick = 0; tick < 5; tick++) {
+      const x = tick, yaw = tick * .04, bearing = Math.atan2(x, 20);
+      const c = { id:'stationary', distance:Math.hypot(x,20), angularRadius:.02, yawError:bearing-yaw, pitchError:0 };
+      const decision = pilot.decide(observation({ time:tick/10, yaw, position:{x,z:0}, contacts:[c], ballistics:{velocity:100,drop:0} }));
+      expect(decision.snapAim?.yaw).toBeCloseTo(c.yawError, 8);
+    }
+  });
+});
+
 describe('streamer reactions to incoming fire', () => {
   const route = observation({ waypoints: [{ id: 'exit', kind: 'checkpoint', x: 0, z: -20 }] });
   it.each([['Expert', 2], ['Practiced', 4], ['Rookie', 7]] as const)(

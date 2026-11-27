@@ -33,3 +33,23 @@ it('reports the signed mouse-look correction without exposing off-screen targets
   expect(visiblePilotContacts(camera, scene, [subject])).toEqual([]);
   mesh.geometry.dispose(); mesh.material.dispose();
 });
+
+it('keeps a covered opponent separate and prefers a visible point on a partially exposed opponent', () => {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, .08, 200);
+  const actor = new THREE.Mesh(new THREE.BoxGeometry(1, 3, 1), new THREE.MeshBasicMaterial());
+  actor.position.z = -12;
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 1, 1), new THREE.MeshBasicMaterial());
+  wall.position.z = -6;
+  scene.add(actor, wall);
+  const subject = { id:'opponent', root:actor, points:[actor.position.clone()], radius:.3 };
+  const covered: ReturnType<typeof visiblePilotContacts> = [];
+  expect(visiblePilotContacts(camera, scene, [subject])).toEqual([]);
+  expect(visiblePilotContacts(camera, scene, [subject], undefined, covered)).toEqual([]);
+  expect(covered.map(c => c.id)).toEqual(['opponent']);
+  covered.length = 0;
+  subject.points.push(new THREE.Vector3(0, 1.45, -12));
+  expect(visiblePilotContacts(camera, scene, [subject], undefined, covered).map(c => c.id)).toEqual(['opponent']);
+  expect(covered).toEqual([]);
+  expect(visiblePilotContacts(camera, scene, [subject], () => true, covered)).toEqual([]);
+  expect(covered).toEqual([]);
+});

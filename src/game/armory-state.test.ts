@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aimSpeedScale, applyArmorDamage, claimElimination, claimReward, collectTraits, consumeItem, isEquipped, jumpScale, slotIsFitted, createProfile, equip, previewLoadout, purchase, purchaseFromVendor, purchaseLevel, resolveLoadout, restoreProfile, type ArmoryProfile, type ExerciseReward } from './armory-state';
+import { withStartingValues, aimSpeedScale, applyArmorDamage, claimElimination, claimReward, collectTraits, consumeItem, isEquipped, jumpScale, slotIsFitted, createProfile, equip, previewLoadout, purchase, purchaseFromVendor, purchaseLevel, resolveLoadout, restoreProfile, type ArmoryProfile, type ExerciseReward } from './armory-state';
 import { ARMORY_CATALOG, CONSUMABLE_LIMIT, itemById } from './armory-catalog';
 import { levelSkip, MAX_LEVEL, MIN_SKIP_PRICE, progression, registerElimination, skipCostFrom, skipCostToLevel, xpForLevel } from './progression';
 import { advanceWeapon, beginReload, createLoadout, findTrait, reloadCommit, DEFAULT_VARIANTS, FPS_WEAPONS, hitDamage, type WeaponTrait } from './fps-rules';
@@ -8,6 +8,16 @@ const veteran = () => ({ ...createProfile(), xp: 5000, credits: 10000, tokens: 1
 const unlock = (id: string) => purchase(veteran(), id).profile;
 const result: ExerciseReward = { id: 'round-1', hits: 8, shots: 30, landed: 28, elapsed: 20, combat: false };
 describe('persistent armory economy', () => {
+  it('sets streamer starting values without losing partial XP or locker contents', () => {
+    const profile = purchase(veteran(), 'sar-vanguard').profile;
+    const level = progression(profile.xp).level;
+    const wallet = withStartingValues(profile, level, 0, 1_000_000);
+    expect(wallet).toEqual({ ...profile, credits: 0, tokens: 1_000_000 });
+    expect(withStartingValues(wallet, MAX_LEVEL, 100, 200)).toEqual({ ...wallet, xp: xpForLevel(MAX_LEVEL), credits: 100, tokens: 200 });
+    for (const values of [[0,0,0], [51,0,0], [1,-1,0], [1,0,1.5], [1,1_000_001,0]]) {
+      expect(withStartingValues(profile, values[0], values[1], values[2])).toBe(profile);
+    }
+  });
   it('charges the rental wallet on purchase and extension while keeping input immutable', () => {
     const base = veteran(), first = purchase(base, 'sar-vanguard').profile, twice = purchase(first, 'sar-vanguard').profile;
     expect(first.tokens).toBe(976); expect(first.credits).toBe(base.credits); expect(base.owned).not.toContain('sar-vanguard'); expect(twice.tokens).toBe(952); expect(twice.rentals['sar-vanguard']).toBe(first.rentals['sar-vanguard'] + 3600000);

@@ -115,6 +115,26 @@ export function projectBox(bounds: THREE.Box3, camera: THREE.Camera, minimum = 0
   return { x0, y0, x1, y1 };
 }
 
+/** Project a local sensor's selected figures into the main view and any scope picture. */
+export function projectIffFrame(subjects: readonly IffSubject[], seen: ReadonlyMap<string, number>, camera: THREE.PerspectiveCamera, scope?: IffScope): IffFrame {
+  const boxes: IffBox[] = [];
+  let aim: IffSide | null = null, aimDistance = Infinity;
+  const zooming = !!scope && scope.visibility > 0;
+  for (const subject of subjects) {
+    const distance = seen.get(subject.id);
+    if (distance === undefined) continue;
+    subject.bounds(box);
+    const shown = projectBox(box, camera, .035);
+    if (shown) boxes.push({ id: subject.id, side: subject.side, distance, ...shown });
+    const zoomed = zooming ? zoomedBox(box, scope!) : null;
+    if (!zoomed) continue;
+    boxes.push({ id: subject.id, side: subject.side, distance, x0: zoomed.x0, y0: zoomed.y0, x1: zoomed.x1, y1: zoomed.y1, zoomed: true });
+    // The nearest body under the reticle, as the nearer one hides what stands behind it.
+    if (zoomed.onReticle && distance < aimDistance) { aim = subject.side; aimDistance = distance; }
+  }
+  return { boxes, lens: zooming ? lensOnScreen(scope!) : null, aim };
+}
+
 /**
  * Which subjects the reader sees, rescanned every IFF_SCAN_SECONDS, and their
  * boxes this frame. `reset` forgets everyone, for a device switched off.
@@ -130,22 +150,7 @@ export function createIffTracker() {
         const pilot: PilotSubject[] = near.map(s => ({ id: s.id, root: s.root, points: s.points, radius: .3 }));
         seen = new Map((pilot.length ? visiblePilotContacts(camera, scene, pilot) : []).filter(c => c.distance <= range).map(c => [c.id, c.distance]));
       }
-      const boxes: IffBox[] = [];
-      let aim: IffSide | null = null, aimDistance = Infinity;
-      const zooming = !!scope && scope.visibility > 0;
-      for (const subject of subjects) {
-        const distance = seen.get(subject.id);
-        if (distance === undefined) continue;
-        subject.bounds(box);
-        const shown = projectBox(box, camera, .035);
-        if (shown) boxes.push({ id: subject.id, side: subject.side, distance, ...shown });
-        const zoomed = zooming ? zoomedBox(box, scope!) : null;
-        if (!zoomed) continue;
-        boxes.push({ id: subject.id, side: subject.side, distance, x0: zoomed.x0, y0: zoomed.y0, x1: zoomed.x1, y1: zoomed.y1, zoomed: true });
-        // The nearest body under the reticle, as the nearer one hides what stands behind it.
-        if (zoomed.onReticle && distance < aimDistance) { aim = subject.side; aimDistance = distance; }
-      }
-      return { boxes, lens: zooming ? lensOnScreen(scope!) : null, aim };
+      return projectIffFrame(subjects, seen, camera, scope);
     },
     reset() { seen.clear(); clock = IFF_SCAN_SECONDS; },
   };

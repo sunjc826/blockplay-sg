@@ -74,9 +74,10 @@ function Stat({ label, value, current, unit = '', lower = false, digits = 0 }: {
 /** A way out of the store into play: a mode and where it starts. */
 export type Deployment = { id: string; label: string; detail: string; onDeploy: () => void };
 
-export default function ArmoryShop({ store: sourceStore, nav, deployments, onEnterRange, rangeLabel = 'Marina FPS', tutorial, onInspectItem, onBrowseContext, ownedOnly: ownedProp, onOwnedOnlyChange }: { ownedOnly?: boolean; onOwnedOnlyChange?: (owned: boolean) => void; onBrowseContext?: (item: ShopItem, family: number, vehicle: MotorVehicleKind) => void; onInspectItem?: (item: ShopItem, family: number, vehicle: MotorVehicleKind) => void; tutorial?: { onComplete: () => void; onExit: () => void }; store: ArmoryStore; nav?: ReactNode; deployments?: readonly Deployment[]; onEnterRange?: () => void; rangeLabel?: string }) {
+export default function ArmoryShop({ store: sourceStore, stateKey: customStateKey, nav, deployments, onEnterRange, rangeLabel = 'Marina FPS', tutorial, onInspectItem, onBrowseContext, ownedOnly: ownedProp, onOwnedOnlyChange }: { stateKey?: string; ownedOnly?: boolean; onOwnedOnlyChange?: (owned: boolean) => void; onBrowseContext?: (item: ShopItem, family: number, vehicle: MotorVehicleKind) => void; onInspectItem?: (item: ShopItem, family: number, vehicle: MotorVehicleKind) => void; tutorial?: { onComplete: () => void; onExit: () => void }; store: ArmoryStore; nav?: ReactNode; deployments?: readonly Deployment[]; onEnterRange?: () => void; rangeLabel?: string }) {
   const store = storeWithAudio(sourceStore);
-  const stateKey = (useStreamerActive() ? 'streamer.' : '')+(nav ? 'store' : 'debug-store');
+  const streaming = useStreamerActive();
+  const stateKey = customStateKey ?? ((streaming ? 'streamer.' : '') + (nav ? 'store' : 'debug-store'));
   useEffect(() => {
     prepareStoreAudio();
     const visibility = () => { if (document.hidden) stopStoreAudio(); };

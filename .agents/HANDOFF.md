@@ -18050,3 +18050,11 @@ TypeScript and 57 focused tests passed. A 4.5-second Chrome capture of the same 
 A directional shot indicator in the range or arena gives the streamer a heading at impact. The local pilot interrupts the route after its skill-dependent recognition delay, turns, and checks that direction briefly. A visible contact there goes through ordinary targeting. If the area is clear, the pilot resumes its plan. Repeated hits update the heading and a grenade dodge takes priority.
 
 The pilot tests cover all three skill levels, route resumption, a second hit across the yaw boundary, visible target acquisition, takeover and expiry, and a turn spanning a long frame. The typecheck and 60 focused tests passed.
+
+## 2026-11-28 — Streamer profile, equipment and moving opponents
+
+Streamer setup opens the saved sandbox armory before a run. Starting profile edits level, credits and tokens. Keeping the same level preserves partial XP. Manage inventory applies the displayed budget and opens the locker and store. Purchases, rentals, carry slots and equipped items use the existing economy. Starting a session hands the prepared profile to the game, including when browser storage is unavailable.
+
+The pilot estimates sideways movement from consecutive visible contacts, accounting for camera movement. It leads a steady strafe and holds the trigger through small corrections. The separate Wallhacks switch starts off. It supplies covered contacts to the solo streamer’s local controller and draws red boxes in the gameplay view. Visible contacts take priority and the pilot releases fire on loss of sight.
+
+Chrome covered changing the level, rejecting an invalid level, buying food, renting and equipping a weapon, the remaining wallet at launch, player-profile isolation and a narrow inventory layout. The Wallhacks choice survived a reload with Aimbot off. A controlled moving-target comparison using the game's sight sensor, weapon clock and projectile simulation produced 0 hits with the previous pilot and 15 with the revised Expert. It held fire through the covered portion. A WebGL pixel check confirmed the hidden figure's box appeared on the wall.

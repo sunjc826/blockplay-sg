@@ -456,7 +456,7 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
       return frame.exposure * gain;
     },
     /** `iffFrame` is the IFF reader's boxes, already projected; drawn only while the reader is up. */
-    end(spec: VisionSpec | undefined, state: VisionState, time: number, iffFrame: IffFrame = EMPTY_IFF_FRAME) {
+    end(spec: VisionSpec | undefined, state: VisionState, time: number, iffFrame: IffFrame = EMPTY_IFF_FRAME, wallFrame: IffFrame = EMPTY_IFF_FRAME) {
       if (saved) {
         if (saved.background && scenes.world.background instanceof THREE.Color) scenes.world.background.copy(saved.background);
         if (saved.fog && scenes.world.fog) scenes.world.fog.color.copy(saved.fog);
@@ -466,6 +466,7 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
       mount.update(spec, state, viewport.x / viewport.y); mount.render(renderer);
       // Off, the canvas has gone back to the naked eye; the dying picture is the last one the device drew.
       if (spec && visionHasPicture(spec) && visionMountPose(state.mount).cover > 0 && (spec.kind !== 'nvg' || state.tube > 0)) post.present(spec, state, { gain, day, time, hold: state.calibrating > 0 || !state.on });
+      if (wallFrame.boxes.length) iff.draw(renderer, wallFrame, 9, .75);
       if (spec && iffActive(spec, state)) iff.draw(renderer, iffFrame, spec.kind === 'nvg' && state.tube >= .5 ? visionAperture(spec) : 9, 1);
     },
     dispose() { materials.dispose(); post.dispose(); mount.dispose(); iff.dispose(); },

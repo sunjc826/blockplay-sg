@@ -235,7 +235,9 @@ export default function GameMenu({ screen, sandbox = false }: { screen: Screen; 
   return sandbox ? <SandboxMenu screen={screen}/> : <MenuScreens screen={screen} armory={player} sandbox={false}/>;
 }
 function SandboxMenu({screen}:{screen:Screen}) {
-  const sandbox = useArmory(true);
+  const streamer = useStreamer();
+  const sandbox = useArmory(true, streamer?.preparedProfile);
+  useLayoutEffect(() => { if (streamer) streamer.preparedProfile = undefined; }, [streamer]);
   return <MenuScreens screen={screen} armory={sandbox} sandbox/>;
 }
 function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<typeof useArmory>;sandbox:boolean}) {

@@ -1,3 +1,4 @@
+import type { ArmoryProfile } from '../game/armory-state';
 import type { CamState } from '../game/facecam/scene';
 import type { Signal } from '../game/facecam/acting';
 import { LEVELS } from '../game/streamer-familiarity';
@@ -47,7 +48,7 @@ function controller() {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     session.settings = {personaId:castPersona(saved.personaId)?.role === 'streamer' ? saved.personaId : 'pro',
-      webcamQuality:readWebcamQuality(saved.webcamQuality), micQuality:readMicQuality(saved.micQuality), aimbot:saved.aimbot === true, aimMode:readAimMode(saved.aimMode), skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
+      webcamQuality:readWebcamQuality(saved.webcamQuality), micQuality:readMicQuality(saved.micQuality), aimbot:saved.aimbot === true, wallhacks:saved.wallhacks === true, aimMode:readAimMode(saved.aimMode), skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
       facecam:typeof saved.facecam==='boolean'?saved.facecam:undefined, clean:saved.clean === true, screenshots:saved.screenshots !== false, voice:saved.voice === true, keepLearning:saved.keepLearning === true};
   } catch { /* Use the session defaults. */ }
   const s = Object.assign(session, {
@@ -73,7 +74,7 @@ function controller() {
     },
     closeAudio() { s.player.stop(); void s.menuAudio?.close().catch(() => {}); s.menuAudio = null; },
     dock: (_node:HTMLDivElement|null) => {},
-    nextPlan:0, defaultFacecam:false,
+    nextPlan:0, defaultFacecam:false, preparedProfile: undefined as ArmoryProfile | undefined,
     startRegion:undefined as RegionId | undefined,
     account: (_result:CastAccounting) => {},
     open: (_region?:RegionId) => {},
@@ -158,7 +159,7 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
       return decision;
     },s.speak,mode === 'tutorial' ? [] : zoneSectors(e.castRegion).map(s => s.id));
     const previousStrategy = latest.current.hud.pilotStrategy === 'llm' ? 'llm' : 'local';
-    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings),s.settings.aimbot,s.settings.aimMode);
+    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings),s.settings.aimbot,s.settings.aimMode,s.settings.wallhacks);
     const timer = mode !== 'tutorial' ? window.setInterval(() => learnFromHud(s,e.castRegion,latest.current.hud),1000) : undefined;
     return () => {
       window.clearInterval(timer); s.leaveSector();
@@ -309,8 +310,8 @@ function StreamerOverlay({session:s}:{session:ReturnType<typeof controller>}) {
   return <>{createPortal(<>
     {panel && <StreamerSetup status={status} onStatus={setStatus} settings={settings} onSettings={setSettings}
       memorySummary={s.savedSummary(settings.personaId)} onForget={()=>s.forget(settings.personaId)} onKeepLearning={keepLearning}
-      usage={usageLabel} onClose={()=>setPanel(false)} onStart={()=>{
-        setPanel(false); requestLeave(() => {setUsage({cost:0,tokens:0,priced:false}); s.nextPlan=0; s.defaultFacecam=defaultCamera(); s.start(settings); s.player.setMicQuality(readMicQuality(settings.micQuality)); s.save(); s.unlock();});
+      usage={usageLabel} onClose={()=>setPanel(false)} onStart={profile=>{
+        setPanel(false); requestLeave(() => {s.preparedProfile=profile; setUsage({cost:0,tokens:0,priced:false}); s.nextPlan=0; s.defaultFacecam=defaultCamera(); s.start(settings); s.player.setMicQuality(readMicQuality(settings.micQuality)); s.save(); s.unlock();});
       }}/>}
     {active && createPortal(<div className="streamer-chip" data-streamer-controls><strong>{name}</strong>
       {state.phase === 'paused' && <><span>Paused</span><button onClick={()=>s.stop()}>Take control</button><button ref={resumeButton} onClick={()=>{ s.unlock(); s.resume(); }}>Resume</button></>}

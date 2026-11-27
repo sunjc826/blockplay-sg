@@ -1,5 +1,10 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { AudioLines, Brain, Camera, Check, Crosshair, Flame, KeyRound, MessageSquare, Mic, Play, Radio, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { AudioLines, Brain, Camera, Check, Crosshair, Eye, Flame, KeyRound, MessageSquare, Mic, Play, Radio, ShieldCheck, X } from 'lucide-react';
+import ArmoryInventory from './ArmoryInventory';
+import ArmoryShop from './ArmoryShop';
+import { useArmory } from '../game/use-armory';
+import { MAX_PROFILE_BALANCE, type ArmoryProfile } from '../game/armory-state';
+import { MAX_LEVEL, progression } from '../game/progression';
 import { DEFAULT_WEBCAM, WEBCAM_QUALITIES, type WebcamQuality } from '../game/facecam/quality';
 import { MIC_QUALITIES, DEFAULT_MIC, type MicQuality } from '../lib/streamer-mic';
 import { CAST_PERSONAS } from '../game/ai-cast-personas';
@@ -32,7 +37,7 @@ type Props = {
   onKeepLearning: (keep: boolean) => void;
   usage: string;
   onClose: () => void;
-  onStart: () => void;
+  onStart: (profile: ArmoryProfile) => void;
 };
 const personas = CAST_PERSONAS.filter(persona => persona.role === 'streamer');
 const personaIcons = { pro: Crosshair, rager: Flame, 'comic-streamer': Mic };
@@ -88,7 +93,25 @@ export function WebcamQualitySlider({value = DEFAULT_WEBCAM, change}: {value?: W
 
 export function StreamerSetup({status, onStatus, settings, onSettings, memorySummary, onForget, onKeepLearning, usage, onClose, onStart}: Props) {
   const dialog = useRef<HTMLElement>(null);
-  useModalFocus(dialog, true, onClose);
+  const armory = useArmory(true);
+  const [gearView, setGearView] = useState<'inventory' | 'store' | null>(null);
+  const [profileSaved, setProfileSaved] = useState(false);
+  const profileForm = useRef<HTMLFormElement>(null);
+  const manage = useRef<HTMLButtonElement>(null), back = useRef<HTMLButtonElement>(null);
+  const wasManaging = useRef(false);
+  useModalFocus(dialog, true, gearView ? () => setGearView(null) : onClose);
+  useLayoutEffect(() => {
+    if (gearView && !wasManaging.current) back.current?.focus();
+    if (!gearView && wasManaging.current) manage.current?.focus();
+    wasManaging.current = !!gearView;
+  }, [gearView]);
+
+  function applyProfile() {
+    const form = profileForm.current;
+    if (!form || !form.reportValidity()) return;
+    const fields = new FormData(form);
+    return armory.setStartingValues(Number(fields.get('level')), Number(fields.get('credits')), Number(fields.get('tokens')));
+  }
   const [showLogin, setShowLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -128,6 +151,17 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
   const quota = status?.quota;
   const limitReached = !!quota && quota.used >= quota.limit;
   const voice = status?.voice;
+  if (gearView) return <div className="stream-setup-backdrop"><section className="stream-armory" role="dialog" aria-modal="true" aria-labelledby="stream-armory-title" ref={dialog}>
+    <header className="stream-armory-header">
+      <MenuButton ref={back} onClick={() => setGearView(null)}>Back to setup</MenuButton>
+      <h2 id="stream-armory-title">Streamer armory</h2>
+      <div role="group" aria-label="Streamer equipment views">{(['inventory', 'store'] as const).map(view =>
+        <MenuButton key={view} aria-pressed={gearView === view} onClick={() => setGearView(view)}>{view === 'store' ? 'Store' : 'Inventory'}</MenuButton>)}</div>
+    </header>
+    <div className="stream-armory-body" key={gearView}>{gearView === 'inventory'
+      ? <ArmoryInventory store={armory} nav={<strong>Inventory</strong>} stateKey="streamer.prep.inventory"/>
+      : <ArmoryShop store={armory} nav={<strong>Store</strong>} stateKey="streamer.prep.store"/>}</div>
+  </section></div>;
   return <div className="stream-setup-backdrop"><section className="stream-setup" role="dialog" aria-modal="true" aria-labelledby="stream-setup-title" ref={dialog}>
     <div className="stream-setup-scroll">
       <header className="stream-setup-header">
@@ -183,6 +217,25 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
               detail={['Starts with the district layout. Can learn landmarks as it explores.', 'Recognizes local landmarks and supply spots on arrival.', 'Also knows shortcuts, lookouts and routes between sectors.'][knowledge]}
               onChange={index => onSettings({...settings, knowledge:LEVELS[index]})}/>
           </fieldset>
+          <form ref={profileForm} onChange={() => setProfileSaved(false)} onSubmit={event => {
+            event.preventDefault();
+            if (applyProfile()) setProfileSaved(true);
+          }}>
+            <fieldset className="stream-experience stream-profile">
+              <legend>Starting profile</legend>
+              <div className="stream-profile-fields">
+                <label>Level<input name="level" type="number" min={1} max={MAX_LEVEL} required defaultValue={progression(armory.profile.xp).level}/></label>
+                <label>Credits<input name="credits" type="number" min={0} max={MAX_PROFILE_BALANCE} required defaultValue={armory.profile.credits}/></label>
+                <label>Tokens<input name="tokens" type="number" min={0} max={MAX_PROFILE_BALANCE} required defaultValue={armory.profile.tokens}/></label>
+              </div>
+              <small>All three streamers share this wallet and locker.</small>
+              <div className="stream-profile-actions">
+                <MenuButton type="submit">Save profile</MenuButton>
+                <MenuButton ref={manage} onClick={() => { if (applyProfile()) { setProfileSaved(false); setGearView('inventory'); } }}>Manage inventory</MenuButton>
+              </div>
+              <small role="status">{armory.saveError ? 'Browser storage is unavailable. Changes last for this session.' : profileSaved ? 'Streamer profile saved.' : ''}</small>
+            </fieldset>
+          </form>
         </section>
         <section aria-labelledby="stream-settings-title">
           <h3 id="stream-settings-title">Session settings</h3>
@@ -190,6 +243,9 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
             <Crosshair/><span><strong>Aimbot</strong><small id="stream-aimbot-detail">Snaps onto visible opponents. Your streamer tries to play it cool.</small></span>
             <input type="checkbox" aria-label="Aimbot" aria-describedby="stream-aimbot-detail" checked={!!settings.aimbot} onChange={event => onSettings({...settings, aimbot:event.target.checked})}/>
           </label>
+          <Setting icon={<Eye/>} title="Wallhacks" checked={!!settings.wallhacks}
+            detail="Marks opponents behind cover and tracks them until they come into view."
+            change={value => onSettings({...settings, wallhacks:value})}/>
           <SettingSlider label="Predictive aiming" names={AIM_MODES} value={AIM_MODES.indexOf(aimMode)}
             detail={{
               Reactive:'Briefly holds the scope when a target disappears.',
@@ -213,7 +269,7 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
     <footer className="stream-setup-footer">
       <div role="status"><strong>{status ? status.available ? status.provider + ' · ' + status.model : 'Streamer provider unavailable' : problem ? 'Service unavailable' : 'Checking availability…'}</strong>
         {quota && <small>Session usage · {usage}</small>}</div>
-      <MenuButton variant="primary" disabled={!status?.available || limitReached || busy} onClick={onStart}><Play size={16} fill="currentColor"/>Start streamer</MenuButton>
+      <MenuButton variant="primary" disabled={!status?.available || limitReached || busy} onClick={() => { const profile = applyProfile(); if (profile) onStart(profile); }}><Play size={16} fill="currentColor"/>Start streamer</MenuButton>
     </footer>
   </section></div>;
 }
