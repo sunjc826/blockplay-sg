@@ -17994,3 +17994,9 @@ Verified a local Chrome tab recording with a visible test marker and an audible 
 - **Checked:** vitest (4939 pass), `tsc --noEmit`, `pnpm build`; the fixture in the Browser pane (all three desks, the slam); a live streamer run as the rager with the facecam top right and both switches reading correctly; real spoken lines with the rule ("check store first… see got anything worth buying or not").
 - **Not checked:** the facecam's cost on a real GPU or a phone; reactions during a real match (only the store was reached in the live run); the owner has not yet heard the spoken-rule lines in the game.
 - **Other sessions** landed a redesigned streamer setup panel (d7c6a14) and clip recording (ea2d3ce) in between.
+
+## 2026-11-27 — Independent streamer skill and map knowledge
+
+Streamer setup offers three levels each for playing skill and starting map knowledge. The local pilot uses the selected tracking speed and reaction time. The familiarity tracker applies the selected starting level to each sector, then combines it with earned experience. Saving records only actual play, and Forget restores the current run’s starting level. Existing settings default to Practiced and Newcomer.
+
+Checked pilot handling, familiarity, session memory and remembered-place selection in the focused suites. Chrome covered keyboard operation, mixed settings, a 320 px viewport, starting a session and restoring its settings after reload.

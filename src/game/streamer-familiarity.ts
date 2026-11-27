@@ -44,7 +44,8 @@ export function learningSummary(districts:Districts) {
 }
 
 /** Gameplay clock, scoped to the current visit. Suspensions break the clock without inventing a return. */
-export function familiarity(seed:Districts = {}) {
+export function familiarity(seed:Districts = {}, startingLevel:FamiliarityLevel = LEVELS[0]) {
+  const effectiveLevel = (c:Counters) => LEVELS[Math.max(LEVELS.indexOf(startingLevel), LEVELS.indexOf(level(c)))];
   const districts = structuredClone(seed);
   let visit = '', since = 0, counted = false, last:number|undefined;
   function leave() { visit = ''; last = undefined; }
@@ -64,15 +65,20 @@ export function familiarity(seed:Districts = {}) {
       last += elapsed;
       const rows = districts[region] ??= {};
       const c = rows[sector] ??= {seconds:0,visits:0,incidents:0};
-      const before = level(c);
+      const before = effectiveLevel(c);
       since += elapsed; c.seconds += elapsed;
       if (incident) c.incidents++;
       if (!counted && (since >= THROUGH_SECONDS || incident)) { c.visits++; counted = true; }
-      const after = level(c);
+      const after = effectiveLevel(c);
       return {promoted:before !== after ? after : undefined};
     },
     levels(region:RegionId):SectorLevels {
-      return Object.fromEntries(Object.entries(districts[region] ?? {}).map(([id,c]) => [id,level(c)]));
+      const levels:SectorLevels = {};
+      if (startingLevel !== LEVELS[0]) {
+        for (const sector of zoneSectors(region)) levels[sector.id] = startingLevel;
+      }
+      for (const [id,c] of Object.entries(districts[region] ?? {})) levels[id] = effectiveLevel(c);
+      return levels;
     },
     serialize:() => JSON.stringify({version:1,districts}),
   };

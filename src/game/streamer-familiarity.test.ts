@@ -82,3 +82,25 @@ it('ignores corrupt versions, obsolete sectors and malformed counters while pres
     [court.id]:good,unknown:good,station:{...good,seconds:-1},gateway:{...good,visits:'2'},dawson:{...good,notes:[]}
   }}}))).toEqual({queenstown:{[court.id]:good}});
 });
+
+it('combines starting knowledge with earned learning without saving invented visits', () => {
+  const disk = new Map<string,string>();
+  vi.stubGlobal('localStorage',{getItem:(k:string)=>disk.get(k) ?? null,setItem:(k:string,v:string)=>disk.set(k,v),removeItem:(k:string)=>disk.delete(k)});
+  const s = streamerSession();
+  s.start({...settings, skill:'Rookie', knowledge:'been through', keepLearning:true});
+  const other = zoneSectors(region).find(sector => sector.id !== court.id)!;
+  expect(s.levels(region)[court.id]).toBe('been through');
+  expect(Object.values(s.levels('changi'))).toEqual(zoneSectors('changi').map(() => 'been through'));
+  s.handoff('play'); s.observe(region,court,0,true); s.observe(region,court,2,true);
+  expect(s.takeEvents()).toEqual([]);
+  s.observe(region,court,WELL_SECONDS,true);
+  expect(s.levels(region)[court.id]).toBe('knows well');
+  s.stop();
+  expect(Object.keys(readLearning(disk.get(learningKey('pro'))!)[region]!)).toEqual([court.id]);
+  s.start({...settings, skill:'Expert', keepLearning:true});
+  expect(s.levels(region)).toEqual({[court.id]:'knows well'});
+  s.start({...settings, knowledge:'knows well'});
+  s.forget('pro');
+  expect(s.levels(region)[other.id]).toBe('knows well');
+  expect(disk.has(learningKey('pro'))).toBe(false);
+});

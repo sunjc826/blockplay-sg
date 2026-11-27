@@ -1,6 +1,6 @@
 import type { CastAudio } from '../lib/cast-stream';
 import { playHistory, readHistory, type GameLocation, type GameStats } from './streamer-history';
-import { familiarity, learningSummary, readLearning } from './streamer-familiarity';
+import { familiarity, learningSummary, readLearning, type FamiliarityLevel } from './streamer-familiarity';
 import type { RegionId } from './region-ids';
 import type { ZoneSector } from './zone-sectors';
 import { sessionNotes } from './streamer-notes';
@@ -8,9 +8,10 @@ import { castMemory } from './ai-cast';
 import { menuTrip } from './streamer-menu';
 import type { FpsHud } from './fps-engine';
 import type { Wallet } from './streamer-contract';
+import type { PilotSkill } from './fps-pilot';
 
 export type StreamPhase = 'off' | 'menu' | 'play' | 'paused';
-export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; facecam?:boolean; voice?:boolean; keepLearning?:boolean }
+export interface StreamSettings { personaId:string; clean:boolean; screenshots:boolean; skill?:PilotSkill; knowledge?:FamiliarityLevel; facecam?:boolean; voice?:boolean; keepLearning?:boolean }
 
 export function phaseForHud(hud: Pick<FpsHud,'phase'|'deathRecap'|'arenaSelf'>): 'menu' | 'play' {
   return hud.phase === 'deploying' || hud.phase === 'playing' && !hud.deathRecap && hud.arenaSelf?.alive !== false ? 'play' : 'menu';
@@ -92,7 +93,7 @@ export function streamerSession() {
       try { localStorage.removeItem(learningKey(persona)); localStorage.removeItem(historyKey(persona)); } catch { /* Session reset still applies. */ }
       if (state.phase !== 'off' && session.settings.personaId === persona) {
         history = playHistory(); historyDirty = false; forgottenRun = currentRun;
-        learning = familiarity(); dirty = false;
+        learning = familiarity({},session.settings.knowledge); dirty = false;
         events = events.filter(text => !text.startsWith('Map familiarity ·'));
         session.game?.forgetPlan?.();
       }
@@ -107,7 +108,7 @@ export function streamerSession() {
     start(settings:StreamSettings) {
       saveHistory(); history = playHistory(settings.keepLearning ? savedHistory(settings.personaId) : []); historyDirty = false;
       currentRun = forgottenRun = null;
-      saveLearning(); learning = familiarity(settings.keepLearning ? savedLearning(settings.personaId) : {}); dirty = false;
+      saveLearning(); learning = familiarity(settings.keepLearning ? savedLearning(settings.personaId) : {},settings.knowledge); dirty = false;
       session.started = Date.now(); session.settings = {...settings}; notes.clear(); memory.clear(); events = []; physical=[]; session.trip = menuTrip();
       state = {...state,caption:'',serial:state.serial+1}; set('menu');
     },

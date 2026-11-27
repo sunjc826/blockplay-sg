@@ -197,7 +197,7 @@ import { createEncikRadio, type EncikAddress, type EncikCallout, type EncikEvent
 import { createEncikAudio } from './encik-audio';
 import { encikRecordingUrl } from './encik-recordings';
 import { createMatchAnnouncer, createMatchCallQueue, matchCallPriority, matchMode, matchResultEvent, matchStartEvent, type MatchCallEvent } from './match-callouts';
-import { createPlayerPilot, normalizePilotAction, PILOT_HEALING_KINDS, PILOT_INTERVAL, type PilotObservation, type PilotGoal, type PlayerPilot } from './fps-pilot';
+import { createPlayerPilot, normalizePilotAction, PILOT_HEALING_KINDS, PILOT_INTERVAL, type PilotSkill, type PilotObservation, type PilotGoal, type PlayerPilot } from './fps-pilot';
 import { visiblePilotContacts, type PilotSubject } from './fps-pilot-perception';
 import { createStrategyPlanner, llmPilotStrategy } from './pilot-strategy';
 import { findWorldRoute } from './world-zones';
@@ -2443,7 +2443,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   let sectorNavigator:ReturnType<typeof createVerticalNavigator> | undefined;
-  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy) {
+  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill) {
     if (disposed || (mode === 'streamer' && !streamer) || mode === strategyMode) return;
     pilot.reset(); strategicPlanner?.reset(); clearInput();
     strategyMode = mode; strategicPlanner = mode === 'streamer' && streamer ? createStrategyPlanner(streamer,undefined,{
@@ -2469,7 +2469,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         return support !== null && footMovement.canOccupy(p.x,support,p.z,.38,1.8,vehicles.footObstacles().slice(world.obstacles.length));
       }),
     }) : mode === 'llm' ? createStrategyPlanner(llmPilotStrategy()) : null;
-    pilot = createPlayerPilot(strategicPlanner ?? undefined);
+    pilot = createPlayerPilot(strategicPlanner ?? undefined, mode === 'streamer' ? skill : undefined);
     hud.pilotStrategy = mode; hud.pilotPlan = mode === 'llm' ? 'Waiting for the strategist' : 'Local utility planner';
     nextPilotAt = 0; publish();
   }

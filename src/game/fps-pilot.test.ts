@@ -150,3 +150,20 @@ it('returns to an ammo station when every carried gun is dry, then resupplies ev
   expect(pilot.decide(dry).status).toBe('Returning for ammunition');
   expect(pilot.decide({ ...dry, time: 2, position: { x: 0, z: -8 }, lootPrompt: 'E · Range resupply' }).action.interact).toBe(true);
 });
+
+it('varies tracking and first-shot timing with playing skill while keeping the default handling', () => {
+  const contact = {id:'target', yawError:.06, pitchError:0, angularRadius:.02, distance:10};
+  const response = (skill?: 'Rookie' | 'Practiced' | 'Expert') => {
+    const pilot = createPlayerPilot(undefined, skill);
+    const turn = pilot.decide(observation({contacts:[contact]})).action.lookX!;
+    const fire = [1.2, 1.4, 1.8].map(time => pilot.decide(observation({time, contacts:[{...contact,yawError:0}]})).action.fire);
+    return {turn:Math.abs(turn), fire};
+  };
+  const rookie = response('Rookie'), practiced = response('Practiced'), expert = response('Expert');
+  expect(rookie.turn).toBeLessThan(practiced.turn);
+  expect(expert.turn).toBeGreaterThan(practiced.turn);
+  expect(rookie.fire).toEqual([false,false,true]);
+  expect(practiced.fire).toEqual([false,true,true]);
+  expect(expert.fire).toEqual([true,true,true]);
+  expect(response()).toEqual(practiced);
+});

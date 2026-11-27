@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AudioLines, Brain, Camera, Check, Crosshair, Flame, KeyRound, MessageSquare, Mic, Play, Radio, ShieldCheck, X } from 'lucide-react';
 import { CAST_PERSONAS } from '../game/ai-cast-personas';
+import { DEFAULT_PILOT_SKILL, PILOT_SKILLS } from '../game/fps-pilot';
+import { LEVELS } from '../game/streamer-familiarity';
 import type { StreamSettings } from '../game/streamer-session';
 import { castResetTime, type CastQuota, type CastVoiceStatus } from '../lib/cast-client';
 import { useModalFocus } from '../lib/use-modal-focus';
@@ -55,6 +57,19 @@ function Setting({icon, title, detail, checked, disabled, change}: {
   </label>;
 }
 
+function ExperienceSlider({label, names, value, detail, onChange}: {
+  label:string; names:readonly string[]; value:number; detail:string; onChange:(index:number) => void;
+}) {
+  const detailId = useId();
+  return <label className="stream-experience-slider">
+    <span><strong>{label}</strong><b>{names[value]}</b></span>
+    <input type="range" min={0} max={names.length - 1} step={1} value={value}
+      aria-label={label} aria-valuetext={names[value]} aria-describedby={detailId}
+      onKeyDown={event => event.stopPropagation()} onChange={event => onChange(event.currentTarget.valueAsNumber)}/>
+    <small id={detailId}>{detail}</small>
+  </label>;
+}
+
 export function StreamerSetup({status, onStatus, settings, onSettings, memorySummary, onForget, onKeepLearning, usage, onClose, onStart}: Props) {
   const dialog = useRef<HTMLElement>(null);
   useModalFocus(dialog, true, onClose);
@@ -92,6 +107,7 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
     }
   }
 
+  const knowledge = LEVELS.indexOf(settings.knowledge ?? LEVELS[0]);
   const quota = status?.quota;
   const limitReached = !!quota && quota.used >= quota.limit;
   const voice = status?.voice;
@@ -141,6 +157,15 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
               <span className="stream-persona-check">{selected && <Check size={12}/>}</span>
             </MenuItemCard>;
           })}</div>
+          <fieldset className="stream-experience">
+            <legend>Starting experience</legend>
+            <ExperienceSlider label="Playing skill" names={PILOT_SKILLS} value={PILOT_SKILLS.indexOf(settings.skill ?? DEFAULT_PILOT_SKILL)}
+              detail="Sets how quickly the streamer tracks and reacts to opponents."
+              onChange={index => onSettings({...settings, skill:PILOT_SKILLS[index]})}/>
+            <ExperienceSlider label="Map knowledge" names={['Newcomer', 'Familiar', 'Local expert']} value={knowledge}
+              detail={['Starts with the district layout. Can learn landmarks as it explores.', 'Recognizes local landmarks and supply spots on arrival.', 'Also knows shortcuts, lookouts and routes between sectors.'][knowledge]}
+              onChange={index => onSettings({...settings, knowledge:LEVELS[index]})}/>
+          </fieldset>
         </section>
         <section aria-labelledby="stream-settings-title">
           <h3 id="stream-settings-title">Session settings</h3>

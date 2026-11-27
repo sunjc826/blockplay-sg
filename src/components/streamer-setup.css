@@ -68,3 +68,10 @@
   .stream-setup-header { padding-left:16px; }
 }
 @media (forced-colors:active) { .stream-setup-row input { appearance:auto; } .stream-setup-row input::before { display:none; } }
+
+.stream-experience { min-width:0; margin:18px 0 0; padding:0; border:0; }
+.stream-experience legend { margin-bottom:8px; padding:0; color:var(--ui-action); font-size:var(--ui-caption); font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.stream-experience-slider { display:block; margin-bottom:12px; }
+.stream-experience-slider > span { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.stream-experience-slider b { color:var(--ui-action); font-size:var(--ui-caption); }
+.stream-experience-slider input { display:block; width:100%; height:24px; margin:0; accent-color:var(--ui-action); cursor:pointer; }

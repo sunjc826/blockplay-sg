@@ -33,6 +33,15 @@ export interface PilotDecision { goal: PilotGoal; status: string; action: PilotA
 /** A future strategic planner chooses intentions; only this action path drives the player. */
 export interface PilotPlanner { chooseGoal(observation: Readonly<PilotObservation>): PilotGoal; preferredWaypoint?(): string | null; blocked?(): void; preferredSector?(): {name:string;x:number;z:number} | null }
 export interface PlayerPilot { decide(observation: Readonly<PilotObservation>): PilotDecision; reset(): void }
+export const PILOT_SKILLS = ['Rookie', 'Practiced', 'Expert'] as const;
+export type PilotSkill = typeof PILOT_SKILLS[number];
+export const DEFAULT_PILOT_SKILL: PilotSkill = 'Practiced';
+const handling = {
+  Rookie: { tracking: .38, reactionSeconds: .7 },
+  Practiced: { tracking: .7, reactionSeconds: .35 },
+  Expert: { tracking: .9, reactionSeconds: .15 },
+} satisfies Record<PilotSkill, { tracking: number; reactionSeconds: number }>;
+
 export const PILOT_INTERVAL = .1;
 export const MAX_PILOT_MOUSE_DELTA = 100;
 /** Wait for a sustained lull rather than treating a lost sight picture as safety. */
@@ -57,7 +66,8 @@ export const localPilotPlanner: PilotPlanner = {
 };
 
 /** Local finite-state pilot. Memory contains only prior observations and attempted movement. */
-export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner): PlayerPilot {
+export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL): PlayerPilot {
+  const { tracking, reactionSeconds } = handling[skill];
   let target = '', seenSince = 0, lastSeenAt = -Infinity, lastPosition: PilotObservation['position'] | undefined;
   let adsBlockedUntil = 0;
   let stuck = 0, moving = false, evadeUntil = 0, previousTime = 0;
@@ -127,8 +137,8 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner): Pl
       const error = Math.hypot(contact.yawError, aimPitch);
       const aligned = error < Math.max(.004, Math.min(.025, contact.angularRadius * .65));
       return result('Engaging visible target', {
-        callout: 'contact', lookX: -contact.yawError / sensitivity * .7, lookY: -aimPitch / sensitivity * .7,
-        aim: o.time >= adsBlockedUntil && error < (o.aiming ? .15 : .035), fire: aligned && o.time - seenSince >= .35,
+        callout: 'contact', lookX: -contact.yawError / sensitivity * tracking, lookY: -aimPitch / sensitivity * tracking,
+        aim: o.time >= adsBlockedUntil && error < (o.aiming ? .15 : .035), fire: aligned && o.time - seenSince >= reactionSeconds,
       });
     }
     target = ''; // Never track an enemy once it leaves view.

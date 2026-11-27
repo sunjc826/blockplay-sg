@@ -69,7 +69,9 @@ The streamer's separate 20-entry notebook records sector visits, visible contact
 
 ### Learning a district
 
-A new streamer starts with the regular’s district brief. The session samples its sector once a second on the gameplay clock while it is alive and playing. Menus, deployment, pauses and time spent dead earn no presence. The smallest containing sector owns an overlap. Time between named sectors earns nothing.
+Streamer setup has independent **Playing skill** and **Map knowledge** sliders. Rookie, Practiced (the default) and Expert change how quickly the local pilot tracks a visible opponent and takes its first shot. Skill stays fixed during a run. Newcomer (the default), Familiar and Local expert start every district at Heard of, Been through and Knows well respectively. A higher earned level takes precedence. Starting knowledge adds no visits to the persona’s saved history, and Forget returns the active session to its selected starting knowledge.
+
+Every streamer receives the district brief. The session samples its sector once a second on the gameplay clock while it is alive and playing. Menus, deployment, pauses and time spent dead earn no presence. The smallest containing sector owns an overlap. Time between named sectors earns nothing.
 
 | Familiarity | When it applies | What the streamer can recall |
 | --- | --- | --- |
