@@ -1,3 +1,4 @@
+import type { Visit } from '../../src/game/facecam/visitors';
 import { facecamState } from '../../src/game/facecam/scene';
 import { cameraCanvas, schedule } from '../../src/game/facecam/playback';
 import { actions, type Reaction } from '../../src/game/facecam/acting';
@@ -49,6 +50,8 @@ const views = (Object.keys(names) as Persona[])
     const cam = cameraCanvas(canvas, state, (text) => {
       event.textContent = text;
     });
+    const visitor = query.get('visitor');
+    if (visitor) state.visitors.start(visitor as Visit);
     if (named in actions) state.acting.perform(named);
     if (query.has('slam') && id === 'rager') state.acting.perform('slam');
     return { state, cam, event };

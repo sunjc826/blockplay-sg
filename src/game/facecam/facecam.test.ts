@@ -4,6 +4,7 @@ import { DeskInput, keyFingers, keyboardKeys, mouthOpening, pad, type Persona } 
 import type { PilotAction } from '../fps-pilot';
 import { BODY_LIMIT, Desk, deskTop } from './desk';
 import { buildFacecam, facecamState } from './scene';
+import { Visitors, type Visit } from './visitors';
 import { schedule } from './playback';
 import { panelPosition } from './layout';
 import { streamerSession } from '../streamer-session';
@@ -270,6 +271,66 @@ describe('character direction', () => {
     expect(mouthOpening(0, true, 3)).toBe(0);
     expect(mouthOpening(undefined, false, 3)).toBe(0);
     expect(mouthOpening(undefined, true, 2)).not.toBe(mouthOpening(undefined, true, 2.1));
+  });
+});
+describe('facecam background events', () => {
+  it.each([
+    ['pro', 'teammate', 'review'],
+    ['rager', 'parent', 'quiet'],
+    ['comic-streamer', 'toast', 'score'],
+  ] as const)('%s spaces corridor traffic and alternates its own cameos', (persona, first, second) => {
+    const visitors = new Visitors(persona, 168);
+    const events: Visit[] = [];
+    const notes = vi.fn();
+    let quietSeconds = 0;
+    for (let frame = 0; frame < 16000; frame++) {
+      const previous = visitors.kind;
+      visitors.tick(0.1, false, notes);
+      if (!previous) quietSeconds += 0.1;
+      if (visitors.kind && !previous) {
+        expect(quietSeconds).toBeGreaterThanOrEqual(events.length ? 34 : 18);
+        events.push(visitors.kind);
+        quietSeconds = 0;
+      }
+      if (visitors.kind === null && notes.mock.calls.length >= 4) break;
+    }
+    expect(events[0]).toBe('corridor');
+    expect(events.filter(event => event !== 'corridor')).toEqual([first, second, first, second]);
+    expect(new Set(notes.mock.calls.flat()).size).toBe(2);
+    expect(notes).toHaveBeenCalledTimes(4);
+  });
+
+  it('freezes a paused cameo, suppresses it in reduced motion and rejects other roles’ events', () => {
+    const visitors = new Visitors('comic-streamer', 1);
+    const note = vi.fn();
+    visitors.start('parent');
+    expect(visitors.kind).toBeNull();
+    visitors.start('score');
+    visitors.tick(1, false, note);
+    visitors.paused = true;
+    visitors.tick(25, false, note);
+    expect(visitors.age).toBe(1);
+    visitors.paused = false;
+    visitors.tick(0.1, true, note);
+    visitors.tick(500, true, note);
+    expect(visitors.kind).toBeNull();
+    expect(note).not.toHaveBeenCalled();
+  });
+
+  it('keeps the visible visit and reports its beat once across a camera remount', () => {
+    const state = facecamState('rager');
+    const note = vi.fn();
+    state.visitors.start('parent');
+    const first = buildFacecam(state, note);
+    for (let i = 0; i < 30; i++) first.frame(0.1);
+    first.dispose();
+    expect(note).toHaveBeenCalledTimes(1);
+    const second = buildFacecam(state, note);
+    expect(state.visitors.kind).toBe('parent');
+    for (let i = 0; i < 45; i++) second.frame(0.1);
+    expect(state.visitors.kind).toBeNull();
+    expect(note).toHaveBeenCalledTimes(1);
+    second.dispose();
   });
 });
 describe('desktop rigid bodies', () => {

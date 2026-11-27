@@ -10,6 +10,20 @@ The rager leans forward in a singlet and gold chain under a crooked headset. Pin
 
 The comic has come straight from work, shirt and lanyard still on. He sits back from the screen. His study corner has laundry, a calendar, a standing fan and a reservist duffel and cap. His laptop stand shares the desk with a monitor, kopitiam mug, tart tin, sticky notes and plant. The faces use the same faceted loft primitive as the game's characters. The seated rigs have separate brows, eyes, pupils, mouths and articulated fingers.
 
+## Life around the desk
+
+A neighbour occasionally crosses the HDB corridor outside the window carrying a shopping bag. The wall and grille frame the walk, which can go in either direction. The first walk starts after 18 to 40 seconds of visible camera time. Later events have 34 to 72 quiet seconds between them. After one or two walks, the persona gets a seven-second cameo. Its two scenes alternate.
+
+| Streamer | First cameo | Second cameo |
+| --- | --- | --- |
+| Pro gamer | A teammate appears on the side screen with a green ready check. The pro glances over and nods. | The screen shows a practice route. A marker moves between the turns. |
+| Try-hard rager | Mum opens the door with a stack of folded laundry and waves. The rager straightens up. | She returns empty-handed and lowers her palm to ask him to keep it down. |
+| Stand-up comedian | A flatmate walks into shot and silently raises a kopi mug. | The flatmate holds up a handwritten **7** to rate the set. The comic looks over with a smile. |
+
+Gameplay reactions take priority over the streamer's glance. Each cameo adds one short observation for the next ordinary commentary turn. Corridor traffic is silent. Pausing freezes the visit, hiding the camera preserves its place, and reduced motion or reduced effects suppresses the events.
+
+For deterministic previews, open `/scripts/fixtures/streamer-facecam.html`, choose a scene, and use Pause or Step. Append `&at=3` to a scene link to see its main gesture.
+
 ## What drives each performance
 
 | Signal | Pro gamer | Try-hard rager | Stand-up comedian |

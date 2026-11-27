@@ -7,15 +7,31 @@ export function buildRoom({ room, actors, box, cyl, group }: Studio, persona: Pe
   const wall = pro ? '#486479' : loud ? '#664160' : '#d6ac87',
     timber = pro ? '#263448' : loud ? '#543a4d' : '#aa6743';
   const trim = pro ? '#263a51' : loud ? '#402949' : '#806b58';
-  box(room, wall, 0, 0.8, -1.91, 8, 4.8, 0.16);
+  // Cut real openings so the wall naturally masks people approaching either jamb.
+  function wallPanel(left: number, right: number, bottom: number, top: number) {
+    box(room, wall, (left + right) / 2, (bottom + top) / 2, -1.91, right - left, top - bottom, 0.16);
+  }
+  wallPanel(-4, -1.81, -1.6, 3.2);
+  wallPanel(-1.81, -0.35, -1.6, 0.37);
+  wallPanel(-1.81, -0.35, 1.29, 3.2);
+  wallPanel(-0.35, loud ? 0.60 : 4, -1.6, 3.2);
+  if (loud) {
+    wallPanel(0.60, 1.46, 1.10, 3.2);
+    wallPanel(1.46, 4, -1.6, 3.2);
+  }
   box(room, timber, 0, -1.28, 0, 8, 0.12, 6);
   // A recessed metal sliding window, a neighbouring slab block and varied lit flats.
   const win = group(room, -1.08, 0.83, -1.78);
   win.scale.set(1, 0.72, 1);
-  box(win, trim, 0, 0, 0, 1.51, 1.32, 0.1);
-  box(win, pro ? '#132338' : loud ? '#241d40' : '#cca9a0', 0, 0, 0.06, 1.41, 1.22, 0.03);
+  for (const side of [-1, 1]) {
+    box(win, trim, side * 0.73, 0, -0.04, 0.055, 1.32, 0.24);
+    box(win, trim, 0, side * 0.64, -0.04, 1.51, 0.055, 0.24);
+  }
+  const outlook = group(win, -0.08, -0.26, -0.93);
+  outlook.scale.set(1.7, 1.6, 1);
+  box(outlook, pro ? '#132338' : loud ? '#241d40' : '#cca9a0', 0, 0, 0.06, 1.41, 1.22, 0.03);
   for (let i = 0; i < 3; i++) {
-    const block = group(win, -0.46 + i * 0.45, -0.15 + (i % 2) * 0.15, 0.083);
+    const block = group(outlook, -0.46 + i * 0.45, -0.15 + (i % 2) * 0.15, 0.083);
     box(block, pro ? '#31465d' : loud ? '#3d3255' : '#9f9295', 0, 0, 0, 0.41, 0.85, 0.024);
     for (let j = 0; j < 5; j++) {
       box(block, '#637182', 0, j * 0.15 - 0.33, 0.018, 0.43, 0.025, 0.017);
@@ -32,6 +48,10 @@ export function buildRoom({ room, actors, box, cyl, group }: Studio, persona: Pe
         );
     }
   }
+  // The common corridor sits between the window grille and the opposite block.
+  box(win, '#91877c', 0, -0.61, -0.49, 2.4, 0.12, 0.66);
+  box(win, '#a29988', 0, -0.25, -0.68, 2.4, 0.3, 0.055);
+  box(win, '#c3bbae', 0, -0.08, -0.68, 2.4, 0.045, 0.09);
   box(win, trim, 0, 0, 0.13, 0.055, 1.25, 0.045);
   box(win, '#afbec0', 0, -0.67, 0.13, 1.64, 0.075, 0.22);
   if (loud) for (let i = -2; i <= 2; i++) box(win, '#908799', i * 0.275, 0, 0.16, 0.03, 1.26, 0.045);
@@ -72,7 +92,7 @@ export function buildRoom({ room, actors, box, cyl, group }: Studio, persona: Pe
         box(tile, '#3e5365', k * 0.27, 0, 0.48, 0.14, 0.9, 0.35).rotation.z = i % 2 ? 0.12 : -0.12;
     }
   } else {
-    const rack = group(room, loud ? 1.29 : -1.53, 0.36, -1.31);
+    const rack = group(room, loud ? 1.85 : -1.53, 0.36, -1.31);
     for (const sign of [-1, 1]) box(rack, '#a4a2a0', sign * 0.39, -0.29, 0, 0.045, 1.25, 0.045);
     box(rack, '#b7bab9', 0, 0.33, 0, 0.85, 0.045, 0.045);
     for (let i = 0; i < 3; i++) {
@@ -80,10 +100,10 @@ export function buildRoom({ room, actors, box, cyl, group }: Studio, persona: Pe
       box(rack, '#dad1bc', -0.25 + i * 0.24, -0.14 + i * 0.02, 0.071, 0.2, 0.034, 0.015);
     }
     if (loud) {
-      box(room, '#ad5274', 1.19, -0.22, -1.03, 1.5, 0.24, 0.86);
-      cyl(room, '#b896b3', 1.13, 0.01, -1.04, 0.28, 0.78).rotation.z = Math.PI / 2;
+      box(room, '#ad5274', 1.85, -0.22, -0.91, 0.88, 0.24, 0.86);
+      cyl(room, '#b896b3', 1.85, 0.01, -0.93, 0.28, 0.57).rotation.z = Math.PI / 2;
       for (const side of [-1, 1]) box(room, side > 0 ? '#ff689b' : '#6ee7f3', side * 1.48, 1.45, -1.8, 2.96, 0.042, 0.035);
-      const poster = group(room, 0.72, 1.04, -1.79);
+      const poster = group(room, 0.27, 0.97, -1.79);
       box(poster, '#e59a67', 0, 0, 0, 0.52, 0.72, 0.025);
       for (let j = 0; j < 3; j++)
         box(
@@ -119,7 +139,7 @@ export function buildRoom({ room, actors, box, cyl, group }: Studio, persona: Pe
         );
     }
   }
-  const fan = group(actors, loud ? 1.18 : 1.27, loud ? 1.17 : 0.49, -1.26);
+  const fan = group(actors, loud ? 0.4 : 1.27, loud ? 1.35 : 0.49, -1.26);
   if (!pro) {
     if (!loud) box(room, '#718077', 1.27, -0.05, -1.27, 0.057, 1.15, 0.05);
     cyl(room, trim, fan.position.x, fan.position.y, -1.39, 0.54, 0.1).rotation.x = Math.PI / 2;

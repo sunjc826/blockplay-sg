@@ -42,7 +42,7 @@ export default function StreamerFacecam({
       canvas = document.createElement('canvas');
     parent.append(canvas);
     if (s.camState?.run !== run || s.camState.model.acting.persona !== id)
-      s.camState = { run, model: facecamState(id, 27, () => performance.now() / 1000) };
+      s.camState = { run, model: facecamState(id, run, () => performance.now() / 1000) };
     const model = s.camState.model,
       a = model.acting;
     let view: ReturnType<typeof cameraCanvas>;
@@ -115,6 +115,7 @@ export default function StreamerFacecam({
     const loop = schedule(
       (dt) => {
         const state = s.snapshot();
+        model.visitors.paused = state.phase === 'paused';
         a.playing = state.phase === 'play';
         a.poll = poll.current;
         if (state.phase === 'menu' && !a.handsBusy && !view.shot.handReturning) {

@@ -18020,3 +18020,9 @@ Chrome exercised the full Marina Bay training flow with a Rookie comedian and Lo
 The discrete Predictive aiming control below Aimbot defaults to Predictive for both fresh and older settings. Reactive uses ordinary sight reacquisition. Predictive remembers an observed opening and weighs repeat appearances according to playing skill. Lucky reads can occasionally extend an already chosen hold when a target remains near that spot. The local game answers only a yes/no question about the selected spot. The streamer commentary request contains no mode, hidden positions or hint, and the public pilot status is the same for both predictive modes.
 
 Focused pilot tests covered repeated sightings, abandoned and expired guesses, skill, scope direction, and visible-only firing with and without Aimbot. Browser checks covered all three stops, saved settings, keyboard use, the 320 px layout and the outgoing menu request.
+
+## 2026-11-27 — Life around the streamer's desk
+
+All three rooms have an open view onto the HDB corridor with an occasional neighbour walking past. The pro has a side screen for a teammate's ready check and a practice-route review. The rager's mum comes in with laundry or asks for quiet. The comedian's flatmate raises a kopi mug or gives the set a handwritten 7. Each role alternates its two cameos between corridor walks. A visible cameo adds one observation to the ordinary commentary queue. The visitor timeline follows the session across camera remounts, freezes on pause and honours reduced motion.
+
+The desk-camera fixture links directly to each scene. Chrome previews at 240 × 180 covered all six cameos and the corridor at all three desks. TypeScript and 50 focused facecam/session tests passed, including per-persona scheduling, reduced motion, pause, remounts and the four-draw rendering budget.

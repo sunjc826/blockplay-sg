@@ -5,10 +5,11 @@ import { clamp, keyFingers, mouthOpening, type Persona } from './controls';
 import { Desk, keyboardHome, type Body } from './desk';
 import { buildProps } from './props';
 import { buildRoom } from './room';
+import { buildVisitors, Visitors } from './visitors';
 import { studio } from './studio';
 
 export function facecamState(persona: Persona, seed = 27, clock?: () => number) {
-  return { acting: new Acting(persona, clock), desk: new Desk(persona, seed) };
+  return { acting: new Acting(persona, clock), desk: new Desk(persona, seed), visitors: new Visitors(persona, seed) };
 }
 export type CamState = ReturnType<typeof facecamState>;
 const vec = () => new T.Vector3();
@@ -20,6 +21,7 @@ export function buildFacecam(state: CamState, note: (line: string) => void) {
     loud = id === 'rager';
   const kit = studio(),
     fan = buildRoom(kit, id),
+    poseVisitors = buildVisitors(kit, state.visitors),
     rig = character(kit, id),
     props = buildProps(kit, id, desk);
   const { scene } = kit,
@@ -71,6 +73,8 @@ export function buildFacecam(state: CamState, note: (line: string) => void) {
   function frame(dt: number, reduced = false, level: number | undefined = undefined, caption = false) {
     a.tick(dt, (r) => moment(r, reduced), armOffset > 0);
     desk.step(dt);
+    state.visitors.tick(dt, reduced, note);
+    const visitorLook = poseVisitors() * (a.reaction || a.poll || a.gaze ? 0 : 1);
     const r = a.reaction,
       t = a.progress,
       time = a.time,
@@ -114,7 +118,7 @@ export function buildFacecam(state: CamState, note: (line: string) => void) {
     );
     rig.body.rotation.set(
       (loud ? 0.16 : pro ? 0.025 : -0.065) +
-        0.18 * beat('lean') +
+        0.18 * beat('lean') - (loud ? 0.11 * visitorLook : 0) +
         beat('focus') * 0.055 +
         (pro && a.low ? 0.09 : 0) +
         after * 0.27 +
@@ -124,17 +128,17 @@ export function buildFacecam(state: CamState, note: (line: string) => void) {
       0.13 * beat('shoulder') * Math.sin(t * 6.28) + slide * 0.33 + 0.09 * beat('shrug')
     );
     rig.head.rotation.y =
-      -0.22 + 0.32 * address - clamp(a.gaze, -1, 1) * 0.2 + 0.24 * beat('shake') * Math.sin(4 * Math.PI * t);
+      -0.22 + 0.32 * address + visitorLook * 0.92 - clamp(a.gaze, -1, 1) * 0.2 + 0.24 * beat('shake') * Math.sin(4 * Math.PI * t);
     rig.head.rotation.x =
       0.07 +
       weight * (r === 'nod' ? 0.25 * Math.sin(2 * Math.PI * t) : r === 'exhale' ? 0.32 : r === 'protest' ? -0.4 : 0) +
-      after * 0.44 +
+      after * 0.44 + (pro ? 0.14 * visitorLook * Math.sin(state.visitors.age * 6) : 0) +
       (a.reload ? 0.18 : 0) -
       0.16 * lift -
       0.13 * peek;
     rig.head.rotation.z = (loud ? -0.035 : 0) + 0.14 * beat('shrug') - 0.12 * flinch;
-    const smile = beat('smile') + lift,
-      brow = beat('shrug') + flinch + lift;
+    const smile = beat('smile') + lift + (!pro && !loud ? visitorLook * 0.85 : 0),
+      brow = beat('shrug') + flinch + lift + (pro ? 0 : 0.7 * visitorLook);
     for (let i = 0; i < 2; i++) {
       const sign = i * 2 - 1,
         { eye, brow: b, pupil } = rig.eyes[i];
@@ -143,7 +147,7 @@ export function buildFacecam(state: CamState, note: (line: string) => void) {
         0.17,
         1.55
       );
-      pupil.position.x = clamp(-0.029 + 0.023 * address - a.gaze * 0.029, -0.048, 0.048);
+      pupil.position.x = clamp(-0.029 + 0.023 * address + visitorLook * 0.06 - a.gaze * 0.029, -0.048, 0.048);
       pupil.position.y = -(a.reload ? 0.011 : 0) - after * 0.012;
       b.position.y = 0.119 + brow * (i ? 0.065 : 0.041) - after * 0.018;
       b.rotation.z =
