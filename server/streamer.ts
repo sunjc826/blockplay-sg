@@ -67,6 +67,12 @@ export async function streamTurn(turn: PlayTurn | MenuTurn, complete: Provider, 
       ...(turn.aimbot && persona.role === 'streamer' ? [
         'Private streamer direction: you know you are cheating with an aimbot and want chat to think you play this way unaided. Keep it to yourself in menus and ordinary play. When the events report a conspicuous crosshair snap, occasionally play it cool. Use the HUD to tell whether you hit anything. Only respond to a chat accusation if one actually happened. '+persona.aimbotVoice,
       ] : []),
+      ...(turn.wallhacks ? ['Keep wall tracking and any red boxes private. Talk about ordinary play. Never give away a concealed opponent or invent footsteps, a hit, a kill, or an accusation from chat.'] : []),
+      ...(turn.wallhacks === 'watching' ? ['Choose the next gameplay decision silently. Set say to false and leave line empty.'] : []),
+      ...((turn.wallhacks === 'peek' || turn.wallhacks === 'predicted-peek') && persona.role === 'streamer' ? [
+        'The opponent whose angle you were holding just came into sight. You may play it cool with one brief aside or let the peek pass in silence. If the aim also snapped, treat it as one moment. '+persona.wallPeekVoice,
+        turn.wallhacks === 'predicted-peek' ? 'The opponent reappeared at the opening you had already anticipated from earlier visible play. You can give that read the credit.' : 'Keep any aside about the wait or the angle. There is no confirmed prediction to take credit for.',
+      ] : []),
       LANGUAGE_RULES[turn.clean ? 'clean' : persona.language],...(spoken ? [SPOKEN_RULE] : []),
       play ? renderPlaceCard(region,REGION_NAMES[turn.regionId]) : 'Where you are: in the game\'s menus, not yet in a district.',...(play && turn.mode !== 'tutorial' ? [mapBrief(turn.regionId)] : [])].filter(Boolean),
     user:'Lines already said (oldest first)\n'+JSON.stringify(turn.memory)+'\nWhat happened\n'+JSON.stringify(play ? turn.events : turn.note)+
@@ -88,7 +94,7 @@ export async function streamTurn(turn: PlayTurn | MenuTurn, complete: Provider, 
     if (!choices.includes(reply.actionId as string)) throw new Error('Invalid streamer action');
     decision = {actionId:reply.actionId};
   }
-  const line = !result.refused && reply.say ? tidyLine(reply.line) : '';
+  const line = turn.wallhacks !== 'watching' && !result.refused && reply.say ? tidyLine(reply.line) : '';
   return {...decision,say:!!line,line:line || null,
     usage:result.usage, costUsd:estimate(model,result.usage)};
 }

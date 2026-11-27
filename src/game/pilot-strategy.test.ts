@@ -214,3 +214,19 @@ it('walks to remembered off-HUD footing inside its current sector and checks arr
   height=4; pilot.decide(o);
   expect(planner.preferredSector?.()).toBeNull();
 });
+
+
+it('keeps a late plan usable and discards its caption and voice after wall tracking begins', async () => {
+  const {streamerPilotStrategy} = await import('./streamer-strategy');
+  const {wallPeekCommentary} = await import('./streamer-wall-peek');
+  const read = wallPeekCommentary(vi.fn()), speak = vi.fn(), cancel = vi.fn();
+  const canSpeak = read.takeTurn().canSpeak;
+  const audio = {cancel, stream:new ReadableStream<Uint8Array>(), signal:new AbortController().signal};
+  const strategy = streamerPilotStrategy(async () => ({goal:'explore',waypointId:null,line:'Old line',audio,canSpeak}),speak);
+  const plan = await strategy.plan(observation,new AbortController().signal);
+  read.observe('runner',[],[]);
+  strategy.accepted?.(plan);
+  expect(plan.goal).toBe('explore');
+  expect(speak).not.toHaveBeenCalled();
+  expect(cancel).toHaveBeenCalledOnce();
+});

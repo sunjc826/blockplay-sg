@@ -14,12 +14,14 @@ export function streamerObservation(o: Readonly<PilotObservation>): PilotObserva
 }
 
 export type StreamerDecision = Pick<PilotPlan,'goal'|'waypointId'|'sectorId'|'placeId'> & CastReply & {place?:RememberedPlace};
+type LocalReply = StreamerDecision & { canSpeak?: () => boolean };
 export function streamerPilotStrategy(request: (observation: Readonly<PilotObservation>, signal: AbortSignal, current?:PilotPlan|null, target?:RememberedPlace) =>
-  Promise<StreamerDecision>, speak: (line:string,audio?:CastReply['audio']) => void, sectorIds:readonly string[] = []): PilotStrategy {
-  const captions = new WeakMap<PilotPlan,CastReply>();
+  Promise<LocalReply>, speak: (line:string,audio?:CastReply['audio']) => void, sectorIds:readonly string[] = []): PilotStrategy {
+  const captions = new WeakMap<PilotPlan,LocalReply>();
   const places = new WeakMap<PilotPlan,RememberedPlace>();
   return { rememberedPlace:plan => places.get(plan), id:'streamer', accepted(plan) {
     const line = captions.get(plan);
+    if (line?.canSpeak && !line.canSpeak()) { line.audio?.cancel(); return; }
     if (line?.line) { if (line.audio) speak(line.line,line.audio); else speak(line.line); }
   }, async plan(observation,signal,current) {
     const visible = streamerObservation(observation);

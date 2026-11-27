@@ -176,3 +176,27 @@ it.each(['pro','rager','comic-streamer'])('keeps the %s aimbot direction private
     expect(parseStreamerTurn({...turn,aimbot:'yes'})).toBeNull();
   }
 });
+
+it.each(['pro','rager','comic-streamer'])('keeps %s silent under cover and gives a confirmed peek its own private direction', async personaId => {
+  const persona = castPersona(personaId)!;
+  if (persona.role !== 'streamer') throw new Error('Expected a streamer');
+  for (const wallhacks of [undefined,'on','watching','peek','predicted-peek'] as const) {
+    for (const aimbot of [false,true]) {
+      const input = {...play,personaId,aimbot,...(wallhacks ? {wallhacks} : {})};
+      expect(parseStreamerTurn(input)).toEqual(input);
+      const provider = make({goal:'explore',waypointId:null,sectorId:null,say:true,line:'Common peek.'});
+      const result = await streamTurn(input,provider,'test',true);
+      expect(result).toMatchObject({goal:'explore'});
+      expect(result.line).toBe(wallhacks === 'watching' ? null : 'Common peek.');
+      expect(result.say).toBe(wallhacks !== 'watching');
+      const prompt = provider.mock.calls[0][0];
+      expect(prompt.system.some(s => s.includes(persona.wallPeekVoice))).toBe(wallhacks === 'peek' || wallhacks === 'predicted-peek');
+      expect(prompt.system.some(s => s.includes('already anticipated'))).toBe(wallhacks === 'predicted-peek');
+      expect(prompt.system.some(s => s.includes(persona.aimbotVoice))).toBe(aimbot);
+      expect(prompt.user).not.toContain(persona.wallPeekVoice);
+    }
+  }
+  expect(parseStreamerTurn({...play,wallhacks:'guess'})).toBeNull();
+  expect(parseStreamerTurn({...menu,wallhacks:'peek'})).toBeNull();
+  expect(parseStreamerTurn({...menu,wallhacks:'on'})).toBeTruthy();
+});

@@ -40,6 +40,7 @@ export function openingMemory(skill: PilotSkill, hint?: HoldHint, random = Math.
     const gap = sighting ? o.time - sighting.lastSeen : Infinity;
     const anchor = sighting?.anchor;
     const sameOpening = anchor && Math.hypot(spot.x - anchor.x, spot.z - anchor.z, spot.heightFromEye - anchor.heightFromEye) <= openingRadius;
+    const anticipated = !!sameOpening && missing && o.time < holdUntil;
     if (!sighting || !sameOpening || gap > memorySeconds || gap < 0) {
       sighting = {anchor: spot, lastSpot: spot, observer: {...o.position}, lastSeen: o.time, appearances: 1, previousGap: 0, consistent: false};
     } else {
@@ -54,9 +55,10 @@ export function openingMemory(skill: PilotSkill, hint?: HoldHint, random = Math.
       sighting.lastSeen = o.time;
     }
     missing = hintPending = false;
+    return anticipated;
   }
 
-  function hold(o: PilotObservation, goal: PilotGoal): PilotAction | undefined {
+  function hold(o: PilotObservation, goal: PilotGoal, useHint = true): PilotAction | undefined {
     if (!sighting) return;
     const age = o.time - sighting.lastSeen;
     const movedAway = Math.hypot(o.position.x - sighting.observer.x, o.position.z - sighting.observer.z) > openingRadius;
@@ -76,6 +78,8 @@ export function openingMemory(skill: PilotSkill, hint?: HoldHint, random = Math.
         hintPending = !!hint && random() < .3;
       }
     }
+    // Let an existing hold age behind a wall read. Only visible sightings teach the opening.
+    if (!useHint) { hintPending = false; return; }
     // Check only as this hold runs out. An abandoned guess never consults the game.
     if (hintPending && o.time >= holdUntil - .15) {
       hintPending = false;

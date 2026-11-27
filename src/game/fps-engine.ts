@@ -1,3 +1,4 @@
+import type { wallPeekCommentary } from './streamer-wall-peek';
 import { sectorTravelPoint, sectorApproach, placeTravelPoint } from './pilot-sector';
 import { compileSettled, withWarmRenderObjects } from './warm-render-objects';
 import { createAmmoPlacementQueue, type AmmoPlacement, type AmmoPlacementSource } from './ammo-placement';
@@ -2454,7 +2455,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   let sectorNavigator:ReturnType<typeof createVerticalNavigator> | undefined;
-  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill, aimbot = false, aimMode: AimMode = DEFAULT_AIM_MODE, wallhacks = false) {
+  function setPilotStrategy(mode: FpsHud['pilotStrategy'], streamer?: import('./pilot-strategy-contract').PilotStrategy, skill?: PilotSkill, aimbot = false, aimMode: AimMode = DEFAULT_AIM_MODE, wallhacks = false, wallRead?: ReturnType<typeof wallPeekCommentary>) {
     if (disposed || (mode === 'streamer' && !streamer) || mode === strategyMode) return;
     pilot.reset(); strategicPlanner?.reset(); clearInput();
     coveredDistances.clear();
@@ -2485,7 +2486,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const prediction = mode === 'streamer' && aimMode !== 'Reactive'
       ? openingMemory(skill ?? DEFAULT_PILOT_SKILL, aimMode === 'Lucky reads' ? occupiedOpening : undefined)
       : undefined;
-    pilot = createPlayerPilot(strategicPlanner ?? undefined, mode === 'streamer' ? skill : undefined, mode === 'streamer' && aimbot, prediction);
+    pilot = createPlayerPilot(strategicPlanner ?? undefined, mode === 'streamer' ? skill : undefined, mode === 'streamer' && aimbot, prediction, streamerWallhacks ? wallRead : undefined);
     hud.pilotStrategy = mode; hud.pilotPlan = mode === 'llm' ? 'Waiting for the strategist' : 'Local utility planner';
     nextPilotAt = 0; publish();
   }

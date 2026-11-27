@@ -18058,3 +18058,9 @@ Streamer setup opens the saved sandbox armory before a run. Starting profile edi
 The pilot estimates sideways movement from consecutive visible contacts, accounting for camera movement. It leads a steady strafe and holds the trigger through small corrections. The separate Wallhacks switch starts off. It supplies covered contacts to the solo streamer’s local controller and draws red boxes in the gameplay view. Visible contacts take priority and the pilot releases fire on loss of sight.
 
 Chrome covered changing the level, rejecting an invalid level, buying food, renting and equipping a weapon, the remaining wallet at launch, player-profile isolation and a narrow inventory layout. The Wallhacks choice survived a reload with Aimbot off. A controlled moving-target comparison using the game's sight sensor, weapon clock and projectile simulation produced 0 hits with the previous pilot and 15 with the revised Expert. It held fire through the covered portion. A WebGL pixel check confirmed the hidden figure's box appeared on the wall.
+
+## 2026-11-28 — Wall tracking, predictive aiming and streamer commentary
+
+The solo streamer falls silent while tracking a covered opponent. A real peek by that opponent can prompt one brief aside in the selected persona. Re-covering interrupts the caption and voice and invalidates outstanding speech. Wall tracking steers the crosshair while an opening learned from visible sightings can still be remembered. Predictive and Lucky reads can take credit for an anticipated opening only after the tracked opponent appears there.
+
+The typecheck and 93 focused tests passed, including deterministic pilot sequences, stale audio cancellation and simulated commentary replies for all three personas with aimbot on and off.

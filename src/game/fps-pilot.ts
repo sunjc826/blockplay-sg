@@ -1,3 +1,4 @@
+import type { wallPeekCommentary } from './streamer-wall-peek';
 import type { openingMemory } from './streamer-prediction';
 import { validWeaponIndex } from './fps-rules';
 /** Controller contract: no scene objects, authoritative actors, or hidden coordinates. */
@@ -73,7 +74,7 @@ export const localPilotPlanner: PilotPlanner = {
 };
 
 /** Local finite-state pilot. Memory contains only prior observations and attempted movement. */
-export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL, aimbot = false, prediction?: ReturnType<typeof openingMemory>): PlayerPilot {
+export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL, aimbot = false, prediction?: ReturnType<typeof openingMemory>, wallRead?: ReturnType<typeof wallPeekCommentary>): PlayerPilot {
   const { tracking, reactionSeconds } = handling[skill];
   let target = '', seenSince = 0, lastSeenAt = -Infinity, lastPosition: PilotObservation['position'] | undefined;
   let adsBlockedUntil = 0;
@@ -86,7 +87,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     const readyAt = hitFocus && time < hitFocus.expiresAt ? hitFocus.readyAt : time + reactionSeconds;
     hitFocus = { yaw, readyAt, expiresAt: time + 4 };
   }
-  const reset = () => { aimSample = undefined; hitFocus = undefined; prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
+  const reset = () => { wallRead?.reset(); aimSample = undefined; hitFocus = undefined; prediction?.clear(); target = ''; seenSince = 0; lastSeenAt = -Infinity; adsBlockedUntil = 0; lastPosition = undefined; stuck = 0; moving = false; evadeUntil = 0; previousTime = 0; lastUnsafeAt = lastHealth = lastArmor = undefined; };
   return { reset, noticeShot, decide(o, covered) {
     const previousAim = aimSample;
     aimSample = undefined; // Any non-engagement decision breaks the sequence of sightings.
@@ -96,7 +97,9 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     if (lastUnsafeAt === undefined || unsafe) lastUnsafeAt = o.time;
     lastHealth = o.health; lastArmor = o.armor;
     const safeToRecover = !unsafe && o.time - lastUnsafeAt >= PILOT_RECOVERY_QUIET;
-    const result = (status: string, action: PilotAction): PilotDecision => {
+    let predictedPeek: string | undefined;
+    const result = (status: string, action: PilotAction, watched?: string): PilotDecision => {
+      wallRead?.observe(watched, o.contacts, covered ?? [], predictedPeek);
       moving = !!(action.forward || action.backward || action.left || action.right);
       lastPosition = { ...o.position };
       return { goal, status, action: normalizePilotAction({ ...action, cancelSupply: action.cancelSupply || !!o.usingSupply && !safeToRecover }) };
@@ -159,11 +162,11 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     if (!o.contacts.length && covered?.length && o.magazine > 0 && !o.reloading) {
       const watched = covered.reduce((a, b) => Math.hypot(a.yawError, a.pitchError) <= Math.hypot(b.yawError, b.pitchError) ? a : b);
       const sensitivity = o.aiming ? .0013 : .0023;
-      prediction?.clear();
+      prediction?.hold(o, goal, false);
       target = '';
       return result('Watching opponent behind cover', {
         lookX: -watched.yawError * tracking / sensitivity, lookY: -watched.pitchError * tracking / sensitivity,
-      });
+      }, watched.id);
     }
     if (prediction && !o.contacts.length) {
       const hold = prediction.hold(o, goal);
@@ -184,7 +187,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     }
     const contact = hitContact ?? o.contacts.find(c => c.id === target) ?? [...o.contacts].sort((a, b) => Math.hypot(a.yawError, a.pitchError) - Math.hypot(b.yawError, b.pitchError))[0];
     if (contact && o.magazine > 0 && !o.reloading) {
-      prediction?.see(o, contact);
+      if (prediction?.see(o, contact)) predictedPeek = contact.id;
       lastSeenAt = o.time;
       if (target !== contact.id) { target = contact.id; seenSince = o.time; }
       const sensitivity = o.aiming ? .0013 : .0023;

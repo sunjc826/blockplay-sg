@@ -1,3 +1,4 @@
+import type { WallRead } from './streamer-wall-peek';
 import { validAdvice, type PlaySummary, type PollRow } from './streamer-variety.ts';
 import arenaCatalog from './arena-catalog.json' with {type:'json'};
 import { validLevels, type SectorLevels } from './streamer-familiarity.ts';
@@ -16,15 +17,16 @@ export interface MenuAction {
 }
 export interface MenuScreen { screenId: string; title: string; actions: MenuAction[] }
 export interface Wallet { credits: number; tokens: number }
-interface Turn { personaId: string; clean: boolean; aimbot?: boolean; memory: string[] }
+interface Turn { personaId: string; clean: boolean; aimbot?: boolean; wallhacks?: WallRead; memory: string[] }
 export interface MenuTurn extends Turn { phase: 'menu'; history?:PlaySummary; poll?:PollRow[]; viewerVote?:string; screen: MenuScreen; wallet: Wallet; note: string }
 export interface PlayTurn extends Turn {
   phase: 'play'; familiarity?:SectorLevels; destinationSector?:string; destinationPlace?:string; arenaArea?:string; hud: HudReadout; notes:string[]; regionId: RegionId; mode: CastMode; events: string[]; observation: PilotObservation; frame?: string;
 }
 const id = (v: unknown) => typeof v === 'string' && short(v,100) && !!v.trim();
 export function parseStreamerTurn(v: unknown): PlayTurn | MenuTurn | null {
-  const shared = ['phase', 'personaId', 'clean', 'aimbot', 'memory'];
+  const shared = ['phase', 'personaId', 'clean', 'aimbot', 'wallhacks', 'memory'];
   if (!record(v) || castPersona(v.personaId)?.role !== 'streamer' || typeof v.clean !== 'boolean' || ('aimbot' in v && typeof v.aimbot !== 'boolean') || !lines(v.memory,30)) return null;
+  if ('wallhacks' in v && v.wallhacks !== 'on' && !(v.phase === 'play' && (v.wallhacks === 'watching' || v.wallhacks === 'peek' || v.wallhacks === 'predicted-peek'))) return null;
   if (v.phase === 'play') {
     if (!only(v,[...shared,'regionId','mode','events','observation','hud','notes','frame','familiarity','destinationSector','destinationPlace','arenaArea']) || !isRegionId(v.regionId) ||
       !modes.includes(v.mode as CastMode) || !lines(v.events,20) || !lines(v.notes,20) || !validHudReadout(v.hud) || v.hud.district !== v.regionId || ('frame' in v && !jpeg(v.frame))) return null;

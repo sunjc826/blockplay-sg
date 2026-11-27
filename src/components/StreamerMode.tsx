@@ -1,3 +1,4 @@
+import { wallPeekCommentary } from '../game/streamer-wall-peek';
 import type { ArmoryProfile } from '../game/armory-state';
 import type { CamState } from '../game/facecam/scene';
 import type { Signal } from '../game/facecam/acting';
@@ -132,6 +133,10 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
     };
     s.game = game; s.engine = e; s.face?.engine(e);
     const off = e.onCastAudioStop(s.player.stop);
+    const wallRead = s.settings.wallhacks ? wallPeekCommentary(() => {
+      s.interrupt();
+      if (s.snapshot().caption) s.dismissCaption();
+    }) : undefined;
     const strategy = streamerPilotStrategy(async (observation,planSignal,current,target) => {
       // The first pilot tick can precede React's deployment hand-off.
       if (s.snapshot().phase !== 'play') throw new Error('Waiting for deployment');
@@ -140,26 +145,29 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
       if (Date.now() < s.nextPlan) await waitFor(s.nextPlan-Date.now(),signal);
       signal.throwIfAborted();
       s.nextPlan = Date.now()+3000;
-      const frame = s.settings.screenshots ? await e.captureFrame() : null;
+      // The planner begins inside the pilot tick. Read its final tracking decision before dispatch.
+      await Promise.resolve();
+      const frame = s.settings.screenshots && !wallRead?.quiet ? await e.captureFrame() : null;
       signal.throwIfAborted();
       const waypoint = current?.waypointId && observation.waypoints.find(w => w.id === current.waypointId);
       const destinationSector = target?.sectorId ?? current?.sectorId ?? (waypoint ? sectorAt(e.castRegion,waypoint.x,waypoint.z)?.id : undefined);
       const arena = latest.current.hud.arena;
+      const read = wallRead?.takeTurn();
       const decision = await requestCast<StreamerDecision>('streamer',{
-        phase:'play',personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,memory:s.memory.read(),regionId:e.castRegion,
+        phase:'play',personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,wallhacks:read?.state,memory:s.memory.read(),regionId:e.castRegion,
         mode,hud:hudReadout(latest.current.hud,{...latest.current.presentation(),mode,region:e.castRegion,weapons:e.getLoadout().weapons,seconds:(Date.now()-s.started)/1000}),
         familiarity:s.levels(e.castRegion),destinationSector,destinationPlace:target?.id,
         arenaArea:mode === 'arena' ? arena?.hardpoint?.area ?? arena?.teamDeathmatch?.area ?? arena?.freeForAll?.area : undefined,
-        notes:s.notes.read(Date.now(),e.castRegion),events:s.takeEvents(),observation,frame:frame || undefined,
-      },signal,s.account,fetch,s.speechPermission).catch(error => {
+        notes:s.notes.read(Date.now(),e.castRegion),events:s.takeEvents(),observation,frame:read?.state === 'watching' ? undefined : frame || undefined,
+      },signal,s.account,fetch,() => read && !read.canSpeak() ? undefined : s.speechPermission()).catch(error => {
         if (!signal.aborted && error instanceof CastFailure && !error.transient && (error.status === 429 || error.status === 503)) s.stop(error.message);
         throw error;
       });
       signal.throwIfAborted();
-      return decision;
+      return {...decision, canSpeak:read?.canSpeak};
     },s.speak,mode === 'tutorial' ? [] : zoneSectors(e.castRegion).map(s => s.id));
     const previousStrategy = latest.current.hud.pilotStrategy === 'llm' ? 'llm' : 'local';
-    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings),s.settings.aimbot,s.settings.aimMode,s.settings.wallhacks);
+    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings),s.settings.aimbot,s.settings.aimMode,s.settings.wallhacks,wallRead);
     const timer = mode !== 'tutorial' ? window.setInterval(() => learnFromHud(s,e.castRegion,latest.current.hud),1000) : undefined;
     return () => {
       window.clearInterval(timer); s.leaveSector();
@@ -264,7 +272,7 @@ function StreamerOverlay({session:s}:{session:ReturnType<typeof controller>}) {
         if (!advice.poll && s.settings.voice) await s.player.idle();
         signal.throwIfAborted();
         const reply = await requestCast<CastReply & {actionId:string}>('streamer',{
-          phase:'menu',screen,note:s.menuNote(note),...advice,wallet:s.wallet,personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,memory:s.memory.read(),
+          phase:'menu',screen,note:s.menuNote(note),...advice,wallet:s.wallet,wallhacks:s.settings.wallhacks ? 'on' : undefined,personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,memory:s.memory.read(),
         },signal,s.account,fetch,s.speechPermission);
         // The viewer can send the request during the last line. Let that caption and its voice
         // finish their normal lifetime before clicking into the next screen or speaking again.
