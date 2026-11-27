@@ -167,3 +167,19 @@ it('varies tracking and first-shot timing with playing skill while keeping the d
   expect(expert.fire).toEqual([true,true,true]);
   expect(response()).toEqual(practiced);
 });
+
+it.each(['Rookie','Practiced','Expert'] as const)('snaps to visible contacts and fires on alignment independently of %s skill', skill => {
+  const pilot = createPlayerPilot(undefined, skill, true);
+  const contact = {id:'visible',yawError:.65,pitchError:.06,angularRadius:.02,distance:20};
+  const shot = observation({contacts:[contact]});
+  expect(pilot.decide(shot)).toMatchObject({snapAim:{yaw:.65,pitch:.06},action:{fire:false}});
+  const linedUp = observation({contacts:[{...contact, yawError:0, pitchError:0}]});
+  expect(pilot.decide(linedUp).action.fire).toBe(true);
+  expect(pilot.decide({...shot, aiming:true, contacts:[{...contact,id:'next-visible'}]}).snapAim).toBeDefined();
+  expect(createPlayerPilot(undefined, skill).decide(linedUp).action.fire).toBe(false);
+  for (const input of [observation(), {...shot,alive:false}, {...shot,reloading:true}, {...shot,magazine:0}]) {
+    const decision = pilot.decide(input);
+    expect(decision.snapAim).toBeUndefined();
+    expect(decision.action.fire).toBe(false);
+  }
+});

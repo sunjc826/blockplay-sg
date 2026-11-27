@@ -63,7 +63,11 @@ export async function streamTurn(turn: PlayTurn | MenuTurn, complete: Provider, 
   const region = play ? turn.regionId : '';
   const result = await complete({ model, effort:'low', maxOutputTokens:2000, schemaName:'streamer_'+turn.phase,
     schema:{type:'object', additionalProperties:false, properties, required:Object.keys(properties)},
-    system:[STREAMER_FRAME,persona.voice,LANGUAGE_RULES[turn.clean ? 'clean' : persona.language],...(spoken ? [SPOKEN_RULE] : []),
+    system:[STREAMER_FRAME,persona.voice,
+      ...(turn.aimbot && persona.role === 'streamer' ? [
+        'Private streamer direction: you know you are cheating with an aimbot and want chat to think you play this way unaided. Keep it to yourself in menus and ordinary play. When the events report a conspicuous crosshair snap, occasionally play it cool. Use the HUD to tell whether you hit anything. Only respond to a chat accusation if one actually happened. '+persona.aimbotVoice,
+      ] : []),
+      LANGUAGE_RULES[turn.clean ? 'clean' : persona.language],...(spoken ? [SPOKEN_RULE] : []),
       play ? renderPlaceCard(region,REGION_NAMES[turn.regionId]) : 'Where you are: in the game\'s menus, not yet in a district.',...(play && turn.mode !== 'tutorial' ? [mapBrief(turn.regionId)] : [])].filter(Boolean),
     user:'Lines already said (oldest first)\n'+JSON.stringify(turn.memory)+'\nWhat happened\n'+JSON.stringify(play ? turn.events : turn.note)+
       (play ? '\nSession notes (oldest first)\n'+JSON.stringify(turn.notes)+(learned?.text ? '\nLearned places\n'+learned.text : '')+'\nHUD readout\n'+JSON.stringify(turn.hud)+'\nPilot observation\n'+JSON.stringify({mode:turn.mode,regionId:region,...turn.observation})

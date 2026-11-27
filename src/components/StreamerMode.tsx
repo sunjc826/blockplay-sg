@@ -44,7 +44,7 @@ function controller() {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     session.settings = {personaId:castPersona(saved.personaId)?.role === 'streamer' ? saved.personaId : 'pro',
-      skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
+      aimbot:saved.aimbot === true, skillOverrides:readSkillOverrides(saved), knowledge:LEVELS.find(level => level === saved.knowledge),
       facecam:typeof saved.facecam==='boolean'?saved.facecam:undefined, clean:saved.clean === true, screenshots:saved.screenshots !== false, voice:saved.voice === true, keepLearning:saved.keepLearning === true};
   } catch { /* Use the session defaults. */ }
   const s = Object.assign(session, {
@@ -142,7 +142,7 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
       const destinationSector = target?.sectorId ?? current?.sectorId ?? (waypoint ? sectorAt(e.castRegion,waypoint.x,waypoint.z)?.id : undefined);
       const arena = latest.current.hud.arena;
       const decision = await requestCast<StreamerDecision>('streamer',{
-        phase:'play',personaId:s.settings.personaId,clean:s.settings.clean,memory:s.memory.read(),regionId:e.castRegion,
+        phase:'play',personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,memory:s.memory.read(),regionId:e.castRegion,
         mode,hud:hudReadout(latest.current.hud,{...latest.current.presentation(),mode,region:e.castRegion,weapons:e.getLoadout().weapons,seconds:(Date.now()-s.started)/1000}),
         familiarity:s.levels(e.castRegion),destinationSector,destinationPlace:target?.id,
         arenaArea:mode === 'arena' ? arena?.hardpoint?.area ?? arena?.teamDeathmatch?.area ?? arena?.freeForAll?.area : undefined,
@@ -154,10 +154,12 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
       signal.throwIfAborted();
       return decision;
     },s.speak,mode === 'tutorial' ? [] : zoneSectors(e.castRegion).map(s => s.id));
-    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings));
+    const previousStrategy = latest.current.hud.pilotStrategy === 'llm' ? 'llm' : 'local';
+    e.setPilotStrategy('streamer',strategy,streamerSkill(s.settings),s.settings.aimbot);
     const timer = mode !== 'tutorial' ? window.setInterval(() => learnFromHud(s,e.castRegion,latest.current.hud),1000) : undefined;
     return () => {
       window.clearInterval(timer); s.leaveSector();
+      e.setPilotStrategy(previousStrategy);
       s.face?.engine(null);off(); s.player.stop();
       if (s.game === game) { s.game = null; s.engine = null; s.handoff('menu'); }
     };
@@ -258,7 +260,7 @@ function StreamerOverlay({session:s}:{session:ReturnType<typeof controller>}) {
         if (!advice.poll && s.settings.voice) await s.player.idle();
         signal.throwIfAborted();
         const reply = await requestCast<CastReply & {actionId:string}>('streamer',{
-          phase:'menu',screen,note:s.menuNote(note),...advice,wallet:s.wallet,personaId:s.settings.personaId,clean:s.settings.clean,memory:s.memory.read(),
+          phase:'menu',screen,note:s.menuNote(note),...advice,wallet:s.wallet,personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,memory:s.memory.read(),
         },signal,s.account,fetch,s.speechPermission);
         // The viewer can send the request during the last line. Let that caption and its voice
         // finish their normal lifetime before clicking into the next screen or speaking again.

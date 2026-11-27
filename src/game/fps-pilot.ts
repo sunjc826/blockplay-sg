@@ -29,7 +29,7 @@ export interface PilotAction {
   useSupply?: PilotHealingKind; cancelSupply?: boolean;
   callout?: 'contact' | 'moving' | 'stuck';
 }
-export interface PilotDecision { goal: PilotGoal; status: string; action: PilotAction }
+export interface PilotDecision { goal: PilotGoal; status: string; action: PilotAction; snapAim?: { yaw:number; pitch:number } }
 /** A future strategic planner chooses intentions; only this action path drives the player. */
 export interface PilotPlanner { chooseGoal(observation: Readonly<PilotObservation>): PilotGoal; preferredWaypoint?(): string | null; blocked?(): void; preferredSector?(): {name:string;x:number;z:number} | null }
 export interface PlayerPilot { decide(observation: Readonly<PilotObservation>): PilotDecision; reset(): void }
@@ -66,7 +66,7 @@ export const localPilotPlanner: PilotPlanner = {
 };
 
 /** Local finite-state pilot. Memory contains only prior observations and attempted movement. */
-export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL): PlayerPilot {
+export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, skill: PilotSkill = DEFAULT_PILOT_SKILL, aimbot = false): PlayerPilot {
   const { tracking, reactionSeconds } = handling[skill];
   let target = '', seenSince = 0, lastSeenAt = -Infinity, lastPosition: PilotObservation['position'] | undefined;
   let adsBlockedUntil = 0;
@@ -116,7 +116,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
     }
     // Raising the scope can briefly cover the current target. Hold the view rather
     // than snapping to a peripheral contact; do not shoot or track through cover.
-    if (target && o.aiming && !o.contacts.some(c => c.id === target) && !o.reloading) {
+    if (target && o.aiming && !(aimbot && o.contacts.length) && !o.contacts.some(c => c.id === target) && !o.reloading) {
       if (o.time - lastSeenAt < .6) return result('Checking sight picture', { aim: true });
       // If the sight still hides the target, reacquire at hip for a full burst.
       // Immediately raising it again would recreate the same visibility loop.
@@ -136,10 +136,12 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       const aimPitch = contact.pitchError + holdOver;
       const error = Math.hypot(contact.yawError, aimPitch);
       const aligned = error < Math.max(.004, Math.min(.025, contact.angularRadius * .65));
-      return result('Engaging visible target', {
+      const decision = result('Engaging visible target', {
         callout: 'contact', lookX: -contact.yawError / sensitivity * tracking, lookY: -aimPitch / sensitivity * tracking,
-        aim: o.time >= adsBlockedUntil && error < (o.aiming ? .15 : .035), fire: aligned && o.time - seenSince >= reactionSeconds,
+        aim: o.time >= adsBlockedUntil && error < (o.aiming ? .15 : .035), fire: aligned && (aimbot || o.time - seenSince >= reactionSeconds),
       });
+      if (aimbot) decision.snapAim = {yaw:contact.yawError, pitch:aimPitch};
+      return decision;
     }
     target = ''; // Never track an enemy once it leaves view.
     if (o.aiming && o.time - lastSeenAt < .45 && !o.reloading) return result('Checking sight picture', { aim: true });

@@ -157,3 +157,22 @@ it('adds the spoken-line rule only when the line will be voiced', async () => {
   expect(seen[0].indexOf(SPOKEN_RULE)).toBe(seen[0].indexOf(LANGUAGE_RULES.clean)+1);
   expect(seen[1]).not.toContain(SPOKEN_RULE);
 });
+
+it.each(['pro','rager','comic-streamer'])('keeps the %s aimbot direction private and conditional in menu and play turns', async personaId => {
+  const persona = castPersona(personaId)!;
+  if (persona.role !== 'streamer') throw new Error('Expected a streamer');
+  for (const turn of [menu, play]) {
+    const reply = turn.phase === 'menu' ? {actionId:'deploy'} : {goal:'explore',waypointId:null,sectorId:null};
+    for (const aimbot of [true,false]) {
+      const input = {...turn, personaId, aimbot};
+      expect(parseStreamerTurn(input)).toEqual(input);
+      const provider = make({...reply,say:false,line:''});
+      await streamTurn(input,provider,'test');
+      const request = provider.mock.calls[0][0];
+      expect(request.system.some(block => block.includes(persona.aimbotVoice))).toBe(aimbot);
+      expect(request.system.some(block => block.includes('you know you are cheating'))).toBe(aimbot);
+      expect(request.user).not.toContain(persona.aimbotVoice);
+    }
+    expect(parseStreamerTurn({...turn,aimbot:'yes'})).toBeNull();
+  }
+});

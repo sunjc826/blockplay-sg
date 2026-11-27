@@ -18008,3 +18008,9 @@ The pro gamer starts at Expert, the try-hard rager at Practiced and the stand-up
 ## 2026-11-27 — Seekable streamer clip downloads
 
 Finishing a clip prepares a local MP4 with H.264 video and AAC when audio is captured. The download format picker can also prepare an indexed WebM of the same recording. Formats are cached until dismissal. If an encoder or export fails, the recorder keeps a downloadable version with its original tracks. Chrome checks covered downloaded files with and without audio, finite duration, forward and backward seeks to distinct frames, and stopping the stream before download. Apple AVFoundation also decoded frames at both seek positions in the downloaded MP4.
+
+## 2026-11-27 — Streamer aimbot
+
+Streamer setup has an opt-in Aimbot checkbox independent of each persona’s skill and the starting map knowledge. It snaps to contacts from the existing visibility sensor and can fire on alignment without the usual reaction delay. A conspicuous turn produces a factual event for the regular commentary request. The optional menu and play prompts give each streamer a private, in-character way of playing it cool. Ending the streamer binding restores the previous pilot strategy.
+
+Chrome exercised the full Marina Bay training flow with a Rookie comedian and Local expert map knowledge. The local pilot produced a snap event in a play request. Switching personas, restoring settings, and turning the checkbox off also passed. Browser checks used simulated AI replies. Server tests inspected the actual prompt for each persona with the setting enabled and disabled.

@@ -170,6 +170,10 @@ export function StreamerSetup({status, onStatus, settings, onSettings, memorySum
         </section>
         <section aria-labelledby="stream-settings-title">
           <h3 id="stream-settings-title">Session settings</h3>
+          <label className="stream-setup-row stream-aimbot">
+            <Crosshair/><span><strong>Aimbot</strong><small id="stream-aimbot-detail">Snaps onto visible opponents. Your streamer tries to play it cool.</small></span>
+            <input type="checkbox" aria-label="Aimbot" aria-describedby="stream-aimbot-detail" checked={!!settings.aimbot} onChange={event => onSettings({...settings, aimbot:event.target.checked})}/>
+          </label>
           <Setting icon={<AudioLines/>} title="Voice" checked={!!settings.voice && !!voice?.available} disabled={!voice?.available}
             detail={voice?.available ? settings.voice ? <CastVoiceBudget voice={voice}/> : 'Captions only' : (voice?.reason ?? (problem || status ? 'Voice unavailable' : 'Checking voice availability…'))}
             change={value => onSettings({...settings, voice:value})}/>

@@ -67,6 +67,7 @@ export function hudEvents(event: (text:string,major?:boolean)=>void, sharpDamage
     const dead = (v: FpsHud) => !!v.deathRecap || v.health <= 0 || v.arenaSelf?.alive === false;
     if (dead(h) !== dead(p)) event(dead(h) ? 'Player died'+(h.deathRecap ? ' · '+h.deathRecap.cause : '') : 'Player respawned',true);
     if ((h.phase === 'complete' || h.phase === 'defeated') && h.phase !== p.phase) event('Round ended · '+h.phase+(h.arena?.winner ? ' · '+h.arena.winner : ''),true);
+    if (h.pilotAimSnaps > p.pilotAimSnaps) event('The crosshair snapped sharply onto a visible target.');
     if (h.chain >= 2 && h.chain > p.chain) event(h.chain+' elimination streak',true);
     const self = h.arenaSelf?.id, score = h.arena?.score;
     if (self && score && score !== p.arena?.score) {

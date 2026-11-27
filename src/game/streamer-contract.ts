@@ -16,15 +16,15 @@ export interface MenuAction {
 }
 export interface MenuScreen { screenId: string; title: string; actions: MenuAction[] }
 export interface Wallet { credits: number; tokens: number }
-interface Turn { personaId: string; clean: boolean; memory: string[] }
+interface Turn { personaId: string; clean: boolean; aimbot?: boolean; memory: string[] }
 export interface MenuTurn extends Turn { phase: 'menu'; history?:PlaySummary; poll?:PollRow[]; viewerVote?:string; screen: MenuScreen; wallet: Wallet; note: string }
 export interface PlayTurn extends Turn {
   phase: 'play'; familiarity?:SectorLevels; destinationSector?:string; destinationPlace?:string; arenaArea?:string; hud: HudReadout; notes:string[]; regionId: RegionId; mode: CastMode; events: string[]; observation: PilotObservation; frame?: string;
 }
 const id = (v: unknown) => typeof v === 'string' && short(v,100) && !!v.trim();
 export function parseStreamerTurn(v: unknown): PlayTurn | MenuTurn | null {
-  const shared = ['phase', 'personaId', 'clean', 'memory'];
-  if (!record(v) || castPersona(v.personaId)?.role !== 'streamer' || typeof v.clean !== 'boolean' || !lines(v.memory,30)) return null;
+  const shared = ['phase', 'personaId', 'clean', 'aimbot', 'memory'];
+  if (!record(v) || castPersona(v.personaId)?.role !== 'streamer' || typeof v.clean !== 'boolean' || ('aimbot' in v && typeof v.aimbot !== 'boolean') || !lines(v.memory,30)) return null;
   if (v.phase === 'play') {
     if (!only(v,[...shared,'regionId','mode','events','observation','hud','notes','frame','familiarity','destinationSector','destinationPlace','arenaArea']) || !isRegionId(v.regionId) ||
       !modes.includes(v.mode as CastMode) || !lines(v.events,20) || !lines(v.notes,20) || !validHudReadout(v.hud) || v.hud.district !== v.regionId || ('frame' in v && !jpeg(v.frame))) return null;

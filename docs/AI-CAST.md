@@ -69,6 +69,8 @@ The streamer's separate 20-entry notebook records sector visits, visible contact
 
 ### Learning a district
 
+**Aimbot** is an optional session setting, off by default. It snaps the streamer's aim to visible targets and removes the usual reaction delay once the shot is lined up. The pro explains an obvious flick as crosshair placement, the rager takes the credit, and the comedian makes excuses for the mouse. Each persona keeps the secret through menus and ordinary play. The skill and map knowledge sliders retain their own values.
+
 Streamer setup has independent **Playing skill** and **Map knowledge** sliders. The pro gamer starts at Expert, the try-hard rager at Practiced and the stand-up comedian at Rookie. Each persona remembers its own slider override when you start a session. Playing skill controls how quickly the local pilot tracks a visible opponent and takes its first shot. Skill stays fixed during a run. Newcomer (the default), Familiar and Local expert start every district at Heard of, Been through and Knows well respectively. A higher earned level takes precedence. Starting knowledge adds no visits to the persona’s saved history, and Forget returns the active session to its selected starting knowledge.
 
 Every streamer receives the district brief. The session samples its sector once a second on the gameplay clock while it is alive and playing. Menus, deployment, pauses and time spent dead earn no presence. The smallest containing sector owns an overlap. Time between named sectors earns nothing.

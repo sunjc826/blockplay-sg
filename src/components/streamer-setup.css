@@ -55,6 +55,8 @@
 .stream-setup-row input:checked { background:var(--ui-action); border-color:var(--ui-action); }
 .stream-setup-row input:checked::before { left:17px; background:var(--ui-action-ink); }
 .stream-setup-row input:disabled { opacity:.48; cursor:default; }
+.stream-aimbot input { appearance:auto; width:20px; height:20px; justify-self:center; accent-color:var(--ui-action); }
+.stream-aimbot input::before { display:none; }
 .stream-forget { min-height:44px; border:0; padding:0; background:transparent; color:var(--ui-muted); font-size:var(--ui-caption); text-decoration:underline; text-underline-offset:3px; }
 .stream-setup-privacy { margin:0; padding:0 24px 16px; color:var(--ui-muted); font-size:var(--ui-caption); }
 .stream-setup-footer { flex-shrink:0; border-top:1px solid var(--ui-border); padding:12px 24px; background:#1c2a22; }
