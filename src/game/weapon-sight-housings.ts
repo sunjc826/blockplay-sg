@@ -318,14 +318,19 @@ export function buildSightHousing(group: THREE.Group, platform: string, sight: S
     const lens = z + length / 2 + .0235;
     main = { x: 0, y: axis, lensZ: lens, glassZ: lens + .0005, radius: .0185, aimDepth: -(lens + .165), roll: 0 };
     if (offsetDot) {
-      // A short arm off the right shoulder of the prism, the dot bolted to it at 45°.
-      const reach = .052, at = new THREE.Vector2(Math.sin(CANT_ROLL), Math.cos(CANT_ROLL)).multiplyScalar(reach);
-      const arm = box(unit, .016, .03, .034, at.x * .55, axis + at.y * .55 - .004, z + .02);
-      arm.rotation.z = -CANT_ROLL;
+      // The clamp sits on the exposed rail ahead of the prism's foot.
+      const bracket = new THREE.Group(); bracket.name = 'sight-offset-mount'; group.add(bracket);
+      bracket.position.set(0, mount.base, mount.z - .105);
+      box(bracket, .055, .012, .027, 0, -.002, 0, dark);
+      box(bracket, .033, .009, .027, .037, -.004, 0);
       const holder = new THREE.Group(); holder.name = 'sight-offset-dot';
-      holder.position.set(at.x, axis + at.y, z + .02); holder.rotation.z = -CANT_ROLL; unit.add(holder);
+      bracket.add(holder); holder.position.set(.052, -.004, 0); holder.rotation.z = -CANT_ROLL;
+      holder.translateY(.031);
+      box(holder, .025, .016, .027, 0, -.024, 0);
       const dot = miniDot(holder, 1.1);
-      offset = { x: at.x, y: axis + at.y, lensZ: z + .02 + dot.lensZ, glassZ: z + .02 + dot.lensZ - .002, radius: dot.radius, aimDepth: -.45, roll: CANT_ROLL, window: dot.window };
+      const centre = bracket.position.clone().add(holder.position);
+      const lensZ = centre.z + dot.lensZ;
+      offset = { x: centre.x, y: centre.y, lensZ, glassZ: lensZ - .002, radius: dot.radius, aimDepth: -(lensZ + .49), roll: CANT_ROLL, window: dot.window };
     }
   } else {
     // A long eye-relief scope in two rings on a slide-ride mount.

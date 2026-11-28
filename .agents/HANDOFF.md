@@ -18076,3 +18076,9 @@ The typecheck and 101 focused tests passed. Five-second movement simulations use
 Free for All, Team Deathmatch and Hardpoint share a central weapon drop every two minutes, starting at 0:20. The feed warns both sides and nearby bots can head for the crossing. The minimap marks the available weapon. Securing it takes three uninterrupted seconds with the five-metre circle clear of opponents. The loaded weapon replaces a carried slot for the current life. Each operator can win once per life.
 
 Tests cover the crossing in all 24 registered arenas, a bot winning the weapon, claim interruptions, expiry, rematches and host/guest agreement.
+
+## 2026-11-28 — SAR 21 Two Eyes Open offset dot
+
+The 1× dot now sits lower on a separate right-side rail bracket ahead of the 4× prism's foot. Its window position supplies the glass, reticle and canted aim placement. The armory description identifies the separate mount.
+
+TypeScript and 82 focused tests passed. Chrome covered hip, prism and canted views in the range, including X in both directions. A rendered 1200 × 800 optics fixture placed the red dot at (599.5, 399.5). The full suite had 5,027 passes, four skips and one bot recon movement failure, also reproduced on the unmodified live revision 89542b3.

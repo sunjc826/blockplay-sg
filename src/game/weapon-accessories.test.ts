@@ -105,17 +105,24 @@ describe('the models', () => {
       expect(Math.atan2(-aim.z, aim.x)).toBeCloseTo(30 * Math.PI / 180);
     }
   });
-  it('stands the offset dot at 45 degrees, so canting by that much brings it to the top', () => {
-    const housing = buildSightHousing(new THREE.Group(), 'sar21-inspired', 'prism', true)!;
-    const { main, offset } = housing;
-    expect(offset).toBeDefined();
-    expect(offset!.roll).toBeCloseTo(Math.PI / 4);
-    // Up and to the right of the prism's axis, on its 45° line.
-    expect(offset!.x).toBeGreaterThan(0);
-    expect(offset!.y - main.y).toBeCloseTo(offset!.x, 5);
-    // Rolled over, the dot sits straight above the bore line.
-    const rolled = new THREE.Vector2(offset!.x, offset!.y).rotateAround(new THREE.Vector2(0, main.y), offset!.roll);
-    expect(rolled.x).toBeCloseTo(0, 5);
+  it('seats the canted dot on its own rail mount and keeps the window clear of the prism', () => {
+    const group = new THREE.Group();
+    const housing = buildSightHousing(group, 'sar21-inspired', 'prism', true)!;
+    const dot = housing.offset!, bracket = group.getObjectByName('sight-offset-mount')!;
+    const holder = bracket.getObjectByName('sight-offset-dot')!, prism = group.getObjectByName('sight-prism')!;
+    expect(bracket.parent).toBe(prism.parent);
+    group.updateMatrixWorld(true);
+    const centre = holder.getWorldPosition(new THREE.Vector3());
+    expect(dot.x).toBeCloseTo(centre.x);
+    expect(dot.y).toBeCloseTo(centre.y);
+    expect(dot.y).toBeLessThan(housing.main.y);
+    expect(dot.roll).toBeCloseTo(Math.PI / 4);
+    expect(holder.rotation.z + dot.roll).toBeCloseTo(0);
+    const prismBounds = new THREE.Box3().setFromObject(prism);
+    expect(dot.lensZ).toBeLessThan(prismBounds.getCenter(new THREE.Vector3()).z);
+    expect(new THREE.Box3().setFromObject(holder).min.x).toBeGreaterThan(prismBounds.max.x);
+    const throughDot = new THREE.Raycaster(new THREE.Vector3(dot.x, dot.y, -dot.aimDepth), new THREE.Vector3(0, 0, -1));
+    expect(throughDot.intersectObject(group, true)).toHaveLength(0);
     housing.dispose();
   });
   it('raises the Ultimax holographic sight so its window looks over the carry handle', () => {
