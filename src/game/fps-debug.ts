@@ -14,6 +14,10 @@ export function readFpsDebug(): FpsDebugSettings {
 export function saveFpsDebug(value: FpsDebugSettings) {
   try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage is optional. */ }
 }
+/** Foreground exercise time, excluding pauses and loading. */
+export function regenerateActiveHealth(health: number, maximum: number, seconds: number) {
+  return health > 0 ? Math.min(maximum, health + maximum * .1 * Math.max(0, seconds)) : 0;
+}
 export function regenerateHealth(health: number, maximum: number, dt: number) {
-  return health > 0 ? Math.min(maximum, health + maximum * .1 * Math.max(0, Math.min(dt, .1))) : 0;
+  return regenerateActiveHealth(health, maximum, Math.min(dt, .1));
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { normalizeFpsDebug, regenerateHealth } from './fps-debug';
+import { normalizeFpsDebug, regenerateActiveHealth, regenerateHealth } from './fps-debug';
 
 it('limits survival settings to the supported multipliers', () => {
   expect(normalizeFpsDebug({ healthMultiplier: 10, regeneration: true })).toEqual({ healthMultiplier: 10, regeneration: true, combatEvents: true });
@@ -15,4 +15,10 @@ it('regenerates ten percent per second without overflow, revival or background t
   expect(regenerateHealth(499, 500, .1)).toBe(500);
   expect(regenerateHealth(0, 1000, .1)).toBe(0);
   expect(regenerateHealth(100, 1000, 60)).toBe(110);
+});
+
+it('counts a long foreground frame in full when the range supplies active play time', () => {
+  expect(regenerateActiveHealth(35, 100, 1.5)).toBe(50);
+  expect(regenerateActiveHealth(95, 100, 1.5)).toBe(100);
+  expect(regenerateActiveHealth(0, 100, 1.5)).toBe(0);
 });

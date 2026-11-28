@@ -176,7 +176,7 @@ import { createFrameLimiter, getGraphicsSettings, SHADOW_MAP_SIZE, subscribeGrap
 import type { ExpeditionLoot, FieldLoot } from './expedition-loot';
 import { nearestNpc, npcInteractionPrompt, type ExpeditionNpc } from './expedition-npcs';
 import { itemById } from './armory-catalog';
-import { DEFAULT_FPS_DEBUG, FPS_REGEN_DELAY, normalizeFpsDebug, readFpsDebug, regenerateHealth, saveFpsDebug, type FpsDebugSettings } from './fps-debug';
+import { DEFAULT_FPS_DEBUG, FPS_REGEN_DELAY, normalizeFpsDebug, readFpsDebug, regenerateActiveHealth, saveFpsDebug, type FpsDebugSettings } from './fps-debug';
 import { pouchWeaponOffset } from './fps-pouch-reload';
 import { readyEnergy, readyViewKick, reloadEnergy } from './fps-reload-energy';
 import { createWeaponHandling } from './fps-viewmodel';
@@ -5046,7 +5046,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       bloom.forEach((state, i) => advanceBloom(state, dt * (i === hud.weapon && !trigger ? specs[i].handling?.releaseRecovery ?? 1 : 1)));
       calloutTime = Math.max(0, calloutTime - realDt); if (!calloutTime) hud.callout = '';
       const liftBefore=hud.elapsed;
-      if (!options.arena) hud.elapsed += realDt;
+      if (!options.arena) {
+        hud.elapsed += realDt;
+        // Account for foreground time before resolving this frame's incoming hits.
+        // enterPlay resets lastTime on resume, so a pause never pays out healing.
+        const regenSeconds = Math.max(0, realDt - recoveryDelay);
+        recoveryDelay = Math.max(0, recoveryDelay - realDt);
+        if (debug.regeneration && regenSeconds > 0) hud.health = regenerateActiveHealth(hud.health, hud.maxHealth, regenSeconds);
+        if (equipment.insert.secondWind) advanceSecondWind(hud, hud.maxHealth, realDt);
+        else delete hud.secondWind;
+      }
       const buildingLifts=getBuildingLifts(world.scene);
       if(!arenaRuntime)for(const l of buildingLifts){const threshold=liftDeparture(l,liftBefore,hud.elapsed,{...position,y:vertical});if(threshold)position={x:threshold.x,z:threshold.z};}
       const passenger=arenaRuntime?buildingLifts.find(l=>l.id===hud.arenaSelf?.lift):liftPassenger(buildingLifts,{...position,y:vertical},liftBefore);
@@ -5208,13 +5217,6 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     updateCombatEvents(realDt);
     stepGrenadePlayer(realDt);
     updateCombatVisuals(realDt);
-    if (!arenaRuntime && hud.phase === 'playing' && hud.health > 0) {
-      const regenSeconds = Math.max(0, dt - recoveryDelay);
-      recoveryDelay = Math.max(0, recoveryDelay - dt);
-      if (debugAvailable && !matchDrops && debug.regeneration && regenSeconds > 0) hud.health = regenerateHealth(hud.health, hud.maxHealth, regenSeconds);
-      if (equipment.insert.secondWind) advanceSecondWind(hud, hud.maxHealth, dt);
-      else delete hud.secondWind;
-    }
     if (!arenaRuntime && (hud.phase === 'defeated' || hud.phase === 'complete')) vehicles.animateEffects(dt);
     if (expedition || matchDrops) { updateExpeditionPrompts(); lootNoticeTime = Math.max(0, lootNoticeTime - realDt); if (!lootNoticeTime) hud.lootNotice = ''; }
     hurtTime = Math.max(0, hurtTime - dt); hud.hurt = hurtTime > 0;
