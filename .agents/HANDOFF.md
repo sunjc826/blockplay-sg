@@ -18130,3 +18130,9 @@ All six Armed Forces M16 rentals share a new ElevenLabs close shot, distant shot
 The seven receipts total 43 included credits, confirmed by a subscription change from 23,651 to 23,694 of 40,000. The typecheck and 51 targeted audio and M16 tests passed. Chrome rendered a nine-second SAR 21 and M16 firing and reload comparison through the game's audio mixer.
 
 The full suite caught an empty-trigger lookup that derived the click name from the reload recording. Empty clicks now resolve from the receiver independently, so the M16 retains its rifle dry click. All 55 focused tests, including every catalog weapon’s dry-click lookup, and TypeScript passed after the fix. The other full-suite failure was the previously documented bot-recon movement check.
+
+## 2026-11-28 — M16 magazine insertion sound follows the hand
+
+The pouch animation lifts the new magazine at 47% of a tactical reload and begins inserting it at 67%. The M16 now plays its insertion recording on the latter contact. This moves the cue 370 ms later on Hand-Me-Down and 310 ms later on Museum Wants It Back. The simpler animation without a pouch source keeps its original timing. A resumed M16 reload starts listening for the next contact at its saved progress.
+
+Chrome observed the recorded insertion starting in the viewmodel’s insertion phase on both a tactical and an empty range reload. Frame-by-frame tests checked the base and fastest rental. The 121 focused tests and typecheck passed. All clips are reused.

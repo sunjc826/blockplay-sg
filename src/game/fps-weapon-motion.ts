@@ -275,12 +275,21 @@ const PISTOL_FLICK_POSE: readonly Key[] = [
 ];
 /** Where the fresh magazine starts in: the end of the MAG OUT stage, in tactical reloads. */
 export const MAG_IN_START = .47;
-export function reloadStage(remaining: number, empty = false) {
+// A body-sourced magazine first travels from the pouch to the lip of the well.
+export const POUCH_INSERT_START = .67;
+export function reloadStage(remaining: number, empty = false, insertStart = MAG_IN_START) {
   if (remaining <= 0) return '';
   const t = (1 - remaining) * reloadLength(empty);
   if (t < .16) return 'RELOADING';
-  if (t < MAG_IN_START) return 'MAG OUT';
+  if (t < insertStart) return 'MAG OUT';
   if (t < .74) return 'MAG IN';
   if (!empty) return t < .94 ? 'SEAT MAG' : 'READY';
   return t < CHARGE.reach ? 'SEAT MAG' : t < CHARGE.release ? 'BOLT BACK' : t < 1.28 ? 'CHAMBER' : 'READY';
+}
+
+/** Only emit a cue when the animation crosses into a new action. */
+export function reloadSoundContact(previous: number, remaining: number, empty: boolean, weaponId: string, fromPouch: boolean) {
+  const insertStart = weaponId === 'm16-inspired' && fromPouch ? POUCH_INSERT_START : MAG_IN_START;
+  const stage = reloadStage(remaining, empty, insertStart);
+  return stage === reloadStage(previous, empty, insertStart) ? '' : stage;
 }

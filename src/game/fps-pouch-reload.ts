@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RELOAD_POINTS, reloadLength } from './fps-rules';
-import { smoothStep } from './fps-weapon-motion';
+import { POUCH_INSERT_START, smoothStep } from './fps-weapon-motion';
 import { reloadDrive } from './fps-reload-energy';
 
 export interface PouchReloadSource {
@@ -129,9 +129,12 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
       const gunUp = Y.clone().transformDirection(model.matrixWorld);
       lead.copy(to).addScaledVector(gunUp, -.09);
       control.copy(lift).lerp(lead, .5); control.x -= .09; control.z -= .10;
-      const extract = reloadDrive((time - RELOAD_POINTS.take) / (.56 - RELOAD_POINTS.take)), travel = ease(time, .56, .67), insert = reloadDrive((time - .67) / ((options?.mountMatrix ? RELOAD_POINTS.seat : .70) - .67));
+      const extract = reloadDrive((time - RELOAD_POINTS.take) / (.56 - RELOAD_POINTS.take));
+      const travel = ease(time, .56, POUCH_INSERT_START);
+      const insertionEnd = options?.mountMatrix ? RELOAD_POINTS.seat : .70;
+      const insert = reloadDrive((time - POUCH_INSERT_START) / (insertionEnd - POUCH_INSERT_START));
       if (time < .56) centre.copy(from).lerp(lift, extract);
-      else if (time < .67) centre.copy(lift).multiplyScalar((1 - travel) ** 2).addScaledVector(control, 2 * (1 - travel) * travel).addScaledVector(lead, travel ** 2);
+      else if (time < POUCH_INSERT_START) centre.copy(lift).multiplyScalar((1 - travel) ** 2).addScaledVector(control, 2 * (1 - travel) * travel).addScaledVector(lead, travel ** 2);
       else centre.copy(lead).lerp(to, insert);
       // Looking down puts the chest very close to the eye. Carry the extracted
       // magazine clear of the near plane, without moving its initial pickup pose.
@@ -175,7 +178,7 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
       // A connected two-segment sleeve follows the wrist all the way down to
       // the selected upper, lower or side pouch, including crouch and prone.
       if (!options?.deferArm) updateArm(input);
-      const phase: PouchReloadPhase = time < .445 ? 'reach' : time < RELOAD_POINTS.take ? 'grip' : time < .56 ? 'extract' : time < .67 ? 'carry' : time < RELOAD_POINTS.seat ? 'insert' : 'return';
+      const phase: PouchReloadPhase = time < .445 ? 'reach' : time < RELOAD_POINTS.take ? 'grip' : time < .56 ? 'extract' : time < POUCH_INSERT_START ? 'carry' : time < RELOAD_POINTS.seat ? 'insert' : 'return';
       debug = { phase, hand: hand.getWorldPosition(new THREE.Vector3()).toArray(), magazine: carried!.visible ? centre.toArray() : null, source: from.toArray(), sourceVisible: input.model.visible };
       return true;
     },

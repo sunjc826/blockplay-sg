@@ -185,7 +185,7 @@ import { createRailEffects, laserShotLine, railDeviceAim } from './weapon-rail-e
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { separateInstancedMaterials } from './instanced-materials';
 import { createOpticReflectionRenderer } from './weapon-reflections';
-import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_BEATS, READY_SECONDS, readyMotion, reloadStage, smoothStep } from './fps-weapon-motion';
+import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep } from './fps-weapon-motion';
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim } from './fps-sprint';
@@ -634,7 +634,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let supplyGate = armReloadGate(false, false);
   const loader = new GLTFLoader(), templates: THREE.Group[] = [], weapons: THREE.Group[] = [];
   const handling: ReturnType<typeof createWeaponHandling>[] = [], emptyReload = specs.map(() => false);
-  let aimProgress = 0, lastReloadStage = '';
+  let aimProgress = 0, previousReloadRemaining = 1;
   let lastBoltShot = -1, lastBoltCase = -1, boltSoundStage = 0;
   let inspectElapsed: number | null = null;
   let weaponSwitch: WeaponSwitch | null = null;
@@ -1466,14 +1466,18 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       emptyReload[hud.weapon] = loadout[hud.weapon].reloadEmpty === true;
       reloadGate = armReloadGate(trigger, sprintIntent); pullBuffer = 0;
       radioCall('reload');
-      arenaRuntime?.reload(hud.weapon, specs[hud.weapon].capacity); ads = false; touchAim = false; actualAim = false; lastReloadStage = ''; publish();
+      arenaRuntime?.reload(hud.weapon, specs[hud.weapon].capacity); ads = false; touchAim = false; actualAim = false;
+      // A resumed M16 reload begins partway through a gesture whose sound may already have played.
+      previousReloadRemaining = specs[hud.weapon].id === 'm16-inspired'
+        ? loadout[hud.weapon].reloadRemaining / reloadDuration(specs[hud.weapon], emptyReload[hud.weapon]) : 1;
+      publish();
     }
   }
   /** Stops the held weapon's reload, keeping its progress if no rounds went in yet. */
   function stopReload() {
     reloadAudio.clear();
     if (!interruptReload(loadout[hud.weapon], hud.weapon, specs)) return;
-    lastReloadStage = ''; publish();
+    previousReloadRemaining = 1; publish();
   }
   function switchWeapon(index: number) {
     if (weaponSwitch) return;
@@ -3125,9 +3129,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     canvas.dataset.supplyUse = supplyUse ? `${supplyUse.profile.style}:${supplyProgress(supplyUse).toFixed(2)}` : '';
     canvas.dataset.bipodDeployment = (handling[hud.weapon]?.bipodDeployment ?? 0).toFixed(3);
     const stage = reloadStage(remaining, emptyReload[hud.weapon]);
-    if (stage && stage !== lastReloadStage && hud.phase === 'playing') handlingSound(stage);
-    if (stage === 'BOLT BACK' && stage !== lastReloadStage && specs[hud.weapon].action === 'bolt' && hud.shots > 0 && lastBoltCase !== hud.shots) { effects.eject({ eject: weapons[hud.weapon].getObjectByName(`${FPS_WEAPONS[hud.weapon].id}__socket_eject`), camera, carry }); lastBoltCase = hud.shots; }
-    lastReloadStage = stage;
+    const contact = reloadSoundContact(previousReloadRemaining, remaining, emptyReload[hud.weapon], specs[hud.weapon].id, !!source);
+    if (contact && hud.phase === 'playing') handlingSound(contact);
+    if (contact === 'BOLT BACK' && specs[hud.weapon].action === 'bolt' && hud.shots > 0 && lastBoltCase !== hud.shots) { effects.eject({ eject: weapons[hud.weapon].getObjectByName(`${FPS_WEAPONS[hud.weapon].id}__socket_eject`), camera, carry }); lastBoltCase = hud.shots; }
+    previousReloadRemaining = remaining > 0 ? remaining : 1;
     if (specs[hud.weapon].action === 'bolt' && state.cooldown > 0 && !state.reloadRemaining && readyProgress === undefined) {
       if (lastBoltShot !== hud.shots) { lastBoltShot = hud.shots; boltSoundStage = 0; }
       const cycle = 1 - state.cooldown / specs[hud.weapon].interval;

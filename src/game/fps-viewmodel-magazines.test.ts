@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
+import { itemById } from './armory-catalog';
+import { fittedVariantSpec } from './armory-state';
+import { RELOAD_POINTS, reloadDuration, reloadShare } from './fps-rules';
+import { reloadSoundContact } from './fps-weapon-motion';
+import { buildServiceWeapon } from './service-weapon-models';
 import { createWeaponHandling } from './fps-viewmodel';
 
 function fixture() {
@@ -106,4 +111,38 @@ it('winds an open palm below the seated magazine and strikes its base at the sea
   const before = at(.83999), after = at(.84);
   expect(before.distanceTo(after)).toBeLessThan(.001);
   f.handling.dispose();
+});
+
+it('starts each M16 reload recording on its visible movement at both rental speed extremes', () => {
+  for (const id of ['m16-service', 'm16-museum']) for (const empty of [false, true]) {
+    const item = itemById(id)!, weapon = fittedVariantSpec(item)!;
+    const model = buildServiceWeapon(weapon.id)!;
+    const handling = createWeaponHandling(model, item.family!);
+    const handle = model.getObjectByName(weapon.id + '__charging-handle')!;
+    const home = handle.position.z;
+    const source = new THREE.Mesh(new THREE.BoxGeometry(.04, .14, .07));
+    const input = { model: source, shoulder: new THREE.Vector3(), worldToView: new THREE.Matrix4() };
+    const cues = [];
+    let previous = 1, previousHandleZ = home;
+    for (let frame = 0; frame / 60 < reloadDuration(weapon, empty); frame++) {
+      const time = frame / (60 * weapon.reload);
+      const remaining = 1 - reloadShare(time, empty);
+      handling.update(1 - remaining, empty, undefined, undefined, {
+        source: input, pending: time >= RELOAD_POINTS.take && time < RELOAD_POINTS.seat,
+        magazineOut: time >= RELOAD_POINTS.out && time < RELOAD_POINTS.seat, capacity: weapon.capacity, saved: 0,
+      });
+      const cue = reloadSoundContact(previous, remaining, empty, weapon.id, true);
+      if (cue && cue !== 'READY' && cue !== 'RELOADING') cues.push(cue);
+      if (cue === 'MAG IN') expect(handling.reloadReach?.phase).toBe('insert');
+      if (cue === 'SEAT MAG') expect(handling.reloadReach?.phase).toBe('return');
+      if (cue === 'BOLT BACK') expect(handle.position.z).toBeGreaterThan(previousHandleZ);
+      if (cue === 'CHAMBER') expect(handle.position.z).toBeLessThan(previousHandleZ);
+      previousHandleZ = handle.position.z;
+      previous = remaining;
+    }
+    expect(cues).toEqual(empty ? ['MAG OUT', 'MAG IN', 'SEAT MAG', 'BOLT BACK', 'CHAMBER'] : ['MAG OUT', 'MAG IN', 'SEAT MAG']);
+    // Resuming mid-insertion or after it should not announce an earlier contact.
+    for (const t of [.69, .76]) expect(reloadSoundContact(1 - reloadShare(t, empty), 1 - reloadShare(t + .005, empty), empty, weapon.id, true)).toBe('');
+    handling.dispose();
+  }
 });
