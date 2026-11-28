@@ -18116,3 +18116,9 @@ The central arena drop now draws equally from the Freedom Force and Collective C
 The M16 sits beside the SAR 21 in the store. Hand-Me-Down keeps the original rental ID and price. Back in My Day, One Last ICT, Older Than Encik, Encik’s Ex-Wife and Museum Wants It Back unlock at levels 6, 12, 18, 21 and 26. Each has its own flavor line, fixed build and preview.
 
 Chrome checked keyboard navigation from SAR 21 to M16, both store tab lists, all six thumbnails and the 54-token one-hour rental for Encik’s Ex-Wife. Tests covered overlapping M16 rentals, save restoration, range availability, tier balance and all six configurations.
+
+## 2026-11-28 — M16 handling and surplus sling
+
+The M16 now has its own lateral recoil in the arena and store spray preview. The first two impulses climb straight on average and a longer burst drifts to the right. The SAR 21 keeps its gentler side-to-side movement. All six M16s retain their carry-handle iron sight. The four kits from One Last ICT onward add a visible canvas sling with a brass buckle and a 3% in-hand mobility bonus. One Last ICT and Older Than Encik follow the store's upper-tier token pricing at 36 and 50 tokens for one hour.
+
+The 148 focused tests and TypeScript passed. Chrome rendered the four revised previews and checked the tab order and Encik’s Ex-Wife rental through the store.

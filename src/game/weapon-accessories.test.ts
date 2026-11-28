@@ -66,6 +66,17 @@ describe('how a suppressed shot sounds', () => {
 });
 
 describe('the models', () => {
+  it('fits the surplus M16 sling below its iron sight and removes it between previews', () => {
+    const model = buildServiceWeapon('m16-inspired')!;
+    const rifle = resolved('m16-ex-wife');
+    expect(rifle.accessories).toEqual({ sling: true });
+    expect(rifle.optic).toBe('iron');
+    const remove = fitWeaponAccessories(model, rifle);
+    expect(model.getObjectByName('m16-canvas-sling')).toBeDefined();
+    expect(hardwareByPart('m16-ex-wife').get('fitted:handling')?.kind).toBe('sling');
+    remove();
+    expect(model.getObjectByName('m16-canvas-sling')).toBeUndefined();
+  });
   it('moves the muzzle exit to the end of a can, past the authored socket', () => {
     const model = buildServiceWeapon('p30-inspired')!;
     const remove = fitWeaponAccessories(model, resolved('p30-silent'));
@@ -215,7 +226,7 @@ describe('the kitted tiers', () => {
       expect(item.fitted?.some(part => part.accessories), item.id).toBe(true);
       expect(item.currency, item.id).toBe('tokens');
     }
-    expect(of('Mythic').map(item => item.id).sort()).toEqual(['p30-atas', 'sar-twoeyes']);
+    expect(of('Mythic').map(item => item.id).sort()).toEqual(['m16-museum', 'p30-atas', 'sar-twoeyes']);
   });
   it('unlocks a higher tier later than the tier below it, on average', () => {
     const level = (tier: string) => of(tier).reduce((sum, item) => sum + (item.requiredLevel ?? 1), 0) / of(tier).length;

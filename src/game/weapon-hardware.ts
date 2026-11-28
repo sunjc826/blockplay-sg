@@ -14,7 +14,7 @@ import { FPS_WEAPONS, type WeaponFeed, type WeaponSpec } from './fps-rules';
  * preview and the viewmodel, and the shop prints the same plan as words beside
  * the stat each part paid for.
  */
-export type HardwareKind = 'barrel' | 'gas' | 'magazine' | 'freefloat' | 'bipod' | 'buffer' | 'suppressor' | 'compensator' | 'laser' | 'light' | 'laser-light' | 'brace';
+export type HardwareKind = 'barrel' | 'gas' | 'magazine' | 'freefloat' | 'bipod' | 'buffer' | 'suppressor' | 'compensator' | 'laser' | 'light' | 'laser-light' | 'brace' | 'sling';
 export interface WeaponHardware {
   kind: HardwareKind;
   /** The part responsible, by catalog id, or `fitted:<slot>` for installed hardware. */
@@ -66,7 +66,7 @@ function magazineVisual(weight: number, drum: boolean) {
 }
 type FixedKind = Exclude<HardwareKind, 'barrel' | 'magazine'>;
 const LABEL: Record<FixedKind, string> = { gas: 'Gas system', freefloat: 'Free-float nut', bipod: 'Bipod', buffer: 'Buffer pad',
-  suppressor: 'Suppressor', compensator: 'Compensator', laser: 'Laser', light: 'Weapon light', 'laser-light': 'Laser-light', brace: 'Folding brace' };
+  suppressor: 'Suppressor', compensator: 'Compensator', laser: 'Laser', light: 'Weapon light', 'laser-light': 'Laser-light', brace: 'Folding brace', sling: 'Canvas sling' };
 const VISUAL: Record<FixedKind, string> = {
   gas: 'a gas block and regulator above the barrel',
   freefloat: 'a barrel nut with daylight between barrel and handguard',
@@ -77,6 +77,7 @@ const VISUAL: Record<FixedKind, string> = {
   laser: 'a laser module on the handguard, its red aperture forward',
   light: 'a torch clamped to the handguard, its lens forward',
   'laser-light': 'a laser-light housing under the dust cover',
+  sling: 'a loop of olive webbing beneath the rifle with a brass slide buckle',
   brace: 'a folding brace out of the backstrap to a shoulder pad',
 };
 
@@ -110,6 +111,7 @@ function accessoryKind(part: FittedPart): FixedKind | null {
   const accessories = part.accessories;
   if (part.slot === 'muzzle' && accessories?.muzzle) return accessories.muzzle;
   if (part.slot === 'rail' && accessories?.rail) return accessories.rail;
+  if (part.slot === 'handling' && accessories?.sling) return 'sling';
   if (part.slot === 'handling' && accessories?.brace) return 'brace';
   return null;
 }

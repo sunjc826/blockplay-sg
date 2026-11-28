@@ -50,7 +50,7 @@ export const muzzleSocket = (root: THREE.Object3D | undefined, id: string) =>
 
 export function fitWeaponAccessories(root: THREE.Object3D, weapon: EquippedWeapon) {
   const accessories = weapon.accessories;
-  if (!accessories?.muzzle && !accessories?.rail && !accessories?.brace) return () => {};
+  if (!accessories?.muzzle && !accessories?.rail && !accessories?.brace && !accessories?.sling) return () => {};
   const group = new THREE.Group(); group.name = 'equipped-accessories'; root.add(group);
   const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [];
   const material = (color: string, roughness: number, metalness: number) => {
@@ -69,6 +69,23 @@ export function fitWeaponAccessories(root: THREE.Object3D, weapon: EquippedWeapo
   if (accessories.muzzle) muzzleDevice(accessories.muzzle);
   if (accessories.rail) railDevice(accessories.rail);
   if (accessories.brace) brace();
+  if (accessories.sling && weapon.id === 'm16-inspired') canvasSling();
+
+  function canvasSling() {
+    // Draw a flat ribbon along the side silhouette, clear of the animated magazine.
+    const cloth = material('#696746', .98, 0);
+    const shape = new THREE.Shape();
+    shape.moveTo(-.355, .165);
+    shape.quadraticCurveTo(-.10, -.135, .38, .112);
+    shape.lineTo(.38, .131);
+    shape.quadraticCurveTo(-.10, -.110, -.355, .184);
+    shape.closePath();
+    const ribbon = new THREE.ExtrudeGeometry(shape, { depth: .005, bevelEnabled: false, curveSegments: 24 });
+    ribbon.rotateY(-Math.PI / 2);
+    mesh(ribbon, cloth, -.025, 0, 0).name = 'm16-canvas-sling';
+    const buckle = material('#99834f', .58, .55);
+    mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, -.027, .042, .18).rotation.x = -.33;
+  }
 
   function muzzleDevice(device: MuzzleDevice) {
     const sizes = MUZZLE[weapon.id], socket = root.getObjectByName(`${weapon.id}__socket_muzzle`);

@@ -112,16 +112,14 @@ export const RECOVERY_LIMITS = { min: 0.3, max: 3 };
 export const recoveryRate = (rating: number) =>
   Number.isFinite(rating) ? Math.max(RECOVERY_LIMITS.min, Math.min(RECOVERY_LIMITS.max, rating)) : 1;
 
-/**
- * Horizontal pattern per weapon, in multiples of the weapon's recoil rating.
- * The rifle climbs almost straight for three rounds then walks right and back
- * left; the support weapon wanders wider and sooner. Both repeat, which is what
- * makes a long burst answerable rather than merely noisy.
- */
-const PATTERNS: readonly (readonly number[])[] = [
-  [0, .08, -.05, .22, .34, .16, -.18, -.36, -.26, .06, .28, .30],
-  [0, -.12, .18, .30, .14, -.20, -.34, -.22, .10, .32, .24, -.10],
-];
+/** Fixed arcade recoil paths in multiples of the resolved variant's recoil rating.
+ * Negative yaw moves right on screen. The M16 starts straight, then pulls to
+ * one side for several shots before swinging back. */
+const SAR_PATTERN = [0, .08, -.05, .22, .34, .16, -.18, -.36, -.26, .06, .28, .30] as const;
+const PATTERNS: Readonly<Partial<Record<number, readonly number[]>>> = {
+  1: [0, -.12, .18, .30, .14, -.20, -.34, -.22, .10, .32, .24, -.10],
+  18: [0, 0, -.25, -.46, -.58, -.54, -.38, .12, .39, .48, .35, .16],
+};
 /**
  * The view kick's shape: the first round of a burst snaps hardest and the rest
  * of the magazine settles lower, which is what makes a single aimed shot feel
@@ -162,7 +160,7 @@ export function recordRecoilShot(state: RecoilState, spec: RecoilRating, weapon:
   const multiplier = Number.isFinite(impulseMultiplier) ? Math.max(0, Math.min(1, impulseMultiplier)) : 1;
   const rating = Math.max(0, spec.recoil) * multiplier;
   state.recovery = recoveryRate(spec.recoilRecovery ?? 1);
-  const pattern = PATTERNS[weapon] ?? PATTERNS[0];
+  const pattern = PATTERNS[weapon] ?? SAR_PATTERN;
   const lateral = pattern[state.shot % pattern.length] * 1.15 + (random() * 2 - 1) * 0.3;
   state.pitchTarget = Math.min(PITCH_CEILING, state.pitchTarget + rating * PITCH_GAIN * verticalProfile(state.shot));
   state.yawTarget = Math.max(-YAW_CEILING, Math.min(YAW_CEILING, state.yawTarget + rating * YAW_GAIN * lateral));

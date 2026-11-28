@@ -204,7 +204,7 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
   const accessory = () => {};
   const build: Record<WeaponHardware['kind'], (entry: WeaponHardware) => void> = {
     barrel, gas, magazine, freefloat, bipod, buffer,
-    suppressor: accessory, compensator: accessory, laser: accessory, light: accessory, 'laser-light': accessory, brace: accessory,
+    suppressor: accessory, compensator: accessory, laser: accessory, light: accessory, 'laser-light': accessory, brace: accessory, sling: accessory,
   };
   // Barrel first, so the fittings that sit on it know how thick it ended up.
   for (const entry of [...hardware].sort((a, b) => (a.kind === 'barrel' ? -1 : 0) - (b.kind === 'barrel' ? -1 : 0))) build[entry.kind](entry);

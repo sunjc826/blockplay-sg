@@ -33,6 +33,8 @@ export interface WeaponAccessories {
   offsetDot?: boolean;
   /** A folding brace behind a pistol grip, shouldered when firing. */
   brace?: boolean;
+  /** Canvas webbing supplied with the M16's surplus handling kit. */
+  sling?: boolean;
 }
 
 export const hasLaser = (accessories?: WeaponAccessories) => accessories?.rail === 'laser' || accessories?.rail === 'laser-light';

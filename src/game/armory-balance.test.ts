@@ -151,6 +151,16 @@ describe('the spray pattern the shop draws', () => {
     expect(Math.hypot(mean[0].x, mean[0].y)).toBeCloseTo(0, 10);
     for (let i = 1; i < mean.length; i++) expect(mean[i].y).toBeGreaterThan(mean[i - 1].y);
   });
+  it('gives the M16 a straight opening pair and a distinct rightward pull during sustained fire', () => {
+    const m16 = configured('m16-service');
+    const path = sprayPattern(m16, 9, 0).mean;
+    // Match the ratings and cadence to isolate the platform's recoil path.
+    const reference = sprayPattern({ ...m16, id: sar.id }, 9, 0).mean;
+    expect(path[1].x).toBeCloseTo(0);
+    expect(path[2].x).toBeCloseTo(0);
+    expect(path[6].x).toBeGreaterThan(.7);
+    expect(reference[6].x).toBeLessThan(0);
+  });
   it('draws the same pattern twice, so a dossier figure does not move between renders', () => {
     expect(sprayPattern(sar)).toEqual(sprayPattern(sar));
   });

@@ -113,6 +113,10 @@ export interface ShopItem {
   /** Food only: the HUD verb while it is used, where "eating" is not quite it. */
   useVerb?: string;
 }
+const m16CanvasSling: FittedPart = {
+  slot: 'handling', name: 'Surplus canvas sling', description: 'Faded olive webbing with a brass buckle. Adds 3% to movement speed while carrying this rifle.',
+  accessories: { sling: true }, modifiers: { mobility: 1.03 },
+};
 const m16ReservistMagazine: InternalPart = { id: 'm16-recall-mag', name: 'Reservist magazine', description: 'Six extra rounds before the next magazine change.', capacity: 6 };
 const m16WeekendMagazine: InternalPart = { id: 'm16-settlement-mag', name: 'Weekend magazine', description: 'Ten extra rounds in the magazine.', capacity: 10 };
 const m16LongServiceAction: InternalPart = { id: 'm16-senior-action', name: 'Long-service action', description: 'Reduces the delay between shots and softens recoil.', interval: -.02, reload: -.2, recoil: -.003 };
@@ -121,34 +125,38 @@ export const ARMORY_CATALOG: readonly ShopItem[] = [
   OICW_AMMUNITION,
   { id: 'm16-service', name: 'M16 · Hand-Me-Down', family: 18, category: 'weapon', tier: 'Field', price: 1200, currency: 'credits',
     build: [{ id: 'm16-field-barrel', name: 'Field barrel', description: 'Adds two points of damage to the rental configuration.', damage: 2 }],
-    description: 'An Armed Forces service rifle with carry-handle iron sights and a 30-round magazine. Lighter and quicker to fire than the SAR 21, with a little more kick.',
+    description: 'An Armed Forces service rifle with carry-handle iron sights and a 30-round magazine. It fires faster than the SAR 21. The opening shots climb nearly straight, then sustained fire pulls the sights to the right.',
     flavorText: 'Dad scratched our surname into the stock. Saved me a label.' },
   { id: 'm16-my-day', name: 'M16 · Back in My Day', family: 18, category: 'weapon', tier: 'Elite', requiredLevel: 6, price: 2400, currency: 'credits', accent: '#967750',
     description: 'A bronze-accented rifle with quicker reloads. Its 42 damage gives the 30-round magazine a little more mileage.',
     flavorText: 'Had to walk to the range. Uphill. Both ways.',
     build: [{ id: 'm16-bronze-barrel', name: 'Bronze-band barrel', description: 'Raises the damage shown on the range card.', damage: 10 },
       { id: 'm16-veteran-action', name: 'Veteran action', description: 'A shorter wait between shots and magazine changes.', interval: -.005, reload: -.2 }] },
-  { id: 'm16-last-ict', name: 'M16 · One Last ICT', family: 18, category: 'weapon', tier: 'Ultra', requiredLevel: 12, price: 3600, currency: 'credits', accent: '#577861',
+  { id: 'm16-last-ict', name: 'M16 · One Last ICT', family: 18, category: 'weapon', tier: 'Ultra', requiredLevel: 12, price: 360, currency: 'tokens', accent: '#577861',
     description: 'Green trim, a 36-round magazine and 50 damage. Reloads as quickly as Back in My Day.',
     flavorText: 'Eleventh farewell cake. The auntie at the bakery kept the stencil.',
+    fitted: [m16CanvasSling],
     build: [{ id: 'm16-recall-barrel', name: 'Recall barrel', description: 'Brings the rifle up to 50 damage per shot.', damage: 18 },
       m16ReservistMagazine,
       { id: 'm16-recall-action', name: 'Refurbished action', description: 'Cycles faster and keeps the short reload.', interval: -.01, reload: -.2 }] },
-  { id: 'm16-encik', name: 'M16 · Older Than Encik', family: 18, category: 'weapon', tier: 'Legendary', requiredLevel: 18, price: 5000, currency: 'credits', accent: '#ac9054',
+  { id: 'm16-encik', name: 'M16 · Older Than Encik', family: 18, category: 'weapon', tier: 'Legendary', requiredLevel: 18, price: 500, currency: 'tokens', accent: '#ac9054',
     description: 'Brass trim, 54 damage and 36 rounds. A faster cycle and softer recoil distinguish it from One Last ICT.',
     flavorText: 'Encik calls it ‘Sir’.',
+    fitted: [m16CanvasSling],
     build: [{ id: 'm16-senior-barrel', name: 'Long-service barrel', description: 'Raises each hit to 54 damage.', damage: 22 },
       m16ReservistMagazine,
       m16LongServiceAction] },
   { id: 'm16-ex-wife', name: 'M16 · Encik’s Ex-Wife', family: 18, category: 'weapon', tier: 'Legendary', requiredLevel: 21, price: 540, currency: 'tokens', accent: '#9c5872',
     description: 'Burgundy trim and a 40-round magazine. Deals 58 damage with the same firing rhythm as Older Than Encik.',
     flavorText: 'The rifle got the house. Encik got weekend range duty.',
+    fitted: [m16CanvasSling],
     build: [{ id: 'm16-settlement-barrel', name: 'Settlement barrel', description: 'Raises each hit to 58 damage.', damage: 26 },
       m16WeekendMagazine,
       m16LongServiceAction] },
   { id: 'm16-museum', name: 'M16 · Museum Wants It Back', family: 18, category: 'weapon', tier: 'Mythic', requiredLevel: 26, price: 720, currency: 'tokens', accent: '#cfad67',
     description: 'Gilt trim, 64 damage and 40 rounds. The fastest-firing M16 in the store keeps the original carry-handle sights.',
     flavorText: 'Please return by Sunday. The guided tour starts at ten.',
+    fitted: [m16CanvasSling],
     build: [{ id: 'm16-exhibit-barrel', name: 'Exhibition barrel', description: 'Brings the display model up to 64 damage.', damage: 32 },
       m16WeekendMagazine,
       { id: 'm16-exhibit-action', name: 'Restored action', description: 'Gives the exhibition model its quick cycle and reload.', interval: -.03, reload: -.3, recoil: -.004 }] },
