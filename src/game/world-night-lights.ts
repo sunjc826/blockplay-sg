@@ -880,7 +880,7 @@ vNightSeed = fract(sin(dot(nightCenter, vec3(12.9898, 78.233, 37.719))) * 43758.
           // opening in the same metres (left, bottom, right, top), d the view direction along the facade, up
           // and into the wall. The ray first crosses the wall's own thickness, where it may meet the frame;
           // then it is carried to the furniture or the room's shell, and the hit is lit from a ceiling lamp.
-          // Returns colour and, in alpha, 1 for the room and 0 for the frame. Mirrors interiorHit for the shell.
+          // Writes colour and, in alpha, 1 for the room and 0 for the frame. Mirrors interiorHit for the shell.
           float nightRoomHash(float v) { return fract(sin(v * 91.345) * 47453.5453); }
           float nightBoxHit(vec3 from, vec3 dir, vec3 low, vec3 high, out vec3 normal) {
             vec3 a = (low - from) / dir, b = (high - from) / dir, near = min(a, b), far = max(a, b);
@@ -919,7 +919,10 @@ ${SHOP_SIGN_GLSL}
           }
           // Bottles and jars: black, blush, gold, teal, red.
           vec3 nightBottle(float h) { h = fract(h); return h < .22 ? vec3(.1) : h < .5 ? vec3(.93, .62, .68) : h < .7 ? vec3(.86, .7, .4) : h < .85 ? vec3(.45, .75, .72) : vec3(.75, .15, .25); }
-          vec4 nightRoom(vec2 p, vec2 size, vec4 open, vec3 d, float seed, float use) {
+          // ANGLE/D3D11 can leave a float4 return register undefined when inlining this
+          // large function with early exits. Give every path a fully initialized output.
+          void nightRoom(vec2 p, vec2 size, vec4 open, vec3 d, float seed, float use, out vec4 room) {
+            room = vec4(.4, .42, .44, 0.0); // Casement bar.
             // use: 0 a plain shop, 1 a home, 2 an office in the business district, 3 an office anywhere else,
             // 4 a hotel room, 5 a factory floor, 6 a school; -1 and below a designed shop window, numbered in SHOP_LAYOUTS order.
             // A hotel room is furnished and lit like a home, a factory and a school like a plain office.
@@ -944,22 +947,27 @@ ${SHOP_SIGN_GLSL}
               if (office > .5) wall = cbd > .5 ? vec3(.9, .91, .93) : mix(vec3(.88, .86, .76), vec3(.78, .86, .78), step(.5, nightRoomHash(seed * 3.1)));
               if (hotel > .5) wall = mix(vec3(.9, .86, .78), vec3(.84, .84, .8), step(.5, nightRoomHash(seed * 3.1)));
               if (use > 4.5) wall = use < 5.5 ? vec3(.8, .81, .8) : vec3(.92, .9, .8);
-              if (cbd < .5 && hotel < .5 && abs(p.x - .5 * (open.x + open.z)) < .03) return vec4(.4, .42, .44, 0.0);
+              if (cbd < .5 && hotel < .5 && abs(p.x - .5 * (open.x + open.z)) < .03) return;
             }
             // The wall is a hand deep: a ray that leaves the opening inside that thickness has met the frame.
             vec3 from = vec3(p, 0.0) + d * (reveal / d.z);
             if (from.x < open.x || from.x > open.z || from.y < open.y || from.y > open.w) {
               float side = from.y > open.w ? .5 : from.y < open.y ? 1.0 : .72;
-              return vec4(vec3(.5, .52, .54) * side, 0.0);
+              room = vec4(vec3(.5, .52, .54) * side, 0.0);
+              return;
             }
             // The shop's name in white vinyl low on the glass.
-            if (shop > .5 && nightSign(brand, p, vec2(.5 * (open.x + open.z), open.y + ${SHOP_WINDOWS.decal[0].toFixed(2)}), ${SHOP_WINDOWS.decal[1].toFixed(2)}, mirrored) > .5) return vec4(vec3(.97), 1.0);
+            if (shop > .5 && nightSign(brand, p, vec2(.5 * (open.x + open.z), open.y + ${SHOP_WINDOWS.decal[0].toFixed(2)}), ${SHOP_WINDOWS.decal[1].toFixed(2)}, mirrored) > .5) {
+              room = vec4(vec3(.97), 1.0);
+              return;
+            }
             if (shop > .5 && shopKind < 11 && doorway < .5 && nightRoomHash(seed * 71.3) < ${SHOP_WINDOWS.strip.toFixed(2)}) {
               // A promotion strip of vinyl across the top of the glass, with blocks for its lettering; not on the heritage streets.
               float down = open.w - p.y, across = p.x - .5 * (open.x + open.z);
               if (down > .12 && down < .4) {
                 float letter = step(abs(across), .7) * step(.17, down) * step(down, .35) * step(.3, fract(across * 5.5)) * step(.25, nightRoomHash(floor(across * 5.5) + seed));
-                return vec4(mix(nightRoomHash(seed * 73.9) < .6 ? vec3(.82, .12, .14) : vec3(.1), vec3(.97), letter), 1.0);
+                room = vec4(mix(nightRoomHash(seed * 73.9) < .6 ? vec3(.82, .12, .14) : vec3(.1), vec3(.97), letter), 1.0);
+                return;
               }
             }
             vec3 low = vec3(0.0, 0.0, reveal), high = vec3(size, reveal + depth);
@@ -969,7 +977,7 @@ ${SHOP_SIGN_GLSL}
             float kind = 0.0, far = high.z, curtain = 0.0, curtainShare = 0.0;
             float plan = use > 1.5 ? 4.0 + (use - 2.0) * 2.0 + floor(nightRoomHash(seed * 23.1) * 1.999) : floor(nightRoomHash(seed * 23.1) * 3.999);
             // Furniture, each a real box in the room so it slides against the walls as the viewer moves.
-            vec3 aLow, aHigh, bLow, bHigh, cLow, cHigh;
+            vec3 aLow = vec3(0.0), aHigh = vec3(0.0), bLow = vec3(0.0), bHigh = vec3(0.0), cLow = vec3(0.0), cHigh = vec3(0.0);
             // The lamp sits nearer the glass in a home, where a window over the street is looked up into and
             // shows mostly ceiling. Under it: a fan in some living rooms and bedrooms, a hanging shade, or a flush lamp.
             vec2 lampAt = vec2(size.x * .5, reveal + depth * mix(.45, .33, home));
@@ -2000,7 +2008,7 @@ ${SHOP_SIGN_GLSL}
             // An office is lit evenly from its whole ceiling, and so is a shop window, bar the jeweller's and the cafe.
             float even = shop > .5 ? shopKind == 2 || shopKind == 18 || shopKind == 28 ? .2 : shopKind == 5 || (shopKind > 10 && shopKind < 22) ? .4 : .6 : .45 * office;
             float lighting = sheer > 0.0 ? sheer : mix((.3 + 1.5 * lit) * mix(.55, 1.0, corner), mix(.85, .95, step(.5, shop)), even);
-            return vec4(mix(albedo * lighting, glowColor, glow), 1.0);
+            room = vec4(mix(albedo * lighting, glowColor, glow), 1.0);
           }
           // The view direction in a wall's own axes: along it (the way the facade coordinate grows), up, and inwards.
           vec3 nightInto(vec3 normal) {
@@ -2073,8 +2081,8 @@ ${SHOP_SIGN_GLSL}
               float width = vNightEdge.y / bays;
               shopSeed = fract(sin(dot(vec2(floor(bay), floor(vNightSeed * 97.0)), vec2(12.9898, 78.233))) * 43758.5453);
               vec3 into = nightInto(shopN);
-              shopRoom = nightRoom(vec2(fract(bay) * width, rise), vec2(width, head), vec4(.07, ${SHOP_WINDOWS.rail.toFixed(2)}, width - .07, head - .04), into, shopSeed,
-                -shopSet[int(mod(floor(bay) + floor(vNightSeed * 97.0), ${shops.length.toFixed(1)}))]);
+              nightRoom(vec2(fract(bay) * width, rise), vec2(width, head), vec4(.07, ${SHOP_WINDOWS.rail.toFixed(2)}, width - .07, head - .04), into, shopSeed,
+                -shopSet[int(mod(floor(bay) + floor(vNightSeed * 97.0), ${shops.length.toFixed(1)}))], shopRoom);
               // Far off the bays settle back to the wall's own glass.
               shopOn = wall * (1.0 - smoothstep(.3, .8, aa.x));
               shopDim = mix(.1, .85, pow(1.0 - clamp(into.z, 0.0, 1.0), 3.0)) * shopRoom.a;
@@ -2112,7 +2120,8 @@ ${SHOP_SIGN_GLSL}
             if (paneFar < 1.0 && paneGlass > 0.0 && (paneOn > .5 || nightLevel < .97)) {
               float grow = max(1.0, ${PANE_ROOM.width.toFixed(1)} / paneSize.x);
               vec2 glass = paneSize * grow;
-              vec4 room = nightRoom(paneP * grow, glass, vec4(${PANE_ROOM.pier.toFixed(2)}, ${PANE_ROOM.sill.toFixed(2)}, glass.x - ${PANE_ROOM.pier.toFixed(2)}, glass.y - ${PANE_ROOM.head.toFixed(2)}), nightInto(paneN), paneH, ${rooms.toFixed(1)});
+              vec4 room;
+              nightRoom(paneP * grow, glass, vec4(${PANE_ROOM.pier.toFixed(2)}, ${PANE_ROOM.sill.toFixed(2)}, glass.x - ${PANE_ROOM.pier.toFixed(2)}, glass.y - ${PANE_ROOM.head.toFixed(2)}), nightInto(paneN), paneH, ${rooms.toFixed(1)}, room);
               paneRoom = mix(room.rgb * mix(.15, ${INTERIOR.nightWindow.toFixed(2)}, room.a), vec3(1.0), paneFar);
               // By day the glass keeps its tint and shows the room dimly through it, less at a glance.
               diffuseColor.rgb = mix(diffuseColor.rgb, room.rgb * mix(.8, ${REFLECTION.dayRoom.toFixed(2)}, room.a) * mix(vec3(1.0), diffuseColor.rgb, ${PANE_ROOM.tint.toFixed(2)}), ${PANE_ROOM.day.toFixed(2)} * (1.0 - paneFar) * (1.0 - reflects) * paneGlass);
@@ -2148,9 +2157,10 @@ ${SHOP_SIGN_GLSL}
             bool paneWants = paneFar < 1.0 && paneGlass > 0.0 && (paneOn > .5 || nightLevel < .97);
             if (paneWants) nightFront = 0.0;
             if (paneWants || nightFrontWant > .5) {
-              vec4 room = nightRoom(paneWants ? f * roomSize : nightFrontP, paneWants ? roomSize : nightFrontSize,
+              vec4 room;
+              nightRoom(paneWants ? f * roomSize : nightFrontP, paneWants ? roomSize : nightFrontSize,
                 paneWants ? vec4(.22 * roomSize.x, .26 * roomSize.y, .78 * roomSize.x, .74 * roomSize.y) : nightFrontOpen,
-                paneWants ? nightInto(paneN) : nightFrontInto, paneWants ? paneH : nightFrontSeed, paneWants ? paneUse : nightFrontUse);
+                paneWants ? nightInto(paneN) : nightFrontInto, paneWants ? paneH : nightFrontSeed, paneWants ? paneUse : nightFrontUse, room);
               if (paneWants) {
                 paneRoom = mix(room.rgb * mix(.15, ${INTERIOR.nightWindow.toFixed(2)}, room.a), vec3(1.0), paneFar);
                 glazed = mix(room.a, 1.0, paneFar);
@@ -2210,7 +2220,7 @@ ${SHOP_SIGN_GLSL}
         shader.fragmentShader = pruneRoomBranches(pruneShopBranches(shader.fragmentShader, drawn), kinds, drawn.length > 0);
       }
     };
-    material.customProgramCacheKey = function () { return `${key.call(this)}|night${windows ? shops ? `-shops-v6-${shops.join('.')}` : panes ? `-panes-v8${rooms ? `-${rooms}` : ''}` : `-windows-v22-${frontUsed.join('.')}-${rooms || roomKindsUsed.join('.')}` : ''}`; };
+    material.customProgramCacheKey = function () { return `${key.call(this)}|night${windows ? shops ? `-shops-v7-${shops.join('.')}` : panes ? `-panes-v9${rooms ? `-${rooms}` : ''}` : `-windows-v23-${frontUsed.join('.')}-${rooms || roomKindsUsed.join('.')}` : ''}`; };
     material.needsUpdate = true;
   }
   const box = new THREE.Box3(), geometryBox = new THREE.Box3(), instance = new THREE.Matrix4();

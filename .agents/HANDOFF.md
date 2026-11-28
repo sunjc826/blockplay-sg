@@ -18178,3 +18178,9 @@ The loadout and inventory have one Mobility aid slot alongside the carrying rig 
 Mobility data lives in `src/game/mobility-aids.ts`. Load assistance uses the current contents of eligible pouches, a carried pack, and the supported firearm. Off-body ammunition is excluded. The loadout comparison shows actual and effective mass. Directional stance changes affect the posture transition, and the kneepads and crawl sliders sample the ground material.
 
 An equipped horse appears saddled at deployment. Interact mounts or dismounts, and a map marker locates the parked horse. The mount walks, trots and gallops, needs extra clearance, and keeps its district position when left behind. Mounted crossings carry it through. Arena snapshots show other players' horses and the host enforces the galloping fire restriction. Regression coverage is in `src/game/mobility-aids.test.ts`.
+
+## 2026-11-28 — Windows shader failure on Orchard Road
+
+A player's console captured the D3D11 pixel shader compiler rejecting an uninitialized component in the generated nightRoom return value. Invalid program draws preceded the context loss and the subsequent block on opening new contexts. All window variants now write a fully initialized RGBA output, including on the frame, mullion and decal paths. The per-layout furniture bounds also start initialized before shader branch pruning.
+
+Orchard and Kampong Glam opened consecutively in Chrome on Metal. Eight fixed day and night views covering shopfronts, generated facades, hotel panes and ordinary panes matched their baseline pixel hashes. All eight drew without WebGL errors on SwiftShader as well. The typecheck and 36 lighting and interior tests passed. The older night-windows browser smoke already failed its window-centre brightness assertion before this change. Native Windows D3D11 execution is unverified.
