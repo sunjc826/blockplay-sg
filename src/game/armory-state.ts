@@ -2,7 +2,7 @@ import { canRentEquipment, hasItemAccess, isWeaponTerm, RENTAL_HOUR_MS, WEAPON_T
 import { withWeaponModes } from './weapon-modes';
 import { RANGE_DURATION, validRangeDrill, type RangeDrillId } from './range-drills';
 import { RAIDER_BOUNTIES, validRaiderBounty, type RaiderBounty } from './combat-rewards';
-import { carriedFamilies, restoreCarrySlots, isMainWeapon, EXTRA_SLOT_ID, SIDEARM_FAMILY, type CarrySlots } from './armory-slots';
+import { carriedFamilies, restoreCarrySlots, paidBaseline, isMainWeapon, EXTRA_SLOT_ID, SIDEARM_FAMILY, type CarrySlots } from './armory-slots';
 import { supplyWeightKg } from './fps-encumbrance';
 import { beltWeightKg, heldSupplies } from './utility-belt';
 import { ARMORY_CATALOG, consumableLimit, isEnemyIssue, issuedItems, itemById, type AttachmentSlot, type FittedPart, type InternalPart, type ShopItem } from './armory-catalog';
@@ -383,13 +383,17 @@ export function expireLoadoutRentals(equipment: ResolvedLoadout): ResolvedLoadou
     return { ...fallback, reserveCarrier: rigExpired ? undefined : weapon.reserveCarrier, rigSlots: rigExpired ? issued.weapons[family].rigSlots : weapon.rigSlots,
       equipment: { ...fallback.equipment, skin: skinExpired ? 'skin-issued' : weapon.equipment.skin } };
   });
+  const available = (family: number) => !paidBaseline(family) || (equipment.weapons[family].rentalRemainingMs ?? 1) > 0;
+  const [heldMain, ...others] = equipment.carriedFamilies;
+  const main = available(heldMain) ? heldMain : 0;
+  const extra = others.find(family => isMainWeapon(family) && available(family) && family !== main);
   return { ...equipment, equipmentRentals, weapons,
     ...(rigExpired ? { rigId: issued.rigId, rigName: issued.rigName } : {}),
     ...(plateExpired ? { plateId: issued.plateId, plateName: issued.plateName, armor: issued.armor, absorption: issued.absorption, insert: issued.insert } : {}),
     ...(visionExpired ? { vision: undefined } : {}),
     armorWeightKg: (rig.weightKg ?? 0) + (plate.weightKg ?? 0) + (itemById(vision?.id ?? '')?.weightKg ?? 0),
     mobility: (rig.mobility || 1) * (plate.mobility || 1),
-    carriedFamilies: expired.includes(EXTRA_SLOT_ID) ? withWeaponModes([equipment.carriedFamilies[0], SIDEARM_FAMILY]) : equipment.carriedFamilies,
+    carriedFamilies: withWeaponModes([main, ...(extra !== undefined && !expired.includes(EXTRA_SLOT_ID) ? [extra] : []), SIDEARM_FAMILY]),
     vehicleSkins: Object.fromEntries(Object.entries(equipment.vehicleSkins).map(([kind, id]) => [kind, expired.includes(id) ? 'paint-issued' : id])) as ResolvedLoadout['vehicleSkins'],
   };
 }

@@ -3,11 +3,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeStaticParts } from './weapon-part-merge';
 import { buildMachineGun } from './machine-gun-models';
 import { buildProxyWeapon } from './proxy-weapon-models';
+import { buildM16 } from './m16-model';
 import { buildEnemyWeapon } from './enemy-weapon-models';
 
 type Pt = readonly [number, number];
 /** Authored low-poly silhouettes, not dimensional replicas. Local -Z is forward. */
 export function buildServiceWeapon(id: string): THREE.Group | undefined {
+  if (id === 'm16-inspired') return buildM16();
   if (id === 'ff-oicw-launcher') return buildProxyWeapon('ff-oicw', true, 'launcher').root;
   if (id === 'cc-qts11-launcher') return buildProxyWeapon('cc-qts11', true, 'launcher').root;
   if (id === 'ff-scar-l' || id === 'ff-scar-h' || id === 'ff-longwatch' || id === 'ff-oicw' || id === 'ff-intervention' || id === 'cc-gatekeeper' || id === 'cc-network' || id === 'cc-qts11') return buildProxyWeapon(id, true).root;

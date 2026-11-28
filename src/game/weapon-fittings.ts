@@ -28,6 +28,11 @@ interface Anchors {
   magazine: { name: string; drum: boolean; bottom: number; width: number; depth: number; face: number; band: number };
 }
 const ANCHORS: Record<string, Anchors> = {
+  'm16-inspired': {
+    axisY: .188, barrel: { from: -.402, to: -.547, radius: .014 }, muzzle: -.589, gas: -.395,
+    rear: { y: .151, z: .417, width: .059, height: .108 },
+    magazine: { name: 'm16-inspired__magazine', drum: false, bottom: -.138, width: .034, depth: .071, face: 0, band: 0 },
+  },
   'sar21-inspired': {
     axisY: .197, barrel: { from: -.292, to: -.405, radius: .018 }, muzzle: -.412, gas: -.342,
     rear: { y: .140, z: .456, width: .066, height: .152 },

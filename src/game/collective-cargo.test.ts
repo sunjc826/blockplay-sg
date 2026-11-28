@@ -16,7 +16,7 @@ const BUILT = ['cc-gatekeeper', 'cc-network', 'cc-qts11'] as const;
 
 describe('Collective Corps cargo weapons', () => {
   it('appends families after the Freedom Force ones, so saves and network indexes keep their meaning', () => {
-    expect(FPS_WEAPONS.slice(13).map(weapon => weapon.id)).toEqual(['ff-oicw-launcher', 'cc-gatekeeper', 'cc-network', 'cc-qts11', 'cc-qts11-launcher']);
+    expect(FPS_WEAPONS.slice(13, QTS_LAUNCHER + 1).map(weapon => weapon.id)).toEqual(['ff-oicw-launcher', 'cc-gatekeeper', 'cc-network', 'cc-qts11', 'cc-qts11-launcher']);
     expect(FPS_WEAPONS[OICW_RIFLE].id).toBe('ff-oicw'); expect(FPS_WEAPONS[QTS_RIFLE].id).toBe('cc-qts11'); expect(FPS_WEAPONS[QTS_LAUNCHER].id).toBe('cc-qts11-launcher');
   });
   it('offers every design from Collective cargo, keeps the SAR retrofit and never the launcher alone', () => {

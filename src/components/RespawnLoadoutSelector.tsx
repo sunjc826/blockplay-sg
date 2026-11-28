@@ -26,7 +26,7 @@ export default function RespawnLoadoutSelector({ inventory, selected, onSave, on
   const root = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const ready = expireRentals(inventory), valid = !!applyRespawnLoadout(ready, draft);
-  const platforms = FPS_WEAPONS.flatMap((weapon, family) => isMainWeapon(family) && isShopFamily(family) ? [{ family, name: weapon.name }] : []);
+  const platforms = FPS_WEAPONS.flatMap((weapon, family) => isMainWeapon(family) && isShopFamily(family) && hasItemAccess(ready, ready.guns[family].variant) ? [{ family, name: weapon.name }] : []);
   const chooseFamily = (slot: 'main' | 'extra', raw: string) => {
     const family = raw === '' ? null : Number(raw);
     setDraft(current => {

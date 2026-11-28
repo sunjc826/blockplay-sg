@@ -94,6 +94,8 @@ export const FPS_WEAPONS: readonly WeaponSpec[] = [
     traits: [{ kind: 'falloff', near: 60, far: 160, minScale: .8 }, { kind: 'precision', multiplier: 2.2 }] },
   // Integral mode, as with Peace Offering: lighter gun, shorter magazine, quicker to work.
   { caliberMm: 20, id: 'cc-qts11-launcher', weightKg: 0, fireMode: 'semi', name: 'Win-Win Cooperation · Launcher', role: 'Integral impact grenade launcher', capacity: 5, reserve: 10, interval: .8, reload: 3, recoil: .036, recoilRecovery: 1.05, sightHeight: .426, damage: 90, aimFov: magnifiedFov(3), mobility: .88, optic: 'precision', traits: [{ kind: 'falloff', near: 0, far: 220, minScale: 1 }, { kind: 'splash', radius: 4, minScale: .2 }], ballistics: { velocity: 70, drop: 9.8 } },
+  { caliberMm: 5.56, id: 'm16-inspired', weightKg: 3.3, name: 'M16', role: 'Armed Forces service rifle', capacity: 30, reserve: 120, interval: .105, reload: 1.85, recoil: .020, recoilRecovery: 1.05, sightHeight: .297, damage: 32, aimFov: HIP_FOV, mobility: 1.02, optic: 'iron', ballistics: muzzleBallistics(970),
+    traits: [{ kind: 'falloff', near: 34, far: 95, minScale: .55 }, { kind: 'precision', multiplier: 1.6 }] },
 ];
 
 /** Stable family indexes are shared by saves, keyboard shortcuts and LAN packets. */

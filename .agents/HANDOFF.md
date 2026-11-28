@@ -18088,3 +18088,9 @@ TypeScript and 82 focused tests passed. Chrome covered hip, prism and canted vie
 The 1× window sits directly on the right rail clamp behind the prism foot. Its center is 33% closer to the model centerline. The wider opening and closer canted camera make the window 2.39 times its previous screen width. PUBG’s Update #25 paired gameplay screenshot informed the spacing and framing. The armory thumbnail was rendered again from the model.
 
 Chrome rendered both optics with the same target alignment. The 1× dot was centered at (599.5, 399.5) in the 1200 × 800 fixture. The accessory test checks clearance through nine points in the canted window.
+
+## 2026-11-28 — M16 in the Armed Forces store
+
+The M16 is a level-one main weapon with a fixed stock, carry-handle iron sights and a 30-round magazine. The store charges 120, 216 or 384 credits for one, two or four hours of play. When the rental expires, the M16 leaves its carry slot at the usual settlement point. The range table and deployment locker use the same rental entitlement.
+
+Chrome rented the M16, restored it after a page reload, and exercised aiming, firing and reloading in Marina Bay. The typecheck and focused weapon and store tests passed. The bot recon movement test also failed on the unmodified baseline.
