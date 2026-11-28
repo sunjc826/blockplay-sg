@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
+import { Scene } from 'three';
 import { createArena, type ArenaEnvironment } from './arena-rules';
 import { validArenaSnapshot } from './arena-runtime';
-import { CENTRAL_DROP, isCentralDrop, isCentralWeapon, rollCentralWeapon } from './match-weapon-drops';
+import { CENTRAL_DROP, isCentralDrop, isCentralWeapon, matchDropLoot, rollCentralWeapon } from './match-weapon-drops';
+import { createExpeditionMarkers } from './expedition-visuals';
+import { focusLoot } from './loot-focus';
 import { PROXY_REWARDS } from './proxy-operations';
 import { FFA_AREAS } from './arena-match';
 import { hardpointArena } from './hardpoint';
@@ -36,6 +39,23 @@ it('warns before a single drop, expires it and rerolls every 60 match seconds', 
   step(1); expect(drop()!.id).not.toBe(first.id);
   arena.reset(); expect(drop()).toBeUndefined(); step(20); expect(drop()!.id).not.toBe(first.id);
   const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
+});
+
+it('shows a focusable crate only for the timed drop and removes it with the drop', () => {
+  const weapon = { catalogId: rollCentralWeapon().id, x: 0, y: 3, z: -1, expires: 40 };
+  const crate = matchDropLoot({ ...weapon, id: 'central-drop-1' }, 'marina-bay');
+  const loose = matchDropLoot({ ...weapon, id: 'match-drop-2' }, 'marina-bay');
+  const feet = { x: 0, y: 3, z: 0 }, eye = { ...feet, y: 4.65 };
+  const atLid = { x: .50, y: -.63, z: -.6 };
+  expect(focusLoot([loose], feet, eye, atLid)).toBeNull();
+  expect(focusLoot([crate], feet, eye, atLid)).toBe(crate);
+
+  const scene = new Scene(), markers = createExpeditionMarkers(scene, null, []);
+  markers.addDrop(crate);
+  expect(scene.getObjectByName('central-weapon-crate')?.position.toArray()).toEqual([0, 3, -1]);
+  markers.remove(crate.id);
+  expect(scene.getObjectByName('central-weapon-crate')).toBeUndefined();
+  markers.dispose();
 });
 
 it('draws three tickets per Mythic and one per Ultimate across both factions', () => {

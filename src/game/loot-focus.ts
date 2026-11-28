@@ -36,7 +36,7 @@ export const LOOT_TIER_COLORS: Readonly<Record<ItemTier, string>> = {
 };
 
 /** The widest angle off the view that still counts as looking at an item this far from the eye. */
-export const lookLimit = (distance: number) => Math.min(LOOK_LIMIT, Math.atan2(ITEM_RADIUS, Math.max(.05, distance)) + LOOK_MARGIN);
+export const lookLimit = (distance: number, radius = ITEM_RADIUS) => Math.min(LOOK_LIMIT, Math.atan2(radius, Math.max(.05, distance)) + LOOK_MARGIN);
 
 /** Inside reach of the feet, on the same level: what `collect` would allow. */
 export const withinReach = (item: FieldLoot, feet: Vec3) => {
@@ -56,10 +56,11 @@ export function focusLoot(items: readonly FieldLoot[], feet: Vec3, eye: Vec3, fo
   let best: FieldLoot | null = null, bestScore = Infinity;
   for (const item of items) {
     if (!withinReach(item, feet)) continue;
-    const dx = item.x - eye.x, dy = (item.y ?? 0) + LOOT_CENTRE - eye.y, dz = item.z - eye.z, distance = Math.hypot(dx, dy, dz);
+    const crate = item.placement === 'central-crate';
+    const dx = item.x - eye.x, dy = (item.y ?? 0) + (crate ? .58 : LOOT_CENTRE) - eye.y, dz = item.z - eye.z, distance = Math.hypot(dx, dy, dz);
     if (!(distance > 0)) continue;
     const cos = (dx * forward.x + dy * forward.y + dz * forward.z) / (distance * length);
-    const score = Math.acos(Math.max(-1, Math.min(1, cos))) / lookLimit(distance);
+    const score = Math.acos(Math.max(-1, Math.min(1, cos))) / lookLimit(distance, crate ? .85 : ITEM_RADIUS);
     if (score <= 1 && score < bestScore) { best = item; bestScore = score; }
   }
   return best;

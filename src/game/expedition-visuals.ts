@@ -12,6 +12,7 @@ import { createCharacterRig, hashString, type CharacterGesture, type CharacterRi
 import { npcCharacterLook, npcIdleGesture } from './character-looks';
 import { LOOT_TIER_COLORS } from './loot-focus';
 import { buildFoodModel } from './food-models';
+import { buildCentralWeaponCrate } from './central-weapon-crate';
 
 export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | null, loot: readonly FieldLoot[], npcs: readonly ExpeditionNpc[] = []) {
   const root = new THREE.Group(); root.name = 'expedition-markers'; root.userData.fpsEffect = true; scene.add(root);
@@ -35,12 +36,20 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
   const spots = new Map<string, { x: number; y: number; z: number; color: string; size: number }>();
   const spot = (item: FieldLoot) => spots.set(item.id, { x: item.x, y: item.y ?? 0, z: item.z, color: tierColor(item.tier),
     // A weapon lying at full length or a crate wants a wider ring than a pouch.
-    size: item.dropped ? item.kind === 'weapon' ? 1.35 : .8 : 1.15 });
+    size: item.placement === 'central-crate' ? 2 : item.dropped ? item.kind === 'weapon' ? 1.35 : .8 : 1.15 });
   // A fallen enemy's weapon is drawn as itself, lying on its side where it fell,
   // with a tier ring so it reads from a distance. Each owns its resources, so
   // the oldest can be thrown away when a new one drops.
   const drops = new Map<string, { group: THREE.Group; resources: { dispose(): void }[]; opacity?: number; fadeUniform?: { value: number } }>();
   function addDrop(item: FieldLoot) {
+    if (item.placement === 'central-crate') {
+      const crate = buildCentralWeaponCrate(tierColor(item.tier));
+      crate.position.set(item.x, item.y ?? 0, item.z);
+      root.add(crate);
+      drops.set(item.id, { group: crate, resources: [{ dispose: () => disposeModel(crate) }] });
+      spot(item);
+      return;
+    }
     if (item.kind !== 'weapon') { addKit(item); return; }
     const variant = itemById(item.catalogId ?? ''), spec = variant?.family === undefined ? undefined : FPS_WEAPONS[variant.family];
     const model = spec && buildServiceWeapon(spec.id); if (!variant || !model) return;

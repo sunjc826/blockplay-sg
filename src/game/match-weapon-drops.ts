@@ -32,7 +32,7 @@ export function matchPickupCarry(carried: readonly number[], family: number, act
 export function matchDropLoot(drop: MatchWeaponDrop, zoneId: WorldZoneId): FieldLoot {
   const item = itemById(drop.catalogId)!;
   return { id: drop.id, catalogId: item.id, kind: 'weapon', name: item.name, tier: item.tier, amount: 1,
-    zoneId, x: drop.x, y: drop.y, z: drop.z, dropped: true };
+    zoneId, x: drop.x, y: drop.y, z: drop.z, dropped: true, ...(isCentralDrop(drop.id) && { placement: 'central-crate' }) };
 }
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const matchWeaponItem = (id: unknown) => typeof id === 'string' && id.length <= 40 && itemById(id)?.category === 'weapon'

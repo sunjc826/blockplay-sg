@@ -18196,3 +18196,9 @@ The local range uses its HUD's active-play clock for recovery, including long fo
 ## 2026-11-29 White Horse returns on respawn
 
 A fresh player life clears the previous horse on the client and host. The equipped horse parks within mounting distance of the new spawn once the player is on safe ground. Placement checks the horse’s clearance and the rider’s path to the saddle. Ordinary district travel still uses the checkpoint’s parked or mounted horse. Both parked and mounted deaths are covered in `src/game/mobility-aids.test.ts`.
+
+## 2026-11-29 Central arena weapon crate
+
+The timed faction weapon now appears in an orange cargo crate with a tier-colored diamond above it. Players can focus the lid or body to secure the weapon. The crate uses the drop's authoritative position and lifetime across all match modes. A regular weapon drop still uses the loose weapon model, including when it contains the same catalog item.
+
+The central-drop, loot-focus and match-drop suites passed. Browser renders of the timed drop at the Smith Street crossing are in .cache/central-weapon-crate/.

@@ -17,8 +17,7 @@ const onGround = (at: ZonePosition & { y?: number }, ground?: LootGround) => ({
 export interface FieldLoot {
   id: string; zoneId: WorldZoneId; kind: FieldLootKind; catalogId?: string;
   name: string; tier: ShopItem['tier']; x: number; z: number; y?: number; amount: number;
-  /** Food is a recovery pickup, but only this placement may use a stall anchor. */
-  placement?: 'food-stall' | 'field';
+  placement?: 'food-stall' | 'field' | 'central-crate';
   /** The sector it came to rest in, for the HUD and the pickup callout. */
   sectorId?: string;
   /** Dropped by a fallen enemy rather than placed in a crate; drawn as the weapon itself. */
