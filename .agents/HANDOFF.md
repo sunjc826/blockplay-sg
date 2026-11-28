@@ -18144,3 +18144,7 @@ Orchard Road rendered in Chrome on a fresh context. Forcing that context to drop
 Chrome recovered Orchard after a loss on its landing screen and during loading, then rendered Kampong Glam in the same tab. A simulated browser block exercised the reload guidance. The user's original GPU reset trigger remains unknown.
 
 The typecheck, 55 focused tests and the expedition deployment browser smoke passed. The bot recon movement test also failed on the unmodified starting revision.
+
+## 2026-11-28 — Upper-tier weapon design brief
+
+The review brief in `docs/WEAPON-VARIANT-DESIGNS.md` covers the 29 gaps across 17 physical weapon platforms. It proposes 11 Ultra, 12 Legendary and six Mythic variants, with player actions, costs, visual cues and acquisition routes. The two integral launchers follow their parent rifles. This was a design-only request.
