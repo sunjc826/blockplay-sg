@@ -35,7 +35,7 @@ describe('weapon-specific reload audio', () => {
     for (const weapon of FPS_WEAPONS) for (const stage of stages) {
       const sample = reloadSample(weapon, stage);
       expect(sfxUrls(sample, '/')).toHaveLength(1);
-      expect(sfxUrls(sample, '/')[0]).toMatch(/^\/audio\/(?:reload|proxy)\/reload-/);
+      expect(sfxUrls(sample, '/')[0]).toMatch(weapon.id === 'm16-inspired' ? /^\/audio\/sfx\/reload-m16-/ : /^\/audio\/(?:reload|proxy)\/reload-/);
     }
     expect(Object.keys(manifest.groups)).toHaveLength(40);
     expect(reloadMechanism({ ...FPS_WEAPONS[3], id: 'custom-mag-variant' })).toBe('belt');
@@ -83,7 +83,7 @@ describe('weapon-specific reload audio', () => {
       expect(energy).toBeGreaterThan(.1); expect(pcm.at(-1)).toBe(0);
       signatures.add(`${pcm[110]}:${pcm[500]}:${energy}`);
     }
-    expect(signatures.size).toBe(55);
+    expect(signatures.size).toBe(60);
     const f = fixture(false);
     for (let i = 0; i < 5; i++) { f.audio.play(FPS_WEAPONS[3], 'MAG IN'); f.sources.at(-1)!.onended!(); }
     expect(f.context.createBuffer).toHaveBeenCalledTimes(2);

@@ -404,6 +404,55 @@
         "take": "bullet-air-1",
         "seconds": 0.09
       }
+    ],
+    "m16-shot": [
+      {
+        "file": "m16-shot-1-529cd19157.mp3",
+        "take": "m16-shot-1",
+        "seconds": 0.274
+      }
+    ],
+    "m16-distant": [
+      {
+        "file": "m16-distant-1-a2217402fd.mp3",
+        "take": "m16-distant-1",
+        "seconds": 0.526
+      }
+    ],
+    "reload-m16-out": [
+      {
+        "file": "reload-m16-out-1-4a912cfe16.mp3",
+        "take": "reload-m16-out-1",
+        "seconds": 0.141
+      }
+    ],
+    "reload-m16-in": [
+      {
+        "file": "reload-m16-in-1-107e6cb816.mp3",
+        "take": "reload-m16-in-1",
+        "seconds": 0.162
+      }
+    ],
+    "reload-m16-seat": [
+      {
+        "file": "reload-m16-seat-1-159da7c25c.mp3",
+        "take": "reload-m16-seat-1",
+        "seconds": 0.12
+      }
+    ],
+    "reload-m16-back": [
+      {
+        "file": "reload-m16-back-1-a8ed8d1256.mp3",
+        "take": "reload-m16-back-1",
+        "seconds": 0.19
+      }
+    ],
+    "reload-m16-release": [
+      {
+        "file": "reload-m16-release-1-1ee3e7b06d.mp3",
+        "take": "reload-m16-release-1",
+        "seconds": 0.2
+      }
     ]
   }
 }

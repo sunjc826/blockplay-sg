@@ -56,6 +56,21 @@ SOUNDS.push({ id: 'bullet-crack', takes: 2, seconds: .5, model: 'eleven_text_to_
 SOUNDS.push({ id: 'bullet-air', takes: 1, seconds: .5, model: 'eleven_text_to_sound_v3',
   prompt: `One very short soft broadband air rush as a fast small object passes the microphone. An airy unpitched rip, under 90 milliseconds then silence. Dry close recording. Only turbulent air noise: no crack, impact, musical pitch, whistle, descending chirp, laser, sci-fi, ricochet, gunshot, voices or echo.`,
 });
+// One reference per cue keeps automatic fire coherent. Reload clips are independent
+// so each animation contact plays at natural speed on every rental tier.
+export const M16_CUES = {
+  'm16-shot': { seconds: .8, max: .32, prompt: 'One isolated vintage M16 arcade rifle report, close and dry. A bright papery CRACK right at the start with a tight hollow pop underneath and a faint springy metallic tick as it dies. Lean low end and short tail. Single shot, no burst, echo, impact or shell landing.' },
+  'm16-distant': { seconds: 1, max: .65, prompt: 'One isolated distant version of a vintage M16 game rifle: a thin woody pop across an open field, with one soft airy wash behind it. One distinct onset. Quiet background, no second shot, voices or impact.' },
+  'reload-m16-out': { seconds: .5, max: .18, prompt: 'M16 game reload foley, only the magazine leaving: a tiny bright latch tick and a hollow, light aluminium shick. One immediate close gesture.' },
+  'reload-m16-in': { seconds: .5, max: .18, prompt: 'M16 game reload foley, only the magazine going in: a short raspy aluminium zip into a crisp click. Light and close, immediate onset.' },
+  'reload-m16-seat': { seconds: .5, max: .12, prompt: 'M16 game reload foley, just one blunt palm pat on a hollow metal magazine base. A short tok with a tiny tinny ring. Immediate onset.' },
+  'reload-m16-back': { seconds: .5, max: .19, prompt: 'M16 game reload foley, only the handle pull: a narrow metallic rasp rising to a light spring stop. One short close movement starting immediately.' },
+  'reload-m16-release': { seconds: .5, max: .20, prompt: 'M16 game reload foley, only the final closure: a sharp steel chak with a brief pitched spring twang dying behind it. One compact gesture, immediate onset.' },
+};
+SOUNDS.push(...Object.entries(M16_CUES).map(([id, cue]) => ({
+  id, takes: 1, seconds: cue.seconds, model: 'eleven_text_to_sound_v3',
+  prompt: cue.prompt + ' Dry isolated video game sound effect. No music, voice, ambience or other actions.',
+})));
 export const settings = { model_id: 'eleven_text_to_sound_v2', prompt_influence: 0.5 };
 export const takes = SOUNDS.flatMap(sound => Array.from({ length: sound.takes }, (_, i) => ({ id: `${sound.id}-${i + 1}`, sound: sound.id, request: { ...settings, ...sound.model && { model_id: sound.model }, text: sound.prompt, duration_seconds: sound.seconds } })));
 const writeJson = (file, data) => fs.writeFile(file, JSON.stringify(data, null, 2) + '\n');

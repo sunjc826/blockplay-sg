@@ -6,6 +6,16 @@ import type { GunshotAcoustics } from './gunshot-acoustics';
 const rifle = (distance = 0, own = false) => gunshotTone(5.56, 36, distance, own);
 
 describe('gunshot tone', () => {
+  it('keeps the M16 recognisable near and far, including while samples load', () => {
+    for (const [distance, own] of [[0, true], [240, false]] as const) {
+      const m16 = gunshotTone(5.56, 36, distance, own, undefined, undefined, 'm16-inspired');
+      const sar = gunshotTone(5.56, 36, distance, own, undefined, undefined, 'sar21-inspired');
+      expect([m16.sample, m16.distantSample]).toEqual(['m16-shot', 'm16-distant']);
+      expect([sar.sample, sar.distantSample]).toEqual(['rifle-556', 'distant-rifle']);
+      expect(m16.bodyLength).toBeLessThan(sar.bodyLength);
+      expect(m16.crackCutoff).toBeGreaterThan(sar.crackCutoff);
+    }
+  });
   it('gives a heavier gun a bigger, deeper thump and a longer echo', () => {
     const pistol = gunshotTone(9, 28, 0, true), mg = gunshotTone(7.62, 60, 0, true), heavy = gunshotTone(12.7, 160, 0, true);
     for (const [light, big] of [[pistol, rifle(0, true)], [rifle(0, true), mg], [mg, heavy]]) {

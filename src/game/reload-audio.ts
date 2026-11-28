@@ -6,7 +6,8 @@ type ReloadWeapon = Pick<WeaponSpec, 'id' | 'feed' | 'caliberMm'>;
 type Stage = 'MAG OUT' | 'MAG IN' | 'SEAT MAG' | 'BOLT BACK' | 'CHAMBER';
 type Mechanism = 'pistol' | 'bullpup' | 'carbine' | 'rifle' | 'drum' | 'light-belt' | 'belt' | 'heavy-belt' | 'oicw' | 'intervention' | 'oicw-launcher';
 interface Material { body: number; metal: number; decay: number; scrape: number; level: number }
-const MATERIALS: Record<Mechanism, Material> = {
+const MATERIALS: Record<Mechanism | 'm16', Material> = {
+  m16: { body: 740, metal: 3300, decay: .019, scrape: .052, level: .25 },
   oicw: { body: 410, metal: 2350, decay: .018, scrape: .075, level: .26 },
   intervention: { body: 250, metal: 1950, decay: .024, scrape: .095, level: .3 },
   'oicw-launcher': { body: 290, metal: 2100, decay: .023, scrape: .09, level: .29 },
@@ -35,6 +36,7 @@ export function reloadMechanism(weapon: ReloadWeapon): Mechanism {
 }
 
 function actionMechanism(weapon: ReloadWeapon, stage: Stage) {
+  if (weapon.id === 'm16-inspired') return 'm16';
   // Kongsi swaps the drum for rifle magazines but keeps the Ultimax action.
   return weapon.id === 'ultimax-inspired' && (stage === 'BOLT BACK' || stage === 'CHAMBER') ? 'drum' : reloadMechanism(weapon);
 }

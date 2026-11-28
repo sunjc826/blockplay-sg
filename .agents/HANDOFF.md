@@ -18122,3 +18122,9 @@ Chrome checked keyboard navigation from SAR 21 to M16, both store tab lists, all
 The M16 now has its own lateral recoil in the arena and store spray preview. The first two impulses climb straight on average and a longer burst drifts to the right. The SAR 21 keeps its gentler side-to-side movement. All six M16s retain their carry-handle iron sight. The four kits from One Last ICT onward add a visible canvas sling with a brass buckle and a 3% in-hand mobility bonus. One Last ICT and Older Than Encik follow the store's upper-tier token pricing at 36 and 50 tokens for one hour.
 
 The 148 focused tests and TypeScript passed. Chrome rendered the four revised previews and checked the tab order and Encik’s Ex-Wife rental through the store.
+
+## 2026-11-28 — M16 firing and reload audio
+
+All six Armed Forces M16 rentals share a new ElevenLabs close shot, distant shot and five independently recorded reload actions. Player and arena gunfire carry the platform ID into the audio mixer. The M16 has a brighter attack and shorter tail than the SAR 21, including during sample loading. Reload cues follow the existing tactical and empty animation stages at natural speed. The M16 close take concentrates 93% of its energy in the first 60 ms, compared with 83% for the SAR 21 reference.
+
+The seven receipts total 43 included credits, confirmed by a subscription change from 23,651 to 23,694 of 40,000. The typecheck and 51 targeted audio and M16 tests passed. Chrome rendered a nine-second SAR 21 and M16 firing and reload comparison through the game's audio mixer.

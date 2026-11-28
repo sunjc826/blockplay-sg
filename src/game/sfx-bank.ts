@@ -17,7 +17,7 @@ export type SfxGroup = keyof typeof groups;
 export const SFX_GROUPS = Object.keys(groups) as SfxGroup[];
 
 export function sfxUrls(group: SfxGroup, base = import.meta.env.BASE_URL) {
-  return groups[group].map(clip => `${base}audio/${group in proxyManifest.groups ? 'proxy' : group.startsWith('hands-') ? 'hands' : group.startsWith('switch-') ? 'switch' : group.startsWith('combat-') ? 'combat' : group.startsWith('world-') ? 'world' : group.startsWith('empty-fire-') ? 'empty-fire' : group.startsWith('reload-') ? 'reload' : 'sfx'}/${clip.file}`);
+  return groups[group].map(clip => `${base}audio/${group in proxyManifest.groups ? 'proxy' : group.startsWith('hands-') ? 'hands' : group.startsWith('switch-') ? 'switch' : group.startsWith('combat-') ? 'combat' : group.startsWith('world-') ? 'world' : group.startsWith('empty-fire-') ? 'empty-fire' : group in reloadManifest.groups ? 'reload' : 'sfx'}/${clip.file}`);
 }
 
 export function createSfxBank(fetcher: typeof fetch = fetch, random = Math.random) {

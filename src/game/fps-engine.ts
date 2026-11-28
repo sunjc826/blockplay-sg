@@ -1180,11 +1180,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     } catch { hud.muted = true; }
   }
   /** Our own shot, at the ear: the gun in hand, or the vehicle's when seated. */
-  function shotSound(gun: { caliberMm: number; damage: number; accessories?: WeaponSpec['accessories'] }, at?: { x: number; y: number; z: number }) {
+  function shotSound(gun: { id?: string; caliberMm: number; damage: number; accessories?: WeaponSpec['accessories'] }, at?: { x: number; y: number; z: number }) {
     const source = at ?? (vehicles.mounted && vehicles.canUseFirearm ? seatPoint(vehicles.mounted, vehicles.seat!) : camera.position);
     const space = !hud.muted && audio?.state === 'running' ? gunshotSpaces.at('own', source, true) : OPEN_GUNSHOT_ACOUSTICS;
     canvas.dataset.gunshotAcoustics = space.kind;
-    gunshots.fire(gunshotTone(gun.caliberMm, gun.damage, 0, true, gun.accessories?.muzzle, space));
+    gunshots.fire(gunshotTone(gun.caliberMm, gun.damage, 0, true, gun.accessories?.muzzle, space, gun.id));
   }
   /** Where a sound sits between the ears, from -1 (left) to 1 (right). */
   function panTo(at: { x: number; y: number; z: number }) {
@@ -1192,12 +1192,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const length = toward.length(); return length < .5 ? 0 : toward.dot(right) / length * .8;
   }
   /** Someone else's shot from `at`, heard after its travel time and `after` seconds more. */
-  function otherShot(at: { x: number; y: number; z: number }, calibre: number, power: number, after = 0, muzzle?: MuzzleDevice, emitter?: string) {
+  function otherShot(at: { x: number; y: number; z: number }, calibre: number, power: number, after = 0, muzzle?: MuzzleDevice, emitter?: string, weaponId?: string) {
     const distance = camera.position.distanceTo(new THREE.Vector3(at.x, at.y, at.z));
     if (distance <= 80) pilotGunfireUntil = Math.max(pilotGunfireUntil, performance.now() / 1000 + Math.max(0, after) + .25);
     if (distance <= 45) loudUntil = Math.max(loudUntil, performance.now() / 1000 + Math.max(0, after) + .45);
     const key = emitter ?? `world:${Math.round(at.x)}:${Math.round(at.y)}:${Math.round(at.z)}`;
-    const tone = gunshotTone(calibre, power, distance, false, muzzle);
+    const tone = gunshotTone(calibre, power, distance, false, muzzle, undefined, weaponId);
     tone.acoustics = !hud.muted && audio?.state === 'running' && tone.level >= .002 ? gunshotSpaces.at(key, at) : OPEN_GUNSHOT_ACOUSTICS;
     canvas.dataset.remoteGunshotAcoustics = tone.acoustics.kind;
     gunshots.fire(tone, panTo(at), after, key);
@@ -4170,7 +4170,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         { self: options.arena.session.id, viewer: camera.position, range: REMOTE_TRACER_RANGE, room: MAX_ROUNDS_IN_FLIGHT - rounds.length, nextId: () => ++roundSerial, styleFor: publishedStyle });
       adopted.forEach(hearCaughtUpRound); rounds.push(...adopted);
     }
-    if (options.arena && frame.snapshot) for (const shot of gunfireReports(frame.snapshot.actors, heardShots, options.arena.session.id, camera.position)) otherShot(shot.from, shot.calibre, shot.power, shot.after, shot.muzzle, shot.emitter);
+    if (options.arena && frame.snapshot) for (const shot of gunfireReports(frame.snapshot.actors, heardShots, options.arena.session.id, camera.position)) otherShot(shot.from, shot.calibre, shot.power, shot.after, shot.muzzle, shot.emitter, shot.weaponId);
     if (frame.snapshot && frame.self?.alive && hud.phase === 'playing' && !conditions.deafened && !vehicles.active) {
       const clock = performance.now() / 1000;
       for (const step of actorSteps.advance(frame.snapshot.actors, frame.self, { x: position.x, y: frame.self.y, z: position.z }, frame.snapshot.elapsed)) {

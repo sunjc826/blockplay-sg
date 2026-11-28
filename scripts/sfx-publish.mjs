@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { cacheDirectory, takes } from './sfx-batch.mjs';
+import { cacheDirectory, M16_CUES, takes } from './sfx-batch.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const run = promisify(execFile);
@@ -21,6 +21,7 @@ const ffmpeg = process.env.FFMPEG ?? path.join(root, 'promo/node_modules/ffmpeg-
  * sequences the publisher slices into single footfalls. Pruned by ear on the audition page.
  */
 export const PICKS = {
+  ...Object.fromEntries(Object.keys(M16_CUES).map(id => [id, [id + '-1']])),
   // v3 shots have the sharper onset. Near-silent v2 takes and v3 takes that fire a burst instead of one round are left out.
   'pistol-9': ['pistol-9-2', 'pistol-9-v3-2', 'pistol-9-v3-3'],
   // A shot whose peak comes more than ~10 ms after its onset is heard as late (rifle-556-2 at 83 ms, rifle-556-v3-1
@@ -66,12 +67,12 @@ function envelope(s, window = Math.round(RATE * .005)) {
  * Starts 1 ms before the main transient (the first sample at 30% of peak), so a quiet lead-in never makes a shot
  * or a reload stage land late; ends once it has died 50 dB below its peak, fades the last 15 ms, and is set to LOUDNESS.
  */
-function shape(s, impact = false, maximumSeconds = Infinity, fadeSeconds = .015, pressureSnap = false) {
+function shape(s, startOnStrike = false, maximumSeconds = Infinity, fadeSeconds = .015, pressureSnap = false) {
   const peak = peakOf(s) || 1, { out, window } = envelope(s);
   const loudest = out.reduce((m, v) => Math.max(m, v), 0);
   // Generated impacts can contain a soft preliminary tap before the main strike.
   // Start on the strong strike so alternating takes don't feel out of sync.
-  let start = s.findIndex(v => Math.abs(v) >= peak * (impact ? .9 : .3)); start = Math.max(0, start - Math.round(RATE * .001));
+  let start = s.findIndex(v => Math.abs(v) >= peak * (startOnStrike ? .9 : .3)); start = Math.max(0, start - Math.round(RATE * .001));
   let end = out.length - 1; while (end > 0 && out[end] < loudest * .003) end--;
   const clip = s.slice(start, Math.min(s.length, (end + 1) * window, start + Math.round(RATE * maximumSeconds)));
   // A ballistic pressure snap has no sustained musical body. Keep its first
@@ -125,8 +126,8 @@ if (process.argv.includes('--analyse')) {
     for (const id of ids) {
       const take = takes.find(t => t.id === id); if (!take) throw Error(`${group}: unknown take ${id}`);
       const source = await decode(path.join(cacheDirectory, id + '.mp3'));
-      for (const clip of STEPS.has(group) ? footfalls(source) : [shape(source, group.startsWith('impact-') || group === 'bullet-pass',
-        group === 'bullet-pass' ? .035 : group === 'bullet-air' ? .09 : Infinity, group === 'bullet-pass' ? .003 : .015, group === 'bullet-pass')]) {
+      for (const clip of STEPS.has(group) ? footfalls(source) : [shape(source, group.startsWith('impact-') || group === 'bullet-pass' || group === 'm16-shot',
+        group === 'bullet-pass' ? .035 : group === 'bullet-air' ? .09 : M16_CUES[group]?.max ?? Infinity, group === 'bullet-pass' ? .003 : .015, group === 'bullet-pass')]) {
         const n = groups[group].length + 1, digest = createHash('sha256').update(Buffer.from(clip.buffer)).digest('hex').slice(0, 10);
         const file = `${group}-${n}-${digest}.mp3`;
         await encode(clip, path.join(publicDirectory, file));
