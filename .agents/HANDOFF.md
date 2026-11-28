@@ -18160,3 +18160,7 @@ The review brief replaces the sixteen Freedom Force and Collective Corps lower-t
 ## 2026-11-28 — Ultimate power and cargo rarity
 
 The design brief gives both faction Ultimates direct upgrades over their Mythics and balances them through a proposed 5% promotion roll on eligible cargo. This includes both expedition proxy operations and central arena drops. The values are proposals for review.
+
+## 2026-11-28 — Shared faction cargo pool weights
+
+The design brief now gives each Mythic weapon three entries and each Ultimate one in the same draw. With nine Mythics and two Ultimates, either Ultimate appears in 2/29 central arena drops on average. The faction-specific expedition odds are 1/16 for Freedom Force and 1/13 for the Collective Corps.

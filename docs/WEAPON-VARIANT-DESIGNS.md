@@ -49,9 +49,15 @@ Both modes also improve on their own. A rifle magazine holds **36 rounds, up fro
 
 ### Spawn rule
 
-First draw the cargo weapon from its usual pool. If the draw is Foreign Intervention or Win-Win Cooperation, roll **5% Ultimate / 95% Mythic** once when the drop is created. The ratio is one Ultimate for every 19 copies of its parent Mythic on average. This preserves how often each weapon family appears and applies to expedition proxy cargo and central arena drops. Pickup, transfer and reconnect retain the edition that spawned.
+Draw once from a pool containing both tiers. **Each Mythic weapon has weight 3. Each Ultimate weapon has weight 1.** Within a pool, Final Authority therefore appears once for every three Mythic Foreign Interventions on average. Bilateral Accord has the same odds relative to Mythic Mutual Benefit.
 
-Five percent is a proposed starting value **per eligible weapon draw**. In the current nine-weapon arena pool, two weapons qualify, so about **one in 90 central drops** would contain either Ultimate. The existing current-life claim and ownership rules apply to both tiers.
+| Drop source | Mythic weapons | Ultimate weapons | Chance of any Ultimate per drop |
+|---|---:|---:|---:|
+| Central arena drop, both factions | 9 | 2 | 2/29 (6.90%) |
+| Freedom Force expedition cargo | 5 | 1 | 1/16 (6.25%) |
+| Collective Corps expedition cargo | 4 | 1 | 1/13 (7.69%) |
+
+That puts an Ultimate in roughly **one in 14–15 central arena drops** on average. Expedition cargo draws from the owning faction's pool. The edition is set when the drop spawns and persists through pickup, transfer and reconnect under the usual current-life rules.
 
 ## Review in the range
 
