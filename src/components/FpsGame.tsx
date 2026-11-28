@@ -37,7 +37,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { StreakId } from '../game/match-streaks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crosshair, LogOut, Maximize, Minimize, Pause, Play, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react';
 import { createFpsEngine, initialFpsHud, type FpsEngine, type FpsCheckpoint } from '../game/fps-engine';
-import { createFpsSurface, type FpsSurface } from '../game/fps-surface';
+import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps-surface';
 import { getFpsDistrict } from '../game/fps-districts';
 import { getWorldZone, type WorldZoneId, type ZoneSpawn } from '../game/world-zones';
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
@@ -124,6 +124,10 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   useEffect(() => {
     setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
     try {
+      if (surface.current?.renderer.getContext().isContextLost()) {
+        surface.current.dispose();
+        surface.current = null;
+      }
       if (!arenaOptions) surface.current ??= createFpsSurface(host.current!);
       engine.current = createFpsEngine(host.current!, setHud, { armoryProfile: () => armoryProfileRef.current, surface: surface.current ?? undefined, region, rangeDrill: drill, loadScreen, deploymentIntro: !debug,
         rangeTravel: arenaOptions ? undefined : { spawn: scene.spawn, checkpoint: scene.checkpoint, onTravel: (transition, checkpoint) => {
@@ -133,9 +137,10 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         } },
         loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, arena: arenaOptions, notice: restartNotice.current, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => rewardCallback.current(result), onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => eliminationCallback.current(id, bounty), onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
     }
-    catch {
+    catch (error) {
+      console.error('Game startup failed', error);
       if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
-      setHud(h => ({ ...h, phase: 'error', message: '3D graphics could not start. Check that WebGL is enabled, then retry.' }));
+      setHud(h => ({ ...h, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The game could not start. Retry to load it again.' }));
     }
     return () => { if (engine.current) loadoutRef.current = engine.current.getLoadout(); engine.current?.dispose(); engine.current = null; };
   }, [epoch, combat, startingEquipment, arenaOptions, scene]);

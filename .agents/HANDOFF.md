@@ -18136,3 +18136,11 @@ The full suite caught an empty-trigger lookup that derived the click name from t
 The pouch animation lifts the new magazine at 47% of a tactical reload and begins inserting it at 67%. The M16 now plays its insertion recording on the latter contact. This moves the cue 370 ms later on Hand-Me-Down and 310 ms later on Museum Wants It Back. The simpler animation without a pouch source keeps its original timing. A resumed M16 reload starts listening for the next contact at its saved progress.
 
 Chrome observed the recorded insertion starting in the viewmodel’s insertion phase on both a tactical and an empty range reload. Frame-by-frame tests checked the base and fastest rental. The 121 focused tests and typecheck passed. All clips are reused.
+
+## 2026-11-28 — Recover a district after WebGL context loss
+
+Orchard Road rendered in Chrome on a fresh context. Forcing that context to drop left the original Open World landing screen reporting ready over an empty canvas. The FPS engine now stops on context loss and shows the retry screen. Range and expedition retries release a lost surface before acquiring another. If the browser blocks context creation, the startup screen tells the player to reload the page.
+
+Chrome recovered Orchard after a loss on its landing screen and during loading, then rendered Kampong Glam in the same tab. A simulated browser block exercised the reload guidance. The user's original GPU reset trigger remains unknown.
+
+The typecheck, 55 focused tests and the expedition deployment browser smoke passed. The bot recon movement test also failed on the unmodified starting revision.

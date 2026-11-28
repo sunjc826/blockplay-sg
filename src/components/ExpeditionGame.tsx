@@ -27,7 +27,7 @@ import { cloudOpacity, visionKeyLabel } from '../game/vision-devices';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Compass, Maximize, Minimize, Pause, Play, X } from 'lucide-react';
 import { createFpsEngine, initialFpsHud, type FpsCheckpoint, type FpsEngine } from '../game/fps-engine';
-import { createFpsSurface, type FpsSurface } from '../game/fps-surface';
+import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps-surface';
 import { resolveLoadout, type ArmoryProfile, type VendorPurchaseResult } from '../game/armory-state';
 import { createExpeditionLoot } from '../game/expedition-loot';
 import { itemById } from '../game/armory-catalog';
@@ -96,6 +96,10 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   useEffect(() => {
     setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
     try {
+      if (surface.current?.renderer.getContext().isContextLost()) {
+        surface.current.dispose();
+        surface.current = null;
+      }
       surface.current ??= createFpsSurface(host.current!);
       engine.current = createFpsEngine(host.current!, setHud, {
         surface: surface.current,
@@ -115,9 +119,10 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => eliminationCallback.current?.(id, bounty),
         onFullscreen: () => { void fullscreenAction.current(); },
       });
-    } catch {
+    } catch (error) {
+      console.error('District startup failed', error);
       if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
-      setHud(current => ({ ...current, phase: 'error', message: 'The district could not load. Check that WebGL is available, then retry.' }));
+      setHud(current => ({ ...current, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The district could not load. Retry to load it again.' }));
     }
     return () => { engine.current?.dispose(); engine.current = null; };
   }, [scene, loot, infrastructure, startingProfile, onVendorPurchase, onConsume]);

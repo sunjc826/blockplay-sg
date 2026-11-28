@@ -8,6 +8,13 @@ const tab=await(await fetch(`${chrome}/json/new?${encodeURIComponent('about:blan
 const ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
 let id=0;const pending=new Map(),errors=[];
 ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}}if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);};
+// The fixture navigates away from an active expedition between scenarios.
+ws.addEventListener('message', event => {
+ const message = JSON.parse(event.data);
+ if (message.method === 'Page.javascriptDialogOpening' && message.params.type === 'beforeunload') {
+  void send('Page.handleJavaScriptDialog', { accept: true }).catch(error => errors.push(error.message));
+ }
+});
 function send(method,params={}){return new Promise((resolve,reject)=>{const n=++id,timer=setTimeout(()=>reject(Error('CDP timeout: '+method)),60000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params}));});}
 async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -110,6 +117,16 @@ try{
   const r=await evaluate('(()=>{const r=document.querySelector(".deployment-dock").getBoundingClientRect();return{x:r.x,right:r.right,y:r.y,bottom:r.bottom,w:innerWidth,h:innerHeight}})()');
   assert.ok(r.x>=0&&r.right<=r.w&&r.y>=0&&r.bottom<=r.h,JSON.stringify(r));await screenshot(label);
  }
+ // A context loss can leave HTML landing-zone pins over an empty canvas.
+ await evaluate(`window.lostCanvas = document.querySelector('.world canvas');
+   window.lostCanvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()`);
+ await wait(`${game}.dataset.phase === 'error'`);
+ assert.match(await evaluate('document.body.innerText'), /lost the 3D graphics context/);
+ await touch(button('Retry district'));
+ await wait(`${game}.dataset.phase === 'ready'`);
+ assert(await evaluate(`document.querySelector('.world canvas') !== window.lostCanvas &&
+   !document.querySelector('.world canvas').getContext('webgl2').isContextLost()`));
+ console.log('PASS: context loss displays a retry and the district reloads on a healthy canvas.');
  assert.deepEqual(errors,[]);await fs.writeFile(new URL('verification.json',output),JSON.stringify({entries,chosen,randomId,left,right,pinError,reduced,errors},null,2));
  console.log('PASS: portrait/landscape controls fit; no runtime errors.');
 }finally{ws.close();await fetch(`${chrome}/json/close/${tab.id}`).catch(()=>{});}

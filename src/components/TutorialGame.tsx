@@ -1,3 +1,4 @@
+import { FpsGraphicsError } from '../game/fps-surface';
 import { CastSession, CastCaption } from './FpsCast';
 import { confirmAction, useNavigationGuard } from '../lib/navigation-guard';
 import { useEffect, useRef, useState } from 'react';
@@ -35,7 +36,10 @@ export default function TutorialGame({ suspended, onStore, onLoaded, loadScreen 
         progress.current = advanced; setHud(next);
       }, { tutorial: true, loadout: equipment, loadScreen, onFullscreen: () => { void toggleFullscreen.current(); } });
       engine.current.setTutorialStep(0);
-    } catch { setHud(h => ({ ...h, phase: 'error', message: '3D graphics could not start. Enable WebGL and retry.' })); }
+    } catch (error) {
+      console.error('Tutorial startup failed', error);
+      setHud(h => ({ ...h, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The tutorial could not load. Retry to load it again.' }));
+    }
     return () => { engine.current?.dispose(); engine.current = null; };
   }, [epoch, equipment, loadScreen]);
   const loadResult = hud.phase === 'loading' ? null : hud.phase !== 'error';

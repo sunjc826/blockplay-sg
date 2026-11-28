@@ -5345,7 +5345,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         keepShadersLinked();
       }
     } finally {
-      renderer.setRenderTarget(previous);
+      if (!disposed) renderer.setRenderTarget(previous);
       targets.forEach((t, i) => t.root.visible = targetVisibility[i]); offscreen.dispose();
       removeFigures?.();
     }
@@ -5540,7 +5540,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
   });
 
-  return {
+  function contextLost() {
+    hud.phase = 'error';
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    engine.dispose();
+    onHud({ ...initialFpsHud, inputMode, phase: 'error', message: 'The browser lost the 3D graphics context. Retry to reload the scene.' });
+  }
+  canvas.addEventListener('webglcontextlost', contextLost);
+  const engine = {
     useStreak, confirmStreak, cancelStreak: () => { cancelStreak(); publish(); },
     configureStreaks: (ids: StreakId[]) => arenaRuntime?.configureStreaks(ids) ?? false,
     setTutorialStep(step: number, reposition = false) {
@@ -5619,6 +5626,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     toggleEncikVoice() { hud.encikVoice = !hud.encikVoice; if (!hud.encikVoice) stopVoice(); publish(); },
     toggleSound() { hud.muted = !hud.muted; if (hud.muted) { stopCastAudio(); stopVoice(); impactAudio.clear(); bulletFlybys.clear(); gunshots.clear(); emptyFireAudio.clear(); reloadAudio.clear(); } if (hud.phase === 'playing') { canvas.focus({ preventScroll: true }); if (!hud.muted) initAudio(); } publish(); },
     dispose() {
+      if (disposed) return;
+      canvas.removeEventListener('webglcontextlost', contextLost);
       stopCastAudio(); castStops.clear();
       options.onRentalTime?.(0);
       const infrastructure = arenaRuntime?.getWorldState();
@@ -5657,5 +5666,6 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (!options.surface) fpsSurface.dispose();
     },
   };
+  return engine;
 }
 export type FpsEngine = ReturnType<typeof createFpsEngine>;

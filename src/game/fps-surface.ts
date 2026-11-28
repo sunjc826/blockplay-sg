@@ -15,10 +15,24 @@ export function fpsPixelRatio(settings: Pick<GraphicsSettings, 'scale' | 'pixelD
  */
 let shared: { renderer: THREE.WebGLRenderer; antialias: boolean; inUse: boolean } | null = null;
 
+export class FpsGraphicsError extends Error {}
+
 function makeRenderer(antialias: boolean) {
-  const renderer = new THREE.WebGLRenderer({ antialias });
-  renderer.domElement.tabIndex = 0;
-  return renderer;
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  let reason = '';
+  const creationError = (event: Event) => { reason = (event as WebGLContextEvent).statusMessage; };
+  canvas.addEventListener('webglcontextcreationerror', creationError);
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias });
+  } catch (error) {
+    const message = /blocked/i.test(reason)
+      ? 'The browser blocked 3D graphics on this page. Reload the page to try again.'
+      : 'The browser could not start WebGL. Check that hardware acceleration is enabled, then reload the page.';
+    throw new FpsGraphicsError(message, { cause: error });
+  } finally {
+    canvas.removeEventListener('webglcontextcreationerror', creationError);
+  }
 }
 /** As a new renderer stands, whatever the last game left set. */
 function freshen(renderer: THREE.WebGLRenderer) {
