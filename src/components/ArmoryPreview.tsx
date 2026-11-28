@@ -1,3 +1,4 @@
+import { mobilityModel } from '../game/mobility-models';
 import { buildGrenadeModel } from '../game/grenade-models';
 import { buildServiceWeapon } from '../game/service-weapon-models';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +26,7 @@ export default function ArmoryPreview({ item, weapon, vehicle = 'car' }: { item:
   // Names what the variant's parts put on the model, so the differences between
   // one tier and the next are findable rather than only visible.
   const food = item.category === 'consumable' && item.supplyType === 'food', kit = isUtilityModelId(item.id);
-  const gear = item.category === 'rig' || item.category === 'plate' || item.category === 'vehicleSkin' || item.category === 'vision' || food || !!item.grenade;
+  const gear = item.category === 'rig' || item.category === 'plate' || item.category === 'vehicleSkin' || item.category === 'mobilityAid' || item.category === 'vision' || food || !!item.grenade;
   const fittings = gear || kit ? [] : weaponHardware(weapon.equipment.variant);
   useEffect(() => {
     let disposed = false, model: THREE.Object3D | undefined, undress: (() => void) | undefined, frame = 0;
@@ -65,6 +66,7 @@ export default function ArmoryPreview({ item, weapon, vehicle = 'car' }: { item:
     };
     if (item.category === 'vehicleSkin') mount(buildVehicleModel(vehicle, item.id));
     else if (item.category === 'rig' || item.category === 'plate') mount(armorModel(item));
+    else if (item.category === 'mobilityAid') mount(mobilityModel(item.id));
     else if (item.category === 'vision') mount(visionModel(item));
     else if (item.grenade) { const grenade = buildGrenadeModel(item.id); if (grenade) mount(grenade.root); }
     else if (food) { const meal = buildFoodModel(item.id); if (meal) mount(meal.root); else setStatus('Preview unavailable for this item.'); }

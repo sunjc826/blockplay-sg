@@ -11,7 +11,7 @@ export function respawnEquipment(current: ArmoryProfile, starting: ArmoryProfile
     carry: { ...starting.carry },
     rig: starting.rig,
     plate: starting.plate,
-    vision: starting.vision,
+    vision: starting.vision, mobilityAid: starting.mobilityAid,
     vehicleSkins: { ...starting.vehicleSkins },
   });
 }

@@ -1,3 +1,4 @@
+import { mobilityModel } from '../src/game/mobility-models';
 // Imported by armory-thumbnails.mjs through Vite, never by the shipped app.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -32,10 +33,11 @@ export function createStudio() {
       const weapon = previewLoadout(profile, item, family).weapons[family];
       const armor = item.category === 'rig' || item.category === 'plate';
       const food = item.category === 'consumable' && item.supplyType === 'food';
-      const kit = isUtilityModelId(item.id), gear = armor || food || kit || !!item.grenade || item.category === 'vision' || item.category === 'vehicleSkin';
+      const kit = isUtilityModelId(item.id), gear = armor || food || kit || !!item.grenade || item.category === 'mobilityAid' || item.category === 'vision' || item.category === 'vehicleSkin';
       let root: THREE.Object3D;
       if (item.category === 'vehicleSkin') root = buildVehicleModel(vehicle, item.id);
       else if (armor) root = armorModel(item);
+      else if (item.category === 'mobilityAid') root = mobilityModel(item.id);
       else if (item.category === 'vision') root = visionModel(item);
       else if (food) root = buildFoodModel(item.id)!.root;
       else if (item.grenade) root = buildGrenadeModel(item.id)!.root;

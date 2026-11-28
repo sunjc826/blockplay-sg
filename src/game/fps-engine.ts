@@ -1,3 +1,6 @@
+import { besideHorse, horseGait, HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, type HorseLocation } from './horse-mount';
+import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-aids';
+import { buildWhiteHorse } from './mobility-models';
 import type { wallPeekCommentary } from './streamer-wall-peek';
 import { sectorTravelPoint, sectorApproach, placeTravelPoint } from './pilot-sector';
 import { compileSettled, withWarmRenderObjects } from './warm-render-objects';
@@ -243,7 +246,7 @@ import { waterSplashExposure, createLensEffects } from './fps-lens';
 import { activePalette, advanceVision, iffActive, iffOnly, nvgAimingActive, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, VISION_MOUNT_SECONDS, visionViews, type ThermalPalette, type VisionKind, type VisionSpec } from './vision-devices';
 
 export interface FpsArenaOptions { match?: ArenaMatch; session: LanSession; botCount: number; composition?: string; profile: ArmoryProfile; environment?: ArenaEnvironment; initialVitals?: Partial<ArenaVitals> }
-export interface FpsCheckpoint { health: number; armor: number; weapon: number; ammunition: WeaponState[]; pilot?: boolean; pilotStrategy?: 'local' | 'llm'; encikVoice?: boolean; comms?: readonly CommsEntry[];
+export interface FpsCheckpoint { horse?: HorseLocation; health: number; armor: number; weapon: number; ammunition: WeaponState[]; pilot?: boolean; pilotStrategy?: 'local' | 'llm'; encikVoice?: boolean; comms?: readonly CommsEntry[];
   vehicleTravel?: { state: VehicleState; seat: number; view?: 'first-person' | 'third-person'; crew?: VehicleCrewTransfer };
   /** Departures remain absent on revisits, including after an on-foot journey. */
   vehicleDepartures?: Partial<Record<WorldZoneId, { kinds: VehicleKind[]; crew: string[] }>>;
@@ -1000,7 +1003,81 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liftCollision = () => {if(liftGeometryAt!==hud.elapsed){liftGeometryAt=hud.elapsed;liftGeometry=liftBodies(getBuildingLifts(world.scene),hud.elapsed);}return liftGeometry;};
   const grounded = () => !swimming() && velocityY <= 0 && Math.abs(vertical - (footMovement.supportHeight(position.x, position.z, vertical + .02, .38, .6,liftCollision()) ?? -100)) < .025;
+  let horse: HorseLocation | undefined = checkpoint?.horse && { ...checkpoint.horse };
+  let horseModel: ReturnType<typeof buildWhiteHorse> | undefined;
+  let gait: ReturnType<typeof horseGait>['name'] = 'Walk';
+  let horseArrival = !!horse?.mounted;
+  const mountedHorse = () => equipment.mobilityAid === WHITE_HORSE && horse?.mounted === true && horse.zone === region;
+  const galloping = () => mountedHorse() && gait === 'Gallop';
+  function safeSpot(x: number, y: number, z: number, radius: number, height: number) {
+    if (x < world.bounds.minX + radius || x > world.bounds.maxX - radius || z < world.bounds.minZ + radius || z > world.bounds.maxZ - radius || playerMovement.isWater(x, z)) return;
+    const obstacles = [...vehicles.footObstacles().slice(world.obstacles.length), ...liftCollision()];
+    const floor = footMovement.supportHeight(x, z, y + .4, radius, height, obstacles);
+    if (floor != null && footMovement.canOccupy(x, floor, z, radius, height, obstacles)) return floor;
+  }
+  function accessibleBeside(x: number, y: number, z: number, destX: number, destZ: number) {
+    const steps = Math.ceil(Math.hypot(destX - x, destZ - z) / .32);
+    for (let step = 1; step <= steps; step++) {
+      const floor = safeSpot(x + (destX - x) * step / steps, y, z + (destZ - z) * step / steps, .38, 1.8);
+      if (floor === undefined || Math.abs(floor - y) > .45) return false;
+    }
+    return true;
+  }
+  function parkHorse() {
+    if (horse) horse.mounted = false;
+    gait = 'Walk';
+  }
+  function horsePrompt() {
+    if (mountedHorse()) return 'E · Dismount White Horse';
+    if (!vehicles.active && horse?.zone === region && equipment.mobilityAid === WHITE_HORSE &&
+        Math.hypot(position.x - horse.x, position.z - horse.z) <= 2.65 && Math.abs(vertical - horse.y) < .65) return 'E · Ride White Horse';
+    return '';
+  }
+  function updateHorse(dt: number) {
+    if (equipment.mobilityAid !== WHITE_HORSE) {
+      if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); horseModel = undefined; }
+      horse = undefined; horseArrival = false; return;
+    }
+    if ((hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active) && mountedHorse()) parkHorse();
+    if ((!options.arena || hud.arenaSelf?.alive) && (!horse || horseArrival) && hud.phase === 'playing' && !vehicles.active && grounded()) {
+      const ride = horseArrival && safeSpot(position.x, vertical, position.z, HORSE_RADIUS, HORSE_HEIGHT) !== undefined;
+      const point = ride ? { ...position, y: vertical } : besideHorse(position.x, vertical, position.z, yaw,
+        (x, y, z) => safeSpot(x, y, z, HORSE_RADIUS, HORSE_HEIGHT));
+      if (point) { horse = { ...point, zone: region, yaw, mounted: ride }; horseArrival = false; }
+    }
+    if (!horse || horse.zone !== region || horseArrival) return;
+    if (!horseModel) { horseModel = buildWhiteHorse(); world.scene.add(horseModel.root); }
+    if (mountedHorse()) Object.assign(horse, { x: position.x, z: position.z, y: vertical, yaw });
+    horseModel.root.position.set(horse.x, horse.y, horse.z); horseModel.root.rotation.y = horse.yaw;
+    horseModel.update(mountedHorse() ? carry.length() : 0, dt);
+    if (debugDatasets) canvas.dataset.horse = JSON.stringify({ ...horse, gait });
+  }
+  function interactHorse() {
+    if (!horsePrompt() || !horse || hud.phase !== 'playing' || hud.arenaSelf?.alive === false) return false;
+    if (mountedHorse()) {
+      const from = horse;
+      const at = besideHorse(from.x, from.y, from.z, from.yaw, (x, y, z) =>
+        accessibleBeside(from.x, from.y, from.z, x, z) ? safeSpot(x, y, z, .38, 1.8) : undefined);
+      if (!at) { hud.message = 'Find room beside the saddle to dismount.'; publish(); return true; }
+      parkHorse(); position = { x: at.x, z: at.z }; vertical = at.y;
+    } else {
+      if (!grounded() || grenadeHeld || slide.active || mantle.active || !footMovement.canOccupy(horse.x, horse.y, horse.z, HORSE_RADIUS, HORSE_HEIGHT, liftCollision())) return false;
+      if (!accessibleBeside(position.x, vertical, position.z, horse.x, horse.z)) { hud.message = 'Approach the saddle from a clear side.'; publish(); return true; }
+      position = { x: horse.x, z: horse.z }; vertical = horse.y; horse.mounted = true; yaw = horse.yaw;
+    }
+    clearInput(); prone = false; keyboardCrouch.clear(); velocityY = 0; carry.set(0,0,0);
+    resetMovementMotion(bodyMotion, eyeHeight()); canvas.focus({ preventScroll: true }); publish(); return true;
+  }
+  let hardSurface = true, groundCheckAt = -Infinity;
+  function onHardGround() {
+    if (hud.elapsed < groundCheckAt || hud.elapsed - groundCheckAt >= .12) {
+      hardSurface = ['concrete', 'metal', 'wood', 'glass'].includes(surfaceUnder(position.x, vertical, position.z));
+      groundCheckAt = hud.elapsed;
+    }
+    return hardSurface;
+  }
   const eyeHeight = () => {
+    if (mountedHorse()) return RIDER_EYE;
     if(swimming()) return SWIMMING.eyeHeight;
     const requested = prone ? PRONE_EYE_HEIGHT : slide.active ? SLIDE_EYE_HEIGHT : crouchRequested() ? 1.15 : 1.75;
     for (const height of [requested, 1.15, PRONE_EYE_HEIGHT]) {
@@ -1077,11 +1154,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const proxy = hud.arena?.proxies?.operation;
     hud.proxyReach = !!proxy && proxy.phase === 'contested' && proxy.cargo === 'sealed' && !proxy.decision && !vehicles.active && hud.arenaSelf?.alive === true && Math.hypot(proxy.at.x-position.x,proxy.at.z-position.z)<=4 && Math.abs(proxy.at.y-vertical)<2;
     if (hud.proxyMenu && (!hud.proxyReach || hud.phase !== 'playing')) { closeProxyMenu(false); return; }
-    onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true, state), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
+    onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), ...(horsePrompt() ? { interact: horsePrompt() } : {}), ...(mountedHorse() ? { vehicleNotice: `White Horse · ${carry.length() < .2 ? 'Halted' : gait}` } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true, state), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
       mapContactRange, mapMarkers: [
         ...(hud.arena?.weaponDrops ?? []).filter(d => isCentralDrop(d.id)).map((d): MinimapMarker => ({
           id: d.id, x: d.x, z: d.z, kind: 'checkpoint', active: true, label: `${itemById(d.catalogId)!.tier} weapon drop`,
         })),
+        ...(horse && horse.zone === region && !mountedHorse() && equipment.mobilityAid === WHITE_HORSE ? [{ id: 'white-horse', x: horse.x, z: horse.z, kind: 'checkpoint' as const, label: 'White Horse' }] : []),
         ...(maid && !maid.arriving ? [{ id: 'personal-maid', ...maid.position, kind: 'loot' as const, lootType: 'resupply' as const, label: 'Maid · reserve ammunition' }] : []),
         ...(hud.arena?.hardpoint ? (hardpoint?.sites ?? []).map((site,i):MinimapMarker=>({id:`control-${site.id}`,x:site.x,z:site.z,kind:'control',number:i+1,
           active:hud.arena!.hardpoint!.active===site.id,inactive:hud.arena!.hardpoint!.active!==site.id,
@@ -1452,7 +1530,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     canvas.focus({ preventScroll: true }); publish();
   }
   function reload() {
-    if(merlionOperating() || weaponSwitch)return;
+    if(galloping() || merlionOperating() || weaponSwitch)return;
     if (grenadeHeld || recoveryPicker || grenadePicker || arenaConditionModifiers(conditions).frozen) return;
     stopInspect();
     if (hud.phase === 'playing') canvas.focus({ preventScroll: true });
@@ -1547,6 +1625,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (practiceRange) { looted = {}; supplies = { ...equipment.supplies }; }
     roundId = randomRoundId(); attackTimer = 3; pendingAttack = null; hurtTime = 0; hitDirections.clear(); supplyUse = null; foodEffects = {}; recoveryPicker = null; hud.recoveryPicker = null;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
+    horse = undefined; horseArrival = false;
+    if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); horseModel = undefined; }
     vehicles.reset(); loadout = createPooledLoadout(specs, equipment.carriedFamilies); position = { x: spawn.x, z: spawn.z }; yaw = spawn.yaw; pitch = spawn.pitch;
     vertical = velocityY = hitTime = 0; resetWeaponRecoil(); carry.set(0, 0, 0); clearInput();
     rounds.length = 0; effects.reset();
@@ -1556,6 +1636,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     updateCameras(0, false, false); publish();
   }
   function interactVehicle() {
+    if (interactHorse() || mountedHorse()) return;
     if (grenadeHeld || merlionOperating()) return;
     if (hud.phase !== 'playing' || hud.arenaSelf?.alive === false || (!vehicles.active && vertical > .35)) return;
     if (arenaRuntime) {
@@ -1880,7 +1961,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     else comms.add('system', 'Travel', ferry ? `Taking the bumboat to ${getWorldZone(transition.to).name}.` : `Moving to ${getWorldZone(transition.to).name}.`);
     if (!recovery && hud.arena?.proxies?.operation?.cargo==='carried') comms.add('system','Proxy cargo','Cargo forfeited on leaving the district. Personal favor is retained.');
     stopReload();
-    const checkpoint: FpsCheckpoint = { comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
+    const checkpoint: FpsCheckpoint = { horse: horse && { ...horse }, comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
     checkpoint.maidTravelSeconds = maid?.travelSeconds(playerFeet()) ?? maidArrivalSeconds;
     checkpoint.vehicleDepartures = structuredClone((expedition?.checkpoint ?? rangeTravel?.checkpoint)?.vehicleDepartures ?? {});
     if (physical && vehicles.mounted && !recovery) {
@@ -1906,10 +1987,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     travel.onTravel(transition, checkpoint);
   }
   function jump() {
+    if (mountedHorse()) return;
     if(merlionOperating())return;
     if (swimming()) return;
     if (arenaConditionModifiers(conditions).frozen) return; if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive)) { canvas.focus({ preventScroll: true }); if (!vehicles.active && (slide.active || stance() === 'stand')) bufferJump(bodyMotion); } }
   function setInput(key: string, held: boolean) {
+    if (mountedHorse() && held && ['z', 'control', 'c'].includes(key)) return;
     if (held && (hud.proxyMenu || hud.mapExpanded && !mapMovementKeys.has(key))) return;
     if (hud.phase !== 'playing' || (options.arena && !hud.arenaSelf?.alive)) return;
     if (merlionOperating() && key !== 'fire') return;
@@ -2093,6 +2176,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   function toggleKeyboardCrouch() {
+    if (mountedHorse()) return;
     if (hud.phase !== 'playing' || vehicles.active || hud.arenaSelf?.alive === false) return;
     if (prone) {
       if (!footMovement.canOccupy(position.x, vertical, position.z, .38, 1.2)) return;
@@ -2194,6 +2278,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   function interactContext() {
+    if (interactHorse()) return;
     if(merlionOperating()){merlionAction('leave');return;}
     const player = merlionPlayer();
     if(merlionState() && player && !merlionBlocked(player)){
@@ -2803,6 +2888,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     canvas.dataset.vehicleCamera = JSON.stringify({ x: camera.position.x, y: camera.position.y, z: camera.position.z, pitch: camera.rotation.x, yaw: camera.rotation.y, roll: camera.rotation.z });
   }
   function updateCameras(dt: number, moving: boolean, sprinting: boolean) {
+    updateHorse(dt);
     ammoPlacementHands.update();
     if (weaponSwitch && (hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || swimming() || hud.phase !== 'playing' && hud.phase !== 'paused')) weaponSwitch = null;
     if (weaponSwitch && hud.phase === 'playing') {
@@ -2886,14 +2972,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       actualAim = ads || touchAim; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); swimHands.update(null);
       updateVehicleCamera(dt); return;
     }
-    const aiming = !weaponSwitch && (!swimming() || swimmingCanFire(hud.weapon,carry.length())) && !grenadeHeld && !grenadeAfter && arenaConditionModifiers(conditions).aim > 0 && (ads || touchAim) && (!sprinting || airAim) && sightsReady && loadout[hud.weapon].reloadRemaining === 0 && !supplyUse;
+    const aiming = !galloping() && !weaponSwitch && (!swimming() || swimmingCanFire(hud.weapon,carry.length())) && !grenadeHeld && !grenadeAfter && arenaConditionModifiers(conditions).aim > 0 && (ads || touchAim) && (!sprinting || airAim) && sightsReady && loadout[hud.weapon].reloadRemaining === 0 && !supplyUse;
     if (aiming && !wasAiming && hud.phase === 'playing') handsSound('world-aim', .05);
     wasAiming = aiming;
     actualAim = aiming;
     // Heavier carry costs time to settle the sights as well as ground speed.
     aimProgress = THREE.MathUtils.damp(aimProgress, aiming ? 1 : 0, 15 * (aiming ? movement().aimSpeed * (specs[hud.weapon].handling?.aimSpeed ?? 1) * aimSpeedScale(foodEffects) * arenaConditionModifiers(conditions).aim : 1), dt);
     const aim = smoothStep(aimProgress);
-    rig.visible = (!options.arena || hud.arenaSelf?.alive !== false) && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
+    rig.visible = !galloping() && (!options.arena || hud.arenaSelf?.alive !== false) && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
     const poseStance = stance(), crouching = poseStance !== 'stand' && !slide.active;
     slideWeight = THREE.MathUtils.damp(slideWeight, slide.active ? 1 : 0, slide.active ? 14 : 8, dt);
     mantleWeight = THREE.MathUtils.damp(mantleWeight, mantle.active ? 1 : 0, mantle.active ? 16 : 9, dt);
@@ -2905,13 +2991,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const speed = carry.length(), onGround = grounded();
     const sideSpeed = carry.x * Math.cos(yaw) - carry.z * Math.sin(yaw);
     const forwardSpeed = -carry.x * Math.sin(yaw) - carry.z * Math.cos(yaw);
-    const step = advanceBodyMotion(bodyMotion, eyeHeight(), poseStance, slide.active ? 0 : speed, onGround, sprinting && speed > .2, sideSpeed, forwardSpeed, dt);
+    const targetEye = eyeHeight(), aid = mobilityBenefits(equipment.mobilityAid);
+    const stanceReduction = onGround && !slide.active && !mountedHorse() ? stanceTimeReduction(aid, poseStance, bodyMotion.eye, targetEye,
+      !!aid.kneel && poseStance === 'crouch' && bodyMotion.eye > targetEye && onHardGround()) : 0;
+    const step = advanceBodyMotion(bodyMotion, targetEye, poseStance, slide.active ? 0 : speed, onGround, sprinting && speed > .2, sideSpeed, forwardSpeed, dt, stanceReduction);
     playerBody.update(dt, equipment, loadout, {
       x: position.x, y: vertical, z: position.z, yaw, activeFamily: heldFamily, hiddenMagazineSlots: ammoPlacements.hiddenSlots,
       velocity: { x: sideSpeed, z: -forwardSpeed }, turn: dt > 0 ? yawDelta / dt : 0,
       crouch: poseStance === 'crouch' ? 1 : 0, prone: poseStance === 'prone', airborne: !onGround && !slide.active, slide: slide.active ? 1 : 0,
       bailoutAge, gaitPhase: bodyMotion.gait, sprint: bodyMotion.sprint,
-      visible: rig.visible && hud.health > 0 && !vehicles.active && !landingRoll.active && !swimming(),
+      visible: !mountedHorse() && rig.visible && hud.health > 0 && !vehicles.active && !landingRoll.active && !swimming(),
     });
     if (debugDatasets) canvas.dataset.body = JSON.stringify({ visible: playerBody.root.visible, rig: equipment.rigId, plate: equipment.plateId,
       slots: playerBody.root.userData.magazineSlots, magazines: playerBody.root.userData.magazines });
@@ -3369,7 +3458,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   /** Raises a supply: the weapon goes down and `apply` runs at the commit point, unless the use is stopped first. */
   function beginSupply(name: string, id: string, profile: SupplyProfile, apply: () => boolean, fromBelt = false) {
-    if (weaponSwitch || swimming() || grenadeHeld || arenaConditionModifiers(conditions).frozen || supplyUse || hud.phase !== 'playing' || vehicles.active || hud.health <= 0 || hud.arenaSelf?.alive === false) return false;
+    if (galloping() || weaponSwitch || swimming() || grenadeHeld || arenaConditionModifiers(conditions).frozen || supplyUse || hud.phase !== 'playing' || vehicles.active || hud.health <= 0 || hud.arenaSelf?.alive === false) return false;
     stopInspect(); stopReload(); ads = false; touchAim = false; actualAim = false;
     supplyUse = { ...startSupplyUse(profile), name, id, fromBelt, apply };
     supplyGate = armReloadGate(trigger, sprintIntent); pullBuffer = 0;
@@ -3427,7 +3516,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     return !firstVisibleHit(grenadeRay, gameplayCandidates().filter(o => o !== vehicles.root && !targets.some(t => t.root === o) && !o.userData.arenaActorId));
   }
   function readyGrenade() {
-    if (weaponSwitch || swimming() || grenadeHeld || vehicles.active || hud.arenaSelf?.alive === false || performance.now() / 1000 - grenadeLastAt < .9) return;
+    if (galloping() || weaponSwitch || swimming() || grenadeHeld || vehicles.active || hud.arenaSelf?.alive === false || performance.now() / 1000 - grenadeLastAt < .9) return;
     const item = grenadeChoice && supplies[grenadeChoice] > 0 ? itemById(grenadeChoice) : undefined;
     if (!item?.grenade) { hud.message = 'Selected throwable depleted. Hold G to choose another.'; publish(); return; }
     if (item.id === 'grenade-red-smoke' && performance.now() / 1000 - missionLastAt < 60) { hud.message = 'Fire control: one mission every 60 s.'; publish(); return; }
@@ -3919,7 +4008,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (hadDestruction) { checkCompletion(); publish(); }
   }
   function shoot() {
-    if(merlionOperating() || weaponSwitch)return;
+    if(galloping() || merlionOperating() || weaponSwitch)return;
     if(swimming() && !swimmingCanFire(hud.weapon,carry.length())) return;
     if (vehicles.active && !vehicles.canUseFirearm || (options.arena && !hud.arenaSelf?.alive)) return;
     const state = loadout[hud.weapon], weapon = specs[hud.weapon];
@@ -4098,6 +4187,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const relativeFeet=localLift?vertical-liftSample(localLift,oldLiftTime).y:0;
     const frame = arenaRuntime.update(dt, {
       x: position.x, y: eyeHeight() + vertical, z: position.z, yaw, pitch,
+      ...(horse && horse.zone === region && equipment.mobilityAid === WHITE_HORSE ? { horse: { x: horse.mounted ? position.x : horse.x, y: horse.mounted ? vertical : horse.y, z: horse.mounted ? position.z : horse.z, yaw: horse.mounted ? yaw : horse.yaw, mounted: horse.mounted, gallop: galloping() } } : {}),
       ...(localLift?{liftOffset:Math.max(.55,Math.min(2.65,relativeFeet+eyeHeight()))}:{}),
       waterFire: merlionOperating() && trigger && hud.phase==='playing',
       ...(actualAim && swimming() ? { aiming: true } : {}),
@@ -4998,7 +5088,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         };
         const facing = movementInput(1, 0, yaw, 1, 1);
         // Crouch mid-sprint is a slide. Sprinting needs a standing body, so last frame's run is the proof.
-        if (wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
+        if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming())) endSlide(slide);
         const poseStance = stance();
         const wantsSprint = !swimming() && move.sprint && forward > .5 && poseStance === 'stand', pulled = trigger || burstLeft > 0 || pullBuffer > 0;
@@ -5021,11 +5111,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         }
         // A fresh trigger pull or sprint key puts a supply away; one already held walks.
         if (supplyUse) { if (reloadInterrupt(supplyGate, pulled, sprintIntent, true)) endSupply(); else sprinting = false; }
-        const speed = swimming()?SWIMMING.speed : (poseStance === 'prone' ? INFANTRY_SPEED.prone : poseStance === 'crouch' ? INFANTRY_SPEED.crouch : sprinting ? INFANTRY_SPEED.sprint : (ads || touchAim) ? Math.min(INFANTRY_SPEED.walk, INFANTRY_SPEED.aim * burden.aimMove) : INFANTRY_SPEED.walk) * (supplyUse ? SUPPLY_MOVE_SCALE : 1) * footScale;
+        const riding = mountedHorse();
+        const mountGait = riding ? horseGait(forward, side, move.sprint && !grenadeHeld && !supplyUse, ads || touchAim) : undefined;
+        gait = mountGait?.name ?? 'Walk';
+        const crawl = mobilityBenefits(equipment.mobilityAid).crawl;
+        const crawlBonus = crawl && poseStance === 'prone' && onGround && onHardGround() ? crawl : 0;
+        const speed = swimming()?SWIMMING.speed : (poseStance === 'prone' ? INFANTRY_SPEED.prone * (1 + crawlBonus) : poseStance === 'crouch' ? INFANTRY_SPEED.crouch : sprinting ? INFANTRY_SPEED.sprint : (ads || touchAim) ? Math.min(INFANTRY_SPEED.walk, INFANTRY_SPEED.aim * burden.aimMove) : INFANTRY_SPEED.walk) * (supplyUse ? SUPPLY_MOVE_SCALE : 1) * footScale;
         // A dive is committed: the stick does nothing until it lands.
-        const target = diving ? { x: 0, z: 0 } : movementInput(forward, side, yaw, speed * burden.movement, 1);
+        const target = diving ? { x: 0, z: 0 } : movementInput(forward, mountGait ? side * .35 : side, yaw, mountGait ? mountGait.speed * (arenaConditionModifiers(conditions).frozen ? 0 : 1) : speed * burden.movement, 1);
         const canStandUp = () => footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision());
-        if (consumeJump(bodyMotion, onGround, poseStance === 'stand' && bodyMotion.eye > 1.6 || slide.active && canStandUp(), dt)) {
+        if (!riding && consumeJump(bodyMotion, onGround, poseStance === 'stand' && bodyMotion.eye > 1.6 || slide.active && canStandUp(), dt)) {
           // Pressed into cover too tall to hop, the jump climbs it or goes over instead.
           const plan = forward > .3 && !swimming() ? planMantle(footMovement, { x: position.x, y: vertical, z: position.z }, facing.x, facing.z,
             { minLift: MANTLE_GROUND_MIN, reach: MANTLE_REACH, vault: true, extra: dynamicCover() }) : null;
@@ -5033,7 +5128,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           velocityY = INFANTRY_JUMP_SPEED * burden.jumpVelocity;
           // Jumping out of a slide stands up and keeps what the slide was carrying.
           if (slide.active) { endSlide(slide); keyboardCrouch.clear(); keys.delete('c'); }
-        } else if (!onGround && !swimming() && !prone && !slide.active && velocityY < 1 && forward > .5) {
+        } else if (!riding && !onGround && !swimming() && !prone && !slide.active && velocityY < 1 && forward > .5) {
           // A jump that falls short of a ledge catches it. The reach is measured from where
           // the jump left the ground, so a hop never climbs higher than a standing mantle.
           const plan = planMantle(footMovement, { x: position.x, y: vertical, z: position.z }, facing.x, facing.z,
@@ -5046,7 +5141,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         // Keep enough clearance for the head while lowering into a crawl.
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
-        const next = playerMovement.move({ ...position, y: vertical, velocityY }, delta.x, delta.z, dt, .38, height,
+        const reachWater = riding && playerMovement.isWater(position.x + delta.x, position.z + delta.z);
+        const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : delta.x, reachWater ? 0 : delta.z, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
           [...vehicles.footObstacles().slice(world.obstacles.length),...liftCollision()], INFANTRY_GRAVITY);
         moving ||= Math.hypot(next.x - position.x, next.z - position.z) > .0001;
         carry.set((next.x - position.x) / Math.max(dt, 1e-4), 0, (next.z - position.z) / Math.max(dt, 1e-4));
@@ -5653,6 +5749,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     toggleSound() { hud.muted = !hud.muted; if (hud.muted) { stopCastAudio(); stopVoice(); impactAudio.clear(); bulletFlybys.clear(); gunshots.clear(); emptyFireAudio.clear(); reloadAudio.clear(); } if (hud.phase === 'playing') { canvas.focus({ preventScroll: true }); if (!hud.muted) initAudio(); } publish(); },
     dispose() {
       if (disposed) return;
+      if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); }
       canvas.removeEventListener('webglcontextlost', contextLost);
       stopCastAudio(); castStops.clear();
       options.onRentalTime?.(0);

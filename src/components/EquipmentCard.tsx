@@ -58,6 +58,7 @@ function itemSummary(item: ShopItem) {
     case 'weapon': return `${variantSpec(item)?.damage ?? 0} damage`;
     case 'plate': return `${item.protection ?? 0} AP`;
     case 'rig': return `${6 + Math.ceil((item.carry ?? 0) / 30)} magazine pouches`;
+    case 'mobilityAid': return item.id === 'aid-horse' ? 'Rideable mount' : 'Mobility aid';
     case 'vision': return visionTag(item.id);
     case 'consumable': return supplyKinds[item.supplyType ?? 'medical'];
     case 'loadout': return 'Carry slot';

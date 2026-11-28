@@ -1,3 +1,4 @@
+import { mobilityBenefits } from './mobility-aids';
 import type { ShopItem } from './armory-catalog';
 import { fittedVariantSpec, resolveLoadout, type ArmoryProfile } from './armory-state';
 import { equipLoadoutItem, loadoutEquipError, slotItem, type LoadoutTarget } from './loadout-store';
@@ -54,6 +55,13 @@ export function loadoutComparison(profile: ArmoryProfile, item: ShopItem, target
       row('Equipment weight', worn?.weightKg ?? 0, item.weightKg ?? 0, weight),
     ] });
   }
+  if (item.category === 'mobilityAid') {
+    const before = mobilityBenefits(current.mobilityAid), after = mobilityBenefits(preview.mobilityAid);
+    groups.push({ label: 'Mobility aid', rows: ([
+      ['Aim time saved', 'aim'], ['Kneel time saved on hard ground', 'kneel'], ['Prone time saved', 'prone'],
+      ['Rise time saved', 'rise'], ['Crawl speed on hard ground', 'crawl'],
+    ] as const).map(([label, key]) => row(label, (before[key] ?? 0) * 100, (after[key] ?? 0) * 100, percent)) });
+  }
   if (item.category === 'vision') {
     const nextSpec = visionSpec(item.id), nowSpec = current.vision?.spec;
     const next = visionFigures(nextSpec), now = visionFigures(nowSpec);
@@ -70,6 +78,7 @@ export function loadoutComparison(profile: ArmoryProfile, item: ShopItem, target
     ] });
   }
   if (groups.length && !error) groups.push({ label: 'Carried load & movement', rows: [
+    row('Effective carried weight', beforeMovement.feltKg, afterMovement.feltKg, { ...weight, digits: 1 }),
     row('Total carried weight', beforeMovement.totalKg, afterMovement.totalKg, { ...weight, digits: 1 }),
     row('Carried-load mobility', beforeMovement.carried * 100, afterMovement.carried * 100, percent),
     row('Weapon-in-hand mobility', beforeMovement.inHand * 100, afterMovement.inHand * 100, percent),

@@ -59,8 +59,8 @@ export function landMovement(state: MovementMotion, speed: number) {
 }
 /** Critically damped stance changes and a short, bounded landing suspension. */
 export function advanceBodyMotion(state: MovementMotion, eye: number, stance: MovementStance,
-  speed: number, grounded: boolean, sprinting: boolean, sideSpeed: number, forwardSpeed: number, dt: number) {
-  const rate = stance === 'prone' || state.eye < 1.05 ? 9 : 16;
+  speed: number, grounded: boolean, sprinting: boolean, sideSpeed: number, forwardSpeed: number, dt: number, stanceReduction = 0) {
+  const rate = (stance === 'prone' || state.eye < 1.05 ? 9 : 16) / (1 - stanceReduction);
   const offset = state.eye - eye, c = state.eyeVelocity + rate * offset, decay = Math.exp(-rate * dt);
   state.eye = eye + (offset + c * dt) * decay;
   state.eyeVelocity = (state.eyeVelocity - rate * c * dt) * decay;

@@ -34,17 +34,17 @@ import './loadout-store.css';
 type Tour = { onComplete: () => void; onExit: () => void };
 /** One action, rendered in the page and again in the sticky footer. */
 type ItemAction = { label: ReactNode; run: () => void; disabled?: boolean; pressed?: boolean; attrs: Record<string, true> };
-const icons = { main: Crosshair, extra: Layers2, sidearm: Crosshair, rig: Backpack, plate: Shield, vision: Eye, supplies: Package, skin: Palette, vehicleSkin: Palette };
+const icons = { main: Crosshair, extra: Layers2, sidearm: Crosshair, rig: Backpack, plate: Shield, vision: Eye, mobilityAid: Layers2, supplies: Package, skin: Palette, vehicleSkin: Palette };
 // Slots and the locker share one grouping so a player sees the same four shelves everywhere.
 const slotGroups: { label: string; slots: readonly LoadoutSlot[] }[] = [
   { label: 'Weapons', slots: ['main', 'extra', 'sidearm'] },
-  { label: 'Protection & equipment', slots: ['rig', 'plate', 'vision'] },
+  { label: 'Protection & equipment', slots: ['rig', 'plate', 'vision', 'mobilityAid'] },
   { label: 'Supplies', slots: ['supplies'] },
   { label: 'Cosmetics', slots: ['skin', 'vehicleSkin'] },
 ];
 const lockerGroups: { label: string; fits: (item: ShopItem) => boolean }[] = [
   { label: 'Weapons', fits: i => i.category === 'weapon' || i.category === 'loadout' },
-  { label: 'Protection & equipment', fits: i => i.category === 'rig' || i.category === 'plate' || i.category === 'vision' },
+  { label: 'Protection & equipment', fits: i => i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision' },
   { label: 'Supplies', fits: i => i.category === 'consumable' },
   { label: 'Cosmetics', fits: i => i.category === 'skin' || i.category === 'vehicleSkin' },
 ];
@@ -298,7 +298,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
     ['Rent by play time', 'Choose 1, 2 or 4 hours. The priced button completes the rental, and stays in the footer while you scroll.'],
     ['Pack and play', 'Pack supplies, check your carried weight in the footer, then press Play.'],
   ];
-  const carriedKg = equipmentMovement(loadout, carry.main).totalKg;
+  const burden = equipmentMovement(loadout, carry.main);
   return <section data-ai-screen={[mode,ui.view,ui.slot,ui.item].filter(Boolean).join(".")} data-ai-title={mode+" · "+ui.view} ref={root} className="armory loadout-store" data-equipment-mode={mode} data-loadout-view={ui.view} aria-label="Loadout equipment" {...storeSoundEvents}>
     <div className="equipment-shell-nav"><MenuHeader className="loadout-header" action={headerAction} profile={<ProfileBanner store={sourceStore} />}>{nav}</MenuHeader>
     {onModeChange && <div className="equipment-view-bar"><MenuTabs aria-label="Equipment views" onKeyDown={event => tabNavigation(event, index => changeMode(index === 0 ? 'store' : 'inventory'))}>{(['store', 'inventory'] as const).map(view => <a data-ai-action={"open-"+view} data-ai-kind="navigate" key={view} id={`equipment-tab-${view}`} role="tab" aria-selected={mode === view} aria-controls="equipment-view-content" tabIndex={mode === view ? 0 : -1} href={`/${view}`} onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); if (view !== mode) changeMode(view); else if (ui.view !== 'home') go('home'); }}>{view === 'store' ? <ShoppingBag size={17} /> : <Backpack size={17} />}{view === 'store' ? 'Store' : 'Inventory'}</a>)}</MenuTabs>{onHelp && <MenuButton className="store-tour-trigger" aria-label="Help: tour the store" title="Help: tour the store" aria-expanded={!!tutorial} aria-controls="equipment-help" onClick={onHelp}><CircleHelp size={20} aria-hidden="true" /><span className="equipment-help-label">Help</span></MenuButton>}</div>}</div>
@@ -308,7 +308,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
     <div className={`loadout-workspace${ui.view === 'home' && !inventory ? ' is-home' : ''}${ui.view !== 'home' ? ' is-editing' : ''}`}><div className="loadout-content" id="equipment-view-content" role={onModeChange ? 'tabpanel' : undefined} aria-labelledby={onModeChange ? `equipment-tab-${mode}` : undefined}>{content}</div>
       <aside aria-labelledby="deployment-loadout-heading"><div className="loadout-slots"><h2 id="deployment-loadout-heading">Your loadout</h2>{slotGroups.map(group => <section key={group.label} aria-label={group.label} className="loadout-slot-group"><h3>{group.label}</h3>{group.slots.map(slotButton)}</section>)}</div></aside></div>
     <footer className="loadout-footer">
-      <div className="loadout-readiness" role="group" aria-label="Readiness"><span className="loadout-weight"><Backpack size={16} aria-hidden="true" />{carriedKg.toFixed(1)} kg carried</span>
+      <div className="loadout-readiness" role="group" aria-label="Readiness"><span className="loadout-weight"><Backpack size={16} aria-hidden="true" />{burden.totalKg.toFixed(1)} kg carried{burden.assistedKg > 0 && ` · ${burden.feltKg.toFixed(1)} kg effective`}</span>
         {shortRentals.map(i => <MenuButton key={i.id} className="loadout-expiry" data-extend-short={i.id} aria-label={`${i.name} has ${rentalTimeLeft(profile.rentals[i.id])} of play time. Extend rental`} onClick={() => extendRental(i)}><AlertTriangle size={15} aria-hidden="true" /><span>{i.name}</span><strong>{rentalTimeLeft(profile.rentals[i.id])}</strong></MenuButton>)}</div>
       {action && actionButton(action, true)}
       <MenuButton variant={action ? 'secondary' : 'primary'} className={`loadout-play${action ? '' : ' loadout-primary'}`} data-ai-action="play" data-ai-kind="navigate" data-loadout-play onClick={() => { go('home'); onPlay('play'); }}><Play size={16} aria-hidden="true" /> Play</MenuButton>
@@ -326,7 +326,7 @@ function Locker({ profile, heading, onOpen }: { profile: ArmoryProfile; heading:
     if (i.category === 'weapon') return loadout.carriedFamilies.includes(i.family!) && profile.guns[i.family!].variant === i.id ? i.family === carry.main ? 'Main weapon' : i.family === carry.extra ? 'Extra main' : i.family === SIDEARM_FAMILY ? 'Sidearm' : null : null;
     if (i.category === 'skin') { const on = carriedSkin(i.id); return on.length ? `On ${on.map(f => FPS_WEAPONS[f].name).join(', ')}` : null; }
     if (i.category === 'vehicleSkin') { const on = vehiclesWearing(i.id); return on.length ? `On ${on.map(v => vehicleNames[v]).join(', ')}` : null; }
-    if (i.category === 'rig' || i.category === 'plate' || i.category === 'vision') return profile[i.category] === i.id ? slotLabel(i.category) : null;
+    if (i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision') return profile[i.category] === i.id ? slotLabel(i.category) : null;
     return null;
   };
   const note = (i: ShopItem, worn: string | null) => worn ?? (i.category === 'weapon' ? FPS_WEAPONS[i.family!].name : i.category === 'consumable' ? `Up to ${consumableLimit(i)}` : i.category === 'loadout' ? 'Second main weapon' : i.category === 'skin' ? 'Weapon skin' : i.category === 'vehicleSkin' ? 'Vehicle skin' : slotLabel(i.category as LoadoutSlot));

@@ -1,3 +1,4 @@
+import { MOBILITY_CATALOG } from './mobility-aids';
 import { UPPER_TIER_WEAPONS, ultimateEditions } from './upper-tier-weapons';
 import { GRENADE_CATALOG, OICW_AMMUNITION, type GrenadeSpec } from './grenade-catalog';
 import { ENEMY_ULTRA_CATALOG } from './enemy-ultra-catalog';
@@ -7,7 +8,7 @@ import { FPS_WEAPONS, HIP_FOV, magnifiedFov, type WeaponFeed, type WeaponSpec, t
 import { muzzleBallistics, type BallisticSpec } from './fps-ballistics';
 import type { ThreatClass } from './armor-inserts';
 import type { FoodEffect } from './food-effects';
-export type ShopCategory = 'weapon' | 'skin' | 'rig' | 'plate' | 'vehicleSkin' | 'consumable' | 'loadout' | 'vision';
+export type ShopCategory = 'weapon' | 'skin' | 'rig' | 'plate' | 'vehicleSkin' | 'consumable' | 'loadout' | 'vision' | 'mobilityAid';
 export type SupplyType = 'food' | 'medical' | 'field-utility' | 'grenade';
 export type AttachmentSlot = 'optic' | 'magazine' | 'handling' | 'muzzle' | 'rail';
 /**
@@ -259,6 +260,7 @@ const baseCatalog: readonly ShopItem[] = [
   { id: 'kit-plates', requiredLevel: 3, name: 'LBS spare inserts', category: 'consumable', supplyType: 'field-utility', tier: 'Field', price: 380, currency: 'credits', effect: { armor: 45 }, description: 'Replacement inserts carried on the load-bearing system. Restores 45 armor points, up to the protection your inserts provide.' },
   { id: 'kit-first-aid', requiredLevel: 3, name: 'First aid kit', category: 'consumable', supplyType: 'medical', medical: 'kit', tier: 'Field', price: 560, currency: 'credits', weightKg: .9, effect: { health: 75 }, description: 'A zipped pouch of dressings, gauze and an antiseptic spray. Takes longer to work through than a bandage; restores 75 health.' },
   { id: 'kit-trauma', requiredLevel: 4, name: 'Combat medic pack', category: 'consumable', supplyType: 'medical', medical: 'kit', tier: 'Elite', price: 90, currency: 'tokens', effect: { health: 100, armor: 60 }, description: 'A complete field medical pack. Restores full health and 60 armor points in one use.' },
+  ...MOBILITY_CATALOG,
   // Head-mounted vision. What each one does to the picture lives in
   // vision-devices, keyed by these ids; the catalog owns price and weight.
   { id: 'vision-none', weightKg: 0, name: 'No head-mounted device', category: 'vision', tier: 'Issued', price: 0, currency: 'credits', description: 'Your own eyes and whatever the streetlamps give you. Nothing to switch on, nothing to carry.' },

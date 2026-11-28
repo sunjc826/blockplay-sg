@@ -1,3 +1,6 @@
+import { validArenaHorse, RIDER_EYE } from './horse-mount';
+import { buildWhiteHorse } from './mobility-models';
+import { disposeModel } from './armory-visuals';
 import { validLevolutionSnapshot } from './levolution';
 import { MAX_MATCH_ARMOR_DROPS, validMatchArmorDrop, validMatchArmorPickup } from './match-recovery';
 import { validScoreSnapshot } from './match-score';
@@ -91,6 +94,7 @@ export function validArenaInput(value: unknown): value is ArenaInput {
     (value.reloading === undefined || typeof value.reloading === 'boolean') &&
     (value.liftOffset === undefined || finite(value.liftOffset) && value.liftOffset>=.5 && value.liftOffset<=2.75) &&
     (value.waterFire === undefined || typeof value.waterFire==='boolean') &&
+    (value.horse === undefined || validArenaHorse(value.horse)) &&
     (value.prone === undefined || typeof value.prone === 'boolean') &&
     (value.aiming === undefined || typeof value.aiming === 'boolean') &&
     (value.supply === undefined || finite(value.supply) && value.supply >= 0 && value.supply <= 1) &&
@@ -146,6 +150,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.parachuting !== undefined && (actor.parachuting !== true || !actor.bot || !actor.alive || actor.transport !== undefined || actor.vehicle !== undefined)) ||
       (actor.merlionSupply!==undefined && !(object(actor.merlionSupply)&&Number.isInteger(actor.merlionSupply.serial)&&(actor.merlionSupply.serial as number)>0&&(actor.merlionSupply.serial as number)<1e7&&validWeaponIndex(actor.merlionSupply.family))) ||
       (actor.swimming !== undefined && (actor.swimming!==true || actor.vehicle!==undefined || actor.transport!==undefined || actor.prone===true || (actor.y as number)>SWIMMING.eyeHeight+.01)) ||
+      (actor.horse !== undefined && !validArenaHorse(actor.horse)) ||
       (actor.prone !== undefined && typeof actor.prone !== 'boolean') || (actor.aiming !== undefined && actor.aiming !== true) || (actor.scent !== undefined && actor.scent !== true) ||
       (actor.bailoutAt !== undefined && !(finite(actor.bailoutAt) && actor.bailoutAt >= 0 && actor.bailoutAt <= value.elapsed && actor.alive && !actor.vehicle)) ||
       (actor.ground !== undefined && !(finite(actor.ground) && actor.ground >= -50 && actor.ground <= (actor.transport ? 405 : 124))) ||
@@ -525,7 +530,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     return sceneCover.distance(origin, direction, finite(supplied) ? Math.max(0, Math.min(MAX_WEAPON_RANGE, supplied)) : MAX_WEAPON_RANGE);
   }
   simulation?.setPlayerRespawnSeconds((options.environment?.teamDeathmatch || options.environment?.hardpoint) ? TDM_RULES.respawnSeconds : ARENA_PLAYER_RESPAWN_SECONDS);
-  if (simulation) { simulation.addPlayer(session.id, session.name, initial.armor, initial.absorption, initial.weapons, options.initialVitals, session.role === 'solo', initial.carriedFamilies, initial.insert); simulation.setPlayerEquipmentRentals(session.id, initial.equipmentRentals); simulation.setPlayerGrenades(session.id, initial.supplies); registered.add(session.id); }
+  if (simulation) { simulation.addPlayer(session.id, session.name, initial.armor, initial.absorption, initial.weapons, options.initialVitals, session.role === 'solo', initial.carriedFamilies, initial.insert); simulation.setPlayerEquipmentRentals(session.id, initial.equipmentRentals, initial.mobilityAid); simulation.setPlayerGrenades(session.id, initial.supplies); registered.add(session.id); }
   function accept(next: ArenaSnapshot) {
     if (next.tick < lastTick) { seenFeed.clear(); seenBarks.clear(); localAdopted = false; }
     lastTick = next.tick; snapshot = next; snapshotAt = performance.now();
@@ -580,7 +585,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         peerInventories.set(from, guest);
         simulation.addPlayer(from, peer.name, loadout.armor, loadout.absorption, loadout.weapons, undefined, false, loadout.carriedFamilies, loadout.insert);
         simulation.preparePlayer(from);
-        simulation.setPlayerEquipmentRentals(from, loadout.equipmentRentals);
+        simulation.setPlayerEquipmentRentals(from, loadout.equipmentRentals, loadout.mobilityAid);
         // The host spends a guest's supplies from what they brought, as it already trusts the kit they brought.
         simulation.setPlayerSupplies(from, loadout.supplies); registered.add(from); publish();
       } else if (registered.has(from) && payload.type === 'arena-loadout' && Number.isSafeInteger(payload.request)) {
@@ -693,6 +698,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   }
   const destination = new THREE.Vector3(), local = { x: 0, z: 0 };
   let frameParity = 0;
+  const remoteHorses = new Map<string, ReturnType<typeof buildWhiteHorse>>();
   function animateAvatar(avatar: Avatar, actor: ArenaActor, dt: number) {
     const { rig, root } = avatar;
     avatar.parachute.visible = actor.alive && actor.parachuting === true;
@@ -711,10 +717,10 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     avatar.groundTimer -= dt;
     if (actor.ground !== undefined) avatar.ground = actor.ground;
     else if (avatar.groundTimer <= 0) { avatar.groundTimer = .12; avatar.ground = groundBelow(actor.x, actor.z, actor.y); }
-    const gunner = actor.vehicle === 'car' && actor.seat === 1, seated = !!actor.transport || !!actor.vehicle && !gunner;
+    const gunner = actor.vehicle === 'car' && actor.seat === 1, seated = !!actor.horse?.mounted || !!actor.transport || !!actor.vehicle && !gunner;
     const eyeAbove = actor.y - avatar.ground;
     const crouch = actor.swimming || actor.transport || actor.vehicle || actor.prone ? 0 : Math.max(0, Math.min(1, (1.75 - eyeAbove) / (1.75 - 1.15)));
-    const airborne = !actor.transport && !actor.vehicle && !actor.prone && eyeAbove > 1.95;
+    const airborne = !actor.horse?.mounted && !actor.transport && !actor.vehicle && !actor.prone && eyeAbove > 1.95;
     const feet = actor.swimming ? actor.y-1.75 : seated ? actor.y - 1.2 : actor.vehicle ? actor.y - 1.75 : actor.prone ? actor.y - PRONE_EYE_HEIGHT : crouch > .02 ? avatar.ground : Math.max(avatar.ground, actor.y - 1.75);
     destination.set(actor.x, feet, actor.z);
     avatar.previous.copy(root.position);
@@ -815,6 +821,19 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       if (!avatar) { avatar = createAvatar(actor); avatars.set(actor.id, avatar); scene.add(avatar.root); avatar.root.position.set(actor.x, actor.y - 1.75, actor.z); avatar.previous.copy(avatar.root.position); figuresAdded = true; }
       if (actor.id === session.id && !avatar.rig.down) { setAvatarDown(avatar, true); avatar.root.position.y = actor.swimming ? actor.y - 1.75 : actor.ground ?? groundBelow(actor.x, actor.z, actor.y); avatar.previous.copy(avatar.root.position); }
       animateAvatar(avatar, actor.transport ? actor : presentations.get(actor.id)?.sample(performance.now() / 1000) ?? actor, dt);
+    }
+    for (const actor of snapshot?.actors ?? []) {
+      if (!actor.horse || actor.id === session.id) continue;
+      const h = actor.horse, avatar = avatars.get(actor.id);
+      let model = remoteHorses.get(actor.id);
+      if (!model) { model = buildWhiteHorse(); scene.add(model.root); remoteHorses.set(actor.id, model); }
+      const ridden = h.mounted && avatar && actor.alive;
+      model.root.position.set(ridden ? avatar.root.position.x : h.x, ridden ? avatar.root.position.y + 1.2 - RIDER_EYE : h.y, ridden ? avatar.root.position.z : h.z);
+      model.root.rotation.y = ridden ? avatar.yaw : h.yaw;
+      model.update(ridden ? avatar.velocity.length() : 0, dt);
+    }
+    for (const [id, model] of remoteHorses) if (!snapshot?.actors.some(a => a.id === id && a.horse)) {
+      model.root.removeFromParent(); disposeModel(model.root); remoteHorses.delete(id);
     }
     if (figuresAdded) options.onFiguresAdded?.();
     const listener = self ?? (validArenaInput(input) ? { ...input, bot: false, faction: 'armed-forces' } : null), now = performance.now();
@@ -965,7 +984,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
     profile = options.environment?.proxies ? restoreFieldProfile(nextProfile, { deferRentalExpiry: true }) : restoreProfile(JSON.stringify(nextProfile));
     const loadout = resolveLoadout(profile, { deferRentalExpiry: session.role === 'solo' });
-    simulation.setPlayerEquipmentRentals(session.id, loadout.equipmentRentals);
+    simulation.setPlayerEquipmentRentals(session.id, loadout.equipmentRentals, loadout.mobilityAid);
     simulation.setPlayerGrenades(session.id, loadout.supplies);
     simulation.setPlayerLoadout(session.id, loadout.armor, loadout.absorption, loadout.weapons, loadout.carriedFamilies, loadout.insert); publish(); return true;
   }
@@ -1021,6 +1040,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed) return; disposed = true; clearInterval(timer); unsubscribe(); unsubscribePeers();
     remote?.setRunning(false); remote?.dispose?.();
     for (const avatar of avatars.values()) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); }
+    for (const model of remoteHorses.values()) { model.root.removeFromParent(); disposeModel(model.root); }
+    remoteHorses.clear();
     avatars.clear(); presentations.clear(); reconciliation.reset();
   }
   function presentVehicleRiders(states: readonly VehicleState[]) {

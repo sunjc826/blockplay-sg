@@ -1,3 +1,5 @@
+import { WHITE_HORSE } from './mobility-aids';
+import { HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, validArenaHorse, type ArenaHorse } from './horse-mount';
 import { PRECISION_STRIKE, precisionStrikeDamage, precisionStrikePlacement } from './precision-strike';
 import { matchRegeneratedHealth, matchBotArmor, matchArmorGain, MAX_MATCH_ARMOR_DROPS, type MatchArmorDrop, type MatchArmorPickup } from './match-recovery';
 import { createMatchScore, type ScoreSnapshot } from './match-score';
@@ -79,6 +81,7 @@ import { DEFAULT_RESPAWN_ZONE, type PlayerRespawnView } from './player-respawn';
 
 /** All coordinates use metres; actor y is eye height, not the feet. */
 export interface ArenaActor {
+  horse?: ArenaHorse;
   centralAward?: string;
   weaponPickup?: MatchWeaponPickup;
   armorPickup?: MatchArmorPickup;
@@ -207,6 +210,7 @@ export interface ArenaSnapshot {
 }
 export type ArenaHeat = { sector: string } & Record<SquadFaction, number>;
 export interface ArenaInput {
+  horse?: ArenaHorse;
   x: number; y: number; z: number; yaw: number; pitch: number; weapon: number; playing: boolean; reloading?: boolean; prone?: boolean; vehicleControls?: VehicleControls;
   /** Sights up. Only a still swimmer's sidearm reads it, for the steadier aimed shot. */
   aiming?: boolean;
@@ -359,6 +363,7 @@ interface InternalActor {
   evacuating?: { x: number; z: number; until: number };
   velocityY?: number;
   navigation?: { path: NavigationPoint[]; target: NavigationPoint; retry: number; stuck?: number; pending?: Generator<undefined, NavigationPoint[]> };
+  horseEquipped?: boolean;
   equipmentRentals?: Record<string, number>;
   spawnArmor?: { armorMax: number; absorption: number; insert: InsertTraits };
   actor: ArenaActor; healthMax: number; armorMax: number; absorption: number; insert: InsertTraits; weapons: ArenaWeapon[]; nextWeapons?: { weapons: ArenaWeapon[]; allowed: number[] }; allowedWeapons: number[]; role?: ArenaRolePlugin;
@@ -950,8 +955,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return true;
   }
   /** Admitted gear leases use the same authoritative active-play clock as weapons. */
-  function setPlayerEquipmentRentals(id: string, rentals: Record<string, number> = {}) {
+  function setPlayerEquipmentRentals(id: string, rentals: Record<string, number> = {}, mobilityAid?: string) {
     const entry = members.get(id); if (!entry || entry.actor.bot) return;
+    entry.horseEquipped = mobilityAid === WHITE_HORSE;
+    if (!entry.horseEquipped) delete entry.actor.horse;
     entry.equipmentRentals = Object.fromEntries(Object.entries(rentals).filter(([, remaining]) => Number.isFinite(remaining) && remaining >= 0));
   }
   /** Expire server-side benefits even when a client retains an older loadout. */
@@ -959,6 +966,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.actor.bot) return;
     for (const [id, remaining] of Object.entries(entry.equipmentRentals ?? {})) {
       if (remaining > 0) continue;
+      if (id === WHITE_HORSE) { entry.horseEquipped = false; delete entry.actor.horse; }
       if (id.startsWith('plate-')) {
         if (entry.spawnArmor) entry.spawnArmor = { armorMax: 0, absorption: 0, insert: insertTraits({}) };
         else { entry.armorMax = entry.absorption = entry.actor.armor = 0; wearInsert(entry, insertTraits({})); }
@@ -995,6 +1003,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       merlion.input(actor,input.waterFire===true,input.playing===true);return;
     }
     const mounted = seatOf(vehicles, id);
+    if (entry.horseEquipped && !mounted && validArenaHorse(input.horse)) {
+      const h = input.horse, previous = actor.horse;
+      // Accept a newly deployed horse near the player. A parked horse stays at its accepted spot.
+      if (Math.hypot(h.x - actor.x, h.z - actor.z) < 3.5 && Math.abs(h.y - actor.y) < 4 &&
+          (!previous || previous.mounted || previous.mounted !== h.mounted && Math.hypot(previous.x - actor.x, previous.z - actor.z) < 3.6)) {
+        actor.horse = { x: h.x, y: h.y, z: h.z, yaw: h.yaw, mounted: h.mounted, gallop: h.mounted && h.gallop };
+      }
+    } else if (actor.horse?.mounted) actor.horse = { ...actor.horse, mounted: false, gallop: false };
     if (!mounted || mounted.seat >= 2) {
       if (entry.allowedWeapons.includes(input.weapon) && Number.isInteger(input.weapon) && input.weapon >= 0 && input.weapon < entry.weapons.length && input.weapon !== actor.weapon) {
         stopReload(entry, actor.weapon); actor.weapon = input.weapon; entry.wasReloading = false;
@@ -1036,13 +1052,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (actor.prone || wasProne && target.y <= floor + 1.75) actor.y = target.y;
     const travel = distance(actor, target); const scale = travel > 0 ? Math.min(1, entry.movementBudget / travel) : 0;
     const y = actor.y + (target.y - actor.y) * scale;
-    const bodyHeight = actor.prone ? .6 : target.y - floor < 1.4 ? 1.2 : 1.8;
-    const feet = y - (bodyHeight - .05);
+    const bodyHeight = actor.horse?.mounted ? HORSE_HEIGHT : actor.prone ? .6 : target.y - floor < 1.4 ? 1.2 : 1.8;
+    const radius = actor.horse?.mounted ? HORSE_RADIUS : .35;
+    const feet = y - (actor.horse?.mounted ? RIDER_EYE : bodyHeight - .05);
     const solids = [...obstacles, ...vehicles.filter(v => !v.despawned && v.y < 2).map(vehicleBounds)].filter(o => (o.maxY ?? 200) > feet + 1e-5 && (o.minY??0)<y+.05);
     solids.push(...liveLiftBodies().filter(o=>(o.minY??0)<y+.05&&(o.maxY??0)>feet));
     if (traversalWorld) solids.push(...traversalWorld.traversalObstacles.filter(o => o.maxY > feet + 1e-5 && o.minY < y + .05));
-    let position = move(actor, (target.x - actor.x) * scale, (target.z - actor.z) * scale, 0.35, solids);
-    if (traversal && !traversal.canOccupy(position.x, Math.max(bounds.groundHeight?.(position.x, position.z) ?? 0, feet), position.z, .35, bodyHeight,liveLiftBodies())) position = { x: actor.x, z: actor.z };
+    let position = move(actor, (target.x - actor.x) * scale, (target.z - actor.z) * scale, radius, solids);
+    if (traversal && !traversal.canOccupy(position.x, Math.max(bounds.groundHeight?.(position.x, position.z) ?? 0, feet), position.z, radius, bodyHeight,liveLiftBodies())) position = { x: actor.x, z: actor.z };
     entry.movementBudget = Math.max(0, entry.movementBudget - Math.hypot(position.x - actor.x, y - actor.y, position.z - actor.z));
     Object.assign(actor, position, { y, yaw: input.yaw % (Math.PI * 2), pitch: clamp(input.pitch, -1.5, 1.5) });
   }
@@ -1070,6 +1087,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function shoot(id: string, origin: ArenaPoint, direction: ArenaPoint, weapon: number, maxDistance = weaponRange(FPS_WEAPONS[weapon])): ArenaShot {
     const entry = members.get(id);
+    if (entry?.actor.horse?.gallop) return { ...EMPTY_SHOT };
     if (entry?.actor.swimming && !swimmingCanFire(weapon,elapsed<(entry.swimmingUntil??0)?1:0)) return {...EMPTY_SHOT};
     if (!entry || entry.actor.transport && !rifleSeat(entry.actor.aircrew) || (seatOf(vehicles, id)?.seat ?? 2) < 2 || finished || !entry.actor.alive || !entry.playing || !finitePoint(origin) || !finitePoint(direction)) return { ...EMPTY_SHOT };
     if (arenaConditionModifiers(entry.actor.conditions).frozen || entry.actor.bot&&(entry.actor.conditions?.['water-eyes']?.strength??0)>.8 || merlion?.state.operator===id) return { ...EMPTY_SHOT };
@@ -1089,6 +1107,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (!entry.actor.health) {
         streaks?.death(entry.actor.id); score?.death(entry.actor.id);
         dropMatchWeapon(entry);
+        if (entry.actor.horse) entry.actor.horse = { ...entry.actor.horse, mounted: false, gallop: false };
         entry.actor.alive = false; entry.actor.deaths++; entry.actor.respawnIn = playerRespawnSeconds;
         announce(`${entry.actor.name} was defeated by unsupported .50 recoil`, undefined, id, undefined, 'Unsupported .50 recoil');
       }
@@ -1205,6 +1224,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         streaks.death(victim.actor.id);
       }
       dropMatchWeapon(victim);
+      if (victim.actor.horse) victim.actor.horse = { ...victim.actor.horse, mounted: false, gallop: false };
       victim.parachute = undefined; delete victim.actor.parachuting; victim.actor.alive = false; victim.actor.deaths++; victim.actor.respawnIn = victim.actor.bot ? ARENA_RESPAWN_SECONDS : playerRespawnSeconds; releaseSeat(victim.actor.id);
       victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; victim.meals = undefined; delete victim.actor.food;
       if (attacker && attacker !== victim) attacker.actor.kills++;

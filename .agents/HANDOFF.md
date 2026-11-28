@@ -18170,3 +18170,11 @@ The design brief now gives each Mythic weapon three entries and each Ultimate on
 Implemented the fifteen editions in docs/WEAPON-VARIANT-DESIGNS.md. Nine are exchange rentals with model photographs, four are Command Hunt recoveries, and two are current-life faction cargo. The arena and expedition draw from the same ticket weights (three per Mythic, one per Ultimate). The rifle edition also selects the integral launcher on pickup, transfer and restoration.
 
 Quartermaster keeps both partial magazine counts through a reload interruption and district travel. Final Authority has a 0.90 s cycle, 180 base damage and 2.6 s reload. Bilateral Accord keeps aim through mode changes and remembers 1×/3× independently. Its launcher carries six ready rounds and Mutual Benefit carries five. Range browser checks exercised the SAR burst, the braced 12× scope, independent mode zoom and six launcher shots. The unrelated bot-recon-arena friendly-ping test also fails in a clean checkout of the preceding commit.
+
+## 2026-11-28 Mobility aids and White Horse
+
+The loadout and inventory have one Mobility aid slot alongside the carrying rig and inserts. Existing profiles start with Standard Webbing. The exchange lists Ready Sling, Service Kneepads, Patrol Harness, One Trip, Snap Fit, Low Profile, Kaki Exoskeleton and White Horse. The Mythics unlock at level 40 and each costs 110 tokens for one hour of active play.
+
+Mobility data lives in `src/game/mobility-aids.ts`. Load assistance uses the current contents of eligible pouches, a carried pack, and the supported firearm. Off-body ammunition is excluded. The loadout comparison shows actual and effective mass. Directional stance changes affect the posture transition, and the kneepads and crawl sliders sample the ground material.
+
+An equipped horse appears saddled at deployment. Interact mounts or dismounts, and a map marker locates the parked horse. The mount walks, trots and gallops, needs extra clearance, and keeps its district position when left behind. Mounted crossings carry it through. Arena snapshots show other players' horses and the host enforces the galloping fire restriction. Regression coverage is in `src/game/mobility-aids.test.ts`.
