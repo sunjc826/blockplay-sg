@@ -2,7 +2,7 @@ import { buildGrenadeModel } from './grenade-models';
 import * as THREE from 'three';
 import type { FieldLoot } from './expedition-loot';
 import type { ExpeditionNpc } from './expedition-npcs';
-import { itemById } from './armory-catalog';
+import { itemById, type ShopItem } from './armory-catalog';
 import { FPS_WEAPONS } from './fps-rules';
 import { buildServiceWeapon } from './service-weapon-models';
 import { createProfile, previewLoadout } from './armory-state';
@@ -15,7 +15,7 @@ import { buildFoodModel } from './food-models';
 import { buildCentralWeaponCrate } from './central-weapon-crate';
 import { CENTRAL_DROP, type MatchWeaponDrop } from './match-weapon-drops';
 
-export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | null, loot: readonly FieldLoot[], npcs: readonly ExpeditionNpc[] = []) {
+export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | null, loot: readonly FieldLoot[], npcs: readonly ExpeditionNpc[] = [], sarTemplate?: THREE.Group) {
   const root = new THREE.Group(); root.name = 'expedition-markers'; root.userData.fpsEffect = true; scene.add(root);
   const resources: { dispose(): void }[] = [];
   const pickups = new Map<string, THREE.Group>();
@@ -42,22 +42,43 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
   // with a tier ring so it reads from a distance. Each owns its resources, so
   // the oldest can be thrown away when a new one drops.
   const drops = new Map<string, { group: THREE.Group; resources: { dispose(): void }[]; updateClaim?: (progress: number, dt: number) => void; opacity?: number; fadeUniform?: { value: number } }>();
+  function displayWeapon(variant: ShopItem, borrowed?: THREE.Group) {
+    const family = variant.family!;
+    const model = borrowed?.clone(true) ?? buildServiceWeapon(FPS_WEAPONS[family].id);
+    if (!model) return;
+    const weapon = previewLoadout(createProfile(), variant, family).weapons[family];
+    const undress = dressWeapon(model, { ...weapon, equipment: { ...weapon.equipment, skin: '' } });
+    return { model, dispose() {
+      model.removeFromParent();
+      undress();
+      if (!borrowed) disposeModel(model);
+    } };
+  }
   function addDrop(item: FieldLoot) {
-    if (item.placement === 'central-crate') {
+    if (item.kind !== 'weapon') { addKit(item); return; }
+    const variant = itemById(item.catalogId ?? '');
+    if (variant?.family === undefined) return;
+    const central = item.placement === 'central-crate';
+    const display = displayWeapon(variant, central && variant.family === 0 ? sarTemplate : undefined);
+    if (central) {
       const crate = buildCentralWeaponCrate(tierColor(item.tier));
+      const owned: { dispose(): void }[] = [];
+      if (display) {
+        display.model.name = variant.id;
+        crate.mountWeapon(display.model);
+        owned.push(display);
+      }
+      owned.push({ dispose: () => disposeModel(crate.root) });
       crate.root.position.set(item.x, item.y ?? 0, item.z);
       root.add(crate.root);
-      drops.set(item.id, { group: crate.root, resources: [{ dispose: () => disposeModel(crate.root) }], updateClaim: crate.updateClaim });
+      drops.set(item.id, { group: crate.root, resources: owned, updateClaim: crate.updateClaim });
       spot(item);
       return;
     }
-    if (item.kind !== 'weapon') { addKit(item); return; }
-    const variant = itemById(item.catalogId ?? ''), spec = variant?.family === undefined ? undefined : FPS_WEAPONS[variant.family];
-    const model = spec && buildServiceWeapon(spec.id); if (!variant || !model) return;
-    const group = new THREE.Group(), owned: { dispose(): void }[] = [{ dispose: () => disposeModel(model) }];
+    if (!display) return;
+    const model = display.model;
+    const group = new THREE.Group(), owned: { dispose(): void }[] = [display];
     group.name = `drop-${item.id}`; group.position.set(item.x, (item.y ?? 0) + .02, item.z); root.add(group);
-    const weapon = previewLoadout(createProfile(), variant, variant.family!).weapons[variant.family!];
-    owned.unshift({ dispose: dressWeapon(model, { ...weapon, equipment: { ...weapon.equipment, skin: '' } }) });
     // On its left side, so the ejection port and the flash hider face up and out.
     model.rotation.set(0, (hashString(item.id) % 628) / 100, Math.PI / 2); model.updateMatrixWorld(true);
     // Rest it on the ground by what is actually showing: a drum or a belt box hangs lower than a magazine.

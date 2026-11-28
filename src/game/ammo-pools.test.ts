@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { addReserveRounds, createPooledLoadout, replacePooledWeapon, startingAmmoPools } from './ammo-pools';
+import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, startingAmmoPools } from './ammo-pools';
 import { advanceWeapon, beginReload, chamberRound, createLoadout, fireWeapon, FPS_WEAPONS, interruptReload } from './fps-rules';
 import { addReserveMagazines, magazineCapacity, magazineGroup, reserveRoom, spareMagazines } from './magazine-inventory';
 import { createProfile, resolveLoadout, variantSpec } from './armory-state';
+import { PROXY_REWARDS } from './proxy-operations';
+import { launcherOf, withWeaponModes } from './weapon-modes';
 import { itemById } from './armory-catalog';
 import { equipmentMovement, roundWeightKg } from './fps-encumbrance';
 
@@ -15,6 +17,28 @@ describe('physical magazine inventory', () => {
     expect(states[0].reserve).toBe(120); expect(states[2].reserve).toBe(30); expect(states[1].reserve).toBe(0);
     expect(startingAmmoPools(specs, [0, 2])).toEqual({ '5.56:magazine': 120, '9.00:magazine': 30 });
     expect(addReserveMagazines(states[0], 1)).toBe(0);
+  });
+  it.each(Object.values(PROXY_REWARDS).flat())('packs reloadable spares for the central %s in a full rig', id => {
+    const family = itemById(id)!.family!;
+    // Replacing one of two rifles on a shared feed can leave every pouch occupied by usable spares.
+    const oldCarry = [0, 5, 2], carry = withWeaponModes([...new Set([family, 5, 2])]);
+    const profile = createProfile(); profile.owned.push(id); profile.guns[family].variant = id;
+    const weapons = resolveLoadout(profile).weapons;
+    const states = replacePooledWeapon(createPooledLoadout(specs, oldCarry), specs, oldCarry, weapons, carry, family);
+    packCentralCrateMagazines(states, family);
+    expect(spareMagazines(states[family])).toBeGreaterThanOrEqual(2);
+    const launcher = launcherOf(family);
+    for (const mode of launcher === undefined ? [family] : [family, launcher]) {
+      const before = spareMagazines(states[mode]);
+      expect(before).toBeGreaterThan(0);
+      states[mode].magazine = 0; states[mode].chambered = false;
+      expect(beginReload(states[mode], mode, weapons)).toBe(true);
+      advanceWeapon(states[mode], mode, 20, weapons);
+      expect(states[mode].magazine).toBe(weapons[mode].capacity);
+      expect(spareMagazines(states[mode])).toBe(before - 1);
+    }
+    expect(spareMagazines(states[2])).toBeGreaterThan(0);
+    expect(states[family].magazineInventory!.slots.filter(Boolean).length).toBeLessThanOrEqual(6);
   });
   it('shares rifle magazines across platforms and splits capacity with an extra weapon', () => {
     const states = createPooledLoadout(specs, [0, 2, 5]);

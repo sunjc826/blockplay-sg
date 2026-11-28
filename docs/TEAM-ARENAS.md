@@ -57,14 +57,16 @@ the weapon while it is on the ground. An unclaimed drop disappears after 20 seco
 
 Clear opponents within five metres, look at the crate and press **E** (or tap
 **Secure**). During the three-second claim, the latches release, the lid swings
-open and the weapon tray rises. Other players see the same sequence. If the
+open and the rolled weapon rises on the tray. Other players see the same sequence. If the
 claim is interrupted, the tray lowers and the lid closes. Moving, firing, throwing a grenade,
 taking damage or an opponent entering the circle interrupts the attempt. Starting
 a claim ends spawn protection. Bots follow the same rules.
 
 Each drop draws from nine Mythic and two Ultimate cargo weapons. Each Mythic has three tickets, including the Corps’ SAR 21 · Unauthorised Upgrade. Final Authority and Bilateral Accord have one ticket each. The chance of any Ultimate is 2/29 (6.90%). The two integral launchers come with their parent rifles. The winner
-uses an existing carry slot and gets the loaded magazine.
-Compatible spares they already carry still work. Each operator can claim once
+uses an existing carry slot and receives a loaded weapon. The crate tops up the
+rig to two compatible spare rifle magazines and one spare for an integral launcher.
+Compatible spares already in the rig count toward that supply. A full rig trades
+surplus magazines from other feeds as needed. Each operator can claim once
 per life. The borrowed weapon disappears on death.
 
 ## Implementation and checks

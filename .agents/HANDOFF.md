@@ -18206,3 +18206,9 @@ The central-drop, loot-focus and match-drop suites passed. Browser renders of th
 ## 2026-11-29 Central crate retrieval animation
 
 The shared claim timer drives the central crate’s front latches, hinged lid and padded retrieval tray. An interrupted claim closes the crate, and a retry starts opening it again. Animation is client-side and uses the existing host snapshots. The central-drop tests cover interruption, retry and successful removal. Smith Street browser frames are in .cache/crate-retrieval/.
+
+## 2026-11-29 Central crate contents and spare magazines
+
+The retrieval tray shows the catalog weapon in the host's drop. It uses the equipped variant's model and fittings, including both Ultimate editions and the field-kit SAR prototype. The crate fits the visible model to its padded tray and hides it when the lid shuts.
+
+A central pickup tops the rig up to two compatible rifle spares and one integral-launcher spare when applicable. Existing compatible magazines count. A full rig can trade surplus magazines while protecting occupied reload pouches and the last spare for each other feed. Tests checked tray fit and physical reloads across all eleven rewards. A Chrome guest claimed Bilateral Accord, received two rifle spares and spent one on a reload. Browser captures of both Ultimates and the SAR are in .cache/crate-cargo/.

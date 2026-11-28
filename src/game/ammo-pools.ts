@@ -1,5 +1,5 @@
 import { createLoadout, fullLoad, type AmmoSpec, type WeaponSpec, type WeaponState } from './fps-rules';
-import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazineSlotFits, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
+import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazinePouch, magazineSlotFits, inventoryPouches, spareMagazines, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
 import { carrierKind, restoreCarrier, startingCarrier } from './reserve-carrier';
 import { launcherOf } from './weapon-modes';
 
@@ -138,4 +138,39 @@ export function replacePooledWeapon(states: WeaponState[], previous: readonly Po
   if (launcher !== undefined && carried.includes(launcher)) states[launcher] = { ...createLoadout(specs)[launcher], loadedCapacity: specs[launcher].capacity };
   inventory.heldSlots = carried.flatMap(i => states[i].pendingMagazine && states[i].reloadSlot !== undefined ? [states[i].reloadSlot!] : []);
   return linkReserves(states, specs, carried, inventory);
+}
+
+/** Top up the crate rifle to two spare magazines and its integral launcher to one.
+ * A full rig trades surplus magazines from the best-stocked feed, keeping its last spare. */
+export function packCentralCrateMagazines(states: WeaponState[], family: number) {
+  const rifle = states[family], inventory = rifle.magazineInventory;
+  if (!inventory) return;
+  const launcher = launcherOf(family);
+  const grants: [WeaponState, number][] = [[rifle, 2]];
+  if (launcher !== undefined) grants.push([states[launcher], 1]);
+  for (const [state, minimum] of grants) {
+    let needed = minimum - spareMagazines(state);
+    if (needed <= 0) continue;
+    needed -= addReserveMagazines(state, needed);
+    while (needed > 0) {
+      // Prefer pouches with a single surplus magazine. Both pockets of a double stack share a feed.
+      let donor = -1, best = -1;
+      for (let pouch = 0; pouch < inventoryPouches(inventory); pouch++) {
+        if (inventory.heldSlots?.some(slot => magazinePouch(slot) === pouch)) continue;
+        const front = inventory.slots[frontMagazineSlot(pouch)], rear = inventory.slots[rearMagazineSlot(pouch)];
+        const mag = front ?? rear;
+        if (!mag || mag.group === state.magazineGroup) continue;
+        const keep = grants.find(([other]) => other.magazineGroup === mag.group)?.[1] ?? 1;
+        const remaining = inventory.slots.filter(m => m?.group === mag.group).length - Number(!!front) - Number(!!rear);
+        if (remaining < keep) continue;
+        const score = remaining - keep - (front && rear ? inventory.slots.length : 0);
+        if (donor < 0 || score > best) { donor = pouch; best = score; }
+      }
+      if (donor < 0) break;
+      inventory.slots[frontMagazineSlot(donor)] = null;
+      const rear = rearMagazineSlot(donor);
+      if (rear < inventory.slots.length) inventory.slots[rear] = null;
+      needed -= addReserveMagazines(state, needed);
+    }
+  }
 }

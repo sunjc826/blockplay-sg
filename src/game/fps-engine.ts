@@ -126,7 +126,7 @@ import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ADS_VIEW_FOV, HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
-import { addReserveRounds, createPooledLoadout, replacePooledWeapon, type AmmoPools } from './ammo-pools';
+import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
 import { firstVisibleHit, visibleHits } from './fps-raycast';
 import { sectorAt, zoneSectors } from './zone-sectors';
 import { adoptPublishedRounds, advanceRound, createRound, needsFlight, skipRound, MAX_ROUNDS_IN_FLIGHT, MAX_SKIPS, type InFlightRound, type PublishedRound } from './fps-projectiles';
@@ -743,7 +743,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   hud.npcs = npcs.map(npc => ({ ...npc }));
   if (expedition && zoneWorld) hud.fieldLoot = expedition.loot.enterZone({ id: expedition.zone, spawn: zoneWorld.zone.spawn, bounds: zoneWorld.bounds, obstacles: vehicles.footObstacles(), canStand: (x, z, radius) => footMovement.canOccupy(x, world.bounds.groundHeight?.(x,z) ?? 0, z, radius, 1.8), elevatedAnchors: elevatedLootAnchors(getWalkSurfaces(world.scene), footMovement), anchors: zoneWorld.zone.encounterSpawns, sectors: zoneSectors(expedition.zone) });
   const matchDrops = !expedition && !!options.arena;
-  const markers = expedition || matchDrops ? createExpeditionMarkers(world.scene, expedition?.zone ?? null, hud.fieldLoot, npcs) : null;
+  let markers = expedition ? createExpeditionMarkers(world.scene, expedition.zone, hud.fieldLoot, npcs) : null;
   let pickupSeen = 0, armorPickupSeen = 0;
   const renderedDrops = new Set<string>();
   const lootGround = expedition ? createLootGround(world.scene) : undefined;
@@ -1728,7 +1728,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           hud.lootCard.type = 'Central weapon crate';
           hud.lootCard.description = `${FPS_WEAPONS[item.family!].role} · equipped until respawn`;
           hud.lootCard.action = claim?.by === self.id ? `Securing · ${left}s` : `Secure · ${CENTRAL_DROP.secure}s`;
-          hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Loaded magazine only.';
+          hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Spare magazines included.';
           hud.lootCard.blocked = self.centralAward ? 'Already claimed a drop this life' : contested ? 'Clear opponents within 5 m'
             : claim && claim.by !== self.id ? 'Being secured' : !claim && left <= CENTRAL_DROP.secure ? 'Drop closing' : undefined;
         }
@@ -1906,9 +1906,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const received = [family, ...physical.filter(i => i !== family && (!previousCarry.includes(i) || previousSpecs[i].equipment.variant !== receipt.variants[i]))];
     for (const [index, picked] of received.entries()) {
       loadout = replacePooledWeapon(loadout, index ? specs : previousSpecs, index ? equipment.carriedFamilies : previousCarry, specs, equipment.carriedFamilies, picked);
-      if (!receipt.central) addReserveRounds(loadout[picked], specs[picked].reserve);
-      const launcher = launcherOf(picked);
-      if (!receipt.central && launcher !== undefined) addReserveRounds(loadout[launcher], specs[launcher].reserve);
+      if (receipt.central && picked === family) {
+        packCentralCrateMagazines(loadout, picked);
+      } else {
+        addReserveRounds(loadout[picked], specs[picked].reserve);
+        const launcher = launcherOf(picked);
+        if (launcher !== undefined) addReserveRounds(loadout[launcher], specs[launcher].reserve);
+      }
     }
     // Equipping a pickup must preserve held movement, stance and momentum.
     weaponSwitch = null; stopInspect(); reloadAudio.clear(); supplyUse = null;
@@ -1919,7 +1923,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     hud.weapon = family;
     effects.attachMuzzle(muzzleSocket(weapons[family], FPS_WEAPONS[family].id)); effects.setStyles(weaponStyles, family);
     options.onLoadout?.(equipment);
-    pickupSound('combat-pickup-weapon'); hud.lootNotice = `${itemById(receipt.catalogId)!.name} equipped · ${receipt.central ? 'loaded magazine' : 'ammo included'}`; lootNoticeTime = 3;
+    pickupSound('combat-pickup-weapon'); hud.lootNotice = `${itemById(receipt.catalogId)!.name} equipped · ammo included`; lootNoticeTime = 3;
     updateExpeditionPrompts();
   }
   function interactNpc() {
@@ -4473,7 +4477,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const fell = expedition.loot.fallen(expedition.zone, { key: `${actor.id}:${actor.deaths}`, side, rank: actor.rank, grenade: actor.grenade, variant: actor.variant, family: actor.weapon },
         { x: actor.x, z: actor.z, y: actor.ground ?? Math.max(world.bounds.groundHeight?.(actor.x, actor.z) ?? 0, actor.y - (actor.prone ? PRONE_EYE_HEIGHT : 1.75)) }, lootGround);
       if (!fell.loot.length) continue;
-      fell.evicted.forEach(id => markers.remove(id)); fell.loot.forEach(item => markers.addDrop(item));
+      for (const id of fell.evicted) markers.remove(id);
+      for (const item of fell.loot) markers.addDrop(item);
       hud.fieldLoot = expedition.loot.remaining(expedition.zone);
       const names = fell.loot.map(item => item.name), list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
       const take = fell.loot.length > 1 ? 'E to take them.' : 'E to take it.';
@@ -4901,7 +4906,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     pickupSound('combat-pickup-crate');
     if (expedition && markers) {
       const items = expedition.loot.supply(expedition.zone, event.id, { x: event.target.x, z: event.target.z, y: vertical }, lootGround);
-      items.forEach(item => markers.addDrop(item)); hud.fieldLoot = expedition.loot.remaining(expedition.zone);
+      for (const item of items) markers.addDrop(item);
+      hud.fieldLoot = expedition.loot.remaining(expedition.zone);
       hud.lootNotice = `Supply drop open: ${items.map(item => item.name).join(', ')}. E to take.`; lootNoticeTime = 5;
     } else {
       ammoPlacementSource = 'supply';
@@ -5019,8 +5025,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const previousVehicle = vehicles.active, previousHeading = vehicles.viewMounted?.yaw;
     if (expedition && markers) {
       const { expired, fading } = expedition.loot.step(realDt);
-      expired.forEach(id => markers.remove(id));
-      fading.forEach(({ id, opacity }) => markers.fade(id, opacity));
+      for (const id of expired) markers.remove(id);
+      for (const { id, opacity } of fading) markers.fade(id, opacity);
       if (expired.length) hud.fieldLoot = expedition.loot.remaining(expedition.zone);
     }
     updateArena(realDt);
@@ -5559,6 +5565,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (disposed) return;
     performance.mark('blockplay-load:models');
     // Before the hands dress these two: the rack copies them undressed.
+    if (matchDrops) markers = createExpeditionMarkers(world.scene, null, hud.fieldLoot, [], loaded[0].clone(true));
     rangeArmory?.fill([loaded[0], loaded[1]]);
     rangeArmory?.setCarried(carriedVariants(equipment));
     weapons.push(loaded[0], loaded[1], ...FPS_WEAPONS.slice(2).map(spec => {

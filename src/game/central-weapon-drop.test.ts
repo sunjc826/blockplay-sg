@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { Scene } from 'three';
+import { readFileSync } from 'node:fs';
+import { Box3, Mesh, MeshStandardMaterial, Scene } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createArena, type ArenaEnvironment } from './arena-rules';
 import { validArenaSnapshot } from './arena-runtime';
 import { CENTRAL_DROP, isCentralDrop, isCentralWeapon, matchDropLoot, rollCentralWeapon } from './match-weapon-drops';
@@ -92,6 +94,36 @@ it('opens on the host claim, closes on interruption and reopens for a retry', ()
   expect(drop()).toBeUndefined();
   markers.remove(crate.id);
   expect(scene.getObjectByName('crate-lid')).toBeUndefined();
+  markers.dispose();
+});
+
+it('reveals the selected cargo model within the tray for every faction reward', async () => {
+  const bytes = readFileSync('public/models/field-kit/sar21-inspired.glb');
+  const loader = new GLTFLoader().register(parser => ({ name: 'skip-textures', loadMaterial: async (i: number) => {
+    const material = new MeshStandardMaterial(); material.name = parser.json.materials[i].name; return material;
+  } }));
+  const sar = (await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')).scene;
+  const scene = new Scene(), markers = createExpeditionMarkers(scene, null, [], [], sar);
+  for (const catalogId of Object.values(PROXY_REWARDS).flat()) {
+    const drop = { id: 'central-drop-1', catalogId, x: 0, y: 0, z: 0, expires: 40 };
+    markers.addDrop(matchDropLoot(drop, 'marina-bay'));
+    const mount = scene.getObjectByName('crate-weapon')!;
+    expect(mount.visible).toBe(false);
+    expect(mount.children[0]?.name).toBe(catalogId);
+    markers.updateCrateClaim({ ...drop, claim: { by: 'player', until: 23 } }, 22.99, 1);
+    expect(mount.visible).toBe(true);
+    scene.updateMatrixWorld(true);
+    const bounds = new Box3();
+    mount.traverseVisible(node => {
+      if (node instanceof Mesh) bounds.union(node.geometry.boundingBox!.clone().applyMatrix4(node.matrixWorld));
+    });
+    expect(bounds.max.x - bounds.min.x).toBeGreaterThan(.45);
+    expect(bounds.max.x).toBeLessThan(.66);
+    expect(bounds.min.x).toBeGreaterThan(-.66);
+    expect(bounds.min.z).toBeGreaterThan(-.35);
+    expect(bounds.max.z).toBeLessThan(.35);
+    markers.remove(drop.id);
+  }
   markers.dispose();
 });
 
