@@ -8,7 +8,7 @@ import type { FieldLoot } from './expedition-loot';
 
 export const MATCH_DROP_LIFETIME = 45;
 export const MAX_MATCH_DROPS = 24;
-export const CENTRAL_DROP = { first: 20, interval: 120, warning: 10, window: 20, secure: 3, contestRadius: 5 } as const;
+export const CENTRAL_DROP = { first: 20, interval: 60, warning: 10, window: 20, secure: 3, contestRadius: 5 } as const;
 export const isCentralDrop = (id: string) => id.startsWith('central-drop-');
 const centralWeapons: readonly string[] = Object.values(PROXY_REWARDS).flat();
 export const isCentralWeapon = (id: unknown) => typeof id === 'string' && centralWeapons.includes(id);

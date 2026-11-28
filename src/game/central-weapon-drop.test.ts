@@ -24,7 +24,7 @@ function setup(endless = false, bots = 0) {
   return {arena,actor,environment,drop,step,walk};
 }
 
-it('warns before a single drop, expires it and rerolls every 120 match seconds', () => {
+it('warns before a single drop, expires it and rerolls every 60 match seconds', () => {
   const {arena,environment,drop,step} = setup();
   step(10); expect(drop()).toBeUndefined();
   expect(arena.snapshot().feed.at(-1)?.text).toContain('in 10s');
@@ -32,7 +32,7 @@ it('warns before a single drop, expires it and rerolls every 120 match seconds',
   expect(first).toMatchObject({x:0,z:0,y:0});
   expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
   step(CENTRAL_DROP.window); expect(drop()).toBeUndefined();
-  step(99); expect(drop()).toBeUndefined();
+  step(39); expect(drop()).toBeUndefined();
   step(1); expect(drop()!.id).not.toBe(first.id);
   arena.reset(); expect(drop()).toBeUndefined(); step(20); expect(drop()!.id).not.toBe(first.id);
   const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
@@ -73,7 +73,7 @@ it('requires a clear, uninterrupted claim and removes the award on death', () =>
   step(.25); expect(drop()).toBeUndefined();
   expect(actor('a').weaponPickup).toMatchObject({catalogId:award.catalogId,central:true});
   expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
-  while (arena.snapshot().elapsed < 140) step(.25);
+  while (arena.snapshot().elapsed < CENTRAL_DROP.first + CENTRAL_DROP.interval) step(.25);
   expect(arena.pickupWeapon('a',drop()!.id)).toBe(false);
   arena.setPlayerVitals('a',{health:0});
   expect(arena.snapshot().weaponDrops?.filter(d=>!isCentralDrop(d.id))).toEqual([]);

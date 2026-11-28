@@ -50,7 +50,7 @@ candidates per team, with at least four outside every objective's exclusion zone
 
 ## Central weapon drop
 
-At 0:20 and every two minutes after that, a weapon lands at the arena’s central
+At 0:20 and every minute after that, a weapon lands at the arena’s central
 crossing. The feed names the location ten seconds ahead of time. Up to two bots
 can move in during the warning, one per team in team modes. The minimap marks
 the weapon while it is on the ground. An unclaimed drop disappears after 20 seconds.
