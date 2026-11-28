@@ -18148,3 +18148,7 @@ The typecheck, 55 focused tests and the expedition deployment browser smoke pass
 ## 2026-11-28 — Upper-tier weapon design brief
 
 The review brief in `docs/WEAPON-VARIANT-DESIGNS.md` covers the 29 gaps across 17 physical weapon platforms. It proposes 11 Ultra, 12 Legendary and six Mythic variants, with player actions, costs, visual cues and acquisition routes. The two integral launchers follow their parent rifles. This was a design-only request.
+
+## 2026-11-28 — Grounded revision of the upper-tier design brief
+
+Revised all 29 concepts in `docs/WEAPON-VARIANT-DESIGNS.md` after review. The variants now use fixed loadouts, sight pictures, ammunition handling and support tradeoffs. Store and field acquisition remain proposals.
