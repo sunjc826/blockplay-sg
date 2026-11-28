@@ -18192,3 +18192,7 @@ Composite · Second Wind is a level-40 insert with 125 AP, 78% GPMG-rated absorp
 The range and arena use the same recovery rules. Optional range and expedition regen begins at three seconds, while match regen begins at seven. Multiplayer recovery is host-owned. Both the desktop vitals chip and the centred touch line show the pale HP separately from current health. Coverage is in `src/game/second-wind.test.ts` and `src/components/FpsVitals.test.tsx`.
 
 The local range uses its HUD's active-play clock for recovery, including long foreground frames. It advances healing before new hits each frame and resets the clock on resume. Pauses and loading earn no HP.
+
+## 2026-11-29 White Horse returns on respawn
+
+A fresh player life clears the previous horse on the client and host. The equipped horse parks within mounting distance of the new spawn once the player is on safe ground. Placement checks the horse’s clearance and the rider’s path to the saddle. Ordinary district travel still uses the checkpoint’s parked or mounted horse. Both parked and mounted deaths are covered in `src/game/mobility-aids.test.ts`.

@@ -65,6 +65,27 @@ describe('mobility equipment', () => {
     expect(besideHorse(0,0,0,0,x => x > 0 ? 0 : undefined)?.x).toBeGreaterThan(1);
   });
 
+  it.each([false, true])('accepts a fresh parked horse on respawn when previously mounted=%s', mounted => {
+    const sim = createArena([], 0);
+    const id = 'rider';
+    sim.addPlayer(id, 'Rider');
+    sim.setPlayerEquipmentRentals(id, { [WHITE_HORSE]: 60000 }, WHITE_HORSE);
+    const rider = () => sim.snapshot().actors.find(actor => actor.id === id)!;
+    const previous = rider();
+    const oldHorse = { x: previous.x - 1, y: previous.y - 1.75, z: previous.z, yaw: 0, mounted, gallop: mounted };
+    sim.setInput(id, { ...previous, playing: true, horse: oldHorse });
+    expect(rider().horse).toEqual(oldHorse);
+    sim.setPlayerVitals(id, { health: 0 });
+    for (let i = 0; i < 100 && !rider().alive; i++) sim.step(.1);
+    const respawn = rider();
+    expect(respawn.alive).toBe(true);
+    expect(respawn.horse).toBeUndefined();
+    const spot = besideHorse(respawn.x, respawn.y - 1.75, respawn.z, respawn.yaw, (_x, y) => y)!;
+    const horse = { ...spot, yaw: respawn.yaw, mounted: false, gallop: false };
+    sim.setInput(id, { ...respawn, playing: true, horse });
+    expect(rider().horse).toEqual(horse);
+  });
+
   it('only replicates an admitted mount and blocks shots at a gallop', () => {
     const sim = createArena([], 1); sim.addPlayer('rider','Rider');
     const actor = sim.snapshot().actors.find(a => a.id === 'rider')!;

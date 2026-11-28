@@ -753,6 +753,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const respawnChoice = respawnChoices.get(entry.actor.id);
     if (respawnChoice) respawnChoice.selected = null;
     delete entry.actor.weaponPickup;
+    // The rider will report a fresh, collision-checked parking spot at this spawn.
+    delete entry.actor.horse;
     if (entry.nextWeapons && !entry.actor.bot) {
       entry.weapons = entry.nextWeapons.weapons; entry.allowedWeapons = entry.nextWeapons.allowed;
       entry.actor.weapon = entry.allowedWeapons[0]; entry.nextWeapons = undefined;

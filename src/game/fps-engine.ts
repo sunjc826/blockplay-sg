@@ -1030,6 +1030,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     return true;
   }
+  function clearHorse() {
+    horse = undefined; horseArrival = false; gait = 'Walk';
+    if (horseModel) {
+      horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); horseModel = undefined;
+    }
+    if (debugDatasets) delete canvas.dataset.horse;
+  }
   function parkHorse() {
     if (horse) horse.mounted = false;
     gait = 'Walk';
@@ -1042,14 +1049,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   function updateHorse(dt: number) {
     if (equipment.mobilityAid !== WHITE_HORSE) {
-      if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); horseModel = undefined; }
-      horse = undefined; horseArrival = false; return;
+      if (horse || horseModel) clearHorse();
+      return;
     }
     if ((hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active) && mountedHorse()) parkHorse();
     if ((!options.arena || hud.arenaSelf?.alive) && (!horse || horseArrival) && hud.phase === 'playing' && !vehicles.active && grounded()) {
       const ride = horseArrival && safeSpot(position.x, vertical, position.z, HORSE_RADIUS, HORSE_HEIGHT) !== undefined;
-      const point = ride ? { ...position, y: vertical } : besideHorse(position.x, vertical, position.z, yaw,
-        (x, y, z) => safeSpot(x, y, z, HORSE_RADIUS, HORSE_HEIGHT));
+      const point = ride ? { ...position, y: vertical } : besideHorse(position.x, vertical, position.z, yaw, (x, y, z) => {
+        const floor = safeSpot(x, y, z, HORSE_RADIUS, HORSE_HEIGHT);
+        return floor !== undefined && accessibleBeside(position.x, vertical, position.z, x, z) ? floor : undefined;
+      });
       if (point) { horse = { ...point, zone: region, yaw, mounted: ride }; horseArrival = false; }
     }
     if (!horse || horse.zone !== region || horseArrival) return;
@@ -1634,8 +1643,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (practiceRange) { looted = {}; supplies = { ...equipment.supplies }; }
     roundId = randomRoundId(); attackTimer = 3; pendingAttack = null; hurtTime = 0; hitDirections.clear(); supplyUse = null; foodEffects = {}; recoveryPicker = null; hud.recoveryPicker = null;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
-    horse = undefined; horseArrival = false;
-    if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); horseModel = undefined; }
+    clearHorse();
     vehicles.reset(); loadout = createPooledLoadout(specs, equipment.carriedFamilies); position = { x: spawn.x, z: spawn.z }; yaw = spawn.yaw; pitch = spawn.pitch;
     vertical = velocityY = hitTime = 0; resetWeaponRecoil(); carry.set(0, 0, 0); clearInput();
     rounds.length = 0; effects.reset();
@@ -4364,7 +4372,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       }
       if (frame.spawn) {
         weaponSwitch = null;
-        if (previousSelf && (!previousSelf.alive || frame.self.deaths > previousSelf.deaths || matchDrops && !frame.self.weaponPickup) && !checkpointPending) {
+        const newLife = previousSelf && (!previousSelf.alive || frame.self.deaths > previousSelf.deaths);
+        if (newLife && frame.self.alive && !checkpointPending) clearHorse();
+        if (previousSelf && (newLife || matchDrops && !frame.self.weaponPickup) && !checkpointPending) {
           fieldProfile = respawnEquipment(fieldProfile, respawnProfile);
           equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
           vehicles.setSkins(equipment.vehicleSkins);
