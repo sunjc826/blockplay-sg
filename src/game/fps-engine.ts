@@ -15,7 +15,7 @@ import { matchArmorLoot, matchArmorCard, type MatchArmorPickup } from './match-r
 import { BARRAGE, GUNSHIP, STREAKS, barragePoints, type StreakId } from './match-streaks';
 import { guardianPlacement } from './guardian-placement';
 import { createStreakVisuals, streakReconMarkers, streakFriendly, streakHunterMarkers } from './match-streak-visuals';
-import { matchDropLoot, type MatchWeaponPickup } from './match-weapon-drops';
+import { CENTRAL_DROP, contestsCentralDrop, isCentralDrop, matchDropLoot, type MatchWeaponPickup } from './match-weapon-drops';
 import { playerGrenadeDirection } from './grenade-flight';
 import { buildHardpointWorld } from './hardpoint-world';
 import { hardpointArena } from './hardpoint';
@@ -1079,6 +1079,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (hud.proxyMenu && (!hud.proxyReach || hud.phase !== 'playing')) { closeProxyMenu(false); return; }
     onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
       mapContactRange, mapMarkers: [
+        ...(hud.arena?.weaponDrops ?? []).filter(d => isCentralDrop(d.id)).map((d): MinimapMarker => ({
+          id: d.id, x: d.x, z: d.z, kind: 'checkpoint', active: true, label: `${itemById(d.catalogId)!.tier} weapon drop`,
+        })),
         ...(maid && !maid.arriving ? [{ id: 'personal-maid', ...maid.position, kind: 'loot' as const, lootType: 'resupply' as const, label: 'Maid · reserve ammunition' }] : []),
         ...(hud.arena?.hardpoint ? (hardpoint?.sites ?? []).map((site,i):MinimapMarker=>({id:`control-${site.id}`,x:site.x,z:site.z,kind:'control',number:i+1,
           active:hud.arena!.hardpoint!.active===site.id,inactive:hud.arena!.hardpoint!.active!==site.id,
@@ -1610,8 +1613,19 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         hud.lootCard = { id: focusedLoot.id, name: item.name, tier: item.tier, kind: 'weapon', type: 'Dropped weapon',
           description: item.description, stats: [], action: 'Pick up', detail: `Replaces ${specs[replaced].name}`,
           note: 'Full magazine + spare ammo · equipped until respawn' };
+        const drop = isCentralDrop(focusedLoot.id) && hud.arena?.weaponDrops?.find(d => d.id === focusedLoot!.id);
+        if (drop && hud.arena && hud.arenaSelf) {
+          const self = hud.arenaSelf, claim = drop.claim;
+          const contested = hud.arena.actors.some(a => contestsCentralDrop(a, self, drop));
+          const left = Math.ceil((claim?.until ?? drop.expires) - hud.arena.elapsed);
+          hud.lootCard.type = 'Contested weapon drop';
+          hud.lootCard.action = claim?.by === self.id ? `Securing · ${left}s` : `Secure · ${CENTRAL_DROP.secure}s`;
+          hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Loaded magazine only.';
+          hud.lootCard.blocked = self.centralAward ? 'Already claimed a drop this life' : contested ? 'Clear opponents within 5 m'
+            : claim && claim.by !== self.id ? 'Being secured' : !claim && left <= CENTRAL_DROP.secure ? 'Drop closing' : undefined;
+        }
       } else hud.lootCard = null;
-      hud.lootPrompt = focusedLoot ? `E · ${hud.lootCard!.action} ${focusedLoot.name}${focusedLoot.kind === 'weapon' ? ' + ammo' : ''}${hud.lootCard!.blocked ? ` · ${hud.lootCard!.blocked}` : ''}` : '';
+      hud.lootPrompt = focusedLoot ? `E · ${hud.lootCard!.action} ${focusedLoot.name}${focusedLoot.kind === 'weapon' && !isCentralDrop(focusedLoot.id) ? ' + ammo' : ''}${hud.lootCard!.blocked ? ` · ${hud.lootCard!.blocked}` : ''}` : '';
       markers?.focus(focusedLoot?.id ?? null);
       return;
     }
@@ -1782,9 +1796,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const received = [family, ...physical.filter(i => i !== family && (!previousCarry.includes(i) || previousSpecs[i].equipment.variant !== receipt.variants[i]))];
     for (const [index, picked] of received.entries()) {
       loadout = replacePooledWeapon(loadout, index ? specs : previousSpecs, index ? equipment.carriedFamilies : previousCarry, specs, equipment.carriedFamilies, picked);
-      addReserveRounds(loadout[picked], specs[picked].reserve);
+      if (!receipt.central) addReserveRounds(loadout[picked], specs[picked].reserve);
       const launcher = launcherOf(picked);
-      if (launcher !== undefined) addReserveRounds(loadout[launcher], specs[launcher].reserve);
+      if (!receipt.central && launcher !== undefined) addReserveRounds(loadout[launcher], specs[launcher].reserve);
     }
     // Equipping a pickup must preserve held movement, stance and momentum.
     weaponSwitch = null; stopInspect(); reloadAudio.clear(); supplyUse = null;
@@ -1795,7 +1809,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     hud.weapon = family;
     effects.attachMuzzle(muzzleSocket(weapons[family], FPS_WEAPONS[family].id)); effects.setStyles(weaponStyles, family);
     options.onLoadout?.(equipment);
-    pickupSound('combat-pickup-weapon'); hud.lootNotice = `${itemById(receipt.catalogId)!.name} equipped · ammo included`; lootNoticeTime = 3;
+    pickupSound('combat-pickup-weapon'); hud.lootNotice = `${itemById(receipt.catalogId)!.name} equipped · ${receipt.central ? 'loaded magazine' : 'ammo included'}`; lootNoticeTime = 3;
     updateExpeditionPrompts();
   }
   function interactNpc() {

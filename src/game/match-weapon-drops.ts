@@ -1,14 +1,30 @@
-import { itemById } from './armory-catalog';
+import { ARMORY_CATALOG, itemById } from './armory-catalog';
 import { DEFAULT_VARIANTS, validWeaponIndex } from './fps-rules';
 import { physicalWeaponFamilies, primaryWeaponFamily, withWeaponModes } from './weapon-modes';
+import { hostile, type FactionActor } from './arena-factions';
 import type { WorldZoneId } from './world-zones';
 import type { FieldLoot } from './expedition-loot';
 
 export const MATCH_DROP_LIFETIME = 45;
 export const MAX_MATCH_DROPS = 24;
-export interface MatchWeaponDrop { id: string; catalogId: string; x: number; y: number; z: number; expires: number }
+export const CENTRAL_DROP = { first: 20, interval: 120, warning: 10, window: 20, secure: 3, contestRadius: 5 } as const;
+export const isCentralDrop = (id: string) => id.startsWith('central-drop-');
+const centralPool = ARMORY_CATALOG.filter(item => item.category === 'weapon' && !item.source
+  && (item.tier === 'Legendary' || item.tier === 'Mythic') && validWeaponIndex(item.family) && primaryWeaponFamily(item.family!) === item.family);
+export const isCentralWeapon = (id: unknown) => centralPool.some(item => item.id === id);
+type Contestant = FactionActor & { alive: boolean; x: number; y: number; z: number };
+export function contestsCentralDrop(actor: Contestant, claimant: FactionActor, drop: MatchWeaponDrop) {
+  return actor.alive && actor.id !== claimant.id && hostile(claimant, actor) && Math.abs(actor.y - drop.y) < 3
+    && Math.hypot(actor.x - drop.x, actor.z - drop.z) <= CENTRAL_DROP.contestRadius;
+}
+export function rollCentralWeapon(random = Math.random) {
+  const tier = random() < .2 ? 'Mythic' : 'Legendary';
+  const pool = centralPool.filter(item => item.tier === tier);
+  return pool[Math.floor(random() * pool.length)];
+}
+export interface MatchWeaponDrop { id: string; catalogId: string; x: number; y: number; z: number; expires: number; claim?: { by: string; until: number } }
 /** Persistent receipt: later snapshots recover the entire current-life kit. */
-export interface MatchWeaponPickup { serial: number; catalogId: string; carried: number[]; variants: string[] }
+export interface MatchWeaponPickup { serial: number; catalogId: string; carried: number[]; variants: string[]; central?: true }
 export function matchPickupCarry(carried: readonly number[], family: number, active: number) {
   const physical = physicalWeaponFamilies(carried);
   const replaced = physical.includes(family) ? family : family === 2 ? 2
@@ -24,12 +40,16 @@ const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 export const matchWeaponItem = (id: unknown) => typeof id === 'string' && id.length <= 40 && itemById(id)?.category === 'weapon'
   && validWeaponIndex(itemById(id)?.family) && primaryWeaponFamily(itemById(id)!.family!) === itemById(id)!.family;
 export function validMatchDrop(v: unknown, elapsed: number): v is MatchWeaponDrop {
-  return record(v) && typeof v.id === 'string' && /^match-drop-\d+$/.test(v.id) && v.id.length <= 40 && matchWeaponItem(v.catalogId)
+  return record(v) && typeof v.id === 'string' && /^(match|central)-drop-\d+$/.test(v.id) && v.id.length <= 40 && matchWeaponItem(v.catalogId)
+    && (!isCentralDrop(v.id) || isCentralWeapon(v.catalogId))
+    && (v.claim === undefined || isCentralDrop(v.id) && record(v.claim) && typeof v.claim.by === 'string' && v.claim.by.length <= 100
+      && typeof v.claim.until === 'number' && Number.isFinite(v.claim.until) && v.claim.until >= elapsed && v.claim.until <= elapsed + CENTRAL_DROP.secure + .001)
     && ['x','y','z','expires'].every(k => typeof v[k] === 'number' && Number.isFinite(v[k]))
     && (v.y as number) >= 0 && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= elapsed + MATCH_DROP_LIFETIME;
 }
 export function validMatchPickup(v: unknown): v is MatchWeaponPickup {
   if (!record(v) || !Number.isSafeInteger(v.serial) || (v.serial as number) <= 0 || !matchWeaponItem(v.catalogId)
+    || (v.central !== undefined && (v.central !== true || !isCentralWeapon(v.catalogId)))
     || !Array.isArray(v.carried) || v.carried.length < 2 || v.carried.length > 5 || !v.carried.every(validWeaponIndex)
     || new Set(v.carried).size !== v.carried.length || !v.carried.includes(2)
     || !Array.isArray(v.variants) || v.variants.length !== DEFAULT_VARIANTS.length) return false;

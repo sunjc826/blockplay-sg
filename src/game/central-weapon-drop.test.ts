@@ -1,0 +1,91 @@
+import { expect, it } from 'vitest';
+import { createArena, type ArenaEnvironment } from './arena-rules';
+import { validArenaSnapshot } from './arena-runtime';
+import { CENTRAL_DROP, isCentralDrop, rollCentralWeapon } from './match-weapon-drops';
+import { FFA_AREAS } from './arena-match';
+import { hardpointArena } from './hardpoint';
+import { buildFreeForAllWorld } from './free-for-all-world';
+import { getPhysicalWalkSurfaces, getTraversalObstacles } from './vertical-routes';
+
+function setup(endless = false, bots = 0) {
+  const environment: ArenaEnvironment = { bounds: {minX:-50,maxX:50,minZ:-50,maxZ:50}, endless,
+    spawns: [{x:-10,z:0},{x:10,z:0}], move: (p,dx,dz) => ({x:p.x+dx,z:p.z+dz}) };
+  const arena = createArena([], bots, 'assault', environment);
+  const actor = (id: string) => arena.snapshot().actors.find(a => a.id === id)!;
+  const drop = () => arena.snapshot().weaponDrops?.find(d => isCentralDrop(d.id));
+  function step(seconds: number) { for (let i = 0; i < seconds * 4; i++) arena.step(.25); }
+  function walk(id: string, x: number) {
+    for (let i=0; i<12 && Math.abs(actor(id).x-x)>.01; i++) {
+      arena.setInput(id,{...actor(id),x,z:0,playing:true}); step(.25);
+    }
+    expect(actor(id).x).toBeCloseTo(x);
+  }
+  return {arena,actor,environment,drop,step,walk};
+}
+
+it('warns before a single drop, expires it and rerolls every 120 match seconds', () => {
+  const {arena,environment,drop,step} = setup();
+  step(10); expect(drop()).toBeUndefined();
+  expect(arena.snapshot().feed.at(-1)?.text).toContain('in 10s');
+  step(10); const first = drop()!;
+  expect(first).toMatchObject({x:0,z:0,y:0});
+  expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
+  step(CENTRAL_DROP.window); expect(drop()).toBeUndefined();
+  step(99); expect(drop()).toBeUndefined();
+  step(1); expect(drop()!.id).not.toBe(first.id);
+  arena.reset(); expect(drop()).toBeUndefined(); step(20); expect(drop()!.id).not.toBe(first.id);
+  const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
+  expect(rollCentralWeapon(() => .199).tier).toBe('Mythic');
+  expect(rollCentralWeapon(() => .2).tier).toBe('Legendary');
+});
+
+it('requires a clear, uninterrupted claim and removes the award on death', () => {
+  const {arena,actor,drop,step,walk,environment} = setup();
+  arena.addPlayer('a','A',0,0,undefined,undefined,false,[0,2]);
+  arena.addPlayer('b','B',0,0,undefined,undefined,false,[0,2]);
+  step(20); const award = drop()!;
+  const claim = () => arena.pickupWeapon('a',award.id);
+  expect(claim()).toBe(false);
+  walk('a',0); expect(claim()).toBe(true); step(.5);
+  walk('b',4); expect(drop()?.claim).toBeUndefined(); expect(claim()).toBe(false);
+  walk('b',12); expect(claim()).toBe(true);
+  step(.25); arena.setPlayerVitals('a',{health:90}); step(.25);
+  expect(drop()?.claim).toBeUndefined();
+  expect(claim()).toBe(true); walk('a',1); expect(drop()?.claim).toBeUndefined();
+  expect(claim()).toBe(true);
+  arena.shoot('a',actor('a'),{x:0,y:0,z:1},0); step(.25);
+  expect(drop()?.claim).toBeUndefined();
+  expect(claim()).toBe(true); expect(claim()).toBe(false);
+  step(2.75); expect(actor('a').weaponPickup).toBeUndefined();
+  expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
+  step(.25); expect(drop()).toBeUndefined();
+  expect(actor('a').weaponPickup).toMatchObject({catalogId:award.catalogId,central:true});
+  expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
+  while (arena.snapshot().elapsed < 140) step(.25);
+  expect(arena.pickupWeapon('a',drop()!.id)).toBe(false);
+  arena.setPlayerVitals('a',{health:0});
+  expect(arena.snapshot().weaponDrops?.filter(d=>!isCentralDrop(d.id))).toEqual([]);
+  step(6); expect(actor('a').centralAward).toBeUndefined(); expect(actor('a').weaponPickup).toBeUndefined();
+});
+
+it('lets an unopposed bot walk to the drop and secure it', () => {
+  const {arena,step,environment} = setup(false,1);
+  step(39);
+  const bot = arena.snapshot().actors[0];
+  expect(bot.centralAward).toBeTruthy(); expect(bot.variant).toBe(bot.centralAward);
+  expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
+  arena.reset(); expect(arena.snapshot().actors[0].centralAward).toBeUndefined();
+});
+
+it.each(FFA_AREAS)('places the weapon on playable ground in $name', area => {
+  const world = buildFreeForAllWorld(area.id);
+  try {
+    const terrain = { bounds:world.bounds, obstacles:world.obstacles, surfaces:getPhysicalWalkSurfaces(world.scene), traversalObstacles:getTraversalObstacles(world.scene) };
+    const arena = createArena(world.obstacles,0,'mixed',world.environment,undefined,terrain);
+    for (let i=0;i<80;i++) arena.step(.25);
+    const site = hardpointArena(area.id)!.sites[0];
+    const drop = arena.snapshot().weaponDrops!.find(d=>isCentralDrop(d.id))!;
+    expect(drop).toBeDefined(); expect(Math.hypot(drop.x-site.x,drop.z-site.z)).toBeLessThanOrEqual(8.01);
+    expect(Math.abs(drop.y-site.y)).toBeLessThan(.4);
+  } finally { world.dispose(); }
+});

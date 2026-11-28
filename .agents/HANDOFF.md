@@ -18070,3 +18070,9 @@ The typecheck and 93 focused tests passed, including deterministic pilot sequenc
 Wall tracking now steers the camera while the movement keys advance the current route. With no destination the pilot steps sideways to gain sight. Checkpoint interactions, low-magazine reloads and obstruction recovery take priority. Tracking a covered opponent no longer interrupts ordinary speech, clears the caption or prevents commentary on the visible match. The occasional peek aside still requires a confirmed sighting, and a queued peek aside expires if tracking resumes.
 
 The typecheck and 101 focused tests passed. Five-second movement simulations used the game’s look and movement functions with the checkpoint ahead, behind, diagonally and on either side. A Three.js sight test exercised moving out from behind cover and acquiring the newly visible opponent. Speech tests used simulated provider replies for all three personas.
+
+## 2026-11-28 — Contested arena weapon drops
+
+Free for All, Team Deathmatch and Hardpoint share a central weapon drop every two minutes, starting at 0:20. The feed warns both sides and nearby bots can head for the crossing. The minimap marks the available weapon. Securing it takes three uninterrupted seconds with the five-metre circle clear of opponents. The loaded weapon replaces a carried slot for the current life. Each operator can win once per life.
+
+Tests cover the crossing in all 24 registered arenas, a bot winning the weapon, claim interruptions, expiry, rematches and host/guest agreement.

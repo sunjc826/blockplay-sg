@@ -5,8 +5,8 @@ import { createLevolutionHost } from './levolution-host';
 import type { LevolutionSnapshot, ResolvedLevolution } from './levolution';
 import { BARRAGE, GUNSHIP, barrageDamage, barragePoints, createMatchStreaks, isStreakId, STREAKS, type StreakId, type StreakEffect, type StreakSnapshot } from './match-streaks';
 import { guardianPlacement } from './guardian-placement';
-import { MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
-import { createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
+import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
+import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
 import { ARENA_TEAMS, TDM_RULES, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
@@ -79,6 +79,7 @@ import { DEFAULT_RESPAWN_ZONE, type PlayerRespawnView } from './player-respawn';
 
 /** All coordinates use metres; actor y is eye height, not the feet. */
 export interface ArenaActor {
+  centralAward?: string;
   weaponPickup?: MatchWeaponPickup;
   armorPickup?: MatchArmorPickup;
   team?: ArenaTeam;
@@ -504,6 +505,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const cover = coverDistance ?? vehicleOptions?.coverDistance;
   const weaponDrops: MatchWeaponDrop[] = [];
   const armorDrops: MatchArmorDrop[] = [];
+  let centralDrop: MatchWeaponDrop | undefined;
+  let incomingDrop: ArenaPoint | undefined;
+  let nextCentralAt: number = CENTRAL_DROP.first;
+  let claimStart: { x: number; y: number; z: number; shots: number; started: number; grenade?: number } | undefined;
+  const contenders = new Set<string>();
   let dropSerial = 0, pickupSerial = 0;
   const teamArea = environment?.teamDeathmatch ?? environment?.hardpoint?.area;
   const hardpoint = environment?.hardpoint ? createHardpoint(environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : undefined;
@@ -647,6 +653,24 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   // Real Marina has many valid spawn points; explicit failure avoids spawning inside walls.
   if (!validSpawns.length) throw new Error('No clear arena spawn point is available.');
+  const area = teamArea ?? environment?.freeForAll;
+  const centre = environment?.hardpoint?.sites[0] ?? (area && hardpointArena(area.id)?.sites[0]);
+  const centralSite: { x: number; z: number; y?: number; name: string } = centre ?? {
+    x: validSpawns.reduce((sum, p) => sum + p.x, 0) / validSpawns.length,
+    z: validSpawns.reduce((sum, p) => sum + p.z, 0) / validSpawns.length,
+    name: 'Map centre',
+  };
+  function centralLanding() {
+    // The first point is the authored crossing. Recheck nearby ground after scenery changes.
+    for (const radius of [0, 2, 4, 6, 8]) {
+      for (let i = 0; i < (radius ? 8 : 1); i++) {
+        const x = centralSite.x + radius * Math.cos(i * Math.PI / 4), z = centralSite.z + radius * Math.sin(i * Math.PI / 4);
+        const y = traversal?.supportHeight(x, z, (centralSite.y ?? patrolGround(x,z)) + .35, .4, 1.8) ?? patrolGround(x,z);
+        if (clearSpawn({ x, z }) && (!traversal || traversal.canOccupy(x,y,z,.5,1.8)) && (!swimmer?.isWater(x,z) || y > .35)) return { x, y, z };
+      }
+    }
+  }
+
   const sectorPatrols = environment?.patrolSectors?.length ? createSectorPatrols(environment.patrolSectors,navigationAnchors,p=> {
     const y=patrolGround(p.x,p.z);
     return clearSpawn(p) && (!traversal || traversal.canOccupy(p.x,y,p.z,.4,1.8) && Math.abs((traversal.supportHeight(p.x,p.z,y+.1,.4,1.8)??100)-y)<.1);
@@ -699,6 +723,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     delete entry.actor.bailoutAt;
     Object.assign(entry.actor, { x: p.x, z: p.z }, { y: 1.75 + (destination?.y ?? bounds.groundHeight?.(p.x,p.z) ?? 0), health: entry.healthMax, armor: entry.armorMax, alive: true, prone: false, respawnIn: 0,
       yaw: destination?.yaw ?? (Number.isFinite(preferred?.yaw) ? preferred!.yaw! : 0), pitch: Number.isFinite(preferred?.pitch) ? clamp(preferred!.pitch!, -1.5, 1.5) : 0 });
+    if (entry.spawnWeapons) {
+      entry.weapons = entry.spawnWeapons.weapons; entry.allowedWeapons = entry.spawnWeapons.allowed;
+      entry.actor.weapon = entry.allowedWeapons[0]; entry.spawnWeapons = undefined;
+    }
+    delete entry.actor.centralAward;
     if (entry.role && entry.actor.faction === PLAYER_FACTION) {
       // Heavy gunners carry the issued FN MAG; other support troops use the Ultimax.
       entry.actor.weapon = forcesFamily(entry.role); delete entry.actor.variant;
@@ -714,10 +743,6 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const respawnChoice = respawnChoices.get(entry.actor.id);
     if (respawnChoice) respawnChoice.selected = null;
-    if (entry.spawnWeapons) {
-      entry.weapons = entry.spawnWeapons.weapons; entry.allowedWeapons = entry.spawnWeapons.allowed;
-      entry.actor.weapon = entry.allowedWeapons[0]; entry.spawnWeapons = undefined;
-    }
     delete entry.actor.weaponPickup;
     if (entry.nextWeapons && !entry.actor.bot) {
       entry.weapons = entry.nextWeapons.weapons; entry.allowedWeapons = entry.nextWeapons.allowed;
@@ -3786,7 +3811,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       actor.objective=destination.id;actor.duty=rotate?'patrol':inControlSite(actor,site)?'sentry':'attack';
       return controlGoal(destination,slot);
     })():undefined;
-    const mission = objective ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
+    const pursueDrop = contenders.has(actor.id) && !visible && !threat && !wounded ? centralDrop ?? incomingDrop : undefined;
+    if (pursueDrop && centralDrop && (!objective || Math.hypot(actor.x-objective.x, actor.z-objective.z) < 3)
+      && canReachWeapon(entry, centralDrop) && !dangerExit(actor)) {
+      if (!centralDrop.claim) beginCentralClaim(entry, centralDrop);
+      if (centralDrop.claim?.by === actor.id) return;
+    }
+    const mission = objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
     const destination: ArenaPoint = evading?.cover ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
     if (evading?.cover) {
       const d = Math.hypot(destination.x - actor.x, destination.z - actor.z), step = Math.min(Math.max(0, d - .4), role.speed * dt);
@@ -3805,7 +3836,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!routeNeeded) entry.navigation = undefined;
     if(!riding && !entry.anchor && (!evading || !!evading.cover) && ((navigator && routeNeeded) || entry.navigation?.path.length)) {
       const feet={x:actor.x,y:Math.max(bounds.groundHeight?.(actor.x,actor.z)??0,actor.y-1.75),z:actor.z};
-      const goal={x:destination.x,y:floorAt(destination),z:destination.z};
+      const goal={x:destination.x,y:!objective && pursueDrop ? pursueDrop.y : floorAt(destination),z:destination.z};
       if(entry.navigation) entry.navigation.retry-=dt;
       if(navigator && (!entry.navigation || !entry.navigation.pending && entry.navigation.retry<=0 && (!entry.navigation.path.length && distance(feet,goal)>.7 || distance(entry.navigation.target,goal)>4))) {
         const traffic=[...members.values()].filter(m=>m!==entry && m.actor.alive && m.actor.faction===actor.faction && m.actor.squad!==actor.squad)
@@ -4174,6 +4205,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       if (finished) break;
     }
+    if (!finished && !environment?.endless && elapsed < duration) stepCentralDrop(previousElapsed);
     stepNavigation();
     stepBarks(dt);
     if(hardpoint && !finished) {
@@ -4203,7 +4235,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const family = primaryWeaponFamily(entry.actor.weapon);
     const catalogId = entry.actor.bot ? entry.actor.variant ?? DEFAULT_VARIANTS[family]
       : entry.weapons[family]?.equipment?.variant ?? DEFAULT_VARIANTS[family];
-    if (itemById(catalogId)?.family !== family) return;
+    if (entry.actor.centralAward === catalogId || itemById(catalogId)?.family !== family) return;
     weaponDrops.push({ id: `match-drop-${++dropSerial}`, catalogId, x: entry.actor.x,
       y: floorAt(entry.actor), z: entry.actor.z, expires: elapsed + MATCH_DROP_LIFETIME });
     if (weaponDrops.length > MAX_MATCH_DROPS) weaponDrops.shift();
@@ -4228,14 +4260,72 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     armorDrops.splice(armorDrops.indexOf(drop), 1);
     return true;
   }
-  function pickupWeapon(id: string, dropId: string) {
-    const entry = members.get(id), drop = weaponDrops.find(d => d.id === dropId);
-    if (environment?.endless || !entry || entry.actor.bot || !entry.actor.alive || !entry.playing || finished || !drop || drop.expires <= elapsed
-      || entry.actor.vehicle || arenaConditionModifiers(entry.actor.conditions).frozen) return false;
+  function canReachWeapon(entry: InternalActor, drop: MatchWeaponDrop) {
+    if (!entry.actor.alive || !entry.playing || entry.actor.vehicle || entry.actor.transport || arenaConditionModifiers(entry.actor.conditions).frozen) return false;
     const feet = floorAt(entry.actor), target = { x: drop.x, y: drop.y + .25, z: drop.z };
     if (Math.abs(feet - drop.y) > 1.2 || Math.hypot(entry.actor.x - drop.x, feet - drop.y, entry.actor.z - drop.z) > 2.8) return false;
     const d = distance(entry.actor, target), ray = { x: (target.x-entry.actor.x)/d, y: (target.y-entry.actor.y)/d, z: (target.z-entry.actor.z)/d };
-    if (worldWallDistance(entry.actor, ray, d) < d - .1) return false;
+    return worldWallDistance(entry.actor, ray, d) >= d - .1;
+  }
+  function centralContested(entry: InternalActor, drop: MatchWeaponDrop) {
+    return [...members.values()].some(m => contestsCentralDrop(m.actor, entry.actor, drop));
+  }
+  function beginCentralClaim(entry: InternalActor, drop: MatchWeaponDrop) {
+    if (drop.claim || entry.actor.centralAward || entry.actor.y > drop.y + 2 || elapsed + CENTRAL_DROP.secure >= drop.expires || centralContested(entry, drop)) return false;
+    drop.claim = { by: entry.actor.id, until: elapsed + CENTRAL_DROP.secure };
+    claimStart = { x: entry.actor.x, y: entry.actor.y, z: entry.actor.z, shots: entry.actor.shots, started: elapsed, grenade: entry.lastGrenadeAt };
+    entry.shieldUntil = 0;
+    return true;
+  }
+  function stepCentralDrop(previous: number) {
+    if (previous < nextCentralAt - CENTRAL_DROP.warning && elapsed >= nextCentralAt - CENTRAL_DROP.warning) {
+      const at = centralLanding();
+      incomingDrop = at;
+      if (at) {
+        announce(`Weapon drop in ${CENTRAL_DROP.warning}s · ${centralSite.name}`);
+        // One runner on each team keeps the remaining bots on the match objective.
+        contenders.clear();
+        const teams = new Set<string>();
+        const bots = [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.actor.centralAward && !m.reserve)
+          .sort((a,b) => distance(a.actor, at) - distance(b.actor, at));
+        for (const m of bots) {
+          const team = m.actor.team ?? m.actor.id;
+          if (!teams.has(team) && contenders.size < 2) { teams.add(team); contenders.add(m.actor.id); }
+        }
+      }
+    }
+    if (elapsed >= nextCentralAt) {
+      const at = centralLanding();
+      incomingDrop = undefined;
+      nextCentralAt += CENTRAL_DROP.interval;
+      if (!at) return;
+      const item = rollCentralWeapon();
+      centralDrop = { id: `central-drop-${++dropSerial}`, catalogId: item.id, ...at, expires: elapsed + CENTRAL_DROP.window };
+      announce(`${item.tier} weapon at ${centralSite.name} · clear the area to secure it`);
+    }
+    const drop = centralDrop;
+    if (!drop) return;
+    if (drop.expires <= elapsed) { centralDrop = undefined; claimStart = undefined; return; }
+    if (!drop.claim || !claimStart) return;
+    const entry = members.get(drop.claim.by);
+    if (!entry || !canReachWeapon(entry, drop) || entry.actor.y > drop.y + 2 || distance(entry.actor, claimStart) > .35 || entry.actor.shots !== claimStart.shots
+      || entry.lastHurt >= claimStart.started || entry.lastGrenadeAt !== claimStart.grenade || centralContested(entry, drop)) {
+      delete drop.claim; claimStart = undefined;
+    } else if (elapsed >= drop.claim.until) {
+      equipMatchWeapon(entry, drop);
+      announce(`${entry.actor.name} secured the ${itemById(drop.catalogId)!.tier} weapon`);
+      centralDrop = undefined; claimStart = undefined;
+    }
+  }
+  function pickupWeapon(id: string, dropId: string) {
+    const entry = members.get(id), drop = centralDrop?.id === dropId ? centralDrop : weaponDrops.find(d => d.id === dropId);
+    if (environment?.endless || finished || !entry || entry.actor.bot || !drop || drop.expires <= elapsed || !canReachWeapon(entry, drop)) return false;
+    if (drop === centralDrop) return beginCentralClaim(entry, drop);
+    equipMatchWeapon(entry, drop);
+    weaponDrops.splice(weaponDrops.indexOf(drop), 1);
+    return true;
+  }
+  function equipMatchWeapon(entry: InternalActor, drop: MatchWeaponDrop) {
     const item = itemById(drop.catalogId)!, family = item.family!, spec = fittedVariantSpec(item)!;
     entry.spawnWeapons ??= { weapons: entry.weapons.slice(), allowed: [...entry.allowedWeapons] };
     stopReload(entry, entry.actor.weapon);
@@ -4245,16 +4335,21 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const launcher = launcherOf(family);
     if (launcher !== undefined) entry.ammo[launcher] = hostAmmo(entry.weapons[launcher]);
     entry.actor.weapon = family; entry.wasReloading = false;
-    entry.actor.weaponPickup = { serial: ++pickupSerial, catalogId: item.id, carried: [...entry.allowedWeapons],
+    if (drop === centralDrop) entry.actor.centralAward = item.id;
+    if (entry.actor.bot) {
+      entry.spec = spec; entry.actor.variant = item.id;
+      return;
+    }
+    entry.actor.weaponPickup = { ...(drop === centralDrop ? { central: true as const } : {}), serial: ++pickupSerial, catalogId: item.id, carried: [...entry.allowedWeapons],
       variants: DEFAULT_VARIANTS.map((id, i) => entry.weapons[i]?.equipment?.variant ?? id) };
-    weaponDrops.splice(weaponDrops.indexOf(drop), 1);
-    return true;
   }
   function snapshot(): ArenaSnapshot {
     const reinforcementClocks: ReinforcementClocks = { airborne: { mercenaries: Math.max(0, airborneAt.mercenaries - elapsed), 'armed-forces': Math.max(0, airborneAt['armed-forces'] - elapsed) }, naval: { mercenaries: Math.max(0, navalAt.mercenaries - elapsed), 'armed-forces': Math.max(0, navalAt['armed-forces'] - elapsed) }, external: { mercenaries: Math.max(0, reserveAt.mercenaries - elapsed), 'armed-forces': Math.max(0, reserveAt['armed-forces'] - elapsed) } };
     if (finished) streaks?.reset();
+    const drops = weaponDrops.filter(d => d.expires > elapsed);
+    if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
-    return { type: 'arena-snapshot', tick, elapsed, ...(stage ? { levolution: stage } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: weaponDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
+    return { type: 'arena-snapshot', tick, elapsed, ...(stage ? { levolution: stage } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
       ...(events.length ? { events: events.map(e => ({ ...e.descriptor, target: { ...e.descriptor.target }, ...(e.descriptor.origin ? { origin: { ...e.descriptor.origin } } : {}) })) } : {}),
       ...(transports.size ? { transports: [...transports.values()].map(({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ramp }) => ({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ...(ramp !== undefined ? { ramp } : {}) })) } : {}),
       ...(raiders.size ? { raiders: [...raiders.values()].map(({ event, kind, x, y, z, yaw, health, maxHealth, state, aim, shots, ammo }) => ({ event, kind, x, y, z, yaw, health, maxHealth, state, aim: aim ? { ...aim } : null, shots, ...(ammo !== undefined ? { ammo } : {}) })) } : {}),
@@ -4265,6 +4360,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function reset() {
     levolution?.reset();
     streaks?.reset(); score?.reset();
+    centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; nextCentralAt = CENTRAL_DROP.first; contenders.clear();
     weaponDrops.length = 0; armorDrops.length = 0;
     hardpoint?.reset();
     teamScores.alpha=teamScores.bravo=0;

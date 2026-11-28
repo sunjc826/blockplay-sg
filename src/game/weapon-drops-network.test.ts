@@ -5,7 +5,7 @@ import type { ArenaInput } from './arena-rules';
 import type { LanSession } from './lan-peer';
 
 afterEach(() => vi.useRealTimers());
-it('shares a human death drop, equips a guest only on host approval, and rejects replayed/forged claims', () => {
+function match() {
   vi.useFakeTimers();
   const handlers = [new Set<(from: string, p: unknown) => void>(), new Set<(from: string, p: unknown) => void>()];
   const deliver = (i: number, from: string, p: unknown) => handlers[i].forEach(cb => cb(from, structuredClone(p)));
@@ -21,25 +21,54 @@ it('shares a human death drop, equips a guest only on host approval, and rejects
   const input: ArenaInput = { x:0,y:1.75,z:0,yaw:0,pitch:0,weapon:0,playing:true };
   let h=host.update(.05,input), g=guest.update(.05,input);
   const step = (count=1) => { for(let i=0;i<count;i++) { h=host.update(.05,{...h.self!,playing:true});g=guest.update(.05,{...g.self!,playing:true});vi.advanceTimersByTime(50); } };
+  return { host, guest, step, deliver, get h() { return h; }, get g() { return g; },
+    move(hostZ: number, guestZ: number) {
+      h=host.update(.05,{...h.self!,z:hostZ,playing:true});
+      g=guest.update(.05,{...g.self!,z:guestZ,playing:true});
+      vi.advanceTimersByTime(50);
+    },
+    dispose() { host.dispose(); guest.dispose(); },
+  };
+}
+
+it('shares a human death drop, equips a guest only on host approval, and rejects replayed/forged claims', () => {
+  const m = match(), {guest,step,deliver} = m;
   try {
     step(10);
     deliver(0,'intruder',{type:'arena-pickup',id:'match-drop-1'});
-    expect(g.self?.weaponPickup).toBeUndefined();
-    for(let i=0;i<6 && h.self?.alive;i++) {
-      const d=new THREE.Vector3(h.self!.x-g.self!.x,h.self!.y-.65-g.self!.y,h.self!.z-g.self!.z).normalize();
-      guest.shoot(g.self!,d,0);step(5);
+    expect(m.g.self?.weaponPickup).toBeUndefined();
+    for(let i=0;i<6 && m.h.self?.alive;i++) {
+      const d=new THREE.Vector3(m.h.self!.x-m.g.self!.x,m.h.self!.y-.65-m.g.self!.y,m.h.self!.z-m.g.self!.z).normalize();
+      guest.shoot(m.g.self!,d,0);step(5);
     }
-    expect(h.self?.alive).toBe(false);
-    const drop=g.snapshot!.weaponDrops![0];expect(drop).toBeDefined();
-    guest.pickupWeapon(drop.id);step();expect(g.self?.weaponPickup).toBeUndefined();
-    for(let i=0;i<30 && Math.hypot(g.self!.x-drop.x,g.self!.z-drop.z)>1;i++) {
-      g=guest.update(.05,{...g.self!,x:drop.x,z:drop.z,playing:true});h=host.update(.05,{...h.self!,playing:true});vi.advanceTimersByTime(50);
+    expect(m.h.self?.alive).toBe(false);
+    const drop=m.g.snapshot!.weaponDrops![0];expect(drop).toBeDefined();
+    guest.pickupWeapon(drop.id);step();expect(m.g.self?.weaponPickup).toBeUndefined();
+    for(let i=0;i<30 && Math.hypot(m.g.self!.x-drop.x,m.g.self!.z-drop.z)>1;i++) {
+      m.move(m.h.self!.z,drop.z);
     }
     guest.pickupWeapon(drop.id);step(2);
-    expect(g.self?.weaponPickup?.catalogId).toBe(drop.catalogId);
-    expect(g.snapshot!.weaponDrops).toEqual([]);
-    const serial=g.self!.weaponPickup!.serial;
-    guest.pickupWeapon(drop.id);step();expect(g.self!.weaponPickup!.serial).toBe(serial);
-    expect(h.snapshot!.actors.find(a=>a.id==='guest')!.weaponPickup).toEqual(g.self!.weaponPickup);
-  } finally { host.dispose();guest.dispose(); }
+    expect(m.g.self?.weaponPickup?.catalogId).toBe(drop.catalogId);
+    expect(m.g.snapshot!.weaponDrops).toEqual([]);
+    const serial=m.g.self!.weaponPickup!.serial;
+    guest.pickupWeapon(drop.id);step();expect(m.g.self!.weaponPickup!.serial).toBe(serial);
+    expect(m.h.snapshot!.actors.find(a=>a.id==='guest')!.weaponPickup).toEqual(m.g.self!.weaponPickup);
+  } finally { m.dispose(); }
+});
+
+it('replicates the same central drop, claim timer and winner to a guest', () => {
+  const m = match();
+  try {
+    m.step(405);
+    const drop = m.g.snapshot!.weaponDrops!.find(d => d.id.startsWith('central-drop-'))!;
+    expect(drop).toEqual(m.h.snapshot!.weaponDrops!.find(d => d.id === drop.id));
+    for (let i=0;i<20;i++) m.move(20,drop.z);
+    m.guest.pickupWeapon(drop.id); m.step(2);
+    expect(m.g.snapshot!.weaponDrops![0].claim?.by).toBe('guest');
+    expect(m.g.self!.weaponPickup).toBeUndefined();
+    m.step(65);
+    expect(m.g.self!.weaponPickup).toMatchObject({catalogId:drop.catalogId,central:true});
+    expect(m.g.snapshot!.weaponDrops).toEqual([]);
+    expect(m.h.snapshot!.actors.find(a=>a.id==='guest')!.weaponPickup).toEqual(m.g.self!.weaponPickup);
+  } finally { m.dispose(); }
 });
