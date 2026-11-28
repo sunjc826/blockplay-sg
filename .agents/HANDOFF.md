@@ -18082,3 +18082,9 @@ Tests cover the crossing in all 24 registered arenas, a bot winning the weapon, 
 The 1× dot now sits lower on a separate right-side rail bracket ahead of the 4× prism's foot. Its window position supplies the glass, reticle and canted aim placement. The armory description identifies the separate mount.
 
 TypeScript and 82 focused tests passed. Chrome covered hip, prism and canted views in the range, including X in both directions. A rendered 1200 × 800 optics fixture placed the red dot at (599.5, 399.5). The full suite had 5,027 passes, four skips and one bot recon movement failure, also reproduced on the unmodified live revision 89542b3.
+
+## 2026-11-28 — More compact Two Eyes Open mount and larger canted view
+
+The 1× window sits directly on the right rail clamp behind the prism foot. Its center is 33% closer to the model centerline. The wider opening and closer canted camera make the window 2.39 times its previous screen width. PUBG’s Update #25 paired gameplay screenshot informed the spacing and framing. The armory thumbnail was rendered again from the model.
+
+Chrome rendered both optics with the same target alignment. The 1× dot was centered at (599.5, 399.5) in the 1200 × 800 fixture. The accessory test checks clearance through nine points in the canted window.

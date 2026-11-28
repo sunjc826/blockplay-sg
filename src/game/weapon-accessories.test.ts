@@ -118,11 +118,15 @@ describe('the models', () => {
     expect(dot.y).toBeLessThan(housing.main.y);
     expect(dot.roll).toBeCloseTo(Math.PI / 4);
     expect(holder.rotation.z + dot.roll).toBeCloseTo(0);
-    const prismBounds = new THREE.Box3().setFromObject(prism);
-    expect(dot.lensZ).toBeLessThan(prismBounds.getCenter(new THREE.Vector3()).z);
-    expect(new THREE.Box3().setFromObject(holder).min.x).toBeGreaterThan(prismBounds.max.x);
-    const throughDot = new THREE.Raycaster(new THREE.Vector3(dot.x, dot.y, -dot.aimDepth), new THREE.Vector3(0, 0, -1));
-    expect(throughDot.intersectObject(group, true)).toHaveLength(0);
+    const window = dot.window!, eye = new THREE.Vector3(dot.x, dot.y, -dot.aimDepth);
+    expect(dot.x).toBeLessThan(.05);
+    expect(window.width / (eye.z - dot.lensZ)).toBeGreaterThan(.12);
+    // Check the opening from the seated eye, including the edge nearest the prism.
+    for (const u of [-.4, 0, .4]) for (const v of [-.35, 0, .35]) {
+      const pane = holder.localToWorld(new THREE.Vector3(u * window.width, v * window.height, dot.lensZ - centre.z));
+      const ray = new THREE.Raycaster(eye, pane.sub(eye).normalize());
+      expect(ray.intersectObject(group, true)).toHaveLength(0);
+    }
     housing.dispose();
   });
   it('raises the Ultimax holographic sight so its window looks over the carry handle', () => {
