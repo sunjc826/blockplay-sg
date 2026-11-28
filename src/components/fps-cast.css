@@ -3,3 +3,13 @@
 .cast-caption:not(:empty){padding:6px 10px;border-radius:6px;color:white;background:rgba(12,19,22,.94);font-size:clamp(12px,1.6vw,16px);line-height:1.3;overflow-wrap:anywhere}.cast-caption b{color:#9ce2d0}
 .cast-caption:empty{display:none}
 @container fps-hud (max-height:560px){.fps-subtitles:has(.cast-caption:not(:empty))>:is(.fps-chatter,.fps-radio){display:none}}
+
+.commentary-dialog {
+  box-sizing:border-box; width:min(440px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);
+  margin:auto; padding:20px; color-scheme:dark; color:var(--ui-ink); background:#15221c;
+  border:1px solid var(--ui-border); border-radius:12px; font:400 var(--ui-text)/1.5 var(--ui-font);
+}
+.commentary-dialog::backdrop { background:#08100dd9; }
+.commentary-dialog header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.commentary-dialog h2 { margin:0; font-size:1.35rem; }
+.commentary-dialog label { margin-block:10px; }

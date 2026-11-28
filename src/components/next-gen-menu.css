@@ -224,3 +224,8 @@
   .next-gen-panorama { transition:none; transform:none !important; background-position:center !important; }
   .next-gen-main .next-gen-artwork::after { transition:none; }
 }
+
+@media (max-width:650px) {
+  .next-gen-main:has(.game-menu-cast) .next-gen-equipment > .game-menu-item.is-tile { padding-bottom:calc(var(--home-bottom) + 108px); }
+  .next-gen-main:has(.game-menu-cast) .game-install-card { bottom:calc(var(--home-bottom) + 104px); }
+}

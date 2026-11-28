@@ -321,3 +321,11 @@
   .game-menu-top .game-brand { font-size:17px; }
   .game-brand .brand-mark { width:18px; height:18px; margin-right:5px; }
 }
+
+.game-menu-cast { display:flex; gap:6px; }
+@media (max-width:650px) {
+  .game-menu-foot { flex-wrap:wrap; }
+  .game-menu-cast { flex-basis:100%; }
+  .next-gen-main .game-menu-foot { left:var(--menu-header-left); }
+  .next-gen-main .game-menu-cast { justify-content:flex-end; }
+}

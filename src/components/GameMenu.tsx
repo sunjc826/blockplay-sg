@@ -1,4 +1,5 @@
 import { itemById } from '../game/armory-catalog';
+import { CommentaryEntry } from './CommentarySettings';
 import { StreamerEntry, useStreamer, useStreamerActive } from './StreamerMode';
 import { requestLeave } from '../lib/navigation-guard';
 import TutorialGame from './TutorialGame';
@@ -406,6 +407,7 @@ function UpdateFeedback({ status, trigger }: { status: PwaState['updateCheck']; 
 }
 
 function MainMenu({ profile, install }: { profile: React.ReactNode; install: PwaState }) {
+  const streaming = useStreamerActive();
   const nextGen = useMenuDesign() === 'next-gen';
   const entries = nextGen ? NEXT_GEN_ENTRIES : ENTRIES;
   const [installExpanded, setInstallExpanded] = useState(false);
@@ -577,7 +579,7 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
       </>}
     </main>
 
-    <footer className="game-menu-foot">{title === "gone" && <StreamerEntry />}
+    <footer className="game-menu-foot">{title === "gone" && !streaming && <div className="game-menu-cast"><StreamerEntry /><CommentaryEntry /></div>}
       <a className="game-debug-link" {...link('debug', true)} onPointerEnter={hover} onFocus={focus} onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         playMenuSound('click'); link('debug', true).onClick(event);

@@ -1,5 +1,5 @@
-.streamer-entry { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
-.game-menu-foot .streamer-entry { min-height:var(--ui-control-height); padding:8px 13px; background:var(--ui-control); border-color:var(--ui-border); color:var(--ui-ink); font:600 var(--ui-caption)/1.4 var(--ui-font); }
+.streamer-entry, .commentary-entry { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.game-menu-foot :is(.streamer-entry, .commentary-entry) { min-height:var(--ui-control-height); padding:8px 13px; background:var(--ui-control); border-color:var(--ui-border); color:var(--ui-ink); font:600 var(--ui-caption)/1.4 var(--ui-font); }
 .stream-setup-backdrop {
   position:fixed; inset:0; z-index:2147483000; display:grid; place-items:center;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));

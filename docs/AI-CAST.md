@@ -1,6 +1,6 @@
 # AI commentary
 
-Open **AI commentary** on the FPS start or pause card. Pick a commentator, choose the language and screenshot settings, then enable live commentary. The cast works in training, arenas and expeditions. The latest line appears in the subtitle area for six seconds. The Cast channel in the comms log retains the speaker and line. Settings persist in browser storage. Opening the panel checks availability and quota. With commentary off and the panel closed, the browser sends no cast requests.
+Open **AI commentary** beside **Streamer mode** on the main menu, or on the FPS start or pause card. Pick a commentator, choose the language and screenshot settings, then enable live commentary. The cast works in training, arenas and expeditions. The latest line appears in the subtitle area for six seconds. The Cast channel in the comms log retains the speaker and line. Settings persist in browser storage. Opening the panel checks availability and quota. With commentary off and the panel closed, the browser sends no cast requests.
 
 ## Local setup
 
