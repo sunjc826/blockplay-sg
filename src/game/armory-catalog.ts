@@ -1,3 +1,4 @@
+import { UPPER_TIER_WEAPONS, ultimateEditions } from './upper-tier-weapons';
 import { GRENADE_CATALOG, OICW_AMMUNITION, type GrenadeSpec } from './grenade-catalog';
 import { ENEMY_ULTRA_CATALOG } from './enemy-ultra-catalog';
 import type { BipodKind } from './weapon-support';
@@ -14,7 +15,7 @@ export type AttachmentSlot = 'optic' | 'magazine' | 'handling' | 'muzzle' | 'rai
  * the top three mark how heavily kitted a variant is, so a weapon carrying a
  * can, a sight and a rail device out-ranks one that only has a better barrel.
  */
-export const ITEM_TIERS = ['Issued', 'Field', 'Elite', 'Ultra', 'Legendary', 'Mythic'] as const;
+export const ITEM_TIERS = ['Issued', 'Field', 'Elite', 'Ultra', 'Legendary', 'Mythic', 'Ultimate'] as const;
 export type ItemTier = typeof ITEM_TIERS[number];
 /** Where a tier sits in `ITEM_TIERS`: 0 for Issued up to 5 for Mythic. */
 export const tierRank = (tier: ItemTier) => ITEM_TIERS.indexOf(tier);
@@ -57,6 +58,8 @@ export interface FittedPart {
   accessories?: WeaponAccessories;
 }
 export interface ShopItem {
+  handling?: WeaponSpec['handling'];
+  zoomSteps?: readonly number[];
   bipod?: BipodKind;
   /** Arcade carry mass: whole weapon/armor item, or one supply. */
   weightKg?: number;
@@ -121,7 +124,7 @@ const m16ReservistMagazine: InternalPart = { id: 'm16-recall-mag', name: 'Reserv
 const m16WeekendMagazine: InternalPart = { id: 'm16-settlement-mag', name: 'Weekend magazine', description: 'Ten extra rounds in the magazine.', capacity: 10 };
 const m16LongServiceAction: InternalPart = { id: 'm16-senior-action', name: 'Long-service action', description: 'Reduces the delay between shots and softens recoil.', interval: -.02, reload: -.2, recoil: -.003 };
 
-export const ARMORY_CATALOG: readonly ShopItem[] = [
+const baseCatalog: readonly ShopItem[] = [
   OICW_AMMUNITION,
   { id: 'm16-service', name: 'M16 · Hand-Me-Down', family: 18, category: 'weapon', tier: 'Field', price: 1200, currency: 'credits',
     build: [{ id: 'm16-field-barrel', name: 'Field barrel', description: 'Adds two points of damage to the rental configuration.', damage: 2 }],
@@ -169,7 +172,7 @@ export const ARMORY_CATALOG: readonly ShopItem[] = [
   { id: 'cc-gatekeeper', source: 'enemy', specialist: true, name: 'Strong Objection No. 496 · Final Warning No. 497', category: 'weapon', family: 14, build: [{ id: 'cc-gatekeeper-match-barrel', name: 'Prototype match barrel', description: 'Collective Corps experimental barrel and chamber.', damage: 28 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Collective Corps QBZ-95-inspired cargo reward. A short, quick-handling 5.8 mm bullpup with a reflex sight on its carry bridge. Fast fire that loses force at range, and a slower reload from the magazine behind the grip. Field use for this life only; keeping it provokes Collective Corps.' },
   { id: 'cc-network', source: 'enemy', specialist: true, name: 'Consensus Builder · Unanimous Vote', category: 'weapon', family: 15, build: [{ id: 'cc-network-match-barrel', name: 'Prototype match barrel', description: 'Collective Corps experimental barrel and chamber.', damage: 26 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Collective Corps QBZ-191-inspired cargo reward. A light, steady 5.8 mm rifle with a 3× prism sight and quick reload, keeping its force further out than the bullpup. Field use for this life only; keeping it provokes Collective Corps.' },
   { id: 'cc-qts11', source: 'enemy', specialist: true, name: 'Win-Win Cooperation · Mutual Benefit', category: 'weapon', family: 16, build: [{ id: 'cc-qts11-match-barrel', name: 'Prototype rifle assembly', description: 'Collective Corps experimental rifle assembly.', damage: 22 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Collective Corps QTS-11-inspired cargo reward. Automatic 5.8 mm rifle with a 3× sight and thirty-round magazine. U or the mode button selects the integral 20 mm impact grenade launcher with separate magazines. Leaner and quicker than Peace Offering, with less firepower. Field use for this life only; keeping it provokes Collective Corps.' },
-  { id: 'cc-qts11-launcher', source: 'enemy', specialist: true, name: 'Win-Win Cooperation · Launcher', category: 'weapon', family: 17, build: [{ id: 'cc-qts11-grenade-assembly', name: 'Integral launcher assembly', description: 'Separate magazine-fed impact launcher.', damage: 10 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Integral 20 mm impact launcher mode of Win-Win Cooperation. Five-round magazines, slower reload and a ballistic arc. Select with U or the mode button; never occupies another carry slot.' },
+  { id: 'cc-qts11-launcher', handling: { magazineOnly: true }, source: 'enemy', specialist: true, name: 'Win-Win Cooperation · Launcher', category: 'weapon', family: 17, build: [{ id: 'cc-qts11-grenade-assembly', name: 'Integral launcher assembly', description: 'Separate magazine-fed impact launcher.', damage: 10 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Integral 20 mm impact launcher mode of Win-Win Cooperation. Five-round magazines, slower reload and a ballistic arc. Select with U or the mode button; never occupies another carry slot.' },
   { id: 'sar-proxy-prototype', source: 'enemy', specialist: true, name: 'SAR 21 · Unauthorised Upgrade', category: 'weapon', family: 0, tier: 'Mythic', price: 0, currency: 'credits',
     weightKg: 4.8, accent: '#e7bc68', build: [{ id:'proxy-fire-control', name:'Prototype fire-control assembly', description:'Recovered experimental parts fitted to the issued rifle.', damage:34, interval:-.025, recoil:-.006, recoilRecovery:.25, capacity:6 }],
     description:'Contested proxy cargo. Powerful experimental SAR 21 retrofit; field use for this life only. Keeping it provokes its owner. Uses standard rifle ammunition.' },
@@ -282,6 +285,7 @@ export const ARMORY_CATALOG: readonly ShopItem[] = [
   ...GRENADE_CATALOG,
   ...ENEMY_ULTRA_CATALOG,
 ];
+export const ARMORY_CATALOG: readonly ShopItem[] = [...baseCatalog, ...UPPER_TIER_WEAPONS, ...ultimateEditions(baseCatalog)];
 export const itemById = (id: string) => ARMORY_CATALOG.find(item => item.id === id);
 export const isEnemyIssue = (item: Pick<ShopItem, 'source'> | undefined) => item?.source === 'enemy';
 /** Free baseline kit. Enemy issue is free only because it is never for sale. */

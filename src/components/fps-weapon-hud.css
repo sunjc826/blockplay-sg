@@ -189,3 +189,5 @@
 .fps-weapon-hud .fps-ammo p.fps-carrier-status { display: flex; flex-direction: column; gap: 3px; max-width: 340px; font-size: 10px; line-height: 1.35; letter-spacing: 0; color: #c6d4c4; }
 .fps-carrier-status b { color: #ebdfc7; letter-spacing: .04em; }
 @media (max-height: 500px) { .fps-weapon-hud .fps-ammo p.fps-carrier-status { font-size: 8px; gap: 1px; margin: 2px 0; } }
+
+.fps-tier[data-tier=ultimate]{color:#9bffe4;border-color:#71dfcf;text-shadow:0 0 6px #4bbdaa88}

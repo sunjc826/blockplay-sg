@@ -32,7 +32,7 @@ export default function SprayPattern({ weapon, equipped, compact = false }: { we
   const height = compact ? 300 : 560;
   const plot = { w: WIDTH - PAD.left - PAD.right, h: height - PAD.top - PAD.bottom };
   const rounds = Math.min(SPRAY_ROUNDS, weapon.capacity, equipped.capacity);
-  const sequence = weapon.fireMode === 'semi' ? 'rapid trigger presses' : 'held burst';
+  const sequence = weapon.fireMode === 'semi' ? 'rapid trigger presses' : weapon.fireMode === 'burst' ? 'three-shot bursts' : 'held burst';
   const titleId = useId();
   const [hover, setHover] = useState<number | null>(null);
   const preview = sprayPattern(weapon, rounds);

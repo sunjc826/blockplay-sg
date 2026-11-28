@@ -105,7 +105,7 @@ export function hudReadout(h:FpsHud,c:Context):HudReadout {
     contacts:h.pilotEnabled ? n(h.pilotContacts) : undefined,clock:c.clock && name(c.clock),
     weapon:name(gun ? h.vehicleWeapon || h.vehicle : held?.name ?? 'Unarmed'),carried:h.carriedWeapons.slice(0,5).map(i => name(c.weapons[i]?.name ?? 'Unarmed')),
     magazine:n(gun ? h.vehicleAmmo : h.magazine - (h.chambered ? 1 : 0)),reserve:gun ? 0 : n(h.reserve),spareMagazines:gun ? undefined : h.spareMagazines,capacity:gun ? h.vehicleAmmoMax : h.magazineCapacity,
-    fireMode:!gun && held ? held.fireMode === 'semi' ? 'semi' : 'auto' : undefined,weaponState:!gun && weaponState || undefined,accessories:accessories || undefined,
+    fireMode:!gun && held ? held.fireMode === 'semi' || held.fireMode === 'burst' ? held.fireMode : 'auto' : undefined,weaponState:!gun && weaponState || undefined,accessories:accessories || undefined,
     equipment:h.carriedKg ? h.carriedKg.toFixed(1)+' kg · '+n(h.movementScale*100)+'% movement' : undefined,
     carrier:carrier && hudText(carrier.name+' '+carrier.used+'/'+carrier.capacity+' slots, '+carrier.compatible+' compatible'+(carrier.kind === 'maid' && !carrier.arriving ? ' · '+n(carrier.distance)+' m away' : '')+' · '+carrier.status),
     belt:h.belt.filter(b => b.count > 0).slice(0,6).map(b => ({kind:b.kind,count:n(b.count),name:b.next ? name(b.next.name) : undefined})),selected:h.beltSelected,

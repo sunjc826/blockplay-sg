@@ -81,10 +81,10 @@ describe('personal proxy tradeoffs',()=>{
       const bad=ops.snapshot();mutation(bad);expect(validProxySnapshot(bad)).toBe(false);
     }
   });
-  it.each([...PROXY_REWARDS['freedom-force'],'cc-gatekeeper','cc-network','cc-qts11'])('keeps %s usable in the field but out of persistent ownership', id=>{
+  it.each([...Object.values(PROXY_REWARDS).flat()])('keeps %s usable in the field but out of persistent ownership', id=>{
     const item=itemById(id)!, profile=recoverProxyWeapon(createProfile(), id, 0);
     const field=restoreFieldProfile(profile), spec=resolveLoadout(field).weapons[item.family!];
-    expect(spec.id).toBe(id); expect(spec.name).toBe(item.name);
+    expect(spec.equipment.variant).toBe(id); expect(spec.name).toBe(item.name);
     expect(resolveLoadout(field).carriedFamilies).toContain(item.family);
     expect(restoreProfile(JSON.stringify(field)).owned).not.toContain(id);
     expect(createProfile().owned).not.toContain(id);
@@ -93,7 +93,7 @@ describe('personal proxy tradeoffs',()=>{
     let calls=0;
     const ops=createProxyOperations(createProxyCampaign(),()=>{calls++; return roll;});
     ops.start(at,entries); const id=ops.current()!.weaponId;
-    expect(id).toBe(PROXY_REWARDS['freedom-force'][Math.floor(roll*PROXY_REWARDS['freedom-force'].length)]);
+    expect(id).toBe((roll === 0 ? 'ff-scar-l' : roll === .34 ? 'ff-scar-h' : 'ff-final-authority'));
     expect(itemById(id)!.family).toBeGreaterThan(7);
     ops.step(PROXY_RULES.warning, actors);
     expect(ops.snapshot().operation!.weaponId).toBe(id);

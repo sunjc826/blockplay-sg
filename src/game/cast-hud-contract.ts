@@ -32,7 +32,7 @@ export const validHudReadout = object({
   recap:optional(list(8,line)), deployment:optional(list(6,name)), earnings:optional(object({credits:count,xp:count})),
   health:count, maxHealth:count, armor:count, maxArmor:count, stance:choice('standing','crouched','prone','swimming'),
   weapon:name, carried:list(5,name), magazine:count, reserve:count, spareMagazines:optional(count), capacity:optional(count),
-  fireMode:optional(choice('auto','semi')), weaponState:optional(line), accessories:optional(line), carrier:optional(line),
+  fireMode:optional(choice('auto','semi','burst')), weaponState:optional(line), accessories:optional(line), carrier:optional(line),
   belt:list(6,object({kind:beltKind,count,name:optional(name)})), selected:beltKind, using:optional(line),
   quick:optional(list(2,name)), picker:optional(list(6,name)), shieldSeconds:optional(count),
   effects:optional(list(8,name)), throwable:optional(line), vision:optional(object({name,kind:choice('nvg','thermal','iff'),state:line})),

@@ -1,3 +1,4 @@
+import { fitEditionFinish } from './edition-finish';
 import { createMaidModel, createTenPack } from './carrier-models';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -38,6 +39,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
       const shared = copies.get(source); if (shared) return shared;
       const m = source.clone() as THREE.MeshStandardMaterial; materials.push(m); copies.set(source, m);
       if (/olive|polymer/i.test(source.name) && texture) { m.map = texture; m.color.set('#ffffff'); m.roughness = skin?.id === 'skin-gold' ? .32 : .72; m.metalness = skin?.id === 'skin-gold' ? .65 : .08; }
+      if (!texture && weapon.equipment.variant === 'xm8-standard-bearer' && /polymer/i.test(source.name)) m.color.set('#b8bcb6');
       if (/machined|raised/i.test(source.name) && weapon.accent) { m.color.set(weapon.accent); m.metalness = .55; }
       return m;
     });
@@ -53,7 +55,8 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   const bipodParent = originalBipod?.parent;
   originalBipod?.removeFromParent();
   const bipod = buildWeaponBipod(weapon.id, weapon.bipod ?? 'none');
-  if (bipod) root.add(bipod);
+  root.userData.bipodRevision = (root.userData.bipodRevision ?? 0) + 1;
+  if (bipod) { bipod.userData.foldTime = weapon.handling?.foldTime; root.add(bipod); }
   // Platforms authored with several configurations show the one this variant is.
   const removeConfig = applyEnemyWeaponConfig(root, weapon.id, itemById(weapon.equipment.variant)?.config);
   const removeOptic = fitWeaponOptic(root, weapon);
@@ -61,11 +64,12 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   const removeHardware = fitWeaponHardware(root, weapon);
   // Its muzzle device, rail device and brace, each with something the engine drives.
   const removeAccessories = fitWeaponAccessories(root, weapon);
+  const removeFinish = fitEditionFinish(root, weapon);
   const removeMagazineAmmo = fitMagazineAmmo(root, weapon.id, weapon.capacity);
   if (weapon.equipment.attachments.magazine) addBand(.036, .07, .13, '#b8a17a');
   if (weapon.equipment.attachments.handling) addBand(0, .07, -.20, '#555b5e');
   return () => {
-    removeMagazineAmmo();
+    removeMagazineAmmo(); removeFinish();
     removeOptic(); removeHardware(); removeAccessories(); removeConfig();
     if (bipod) { bipod.removeFromParent(); disposeModel(bipod); }
     if (originalBipod && bipodParent) bipodParent.add(originalBipod);

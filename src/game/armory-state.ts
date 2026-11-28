@@ -1,5 +1,5 @@
 import { canRentEquipment, hasItemAccess, isWeaponTerm, RENTAL_HOUR_MS, WEAPON_TERMS, weaponTermPrice, type WeaponTerm } from './weapon-rentals';
-import { withWeaponModes } from './weapon-modes';
+import { launcherVariant, primaryWeaponFamily, withWeaponModes } from './weapon-modes';
 import { RANGE_DURATION, validRangeDrill, type RangeDrillId } from './range-drills';
 import { RAIDER_BOUNTIES, validRaiderBounty, type RaiderBounty } from './combat-rewards';
 import { carriedFamilies, restoreCarrySlots, paidBaseline, isMainWeapon, EXTRA_SLOT_ID, SIDEARM_FAMILY, type CarrySlots } from './armory-slots';
@@ -293,7 +293,7 @@ export function applyBuild(base: WeaponSpec, parts: readonly InternalPart[] = []
 }
 /** A variant as it leaves the armoury, before its fixed fittings are applied. */
 export const variantSpec = (item: ShopItem) =>
-  item.category === 'weapon' && item.family !== undefined ? { ...applyBuild(FPS_WEAPONS[item.family], item.build), bipod: item.bipod ?? FPS_WEAPONS[item.family].bipod, requiresMount: item.requiresMount ?? FPS_WEAPONS[item.family].requiresMount, weightKg: item.weightKg ?? FPS_WEAPONS[item.family].weightKg } : null;
+  item.category === 'weapon' && item.family !== undefined ? { ...applyBuild(FPS_WEAPONS[item.family], item.build), handling: item.handling, zoomSteps: item.zoomSteps ?? FPS_WEAPONS[item.family].zoomSteps, bipod: item.bipod ?? FPS_WEAPONS[item.family].bipod, requiresMount: item.requiresMount ?? FPS_WEAPONS[item.family].requiresMount, weightKg: item.weightKg ?? FPS_WEAPONS[item.family].weightKg } : null;
 /** Host bots and player loadouts must fire the same fitted weapon, including its suppressor and optic. */
 export function fittedVariantSpec(item: ShopItem): WeaponSpec | null {
   const spec = variantSpec(item);
@@ -340,14 +340,15 @@ export function resolveLoadout(profile: ArmoryProfile, options: { deferRentalExp
   const visionItem = itemById(profile.vision), spec = visionSpec(visionItem?.id);
   const vision = visionItem && spec ? { id: visionItem.id, name: visionItem.name, spec } : undefined;
   const weapons = profile.guns.map((gun, i) => {
-    const variant = itemById(gun.variant)!;
+    const id = launcherVariant(i, profile.guns[primaryWeaponFamily(i)]?.variant) ?? gun.variant;
+    const variant = itemById(id)!;
     // Only the selected variant defines hardware. Ignore legacy/injected
     // attachment data even if a caller bypasses save restoration.
     const fittings = variant.fitted ?? [];
     const built = variantSpec(variant)!;
-    const spec: EquippedWeapon = { ...built, name: variant.name, equipment: { ...gun, attachments: {} }, rentalRemainingMs: !profile.owned.includes(gun.variant) ? profile.rentals?.[gun.variant] : undefined, accent: variant.accent,
+    const spec: EquippedWeapon = { ...built, name: variant.name, equipment: { ...gun, variant: id, attachments: {} }, rentalRemainingMs: !profile.owned.includes(gun.variant) ? profile.rentals?.[gun.variant] : undefined, accent: variant.accent,
       reserveCarrier: rig.reserveCarrier, rigSlots: 6 + Math.ceil((rig.carry || 0) / 30),
-      reserve: built.capacity * (i === 2 ? 2 : built.feed && built.feed !== 'magazine' ? 3 : 4),
+      reserve: (built.handling?.carryCapacity ?? built.capacity) * (i === 2 ? 2 : built.feed && built.feed !== 'magazine' ? 3 : 4),
       traits: collectTraits(built.traits, ...fittings.map(part => part.traits)) };
     return applyFixedFittings(spec, fittings);
   });

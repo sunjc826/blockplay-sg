@@ -46,7 +46,11 @@ export function findTrait<K extends WeaponTraitKind>(traits: readonly WeaponTrai
 export type WeaponFeed = 'magazine' | 'drum' | 'belt';
 /** How the action holds its next round: closed (rifles, pistol) keeps one in the chamber; open (machine guns) does not. */
 export type WeaponBolt = 'open' | 'closed';
-export interface WeaponSpec { reserveCarrier?: import('./reserve-carrier').ReserveCarrierKind; /** Available optical zoom detents; aimFov is the default power. */ zoomSteps?: readonly number[]; /** Manual bolt cycle occupies the firing interval. */ action?: 'bolt'; /** Physical spare-container positions on the worn rig. */ rigSlots?: number; bipod?: BipodKind; /** Muzzle, rail, sight and brace the variant is fitted with; see weapon-accessories. */ accessories?: WeaponAccessories; feed?: WeaponFeed; bolt?: WeaponBolt; requiresMount?: boolean; /** Unloaded arcade carry mass, in kg. */ weightKg?: number; fireMode?: 'auto' | 'semi'; caliberMm: number; id: string; name: string; role: string; capacity: number; reserve: number; interval: number; reload: number; recoil: number; recoilRecovery: number; sightHeight: number; damage: number; aimFov: number; mobility: number; optic?: WeaponOptic; ballistics: BallisticSpec; traits?: readonly WeaponTrait[] }
+export interface VariantHandling {
+  releaseRecovery?: number; sprintOut?: number; sustainedSpread?: number; walkingSpread?: number; aimSpeed?: number;
+  magazineOnly?: boolean; carryCapacity?: number; emptyReload?: number; foldTime?: number; pairedMagazine?: boolean; earlyBelt?: boolean; steadyBraced?: boolean;
+}
+export interface WeaponSpec { handling?: VariantHandling; reserveCarrier?: import('./reserve-carrier').ReserveCarrierKind; /** Available optical zoom detents; aimFov is the default power. */ zoomSteps?: readonly number[]; /** Manual bolt cycle occupies the firing interval. */ action?: 'bolt'; /** Physical spare-container positions on the worn rig. */ rigSlots?: number; bipod?: BipodKind; /** Muzzle, rail, sight and brace the variant is fitted with; see weapon-accessories. */ accessories?: WeaponAccessories; feed?: WeaponFeed; bolt?: WeaponBolt; requiresMount?: boolean; /** Unloaded arcade carry mass, in kg. */ weightKg?: number; fireMode?: 'auto' | 'semi' | 'burst'; caliberMm: number; id: string; name: string; role: string; capacity: number; reserve: number; interval: number; reload: number; recoil: number; recoilRecovery: number; sightHeight: number; damage: number; aimFov: number; mobility: number; optic?: WeaponOptic; ballistics: BallisticSpec; traits?: readonly WeaponTrait[] }
 export const FPS_WEAPONS: readonly WeaponSpec[] = [
   // The rifle holds its damage to twice the support weapon's range; the support
   // weapon trades that away for its volume of fire. Paid variants lift both bands.
@@ -93,7 +97,7 @@ export const FPS_WEAPONS: readonly WeaponSpec[] = [
   { caliberMm: 5.8, id: 'cc-qts11', weightKg: 5.6, name: 'Win-Win Cooperation', role: 'Collective Corps prototype rifle', capacity: 30, reserve: 120, interval: .09, reload: 2.2, recoil: .009, recoilRecovery: 1.35, sightHeight: .426, damage: 44, aimFov: magnifiedFov(3), mobility: .88, optic: 'precision', ballistics: muzzleBallistics(1050),
     traits: [{ kind: 'falloff', near: 60, far: 160, minScale: .8 }, { kind: 'precision', multiplier: 2.2 }] },
   // Integral mode, as with Peace Offering: lighter gun, shorter magazine, quicker to work.
-  { caliberMm: 20, id: 'cc-qts11-launcher', weightKg: 0, fireMode: 'semi', name: 'Win-Win Cooperation · Launcher', role: 'Integral impact grenade launcher', capacity: 5, reserve: 10, interval: .8, reload: 3, recoil: .036, recoilRecovery: 1.05, sightHeight: .426, damage: 90, aimFov: magnifiedFov(3), mobility: .88, optic: 'precision', traits: [{ kind: 'falloff', near: 0, far: 220, minScale: 1 }, { kind: 'splash', radius: 4, minScale: .2 }], ballistics: { velocity: 70, drop: 9.8 } },
+  { caliberMm: 20, id: 'cc-qts11-launcher', handling: { magazineOnly: true }, weightKg: 0, fireMode: 'semi', name: 'Win-Win Cooperation · Launcher', role: 'Integral impact grenade launcher', capacity: 5, reserve: 10, interval: .8, reload: 3, recoil: .036, recoilRecovery: 1.05, sightHeight: .426, damage: 90, aimFov: magnifiedFov(3), mobility: .88, optic: 'precision', traits: [{ kind: 'falloff', near: 0, far: 220, minScale: 1 }, { kind: 'splash', radius: 4, minScale: .2 }], ballistics: { velocity: 70, drop: 9.8 } },
   { caliberMm: 5.56, id: 'm16-inspired', weightKg: 3.3, name: 'M16', role: 'Armed Forces service rifle', capacity: 30, reserve: 120, interval: .105, reload: 1.85, recoil: .020, recoilRecovery: 1.05, sightHeight: .297, damage: 32, aimFov: HIP_FOV, mobility: 1.02, optic: 'iron', ballistics: muzzleBallistics(970),
     traits: [{ kind: 'falloff', near: 34, far: 95, minScale: .55 }, { kind: 'precision', multiplier: 1.6 }] },
 ];
@@ -123,6 +127,11 @@ export { DEFAULT_VARIANTS } from './weapon-family-ids';
  * next reload of that weapon resumes there.
  */
 export interface WeaponState {
+  /** Rounds in the coupled magazine, including a partly spent first side. */
+  pairedRounds?: number;
+  pairReverse?: boolean;
+  pairOutgoing?: number;
+  reloadSeconds?: number;
   magazineInventory?: MagazineInventory;
   magazineGroup?: string;
   reserveMagazine?: RigMagazine;
@@ -141,22 +150,22 @@ export interface WeaponState {
   /** The reload under way began with nothing ready to fire, so it ends by chambering. */
   reloadEmpty?: boolean }
 /** What the ammunition rules need of a weapon; the arena host passes its own sanitized copies. */
-export type AmmoSpec = Pick<WeaponSpec, 'capacity' | 'reload' | 'interval' | 'bolt'>;
-const closedBolt = (weapon: AmmoSpec) => weapon.bolt !== 'open';
+export type AmmoSpec = Pick<WeaponSpec, 'capacity' | 'reload' | 'interval' | 'bolt' | 'handling'>;
+const separateChamber = (weapon: AmmoSpec) => weapon.bolt !== 'open' && !weapon.handling?.magazineOnly;
 export const isChambered = (state: WeaponState) => state.chambered ?? state.magazine > 0;
 /** A round in the chamber, counted in `magazine`; only a closed bolt ever has one. */
-export const chamberRound = (state: WeaponState, weapon: AmmoSpec) => closedBolt(weapon) && isChambered(state) && state.magazine > 0 ? 1 : 0;
+export const chamberRound = (state: WeaponState, weapon: AmmoSpec) => separateChamber(weapon) && isChambered(state) && state.magazine > 0 ? 1 : 0;
 /** Rounds in the magazine itself, the chambered one aside. */
 export const magazineRounds = (state: WeaponState, weapon: AmmoSpec) => state.magazineOut ? 0 : Math.max(0, state.magazine - chamberRound(state, weapon));
 /** A full gun: a full magazine, plus one in the chamber on a closed bolt. */
-export const fullLoad = (weapon: AmmoSpec) => weapon.capacity + (closedBolt(weapon) ? 1 : 0);
+export const fullLoad = (weapon: AmmoSpec) => weapon.capacity + (separateChamber(weapon) ? 1 : 0);
 /** Whether a trigger pull would fire, cooldown and reload aside. */
 export function roundReady(state: WeaponState, weapon: AmmoSpec) {
   if (state.magazine <= 0 || !isChambered(state)) return false;
-  return closedBolt(weapon) || !state.magazineOut;
+  return separateChamber(weapon) || !state.magazineOut;
 }
 export const createLoadout = (weapons: readonly (AmmoSpec & { reserve: number })[] = FPS_WEAPONS): WeaponState[] =>
-  weapons.map(w => ({ magazine: fullLoad(w), reserve: w.reserve, cooldown: 0, reloadRemaining: 0, chambered: true }));
+  weapons.map(w => ({ magazine: fullLoad(w), ...(w.handling?.pairedMagazine ? { pairedRounds: w.capacity } : {}), reserve: w.reserve, cooldown: 0, reloadRemaining: 0, chambered: true }));
 /** Shares of a tactical reload: the magazine comes out, then the fresh one seats. */
 export const RELOAD_POINTS = { out: .38, take: .47, seat: .74 } as const;
 /**
@@ -167,7 +176,21 @@ export const RELOAD_POINTS = { out: .38, take: .47, seat: .74 } as const;
 export const EMPTY_RELOAD = { length: 1.5, chamber: 1.18 } as const;
 /** How long a reload of this kind runs, in tactical reloads. */
 export const reloadLength = (empty: boolean) => empty ? EMPTY_RELOAD.length : 1;
-export const reloadDuration = (weapon: AmmoSpec, empty: boolean) => weapon.reload * reloadLength(empty);
+export function reloadDuration(weapon: AmmoSpec, empty: boolean, state?: WeaponState) {
+  if (weapon.handling?.pairedMagazine && state?.reloadSeconds) return state.reloadSeconds;
+  return empty && weapon.handling?.emptyReload ? weapon.handling.emptyReload : weapon.reload * reloadLength(empty);
+}
+/** Match the belt's authored hand and sound cues to its edition's saved stages. */
+export function reloadAnimationProgress(weapon: AmmoSpec, progress: number, empty: boolean) {
+  if (!weapon.handling?.earlyBelt) return progress;
+  const length = reloadLength(empty), time = progress * length;
+  const stages = [[0, 0], [.20, RELOAD_POINTS.out], [.31, RELOAD_POINTS.take], [RELOAD_POINTS.seat, RELOAD_POINTS.seat]];
+  for (let i = 1; i < stages.length; i++) {
+    const [start, from] = stages[i - 1], [end, to] = stages[i];
+    if (time <= end) return (from + (to - from) * (time - start) / (end - start)) / length;
+  }
+  return progress;
+}
 /** A point given in tactical reloads, as a share of a reload of this kind. */
 export const reloadShare = (point: number, empty: boolean) => point / reloadLength(empty);
 /**
@@ -179,12 +202,14 @@ export const reloadShare = (point: number, empty: boolean) => point / reloadLeng
 export const reloadCommit = (empty: boolean) => empty ? reloadShare(EMPTY_RELOAD.chamber, true) : RELOAD_POINTS.seat;
 /** How far through its reload a weapon is, 0..1, or 0 when it is not reloading. */
 export const reloadProgress = (state: WeaponState, index: number, weapons: readonly AmmoSpec[] = FPS_WEAPONS) =>
-  state.reloadRemaining > 0 ? Math.max(0, Math.min(1, 1 - state.reloadRemaining / reloadDuration(weapons[index], state.reloadEmpty === true))) : 0;
+  state.reloadRemaining > 0 ? Math.max(0, Math.min(1, 1 - state.reloadRemaining / reloadDuration(weapons[index], state.reloadEmpty === true, state))) : 0;
 /**
  * Anything to do: a magazine to top up from the reserve, an empty well to fill,
  * or a seated magazine whose round still has to be chambered.
  */
 export function canReload(state: WeaponState, weapon: AmmoSpec) {
+  if (weapon.handling?.pairedMagazine && (state.pairedRounds ?? 0) > 0 &&
+      (state.magazineOut || magazineRounds(state, weapon) < weapon.capacity)) return true;
   if (state.magazineOut) return !!state.pendingMagazine || (state.magazineInventory ? spareMagazines(state) > 0 : state.reserve > 0);
   if (!isChambered(state) && state.magazine > 0) return true;
   const replacement = !!state.pendingMagazine || (state.magazineInventory ? spareMagazines(state) > 0 : state.reserve > 0);
@@ -204,7 +229,9 @@ export function beginReload(state: WeaponState, index: number, weapons: readonly
   // as an empty one at the same moment of the magazine change.
   const kept = Number.isFinite(state.reloadSaved) ? state.reloadSaved! * reloadLength(wasEmpty) / reloadLength(state.reloadEmpty) : 0;
   const saved = chamberOnly ? reloadShare(RELOAD_POINTS.seat + .01, true) : Math.max(0, Math.min(reloadCommit(state.reloadEmpty) - .01, kept));
-  state.reloadRemaining = reloadDuration(weapons[index], state.reloadEmpty) * (1 - saved);
+  if (weapons[index].handling?.pairedMagazine && !saved)
+    state.reloadSeconds = (!state.pairReverse && (state.pairedRounds ?? 0) > 0 ? .85 : 2.35) * reloadLength(state.reloadEmpty);
+  state.reloadRemaining = reloadDuration(weapons[index], state.reloadEmpty, state) * (1 - saved);
   state.reloadSaved = 0;
   return true;
 }
@@ -226,11 +253,33 @@ export function interruptReload(state: WeaponState, index: number, weapons: read
 function removeMagazine(state: WeaponState, weapon: AmmoSpec) {
   if (state.magazineOut) return;
   const kept = chamberRound(state, weapon);
+  if (weapon.handling?.pairedMagazine) state.pairOutgoing = state.magazine - kept;
   state.magazine = kept; state.magazineOut = true;
 }
+function drawPairedMagazine(state: WeaponState, capacity: number) {
+  if (!state.magazineInventory) {
+    const rounds = Math.min(capacity, state.reserve);
+    state.reserve -= rounds;
+    return rounds;
+  }
+  const slot = nextMagazineSlot(state);
+  if (slot < 0) return 0;
+  state.magazineInventory.slots[slot] = null;
+  return capacity;
+}
+
 function seatMagazine(state: WeaponState, weapon: AmmoSpec) {
   removeMagazine(state, weapon);
-  if (state.magazineInventory) {
+  if (weapon.handling?.pairedMagazine) {
+    const attached = state.pairedRounds ?? 0, outgoing = state.pairOutgoing ?? 0;
+    const incoming = attached || drawPairedMagazine(state, weapon.capacity);
+    if (!incoming) return;
+    state.pairedRounds = outgoing || (state.pairReverse || !attached ? drawPairedMagazine(state, weapon.capacity) : 0);
+    state.pairReverse = !!attached && !state.pairReverse;
+    delete state.pairOutgoing;
+    state.loadedCapacity = weapon.capacity;
+    state.magazine += incoming;
+  } else if (state.magazineInventory) {
     takeRigMagazine(state);
     if (!state.pendingMagazine) return;
     // Magazines of a group are interchangeable: the gun decides what one holds.
@@ -257,8 +306,8 @@ export function advanceWeapon(state: WeaponState, index: number, dt: number, wea
   state.reloadRemaining = Math.max(0, state.reloadRemaining - dt * rate(rates.reload));
   const after = state.reloadRemaining === 0 ? 1 : reloadProgress(state, index, weapons);
   const crossed = (point: number) => before < point && after >= point;
-  if (crossed(reloadShare(RELOAD_POINTS.out, empty))) removeMagazine(state, weapon);
-  if (crossed(reloadShare(RELOAD_POINTS.take, empty))) takeRigMagazine(state);
+  if (crossed(reloadShare(weapon.handling?.earlyBelt ? .20 : RELOAD_POINTS.out, empty))) removeMagazine(state, weapon);
+  if (!weapon.handling?.pairedMagazine && crossed(reloadShare(weapon.handling?.earlyBelt ? .31 : RELOAD_POINTS.take, empty))) takeRigMagazine(state);
   if (crossed(reloadShare(RELOAD_POINTS.seat, empty))) seatMagazine(state, weapon);
   if (empty && crossed(reloadCommit(true))) {
     // The charging handle: a round from the fresh magazine into the chamber, or the bolt cocked.
@@ -273,7 +322,7 @@ export function fireWeapon(state: WeaponState, index: number, weapons: readonly 
   state.magazine--; state.cooldown = weapon.interval;
   // The next round feeds from the magazine; with none, or none seated, the
   // chamber is empty. An open bolt runs home on its last round and must be cocked.
-  state.chambered = closedBolt(weapon) ? !state.magazineOut && state.magazine > 0 : state.magazine > 0;
+  state.chambered = separateChamber(weapon) ? !state.magazineOut && state.magazine > 0 : state.magazine > 0;
   return true;
 }
 export function movementInput(forward: number, side: number, yaw: number, speed: number, dt: number) {

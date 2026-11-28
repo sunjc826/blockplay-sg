@@ -97,7 +97,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       diffuseColor.rgb *= mix(vec3(0.96, 0.99, 1.0), vec3(0.80, 0.93, 0.97), bend * 0.55);
       // The etching sits on a glass plate, so the periphery bend leaves it alone.
       float line = scopeReticle(p, aa) * (1.0 - smoothstep(0.47, 0.49, r));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.035, 0.028), line);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${reticle === 'accord-ring' ? 'vec3(0.04, 0.46, 0.28)' : 'vec3(0.025, 0.035, 0.028)'}, line);
       // Alignment moves only the shadow, never the image UVs or the etching.
       // The eye box is one true disc that goes fully black; the renderer limits
       // its travel so the central 44% of the radius stays clear. Only the
@@ -235,7 +235,8 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   if (original) original.visible = integrated;
   // A red dot is a red dot whatever field of view the variant asks for.
   const magnification = built?.kind === 'reflex' ? 1 : opticMagnification(weapon);
-  const magnified = magnification > 1.01;
+  const lensPower = Math.max(magnification, ...(weapon.zoomSteps ?? []));
+  const magnified = lensPower > 1.01;
   // Only the reference-approved generic eyepieces are convex. The SAR's
   // integrated sight, G36 and OICW/QTS modules retain their unverified shape.
   // A fictional SAR match telescope is distinct from its integrated variants.
@@ -281,8 +282,10 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     scopeGlass.reflection.surface.position.set(0, aimHeight, rearZ + .0015);
     group.add(scopeGlass.reflection.surface);
   }
-  const main = createLens(magnification, radius, reticle, fitted === 'holo', mount?.main.window ?? built?.window);
-  main.lens.position.set(0, aimHeight, mount?.main.lensZ ?? built?.lens ?? (integrated ? rearZ + .001 : rearZ - .044)); group.add(main.lens);
+  const aimX = weapon.id === 'cc-qts11-launcher' && weapon.zoomSteps ? .058 : 0;
+  if (scopeGlass) scopeGlass.reflection.surface.position.x = aimX;
+  const main = createLens(lensPower, radius, reticle, fitted === 'holo', mount?.main.window ?? built?.window);
+  main.lens.position.set(aimX, aimHeight, mount?.main.lensZ ?? built?.lens ?? (integrated ? rearZ + .001 : rearZ - .044)); group.add(main.lens);
   const barrel = magnified ? createScopeBarrel(radius) : undefined;
   if (barrel) {
     barrel.surface.position.copy(main.lens.position);
@@ -296,7 +299,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     group.add(backing.surface);
   }
   const sight: WeaponSight = { reticle, scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision,
-    reflection: scopeGlass?.reflection ?? housing?.reflection, aimX: 0, roll: 0 };
+    reflection: scopeGlass?.reflection ?? housing?.reflection, aimX, roll: 0 };
   // The offset dot is a second sight in its own right: its own lens, glass and
   // place for the eye, mounted turned over by the roll that stands it upright.
   let dot: ReturnType<typeof createLens> | undefined, dotGlass: ReturnType<typeof createOpticGlass> | undefined;
@@ -345,7 +348,7 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
   const sightLine = new THREE.Vector3(), lensFacing = new THREE.Quaternion();
   /** Gives a magnified lens its picture now, so its first aim changes no material (and compiles no shader). */
   function prepare(sight: WeaponSight) {
-    if (sight.magnification <= 1.01 || sight.lens.material.map === target.texture) return;
+    if ((!sight.scopeEye && sight.magnification <= 1.01) || sight.lens.material.map === target.texture) return;
     sight.lens.material.map = target.texture;
     sight.lens.material.needsUpdate = true;
   }
@@ -359,10 +362,10 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
       if (!sight) return false;
       // Powered reflex dots are gated by the optical aperture and eye alignment,
       // never by the aim button. Only magnified scopes fade with the ADS animation.
-      sight.visibility.value = sight.magnification <= 1.01 ? 1 : THREE.MathUtils.smoothstep(aimProgress, .12, .92);
+      sight.visibility.value = !sight.scopeEye && sight.magnification <= 1.01 ? 1 : THREE.MathUtils.smoothstep(aimProgress, .12, .92);
       if (sight.reflection) sight.reflection.uniforms.aiming.value = THREE.MathUtils.smoothstep(aimProgress, .12, .92);
       sight.lens.visible = active && sight.visibility.value > 0;
-      if (!sight.lens.visible || sight.magnification <= 1.01) return false;
+      if (!sight.lens.visible || (!sight.scopeEye && sight.magnification <= 1.01)) return false;
       // The viewmodel camera is the eye. Lens-local coordinates include both
       // translation and tilt from what the weapon is actually doing; nothing
       // is added here, so the shadow always agrees with the gun on screen.

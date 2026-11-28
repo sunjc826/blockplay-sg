@@ -5,8 +5,8 @@ import type { ExpeditionNpc } from './expedition-npcs';
 import { itemById } from './armory-catalog';
 import { FPS_WEAPONS } from './fps-rules';
 import { buildServiceWeapon } from './service-weapon-models';
-import { applyEnemyWeaponConfig } from './enemy-weapon-models';
-import { disposeModel } from './armory-visuals';
+import { createProfile, previewLoadout } from './armory-state';
+import { disposeModel, dressWeapon } from './armory-visuals';
 import { WORLD_GATEWAYS, getWorldZone, type WorldZoneId } from './world-zones';
 import { createCharacterRig, hashString, type CharacterGesture, type CharacterRig } from './character-rig';
 import { npcCharacterLook, npcIdleGesture } from './character-looks';
@@ -46,7 +46,8 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
     const model = spec && buildServiceWeapon(spec.id); if (!variant || !model) return;
     const group = new THREE.Group(), owned: { dispose(): void }[] = [{ dispose: () => disposeModel(model) }];
     group.name = `drop-${item.id}`; group.position.set(item.x, (item.y ?? 0) + .02, item.z); root.add(group);
-    applyEnemyWeaponConfig(model, spec.id, variant.config);
+    const weapon = previewLoadout(createProfile(), variant, variant.family!).weapons[variant.family!];
+    owned.unshift({ dispose: dressWeapon(model, { ...weapon, equipment: { ...weapon.equipment, skin: '' } }) });
     // On its left side, so the ejection port and the flash hider face up and out.
     model.rotation.set(0, (hashString(item.id) % 628) / 100, Math.PI / 2); model.updateMatrixWorld(true);
     // Rest it on the ground by what is actually showing: a drum or a belt box hangs lower than a magazine.

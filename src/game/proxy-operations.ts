@@ -1,3 +1,4 @@
+import { itemById } from './armory-catalog';
 /** Expedition-only proxy operations. Favor survives district travel in this expedition;
  * encounter targets and cargo never become global faction alliances. */
 export const PROXY_IDS = ['freedom-force', 'collective-cops'] as const;
@@ -6,10 +7,21 @@ export const proxyName = (id: ProxyId) => id === 'freedom-force' ? 'Freedom Forc
 export const proxyRival = (id: ProxyId): ProxyId => id === 'freedom-force' ? 'collective-cops' : 'freedom-force';
 export const PROXY_RULES = { firstIn: 60, cooldown: 420, warning: 18, duration: 180, pursuit: 65, withdrawal: 18, claim: 8, reach: 4, supplies: 60 } as const;
 export const PROXY_REWARDS = {
-  'freedom-force': ['ff-scar-l', 'ff-scar-h', 'ff-longwatch', 'ff-oicw', 'ff-intervention'],
-  'collective-cops': ['sar-proxy-prototype', 'cc-gatekeeper', 'cc-network', 'cc-qts11'],
+  'freedom-force': ['ff-scar-l', 'ff-scar-h', 'ff-longwatch', 'ff-oicw', 'ff-intervention', 'ff-final-authority'],
+  'collective-cops': ['sar-proxy-prototype', 'cc-gatekeeper', 'cc-network', 'cc-qts11', 'cc-bilateral'],
 } as const;
-export const proxyWeaponName = (id: string) => ({ 'ff-scar-l': 'Soft Power · Foreign Aid', 'ff-scar-h': 'Hard Power · Strings Attached', 'ff-longwatch': 'Smart Power · Targeted Assistance', 'ff-oicw': 'Peace Offering · Escalation Clause', 'ff-intervention': 'Foreign Intervention', 'sar-proxy-prototype': 'SAR 21 · Unauthorised Upgrade', 'cc-gatekeeper': 'Strong Objection No. 496 · Final Warning No. 497', 'cc-network': 'Consensus Builder · Unanimous Vote', 'cc-qts11': 'Win-Win Cooperation · Mutual Benefit' })[id] ?? 'Prototype';
+export const proxyWeaponName = (id: string) => itemById(id)?.name ?? 'Prototype';
+/** One draw when cargo spawns. These small pools also give exact deterministic odds in LAN tests. */
+const tickets = (ids: readonly string[]) => ids.flatMap(id => itemById(id)?.tier === 'Ultimate' ? [id] : [id, id, id]);
+const cargoDraws = {
+  'freedom-force': tickets(PROXY_REWARDS['freedom-force']),
+  'collective-cops': tickets(PROXY_REWARDS['collective-cops']),
+  arena: tickets(Object.values(PROXY_REWARDS).flat()),
+};
+export function drawCargo(pool: ProxyId | 'arena', random: () => number) {
+  const entries = cargoDraws[pool];
+  return entries[Math.min(entries.length - 1, Math.floor(random() * entries.length))];
+}
 export type ProxyAction = 'return' | 'rival' | 'keep' | 'carry' | 'deliver';
 export type ProxyPoint = { x: number; y: number; z: number };
 export interface ProxyCampaign {
@@ -46,8 +58,7 @@ export function createProxyOperations(campaign: ProxyCampaign, random: () => num
   function start(at: ProxyPoint, entries: Record<ProxyId, ProxyPoint>) {
     if (operation && (operation.phase !== 'complete' || operation.cargo==='carried')) return false;
     const owner = ++campaign.serial % 2 ? 'freedom-force' : 'collective-cops';
-    const rewards = PROXY_REWARDS[owner];
-    operation = { id: `proxy-${campaign.serial}`, owner, weaponId: rewards[Math.floor(random() * rewards.length)],
+    operation = { id: `proxy-${campaign.serial}`, owner, weaponId: drawCargo(owner, random),
       phase: 'incoming', at: { ...at }, entries: structuredClone(entries), remaining: PROXY_RULES.warning,
       cargo: 'sealed', claim: { 'freedom-force': 0, 'collective-cops': 0 }, targets: { 'freedom-force': [], 'collective-cops': [] }, outcome: '' };
     campaign.nextIn = PROXY_RULES.cooldown; return true;

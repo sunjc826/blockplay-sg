@@ -7,7 +7,7 @@ import type { MapBounds } from './minimap';
 import type { Obstacle } from './marina-collision';
 import { hasItemAccess } from './weapon-rentals';
 import { PROXY_REWARDS } from './proxy-operations';
-import { isLauncherMode, physicalWeaponFamilies } from './weapon-modes';
+import { isLauncherMode, launcherOf, physicalWeaponFamilies } from './weapon-modes';
 
 /**
  * The training range's armoury: a gallery wall of the Armed Forces' issued
@@ -76,7 +76,7 @@ export function takeRangeArmoryWeapon(profile: ArmoryProfile, equipment: Resolve
   if (slot !== 'sidearm') next.carry = { ...restoreCarrySlots(next.carry, access.owned, next.rentals), [slot]: family };
   const resolved = resolveLoadout(next, { deferRentalExpiry: true });
   return { ...equipment, carriedFamilies: resolved.carriedFamilies,
-    weapons: equipment.weapons.map((weapon, index) => index === family ? resolved.weapons[index] : weapon) };
+    weapons: equipment.weapons.map((weapon, index) => index === family || index === launcherOf(family) ? resolved.weapons[index] : weapon) };
 }
 
 /** The family a rack weapon would put down, as `pickupSlot` reads it. */

@@ -1,4 +1,4 @@
-import { createLoadout, type AmmoSpec, type WeaponSpec, type WeaponState } from './fps-rules';
+import { createLoadout, fullLoad, type AmmoSpec, type WeaponSpec, type WeaponState } from './fps-rules';
 import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazineSlotFits, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
 import { carrierKind, restoreCarrier, startingCarrier } from './reserve-carrier';
 import { launcherOf } from './weapon-modes';
@@ -73,8 +73,15 @@ export function createPooledLoadout(specs: readonly PoolSpec[], carried: readonl
   if (checkpoint) states.forEach((fresh, index) => {
     const saved = checkpoint.ammunition[index]; if (!saved) return;
     const capacity = Math.max(1, Math.min(200, rounds(saved.loadedCapacity, specs[index].capacity)));
-    states[index] = { ...saved, loadedCapacity: capacity, magazine: Math.min(capacity + (specs[index].bolt === 'open' ? 0 : 1), rounds(saved.magazine, fresh.magazine)),
+    states[index] = { ...saved, loadedCapacity: capacity, magazine: Math.min(fullLoad({ ...specs[index], capacity }), rounds(saved.magazine, fresh.magazine)),
       reserve: 0, cooldown: 0, reloadRemaining: 0 };
+    if (specs[index].handling?.pairedMagazine) {
+      const state = states[index], limit = specs[index].capacity;
+      state.pairedRounds = Math.min(limit, rounds(saved.pairedRounds, fresh.pairedRounds));
+      state.pairReverse = saved.pairReverse === true;
+      if (state.magazineOut) state.pairOutgoing = Math.min(limit, rounds(saved.pairOutgoing));
+      else delete state.pairOutgoing;
+    }
     const pending = restoreMagazine(saved.pendingMagazine);
     if (pending?.group === magazineGroup(specs[index])) states[index].pendingMagazine = pending;
     else delete states[index].pendingMagazine;

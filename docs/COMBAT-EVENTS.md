@@ -605,7 +605,7 @@ and **Command hunt** in the debug panel can call them directly for review.
 | Event | Automatic eligibility | Weight, medium / high | Composition | Duration |
 | --- | --- | --- | --- | --- |
 | Elite sweep | At least 180 s in the district | 0.35 / 0.55 | Two Sentinel riflemen, one Spectre breacher, one Bastion gunner; all Ultra | 150 s |
-| Command hunt | At least 360 s, with maximum mercenary sector heat at least 0.8 continuously for 45 s | 0.12 / 0.25 | A Sovereign or Regent legendary commander, one Sentinel, one Spectre, one Bastion | 180 s |
+| Command hunt | At least 360 s, with maximum mercenary sector heat at least 0.8 continuously for 45 s | 0.12 / 0.25 | A commander, Sentinel, Spectre and gunner. An 18% roll assigns one Mythic across commander and gunner. Gunners without Long Count draw Rear Guard 40% of the time. | 180 s |
 
 Weights are relative to the other eligible combat events, not per-frame chances.
 Both share a **600 s cooldown**, and only one elite event may be warning or

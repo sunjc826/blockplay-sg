@@ -3,7 +3,7 @@ import { addReserveMagazines, magazineCapacity, reserveRoom } from './magazine-i
 
 /** Full means ready to fire, including after an interrupted reload. */
 export function needsAmmoRefill(state: WeaponState, spec: AmmoSpec) {
-  return state.magazine < fullLoad({ ...spec, capacity: magazineCapacity(state, spec) })
+  return (spec.handling?.pairedMagazine && state.pairedRounds !== spec.capacity) || state.magazine < fullLoad({ ...spec, capacity: magazineCapacity(state, spec) })
     || state.magazineOut === true || state.chambered === false
     || !!state.pendingMagazine || !!state.reloadRemaining || !!state.reloadSaved
     || !!state.magazineInventory && reserveRoom(state);
@@ -18,6 +18,7 @@ export function refillAmmo(state: WeaponState, spec: AmmoSpec) {
     inventory.heldSlots = inventory.heldSlots?.filter(slot => slot !== state.reloadSlot);
   }
   state.magazine = fullLoad({ ...spec, capacity: magazineCapacity(state, spec) });
+  if (spec.handling?.pairedMagazine) { state.pairedRounds = spec.capacity; state.pairReverse = false; delete state.pairOutgoing; }
   state.chambered = true; state.magazineOut = false;
   state.reloadRemaining = 0; state.reloadSaved = 0; state.reloadEmpty = false;
   delete state.pendingMagazine; delete state.reloadSlot; delete state.reloadCapacity;

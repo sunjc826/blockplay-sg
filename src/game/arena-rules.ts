@@ -16,7 +16,7 @@ import { createMerlionController, inMerlionMist, mistBetween, nearMerlion, merli
 import { createSwimmingMovement, SWIMMING, swimmingCanFire, swimmingShotDirection } from './swimming';
 import { isDragonBoat, canPaddle } from './marina-water';
 import { HELICOPTER_AI, chooseAirMission, createHelicopterMission, helicopterMissionControls, planAirRoute, returnHelicopter, updateBoardingReservations, type HelicopterMission } from './helicopter-autopilot';
-import { OICW_GRENADE, isLauncherMode, primaryWeaponFamily, withWeaponModes, launcherOf } from './weapon-modes';
+import { launcherVariant, OICW_GRENADE, isLauncherMode, primaryWeaponFamily, withWeaponModes, launcherOf } from './weapon-modes';
 import { createProxyOperations, PROXY_IDS, PROXY_RULES, proxyName, type ProxyAction, type ProxyCampaign, type ProxyId, type ProxyOperation, type ProxyParticipant, type ProxyPoint, type ProxySnapshot } from './proxy-operations';
 import { PARATROOPERS, dropPoints, planParatroopers } from './paratroopers';
 import { NAVAL, navalRampPoint, planNavalLanding, validReinforcementClocks, type ReinforcementClocks } from './naval-landings';
@@ -68,7 +68,7 @@ import { commandPatrolStops, guardPatrolGoal, type GuardPatrol } from './command
 import { advancePatrolInvestigation, createSectorPatrols, SECTOR_PATROL, type BattlefieldDuty, type PatrolInvestigation, type PatrolSector } from './sector-patrols';
 import { createHeatField, HEAT_TUNING, type HeatBand, type HeatSector } from './faction-heat';
 import { BOT_RANKS, drawRank, type BotRank } from './arena-ranks';
-import { ELITE_SQUAD, eliteRoster, eliteSquadPoints, isEliteEvent, isEliteRole } from './elite-squads';
+import { ELITE_SQUAD, commandHuntWeapons, eliteRoster, eliteSquadPoints, isEliteEvent, isEliteRole } from './elite-squads';
 import { muzzleSignature, sanitizeMuzzle, type MuzzleDevice } from './weapon-accessories';
 import { advanceFoodEffects, applyFoodEffects, arenaFoodModifiers, NO_FOOD, survivesWithAhMa, type ActiveFoodEffects } from './food-effects';
 import { CONSUMABLE_LIMIT, itemById } from './armory-catalog';
@@ -216,7 +216,7 @@ export interface ArenaInput {
   /** Eye position relative to the shared car floor; avoids consuming walking budget on lift travel. */
   liftOffset?: number;
 }
-export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt'> & Partial<Pick<WeaponSpec, 'ballistics'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
+export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
 export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
 export interface ArenaVitals { health: number; armor: number }
@@ -738,7 +738,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const issued = chooseArmament(entry.role, armamentRandom, entry.rank?.kit); entry.actor.weapon = issued.family; entry.actor.variant = issued.id;
       // What they carry is what they fire: the variant's damage, falloff, cycle, magazine and reload.
       entry.spec = fittedVariantSpec(issued) ?? undefined;
-      if (entry.spec) entry.weapons[issued.family] = sanitizeWeapons([entry.spec])[0];
+      if (entry.spec) entry.weapons[issued.family] = sanitizeWeapons([{ ...entry.spec, equipment: { variant: issued.id } }])[0];
       entry.medkits = (entry.role.medkits ?? 1) + (entry.rank?.medkits ?? 0);
     }
     const respawnChoice = respawnChoices.get(entry.actor.id);
@@ -765,6 +765,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
       ...(Number.isFinite(w.rentalRemainingMs) && w.rentalRemainingMs! >= 0 ? { rentalRemainingMs: w.rentalRemainingMs } : {}),
       ...(itemById(w.equipment?.variant ?? '')?.category === 'weapon' ? { equipment: { variant: w.equipment!.variant } } : {}),
+      handling: itemById(w.equipment?.variant ?? '')?.handling,
       requiresMount: w.requiresMount === true, bolt: w.bolt === 'open' ? 'open' : 'closed',
       damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 200) : 36,
       interval: Number.isFinite(w.interval) ? clamp(w.interval, 0.06, 3) : 0.12,
@@ -1804,18 +1805,22 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const d = event.descriptor, roster = eliteRoster(d.kind);
     if (!d.origin || members.size + roster.length > MAX_ARENA_ACTORS || !eliteSlotsClear(d, d.origin)) return false;
     const points = eliteSquadPoints(d.origin, d.heading);
+    const signatures = d.kind === 'command-hunt' ? commandHuntWeapons() : {};
     roster.forEach((roleId, slot) => {
-      const role = getArenaRole(roleId)!, at = points[slot];
+      let role = getArenaRole(roleId)!;
+      const at = points[slot], signature = signatures[roleId];
+      if (signature) role = { ...role, armament: [{ variant: signature, weight: 1 }] };
       const entry = addMember(`${d.id}-elite-${slot}`, role.name, role.armor, role.absorption, FPS_WEAPONS, false, undefined, role)!;
       entry.role = role; entry.healthMax = role.health;
       Object.assign(entry.actor, { bot: true, role: role.id, faction: DEFAULT_BOT_FACTION, squad: d.id });
       spawn(entry, { ...at, y: floorAt({ ...at, y: (bounds.groundHeight?.(at.x, at.z) ?? 0) + 3.5 }), yaw: d.heading });
       entry.temporary = { event: d.id, from: elapsed }; entry.shieldUntil = 0;
-      entry.actor.name = slot === 0 && d.kind === 'command-hunt' ? 'Legendary Commander' : `Ultra ${role.name.replace(' rifleman', '').replace(' breacher', '').replace(' gunner', '')}`;
+      const tier = itemById(entry.actor.variant ?? '')?.tier ?? 'Ultra';
+      entry.actor.name = tier + ' ' + (roleId === 'elite-commander' ? 'Commander' : role.name.replace(/ (rifleman|breacher|gunner)$/, ''));
       entry.mission = { ...d.target }; entry.actor.objective = d.kind;
     });
     event.crew = d.kind === 'command-hunt' ? 'Command squad' : 'Elite squad';
-    announce(d.kind === 'command-hunt' ? 'Command squad deployed · leader carries a Legendary rifle' : 'Elite sweep deployed · recover Ultra weapons from fallen specialists');
+    announce(d.kind === 'command-hunt' ? (Object.values(signatures).some(id => itemById(id!)?.tier === 'Mythic') ? 'Command squad deployed · Mythic carrier identified' : 'Command squad deployed · leader carries a Legendary rifle') : 'Elite sweep deployed · recover Ultra weapons from fallen specialists');
     return true;
   }
   /** A height `clear` metres over every roof round `center` out to `radius`, and at least `least` over the ground there. */
@@ -4333,7 +4338,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.weapons[family] = sanitizeWeapons([{ ...spec, equipment: { variant: item.id } }])[0];
     entry.ammo[family] = hostAmmo(entry.weapons[family]);
     const launcher = launcherOf(family);
-    if (launcher !== undefined) entry.ammo[launcher] = hostAmmo(entry.weapons[launcher]);
+    if (launcher !== undefined) {
+      const mode = itemById(launcherVariant(launcher, item.id)!)!;
+      entry.weapons[launcher] = sanitizeWeapons([{ ...fittedVariantSpec(mode)!, equipment: { variant: mode.id } }])[0];
+      entry.ammo[launcher] = hostAmmo(entry.weapons[launcher]);
+    }
     entry.actor.weapon = family; entry.wasReloading = false;
     if (drop === centralDrop) entry.actor.centralAward = item.id;
     if (entry.actor.bot) {

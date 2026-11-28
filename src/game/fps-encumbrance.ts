@@ -21,18 +21,24 @@ export function equipmentMovement(equipment: ResolvedLoadout, active: number,
   const carriedWeapons = equipment.carriedFamilies.map(index => ({ weapon: equipment.weapons[index], index }));
   const weaponsKg = carriedWeapons.reduce((kg, { weapon }) => kg + bounded(weapon.weightKg, 3, 100), 0);
   const states = ammunition ?? createPooledLoadout(equipment.weapons, equipment.carriedFamilies);
+  // Signature cargo includes its extra rounds in the parent's loaded carry allowance.
+  const carriedRounds = (capacity: number, family: number) => Math.min(capacity, equipment.weapons[family]?.handling?.carryCapacity ?? capacity);
   const inventories = new Set<object>();
   const ammoKg = carriedWeapons.reduce((kg, { weapon, index }) => {
     const state = states[index], inventory = state?.magazineInventory;
     let reserve = 0;
     if (inventory && !inventories.has(inventory)) {
       inventories.add(inventory);
-      reserve = inventory.slots.reduce((sum, mag) => sum + (mag ? mag.capacity * roundWeightKg(mag.caliberMm) : 0), 0);
-      if (inventory.carrier?.kind === 'pack') reserve += inventory.carrier.magazines.reduce((sum, mag) => sum + mag.capacity * roundWeightKg(mag.caliberMm), 0);
+      reserve = inventory.slots.reduce((sum, mag) => sum + (mag ? carriedRounds(mag.capacity, mag.family) * roundWeightKg(mag.caliberMm) : 0), 0);
+      if (inventory.carrier?.kind === 'pack') reserve += inventory.carrier.magazines.reduce((sum, mag) => sum + carriedRounds(mag.capacity, mag.family) * roundWeightKg(mag.caliberMm), 0);
     } else if (!inventory) reserve = bounded(state?.reserve, weapon.reserve, Number.MAX_SAFE_INTEGER) * roundWeightKg(weapon.caliberMm);
     const pending = state?.pendingMagazine;
-    return kg + bounded(state?.magazine, weapon.capacity, 201) * roundWeightKg(weapon.caliberMm) + reserve +
-      (pending ? pending.capacity * roundWeightKg(pending.caliberMm) : 0);
+    const cap = weapon.handling?.carryCapacity;
+    const loaded = bounded(state?.magazine, weapon.capacity, 201);
+    const weighted = cap === undefined ? loaded : Math.max(0, loaded - (weapon.capacity - cap));
+    const pair = bounded(state?.pairedRounds, 0, weapon.capacity) + bounded(state?.pairOutgoing, 0, weapon.capacity);
+    return kg + (weighted + pair) * roundWeightKg(weapon.caliberMm) + reserve +
+      (pending ? carriedRounds(pending.capacity, pending.family) * roundWeightKg(pending.caliberMm) : 0);
   }, 0);
   // Non-expedition exercises keep an immutable loadout but empty their belt as
   // they go, so what is still carried is weighed rather than what came in.

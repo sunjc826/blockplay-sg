@@ -216,17 +216,17 @@ describe('the dossier', () => {
 describe('the kitted tiers', () => {
   const shop = ARMORY_CATALOG.filter(item => item.category === 'weapon' && item.price > 0 && !item.source);
   const of = (tier: string) => shop.filter(item => item.tier === tier);
-  it('ranks rarity Issued up to Mythic', () => {
-    expect(ITEM_TIERS).toEqual(['Issued', 'Field', 'Elite', 'Ultra', 'Legendary', 'Mythic']);
+  it('ranks rarity Issued through Ultimate', () => {
+    expect(ITEM_TIERS).toEqual(['Issued', 'Field', 'Elite', 'Ultra', 'Legendary', 'Mythic', 'Ultimate']);
     expect(tierRank('Mythic')).toBeGreaterThan(tierRank('Legendary'));
     expect(tierRank('Ultra')).toBeGreaterThan(tierRank('Elite'));
   });
-  it('gives the top three to variants carrying accessories, sold for tokens', () => {
+  it('gives the upper rental tiers fixed equipment and token prices', () => {
     for (const tier of ['Ultra', 'Legendary', 'Mythic'] as const) for (const item of of(tier)) {
-      expect(item.fitted?.some(part => part.accessories), item.id).toBe(true);
+      expect(item.build?.length || item.fitted?.length, item.id).toBeGreaterThan(0);
       expect(item.currency, item.id).toBe('tokens');
     }
-    expect(of('Mythic').map(item => item.id).sort()).toEqual(['m16-museum', 'p30-atas', 'sar-twoeyes']);
+    expect(of('Mythic').map(item => item.id).sort()).toEqual(['cis50-port', 'm16-museum', 'mag-full-shift', 'p30-atas', 'sar-twoeyes', 'ult-one-drum']);
   });
   it('unlocks a higher tier later than the tier below it, on average', () => {
     const level = (tier: string) => of(tier).reduce((sum, item) => sum + (item.requiredLevel ?? 1), 0) / of(tier).length;
@@ -235,7 +235,7 @@ describe('the kitted tiers', () => {
   });
   it('draws each tier in its own colours', () => {
     const ids = ITEM_TIERS.map(tier => resolveEffectStyle({ variant: ARMORY_CATALOG.find(item => item.category === 'weapon' && item.tier === tier)!.id }).id.split(':')[0]);
-    expect(ids).toEqual(['issued', 'field', 'elite', 'ultra', 'legendary', 'mythic']);
+    expect(ids).toEqual(['issued', 'field', 'elite', 'ultra', 'legendary', 'mythic', 'ultimate']);
     expect(resolveEffectStyle({ variant: 'sar-twoeyes' }).tracer.colour).not.toBe(resolveEffectStyle({ variant: 'sar-marksman' }).tracer.colour);
   });
 });

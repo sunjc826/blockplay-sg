@@ -1,4 +1,4 @@
-import { PROXY_REWARDS } from './proxy-operations';
+import { drawCargo, PROXY_REWARDS } from './proxy-operations';
 import { itemById } from './armory-catalog';
 import { DEFAULT_VARIANTS, validWeaponIndex } from './fps-rules';
 import { physicalWeaponFamilies, primaryWeaponFamily, withWeaponModes } from './weapon-modes';
@@ -18,7 +18,7 @@ export function contestsCentralDrop(actor: Contestant, claimant: FactionActor, d
     && Math.hypot(actor.x - drop.x, actor.z - drop.z) <= CENTRAL_DROP.contestRadius;
 }
 export function rollCentralWeapon(random = Math.random) {
-  return itemById(centralWeapons[Math.floor(random() * centralWeapons.length)])!;
+  return itemById(drawCargo('arena', random))!;
 }
 export interface MatchWeaponDrop { id: string; catalogId: string; x: number; y: number; z: number; expires: number; claim?: { by: string; until: number } }
 /** Persistent receipt: later snapshots recover the entire current-life kit. */

@@ -120,7 +120,7 @@ const MYTHIC_STYLE: EffectStyle = {
   brass: { colour: '#f0c24a', metalness: .98, roughness: .14 },
   scorch: .78,
 };
-const TIERS: Record<string, EffectStyle> = { Issued: ISSUED_STYLE, Field: FIELD_STYLE, Elite: ELITE_STYLE, Ultra: ULTRA_STYLE, Legendary: LEGENDARY_STYLE, Mythic: MYTHIC_STYLE };
+const TIERS: Record<string, EffectStyle> = { Issued: ISSUED_STYLE, Field: FIELD_STYLE, Elite: ELITE_STYLE, Ultra: ULTRA_STYLE, Legendary: LEGENDARY_STYLE, Ultimate: { ...MYTHIC_STYLE, id: 'ultimate', name: 'Ultimate' }, Mythic: MYTHIC_STYLE };
 /** How far each part of the shot is pulled towards the weapon's accent colour. */
 const ACCENT_MIX: Record<string, number> = { star: .34, cone: .42, light: .3, core: .1, tracer: .3, sparkCold: .26 };
 

@@ -60,9 +60,7 @@ Clear opponents within five metres, look at the weapon and press **E** (or tap
 taking damage or an opponent entering the circle interrupts the attempt. Starting
 a claim ends spawn protection. Bots follow the same rules.
 
-Each drop rolls uniformly across the five Freedom Force and four Collective Corps
-cargo weapons. All nine are Mythic, including the Corps’ SAR 21 · Unauthorised
-Upgrade. The two integral launchers come with their parent rifles. The winner
+Each drop draws from nine Mythic and two Ultimate cargo weapons. Each Mythic has three tickets, including the Corps’ SAR 21 · Unauthorised Upgrade. Final Authority and Bilateral Accord have one ticket each. The chance of any Ultimate is 2/29 (6.90%). The two integral launchers come with their parent rifles. The winner
 uses an existing carry slot and gets the loaded magazine.
 Compatible spares they already carry still work. Each operator can claim once
 per life. The borrowed weapon disappears on death.

@@ -29,7 +29,7 @@ Movement/fire stop while choosing, but the world continues.
 | --- | --- | --- |
 | Return to owner | Owner +15; rival unchanged | Relinquish the prototype; surviving owner cell withdraws |
 | Hand over to rival | Rival +12; owner −20 | Owner pursues the player; requires a surviving recipient |
-| Keep upgrade | Owner −20; rival unchanged | The crate’s selected Mythic weapon, for the current life |
+| Keep upgrade | Owner −20; rival unchanged | The crate’s selected Mythic or Ultimate weapon, for the current life |
 | Carry to Armed Forces | Owner −20; rival unchanged | Deliver within 4 m of an operational friendly facility for up to 60 district supplies, full equipment repair and immediate deployment readiness |
 
 Delivery requires a real beneficiary: damaged equipment, a deployment cooldown,
@@ -74,14 +74,13 @@ favor penalty. Outcomes and actual rewards appear in the comms feed.
 
 ## Equipment and implementation boundaries
 
-Freedom Force crates roll one of five faction weapons with equal probability
-when the operation spawns: **Soft Power · Foreign Aid** (SCAR-L, 5.56 mm,
+Freedom Force crates draw once when the operation spawns. The Mythic entries are **Soft Power · Foreign Aid** (SCAR-L, 5.56 mm,
 30-round magazines, reflex sight), **Hard Power · Strings Attached** (SCAR-H,
 7.62 mm, 20-round magazines, 2× optic), or **Smart Power · Targeted Assistance** (semi-automatic
 precision rifle, 7.62 mm, 10-round magazines, 4× optic), **Peace Offering ·
 Escalation Clause** (40-round 5.56 mm rifle and separate 6-round 20 mm impact
 launcher, shared 4× sight), or **Foreign Intervention** (7-round .408 bolt-action
-sniper, 6× sight and deployable bipod). All five are Mythic; each has a 20% chance. The selection remains
+sniper, 6× sight and deployable bipod). Each of those five Mythics has a 3/16 chance. Ultimate **Foreign Intervention · Final Authority** has a 1/16 chance. The selection remains
 fixed through warning, inspection and recovery; the choice panel names the
 weapon before acting. Freedom Force cargo never grants a SAR 21.
 
@@ -93,8 +92,7 @@ with a loaded magazine and up to four spare magazines in available rig slots.
 It grants no permanent ownership and is removed on death, including after
 travel.
 
-Collective Corps crates roll one of four rewards with equal probability when the
-operation spawns: **SAR 21 · Unauthorised Upgrade** (the existing retrofit, on
+Collective Corps crates draw from four Mythics at 3/13 each and Ultimate **Win-Win Cooperation · Bilateral Accord** at 1/13. The Mythics are **SAR 21 · Unauthorised Upgrade** (the existing retrofit, on
 standard rifle magazines), **Strong Objection No. 496 · Final Warning No. 497**
 (QBZ-95-inspired 5.8 mm bullpup, reflex sight, fastest up close, slowest reload),
 **Consensus Builder · Unanimous Vote** (QBZ-191-inspired 5.8 mm rifle, 3× sight,

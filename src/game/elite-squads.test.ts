@@ -7,7 +7,7 @@ import { validArenaSnapshot } from './arena-runtime';
 import { getArenaRole, listArenaRoles } from './arena-roles';
 import { arenaCharacterLook, arenaRoleColor } from './character-looks';
 import { ENEMY_ULTRA_CATALOG } from './enemy-ultra-catalog';
-import { ELITE_SQUAD, eliteRoster, eliteSquadPoints, isEliteEvent } from './elite-squads';
+import { ELITE_SQUAD, commandHuntWeapons, eliteRoster, eliteSquadPoints, isEliteEvent } from './elite-squads';
 import { COMBAT_TABLES, createCombatDirector } from './combat-director';
 import { combatRandom, combatTimeline, getCombatEvent } from './combat-events';
 import { createExpeditionLoot, createFieldEquipment, equipFieldLoot, rollZoneWeapon } from './expedition-loot';
@@ -103,6 +103,14 @@ describe('rare squad director', () => {
 });
 
 describe('elite deployment and combat', () => {
+  it('issues at most one Mythic, and gives an eligible gunner an independent Rear Guard draw', () => {
+    const roll = (...values: number[]) => commandHuntWeapons(() => values.shift()!);
+    expect(roll(.18, .4)).toEqual({});
+    expect(roll(.18, .399)).toEqual({ 'elite-gunner': 'mg4-rear-guard' });
+    expect(roll(.179, 0, .8)).toEqual({ 'elite-commander': 'xm8-standard-bearer' });
+    expect(roll(0, .5, .3)).toEqual({ 'elite-commander': 'g36-quartermaster', 'elite-gunner': 'mg4-rear-guard' });
+    expect(roll(0, .99)).toEqual({ 'elite-gunner': 'mg4-long-count' });
+  });
   it.each(['elite-sweep', 'command-hunt'])('fields four veterans after the full warning: %s', kind => {
     const sim = arena(), event = start(sim, kind);
     expect(event).toBeTruthy();
@@ -118,7 +126,9 @@ describe('elite deployment and combat', () => {
       expect(actor.health).toBe(getArenaRole(actor.role)!.health);
       expect(Math.hypot(actor.x, actor.z)).toBeGreaterThan(ELITE_SQUAD.minimumDistance - .5);
       expect(actor.faction).toBe('mercenaries');
-      expect(itemById(actor.variant!)!.tier).toBe(actor.role === 'elite-commander' ? 'Legendary' : 'Ultra');
+      const allowed = kind === 'command-hunt' && actor.role === 'elite-commander' ? ['Legendary', 'Mythic']
+        : kind === 'command-hunt' && actor.role === 'elite-gunner' ? ['Ultra', 'Legendary', 'Mythic'] : ['Ultra'];
+      expect(allowed).toContain(itemById(actor.variant!)!.tier);
     }
     expect(validArenaSnapshot(JSON.parse(JSON.stringify(sim.snapshot())))).toBe(true);
     const positions = actors.map(a => ({ x: a.x, z: a.z }));

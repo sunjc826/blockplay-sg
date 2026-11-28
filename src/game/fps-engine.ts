@@ -120,7 +120,7 @@ import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ADS_VIEW_FOV, HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
+import { ADS_VIEW_FOV, HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, replacePooledWeapon, type AmmoPools } from './ammo-pools';
 import { firstVisibleHit, visibleHits } from './fps-raycast';
@@ -858,7 +858,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (debugDatasets) canvas.dataset.reserveCarrier = JSON.stringify({ ...carrierHud(), position: maid?.position, walking: maid?.walking,
       stock: carrierStock()?.magazines, held: reserveTransferHeld });
   }
-  let triggerSpent = false, dryFireSpent = false;
+  let triggerSpent = false, dryFireSpent = false, burstLeft = 0;
   let lastLookYaw = yaw, lastLookPitch = pitch, lookLagX = 0, lookLagY = 0;
   // What throws a scoped gun off the eye besides turning: strafes, jumps, landings and shots (see scope-shadow).
   const scopeSway = createScopeShadow();
@@ -1077,7 +1077,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const proxy = hud.arena?.proxies?.operation;
     hud.proxyReach = !!proxy && proxy.phase === 'contested' && proxy.cargo === 'sealed' && !proxy.decision && !vehicles.active && hud.arenaSelf?.alive === true && Math.hypot(proxy.at.x-position.x,proxy.at.z-position.z)<=4 && Math.abs(proxy.at.y-vertical)<2;
     if (hud.proxyMenu && (!hud.proxyReach || hud.phase !== 'playing')) { closeProxyMenu(false); return; }
-    onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
+    onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true, state), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
       mapContactRange, mapMarkers: [
         ...(hud.arena?.weaponDrops ?? []).filter(d => isCentralDrop(d.id)).map((d): MinimapMarker => ({
           id: d.id, x: d.x, z: d.z, kind: 'checkpoint', active: true, label: `${itemById(d.catalogId)!.tier} weapon drop`,
@@ -1130,7 +1130,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     minimapSeen = minimapSightings(camera, world.scene, hud.arenaSelf, hud.arena?.actors ?? [], combatSubjects(true), clouds, range);
     return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
   };
-  const clearInput = () => { cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); prone = false; keys.clear(); trigger = false; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
+  const clearInput = () => { cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
   function configureDebug(value: FpsDebugSettings) {
     if (!debugAvailable || disposed) return;
     const fraction = hud.health / hud.maxHealth;
@@ -1463,13 +1463,15 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (reserveRoom(loadout[hud.weapon])) applyQuickItem(ammo);
     }
     if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive) && (!vehicles.active || vehicles.canUseFirearm) && beginReload(loadout[hud.weapon], hud.weapon, specs)) {
+      burstLeft = 0;
       emptyReload[hud.weapon] = loadout[hud.weapon].reloadEmpty === true;
       reloadGate = armReloadGate(trigger, sprintIntent); pullBuffer = 0;
       radioCall('reload');
       arenaRuntime?.reload(hud.weapon, specs[hud.weapon].capacity); ads = false; touchAim = false; actualAim = false;
       // A resumed M16 reload begins partway through a gesture whose sound may already have played.
-      previousReloadRemaining = specs[hud.weapon].id === 'm16-inspired'
-        ? loadout[hud.weapon].reloadRemaining / reloadDuration(specs[hud.weapon], emptyReload[hud.weapon]) : 1;
+      const spec = specs[hud.weapon], state = loadout[hud.weapon], empty = emptyReload[hud.weapon];
+      previousReloadRemaining = spec.id === 'm16-inspired' || spec.handling?.earlyBelt
+        ? 1 - reloadAnimationProgress(spec, 1 - state.reloadRemaining / reloadDuration(spec, empty, state), empty) : 1;
       publish();
     }
   }
@@ -1485,7 +1487,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (grenadeHeld) { grenadeHeld = null; publish(); }
     if (hud.phase === 'deploying' || deploymentIntro.active || hud.phase === 'loading' || hud.phase === 'error' || index === hud.weapon || !validWeaponIndex(index) || !equipment.carriedFamilies.includes(index)) return;
     stopInspect(); stopReload(); endSupply();
-    trigger = false; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; emptyFireAudio.clear(); ads = false; touchAim = false; resetWeaponRecoil(); cantWanted = false; cant = 0;
+    trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; emptyFireAudio.clear();
+    const shoulderedMode = primaryWeaponFamily(index) === primaryWeaponFamily(hud.weapon) && specs[primaryWeaponFamily(index)].equipment.variant === 'cc-bilateral';
+    if (!shoulderedMode) { ads = false; touchAim = false; }
+    resetWeaponRecoil(); cantWanted = false; cant = 0;
     const previous = hud.weapon;
     weaponSwitch = hud.phase === 'playing' && !vehicles.active && !swimming() && weapons[previous] && equipment.carriedFamilies.includes(previous)
       ? beginWeaponSwitch(previous, index, specs) : null;
@@ -1759,7 +1764,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         loadout = replacePooledWeapon(loadout, previousSpecs, previousCarry, specs, equipment.carriedFamilies, family);
       }
       arenaRuntime.updateLoadout(fieldProfile);
-      undress.splice(0).forEach(dispose => dispose()); weapons.forEach((model, index) => undress.push(dressCarriedWeapon(model, specs[index])));
+      undress.splice(0).forEach(dispose => dispose());
+      weapons.forEach((model, i) => { undress.push(dressCarriedWeapon(model, specs[i])); weaponStyles[i] = effectStyleForWeapon(specs[i]); });
+      effects.setStyles(weaponStyles, family);
       switchWeapon(family); expedition.onEquipment(copyProfile(fieldProfile));
       hud.lootNotice = !changed && wasCarried ? `+${specs[family].capacity} rounds for ${specs[family].name}.` : `${item.name} equipped for this expedition.`;
     } else if (collected.kind === 'armor' && item && armorResult) {
@@ -1807,7 +1814,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     // Equipping a pickup must preserve held movement, stance and momentum.
     weaponSwitch = null; stopInspect(); reloadAudio.clear(); supplyUse = null;
-    trigger = false; pullBuffer = 0; triggerSpent = false; dryFireSpent = false;
+    trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false;
     ads = touchAim = actualAim = false; resetWeaponRecoil();
     undress.splice(0).forEach(dispose => dispose());
     weapons.forEach((model, i) => { undress.push(dressCarriedWeapon(model, specs[i])); model.visible = i === family; weaponStyles[i] = effectStyleForWeapon(specs[i]); });
@@ -1926,14 +1933,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   /** A fresh press is a new pull, buffered until it fires or `TRIGGER_BUFFER` runs out. */
   function pullTrigger(held: boolean) {
-    if (hud.streakPlacement) { if (held) confirmStreak(); trigger = false; pullBuffer = 0; return; }
+    if (hud.streakPlacement) { if (held) confirmStreak(); trigger = false; burstLeft = 0; pullBuffer = 0; return; }
     if ((hud.mapExpanded || wheel || recoveryPicker || grenadePicker) && held) return;
     if (grenadeHeld) {
       if (hud.phase !== 'playing' || hud.proxyMenu || arenaConditionModifiers(conditions).frozen) return;
       grenadeFireHeld = held;
       if (held && grenadeHeld.ready >= GRENADE_READY_SECONDS) grenadeHeld.pinned = true;
       else if (!held && grenadeHeld.pinned) swingGrenade();
-      trigger = false; pullBuffer = 0; return;
+      trigger = false; burstLeft = 0; pullBuffer = 0; return;
     }
     if (arenaConditionModifiers(conditions).frozen) return;
     if (held) stopInspect();
@@ -2136,6 +2143,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         arenaRuntime?.updateLoadout(fieldProfile);
         undress.splice(0).forEach(dispose=>dispose()); weapons.forEach((model,index)=>undress.push(dressCarriedWeapon(model,specs[index])));
         weaponStyles[family] = effectStyleForWeapon(specs[family]);
+        const launcher = launcherOf(family);
+        if (launcher !== undefined) weaponStyles[launcher] = effectStyleForWeapon(specs[launcher]);
+        effects.setStyles(weaponStyles, family);
         switchWeapon(family); expedition.onEquipment(copyProfile(fieldProfile));
       }
       if (menuWasOpen) closeProxyMenu();
@@ -2419,7 +2429,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const releasePointer = (event: PointerEvent) => {
     if (overviewDrag?.id === event.pointerId) overviewDrag = null;
     if (drag?.id === event.pointerId) drag = null;
-    if (event.pointerType !== 'touch') { trigger = false; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; emptyFireAudio.clear(); ads = false; }
+    if (event.pointerType !== 'touch') { trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; emptyFireAudio.clear(); ads = false; }
   };
   const lockchange = () => {
     const locked = document.pointerLockElement === canvas;
@@ -2881,7 +2891,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     wasAiming = aiming;
     actualAim = aiming;
     // Heavier carry costs time to settle the sights as well as ground speed.
-    aimProgress = THREE.MathUtils.damp(aimProgress, aiming ? 1 : 0, 15 * (aiming ? movement().aimSpeed * aimSpeedScale(foodEffects) * arenaConditionModifiers(conditions).aim : 1), dt);
+    aimProgress = THREE.MathUtils.damp(aimProgress, aiming ? 1 : 0, 15 * (aiming ? movement().aimSpeed * (specs[hud.weapon].handling?.aimSpeed ?? 1) * aimSpeedScale(foodEffects) * arenaConditionModifiers(conditions).aim : 1), dt);
     const aim = smoothStep(aimProgress);
     rig.visible = (!options.arena || hud.arenaSelf?.alive !== false) && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
     const poseStance = stance(), crouching = poseStance !== 'stand' && !slide.active;
@@ -2940,11 +2950,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // A laser that is switched off still weighs the gun down, but it no longer shows where the round goes.
     const fitted = specs[hud.weapon].accessories;
     spreadAngle = weaponSpread(bloom[hud.weapon], hud.weapon, aim, crouching, moving) * accessorySpreadScale(fittedWeaponDevices(weaponDevices, fitted).laser ? fitted : { ...fitted, rail: undefined }, aim);
+    if (moving && !prone) spreadAngle *= specs[hud.weapon].handling?.walkingSpread ?? 1;
+    if (bloom[hud.weapon].amount > .01) spreadAngle *= specs[hud.weapon].handling?.sustainedSpread ?? 1;
     spreadAngle *= slideSpread(slide);
     if(swimming()) spreadAngle=Math.max(spreadAngle,THREE.MathUtils.lerp(SWIMMING.spread,SWIMMING.aimSpread,aim));
     const spreadPixels = Math.tan(spreadAngle) * canvas.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     hud.crosshairSpread = THREE.MathUtils.damp(hud.crosshairSpread, Math.max(3, spreadPixels), 20, dt);
-    const state = loadout[hud.weapon], remaining = state.reloadRemaining / reloadDuration(specs[hud.weapon], emptyReload[hud.weapon]);
+    const state = loadout[hud.weapon], spec = specs[hud.weapon], empty = emptyReload[hud.weapon];
+    const clockRemaining = state.reloadRemaining / reloadDuration(spec, empty, state);
+    const remaining = 1 - reloadAnimationProgress(spec, 1 - clockRemaining, empty);
+    const savedPose = reloadAnimationProgress(spec, state.reloadSaved ?? 0, empty);
     const intro = deploymentIntro.active ? deploymentIntro.frame(vertical + visualEye, pitch, deploymentRoof) : null;
     const readyProgress = intro?.weaponVisible ? intro.ready : undefined;
     if (intro) {
@@ -2962,7 +2977,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     canvas.dataset.deploymentIntro = hud.phase === 'deploying' ? intro?.stage ?? '' : '';
     canvas.dataset.deploymentCamera = JSON.stringify({ x: camera.position.x, y: camera.position.y, z: camera.position.z, pitch: camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov, near: camera.near, far: camera.far, ready: readyProgress ?? null, speed: intro?.speed ?? 0, blur: intro?.blur ?? 0 });
     const progress = remaining > 0 ? 1 - remaining : null;
-    const beltProgress = progress ?? (specs[hud.weapon].feed === 'belt' ? state.reloadSaved ?? 0 : 0);
+    const beltProgress = progress ?? (specs[hud.weapon].feed === 'belt' ? savedPose : 0);
+    if (specs[hud.weapon].handling?.pairedMagazine) {
+      const primary = weapons[hud.weapon]?.getObjectByName('g36-inspired__config-magazine-30');
+      const mate = weapons[hud.weapon]?.getObjectByName('quartermaster-mate');
+      if (primary && mate) { primary.position.x = state.pairReverse ? -.04 : 0; mate.position.x = primary.position.x + .04; }
+    }
     const reloadStyle = getReloadStyle();
     canvas.dataset.reloadStyle = reloadStyle;
     const motion = readyProgress === undefined
@@ -2983,7 +3003,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     cant = THREE.MathUtils.damp(cant, cantWanted && offsetSight && remaining <= 0 ? 1 : 0, 14, dt);
     if (cant < .001) cant = 0;
     const roll = offsetSight ? cant * offsetSight.roll : 0;
-    const eyeX = offsetSight ? cant * (offsetSight.aimX * Math.cos(roll) - offsetSight.aimHeight * Math.sin(roll)) : 0;
+    const mainEyeX = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon])?.aimX ?? 0 : 0;
+    const eyeX = offsetSight ? THREE.MathUtils.lerp(mainEyeX, offsetSight.aimX * Math.cos(roll) - offsetSight.aimHeight * Math.sin(roll), cant) : mainEyeX;
     const eyeY = THREE.MathUtils.lerp(handling[hud.weapon]?.aimHeight ?? .435, offsetSight ? offsetSight.aimX * Math.sin(roll) + offsetSight.aimHeight * Math.cos(roll) : 0, offsetSight ? cant : 0);
     const eyeDepth = THREE.MathUtils.lerp(handling[hud.weapon]?.aimDepth ?? -.47, offsetSight?.aimDepth ?? 0, offsetSight ? cant : 0);
     // Integral modes keep the parent gun's carry and fitted weight.
@@ -3038,13 +3059,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       rig.quaternion.premultiply(turnLagTurn);
     }
     if (debugDatasets) { canvas.dataset.aimedTurnLag = JSON.stringify([turnLag.yaw * turnLagWeight, turnLag.pitch * turnLagWeight]); canvas.dataset.scopeTilt = JSON.stringify([tiltYaw * turnLagWeight, tiltPitch * turnLagWeight]); }
-    if (state.reloadSlot !== undefined && state.reloadSlot >= 0) {
+    const reachForPouch = !spec.handling?.pairedMagazine || (state.reloadSeconds ?? 0) >= 2.35;
+    if (reachForPouch && state.reloadSlot !== undefined && state.reloadSlot >= 0) {
       const pocketPose = pouchWeaponOffset(specs[hud.weapon].feed === 'belt' ? beltProgress : progress, emptyReload[hud.weapon]);
       rig.position.x += pocketPose.x; rig.position.y += pocketPose.y; rig.position.z += pocketPose.z;
       rig.rotation.y += pocketPose.yaw; rig.rotation.z += pocketPose.roll;
     }
     viewScene.updateMatrixWorld(true);
-    const reaching = state.reloadSlot !== undefined && (progress !== null || state.magazineOut);
+    const reaching = reachForPouch && state.reloadSlot !== undefined && (progress !== null || state.magazineOut);
     const sourceMagazine = state.pendingMagazine ?? state.magazineInventory?.slots[state.reloadSlot ?? -1] ?? (state.reserveMagazine ? { ...state.reserveMagazine, capacity: magazineCapacity(state, specs[hud.weapon]) } : undefined);
     const source = reaching && sourceMagazine ? playerBody.magazineSource(state.reloadSlot!, sourceMagazine) : null;
     // The foreground camera can use a narrower FOV than the body camera. Match
@@ -3053,7 +3075,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const worldToView = source ? new THREE.Matrix4().makeScale(projectionScale, projectionScale, 1).multiply(camera.matrixWorldInverse) : null;
     handling.forEach((model, i) => model.update(i === hud.weapon ? progress : null, emptyReload[i],
       i === hud.weapon ? { prone: prone && hud.phase === 'playing', grounded: onGround, speed, eyeHeight: bodyMotion.eye, dt } : undefined, i === hud.weapon ? readyProgress : undefined,
-      i === hud.weapon ? { source: source && worldToView ? { ...source, worldToView } : undefined, magazineOut: state.magazineOut === true, pending: !!state.pendingMagazine, capacity: state.pendingMagazine ? specs[i].capacity : magazineCapacity(state, specs[i]), baseCapacity: specs[i].capacity, saved: state.reloadSaved ?? 0 } : undefined,
+      i === hud.weapon ? { source: source && worldToView ? { ...source, worldToView } : undefined, magazineOut: state.magazineOut === true, pending: !!state.pendingMagazine, capacity: state.pendingMagazine ? specs[i].capacity : magazineCapacity(state, specs[i]), baseCapacity: specs[i].capacity, saved: savedPose } : undefined,
       { rounds: magazineRounds(loadout[i], specs[i]), capacity: magazineCapacity(loadout[i], specs[i]),
         ...(i === hud.weapon && specs[i].action === 'bolt' && loadout[i].cooldown > 0 && !loadout[i].reloadRemaining && !loadout[i].magazineOut
           ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}) }, reloadStyle));
@@ -3409,7 +3431,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const item = grenadeChoice && supplies[grenadeChoice] > 0 ? itemById(grenadeChoice) : undefined;
     if (!item?.grenade) { hud.message = 'Selected throwable depleted. Hold G to choose another.'; publish(); return; }
     if (item.id === 'grenade-red-smoke' && performance.now() / 1000 - missionLastAt < 60) { hud.message = 'Fire control: one mission every 60 s.'; publish(); return; }
-    stopInspect(); stopReload(); endSupply(); trigger = false; pullBuffer = 0; ads = touchAim = false; beltSelected = 'grenade';
+    stopInspect(); stopReload(); endSupply(); trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false; beltSelected = 'grenade';
     grenadeHeld = { id: item.id, ready: 0, cooked: 0, pinned: false, swingAt: null, under: null }; grenadeAfter = null; handsSound('hands-grenade-draw', .2); canvas.focus({ preventScroll: true }); publish();
   }
   /** Letting go of fire starts the swing; the grenade leaves the hand at the end of it, still on the fuse clock. */
@@ -3428,7 +3450,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // Run out of fuse or input mid-hold, the arm never swung until now.
     if (held.swingAt === null) handsSound('hands-grenade-throw', .25);
     if (grenadeHands.parts(held.id).spoon) handsSound('hands-grenade-spoon', .3);
-    grenadeHeld = null; grenadeFireHeld = false; trigger = false; pullBuffer = 0; ads = touchAim = false;
+    grenadeHeld = null; grenadeFireHeld = false; trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false;
     const previousThrow = grenadeLastAt, previousMission = missionLastAt;
     grenadeLastAt = performance.now() / 1000; if (held.id === 'grenade-red-smoke') missionLastAt = grenadeLastAt;
     hud.message = 'Throwing grenade…'; publish();
@@ -3453,7 +3475,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (hud.phase !== 'playing' || hud.health <= 0 || hud.mapExpanded || hud.proxyMenu || pilotEnabled || wheel || recoveryPicker || grenadePicker || supplyUse || grenadeHeld?.pinned) return;
     const options = utilityOptions('combat', supplies); if (!options.length) { grenadeKeyAt = null; hud.message = 'No combat items carried.'; publish(); return; }
     recoveryKeyAt = null; grenadeKeyAt = null;
-    grenadePicker = { x: 0, y: 0, slot: null, options }; trigger = false; pullBuffer = 0; publish();
+    grenadePicker = { x: 0, y: 0, slot: null, options }; trigger = false; burstLeft = 0; pullBuffer = 0; publish();
   }
   function closeGrenadePicker(pick = false) {
     if (!grenadePicker) return;
@@ -3902,11 +3924,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (vehicles.active && !vehicles.canUseFirearm || (options.arena && !hud.arenaSelf?.alive)) return;
     const state = loadout[hud.weapon], weapon = specs[hud.weapon];
     if (canDryFire(state, weapon, dryFireSpent)) {
-      dryFireSpent = true; triggerSpent = true; pullBuffer = 0;
+      burstLeft = 0; dryFireSpent = true; triggerSpent = true; pullBuffer = 0;
       hud.emptyFires++; emptyFireAudio.play(weapon); publish();
       return;
     }
-    if ((!pilotEnabled && weapon.fireMode === 'semi' && triggerSpent) || !fireWeapon(state, hud.weapon, specs)) return;
+    if (!pilotEnabled && triggerSpent && (weapon.fireMode === 'semi' || weapon.fireMode === 'burst' && !burstLeft)) return;
+    if (!fireWeapon(state, hud.weapon, specs)) return;
+    if (weapon.fireMode === 'burst') burstLeft = state.magazine > 0 ? (burstLeft || 3) - 1 : 0;
     hud.shots++; shotSound(specs[hud.weapon]); loudUntil = performance.now() / 1000 + .45;
     if (!vehicles.active && !pendingBrass) pendingBrass = performance.now() / 1000 + .42 + Math.random() * .12;
     const recoilDamage = unsupportedRecoilDamage(specs[hud.weapon], prone, grounded(), stance() === 'crouch' && !slide.active);
@@ -3947,7 +3971,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     else muzzlePoint.copy(camera.position);
     if (vehicles.active) muzzlePoint.copy(shotOrigin);
     const supportMultiplier = bipodRecoilMultiplier(specs[hud.weapon].bipod, handling[hud.weapon]?.bipodDeployment ?? 0, prone, grounded(), carry.length());
-    const recoilMultiplier = stanceRecoilMultiplier(slide.active ? 'stand' : stance(), grounded(), bodyMotion.eye) * supportMultiplier * recoilScale(foodEffects) * arenaConditionModifiers(conditions).recoil;
+    const steadyScope = weapon.handling?.steadyBraced && (handling[hud.weapon]?.bipodDeployment ?? 0) >= .95 && prone && grounded() && carry.length() < .15;
+    const recoilMultiplier = stanceRecoilMultiplier(slide.active ? 'stand' : stance(), grounded(), bodyMotion.eye) * supportMultiplier * (steadyScope ? .08 : 1) * recoilScale(foodEffects) * arenaConditionModifiers(conditions).recoil;
     recordRecoilShot(kick, specs[hud.weapon], hud.weapon, Math.random, recoilMultiplier);
     firearmShake.shot(specs[hud.weapon].recoil, recoilMultiplier); { const recoil = specs[hud.weapon].recoil; if (recoil > 0 && recoilMultiplier > 0) scopeJolt = Math.min(1.5, scopeJolt + Math.min(1.2, Math.sqrt(recoil / .018)) * Math.min(1, recoilMultiplier)); }
     shoulderMotion.shot(specs[hud.weapon], recoilMultiplier);
@@ -4366,7 +4391,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const options = utilityOptions('recovery', supplies);
     if (!options.length) { recoveryKeyAt = null; hud.message = 'No recovery items carried.'; publish(); return; }
     recoveryKeyAt = null; grenadeKeyAt = null;
-    recoveryPicker = { x: 0, y: 0, slot: null, options }; trigger = false; pullBuffer = 0; syncRecoveryPicker();
+    recoveryPicker = { x: 0, y: 0, slot: null, options }; trigger = false; burstLeft = 0; pullBuffer = 0; syncRecoveryPicker();
   }
   function syncRecoveryPicker() { hud.recoveryPicker = recoveryPicker ? { options: recoveryPicker.options, slot: recoveryPicker.slot } : null; publish(); }
   function pointRecoveryPicker(dx: number, dy: number) {
@@ -4414,7 +4439,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     playMenuSound('hover');
     if (hud.phase !== 'playing' || hud.health <= 0 || hud.mapExpanded || hud.proxyMenu || pilotEnabled || wheel || recoveryPicker || grenadePicker || supplyUse || grenadeHeld?.pinned) return;
     recoveryKeyAt = grenadeKeyAt = null;
-    wheel = { page: wheelPage, x: 0, y: 0, slot: null }; trigger = false; pullBuffer = 0; syncWheel();
+    wheel = { page: wheelPage, x: 0, y: 0, slot: null }; trigger = false; burstLeft = 0; pullBuffer = 0; syncWheel();
   }
   /** Puts the wheel away; with `say`, says the slot it points at, if any. */
   function closeCalloutWheel(say = false) {
@@ -4469,7 +4494,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (hud.phase !== 'playing' || !hud.arenaSelf?.alive || expedition || !arenaRuntime || wheel || grenadeHeld || recoveryPicker || grenadePicker) return;
     const p = hud.arena?.streaks?.players[hud.arenaSelf.id], kind = p?.loadout[slot];
     if (!kind || !p?.ready.includes(kind)) return;
-    trigger = false; pullBuffer = 0; stopInspect();
+    trigger = false; burstLeft = 0; pullBuffer = 0; stopInspect();
     if (kind === 'recon' || kind === 'hunter' || kind === 'blackout' || kind === 'gunship') {
       cancelStreak(); arenaRuntime.activateStreak(kind, undefined, ok => { hud.message = ok ? `${STREAKS[kind].name} deployed` : enemyBlackout() ? 'Enemy Blackout: rewards cannot be deployed until it ends. Charge retained.' : kind === 'gunship' ? 'The gunship needs open sky above you, and only one can fly for your team. Charge retained.' : 'Streak unavailable here or already active. Charge retained.'; publish(); });
     } else {
@@ -4910,9 +4935,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (options.arena) loadout.forEach((state, i) => advanceWeapon(state, i, realDt, specs, gunRates()));
     if (hud.chatter.length && hud.chatter[0].until <= now / 1000) hud.chatter = hud.chatter.filter(line => line.until > now / 1000);
     if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive)) {
-      if (arenaConditionModifiers(conditions).frozen) { keys.clear(); moveStick = null; trigger = false; pullBuffer = 0; bodyMotion.x = bodyMotion.z = 0; endSlide(slide); mantle.active = diving = false; }
+      if (arenaConditionModifiers(conditions).frozen) { keys.clear(); moveStick = null; trigger = false; burstLeft = 0; pullBuffer = 0; bodyMotion.x = bodyMotion.z = 0; endSlide(slide); mantle.active = diving = false; }
       if (vehicles.mounted || merlionOperating()) { endSlide(slide); mantle.active = diving = false; }
-      bloom.forEach(state => advanceBloom(state, dt));
+      bloom.forEach((state, i) => advanceBloom(state, dt * (i === hud.weapon && !trigger ? specs[i].handling?.releaseRecovery ?? 1 : 1)));
       calloutTime = Math.max(0, calloutTime - realDt); if (!calloutTime) hud.callout = '';
       const liftBefore=hud.elapsed;
       if (!options.arena) hud.elapsed += realDt;
@@ -4976,7 +5001,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if (wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming())) endSlide(slide);
         const poseStance = stance();
-        const wantsSprint = !swimming() && move.sprint && forward > .5 && poseStance === 'stand', pulled = trigger || pullBuffer > 0;
+        const wantsSprint = !swimming() && move.sprint && forward > .5 && poseStance === 'stand', pulled = trigger || burstLeft > 0 || pullBuffer > 0;
         sprintIntent = wantsSprint && keys.has('shift');
         // Fire beats sprint: a held trigger drops the run to a jog, and it picks back up on its own.
         // Aim beats it too, and the sights wait out the same raise. A toggled aim gives way to a fresh sprint key.
@@ -4986,7 +5011,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         const aimHeld = (ads || touchAim) && !grenadeHeld && !grenadeAfter;
         airAim = aimHeld && !onGround && !swimming();
         // Sights already up have nothing to raise: a landing or a shot from an aimed jump does not wait.
-        ({ sprint: sprinting, fire: fireReady } = advanceSprintBreak(sprintBreak, wantsSprint, pulled || aimHeld && onGround, wasSprinting && !actualAim, dt, burden.sprintOut));
+        ({ sprint: sprinting, fire: fireReady } = advanceSprintBreak(sprintBreak, wantsSprint, pulled || aimHeld && onGround, wasSprinting && !actualAim, dt, burden.sprintOut * (specs[hud.weapon].handling?.sprintOut ?? 1)));
         sightsReady = sprintBreak.raise === 0;
         // A fresh trigger pull or sprint key stops a reload; one already held when
         // it began does not, and a held sprint drops to a run until the reload ends.
@@ -5016,7 +5041,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           if (plan) { beginMantle(plan); continue; }
         }
         const slideWasActive = slide.active;
-        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced(), dt);
+        const foldingSupport = specs[hud.weapon].requiresMount && !prone && (handling[hud.weapon]?.bipodDeployment ?? 0) > .25;
+        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
         // Keep enough clearance for the head while lowering into a crawl.
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
@@ -5051,7 +5077,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       // rounds still leave at their real rate, so anything the shot throws off
       // has to settle at its real rate too or it piles up.
       firearmShake.advance(realDt); flinch.advance(realDt); shoulderMotion.advance(realDt);
-      advanceRecoil(kick, realDt); applyAimPush();
+      advanceRecoil(kick, realDt * (!trigger ? specs[hud.weapon].handling?.releaseRecovery ?? 1 : 1)); applyAimPush();
       stepCarrier(realDt);
       updateCameras(Math.min(realDt, .25), moving, sprinting);
       refreshAimAssist(realDt); trackAimAssist();
@@ -5062,7 +5088,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       stepSupply(realDt);
       stepFood(realDt);
       wasSprinting = sprinting;
-      if ((trigger || pullBuffer > 0) && fireReady && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (vehicles.active && !vehicles.canUseFirearm) shootVehicle(); else shoot(); }
+      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (vehicles.active && !vehicles.canUseFirearm) shootVehicle(); else shoot(); }
       pullBuffer = Math.max(0, pullBuffer - realDt);
       if (hud.phase === 'playing' && options.combat && !options.arena) counterFire(realDt);
     } else { endSlide(slide); advanceRecoil(kick, realDt); applyAimPush(); carry.set(0, 0, 0); updateCameras(dt, false, false); }

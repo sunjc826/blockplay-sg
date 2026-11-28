@@ -21,3 +21,9 @@ export const withWeaponModes = (families: readonly number[]) => {
   const physical = physicalWeaponFamilies(families);
   return [...physical, ...physical.flatMap(family => LAUNCHERS.get(family) ?? [])];
 };
+
+/** Integral modes inherit the edition of the rifle that occupies the carry slot. */
+export function launcherVariant(family: number, parent?: string) {
+  if (family === QTS_LAUNCHER) return parent === 'cc-bilateral' ? 'cc-bilateral-launcher' : 'cc-qts11-launcher';
+  if (family === OICW_LAUNCHER) return 'ff-oicw-launcher';
+}

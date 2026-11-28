@@ -38,11 +38,15 @@ it('warns before a single drop, expires it and rerolls every 120 match seconds',
   const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
 });
 
-it('gives each standalone Freedom Force and Collective Corps cargo weapon an equal chance', () => {
+it('draws three tickets per Mythic and one per Ultimate across both factions', () => {
   const rewards = Object.values(PROXY_REWARDS).flat();
-  const drawn = rewards.map((_, i) => rollCentralWeapon(() => (i + .5) / rewards.length));
-  expect(drawn.map(item => item.id).sort()).toEqual([...rewards].sort());
-  expect(drawn.every(item => item.tier === 'Mythic' && isCentralWeapon(item.id))).toBe(true);
+  const drawn = Array.from({ length: 29 }, (_, i) => rollCentralWeapon(() => (i + .5) / 29));
+  expect(drawn.filter(item => item.tier === 'Ultimate').length).toBe(2);
+  for (const id of rewards) {
+    const hits = drawn.filter(item => item.id === id);
+    expect(hits.length).toBe(hits[0]?.tier === 'Ultimate' ? 1 : 3);
+    expect(isCentralWeapon(id)).toBe(true);
+  }
   for (const id of ['ff-oicw-launcher', 'cc-qts11-launcher', 'sar-nightowl', 'sar-twoeyes', 'p30-chiong', 'p30-atas'])
     expect(isCentralWeapon(id)).toBe(false);
 });

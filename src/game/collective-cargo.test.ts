@@ -20,14 +20,14 @@ describe('Collective Corps cargo weapons', () => {
     expect(FPS_WEAPONS[OICW_RIFLE].id).toBe('ff-oicw'); expect(FPS_WEAPONS[QTS_RIFLE].id).toBe('cc-qts11'); expect(FPS_WEAPONS[QTS_LAUNCHER].id).toBe('cc-qts11-launcher');
   });
   it('offers every design from Collective cargo, keeps the SAR retrofit and never the launcher alone', () => {
-    expect(PROXY_REWARDS['collective-cops']).toEqual(['sar-proxy-prototype', ...BUILT]);
+    expect(PROXY_REWARDS['collective-cops']).toEqual(['sar-proxy-prototype', ...BUILT, 'cc-bilateral']);
     expect(PROXY_REWARDS['freedom-force'].some(id => id.startsWith('cc-'))).toBe(false);
-    PROXY_REWARDS['collective-cops'].forEach((id, index, pool) => {
-      const ops = createProxyOperations({ ...createProxyCampaign(), serial: 1 }, () => (index + .5) / pool.length);
+    PROXY_REWARDS['collective-cops'].forEach((id, index) => {
+      const ops = createProxyOperations({ ...createProxyCampaign(), serial: 1 }, () => (index * 3 + .5) / 13);
       ops.start(at, entries);
       expect(ops.current()!.owner).toBe('collective-cops'); expect(ops.current()!.weaponId).toBe(id);
       expect(validProxySnapshot(ops.snapshot())).toBe(true);
-      expect(itemById(id)!.tier).toBe('Mythic'); expect(proxyWeaponName(id)).toBe(itemById(id)!.name);
+      expect(itemById(id)!.tier).toBe(id === 'cc-bilateral' ? 'Ultimate' : 'Mythic'); expect(proxyWeaponName(id)).toBe(itemById(id)!.name);
     });
   });
   it.each(BUILT)('%s is never sold, has a model and comes with spare magazines', id => {

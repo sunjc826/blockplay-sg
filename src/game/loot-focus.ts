@@ -32,7 +32,7 @@ export interface Vec3 { x: number; y: number; z: number }
 
 /** Each tier's colour, shared by the card and the ring drawn round a looked-at item. */
 export const LOOT_TIER_COLORS: Readonly<Record<ItemTier, string>> = {
-  Issued: '#b8c9b2', Field: '#71b8d0', Elite: '#e5bb55', Ultra: '#b48cf0', Legendary: '#f09a4c', Mythic: '#ef6b6b',
+  Issued: '#b8c9b2', Field: '#71b8d0', Elite: '#e5bb55', Ultra: '#b48cf0', Legendary: '#f09a4c', Mythic: '#ef6b6b', Ultimate: '#80f8de',
 };
 
 /** The widest angle off the view that still counts as looking at an item this far from the eye. */

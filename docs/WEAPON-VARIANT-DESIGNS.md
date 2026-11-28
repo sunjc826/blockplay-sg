@@ -1,16 +1,16 @@
 # Upper-tier weapon variants
 
-**Revised design brief for review · 28 November 2026**
+**Implemented variant specifications · 28 November 2026**
 
-A player picking up one of these editions should feel the difference in the first magazine or see it through the sight. The names come from who carried the kit and what they called it. The game design lives in the sight picture, magazine changes, movement and support handling. The numbers below are proposed range-test values.
+A player picking up one of these editions should feel the difference in the first magazine or see it through the sight. The names come from who carried the kit and what they called it. The game design lives in the sight picture, magazine changes, movement and support handling. The values below are used in the range, matches and expeditions.
 
 ## Armed Forces exchange
 
-Nine fixed rental builds. The levels place them among the current store unlocks.
+Nine fixed rental builds. One hour costs 47, 56, 74, 60, 70, 84, 75, 85 and 98 tokens respectively, in the order shown below.
 
-| Family | Tier / level | Proposed edition | What it feels like to play |
+| Family | Tier / level | Edition | What it feels like to play |
 |---|---|---|---|
-| SAR 21 | Ultra / 9 | **Three by Three** | The familiar 1.5× service sight over a 30-round, three-shot burst build. One press starts a burst, then the trigger needs another press. Ten presses empty the magazine. The first range plate feels easy. On the last plate, spending three rounds when one would do makes the trade clear. Three worn white strokes beside the selector identify the kit. |
+| SAR 21 | Ultra / 9 | **Three by Three** | The familiar 1.5× service sight over a 30-round, three-shot burst build. One press starts a burst, then the trigger needs another press. Ten bursts spend 30 rounds. A fresh load also has one chambered round. The first range plate feels easy. On the last plate, spending three rounds when one would do makes the trade clear. Three worn white strokes beside the selector identify the kit. |
 | Ultimax | Legendary / 16 | **Last Parade** | A section gun for a drill with stops and starts. The 75-round drum keeps its heft on the move, but the gun comes back to the shoulder promptly after a sprint. Its broad ring sight makes the next plate easy to pick up. Long strings wander sooner than on Fort Siloso. A bleached canvas sling and parade-store number give it its name. |
 | Ultimax | Mythic / 25 | **One Drum Enough** | The premium 100-round drum build has the steadiest *unsupported* automatic fire in the Ultimax line at walking pace. You feel the price whenever you bring the full drum up to aim or change it. Its low fixed sight leaves the upper half of the screen open. The scarred black drum has a hand-painted section number large enough to read on the rack. |
 | FN MAG | Ultra / 26 | **Kopi Break** | This is the 100-round MAG for players who reload between engagements. The tactical belt change is its quickest. Run the belt dry and you still sit through the full empty reload. Tumpang remains the easier gun to carry. A brown canvas box with a faded coffee ring is the entire joke. |
@@ -22,9 +22,9 @@ Nine fixed rental builds. The levels place them among the current store unlocks.
 
 ## Black Kite recoveries
 
-Four proposed editions for the existing Command Hunt event. A gunner can carry the Legendary MG4. A rare hunt can instead field one Mythic carrier. The player can recognise the carrier's equipment and recover that build for the current life.
+Each Command Hunt has an 18% chance of fielding one Mythic carrier. The three Mythics share that chance equally. A gunner who is not carrying Long Count has a 40% chance of carrying the Legendary Rear Guard. The player can recognise the carrier's equipment and recover that build for the current life.
 
-| Family | Tier | Proposed edition | What it feels like to play |
+| Family | Tier | Edition | What it feels like to play |
 |---|---|---|---|
 | XM8 | Mythic | **Standard Bearer** | Black Kite's best all-round carbine uses the full-size XM8 body and a 40-round magazine. Its strength is how quickly the sight settles *after releasing* a burst. Moving to a second plate feels clean. Holding the trigger gives up that advantage. Sovereign still owns the long shot and Spectre the compact, quiet role. The pale ceramic-grey shell carries a small black unit pennant. |
 | G36 | Mythic | **Quartermaster** | Two translucent 30-round magazines are carried as a visible pair. The first change is short. Replacing the spent pair takes longer, and both magazines count toward carried ammunition from the start. The player can see which half is in use. The integrated 3× sight keeps the upper silhouette recognisably G36. |
@@ -33,7 +33,7 @@ Four proposed editions for the existing Command Hunt event. A gunner can carry t
 
 ## Faction Ultimates
 
-An Ultimate inherits the complete playable Mythic and improves it. Every figure outside the upgrades below uses the Mythic value, including carry weight, movement, ready time and reserve allowance. The balance lever is how often players find one. All upgrade values and drop odds here are proposed for playtesting.
+An Ultimate inherits the complete playable Mythic and improves it. Every figure outside the upgrades below uses the Mythic value, including carry weight, movement, ready time and reserve allowance. The balance lever is how often players find one. Both faction cargo pools and the central arena drop use the weights below.
 
 ### Freedom Force · Foreign Intervention · Final Authority
 
@@ -68,4 +68,4 @@ These four comparisons should settle whether the variants feel distinctive enoug
 3. **Foreign Intervention.** Compare the same plates braced and on the move. Time the first shot after relocating, the follow-up and the empty reload. The Ultimate should match the Mythic on the first shot, cycle 0.30 s sooner and finish the reload 0.5 s sooner. At 12× on the bipod, the plate should stay visible through the bolt cycle.
 4. **Win-Win Cooperation.** Alternate between a 3× rifle plate and a 1× launcher plate, then run six launcher plates consecutively. Check that the selected view returns on each swap, the sixth round is available before reloading, and both modes still offer the Mythic's 3× view.
 
-The shortlist contains **15 designs**. The Armed Forces and Black Kite account for three Ultra, four Legendary and six Mythic proposals. Freedom Force and the Collective Corps each contribute one Ultimate. Pricing and final performance figures are open for playtesting.
+The catalog includes **15 editions**. The Armed Forces and Black Kite account for three Ultra, four Legendary and six Mythic editions. Freedom Force and the Collective Corps each contribute one Ultimate.

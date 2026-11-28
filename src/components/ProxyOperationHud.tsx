@@ -1,3 +1,4 @@
+import { itemById } from '../game/armory-catalog';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
 import { proxyName, proxyRival, proxyWeaponName, type ProxyAction } from '../game/proxy-operations';
@@ -24,7 +25,7 @@ export default function ProxyOperationHud({ hud, engine }: { hud: FpsHud; engine
   const choices: {action:ProxyAction;title:string;detail:string;disabled?:boolean}[] = [
     {action:'return',title:`Return to ${owner}`,detail:`${owner} favor +15. Give up the upgrade.`,disabled:!hud.arena?.actors.some(a=>a.bot&&a.alive&&a.faction===op.owner)},
     {action:'rival',title:`Hand over to ${rival}`,detail:`${rival} +12; ${owner} −20. Owner pursues you.`,disabled:!hud.arena?.actors.some(a=>a.bot&&a.alive&&a.faction===proxyRival(op.owner))},
-    {action:'keep',title:'Keep the Mythic upgrade',detail:`Take ${proxyWeaponName(op.weaponId)} for this life. ${owner} −20; owner pursues you.`},
+    {action:'keep',title:`Keep the ${itemById(op.weaponId)?.tier ?? 'Mythic'} upgrade`,detail:`Take ${proxyWeaponName(op.weaponId)} for this life. ${owner} −20; owner pursues you.`},
     {action:'carry',title:'Carry to the Armed Forces',detail:`Deliver at a friendly facility: up to 60 supplies, repairs and ready deployment. ${owner} −20; owner pursues you.`},
   ];
   return <>

@@ -69,11 +69,12 @@ export function fitWeaponAccessories(root: THREE.Object3D, weapon: EquippedWeapo
   if (accessories.muzzle) muzzleDevice(accessories.muzzle);
   if (accessories.rail) railDevice(accessories.rail);
   if (accessories.brace) brace();
-  if (accessories.sling && weapon.id === 'm16-inspired') canvasSling();
+  if (accessories.sling && (weapon.id === 'm16-inspired' || weapon.id === 'ultimax-inspired')) canvasSling();
 
   function canvasSling() {
     // Draw a flat ribbon along the side silhouette, clear of the animated magazine.
-    const cloth = material('#696746', .98, 0);
+    const parade = weapon.id === 'ultimax-inspired';
+    const cloth = material(parade ? '#b4ad8c' : '#696746', .98, 0);
     const shape = new THREE.Shape();
     shape.moveTo(-.355, .165);
     shape.quadraticCurveTo(-.10, -.135, .38, .112);
@@ -82,9 +83,11 @@ export function fitWeaponAccessories(root: THREE.Object3D, weapon: EquippedWeapo
     shape.closePath();
     const ribbon = new THREE.ExtrudeGeometry(shape, { depth: .005, bevelEnabled: false, curveSegments: 24 });
     ribbon.rotateY(-Math.PI / 2);
-    mesh(ribbon, cloth, -.025, 0, 0).name = 'm16-canvas-sling';
+    const sling = mesh(ribbon, cloth, parade ? -.048 : -.025, 0, 0);
+    sling.name = parade ? 'ultimax-canvas-sling' : 'm16-canvas-sling';
+    if (parade) sling.scale.z = 1.15;
     const buckle = material('#99834f', .58, .55);
-    mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, -.027, .042, .18).rotation.x = -.33;
+    mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, parade ? -.05 : -.027, .042, parade ? .207 : .18).rotation.x = -.33;
   }
 
   function muzzleDevice(device: MuzzleDevice) {

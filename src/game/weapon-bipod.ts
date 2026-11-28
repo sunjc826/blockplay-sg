@@ -74,18 +74,22 @@ export function poseWeaponBipod(root: THREE.Object3D, id: string, progress: numb
 
 export interface BipodMotionInput { prone: boolean; grounded: boolean; speed: number; eyeHeight: number; dt: number }
 export function createBipodMotion(model: THREE.Object3D, id: string) {
-  const root = model.getObjectByName(`${id}__bipod`);
-  const profile = BIPOD_PROFILES[(root?.userData.bipodKind ?? 'none') as BipodKind];
+  let root = model.getObjectByName(`${id}__bipod`);
+  let fitted = model.userData.bipodRevision;
   let progress = 0;
   const reset = () => { if (progress === 0) return; progress = 0; if (root) poseWeaponBipod(root, id, 0); };
   return {
     get progress() { return progress; },
     update(input?: BipodMotionInput) {
+      if (fitted !== model.userData.bipodRevision) {
+        root = model.getObjectByName(`${id}__bipod`); progress = 0; fitted = model.userData.bipodRevision;
+      }
       if (!root) return;
+      const profile = BIPOD_PROFILES[root.userData.bipodKind as BipodKind];
       if (!input) { reset(); return; }
       const ready = input.prone && input.grounded && input.speed < .15;
       const target = ready ? Math.max(0, Math.min(1, (1.15 - input.eyeHeight) / .60)) : 0;
-      const duration = target > progress ? profile.deploy : profile.retract;
+      const duration = target > progress ? profile.deploy : root.userData.foldTime ?? profile.retract;
       const step = Math.max(0, input.dt) / duration;
       const previous = progress;
       progress += Math.max(-step, Math.min(step, target - progress));

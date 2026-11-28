@@ -2,7 +2,7 @@
 
 The Armory sidebar offers twenty-six fixed weapon variants across five platforms, five cosmetic finishes, seven carrying rigs, eleven insert choices (including no inserts), five vehicle wraps, repeatable food and field supplies, and a token-priced level skip. Weapon performance changes only by buying and equipping a complete variant. Optics, magazines, ammunition, handling hardware and [accessories](#accessories) cannot be bought or swapped separately. All prices and stats are original arcade balancing. The prototype starts with 1,600 credits and 300 tokens. The explicit +250 demo-token and +1,000 demo-credit buttons do not charge money. All paid non-consumable equipment is rental-only; free issued equipment is always available. There is no checkout or random purchase. Three further platforms are carried only by the enemy and taken in the field; see [enemy-issue weapons](#enemy-issue-weapons).
 
-The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) covers the proposed additions to the exchange, Black Kite recoveries and two proposed faction Ultimates.
+The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine exchange rentals, four Black Kite recoveries and two faction Ultimates with their drop odds.
 
 ## Play loop
 
@@ -400,16 +400,13 @@ each one changes something in play besides a figure in the dossier:
 | SAR 21 · Two Eyes Open | Mythic | 22 · 720 TK | Chrome-lined match barrel, competition carrier, 4× prism with offset dot, compensator | 60 · 36 · .088 s |
 
 **Tiers above Elite.** Rarity runs Issued, Field, Elite, then **Ultra**,
-**Legendary** and **Mythic** (`ITEM_TIERS`, `tierRank`). The first three are the
-ladder every platform climbs; the top three are the most heavily kitted
-variants, and they are also the strongest for their level: each one
-out-kills every gun it outranks. They are token-priced and unlock later the
+**Legendary**, **Mythic** and **Ultimate** (`ITEM_TIERS`, `tierRank`). The exchange sells variants through Mythic. Its high-tier builds have fixed equipment and handling. They are token-priced and unlock later the
 higher they go. Each has its own shop colours (teal, violet, crimson with a
 gold edge and a slow glow, which reduced motion stills), its own flash, tracer
 and brass (`fps-effect-styles`), and a rarity chip beside the weapon's name in
 the field HUD from Elite up. Ordinary enemy patrols stay within Issued to Elite.
-Rare Black Kite squads carry their own Ultra and Legendary enemy configurations;
-these must be recovered from casualties and never roll in supply crates.
+Rare Black Kite squads carry their own Ultra, Legendary and Mythic enemy configurations;
+these can be recovered from casualties. The two faction Ultimates appear in expedition cargo and central arena drops.
 
 The sidearm carries most of them because it has the least balance to protect:
 it already trails the main weapons, so the P30 gets a machine pistol and a

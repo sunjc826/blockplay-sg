@@ -18164,3 +18164,9 @@ The design brief gives both faction Ultimates direct upgrades over their Mythics
 ## 2026-11-28 — Shared faction cargo pool weights
 
 The design brief now gives each Mythic weapon three entries and each Ultimate one in the same draw. With nine Mythics and two Ultimates, either Ultimate appears in 2/29 central arena drops on average. The faction-specific expedition odds are 1/16 for Freedom Force and 1/13 for the Collective Corps.
+
+## 2026-11-28 — Upper-tier weapon editions
+
+Implemented the fifteen editions in docs/WEAPON-VARIANT-DESIGNS.md. Nine are exchange rentals with model photographs, four are Command Hunt recoveries, and two are current-life faction cargo. The arena and expedition draw from the same ticket weights (three per Mythic, one per Ultimate). The rifle edition also selects the integral launcher on pickup, transfer and restoration.
+
+Quartermaster keeps both partial magazine counts through a reload interruption and district travel. Final Authority has a 0.90 s cycle, 180 base damage and 2.6 s reload. Bilateral Accord keeps aim through mode changes and remembers 1×/3× independently. Its launcher carries six ready rounds and Mutual Benefit carries five. Range browser checks exercised the SAR burst, the braced 12× scope, independent mode zoom and six launcher shots. The unrelated bot-recon-arena friendly-ping test also fails in a clean checkout of the preceding commit.

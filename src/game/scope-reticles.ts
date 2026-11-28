@@ -28,9 +28,11 @@ import type { EnemyOptic } from './enemy-weapon-layout';
  *   model: an open chevron whose apex is the aim, a post under it with
  *   narrowing holdover bars, and short hairlines out to the field stop.
  */
-export type ScopeReticle = 'g36-zf' | 'sar21-ring' | 'match-duplex' | 'mil-dot' | 'tmr' | 'prism-chevron';
+export type ScopeReticle = 'g36-zf' | 'sar21-ring' | 'match-duplex' | 'mil-dot' | 'tmr' | 'prism-chevron' | 'accord-ring' | 'accord-corners';
 
 export function scopeReticleFor(weapon: WeaponSpec, built: EnemyOptic | undefined): ScopeReticle {
+  if (weapon.zoomSteps && weapon.id === 'cc-qts11') return 'accord-ring';
+  if (weapon.zoomSteps && weapon.id === 'cc-qts11-launcher') return 'accord-corners';
   if (built) return built.reticle ?? 'g36-zf';
   if (weapon.accessories?.sight === 'prism') return 'prism-chevron';
   return weapon.optic === 'precision' ? 'match-duplex' : 'sar21-ring';
@@ -64,6 +66,20 @@ float reticleDigit(vec2 p, vec2 c, vec2 h, vec4 on, vec3 rest, float w, float aa
 `;
 
 const PATTERNS: Record<ScopeReticle, string> = {
+  'accord-ring': `
+float scopeReticle(vec2 p, float aa) {
+  return max(reticleStroke(abs(length(p) - 0.074), 0.007, aa), reticleStroke(length(p), 0.004, aa));
+}
+`,
+  'accord-corners': `
+float scopeReticle(vec2 p, float aa) {
+  // Opposite open corners frame the point of impact.
+  vec2 q = p.x < 0.0 ? -p : p;
+  vec2 corner = vec2(0.075, 0.060);
+  float d = min(reticleSegment(q, corner, vec2(0.075, 0.008)), reticleSegment(q, corner, vec2(0.012, 0.060)));
+  return reticleStroke(d, 0.006, aa);
+}
+`,
   'g36-zf': DIGIT + `
 float scopeReticle(vec2 p, float aa) {
   const float hair = 0.00415;
