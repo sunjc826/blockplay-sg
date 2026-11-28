@@ -1,6 +1,6 @@
 import { effectsOutput } from '../lib/effects-volume';
 import { roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
-import { reloadSample } from './reload-audio';
+import { reloadMechanism } from './reload-audio';
 import type { SfxBank, SfxGroup } from './sfx-bank';
 
 export function canDryFire(state: WeaponState, weapon: WeaponSpec, spent: boolean) {
@@ -9,7 +9,8 @@ export function canDryFire(state: WeaponState, weapon: WeaponSpec, spent: boolea
 
 /** The action stays with the receiver even when an equipped variant changes its feed. */
 export function emptyFireSample(weapon: WeaponSpec): SfxGroup {
-  return reloadSample(weapon, 'CHAMBER').replace(/^reload-/, 'empty-fire-').replace(/-release$/, '') as SfxGroup;
+  const receiver = weapon.id === 'ultimax-inspired' ? 'drum' : reloadMechanism(weapon);
+  return `empty-fire-${receiver}` as SfxGroup;
 }
 
 /** One compact recorded click at natural speed, replacing any previous click. */
