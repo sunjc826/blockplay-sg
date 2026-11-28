@@ -18094,3 +18094,9 @@ Chrome rendered both optics with the same target alignment. The 1× dot was cent
 The M16 is a level-one main weapon with a fixed stock, carry-handle iron sights and a 30-round magazine. The store charges 120, 216 or 384 credits for one, two or four hours of play. When the rental expires, the M16 leaves its carry slot at the usual settlement point. The range table and deployment locker use the same rental entitlement.
 
 Chrome rented the M16, restored it after a page reload, and exercised aiming, firing and reloading in Marina Bay. The typecheck and focused weapon and store tests passed. The bot recon movement test also failed on the unmodified baseline.
+
+## 2026-11-28 — Botanic Gardens rock surfaces
+
+The Secret Ravine has three rotated boulder shapes with sloping fracture planes and broad mineral stains. The Ginger Garden waterfall has worn edges and a darker wet finish. Both share colour, normal and roughness maps from Rob Tuytel’s CC0 Mossy Rock scan. The three WebP files total 516 KiB. The path and waterfall passage retain their authored collision footprints.
+
+Chrome rendered the same ravine and waterfall views before and after the change. A cold-load check paused all three map requests, rendered the fallback, released the requests and rendered the finished surfaces with zero WebGL errors. TypeScript and the 37 ground-cover and instancing tests passed. The bot recon movement assertion also failed on the unmodified starting commit 665194a.

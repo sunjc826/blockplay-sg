@@ -63,6 +63,10 @@ upper verandah reached by one outside stair.
   arena, the Cool House lawn, is the flat north-west corner and has a
   falling-tree event.
 
+## Rock surfaces
+
+The Secret Ravine boulders and Ginger Garden waterfall use colour, OpenGL normal and roughness maps from Rob Tuytel’s *Mossy Rock*, a three-metre scan published under CC0. The game shares compressed WebP copies between the dry and wet finishes. [Poly Haven asset and licence](https://polyhaven.com/a/mossy_rock)
+
 ## Limits
 
 - Modelled species (docs/SINGAPORE-VEGETATION.md): coconut, royal, sealing wax,
