@@ -1,6 +1,6 @@
 import { leafShape } from './tree-wind';
 import * as THREE from 'three';
-import { ravineBoulder, textureGardenRock, waterfallRock } from './garden-rock';
+import { addGardenStoneDetail, fitStoneBoxUVs } from './garden-stone-detail';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { stageTree } from './stage-props';
@@ -69,11 +69,7 @@ export function buildBotanicGardensScene() {
   const k = createSceneKit({ look: 'nature', background: '#cfe0d6', fogNear: 300, fogFar: 1050, shadow: { extent: 290, far: 760 }, module: true });
   const { scene, box, cylinder, blob, solid, mat, sign, plant } = k;
   const grass = mat('#7f9c5c'), asphalt = mat('#5b5d5c', .9), paint = mat('#e9e4cf'), white = mat('#efe9da'), cream = mat('#e3d8bd');
-  const roof = mat('#7d4f3f'), slate = mat('#59625f'), timber = mat('#7b5d45'), cutStone = mat('#8f9186'), iron = mat('#3f4a47', .6, .3);
-  const dryRock = mat('#f3efdf', .97), wetRock = mat('#aaa99b', .53);
-  dryRock.vertexColors = true;
-  dryRock.name = 'Weathered ravine stone'; wetRock.name = 'Waterfall stone';
-  const disposeRockMaps = textureGardenRock(dryRock, wetRock);
+  const roof = mat('#7d4f3f'), slate = mat('#59625f'), timber = mat('#7b5d45'), rock = mat('#8f9186'), iron = mat('#3f4a47', .6, .3);
   const glass = mat('#a9cfc9', .15, .1); glass.transparent = true; glass.opacity = .38;
   const ginger = [mat('#4d8040'), mat('#679647')], hedge = mat('#3c6b3b');
   const pane = mat('#5d7b78', .3, .1); pane.userData.nightWindow = true;
@@ -176,7 +172,7 @@ export function buildBotanicGardensScene() {
 
   // Orchid Plaza: the paved saddle at the head of Palm Valley, with its clock tower and fountain.
     post(30, 10, plaza.y, 9, 1.6, cream); box(30, plaza.y + 9.4, 10, 2.2, .8, 2.2, slate, scene, true);
-  k.freeform(() => { cylinder(-6, plaza.y + .3, 14, 3, .6, cutStone); const pool = cylinder(-6, plaza.y + .62, 14, 2.6, .06, lake); pool.castShadow = false; }); solid(-6, 14, 6, 6);
+  k.freeform(() => { cylinder(-6, plaza.y + .3, 14, 3, .6, rock); const pool = cylinder(-6, plaza.y + .62, 14, 2.6, .06, lake); pool.castShadow = false; }); solid(-6, 14, 6, 6);
   sign('NATIONAL ORCHID GARDEN', -30, plaza.y + 4, 8, 22, 1.8, '#5a3f66'); sign('PALM VALLEY', 34, plaza.y + 3, 2.2, 9, 1.2, '#2f5a45');
 
   // The Cool House: a glasshouse with a door at each end.
@@ -200,15 +196,23 @@ export function buildBotanicGardensScene() {
   sign('NASSIM GATE VISITOR CENTRE', visitor.x, 6.4, visitor.z + visitor.d / 2 + 1.6, 26, 1.8, '#2f5a45');
 
   // The Ginger Garden's waterfall: a rock wall, a curtain of water in front of it and a way through behind the water.
-  const fall = B.waterfall;
-  function ledge(y: number, z: number, height: number, depth: number) {
-    const mesh = new THREE.Mesh(k.geo(waterfallRock(fall.w, height, depth)), wetRock);
-    mesh.position.set(fall.x, y, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
+  const fall = B.waterfall, dampStone = mat('#868a82', .71);
+  // Broad, shallow folds catch the light behind the water.
+  const wallShape = k.geo(new THREE.BoxGeometry(fall.w, 5.2, 2, 7, 3, 1));
+  fitStoneBoxUVs(wallShape, fall.w, 5.2, 2);
+  const face = wallShape.getAttribute('position');
+  for (let i = 0; i < face.count; i++) {
+    const x = face.getX(i), y = face.getY(i), z = face.getZ(i);
+    face.setZ(i, z + .26 * Math.sin(.84 * x + .7 * y) + .12 * Math.cos(x - y));
   }
-  ledge(2.5, fall.z - 3, 5.7, 2); solid(fall.x, fall.z - 3, fall.w, 2);
-  ledge(5.15, fall.z - .5, .9, 7);
+  wallShape.computeVertexNormals();
+  const wallMesh = new THREE.Mesh(wallShape, dampStone);
+  wallMesh.position.set(fall.x, 2.5, fall.z - 3);
+  wallMesh.castShadow = wallMesh.receiveShadow = true;
+  scene.add(wallMesh); solid(fall.x, fall.z - 3, fall.w, 2);
+  const lipStone = mat('#8f9186'), lip = box(fall.x, 5.2, fall.z - .5, fall.w, .6, 7, lipStone, scene, true);
+  lip.geometry = k.geo(lip.geometry.clone());
+  fitStoneBoxUVs(lip.geometry, lip.scale.x, lip.scale.y, lip.scale.z);
   k.freeform(() => { box(fall.x, 2.45, fall.z + 2.2, fall.w - 4, 4.9, .12, falls); box(fall.x, .06, fall.z + 5.5, fall.w - 2, .1, 6, lake); });
 
   // Planting. `clear` is every place a trunk may not stand.
@@ -309,13 +313,35 @@ export function buildBotanicGardensScene() {
     if (distanceToPaths(x, z) < 6 || !clear(x, z)) continue;
     box(x, ground(x, z) + .9, z, alongX ? 9 : 1.2, 1.8, alongX ? 1.2 : 9, hedge, scene, true); solid(x, z, alongX ? 9 : 1.2, alongX ? 1.2 : 9);
   }
-  // Secret Ravine: rock walls either side of the path down to the Cool House.
-  const boulders = [1, 3, 7].map(seed => k.geo(ravineBoulder(seed)));
+  // Secret Ravine: one gently sloped stone shape, turned each way along the path.
+  const boulder = k.geo(new THREE.IcosahedronGeometry(1, 1));
+  const points = boulder.getAttribute('position'), tints = [];
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+    points.setY(i, Math.min(y, .86 + .13 * x));
+    // A broad, muted change of tone that stays legible at the scale of the surrounding scenery.
+    const tone = .95 + .07 * Math.sin(3 * x + z) * Math.cos(2 * y - z);
+    tints.push(tone, tone, tone);
+  }
+  const uv = boulder.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 2.4);
+  const rounded = boulder.getAttribute('normal').clone();
+  boulder.computeVertexNormals();
+  const facets = boulder.getAttribute('normal'), normal = new THREE.Vector3(), smooth = new THREE.Vector3();
+  for (let i = 0; i < facets.count; i++) {
+    smooth.fromBufferAttribute(rounded, i);
+    normal.fromBufferAttribute(facets, i).lerp(smooth, .56).normalize();
+    facets.setXYZ(i, normal.x, normal.y, normal.z);
+  }
+  boulder.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3));
+  const ravineStone = mat('#919287', .87);
+  ravineStone.vertexColors = true;
+  const disposeStoneDetail = addGardenStoneDetail([ravineStone, dampStone, lipStone]);
   for (let z = -96; z >= -132; z -= 6) for (const side of [-1, 1]) {
     const x = -104 + (z + 90) * -.18 + side * 6.5; if (distanceToPaths(x, z) < 2.5) continue;
-    const mesh = new THREE.Mesh(boulders[Math.floor(hash(x, z, 30) * boulders.length)], dryRock);
+    const mesh = new THREE.Mesh(boulder, ravineStone);
     mesh.position.set(x, ground(x, z) + 1.4, z);
-    mesh.scale.set(3, 2.6 + hash(x, z) * 1.2, 3.2);
+    mesh.scale.set(2.9 + .2 * hash(x, z, 30), 2.6 + hash(x, z) * 1.2, 3.2);
     mesh.rotation.y = hash(x, z, 31) * Math.PI * 2;
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh); solid(x, z, 4, 4);
@@ -325,7 +351,7 @@ export function buildBotanicGardensScene() {
     const x = 84 + i * 12.5, z = -236 - hash(i, 3) * 8;
     if (!clear(x, z)) continue;
     k.freeform(() => {
-      if (i % 3 === 0) { cylinder(x, 1.6, z, .45, 3.2, cutStone); solid(x, z, .9, .9); }
+      if (i % 3 === 0) { cylinder(x, 1.6, z, .45, 3.2, rock); solid(x, z, .9, .9); }
     });
     // Between the stone trunks: the native cycad, squat and stiff, and the native tree fern.
     if (i % 3 === 1) { k.palm('cycad', x, z, 1.1 + hash(x, z, 21) * .9, ground(x, z)); k.palm('cycad', x + 4.5, z + 3, 1 + hash(x, z, 22) * .6, ground(x + 4.5, z + 3)); solid(x, z, .7, .7); solid(x + 4.5, z + 3, .7, .7); }
@@ -342,6 +368,6 @@ export function buildBotanicGardensScene() {
   scene.userData.districtFeatures = ['graded-hills-and-valley', 'swan-lake', 'symphony-lake-stage', 'bandstand', 'palm-valley-species-beds', 'rain-forest-ridge', 'orchid-terraces', 'ginger-garden-waterfall', 'black-and-white-verandahs', 'cool-house'];
   const world = withVerticalPlaces(k.finish({ car, stamps, animate: () => stamps.forEach(stamp => { stamp.position.y += stamp.userData.baseY; }) }), places);
   const dispose = world.dispose;
-  world.dispose = () => { disposeRockMaps(); terrain.dispose(); dispose(); };
+  world.dispose = () => { disposeStoneDetail(); terrain.dispose(); dispose(); };
   return world;
 }

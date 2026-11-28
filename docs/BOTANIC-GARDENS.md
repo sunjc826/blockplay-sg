@@ -65,7 +65,7 @@ upper verandah reached by one outside stair.
 
 ## Rock surfaces
 
-The Secret Ravine boulders and Ginger Garden waterfall use colour, OpenGL normal and roughness maps from Rob Tuytel’s *Mossy Rock*, a three-metre scan published under CC0. The game shares compressed WebP copies between the dry and wet finishes. [Poly Haven asset and licence](https://polyhaven.com/a/mossy_rock)
+The Secret Ravine boulders have a sloping top and softly shaded grey facets. Small patches of mica catch the light beside shallow chips. At the Ginger Garden waterfall, the wall is a shade darker than the ledge above the water.
 
 ## Limits
 

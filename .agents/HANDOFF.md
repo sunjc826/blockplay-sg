@@ -18100,3 +18100,9 @@ Chrome rented the M16, restored it after a page reload, and exercised aiming, fi
 The Secret Ravine has three rotated boulder shapes with sloping fracture planes and broad mineral stains. The Ginger Garden waterfall has worn edges and a darker wet finish. Both share colour, normal and roughness maps from Rob Tuytel’s CC0 Mossy Rock scan. The three WebP files total 516 KiB. The path and waterfall passage retain their authored collision footprints.
 
 Chrome rendered the same ravine and waterfall views before and after the change. A cold-load check paused all three map requests, rendered the fallback, released the requests and rendered the finished surfaces with zero WebGL errors. TypeScript and the 37 ground-cover and instancing tests passed. The bot recon movement assertion also failed on the unmodified starting commit 665194a.
+
+## 2026-11-28 — Stylised stone and mica in Botanic Gardens
+
+The ravine and waterfall use softly faceted stone with small clusters of mica and shallow chips. A mask confines the stronger direct-light reflection to the mica. The three photographic texture assets have been removed.
+
+Chrome rendered a 27-position camera pass and tracked the same flake through the highlight. The revised preview reached 254 on an eight-bit brightness scale at the highlight angle. TypeScript and the 37 ground-cover and instancing tests passed.
