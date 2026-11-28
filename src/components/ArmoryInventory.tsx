@@ -3,7 +3,7 @@ import { tabNavigation } from '../lib/tab-navigation';
 import DiscardRental from './DiscardRental';
 import { type ReactNode } from 'react';
 import { Backpack, Check, Clock3, Package } from 'lucide-react';
-import { ARMORY_CATALOG, isShopFamily } from '../game/armory-catalog';
+import { ARMORY_CATALOG, SHOP_PLATFORMS } from '../game/armory-catalog';
 import { isEquipped, isSupplyCarried } from '../game/armory-state';
 import { hasItemAccess, rentalTimeLeft } from '../game/weapon-rentals';
 import { armoryThumbnailFile } from '../game/armory-thumbnails';
@@ -24,7 +24,7 @@ export default function ArmoryInventory({ store, nav, stateKey = 'inventory' }: 
     <div className="inventory-clock"><Clock3 size={17} /><div><strong>Rental clock paused</strong><span>Only active gameplay spends rental time. Menus, pause and offline time are free. Rent for 1, 2 or 4 hours of active play.</span></div></div>
     <details className="armory-loadout-toggle"><summary>Deployment loadout <span>Manage equipped weapons and slots</span></summary><ArmoryCarrySlots store={store} /></details>
     <div className="inventory-navigation" role="tablist" aria-label="Inventory categories" onKeyDown={event => tabNavigation(event, index => setTab((['weapon', 'gear', 'supply'] as const)[index]))}>{([['weapon', 'Weapons'], ['gear', 'Gear'], ['supply', 'Supplies']] as const).map(([id, title]) => <button type="button" key={id} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} id={`inventory-tab-${id}`} aria-controls="inventory-items" onClick={() => setTab(id)}>{title}<small>{available.filter(item => id === 'weapon' ? item.category === 'weapon' : id === 'supply' ? item.category === 'consumable' : item.category !== 'weapon' && item.category !== 'consumable').length}</small></button>)}</div>
-    {tab === 'gear' && <div className="inventory-destinations"><label>Equip weapon finishes on<select value={family} onChange={event => setFamily(Number(event.target.value))}>{FPS_WEAPONS.map((weapon, index) => isShopFamily(index) && <option key={weapon.id} value={index}>{weapon.name}</option>)}</select></label><label>Equip vehicle finishes on<select value={vehicle} onChange={event => setVehicle(event.target.value as MotorVehicleKind)}><option value="car">Utility 01</option><option value="helicopter">Falcon 01</option></select></label></div>}
+    {tab === 'gear' && <div className="inventory-destinations"><label>Equip weapon finishes on<select value={family} onChange={event => setFamily(Number(event.target.value))}>{SHOP_PLATFORMS.map(({ family, name }) => <option key={family} value={family}>{name}</option>)}</select></label><label>Equip vehicle finishes on<select value={vehicle} onChange={event => setVehicle(event.target.value as MotorVehicleKind)}><option value="car">Utility 01</option><option value="helicopter">Falcon 01</option></select></label></div>}
     {tab === 'supply' && <p className="inventory-supply-hint">Bring only what you need. Supplies left in your locker stay owned and take no field weight or wheel space.</p>}
     <div className="inventory-grid" id="inventory-items" role="tabpanel" aria-labelledby={`inventory-tab-${tab}`}>
       {items.map(item => {

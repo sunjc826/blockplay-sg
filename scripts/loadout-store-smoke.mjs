@@ -35,7 +35,7 @@ try {
   await slot('main');
   await send('Runtime.evaluate', {expression:`document.querySelector('[data-platform="0"]').focus()`});
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight'}); await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight'});
-  assert(await evaluate(`document.querySelector('[data-platform="1"]').getAttribute('aria-selected')==='true'`));
+  assert(await evaluate(`document.querySelector('[data-platform="18"]').getAttribute('aria-selected')==='true'`));
   await choose('[aria-label="Weapon platform"]','0'); await inspect('sar-ranger');
   await wait(`!!document.querySelector('.armory-preview canvas') && !document.querySelector('.armory-preview-status')`);
   assert(await evaluate(`!document.querySelector('.loadout-specifications').closest('details') && document.querySelector('.loadout-comparison').textContent.includes('Recoil recovery')`));

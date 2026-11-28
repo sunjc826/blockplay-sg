@@ -18110,3 +18110,9 @@ Chrome rendered a 27-position camera pass and tracked the same flake through the
 ## 2026-11-28 — Faction weapons in arena drops
 
 The central arena drop now draws equally from the Freedom Force and Collective Corps cargo lists. The nine Mythics include the Corps’ SAR 21 retrofit. Integral launchers travel with their rifles. The arena card shows the weapon role and current-life duration. The typecheck and 37 focused drop and network tests passed.
+
+## 2026-11-28 — M16 rental tiers and store order
+
+The M16 sits beside the SAR 21 in the store. Hand-Me-Down keeps the original rental ID and price. Back in My Day, One Last ICT, Older Than Encik, Encik’s Ex-Wife and Museum Wants It Back unlock at levels 6, 12, 18, 21 and 26. Each has its own flavor line, fixed build and preview.
+
+Chrome checked keyboard navigation from SAR 21 to M16, both store tab lists, all six thumbnails and the 54-token one-hour rental for Encik’s Ex-Wife. Tests covered overlapping M16 rentals, save restoration, range availability, tier balance and all six configurations.

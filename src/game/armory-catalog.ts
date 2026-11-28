@@ -2,7 +2,7 @@ import { GRENADE_CATALOG, OICW_AMMUNITION, type GrenadeSpec } from './grenade-ca
 import { ENEMY_ULTRA_CATALOG } from './enemy-ultra-catalog';
 import type { BipodKind } from './weapon-support';
 import type { WeaponAccessories } from './weapon-accessories';
-import { HIP_FOV, magnifiedFov, type WeaponFeed, type WeaponSpec, type WeaponTrait } from './fps-rules';
+import { FPS_WEAPONS, HIP_FOV, magnifiedFov, type WeaponFeed, type WeaponSpec, type WeaponTrait } from './fps-rules';
 import { muzzleBallistics, type BallisticSpec } from './fps-ballistics';
 import type { ThreatClass } from './armor-inserts';
 import type { FoodEffect } from './food-effects';
@@ -113,12 +113,45 @@ export interface ShopItem {
   /** Food only: the HUD verb while it is used, where "eating" is not quite it. */
   useVerb?: string;
 }
+const m16ReservistMagazine: InternalPart = { id: 'm16-recall-mag', name: 'Reservist magazine', description: 'Six extra rounds before the next magazine change.', capacity: 6 };
+const m16WeekendMagazine: InternalPart = { id: 'm16-settlement-mag', name: 'Weekend magazine', description: 'Ten extra rounds in the magazine.', capacity: 10 };
+const m16LongServiceAction: InternalPart = { id: 'm16-senior-action', name: 'Long-service action', description: 'Reduces the delay between shots and softens recoil.', interval: -.02, reload: -.2, recoil: -.003 };
+
 export const ARMORY_CATALOG: readonly ShopItem[] = [
   OICW_AMMUNITION,
-  { id: 'm16-service', name: 'M16', family: 18, category: 'weapon', tier: 'Field', price: 1200, currency: 'credits',
+  { id: 'm16-service', name: 'M16 · Hand-Me-Down', family: 18, category: 'weapon', tier: 'Field', price: 1200, currency: 'credits',
     build: [{ id: 'm16-field-barrel', name: 'Field barrel', description: 'Adds two points of damage to the rental configuration.', damage: 2 }],
     description: 'An Armed Forces service rifle with carry-handle iron sights and a 30-round magazine. Lighter and quicker to fire than the SAR 21, with a little more kick.',
-    flavorText: 'The quartermaster remembers this one from his first posting.' },
+    flavorText: 'Dad scratched our surname into the stock. Saved me a label.' },
+  { id: 'm16-my-day', name: 'M16 · Back in My Day', family: 18, category: 'weapon', tier: 'Elite', requiredLevel: 6, price: 2400, currency: 'credits', accent: '#967750',
+    description: 'A bronze-accented rifle with quicker reloads. Its 42 damage gives the 30-round magazine a little more mileage.',
+    flavorText: 'Had to walk to the range. Uphill. Both ways.',
+    build: [{ id: 'm16-bronze-barrel', name: 'Bronze-band barrel', description: 'Raises the damage shown on the range card.', damage: 10 },
+      { id: 'm16-veteran-action', name: 'Veteran action', description: 'A shorter wait between shots and magazine changes.', interval: -.005, reload: -.2 }] },
+  { id: 'm16-last-ict', name: 'M16 · One Last ICT', family: 18, category: 'weapon', tier: 'Ultra', requiredLevel: 12, price: 3600, currency: 'credits', accent: '#577861',
+    description: 'Green trim, a 36-round magazine and 50 damage. Reloads as quickly as Back in My Day.',
+    flavorText: 'Eleventh farewell cake. The auntie at the bakery kept the stencil.',
+    build: [{ id: 'm16-recall-barrel', name: 'Recall barrel', description: 'Brings the rifle up to 50 damage per shot.', damage: 18 },
+      m16ReservistMagazine,
+      { id: 'm16-recall-action', name: 'Refurbished action', description: 'Cycles faster and keeps the short reload.', interval: -.01, reload: -.2 }] },
+  { id: 'm16-encik', name: 'M16 · Older Than Encik', family: 18, category: 'weapon', tier: 'Legendary', requiredLevel: 18, price: 5000, currency: 'credits', accent: '#ac9054',
+    description: 'Brass trim, 54 damage and 36 rounds. A faster cycle and softer recoil distinguish it from One Last ICT.',
+    flavorText: 'Encik calls it ‘Sir’.',
+    build: [{ id: 'm16-senior-barrel', name: 'Long-service barrel', description: 'Raises each hit to 54 damage.', damage: 22 },
+      m16ReservistMagazine,
+      m16LongServiceAction] },
+  { id: 'm16-ex-wife', name: 'M16 · Encik’s Ex-Wife', family: 18, category: 'weapon', tier: 'Legendary', requiredLevel: 21, price: 540, currency: 'tokens', accent: '#9c5872',
+    description: 'Burgundy trim and a 40-round magazine. Deals 58 damage with the same firing rhythm as Older Than Encik.',
+    flavorText: 'The rifle got the house. Encik got weekend range duty.',
+    build: [{ id: 'm16-settlement-barrel', name: 'Settlement barrel', description: 'Raises each hit to 58 damage.', damage: 26 },
+      m16WeekendMagazine,
+      m16LongServiceAction] },
+  { id: 'm16-museum', name: 'M16 · Museum Wants It Back', family: 18, category: 'weapon', tier: 'Mythic', requiredLevel: 26, price: 720, currency: 'tokens', accent: '#cfad67',
+    description: 'Gilt trim, 64 damage and 40 rounds. The fastest-firing M16 in the store keeps the original carry-handle sights.',
+    flavorText: 'Please return by Sunday. The guided tour starts at ten.',
+    build: [{ id: 'm16-exhibit-barrel', name: 'Exhibition barrel', description: 'Brings the display model up to 64 damage.', damage: 32 },
+      m16WeekendMagazine,
+      { id: 'm16-exhibit-action', name: 'Restored action', description: 'Gives the exhibition model its quick cycle and reload.', interval: -.03, reload: -.3, recoil: -.004 }] },
   { id: 'ff-scar-l', source: 'enemy', specialist: true, name: 'Soft Power · Foreign Aid', category: 'weapon', family: 8, build: [{ id: 'ff-scar-l-match-barrel', name: 'Prototype match barrel', description: 'Freedom Force experimental barrel and chamber.', damage: 28 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Freedom Force SCAR-L cargo reward. A fast 5.56 mm assault rifle with a reflex sight. Field use for this life only; keeping it provokes Freedom Force.' },
   { id: 'ff-scar-h', source: 'enemy', specialist: true, name: 'Hard Power · Strings Attached', category: 'weapon', family: 9, build: [{ id: 'ff-scar-h-match-barrel', name: 'Prototype match barrel', description: 'Freedom Force experimental barrel and chamber.', damage: 27 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Freedom Force SCAR-H cargo reward. A harder-hitting 7.62 mm battle rifle with a 2× optic and twenty-round magazine. Field use for this life only; keeping it provokes Freedom Force.' },
   { id: 'ff-longwatch', source: 'enemy', specialist: true, name: 'Smart Power · Targeted Assistance', category: 'weapon', family: 10, build: [{ id: 'ff-longwatch-match-barrel', name: 'Prototype match barrel', description: 'Freedom Force experimental barrel and chamber.', damage: 25 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Freedom Force precision rifle cargo reward. Semi-automatic 7.62 mm fire from a twenty-round magazine, with a variable 2×/4× scope (4× default). Fast, flat-flying rounds, tight aimed groups, reduced recoil and a quick follow-up shot reward precision. Field use for this life only; keeping it provokes Freedom Force.' },
@@ -247,6 +280,8 @@ export const isEnemyIssue = (item: Pick<ShopItem, 'source'> | undefined) => item
 export const issuedItems = ARMORY_CATALOG.filter(item => item.price === 0 && !isEnemyIssue(item)).map(item => item.id);
 /** Families the exchange sells; enemy-issue platforms have no shop page. */
 export const isShopFamily = (family: number) => ARMORY_CATALOG.some(item => item.category === 'weapon' && item.family === family && !isEnemyIssue(item));
+/** Display order only. Family numbers also identify saves and network equipment. */
+export const SHOP_PLATFORMS = [0, 18, 1, 2, 3, 4].map(family => ({ family, name: FPS_WEAPONS[family].name }));
 /** Supplies stack; this caps how many of one kind a profile may hold. */
 export const CONSUMABLE_LIMIT = 9;
 

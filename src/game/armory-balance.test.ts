@@ -7,7 +7,7 @@ describe('weapon ladder breakpoints', () => {
   const rows = analyseBreakpoints();
   const row = (id: string) => rows.find(entry => entry.id === id)!;
   it('measures each paid tier against the one below it on its own platform', () => {
-    expect(rows.filter(row => row.previous === null).map(row => row.name)).toEqual(['SAR 21 · BMT', 'Ultimax · Sai Kang', 'P30 · Provost', 'FN MAG · Carry On', 'CIS 50MG · Big Encik', 'M16']);
+    expect(rows.filter(row => row.previous === null).map(row => row.name)).toEqual(['SAR 21 · BMT', 'Ultimax · Sai Kang', 'P30 · Provost', 'FN MAG · Carry On', 'CIS 50MG · Big Encik', 'M16 · Hand-Me-Down']);
     for (const row of rows.filter(r => r.previous)) expect(row.gains).not.toBeNull();
     // A specialist sits beside the ladder, so it answers to the baseline.
     expect(rows.find(row => row.id === 'sar-sharpshooter')!.previous).toBe('SAR 21 · BMT');

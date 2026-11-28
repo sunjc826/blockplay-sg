@@ -1,9 +1,8 @@
 import { useStreamerActive } from './StreamerMode';
 import { useEffect, useRef, useState } from 'react';
-import { ARMORY_CATALOG, isShopFamily } from '../game/armory-catalog';
+import { ARMORY_CATALOG, SHOP_PLATFORMS } from '../game/armory-catalog';
 import { expireRentals, fittedVariantSpec, type ArmoryProfile } from '../game/armory-state';
 import { EXTRA_SLOT_ID, isMainWeapon, SIDEARM_FAMILY } from '../game/armory-slots';
-import { DEFAULT_VARIANTS, FPS_WEAPONS } from '../game/fps-rules';
 import { applyRespawnLoadout, selectedRespawnLoadout, type RespawnLoadoutSelection } from '../game/respawn-loadout';
 import { hasItemAccess, rentalTimeLeft } from '../game/weapon-rentals';
 import { armoryThumbnailFile } from '../game/armory-thumbnails';
@@ -26,14 +25,19 @@ export default function RespawnLoadoutSelector({ inventory, selected, onSave, on
   const root = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const ready = expireRentals(inventory), valid = !!applyRespawnLoadout(ready, draft);
-  const platforms = FPS_WEAPONS.flatMap((weapon, family) => isMainWeapon(family) && isShopFamily(family) && hasItemAccess(ready, ready.guns[family].variant) ? [{ family, name: weapon.name }] : []);
+  const availableWeapons = ARMORY_CATALOG.filter(item => item.category === 'weapon' && hasItemAccess(ready, item.id));
+  const platforms = SHOP_PLATFORMS.filter(({ family }) => isMainWeapon(family) && availableWeapons.some(item => item.family === family));
   const chooseFamily = (slot: 'main' | 'extra', raw: string) => {
     const family = raw === '' ? null : Number(raw);
     setDraft(current => {
       const carry = { ...current.carry, [slot]: family };
       if (slot === 'main' && family === carry.extra) carry.extra = null;
       const variants = [...current.variants];
-      if (family !== null && !hasItemAccess(ready, variants[family])) variants[family] = DEFAULT_VARIANTS[family];
+      if (family !== null && !hasItemAccess(ready, variants[family])) {
+        const first = availableWeapons.find(item => item.family === family);
+        if (!first) return current;
+        variants[family] = first.id;
+      }
       return { carry, variants };
     }); setError('');
   };
@@ -46,7 +50,7 @@ export default function RespawnLoadoutSelector({ inventory, selected, onSave, on
       {kind === 'extra' && <option value="">Empty · travel lighter</option>}
       {platforms.map(platform => <option key={platform.family} value={platform.family} disabled={kind === 'extra' && platform.family === draft.carry.main}>{platform.name}</option>)}
     </select></label>}
-    {family !== null && <div className="loadout-variants" role="group" aria-label={`${title} variant`}>{ARMORY_CATALOG.filter(item => item.category === 'weapon' && item.family === family && hasItemAccess(ready, item.id)).map(item => {
+    {family !== null && <div className="loadout-variants" role="group" aria-label={`${title} variant`}>{availableWeapons.filter(item => item.family === family).map(item => {
       const spec = fittedVariantSpec(item)!;
       return <button type="button" disabled={busy} key={item.id} data-ai-action={"variant-"+item.id} data-ai-kind="equip" data-loadout-variant={item.id} aria-pressed={draft.variants[family] === item.id} onClick={() => { setDraft(current => { const variants = [...current.variants]; variants[family] = item.id; return { ...current, variants }; }); setError(''); }}>
         <img src={`${import.meta.env.BASE_URL}images/armory/${armoryThumbnailFile(item, family)}`} alt="" width={480} height={240} />

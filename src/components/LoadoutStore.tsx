@@ -4,7 +4,7 @@ import MenuHeader from './MenuHeader';
 import { MenuButton, MenuSelect, MenuTabs } from './MenuControls';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Backpack, Check, ChevronRight, CircleHelp, Crosshair, Eye, Layers2, Package, Palette, Play, Shield, ShoppingBag } from 'lucide-react';
-import { ARMORY_CATALOG, byUnlock, consumableLimit, isEnemyIssue, isShopFamily, itemById, type ShopItem } from '../game/armory-catalog';
+import { ARMORY_CATALOG, byUnlock, consumableLimit, isEnemyIssue, isShopFamily, SHOP_PLATFORMS, itemById, type ShopItem } from '../game/armory-catalog';
 import { fittedVariantSpec, isSupplyCarried, previewLoadout, resolveLoadout, type ArmoryProfile, type EquippedWeapon } from '../game/armory-state';
 import { EXTRA_SLOT_ID, SIDEARM_FAMILY, isMainWeapon, restoreCarrySlots } from '../game/armory-slots';
 import { deploymentRentals, itemFitsSlot, loadoutEquipError, packedSupplyCount, slotItem, slotLabel, weaponSlot, type LoadoutSlot, type LoadoutTarget } from '../game/loadout-store';
@@ -97,7 +97,8 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
   }, [mode]);
   const otherMainFamily = ui.slot === 'extra' ? carry.main : ui.slot === 'main' ? carry.extra : null;
   const hasPlatformTabs = weaponSlot(ui.slot) && ui.slot !== 'sidearm' || ui.slot === 'skin';
-  const platforms = FPS_WEAPONS.flatMap((weapon, family) => isShopFamily(family) && (ui.slot === 'skin' || isMainWeapon(family)) ? [{ id: family, name: weapon.name, note: otherMainFamily === family ? 'In use' : undefined }] : []);
+  const platforms = SHOP_PLATFORMS.filter(({ family }) => ui.slot === 'skin' || isMainWeapon(family))
+    .map(({ family, name }) => ({ id: family, name, note: otherMainFamily === family ? 'In use' : undefined }));
   const go = (view: View) => { setUi(u => ({ ...u, view: view === 'browse' && u.fromCatalog && !inventory ? 'catalog' : view === 'browse' && u.fromLocker && inventory ? 'home' : view })); };
   const slotFor = (i: ShopItem): LoadoutSlot => i.id === EXTRA_SLOT_ID ? 'extra' : i.category === 'weapon' ? i.family === SIDEARM_FAMILY ? 'sidearm' : i.family === carry.extra ? 'extra' : 'main' : i.category === 'consumable' ? 'supplies' : i.category as LoadoutSlot;
   const openSlot = (slot: LoadoutSlot) => {

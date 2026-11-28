@@ -56,7 +56,7 @@ export function restoreFieldProfile(value: ArmoryProfile, options: { deferRental
   }
   for (const category of ['rig', 'plate', 'vision'] as const) if (itemById(value[category])?.category === category && available(value[category])) result[category] = value[category];
   for (const kind of ['car', 'helicopter'] as const) if (itemById(value.vehicleSkins[kind])?.category === 'vehicleSkin' && available(value.vehicleSkins[kind])) result.vehicleSkins[kind] = value.vehicleSkins[kind];
-  result.carry = restoreCarrySlots(value.carry, options.deferRentalExpiry ? [...result.owned, ...Object.keys(result.rentals)] : result.owned, result.rentals);
+  result.carry = restoreCarrySlots(value.carry, options.deferRentalExpiry ? [...result.owned, ...Object.keys(result.rentals)] : result.owned, result.rentals, result.guns);
   return result;
 }
 
@@ -81,7 +81,6 @@ export function restoreProfile(raw: string | null, now = Date.now()): ArmoryProf
       const item = typeof id === 'string' ? itemById(id) : undefined;
       if (item && item.category !== 'weapon' && canRentEquipment(item)) base.rentals[id] = Math.max(base.rentals[id] ?? 0, RENTAL_HOUR_MS);
     }
-    base.carry = restoreCarrySlots(value.carry, base.owned, base.rentals);
     const valid = (id: unknown, category: string) => typeof id === 'string' && hasItemAccess(base, id) && itemById(id)?.category === category;
     for (const i of FPS_WEAPONS.keys()) {
       const gun = value.guns?.[i]; if (!gun) continue;
@@ -89,6 +88,7 @@ export function restoreProfile(raw: string | null, now = Date.now()): ArmoryProf
       if (valid(gun.skin, 'skin')) base.guns[i].skin = gun.skin;
       // Modular attachments were retired; both slots keep their empty defaults.
     }
+    base.carry = restoreCarrySlots(value.carry, base.owned, base.rentals, base.guns);
     for (const kind of ['car', 'helicopter'] as const) if (valid(value.vehicleSkins?.[kind], 'vehicleSkin')) base.vehicleSkins[kind] = value.vehicleSkins[kind];
     if (valid(value.rig, 'rig')) base.rig = value.rig;
     if (valid(value.plate, 'plate')) base.plate = value.plate;
@@ -150,7 +150,7 @@ export function expireRentals(profile: ArmoryProfile): ArmoryProfile {
   const rentals = { ...profile.rentals };
   for (const id of expired) delete rentals[id];
   return { ...profile, rentals, guns,
-    carry: restoreCarrySlots(profile.carry, profile.owned, rentals),
+    carry: restoreCarrySlots(profile.carry, profile.owned, rentals, profile.guns),
     rig: lost(profile.rig) ? 'rig-ilbv' : profile.rig,
     plate: lost(profile.plate) ? 'plate-none' : profile.plate,
     vision: lost(profile.vision) ? 'vision-none' : profile.vision,

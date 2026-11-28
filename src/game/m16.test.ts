@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest';
-import { itemById } from './armory-catalog';
+import { isShopFamily, itemById, SHOP_PLATFORMS } from './armory-catalog';
 import { createProfile, expireLoadoutRentals, purchase, resolveLoadout, restoreProfile, spendRentalTime, tickLoadoutRentals } from './armory-state';
 import { purchaseLoadoutItem } from './loadout-store';
 import { applyRespawnLoadout, selectedRespawnLoadout } from './respawn-loadout';
 import { rangeTableWeapons } from './range-armory';
+import { FPS_WEAPONS } from './fps-rules';
+import { xpForLevel } from './progression';
 import { RENTAL_HOUR_MS } from './weapon-rentals';
 
 const id = 'm16-service', family = itemById(id)!.family!;
@@ -32,4 +34,22 @@ it.each(['main', 'extra'] as const)('removes an expired M16 from the %s slot in 
   const expired = spendRentalTime(profile, RENTAL_HOUR_MS);
   expect(expired.carry).toEqual({ main: 0, extra: null });
   expect(restoreProfile(JSON.stringify(expired))).toEqual(expired);
+});
+
+it('shelves every store platform once, with M16 immediately after SAR 21', () => {
+  const order = SHOP_PLATFORMS.map(platform => platform.family);
+  expect(order.slice(0, 2)).toEqual([0, family]);
+  expect([...order].sort((a, b) => a - b)).toEqual([...FPS_WEAPONS.keys()].filter(isShopFamily));
+});
+
+it('keeps a second M16 lease in the locker when the equipped tier expires', () => {
+  const buyer = { ...createProfile(), xp: xpForLevel(26) };
+  const rented = purchase(buyer, 'm16-museum', '2h').profile;
+  const equipped = purchaseLoadoutItem(rented, 'm16-ex-wife', '1h', main).profile;
+  const expired = spendRentalTime(equipped, RENTAL_HOUR_MS);
+  expect(expired.carry.main).toBe(0);
+  expect(expired.rentals['m16-museum']).toBe(RENTAL_HOUR_MS);
+  const invalid = { ...expired, carry: { main: family, extra: null } };
+  expect(restoreProfile(JSON.stringify(invalid)).carry.main).toBe(0);
+  expect(expireLoadoutRentals(tickLoadoutRentals(resolveLoadout(equipped), RENTAL_HOUR_MS)).carriedFamilies).toEqual([0, 2]);
 });
