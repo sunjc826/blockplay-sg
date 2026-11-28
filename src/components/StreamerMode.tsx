@@ -133,10 +133,7 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
     };
     s.game = game; s.engine = e; s.face?.engine(e);
     const off = e.onCastAudioStop(s.player.stop);
-    const wallRead = s.settings.wallhacks ? wallPeekCommentary(() => {
-      s.interrupt();
-      if (s.snapshot().caption) s.dismissCaption();
-    }) : undefined;
+    const wallRead = s.settings.wallhacks ? wallPeekCommentary() : undefined;
     const strategy = streamerPilotStrategy(async (observation,planSignal,current,target) => {
       // The first pilot tick can precede React's deployment hand-off.
       if (s.snapshot().phase !== 'play') throw new Error('Waiting for deployment');
@@ -147,7 +144,7 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
       s.nextPlan = Date.now()+3000;
       // The planner begins inside the pilot tick. Read its final tracking decision before dispatch.
       await Promise.resolve();
-      const frame = s.settings.screenshots && !wallRead?.quiet ? await e.captureFrame() : null;
+      const frame = s.settings.screenshots && !wallRead?.trackingCover ? await e.captureFrame() : null;
       signal.throwIfAborted();
       const waypoint = current?.waypointId && observation.waypoints.find(w => w.id === current.waypointId);
       const destinationSector = target?.sectorId ?? current?.sectorId ?? (waypoint ? sectorAt(e.castRegion,waypoint.x,waypoint.z)?.id : undefined);

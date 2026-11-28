@@ -9,8 +9,8 @@ const other = { ...opponent, id:'other', yawError:-.7 };
 
 function scenario(random = () => 0, predictive = false) {
   let time = 0;
-  const silence = vi.fn(), hint = vi.fn(() => true);
-  const read = wallPeekCommentary(silence, () => time * 1000, random);
+  const hint = vi.fn(() => true);
+  const read = wallPeekCommentary(() => time * 1000, random);
   const memory = predictive ? openingMemory('Practiced',hint,()=>0) : undefined;
   const pilot = createPlayerPilot(undefined, 'Practiced', true, memory, read);
   function tick(at: number, contacts: PilotContact[] = [], covered: PilotContact[] = []) {
@@ -19,24 +19,24 @@ function scenario(random = () => 0, predictive = false) {
       magazine:30,reserve:90,reloading:false,aiming:false,weapon:0,yaw:0,pitch:0,position:{x:0,z:0},
       contacts,waypoints:[],travelPrompt:'',lootPrompt:'',ballistics:HITSCAN}, covered);
   }
-  return {tick, read, silence, hint, pilot};
+  return {tick, read, hint, pilot};
 }
 
-it('silences pending and active commentary and issues one cue for the tracked opponent emerging', () => {
-  const { tick, read, silence } = scenario();
+it('allows ordinary commentary across cover changes and issues one cue for the tracked opponent emerging', () => {
+  const { tick, read } = scenario();
   const early = read.takeTurn();
   tick(1,[],[other,opponent]); tick(1.1,[],[opponent]);
-  const muted = read.takeTurn();
-  expect(muted.state).toBe('watching');
-  expect(silence).toHaveBeenCalledTimes(1);
+  const ordinary = read.takeTurn();
+  expect(ordinary.state).toBe('watching');
+  expect(ordinary.canSpeak()).toBe(true);
   tick(1.3,[other],[opponent]); // Another visible opponent is not this peek.
-  expect(read.quiet).toBe(true);
+  expect(read.trackingCover).toBe(true);
   tick(1.5,[opponent,other]);
   const peek = read.takeTurn();
   expect(peek.state).toBe('peek');
   expect(peek.canSpeak()).toBe(true);
   expect(read.takeTurn().state).toBe('on');
-  expect(early.canSpeak() || muted.canSpeak()).toBe(false);
+  expect(early.canSpeak() && ordinary.canSpeak()).toBe(true);
   tick(1.6,[],[opponent]);
   expect(peek.canSpeak()).toBe(false);
   tick(2,[opponent]);
@@ -58,8 +58,7 @@ it('gives cover tracking priority while learning only from visible peeks and sup
   tick(1,[opponent]); tick(1.1,[],[opponent]); tick(1.7,[opponent]);
   expect(read.takeTurn().state).toBe('peek');
   const wall = tick(1.8,[],[other]);
-  expect(wall.status).toBe('Watching opponent behind cover');
-  expect(wall.action).toMatchObject({fire:false});
+  expect(wall.action).toMatchObject({fire:false,right:true});
   expect(wall.action.lookX).toBeGreaterThan(0);
   // The wall cue vanishes. The learned hold still points to the previously visible opening.
   const hold = tick(2);

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayerPilot, localPilotPlanner, MAX_PILOT_MOUSE_DELTA, normalizePilotAction, PILOT_RECOVERY_QUIET, type PilotObservation } from './fps-pilot';
 import { turnFpsLook } from './fps-pointer';
+import { movementInput } from './fps-rules';
+import * as THREE from 'three';
+import { visiblePilotContacts } from './fps-pilot-perception';
 import { dropCompensation, HITSCAN } from './fps-ballistics';
 const observation = (patch: Partial<PilotObservation> = {}): PilotObservation => ({
   time: 1, alive: true, health: 100, maxHealth: 100, armor: 0, magazine: 30, reserve: 120, reloading: false, aiming: false, weapon: 0,
@@ -166,6 +169,60 @@ it.each([false, true])('tracks a covered opponent without firing or snapping, wi
   expect(pilot.decide(observation({time:2.5, contacts:[visible]}), [hidden]).action.fire).toBe(true);
   expect(pilot.decide(observation({time:2.6}), [visible]).action.fire).toBe(false);
   expect(pilot.decide(observation({time:2.7})).status).toBe('Scanning and patrolling');
+});
+
+it.each([[20,0],[-20,0],[0,20],[0,-20],[15,15]])('makes sustained route progress toward (%i, %i) while tracking a covered opponent', (x,z) => {
+  const pilot = createPlayerPilot();
+  const route = observation({waypoints:[{id:'exit',kind:'checkpoint',x,z}]});
+  const hidden = {id:'opponent',distance:25,angularRadius:.02,yawError:0,pitchError:0};
+  let yaw = .4;
+  for (let tick = 0; tick < 50; tick++) {
+    // The covered contact stays at a different bearing as the pilot walks.
+    hidden.yawError = Math.atan2(route.position.x, 25 + route.position.z) - yaw;
+    const {action} = pilot.decide({...route,yaw,time:tick / 10},[hidden]);
+    expect(action.fire).toBe(false);
+    yaw = turnFpsLook(yaw, 0, action.lookX!, 0, false).yaw;
+    const step = movementInput(Number(action.forward) - Number(action.backward), Number(action.right) - Number(action.left), yaw, 2, .1);
+    route.position.x += step.x; route.position.z += step.z;
+  }
+  expect(Math.hypot(x - route.position.x, z - route.position.z)).toBeLessThan(Math.hypot(x,z) - 9);
+  expect(pilot.decide({...route,time:5,travelPrompt:'T · Cross'},[hidden]).action.travel).toBe(true);
+});
+
+it('recovers from a blocked sidestep and can reload while the opponent stays covered', () => {
+  const pilot = createPlayerPilot();
+  const hidden = [{id:'opponent',distance:12,angularRadius:.02,yawError:0,pitchError:0}];
+  let escaped = false;
+  for (let tick = 0; tick < 18; tick++) {
+    const {action} = pilot.decide(observation({time:tick / 10}),hidden);
+    escaped ||= action.callout === 'stuck' && action.backward === true;
+    expect(action.fire).toBe(false);
+  }
+  expect(escaped).toBe(true);
+  expect(pilot.decide(observation({time:2,magazine:3}),hidden).action.reload).toBe(true);
+});
+
+it('steps out from behind a wall without a waypoint and acquires the opponent once visible', () => {
+  const pilot = createPlayerPilot(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65,1,.08,200);
+  const material = new THREE.MeshBasicMaterial();
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(3,3,.5),material);
+  const actor = new THREE.Mesh(new THREE.BoxGeometry(1,2,1),material);
+  wall.position.z = -6; actor.position.z = -12; scene.add(wall,actor);
+  const opponent = {id:'opponent',root:actor,points:[actor.position],radius:.3};
+  let exposed = false;
+  for (let tick = 0; tick < 50; tick++) {
+    const covered: ReturnType<typeof visiblePilotContacts> = [];
+    const contacts = visiblePilotContacts(camera,scene,[opponent],undefined,covered);
+    const {action,status} = pilot.decide(observation({time:tick / 10,position:camera.position,yaw:camera.rotation.y,contacts}),covered);
+    if (contacts.length) { expect(status).toBe('Engaging visible target'); exposed = true; break; }
+    expect(covered).toHaveLength(1);
+    expect(action.fire).toBe(false);
+    camera.rotation.y = turnFpsLook(camera.rotation.y,0,action.lookX!,0,false).yaw;
+    const step = movementInput(Number(action.forward) - Number(action.backward), Number(action.right) - Number(action.left), camera.rotation.y, 2, .1);
+    camera.position.x += step.x; camera.position.z += step.z;
+  }
+  expect(exposed).toBe(true);
+  wall.geometry.dispose(); actor.geometry.dispose(); material.dispose();
 });
 
 describe('visible strafing opponents', () => {

@@ -216,10 +216,16 @@ it('walks to remembered off-HUD footing inside its current sector and checks arr
 });
 
 
-it('keeps a late plan usable and discards its caption and voice after wall tracking begins', async () => {
+it.each([false,true])('keeps ordinary speech and discards a stale peek when tracking resumes (peek %s)', async peek => {
   const {streamerPilotStrategy} = await import('./streamer-strategy');
   const {wallPeekCommentary} = await import('./streamer-wall-peek');
-  const read = wallPeekCommentary(vi.fn()), speak = vi.fn(), cancel = vi.fn();
+  let time = 0;
+  const read = wallPeekCommentary(() => time, () => 0), speak = vi.fn(), cancel = vi.fn();
+  if (peek) {
+    read.observe('runner',[],[]);
+    time = 500;
+    read.observe(undefined,[{id:'runner',yawError:0,pitchError:0,angularRadius:.02,distance:10}],[]);
+  }
   const canSpeak = read.takeTurn().canSpeak;
   const audio = {cancel, stream:new ReadableStream<Uint8Array>(), signal:new AbortController().signal};
   const strategy = streamerPilotStrategy(async () => ({goal:'explore',waypointId:null,line:'Old line',audio,canSpeak}),speak);
@@ -227,6 +233,6 @@ it('keeps a late plan usable and discards its caption and voice after wall track
   read.observe('runner',[],[]);
   strategy.accepted?.(plan);
   expect(plan.goal).toBe('explore');
-  expect(speak).not.toHaveBeenCalled();
-  expect(cancel).toHaveBeenCalledOnce();
+  expect(speak).toHaveBeenCalledTimes(peek ? 0 : 1);
+  expect(cancel).toHaveBeenCalledTimes(peek ? 1 : 0);
 });

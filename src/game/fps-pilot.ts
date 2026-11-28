@@ -159,17 +159,12 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       if (ammo) { const turn = wrapAngle(Math.atan2(-(ammo.x - o.position.x), -(ammo.z - o.position.z)) - o.yaw);
         return result('Returning for ammunition', { lookX: -turn / .0023 * .65, lookY: o.pitch / .0023 * .5, forward: Math.abs(turn) < .5 }); }
     }
-    if (!o.contacts.length && covered?.length && o.magazine > 0 && !o.reloading) {
-      const watched = covered.reduce((a, b) => Math.hypot(a.yawError, a.pitchError) <= Math.hypot(b.yawError, b.pitchError) ? a : b);
-      const sensitivity = o.aiming ? .0013 : .0023;
-      prediction?.hold(o, goal, false);
-      target = '';
-      return result('Watching opponent behind cover', {
-        lookX: -watched.yawError * tracking / sensitivity, lookY: -watched.pitchError * tracking / sensitivity,
-      }, watched.id);
-    }
+    const watched = !o.contacts.length && covered?.length && o.magazine > 0 && !o.reloading
+      ? covered.reduce((a, b) => Math.hypot(a.yawError, a.pitchError) <= Math.hypot(b.yawError, b.pitchError) ? a : b)
+      : undefined;
+    if (watched) target = '';
     if (prediction && !o.contacts.length) {
-      const hold = prediction.hold(o, goal);
+      const hold = prediction.hold(o, goal, !watched);
       if (hold) {
         // An opening prediction is a new reason to scope after ordinary reacquisition.
         target = '';
@@ -221,7 +216,7 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       return decision;
     }
     target = ''; // Never track an enemy once it leaves view.
-    if (o.aiming && o.time - lastSeenAt < .45 && !o.reloading) return result('Checking sight picture', { aim: true });
+    if (!watched && o.aiming && o.time - lastSeenAt < .45 && !o.reloading) return result('Checking sight picture', { aim: true });
     if (o.reloading) return result('Reloading', {});
     if (o.magazine < 5 && o.reserve) return result('Reloading before moving', { reload: true });
     if (o.time < evadeUntil) return result('Finding a way around cover', { callout: 'stuck', backward: true, right: true, lookX: 50 });
@@ -237,13 +232,27 @@ export function createPlayerPilot(planner: PilotPlanner = localPilotPlanner, ski
       .sort((a, b) => priority(a) - priority(b) || Math.hypot(a.x - o.position.x, a.z - o.position.z) - Math.hypot(b.x - o.position.x, b.z - o.position.z))[0];
     const urgentSupply = sector && waypoint && (waypoint.kind === 'medical' && o.health < o.maxHealth * .65 || waypoint.kind === 'ammo' && o.reserve < 20);
     const destination = sector && !urgentSupply ? sector : waypoint;
+    const checkpoint = destination === waypoint && waypoint?.kind === 'checkpoint';
+    if (checkpoint && o.travelPrompt) return result('Crossing checkpoint', { travel: true });
+    const routeStatus = destination && destination === sector ? 'Heading to '+sector.name : checkpoint ? 'Following planned route' : 'Searching for supplies and targets';
+    if (watched) {
+      const sensitivity = o.aiming ? .0013 : .0023;
+      const lookX = finiteDelta(-watched.yawError * tracking / sensitivity);
+      const facing = o.yaw - lookX * sensitivity;
+      // Walk the route in camera-relative keys even while looking across or away from it.
+      // Without a destination, side-step to change the sightline on the cover.
+      const heading = destination ? Math.atan2(o.position.x - destination.x, o.position.z - destination.z) - facing : -Math.PI / 2;
+      const forward = Math.cos(heading), right = -Math.sin(heading);
+      const threshold = Math.sin(Math.PI / 8); // nearest of eight walking directions
+      return result(destination ? routeStatus : 'Looking for a clear view', {
+        forward: forward > threshold, backward: forward < -threshold, right: right > threshold, left: right < -threshold,
+        lookX, lookY: -watched.pitchError * tracking / sensitivity,
+      }, watched.id);
+    }
     if (destination) {
-      const checkpoint = destination === waypoint && waypoint?.kind === 'checkpoint';
-      if (checkpoint && o.travelPrompt) return result('Crossing checkpoint', { travel: true });
       const dx = destination.x - o.position.x, dz = destination.z - o.position.z;
       const turn = wrapAngle(Math.atan2(-dx, -dz) - o.yaw);
-      const status = destination === sector ? 'Heading to '+sector.name : checkpoint ? 'Following planned route' : 'Searching for supplies and targets';
-      return result(status, {
+      return result(routeStatus, {
         callout: 'moving', lookX: -turn / .0023 * .65, lookY: o.pitch / .0023 * .5,
         forward: Math.abs(turn) < .5, sprint: goal === 'travel' && Math.abs(turn) < .15,
       });

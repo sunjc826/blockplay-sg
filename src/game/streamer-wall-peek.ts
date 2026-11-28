@@ -3,21 +3,19 @@ import type { PilotContact } from './fps-pilot';
 export type WallRead = 'on' | 'watching' | 'peek' | 'predicted-peek';
 
 /** Identity stays with the pilot. Commentary receives only the state of a real wall read. */
-export function wallPeekCommentary(silence: () => void, now = () => performance.now(), random = Math.random) {
+export function wallPeekCommentary(now = () => performance.now(), random = Math.random) {
   let watched: string | undefined, since = 0, revision = 0;
   let cue: 'peek' | 'predicted-peek' = 'peek';
   let cueUntil = -Infinity, nextCue = -Infinity;
 
   return {
-    get quiet() { return watched !== undefined; },
+    get trackingCover() { return watched !== undefined; },
     reset() { watched = undefined; cueUntil = -Infinity; revision++; },
     observe(selected: string | undefined, visible: readonly PilotContact[], covered: readonly PilotContact[], predictedPeek?: string) {
       const at = now();
       if (selected) {
         if (selected !== watched) {
-          const entering = watched === undefined;
           watched = selected; since = at; cueUntil = -Infinity; revision++;
-          if (entering) silence();
         }
       } else if (watched !== undefined) {
         const peek = visible.some(c => c.id === watched);
@@ -35,7 +33,8 @@ export function wallPeekCommentary(silence: () => void, now = () => performance.
       const ticket = revision, expires = cueUntil;
       const state: WallRead = watched !== undefined ? 'watching' : now() < expires ? cue : 'on';
       cueUntil = -Infinity;
-      return { state, canSpeak: () => ticket === revision && state !== 'watching' && (state === 'on' || now() < expires) };
+      const peek = state === 'peek' || state === 'predicted-peek';
+      return { state, canSpeak: () => !peek || (ticket === revision && now() < expires) };
     },
   };
 }

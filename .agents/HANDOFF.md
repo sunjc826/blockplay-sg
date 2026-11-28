@@ -18064,3 +18064,9 @@ Chrome covered changing the level, rejecting an invalid level, buying food, rent
 The solo streamer falls silent while tracking a covered opponent. A real peek by that opponent can prompt one brief aside in the selected persona. Re-covering interrupts the caption and voice and invalidates outstanding speech. Wall tracking steers the crosshair while an opening learned from visible sightings can still be remembered. Predictive and Lucky reads can take credit for an anticipated opening only after the tracked opponent appears there.
 
 The typecheck and 93 focused tests passed, including deterministic pilot sequences, stale audio cancellation and simulated commentary replies for all three personas with aimbot on and off.
+
+## 2026-11-28 — Keep moving and talking during wall tracking
+
+Wall tracking now steers the camera while the movement keys advance the current route. With no destination the pilot steps sideways to gain sight. Checkpoint interactions, low-magazine reloads and obstruction recovery take priority. Tracking a covered opponent no longer interrupts ordinary speech, clears the caption or prevents commentary on the visible match. The occasional peek aside still requires a confirmed sighting, and a queued peek aside expires if tracking resumes.
+
+The typecheck and 101 focused tests passed. Five-second movement simulations used the game’s look and movement functions with the checkpoint ahead, behind, diagonally and on either side. A Three.js sight test exercised moving out from behind cover and acquiring the newly visible opponent. Speech tests used simulated provider replies for all three personas.
