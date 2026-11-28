@@ -58,6 +58,43 @@ it('shows a focusable crate only for the timed drop and removes it with the drop
   markers.dispose();
 });
 
+it('opens on the host claim, closes on interruption and reopens for a retry', () => {
+  const { arena, drop, step, walk } = setup();
+  arena.addPlayer('a', 'A', 0, 0);
+  step(20);
+  const scene = new Scene(), markers = createExpeditionMarkers(scene, null, []);
+  const crate = matchDropLoot(drop()!, 'marina-bay');
+  markers.addDrop(crate);
+  const lid = scene.getObjectByName('crate-lid')!, tray = scene.getObjectByName('crate-retrieval-tray')!;
+  const resting = tray.position.y;
+  function frame() {
+    step(.25);
+    markers.updateCrateClaim(drop()!, arena.snapshot().elapsed, .25);
+  }
+  frame();
+  expect(lid.rotation.x).toBeCloseTo(0);
+  walk('a', 0);
+  expect(arena.pickupWeapon('a', crate.id)).toBe(true);
+  for (let i = 0; i < 9; i++) frame();
+  expect(lid.rotation.x).toBeLessThan(-1.6);
+  expect(tray.position.y).toBeGreaterThan(resting);
+
+  arena.setPlayerVitals('a', { health: 80 });
+  for (let i = 0; i < 4; i++) frame();
+  expect(drop()?.claim).toBeUndefined();
+  expect(Math.abs(lid.rotation.x)).toBe(0);
+  expect(tray.position.y).toBe(resting);
+  expect(arena.pickupWeapon('a', crate.id)).toBe(true);
+  for (let i = 0; i < 11; i++) frame();
+  expect(lid.rotation.x).toBeLessThan(-1.8);
+  expect(tray.position.y).toBeGreaterThan(resting + .40);
+  step(.25);
+  expect(drop()).toBeUndefined();
+  markers.remove(crate.id);
+  expect(scene.getObjectByName('crate-lid')).toBeUndefined();
+  markers.dispose();
+});
+
 it('draws three tickets per Mythic and one per Ultimate across both factions', () => {
   const rewards = Object.values(PROXY_REWARDS).flat();
   const drawn = Array.from({ length: 29 }, (_, i) => rollCentralWeapon(() => (i + .5) / 29));

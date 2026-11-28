@@ -13,6 +13,7 @@ import { npcCharacterLook, npcIdleGesture } from './character-looks';
 import { LOOT_TIER_COLORS } from './loot-focus';
 import { buildFoodModel } from './food-models';
 import { buildCentralWeaponCrate } from './central-weapon-crate';
+import { CENTRAL_DROP, type MatchWeaponDrop } from './match-weapon-drops';
 
 export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | null, loot: readonly FieldLoot[], npcs: readonly ExpeditionNpc[] = []) {
   const root = new THREE.Group(); root.name = 'expedition-markers'; root.userData.fpsEffect = true; scene.add(root);
@@ -40,13 +41,13 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
   // A fallen enemy's weapon is drawn as itself, lying on its side where it fell,
   // with a tier ring so it reads from a distance. Each owns its resources, so
   // the oldest can be thrown away when a new one drops.
-  const drops = new Map<string, { group: THREE.Group; resources: { dispose(): void }[]; opacity?: number; fadeUniform?: { value: number } }>();
+  const drops = new Map<string, { group: THREE.Group; resources: { dispose(): void }[]; updateClaim?: (progress: number, dt: number) => void; opacity?: number; fadeUniform?: { value: number } }>();
   function addDrop(item: FieldLoot) {
     if (item.placement === 'central-crate') {
       const crate = buildCentralWeaponCrate(tierColor(item.tier));
-      crate.position.set(item.x, item.y ?? 0, item.z);
-      root.add(crate);
-      drops.set(item.id, { group: crate, resources: [{ dispose: () => disposeModel(crate) }] });
+      crate.root.position.set(item.x, item.y ?? 0, item.z);
+      root.add(crate.root);
+      drops.set(item.id, { group: crate.root, resources: [{ dispose: () => disposeModel(crate.root) }], updateClaim: crate.updateClaim });
       spot(item);
       return;
     }
@@ -236,6 +237,10 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
       local.gesture = gesture; local.react = seconds; local.greeted = true;
     },
     addDrop,
+    updateCrateClaim(drop: MatchWeaponDrop, elapsed: number, dt: number) {
+      const progress = drop.claim ? THREE.MathUtils.clamp(1 - (drop.claim.until - elapsed) / CENTRAL_DROP.secure, 0, 1) : 0;
+      drops.get(drop.id)?.updateClaim?.(progress, dt);
+    },
     /** Fade the model and its tier ring together, preserving glass/ring base opacity. */
     fade(id: string, opacity: number) {
       const drop = drops.get(id); if (!drop || !Number.isFinite(opacity)) return;

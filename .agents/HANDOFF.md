@@ -18202,3 +18202,7 @@ A fresh player life clears the previous horse on the client and host. The equipp
 The timed faction weapon now appears in an orange cargo crate with a tier-colored diamond above it. Players can focus the lid or body to secure the weapon. The crate uses the drop's authoritative position and lifetime across all match modes. A regular weapon drop still uses the loose weapon model, including when it contains the same catalog item.
 
 The central-drop, loot-focus and match-drop suites passed. Browser renders of the timed drop at the Smith Street crossing are in .cache/central-weapon-crate/.
+
+## 2026-11-29 Central crate retrieval animation
+
+The shared claim timer drives the central crate’s front latches, hinged lid and padded retrieval tray. An interrupted claim closes the crate, and a retry starts opening it again. Animation is client-side and uses the existing host snapshots. The central-drop tests cover interruption, retry and successful removal. Smith Street browser frames are in .cache/crate-retrieval/.

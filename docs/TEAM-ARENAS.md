@@ -56,7 +56,9 @@ can move in during the warning, one per team in team modes. The minimap marks
 the weapon while it is on the ground. An unclaimed drop disappears after 20 seconds.
 
 Clear opponents within five metres, look at the crate and press **E** (or tap
-**Secure**). Stay in place for three seconds. Moving, firing, throwing a grenade,
+**Secure**). During the three-second claim, the latches release, the lid swings
+open and the weapon tray rises. Other players see the same sequence. If the
+claim is interrupted, the tray lowers and the lid closes. Moving, firing, throwing a grenade,
 taking damage or an opponent entering the circle interrupts the attempt. Starting
 a claim ends spawn protection. Bots follow the same rules.
 

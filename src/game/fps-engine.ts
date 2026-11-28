@@ -4278,6 +4278,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       for (const id of renderedDrops) if (!ids.has(id)) { markers?.remove(id); renderedDrops.delete(id); }
       hud.fieldLoot = [...drops.map(drop => matchDropLoot(drop, region)), ...armor.map(drop => matchArmorLoot(drop, region))];
       for (const item of hud.fieldLoot) if (!renderedDrops.has(item.id)) { markers?.addDrop(item); renderedDrops.add(item.id); }
+      const central = drops.find(drop => isCentralDrop(drop.id));
+      if (central && frame.snapshot) markers?.updateCrateClaim(central, frame.snapshot.elapsed, dt);
       if (!frame.self?.weaponPickup) pickupSeen = 0;
       if (!frame.self?.armorPickup) armorPickupSeen = 0;
     }
