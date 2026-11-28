@@ -1619,6 +1619,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           const contested = hud.arena.actors.some(a => contestsCentralDrop(a, self, drop));
           const left = Math.ceil((claim?.until ?? drop.expires) - hud.arena.elapsed);
           hud.lootCard.type = 'Contested weapon drop';
+          hud.lootCard.description = `${FPS_WEAPONS[item.family!].role} · equipped until respawn`;
           hud.lootCard.action = claim?.by === self.id ? `Securing · ${left}s` : `Secure · ${CENTRAL_DROP.secure}s`;
           hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Loaded magazine only.';
           hud.lootCard.blocked = self.centralAward ? 'Already claimed a drop this life' : contested ? 'Clear opponents within 5 m'

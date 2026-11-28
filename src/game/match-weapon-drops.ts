@@ -1,4 +1,5 @@
-import { ARMORY_CATALOG, itemById } from './armory-catalog';
+import { PROXY_REWARDS } from './proxy-operations';
+import { itemById } from './armory-catalog';
 import { DEFAULT_VARIANTS, validWeaponIndex } from './fps-rules';
 import { physicalWeaponFamilies, primaryWeaponFamily, withWeaponModes } from './weapon-modes';
 import { hostile, type FactionActor } from './arena-factions';
@@ -9,18 +10,15 @@ export const MATCH_DROP_LIFETIME = 45;
 export const MAX_MATCH_DROPS = 24;
 export const CENTRAL_DROP = { first: 20, interval: 120, warning: 10, window: 20, secure: 3, contestRadius: 5 } as const;
 export const isCentralDrop = (id: string) => id.startsWith('central-drop-');
-const centralPool = ARMORY_CATALOG.filter(item => item.category === 'weapon' && !item.source
-  && (item.tier === 'Legendary' || item.tier === 'Mythic') && validWeaponIndex(item.family) && primaryWeaponFamily(item.family!) === item.family);
-export const isCentralWeapon = (id: unknown) => centralPool.some(item => item.id === id);
+const centralWeapons: readonly string[] = Object.values(PROXY_REWARDS).flat();
+export const isCentralWeapon = (id: unknown) => typeof id === 'string' && centralWeapons.includes(id);
 type Contestant = FactionActor & { alive: boolean; x: number; y: number; z: number };
 export function contestsCentralDrop(actor: Contestant, claimant: FactionActor, drop: MatchWeaponDrop) {
   return actor.alive && actor.id !== claimant.id && hostile(claimant, actor) && Math.abs(actor.y - drop.y) < 3
     && Math.hypot(actor.x - drop.x, actor.z - drop.z) <= CENTRAL_DROP.contestRadius;
 }
 export function rollCentralWeapon(random = Math.random) {
-  const tier = random() < .2 ? 'Mythic' : 'Legendary';
-  const pool = centralPool.filter(item => item.tier === tier);
-  return pool[Math.floor(random() * pool.length)];
+  return itemById(centralWeapons[Math.floor(random() * centralWeapons.length)])!;
 }
 export interface MatchWeaponDrop { id: string; catalogId: string; x: number; y: number; z: number; expires: number; claim?: { by: string; until: number } }
 /** Persistent receipt: later snapshots recover the entire current-life kit. */

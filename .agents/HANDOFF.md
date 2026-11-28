@@ -18106,3 +18106,7 @@ Chrome rendered the same ravine and waterfall views before and after the change.
 The ravine and waterfall use softly faceted stone with small clusters of mica and shallow chips. A mask confines the stronger direct-light reflection to the mica. The three photographic texture assets have been removed.
 
 Chrome rendered a 27-position camera pass and tracked the same flake through the highlight. The revised preview reached 254 on an eight-bit brightness scale at the highlight angle. TypeScript and the 37 ground-cover and instancing tests passed.
+
+## 2026-11-28 — Faction weapons in arena drops
+
+The central arena drop now draws equally from the Freedom Force and Collective Corps cargo lists. The nine Mythics include the Corps’ SAR 21 retrofit. Integral launchers travel with their rifles. The arena card shows the weapon role and current-life duration. The typecheck and 37 focused drop and network tests passed.

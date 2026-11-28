@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createArena, type ArenaEnvironment } from './arena-rules';
 import { validArenaSnapshot } from './arena-runtime';
-import { CENTRAL_DROP, isCentralDrop, rollCentralWeapon } from './match-weapon-drops';
+import { CENTRAL_DROP, isCentralDrop, isCentralWeapon, rollCentralWeapon } from './match-weapon-drops';
+import { PROXY_REWARDS } from './proxy-operations';
 import { FFA_AREAS } from './arena-match';
 import { hardpointArena } from './hardpoint';
 import { buildFreeForAllWorld } from './free-for-all-world';
@@ -35,8 +36,15 @@ it('warns before a single drop, expires it and rerolls every 120 match seconds',
   step(1); expect(drop()!.id).not.toBe(first.id);
   arena.reset(); expect(drop()).toBeUndefined(); step(20); expect(drop()!.id).not.toBe(first.id);
   const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
-  expect(rollCentralWeapon(() => .199).tier).toBe('Mythic');
-  expect(rollCentralWeapon(() => .2).tier).toBe('Legendary');
+});
+
+it('gives each standalone Freedom Force and Collective Corps cargo weapon an equal chance', () => {
+  const rewards = Object.values(PROXY_REWARDS).flat();
+  const drawn = rewards.map((_, i) => rollCentralWeapon(() => (i + .5) / rewards.length));
+  expect(drawn.map(item => item.id).sort()).toEqual([...rewards].sort());
+  expect(drawn.every(item => item.tier === 'Mythic' && isCentralWeapon(item.id))).toBe(true);
+  for (const id of ['ff-oicw-launcher', 'cc-qts11-launcher', 'sar-nightowl', 'sar-twoeyes', 'p30-chiong', 'p30-atas'])
+    expect(isCentralWeapon(id)).toBe(false);
 });
 
 it('requires a clear, uninterrupted claim and removes the award on death', () => {
