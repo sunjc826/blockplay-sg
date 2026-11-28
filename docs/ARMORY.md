@@ -2,7 +2,7 @@
 
 The Armory sidebar offers twenty-six fixed weapon variants across five platforms, five cosmetic finishes, seven carrying rigs, eleven insert choices (including no inserts), five vehicle wraps, repeatable food and field supplies, and a token-priced level skip. Weapon performance changes only by buying and equipping a complete variant. Optics, magazines, ammunition, handling hardware and [accessories](#accessories) cannot be bought or swapped separately. All prices and stats are original arcade balancing. The prototype starts with 1,600 credits and 300 tokens. The explicit +250 demo-token and +1,000 demo-credit buttons do not charge money. All paid non-consumable equipment is rental-only; free issued equipment is always available. There is no checkout or random purchase. Three further platforms are carried only by the enemy and taken in the field; see [enemy-issue weapons](#enemy-issue-weapons).
 
-The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) covers the proposed additions to the exchange, Black Kite recoveries and faction field equipment.
+The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) covers the proposed additions to the exchange, Black Kite recoveries and two proposed faction Ultimates.
 
 ## Play loop
 

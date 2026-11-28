@@ -1,4 +1,4 @@
-# The missing weapon tiers
+# Upper-tier weapon variants
 
 **Revised design brief for review · 28 November 2026**
 
@@ -31,34 +31,29 @@ Four proposed editions for the existing Command Hunt event. A gunner can carry t
 | MG4 | Legendary | **Rear Guard** | A belt-fed gun for the player who keeps having to draw a sidearm halfway through a change. Its reload reaches the first saved stage early, with most of the work in the second stage. A short interruption costs less lost progress, but the complete reload takes as long as Bastion's. Two stitched tabs on the pouch make the animation stages easy to read. |
 | MG4 | Mythic | **Long Count** | A 150-round belt and plain 1× ring give this MG4 a different rhythm from the 200-round Bastion. Its automatic cycle is deliberately slower and its sight climb gentler, so a belt lasts through a long sequence of targets. Bastion spends its belt faster and wins the short damage race. Three faded fifty-round marks run down the charcoal box. |
 
-## Freedom Force field editions
+## Faction Ultimates
 
-The ten proposals below sit under the five existing Mythic cargo prizes. Lancer and Wayfinder could carry these as current-life recoveries, with Legendary editions appearing less often. The contested crate would still award the existing Mythic.
+Ultimate is a proposed tier above Mythic for two signature cargo weapons. Foreign Intervention is Freedom Force's only bolt-action precision rifle. Win-Win Cooperation is the Collective Corps' most versatile platform in a single carry slot. One edition asks the player to commit to a position. The other earns its place when the player changes jobs mid-string. Both would fit the existing current-life faction cargo reward.
 
-| Family | Ultra | Legendary |
-|---|---|---|
-| **Soft Power** | **Liaison Issue.** A light 25-round carbine with a narrow sling and exposed dot. It is the fastest Freedom Force rifle to draw after carrying a sidearm. An empty magazine arrives five rounds sooner than on Foreign Aid. | **Extended Visit.** A 40-round magazine and wide-window reflex turn the same family into a forgiving automatic rifle for a string of close plates. The heavier front end is slower coming back to the shoulder after running. A sand-coloured hood and long dark magazine identify it. |
-| **Hard Power** | **First Reading.** A semi-auto issue with the familiar 20-round box and a clean 2× post. The sight settles quickly between individual presses. Close plates expose the cost of losing automatic fire. Its straight magazine has an unpainted spine. | **Majority Whip.** A deliberate automatic cadence gives the player more control over how fast the 20-round box disappears. The first shot has a pronounced lift. Subsequent shots climb less, so stopping and restarting has a real cost. A dark cheek pad and twin amber inventory bars mark the stock. |
-| **Smart Power** | **Desk Copy.** A fixed 2× glass and full 20-round magazine suit the nearer half of the precision course. The light sight comes up quickly. Small distant plates are harder to read. A short scope body leaves most of the receiver visible. | **Peer Review.** A narrow 5× scope stays settled through a semi-auto follow-up, making it easy to watch where a shot landed. The eye takes longer to settle into that narrow view after moving. A ribbed rubber eyecup is visible from both the rack and the player's view. |
-| **Peace Offering** | **Interim Agreement.** A rifle-first issue with a 30-round rifle magazine and a short three-round launcher magazine. It keeps the tall 4× sight of Escalation Clause. The lighter load makes the rifle easier to carry, and the launcher needs attention after only three uses. The short rear magazine sits almost flush. | **Standing Order.** The bulkier edition retains the six-round launcher magazine. Its rifle carries 30 rounds. A clear mode indicator beside the reticle and distinct sight markings for each mode make it easy to resume the right one after a swap. Bringing the complete unit to aim takes longer than on Interim Agreement. |
-| **Foreign Intervention** | **Press Gallery.** A low 4× fixed scope gives a broad enough view to keep several plates in frame through the bolt animation. Far plates look small. A compact scope and faded fabric cover set off the long receiver. | **Signed Copy.** A slow five-round, high-magnification edition. Its advantage is keeping the plate in the sight picture through a bolt cycle while braced. The full-length eyepiece takes longer to settle when first raised, and the Mythic keeps its seven-round capacity and wider zoom choices. A tiny engraved issue number sits on the eyepiece rim. |
+### Freedom Force · Foreign Intervention · Final Authority
 
-## Collective Corps field editions
+The Mythic already has a seven-round magazine, a 1.2-second bolt cycle and a 3–12× scope. What matters at 12× is whether you can still see the plate after the shot. On **Final Authority**, deploying the bipod and staying aimed keeps the plate in the live scope window as the bolt cycles. You can see the plate fall or the miss land and decide where to look next. The full 1.2 seconds still passes before the next shot.
 
-Bastion could carry the two bullpup editions. Conductor could carry either service-rifle or integrated-launcher edition under the same recovery rules. The existing SAR 21 retrofit already counts toward the SAR family's Mythic coverage.
+The trade is in the first shot. The heavier support takes longer to deploy and the scope takes longer to settle when raised on the move. The ordinary Mythic is the one to take through a course with a new firing position at every bank. A broad sand-coloured cheek rest and a rubbed brass issue plate distinguish the Ultimate in profile. The existing seven-round pouches still fit it.
 
-| Family | Ultra | Legendary |
-|---|---|---|
-| **Strong Objection No. 496** | **First Notice.** The compact bullpup comes to aim quickly from a walk. Its open ring gives a clear view around the target, but its 24-round magazine makes the platform's slow rear magazine change a frequent interruption. A white inspection label sits behind the grip. | **Second Notice.** The 36-round edition gives the player longer between those awkward changes. A shallow 1.5× sight helps read the middle bank of plates, at the cost of the Ultra's open close-up view. The extended rear magazine and enclosed sight housing change its outline at both ends. |
-| **Consensus Builder** | **Working Group.** A 30-round service rifle tuned for a quick tactical reload. A transparent strip on the magazine helps the player make that call before it runs dry. Its fixed 2× sight gives up some of the 3× cargo model's reach. | **Recorded Vote.** A semi-auto service edition trades rate of fire for a settled 3× view and the family's best movement while aiming. It suits a player who keeps the sight raised while moving from plate to plate. A slim black stock and a fine etched ring distinguish it from Working Group. |
-| **Win-Win Cooperation** | **Common Ground.** Both modes use a fixed 2× sight with the same open centre. The view stays familiar through a mode switch. The rifle's 25-round magazine keeps the combined kit light, and fine targets are harder to read than through Mutual Benefit's 3× sight. Its low square optic has a single jade stripe. | **Joint Statement.** The rifle uses 3× glass and the launcher a separate wide 1× view. Changing modes deliberately changes the sight picture. Players get a better view for each job but need a beat to reacquire the plate. The two sight windows share one slate housing, with a recessed numeral beside each. |
+### Collective Corps · Win-Win Cooperation · Bilateral Accord
+
+On the Mythic **Mutual Benefit**, both modes use a 3× view. **Bilateral Accord** pairs a 3× rifle window with a wide 1× launcher window. The existing mode button selects the matching window while the gun stays shouldered. The player sees the marked plate in its wider surroundings on the way out, then picks up the fine rifle reticle again on the way back. A thin jade ring identifies the rifle view and two open corner marks identify the launcher view, so the distinction survives grayscale.
+
+The kit trades two launcher rounds for that quick transition. It carries 30 rifle rounds and three launcher rounds per magazine, against the Mythic's 30 and five. A player who spends most of a round in launcher mode will feel those two missing rounds. The paired windows sit in one slate housing and the shallow rear magazine makes this edition recognisable on the rack.
 
 ## Review in the range
 
-The first three comparisons should settle whether the variants feel distinctive enough to justify a rental or a rare drop.
+These four comparisons should settle whether the variants feel distinctive enough to justify a rental or a rare drop.
 
 1. **Ultimax versus FN MAG.** Walk a row of plates with One Drum Enough, then repeat from one braced position with Full Shift. The Ultimax should feel worth carrying on the move. The MAG should earn its extra weight when the second bank opens and the same belt is still feeding.
 2. **Quartermaster.** Run two magazine changes back to back. A player should be able to predict which change will take longer by looking at the pair. Partial magazines must retain their actual contents when swapped.
-3. **The integrated rifles.** Alternate rifle and launcher modes on Peace Offering · Standing Order and Win-Win Cooperation · Joint Statement. Standing Order should make it immediately obvious which mode is active. Joint Statement should make the change of magnification worth the moment it takes to find the plate again.
+3. **Foreign Intervention.** Compare both editions at the same 12× setting and the same bolt cadence. From the bipod, can the player call a hit or miss before the next shot is ready? Then time the first plate after moving to a new position. The Ultimate should win the first comparison and the Mythic the second.
+4. **Win-Win Cooperation.** Alternate between rifle and launcher plates, then run four launcher plates consecutively. The Ultimate should feel smoother on the mixed bank. The fourth launcher plate should make the Mythic's larger magazine worth choosing.
 
-The catalog has room for **11 Ultra, 12 Legendary and six Mythic** proposals. The P30 and M16 already fill all three tiers. The two integral launchers travel with their parent rifles. Pricing and final performance figures are open for playtesting.
+The shortlist contains **15 designs**. The Armed Forces and Black Kite account for three Ultra, four Legendary and six Mythic proposals. Freedom Force and the Collective Corps each contribute one Ultimate. Pricing and final performance figures are open for playtesting.

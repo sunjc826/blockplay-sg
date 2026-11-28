@@ -18152,3 +18152,7 @@ The review brief in `docs/WEAPON-VARIANT-DESIGNS.md` covers the 29 gaps across 1
 ## 2026-11-28 — Grounded revision of the upper-tier design brief
 
 Revised all 29 concepts in `docs/WEAPON-VARIANT-DESIGNS.md` after review. The variants now use fixed loadouts, sight pictures, ammunition handling and support tradeoffs. Store and field acquisition remain proposals.
+
+## 2026-11-28 — Signature faction Ultimates
+
+The review brief replaces the sixteen Freedom Force and Collective Corps lower-tier proposals with two current-life cargo concepts. Final Authority develops Foreign Intervention's braced sight picture. Bilateral Accord gives Win-Win Cooperation a distinct view in each mode. The brief now covers fifteen designs.
