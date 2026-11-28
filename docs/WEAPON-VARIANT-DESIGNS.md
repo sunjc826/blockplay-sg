@@ -33,19 +33,25 @@ Four proposed editions for the existing Command Hunt event. A gunner can carry t
 
 ## Faction Ultimates
 
-Ultimate is a proposed tier above Mythic for two signature cargo weapons. Foreign Intervention is Freedom Force's only bolt-action precision rifle. Win-Win Cooperation is the Collective Corps' most versatile platform in a single carry slot. One edition asks the player to commit to a position. The other earns its place when the player changes jobs mid-string. Both would fit the existing current-life faction cargo reward.
+An Ultimate inherits the complete playable Mythic and improves it. Every figure outside the upgrades below uses the Mythic value, including carry weight, movement, ready time and reserve allowance. The balance lever is how often players find one. All upgrade values and drop odds here are proposed for playtesting.
 
 ### Freedom Force · Foreign Intervention · Final Authority
 
-The Mythic already has a seven-round magazine, a 1.2-second bolt cycle and a 3–12× scope. What matters at 12× is whether you can still see the plate after the shot. On **Final Authority**, deploying the bipod and staying aimed keeps the plate in the live scope window as the bolt cycles. You can see the plate fall or the miss land and decide where to look next. The full 1.2 seconds still passes before the next shot.
+The first difference is the follow-up shot. The bolt cycle drops from **1.20 s to 0.90 s**. While braced, the plate stays in the live scope window through that shorter cycle, so the player can see the result and take the next shot a quarter of a cycle sooner. The benefit also travels with the player. Its base hit rises from **160 to 180 game damage** and its magazine reload drops from **3.1 s to 2.6 s**, including when fired away from the bipod.
 
-The trade is in the first shot. The heavier support takes longer to deploy and the scope takes longer to settle when raised on the move. The ordinary Mythic is the one to take through a course with a new firing position at every bank. A broad sand-coloured cheek rest and a rubbed brass issue plate distinguish the Ultimate in profile. The existing seven-round pouches still fit it.
+The seven-round magazine still fits the Intervention pouches. The 3×, 6×, 9× and 12× views, time to raise the scope and time to deploy the support all carry over. A sand-coloured cheek rest and a rubbed brass issue plate identify the edition on the rack.
 
 ### Collective Corps · Win-Win Cooperation · Bilateral Accord
 
-On the Mythic **Mutual Benefit**, both modes use a 3× view. **Bilateral Accord** pairs a 3× rifle window with a wide 1× launcher window. The existing mode button selects the matching window while the gun stays shouldered. The player sees the marked plate in its wider surroundings on the way out, then picks up the fine rifle reticle again on the way back. A thin jade ring identifies the rifle view and two open corner marks identify the launcher view, so the distinction survives grayscale.
+The signature upgrade is keeping the gun shouldered through a mode change. The rifle and launcher each remember their own choice of **1× or 3×**. The player can keep the rifle at 3× for the far bank and the launcher at 1× for a wider view, or set both to the Mythic's familiar 3×. The existing mode button recalls the chosen view.
 
-The kit trades two launcher rounds for that quick transition. It carries 30 rifle rounds and three launcher rounds per magazine, against the Mythic's 30 and five. A player who spends most of a round in launcher mode will feel those two missing rounds. The paired windows sit in one slate housing and the shallow rear magazine makes this edition recognisable on the rack.
+Both modes also improve on their own. A rifle magazine holds **36 rounds, up from 30**, and reloads in **1.8 s, down from 2.2 s**. The launcher holds **six rounds, up from five**, and reloads in **2.5 s, down from 3.0 s**. The sixth launcher plate is a clean demonstration. The Ultimate can take it immediately after the fifth shot cycles, while Mutual Benefit has to reload. Two sight windows in a slate housing and distinct reticle shapes identify the active mode.
+
+### Spawn rule
+
+First draw the cargo weapon from its usual pool. If the draw is Foreign Intervention or Win-Win Cooperation, roll **5% Ultimate / 95% Mythic** once when the drop is created. The ratio is one Ultimate for every 19 copies of its parent Mythic on average. This preserves how often each weapon family appears and applies to expedition proxy cargo and central arena drops. Pickup, transfer and reconnect retain the edition that spawned.
+
+Five percent is a proposed starting value **per eligible weapon draw**. In the current nine-weapon arena pool, two weapons qualify, so about **one in 90 central drops** would contain either Ultimate. The existing current-life claim and ownership rules apply to both tiers.
 
 ## Review in the range
 
@@ -53,7 +59,7 @@ These four comparisons should settle whether the variants feel distinctive enoug
 
 1. **Ultimax versus FN MAG.** Walk a row of plates with One Drum Enough, then repeat from one braced position with Full Shift. The Ultimax should feel worth carrying on the move. The MAG should earn its extra weight when the second bank opens and the same belt is still feeding.
 2. **Quartermaster.** Run two magazine changes back to back. A player should be able to predict which change will take longer by looking at the pair. Partial magazines must retain their actual contents when swapped.
-3. **Foreign Intervention.** Compare both editions at the same 12× setting and the same bolt cadence. From the bipod, can the player call a hit or miss before the next shot is ready? Then time the first plate after moving to a new position. The Ultimate should win the first comparison and the Mythic the second.
-4. **Win-Win Cooperation.** Alternate between rifle and launcher plates, then run four launcher plates consecutively. The Ultimate should feel smoother on the mixed bank. The fourth launcher plate should make the Mythic's larger magazine worth choosing.
+3. **Foreign Intervention.** Compare the same plates braced and on the move. Time the first shot after relocating, the follow-up and the empty reload. The Ultimate should match the Mythic on the first shot, cycle 0.30 s sooner and finish the reload 0.5 s sooner. At 12× on the bipod, the plate should stay visible through the bolt cycle.
+4. **Win-Win Cooperation.** Alternate between a 3× rifle plate and a 1× launcher plate, then run six launcher plates consecutively. Check that the selected view returns on each swap, the sixth round is available before reloading, and both modes still offer the Mythic's 3× view.
 
 The shortlist contains **15 designs**. The Armed Forces and Black Kite account for three Ultra, four Legendary and six Mythic proposals. Freedom Force and the Collective Corps each contribute one Ultimate. Pricing and final performance figures are open for playtesting.

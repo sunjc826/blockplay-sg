@@ -18156,3 +18156,7 @@ Revised all 29 concepts in `docs/WEAPON-VARIANT-DESIGNS.md` after review. The va
 ## 2026-11-28 — Signature faction Ultimates
 
 The review brief replaces the sixteen Freedom Force and Collective Corps lower-tier proposals with two current-life cargo concepts. Final Authority develops Foreign Intervention's braced sight picture. Bilateral Accord gives Win-Win Cooperation a distinct view in each mode. The brief now covers fifteen designs.
+
+## 2026-11-28 — Ultimate power and cargo rarity
+
+The design brief gives both faction Ultimates direct upgrades over their Mythics and balances them through a proposed 5% promotion roll on eligible cargo. This includes both expedition proxy operations and central arena drops. The values are proposals for review.
