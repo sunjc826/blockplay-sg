@@ -1,5 +1,5 @@
 import { createLoadout, fullLoad, type AmmoSpec, type WeaponSpec, type WeaponState } from './fps-rules';
-import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazinePouch, magazineSlotFits, inventoryPouches, spareMagazines, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
+import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazinePouch, magazineSlotFits, magazineSlotOrder, inventoryPouches, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
 import { carrierKind, restoreCarrier, startingCarrier } from './reserve-carrier';
 import { launcherOf } from './weapon-modes';
 
@@ -140,37 +140,41 @@ export function replacePooledWeapon(states: WeaponState[], previous: readonly Po
   return linkReserves(states, specs, carried, inventory);
 }
 
-/** Top up the crate rifle to two spare magazines and its integral launcher to one.
- * A full rig trades surplus magazines from the best-stocked feed, keeping its last spare. */
+/** Fill the equipped rig for the crate weapon, reserving active reload pouches
+ * and one existing spare per other carried feed. The pack remains off-body. */
 export function packCentralCrateMagazines(states: WeaponState[], family: number) {
   const rifle = states[family], inventory = rifle.magazineInventory;
   if (!inventory) return;
-  const launcher = launcherOf(family);
-  const grants: [WeaponState, number][] = [[rifle, 2]];
-  if (launcher !== undefined) grants.push([states[launcher], 1]);
-  for (const [state, minimum] of grants) {
-    let needed = minimum - spareMagazines(state);
-    if (needed <= 0) continue;
-    needed -= addReserveMagazines(state, needed);
-    while (needed > 0) {
-      // Prefer pouches with a single surplus magazine. Both pockets of a double stack share a feed.
-      let donor = -1, best = -1;
-      for (let pouch = 0; pouch < inventoryPouches(inventory); pouch++) {
-        if (inventory.heldSlots?.some(slot => magazinePouch(slot) === pouch)) continue;
-        const front = inventory.slots[frontMagazineSlot(pouch)], rear = inventory.slots[rearMagazineSlot(pouch)];
-        const mag = front ?? rear;
-        if (!mag || mag.group === state.magazineGroup) continue;
-        const keep = grants.find(([other]) => other.magazineGroup === mag.group)?.[1] ?? 1;
-        const remaining = inventory.slots.filter(m => m?.group === mag.group).length - Number(!!front) - Number(!!rear);
-        if (remaining < keep) continue;
-        const score = remaining - keep - (front && rear ? inventory.slots.length : 0);
-        if (donor < 0 || score > best) { donor = pouch; best = score; }
-      }
-      if (donor < 0) break;
-      inventory.slots[frontMagazineSlot(donor)] = null;
-      const rear = rearMagazineSlot(donor);
-      if (rear < inventory.slots.length) inventory.slots[rear] = null;
-      needed -= addReserveMagazines(state, needed);
+  const launcherFamily = launcherOf(family);
+  const launcher = launcherFamily === undefined ? undefined : states[launcherFamily];
+  const slots = magazineSlotOrder(inventory);
+  const held = new Set(inventory.heldSlots?.map(magazinePouch));
+  const reserved = new Set(held);
+  const keptFeeds = new Set(inventory.slots.flatMap((mag, slot) => mag && held.has(magazinePouch(slot)) ? [mag.group] : []));
+  for (const slot of slots) {
+    const mag = inventory.slots[slot], pouch = magazinePouch(slot);
+    if (!mag || held.has(pouch) || mag.group === rifle.magazineGroup || mag.group === launcher?.magazineGroup) continue;
+    if (keptFeeds.has(mag.group)) inventory.slots[slot] = null;
+    else {
+      keptFeeds.add(mag.group);
+      reserved.add(pouch);
     }
   }
+
+  if (launcher) {
+    // Give the launcher about one pouch in four. Both integral modes use single-stack magazines.
+    const usable = inventoryPouches(inventory) - reserved.size;
+    let launcherRoom = usable >= 2 ? Math.max(1, Math.round(usable / 4)) : 0;
+    let rifleRoom = usable - launcherRoom;
+    for (const slot of slots) {
+      const mag = inventory.slots[slot];
+      if (!mag || reserved.has(magazinePouch(slot))) continue;
+      if (mag.group === launcher.magazineGroup && launcherRoom > 0) launcherRoom--;
+      else if (mag.group === rifle.magazineGroup && rifleRoom > 0) rifleRoom--;
+      else inventory.slots[slot] = null;
+    }
+    addReserveMagazines(launcher, launcherRoom);
+  }
+  // The inventory enforces pouch fit, including paired Intervention magazines.
+  addReserveMagazines(rifle, slots.length);
 }

@@ -63,10 +63,10 @@ taking damage or an opponent entering the circle interrupts the attempt. Startin
 a claim ends spawn protection. Bots follow the same rules.
 
 Each drop draws from nine Mythic and two Ultimate cargo weapons. Each Mythic has three tickets, including the Corps’ SAR 21 · Unauthorised Upgrade. Final Authority and Bilateral Accord have one ticket each. The chance of any Ultimate is 2/29 (6.90%). The two integral launchers come with their parent rifles. The winner
-uses an existing carry slot and receives a loaded weapon. The crate tops up the
-rig to two compatible spare rifle magazines and one spare for an integral launcher.
-Compatible spares already in the rig count toward that supply. A full rig trades
-surplus magazines from other feeds as needed. Each operator can claim once
+uses an existing carry slot and receives a loaded weapon. The crate fills the equipped rig with compatible spare
+magazines, keeping one existing spare per other carried feed and protecting pouches
+reserved for an interrupted reload. An integral launcher gets about one in four
+available pouches. Intervention magazines stack two per pouch. Each operator can claim once
 per life. The borrowed weapon disappears on death.
 
 ## Implementation and checks

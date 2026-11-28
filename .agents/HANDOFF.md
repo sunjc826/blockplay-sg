@@ -18212,3 +18212,9 @@ The shared claim timer drives the central crate’s front latches, hinged lid an
 The retrieval tray shows the catalog weapon in the host's drop. It uses the equipped variant's model and fittings, including both Ultimate editions and the field-kit SAR prototype. The crate fits the visible model to its padded tray and hides it when the lid shuts.
 
 A central pickup tops the rig up to two compatible rifle spares and one integral-launcher spare when applicable. Existing compatible magazines count. A full rig can trade surplus magazines while protecting occupied reload pouches and the last spare for each other feed. Tests checked tray fit and physical reloads across all eleven rewards. A Chrome guest claimed Bilateral Accord, received two rifle spares and spent one on a reload. Browser captures of both Ultimates and the SAR are in .cache/crate-cargo/.
+
+## 2026-11-29 Rig-sized central crate ammunition
+
+Central pickups now fill the equipped rig. Each other carried feed keeps one existing spare, and interrupted reloads retain their reserved pouches. Integral launchers receive roughly a quarter of the available pouches. Intervention magazines fill both positions of each available pouch. The crate's on-body refill leaves the reserve carrier stock alone.
+
+All seven rigs passed checks for rifle, double-stack and launcher loads. A browser guest with LBS Enhanced claimed Bilateral Accord and reloaded from five rifle spares. This supersedes the two-magazine top-up.

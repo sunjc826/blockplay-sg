@@ -1728,7 +1728,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           hud.lootCard.type = 'Central weapon crate';
           hud.lootCard.description = `${FPS_WEAPONS[item.family!].role} · equipped until respawn`;
           hud.lootCard.action = claim?.by === self.id ? `Securing · ${left}s` : `Secure · ${CENTRAL_DROP.secure}s`;
-          hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Spare magazines included.';
+          hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Fills your rig with spares.';
           hud.lootCard.blocked = self.centralAward ? 'Already claimed a drop this life' : contested ? 'Clear opponents within 5 m'
             : claim && claim.by !== self.id ? 'Being secured' : !claim && left <= CENTRAL_DROP.secure ? 'Drop closing' : undefined;
         }

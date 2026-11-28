@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, startingAmmoPools } from './ammo-pools';
 import { advanceWeapon, beginReload, chamberRound, createLoadout, fireWeapon, FPS_WEAPONS, interruptReload } from './fps-rules';
-import { addReserveMagazines, magazineCapacity, magazineGroup, reserveRoom, spareMagazines } from './magazine-inventory';
+import { addReserveMagazines, availableMagazineSlots, magazineCapacity, magazineGroup, reserveRoom, spareMagazines } from './magazine-inventory';
 import { createProfile, resolveLoadout, variantSpec } from './armory-state';
 import { PROXY_REWARDS } from './proxy-operations';
 import { launcherOf, withWeaponModes } from './weapon-modes';
-import { itemById } from './armory-catalog';
+import { ARMORY_CATALOG, itemById } from './armory-catalog';
 import { equipmentMovement, roundWeightKg } from './fps-encumbrance';
 
 const specs = FPS_WEAPONS;
@@ -28,6 +28,8 @@ describe('physical magazine inventory', () => {
     packCentralCrateMagazines(states, family);
     expect(spareMagazines(states[family])).toBeGreaterThanOrEqual(2);
     const launcher = launcherOf(family);
+    expect(availableMagazineSlots(states[family])).toHaveLength(0);
+    if (launcher !== undefined) expect(availableMagazineSlots(states[launcher])).toHaveLength(0);
     for (const mode of launcher === undefined ? [family] : [family, launcher]) {
       const before = spareMagazines(states[mode]);
       expect(before).toBeGreaterThan(0);
@@ -38,7 +40,39 @@ describe('physical magazine inventory', () => {
       expect(spareMagazines(states[mode])).toBe(before - 1);
     }
     expect(spareMagazines(states[2])).toBeGreaterThan(0);
-    expect(states[family].magazineInventory!.slots.filter(Boolean).length).toBeLessThanOrEqual(6);
+  });
+  it.each(ARMORY_CATALOG.filter(item => item.category === 'rig'))('fills $name to its physical pouch limit', rig => {
+    const profile = createProfile(); profile.owned.push(rig.id); profile.rig = rig.id;
+    const weapons = resolveLoadout(profile).weapons, pouches = weapons[0].rigSlots!;
+    for (const id of ['cc-network', 'ff-intervention', 'cc-bilateral']) {
+      const family = itemById(id)!.family!, launcher = launcherOf(family);
+      const carry = withWeaponModes([family, 2]);
+      const states = replacePooledWeapon(createPooledLoadout(weapons, [0, 2]), weapons, [0, 2], weapons, carry, family);
+      const inv = states[family].magazineInventory!, pack = structuredClone(inv.carrier);
+      packCentralCrateMagazines(states, family);
+      expect(spareMagazines(states[2])).toBe(1);
+      expect(availableMagazineSlots(states[family])).toHaveLength(0);
+      const launchers = launcher === undefined ? 0 : Math.round((pouches - 1) / 4);
+      if (launcher !== undefined) expect(spareMagazines(states[launcher])).toBe(launchers);
+      expect(spareMagazines(states[family])).toBe((pouches - 1 - launchers) * (id === 'ff-intervention' ? 2 : 1));
+      expect(inv.carrier).toEqual(pack);
+      const packed = structuredClone(inv.slots);
+      packCentralCrateMagazines(states, family);
+      expect(inv.slots).toEqual(packed);
+    }
+  });
+  it('keeps a pouch reserved for an interrupted pistol reload during the crate refill', () => {
+    const states = createPooledLoadout(specs, [0, 2]);
+    states[2].magazine = 2;
+    beginReload(states[2], 2); advanceWeapon(states[2], 2, specs[2].reload * .5); interruptReload(states[2], 2);
+    const held = states[2].reloadSlot!, pending = states[2].pendingMagazine;
+    const family = itemById('cc-network')!.family!;
+    replacePooledWeapon(states, specs, [0, 2], specs, [family, 2], family);
+    packCentralCrateMagazines(states, family);
+    expect(states[2].pendingMagazine).toBe(pending);
+    expect(states[2].magazineInventory!.slots[held]).toBeNull();
+    expect(spareMagazines(states[2])).toBe(1);
+    expect(spareMagazines(states[family])).toBe(4);
   });
   it('shares rifle magazines across platforms and splits capacity with an extra weapon', () => {
     const states = createPooledLoadout(specs, [0, 2, 5]);
