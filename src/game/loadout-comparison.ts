@@ -1,3 +1,4 @@
+import { SECOND_WIND } from './second-wind';
 import { mobilityBenefits } from './mobility-aids';
 import type { ShopItem } from './armory-catalog';
 import { fittedVariantSpec, resolveLoadout, type ArmoryProfile } from './armory-state';
@@ -45,6 +46,7 @@ export function loadoutComparison(profile: ArmoryProfile, item: ShopItem, target
       row('Armor pool', current.armor, preview.armor, { unit: ' AP' }),
       row('Absorption', current.absorption * 100, preview.absorption * 100, percent),
       row('Rated for', THREAT_NAMES[current.insert.stops], THREAT_NAMES[preview.insert.stops], { direction: THREAT_CLASSES.indexOf(preview.insert.stops) - THREAT_CLASSES.indexOf(current.insert.stops) }),
+      ...((current.insert.secondWind || preview.insert.secondWind) ? [row('Recoverable HP cap', current.insert.secondWind ? SECOND_WIND.cap : 0, preview.insert.secondWind ? SECOND_WIND.cap : 0)] : []),
       ...((current.insert.deflect || preview.insert.deflect) ? [row('Rounds glanced off', current.insert.deflect * 100, preview.insert.deflect * 100, percent)] : []),
       ...((current.insert.scent || preview.insert.scent) ? [row('Smell', current.insert.scent ? 'On opponents’ maps' : 'No map reveal', preview.insert.scent ? 'On opponents’ maps' : 'No map reveal', { direction: Number(current.insert.scent) - Number(preview.insert.scent) })] : []),
       row('Rig / insert mobility', current.mobility * 100, preview.mobility * 100, percent),

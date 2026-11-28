@@ -18184,3 +18184,9 @@ An equipped horse appears saddled at deployment. Interact mounts or dismounts, a
 A player's console captured the D3D11 pixel shader compiler rejecting an uninitialized component in the generated nightRoom return value. Invalid program draws preceded the context loss and the subsequent block on opening new contexts. All window variants now write a fully initialized RGBA output, including on the frame, mullion and decal paths. The per-layout furniture bounds also start initialized before shader branch pruning.
 
 Orchard and Kampong Glam opened consecutively in Chrome on Metal. Eight fixed day and night views covering shopfronts, generated facades, hotel panes and ordinary panes matched their baseline pixel hashes. All eight drew without WebGL errors on SwiftShader as well. The typecheck and 36 lighting and interior tests passed. The older night-windows browser smoke already failed its window-centre brightness assertion before this change. Native Windows D3D11 execution is unverified.
+
+## 2026-11-29 Second Wind Mythic armor
+
+Composite · Second Wind is a level-40 insert with 125 AP, 78% GPMG-rated absorption and a 5 kg carried weight. Its one-hour rental is 110 tokens. The impact pad banks half of the HP lost on the plate-assisted part of a hit, capped at 25. Fresh damage interrupts recovery, including hits that bypass depleted armor. After four quiet seconds the bank restores 4 HP/s. Ordinary healing and the bank share the health cap. Respawn or removing the insert clears the bank, and district checkpoints carry its remaining HP and delay.
+
+The range and arena use the same recovery rules. Optional range and expedition regen begins at three seconds, while match regen begins at seven. Multiplayer recovery is host-owned. Both the desktop vitals chip and the centred touch line show the pale HP separately from current health. Coverage is in `src/game/second-wind.test.ts` and `src/components/FpsVitals.test.tsx`.

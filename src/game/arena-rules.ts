@@ -1,3 +1,5 @@
+import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
+import { FPS_REGEN_DELAY, regenerateHealth } from './fps-debug';
 import { WHITE_HORSE } from './mobility-aids';
 import { HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, validArenaHorse, type ArenaHorse } from './horse-mount';
 import { PRECISION_STRIKE, precisionStrikeDamage, precisionStrikePlacement } from './precision-strike';
@@ -81,6 +83,7 @@ import { DEFAULT_RESPAWN_ZONE, type PlayerRespawnView } from './player-respawn';
 
 /** All coordinates use metres; actor y is eye height, not the feet. */
 export interface ArenaActor {
+  secondWind?: SecondWind;
   horse?: ArenaHorse;
   centralAward?: string;
   weaponPickup?: MatchWeaponPickup;
@@ -223,7 +226,7 @@ export interface ArenaInput {
 export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
 export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
-export interface ArenaVitals { health: number; armor: number }
+export interface ArenaVitals { secondWind?: SecondWind; health: number; armor: number }
 export interface ArenaEnvironment {
   hardpoint?: {area:TeamDeathmatchArea;sites:readonly ControlSite[]};
   /** Map-changing events bound to this arena's stage parts (docs/LEVOLUTION.md). */
@@ -390,6 +393,7 @@ interface InternalActor {
   /** Bots: rounds left in the burst under way, and how many it has fired. */
   burst: number; burstFired: number;
   /** Bots: dressings carried, the dressing being applied, and when they were last hit. */
+  debugRegen?: boolean;
   medkits: number; heal?: { time: number; feet: number; started: number }; lastHurt: number;
   /** Arena time until which bots' rounds pass a freshly spawned player by. */
   shieldUntil?: number;
@@ -755,6 +759,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
+    delete entry.actor.secondWind;
     entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
@@ -816,6 +821,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function wearInsert(entry: InternalActor, insert: InsertTraits) {
     entry.insert = insert;
+    if (!insert.secondWind) delete entry.actor.secondWind;
     if (insert.scent) entry.actor.scent = true; else delete entry.actor.scent;
   }
   /** Initial deployment only: the caller submits an approved id, never coordinates. */
@@ -829,10 +835,17 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function setPlayerVitals(id: string, vitals: Partial<ArenaVitals>) {
     const entry = members.get(id); if (!entry || entry.actor.bot) return;
+    if (entry.insert.secondWind && validSecondWind(vitals.secondWind)) entry.actor.secondWind = { ...vitals.secondWind };
     if (Number.isFinite(vitals.health)) {
       if (entry.actor.alive && vitals.health! <= 0) { streaks?.death(id); score?.death(id); dropMatchWeapon(entry); }
-      if (vitals.health! < entry.actor.health) entry.lastHurt = elapsed;
+      if (vitals.health! < entry.actor.health) {
+        entry.lastHurt = elapsed;
+        if (entry.actor.secondWind && !vitals.secondWind) hitSecondWind(entry.actor, entry.healthMax, 0);
+      }
       entry.actor.health = clamp(vitals.health!, 0, entry.healthMax);
+      if (entry.insert.secondWind && validSecondWind(vitals.secondWind))
+        entry.lastHurt = elapsed - (SECOND_WIND.delay - vitals.secondWind.delay);
+      advanceSecondWind(entry.actor, entry.healthMax, 0);
       entry.actor.alive = entry.actor.health > 0; if (!entry.actor.alive) releaseSeat(id);
       entry.actor.respawnIn = entry.actor.alive ? 0 : playerRespawnSeconds;
     }
@@ -893,7 +906,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.lastSupplyAt = elapsed;
     if (item.effect.ammoRefill) refillAmmo(entry.ammo[entry.actor.weapon], entry.weapons[entry.actor.weapon]);
     const { health = 0, armor = 0 } = item.effect;
-    if (health) entry.actor.health = Math.min(entry.healthMax, entry.actor.health + health);
+    if (health) {
+      entry.actor.health = Math.min(entry.healthMax, entry.actor.health + health);
+      advanceSecondWind(entry.actor, entry.healthMax, 0);
+    }
     if (armor) entry.actor.armor = Math.min(entry.armorMax, entry.actor.armor + armor);
     if (item.foodEffects?.length) { applyFoodEffects(entry.meals ??= {}, item.foodEffects); publishMeals(entry); }
     return true;
@@ -908,14 +924,19 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function stepMeals(entry: InternalActor, dt: number) {
     if (!entry.meals) return;
     const fed = advanceFoodEffects(entry.meals, dt);
-    if (fed.heal > 0) entry.actor.health = Math.min(entry.healthMax, entry.actor.health + fed.heal);
+    if (fed.heal > 0) {
+      entry.actor.health = Math.min(entry.healthMax, entry.actor.health + fed.heal);
+      advanceSecondWind(entry.actor, entry.healthMax, 0);
+    }
     publishMeals(entry);
   }
-  function setPlayerHealthMultiplier(id: string, multiplier: 1 | 5 | 10) {
+  function setPlayerHealthMultiplier(id: string, multiplier: 1 | 5 | 10, regeneration = false) {
     const entry = members.get(id); if (!entry || entry.actor.bot || ![1, 5, 10].includes(multiplier)) return;
     const fraction = entry.actor.health / entry.healthMax;
+    entry.debugRegen = regeneration;
     entry.healthMax = 100 * multiplier;
     entry.actor.health = entry.healthMax * fraction;
+    advanceSecondWind(entry.actor, entry.healthMax, 0);
   }
   function setPlayerLoadout(id: string, armor: number, absorption: number, weapons: readonly ArenaWeapon[], allowed?: readonly number[], insert?: Partial<InsertTraits>) {
     const entry = members.get(id); if (!entry || entry.actor.bot) return;
@@ -1103,7 +1124,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (recoilDamage) {
       entry.lastHurt = elapsed;
       const damage = applyArmorDamage(entry.actor.health, entry.actor.armor, recoilDamage, entry.absorption);
+      const eligibleLoss = damage.blocked > 0 ? entry.actor.health - damage.health : 0;
       entry.actor.health = damage.health; entry.actor.armor = damage.armor;
+      if (entry.insert.secondWind) hitSecondWind(entry.actor, entry.healthMax, eligibleLoss);
       if (!entry.actor.health) {
         streaks?.death(entry.actor.id); score?.death(entry.actor.id);
         dropMatchWeapon(entry);
@@ -1200,12 +1223,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const struck = piercing ? { health: Math.max(0, victim.actor.health - damage), armor: victim.actor.armor, blocked: 0, deflected: false }
       : applyArmorDamage(victim.actor.health, victim.actor.armor, damage * (1 - shred), victim.absorption, { insert: victim.insert, caliberMm: calibre, roll: victim.insert.deflect > 0 && calibre !== undefined ? random() : undefined });
     const blocked = struck.deflected ? damage : struck.blocked;
+    const previousHealth = victim.actor.health;
     victim.actor.armor = struck.armor; victim.actor.health = Math.max(0, struck.health - damage * shred);
     // Ah Ma steps in once per tingkat: a lethal hit leaves her figure instead.
     if (victim.actor.alive && victim.meals) {
       const ahMa = survivesWithAhMa(victim.meals, victim.actor.health);
       if (ahMa.saved) { victim.actor.health = Math.min(victim.healthMax, ahMa.health); victim.actor.ahMaSaves = (victim.actor.ahMaSaves ?? 0) + 1; publishMeals(victim); }
     }
+    if (victim.insert.secondWind) hitSecondWind(victim.actor, victim.healthMax,
+      struck.blocked > 0 ? previousHealth - Math.max(struck.health, victim.actor.health) : 0);
     const killed = victim.actor.health <= 0;
     if (score && attacker && attacker !== victim && victim.actor.alive) score.damage(attacker.actor, victim.actor, vitalsBefore - victim.actor.health - victim.actor.armor, elapsed);
     if (killed && victim.actor.alive) {
@@ -4217,8 +4243,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const vx = clamp((entry.actor.x - from.x) / dt, -12, 12), vz = clamp((entry.actor.z - from.z) / dt, -12, 12);
       entry.velocity = { x: was.x + (vx - was.x) * smooth, z: was.z + (vz - was.z) * smooth }; entry.speed = Math.hypot(entry.velocity.x, entry.velocity.z);
       entry.lastAt = { x: entry.actor.x, z: entry.actor.z };
-      if (!environment?.endless && entry.playing && !preparingPlayers.has(entry.actor.id))
-        entry.actor.health = matchRegeneratedHealth(entry.actor.health, entry.healthMax, entry.lastHurt, elapsed, dt);
+      if (entry.playing && !preparingPlayers.has(entry.actor.id)) {
+        if (!environment?.endless) entry.actor.health = matchRegeneratedHealth(entry.actor.health, entry.healthMax, entry.lastHurt, elapsed, dt);
+        else if (entry.debugRegen) entry.actor.health = regenerateHealth(entry.actor.health, entry.healthMax, Math.min(dt, elapsed - entry.lastHurt - FPS_REGEN_DELAY));
+        advanceSecondWind(entry.actor, entry.healthMax, dt);
+      }
       if (!entry.actor.bot) stepMeals(entry, dt);
       const food = entry.meals ? arenaFoodModifiers(entry.meals) : NO_FOOD;
       entry.ammo.forEach((state, index) => advanceWeapon(state, index, dt, entry.weapons, { reload: food.reloadRate * arenaConditionModifiers(entry.actor.conditions).reload, cycle: food.cycleRate }));

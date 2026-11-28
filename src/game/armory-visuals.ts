@@ -115,11 +115,15 @@ export function armorModel(item: ShopItem) {
     }
   } else if (item.id !== 'plate-none') {
     const shape = new THREE.Shape(); shape.moveTo(-.13, -.20); shape.lineTo(.13, -.20); shape.lineTo(.14, .12); shape.lineTo(.075, .20); shape.lineTo(-.075, .20); shape.lineTo(-.14, .12); shape.closePath();
-    const material = new THREE.MeshStandardMaterial({ color: item.id === 'plate-strider' ? '#406a73' : item.id === 'plate-guardian' ? '#655a80' : elite ? '#363c44' : item.id === 'plate-soft' ? '#788268' : '#393c3b', roughness: .78, metalness: .08 });
+    const material = new THREE.MeshStandardMaterial({ color: item.secondWind ? '#345c5f' : item.id === 'plate-strider' ? '#406a73' : item.id === 'plate-guardian' ? '#655a80' : elite ? '#363c44' : item.id === 'plate-soft' ? '#788268' : '#393c3b', roughness: .78, metalness: .08 });
     const depth = item.id === 'plate-strider' ? .018 : item.id === 'plate-pillbox' ? .06 : .026;
     const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: .012, bevelThickness: .008, bevelSegments: 2, steps: 1 }), material);
     plate.position.set(.36, .015, .30); plate.rotation.y = -.20; group.add(plate);
     box(.15, .06, .004, .36, .07, .315 + depth, trim);
+    if (item.secondWind) {
+      const pad = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .017, bevelEnabled: true, bevelSize: .009, bevelThickness: .008, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: '#c5c4a5', roughness: .97 }));
+      pad.position.z = -.026; pad.scale.set(1.06, 1.04, 1); plate.add(pad);
+    }
     if (item.id === 'plate-strider' || item.id === 'plate-guardian') {
       for (const x of [-.075, 0, .075]) box(.012, .15, .008, .36 + x, -.055, .32 + depth, trim);
     }

@@ -1,3 +1,4 @@
+import { validSecondWind } from './second-wind';
 import { validArenaHorse, RIDER_EYE } from './horse-mount';
 import { buildWhiteHorse } from './mobility-models';
 import { disposeModel } from './armory-visuals';
@@ -149,6 +150,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.transport !== undefined && (typeof actor.transport !== 'string' || actor.transport.length > 100)) ||
       (actor.parachuting !== undefined && (actor.parachuting !== true || !actor.bot || !actor.alive || actor.transport !== undefined || actor.vehicle !== undefined)) ||
       (actor.merlionSupply!==undefined && !(object(actor.merlionSupply)&&Number.isInteger(actor.merlionSupply.serial)&&(actor.merlionSupply.serial as number)>0&&(actor.merlionSupply.serial as number)<1e7&&validWeaponIndex(actor.merlionSupply.family))) ||
+      (actor.secondWind !== undefined && !validSecondWind(actor.secondWind)) ||
       (actor.swimming !== undefined && (actor.swimming!==true || actor.vehicle!==undefined || actor.transport!==undefined || actor.prone===true || (actor.y as number)>SWIMMING.eyeHeight+.01)) ||
       (actor.horse !== undefined && !validArenaHorse(actor.horse)) ||
       (actor.prone !== undefined && typeof actor.prone !== 'boolean') || (actor.aiming !== undefined && actor.aiming !== true) || (actor.scent !== undefined && actor.scent !== true) ||
@@ -1010,9 +1012,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (simulation) { if (simulation.useSupply(session.id, itemId)) publish(); }
     else session.send({ type: 'arena-supply', item: itemId });
   }
-  function setHealthMultiplier(multiplier: 1 | 5 | 10) {
+  function setHealthMultiplier(multiplier: 1 | 5 | 10, regeneration = false) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
-    simulation.setPlayerHealthMultiplier(session.id, multiplier); publish(); return true;
+    simulation.setPlayerHealthMultiplier(session.id, multiplier, regeneration); publish(); return true;
   }
   /** Debug, solo only: start one of this map's Levolution events now. */
   function triggerLevolution(binding: string, refused?: () => void): unknown {

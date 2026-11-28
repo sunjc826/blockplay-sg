@@ -35,6 +35,7 @@ export function ratedAbsorption(absorption: number, stops: ThreatClass, caliberM
 }
 
 export interface InsertTraits {
+  secondWind?: true;
   stops: ThreatClass;
   /** It smells: opponents' minimaps show the wearer, and bots see them from further and through smoke. */
   scent: boolean;
@@ -54,9 +55,9 @@ export const MAX_DEFLECT = .3;
 export const DEFLECT_LINE = 'Ong lai! A round glanced off the crown.';
 
 /** An insert's traits from the catalog or from the network, clamped to what an insert may do. */
-export function insertTraits(value: { stops?: unknown; scent?: unknown; deflect?: unknown } | undefined): InsertTraits {
+export function insertTraits(value: { secondWind?: unknown; stops?: unknown; scent?: unknown; deflect?: unknown } | undefined): InsertTraits {
   if (!value) return PLAIN_INSERT;
   const stops = THREAT_CLASSES.includes(value.stops as ThreatClass) ? value.stops as ThreatClass : PLAIN_INSERT.stops;
   const deflect = typeof value.deflect === 'number' && Number.isFinite(value.deflect) ? Math.max(0, Math.min(MAX_DEFLECT, value.deflect)) : 0;
-  return { stops, scent: value.scent === true, deflect };
+  return { stops, ...(value.secondWind === true ? { secondWind: true as const } : {}), scent: value.scent === true, deflect };
 }

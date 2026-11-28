@@ -1,3 +1,4 @@
+import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { besideHorse, horseGait, HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, type HorseLocation } from './horse-mount';
 import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-aids';
 import { buildWhiteHorse } from './mobility-models';
@@ -246,7 +247,7 @@ import { waterSplashExposure, createLensEffects } from './fps-lens';
 import { activePalette, advanceVision, iffActive, iffOnly, nvgAimingActive, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, VISION_MOUNT_SECONDS, visionViews, type ThermalPalette, type VisionKind, type VisionSpec } from './vision-devices';
 
 export interface FpsArenaOptions { match?: ArenaMatch; session: LanSession; botCount: number; composition?: string; profile: ArmoryProfile; environment?: ArenaEnvironment; initialVitals?: Partial<ArenaVitals> }
-export interface FpsCheckpoint { horse?: HorseLocation; health: number; armor: number; weapon: number; ammunition: WeaponState[]; pilot?: boolean; pilotStrategy?: 'local' | 'llm'; encikVoice?: boolean; comms?: readonly CommsEntry[];
+export interface FpsCheckpoint { secondWind?: SecondWind; horse?: HorseLocation; health: number; armor: number; weapon: number; ammunition: WeaponState[]; pilot?: boolean; pilotStrategy?: 'local' | 'llm'; encikVoice?: boolean; comms?: readonly CommsEntry[];
   vehicleTravel?: { state: VehicleState; seat: number; view?: 'first-person' | 'third-person'; crew?: VehicleCrewTransfer };
   /** Departures remain absent on revisits, including after an on-foot journey. */
   vehicleDepartures?: Partial<Record<WorldZoneId, { kinds: VehicleKind[]; crew: string[] }>>;
@@ -300,6 +301,7 @@ export interface ChatterLine { id: number; source: string; text: string; tone: '
 const CHATTER_SECONDS = 6, CHATTER_LINES = 4;
 const ahMaLine = (health: number) => `Ah Ma: "Not yet! You haven't finished eating." Back up on ${Math.round(health)} HP.`;
 export interface FpsHud {
+  secondWind?: SecondWind;
   reserveCarrier?: { kind: ReserveCarrierKind; name: string; used: number; capacity: number; magazines: number; compatible: number; distance: number; arriving: boolean; canTransfer: boolean; progress: number; status: string };
   streakPlacement: StreakId | null;
   streakNotice: string;
@@ -786,6 +788,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   if (rangeTravel?.checkpoint) {
     hud.health = Math.max(0, Math.min(hud.maxHealth, rangeTravel.checkpoint.health));
     hud.armor = Math.max(0, Math.min(equipment.armor, rangeTravel.checkpoint.armor));
+    if (equipment.insert.secondWind && validSecondWind(rangeTravel.checkpoint.secondWind)) {
+      hud.secondWind = { ...rangeTravel.checkpoint.secondWind };
+      recoveryDelay = Math.max(0, FPS_REGEN_DELAY - (SECOND_WIND.delay - hud.secondWind.delay));
+      advanceSecondWind(hud, hud.maxHealth, 0);
+    }
     if (equipment.carriedFamilies.includes(rangeTravel.checkpoint.weapon)) hud.weapon = rangeTravel.checkpoint.weapon;
   }
   let yaw: number = spawn.yaw, pitch: number = spawn.pitch, vertical = 0, velocityY = 0;
@@ -1214,11 +1221,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const fraction = hud.health / hud.maxHealth;
     debug = normalizeFpsDebug(value); saveFpsDebug(debug);
     hud.debug = debug; hud.maxHealth = 100 * debug.healthMultiplier; hud.health = hud.maxHealth * fraction;
-    arenaRuntime?.setHealthMultiplier(debug.healthMultiplier); arenaRuntime?.setCombatEvents(debug.combatEvents); publish();
+    arenaRuntime?.setHealthMultiplier(debug.healthMultiplier, debug.regeneration); arenaRuntime?.setCombatEvents(debug.combatEvents); publish();
   }
   function refillHealth() {
     if (!debugAvailable || disposed || hud.health <= 0) return;
-    hud.health = hud.maxHealth; arenaRuntime?.setVitals({ health: hud.health }); recoveryDelay = 0; publish();
+    delete hud.secondWind; hud.health = hud.maxHealth; arenaRuntime?.setVitals({ health: hud.health }); recoveryDelay = 0; publish();
   }
   const castStops = new Set<() => void>();
   function stopCastAudio() { castStops.forEach(stop => stop()); }
@@ -1592,6 +1599,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function settleEquipmentRentals() {
     const next = expireLoadoutRentals(equipment); if (next === equipment) return;
     equipment = next; specs = next.weapons; fieldProfile = expireRentals(fieldProfile);
+    if (!next.insert.secondWind) delete hud.secondWind;
     hud.weapon = equipment.carriedFamilies.includes(hud.weapon) ? hud.weapon : equipment.carriedFamilies[0];
     hud.armor = Math.min(hud.armor, equipment.armor); vehicles.setSkins(equipment.vehicleSkins);
     loadout = createPooledLoadout(specs, equipment.carriedFamilies);
@@ -1619,6 +1627,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     capturePending = false; hud.phase = 'ready'; hud.hits = 0; hud.shots = 0; hud.landed = 0; hud.elapsed = 0; hud.message = '';
     localGrenades.reset(); seenGrenadeCues.clear(); grenadeVisuals.reset(); grenadeHeld = null; grenadePicker = null; conditions = {}; grenadeLastAt = missionLastAt = -Infinity;
     cancelStreak(); streakVisuals.reset(); combatVisuals.reset(); seenEvents.clear(); openedSupplies.clear(); eventClock = -1; shake = 0; blackout = 0; hud.combatBanner = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null;
+    delete hud.secondWind;
     hud.health = hud.maxHealth; hud.armor = equipment.armor; hud.incoming = false; hud.hurt = false; hud.earned = 0; hud.earnedXp = 0; hud.lastDamage = 0; hud.callout = ''; hud.chain = 0;
     killChain = { count: 0, lastAt: -Infinity }; calloutTime = 0; stopVoice(); encik.reset(); matchAnnouncer.reset(); matchCalls.clear(); comms.clear(); hud.encikCallout = null;
     rangeDirector?.reset(Math.floor(Math.random() * 0xffffffff)); rangeEndedEarly = false; rangeCompletionAge = 0;
@@ -1961,7 +1970,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     else comms.add('system', 'Travel', ferry ? `Taking the bumboat to ${getWorldZone(transition.to).name}.` : `Moving to ${getWorldZone(transition.to).name}.`);
     if (!recovery && hud.arena?.proxies?.operation?.cargo==='carried') comms.add('system','Proxy cargo','Cargo forfeited on leaving the district. Personal favor is retained.');
     stopReload();
-    const checkpoint: FpsCheckpoint = { horse: horse && { ...horse }, comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
+    const checkpoint: FpsCheckpoint = { ...(hud.secondWind ? { secondWind: { ...hud.secondWind } } : {}), horse: horse && { ...horse }, comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
     checkpoint.maidTravelSeconds = maid?.travelSeconds(playerFeet()) ?? maidArrivalSeconds;
     checkpoint.vehicleDepartures = structuredClone((expedition?.checkpoint ?? rangeTravel?.checkpoint)?.vehicleDepartures ?? {});
     if (physical && vehicles.mounted && !recovery) {
@@ -2264,7 +2273,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (action === 'operate') {
         yaw = state.yaw; pitch = state.pitch; velocityY = 0;
       } else if (action === 'supply') {
-        hud.health = Math.min(hud.maxHealth, hud.health + 25);
+        hud.health = Math.min(hud.maxHealth, hud.health + 25); advanceSecondWind(hud, hud.maxHealth, 0);
         addReserveMagazines(loadout[hud.weapon], 1);
       }
     } else arenaRuntime?.merlionAction(action);
@@ -3673,7 +3682,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (armor) hud.armor = Math.min(equipment.armor, hud.armor + armor);
       if (supply.foodEffects?.length) applyFoodEffects(foodEffects, supply.foodEffects);
     }
-    if (health) recoveryDelay = 0;
+    if (health) { recoveryDelay = 0; advanceSecondWind(hud, hud.maxHealth, 0); }
     if (reserve || ammoRefill) ammoPlacementSource = 'pack';
     if (reserve) addReserveMagazines(loadout[hud.weapon], 2);
     if (ammoRefill) refillAmmo(loadout[hud.weapon], specs[hud.weapon]);
@@ -3917,7 +3926,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const ahMa = survivesWithAhMa(foodEffects, Math.max(0, damage.health - amount * shred * damageTakenScale(foodEffects)));
     hurtSound({ health: hud.health, armor: hud.armor }, { health: ahMa.health, armor: damage.armor });
     const lost = hud.health + hud.armor - ahMa.health - damage.armor;
+    const eligibleLoss = damage.armor < hud.armor ? hud.health - Math.max(damage.health, ahMa.health) : 0;
     hud.health = ahMa.health; hud.armor = damage.armor; hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY;
+    if (equipment.insert.secondWind) hitSecondWind(hud, hud.maxHealth, eligibleLoss);
     if (!piercing) flinchFrom(lost, from, blast);
     if (ahMa.saved) { hud.message = ahMaLine(hud.health); comms.add('system', 'Ah Ma', hud.message); arenaRuntime?.setVitals({ health: hud.health }); }
     if (!hud.health) { hud.phase = 'defeated'; clearInput(); radioCall('death'); if (document.pointerLockElement === canvas) document.exitPointerLock(); }
@@ -4028,7 +4039,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (!arenaRuntime) {
         const damage = applyArmorDamage(hud.health, hud.armor, recoilDamage, equipment.absorption);
         hurtSound({ health: hud.health, armor: hud.armor }, damage);
+        const eligibleLoss = damage.blocked > 0 ? hud.health - damage.health : 0;
         hud.health = damage.health; hud.armor = damage.armor; hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY;
+        if (equipment.insert.secondWind) hitSecondWind(hud, hud.maxHealth, eligibleLoss);
         if (!hud.health) { hud.phase = 'defeated'; clearInput(); radioCall('death'); if (document.pointerLockElement === canvas) document.exitPointerLock(); }
       }
     }
@@ -4308,7 +4321,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (frame.self) deathTracker.observe(frame.self, previousSelf, deathFrame);
     if (frame.self) {
       if (vehicles.active) hud.shots = frame.self.shots;
-      hud.hits = frame.self.kills; hud.health = frame.self.health; hud.armor = frame.self.armor;
+      hud.hits = frame.self.kills; hud.health = frame.self.health; hud.secondWind = frame.self.secondWind; hud.armor = frame.self.armor;
       if (previousSelf && frame.self.health < previousSelf.health) { hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY; }
       const struck = frame.self.hurtFrom;
       if (previousSelf?.alive) hurtSound(previousSelf, frame.self, struck && struck.serial !== hurtSerial ? struck : undefined);
@@ -4522,7 +4535,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // In an arena the host steps the meals and the copy arrives with each frame.
     if (hud.health <= 0 || arenaRuntime) return;
     const fed = advanceFoodEffects(foodEffects, dt);
-    if (fed.heal > 0 && hud.health < hud.maxHealth) hud.health = Math.min(hud.maxHealth, hud.health + fed.heal);
+    if (fed.heal > 0 && hud.health < hud.maxHealth) {
+      hud.health = Math.min(hud.maxHealth, hud.health + fed.heal);
+      advanceSecondWind(hud, hud.maxHealth, 0);
+    }
     if (fed.expired.includes('ah-ma')) comms.add('system', 'Ah Ma', 'Ah Ma has gone home. Eat properly, ok?');
   }
   function openCalloutWheel() {
@@ -4878,7 +4894,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     } else {
       ammoPlacementSource = 'supply';
       resupplyEquipment(loadout, specs, equipment.carriedFamilies, supplies, { ammunition: true, supplies: {} }, carrierAccessible());
-      hud.health = hud.maxHealth; hud.armor = equipment.armor; arenaRuntime?.setVitals({ health: hud.health, armor: hud.armor });
+      delete hud.secondWind; hud.health = hud.maxHealth; hud.armor = equipment.armor; arenaRuntime?.setVitals({ health: hud.health, armor: hud.armor });
       hud.lootNotice = 'Supply drop open: ammunition topped up, health and plates restored.'; lootNoticeTime = 5;
     }
     comms.add('system', 'Supplies', hud.lootNotice); radioCall('pickup');
@@ -5192,11 +5208,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     updateCombatEvents(realDt);
     stepGrenadePlayer(realDt);
     updateCombatVisuals(realDt);
-    if (debugAvailable && hud.phase === 'playing' && hud.health > 0) {
+    if (!arenaRuntime && hud.phase === 'playing' && hud.health > 0) {
+      const regenSeconds = Math.max(0, dt - recoveryDelay);
       recoveryDelay = Math.max(0, recoveryDelay - dt);
-      if (!matchDrops && debug.regeneration && recoveryDelay === 0 && hud.health < hud.maxHealth) {
-        hud.health = regenerateHealth(hud.health, hud.maxHealth, dt); arenaRuntime?.setVitals({ health: hud.health });
-      }
+      if (debugAvailable && !matchDrops && debug.regeneration && regenSeconds > 0) hud.health = regenerateHealth(hud.health, hud.maxHealth, regenSeconds);
+      if (equipment.insert.secondWind) advanceSecondWind(hud, hud.maxHealth, dt);
+      else delete hud.secondWind;
     }
     if (!arenaRuntime && (hud.phase === 'defeated' || hud.phase === 'complete')) vehicles.animateEffects(dt);
     if (expedition || matchDrops) { updateExpeditionPrompts(); lootNoticeTime = Math.max(0, lootNoticeTime - realDt); if (!lootNoticeTime) hud.lootNotice = ''; }
@@ -5618,8 +5635,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       hud.levolutionEvents = options.arena.session.role === 'solo' ? stageEvents.map(e => ({ id: e.binding.id, name: e.binding.name })) : [];
       if (debugAvailable) {
         arenaRuntime.setCombatEvents(debug.combatEvents);
-        arenaRuntime.setHealthMultiplier(debug.healthMultiplier);
-        if (expedition?.checkpoint) arenaRuntime.setVitals({ health: expedition.checkpoint.health });
+        arenaRuntime.setHealthMultiplier(debug.healthMultiplier, debug.regeneration);
+        if (expedition?.checkpoint) arenaRuntime.setVitals({ health: expedition.checkpoint.health, secondWind: expedition.checkpoint.secondWind });
       }
     }
     // Bullets, bots' sight lines and event landings all cast through the district's instanced scenery.

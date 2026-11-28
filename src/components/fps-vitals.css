@@ -113,3 +113,6 @@
 @container fps-hud (max-width:520px) and (max-height:760px){
   .fps-game[data-touch=on] .fps-hud-layout{padding-top:84px}
 }
+
+.fps-hp-recoverable { position:absolute; top:0; bottom:0; pointer-events:none; background:repeating-linear-gradient(120deg,#eff5d9 0 2px,#b8c3ae 2px 4px); }
+.fps-vital .fps-hp-recoverable { z-index:-1; opacity:.55; }

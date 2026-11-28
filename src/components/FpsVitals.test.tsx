@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { initialFpsHud } from '../game/fps-engine';
-import { FpsHealthLine } from './FpsVitals';
+import FpsVitals, { FpsHealthLine } from './FpsVitals';
 
 const line = (health: number, armor = 0, maxArmor = 100) => renderToStaticMarkup(<FpsHealthLine hud={{ ...initialFpsHud, phase: 'playing', health, armor, maxArmor, maxHealth: 100 }} />);
 
@@ -25,4 +25,14 @@ it('says so in words when health is critical, not only in colour', () => {
   expect(line(38)).not.toContain('CRITICAL');
   expect(line(18)).toContain('CRITICAL · FIND COVER');
   expect(line(0)).toContain('OPERATOR DOWN');
+});
+
+it('shows the recoverable segment beside actual HP on the chip and on both ends of the touch line', () => {
+  const hud = { ...initialFpsHud, health: 60, maxHealth: 100, secondWind: { recoverable: 20, delay: 4 } };
+  const chip = renderToStaticMarkup(<FpsVitals hud={hud} />), touch = renderToStaticMarkup(<FpsHealthLine hud={hud} />);
+  expect(chip).toContain('Health 60 of 100, 20 HP recoverable');
+  expect(chip).toContain('left:60%;width:20%');
+  expect(touch).toContain('left:80%;width:10%');
+  expect(touch).toContain('right:80%;width:10%');
+  expect(renderToStaticMarkup(<FpsHealthLine hud={{ ...hud, health: 100 }} />)).not.toContain('fps-hp-recoverable');
 });

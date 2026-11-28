@@ -103,6 +103,7 @@ export interface ShopItem {
   scent?: true;
   /** Inserts only: the chance a round glances off it altogether. */
   deflect?: number;
+  secondWind?: true;
   /** Consumables share the quick slot, but the exchange presents local food separately from field utilities. */
   supplyType?: SupplyType;
   /** Medical supplies only: a dressing is wound on, a kit is opened and worked through. Sets the belt slot it fills. */
@@ -283,6 +284,8 @@ const baseCatalog: readonly ShopItem[] = [
   { id: 'plate-composite', weightKg: 5, requiredLevel: 22, name: 'Composite · Tahan', flavorText: 'Tahan one more. And one more.', category: 'plate', tier: 'Ultra', price: 260, currency: 'tokens', protection: 110, absorption: .72, stops: 'gpmg', mobility: .95, description: 'Ceramic-faced composite rated for GPMG rounds: 110 armor points and the Aegis\u2019s 72% absorption, held against 7.62 mm, at a 5% movement cost.' },
   { id: 'plate-guardian', weightKg: 4.5, requiredLevel: 28, name: 'Composite · Guardian', category: 'plate', tier: 'Legendary', price: 340, currency: 'tokens', protection: 125, absorption: .78, stops: 'gpmg', mobility: .96, flavorText: 'Keep moving. Keep your people moving.', description: 'Light composite inserts rated for GPMG rounds: 125 armor points and 78% absorption at a 4% movement cost. More protection and less weight than Tahan, without the Durian’s scent. Heavy MG rounds still halve its absorption.' },
   { id: 'plate-durian', weightKg: 6.5, requiredLevel: 30, name: 'Durian · Mao Shan Wang', flavorText: 'The king of fruits. Banned on the MRT. Not banned here, unfortunately for everyone near you.', category: 'plate', tier: 'Legendary', price: 360, currency: 'tokens', protection: 150, absorption: .85, stops: 'gpmg', scent: true, mobility: .93, description: 'The thickest husk there is, rated for GPMG rounds: 150 armor points and 85% absorption, the most of any insert, at a 7% movement cost. Everyone knows you are coming. In the arena it puts you on every opponent\u2019s minimap, and bots see you from half again as far and smell you through smoke.' },
+  { id: 'plate-second-wind', name: 'Composite · Second Wind', category: 'plate', tier: 'Mythic', requiredLevel: 40, price: 1100, currency: 'tokens', weightKg: 5, protection: 125, absorption: .78, stops: 'gpmg', mobility: .96, secondWind: true,
+    flavorText: 'Behind cover. One breath, then another.', description: 'An integral impact pad marks half the HP lost to plate-assisted damage as recoverable, up to 25 pale HP. After 4 seconds without damage, recover 4 HP per second from that reserve. This adds to the mode’s normal health regeneration.' },
   { id: 'plate-pillbox', weightKg: 13, requiredLevel: 34, name: 'Heavy · Pillbox', flavorText: 'Built like the ones at Labrador Park. Moves like them too.', category: 'plate', tier: 'Legendary', price: 420, currency: 'tokens', protection: 150, absorption: .8, stops: 'heavy', mobility: .84, description: 'The only inserts rated for heavy MG rounds: 150 armor points and 80% absorption, held in full against a .50. A 16% movement cost, the heaviest on the shelf, and slower to aim and to climb under.' },
   ...GRENADE_CATALOG,
   ...ENEMY_ULTRA_CATALOG,

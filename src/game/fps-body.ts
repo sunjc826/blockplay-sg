@@ -26,7 +26,7 @@ const PLATE_COLORS: Record<string, string> = {
   'plate-soft': '#697559', 'plate-ceramic': '#454b49', 'plate-elite': '#343d4d',
   'plate-steel': '#60666a', 'plate-composite': '#756b4b', 'plate-pillbox': '#333940',
   'plate-pineapple': '#a58d36', 'plate-durian': '#707c32',
-  'plate-strider': '#406a73', 'plate-guardian': '#655a80',
+  'plate-strider': '#406a73', 'plate-guardian': '#655a80', 'plate-second-wind': '#345c5f',
 };
 
 type ReserveContainer = 'magazine' | 'sniper-magazine' | 'pistol-magazine' | 'drum' | 'ammo-box';
