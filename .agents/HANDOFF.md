@@ -18280,3 +18280,9 @@ The two soldiers in each Next-gen mural breathe on separate rhythms and shift th
 Pixel tracking in Chrome at 1440×900 and an emulated 390×844 found roughly 3px and 1.5px of vertical lift at the nearer helmet respectively. The sampled boot, ledge and shelf stayed fixed. In a short alternating motion-on/off check, both layouts had a median frame interval of 16.7ms on this VM. Full menu recordings and a side-by-side close-up are in .cache/mural-idle/. The bot recon friendly-ping and Bukit Timah team deathmatch unit failures also reproduced from the parent commit in isolation.
 
 Typecheck and the responsive menu browser smoke passed. The smoke checks the active soldier artwork, all four moving layers and the reduced-motion fallback. The full unit run had 5,115 passes, four skips and the two baseline failures above.
+
+## 2026-11-29 Game mode selector motion
+
+Single Player and Multiplayer cards ease toward a subject in each existing painting on hover and keyboard focus. A feathered copy of the same image brightens its painted lights, including the Hardpoint ring, bay reflections and planning table. Both layers share a 2:3 coordinate system through responsive crops. On touch strips the nearest card previews as the user swipes. Pointer down gives a short push, and a swipe cancels it through the native pointer event. Reduced motion keeps the paintings still.
+
+Typecheck, 29 menu and route tests and the responsive menu browser smoke passed. The smoke exercises the lighting on hover, keyboard focus and swiping, touch press release, navigation and reduced motion. Ten-second recordings at 1440×900 desktop and 390×844 touch emulation are in .cache/mode-motion/. The desktop recording includes hover and keyboard focus on Single Player. The phone recording swipes through Multiplayer and opens the Hardpoint arena picker.

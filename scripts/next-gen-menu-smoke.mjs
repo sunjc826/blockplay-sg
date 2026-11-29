@@ -101,6 +101,16 @@ async function modeLayoutFits() {
   })()`);
   assert.deepEqual(layout,{fullHeight:true,gaps:true,controls:true,noVerticalScroll:true,noFooter:true});
 }
+async function waitForModeLight(selector) {
+  await wait(`(() => {
+    const card = document.querySelector(${JSON.stringify(selector)});
+    const light = card?.querySelector('.mode-light');
+    if (!light) return false;
+    const paint = getComputedStyle(light, '::after');
+    return Number(getComputedStyle(light).opacity) > .5 && paint.animationName === 'mode-light-breathe'
+      && paint.maskImage.includes('radial-gradient') && paint.backgroundImage.includes(card.dataset.modeArt + '.jpg');
+  })()`);
+}
 async function modeExpansionWorks() {
   const back = await evaluate(`(()=>{const r=document.querySelector('.activity-navigation a').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',...back});
@@ -109,9 +119,11 @@ async function modeExpansionWorks() {
   const before=await evaluate(`document.querySelector('.activity-card').getBoundingClientRect().width`);
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:before/2,y:200});
   await wait(`document.querySelector('.activity-card').getBoundingClientRect().width > ${before+20}`);
+  await waitForModeLight('.activity-card:hover');
   await modeLayoutFits(); await shot('desktop-mode-hover');
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',...back});
   await evaluate(`document.querySelector('.activity-card').focus()`); await key('End'); await delay(600);
+  await waitForModeLight('.activity-card:last-child:focus-visible');
   assert(await evaluate(`document.querySelector('.activity-card:last-child').getBoundingClientRect().width`)>before+20,'Keyboard focus expands mode panes');
   await evaluate('document.activeElement.blur()'); await delay(600);
 }
@@ -231,6 +243,10 @@ try {
   await evaluate(`document.querySelector('.activity-card').focus()`); await key('Home');
   assert.equal(await evaluate(`document.querySelector('.activity-card').getBoundingClientRect().width`),reducedModeWidth,'Reduced motion suppresses mode expansion');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-image')).transitionDuration`), '0s');
+  await go('/play/multiplayer', '.mode-selector');
+  await evaluate(`document.querySelector('.activity-card').focus()`); await key('Home');
+  assert(await evaluate(`[...document.querySelectorAll('.mode-light')].every(light => getComputedStyle(light, '::after').animationName === 'none')
+    && getComputedStyle(document.querySelector('.next-gen-image')).transform === 'none'`), 'Reduced motion leaves the mode painting still');
   await send('Emulation.setEmulatedMedia', {features:[]});
   for (const [width,height,mobile] of [[320,568,true],[390,844,true],[768,1024,true],[844,390,true],[1024,768,false]]) {
     await size(width,height,mobile); await home(); await fits(); await overlaysFit(); await panoramaFits();
@@ -241,9 +257,13 @@ try {
     await click('.game-menu-item[href="/play/single-player"]',mobile); await wait(`location.pathname==='/play/single-player'`);
     await fits(); await modeArtworkFits(); await shot(`solo-${width}`);
     if(width===390) {
+      await waitForModeLight('.activity-card:first-child[data-preview]');
       await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:280,y:250,id:1}]});
+      await wait(`document.querySelector('[data-pressed] .mode-light') && Number(getComputedStyle(document.querySelector('[data-pressed] .mode-light')).opacity) > .7`);
       for(const x of [240,200,160,120,80,40]) { await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:250,id:1}]}); await delay(30); }
       await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await delay(600);
+      await waitForModeLight('.activity-card[data-preview]:not(:first-child)');
+      assert.equal(await evaluate(`document.querySelectorAll('[data-pressed]').length`), 0, 'A swipe releases the touch feedback');
       assert(await evaluate(`document.querySelector('.next-gen-panels').scrollLeft>100`),'Touch swipe reveals the next full-height mode');
       await evaluate(`document.querySelector('.activity-card').focus()`); await key('End'); await delay(600);
       assert(await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.matches('.activity-card:last-child')&&r.left>=-1&&r.right<=innerWidth+1})()`),'Keyboard navigation reveals offscreen mode cards');

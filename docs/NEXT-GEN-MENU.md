@@ -41,6 +41,12 @@ Open World, Training/Live-fire Range, Tutorial, Team Deathmatch, Hardpoint,
 Free-for-All and Find a Room. Solo and hosted matches share their mode image;
 these illustrations do not form a panorama. Assets and exact generation
 prompts are recorded in [MODE-ARTWORK.md](MODE-ARTWORK.md).
+On the Single Player and Multiplayer selectors, hover or keyboard focus eases the
+camera toward the subject of each painting. A masked copy of that illustration
+brightens its own light sources, such as the Hardpoint ring and the planning
+table lamp. On touch layouts, the card nearest the centre of the strip previews
+as it scrolls into view. Pressing the card briefly brings the picture closer,
+and releasing it follows the link. Reduced motion uses a still illustration.
 Native links retain Tab, Enter and modified clicks. Arrow keys,
 Home and End move between panels. Phone home layouts stack the play panels
 over side-by-side Store/Inventory tiles. Reduced motion removes zoom,

@@ -1,0 +1,75 @@
+/* Work in painting coordinates so the light stays on the same brushstrokes
+   as the strip expands or crops a 2:3 illustration on a phone. */
+.mode-selector .next-gen-artwork { container-type:size; }
+.mode-selector .activity-card .next-gen-image {
+  inset:auto;
+  left:50%; top:var(--crop-y,30%);
+  width:max(104cqw,calc(104cqh * 2 / 3)); aspect-ratio:2 / 3;
+  translate:-50% calc(0% - var(--crop-y,30%));
+  background-size:100% 100%;
+  transform-origin:var(--subject);
+}
+.mode-selector [data-mode-art='mode-training'] {
+  --subject:57% 34%;
+  --light:radial-gradient(ellipse 28% 18% at 79% 16%, black, transparent),
+    radial-gradient(ellipse 28% 5% at 68% 48%, #0009, transparent);
+}
+.mode-selector [data-mode-art='mode-open-world'] {
+  --subject:62% 28%;
+  --light:radial-gradient(ellipse 32% 15% at 29% 20%, black, transparent),
+    radial-gradient(ellipse 32% 7% at 65% 43%, #000c, transparent);
+}
+.mode-selector [data-mode-art='mode-team-deathmatch'] {
+  --subject:53% 37%;
+  --light:radial-gradient(ellipse 24% 19% at 73% 15%, black, transparent),
+    radial-gradient(ellipse 22% 9% at 76% 47%, #000b, transparent);
+}
+.mode-selector [data-mode-art='mode-hardpoint'] {
+  --subject:54% 47%;
+  --light:radial-gradient(ellipse 46% 5% at 52% 61%, black 25%, transparent),
+    radial-gradient(ellipse 11% 10% at 56% 27%, #000d, transparent);
+}
+.mode-selector [data-mode-art='mode-free-for-all'] {
+  --crop-y:8%; --subject:50% 28%;
+  --light:radial-gradient(ellipse 24% 14% at 10% 22%, black, transparent),
+    radial-gradient(ellipse 13% 22% at 91% 42%, #000e, transparent);
+}
+.mode-selector [data-mode-art='mode-find-room'] {
+  --subject:49% 42%;
+  --light:radial-gradient(ellipse 9% 8% at 24% 14%, black, transparent),
+    radial-gradient(ellipse 28% 8% at 47% 51%, black, transparent);
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .mode-selector .activity-card .next-gen-image {
+    transform:scale(var(--mode-zoom,1));
+    transition:transform 1.1s cubic-bezier(.16,.76,.22,1),filter .5s;
+  }
+  .mode-selector .mode-light {
+    position:absolute; inset:0; mix-blend-mode:screen;
+    opacity:var(--mode-light-level,0); transition:opacity .45s ease-out;
+  }
+  .mode-selector .mode-light::after {
+    content:''; position:absolute; inset:0;
+    background:var(--panel-picture) center / 100% 100%;
+    mask-image:var(--light); opacity:.75;
+    animation:var(--mode-loop,none) 5.6s ease-in-out infinite alternate;
+  }
+  .mode-selector .activity-card:is(:focus-visible,:active),
+  .mode-selector:not(:has(:focus-visible, [data-pressed])) [data-preview] {
+    --mode-zoom:1.055; --mode-light-level:.58; --mode-loop:mode-light-breathe;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    .mode-selector .activity-card:hover {
+      --mode-zoom:1.055; --mode-light-level:.58; --mode-loop:mode-light-breathe;
+    }
+  }
+  .mode-selector .activity-card:is(:active,[data-pressed]) { --mode-zoom:1.07; --mode-light-level:.8; }
+  .mode-selector .activity-card:is(:active,[data-pressed]) .next-gen-image,
+  .mode-selector .activity-card:is(:active,[data-pressed]) .mode-light { transition-duration:.12s; }
+}
+@keyframes mode-light-breathe {
+  0% { opacity:.75; }
+  55% { opacity:1; }
+  100% { opacity:.58; }
+}

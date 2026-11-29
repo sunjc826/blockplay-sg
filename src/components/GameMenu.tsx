@@ -3,7 +3,7 @@ import { CommentaryEntry } from './CommentarySettings';
 import { StreamerEntry, useStreamer, useStreamerActive } from './StreamerMode';
 import { requestLeave } from '../lib/navigation-guard';
 import TutorialGame from './TutorialGame';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, SquarePlus, Users, Wrench, X } from 'lucide-react';
 import MatchGame from './MatchGame';
 import FpsGame from './FpsGame';
@@ -16,6 +16,7 @@ import MenuHeader from './MenuHeader';
 import MuralSoldiers from './MuralSoldiers';
 import PlayLoading, { Skyline } from './PlayLoading';
 import StartingPointPicker from './StartingPointPicker';
+import { useMediaQuery } from '../game/use-media-query';
 import { useArmory } from '../game/use-armory';
 import { hasRegionGame } from '../game/region-selection';
 import { REGIONS } from '../game/regions';
@@ -32,9 +33,10 @@ import { playMenuSound, prepareMenuAudio, stopMenuHover } from '../lib/menu-audi
 import { hasMenuTheme, setMusicCue } from '../lib/music';
 import { markTitleScreenSeen, needsTitleScreen, startsFromTitleScreen, titleLogoPlacement } from '../lib/title-screen';
 import { useMenuDesign } from '../lib/menu-design';
-import { panelArtworkUrl, preloadModeArtwork } from '../lib/menu-artwork';
+import { MODE_ARTWORK, panelArtworkUrl, preloadModeArtwork } from '../lib/menu-artwork';
 import './game-menu.css';
 import './next-gen-menu.css';
+import './mode-selector-motion.css';
 
 type Screen = Exclude<Route, 'debug' | 'faction-designs'>;
 
@@ -112,9 +114,44 @@ const ACTIVITY_MENUS = {
   ] },
 } as const;
 
+// On touch, preview the card nearest the centre of the native scroll strip.
+// Intersection changes cover swipes and resizes without a per-frame scroll handler.
+function useTouchModePreview(enabled: boolean, screen: ActivityScreen) {
+  const strip = useRef<HTMLElement>(null);
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    const root = strip.current;
+    if (!enabled || !root || !window.IntersectionObserver) return;
+    const cards = Array.from(root.querySelectorAll<HTMLAnchorElement>('.activity-card'));
+    const observer = new IntersectionObserver(() => {
+      const bounds = root.getBoundingClientRect();
+      const middle = bounds.left + bounds.width / 2;
+      const distance = (card: HTMLAnchorElement) => {
+        const box = card.getBoundingClientRect();
+        return Math.abs(box.left + box.width / 2 - middle);
+      };
+      const edge = root.scrollLeft <= 1 ? cards[0]
+        : root.scrollWidth - root.clientWidth - root.scrollLeft <= 1 ? cards[cards.length - 1] : undefined;
+      const nearest = edge ?? cards.reduce((best, card) => distance(card) < distance(best) ? card : best);
+      setPreview(nearest.getAttribute('href') ?? undefined);
+    }, { root, threshold: [0, .25, .5, .65, .8, .95, 1] });
+    cards.forEach(card => observer.observe(card));
+    return () => observer.disconnect();
+  }, [enabled, screen]);
+  return { strip, preview: enabled ? preview : undefined };
+}
+
 function ActivityMenu({ screen, profile }: { screen: ActivityScreen; profile: React.ReactNode }) {
   const { title, activities } = ACTIVITY_MENUS[screen];
   const nextGen = useMenuDesign() === 'next-gen';
+  const modeMotion = nextGen && (screen === 'single-player' || screen === 'multiplayer-menu');
+  const touchStrip = useMediaQuery('(hover:none) and (max-width:900px) and (prefers-reduced-motion:no-preference)');
+  const { strip, preview } = useTouchModePreview(modeMotion && touchStrip, screen);
+  const [pressed, setPressed] = useState<string>();
+  const pressMode = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'touch' && event.isPrimary)
+      setPressed((event.target as Element).closest('a')?.getAttribute('href') ?? undefined);
+  };
   const parent = parentRoute(screen);
   // A selector opened directly still has the next one's pictures to fetch.
   useEffect(() => { if (nextGen) preloadModeArtwork(); }, [nextGen]);
@@ -124,9 +161,12 @@ function ActivityMenu({ screen, profile }: { screen: ActivityScreen; profile: Re
     </MenuHeader>
     <main className="activity-main">
       <header><span className="starting-eyebrow">{nextGen ? 'SINGAPORE / OPERATIONS' : 'PLAY'}</span><h1>{title}</h1>{screen === 'multiplayer-menu' && <p>Join a room, or choose a game mode to host.</p>}{nextGen && screen === 'play' && <p>Your city. Your rules. Choose your next move.</p>}</header>
-      <nav className={`activity-grid${nextGen ? ' next-gen-panels' : ''}`} aria-label={title} onKeyDown={nextGen ? panelKeys : undefined}>
-        {activities.map(({ route, title, detail, icon: Icon, ...info }, index) => <a data-ai-action={['single-player','training-menu','world','team-deathmatch','hardpoint','free-for-all','training'].includes(route) ? route : undefined} data-ai-kind="navigate" aria-label={title} key={route} className={`activity-card${nextGen ? ' next-gen-panel' : ''}`} data-scene={panelScene(route)} {...link(route)}>
-          {nextGen && <PanelArtwork route={route} index={index} />}
+      <nav ref={strip} className={`activity-grid${nextGen ? ' next-gen-panels' : ''}${modeMotion ? ' mode-selector' : ''}`} aria-label={title} onKeyDown={nextGen ? panelKeys : undefined}
+        onPointerDown={modeMotion ? pressMode : undefined} onPointerUp={() => setPressed(undefined)} onPointerCancel={() => setPressed(undefined)}>
+        {activities.map(({ route, title, detail, icon: Icon, ...info }, index) => <a data-ai-action={['single-player','training-menu','world','team-deathmatch','hardpoint','free-for-all','training'].includes(route) ? route : undefined} data-ai-kind="navigate" aria-label={title} key={route}
+          data-mode-art={modeMotion ? MODE_ARTWORK[route] : undefined} data-preview={preview === ROUTE_PATHS[route] || undefined} data-pressed={pressed === ROUTE_PATHS[route] || undefined}
+          className={`activity-card${nextGen ? ' next-gen-panel' : ''}`} data-scene={panelScene(route)} {...link(route)}>
+          {nextGen && <PanelArtwork route={route} index={index} modeMotion={modeMotion} />}
           <Icon size={21} aria-hidden="true" />
           <span className="activity-copy"><strong>{title}</strong><small>{detail}</small>{'format' in info && <small className="activity-format">{info.format}</small>}{nextGen && <span className="next-gen-enter" aria-hidden="true">{screen === 'play' ? 'SELECT MODE' : 'CONTINUE'} <ChevronRight size={16} /></span>}</span>
           <ChevronRight size={17} aria-hidden="true" />
@@ -156,14 +196,16 @@ function panelScene(route: Route) {
   return route.includes('hardpoint') ? 'objective' : route.includes('free-for-all') ? 'solo' : 'squad';
 }
 
-function PanelArtwork({ route, index, shared = false }: { route: Route; index: number; shared?: boolean }) {
+function PanelArtwork({ route, index, shared = false, modeMotion = false }: { route: Route; index: number; shared?: boolean; modeMotion?: boolean }) {
   const scene = panelScene(route);
   const caption = scene === 'city' ? 'EXPLORE' : route === 'multiplayer' || route === 'multiplayer-menu' ? 'CONNECT' : ['squad', 'solo', 'objective'].includes(scene) ? 'COMPETE' : 'PREPARE';
   return <span className="next-gen-artwork" aria-hidden="true">
-    {!shared && <span className="next-gen-image" style={{ backgroundImage: `url('${panelArtworkUrl(route)}')` }} />}
+    {!shared && <span className="next-gen-image" style={{ '--panel-picture': `url('${panelArtworkUrl(route)}')`, backgroundImage: 'var(--panel-picture)' } as CSSProperties}>
+      {modeMotion && <span className="mode-light" />}
+    </span>}
     <span className="next-gen-grid" />
     <span className="next-gen-index">{String(index + 1).padStart(2, '0')}<span> / {caption}</span></span>
-    <span className="next-gen-reticle" />
+    {!modeMotion && <span className="next-gen-reticle" />}
   </span>;
 }
 
