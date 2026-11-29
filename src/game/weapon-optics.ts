@@ -8,6 +8,7 @@ import type { EnemyOptic } from './enemy-weapon-layout';
 import { enemyOptic } from './enemy-weapon-layout';
 import { scopeReticleFor, scopeReticleGlsl, type ScopeReticle } from './scope-reticles';
 import { createScopeBarrel } from './scope-barrel';
+import { createDepthFocusUniforms, DEPTH_FOCUS_GLSL } from './depth-of-field';
 import { SCOPE_TUBE, limitScopeEye, scopeEyeBox } from './scope-shadow';
 
 export interface WeaponSight {
@@ -19,6 +20,8 @@ export interface WeaponSight {
   nightVision: { value: number };
   lens: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   reflection?: OpticGlass;
+  /** Only a scope has a separately rendered scene and its own depth samples. */
+  scopeFocus?: ReturnType<typeof createDepthFocusUniforms>;
   /** The etched pattern, for magnified sights only. */
   reticle?: ScopeReticle;
   /** Eye displacement in lens UVs, used only to shade the outer aperture. */
@@ -44,6 +47,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
   const magnified = magnification > 1.01;
   const visibility = { value: magnified ? 0 : 1 }, nightVision = { value: 0 };
   const scopeEye = { value: new THREE.Vector2() }, scopeBox = { value: new THREE.Vector2(.51, .13) };
+  const scopeFocus = magnified ? createDepthFocusUniforms() : undefined;
   const lensMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', side: magnified ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true, transparent: true, depthWrite: false });
   lensMaterial.toneMapped = magnified;
   // The etched scope uses lens UVs; the reflex uses a collimated ray. Both are
@@ -77,6 +81,10 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       `);
       shader.fragmentShader = 'varying vec3 sightRay;\nvarying vec3 sightCentre;\nvarying float sightWindow;\n' + shader.fragmentShader;
     }
+    if (scopeFocus) {
+      Object.assign(shader.uniforms, scopeFocus);
+      shader.fragmentShader = DEPTH_FOCUS_GLSL + shader.fragmentShader;
+    }
     if (reticle) shader.fragmentShader = scopeReticleGlsl(reticle) + shader.fragmentShader;
     shader.fragmentShader = 'varying vec2 sightUv;\nuniform vec2 scopeEye;\nuniform vec2 scopeBox;\nuniform float sightVisibility;\nuniform float sightBloom;\nuniform float sightNightVision;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
@@ -94,6 +102,8 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
         // A restrained chromatic fringe makes the curved edge read as glass.
         diffuseColor.r = texture2D(map, clamp(glassUv + p * bend * 0.008, vec2(0.002), vec2(0.998))).r;
         diffuseColor.b = texture2D(map, clamp(glassUv - p * bend * 0.008, vec2(0.002), vec2(0.998))).b;
+        // Focus the captured scene before painting the reticle onto the glass.
+        if (blurFootprint.x > 0.0) diffuseColor.rgb = focusedColour(map, glassUv, diffuseColor).rgb;
       #endif
       // Restrained blue-green transmission tint; keep the centre nearly neutral.
       diffuseColor.rgb *= mix(vec3(0.96, 0.99, 1.0), vec3(0.80, 0.93, 0.97), bend * 0.55);
@@ -196,7 +206,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
     `);
   };
   const outline = ring ? '-holo-v4-window' : window ? '-window' : '';
-  lensMaterial.customProgramCacheKey = () => magnified ? `scope-reticle-v6-eyebox-${reticle}` : `reflex-reticle-v7-nv${outline}`;
+  lensMaterial.customProgramCacheKey = () => magnified ? `scope-reticle-v7-focus-${reticle}` : `reflex-reticle-v7-nv${outline}`;
   const lensGeometry = window ? new THREE.ShapeGeometry(windowShape(window), 8) : new THREE.CircleGeometry(radius, 48);
   if (window) {
     const positions = lensGeometry.attributes.position, uvs = lensGeometry.attributes.uv;
@@ -219,7 +229,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
     // Parenting shares the lens's visibility, clipping, and eye alignment.
     lens.add(bloom);
   }
-  return { lens, visibility, nightVision, scopeEye, scopeBox, dispose() { lensGeometry.dispose(); lensMaterial.dispose(); bloomMaterial?.dispose(); } };
+  return { lens, visibility, nightVision, scopeFocus, scopeEye, scopeBox, dispose() { lensGeometry.dispose(); lensMaterial.dispose(); bloomMaterial?.dispose(); } };
 }
 
 /** Shared by the shop and the FPS: one housing per optic slot. */
@@ -236,8 +246,10 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   const wasVisible = original?.visible ?? true;
   if (original) original.visible = integrated;
   // A red dot is a red dot whatever field of view the variant asks for.
-  const magnification = built?.kind === 'reflex' ? 1 : opticMagnification(weapon);
-  const lensPower = Math.max(magnification, ...(weapon.zoomSteps ?? []));
+  const kind = built?.kind ?? fitted ?? weapon.optic;
+  const reflex = kind === 'reflex' || kind === 'mini-reflex' || kind === 'holo';
+  const magnification = reflex ? 1 : opticMagnification(weapon);
+  const lensPower = reflex ? 1 : Math.max(magnification, ...(weapon.zoomSteps ?? []));
   const magnified = lensPower > 1.01;
   // Only the reference-approved generic eyepieces are convex. The SAR's
   // integrated sight, G36 and OICW/QTS modules retain their unverified shape.
@@ -300,7 +312,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     backing.surface.position.copy(main.lens.position); backing.surface.position.z -= .003;
     group.add(backing.surface);
   }
-  const sight: WeaponSight = { reticle, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision,
+  const sight: WeaponSight = { reticle, scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision,
     reflection: scopeGlass?.reflection ?? housing?.reflection, aimX, roll: 0 };
   // The offset dot is a second sight in its own right: its own lens, glass and
   // place for the eye, mounted turned over by the roll that stands it upright.
@@ -332,15 +344,16 @@ export function setSightNightVision(sight: WeaponSight | undefined, active: bool
 export { SCOPE_TUBE };
 
 /** Ease into the magnified presentation when a variable optic leaves its 1× detent. */
-export const magnifiedSightWeight = (power: number) => THREE.MathUtils.smoothstep(power, 1.01, 1.5);
+export const magnifiedSightWeight = (sight: WeaponSight | undefined) =>
+  sight?.scopeFocus ? THREE.MathUtils.smoothstep(sight.magnification, 1.01, 1.5) : 0;
 
-/** Fit the aimed scope diameter to 82% of the shorter viewport edge. Only the foreground camera changes. */
+/** Give each authored aperture a 15% lift on the shorter screen edge, preserving the rifles' size advantage. */
 export function aimedSightViewFov(sight: WeaponSight | undefined, aspect: number, cant: number) {
-  if (!sight || sight.magnification <= 1.01) return ADS_VIEW_FOV;
-  const eyeDistance = Math.max(.01, -(sight.aimDepth + sight.lens.position.z));
-  const diameterFraction = .82 * Math.min(1, aspect);
-  const scopedFov = THREE.MathUtils.radToDeg(2 * Math.atan(sight.radius / (eyeDistance * diameterFraction)));
-  return THREE.MathUtils.lerp(ADS_VIEW_FOV, scopedFov, magnifiedSightWeight(sight.magnification) * (1 - cant));
+  const weight = magnifiedSightWeight(sight) * (1 - cant);
+  if (!weight) return ADS_VIEW_FOV;
+  const scale = 1.15 * Math.min(1, aspect);
+  const scopedFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(ADS_VIEW_FOV / 2)) / scale));
+  return THREE.MathUtils.lerp(ADS_VIEW_FOV, scopedFov, weight);
 }
 
 /** The target covers only the lens, so crop FOV as well as applying magnification. */
@@ -356,7 +369,7 @@ export function scopeScreenScale(worldFov: number, magnification: number) {
 export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
   // One reusable PiP target, sized to the lens's on-screen pixels so the image
   // is not upscaled in fullscreen or at high DPI. Lens reflections have their own pass.
-  const target = new THREE.WebGLRenderTarget(384, 384, { depthBuffer: true, stencilBuffer: false });
+  const target = new THREE.WebGLRenderTarget(384, 384, { depthTexture: new THREE.DepthTexture(384, 384, THREE.UnsignedIntType), stencilBuffer: false });
   const camera = new THREE.PerspectiveCamera();
   const lensPosition = new THREE.Vector3(), eyePosition = new THREE.Vector3(), buffer = new THREE.Vector2();
   const sightLine = new THREE.Vector3(), lensFacing = new THREE.Quaternion();
@@ -372,7 +385,7 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
     camera,
     render(world: THREE.Scene, worldCamera: THREE.PerspectiveCamera, viewCamera: THREE.PerspectiveCamera, sight: WeaponSight | undefined, active: boolean, aimProgress = 1,
       /** `relief` is the scope driven back at the eye (see `createScopeShadow`): the picture tunnels in. */
-      motion?: { relief?: number }) {
+      motion?: { relief?: number; focusStrength?: number }) {
       if (!sight) return false;
       // Powered reflex dots are gated by the optical aperture and eye alignment,
       // never by the aim button. Only magnified scopes fade with the ADS animation.
@@ -407,6 +420,14 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
       // diameter in drawing-buffer pixels, in 128px steps to avoid reallocating.
       const size = THREE.MathUtils.clamp(Math.ceil(fraction * renderer.getDrawingBufferSize(buffer).y / 128) * 128, 384, 2048);
       if (target.width !== size) target.setSize(size, size);
+      if (sight.scopeFocus) {
+        const u = sight.scopeFocus;
+        u.sceneDepth.value = target.depthTexture;
+        u.cameraClip.value.set(camera.near, camera.far);
+        // Express the blur radius in lens UVs; keep it visible on smaller optics.
+        u.blurFootprint.value.setScalar(.012 * (motion?.focusStrength ?? 0));
+        u.focusSensitivity.value = Math.sqrt(sight.magnification);
+      }
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(target); renderer.clear(); renderer.render(world, camera); renderer.setRenderTarget(previous);
       prepare(sight);

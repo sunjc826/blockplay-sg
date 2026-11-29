@@ -5418,7 +5418,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     const primarySight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
     const selectedZoom = scopeZoom.read(specs[hud.weapon]);
-    if (primarySight && selectedZoom) {
+    if (primarySight?.scopeFocus && selectedZoom) {
       primarySight.magnification = THREE.MathUtils.damp(primarySight.magnification, selectedZoom.value, 14, realDt);
       if (Math.abs(primarySight.magnification - selectedZoom.value) < .005) primarySight.magnification = selectedZoom.value;
     }
@@ -5450,7 +5450,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if (unused.reflection) unused.reflection.uniforms.aiming.value = 0;
       }
       canvas.dataset.cant = cant.toFixed(2);
-      const scopeActive = scopeRenderer.render(world.scene, camera, viewCamera, sight, opticActive, aimProgress, { relief: scopeRelief });
+      const graphics = getGraphicsSettings();
+      const normalWorldView = !vision.thermal && !nvgAiming && !overviewActive();
+      const focusStrength = normalWorldView && opticActive && graphics.depthOfField && occlusion.supported
+        ? THREE.MathUtils.smoothstep(aimProgress, .2, 1) : 0;
+      const scopeWeight = magnifiedSightWeight(sight);
+      const scopeActive = scopeRenderer.render(world.scene, camera, viewCamera, sight, opticActive, aimProgress, { relief: scopeRelief, focusStrength });
       if (debugDatasets) { canvas.dataset.scopeShadow = JSON.stringify(sight?.scopeEye?.value.toArray() ?? null); canvas.dataset.scopeBox = JSON.stringify(sight?.scopeBox?.value.toArray() ?? null); }
       // Without live capture the glass keeps its tint, coating and clearcoat highlights but shows no scenery.
       const reflectionsOn = getGraphicsSettings().sightReflections;
@@ -5461,18 +5466,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       canvas.dataset.opticReflection = String(!!sight?.reflection?.uniforms.reflectionReady.value && opticActive);
       canvas.dataset.reflexReflection = String(sight?.magnification === 1 && canvas.dataset.opticReflection === 'true');
       if (reflectionCaptured) canvas.dataset.reflexCaptures = String(Number(canvas.dataset.reflexCaptures || 0) + 1);
-      const graphics = getGraphicsSettings();
-      const normalWorldView = !vision.thermal && !nvgAiming && !overviewActive();
-      const focusStrength = normalWorldView && opticActive && graphics.depthOfField && occlusion.supported
-        ? THREE.MathUtils.smoothstep(aimProgress, .2, 1) : 0;
-      const scopeWeight = scopeActive && sight ? magnifiedSightWeight(sight.magnification) : 0;
-      const peripheralStrength = focusStrength * scopeWeight;
+      const peripheralStrength = scopeActive ? focusStrength * scopeWeight : 0;
       canvas.dataset.occlusion = String(occlusion.render(!overviewActive() && atmosphere.light.occlusion && !vision.thermal,
         graphics.bloom && !vision.thermal && !nvgAiming,
         normalWorldView && graphics.rainReflections, normalWorldView && graphics.waterReflections,
         normalWorldView ? graphics.godRays : 'off', normalWorldView, sunBlocker,
-        focusStrength * (1 - scopeWeight)));
-      canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled || peripheralStrength > 0);
+        focusStrength));
+      canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled);
+      if (debugDatasets) canvas.dataset.scopePeripheralBlur = String(peripheralStrength > 0);
       canvas.dataset.godRays = String(occlusion.godRaysEnabled);
       canvas.dataset.smaa = String(occlusion.smaaEnabled);
       canvas.dataset.bloom = String(occlusion.bloomEnabled);

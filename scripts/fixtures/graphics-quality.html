@@ -91,7 +91,7 @@ window.verifyDepthOfField = () => {
   const eye = new THREE.PerspectiveCamera(aimedSightViewFov(sight, camera.aspect, 0), camera.aspect, .01, 3);
   const pip = createScopeRenderer(renderer), blur = createFrameBlur(renderer);
   function frame(strength, showScope = false, blurSurround = false) {
-    if (showScope) pip.render(testScene, testCamera, eye, sight, true);
+    if (showScope) pip.render(testScene, testCamera, eye, sight, true, 1, {focusStrength: strength});
     effect.render(false, false, false, false, 'off', false, undefined, strength);
     if (showScope) { renderer.clearDepth(); renderer.render(foreground, eye); }
     if (blurSurround) blur.presentScope(1, eye, sight.lens, sight.radius);
@@ -105,6 +105,34 @@ window.verifyDepthOfField = () => {
       return Math.max(...values) - Math.min(...values);
     });
   }
+  function checkWindow(fitting) {
+    const scene = new THREE.Scene(), gun = new THREE.Group();
+    const remove = fitWeaponOptic(gun, {...FPS_WEAPONS[0], optic: 'reflex', accessories: {sight: fitting}});
+    const dot = getWeaponSight(gun), camera = eye.clone();
+    camera.fov = aimedSightViewFov(dot, camera.aspect, 0); camera.updateProjectionMatrix();
+    scene.add(gun); gun.position.set(-dot.aimX, -dot.aimHeight, dot.aimDepth);
+    // The far wall fills the window and extends past the housing. A near plane is off to the left.
+    near.position.x = -6.5;
+    function draw(strength) {
+      const captured = pip.render(testScene, testCamera, camera, dot, true, 1, {focusStrength: strength});
+      if (captured) throw Error('A 1× window unexpectedly captured a scope image');
+      effect.render(false, false, false, false, 'off', false, undefined, strength);
+      renderer.clearDepth(); renderer.render(scene, camera);
+      return pixels();
+    }
+    try {
+      const before = draw(0), after = draw(1), {width, height} = renderer.domElement;
+      const centre = dot.lens.getWorldPosition(new THREE.Vector3());
+      const radius = height * dot.radius / (-2 * centre.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      return [.15 * radius, 2.5 * radius].map(offset => {
+        const row = Math.floor(height * .5 - radius * .12);
+        const start = (row * width + Math.floor(width * .5 + offset)) * 4;
+        const a = [], b = [];
+        for (let i = 0; i < 8; i++) { a.push(before[start + i * 4]); b.push(after[start + i * 4]); }
+        return {contrast: Math.max(...b) - Math.min(...b), delta: Math.max(...a.map((v,i) => Math.abs(v-b[i])))};
+      });
+    } finally { remove(); }
+  }
   try {
     near.position.x = -4.6;
     const off = contrast(0), nearFocus = contrast(1);
@@ -113,7 +141,8 @@ window.verifyDepthOfField = () => {
     const before = frame(0, true), after = frame(0, true, true);
     const {width, height} = renderer.domElement;
     let changedInside = 0, changedOutside = 0, dark = 0, bright = 0;
-    const lensRadius = Math.min(width, height) * .82 / 2;
+    const depth = -(sight.aimDepth + sight.lens.position.z);
+    const lensRadius = height * sight.radius / (2 * depth * Math.tan(THREE.MathUtils.degToRad(eye.fov / 2)));
     // Sample above the horizontal reticle line, across the picture and both flanks.
     const row = Math.floor(height / 2 - lensRadius * .21);
     for (let x = 0; x < width; x++) {
@@ -126,7 +155,21 @@ window.verifyDepthOfField = () => {
       }
       if (radius > 1.1 && Math.abs(after[index] - before[index]) > 10) changedOutside++;
     }
-    return {off, nearFocus, farFocus, restored, changedInside, changedOutside, dark, bright};
+    // Aim just to either side of the near plane's edge. Measure two patches that
+    // stay inside the glass and remain on the same respective planes in both poses.
+    function lensContrast(image) {
+      return [-.55, .45].map(offset => {
+        const x = Math.floor(width / 2 + lensRadius * offset);
+        const start = (row * width + x) * 4;
+        const values = Array.from({length: 18}, (_, i) => image[start + i * 4]);
+        return Math.max(...values) - Math.min(...values);
+      });
+    }
+    near.position.x = -4.97;
+    const scopeOff = lensContrast(frame(0, true)), scopeNear = lensContrast(frame(1, true, true));
+    near.position.x = -5.03;
+    const scopeFar = lensContrast(frame(1, true, true));
+    return {off, nearFocus, farFocus, restored, changedInside, changedOutside, dark, bright, scopeOff, scopeNear, scopeFar, windows: [checkWindow('mini-reflex'), checkWindow('holo')]};
   } finally {
     blur.dispose(); pip.dispose(); removeOptic(); effect.dispose(); geometry.dispose(); stripes.dispose();
     window.draw();

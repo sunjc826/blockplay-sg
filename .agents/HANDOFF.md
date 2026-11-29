@@ -18316,3 +18316,11 @@ The powered eyepiece now shows the glass recessed behind an offset front lip. A 
 The Next-gen home mural now uses the same centered crop at rest, on hover and on keyboard focus. Panel widths, local brightness and the Store lamps provide the selection feedback. The home menu smoke compares the painting's bounds at rest, on Store, across the gutter into Multiplayer and with Inventory focused.
 
 At 1120×840 the previous painting's right edge travelled 112 CSS pixels in the Store/Multiplayer pointer sweep. Frame-by-frame browser measurements found zero movement on all four edges after the change at both 1120×840 and 1440×900, including a quick reversal. The before/after recording is in .cache/mural-hover/comparison.mp4.
+
+## 2026-11-29 Aim-distance focus and precision scope sizes
+
+The authored aperture and eye relief determine each scope's apparent diameter again. A 15% increase over the original framing puts Peace Offering at about 30% of the shorter screen edge, Smart Power at 48%, and Foreign Intervention at 53%. The optics keep their zoom steps.
+
+World and scope shaders use the depth under the reticle to select the focal plane. The scope samples its own depth texture before drawing the etching. Reflex and holographic sights use the world's focus across the whole view. Only a magnified scope adds the soft surround. With DOF off, aiming still uses each rifle's own scope size.
+
+Chrome pixel checks switched focus between two striped planes inside the magnified lens. The focused patch held its contrast at 222 while the other fell to 31, swapping when the aim moved. On both 1× window types, turning DOF on changed zero sampled pixel values on the aimed wall inside and outside the glass. The in-game graphics smoke and three-scope desktop, landscape and portrait checks passed.
