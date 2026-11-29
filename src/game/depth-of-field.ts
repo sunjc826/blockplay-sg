@@ -1,0 +1,60 @@
+import { Vector2, type DepthTexture, type PerspectiveCamera } from 'three';
+import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// Filter the linear scene colour and its sky coverage together, before tone mapping.
+const shader = /* glsl */ `
+  uniform highp sampler2D sceneDepth;
+  uniform vec2 cameraClip;
+  uniform vec2 blurFootprint;
+
+  float viewDistance(vec2 uv) {
+    float depth = texture2D(sceneDepth, uv).r;
+    return cameraClip.x * cameraClip.y / mix(cameraClip.y, cameraClip.x, depth);
+  }
+
+  vec4 focusedColour(vec2 uv) {
+    float distanceHere = viewDistance(uv);
+    float focus = viewDistance(vec2(0.5));
+    float blur = smoothstep(0.12, 0.85, abs(1.0 - focus / distanceHere));
+    vec4 colour = texture2D(tDiffuse, uv);
+    if (blur < 0.01) return colour;
+
+    float total = 1.0;
+    for (int i = 0; i < 12; ++i) {
+      // Distribute samples over the area of a disc using the golden angle.
+      float tap = float(i) + 0.5;
+      float angle = tap * 2.399963;
+      vec2 offset = vec2(cos(angle), sin(angle)) * sqrt(tap / 12.0);
+      vec2 sampleUv = uv + offset * blurFootprint * blur;
+      // Keep a sharp foreground silhouette from leaking onto a blurred background.
+      float weight = smoothstep(0.85, 0.98, viewDistance(sampleUv) / distanceHere);
+      colour += texture2D(tDiffuse, sampleUv) * weight;
+      total += weight;
+    }
+    return colour / total;
+  }
+`;
+
+/** Reuse the world depth and output draw. The off variant keeps the original shader. */
+export function createDepthOfField(output: OutputPass, depth: DepthTexture) {
+  const material = output.material;
+  const plain = material.fragmentShader;
+  const focused = plain.replace('void main()', shader + '\nvoid main()')
+    .replace('texture2D( tDiffuse, vUv )', 'focusedColour(vUv)');
+  const cameraClip = new Vector2(), blurFootprint = new Vector2();
+  Object.assign(material.uniforms, {
+    sceneDepth: { value: depth }, cameraClip: { value: cameraClip }, blurFootprint: { value: blurFootprint },
+  });
+  return (enabled: boolean, camera: PerspectiveCamera, width: number, height: number) => {
+    const desired = enabled ? focused : plain;
+    if (material.fragmentShader !== desired) {
+      material.fragmentShader = desired;
+      material.needsUpdate = true;
+    }
+    if (enabled) {
+      cameraClip.set(camera.near, camera.far);
+      // A disc radius of 0.45% of the viewport height, independent of render scale.
+      blurFootprint.set(0.0045 * height / width, 0.0045);
+    }
+  };
+}

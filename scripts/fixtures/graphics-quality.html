@@ -63,6 +63,45 @@ window.verify=()=>{
   window.draw({bloom:false});const off=pixels();window.draw({bloom:true});window.draw({bloom:false});const back=pixels();
   return {results,restored:off.every((v,i)=>v===back[i])};
 };
+// Two striped planes occupy opposite halves of the picture. Move their boundary
+// across the centre to swap focus while sampling the same patch on either side.
+window.verifyDepthOfField = () => {
+  const testScene = new THREE.Scene();
+  const testCamera = new THREE.PerspectiveCamera(60, camera.aspect, .1, 500);
+  const geometry = new THREE.PlaneGeometry();
+  const stripes = new THREE.ShaderMaterial({
+    vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader: `void main(){
+      gl_FragColor=vec4(vec3(step(3.0,mod(gl_FragCoord.x,6.0))),1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  });
+  const near = new THREE.Mesh(geometry, stripes), far = new THREE.Mesh(geometry, stripes);
+  near.position.z = -4; near.scale.set(10, 20, 1);
+  far.position.z = -40; far.scale.set(200, 200, 1);
+  testScene.add(far, near);
+  const effect = createWorldOcclusion(renderer, testScene, testCamera);
+  function contrast(enabled) {
+    effect.render(false, false, false, false, 'off', false, undefined, enabled);
+    const image = pixels(), {width, height} = renderer.domElement;
+    return [.25, .75].map(fraction => {
+      const start = (Math.floor(height / 2) * width + Math.floor(width * fraction)) * 4;
+      const values = Array.from({length: 36}, (_, i) => image[start + i * 4]);
+      return Math.max(...values) - Math.min(...values);
+    });
+  }
+  try {
+    near.position.x = -4.6;
+    const off = contrast(false), nearFocus = contrast(true);
+    near.position.x = -5.4;
+    const farFocus = contrast(true), restored = contrast(false);
+    return {off, nearFocus, farFocus, restored};
+  } finally {
+    effect.dispose(); geometry.dispose(); stripes.dispose();
+    window.draw();
+  }
+};
 window.resize=(width,height)=>{renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();post.setSize();return window.draw();};
 window.compareBloom=()=>{
 window.draw({bloom:false});const a=pixels();window.draw({bloom:true});const b=pixels();let changed=0,total=0;

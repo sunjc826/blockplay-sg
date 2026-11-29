@@ -5460,12 +5460,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       canvas.dataset.opticReflection = String(!!sight?.reflection?.uniforms.reflectionReady.value && opticActive);
       canvas.dataset.reflexReflection = String(sight?.magnification === 1 && canvas.dataset.opticReflection === 'true');
       if (reflectionCaptured) canvas.dataset.reflexCaptures = String(Number(canvas.dataset.reflexCaptures || 0) + 1);
+      const graphics = getGraphicsSettings();
+      const normalWorldView = !vision.thermal && !nvgAiming && !overviewActive();
       canvas.dataset.occlusion = String(occlusion.render(!overviewActive() && atmosphere.light.occlusion && !vision.thermal,
-        getGraphicsSettings().bloom && !vision.thermal && !nvgAiming,
-        getGraphicsSettings().rainReflections && !vision.thermal && !nvgAiming && !overviewActive(),
-        getGraphicsSettings().waterReflections && !vision.thermal && !nvgAiming && !overviewActive(),
-        !vision.thermal && !nvgAiming && !overviewActive() ? getGraphicsSettings().godRays : 'off',
-        !vision.thermal && !nvgAiming && !overviewActive(), sunBlocker));
+        graphics.bloom && !vision.thermal && !nvgAiming,
+        normalWorldView && graphics.rainReflections, normalWorldView && graphics.waterReflections,
+        normalWorldView ? graphics.godRays : 'off', normalWorldView, sunBlocker,
+        normalWorldView && graphics.depthOfField));
+      canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled);
       canvas.dataset.godRays = String(occlusion.godRaysEnabled);
       canvas.dataset.smaa = String(occlusion.smaaEnabled);
       canvas.dataset.bloom = String(occlusion.bloomEnabled);

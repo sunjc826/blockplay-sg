@@ -19,6 +19,12 @@ try{
   await send('Runtime.enable');await send('Log.enable');await send('Page.enable');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
   await send('Emulation.setDeviceMetricsOverride',{width:1200,height:800,deviceScaleFactor:1,mobile:false});
   await load();const checked=await evaluate('window.verify()');console.log('Pixel checks:',JSON.stringify(checked));
+  const focus = await evaluate('window.verifyDepthOfField()');
+  const {off, nearFocus, farFocus, restored} = focus;
+  assert.deepEqual(restored, off, 'Disabling depth of field restores contrast');
+  assert.equal(nearFocus[0], off[0], 'Near subject stays sharp when centred');
+  assert.equal(farFocus[1], off[1], 'Far subject stays sharp when centred');
+  assert(nearFocus[1] < off[1] * .75 && farFocus[0] < off[0] * .75, 'Out-of-focus stripes soften on either plane');
   for(const bloom of [false,true]){await evaluate(`window.draw({ao:false,bloom:${bloom}})`);await screenshot('fixture-bloom-'+bloom);}
   for(const r of checked.results){assert(r.glow>50,'Bright light has a visible halo');assert(r.whiteChange<=3,'Ordinary white surfaces stay clear');assert.equal(r.reticleChange,0);assert(r.dimmed<100,'No scene-wide dimming; only MSAA silhouette differences');assert.deepEqual(r.skyBefore,r.skyAfter);}
   assert(checked.restored,'Disabling bloom restores the original picture');
@@ -55,8 +61,13 @@ try{
   await wait("document.querySelector('#world canvas').dataset.shadowMapSize==='1024'");
   await evaluate("document.querySelector('[data-preset=high]').click()");
   await wait("document.querySelector('#world canvas').dataset.shadowMapSize==='2048'&&document.querySelector('#world canvas').dataset.bloom==='true'");
+  const toggleFocus = "[...document.querySelectorAll('#graphics-review-settings label')].find(l=>l.textContent.includes('Depth of field')).querySelector('input').click()";
+  for (const enabled of [true, false]) {
+    await evaluate(toggleFocus);
+    await wait(`document.querySelector('#world canvas').dataset.depthOfField==='${enabled}'`);
+  }
   await evaluate('window.engine.dispose()');
   assert.deepEqual(errors,[]);console.log('Performance:',JSON.stringify(performance));
-  await fs.writeFile(new URL('results.json',output),JSON.stringify({checked,performance,errors},null,2));
-  console.log('PASS: bloom selectivity, sky/reticle preservation, runtime toggles, resizing and Ultra shadows; Marina day/night performance.');
+  await fs.writeFile(new URL('results.json',output),JSON.stringify({checked,focus,performance,errors},null,2));
+  console.log('PASS: depth-of-field autofocus, bloom selectivity, sky/reticle preservation, runtime toggles, resizing and Ultra shadows; Marina day/night performance.');
 }finally{ws.close();await fetch(chrome+'/json/close/'+tab.id);}

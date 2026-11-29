@@ -34,6 +34,8 @@ export interface GraphicsSettings {
   lensEffects: boolean;
   /** Subtle glow around bright world lights, before the weapon and reticle draw. */
   bloom: boolean;
+  /** Focus world scenery at the distance under the centre of the view. */
+  depthOfField: boolean;
   /** Screen-space sunlight shafts, using the world depth buffer. */
   godRays: SunRayQuality;
   /**
@@ -53,7 +55,7 @@ export const PIXEL_DENSITIES: readonly PixelDensity[] = [1, 1.35, 1.5, 2];
 export const FRAME_CAPS: readonly { value: FrameCap; name: string }[] = [
   { value: 0, name: 'Match display' }, { value: 60, name: '60 fps' }, { value: 30, name: '30 fps · Saves battery' },
 ];
-export const DEFAULT_GRAPHICS: Readonly<GraphicsSettings> = { scale: 1, pixelDensity: 1.5, smaa: false, frameCap: 0, shadowDetail: 'high', rainDetail: 'high', grassDetail: 'high', waterDetail: 'high', rainReflections: false, waterReflections: false, lensEffects: true, bloom: true, godRays: 'low', sightReflections: false, antialias: true };
+export const DEFAULT_GRAPHICS: Readonly<GraphicsSettings> = { scale: 1, pixelDensity: 1.5, smaa: false, frameCap: 0, shadowDetail: 'high', rainDetail: 'high', grassDetail: 'high', waterDetail: 'high', rainReflections: false, waterReflections: false, lensEffects: true, bloom: true, depthOfField: false, godRays: 'low', sightReflections: false, antialias: true };
 /** Shadow texture size for each detail level. */
 export const SHADOW_MAP_SIZE: Readonly<Record<ShadowDetail, number>> = { ultra: 4096, high: 2048, low: 1024 };
 
@@ -75,6 +77,7 @@ export function sanitizeGraphics(value: unknown): GraphicsSettings {
     frameCap: FRAME_CAPS.some(c => c.value === v.frameCap) ? v.frameCap! : DEFAULT_GRAPHICS.frameCap,
     shadowDetail: v.shadowDetail === 'ultra' || legacyUltra ? 'ultra' : v.shadowDetail === 'low' ? 'low' : 'high',
     godRays: v.godRays === 'off' || v.godRays === 'low' || v.godRays === 'high' ? v.godRays : detail === 'ultra' ? 'high' : fullDetail ? 'low' : 'off',
+    depthOfField: v.depthOfField === true,
     bloom: typeof v.bloom === 'boolean' ? v.bloom : fullDetail,
     // A setting saved as `reflections` (on by default) is dropped, so live capture is off until chosen again.
     lensEffects: v.lensEffects !== false, sightReflections: v.sightReflections === true, antialias: v.antialias !== false,
@@ -90,9 +93,9 @@ type PresetValues = GraphicsSettings & Pick<EnvironmentSettings, 'shadows' | 'oc
 export const GRAPHICS_PRESETS: readonly { id: string; name: string; description: string; values: PresetValues }[] = [
   { id: 'ultra', name: 'Ultra', description: '2× density, edge smoothing + reflections', values: { ...DEFAULT_GRAPHICS, pixelDensity: 2, smaa: true, godRays: 'high', shadowDetail: 'ultra', rainDetail: 'ultra', grassDetail: 'ultra', waterDetail: 'ultra', rainReflections: true, waterReflections: true, sightReflections: true, shadows: true, occlusion: true, reducedEffects: false } },
   { id: 'high', name: 'High', description: '1.5× density, detailed scenery + sunlight shafts', values: { ...DEFAULT_GRAPHICS, shadows: true, occlusion: true, reducedEffects: false } },
-  { id: 'balanced', name: 'Balanced', description: 'Lighter shadows, no AO', values: { scale: .85, pixelDensity: 1.35, smaa: false, frameCap: 60, shadowDetail: 'low', rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, lensEffects: true, bloom: false, godRays: 'off', sightReflections: false, antialias: true, shadows: true, occlusion: false, reducedEffects: false } },
-  { id: 'low', name: 'Low', description: 'For older phones', values: { scale: .7, pixelDensity: 1.35, smaa: false, frameCap: 60, shadowDetail: 'low', rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, lensEffects: false, bloom: false, godRays: 'off', sightReflections: false, antialias: false, shadows: false, occlusion: false, reducedEffects: true } },
-  { id: 'battery', name: 'Battery saver', description: 'Low, 50%, 30 fps', values: { scale: .5, pixelDensity: 1.35, smaa: false, frameCap: 30, shadowDetail: 'low', rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, lensEffects: false, bloom: false, godRays: 'off', sightReflections: false, antialias: false, shadows: false, occlusion: false, reducedEffects: true } },
+  { id: 'balanced', name: 'Balanced', description: 'Lighter shadows, no AO', values: { scale: .85, pixelDensity: 1.35, smaa: false, frameCap: 60, shadowDetail: 'low', rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, lensEffects: true, bloom: false, depthOfField: false, godRays: 'off', sightReflections: false, antialias: true, shadows: true, occlusion: false, reducedEffects: false } },
+  { id: 'low', name: 'Low', description: 'For older phones', values: { scale: .7, pixelDensity: 1.35, smaa: false, frameCap: 60, shadowDetail: 'low', rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, lensEffects: false, bloom: false, depthOfField: false, godRays: 'off', sightReflections: false, antialias: false, shadows: false, occlusion: false, reducedEffects: true } },
+  { id: 'battery', name: 'Battery saver', description: 'Low, 50%, 30 fps', values: { scale: .5, pixelDensity: 1.35, smaa: false, frameCap: 30, shadowDetail: 'low', rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, lensEffects: false, bloom: false, depthOfField: false, godRays: 'off', sightReflections: false, antialias: false, shadows: false, occlusion: false, reducedEffects: true } },
 ];
 /** The preset the current choices amount to, or undefined when they are a custom mix. */
 export function matchingPreset(graphics: GraphicsSettings, environment: Pick<EnvironmentSettings, 'shadows' | 'occlusion' | 'reducedEffects'>) {

@@ -18286,3 +18286,9 @@ Typecheck and the responsive menu browser smoke passed. The smoke checks the act
 Single Player and Multiplayer cards ease toward a subject in each existing painting on hover and keyboard focus. A feathered copy of the same image brightens its painted lights, including the Hardpoint ring, bay reflections and planning table. Both layers share a 2:3 coordinate system through responsive crops. On touch strips the nearest card previews as the user swipes. Pointer down gives a short push, and a swipe cancels it through the native pointer event. Reduced motion keeps the paintings still.
 
 Typecheck, 29 menu and route tests and the responsive menu browser smoke passed. The smoke exercises the lighting on hover, keyboard focus and swiping, touch press release, navigation and reduced motion. Ten-second recordings at 1440×900 desktop and 390×844 touch emulation are in .cache/mode-motion/. The desktop recording includes hover and keyboard focus on Single Player. The phone recording swipes through Multiplayer and opens the Hardpoint arena picker.
+
+## 2026-11-29 Optional depth of field
+
+Settings → Graphics has a device-saved depth-of-field checkbox, initially off on every preset. The world output shader samples the depth at the center of the screen and softens scenery at other distances. The effect uses the existing depth buffer and draws before first-person equipment and HUD overlays. Thermal, night-vision aiming, overview and software rendering retain their existing views.
+
+Chrome on Metal verified that foreground and background stripes exchange focus and recover their original contrast when disabled. The graphics smoke also toggled the checkbox on and off in the running first-person engine. The graphics settings tests cover saved preferences and migration.

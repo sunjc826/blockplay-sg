@@ -6,9 +6,9 @@ import { DEFAULT_ENVIRONMENT } from './world-events';
 describe('graphics settings', () => {
   it('falls back to the defaults for anything unknown', () => {
     expect(sanitizeGraphics(null)).toEqual(DEFAULT_GRAPHICS);
-    expect(sanitizeGraphics({ scale: .3, frameCap: 45, shadowDetail: 'unknown', lensEffects: 'no' })).toEqual(DEFAULT_GRAPHICS);
+    expect(sanitizeGraphics({ scale: .3, frameCap: 45, shadowDetail: 'unknown', lensEffects: 'no', depthOfField: 'true' })).toEqual(DEFAULT_GRAPHICS);
     expect(sanitizeGraphics({ scale: .5, frameCap: 30, shadowDetail: 'low', lensEffects: false, sightReflections: true, antialias: false }))
-      .toEqual({ pixelDensity: 1.35, smaa: false, rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, scale: .5, frameCap: 30, shadowDetail: 'low', lensEffects: false, bloom: false, godRays: 'off', sightReflections: true, antialias: false });
+      .toEqual({ pixelDensity: 1.35, smaa: false, rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, scale: .5, frameCap: 30, shadowDetail: 'low', lensEffects: false, bloom: false, depthOfField: false, godRays: 'off', sightReflections: true, antialias: false });
   });
 
   it('adds bloom to full-detail presets and doubles Ultra shadow resolution', () => {
@@ -99,9 +99,9 @@ describe('graphics storage', () => {
     const settings = await import('./graphics-settings');
     const listener = vi.fn();
     settings.subscribeGraphics(listener);
-    settings.setGraphicsSettings({ scale: .7, frameCap: 30, pixelDensity: 2, smaa: true });
+    settings.setGraphicsSettings({ scale: .7, frameCap: 30, pixelDensity: 2, smaa: true, depthOfField: true });
     expect(listener).toHaveBeenCalledTimes(1);
     vi.resetModules();
-    expect((await import('./graphics-settings')).getGraphicsSettings()).toMatchObject({ scale: .7, frameCap: 30, lensEffects: true, pixelDensity: 2, smaa: true });
+    expect((await import('./graphics-settings')).getGraphicsSettings()).toMatchObject({ scale: .7, frameCap: 30, lensEffects: true, pixelDensity: 2, smaa: true, depthOfField: true });
   });
 });

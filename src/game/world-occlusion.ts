@@ -14,6 +14,7 @@ import { createRainReflections, type WetGround } from './rain-reflections';
 import { createGradeUniforms, GRADE_GLSL, type ColorGrade, type SkyDome } from './district-look';
 import { stabilizeGtao } from './gtao-stability';
 import { createAoTemporal } from './ao-temporal';
+import { createDepthOfField } from './depth-of-field';
 
 /**
  * Ambient occlusion for the world view: corners, gaps under ledges and the
@@ -47,6 +48,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
   let sceneTarget: THREE.WebGLRenderTarget | null = null, aoTarget: THREE.WebGLRenderTarget | null = null;
   let gtao: GTAOPass | null = null, output: OutputPass | null = null, aoTemporal: ReturnType<typeof createAoTemporal> | null = null;
   let smaa: SMAAPass | null = null, smaaTarget: THREE.WebGLRenderTarget | null = null, smaaEnabled = false;
+  let setDepthOfField: ReturnType<typeof createDepthOfField> | undefined;
+  let depthOfFieldEnabled = false;
   let bloom: UnrealBloomPass | null = null, bloomEnabled = false;
   let rain: ReturnType<typeof createRainReflections> | null = null, rainReflectionsEnabled = false;
   const water = createWaterReflections(renderer,scene,camera);
@@ -66,6 +69,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     Object.assign(output.material.uniforms, grade.uniforms);
     output.material.fragmentShader = output.material.fragmentShader.replace('varying vec2 vUv;', `varying vec2 vUv;\n${GRADE_GLSL}`)
       .replace('#ifdef SRGB_TRANSFER', 'if (gradeAmount > 0.0) gl_FragColor.rgb = lookGrade(gl_FragColor.rgb);\n#ifdef SRGB_TRANSFER');
+    setDepthOfField = createDepthOfField(output, sceneTarget.depthTexture!);
     // The scene arrives premultiplied over a transparent sky, which is already on the canvas.
     Object.assign(output.material, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
@@ -117,6 +121,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     get godRaysEnabled() { return godRaysEnabled; },
     get sunRayOverlay() { return godRaysEnabled ? sunRays?.overlay ?? null : null; },
     get godRaysSize() { return sunRays?.size ?? null; },
+    get depthOfFieldEnabled() { return depthOfFieldEnabled; },
     get bloomEnabled() { return bloomEnabled; },
     /** Whether the last frame went out with the scene's colour grade. */
     get gradeApplied() { return gradeApplied; },
@@ -137,7 +142,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     },
     /** Draws the world to the canvas, with occlusion when `want` and the GPU allow. Returns whether it was applied.
      * `sunBlocker` is drawn later by the caller, over this picture; here it only shades the god rays. */
-    render(want: boolean, wantBloom = getGraphicsSettings().bloom, wantRainReflections = getGraphicsSettings().rainReflections, wantWaterReflections = getGraphicsSettings().waterReflections, wantGodRays: SunRayQuality = getGraphicsSettings().godRays, wantWaterSurface = true, sunBlocker?: SunRayBlocker) {
+    render(want: boolean, wantBloom = getGraphicsSettings().bloom, wantRainReflections = getGraphicsSettings().rainReflections, wantWaterReflections = getGraphicsSettings().waterReflections, wantGodRays: SunRayQuality = getGraphicsSettings().godRays, wantWaterSurface = true, sunBlocker?: SunRayBlocker, wantDepthOfField = getGraphicsSettings().depthOfField) {
+      depthOfFieldEnabled = supported && wantDepthOfField;
       smaaEnabled = supported && getGraphicsSettings().smaa;
       // Release optional full-resolution buffers when the player switches back to a light preset.
       if (!smaaEnabled && smaa) { smaa.dispose(); smaaTarget!.dispose(); smaa = null; smaaTarget = null; }
@@ -154,7 +160,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       rainReflectionsEnabled = supported && wantRainReflections && !!ground?.surface && ground.wetness > .03;
       gradeApplied = false;
       const dome = scene.userData.skyDome as SkyDome | undefined;
-      if (!supported || (!want && !bloomEnabled && !rainReflectionsEnabled && !godRaysEnabled && !smaaEnabled && !waterSurfaceEnabled)) {
+      if (!supported || (!want && !depthOfFieldEnabled && !bloomEnabled && !rainReflectionsEnabled && !godRaysEnabled && !smaaEnabled && !waterSurfaceEnabled)) {
         dome?.setGrade(null);
         renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
         return false;
@@ -200,6 +206,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       const colorGrade = scene.userData.colorGrade as ColorGrade | undefined;
       gradeApplied = grade.set(colorGrade);
       dome?.draw(renderer, camera, gradeApplied ? colorGrade! : null);
+      setDepthOfField!(depthOfFieldEnabled, camera, picture.width, picture.height);
       output!.render(renderer, picture, picture, 0, false);
       if (godRaysEnabled) sunRays!.render(picture, sceneTarget!.depthTexture!, wantGodRays as Exclude<SunRayQuality, 'off'>, sun!, sunUv, rayStrength, sunBlocker);
       renderer.autoClear = autoClear;
