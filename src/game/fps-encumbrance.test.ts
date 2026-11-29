@@ -48,13 +48,10 @@ describe('total carried load plus weapon in hand', () => {
   it('counts all held supplies and weighs only what is left on the belt', () => {
     const base = createProfile();
     const id = 'kit-dressing';
-    const profile = { ...base, consumables: { [id]: 3, 'food-curry-puff': 1 }, quickItem: id };
+    const profile = { ...base, rentals: { [id]: 1000, 'food-curry-puff': 1000 }, quickItem: id };
     const kit = resolveLoadout(profile), full = equipmentMovement(kit, 0);
-    expect(full.suppliesKg).toBeCloseTo(1.9);
-    const spent = equipmentMovement(kit, 0, undefined, { [id]: 2, 'food-curry-puff': 1 });
-    expect(spent.suppliesKg).toBeCloseTo(1.4);
-    const refreshed = resolveLoadout({ ...profile, consumables: { [id]: 2, 'food-curry-puff': 1 } });
-    expect(equipmentMovement(refreshed, 0)).toEqual(spent);
+    const refreshed = resolveLoadout({ ...profile, stowedSupplies: [id] });
+    expect(full.suppliesKg - equipmentMovement(refreshed, 0).suppliesKg).toBeCloseTo(.5);
     expect(equipmentMovement(kit, 0, undefined, {}).suppliesKg).toBe(0);
   });
   it('counts armor mass and rig ammunition as well as their handling cost', () => {

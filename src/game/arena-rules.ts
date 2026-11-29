@@ -1,3 +1,4 @@
+import { utilityChannel, utilityRecharge, type UtilityTimers } from './utility-recharge';
 import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { FPS_REGEN_DELAY, regenerateHealth } from './fps-debug';
 import { WHITE_HORSE } from './mobility-aids';
@@ -75,14 +76,14 @@ import { BOT_RANKS, drawRank, type BotRank } from './arena-ranks';
 import { ELITE_SQUAD, commandHuntWeapons, eliteRoster, eliteSquadPoints, isEliteEvent, isEliteRole } from './elite-squads';
 import { muzzleSignature, sanitizeMuzzle, type MuzzleDevice } from './weapon-accessories';
 import { advanceFoodEffects, applyFoodEffects, arenaFoodModifiers, NO_FOOD, survivesWithAhMa, type ActiveFoodEffects } from './food-effects';
-import { CONSUMABLE_LIMIT, itemById } from './armory-catalog';
-import { supplyProfile } from './fps-healing';
+import { itemById } from './armory-catalog';
 import { createFacilities, facilityActionFor, facilityOperational, facilityRayDistance, FACILITY_RULES, type FacilitySite, type FacilitySnapshot, type FacilityState } from './facilities';
 import type { DeploymentPoint } from './expedition-deployment';
 import { DEFAULT_RESPAWN_ZONE, type PlayerRespawnView } from './player-respawn';
 
 /** All coordinates use metres; actor y is eye height, not the feet. */
 export interface ArenaActor {
+  utilityReadyAt?: UtilityTimers;
   secondWind?: SecondWind;
   horse?: ArenaHorse;
   centralAward?: string;
@@ -406,7 +407,6 @@ interface InternalActor {
    */
   supplies?: Record<string, number>;
   /** When this player last used a supply, against a client that sends them faster than hands can. */
-  lastSupplyAt?: number;
   grenadeSupplies?: Record<string, number>; initialGrenades?: Record<string, number>; lastGrenadeAt?: number; lastMissionAt?: number; lastContact?: ArenaPoint & { time: number };
   /** Ground velocity and speed in m/s, smoothed over a few ticks, and where they were last measured from. */
   velocity?: { x: number; z: number }; speed?: number; lastAt?: { x: number; z: number };
@@ -853,13 +853,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     if (Number.isFinite(vitals.armor)) entry.actor.armor = clamp(vitals.armor!, 0, entry.armorMax);
   }
-  /** The supplies a guest joined with, cleaned: consumables only, whole numbers, capped as a profile caps them. */
-  function setPlayerSupplies(id: string, held: unknown) {
+  /** Register access once per utility carried in the loadout. */
+  function setPlayerSupplies(id: string, held: unknown, rechargeItem?: string) {
     const entry = members.get(id); if (!entry || entry.actor.bot) return;
-    const supplies: Record<string, number> = {};
-    if (held && typeof held === 'object') for (const [itemId, count] of Object.entries(held)) {
-      if (itemById(itemId)?.category !== 'consumable' || typeof count !== 'number' || !Number.isFinite(count)) continue;
-      const whole = Math.floor(clamp(count, 0, CONSUMABLE_LIMIT)); if (whole) supplies[itemId] = whole;
+    const supplies = held && typeof held === 'object' ? heldSupplies(held as Record<string, number>) : {};
+    const pickup = rechargeItem ? itemById(rechargeItem) : undefined;
+    if (pickup && supplies[pickup.id] && entry.supplies?.[pickup.id] && entry.actor.utilityReadyAt) {
+      const timers = { ...entry.actor.utilityReadyAt };
+      delete timers[utilityChannel(pickup)];
+      entry.actor.utilityReadyAt = timers;
     }
     entry.supplies = supplies; setPlayerGrenades(id, supplies);
   }
@@ -872,12 +874,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function throwGrenade(id: string, input: ThrowGrenade) {
     const entry = members.get(id);
     if (!entry || merlion?.state.operator===id || entry.actor.swimming || finished || !entry.actor.alive || !entry.playing || seatOf(vehicles, id) || !validThrowGrenade(input) || distance(input.origin, entry.actor) > 1.5) return false;
-    if (input.id === OICW_GRENADE) return false;
+    if (input.id === OICW_GRENADE || elapsed < (entry.actor.utilityReadyAt?.combat ?? 0)) return false;
     if (arenaConditionModifiers(entry.actor.conditions).frozen && input.cooked < itemById(input.id)!.grenade!.fuse) return false;
     if (elapsed - (entry.lastGrenadeAt ?? -Infinity) < .9 || (entry.grenadeSupplies?.[input.id] ?? 0) <= 0) return false;
-    if (input.id === 'grenade-red-smoke' && elapsed - (entry.lastMissionAt ?? -Infinity) < 60) return false;
+    if (entry.actor.bot && input.id === 'grenade-red-smoke' && elapsed - (entry.lastMissionAt ?? -Infinity) < 60) return false;
     if (!grenadeSystem.throwGrenade(id, input)) return false;
-    entry.grenadeSupplies![input.id]--; entry.lastGrenadeAt = elapsed; if(teamArea || environment?.freeForAll) entry.shieldUntil=0;
+    if (entry.actor.bot) entry.grenadeSupplies![input.id]--;
+    else entry.actor.utilityReadyAt = { ...entry.actor.utilityReadyAt, combat: elapsed + utilityRecharge(input.id) };
+    entry.lastGrenadeAt = elapsed; if(teamArea || environment?.freeForAll) entry.shieldUntil=0;
     if (entry.actor.bot) delete entry.actor.grenade;
     if (input.id === 'grenade-red-smoke') entry.lastMissionAt = elapsed;
     return true;
@@ -892,20 +896,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     return true;
   }
-  /**
-   * A player uses a supply. The host heals, refills the inserts and starts the
-   * meal from the catalogue's own figures, never the client's; a guest's is
-   * spent from what they joined with. Refused for the dead, for something not
-   * held, and for a use that comes faster than the hands could have done it.
-   */
+  /** Apply the catalog effect and start the corresponding recharge on the host. */
   function useSupply(id: string, itemId: string) {
     const entry = members.get(id), item = typeof itemId === 'string' ? itemById(itemId) : undefined;
     if (!entry || merlion?.state.operator===id || entry.actor.swimming || entry.actor.bot || finished || !entry.actor.alive || item?.category !== 'consumable' || !item.effect) return false;
     if (entry.supplies && !((entry.supplies[item.id] ?? 0) > 0)) return false;
-    const hands = supplyProfile(item);
-    if (entry.lastSupplyAt !== undefined && elapsed - entry.lastSupplyAt < hands.seconds * hands.commit * .5) return false;
-    if (entry.supplies) { if (entry.supplies[item.id] > 1) entry.supplies[item.id]--; else delete entry.supplies[item.id]; }
-    entry.lastSupplyAt = elapsed;
+    const channel = utilityChannel(item);
+    if (elapsed < (entry.actor.utilityReadyAt?.[channel] ?? 0)) return false;
+    entry.actor.utilityReadyAt = { ...entry.actor.utilityReadyAt, [channel]: elapsed + utilityRecharge(item.id) };
     if (item.effect.ammoRefill) refillAmmo(entry.ammo[entry.actor.weapon], entry.weapons[entry.actor.weapon]);
     const { health = 0, armor = 0 } = item.effect;
     if (health) {
@@ -989,6 +987,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.actor.bot) return;
     for (const [id, remaining] of Object.entries(entry.equipmentRentals ?? {})) {
       if (remaining > 0) continue;
+      if (entry.supplies) delete entry.supplies[id];
+      if (entry.grenadeSupplies) delete entry.grenadeSupplies[id];
+      if (entry.initialGrenades) delete entry.initialGrenades[id];
       if (id === WHITE_HORSE) { entry.horseEquipped = false; delete entry.actor.horse; }
       if (id.startsWith('plate-')) {
         if (entry.spawnArmor) entry.spawnArmor = { armorMax: 0, absorption: 0, insert: insertTraits({}) };
@@ -4440,7 +4441,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     vehicles = vehicleOptions ? VEHICLE_KINDS.filter(kind=>vehicleOptions.spawns[kind]).map(kind => createSharedVehicle(kind, vehicleOptions.spawns[kind]!)) : [];
     if (facilities) for (const v of vehicles) { if(isDragonBoat(v.kind)) continue; const site = facilities.sites.find(s => s.kind === (v.kind === 'car' ? 'garage' : 'helipad')); if (!site || !facilityOperational(site)) v.health = 0; else v.faction = site.owner!; }
     if(teamArea || environment?.freeForAll) for(const entry of members.values())entry.actor.alive=false;
-    for (const entry of members.values()) { entry.actor.kills = 0; delete entry.actor.controlSeconds; entry.actor.deaths = 0; entry.actor.shots = 0; delete entry.actor.merlionSupply; entry.grenadeSupplies = { ...entry.initialGrenades }; entry.lastGrenadeAt = entry.lastMissionAt = undefined; spawn(entry); }
+    for (const entry of members.values()) { entry.actor.kills = 0; delete entry.actor.controlSeconds; entry.actor.deaths = 0; entry.actor.shots = 0; delete entry.actor.merlionSupply; entry.grenadeSupplies = { ...entry.initialGrenades }; entry.lastGrenadeAt = entry.lastMissionAt = undefined; delete entry.actor.utilityReadyAt; spawn(entry); }
     for (const id of preparingPlayers) preparePlayer(id);
     announce('New arena match');
   }

@@ -121,5 +121,5 @@ export function nearestNpc(npcs: readonly ExpeditionNpc[], player: ZonePosition,
 export function npcInteractionPrompt(npc: ExpeditionNpc) {
   if (npc.interaction.kind === 'dialogue') return `Talk to ${npc.name}`;
   const item = itemById(npc.interaction.catalogId);
-  return `Buy ${item?.name ?? 'supplies'} · ${npc.interaction.price} ${npc.interaction.currency === 'tokens' ? 'TK' : 'CR'}`;
+  return `Rent 1h · ${item?.name ?? 'supplies'} · ${npc.interaction.price} ${npc.interaction.currency === 'tokens' ? 'TK' : 'CR'}`;
 }

@@ -12,19 +12,20 @@ function QuickUtility({ group, item, canUse, onUse, onPick, progress }: { group:
   useEffect(() => cancel, []);
   useEffect(() => { if (!canUse) { cancel(); held.current = true; } }, [canUse]);
   const key = group === 'recovery' ? 'F' : 'G', label = group === 'recovery' ? 'Recovery' : 'Combat';
+  const status = !item?.count ? 'Choose item' : item.remaining ? `${item.remaining}s` : 'Ready';
   const down = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
     event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); cancel(); held.current = false;
     timer.current = setTimeout(() => { timer.current = null; held.current = true; onPick?.(); }, UTILITY_HOLD_MS);
   };
   return <div className="fps-quick-utility">
-    <button className="fps-belt-slot fps-quick-slot" type="button" data-group={group} data-item={item?.id} data-count={item?.count ?? 0}
+    <button className="fps-belt-slot fps-quick-slot" type="button" data-group={group} data-item={item?.id} data-recharge={item?.remaining ?? 0}
       data-depleted={!item?.count || undefined} data-using={progress !== undefined || undefined} disabled={!canUse}
-      aria-label={`${label}: ${item?.name ?? 'none selected'}, ${item?.count ?? 0} carried. Tap ${key} to use, hold to choose.`}
+      aria-label={`${label}: ${item?.name ?? 'none selected'}, ${status}. Tap ${key} to use, hold to choose.`}
       onPointerDown={down} onPointerUp={event => { event.preventDefault(); cancel(); if (!held.current) onUse?.(); }}
       onPointerCancel={() => { cancel(); held.current = true; }} onClick={event => { if (event.detail === 0 && !(event.nativeEvent as globalThis.PointerEvent).pointerType) onUse?.(); }}>
       <kbd>{key}</kbd>{item && <img src={`${import.meta.env.BASE_URL}images/armory/${armoryThumbnailFile(itemById(item.id)!)}`} alt="" draggable={false} />}
-      <b>{item?.count ?? 0}</b><small>{!item?.count ? 'Choose item' : label}</small>
+      <b>{status}</b><small>{label}</small>
       {progress !== undefined && <i className="fps-belt-progress" style={{ transform: `scaleX(${progress})` }} />}
     </button>
     <button type="button" className="fps-quick-choose" disabled={!canUse} aria-label={`Choose ${group} item`} {...tapProps(() => onPick?.())}><ChevronUp size={13} /><span>Choose</span></button>

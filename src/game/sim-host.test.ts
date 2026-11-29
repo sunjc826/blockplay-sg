@@ -121,6 +121,25 @@ describe('a hosted simulation', () => {
     expect(link.client.arena.choosePlayerRespawn('me', 'nowhere')).toBe(false);
   });
 
+  it('acknowledges rechargeable supplies and applies a duplicate pickup only to its slot', async () => {
+    const arena = createArena([], 0, 'mixed', environment());
+    arena.addPlayer('me', 'Player', 0, 0, [weapon], undefined, true);
+    const link = hosted(arena);
+    const held = { 'kit-bandage': 1, 'kit-dressing': 1, 'kit-ammo': 1 };
+    link.client.arena.setPlayerSupplies('me', held);
+    async function use(id: string) {
+      link.client.arena.useSupply('me', id);
+      return link.client.lastAnswer();
+    }
+    expect(await use('kit-bandage')).toBe(true);
+    expect(await use('kit-ammo')).toBe(true);
+    expect(await use('kit-dressing')).toBe(false);
+    link.client.arena.setPlayerSupplies('me', held, 'kit-bandage');
+    expect(await use('kit-ammo')).toBe(false);
+    expect(await use('kit-dressing')).toBe(true);
+    expect(await use('kit-bandage')).toBe(false);
+  });
+
   it('pushes fresh state after a call, except the ones made every frame', () => {
     seeded();
     const link = hosted(createArena([], 0, 'mixed', environment()));

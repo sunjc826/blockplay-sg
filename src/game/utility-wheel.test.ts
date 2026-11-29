@@ -6,14 +6,14 @@ import { initialUtilityChoice, utilityOption, utilityOptions } from './utility-w
 
 describe('field utility loadout', () => {
   it('leaves unequipped stock owned while excluding its weight, quick selection, and wheel entry', () => {
-    const base = { ...createProfile(), consumables: { 'food-kaya-toast': 3, 'kit-bandage': 2, 'grenade-smoke': 1 }, quickItem: 'food-kaya-toast' };
+    const base = { ...createProfile(), rentals: { 'food-kaya-toast': 3600000 }, quickItem: 'food-kaya-toast' };
     const before = resolveLoadout(base), stowed = setSupplyCarried(base, 'food-kaya-toast', false), after = resolveLoadout(stowed);
     expect(stowed.consumables).toEqual(base.consumables);
-    expect(after.supplies).toEqual({ 'kit-bandage': 2, 'grenade-smoke': 1 });
+    expect(after.supplies).toEqual({ 'kit-bandage': 1, 'grenade-smoke': 1 });
     expect(after.suppliesWeightKg).toBeLessThan(before.suppliesWeightKg);
     expect(after.quickItem).toBeUndefined(); expect(after.quickCount).toBe(0);
     expect(utilityOptions('recovery', after.supplies).map(item => item.id)).toEqual(['kit-bandage']);
-    expect(resolveLoadout(equip(stowed, 'food-kaya-toast', 0)).supplies).toEqual(base.consumables);
+    expect(resolveLoadout(equip(stowed, 'food-kaya-toast', 0)).supplies).toEqual(before.supplies);
     expect(base.stowedSupplies).toEqual([]);
   });
   it('persists locker choices, migrates old saves as packed, and rejects malformed ids', () => {
@@ -28,7 +28,7 @@ describe('field utility loadout', () => {
   it('keeps repeat purchases in the locker until deliberately packed and respects stowing at range resupply', () => {
     const base = { ...createProfile(), consumables: { 'kit-bandage': 1 }, stowedSupplies: ['kit-bandage'] };
     const bought = purchase(base, 'kit-bandage').profile;
-    expect(bought.consumables['kit-bandage']).toBe(2);
+    expect(bought).toBe(base);
     expect(resolveLoadout(bought).supplies['kit-bandage']).toBeUndefined();
     expect(rangeEquipmentStock({}, bought.stowedSupplies).supplies['kit-bandage']).toBeUndefined();
   });

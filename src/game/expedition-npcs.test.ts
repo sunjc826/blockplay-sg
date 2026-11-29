@@ -27,7 +27,7 @@ describe('Singapore expedition NPCs', () => {
       expect(sector.foodAnchors).toContainEqual({ x: vendor.x, z: vendor.z });
       expect(itemById(vendor.interaction.catalogId)?.supplyType).toBe('food');
       expect(vendor.interaction.price).toBeGreaterThan(0);
-      expect(npcInteractionPrompt(vendor)).toMatch(/^Buy .+ · \d+ (CR|TK)$/);
+      expect(npcInteractionPrompt(vendor)).toMatch(/^Rent 1h · .+ · \d+ (CR|TK)$/);
     }
   });
 

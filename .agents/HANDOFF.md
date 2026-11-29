@@ -18232,3 +18232,11 @@ TypeScript and 78 focused tests passed. A WebGL comparison reproduced the reflec
 ## 2026-11-29 Full reflection on the canted SAR 21 prism
 
 The round 4× lens now captures scenery from its own position while the offset dot is in use. The offset dot uses its original glass appearance. A WebGL test sampled both halves of the canted prism out to 96% of the lens radius and found a reflection at all 317 points.
+
+## 2026-11-29 Rechargeable utilities and field pickups
+
+The elastic bandage and smoke grenade are permanent issue. Other utilities rent for active play hours. The one-hour price matches the former single-use price, with the standard two- and four-hour discounts. Old counted stock is refunded once in its original currency.
+
+Recovery and combat each share a timer across their wheel. The automatic ammo pouch has its own timer. A confirmed use starts recharge and the wheel shows a clockwise amber sweep until it turns mint. Switching, respawning and district travel preserve recharge. Expedition finds unlock a utility for that match. A duplicate recharges its slot if needed and otherwise stays on the ground.
+
+Verified purchase and packing in the Store, both wheels with keyboard and touch, automatic reserve reload, and hosted simulation pickup handling. The Raffles Place and Pulau Ubin Hardpoint, Bukit Timah team deathmatch and friendly-ping bot checks also show failures on the prior commit.

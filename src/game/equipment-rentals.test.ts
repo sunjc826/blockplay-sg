@@ -8,9 +8,9 @@ import { applyRespawnLoadout, selectedRespawnLoadout } from './respawn-loadout';
 const buyer = () => ({ ...createProfile(), xp: 1000000, credits: 100000, tokens: 10000 });
 const gearIds = ['skin-gold', 'rig-lbs', 'plate-ceramic', 'nvg-gen1', 'paint-jungle', 'slot-extra'];
 
-it('rents every paid non-consumable category with bounded terms, while supplies and issue retain their rules', () => {
+it('rents every paid equipment category with bounded terms and keeps issued items free', () => {
   for (const item of ARMORY_CATALOG) {
-    const rentable = item.price > 0 && item.category !== 'consumable' && !isEnemyIssue(item);
+    const rentable = item.price > 0 && !isEnemyIssue(item);
     expect(canRentEquipment(item), item.id).toBe(rentable);
     if (!rentable) continue;
     for (const term of WEAPON_TERMS) {
@@ -22,7 +22,7 @@ it('rents every paid non-consumable category with bounded terms, while supplies 
     }
   }
   const p = buyer(), supply = purchase(p, 'kit-bandage').profile;
-  expect(supply.consumables['kit-bandage']).toBe(1); expect(supply.credits).toBe(p.credits - 150);
+  expect(supply).toBe(p); expect(hasItemAccess(p, 'kit-bandage')).toBe(true);
   expect(supply.rentals).toEqual({}); expect(purchase(p, 'kit-bandage', '2h').profile).toBe(p);
   expect(hasItemAccess(p, 'rig-ilbv')).toBe(true);
 });
@@ -100,4 +100,14 @@ it('rejects an exhausted extra slot for the next life and expires authoritative 
   arena.setPlayerVitals('p', { health: 0 }); for (let i = 0; i < 40; i++) arena.step(.1);
   expect(self()).toMatchObject({ alive: true, armor: 0, weapon: 0 });
   arena.setInput('p', { ...self(), weapon: 1, playing: true }); expect(self().weapon).toBe(0);
+});
+
+
+it('keeps a rented utility until the life ends and retains both issued utilities afterward', () => {
+  const profile = equip(purchase(buyer(), 'grenade-stun').profile, 'grenade-stun', 0);
+  const during = tickLoadoutRentals(resolveLoadout(profile), RENTAL_HOUR_MS);
+  expect(during.supplies['grenade-stun']).toBe(1);
+  const after = expireLoadoutRentals(during);
+  expect(after.supplies).toEqual({ 'kit-bandage': 1, 'grenade-smoke': 1 });
+  expect(after.quickCount).toBe(0);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withStartingValues, aimSpeedScale, applyArmorDamage, claimElimination, claimReward, collectTraits, consumeItem, isEquipped, jumpScale, slotIsFitted, createProfile, equip, previewLoadout, purchase, purchaseFromVendor, purchaseLevel, resolveLoadout, restoreProfile, type ArmoryProfile, type ExerciseReward } from './armory-state';
+import { withStartingValues, aimSpeedScale, applyArmorDamage, claimElimination, claimReward, collectTraits, isEquipped, jumpScale, slotIsFitted, createProfile, equip, previewLoadout, purchase, purchaseFromVendor, purchaseLevel, resolveLoadout, restoreProfile, type ExerciseReward } from './armory-state';
 import { ARMORY_CATALOG, CONSUMABLE_LIMIT, itemById } from './armory-catalog';
 import { levelSkip, MAX_LEVEL, MIN_SKIP_PRICE, progression, registerElimination, skipCostFrom, skipCostToLevel, xpForLevel } from './progression';
 import { advanceWeapon, beginReload, createLoadout, findTrait, reloadCommit, DEFAULT_VARIANTS, FPS_WEAPONS, hitDamage, type WeaponTrait } from './fps-rules';
@@ -160,18 +160,12 @@ describe('behavioral trait resolution', () => {
 });
 
 describe('supplies', () => {
-  const stocked = () => ['kit-dressing', 'kit-dressing'].reduce((p, id) => purchase(p, id).profile, veteran());
-  it('stacks on repeat purchase instead of refusing as already owned', () => {
+  it('extends a rented utility and leaves it in the locker until equipped', () => {
     const once = purchase(veteran(), 'kit-dressing').profile, twice = purchase(once, 'kit-dressing').profile;
-    expect(once.consumables['kit-dressing']).toBe(1); expect(twice.consumables['kit-dressing']).toBe(2);
-    expect(once.owned).not.toContain('kit-dressing');
+    expect(twice.rentals['kit-dressing']).toBe(7_200_000);
     expect(twice.credits).toBe(veteran().credits - 600);
-  });
-  it('selects the first supply bought and refuses to carry more than the limit', () => {
-    expect(purchase(veteran(), 'kit-dressing').profile.quickItem).toBe('kit-dressing');
-    const many = Array.from({ length: CONSUMABLE_LIMIT + 3 }).reduce<ArmoryProfile>(p => purchase(p, 'kit-ammo').profile, veteran());
-    expect(many.consumables['kit-ammo']).toBe(CONSUMABLE_LIMIT);
-    expect(purchase(many, 'kit-ammo').profile).toBe(many);
+    expect(resolveLoadout(twice).supplies['kit-dressing']).toBeUndefined();
+    expect(resolveLoadout(equip(twice, 'kit-dressing', 0)).supplies['kit-dressing']).toBe(1);
   });
   it('only puts a supply in the quick slot once one is held', () => {
     const empty = veteran();
@@ -179,32 +173,21 @@ describe('supplies', () => {
     const holder = purchase(empty, 'kit-trauma').profile;
     expect(equip(holder, 'kit-trauma', 0).quickItem).toBe('kit-trauma');
   });
-  it('spends one at a time and drops the entry when the last is used', () => {
-    const two = stocked();
-    const one = consumeItem(two, 'kit-dressing');
-    expect(one.consumables['kit-dressing']).toBe(1);
-    const none = consumeItem(one, 'kit-dressing');
-    expect(none.consumables['kit-dressing']).toBeUndefined();
-    expect(consumeItem(none, 'kit-dressing')).toBe(none);
-    expect(consumeItem(none, 'not-a-kit')).toBe(none);
-  });
-  it('resolves the selected supply and its count alongside the loadout', () => {
-    const loadout = resolveLoadout(stocked());
-    expect(loadout.quickItem?.id).toBe('kit-dressing'); expect(loadout.quickCount).toBe(2);
-    expect(resolveLoadout(veteran()).quickCount).toBe(0);
-  });
-  it('restores held supplies and discards junk counts and unknown ids', () => {
-    const saved = JSON.stringify({ ...stocked(), consumables: { 'kit-dressing': 2, 'kit-ammo': -4, 'kit-plates': 999, 'sar-issued': 3, bogus: 2 } });
-    const back = restoreProfile(saved);
-    expect(back.consumables).toEqual({ 'kit-dressing': 2, 'kit-plates': CONSUMABLE_LIMIT });
-    expect(restoreProfile(JSON.stringify({ ...createProfile(), quickItem: 'sar-issued' })).quickItem).toBe('');
+  it('refunds old stock once in its original currency, bounded by the old inventory limits', () => {
+    const profile = createProfile();
+    const saved = { ...profile, consumables: { 'kit-bandage': 2, 'grenade-smoke': 2, 'kit-plates': 999, 'grenade-whistle': 1, 'kit-ammo': -4, bogus: 2 } };
+    const back = restoreProfile(JSON.stringify(saved));
+    expect(back.credits).toBe(profile.credits + 300 + 160 + 380 * CONSUMABLE_LIMIT);
+    expect(back.tokens).toBe(profile.tokens + 220);
+    expect(restoreProfile(JSON.stringify(back))).toEqual(back);
+    expect(resolveLoadout(back).supplies).toEqual({ 'kit-bandage': 1, 'grenade-smoke': 1 });
   });
   it('offers Singapore food separately from field utilities while sharing the quick slot', () => {
     const food = ARMORY_CATALOG.filter(item => item.category === 'consumable' && item.supplyType === 'food');
     const utilities = ARMORY_CATALOG.filter(item => item.category === 'consumable' && item.supplyType !== 'food' && item.supplyType !== 'grenade');
     expect(food.map(item => item.id)).toEqual(['food-kaya-toast', 'food-curry-puff', 'food-chicken-rice', 'food-bak-kut-teh', 'food-field-ration', 'food-mala-da-la', 'food-ah-ma-tingkat', 'food-smoking-corner']);
     expect(utilities.map(item => item.id)).toEqual(['kit-ammo', 'kit-ammo-refill', 'kit-bandage', 'kit-dressing', 'kit-plates', 'kit-first-aid', 'kit-trauma']);
-    const packed = purchase(veteran(), 'food-chicken-rice').profile;
+    const packed = equip(purchase(veteran(), 'food-chicken-rice').profile, 'food-chicken-rice', 0);
     expect(resolveLoadout(packed).quickItem?.name).toBe('Chicken rice packet');
     expect(resolveLoadout(packed).quickItem?.effect?.health).toBe(60);
   });
@@ -212,7 +195,7 @@ describe('supplies', () => {
     const base = veteran(), bought = purchaseFromVendor(base, 'food-kaya-toast', 140);
     expect(bought.purchased).toBe(true);
     expect(bought.profile.credits).toBe(base.credits - 140);
-    expect(bought.profile.consumables['food-kaya-toast']).toBe(1);
+    expect(bought.profile.rentals['food-kaya-toast']).toBe(3_600_000);
     expect(bought.profile.quickItem).toBe('food-kaya-toast');
     const poor = { ...base, credits: 139 }, refused = purchaseFromVendor(poor, 'food-kaya-toast', 140);
     expect(refused.purchased).toBe(false); expect(refused.profile).toBe(poor);

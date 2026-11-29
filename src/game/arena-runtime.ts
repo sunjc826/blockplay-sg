@@ -136,6 +136,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     if (!object(actor) || (actor.centralAward !== undefined && (environment?.endless || !isCentralWeapon(actor.centralAward))) || (actor.armorPickup !== undefined && (environment?.endless || actor.bot || !validMatchArmorPickup(actor.armorPickup))) || (actor.weaponPickup !== undefined && (environment?.endless || actor.bot || !validMatchPickup(actor.weaponPickup))) || typeof actor.id !== 'string' || actor.id.length > 100 || ids.has(actor.id) || typeof actor.name !== 'string' || actor.name.length > 24 ||
       !['x', 'y', 'z', 'yaw', 'pitch', 'health', 'armor', 'kills', 'deaths', 'respawnIn', 'shots', 'weapon'].every(key => finite(actor[key])) ||
       (environment?.freeForAll ? actor.freeForAll!==true : actor.freeForAll!==undefined) ||
+      (actor.utilityReadyAt !== undefined && (!object(actor.utilityReadyAt) || Object.entries(actor.utilityReadyAt).some(([key, at]) => !['recovery', 'combat', 'reserve'].includes(key) || !finite(at) || at < 0 || at > Number(value.elapsed) + 361))) ||
       (actor.controlSeconds!==undefined && (!environment?.hardpoint || !finite(actor.controlSeconds) || actor.controlSeconds<0 || actor.controlSeconds>HARDPOINT_RULES.duration)) ||
       (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo') : actor.team!==undefined) ||
       (isProxyFaction(String(actor.faction)) && (actor.proxyOperation === undefined || actor.proxyTargets === undefined)) ||
@@ -517,10 +518,10 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   const newMatchId = () => `${session.id}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
   let matchId = authority ? newMatchId() : '', inputSequence = 0;
   const registered = new Set<string>();
-  let grenadeRequest = 0;
+  let utilityRequest = 0;
   let streakRequest = 0;
   const streakRequests = new Map<number, (accepted: boolean) => void>();
-  const grenadeRequests = new Map<number, ((accepted: boolean) => void) | undefined>();
+  const utilityRequests = new Map<number, ((accepted: boolean) => void) | undefined>();
   let snapshot: ArenaSnapshot | null = null, started = false, disposed = false, inputTime = 0, helloTime = 3;
   let snapshotAt = performance.now();
   let pendingHit: ArenaShot | null = null, pendingFeed: ArenaFeed[] = [], pendingBarks: ArenaBark[] = [], spawnPending = false, localAdopted = false;
@@ -533,7 +534,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     return sceneCover.distance(origin, direction, finite(supplied) ? Math.max(0, Math.min(MAX_WEAPON_RANGE, supplied)) : MAX_WEAPON_RANGE);
   }
   simulation?.setPlayerRespawnSeconds((options.environment?.teamDeathmatch || options.environment?.hardpoint) ? TDM_RULES.respawnSeconds : ARENA_PLAYER_RESPAWN_SECONDS);
-  if (simulation) { simulation.addPlayer(session.id, session.name, initial.armor, initial.absorption, initial.weapons, options.initialVitals, session.role === 'solo', initial.carriedFamilies, initial.insert); simulation.setPlayerEquipmentRentals(session.id, initial.equipmentRentals, initial.mobilityAid); simulation.setPlayerGrenades(session.id, initial.supplies); registered.add(session.id); }
+  if (simulation) { simulation.addPlayer(session.id, session.name, initial.armor, initial.absorption, initial.weapons, options.initialVitals, session.role === 'solo', initial.carriedFamilies, initial.insert); simulation.setPlayerEquipmentRentals(session.id, initial.equipmentRentals, initial.mobilityAid); simulation.setPlayerSupplies(session.id, initial.supplies); registered.add(session.id); }
   function accept(next: ArenaSnapshot) {
     if (next.tick < lastTick) { seenFeed.clear(); seenBarks.clear(); localAdopted = false; }
     lastTick = next.tick; snapshot = next; snapshotAt = performance.now();
@@ -625,7 +626,13 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
           if (accepted) publish();
         });
       }
-      else if (registered.has(from) && started && payload.type === 'arena-supply' && typeof payload.item === 'string' && payload.item.length <= 64) { if (simulation.useSupply(from, payload.item)) publish(); }
+      else if (registered.has(from) && started && payload.type === 'arena-supply' && typeof payload.item === 'string' && payload.item.length <= 64) {
+        const request = payload.request;
+        settle(simulation.useSupply(from, payload.item), accepted => {
+          if (Number.isSafeInteger(request)) session.send({ type: 'utility-result', request, accepted: accepted === true }, from);
+          if (accepted) publish();
+        });
+      }
       else if (registered.has(from) && started && payload.type === 'merlion-action' && validMerlionAction(payload.action)) { if(simulation.merlionAction(from,payload.action))publish(); }
       else if (registered.has(from) && started && payload.type === 'facility-action' && typeof payload.site === 'string' && payload.site.length <= 100) { if (simulation.facilityAction(from, payload.site)) publish(); }
       else if (registered.has(from) && payload.type === 'streak-loadout') { if (simulation.configureStreaks(from, payload.loadout)) publish(); }
@@ -649,7 +656,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       }
     } else if (from === hostId) {
       if (payload.type === 'streak-result' && Number.isSafeInteger(payload.request) && typeof payload.accepted === 'boolean') { const callback = streakRequests.get(payload.request as number); streakRequests.delete(payload.request as number); callback?.(payload.accepted); }
-      if (payload.type === 'grenade-result' && Number.isSafeInteger(payload.request) && typeof payload.accepted === 'boolean' && grenadeRequests.has(payload.request as number)) { const callback = grenadeRequests.get(payload.request as number); grenadeRequests.delete(payload.request as number); callback?.(payload.accepted); }
+      if ((payload.type === 'grenade-result' || payload.type === 'utility-result') && Number.isSafeInteger(payload.request) && typeof payload.accepted === 'boolean' && utilityRequests.has(payload.request as number)) { const callback = utilityRequests.get(payload.request as number); utilityRequests.delete(payload.request as number); callback?.(payload.accepted); }
       if (payload.type === 'arena-vehicle-result' && payload.accepted === false) vehicleNotice = 'Seat unavailable. Board stopped vehicles; exits need clear ground. Land helicopters first.';
       if (payload.type === 'arena-loadout-result' && Number.isSafeInteger(payload.request) && typeof payload.accepted === 'boolean') {
         const done = loadoutRequests.get(payload.request as number);
@@ -983,35 +990,41 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (!hostId || !snapshot?.actors.some(actor => actor.id === session.id) || !(session.isConnected?.() ?? true)) return Promise.resolve(false);
     return new Promise(resolve => { const request = ++loadoutRequest; loadoutRequests.set(request, resolve); session.send({ type: 'arena-loadout', request, selection, deployment }, hostId); });
   }
-  function updateLoadout(nextProfile: ArmoryProfile) {
+  function updateLoadout(nextProfile: ArmoryProfile, fieldSupplies?: Record<string, number>) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
     profile = options.environment?.proxies ? restoreFieldProfile(nextProfile, { deferRentalExpiry: true }) : restoreProfile(JSON.stringify(nextProfile));
     const loadout = resolveLoadout(profile, { deferRentalExpiry: session.role === 'solo' });
     simulation.setPlayerEquipmentRentals(session.id, loadout.equipmentRentals, loadout.mobilityAid);
-    simulation.setPlayerGrenades(session.id, loadout.supplies);
+    simulation.setPlayerSupplies(session.id, fieldSupplies ?? loadout.supplies);
     simulation.setPlayerLoadout(session.id, loadout.armor, loadout.absorption, loadout.weapons, loadout.carriedFamilies, loadout.insert); publish(); return true;
   }
   function setVitals(vitals: Partial<ArenaVitals>) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
     simulation.setPlayerVitals(session.id, vitals); publish(); return true;
   }
-  /**
-   * Uses a supply at its commit point. The host applies it in every role, so
-   * healing, inserts and a meal's effects follow its rules, and a guest's
-   * supplies are spent from what they joined with.
-   */
-  function setGrenadeSupplies(held: Record<string, number>) { if (session.role === 'solo' && simulation) simulation.setPlayerGrenades(session.id, held); }
+  /** Expedition pickups come from the local solo loot ledger. */
+  function setFieldSupplies(held: Record<string, number>, rechargeItem?: string) {
+    if (session.role === 'solo' && simulation) simulation.setPlayerSupplies(session.id, held, rechargeItem);
+  }
   function throwGrenade(grenade: ThrowGrenade, result?: (accepted: boolean) => void) {
-    if (disposed || !started || !localAdopted || !validThrowGrenade(grenade) || grenadeRequests.size >= 24) { result?.(false); return false; }
+    if (disposed || !started || !localAdopted || !validThrowGrenade(grenade) || utilityRequests.size >= 24) { result?.(false); return false; }
     if (remote) { simulation!.throwGrenade(session.id, grenade); void remote.lastAnswer().then(accepted => { if (!disposed) result?.(accepted === true); }); return true; }
     if (simulation) { const accepted = simulation.throwGrenade(session.id, grenade); if (accepted) publish(); result?.(accepted); return accepted; }
-    const request = ++grenadeRequest; grenadeRequests.set(request, result);
+    const request = ++utilityRequest; utilityRequests.set(request, result);
     session.send({ type: 'throwGrenade', grenade, request }); return true;
   }
-  function useSupply(itemId: string) {
-    if (disposed || !started || !localAdopted) return;
-    if (simulation) { if (simulation.useSupply(session.id, itemId)) publish(); }
-    else session.send({ type: 'arena-supply', item: itemId });
+  function useSupply(itemId: string, result?: (accepted: boolean) => void) {
+    if (disposed || !started || !localAdopted || utilityRequests.size >= 24) { result?.(false); return; }
+    if (simulation) {
+      settle(simulation.useSupply(session.id, itemId), accepted => {
+        if (accepted) publish();
+        result?.(accepted === true);
+      });
+    } else {
+      const request = ++utilityRequest;
+      utilityRequests.set(request, result);
+      session.send({ type: 'arena-supply', item: itemId, request });
+    }
   }
   function setHealthMultiplier(multiplier: 1 | 5 | 10, regeneration = false) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
@@ -1039,7 +1052,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   function dispose() {
     for (const done of loadoutRequests.values()) done(false); loadoutRequests.clear();
     for (const callback of streakRequests.values()) callback(false); streakRequests.clear();
-    for (const callback of grenadeRequests.values()) callback?.(false); grenadeRequests.clear();
+    for (const callback of utilityRequests.values()) callback?.(false); utilityRequests.clear();
     if (disposed) return; disposed = true; clearInterval(timer); unsubscribe(); unsubscribePeers();
     remote?.setRunning(false); remote?.dispose?.();
     for (const avatar of avatars.values()) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); }
@@ -1084,6 +1097,6 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       if (!simulation || disposed || started || !simulation.configureBots(count, composition)) return false;
       publish(); return true;
     },
-    triggerLevolution, configureStreaks, activateStreak, merlionAction, triggerProxyOperation, proxyAction, chooseRespawn, setAutoRespawn, getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setGrenadeSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
+    triggerLevolution, configureStreaks, activateStreak, merlionAction, triggerProxyOperation, proxyAction, chooseRespawn, setAutoRespawn, getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
 }
 export type ArenaRuntime = ReturnType<typeof createArenaRuntime>;

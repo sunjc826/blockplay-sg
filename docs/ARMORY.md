@@ -1,6 +1,6 @@
 # Field exchange, progression and FPS equipment
 
-The Armory sidebar offers twenty-six fixed weapon variants across five platforms, five cosmetic finishes, seven carrying rigs, eleven insert choices (including no inserts), five vehicle wraps, repeatable food and field supplies, and a token-priced level skip. Weapon performance changes only by buying and equipping a complete variant. Optics, magazines, ammunition, handling hardware and [accessories](#accessories) cannot be bought or swapped separately. All prices and stats are original arcade balancing. The prototype starts with 1,600 credits and 300 tokens. The explicit +250 demo-token and +1,000 demo-credit buttons do not charge money. All paid non-consumable equipment is rental-only; free issued equipment is always available. There is no checkout or random purchase. Three further platforms are carried only by the enemy and taken in the field; see [enemy-issue weapons](#enemy-issue-weapons).
+The Armory sidebar offers twenty-six fixed weapon variants across five platforms, five cosmetic finishes, seven carrying rigs, eleven insert choices (including no inserts), five vehicle wraps, rechargeable food and field utilities, and a token-priced level skip. Weapon performance changes only by buying and equipping a complete variant. Optics, magazines, ammunition, handling hardware and [accessories](#accessories) cannot be bought or swapped separately. All prices and stats are original arcade balancing. The prototype starts with 1,600 credits and 300 tokens. The explicit +250 demo-token and +1,000 demo-credit buttons do not charge money. All paid shop equipment is rental-only; free issued equipment is always available. There is no checkout or random purchase. Three further platforms are carried only by the enemy and taken in the field; see [enemy-issue weapons](#enemy-issue-weapons).
 
 The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine exchange rentals, four Black Kite recoveries and two faction Ultimates with their drop odds.
 
@@ -62,15 +62,13 @@ renewals or charges. Paid non-consumable equipment cannot be purchased permanent
 Expiry returns weapons and finishes to issued variants, rigs to ILBV, inserts to
 none, vision to unaided eyes and vehicle wraps to issued paint, after death or when a game ends. Equipment stays usable for the rest of the
 current life even if its active-play balance reaches zero. An expired extra main slot closes and stows the second main.
-The next life uses the issued rig and its magazine capacity. Supplies and unexpired rentals remain. The match authority applies the same expiry rules to
+The next life uses the issued rig and its magazine capacity. Issued utilities and unexpired rentals remain. The match authority applies the same expiry rules to
 weapon stats, insert protection and extra-slot access on respawn.
-Food, medical supplies, grenades and ammunition utilities retain their repeatable
-purchase/count rules. Free issued equipment always remains available.
+Food, medical supplies, grenades and ammunition utilities use the same rental terms. Their one-hour rate is their former single-use price. Free issued equipment always remains available.
 
 Old permanent weapon unlocks retain the earlier migration to issued variants.
 Former permanent non-weapon purchases convert once to one hour of active play,
-keeping any longer existing balance and equipped selections. Wallets, XP and
-supplies are preserved. Paid items leave `owned`; rentals are stored as
+keeping any longer existing balance and equipped selections. XP carries over. Legacy supply stacks are refunded to the original currency at their former prices. Paid items leave `owned`; rentals are stored as
 remaining play-time milliseconds in `rentals`, marked by `rentalClock: "playtime"` under the existing local profile key. Restoring
 an older save preserves its wallet and progression; old calendar-based rentals migrate once to their remaining time; exhausted or
 invalid entries are discarded. Like the rest of this prototype's inventory,
@@ -81,13 +79,12 @@ rentals are local to this browser profile.
 Use **Inventory** on the main menu or in the Store header to inspect the locker.
 Weapons lists issued weapons and active rentals, showing their remaining play
 hours and equip state. Gear lists issued equipment and active rentals for armor, vision, finishes and
-slot upgrades. Supplies shows quantities actually held. Equip directly from
+slot upgrades. Supplies shows issued and rented utilities, their recharge times and whether they are packed. Equip directly from
 these cards and review carried slots above them. Weapons absent from this
 locker remain available to rent in the Store. The rental clock is paused while
 viewing Inventory, including across reloads and offline time. Use **Discard rental**
 on an active rental in Inventory or the Store to remove its remaining time without a refund. Confirming returns an
-equipped rented item to its issued counterpart; issued equipment and supplies
-cannot be discarded this way.
+equipped rented item to its issued counterpart; issued equipment remains available.
 
 ## Choosing the next respawn loadout
 
@@ -622,30 +619,18 @@ arena host still resolves only the nearest surface.
 
 ## Supplies
 
-Supplies are repeatable purchases, held by count and spent when used. In the
-Store or Inventory, **Bringing along · Unequip** leaves a supply type in the
-locker without removing owned stock. **In locker · Bring along** packs it again.
-Only packed supplies contribute field weight or enter the wheels. Existing
-saves default to bringing their supplies; repeat purchases respect the saved
-locker choice. Supplies deliberately picked up in the field are also carried.
+The elastic bandage and white smoke grenade are free issued utilities, packed by default. Other utilities rent for one, two or four hours of active play. The two-hour term saves 10% and the four-hour term saves 20%. A stun grenade costs 190, 342 or 608 CR. Choose **Rent & equip** to pack it immediately. Each packed utility adds its weight once.
+
+Old saves refund carried and stowed copies at their old prices in the original currency, subject to the existing wallet caps. The refund runs once when the updated profile is saved.
 
 | Control | Tap | Hold |
 | --- | --- | --- |
 | `F` — Recovery | Use the selected food, dressing, medkit or plates | Choose a carried recovery item |
 | `G` — Combat | Ready the selected grenade or other throwable | Choose a carried combat item |
 
-Each wheel shows the store's item photographs with quantity badges. The hub
-shows the highlighted item's name, effects and use time. Point and release to
-select; selection never consumes an item. Both selections are independent. A
-depleted selection stays depleted until the player chooses another item; smoke
-never silently becomes a frag. Touch has the same quick buttons, hold gestures,
-and explicit **Choose** buttons. Each wheel contains individual carried items,
-without category submenus or Auto entries (`utility-wheel.ts`).
+The wheel marks each item with a ring that fills clockwise during recharge. The center displays the remaining seconds and a check when ready. Recovery and combat recharge independently. A completed use or accepted throw starts the timer for that whole slot. Swapping items, respawning and crossing districts retain the remaining time. Each new match starts ready.
 
-A carried ammo pouch is an automatic reserve, outside both wheels. When `R`
-needs a spare and none remains, it spends one pouch to put up to two compatible
-magazines into empty rig pouches, then reloads normally. Pouches left in the
-locker are not available. Existing purchases retain their stock and price.
+A carried automatic ammo pouch provides up to two compatible magazines when a reload needs a spare. It has its own 90-second recharge. Ammo Refill uses the recovery slot.
 
 The catalog's `medical` field ('dressing' or 'kit') still chooses the use
 animation: a kit is opened and worked through (4.4 s), a dressing wound on
@@ -676,29 +661,21 @@ the longer time win. The effects show as timed chips over the belt and end when
 the player goes down or the exercise resets.
 
 Hold `F` to choose a specific food, then tap `F` to eat it. A selected food
-with buffs can be eaten at full health. Eating the last one leaves that choice
-marked depleted; it never automatically chooses a different meal.
+with buffs can be eaten at full health. Eating starts the meal’s recovery cooldown.
 
 In any arena (a shared LAN match, Solo vs bots, every expedition) the host owns
 supplies. At the commit point the engine sends the item's id (`useSupply`,
 `arena-supply` over the wire). The host then heals, refills the inserts up to
 what is worn, and starts the meal from the catalogue's figures, never the
 client's. It runs the timers, the healing over time, the gun and damage effects
-and Ah Ma's save. A guest's supplies are counted from the profile they joined
-with, which the host already trusts for their weapons and armor. A use is
-refused for something not brought, for the dead, and for a use sooner than half
-the item's own commit time after the last, so a modified client cannot eat
-faster than hands can. Each player's meals ride in the snapshot (`actor.food`,
+and Ah Ma's save. The host checks each player's packed utilities and slot cooldown before applying an effect. Each player's meals ride in the snapshot (`actor.food`,
 validated on arrival), and the engine copies them for the HUD and for what the
 host never sees: the stride, the load and the sights. A player using a supply
 sends its progress with their input, so everyone else sees them kneel to patch
 up or eat, as bots do. Ammo pouches stay with the engine, which owns the physical magazine inventory.
 
 Armor is restored only up to the protection the equipped inserts provide, and
-ammunition fills up to two empty rig pouches with magazines compatible with the weapon in hand. Using one with nothing to restore reports
-that and spends nothing. `resolveLoadout` carries the selected supply and its
-count, and the belt's contents as `supplies`, so the shop, HUD and engine read
-the same selection everything else does; encumbrance weighs what is still on the belt.
+ammunition fills up to two empty rig pouches with magazines compatible with the weapon in hand. Each packed utility contributes its carried weight throughout its recharge.
 
 ## Weapon slots
 
@@ -928,7 +905,7 @@ Movement now combines **total carried load** and **the weapon in hand**.
 `fps-encumbrance.ts` is the common calculation used by gameplay and the shop:
 
 - Every slotted weapon counts once, including the active weapon, plus rig,
-  inserts, loaded/reserve ammunition, and every held supply stack. Owned but
+  inserts, loaded/reserve ammunition, and one of each packed utility. Owned but
   unequipped variants, spare armor and cosmetic skins add no weight.
 - `weightKg` is fictional arcade carry tuning, not a real equipment specification.
   Complete variants can override platform mass; lighter patrol configurations
@@ -1334,24 +1311,11 @@ for the phases, their dependencies and the design decisions already taken.
 
 ### Grenades
 
-The sixth utility-belt slot is Grenade, key **9**. Tap to ready; hold to pick
-from carried grenades or Auto (catalogue order). Hold fire to cook, release to
-throw, and hold aim for a half-speed underarm lob. A live pin prevents
-holstering; cooking past the fuse detonates in hand. **G** readies the next
-one after a throw. Touch uses the grenade slot as a hold/release trigger once
-readied. All thirteen items, tiers, effects and prices are in [GRENADES.md](GRENADES.md).
-Grenades contribute their actual carried mass and cap at four of each item,
-or two of each Legendary/Mythic. Allies are protected from grenade damage;
-the thrower can still be hurt. Arena hosts validate and resolve every throw.
-
+Tap **G** to ready the selected grenade or hold **G** to choose one. Hold fire to cook, then release to throw. The host confirms the throw and starts the combat slot’s recharge. [Grenade effects](GRENADES.md)
 
 ## Practice range equipment
 
-Field ranges use session copies of carried consumables. The equipment box near
-the start provides free ammunition, fragmentation/smoke grenades and medical /
-utility supplies. Using or restocking those items cannot spend purchased stock
-or add free stock to the saved profile. Other modes retain their existing
-consumption rules. See [range drills and resupply](RANGE-DRILLS.md).
+The equipment box provides practice utilities and ammunition. Practice utilities recharge during the exercise. The first field pickup of a utility unlocks it through respawns and district travel for the current expedition. Picking up a carried utility instantly recharges its slot. A duplicate stays on the ground while the slot is ready. Neither changes the player’s rental balance. [Range drills and resupply](RANGE-DRILLS.md)
 
 ## Proxy faction art candidates
 

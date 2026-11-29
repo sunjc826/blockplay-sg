@@ -1,5 +1,5 @@
-import { ARMORY_CATALOG, consumableLimit, isEnemyIssue, isShopFamily, itemById, type ShopItem } from './armory-catalog';
-import { equip, isSupplyCarried, purchase, resolveLoadout, selectCarryWeapon, setSupplyCarried, type ArmoryProfile } from './armory-state';
+import { ARMORY_CATALOG, isEnemyIssue, isShopFamily, itemById, type ShopItem } from './armory-catalog';
+import { equip, isSupplyCarried, purchase, resolveLoadout, selectCarryWeapon, type ArmoryProfile } from './armory-state';
 import { EXTRA_SLOT_ID, SIDEARM_FAMILY, isMainWeapon, restoreCarrySlots } from './armory-slots';
 import { hasItemAccess, type WeaponTerm } from './weapon-rentals';
 import type { MotorVehicleKind } from './vehicle-rules';
@@ -40,10 +40,6 @@ export function equipLoadoutItem(profile: ArmoryProfile, id: string, target: Loa
   const item = itemById(id);
   const error = item ? loadoutEquipError(profile, item, target) : 'Item unavailable.';
   if (!item || error) return { profile, message: error ?? 'Item unavailable.' };
-  if (item.category === 'consumable') {
-    if (!(profile.consumables[id] > 0)) return { profile, message: 'Buy this supply before packing it.' };
-    return { profile: setSupplyCarried(profile, id, true), message: `${item.name} packed. All owned stock will come with you.` };
-  }
   if (!hasItemAccess(profile, id)) return { profile, message: 'Rent this item before equipping it.' };
   let next: ArmoryProfile;
   if (item.category === 'weapon') {
@@ -58,32 +54,28 @@ export function equipLoadoutItem(profile: ArmoryProfile, id: string, target: Loa
 export function purchaseLoadoutItem(profile: ArmoryProfile, id: string, term: WeaponTerm | undefined, target?: LoadoutTarget, quantity = 1) {
   const item = itemById(id);
   if (!item) return { profile, message: 'Item unavailable.' };
-  if (!Number.isInteger(quantity) || quantity < 1 || (item.category !== 'consumable' && quantity !== 1)) return { profile, message: 'Choose a valid quantity.' };
-  if (item.category === 'consumable' && quantity + (profile.consumables[id] ?? 0) > consumableLimit(item)) return { profile, message: `You can hold at most ${consumableLimit(item)} of this supply.` };
+  if (quantity !== 1) return { profile, message: 'Choose one rental term.' };
   if (target) {
     const error = loadoutEquipError(profile, item, target);
     if (error) return { profile, message: error };
   }
-  let next = profile, message = '';
-  for (let n = 0; n < quantity; n++) {
-    const result = purchase(next, id, term);
-    if (result.profile === next) return { profile, message: result.message };
-    next = result.profile; message = result.message;
-  }
+  const result = purchase(profile, id, term);
+  if (result.profile === profile) return result;
+  let next = result.profile, message = result.message;
   if (target) {
     const equipped = equipLoadoutItem(next, id, target);
     if (equipped.profile === next) return { profile, message: equipped.message };
     next = equipped.profile;
-    message = item.category === 'consumable' ? `${quantity} × ${item.name} bought. All ${next.consumables[id]} packed.` : `${item.name} rented and equipped in ${slotLabel(target.slot).toLowerCase()}.`;
+    message = `${item.name} rented and equipped in ${slotLabel(target.slot).toLowerCase()}.`;
   } else if (id === EXTRA_SLOT_ID) message = `${message} Choose a different weapon for the extra main slot.`;
-  else if (item.category !== 'consumable') message = `${item.name} rental ${hasItemAccess(profile, id) ? 'extended' : 'added to your locker'}. Your equipped loadout is unchanged.`;
+  else message = `${item.name} rental ${hasItemAccess(profile, id) ? 'extended' : 'added to your locker'}. Your equipped loadout is unchanged.`;
   return { profile: next, message };
 }
-export const packedSupplyCount = (profile: ArmoryProfile) => Object.entries(profile.consumables).reduce((count, [id, amount]) => count + (isSupplyCarried(profile, id) ? amount : 0), 0);
+export const packedSupplyCount = (profile: ArmoryProfile) => ARMORY_CATALOG.filter(item => isSupplyCarried(profile, item.id)).length;
 /** Readiness only considers equipment carried into play, never unrelated locker rentals. */
 export function deploymentRentals(profile: ArmoryProfile) {
   const loadout = resolveLoadout(profile), carry = restoreCarrySlots(profile.carry, profile.owned, profile.rentals);
-  const ids = new Set([profile.rig, profile.plate, profile.vision, profile.mobilityAid, ...Object.values(profile.vehicleSkins),
+  const ids = new Set([...Object.keys(loadout.supplies), profile.rig, profile.plate, profile.vision, profile.mobilityAid, ...Object.values(profile.vehicleSkins),
     ...loadout.carriedFamilies.flatMap(family => [profile.guns[family].variant, profile.guns[family].skin]),
     ...(carry.extra === null ? [] : [EXTRA_SLOT_ID])]);
   return ARMORY_CATALOG.filter(item => ids.has(item.id) && !profile.owned.includes(item.id) && profile.rentals[item.id] > 0);

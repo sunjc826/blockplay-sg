@@ -21,9 +21,9 @@ describe('grenade catalogue and belt', () => {
   });
   it('clamps saved and incoming counts and enforces shop caps', () => {
     const p = createProfile(); p.consumables = { 'grenade-frag': 99, 'grenade-whistle': 99 }; p.credits = 10000;
-    expect(restoreProfile(JSON.stringify(p)).consumables).toEqual({ 'grenade-frag': 4, 'grenade-whistle': 2 });
-    expect(heldSupplies(p.consumables)).toEqual({ 'grenade-frag': 4, 'grenade-whistle': 2 });
-    p.consumables['grenade-frag'] = 4; expect(purchase(p, 'grenade-frag').profile).toBe(p);
+    expect(restoreProfile(JSON.stringify(p))).toMatchObject({ credits: 10440, tokens: 740, consumables: {} });
+    expect(heldSupplies(p.consumables)).toEqual({ 'grenade-frag': 1, 'grenade-whistle': 1 });
+    expect(purchase(p, 'grenade-frag').profile.rentals['grenade-frag']).toBe(3600000);
   });
   it('uses catalogue order in Auto, keeps a pinned pick and falls back when spent', () => {
     const held = { 'grenade-durian': 1, 'grenade-smoke': 1, 'grenade-frag': 1 };

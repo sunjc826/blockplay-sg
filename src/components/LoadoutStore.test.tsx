@@ -45,7 +45,7 @@ it('shows supply effects and use instructions directly on the page', () => {
   const html = render();
   expect(html).toContain('What one use restores');
   expect(html).toContain('Hold F to choose recovery items');
-  expect(html).toContain('data-buy-supply');
+  expect(html).toContain('Recharges in 40s');
 });
 it('keeps the unowned Store selection in Inventory with a contextual return action', () => {
   const html = renderToStaticMarkup(<LoadoutStore store={store} mode="inventory" onModeChange={vi.fn()} nav={<span>Loadout</span>} onPlay={vi.fn()} />);
@@ -68,7 +68,7 @@ it('offers packing owned Inventory supplies and a contextual Store shortcut', ()
   Object.assign(screen, { slot: 'supplies', item: 'kit-bandage' });
   const held = { ...store, profile: { ...store.profile, consumables: { 'kit-bandage': 2 } } };
   const html = renderToStaticMarkup(<LoadoutStore store={held} mode="inventory" nav={<span>Loadout</span>} onPlay={vi.fn()} />);
-  expect(html).toContain('data-pack-supply'); expect(html).toContain('Buy more in Store'); expect(html).not.toContain('data-buy-supply');
+  expect(html).toContain('data-pack-supply'); expect(html).toContain('Recharges in 40s'); expect(html).not.toContain('data-buy-supply');
 });
 it('repeats the open item’s primary action in the sticky footer beside Play, with no stepper', () => {
   const rentable = { ...store, profile: { ...store.profile, xp: 1_000_000 } };
@@ -96,7 +96,7 @@ it('lists everything owned in Inventory on one grouped locker page', () => {
   const html = renderToStaticMarkup(<LoadoutStore store={{ ...store, profile }} mode="inventory" nav={<span>Inventory</span>} onPlay={vi.fn()} />);
   for (const shelf of ['Weapons', 'Protection &amp; equipment', 'Supplies', 'Cosmetics']) expect(html).toContain(`>${shelf}</h3>`);
   expect(html).toContain('data-inventory-item="sar-issued"'); expect(html).toContain('data-inventory-item="sar-ranger"');
-  expect(html).toContain('Rented · 1h 0m left'); expect(html).toContain('2 in stock · Packed');
+  expect(html).toContain('Rented · 1h 0m left'); expect(html).toContain('data-inventory-item="kit-bandage"');
   expect(html).toContain('Equipped'); expect(html).not.toContain('data-item="sar-vanguard"');
   expect(html).toContain('data-loadout-play'); expect(html).not.toContain('data-owned-filter');
 });

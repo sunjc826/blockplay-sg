@@ -21,8 +21,8 @@ describe('equipment station stock', () => {
     const before = JSON.stringify(p), supplies = { ...p.consumables }, states = createPooledLoadout(FPS_WEAPONS, [0, 2]);
     const stock = rangeEquipmentStock(p.consumables);
     resupplyEquipment(states, FPS_WEAPONS, [0, 2], supplies, stock);
-    expect(supplies).toMatchObject({ 'grenade-frag': 2, 'grenade-smoke': 2, 'kit-bandage': 3, 'kit-trauma': 2 });
-    delete supplies['grenade-frag']; resupplyEquipment(states, FPS_WEAPONS, [0, 2], supplies, stock); expect(supplies['grenade-frag']).toBe(2);
+    expect(supplies).toMatchObject({ 'grenade-frag': 1, 'grenade-smoke': 1, 'kit-bandage': 1, 'kit-trauma': 2 });
+    delete supplies['grenade-frag']; resupplyEquipment(states, FPS_WEAPONS, [0, 2], supplies, stock); expect(supplies['grenade-frag']).toBe(1);
     expect(JSON.stringify(p)).toBe(before);
   });
   it('preserves filled magazines and ignores uncarried guns and invalid stock entries', () => {

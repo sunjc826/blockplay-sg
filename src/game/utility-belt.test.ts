@@ -51,8 +51,8 @@ describe('utility belt', () => {
     expect(belt.find(slot => slot.kind === 'first-aid')).toMatchObject({ count: 0, next: null });
   });
   it('carries the profile\'s supplies into the loadout, cleaned', () => {
-    expect(heldSupplies({ 'kit-bandage': 2.7, 'sar-issued': 1, 'kit-ammo': 0, nonsense: 4, 'kit-plates': 40 })).toEqual({ 'kit-bandage': 2, 'kit-plates': 9 });
-    const loadout = resolveLoadout({ ...createProfile(), consumables: { 'kit-first-aid': 2, 'food-kaya-toast': 1 } });
-    expect(loadout.supplies).toEqual({ 'kit-first-aid': 2, 'food-kaya-toast': 1 });
+    expect(heldSupplies({ 'kit-bandage': 2.7, 'sar-issued': 1, 'kit-ammo': 0, nonsense: 4, 'kit-plates': 40 })).toEqual({ 'kit-bandage': 1, 'kit-plates': 1 });
+    const loadout = resolveLoadout({ ...createProfile(), rentals: { 'kit-first-aid': 1000, 'food-kaya-toast': 1000 } });
+    expect(loadout.supplies).toEqual({ 'kit-first-aid': 1, 'food-kaya-toast': 1, 'kit-bandage': 1, 'grenade-smoke': 1 });
   });
 });

@@ -63,10 +63,14 @@ try {
     await slot(name); await inspect(item); await click('[data-extend-rental]'); await click('[data-rental-term="4h"]'); await click('[data-confirm-rental]'); await wait(`${wallet}.rentals[${JSON.stringify(item)}]===5*3600000`);
   }
   console.log('PASS gear/skin/vehicle rent-only, equip and renew');
-  await slot('supplies'); await inspect('kit-bandage'); await choose('[aria-label="Supply quantity"]','2'); await click('[data-buy-supply]'); await wait(`${wallet}.consumables['kit-bandage']===2`);
-  await click('[data-pack-supply]'); assert(await evaluate(`${wallet}.stowedSupplies.includes('kit-bandage')`));
-  await click('[data-buy-supply]'); await wait(`${wallet}.consumables['kit-bandage']===3`); assert(!await evaluate(`${wallet}.stowedSupplies.includes('kit-bandage')`));
-  await click('#equipment-tab-inventory'); await wait(`document.querySelector('.loadout-store')?.dataset.equipmentMode==='inventory'`); assert(await evaluate(`document.querySelector('.loadout-content').textContent.includes('3 in stock') && !!document.querySelector('[data-pack-supply]')`));
+  await slot('supplies'); await inspect('kit-bandage'); await click('[data-pack-supply]');
+  await wait(`${wallet}.stowedSupplies.includes('kit-bandage')`);
+  await click('[data-equip-item]'); await wait(`!${wallet}.stowedSupplies.includes('kit-bandage')`);
+  await slot('supplies'); await inspect('grenade-stun'); await click('[data-choose-rental]');
+  await click('[data-rental-term="2h"]'); const beforeStun = await evaluate(`${wallet}.credits`);
+  await click('[data-confirm-rental]'); await wait(`${wallet}.rentals['grenade-stun']===7200000`);
+  assert.equal(await evaluate(`${wallet}.credits`), beforeStun - 342);
+  await click('#equipment-tab-inventory'); await wait(`document.querySelector('.loadout-store')?.dataset.equipmentMode==='inventory'`);
   await click('#equipment-tab-store'); await wait(`!!document.querySelector('.loadout-store')`); await home();
   await click('[data-browse-store]'); await wait(`!!document.querySelector('.catalog-only')`); await click('#shop-tab-weapon'); await inspect('sar-ranger');
   assert(await evaluate(`!!document.querySelector('[data-extend-rental]')`)); await click('[data-loadout-back]'); await wait(`!!document.querySelector('.catalog-only')`); await inspect('sar-ranger'); await home();

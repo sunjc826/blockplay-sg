@@ -1,3 +1,4 @@
+import { utilityRecharge, utilityChannel, type UtilityTimers } from './utility-recharge';
 import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { besideHorse, horseGait, HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, type HorseLocation } from './horse-mount';
 import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-aids';
@@ -143,7 +144,7 @@ import { getReloadStyle } from './reload-style-setting';
 import { advanceRecoil, compensateRecoil, createRecoil, recoilPose, recoilView, recordRecoilShot, resetRecoil, takeAimPush } from './fps-recoil';
 import { effectStyleForWeapon, resolveEffectStyle, type EffectStyle } from './fps-effect-styles';
 import type { ImpactProfile } from './fps-impact-profile';
-import { spendRentalTime, tickLoadoutRentals, expireLoadoutRentals, expireRentals, applyArmorDamage, claimElimination, consumeItem, createProfile, encikAddress, resolveLoadout, rewardAmount, completionXp, type ResolvedLoadout, type ExerciseReward, type ArmoryProfile, type VendorPurchaseResult } from './armory-state';
+import { spendRentalTime, tickLoadoutRentals, expireLoadoutRentals, expireRentals, applyArmorDamage, claimElimination, createProfile, encikAddress, resolveLoadout, rewardAmount, completionXp, type ResolvedLoadout, type ExerciseReward, type ArmoryProfile, type VendorPurchaseResult } from './armory-state';
 import { registerElimination, ELIMINATION_XP, ELIMINATION_CREDITS, type KillChain } from './progression';
 import { sceneFlightObstacles } from './flight-obstacles';
 import { resolveVehicleCrossing, vehicleArrivalClear } from './vehicle-crossing';
@@ -235,8 +236,8 @@ import { addPoses, createFlinch, flinchStrength } from './fps-flinch';
 import { advanceSupplyUse, startSupplyUse, supplyProfile, supplyProgress, SUPPLY_MOVE_SCALE, type SupplyProfile, type SupplyStyle, type SupplyUse } from './fps-healing';
 import { createSupplyViewmodel } from './fps-supply-viewmodel';
 import { heldSupplies, pickUtility, utilityBelt, utilityKind, utilitySlot, UTILITY_SLOTS, type UtilityKind, type UtilitySlotView } from './utility-belt';
-import { advanceFoodEffects, aimSpeedScale, applyFoodEffects, cycleRate, damageDealtScale, damageTakenScale, FOOD_EFFECTS, foodEffectViews, footSpeedScale, loadRelief, recoilScale, reloadRate, survivesWithAhMa, type ActiveFoodEffects, type FoodEffectView } from './food-effects';
-import { ammoBlocked, ammoTarget, beltRoom, focusLoot, lootCard, withinReach, type CarriedGun, type LootCard } from './loot-focus';
+import { advanceFoodEffects, aimSpeedScale, applyFoodEffects, cycleRate, damageDealtScale, damageTakenScale, foodEffectViews, footSpeedScale, loadRelief, recoilScale, reloadRate, survivesWithAhMa, type ActiveFoodEffects, type FoodEffectView } from './food-effects';
+import { ammoBlocked, ammoTarget, utilityPickup, focusLoot, lootCard, withinReach, type CarriedGun, type LootCard } from './loot-focus';
 import { armorPickup, type ArmorPickupAction } from './armor-pickup';
 import { createSunShadows } from './fps-sun-shadows';
 import { createViewmodelSunShade } from './viewmodel-sun-shade';
@@ -262,6 +263,8 @@ export interface FpsCheckpoint { secondWind?: SecondWind; horse?: HorseLocation;
   /** The head-mounted device was switched on, so it stays on across the gateway. */
   vision?: boolean;
   /** Supplies picked up on this expedition and still on the belt; they never touch the saved profile. */
+  utilityDurations?: UtilityTimers;
+  utilityCooldowns?: UtilityTimers;
   fieldSupplies?: Record<string, number> }
 /** Training crosses physical borders without adopting expedition combat rules. */
 export interface FpsRangeTravelOptions {
@@ -903,26 +906,33 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // Rounds still in the air. Instant weapons never enter this list, so a hitscan
   // loadout costs exactly the single raycast it always did.
   const rounds: (InFlightRound & { hitTargets?: Set<number> })[] = []; let roundSerial = 0;
-  // Supplies carried into this exercise, by id. Spending one reports out so
-  // the permanent profile can debit it; the counts here are what the belt shows.
-  // Supplies picked up in the field sit on the belt beside them but are the
-  // expedition's, not the profile's: they are spent first and never reported out.
+  // Field access is kept separately from issued and rented equipment.
   let looted = heldSupplies(expedition?.checkpoint?.fieldSupplies ?? {});
   const withLooted = (held: Readonly<Record<string, number>>) => {
     const belt = { ...held };
-    for (const [id, count] of Object.entries(looted)) belt[id] = (belt[id] ?? 0) + count;
+    for (const id of Object.keys(looted)) belt[id] = 1;
     return belt;
   };
-  let supplies = rangeTravel?.checkpoint?.rangeSupplies ? heldSupplies(rangeTravel.checkpoint.rangeSupplies) : withLooted(equipment.supplies);
+  let supplies = rangeTravel?.checkpoint?.rangeSupplies ? { ...equipment.supplies, ...heldSupplies(rangeTravel.checkpoint.rangeSupplies) } : withLooted(equipment.supplies);
+  let durations: UtilityTimers = { ...checkpoint?.utilityDurations };
+  let readyAt: UtilityTimers = { ...checkpoint?.utilityCooldowns };
+  // A field recharge takes effect before the next worker snapshot reaches the HUD.
+  let clearedHostTimers: UtilityTimers = {};
+  const pendingUtility = new Set<keyof UtilityTimers>();
+  function cooldown(channel: keyof UtilityTimers) {
+    const hostTime = hud.arenaSelf?.utilityReadyAt?.[channel] ?? 0;
+    const acceptedHostTime = hostTime > (clearedHostTimers[channel] ?? 0) ? hostTime : 0;
+    return Math.max(0, Math.max(readyAt[channel] ?? 0, acceptedHostTime) - hud.elapsed);
+  }
   let beltSelected: UtilityKind = utilityKind(equipment.quickItem)
     ?? UTILITY_SLOTS.find(slot => pickUtility(slot.kind, supplies))?.kind ?? 'bandage';
-  // Independent exact-item selections; keep depleted choices until the player changes them.
-  let recoveryChoice = initialUtilityChoice('recovery', supplies, equipment.quickItem?.id);
+  // The wheels remember their selections independently.
+  let recoveryChoice = initialUtilityChoice('recovery', supplies, equipment.utilityChoices?.recovery ?? equipment.quickItem?.id);
   // Offline, the meals run here. In any arena (every expedition is a solo one)
   // the host runs them, and `foodEffects` is a copy of what it last published:
   // the gun, damage and healing are the host's, and the copy drives only what
   // the host never sees, the stride, the load and the sights.
-  let grenadeChoice = initialUtilityChoice('combat', supplies, equipment.quickItem?.id);
+  let grenadeChoice = initialUtilityChoice('combat', supplies, equipment.utilityChoices?.combat ?? equipment.quickItem?.id);
   let grenadeHeld: { id: string; ready: number; cooked: number; pinned: boolean; swingAt: number | null; under: boolean | null } | null = null;
   // The hands after a grenade has gone or been put away, while the weapon comes back up. View only, apart from holding fire until it is up.
   let grenadeAfter: { id: string; elapsed: number; thrown: boolean; under: number } | null = null;
@@ -930,19 +940,27 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let conditions: ActiveGrenadeConditions = {};
   let grenadeKeyAt: number | null = null, grenadePicker: { x: number; y: number; slot: number | null; options: UtilityOption[] } | null = null;
   let grenadeFireHeld = false;
-  let grenadeLastAt = -Infinity, missionLastAt = -Infinity;
+  let grenadeLastAt = -Infinity;
   let foodEffects: ActiveFoodEffects = {}, ahMaSavesSeen = 0;
   const gunRates = () => ({ reload: reloadRate(foodEffects) * arenaConditionModifiers(conditions).reload, cycle: cycleRate(foodEffects) });
   /** F taps use recovery; a hold opens the recovery wheel instead. */
   let recoveryKeyAt: number | null = null, recoveryPicker: { x: number; y: number; slot: number | null; options: UtilityOption[] } | null = null;
   /** The belt as the HUD shows it, and the selected slot as the older quick-item fields. */
   function syncBelt() {
-    if (recoveryChoice === null) recoveryChoice = initialUtilityChoice('recovery', supplies);
-    if (grenadeChoice === null) grenadeChoice = initialUtilityChoice('combat', supplies);
+    if (!recoveryChoice || !supplies[recoveryChoice]) recoveryChoice = initialUtilityChoice('recovery', supplies, 'kit-bandage');
+    if (!grenadeChoice || !supplies[grenadeChoice]) grenadeChoice = initialUtilityChoice('combat', supplies, 'grenade-smoke');
     hud.belt = utilityBelt(supplies, { health: hud.health, maxHealth: hud.maxHealth }, recoveryChoice, grenadeChoice); hud.beltSelected = beltSelected;
     hud.grenadeChoice = grenadeChoice; hud.grenadePicker = grenadePicker ? { options: grenadePicker.options, slot: grenadePicker.slot } : null;
     hud.conditions = grenadeConditionViews(conditions); hud.grenadeHeld = grenadeHeld ? { ...grenadeHeld, name: itemById(grenadeHeld.id)!.name, fuse: itemById(grenadeHeld.id)!.grenade!.fuse, under: ads || touchAim } : null;
     hud.recoveryItem = utilityOption(recoveryChoice, supplies); hud.combatItem = utilityOption(grenadeChoice, supplies);
+    for (const group of ['recovery', 'combat'] as const) {
+      const item = group === 'recovery' ? hud.recoveryItem : hud.combatItem;
+      if (!item) continue;
+      const secondsLeft = cooldown(group);
+      item.remaining = Math.ceil(secondsLeft);
+      const duration = durations[group] ?? utilityRecharge(item.id);
+      item.rechargeProgress = Math.max(0, 1 - secondsLeft / duration);
+    }
     hud.recoveryChoice = recoveryChoice; hud.foodEffects = foodEffectViews(foodEffects);
     const slot = hud.belt.find(entry => entry.kind === beltSelected)!;
     hud.quickItem = slot.next?.name ?? ''; hud.quickCount = slot.count;
@@ -1554,7 +1572,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // Existing ammo pouches are automatic reserves, never a wheel item or a second use key.
     if (hud.phase === 'playing' && hud.health > 0 && (!vehicles.active || vehicles.canUseFirearm) && !loadout[hud.weapon].reloadRemaining && !spareMagazines(loadout[hud.weapon]) && !loadout[hud.weapon].pendingMagazine && loadout[hud.weapon].magazine < magazineCapacity(loadout[hud.weapon], specs[hud.weapon]) && supplies['kit-ammo'] > 0) {
       const ammo = itemById('kit-ammo')!;
-      if (reserveRoom(loadout[hud.weapon])) applyQuickItem(ammo);
+      if (reserveRoom(loadout[hud.weapon]) && applyQuickItem(ammo, reload)) return;
     }
     if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive) && (!vehicles.active || vehicles.canUseFirearm) && beginReload(loadout[hud.weapon], hud.weapon, specs)) {
       burstLeft = 0;
@@ -1607,6 +1625,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   /** Rentals run to the end of a life/game; equipment never changes mid-fight. */
   function settleEquipmentRentals() {
     const next = expireLoadoutRentals(equipment); if (next === equipment) return;
+    for (const id of Object.keys(equipment.supplies)) if (!next.supplies[id] && !looted[id]) delete supplies[id];
     equipment = next; specs = next.weapons; fieldProfile = expireRentals(fieldProfile);
     if (!next.insert.secondWind) delete hud.secondWind;
     hud.weapon = equipment.carriedFamilies.includes(hud.weapon) ? hud.weapon : equipment.carriedFamilies[0];
@@ -1630,17 +1649,19 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     settleEquipmentRentals();
     pilotEnabled = false; pilot.reset(); strategicPlanner?.reset();
     deploymentResolved = false; resolvedDeployment = null; deploymentIntro.reset(); briefing.clear(); deploymentRoof = null; readySound = 0; overviewZoom = 1; overviewPan = { x: 0, z: 0 }; overviewLook.x = overviewLook.y = overviewCursor.x = overviewCursor.y = 0;
+    readyAt = {}; durations = {}; clearedHostTimers = {}; pendingUtility.clear();
     arenaRuntime?.reset();
     rangeMerlion?.reset();
     hud.objectiveHints = false; hud.objectiveMarkers = [];
     capturePending = false; hud.phase = 'ready'; hud.hits = 0; hud.shots = 0; hud.landed = 0; hud.elapsed = 0; hud.message = '';
-    localGrenades.reset(); seenGrenadeCues.clear(); grenadeVisuals.reset(); grenadeHeld = null; grenadePicker = null; conditions = {}; grenadeLastAt = missionLastAt = -Infinity;
+    localGrenades.reset(); seenGrenadeCues.clear(); grenadeVisuals.reset(); grenadeHeld = null; grenadePicker = null; conditions = {}; grenadeLastAt = -Infinity;
     cancelStreak(); streakVisuals.reset(); combatVisuals.reset(); seenEvents.clear(); openedSupplies.clear(); eventClock = -1; shake = 0; blackout = 0; hud.combatBanner = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null;
     delete hud.secondWind;
     hud.health = hud.maxHealth; hud.armor = equipment.armor; hud.incoming = false; hud.hurt = false; hud.earned = 0; hud.earnedXp = 0; hud.lastDamage = 0; hud.callout = ''; hud.chain = 0;
     killChain = { count: 0, lastAt: -Infinity }; calloutTime = 0; stopVoice(); encik.reset(); matchAnnouncer.reset(); matchCalls.clear(); comms.clear(); hud.encikCallout = null;
     rangeDirector?.reset(Math.floor(Math.random() * 0xffffffff)); rangeEndedEarly = false; rangeCompletionAge = 0;
-    if (practiceRange) { looted = {}; supplies = { ...equipment.supplies }; }
+    looted = {}; supplies = { ...equipment.supplies };
+    arenaRuntime?.setFieldSupplies(supplies);
     roundId = randomRoundId(); attackTimer = 3; pendingAttack = null; hurtTime = 0; hitDirections.clear(); supplyUse = null; foodEffects = {}; recoveryPicker = null; hud.recoveryPicker = null;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     clearHorse();
@@ -1784,15 +1805,18 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const item = itemById(loot.catalogId ?? '');
       return !!item && !armorPickup(hud.armor, itemById(fieldProfile.plate), item).blocked;
     }
-    return loot.kind !== 'medical' || beltRoom(supplies, loot.catalogId ?? '') > 0;
+    const item = itemById(loot.catalogId ?? '');
+    return loot.kind !== 'medical' || !!item && utilityPickup(supplies, item.id, cooldown(utilityChannel(item)) > 0) !== 'ready';
   }
   /** The card over a looked-at item, rebuilt only when the item or what it is weighed against changes. */
   function cardFor(loot: FieldLoot) {
-    const key = `${loot.id}|${hud.weapon}|${supplies[loot.catalogId ?? ''] ?? 0}|${carriedGuns().map(gun => `${gun.reserve}/${gun.room}`).join()}|${fieldProfile.plate}|${hud.armor}|${fieldProfile.guns.map(gun => gun.variant).join()}|${fieldProfile.carry?.main}/${fieldProfile.carry?.extra}`;
+    const item = loot.kind === 'medical' ? itemById(loot.catalogId ?? '') : undefined;
+    const utilityCooling = !!item && cooldown(utilityChannel(item)) > 0;
+    const key = `${loot.id}|${utilityCooling}|${hud.weapon}|${supplies[loot.catalogId ?? ''] ?? 0}|${carriedGuns().map(gun => `${gun.reserve}/${gun.room}`).join()}|${fieldProfile.plate}|${hud.armor}|${fieldProfile.guns.map(gun => gun.variant).join()}|${fieldProfile.carry?.main}/${fieldProfile.carry?.extra}`;
     if (key !== cardKey || !lastCard) {
       cardKey = key;
       lastCard = lootCard(loot, {
-        weapons: specs, belt: supplies, carried: carriedGuns(), inHand: hud.weapon, plate: itemById(fieldProfile.plate), armor: hud.armor, variantOf: family => fieldProfile.guns[family]?.variant ?? '',
+        weapons: specs, belt: supplies, utilityCooling, carried: carriedGuns(), inHand: hud.weapon, plate: itemById(fieldProfile.plate), armor: hud.armor, variantOf: family => fieldProfile.guns[family]?.variant ?? '',
         replaces: putDownFor,
         variantSpec: item => {
           if (item.family === undefined) return null;
@@ -1836,13 +1860,26 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // Supplies go on the belt, to be used when they are wanted rather than where they lay.
     if (target.kind === 'medical') {
       if (item?.category !== 'consumable') return;
-      const slot = utilitySlot(utilityKind(item) ?? ''), room = beltRoom(supplies, item.id);
-      if (!room) { pickupSound('combat-denied'); hud.lootNotice = `${slot?.label ?? 'Belt'} slot is full. ${target.name} stays here.`; lootNoticeTime = 3; publish(); return; }
+      const channel = utilityChannel(item);
+      if (pendingUtility.has(channel)) return;
+      const pickup = utilityPickup(supplies, item.id, cooldown(channel) > 0);
+      if (pickup === 'ready') {
+        hud.lootNotice = `Slot already ready · ${target.name} stays here.`; lootNoticeTime = 3; publish(); return;
+      }
       const taken = expedition.loot.collect(expedition.zone, target.id, { ...position, y: vertical }); if (!taken) return;
-      supplies[item.id] = (supplies[item.id] ?? 0) + 1; if (item.grenade) arenaRuntime?.setGrenadeSupplies(supplies); looted[item.id] = (looted[item.id] ?? 0) + 1;
+      if (pickup === 'recharge') {
+        clearedHostTimers[channel] = hud.arenaSelf?.utilityReadyAt?.[channel] ?? 0;
+        delete readyAt[channel];
+        arenaRuntime.setFieldSupplies(supplies, item.id);
+        hud.lootNotice = `${item.name} · ${channel === 'reserve' ? 'Ammo reserve' : channel === 'combat' ? 'Combat slot' : 'Recovery slot'} recharged`;
+      } else {
+        looted[item.id] = supplies[item.id] = 1;
+        arenaRuntime.setFieldSupplies(supplies);
+        const slot = utilitySlot(utilityKind(item) ?? '');
+        if (slot && !pickUtility(beltSelected, supplies)) beltSelected = slot.kind;
+        hud.lootNotice = `${item.name} unlocked for this match · ${channel === 'combat' ? 'G combat' : channel === 'reserve' ? 'Automatic ammo reserve' : 'F recovery'}`;
+      }
       pickupSound(item.supplyType === 'food' ? 'combat-pickup-food' : 'combat-pickup-item');
-      if (slot && !pickUtility(beltSelected, supplies)) beltSelected = slot.kind;
-      hud.lootNotice = `+1 ${item.name} · ${item.grenade ? 'G combat' : item.effect?.reserve ? 'Automatic ammo reserve' : 'F recovery'} (${supplies[item.id]})`;
       comms.add('system', 'Supplies', hud.lootNotice); radioCall('pickup');
       markers?.remove(taken.id); hud.fieldLoot = expedition.loot.remaining(expedition.zone); lootNoticeTime = 3;
       updateExpeditionPrompts(); canvas.focus({ preventScroll: true }); publish();
@@ -1861,7 +1898,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       else {
         loadout = replacePooledWeapon(loadout, previousSpecs, previousCarry, specs, equipment.carriedFamilies, family);
       }
-      arenaRuntime.updateLoadout(fieldProfile);
+      arenaRuntime.updateLoadout(fieldProfile, supplies);
       undress.splice(0).forEach(dispose => dispose());
       weapons.forEach((model, i) => { undress.push(dressCarriedWeapon(model, specs[i])); weaponStyles[i] = effectStyleForWeapon(specs[i]); });
       effects.setStyles(weaponStyles, family);
@@ -1872,7 +1909,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (armorResult.equip) {
         const next = copyProfile(fieldProfile); next.owned = [...new Set([...next.owned, item.id])]; next.plate = item.id;
         fieldProfile = next; equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
-        arenaRuntime.updateLoadout(fieldProfile);
+        arenaRuntime.updateLoadout(fieldProfile, supplies);
         expedition.onEquipment(copyProfile(fieldProfile));
       }
       arenaRuntime.setVitals({ armor: armorResult.armor }); hud.armor = armorResult.armor;
@@ -1943,8 +1980,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       // Keep expedition-only weapons and armor while adopting the persistent
       // wallet, inventory and newly selected quick item from the purchase.
       fieldProfile = { ...fieldProfile, credits: result.profile.credits, tokens: result.profile.tokens,
-        consumables: { ...result.profile.consumables }, quickItem: result.profile.quickItem };
+        rentals: { ...fieldProfile.rentals, [npc.interaction.catalogId]: result.profile.rentals[npc.interaction.catalogId] },
+        stowedSupplies: result.profile.stowedSupplies, utilityChoices: result.profile.utilityChoices, quickItem: result.profile.quickItem };
       equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); supplies = withLooted(equipment.supplies);
+      respawnProfile = { ...respawnProfile, rentals: result.profile.rentals, stowedSupplies: result.profile.stowedSupplies, utilityChoices: result.profile.utilityChoices };
+      if (itemById(npc.interaction.catalogId)?.grenade) grenadeChoice = npc.interaction.catalogId;
+      else if (!itemById(npc.interaction.catalogId)?.effect?.reserve) recoveryChoice = npc.interaction.catalogId;
+      arenaRuntime.updateLoadout(fieldProfile, supplies);
       beltSelected = utilityKind(itemById(npc.interaction.catalogId)) ?? beltSelected;
       hud.credits = fieldProfile.credits; hud.tokens = fieldProfile.tokens;
       expedition.onEquipment(copyProfile(fieldProfile));
@@ -1982,7 +2024,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     else comms.add('system', 'Travel', ferry ? `Taking the bumboat to ${getWorldZone(transition.to).name}.` : `Moving to ${getWorldZone(transition.to).name}.`);
     if (!recovery && hud.arena?.proxies?.operation?.cargo==='carried') comms.add('system','Proxy cargo','Cargo forfeited on leaving the district. Personal favor is retained.');
     stopReload();
-    const checkpoint: FpsCheckpoint = { ...(hud.secondWind ? { secondWind: { ...hud.secondWind } } : {}), horse: horse && { ...horse }, comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
+    const checkpoint: FpsCheckpoint = { ...(hud.secondWind ? { secondWind: { ...hud.secondWind } } : {}), horse: horse && { ...horse }, comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, utilityDurations: { ...durations }, utilityCooldowns: { recovery: cooldown('recovery'), combat: cooldown('combat'), reserve: cooldown('reserve') }, fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
     checkpoint.maidTravelSeconds = maid?.travelSeconds(playerFeet()) ?? maidArrivalSeconds;
     checkpoint.vehicleDepartures = structuredClone((expedition?.checkpoint ?? rangeTravel?.checkpoint)?.vehicleDepartures ?? {});
     if (physical && vehicles.mounted && !recovery) {
@@ -2245,7 +2287,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         fieldProfile=next; equipment=resolveLoadout(next, { deferRentalExpiry: true }); specs=equipment.weapons;
         loadout=replacePooledWeapon(loadout,previousSpecs,previousCarry,specs,equipment.carriedFamilies,family);
         if (comesWithCargoKit(item.id) && supplyProxyMagazines(loadout, family)) { hud.lootNotice = 'Cargo kit: excess rifle spares exchanged for launcher magazines.'; lootNoticeTime = 5; }
-        arenaRuntime?.updateLoadout(fieldProfile);
+        arenaRuntime?.updateLoadout(fieldProfile, supplies);
         undress.splice(0).forEach(dispose=>dispose()); weapons.forEach((model,index)=>undress.push(dressCarriedWeapon(model,specs[index])));
         weaponStyles[family] = effectStyleForWeapon(specs[family]);
         const launcher = launcherOf(family);
@@ -2714,7 +2756,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       contacts: visiblePilotContacts(camera, world.scene, subjects, screenBlocked, covered), waypoints, ballistics: specs[hud.weapon].ballistics,
       supplies: PILOT_HEALING_KINDS.flatMap(kind => {
         const item = pickUtility(kind, supplies, { health: hud.health, maxHealth: hud.maxHealth }, recoveryChoice);
-        return item?.effect?.health ? [{ kind, health: item.effect.health, seconds: supplyProfile(item).seconds }] : [];
+        return item?.effect?.health && !cooldown('recovery') ? [{ kind, health: item.effect.health, seconds: supplyProfile(item).seconds }] : [];
       }), grenades: activeGrenades().filter(g => !conditions.deafened && Math.hypot(g.position.x - position.x, g.position.z - position.z) <= grenadeDangerRadius(itemById(g.id)!.grenade!) + 2).map(g => ({ x: g.landing.x, z: g.landing.z, radius: grenadeDangerRadius(itemById(g.id)!.grenade!) + 2, remaining: g.remaining })), usingSupply: !!supplyUse,
       underThreat: hud.incoming || hurtTime > 0 || time < pilotGunfireUntil || hud.cloudCover?.kind === 'gas' || hud.mapDangers.some(d => d.kind !== 'crate' && Math.hypot(d.x - position.x, d.z - position.z) <= d.radius + 8),
       lootPrompt: canResupply() && spareMagazines(state) < 1 ? 'E · Range resupply' : reachableLoot ? `E · ${reachableLoot.tier} ${reachableLoot.name}` : '', travelPrompt: hud.travelPrompt.startsWith('T · ') ? hud.travelPrompt : '' };
@@ -3539,8 +3581,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function readyGrenade() {
     if (galloping() || weaponSwitch || swimming() || grenadeHeld || vehicles.active || hud.arenaSelf?.alive === false || performance.now() / 1000 - grenadeLastAt < .9) return;
     const item = grenadeChoice && supplies[grenadeChoice] > 0 ? itemById(grenadeChoice) : undefined;
-    if (!item?.grenade) { hud.message = 'Selected throwable depleted. Hold G to choose another.'; publish(); return; }
-    if (item.id === 'grenade-red-smoke' && performance.now() / 1000 - missionLastAt < 60) { hud.message = 'Fire control: one mission every 60 s.'; publish(); return; }
+    if (!item?.grenade) { hud.message = 'No throwable selected. Hold G to choose one.'; publish(); return; }
+    if (cooldown('combat') || pendingUtility.has('combat')) { hud.message = 'Combat utility recharging.'; publish(); return; }
     stopInspect(); stopReload(); endSupply(); trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false; beltSelected = 'grenade';
     grenadeHeld = { id: item.id, ready: 0, cooked: 0, pinned: false, swingAt: null, under: null }; grenadeAfter = null; handsSound('hands-grenade-draw', .2); canvas.focus({ preventScroll: true }); publish();
   }
@@ -3561,14 +3603,17 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (held.swingAt === null) handsSound('hands-grenade-throw', .25);
     if (grenadeHands.parts(held.id).spoon) handsSound('hands-grenade-spoon', .3);
     grenadeHeld = null; grenadeFireHeld = false; trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false;
-    const previousThrow = grenadeLastAt, previousMission = missionLastAt;
-    grenadeLastAt = performance.now() / 1000; if (held.id === 'grenade-red-smoke') missionLastAt = grenadeLastAt;
+    const previousThrow = grenadeLastAt;
+    grenadeLastAt = performance.now() / 1000;
     hud.message = 'Throwing grenade…'; publish();
+    const throwRound = roundId;
+    pendingUtility.add('combat');
     const settled = (accepted: boolean) => {
-      if (!accepted) { grenadeLastAt = previousThrow; missionLastAt = previousMission; hud.message = 'Grenade throw refused; item kept.'; publish(); return; }
-      if (supplies[held.id] > 1) supplies[held.id]--; else delete supplies[held.id];
-      if (looted[held.id]) { if (looted[held.id] > 1) looted[held.id]--; else delete looted[held.id]; }
-      else if (!practiceRange) { if (expedition) { fieldProfile = consumeItem(fieldProfile, held.id); equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); expedition.onEquipment(copyProfile(fieldProfile)); } options.onConsume?.(held.id); }
+      if (disposed || throwRound !== roundId) return;
+      pendingUtility.delete('combat');
+      if (!accepted) { grenadeLastAt = previousThrow; hud.message = 'Grenade throw refused; item kept.'; publish(); return; }
+      durations.combat = utilityRecharge(held.id);
+      readyAt.combat = hud.elapsed + durations.combat;
       hud.message = `${itemById(held.id)!.name} thrown.`; publish();
     };
     if (arenaRuntime) arenaRuntime.throwGrenade(input, settled); else settled(localGrenades.throwGrenade('self', input));
@@ -3662,7 +3707,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (hud.phase !== 'playing' || pilotEnabled || hud.health <= 0 || wheel || recoveryPicker || grenadePicker || hud.mapExpanded || hud.proxyMenu) return;
     const id = group === 'recovery' ? recoveryChoice : grenadeChoice;
     const item = id ? itemById(id) : undefined;
-    if (!item || !supplies[item.id]) { hud.message = `Selected ${group === 'recovery' ? 'recovery item' : 'throwable'} depleted. Hold ${group === 'recovery' ? 'F' : 'G'} to choose another.`; publish(); return; }
+    if (!item || !supplies[item.id]) { hud.message = `No ${group} utility selected. Hold ${group === 'recovery' ? 'F' : 'G'} to choose one.`; publish(); return; }
     if (group === 'recovery' && grenadeHeld && !grenadeHeld.pinned) { grenadeHeld = null; grenadeFireHeld = false; }
     useUtility(utilityKind(item)!, item.id);
   }
@@ -3674,6 +3719,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     beltSelected = kind;
     const supply = selectedId ? itemById(selectedId) : pickUtility(kind, supplies, { health: hud.health, maxHealth: hud.maxHealth }, recoveryChoice);
     if (!supply?.effect) { hud.message = `No ${utilitySlot(kind)!.label.toLowerCase()} on the belt.`; publish(); return; }
+    const channel = utilityChannel(supply);
+    if (cooldown(channel) || pendingUtility.has(channel)) { hud.message = 'Utility recharging.'; publish(); return; }
     const { armor = 0, reserve = 0, ammoRefill } = supply.effect;
     // A meal with effects is worth eating at full health: the effects are why it was picked.
     const full = !ammoRefill && hud.health >= hud.maxHealth && (!armor || hud.armor >= equipment.armor) && (!reserve || !reserveRoom(loadout[hud.weapon])) && !(recoveryChoice && supply.foodEffects?.length);
@@ -3682,32 +3729,37 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (full) { hud.message = kind === 'food' ? 'Nothing to restore. Hold F to choose another recovery item.' : 'Nothing to restore right now.'; publish(); return; }
     if (!beginSupply(supply.name, supply.id, supplyProfile(supply), () => applyQuickItem(supply), true)) publish();
   }
-  function applyQuickItem(supply: NonNullable<ResolvedLoadout['quickItem']>) {
+  function applyQuickItem(supply: NonNullable<ResolvedLoadout['quickItem']>, onApplied?: () => void) {
     if (!supplies[supply.id] || !supply.effect || supply.effect.reserve && !reserveRoom(loadout[hud.weapon])) return false;
     const { health = 0, armor = 0, reserve = 0, ammoRefill } = supply.effect;
     if (ammoRefill && !needsAmmoRefill(loadout[hud.weapon], specs[hud.weapon])) return false;
     // In an arena the host heals, refills the inserts and starts the meal (it
     // owns health, and a guest's supplies); the reserve is this engine's own.
-    if (arenaRuntime) arenaRuntime.useSupply(supply.id);
-    else {
-      if (health) { hud.health = Math.min(hud.maxHealth, hud.health + health); recoveryDelay = 0; }
-      if (armor) hud.armor = Math.min(equipment.armor, hud.armor + armor);
-      if (supply.foodEffects?.length) applyFoodEffects(foodEffects, supply.foodEffects);
-    }
-    if (health) { recoveryDelay = 0; advanceSecondWind(hud, hud.maxHealth, 0); }
-    if (reserve || ammoRefill) ammoPlacementSource = 'pack';
-    if (reserve) addReserveMagazines(loadout[hud.weapon], 2);
-    if (ammoRefill) refillAmmo(loadout[hud.weapon], specs[hud.weapon]);
-    if (supplies[supply.id] > 1) supplies[supply.id]--; else delete supplies[supply.id];
-    hud.message = supply.foodEffects?.length ? `${supply.name} eaten · ${supply.foodEffects.map(effect => FOOD_EFFECTS[effect.kind].label).join(', ')}.` : `${supply.name} used.`;
-    if (recoveryChoice === supply.id && !supplies[supply.id]) hud.message += ' Depleted · hold F to choose another.';
-    if (looted[supply.id]) { if (looted[supply.id] > 1) looted[supply.id]--; else delete looted[supply.id]; publish(); return true; }
-    if (expedition) {
-      fieldProfile = consumeItem(fieldProfile, supply.id); equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true });
-      expedition.onEquipment(copyProfile(fieldProfile));
-    }
-    if (!practiceRange) options.onConsume?.(supply.id);
-    publish();
+    const channel = utilityChannel(supply);
+    if (cooldown(channel) || pendingUtility.has(channel)) return false;
+    const family = hud.weapon, useRound = roundId;
+    const applied = (accepted: boolean) => {
+      if (disposed || useRound !== roundId) return;
+      pendingUtility.delete(channel);
+      if (!accepted) { hud.message = 'Utility unavailable.'; publish(); return; }
+      durations[channel] = utilityRecharge(supply.id);
+      readyAt[channel] = hud.elapsed + durations[channel]!;
+      if (!arenaRuntime) {
+        if (health) { hud.health = Math.min(hud.maxHealth, hud.health + health); recoveryDelay = 0; }
+        if (armor) hud.armor = Math.min(equipment.armor, hud.armor + armor);
+        if (supply.foodEffects?.length) applyFoodEffects(foodEffects, supply.foodEffects);
+      }
+      if (health) { recoveryDelay = 0; advanceSecondWind(hud, hud.maxHealth, 0); }
+      if (reserve || ammoRefill) ammoPlacementSource = 'pack';
+      if (reserve) addReserveMagazines(loadout[family], 2);
+      if (ammoRefill) refillAmmo(loadout[family], specs[family]);
+      hud.message = `${supply.name} used.`;
+      if (hud.weapon === family && hud.phase === 'playing' && hud.health > 0) onApplied?.();
+      publish();
+    };
+    pendingUtility.add(channel);
+    if (arenaRuntime) arenaRuntime.useSupply(supply.id, applied);
+    else applied(true);
     return true;
   }
   function updateRangeTargets(now = hud.elapsed) {
@@ -4248,6 +4300,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // Hosts already reset synchronously in reset(); only guests adopt a remote rematch.
     const newRound = options.arena?.session.role === 'guest' && previousMatch && frame.snapshot && (frame.snapshot.tick < previousMatch.tick || (previousMatch.finished && !frame.snapshot.finished));
     if (newRound) {
+      roundId = randomRoundId(); readyAt = {}; durations = {}; clearedHostTimers = {}; pendingUtility.clear(); grenadeLastAt = -Infinity;
       deploymentIntro.reset(); briefing.clear(); overviewZoom = 1; overviewPan = { x: 0, z: 0 };
       hud.phase = 'ready'; hud.shots = hud.landed = hud.earned = hud.earnedXp = hud.chain = 0;
       hud.callout = ''; hud.message = ''; calloutTime = 0; killChain = { count: 0, lastAt: -Infinity };
@@ -4329,7 +4382,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         canvas.dataset.enemySteps = String(enemyStepsHeard);
       }
     }
-    if (frame.snapshot) hud.elapsed = frame.snapshot.elapsed;
+    if (frame.snapshot) {
+      if (frame.snapshot.elapsed < hud.elapsed) { readyAt = {}; durations = {}; }
+      hud.elapsed = frame.snapshot.elapsed;
+    }
     if (frame.snapshot) dropFallenKit(frame.snapshot.actors, frame.feed);
     const deathFrame = { elapsed: frame.snapshot?.elapsed ?? hud.elapsed, earned: hud.earned, actors: frame.snapshot?.actors ?? [], hit: frame.hit, feed: frame.feed };
     if (frame.self) deathTracker.observe(frame.self, previousSelf, deathFrame);
@@ -4364,8 +4420,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           fieldProfile = respawnEquipment(fieldProfile, respawnProfile);
           equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
           vehicles.setSkins(equipment.vehicleSkins);
-          looted = {}; supplies = { ...equipment.supplies };
-          arenaRuntime.updateLoadout(fieldProfile);
+          supplies = withLooted(equipment.supplies);
+          arenaRuntime.updateLoadout(fieldProfile, supplies);
           weaponSwitch = null; reloadAudio.clear(); stopInspect(); grenadeHeld = null; grenadePicker = null;
           hud.weapon = equipment.carriedFamilies[0];
           loadout = createPooledLoadout(specs, equipment.carriedFamilies);
@@ -4383,6 +4439,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if (previousSelf && (newLife || matchDrops && !frame.self.weaponPickup) && !checkpointPending) {
           fieldProfile = respawnEquipment(fieldProfile, respawnProfile);
           equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
+          supplies = withLooted(equipment.supplies);
           vehicles.setSkins(equipment.vehicleSkins);
           hud.weapon = equipment.carriedFamilies[0];
           keepShadersLinked(); undress.splice(0).forEach(dispose => dispose());
@@ -5653,6 +5710,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       // Development probe: the drawn scene's answer to cover rays, to compare with the worker's (`blockplaySimCover`).
       if (import.meta.env.DEV) (globalThis as { blockplayMainCover?: unknown }).blockplayMainCover = (rays: Parameters<typeof facilityCover.probe>[0]) => ({ elapsed: hud.elapsed, ...facilityCover.probe(rays) });
       arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
+      if (expedition) arenaRuntime.setFieldSupplies(supplies);
       canvas.dataset.navigationGraph = JSON.stringify(arenaRuntime.navigationGraphStatus());
       if (checkpoint?.vehicleTravel?.crew && !arenaRuntime.restoreVehicleTravel(checkpoint.vehicleTravel.crew)) throw new Error('Vehicle crew could not enter the destination district');
       if (expedition) arenaRuntime.setAutoRespawn(expedition.autoRespawn === true);
@@ -5745,7 +5803,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const next = applyRespawnLoadout(spendRentalTime(startingProfile, rentalTimeSpent), selection);
       if (!next || (options.arena && !await arenaRuntime?.queueRespawnLoadout(selection, true)) || disposed || hud.phase !== 'ready') return false;
       fieldProfile = next; respawnProfile = next;
-      equipment = resolveLoadout(next); specs = equipment.weapons;
+      equipment = resolveLoadout(next); specs = equipment.weapons; supplies = withLooted(equipment.supplies);
       hud.weapon = equipment.carriedFamilies[0];
       loadout = createPooledLoadout(specs, equipment.carriedFamilies);
       keepShadersLinked(); undress.splice(0).forEach(dispose => dispose());

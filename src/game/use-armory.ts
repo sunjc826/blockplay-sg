@@ -65,7 +65,7 @@ export function useArmory(sandbox = false, prepared?: ArmoryProfile) {
   const bringSupply = useCallback((id: string, carried: boolean) => {
     const next = setSupplyCarried(current.current, id, carried);
     if (next === current.current) return false;
-    update(next); setMessage(carried ? 'Packed for your next deployment.' : 'Left in your locker. Stock is kept; it will not appear on your field wheels.'); return true;
+    update(next); setMessage(carried ? 'Packed for your next deployment.' : 'Left in your locker. Pack it again to use it in the field.'); return true;
   }, [update]);
   const selectCarrySlot = useCallback((slot: 'main' | 'extra', family: number | null) => { const next = selectCarryWeapon(current.current, slot, family); const changed = next !== current.current; update(next); setMessage(changed ? 'Carry slots updated.' : 'That weapon cannot go in this slot.'); return changed; }, [update]);
   const award = useCallback((reward: ExerciseReward) => update(claimReward(current.current, reward)), [update]);

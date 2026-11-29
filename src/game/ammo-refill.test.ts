@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { needsAmmoRefill, refillAmmo } from './ammo-refill';
 import { createPooledLoadout } from './ammo-pools';
 import { itemById } from './armory-catalog';
-import { consumeItem, createProfile, purchase, resolveLoadout, restoreProfile } from './armory-state';
+import { equip, createProfile, purchase, resolveLoadout, restoreProfile } from './armory-state';
 import { createArena } from './arena-rules';
 import { advanceWeapon, beginReload, fireWeapon, FPS_WEAPONS, fullLoad, interruptReload, roundReady } from './fps-rules';
 import { advanceSupplyUse, startSupplyUse, supplyProfile } from './fps-healing';
@@ -11,11 +11,11 @@ import { utilityOption, utilityOptions } from './utility-wheel';
 
 const id = 'kit-ammo-refill', item = itemById(id)!;
 describe('premium Ammo Refill', () => {
-  it('buys repeatable token stock, survives saves, packs and consumes one', () => {
+  it('extends a token rental and packs it after a save', () => {
     const base = createProfile(), once = purchase(base, id).profile, twice = purchase(once, id).profile;
     expect(twice.tokens).toBe(base.tokens - 100); expect(twice.credits).toBe(base.credits);
-    expect(resolveLoadout(restoreProfile(JSON.stringify(twice))).supplies[id]).toBe(2);
-    expect(consumeItem(twice, id).consumables[id]).toBe(1);
+    expect(resolveLoadout(equip(restoreProfile(JSON.stringify(twice)), id, 0)).supplies[id]).toBe(1);
+    expect(twice.rentals[id]).toBe(7_200_000);
     expect(purchase({ ...base, tokens: 49 }, id).profile).toEqual({ ...base, tokens: 49 });
   });
   it('is selectable with F and commits once using the ammo animation', () => {

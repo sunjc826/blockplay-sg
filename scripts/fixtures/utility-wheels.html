@@ -9,7 +9,7 @@ import FpsWeaponHud from '/src/components/FpsWeaponHud.tsx';
 import FpsUtilityPicker from '/src/components/FpsUtilityPicker.tsx';
 import TouchControls from '/src/components/TouchControls.tsx';
 const root=createRoot(document.getElementById('overlay'));
-const profile=createProfile();profile.consumables=Object.fromEntries(ARMORY_CATALOG.filter(i=>i.category==='consumable'&&!i.specialist).map(i=>[i.id,2]));profile.consumables['grenade-smoke']=1;
+const profile=createProfile();profile.rentals=Object.fromEntries(ARMORY_CATALOG.filter(i=>i.category==='consumable' && i.price>0 && !i.specialist).map(i=>[i.id,3600000]));
 profile.stowedSupplies=new URLSearchParams(location.search).has('full')?[]:['food-smoking-corner'];
 window.equipment=resolveLoadout(profile);window.consumed=[];
 // Small magazines shorten the reload integration regression without bypassing the real engine.

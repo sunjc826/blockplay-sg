@@ -68,14 +68,13 @@ describe('loadout-first transactions', () => {
     const rich = funded();
     expect(purchaseLoadoutItem(rich, 'sar-ranger', '1h', target('sidearm', 2)).profile).toBe(rich);
   });
-  it('buys a bounded quantity atomically and packs previously stowed stock', () => {
-    const before = { ...funded(), consumables: { 'kit-bandage': 1 }, stowedSupplies: ['kit-bandage'] };
-    const result = purchaseLoadoutItem(before, 'kit-bandage', undefined, target('supplies'), 2);
-    expect(result.profile.consumables['kit-bandage']).toBe(3);
-    expect(result.profile.credits).toBe(before.credits - itemById('kit-bandage')!.price * 2);
-    expect(isSupplyCarried(result.profile, 'kit-bandage')).toBe(true);
+  it('rents, equips and prices a utility in one transaction', () => {
+    const before = funded();
+    const result = purchaseLoadoutItem(before, 'grenade-stun', '2h', target('supplies'));
+    expect(result.profile.rentals['grenade-stun']).toBe(7_200_000);
+    expect(result.profile.credits).toBe(before.credits - 342);
+    expect(isSupplyCarried(result.profile, 'grenade-stun')).toBe(true);
     expect(packedSupplyCount(result.profile)).toBe(3);
-    expect(before.stowedSupplies).toEqual(['kit-bandage']);
   });
   it('rolls back a multi-supply purchase if the wallet cannot cover the whole quantity', () => {
     const before = { ...funded(), credits: itemById('kit-bandage')!.price };

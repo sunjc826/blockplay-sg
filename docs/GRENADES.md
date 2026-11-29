@@ -79,10 +79,10 @@ starts when the grounded smoke activates.
 
 ### Standard
 
-| Grenade | Tier | Lv | Price | kg | Throw | Fuse | Effects, and where they come from |
+| Grenade | Tier | Lv | 1-hour rental | kg | Throw | Fuse | Effects, and where they come from |
 | --- | --- | ---: | --- | ---: | ---: | --- | --- |
 | Frag grenade | Issued | 1 | 110 CR | 0.40 | 24.5 | 3.5 s | Blast 100 · 6 m · 20% edge (the steel body, scored to break up) |
-| Smoke grenade | Issued | 1 | 80 CR | 0.45 | 24.5 | 1.5 s | Smoke 6 m, 25 s (white smoke compound) |
+| Smoke grenade | Issued | 1 | Free | 0.45 | 24.5 | 1.5 s | Smoke 6 m, 25 s (white smoke compound) |
 | Stun grenade | Field | 2 | 190 CR | 0.35 | 26.3 | 1.5 s | Dazed 3 s within 8 m, half as long for anyone facing away (the flash); deafened 5 s within 12 m (the bang). Does no damage |
 | Chilli padi mini-frag | Field | 3 | 240 CR | 0.20 | 28 | 3 s | Blast 115 · 6 m · 20% (a denser filler); shred 30% (a pre-notched wire coil rather than a cast body) |
 | Town council fogging canister | Field | 3 | 210 CR | 0.60 | 22.8 | 1 s | Smoke 9 m, 35 s (thermal fog); repel 9 m, 35 s (the insecticide, which nobody wants to stand in) |
@@ -103,7 +103,7 @@ Flavour lines:
 
 ### Outlandish
 
-| Grenade | Tier | Lv | Price | kg | Throw | Fuse | Effects, and where they come from |
+| Grenade | Tier | Lv | 1-hour rental | kg | Throw | Fuse | Effects, and where they come from |
 | --- | --- | ---: | --- | ---: | ---: | --- | --- |
 | Durian · Mao Shan Wang | Ultra | 10 | 150 TK | 1.60 | 17.5 | 3.5 s | Blast 135 · 7 m · 20% (the husk bursts); shred 40% (the thorns); retching 25% within 10 m, for as long as you stand in it plus 5 s (the smell); repel 10 m, 40 s. Doesn't block sight. Barely rolls, because the thorns dig in |
 | Sambal belacan, void-deck strength | Ultra | 11 | 140 TK | 0.50 | 24.5 | 2 s | Smoke 10 m, 35 s (shrimp paste and chilli on a heating charge); gas 5 HP/s; streaming eyes 30% inside the cloud plus 6 s |
@@ -164,27 +164,11 @@ national colours on any of these. This matches the disclaimer the uniforms alrea
 
 ## Controls
 
-Grenades go in a sixth belt slot, **Grenade, key `9`**, and work the way the
-food slot does:
+Tap **G** to ready the selected grenade. Hold **G** to open the combat wheel, then choose a grenade. On touch, use the combat wheel button. Choosing a grenade does not throw it.
 
-- **Tap `9`** to get a grenade out, which takes 0.35 s. **Hold `9`** to open
-  the same picker the food slot uses: Auto first, then every grenade carried.
-  Auto hands out the first one held in catalogue order, so the issued frag
-  comes out before a durian does. A pinned pick stays until the last one is
-  thrown.
-- **Fire** pulls the pin. Holding it *cooks* the grenade: a ring around the
-  crosshair fills toward the fuse. Releasing fire throws overarm. Holding aim
-  as you release makes it a short underarm lob. If you cook an explosive past
-  the fuse, it goes off in your hand; smoke canisters still wait for landing.
-- Before the pin is out, `1`–`3` put the grenade away. After that, the only
-  way to get rid of it is to throw it.
-- `G` already means "use the last slot again", so after a throw, `G` gets the
-  next grenade out.
-- On touch, the belt gets a ninth button, and the grenade button acts as the
-  fire button while a grenade is out.
+Fire pulls the pin. Hold fire to cook, then release to throw. Hold aim as you release for a short underarm lob. The crosshair ring tracks the fuse. Before the pin is pulled, switching weapons stows the grenade.
 
-The weights go into encumbrance with everything else (`fps-encumbrance.ts`).
-You can carry up to four of each grenade, and two of each Legendary or Mythic.
+An accepted throw starts the combat slot’s recharge. The wheel shows the remaining time with a circular sweep. All carried grenades share that timer. Smoke is issued for free. Each other grenade uses the equipment rental terms. Each carried type adds its listed weight once.
 
 A live grenade you can hear within its blast radius + 2 m shows the usual
 direction indicator around the crosshair.

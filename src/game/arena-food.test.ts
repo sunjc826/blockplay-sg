@@ -67,13 +67,12 @@ describe('meals in the arena simulation', () => {
     expect(arena.useSupply('two', 'kit-first-aid')).toBe(false);
     expect(arena.useSupply('two', 'kit-bandage')).toBe(true);
     expect(arena.useSupply('two', 'kit-bandage')).toBe(false);
-    advance(arena, 2.5);
-    expect(arena.useSupply('two', 'kit-bandage')).toBe(true);
-    advance(arena, 2.5);
-    expect(arena.useSupply('two', 'kit-bandage')).toBe(false);
-    expect(actor(arena, 'two').health).toBe(70);
-    for (let i = 0; i < 9; i++) { expect(arena.useSupply('two', 'food-kaya-toast')).toBe(true); advance(arena, 2); }
+    advance(arena, 39);
     expect(arena.useSupply('two', 'food-kaya-toast')).toBe(false);
+    advance(arena, 1.1);
+    arena.setPlayerVitals('two', { health: 45 });
+    expect(arena.useSupply('two', 'kit-bandage')).toBe(true);
+    expect(actor(arena, 'two').health).toBe(70);
     expect(arena.useSupply('two', 'rig-lbs')).toBe(false);
   });
   it('refills armor only up to the inserts worn', () => {
@@ -108,9 +107,9 @@ describe('meals across a shared arena', () => {
   it('lets a guest eat on the host\'s rules and shows the meal back to the guest', () => {
     vi.useFakeTimers();
     const [hostSession, guestSession] = localPair();
-    const host = createArenaRuntime({ scene: new THREE.Scene(), session: hostSession, obstacles: [], botCount: 0 });
+    const host = createArenaRuntime({ scene: new THREE.Scene(), session: hostSession, obstacles: [], botCount: 0, profile: { ...createProfile(), rentals: { 'food-curry-puff': 3600000 } } });
     const guest = createArenaRuntime({ scene: new THREE.Scene(), session: guestSession, obstacles: [], botCount: 0,
-      profile: { ...createProfile(), consumables: { 'food-smoking-corner': 1 } } });
+      profile: { ...createProfile(), rentals: { 'food-smoking-corner': 3600000 } } });
     try {
       host.update(0.02, input()); host.update(0.02, input(-44, 68, true));
       const joined = guest.update(0.02, input()).self!;
@@ -119,13 +118,13 @@ describe('meals across a shared arena', () => {
       vi.advanceTimersByTime(200);
       const fed = guest.update(0.02, input(joined.x, joined.z, true)).self!;
       expect(Object.keys(fed.food ?? {}).sort()).toEqual(['energised', 'steady', 'well-fed', 'wired']);
-      // The second one was never brought, so the host does not serve it.
+      // The slot still has most of its recharge left.
       vi.advanceTimersByTime(8000);
       guest.useSupply('food-smoking-corner');
       vi.advanceTimersByTime(200);
       const after = guest.update(0.02, input(joined.x, joined.z, true)).self!;
       expect(after.food?.wired?.remaining).toBeLessThan(175);
-      // The host's own player eats through the same path, uncounted: its engine counts its belt.
+      // The host uses its own equipped utility.
       host.useSupply('food-curry-puff');
       expect(host.update(0.02, input(-44, 68, true)).self?.food?.energised).toMatchObject({ strength: .05 });
     } finally { host.dispose(); guest.dispose(); }

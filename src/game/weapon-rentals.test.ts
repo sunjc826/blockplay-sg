@@ -15,7 +15,7 @@ it('only offers bounded rental terms for paid weapons', () => {
   }
   const base = buyer();
   expect(purchase(base, id, 'permanent' as WeaponTerm).profile).toBe(base);
-  expect(purchase(base, 'kit-ammo', '1h').profile).toBe(base);
+  expect(purchase(base, 'kit-ammo', '1h').profile.rentals['kit-ammo']).toBe(RENTAL_HOUR_MS);
 });
 it('defaults to one hour of play and charges once without granting permanent ownership', () => {
   const base = buyer(), next = purchase(base, id).profile;
@@ -64,9 +64,9 @@ it('trusted field pickups stay usable but cannot create permanent saved weapons'
   expect(restoreFieldProfile(field).guns[0].variant).toBe(id);
   expect(restoreProfile(JSON.stringify(field)).guns[0].variant).toBe('sar-issued');
 });
-it('rejects malformed balances and consumable rentals', () => {
+it('rejects malformed balances and restores utility rentals', () => {
   const restored = restoreProfile(JSON.stringify({ ...buyer(), rentals: { [id]: 5000, 'kit-ammo': 2000, 'sar-ranger': -5, 'sar-marksman': 'tomorrow', unknown: 1000 } }));
-  expect(restored.rentals).toEqual({ [id]: 5000 });
+  expect(restored.rentals).toEqual({ [id]: 5000, 'kit-ammo': 2000 });
 });
 it('resolves remaining play time and replaces exhausted engine weapons', () => {
   const profile = equip(purchase(buyer(), id).profile, id, 0), equipment = resolveLoadout(profile);

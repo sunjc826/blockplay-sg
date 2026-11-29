@@ -4,7 +4,8 @@ import { RANGE_DURATION, validRangeDrill, type RangeDrillId } from './range-dril
 import { RAIDER_BOUNTIES, validRaiderBounty, type RaiderBounty } from './combat-rewards';
 import { carriedFamilies, restoreCarrySlots, paidBaseline, isMainWeapon, EXTRA_SLOT_ID, SIDEARM_FAMILY, type CarrySlots } from './armory-slots';
 import { supplyWeightKg } from './fps-encumbrance';
-import { beltWeightKg, heldSupplies } from './utility-belt';
+import { ISSUED_UTILITIES, utilityChannel } from './utility-recharge';
+import { beltWeightKg } from './utility-belt';
 import { ARMORY_CATALOG, consumableLimit, isEnemyIssue, issuedItems, itemById, type AttachmentSlot, type FittedPart, type InternalPart, type ShopItem } from './armory-catalog';
 import { STANDARD_WEBBING } from './mobility-aids';
 import { visionSpec, type VisionSpec } from './vision-devices';
@@ -21,8 +22,8 @@ export const slotIsFitted = (variantId: string, slot: AttachmentSlot) => !!fitte
 /** attachments is retained empty for v1 save compatibility; it never affects gameplay. */
 export interface GunEquipment { variant: string; skin: string; attachments: Partial<Record<AttachmentSlot, string>> }
 export interface ArmoryProfile { carry: CarrySlots; version: 1; xp: number; vehicleSkins: Record<MotorVehicleKind, string>; credits: number; tokens: number; owned: string[]; rentalClock: 'playtime'; rentals: Record<string, number>; guns: GunEquipment[]; rig: string; plate: string; rewarded: string[]; exercises: number;
-  /** Supplies held, by catalog id, and which one the quick-use key spends. */
-  consumables: Record<string, number>; quickItem: string;
+  /** Old v1 saves keep counted supplies here until their one-time refund. */
+  consumables: Record<string, number>; quickItem: string; utilityChoices?: Partial<Record<'recovery' | 'combat', string>>;
   /** Owned supply types left in the locker, excluded from deployment and carried weight. */
   stowedSupplies?: string[];
   /** Which set of rank titles and badges the profile wears. */
@@ -32,7 +33,7 @@ export interface ArmoryProfile { carry: CarrySlots; version: 1; xp: number; vehi
   /** The head-mounted night-vision or thermal device worn, by catalog id. */
   vision: string; mobilityAid: string }
 export const STORAGE_KEY = 'blockplay.armory.v1';
-export function createProfile(): ArmoryProfile { return { carry: { main: 0, extra: null }, version: 1, xp: 0, vehicleSkins: { car: 'paint-issued', helicopter: 'paint-issued' }, credits: 1600, tokens: 300, owned: [...issuedItems], rentalClock: 'playtime', rentals: {}, guns: DEFAULT_VARIANTS.map(variant => ({ variant, skin: 'skin-issued', attachments: {} })), rig: 'rig-ilbv', plate: 'plate-none', rewarded: [], exercises: 0, consumables: {}, stowedSupplies: [], quickItem: '', rankSet: DEFAULT_RANK_SET, encikTone: DEFAULT_ENCIK_TONE, vision: 'vision-none', mobilityAid: STANDARD_WEBBING }; }
+export function createProfile(): ArmoryProfile { return { carry: { main: 0, extra: null }, version: 1, xp: 0, vehicleSkins: { car: 'paint-issued', helicopter: 'paint-issued' }, credits: 1600, tokens: 300, owned: [...issuedItems], rentalClock: 'playtime', rentals: {}, guns: DEFAULT_VARIANTS.map(variant => ({ variant, skin: 'skin-issued', attachments: {} })), rig: 'rig-ilbv', plate: 'plate-none', rewarded: [], exercises: 0, consumables: {}, utilityChoices: {}, stowedSupplies: [], quickItem: '', rankSet: DEFAULT_RANK_SET, encikTone: DEFAULT_ENCIK_TONE, vision: 'vision-none', mobilityAid: STANDARD_WEBBING }; }
 export const MAX_PROFILE_BALANCE = 1_000_000;
 const finiteBalance = (n: unknown, fallback: number) => typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(MAX_PROFILE_BALANCE, Math.floor(n))) : fallback;
 export function withStartingValues(profile: ArmoryProfile, level: number, credits: number, tokens: number): ArmoryProfile {
@@ -100,10 +101,18 @@ export function restoreProfile(raw: string | null, now = Date.now()): ArmoryProf
     if (value.consumables && typeof value.consumables === 'object') for (const [id, held] of Object.entries(value.consumables)) {
       if (itemById(id)?.category !== 'consumable') continue;
       const count = typeof held === 'number' && Number.isFinite(held) ? Math.max(0, Math.min(consumableLimit(itemById(id)), Math.floor(held))) : 0;
-      if (count) base.consumables[id] = count;
+      const item = itemById(id)!;
+      // Old stock is absent from the restored profile, so saving it completes the refund.
+      const oldPrice = id === 'kit-bandage' ? 150 : id === 'grenade-smoke' ? 80 : item.price;
+      base[item.currency] = Math.min(MAX_PROFILE_BALANCE, base[item.currency] + count * oldPrice);
     }
     base.stowedSupplies = Array.isArray(value.stowedSupplies) ? [...new Set<string>(value.stowedSupplies.filter((id: unknown) => typeof id === 'string' && itemById(id)?.category === 'consumable'))] : [];
     if (typeof value.quickItem === 'string' && itemById(value.quickItem)?.category === 'consumable') base.quickItem = value.quickItem;
+    base.utilityChoices = {};
+    for (const group of ['combat', 'recovery'] as const) {
+      const item = itemById(value.utilityChoices?.[group] ?? base.quickItem);
+      if (item?.category === 'consumable' && utilityChannel(item) === group && hasItemAccess(base, item.id)) base.utilityChoices[group] = item.id;
+    }
     // A set registered by code that is no longer loaded falls back to the default.
     if (isRankSet(value.rankSet)) base.rankSet = value.rankSet;
     if (value.encikTone === 'recruit' || value.encikTone === 'rank') base.encikTone = value.encikTone;
@@ -115,26 +124,21 @@ export function purchase(profile: ArmoryProfile, id: string, term?: WeaponTerm) 
   if (!item) return { profile, message: 'Item unavailable.' };
   if (term !== undefined && (!isWeaponTerm(term) || !canRentEquipment(item))) return { profile, message: 'Rental term unavailable for this item.' };
   if (isEnemyIssue(item)) return { profile, message: 'Not sold. Take one from the enemy on an expedition.' };
-  const supply = item.category === 'consumable';
   const rentable = canRentEquipment(item), rentalTerm = term ?? '1h';
-  if (!supply && !rentable && profile.owned.includes(id)) return { profile, message: 'Already owned. Equip it below.' };
+  if (!rentable && profile.owned.includes(id)) return { profile, message: 'Already owned. Equip it below.' };
   if (progression(profile.xp).level < (item.requiredLevel || 1)) return { profile, message: `Unlocks at level ${item.requiredLevel}. Earn XP in the range.` };
   const price = rentable ? weaponTermPrice(item, rentalTerm) : item.price;
   if (profile[item.currency] < price) return { profile, message: `Not enough ${item.currency}.` };
-  if (supply) {
-    const held = profile.consumables[id] || 0;
-    if (held >= consumableLimit(item)) return { profile, message: `You can carry ${consumableLimit(item)} of those.` };
-    return { profile: { ...profile, [item.currency]: profile[item.currency] - item.price,
-      consumables: { ...profile.consumables, [id]: held + 1 }, quickItem: profile.quickItem || id },
-      message: `${item.name} added to your supplies.` };
-  }
   const rentals = { ...profile.rentals };
   if (rentable) {
     const hours = WEAPON_TERMS.find(option => option.id === rentalTerm)!.hours;
     const remaining = Math.max(0, rentals[id] ?? 0) + hours * RENTAL_HOUR_MS;
     if (!Number.isSafeInteger(remaining)) return { profile, message: 'Rental duration limit reached.' };
     rentals[id] = remaining;
-    return { profile: { ...profile, [item.currency]: profile[item.currency] - price, rentals, owned: profile.owned.filter(ownedId => ownedId !== id) }, message: `${item.name} ${hasItemAccess(profile, id) ? 'extended by' : 'rented for'} ${hours} ${hours === 1 ? 'hour' : 'hours'}. Equip it in your loadout.` };
+    const extending = hasItemAccess(profile, id);
+    const stowedSupplies = item.category === 'consumable' && !extending
+      ? [...new Set([...(profile.stowedSupplies ?? []), id])] : profile.stowedSupplies;
+    return { profile: { ...profile, [item.currency]: profile[item.currency] - price, rentals, stowedSupplies, owned: profile.owned.filter(ownedId => ownedId !== id) }, message: `${item.name} ${extending ? 'extended by' : 'rented for'} ${hours} ${hours === 1 ? 'hour' : 'hours'}. Equip it in your loadout.` };
   }
   delete rentals[id];
   return { profile: { ...profile, [item.currency]: profile[item.currency] - price, rentals, owned: [...profile.owned, id] }, message: `${item.name} unlocked permanently.` };
@@ -183,11 +187,11 @@ export function purchaseFromVendor(profile: ArmoryProfile, id: string, price?: n
   const cost = typeof price === 'number' && Number.isFinite(price) ? Math.max(1, Math.floor(price)) : item.price;
   if (progression(profile.xp).level < (item.requiredLevel || 1)) return { profile, message: `Unlocks at level ${item.requiredLevel}. Earn XP in the range.`, purchased: false };
   if (profile[item.currency] < cost) return { profile, message: `Not enough ${item.currency}.`, purchased: false };
-  const held = profile.consumables[id] || 0;
-  if (held >= consumableLimit(item)) return { profile, message: `You can carry ${consumableLimit(item)} of those.`, purchased: false };
-  const next = { ...profile, [item.currency]: profile[item.currency] - cost,
-    consumables: { ...profile.consumables, [id]: held + 1 }, quickItem: id };
-  return { profile: next, message: `${item.name} bought for ${cost} ${item.currency === 'tokens' ? 'TK' : 'CR'} and readied.`, purchased: true };
+  if (!canRentEquipment(item)) return { profile, message: 'Already issued.', purchased: false };
+  const remaining = (profile.rentals[id] ?? 0) + RENTAL_HOUR_MS;
+  if (!Number.isSafeInteger(remaining)) return { profile, message: 'Rental duration limit reached.', purchased: false };
+  const next = equip({ ...profile, [item.currency]: profile[item.currency] - cost, rentals: { ...profile.rentals, [id]: remaining } }, id, 0);
+  return { profile: next, message: `${item.name} rented for one play hour and equipped.`, purchased: true };
 }
 /**
  * Buys the XP standing between a profile and its next level. The wallet pays
@@ -229,20 +233,24 @@ export function selectCarryWeapon(profile: ArmoryProfile, slot: 'main' | 'extra'
   if (!isMainWeapon(family) || family === (slot === 'main' ? carry.extra : carry.main) || !hasItemAccess(profile, profile.guns[family]?.variant)) return profile;
   return { ...profile, carry: { ...carry, [slot]: family } };
 }
-/** Stock stays owned when a supply type is left in the locker. */
+/** Packing a utility controls its field availability and carried weight. */
 export function isSupplyCarried(profile: ArmoryProfile, id: string) {
-  return (profile.consumables[id] ?? 0) > 0 && !(profile.stowedSupplies ?? []).includes(id);
+  return itemById(id)?.category === 'consumable' && hasItemAccess(profile, id) && !(profile.stowedSupplies ?? []).includes(id);
 }
 export function setSupplyCarried(profile: ArmoryProfile, id: string, carried: boolean): ArmoryProfile {
-  if (itemById(id)?.category !== 'consumable' || !(profile.consumables[id] > 0)) return profile;
+  if (itemById(id)?.category !== 'consumable' || !hasItemAccess(profile, id)) return profile;
   const stowed = new Set(profile.stowedSupplies ?? []);
   if (carried) stowed.delete(id); else stowed.add(id);
   return { ...profile, stowedSupplies: [...stowed] };
 }
 export function equip(profile: ArmoryProfile, id: string, family: number, vehicle: MotorVehicleKind = 'car'): ArmoryProfile {
   const item = itemById(id);
-  // Supplies are held by count rather than owned, so they select on that instead.
-  if (item?.category === 'consumable') return profile.consumables[id] ? { ...setSupplyCarried(profile, id, true), quickItem: id } : profile;
+  if (item?.category === 'consumable') {
+    if (!hasItemAccess(profile, id)) return profile;
+    const group = utilityChannel(item);
+    return { ...setSupplyCarried(profile, id, true), quickItem: id,
+      utilityChoices: group === 'reserve' ? profile.utilityChoices : { ...profile.utilityChoices, [group]: id } };
+  }
   if (!item || !hasItemAccess(profile, id) || !validWeaponIndex(family)) return profile;
   if (item.category === 'vehicleSkin') return { ...profile, vehicleSkins: { ...profile.vehicleSkins, [vehicle]: id } };
   if (item.category === 'rig' || item.category === 'plate' || item.category === 'vision' || item.category === 'mobilityAid') return { ...profile, [item.category]: id };
@@ -267,7 +275,7 @@ export function consumeItem(profile: ArmoryProfile, id: string): ArmoryProfile {
 export function isEquipped(profile: ArmoryProfile, item: ShopItem, family: number, vehicle: MotorVehicleKind = 'car') {
   const gun = profile.guns[family];
   if (item.category === 'weapon' && !hasItemAccess(profile, item.id)) return false;
-  if (item.category === 'consumable') return profile.quickItem === item.id;
+  if (item.category === 'consumable') return isSupplyCarried(profile, item.id);
   return item.category === 'vehicleSkin' ? profile.vehicleSkins[vehicle] === item.id : item.category === 'rig' ? profile.rig === item.id : item.category === 'plate' ? profile.plate === item.id : item.category === 'mobilityAid' ? profile.mobilityAid === item.id : item.category === 'vision' ? profile.vision === item.id : item.category === 'weapon' ? gun.variant === item.id && carriedFamilies(profile).includes(family) : item.category === 'skin' ? gun.skin === item.id :
     false;
 }
@@ -336,7 +344,7 @@ export interface ResolvedLoadout { mobilityAid?: string; vision?: WornVision;
   insert: InsertTraits; carriedFamilies: number[]; armorWeightKg: number; suppliesWeightKg: number; weapons: EquippedWeapon[]; armor: number; absorption: number; mobility: number; rigName: string; plateName: string; vehicleSkins: Record<MotorVehicleKind, string>;
   quickItem?: ShopItem; quickCount: number;
   /** Every supply carried in, by id: the utility belt's contents at the start. */
-  supplies: Record<string, number>; stowedSupplies?: readonly string[] }
+  utilityChoices?: ArmoryProfile['utilityChoices']; supplies: Record<string, number>; stowedSupplies?: readonly string[] }
 export function resolveLoadout(profile: ArmoryProfile, options: { deferRentalExpiry?: boolean } = {}): ResolvedLoadout {
   if (!options.deferRentalExpiry) profile = expireRentals(profile);
   const rig = itemById(profile.rig)!, plate = itemById(profile.plate)!;
@@ -355,11 +363,13 @@ export function resolveLoadout(profile: ArmoryProfile, options: { deferRentalExp
       traits: collectTraits(built.traits, ...fittings.map(part => part.traits)) };
     return applyFixedFittings(spec, fittings);
   });
-  const supplies = heldSupplies(Object.fromEntries(Object.entries(profile.consumables).filter(([id]) => isSupplyCarried(profile, id))));
+  const supplies = Object.fromEntries(ARMORY_CATALOG.filter(item => item.category === 'consumable' && !isEnemyIssue(item)
+    && !(profile.stowedSupplies ?? []).includes(item.id)
+    && (hasItemAccess(profile, item.id) || options.deferRentalExpiry && profile.rentals[item.id] === 0)).map(item => [item.id, 1]));
   const quickItem = supplies[profile.quickItem] ? itemById(profile.quickItem) : undefined;
-  const equippedIds = new Set([profile.rig, profile.plate, profile.vision, profile.mobilityAid, ...profile.guns.map(gun => gun.skin), ...Object.values(profile.vehicleSkins), EXTRA_SLOT_ID]);
+  const equippedIds = new Set([...Object.keys(supplies), profile.rig, profile.plate, profile.vision, profile.mobilityAid, ...profile.guns.map(gun => gun.skin), ...Object.values(profile.vehicleSkins), EXTRA_SLOT_ID]);
   const equipmentRentals = Object.fromEntries(Object.entries(profile.rentals).filter(([id]) => equippedIds.has(id) && !profile.owned.includes(id)));
-  return { equipmentRentals, mobilityAid: profile.mobilityAid ?? STANDARD_WEBBING, rigId: rig.id, plateId: plate.id, vision, weapons, carriedFamilies: carriedFamilies(options.deferRentalExpiry ? { ...profile, owned: [...profile.owned, ...Object.keys(profile.rentals)] } : profile), armorWeightKg: (rig.weightKg ?? 0) + (plate.weightKg ?? 0) + (visionItem?.weightKg ?? 0), suppliesWeightKg: beltWeightKg(supplies, supplyWeightKg), supplies, stowedSupplies: [...(profile.stowedSupplies ?? [])], vehicleSkins: { ...profile.vehicleSkins }, quickItem, quickCount: supplies[profile.quickItem] || 0, armor: plate.protection || 0, absorption: plate.absorption || 0, insert: insertTraits(plate), mobility: (rig.mobility || 1) * (plate.mobility || 1), rigName: rig.name, plateName: plate.name };
+  return { equipmentRentals, utilityChoices: { ...ISSUED_UTILITIES, ...profile.utilityChoices }, mobilityAid: profile.mobilityAid ?? STANDARD_WEBBING, rigId: rig.id, plateId: plate.id, vision, weapons, carriedFamilies: carriedFamilies(options.deferRentalExpiry ? { ...profile, owned: [...profile.owned, ...Object.keys(profile.rentals)] } : profile), armorWeightKg: (rig.weightKg ?? 0) + (plate.weightKg ?? 0) + (visionItem?.weightKg ?? 0), suppliesWeightKg: beltWeightKg(supplies, supplyWeightKg), supplies, stowedSupplies: [...(profile.stowedSupplies ?? [])], vehicleSkins: { ...profile.vehicleSkins }, quickItem, quickCount: supplies[profile.quickItem] || 0, armor: plate.protection || 0, absorption: plate.absorption || 0, insert: insertTraits(plate), mobility: (rig.mobility || 1) * (plate.mobility || 1), rigName: rig.name, plateName: plate.name };
 }
 /** Tick the session's independent lease balances; menus and pauses never call this. */
 export function tickLoadoutRentals(equipment: ResolvedLoadout, elapsedMs: number): ResolvedLoadout {
@@ -391,7 +401,10 @@ export function expireLoadoutRentals(equipment: ResolvedLoadout): ResolvedLoadou
   const [heldMain, ...others] = equipment.carriedFamilies;
   const main = available(heldMain) ? heldMain : 0;
   const extra = others.find(family => isMainWeapon(family) && available(family) && family !== main);
-  return { ...equipment, equipmentRentals, weapons,
+  const supplies = { ...equipment.supplies };
+  for (const id of expired) delete supplies[id];
+  const quickItem = equipment.quickItem && supplies[equipment.quickItem.id] ? equipment.quickItem : undefined;
+  return { ...equipment, equipmentRentals, weapons, supplies, quickItem, quickCount: quickItem ? 1 : 0, suppliesWeightKg: beltWeightKg(supplies, supplyWeightKg),
     ...(rigExpired ? { rigId: issued.rigId, rigName: issued.rigName } : {}),
     ...(plateExpired ? { plateId: issued.plateId, plateName: issued.plateName, armor: issued.armor, absorption: issued.absorption, insert: issued.insert } : {}),
     ...(equipment.mobilityAid && expired.includes(equipment.mobilityAid) ? { mobilityAid: STANDARD_WEBBING } : {}),

@@ -1,10 +1,11 @@
+import { utilityRecharge } from '../game/utility-recharge';
 import { useStreamerActive } from './StreamerMode';
 import ProfileBanner from './ProfileBanner';
 import MenuHeader from './MenuHeader';
 import { MenuButton, MenuSelect, MenuTabs } from './MenuControls';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Backpack, Check, ChevronRight, CircleHelp, Crosshair, Eye, Layers2, Package, Palette, Play, Shield, ShoppingBag } from 'lucide-react';
-import { ARMORY_CATALOG, byUnlock, consumableLimit, isEnemyIssue, isShopFamily, SHOP_PLATFORMS, itemById, type ShopItem } from '../game/armory-catalog';
+import { ARMORY_CATALOG, byUnlock, isEnemyIssue, isShopFamily, SHOP_PLATFORMS, itemById, type ShopItem } from '../game/armory-catalog';
 import { fittedVariantSpec, isSupplyCarried, previewLoadout, resolveLoadout, type ArmoryProfile, type EquippedWeapon } from '../game/armory-state';
 import { EXTRA_SLOT_ID, SIDEARM_FAMILY, isMainWeapon, restoreCarrySlots } from '../game/armory-slots';
 import { deploymentRentals, itemFitsSlot, loadoutEquipError, packedSupplyCount, slotItem, slotLabel, weaponSlot, type LoadoutSlot, type LoadoutTarget } from '../game/loadout-store';
@@ -63,7 +64,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
   const ui = knownEquipmentView(savedUi);
   const [ownedOnly, setOwnedOnly] = useScreenState(scope+'loadout-store.owned', false);
   const [term, setTerm] = useState<WeaponTerm>('1h'), [equipAfter, setEquipAfter] = useState(true), [renew, setRenew] = useState(false);
-  const [quantity, setQuantity] = useState(1), [tourStep, setTourStep] = useState(0);
+  const [tourStep, setTourStep] = useState(0);
   const modeMemory = useRef<Partial<Record<EquipmentMode, EquipmentSnapshot>>>({}), previousMode = useRef(mode), switchingMode = useRef(false);
   const inventory = mode === 'inventory', listOwned = inventory || ownedOnly;
   const root = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), initialFocus = useRef(true), pending = useRef(false);
@@ -105,18 +106,17 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
     const family = slot === 'main' ? carry.main : slot === 'extra' ? carry.extra ?? FPS_WEAPONS.findIndex((_, i) => isShopFamily(i) && isMainWeapon(i) && i !== carry.main) : slot === 'sidearm' ? SIDEARM_FAMILY : ui.family;
     setUi(u => ({ ...u, slot, family, fromCatalog: false, fromLocker: false, item: '', view: !inventory && slot === 'extra' && !hasItemAccess(profile, EXTRA_SLOT_ID) ? 'extra' : 'browse' }));
   };
-  const inspect = (i: ShopItem) => { setUi(u => ({ ...u, item: i.id, view: 'detail' })); setQuantity(1); };
+  const inspect = (i: ShopItem) => { setUi(u => ({ ...u, item: i.id, view: 'detail' })); };
   /** Locker items open with the destination they are worn in, so Equip targets the right slot. */
   const openLockerItem = (i: ShopItem) => {
     if (i.id === EXTRA_SLOT_ID) { openSlot('extra'); return; }
     const wornOn = i.category === 'skin' ? loadout.carriedFamilies.find(f => profile.guns[f].skin === i.id) : undefined;
     const vehicle: MotorVehicleKind = i.category === 'vehicleSkin' && profile.vehicleSkins.car !== i.id && profile.vehicleSkins.helicopter === i.id ? 'helicopter' : ui.vehicle;
     setUi(u => ({ ...u, slot: slotFor(i), family: i.family ?? wornOn ?? (i.category === 'skin' ? carry.main : u.family), vehicle, item: i.id, view: 'detail', fromLocker: true, fromCatalog: false, supplyType: 'all' }));
-    setQuantity(1);
   };
   const catalogContext = (i: ShopItem, family: number, vehicle: MotorVehicleKind, inspecting = false) => {
     const slot: LoadoutSlot = i.category === 'weapon' ? i.family === SIDEARM_FAMILY ? 'sidearm' : i.family === carry.extra ? 'extra' : 'main' : i.category === 'consumable' ? 'supplies' : i.category as LoadoutSlot;
-    setUi(u => ({ ...u, fromCatalog: inspecting, fromLocker: false, view: inspecting ? 'detail' : 'catalog', item: inspecting ? i.id : '', slot, family: i.family ?? family, vehicle, supplyType: i.supplyType === 'food' ? 'food' : 'all' })); if (inspecting) setQuantity(1);
+    setUi(u => ({ ...u, fromCatalog: inspecting, fromLocker: false, view: inspecting ? 'detail' : 'catalog', item: inspecting ? i.id : '', slot, family: i.family ?? family, vehicle, supplyType: i.supplyType === 'food' ? 'food' : 'all' }));
   };
   const rental = (extend = false, extra = false) => { setTerm('1h'); setRenew(extend); setEquipAfter(!extend); setUi(u => ({ ...u, view: 'rental', ...(extra ? { item: EXTRA_SLOT_ID, slot: 'extra', fromCatalog: false } : {}) })); };
   /** The readiness warning opens the extension step for the rental that is running out. */
@@ -202,7 +202,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
     if (!item) return;
     transact(() => store.buyLoadout(item.id, term, !renew && equipAfter && item.id !== EXTRA_SLOT_ID ? ui : undefined), item.id === EXTRA_SLOT_ID ? 'browse' : equipAfter && !renew ? 'home' : 'detail');
   };
-  const confirmSupply = () => { if (item) transact(() => { const changed = store.buyLoadout(item.id, undefined, ui, quantity); if (changed) setQuantity(1); return changed; }); };
+
   const actionButton = (action: ItemAction, footer = false) => {
     const buying = action.attrs['data-confirm-rental'] || action.attrs['data-buy-supply'];
     const equipping = action.attrs['data-equip-item'] || action.attrs['data-pack-supply'];
@@ -226,7 +226,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
     const vehicleTabs = ui.slot === 'vehicleSkin', tabbed = hasPlatformTabs || vehicleTabs;
     content = <section className="loadout-stack">{title(`${inventory ? 'Your' : 'Choose'} ${slotLabel(ui.slot).toLowerCase()}`)}
       {expiredExtra && !inventory ? <div className="loadout-notice"><p>Your extra slot rental has expired. Your main weapon remains equipped.</p><MenuButton onClick={() => go('extra')}>Rent extra slot</MenuButton></div> : <>
-        {ui.slot === 'supplies' && <p>Only packed supplies come with you, and each use is spent.</p>}
+        {ui.slot === 'supplies' && <p>Packed utilities recharge after use.</p>}
         {ui.slot === 'extra' && !expiredExtra && <div className="loadout-actions"><MenuButton data-store-outcome onClick={() => transact(() => store.selectCarrySlot('extra', null), 'home')}>Leave extra slot empty</MenuButton><MenuButton onClick={() => rental(true, true)}>Extend slot · {rentalTimeLeft(profile.rentals[EXTRA_SLOT_ID])}</MenuButton></div>}
         {ui.slot === 'extra' && !expiredExtra && <details><summary>Manage slot rental</summary><DiscardRental name="Extra main weapon slot" remainingMs={profile.rentals[EXTRA_SLOT_ID]} onDiscard={() => store.discardWeaponRental(EXTRA_SLOT_ID)} /></details>}
         {inventory && expiredExtra && <div className="loadout-notice">Your extra main slot is not rented.<MenuButton onClick={() => changeMode('store')}>Rent it in Store</MenuButton></div>}
@@ -238,7 +238,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
         </div>}
         <div className="loadout-items" id="loadout-platform-items" role={tabbed ? 'tabpanel' : undefined} aria-labelledby={tabbed ? hasPlatformTabs ? `loadout-platform-${ui.family}` : `loadout-vehicle-${ui.vehicle}` : undefined}>
           {hasPlatformTabs && ui.family === otherMainFamily && <p id="loadout-platform-in-use" className="loadout-platform-notice">Equipped in your other main slot. Choose a different platform here.</p>}
-          {!items.length && (inventory ? <div className="loadout-empty"><Package size={28} aria-hidden="true" /><h3>No {ui.slot === 'supplies' ? 'supplies in stock' : 'gear here yet'}</h3><MenuButton onClick={() => changeMode('store')}>Browse in Store</MenuButton></div>
+          {!items.length && (inventory ? <div className="loadout-empty"><Package size={28} aria-hidden="true" /><h3>No {ui.slot === 'supplies' ? 'utilities available' : 'gear here yet'}</h3><MenuButton onClick={() => changeMode('store')}>Browse in Store</MenuButton></div>
             : <div className="loadout-empty"><h3>You don’t own anything here yet</h3><MenuButton onClick={() => setOwnedOnly(false)}>Show all</MenuButton></div>)}
           {!!items.length && <div className="equipment-grid">{items.map(i => <EquipmentCard key={i.id} item={i} family={i.family ?? ui.family} vehicle={ui.vehicle} data-inventory-item={inventory ? i.id : undefined} data-item={i.id}
             status={itemStatus(profile, i, i.category !== 'consumable' && current?.id === i.id && isInLocker(profile, i))} onClick={() => inspect(i)} />)}</div>}
@@ -246,29 +246,21 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
       </>}
     </section>;
   } else if (ui.view === 'detail' && item) {
-    const supply = item.category === 'consumable', held = profile.consumables[item.id] ?? 0, full = held >= consumableLimit(item), locked = !available && level.level < (item.requiredLevel ?? 1);
-    const status = itemStatus(profile, item, !!equipped && !supply), carried = isSupplyCarried(profile, item.id);
-    const short = !inventory && supply && item.price * quantity > profile[item.currency];
-    const pack: ItemAction = { label: carried ? 'Packed · Leave in locker' : 'Pack owned stock', run: () => transact(() => store.bringSupply(item.id, !carried)), disabled: !held, pressed: carried, attrs: { 'data-pack-supply': true } };
+    const supply = item.category === 'consumable', locked = !available && level.level < (item.requiredLevel ?? 1);
+    const status = itemStatus(profile, item, !!equipped);
     action = inventory && !available ? { label: 'View in Store', run: () => changeMode('store'), attrs: { 'data-view-in-store': true } }
-      : supply ? inventory ? pack : { label: full ? 'Stock full' : locked ? `Unlocks at level ${item.requiredLevel}` : <>Buy & pack {quantity} · {priceLabel(item, item.price * quantity)}</>, run: confirmSupply, disabled: locked || full || held + quantity > consumableLimit(item) || short, attrs: { 'data-buy-supply': true } }
       : locked ? { label: `Unlocks at level ${item.requiredLevel}`, run: () => {}, disabled: true, attrs: {} }
       : available ? { label: equipped ? <><Check size={17} /> Equipped</> : 'Equip now', run: confirmEquip, disabled: !!equipped || !!equipError, attrs: { 'data-equip-item': true } }
       : { label: <>Choose rental duration <ArrowRight size={17} /></>, run: () => rental(), attrs: { 'data-choose-rental': true } };
     const buy = inventory && !available ? <div className="loadout-stack"><p>You don’t have this item. Your equipped gear is unchanged.</p>{actionButton(action)}<MenuButton onClick={() => go('browse')}>Show what I have instead</MenuButton></div>
-      : supply ? <div className="loadout-stack">
-        {inventory ? <div className="loadout-actions">{actionButton(action)}<MenuButton data-view-in-store onClick={() => changeMode('store')}>Buy more in Store</MenuButton></div>
-          : <><div className="loadout-actions loadout-buy-row"><label className="loadout-field">Quantity · {held} of {consumableLimit(item)} held<MenuSelect aria-label="Supply quantity" value={Math.min(quantity, Math.max(1, consumableLimit(item) - held))} disabled={full} onChange={e => setQuantity(Number(e.target.value))}>{Array.from({ length: Math.max(1, consumableLimit(item) - held) }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</MenuSelect></label>{actionButton(action)}</div>
-            {short && <p className="loadout-warning">Need {priceLabel(item, item.price * quantity - profile[item.currency])} more.</p>}
-            <MenuButton type="button" data-store-outcome data-pack-supply disabled={pack.disabled} aria-pressed={pack.pressed} onClick={pack.run}>{pack.label}</MenuButton>
-            <small>Buying packs all your stock of this item.</small></>}
-      </div>
       : <div className="loadout-stack">
         {locked && <div className="loadout-notice"><p>Reach level {item.requiredLevel} to rent this. You are level {level.level}: {Math.max(0, xpForLevel(item.requiredLevel ?? 1) - profile.xp).toLocaleString()} XP to go, or <StoreMoney amount={skipCostFrom(profile.xp, item.requiredLevel ?? 1)} currency="tokens" /> of levels. The rental is priced separately.</p></div>}
         {equipError && !locked && <div className="loadout-notice loadout-warning">{equipError}{expiredExtra && <MenuButton onClick={() => go('extra')}>Rent extra slot</MenuButton>}</div>}
         {!locked && item.category === 'weapon' && item.family !== SIDEARM_FAMILY && hasItemAccess(profile, EXTRA_SLOT_ID) && <label className="loadout-field">Equip in<MenuSelect aria-label="Equip destination" value={ui.slot} onChange={e => setUi(u => ({ ...u, slot: e.target.value as 'main' | 'extra' }))}><option value="main">Main weapon</option><option value="extra">Extra main</option></MenuSelect></label>}
         <div className="loadout-actions">{actionButton(action)}{profile.rentals[item.id] > 0 && <MenuButton data-extend-rental onClick={() => rental(true)}>Extend rental</MenuButton>}</div>
-        {!equipped && !locked && <small>Replaces {current?.name ?? 'the empty slot'} in your {slotLabel(ui.slot).toLowerCase()}.</small>}
+        {supply && <small>Recharges in {utilityRecharge(item.id)}s after use.</small>}
+        {supply && equipped && <MenuButton data-pack-supply onClick={() => transact(() => store.bringSupply(item.id, false))}>Leave in locker</MenuButton>}
+        {!supply && !equipped && !locked && <small>Replaces {current?.name ?? 'the empty slot'} in your {slotLabel(ui.slot).toLowerCase()}.</small>}
         {profile.rentals[item.id] > 0 && <details><summary>Manage rental</summary><DiscardRental key={item.id} name={item.name} remainingMs={profile.rentals[item.id]} onDiscard={() => store.discardWeaponRental(item.id)} /></details>}
       </div>;
     content = <section className="loadout-stack">
@@ -329,7 +321,7 @@ function Locker({ profile, heading, onOpen }: { profile: ArmoryProfile; heading:
     if (i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision') return profile[i.category] === i.id ? slotLabel(i.category) : null;
     return null;
   };
-  const note = (i: ShopItem, worn: string | null) => worn ?? (i.category === 'weapon' ? FPS_WEAPONS[i.family!].name : i.category === 'consumable' ? `Up to ${consumableLimit(i)}` : i.category === 'loadout' ? 'Second main weapon' : i.category === 'skin' ? 'Weapon skin' : i.category === 'vehicleSkin' ? 'Vehicle skin' : slotLabel(i.category as LoadoutSlot));
+  const note = (i: ShopItem, worn: string | null) => worn ?? (i.category === 'weapon' ? FPS_WEAPONS[i.family!].name : i.category === 'consumable' ? `${utilityRecharge(i.id)}s recharge` : i.category === 'loadout' ? 'Second main weapon' : i.category === 'skin' ? 'Weapon skin' : i.category === 'vehicleSkin' ? 'Vehicle skin' : slotLabel(i.category as LoadoutSlot));
   const rentalCount = owned.filter(i => !profile.owned.includes(i.id) && profile.rentals[i.id] > 0).length;
   return <section className="loadout-stack loadout-locker">
     <div><h2 ref={heading} tabIndex={-1}>Your locker</h2><p>{owned.length} items · {rentalCount} {rentalCount === 1 ? 'rental' : 'rentals'}</p></div>

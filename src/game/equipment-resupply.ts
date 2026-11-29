@@ -1,13 +1,13 @@
 import { refillCarrier } from './reserve-carrier';
 import { startingMagazineInventory } from './ammo-pools';
-import { consumableLimit, itemById } from './armory-catalog';
+import { itemById } from './armory-catalog';
 import type { WeaponSpec, WeaponState } from './fps-rules';
 import { availableMagazineSlots, type MagazineInventory, type RigMagazine } from './magazine-inventory';
 
 /** A reusable station definition: other modes can provide different stock. */
 export interface EquipmentStock { ammunition: boolean; supplies: Readonly<Record<string, number>> }
 export const RANGE_EQUIPMENT_STOCK: EquipmentStock = { ammunition: true, supplies: {
-  'grenade-frag': 2, 'grenade-smoke': 2, 'kit-bandage': 3, 'kit-first-aid': 1, 'kit-plates': 2, 'kit-ammo': 2,
+  'grenade-frag': 1, 'grenade-smoke': 1, 'kit-bandage': 1, 'kit-first-aid': 1, 'kit-plates': 1, 'kit-ammo': 1,
 } };
 export function rangeEquipmentStock(held: Readonly<Record<string, number>>, stowed: readonly string[] = []): EquipmentStock {
   const supplies = { ...RANGE_EQUIPMENT_STOCK.supplies };
@@ -48,7 +48,7 @@ export function resupplyEquipment(states: WeaponState[], specs: readonly WeaponS
   }
   for (const [id, amount] of Object.entries(stock.supplies)) {
     const item = itemById(id); if (item?.category !== 'consumable' || !Number.isFinite(amount) || amount < 0) continue;
-    const goal = Math.min(consumableLimit(item), Math.floor(amount)), held = supplies[id] ?? 0;
+    const goal = Math.min(1, Math.floor(amount)), held = supplies[id] ?? 0;
     if (held < goal) { items += goal - held; supplies[id] = goal; }
   }
   return { rounds, items };

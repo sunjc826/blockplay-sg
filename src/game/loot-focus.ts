@@ -1,4 +1,4 @@
-import { consumableLimit, itemById, type ItemTier, type ShopItem } from './armory-catalog';
+import { itemById, type ItemTier, type ShopItem } from './armory-catalog';
 import { calibreOf, weaponCalibre, type FieldLoot } from './expedition-loot';
 import { supplyProfile } from './fps-healing';
 import { FPS_WEAPONS, type WeaponSpec } from './fps-rules';
@@ -117,12 +117,16 @@ export interface LootCardContext {
   armor: number;
   /** Supplies on the belt, by catalogue id. */
   belt: Readonly<Record<string, number>>;
+  utilityCooling?: boolean;
   /** The guns carried, with their reserves, and the family in hand. */
   carried: readonly CarriedGun[]; inHand: number;
 }
 
-/** Room left on the belt for one more of `id`. */
-export const beltRoom = (belt: Readonly<Record<string, number>>, id: string) => Math.max(0, consumableLimit(itemById(id)) - (belt[id] ?? 0));
+/** A ready duplicate stays available on the ground. */
+export function utilityPickup(held: Readonly<Record<string, number>>, id: string, cooling: boolean) {
+  if (!(held[id] > 0)) return 'unlock';
+  return cooling ? 'recharge' : 'ready';
+}
 
 const trend = (now: number, was: number, higherIsBetter = true): LootStat['trend'] =>
   Math.abs(now - was) < 1e-6 ? undefined : (now > was) === higherIsBetter ? 'up' : 'down';
@@ -175,17 +179,17 @@ export function lootCard(loot: FieldLoot, context: LootCardContext): LootCard {
   }
   // Everything else is a supply, and it goes on the belt to be used later.
   const kind = utilityKind(item), slot = kind ? utilitySlot(kind) : undefined;
-  const held = item ? context.belt[item.id] ?? 0 : 0, room = item ? beltRoom(context.belt, item.id) : 0;
+  const held = item ? context.belt[item.id] ?? 0 : 0, pickup = utilityPickup(context.belt, item?.id ?? '', !!context.utilityCooling);
   const { health = 0, armor = 0, reserve = 0 } = item?.effect ?? {};
   const stats: LootStat[] = [
     ...(health ? [{ label: 'HEALTH', value: `+${health}` }] : []), ...(armor ? [{ label: 'ARMOR', value: `+${armor}` }] : []),
     ...(reserve ? [{ label: 'MAGAZINES', value: '+2' }] : []),
     ...(item?.foodEffects ?? []).map(effect => ({ label: FOOD_EFFECTS[effect.kind].label.toUpperCase(), value: `${effect.seconds}s`, trend: 'up' as const })),
     ...(item?.grenade ? [{ label: 'FUSE', value: `${item.grenade.fuse}s` }, { label: 'THROW', value: `${item.grenade.throwSpeed}m/s` }] : item?.category === 'consumable' ? [{ label: 'USE', value: `${supplyProfile(item).seconds.toFixed(1)}s` }] : []),
-    { label: 'CARRIED', value: `${held}/${consumableLimit(item)}` },
+    { label: 'CARRIED', value: held ? 'Equipped' : 'Available' },
   ];
   const type = item?.grenade ? 'Grenade' : item?.supplyType === 'food' ? 'Food' : 'Medical';
-  return { ...base, type, stats, action: 'Pick up',
+  return { ...base, type, stats, action: pickup === 'unlock' ? 'Pick up' : 'Recharge',
     detail: slot ? `${item?.effect?.reserve ? 'Automatic ammo reserve' : item?.grenade ? 'G · Combat wheel' : 'F · Recovery wheel'} · ${slot.label}` : 'To your belt',
-    ...(item && slot && !room ? { blocked: `${slot.label} slot full` } : {}) };
+    ...(pickup === 'ready' ? { blocked: 'Slot already ready' } : { note: pickup === 'unlock' ? 'Unlocks for this match' : 'Instantly readies this slot' }) };
 }

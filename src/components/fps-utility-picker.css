@@ -15,3 +15,12 @@
 .fps-utility-hub button{min-height:32px;padding:4px 14px;border:1px solid #ffffff35;border-radius:6px;background:#ffffff0c;color:var(--hud-ink);font:11px system-ui;cursor:pointer;touch-action:manipulation}
 .fps-game:has(.fps-utility-picker) .fps-radio{opacity:.12}
 @media(max-width:720px),(max-height:560px){.fps-utility-hub{gap:4px}.fps-utility-hub>strong{font-size:12px}.fps-utility-hub ul{font-size:9px}.fps-utility-hub>span{font-size:9px}.fps-utility-hub button{min-height:44px}}
+
+.fps-utility-ring{--charge-color:#a8edd1;--charge-track:#465451}
+.fps-utility-picker[data-charging] .fps-utility-ring{--charge-color:#ffcf85}
+.fps-utility-option{border-radius:50%;padding:7px;background:radial-gradient(circle at 48% 35%,#33483e,#11201c 78%)}
+.fps-utility-charge-ring{position:absolute;inset:2px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,var(--charge-color) 0 var(--recharged),var(--charge-track) var(--recharged) 100%);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+.fps-utility-option[data-current]{outline:2px solid var(--hud-gold);outline-offset:1px}
+.fps-utility-charge-status{display:inline-flex;align-items:center;gap:6px;color:var(--charge-color);font:700 11px/1.2 system-ui;font-variant-numeric:tabular-nums}
+.fps-utility-charge-status i{width:12px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
+.fps-utility-picker[data-charging] .fps-utility-charge-status i{width:14px;height:14px;border:0;border-radius:50%;transform:none;background:conic-gradient(var(--charge-color) var(--recharged),var(--charge-track) var(--recharged));mask:radial-gradient(farthest-side,transparent 62%,#000 68%)}

@@ -31,12 +31,12 @@ export const utilitySlot = (kind: string) => UTILITY_SLOTS.find(slot => slot.kin
 /** KeyboardEvent.key is the digit for both the number row and the numeric keypad. */
 export const utilitySlotForKey = (key: string) => UTILITY_SLOTS.find(slot => slot.key === key);
 
-/** Held counts, cleaned: only consumables, whole numbers, capped as the profile caps them. */
+/** One entry for each carried utility, including loadouts from before the switch to recharge. */
 export function heldSupplies(consumables: Readonly<Record<string, number>>): Record<string, number> {
   const held: Record<string, number> = {};
   for (const [id, count] of Object.entries(consumables)) {
     if (itemById(id)?.category !== 'consumable' || typeof count !== 'number' || !Number.isFinite(count)) continue;
-    const whole = Math.max(0, Math.min(consumableLimit(itemById(id)), Math.floor(count)));
+    const whole = Math.max(0, Math.min(1, Math.floor(count)));
     if (whole) held[id] = whole;
   }
   return held;

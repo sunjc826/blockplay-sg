@@ -22,7 +22,7 @@ const item = (id: string, name: string, tier: ShopItem['tier'], requiredLevel: n
 export const OICW_AMMUNITION: ShopItem = { ...item('oicw', '20 mm launcher round', 'Mythic', 1, 0, .15, 70, 3, [blast(100, 4)], 'Integral launcher ammunition. Impact burst, 4 m blast; fired from Peace Offering and Win-Win Cooperation, not thrown by hand.', { trigger: 'impact', bounce: 0 }), source: 'enemy', specialist: true };
 export const GRENADE_CATALOG: readonly ShopItem[] = [
   item('frag', 'Frag grenade', 'Issued', 1, 110, .4, 14, 3.5, [blast(100, 6)], 'Scored steel fragments: 100 damage, 6 m blast.'),
-  item('smoke', 'Smoke grenade', 'Issued', 1, 80, .45, 14, 1.5, [cloud(6, 25)], 'White smoke activates on landing after the fuse, blocking sight within 6 m for 25 s.', { trigger: 'ground' }),
+  item('smoke', 'Smoke grenade', 'Issued', 1, 0, .45, 14, 1.5, [cloud(6, 25)], 'White smoke activates on landing after the fuse, blocking sight within 6 m for 25 s.', { trigger: 'ground' }),
   item('stun', 'Stun grenade', 'Field', 2, 190, .35, 15, 1.5, [condition('dazed', 8, 3, 1, { facing: true }), condition('deafened', 12, 5)], 'Flash dazes for 3 s; bang deafens for 5 s. Players take half daze time.'),
   item('chilli', 'Chilli padi mini-frag', 'Field', 3, 240, .2, 16, 3, [blast(115, 6, .3)], 'Dense filler hits for 115 within 6 m; the wire coil sends 30% through plates.', {}, 'Small but chilli padi.'),
   item('fogging', 'Town council fogging canister', 'Field', 3, 210, .6, 13, 1, [cloud(9, 35), { kind: 'repel', radius: 9, seconds: 35 }], 'Activates on landing after the fuse. Thermal fog blocks sight and insecticide drives bots out for 35 s.', { trigger: 'ground' }, 'The fogging man comes round at five, and every window on the block shuts.'),

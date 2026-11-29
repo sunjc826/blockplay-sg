@@ -19,18 +19,14 @@ import './equipment-card.css';
 export type ItemStatusTone = 'equipped' | 'rented' | 'owned' | 'locked' | 'available';
 export type ItemStatus = { tone: ItemStatusTone; label: string };
 
-/** Usable now: supplies in stock, or gear that is owned or rented. */
+/** Items currently available through issue or an active rental. */
 export const isInLocker = (profile: ArmoryProfile, item: ShopItem) =>
-  item.category === 'consumable' ? (profile.consumables[item.id] ?? 0) > 0 : hasItemAccess(profile, item.id);
+  hasItemAccess(profile, item.id);
 
 export function itemStatus(profile: ArmoryProfile, item: ShopItem, equipped: boolean): ItemStatus {
   const locked = progression(profile.xp).level < (item.requiredLevel ?? 1);
   const required: ItemStatus = { tone: 'locked', label: `Level ${item.requiredLevel} required` };
-  if (item.category === 'consumable') {
-    const held = profile.consumables[item.id] ?? 0, packed = isSupplyCarried(profile, item.id);
-    if (held) return { tone: packed ? 'equipped' : 'owned', label: `${held} in stock · ${packed ? 'Packed' : 'In locker'}` };
-    return locked ? required : { tone: 'available', label: 'None in stock' };
-  }
+  if (item.category === 'consumable') equipped = isSupplyCarried(profile, item.id);
   const rental = profile.owned.includes(item.id) ? 0 : profile.rentals[item.id] ?? 0;
   const time = rental > 0 ? rentalTimeLeft(rental) : '';
   if (equipped) return { tone: 'equipped', label: time ? `Equipped · ${time}` : 'Equipped' };
@@ -41,7 +37,6 @@ export function itemStatus(profile: ArmoryProfile, item: ShopItem, equipped: boo
 
 /** Prices read the same everywhere: per unit for supplies, per hour of play for rentals. */
 export function ItemPrice({ item }: { item: ShopItem }) {
-  if (item.category === 'consumable') return <><StoreMoney amount={item.price} currency={item.currency} /> each</>;
   if (canRentEquipment(item)) return <>From <StoreMoney amount={weaponTermPrice(item, '1h')} currency={item.currency} /> / play hour</>;
   return <>Free</>;
 }

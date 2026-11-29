@@ -3,7 +3,7 @@ import { CONSUMABLE_LIMIT, itemById } from './armory-catalog';
 import { variantSpec } from './armory-state';
 import type { FieldLoot } from './expedition-loot';
 import { FPS_WEAPONS } from './fps-rules';
-import { ammoTarget, beltRoom, focusLoot, lookLimit, lootCard, LOOT_REACH, MAX_RESERVE, type CarriedGun, type LootCardContext } from './loot-focus';
+import { ammoTarget, utilityPickup, focusLoot, lookLimit, lootCard, LOOT_REACH, MAX_RESERVE, type CarriedGun, type LootCardContext } from './loot-focus';
 
 const loot = (id: string, x: number, z: number, patch: Partial<FieldLoot> = {}): FieldLoot =>
   ({ id, zoneId: 'marina-bay', kind: 'medical', catalogId: 'kit-bandage', name: 'Elastic bandage', tier: 'Issued', x, z, amount: 25, ...patch });
@@ -93,10 +93,12 @@ describe('the loot card', () => {
     expect(lootCard(plates, context()).swap?.note).toBe('Rated for GPMG rounds · 7% movement cost · Scent reveals you to enemies');
     expect(lootCard({ ...plates, catalogId: 'plate-pineapple' }, context()).swap?.note).toContain('20% deflect chance');
   });
-  it('sends supplies to their belt slot, and says when the slot is full', () => {
+  it('offers a match unlock, a recharge, or leaves an already-ready duplicate on the ground', () => {
     const bandage = loot('bandage', 0, 0);
     expect(lootCard(bandage, context())).toMatchObject({ action: 'Pick up', detail: 'F · Recovery wheel · Bandage', type: 'Medical' });
-    expect(lootCard(bandage, context({ belt: { 'kit-bandage': CONSUMABLE_LIMIT } })).blocked).toBe('Bandage slot full');
+    expect(lootCard(bandage, context({ belt: { 'kit-bandage': CONSUMABLE_LIMIT } })).blocked).toBe('Slot already ready');
+    expect(lootCard(bandage, context({ belt: { 'kit-bandage': 1 }, utilityCooling: true }))).toMatchObject({ action: 'Recharge', note: 'Instantly readies this slot' });
+    expect(lootCard(bandage, context({ utilityCooling: true }))).toMatchObject({ action: 'Pick up', note: 'Unlocks for this match' });
     expect(lootCard(loot('food', 0, 0, { catalogId: 'food-curry-puff', name: 'Curry puff' }), context()).detail).toBe('F · Recovery wheel · Food');
   });
   it('sends loose rounds to a carried gun of their calibre, and refuses the rest', () => {
@@ -113,7 +115,7 @@ describe('the loot card', () => {
     expect(ammoTarget(5.56, carried, 2)?.family).toBe(0);
     expect(ammoTarget(5.56, [gun(0, MAX_RESERVE), gun(1, MAX_RESERVE)], 0)).toBeNull();
     expect(ammoTarget(12.7, carried, 0)).toBeNull();
-    expect(beltRoom({ 'kit-bandage': CONSUMABLE_LIMIT - 1 }, 'kit-bandage')).toBe(1);
+    expect(utilityPickup({}, 'kit-bandage', false)).toBe('unlock');
   });
   it('does not treat another feed type as compatible when replacing a gun', () => {
     const found = itemById('sar-vanguard')!;
