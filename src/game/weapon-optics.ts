@@ -347,13 +347,12 @@ export { SCOPE_TUBE };
 export const magnifiedSightWeight = (sight: WeaponSight | undefined) =>
   sight?.scopeFocus ? THREE.MathUtils.smoothstep(sight.magnification, 1.01, 1.5) : 0;
 
-/** Enlarge each authored aperture by 50% relative to the shorter screen edge. */
+/** Frame the mounted scope at its tuned size at every zoom setting, including 1×. */
 export function aimedSightViewFov(sight: WeaponSight | undefined, aspect: number, cant: number) {
-  const weight = magnifiedSightWeight(sight) * (1 - cant);
-  if (!weight) return ADS_VIEW_FOV;
+  if (!sight?.scopeFocus || cant === 1) return ADS_VIEW_FOV;
   const scale = 1.5 * Math.min(1, aspect);
   const scopedFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(ADS_VIEW_FOV / 2)) / scale));
-  return THREE.MathUtils.lerp(ADS_VIEW_FOV, scopedFov, weight);
+  return THREE.MathUtils.lerp(scopedFov, ADS_VIEW_FOV, cant);
 }
 
 /** The target covers only the lens, so crop FOV as well as applying magnification. */

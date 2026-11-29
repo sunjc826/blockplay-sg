@@ -18334,3 +18334,7 @@ The night-vision smoke measures turn, reversal, vertical shading, settling, peri
 ## 2026-11-29 Selected magnified scope framing
 
 The scope tuner selection increases each magnified optic's original diameter by 50%. At full aim, Peace Offering spans about 39% of the shorter screen edge, Smart Power 63%, and Foreign Intervention 69%. Landscape and portrait projection tests and the browser autofocus checks passed at this setting.
+
+## 2026-11-30 Variable scope housing size
+
+The equipped scope now determines its aimed framing at every zoom setting. Bilateral Accord's rifle and launcher keep the same opening throughout the 1×–3× transition. Its outer blur still follows the selected power. Chrome measured a 278.56 px opening at both settings on a 1280 × 800 viewport and 135.80 px on a 390 × 844 viewport. Smart Power and Foreign Intervention also held their diameters at every detent. The typecheck and 64 focused tests passed.

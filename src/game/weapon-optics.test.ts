@@ -7,6 +7,8 @@ import { aimedSightViewFov, createScopeRenderer, fitWeaponOptic, getWeaponSight,
 import { ADS_VIEW_FOV, ADS_WORLD_FOV, FPS_WEAPONS, HIP_FOV, aimWorldFov, magnifiedFov, opticMagnification } from './fps-rules';
 import { createProfile, equip, purchase, resolveLoadout, restoreProfile } from './armory-state';
 import { itemById } from './armory-catalog';
+import { recoverProxyWeapon } from './proxy-equipment';
+import { QTS_LAUNCHER, QTS_RIFLE } from './weapon-modes';
 import { buildProxyWeapon } from './proxy-weapon-models';
 import { MINI_REFLEX_WINDOW, windowRadius, type SightWindow } from './weapon-sight-housings';
 
@@ -49,6 +51,25 @@ describe('fixed weapon optics', () => {
       expect(magnifiedSightWeight(sight)).toBe(0);
       remove(); model.dispose();
     }
+  });
+
+  it.each([QTS_RIFLE, QTS_LAUNCHER])('keeps the Bilateral Accord aperture fixed throughout its 1×–3× zoom (family %i)', family => {
+    const kit = resolveLoadout(recoverProxyWeapon(createProfile(), 'cc-bilateral', 0));
+    const model = buildProxyWeapon('cc-qts11', true, family === QTS_RIFLE ? 'rifle' : 'launcher');
+    const remove = fitWeaponOptic(model.root, kit.weapons[family]);
+    const sight = getWeaponSight(model.root)!;
+    expect(sight.liveAtOne).toBe(true);
+    for (const aspect of [16 / 9, 9 / 16]) {
+      sight.magnification = 3;
+      const fullPowerFov = aimedSightViewFov(sight, aspect, 0);
+      for (const power of [1, 1.01, 1.25, 1.5, 2, 3]) {
+        sight.magnification = power;
+        expect(aimedSightViewFov(sight, aspect, 0)).toBe(fullPowerFov);
+      }
+      sight.magnification = 1;
+      expect(magnifiedSightWeight(sight)).toBe(0);
+    }
+    remove(); model.dispose();
   });
 
   it('keeps red dots and holographic windows at 1× even with a narrower authored aim FOV', () => {
