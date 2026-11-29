@@ -62,10 +62,15 @@ try{
   await evaluate("document.querySelector('[data-preset=high]').click()");
   await wait("document.querySelector('#world canvas').dataset.shadowMapSize==='2048'&&document.querySelector('#world canvas').dataset.bloom==='true'");
   const toggleFocus = "[...document.querySelectorAll('#graphics-review-settings label')].find(l=>l.textContent.includes('Depth of field')).querySelector('input').click()";
-  for (const enabled of [true, false]) {
-    await evaluate(toggleFocus);
-    await wait(`document.querySelector('#world canvas').dataset.depthOfField==='${enabled}'`);
-  }
+  const focusActive = "document.querySelector('#world canvas').dataset.depthOfField";
+  await evaluate(toggleFocus);
+  await wait(`window.hud.aiming && ${focusActive}==='true'`);
+  await evaluate('window.engine.toggleAim()');
+  await wait(`window.hud.aimProgress<.01 && ${focusActive}==='false'`);
+  await evaluate('window.engine.toggleAim()');
+  await wait(`window.hud.aimProgress>.99 && ${focusActive}==='true'`);
+  await evaluate(toggleFocus);
+  await wait(`window.hud.aiming && ${focusActive}==='false'`);
   await evaluate('window.engine.dispose()');
   assert.deepEqual(errors,[]);console.log('Performance:',JSON.stringify(performance));
   await fs.writeFile(new URL('results.json',output),JSON.stringify({checked,focus,performance,errors},null,2));

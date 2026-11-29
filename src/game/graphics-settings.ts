@@ -34,7 +34,7 @@ export interface GraphicsSettings {
   lensEffects: boolean;
   /** Subtle glow around bright world lights, before the weapon and reticle draw. */
   bloom: boolean;
-  /** Focus world scenery at the distance under the centre of the view. */
+  /** Focus world scenery at the distance under the sights while aiming. */
   depthOfField: boolean;
   /** Screen-space sunlight shafts, using the world depth buffer. */
   godRays: SunRayQuality;

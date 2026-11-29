@@ -82,8 +82,8 @@ window.verifyDepthOfField = () => {
   far.position.z = -40; far.scale.set(200, 200, 1);
   testScene.add(far, near);
   const effect = createWorldOcclusion(renderer, testScene, testCamera);
-  function contrast(enabled) {
-    effect.render(false, false, false, false, 'off', false, undefined, enabled);
+  function contrast(strength) {
+    effect.render(false, false, false, false, 'off', false, undefined, strength);
     const image = pixels(), {width, height} = renderer.domElement;
     return [.25, .75].map(fraction => {
       const start = (Math.floor(height / 2) * width + Math.floor(width * fraction)) * 4;
@@ -93,9 +93,9 @@ window.verifyDepthOfField = () => {
   }
   try {
     near.position.x = -4.6;
-    const off = contrast(false), nearFocus = contrast(true);
+    const off = contrast(0), nearFocus = contrast(1);
     near.position.x = -5.4;
-    const farFocus = contrast(true), restored = contrast(false);
+    const farFocus = contrast(1), restored = contrast(0);
     return {off, nearFocus, farFocus, restored};
   } finally {
     effect.dispose(); geometry.dispose(); stripes.dispose();

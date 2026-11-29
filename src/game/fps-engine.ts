@@ -5466,7 +5466,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         graphics.bloom && !vision.thermal && !nvgAiming,
         normalWorldView && graphics.rainReflections, normalWorldView && graphics.waterReflections,
         normalWorldView ? graphics.godRays : 'off', normalWorldView, sunBlocker,
-        normalWorldView && graphics.depthOfField));
+        normalWorldView && opticActive && graphics.depthOfField ? THREE.MathUtils.smoothstep(aimProgress, 0.2, 1) : 0));
       canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled);
       canvas.dataset.godRays = String(occlusion.godRaysEnabled);
       canvas.dataset.smaa = String(occlusion.smaaEnabled);

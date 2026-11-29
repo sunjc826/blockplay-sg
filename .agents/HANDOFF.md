@@ -18292,3 +18292,7 @@ Typecheck, 29 menu and route tests and the responsive menu browser smoke passed.
 Settings → Graphics has a device-saved depth-of-field checkbox, initially off on every preset. The world output shader samples the depth at the center of the screen and softens scenery at other distances. The effect uses the existing depth buffer and draws before first-person equipment and HUD overlays. Thermal, night-vision aiming, overview and software rendering retain their existing views.
 
 Chrome on Metal verified that foreground and background stripes exchange focus and recover their original contrast when disabled. The graphics smoke also toggled the checkbox on and off in the running first-person engine. The graphics settings tests cover saved preferences and migration.
+
+## 2026-11-29 Depth of field follows aiming
+
+The depth-of-field preference now applies only as a first-person weapon comes up to its sights. Blur strength follows the aiming animation in both directions. Hip fire and exploration use zero blur. Chrome on Metal verified lowering and raising the sights with the checkbox enabled and disabling the effect while still aiming. Typecheck and 31 graphics and scope tests passed.

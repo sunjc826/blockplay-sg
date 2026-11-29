@@ -45,16 +45,17 @@ export function createDepthOfField(output: OutputPass, depth: DepthTexture) {
   Object.assign(material.uniforms, {
     sceneDepth: { value: depth }, cameraClip: { value: cameraClip }, blurFootprint: { value: blurFootprint },
   });
-  return (enabled: boolean, camera: PerspectiveCamera, width: number, height: number) => {
-    const desired = enabled ? focused : plain;
+  return (strength: number, camera: PerspectiveCamera, width: number, height: number) => {
+    const desired = strength > 0 ? focused : plain;
     if (material.fragmentShader !== desired) {
       material.fragmentShader = desired;
       material.needsUpdate = true;
     }
-    if (enabled) {
+    if (strength > 0) {
       cameraClip.set(camera.near, camera.far);
       // A disc radius of 0.45% of the viewport height, independent of render scale.
-      blurFootprint.set(0.0045 * height / width, 0.0045);
+      const radius = 0.0045 * strength;
+      blurFootprint.set(radius * height / width, radius);
     }
   };
 }

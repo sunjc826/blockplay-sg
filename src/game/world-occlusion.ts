@@ -142,8 +142,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     },
     /** Draws the world to the canvas, with occlusion when `want` and the GPU allow. Returns whether it was applied.
      * `sunBlocker` is drawn later by the caller, over this picture; here it only shades the god rays. */
-    render(want: boolean, wantBloom = getGraphicsSettings().bloom, wantRainReflections = getGraphicsSettings().rainReflections, wantWaterReflections = getGraphicsSettings().waterReflections, wantGodRays: SunRayQuality = getGraphicsSettings().godRays, wantWaterSurface = true, sunBlocker?: SunRayBlocker, wantDepthOfField = getGraphicsSettings().depthOfField) {
-      depthOfFieldEnabled = supported && wantDepthOfField;
+    render(want: boolean, wantBloom = getGraphicsSettings().bloom, wantRainReflections = getGraphicsSettings().rainReflections, wantWaterReflections = getGraphicsSettings().waterReflections, wantGodRays: SunRayQuality = getGraphicsSettings().godRays, wantWaterSurface = true, sunBlocker?: SunRayBlocker, depthOfFieldStrength = 0) {
+      depthOfFieldEnabled = supported && depthOfFieldStrength > 0;
       smaaEnabled = supported && getGraphicsSettings().smaa;
       // Release optional full-resolution buffers when the player switches back to a light preset.
       if (!smaaEnabled && smaa) { smaa.dispose(); smaaTarget!.dispose(); smaa = null; smaaTarget = null; }
@@ -206,7 +206,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       const colorGrade = scene.userData.colorGrade as ColorGrade | undefined;
       gradeApplied = grade.set(colorGrade);
       dome?.draw(renderer, camera, gradeApplied ? colorGrade! : null);
-      setDepthOfField!(depthOfFieldEnabled, camera, picture.width, picture.height);
+      setDepthOfField!(depthOfFieldStrength, camera, picture.width, picture.height);
       output!.render(renderer, picture, picture, 0, false);
       if (godRaysEnabled) sunRays!.render(picture, sceneTarget!.depthTexture!, wantGodRays as Exclude<SunRayQuality, 'off'>, sun!, sunUv, rayStrength, sunBlocker);
       renderer.autoClear = autoClear;
