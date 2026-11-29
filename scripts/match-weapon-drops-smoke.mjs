@@ -69,8 +69,6 @@ try {
  await wait(`hud.lootCard?.name==='G36'`);
  assert.match(await evaluate('hud.lootCard.note'),/Full magazine.*spare ammo/);
  await screenshot(mode+'-keyboard');
- await send('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA'});
- await wait(`JSON.parse(document.querySelector('#world canvas').dataset.movement).speed>1`);
  // Fire on the first rendered pickup frame, including on a slow renderer.
  await evaluate(`window.pickupShot = new Promise(resolve => {
    const check = () => {
@@ -86,6 +84,7 @@ try {
      requestAnimationFrame(nextGameFrame);
    }; requestAnimationFrame(check);
  }); true`);
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA'});
  await key('e','KeyE');await wait(`hud.weapon===6 && hud.arenaSelf.weaponPickup?.catalogId==='g36-rifle'`);
  await delay(250);
  assert(await evaluate(`JSON.parse(document.querySelector('#world canvas').dataset.movement).speed>1`),'weapon pickup preserves held movement');
@@ -101,7 +100,8 @@ try {
  await evaluate(`window.touch=true;makeDrop('g36c');renderHud()`);
  await wait(`hud.lootCard?.name==='G36C' && document.querySelector('[data-touch-action="loot"]')`);
  await screenshot(mode+'-touch');
- await evaluate(`engine.setMoveAxis({x:1,y:0,magnitude:1})`);
+ // Start the held stick on contact so a slow CDP round trip cannot move the drop out of focus before the tap.
+ await evaluate(`document.addEventListener('pointerdown', () => engine.setMoveAxis({x:1,y:0,magnitude:1}), {capture:true,once:true})`);
  const point=await evaluate(`(()=>{const r=document.querySelector('[data-touch-action="loot"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1,radiusX:3,radiusY:3}]});
  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
