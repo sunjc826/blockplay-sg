@@ -78,7 +78,7 @@ try {
  await delay(400);
  assert(await evaluate('hud.magazine>0 && hud.reserve>0'));
  assert.equal(await evaluate('JSON.stringify(profile)===original'),true);
- assert.equal(await evaluate('hud.fieldLoot.length'),0);
+ assert(await evaluate(`!hud.fieldLoot.some(item=>item.catalogId==='g36-rifle')`));
  const full=await evaluate('hud.magazine');await evaluate(`engine.setInput('fire',true)`);await delay(250);await evaluate(`engine.setInput('fire',false)`);
  await wait(`hud.magazine<${full}`);const spent=await evaluate('hud.magazine');await delay(500);assert.equal(await evaluate('hud.magazine'),spent);
  await evaluate('engine.reload()');await wait(`hud.reloading>0`);await wait(`hud.reloading===0 && hud.magazine>=${full}`,15000);
@@ -90,7 +90,7 @@ try {
  const point=await evaluate(`(()=>{const r=document.querySelector('[data-touch-action="loot"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1,radiusX:3,radiusY:3}]});
  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- await wait(`hud.arenaSelf.weaponPickup?.catalogId==='g36c' && hud.fieldLoot.length===0`);
+ await wait(`hud.arenaSelf.weaponPickup?.catalogId==='g36c' && !hud.fieldLoot.some(item=>item.catalogId==='g36c')`);
  assert(await evaluate('hud.magazine>0 && hud.reserve>0'));
  await delay(250);
  assert(await evaluate(`JSON.parse(document.querySelector('#world canvas').dataset.movement).speed>1`),'touch pickup preserves movement stick');

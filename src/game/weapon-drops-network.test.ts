@@ -63,10 +63,15 @@ it('replicates the same central drop, claim timer and winner to a guest', () => 
     const drop = m.g.snapshot!.weaponDrops!.find(d => d.id.startsWith('central-drop-'))!;
     expect(drop).toEqual(m.h.snapshot!.weaponDrops!.find(d => d.id === drop.id));
     for (let i=0;i<20;i++) m.move(20,drop.z);
+    // Start just before the next scheduled drop. Both peers must keep the same crate and claim.
+    m.step(Math.ceil((78 - m.g.snapshot!.elapsed) / .05));
+    expect(m.g.snapshot!.weaponDrops).toEqual([drop]);
     m.guest.pickupWeapon(drop.id); m.step(2);
     expect(m.g.snapshot!.weaponDrops![0].claim?.by).toBe('guest');
     expect(m.g.self!.weaponPickup).toBeUndefined();
-    m.step(65);
+    m.step(40);
+    expect(m.g.snapshot!.weaponDrops![0]).toMatchObject({id:drop.id, catalogId:drop.catalogId, claim:{by:'guest'}});
+    m.step(25);
     expect(m.g.self!.weaponPickup).toMatchObject({catalogId:drop.catalogId,central:true});
     expect(m.g.snapshot!.weaponDrops).toEqual([]);
     expect(m.h.snapshot!.actors.find(a=>a.id==='guest')!.weaponPickup).toEqual(m.g.self!.weaponPickup);

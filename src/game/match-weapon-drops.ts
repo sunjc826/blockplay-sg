@@ -8,7 +8,7 @@ import type { FieldLoot } from './expedition-loot';
 
 export const MATCH_DROP_LIFETIME = 45;
 export const MAX_MATCH_DROPS = 24;
-export const CENTRAL_DROP = { first: 20, interval: 60, warning: 10, window: 20, secure: 3, contestRadius: 5 } as const;
+export const CENTRAL_DROP = { first: 20, interval: 60, warning: 10, secure: 3, contestRadius: 5 } as const;
 export const isCentralDrop = (id: string) => id.startsWith('central-drop-');
 const centralWeapons: readonly string[] = Object.values(PROXY_REWARDS).flat();
 export const isCentralWeapon = (id: unknown) => typeof id === 'string' && centralWeapons.includes(id);
@@ -37,13 +37,13 @@ export function matchDropLoot(drop: MatchWeaponDrop, zoneId: WorldZoneId): Field
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const matchWeaponItem = (id: unknown) => typeof id === 'string' && id.length <= 40 && itemById(id)?.category === 'weapon'
   && validWeaponIndex(itemById(id)?.family) && primaryWeaponFamily(itemById(id)!.family!) === itemById(id)!.family;
-export function validMatchDrop(v: unknown, elapsed: number): v is MatchWeaponDrop {
+export function validMatchDrop(v: unknown, elapsed: number, matchDuration: number): v is MatchWeaponDrop {
   return record(v) && typeof v.id === 'string' && /^(match|central)-drop-\d+$/.test(v.id) && v.id.length <= 40 && matchWeaponItem(v.catalogId)
     && (!isCentralDrop(v.id) || isCentralWeapon(v.catalogId))
     && (v.claim === undefined || isCentralDrop(v.id) && record(v.claim) && typeof v.claim.by === 'string' && v.claim.by.length <= 100
       && typeof v.claim.until === 'number' && Number.isFinite(v.claim.until) && v.claim.until >= elapsed && v.claim.until <= elapsed + CENTRAL_DROP.secure + .001)
     && ['x','y','z','expires'].every(k => typeof v[k] === 'number' && Number.isFinite(v[k]))
-    && (v.y as number) >= 0 && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= elapsed + MATCH_DROP_LIFETIME;
+    && (v.y as number) >= 0 && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= (isCentralDrop(v.id) ? matchDuration : elapsed + MATCH_DROP_LIFETIME);
 }
 export function validMatchPickup(v: unknown): v is MatchWeaponPickup {
   if (!record(v) || !Number.isSafeInteger(v.serial) || (v.serial as number) <= 0 || !matchWeaponItem(v.catalogId)

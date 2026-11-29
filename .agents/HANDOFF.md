@@ -18218,3 +18218,7 @@ A central pickup tops the rig up to two compatible rifle spares and one integral
 Central pickups now fill the equipped rig. Each other carried feed keeps one existing spare, and interrupted reloads retain their reserved pouches. Integral launchers receive roughly a quarter of the available pouches. Intervention magazines fill both positions of each available pouch. The crate's on-body refill leaves the reserve carrier stock alone.
 
 All seven rigs passed checks for rifle, double-stack and launcher loads. A browser guest with LBS Enhanced claimed Bilateral Accord and reloaded from five rifle spares. This supersedes the two-magazine top-up.
+
+## 2026-11-29 Unclaimed central crate persists
+
+The crate keeps its first rolled weapon until a player or bot secures it or the match ends. A scheduled drop skips an occupied site and an in-progress claim continues across that time. The host uses the match end as the crate’s expiry in snapshots. Loose weapon and armor drops retain their normal expiry. The persistence, pickup and network suites passed (74 tests), as did typecheck. Keyboard and touch pickup browser checks passed for all three arena modes; Hardpoint needed a retry after a pickup wait timed out.

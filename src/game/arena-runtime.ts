@@ -42,7 +42,7 @@ import type { VehicleKind, VehicleState } from './vehicle-rules';
 import { FPS_WEAPONS, validWeaponIndex } from './fps-rules';
 import { MAX_WEAPON_RANGE, weaponRange } from './weapon-range';
 import * as THREE from 'three';
-import { ARENA_PLAYER_RESPAWN_SECONDS, createArena, MAX_ARENA_ACTORS, MAX_ARENA_BARKS, MAX_ARENA_ROUNDS, SPAWN_SHIELD_SECONDS, type ArenaActor, type ArenaBark, type ArenaEnvironment, type ArenaFeed, type ArenaInput, type ArenaPoint, type ArenaRaiderState, type ArenaShot, type ArenaSnapshot, type ArenaVitals, type ArenaVehicleOptions } from './arena-rules';
+import { ARENA_DURATION, ARENA_PLAYER_RESPAWN_SECONDS, createArena, MAX_ARENA_ACTORS, MAX_ARENA_BARKS, MAX_ARENA_ROUNDS, SPAWN_SHIELD_SECONDS, type ArenaActor, type ArenaBark, type ArenaEnvironment, type ArenaFeed, type ArenaInput, type ArenaPoint, type ArenaRaiderState, type ArenaShot, type ArenaSnapshot, type ArenaVitals, type ArenaVehicleOptions } from './arena-rules';
 import { spendRentalTime, createProfile, resolveLoadout, restoreProfile, restoreFieldProfile, type ArmoryProfile } from './armory-state';
 import type { LanSession } from './lan-peer';
 import { getArenaRole } from './arena-roles';
@@ -120,8 +120,9 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     if(value.actors.length!==TDM_RULES.teamSize*2 || value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)return false;
     for(const team of ['alpha','bravo'])if(value.actors.filter(a=>object(a)&&a.team===team).length!==TDM_RULES.teamSize)return false;
   }
+  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : tdm ? TDM_RULES.duration : ARENA_DURATION;
   if (value.weaponDrops !== undefined && (environment?.endless || !Array.isArray(value.weaponDrops) || value.weaponDrops.length > MAX_MATCH_DROPS
-    || !value.weaponDrops.every(d => validMatchDrop(d, value.elapsed as number)
+    || !value.weaponDrops.every(d => validMatchDrop(d, value.elapsed as number, matchDuration)
       && d.x >= (environment?.bounds.minX ?? -500) && d.x <= (environment?.bounds.maxX ?? 500)
       && d.z >= (environment?.bounds.minZ ?? -500) && d.z <= (environment?.bounds.maxZ ?? 500))
     || new Set(value.weaponDrops.map(d => d.id)).size !== value.weaponDrops.length)) return false;

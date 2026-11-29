@@ -4334,7 +4334,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return true;
   }
   function stepCentralDrop(previous: number) {
-    if (previous < nextCentralAt - CENTRAL_DROP.warning && elapsed >= nextCentralAt - CENTRAL_DROP.warning) {
+    if (!centralDrop && previous < nextCentralAt - CENTRAL_DROP.warning && elapsed >= nextCentralAt - CENTRAL_DROP.warning) {
       const at = centralLanding();
       incomingDrop = at;
       if (at) {
@@ -4351,18 +4351,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
     }
     if (elapsed >= nextCentralAt) {
-      const at = centralLanding();
       incomingDrop = undefined;
       nextCentralAt += CENTRAL_DROP.interval;
-      if (!at) return;
-      const item = rollCentralWeapon();
-      centralDrop = { id: `central-drop-${++dropSerial}`, catalogId: item.id, ...at, expires: elapsed + CENTRAL_DROP.window };
-      announce(`${item.tier} weapon at ${centralSite.name} · clear the area to secure it`);
+      if (!centralDrop) {
+        const at = centralLanding();
+        if (!at) return;
+        const item = rollCentralWeapon();
+        centralDrop = { id: `central-drop-${++dropSerial}`, catalogId: item.id, ...at, expires: duration };
+        announce(`${item.tier} weapon at ${centralSite.name} · clear the area to secure it`);
+      }
     }
     const drop = centralDrop;
-    if (!drop) return;
-    if (drop.expires <= elapsed) { centralDrop = undefined; claimStart = undefined; return; }
-    if (!drop.claim || !claimStart) return;
+    if (!drop?.claim || !claimStart) return;
     const entry = members.get(drop.claim.by);
     if (!entry || !canReachWeapon(entry, drop) || entry.actor.y > drop.y + 2 || distance(entry.actor, claimStart) > .35 || entry.actor.shots !== claimStart.shots
       || entry.lastHurt >= claimStart.started || entry.lastGrenadeAt !== claimStart.grenade || centralContested(entry, drop)) {

@@ -4,7 +4,7 @@ import { TDM_AREAS } from './arena-match';
 import { SMITH_CONTROL_SITES } from './hardpoint';
 import { createProfile, resolveLoadout } from './armory-state';
 import { validArenaSnapshot } from './arena-runtime';
-import { MAX_MATCH_DROPS, MATCH_DROP_LIFETIME, matchPickupCarry } from './match-weapon-drops';
+import { MAX_MATCH_DROPS, MATCH_DROP_LIFETIME, isCentralDrop, matchPickupCarry } from './match-weapon-drops';
 import { OICW_RIFLE, OICW_LAUNCHER } from './weapon-modes';
 
 function setup(mode: 'tdm' | 'hardpoint' | 'ffa' | 'expedition' = 'tdm') {
@@ -69,7 +69,7 @@ it('rejects distant, dead, paused, missing and expired claims; bounds drops and 
   expect(arena.snapshot().weaponDrops).toHaveLength(MAX_MATCH_DROPS);
   expect(pickup('one', first.id)).toBe(false);
   for (let i = 0; i < MATCH_DROP_LIFETIME * 4 + 1; i++) arena.step(.25);
-  expect(arena.snapshot().weaponDrops).toEqual([]);
+  expect(arena.snapshot().weaponDrops!.map(drop => isCentralDrop(drop.id))).toEqual([true]);
   arena.setPlayerVitals('three', { health: 0 }); arena.reset();
   expect(arena.snapshot().weaponDrops).toEqual([]);
 });

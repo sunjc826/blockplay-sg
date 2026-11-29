@@ -50,10 +50,13 @@ candidates per team, with at least four outside every objective's exclusion zone
 
 ## Central weapon drop
 
-At 0:20 and every minute after that, an orange weapon crate appears at the arena’s
-central crossing. A glowing diamond above the lid marks its tier. The feed names the location ten seconds ahead of time. Up to two bots
-can move in during the warning, one per team in team modes. The minimap marks
-the weapon while it is on the ground. An unclaimed drop disappears after 20 seconds.
+The first crate appears at 0:20 at the arena’s central crossing. It keeps the same
+weapon until someone secures it or the match ends. Every minute after the first
+drop, a new crate appears if the site is empty. A glowing diamond marks its tier,
+and the minimap shows its location.
+
+If the site is empty ten seconds before a scheduled drop, the feed announces the
+location. Up to two bots can move in during the warning, one per team in team modes.
 
 Clear opponents within five metres, look at the crate and press **E** (or tap
 **Secure**). During the three-second claim, the latches release, the lid swings

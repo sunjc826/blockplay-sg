@@ -1730,7 +1730,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           hud.lootCard.action = claim?.by === self.id ? `Securing · ${left}s` : `Secure · ${CENTRAL_DROP.secure}s`;
           hud.lootCard.note = 'Stay still. Firing or taking a hit interrupts. Fills your rig with spares.';
           hud.lootCard.blocked = self.centralAward ? 'Already claimed a drop this life' : contested ? 'Clear opponents within 5 m'
-            : claim && claim.by !== self.id ? 'Being secured' : !claim && left <= CENTRAL_DROP.secure ? 'Drop closing' : undefined;
+            : claim && claim.by !== self.id ? 'Being secured' : !claim && left <= CENTRAL_DROP.secure ? 'Match ending' : undefined;
         }
       } else hud.lootCard = null;
       hud.lootPrompt = focusedLoot ? `E · ${hud.lootCard!.action} ${focusedLoot.name}${focusedLoot.kind === 'weapon' && !isCentralDrop(focusedLoot.id) ? ' + ammo' : ''}${hud.lootCard!.blocked ? ` · ${hud.lootCard!.blocked}` : ''}` : '';

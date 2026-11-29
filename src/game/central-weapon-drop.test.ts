@@ -29,16 +29,17 @@ function setup(endless = false, bots = 0) {
   return {arena,actor,environment,drop,step,walk};
 }
 
-it('warns before a single drop, expires it and rerolls every 60 match seconds', () => {
+it('keeps an unclaimed crate through scheduled drops until the match ends', () => {
   const {arena,environment,drop,step} = setup();
   step(10); expect(drop()).toBeUndefined();
   expect(arena.snapshot().feed.at(-1)?.text).toContain('in 10s');
   step(10); const first = drop()!;
   expect(first).toMatchObject({x:0,z:0,y:0});
   expect(validArenaSnapshot(arena.snapshot(),environment)).toBe(true);
-  step(CENTRAL_DROP.window); expect(drop()).toBeUndefined();
-  step(39); expect(drop()).toBeUndefined();
-  step(1); expect(drop()!.id).not.toBe(first.id);
+  step(120);
+  expect(arena.snapshot().weaponDrops).toEqual([first]);
+  expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
+  step(40); expect(arena.snapshot().finished).toBe(true); expect(drop()).toBeUndefined();
   arena.reset(); expect(drop()).toBeUndefined(); step(20); expect(drop()!.id).not.toBe(first.id);
   const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
 });
