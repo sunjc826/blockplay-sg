@@ -18308,3 +18308,5 @@ With depth of field enabled, the scoped frame blurs outside the projected lens a
 NV-1 and NV-2+ have offset green monocular fields and a dim live view around the cup. NV-3 and NV-3X share a strongly overlapping white-phosphor field. Tube gain and highlight compression apply inside the glass. The foreground pass softens close equipment while preserving the focused sight picture. Thermal coverage and the IFF-only view retain their existing framing.
 
 The night-vision browser smoke checks the eyecups at five viewport sizes, shadow and highlight response, live peripheral vision during afterglow and foreground focus. The optics smoke exercises the sight aperture with the foreground pass active.
+
+The powered eyepiece now shows the glass recessed behind an offset front lip. A mounting shoe and pin overlap the upper housing, and the arm continues to the brow. Browser checks change the background brightness to verify that the arm occludes scenery continuously from the housing to the top of the frame.

@@ -63,7 +63,7 @@ try {
         const {data,width:w,height:h}=v.pixels();
         const radius=${aperture}*(thermal?Math.max(w,h):Math.min(w,h))/2;
         const centre=w/2+(thermal || dual ? 0 : .23*radius);
-        let missing=0,leaks=0,lip=0,interior=0,exterior=0;
+        let missing=0,leaks=0,brightWall=0,interior=0,exterior=0;
         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
           const i=(y*w+x)*4, peak=Math.max(data[i],data[i+1],data[i+2]);
           const r=Math.hypot(Math.abs(x+.5-centre)-(dual ? .12*radius : 0),y+.5-h/2)/radius;
@@ -71,19 +71,39 @@ try {
             interior++;
             if(thermal ? peak<3 : Math.max(data[i+1],data[i+2])-data[i]<5)missing++;
           }
-          if(!thermal && r>1.002 && r<1.012 && peak>7)lip++;
-          if(r>(thermal ? 1.005 : 1.15)){
+          if(!thermal && r>1.002 && r<1.012 && peak>27)brightWall++;
+          if(thermal ? r>1.005 : x<centre-1.36*radius && Math.abs(y-h/2)<.48*radius){
             exterior++;
-            const expected=thermal?0:base.data[i]*(dual ? .04 : .54);
+            const expected=thermal?0:base.data[i]*(dual ? .015 : .50);
             if(Math.abs(peak-expected)>2)leaks++;
           }
         }
-        return {missing,leaks,lip,interior,exterior};
+        // Change the scenery behind the mount. An attached arm occludes it all
+        // the way to the brow, even where the upper edge runs off-screen.
+        let armLeak=0,armSamples=0;
+        if(!thermal) {
+          const level=v.world.scene.children[0].material.uniforms.chartLevel;
+          level.value=.1; v.draw(device,{noise:0}); const dark=v.pixels().data;
+          level.value=.85; v.draw(device,{noise:0}); const light=v.pixels().data;
+          for(let y=0;y<h/2-radius;y++) {
+            const rise=(h/2-y-.5)/radius-.85;
+            const x=Math.floor(centre+radius*((dual ? 0 : .36)+.26*Math.min(rise,.72)));
+            const i=4*(y*w+x);
+            if(Math.abs(light[i+1]-dark[i+1])>2)armLeak++;
+            armSamples++;
+          }
+          level.value=-1; v.draw(device,{noise:0});
+        }
+        return {missing,leaks,brightWall,interior,exterior,armLeak,armSamples};
       })()`);
-      assert(result.interior > 1000 && result.exterior > 1000, 'chart includes both fields');
+      assert(result.interior > 1000, 'chart includes the tube interior');
       assert.equal(result.missing, 0, `${device}: continuous phosphor across the interior including binocular overlap`);
       assert.equal(result.leaks, 0, `${device}: peripheral brightness at ${width}x${height}`);
-      assert.equal(result.lip, 0, `${device}: dark eyecup immediately outside glass`);
+      if (!device.startsWith('thermal')) {
+        assert(result.armSamples > 4, 'mount reaches above the lens');
+        assert.equal(result.armLeak, 0, 'no gap between the upper housing and the brow');
+      }
+      assert.equal(result.brightWall, 0, `${device}: dark eyecup immediately outside glass`);
       await screenshot(`${width}x${height}-${device}-chart`);
     }
     console.log(`PASS ${width}x${height}: eyepiece shape, centre, rim and peripheral exposure.`);
@@ -134,7 +154,7 @@ try {
     function sample(state) {
       v.draw('nvg-gen2',{noise:0},state);
       const {data,width,height}=v.pixels(), i=4*(width*(height/2)+width/2);
-      return {green:data[i+1],red:data[i],outside:data[1]};
+      return {green:data[i+1],red:data[i],outside:data[4*(width*(height/2)+3)+1]};
     }
     const levels=[0,.06,.24,.95].map(value=>{level.value=value;return sample();});
     const off={on:false,mount:1,tube:1,warm:1,fading:.8,palette:0,calibrating:0};

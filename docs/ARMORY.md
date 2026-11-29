@@ -1180,8 +1180,8 @@ gain, so the dark stays dark; more grain, worst when the gain is up; a narrower
 image circle; and halos that hide what stands under a lamp. The two green monoculars use circles with diameters of 62% and 72%
 of the shorter screen side. Both sit slightly right of centre with a dim live
 view around the eyecup. The white-phosphor pair fuses two strongly overlapping
-89% circles around a single landscape image. A dark lip and faint outer
-reflection frame the glass. The foreground equipment softens inside the tube
+89% circles around a single landscape image. The recessed glass sits inside a shaded eyecup with an offset front lip.
+Its upper mounting arm continues out of view at the brow. The foreground equipment softens inside the tube
 while the landscape stays in focus. Thermal retains its longer-side diameters
 of 76% and 98%. The table's
 screen shares use a 16:9 viewport. A tube's automatic brightness control holds

@@ -251,15 +251,50 @@ void main() {
   vec2 centre = vec2(0.5 + uEyepiece.y / uResolution.x, 0.5);
   vec2 delta = vUv - centre, p = delta * uResolution;
   float radial = length(vec2(abs(p.x) - uEyepiece.z, p.y)) / uEyepiece.x;
-  float aa = 1.0 / uEyepiece.x;
   float binocular = step(0.5, uEyepiece.z);
+  vec2 eye = p / uEyepiece.x;
+  // The free eye sees most clearly to the left. The helmet brow and the
+  // occupied side cast a broad, continuous shadow across the periphery.
+  float side = smoothstep(-0.7, 1.55, eye.x + 0.38 * eye.y);
+  float brow = 1.0 - smoothstep(0.0, 0.19, (1.0 - vUv.y) * uResolution.y / uEyepiece.x);
+  float surround = mix(mix(0.50, 0.965, side), 0.985, binocular);
+  surround = mix(surround, 0.99, 0.74 * brow);
   if (radial >= 1.0) {
-    // Opaque eyecup, a fine reflected lip, then the live unaided view.
-    float rubber = 1.0 - smoothstep(1.045, 1.14, radial);
-    float lip = exp(-pow(abs(radial - 1.026) / max(aa, 0.008), 2.0));
-    float opacity = mix(mix(0.46, 0.96, binocular), 1.0, rubber) * uCover;
-    vec3 rimColour = uTint * lip * (0.027 + 0.028 * clamp(p.y / uEyepiece.x, 0.0, 1.0));
-    gl_FragColor = vec4(rimColour * opacity, opacity);
+    // The glass sits behind the nearer eyecup. Their offset centres expose
+    // the inside wall on one side, as seen from slightly off the optical axis.
+    vec2 front = eye - vec2(mix(0.105, 0.05, binocular), 0.075);
+    float mouth = length(vec2(abs(front.x) - uEyepiece.z / uEyepiece.x, front.y)) / 1.16;
+    float cup = 1.0 - smoothstep(0.985, 1.025, mouth);
+    float wallDepth = clamp((radial - 1.0) / max(0.025, radial - mouth), 0.0, 1.0);
+    float grazing = clamp(0.48 + 0.42 * eye.y - 0.23 * eye.x, 0.1, 1.0);
+    float shoulder = smoothstep(0.59, 0.81, wallDepth) * (1.0 - smoothstep(0.81, 1.0, wallDepth));
+    vec3 wall = mix(uTint * 0.09 * grazing, vec3(0.021, 0.025, 0.027), wallDepth);
+    wall += vec3(0.067, 0.073, 0.075) * shoulder * grazing;
+    wall *= 1.0 - 0.4 * smoothstep(0.8, 1.0, wallDepth);
+    wall += vec3(0.044) * grazing * smoothstep(0.92, 0.985, mouth);
+
+    // The mounting arm leaves the housing at its upper shoulder and extends
+    // beyond the brow. The widening foot and bevel give it a side face.
+    float rise = max(eye.y - 0.85, 0.0);
+    float armX = mix(0.36, 0.0, binocular) + 0.26 * min(rise, 0.72);
+    float width = mix(0.27, 0.14, smoothstep(0.0, 0.42, rise));
+    float across = (eye.x - armX) / width;
+    float arm = smoothstep(0.79, 0.98, eye.y) * (1.0 - smoothstep(0.90, 1.09, abs(across)));
+    vec3 metal = vec3(0.062, 0.068, 0.070) * (0.58 + 0.90 * smoothstep(0.32, 0.80, across));
+    metal *= 1.0 - 0.46 * smoothstep(0.65, 1.1, rise);
+    // A shoe overlaps the lip at the joint. Its inset pin and the short edge
+    // catching light make the connection visible against the dark housing.
+    vec2 foot = eye - vec2(mix(0.39, 0.04, binocular), 1.13);
+    foot.y += foot.x * 0.21;
+    vec2 shoeEdge = abs(foot) - vec2(0.205, 0.051);
+    float shoeDist = length(max(shoeEdge, 0.0)) + min(max(shoeEdge.x, shoeEdge.y), 0.0) - 0.032;
+    float shoe = 1.0 - smoothstep(-0.012, 0.014, shoeDist);
+    float pin = length(foot - vec2(0.105, 0.0));
+    vec3 shoeColour = vec3(0.050, 0.055, 0.058) * (0.66 + 0.75 * smoothstep(0.015, 0.080, foot.y));
+    shoeColour *= 0.58 + 0.42 * smoothstep(0.023, 0.038, pin);
+    shoeColour += vec3(0.050) * (1.0 - smoothstep(0.006, 0.015, abs(pin - 0.040)));
+    float opacity = mix(mix(mix(surround, 1.0, arm), 1.0, cup), 1.0, shoe);
+    gl_FragColor = vec4(mix(mix(arm * metal, wall, cup), shoeColour, shoe), opacity) * uCover;
     return;
   }
   // The curved shoulder bends the scene more sharply in the last part of the glass.
@@ -317,15 +352,12 @@ void main() {
   l = max(l, 0.0);
   float highlight = smoothstep(0.62, 1.12, l);
   vec3 colour = mix(uTint, vec3(0.94, 0.99, 0.94), 0.72 * highlight) * l;
-  // Keep the circumference readable on every tier, with a dark rolled edge and a fine lit bevel.
-  float circle = 1.0 - smoothstep(1.0 - aa, 1.0, radial);
-  float rolloff = (1.0 - 0.22 * pow(clamp(radial, 0.0, 1.0), 3.0))
-    * (1.0 - 0.82 * smoothstep(0.91, 1.0, radial));
-  vec2 direction = normalize(delta * uResolution + vec2(0.0001));
-  float reflection = 0.25 + 0.75 * pow(abs(dot(direction, normalize(vec2(-0.6, 0.8)))), 5.0);
-  float bevel = smoothstep(0.955, 0.978, radial) * (1.0 - smoothstep(0.985, 1.0, radial));
-  colour = colour * rolloff + uTint * bevel * reflection * (0.055 + 0.035 * uDistortion) * (1.0 - uOff);
-  gl_FragColor = present(colour * circle * smoothstep(0.0, 1.0, uWarm));
+  // The far glass rolls into the recessed wall, with a softer transition on
+  // the uncovered-eye side. No specular line runs all the way round the image.
+  float edge = 1.0 - smoothstep(mix(0.91, 0.967, side), 1.0, radial);
+  float falloff = 1.0 - 0.25 * pow(radial, 3.0);
+  vec3 innerWall = uTint * 0.09 * clamp(0.48 + 0.42 * eye.y - 0.23 * eye.x, 0.1, 1.0);
+  gl_FragColor = present(mix(innerWall, colour * falloff * smoothstep(0.0, 1.0, uWarm), edge));
 }`;
 const THERMAL_POST_FRAGMENT = /* glsl */`
 ${POST_COMMON}
