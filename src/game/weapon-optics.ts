@@ -264,9 +264,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   let scopeGlass: ReturnType<typeof createOpticGlass> | undefined;
   if (mount) {
     group.name = `fps-${fitted}-optic`;
-    // On the dual sight, keep the chevron on the switchable scope image.
-    // Its outer glass is still visible while looking through the offset dot.
-    scopeGlass = createOpticGlass(radius, magnified ? scopeCurvature : fitted === 'holo' ? 0 : .005, magnified ? 'scope' : fitted === 'holo' ? 'holo' : 'reflex', mount.offset ? undefined : reticle, mount.main.window);
+    scopeGlass = createOpticGlass(radius, magnified ? scopeCurvature : fitted === 'holo' ? 0 : .005, magnified ? 'scope' : fitted === 'holo' ? 'holo' : 'reflex', reticle, mount.main.window);
     scopeGlass.reflection.surface.position.set(0, aimHeight, mount.main.glassZ);
     group.add(scopeGlass.reflection.surface);
   } else if (built) {
@@ -311,7 +309,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     const at = mount.offset;
     dot = createLens(1, at.radius, undefined, false, at.window);
     dot.lens.position.set(at.x, at.y, at.lensZ); dot.lens.rotation.z = -at.roll; group.add(dot.lens);
-    dotGlass = createOpticGlass(at.radius, .005, 'offset-reflex', undefined, at.window);
+    dotGlass = createOpticGlass(at.radius, .005, 'reflex', undefined, at.window);
     dotGlass.reflection.surface.position.set(at.x, at.y, at.glassZ); dotGlass.reflection.surface.rotation.z = -at.roll;
     group.add(dotGlass.reflection.surface);
     sight.offset = { aimHeight: at.y, aimX: at.x, roll: at.roll, aimDepth: at.aimDepth, radius: at.radius, magnification: 1, lens: dot.lens, visibility: dot.visibility, nightVision: dot.nightVision, reflection: dotGlass.reflection };

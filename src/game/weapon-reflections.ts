@@ -20,7 +20,7 @@ export interface OpticReflectionOptions {
 }
 
 /**
- * One reflection target shared by the held optics, captured every frame. Its FOV
+ * Each visible optic gets its own capture and projection. The capture FOV
  * is fitted to the cone the curved lens actually reflects and its size to the
  * lens's on-screen pixels, so the glass gets about one texel per screen pixel.
  * The pass pays for itself by drawing only nearby, large scenery: a tinted
@@ -36,7 +36,8 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
   const viewFromSurface = new THREE.Matrix4(), normalMatrix = new THREE.Matrix3(), instance = new THREE.Matrix4();
   const extent = new THREE.Vector3(), instanceScale = new THREE.Vector3();
   const classified = new WeakSet<THREE.Object3D>();
-  let capturedGlass: OpticGlass | undefined;
+  let secondaryTarget: THREE.WebGLRenderTarget | undefined;
+  let capturedGlass: OpticGlass | undefined, capturedSecondary: OpticGlass | undefined;
   let taggedWorld: THREE.Scene | undefined, lastTag = -Infinity;
 
   /** The widest reflected eye ray across the lens, as a tangent in the capture camera. */
@@ -76,66 +77,75 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
     });
   }
 
+  function capture(world: THREE.Scene, worldCamera: THREE.PerspectiveCamera, viewCamera: THREE.PerspectiveCamera,
+    glass: OpticGlass, target: THREE.WebGLRenderTarget, seconds: number) {
+    worldCamera.updateMatrixWorld(); viewCamera.updateMatrixWorld(); glass.surface.updateWorldMatrix(true, false);
+    glass.surface.getWorldPosition(lens).applyMatrix4(viewCamera.matrixWorldInverse);
+    projected.copy(lens).applyMatrix4(viewCamera.projectionMatrix);
+    if (lens.z >= -.01 || Math.abs(projected.x) > 1.15 || Math.abs(projected.y) > 1.15) return false;
+    // New scenery (vehicles, spawned set pieces) joins within half a second.
+    if (taggedWorld !== world || seconds - lastTag >= .5) { tagScenery(world); taggedWorld = world; lastTag = seconds; }
+
+    // Viewmodel coordinates are camera-local, while the reflected scenery is
+    // in world space. Map the lens normal and reflected eye ray between them.
+    normal.set(0, 0, 1).transformDirection(glass.surface.matrixWorld).transformDirection(viewCamera.matrixWorldInverse);
+    reflected.copy(lens).normalize().reflect(normal);
+    worldCamera.getWorldQuaternion(orientation);
+    camera.position.copy(lens).applyQuaternion(orientation).add(worldCamera.getWorldPosition(cameraPosition));
+    reflected.applyQuaternion(orientation).add(camera.position);
+    camera.up.set(0, 1, 0).applyQuaternion(orientation);
+    camera.lookAt(reflected); camera.updateMatrixWorld();
+    rotation.extractRotation(worldCamera.matrixWorld);
+    captureFromView.multiplyMatrices(camera.matrixWorldInverse, rotation);
+
+    // Fit the FOV to what the lens can reflect, instead of a fixed 110°.
+    viewFromSurface.multiplyMatrices(viewCamera.matrixWorldInverse, glass.surface.matrixWorld);
+    normalMatrix.getNormalMatrix(viewFromSurface);
+    const halfFov = THREE.MathUtils.clamp(Math.atan(reflectedExtent(glass.surface.geometry)) + MARGIN, MIN_HALF_FOV, MAX_HALF_FOV);
+    camera.fov = THREE.MathUtils.radToDeg(halfFov * 2); camera.updateProjectionMatrix();
+
+    // The lens's on-screen diameter in drawing-buffer pixels, in 128px steps
+    // so the target only reallocates when the lens size changes a lot.
+    const geometry = glass.surface.geometry;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const radius = geometry.boundingSphere!.radius * scale.setFromMatrixScale(glass.surface.matrixWorld).x;
+    const screenFraction = radius / (-lens.z * Math.tan(THREE.MathUtils.degToRad(viewCamera.fov / 2)));
+    const size = THREE.MathUtils.clamp(Math.ceil(screenFraction * renderer.getDrawingBufferSize(buffer).y * 1.25 / 128) * 128, minTarget, 1024);
+    if (target.width !== size) target.setSize(size, size);
+
+    // three.js draws a pending shadow map with whichever render comes first and
+    // only for casters on that camera's layers. Leave the frame's update to the
+    // main view, or the sun map is redrawn from this layer's few large meshes.
+    const previousTarget = renderer.getRenderTarget(), shadows = renderer.shadowMap.autoUpdate, shadowsPending = renderer.shadowMap.needsUpdate, xr = renderer.xr.enabled;
+    const fog = (world.fog as THREE.Fog | null)?.isFog ? world.fog as THREE.Fog : undefined, fogNear = fog?.near ?? 0, fogFar = fog?.far ?? 0;
+    try {
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; renderer.xr.enabled = false;
+      // Fade scenery into the fog colour before the shortened far plane cuts it.
+      if (fog) { fog.far = Math.min(fogFar, far); fog.near = Math.min(fogNear, fog.far * .65); }
+      renderer.setRenderTarget(target); renderer.clear(); renderer.render(world, camera);
+    } finally {
+      renderer.setRenderTarget(previousTarget); renderer.shadowMap.autoUpdate = shadows; renderer.shadowMap.needsUpdate = shadowsPending; renderer.xr.enabled = xr;
+      if (fog) { fog.near = fogNear; fog.far = fogFar; }
+    }
+    glass.uniforms.reflectionMap.value = target.texture;
+    glass.uniforms.reflectionTanHalfFov.value = Math.tan(halfFov);
+    glass.uniforms.reflectionReady.value = 1;
+    glass.uniforms.reflectionViewToCapture.value.setFromMatrix4(captureFromView);
+    return true;
+  }
+
   return {
-    render(world: THREE.Scene, worldCamera: THREE.PerspectiveCamera, viewCamera: THREE.PerspectiveCamera, glass: OpticGlass | undefined, active: boolean, seconds: number) {
-      // The texture and its projection are valid for exactly one pane and pose.
+    render(world: THREE.Scene, worldCamera: THREE.PerspectiveCamera, viewCamera: THREE.PerspectiveCamera, glass: OpticGlass | undefined, active: boolean, seconds: number, secondary?: OpticGlass) {
       if (capturedGlass) capturedGlass.uniforms.reflectionReady.value = 0;
-      capturedGlass = undefined;
+      if (capturedSecondary) capturedSecondary.uniforms.reflectionReady.value = 0;
+      capturedGlass = capturedSecondary = undefined;
       if (!active || !glass) return false;
-      worldCamera.updateMatrixWorld(); viewCamera.updateMatrixWorld(); glass.surface.updateWorldMatrix(true, false);
-      glass.surface.getWorldPosition(lens).applyMatrix4(viewCamera.matrixWorldInverse);
-      projected.copy(lens).applyMatrix4(viewCamera.projectionMatrix);
-      if (lens.z >= -.01 || Math.abs(projected.x) > 1.15 || Math.abs(projected.y) > 1.15) return false;
-      // New scenery (vehicles, spawned set pieces) joins within half a second.
-      if (taggedWorld !== world || seconds - lastTag >= .5) { tagScenery(world); taggedWorld = world; lastTag = seconds; }
-
-      // Viewmodel coordinates are camera-local, while the reflected scenery is
-      // in world space. Map the lens normal and reflected eye ray between them.
-      normal.set(0, 0, 1).transformDirection(glass.surface.matrixWorld).transformDirection(viewCamera.matrixWorldInverse);
-      reflected.copy(lens).normalize().reflect(normal);
-      worldCamera.getWorldQuaternion(orientation);
-      camera.position.copy(lens).applyQuaternion(orientation).add(worldCamera.getWorldPosition(cameraPosition));
-      reflected.applyQuaternion(orientation).add(camera.position);
-      camera.up.set(0, 1, 0).applyQuaternion(orientation);
-      camera.lookAt(reflected); camera.updateMatrixWorld();
-      rotation.extractRotation(worldCamera.matrixWorld);
-      captureFromView.multiplyMatrices(camera.matrixWorldInverse, rotation);
-
-      // Fit the FOV to what the lens can reflect, instead of a fixed 110°.
-      viewFromSurface.multiplyMatrices(viewCamera.matrixWorldInverse, glass.surface.matrixWorld);
-      normalMatrix.getNormalMatrix(viewFromSurface);
-      const halfFov = THREE.MathUtils.clamp(Math.atan(reflectedExtent(glass.surface.geometry)) + MARGIN, MIN_HALF_FOV, MAX_HALF_FOV);
-      camera.fov = THREE.MathUtils.radToDeg(halfFov * 2); camera.updateProjectionMatrix();
-
-      // The lens's on-screen diameter in drawing-buffer pixels, in 128px steps
-      // so the target only reallocates when the lens size changes a lot.
-      const geometry = glass.surface.geometry;
-      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-      const radius = geometry.boundingSphere!.radius * scale.setFromMatrixScale(glass.surface.matrixWorld).x;
-      const screenFraction = radius / (-lens.z * Math.tan(THREE.MathUtils.degToRad(viewCamera.fov / 2)));
-      const size = THREE.MathUtils.clamp(Math.ceil(screenFraction * renderer.getDrawingBufferSize(buffer).y * 1.25 / 128) * 128, minTarget, 1024);
-      if (target.width !== size) target.setSize(size, size);
-
-      // three.js draws a pending shadow map with whichever render comes first and
-      // only for casters on that camera's layers. Leave the frame's update to the
-      // main view, or the sun map is redrawn from this layer's few large meshes.
-      const previousTarget = renderer.getRenderTarget(), shadows = renderer.shadowMap.autoUpdate, shadowsPending = renderer.shadowMap.needsUpdate, xr = renderer.xr.enabled;
-      const fog = (world.fog as THREE.Fog | null)?.isFog ? world.fog as THREE.Fog : undefined, fogNear = fog?.near ?? 0, fogFar = fog?.far ?? 0;
-      try {
-        renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; renderer.xr.enabled = false;
-        // Fade scenery into the fog colour before the shortened far plane cuts it.
-        if (fog) { fog.far = Math.min(fogFar, far); fog.near = Math.min(fogNear, fog.far * .65); }
-        renderer.setRenderTarget(target); renderer.clear(); renderer.render(world, camera);
-      } finally {
-        renderer.setRenderTarget(previousTarget); renderer.shadowMap.autoUpdate = shadows; renderer.shadowMap.needsUpdate = shadowsPending; renderer.xr.enabled = xr;
-        if (fog) { fog.near = fogNear; fog.far = fogFar; }
+      if (capture(world, worldCamera, viewCamera, glass, target, seconds)) capturedGlass = glass;
+      if (secondary) {
+        secondaryTarget ??= target.clone();
+        if (capture(world, worldCamera, viewCamera, secondary, secondaryTarget, seconds)) capturedSecondary = secondary;
       }
-      glass.uniforms.reflectionMap.value = target.texture;
-      glass.uniforms.reflectionTanHalfFov.value = Math.tan(halfFov);
-      glass.uniforms.reflectionReady.value = 1;
-      glass.uniforms.reflectionViewToCapture.value.setFromMatrix4(captureFromView);
-      capturedGlass = glass;
-      return true;
+      return !!capturedGlass;
     },
     /** Draws the world into the target once while loading, so the GPU builds its pipelines for this target's format before the first capture needs them. */
     warm(world: THREE.Scene, worldCamera: THREE.Camera) {
@@ -146,8 +156,10 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
     },
     dispose() {
       if (capturedGlass) capturedGlass.uniforms.reflectionReady.value = 0;
-      capturedGlass = undefined;
+      if (capturedSecondary) capturedSecondary.uniforms.reflectionReady.value = 0;
+      capturedGlass = capturedSecondary = undefined;
       target.dispose();
+      secondaryTarget?.dispose();
     },
   };
 }

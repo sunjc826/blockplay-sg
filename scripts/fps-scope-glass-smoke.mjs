@@ -86,7 +86,7 @@ try {
     for(const result of Object.values(await evaluate('window.verifyScopeCoverage()'))) assert.equal(result.missing,0,optic+' reflects through the centre');
     await verifyDepth(optic);
   }
-  for(const variant of ['p30-kiasu','mag-lepak','g36-rifle','xm8-sharpshooter','ff-longwatch','ff-intervention','ff-oicw']) {
+  for(const variant of ['sar-twoeyes','p30-kiasu','mag-lepak','g36-rifle','xm8-sharpshooter','ff-longwatch','ff-intervention','ff-oicw']) {
     await send('Page.navigate',{url:origin+'/scripts/fixtures/reflex-render.html?variant='+variant});
     let ready=false;
     for(let i=0;i<100&&!ready;i++) {
@@ -106,7 +106,7 @@ try {
   }
   assert.deepEqual(errors,[]);
   await fs.writeFile(new URL('scope-depth-results.json',output),JSON.stringify(depthResults,null,2));
-  console.log('PASS: clear PiP and reticles, directional peripheral shadows and unbroken lowered-lens reflections across nine scope configurations');
+  console.log('PASS: clear PiP and reticles, directional peripheral shadows and unbroken lowered-lens reflections across ten scope configurations');
 } finally {
   ws.close();await fetch(`${chrome}/json/close/${tab.id}`);
 }

@@ -18228,3 +18228,7 @@ The crate keeps its first rolled weapon until a player or bot secures it or the 
 Switching between the prism and offset dot now clears the previous pane’s live scenery capture and aiming state. The chevron is drawn on the active 4× image. Aiming through the 1× window leaves a faint reflection near the rim and a clear center.
 
 TypeScript and 78 focused tests passed. A WebGL comparison reproduced the reflection streaks and verified a centered red dot after switching from the prism, with only the selected lens sampling the captured scenery.
+
+## 2026-11-29 Full reflection on the canted SAR 21 prism
+
+The round 4× lens now captures scenery from its own position while the offset dot is in use. The offset dot uses its original glass appearance. A WebGL test sampled both halves of the canted prism out to 96% of the lens radius and found a reflection at all 317 points.

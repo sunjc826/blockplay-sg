@@ -5366,7 +5366,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const opticActive = rig.visible && (!vehicles.active || vehicles.canUseFirearm) && hud.phase === 'playing';
       const nvgAiming = nvgAimingActive(visionSpec, visionState);
       updateRail(opticActive, nvgAiming);
-      // Canted past halfway, the offset dot is the sight in use and the scope beside it goes dark.
+      // Canted past halfway, the offset dot is the sight in use and the prism's magnified image switches off.
       const mountedSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
       setSightNightVision(mountedSight, nvgAiming);
       const sight = mountedSight?.offset && cant > .5 ? mountedSight.offset : mountedSight;
@@ -5380,7 +5380,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (debugDatasets) { canvas.dataset.scopeShadow = JSON.stringify(sight?.scopeEye?.value.toArray() ?? null); canvas.dataset.scopeBox = JSON.stringify(sight?.scopeBox?.value.toArray() ?? null); }
       // Without live capture the glass keeps its tint, coating and clearcoat highlights but shows no scenery.
       const reflectionsOn = getGraphicsSettings().sightReflections;
-      const reflectionCaptured = opticReflections.render(world.scene, camera, viewCamera, sight?.reflection, opticActive && reflectionsOn, now / 1000);
+      const idlePrism = sight !== mountedSight ? mountedSight?.reflection : undefined;
+      const reflectionCaptured = opticReflections.render(world.scene, camera, viewCamera, sight?.reflection, opticActive && reflectionsOn, now / 1000, idlePrism);
       canvas.dataset.scopeActive = String(scopeActive);
       canvas.dataset.reflexPowered = String(!!sight && sight.magnification <= 1.01 && sight.lens.visible);
       canvas.dataset.opticReflection = String(!!sight?.reflection?.uniforms.reflectionReady.value && opticActive);

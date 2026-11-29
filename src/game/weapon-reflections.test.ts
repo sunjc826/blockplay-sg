@@ -50,18 +50,28 @@ it('captures hip-position glass but skips offscreen and absent optics', () => {
   f.dispose();
 });
 
-it('uses the shared scenery texture only on the selected SAR lens across a cant and return', () => {
+it('captures the off-axis prism and offset dot independently until the rifle rolls back', () => {
   const f = fixture(), rifle = new THREE.Group();
   const remove = fitWeaponOptic(rifle, { ...FPS_WEAPONS[0], accessories: { sight: 'prism', offsetDot: true } });
-  const sight = getWeaponSight(rifle)!, prism = sight.reflection!, dot = sight.offset!.reflection!;
-  rifle.position.set(0, -sight.aimHeight, -.5);
-  const ready = () => [prism.uniforms.reflectionReady.value, dot.uniforms.reflectionReady.value];
-  for (const glass of [prism, dot, prism]) {
-    expect(f.reflections.render(f.world, f.camera, f.view, glass, true, 0)).toBe(true);
-    expect(ready()).toEqual(glass === prism ? [1, 0] : [0, 1]);
-  }
-  f.reflections.render(f.world, f.camera, f.view, dot, false, 0);
-  expect(ready()).toEqual([0, 0]);
+  const sight = getWeaponSight(rifle)!, offset = sight.offset!, prism = sight.reflection!, dot = offset.reflection!;
+  rifle.rotation.z = offset.roll;
+  rifle.position.set(offset.aimX, offset.aimHeight, 0).applyEuler(rifle.rotation).negate();
+  rifle.position.z = offset.aimDepth;
+  expect(f.reflections.render(f.world, f.camera, f.view, dot, true, 0, prism)).toBe(true);
+  expect(prism.uniforms.reflectionReady.value).toBe(1);
+  expect(dot.uniforms.reflectionReady.value).toBe(1);
+  expect(prism.uniforms.reflectionMap.value).not.toBe(dot.uniforms.reflectionMap.value);
+  expect(prism.uniforms.reflectionViewToCapture.value.equals(dot.uniforms.reflectionViewToCapture.value)).toBe(false);
+  expect(f.renderer.render).toHaveBeenCalledTimes(2);
+
+  rifle.rotation.z = 0;
+  rifle.position.set(0, -sight.aimHeight, sight.aimDepth);
+  f.reflections.render(f.world, f.camera, f.view, prism, true, 1);
+  expect(prism.uniforms.reflectionReady.value).toBe(1);
+  expect(dot.uniforms.reflectionReady.value).toBe(0);
+  f.reflections.render(f.world, f.camera, f.view, dot, false, 2, prism);
+  expect(prism.uniforms.reflectionReady.value).toBe(0);
+  expect(dot.uniforms.reflectionReady.value).toBe(0);
   expect(f.renderer.render).toHaveBeenCalledTimes(3);
   remove(); f.dispose();
 });
