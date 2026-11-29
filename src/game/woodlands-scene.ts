@@ -242,7 +242,7 @@ export function buildWoodlandsScene() {
   box(-45, 0.18, -112, 200, 0.35, 38, lawn);
   for (let x = -130; x <= 40; x += 24) {
     tree(x, -100, 9, wood, leaf);
-    if (Math.round((x + 130) / 24) % 3 === 1) { box(x, 0.85, -124, 3.4, 0.22, 1.2, wood); solid(x, -124, 3.6, 1.2); }
+    if (Math.round((x + 130) / 24) % 3 === 1) { kit.standOn(box(x, 0.85, -124, 3.4, 0.22, 1.2, wood)); }
   }
   for (let x = -214; x <= -150; x += 11) for (let z = -120; z <= -10; z += 11) {
     if ((Math.round(x) + Math.round(z)) % 3 === 0 || Math.abs(z + 60) < 18 || (z > -35 && x < -150)) continue;
@@ -254,7 +254,7 @@ export function buildWoodlandsScene() {
   // East park carries the range; a school field closes the south-east block.
   box(137, 0.18, 88, 130, 0.35, 70, lawn);
   for (const z of [62, 112]) { tree(80, z, 9, wood, leaf); tree(194, z - 6, 8, wood, fern); }
-  for (const z of [70, 106]) { box(190, 0.85, z, 3.4, 0.22, 1.2, wood); solid(190, z, 3.6, 1.2); }
+  for (const z of [70, 106]) { kit.standOn(box(190, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (let x = -214; x <= 214; x += 32) tree(x, EDGE_Z + 18, 8, wood, leaf);
   for (const x of [-EDGE_X - 16, EDGE_X + 16]) for (let z = -100; z <= 110; z += 28) tree(x, z, 8, wood, fern);
 

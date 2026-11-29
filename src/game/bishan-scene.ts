@@ -82,7 +82,7 @@ export function buildBishanScene() {
   for (let n = 0; n < 5; n++) { const sx = 2 + n * 4; box(sx, 0.5, riverZ(sx) + (n % 2 ? 1.4 : -1.4), 3, 1, 3, cobble); }
   for (let x = -210; x <= 210; x += 6) box(x, 0.3, -74, 5.4, 0.3, 5, silt);
   for (let x = -204; x <= 204; x += 36) { cylinder(x, 3.2, -78, 0.16, 6.4, dark); box(x, 6.2, -78, 0.8, 0.3, 0.8, pale); solid(x, -78, 0.5, 0.5); }
-  for (const x of [-150, -30, 90, 180]) { box(x, 0.85, -70, 3.4, 0.22, 1.2, wood); solid(x, -70, 3.6, 1.2); }
+  for (const x of [-150, -30, 90, 180]) { kit.standOn(box(x, 0.85, -70, 3.4, 0.22, 1.2, wood)); }
 
   // The two park footbridges are built with real walking support at finish.
 
@@ -157,7 +157,7 @@ export function buildBishanScene() {
     box(x, 0.22, z, 40, 0.4, 30, mat('#7d8f63'));
     for (const dx of [-16, 16]) for (const dz of [-11, 11]) { cylinder(x + dx, 3.2, z + dz, 0.26, 6.4, steel); solid(x + dx, z + dz, 0.7, 0.7); }
     for (const side of [-1, 1]) { const sail = box(x, 6.8, z + side * 7, 36, 0.2, 18, panels[1], scene, true); sail.rotation.x = side * 0.16; }
-    for (const dz of [-8, 8]) for (let dx = -12; dx <= 12; dx += 12) { box(x + dx, 0.85, z + dz, 3.4, 0.22, 1.2, wood); solid(x + dx, z + dz, 3.6, 1.2); }
+    for (const dz of [-8, 8]) for (let dx = -12; dx <= 12; dx += 12) { kit.standOn(box(x + dx, 0.85, z + dz, 3.6, 0.22, 1.2, wood)); }
     for (const dx of [-18, 18]) beam(new THREE.Vector3(x + dx, 9, z), new THREE.Vector3(x + dx * 0.6, 6.8, z), 0.14, steel);
   }
 
@@ -183,7 +183,7 @@ export function buildBishanScene() {
   // Southern field carries the range; planting keeps to its margins.
   box(185, 0.18, 105, 50, 0.35, 110, lawn);
   for (const z of [58, 152]) { tree(164, z, 9, wood, leaf); tree(206, z - 6, 8, wood, fern); }
-  for (const z of [66, 146]) { box(206, 0.85, z, 3.4, 0.22, 1.2, wood); solid(206, z, 3.6, 1.2); }
+  for (const z of [66, 146]) { kit.standOn(box(206, 0.85, z, 3.4, 0.22, 1.2, wood)); }
 
   // Park planting, kept off the banks so the water reads clean from the path.
   for (const x of [-190, -110, 40, 140, 200]) for (const z of [-84, 4]) tree(x, z, 9, wood, leaf);

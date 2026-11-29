@@ -286,7 +286,7 @@ export function buildGeylangScene() {
   // East park: open lawn carrying the range, with planting at its margins.
   box(185, 0.18, 20, 50, 0.35, 280, lawn);
   for (const z of [-96, -64, 96, 130]) { tree(166, z, 9, wood, leaf); tree(204, z + 14, 8, wood, fern); }
-  for (const z of [-40, 100]) { box(204, 0.85, z, 3.4, 0.22, 1.2, wood); solid(204, z, 3.6, 1.2); }
+  for (const z of [-40, 100]) { kit.standOn(box(204, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (let step = 0; step < 3; step++) box(185, 0.4 + step * 0.4, 150, 24 - step * 6, 0.9 + step * 0.3, 16 - step * 4, step % 2 ? stone : concrete);
   solid(185, 150, 26, 18);
 

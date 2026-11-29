@@ -255,7 +255,7 @@ export function buildUpperThomsonScene() {
   // East lawn: open ground for the range, with planting kept to its margins.
   box(192, 0.18, 0, 46, 0.35, 300, lawn);
   for (const z of [-140, -108, 96, 130]) { tree(178, z, 9, wood, leaf); tree(208, z + 14, 8, wood, leaf); }
-  for (const z of [-120, 110]) { box(200, 0.85, z, 3.4, 0.22, 1.2, wood); solid(200, z, 3.6, 1.2); }
+  for (const z of [-120, 110]) { kit.standOn(box(200, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (let step = 0; step < 3; step++) box(192, 0.4 + step * 0.4, -100, 22 - step * 6, 0.9 + step * 0.3, 14 - step * 4, step % 2 ? stone : concrete);
   solid(192, -100, 24, 16);
 

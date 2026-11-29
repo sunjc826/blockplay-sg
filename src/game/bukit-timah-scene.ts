@@ -283,7 +283,7 @@ export function buildBukitTimahScene() {
   // East field carries the range; planting stays on its margins.
   box(175, 0.18, 85, 64, 0.35, 56, lawn);
   for (const z of [62, 106]) { tree(148, z, 9, wood, leaf); tree(202, z - 4, 8, wood, fern); }
-  for (const z of [68, 100]) { box(204, 0.85, z, 3.4, 0.22, 1.2, wood); solid(204, z, 3.6, 1.2); }
+  for (const z of [68, 100]) { kit.standOn(box(204, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (const x of [-EDGE_X - 16, EDGE_X + 16]) for (let z = -150; z <= 150; z += 26) tree(x, z, 8, wood, fern);
   for (let x = -200; x <= 200; x += 30) { if (Math.abs(x - CORRIDOR_X) < 18) continue; tree(x, -EDGE_Z - 16, 8, wood, leaf); tree(x, EDGE_Z + 16, 8, wood, leaf); }
 

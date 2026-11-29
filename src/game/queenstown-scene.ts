@@ -1,3 +1,4 @@
+import { walkableBox } from './walkable-box';
 import { treePart, batchTrees, animateTrees } from './tree-wind';
 import { captureFoliageDrift } from './ambient-drift';
 import { batchRigidMeshes } from './rigid-batches';
@@ -398,9 +399,8 @@ export function buildQueenstownScene() {
     box(x,1.35,z,alongX ? 6.2 : .8,.08,alongX ? .8 : 6.2,cream);
   }
   function bench(x: number, z: number) {
-    box(x, 0.6, z, 3, 0.16, 0.8, wood); box(x, 1, z - 0.4, 3, 0.65, 0.12, wood);
+    obstacles.push(walkableBox(box(x, 0.6, z, 3, 0.16, 0.8, wood)), walkableBox(box(x, 1, z - 0.4, 3, 0.65, 0.12, wood)));
     for (const dx of [-1, 1]) box(x + dx, 0.28, z, 0.15, 0.56, 0.65, dark);
-    solid(x, z, 3, 0.95);
   }
   for (const [x,z] of [[-112,-13],[-43,-13],[55,58],[110,58],[52,-87],[-160,92],[-160,-55]]) bench(x,z);
   for (const [x,z] of [[-120,42],[-100,42],[-78,42],[-57,42],[60,42],[80,42],[100,42],[120,42],[9,-88],[22,-88]]) {

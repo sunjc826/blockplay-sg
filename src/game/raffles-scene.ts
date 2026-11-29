@@ -1,3 +1,4 @@
+import { walkableBox } from './walkable-box';
 import { roundMetalBars } from './metal-bar';
 import { treePart, batchTrees, animateTrees } from './tree-wind';
 import { captureFoliageDrift } from './ambient-drift';
@@ -108,7 +109,10 @@ export function buildRafflesScene() {
   // Focused paving image: smaller rectangular granite courses, not enormous square slabs.
   const paverWarm=mat('#aaa9a1'),paverCool=mat('#a5adb0');
   for(let z=-88;z<40;z+=4)for(let x=-48;x<57;x+=6){if(Math.abs(x-28)<13&&z>-58&&z<-10||Math.abs(x+28)<13&&z>-58&&z<-10)continue;if((Math.round(x/6)+Math.round(z/4))%4===0)box(x,0.296,z,5.94,0.012,3.94,z%8===0?paverWarm:paverCool);}
-  for(const x of [-28,28]) {box(x,0.36,-33,22,0.55,44,stone);box(x,0.68,-33,20,0.1,42,grass);solid(x,-33,22,44);}
+  for(const x of [-28,28]) {
+    obstacles.push(walkableBox(box(x,0.36,-33,22,0.55,44,stone)));
+    obstacles.push(walkableBox(box(x,0.68,-33,20,0.1,42,grass)));
+  }
   function tree(x:number,z:number,h=8) {treePart(box(x,h/2,z,0.6,h,0.6,wood,scene,true),x,0,z,h);solid(x,z,0.8,0.8);for(let i=0;i<3;i++){const m=new THREE.Mesh(crownGeo,leaf);m.position.set(x+(i-1)*1.7,h+i%2,z);m.scale.set(3.6,2.5,3.5);m.castShadow=true;scene.add(m);treePart(m,x,0,z,h,1);}}
   for(const x of [-28,28])for(const z of [-48,-19])tree(x,z,7);
   // Paired MRT pavilions: red pitched canopies, low glass walls and recognizable station signs.
@@ -173,13 +177,13 @@ export function buildRafflesScene() {
     if(y>10){const arch=new THREE.Mesh(archGeo,shutterColors[n%3]);arch.position.set(x,y+1.1,114.35);scene.add(arch);}
     for(const dx of [-1.2,-0.4,0.4,1.2])box(x+dx,y-0.8,114.75,0.12,0.8,0.12,pale);
     for(const side of [-1,1])for(let dy=-1;dy<=1;dy+=0.28)box(x+side*2,y+dy,114.65,0.8,0.08,0.15,stone);
-  }const awning=box(x,4.5,116,7.3,0.18,5,dark);awning.rotation.x=0.08;box(x,1,119,2.5,0.15,1.6,wood);solid(x,119,2.5,1.6);}
+  }const awning=box(x,4.5,116,7.3,0.18,5,dark);awning.rotation.x=0.08;obstacles.push(walkableBox(box(x,1,119,2.5,0.15,1.6,wood)));}
   const eaveGeo=geo(new THREE.CylinderGeometry(0.19,0.19,2,8));
   for(let x=-240;x<-192;x+=0.55){const tile=new THREE.Mesh(eaveGeo,iron);tile.position.set(x,4.9,114.9);tile.rotation.x=Math.PI/2;scene.add(tile);}
   for(let x=-237;x<-194;x+=7.5){cylinder(x,1.8,120.5,0.09,3.6,dark);const umbrella=new THREE.Mesh(geo(new THREE.ConeGeometry(0.42,2.4,6)),blue);umbrella.position.set(x,2.8,120.5);scene.add(umbrella);solid(x,120.5,0.9,0.9);}
   box(-116,0.18,189,59,0.35,71,grass);
   for(const x of [-139,-94])for(const z of [163,193])tree(x,z,7);
-  for(let x=-143;x<-90;x+=9){box(x,0.7,218,4,0.2,1.1,wood);solid(x,218,4,1.1);}
+  for(let x=-143;x<-90;x+=9){obstacles.push(walkableBox(box(x,0.7,218,4,0.2,1.1,wood)));}
   // Market hall silhouette is an authored interpretation; reference review refines details.
   box(0,0.15,183,112,0.3,66,pale);
   for(const x of [-48,48])for(let z=161;z<=205;z+=11){box(x,3.5,z,0.6,7,0.6,dark);solid(x,z,0.7,0.7);}
@@ -216,7 +220,7 @@ export function buildRafflesScene() {
   const clockGeo=geo(new THREE.CylinderGeometry(2.1,2.1,0.2,20));const clock=new THREE.Mesh(clockGeo,white);clock.rotation.x=Math.PI/2;clock.position.set(0,15,187.7);scene.add(clock);
   box(0,15.6,187.9,0.15,1.3,0.1,dark);box(0.55,15,187.9,1.2,0.15,0.1,dark);
   sign('MARKET HALL',0,6.1,212.2,20,1.6,'#735443');
-  for(const x of [-32,-16,16,32])for(const z of [168,198]) {box(x,0.9,z,3,0.2,2,terra);box(x,0.45,z,0.3,0.9,0.3,dark);solid(x,z,3,2);for(const dx of [-2.3,2.3]){box(x+dx,0.55,z,0.8,0.15,0.8,wood);solid(x+dx,z,0.8,0.8);}}
+  for(const x of [-32,-16,16,32])for(const z of [168,198]) {obstacles.push(walkableBox(box(x,0.9,z,3,0.2,2,terra)));box(x,0.45,z,0.3,0.9,0.3,dark);for(const dx of [-2.3,2.3]){obstacles.push(walkableBox(box(x+dx,0.55,z,0.8,0.15,0.8,wood)));}}
   // Keep the existing connector interior clear of the former overlapping tree.
   for(const x of [-280,280])for(let z=-103;z<247;z+=26)if(x!==280 || z!==-25)tree(x,z,7);
   for(let x=-236;x<246;x+=32)tree(x,258,6);
@@ -237,7 +241,7 @@ export function buildRafflesScene() {
   for(let x=227;x<290;x+=2)box(x,8.08,-25,0.08,0.05,6.5,silver);
   box(241,3.5,15,7,0.3,22,pale,scene,true);box(238,1.8,15,0.14,3.6,22,glass);
   for(const z of [6,24]){box(238,1.8,z,0.3,3.6,0.3,stone);solid(238,z,0.4,0.4);}
-  box(239,0.85,15,1.1,0.2,12,wood);solid(239,15,1.1,12);
+  obstacles.push(walkableBox(box(239,0.85,15,1.1,0.2,12,wood)));
   for(const z of [4,10,20,26]){cylinder(245,0.55,z,0.18,1.1,silver);box(245,0.8,z+0.19,0.28,0.32,0.06,orange);solid(245,z,0.4,0.4);}
   for(const z of [6,24])beam(new THREE.Vector3(238,2.7,z),new THREE.Vector3(244,3.4,z),0.12,silver);
   // cecil-south-270: planted recesses and facade foliage, not just empty colored boxes.
@@ -302,7 +306,10 @@ export function buildRafflesScene() {
   for(const x of [-56,61])for(const z of [-75,0,67,121])tree(x,z,6);
   for(let x=-150;x<160;x+=30){box(x,4,-124,0.2,8,0.2,dark);box(x,8,-123,0.3,0.25,2.2,white);solid(x,-124,0.3,0.3);}
   // Benches, waste bins, hydrants, bicycle stands and a few parked delivery vans.
-  for(const x of [-51,54])for(const z of [-65,-10,17]){box(x,0.8,z,3.6,0.22,1.1,wood);box(x,1.25,z-0.5,3.6,0.8,0.12,wood);for(const dx of [-1.3,1.3])box(x+dx,0.4,z,0.2,0.8,0.8,dark);solid(x,z,3.6,1.1);}
+  for(const x of [-51,54])for(const z of [-65,-10,17]){
+    obstacles.push(walkableBox(box(x,0.8,z,3.6,0.22,1.1,wood)), walkableBox(box(x,1.25,z-0.5,3.6,0.8,0.12,wood)));
+    for(const dx of [-1.3,1.3])box(x+dx,0.4,z,0.2,0.8,0.8,dark);
+  }
   for(const x of [-156,156])for(const z of [-25,65]){box(x,0.7,z,0.9,1.4,0.9,dark);solid(x,z,1,1);box(x-2,0.55,z,0.3,1.1,0.3,red);}
   for(let i=0;i<5;i++){box(97+i*2,0.55,58,0.12,1.1,1.4,stone);solid(97+i*2,58,0.2,1.4);}
   const pedestrians:THREE.Group[]=[];const skin=mat('#b18c71');

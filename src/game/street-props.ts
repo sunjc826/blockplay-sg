@@ -93,6 +93,10 @@ export function createStreetPropKit() {
       for(let i=0;i<4;i++)box(0,.51,-.25+i*.15,1.9,.085,.12,i%2?'woodLight':'wood');
       for(const x of [-.72,.72]){box(x,.71,.29,.055,.48,.055,'steel');box(x,.69,0,.055,.045,.55,'steel');}
       for(let i=0;i<3;i++)box(0,.69+i*.11,.29,1.9,.085,.065,i%2?'wood':'woodLight');
+      root.userData.streetPropColliders = [
+        { min: [-.95, 0, -.325], max: [.95, .5525, .26] },
+        { min: [-.95, .5525, .2575], max: [.95, .9525, .3225] },
+      ];
     } else if(kind==='bollard') {
       box(0,.045,0,.42,.09,.42,'dark');round(0,.55,0,.22,1,'yellow');
       for(const y of [.68,.88])round(0,y,0,.226,.09,'cream');
@@ -147,6 +151,10 @@ export function createStreetPropKit() {
       for(const z of [-.7,.7])for(const dz of [-.08,.08])box(0,.43,z+dz,2.1,.08,.14,'wood');
       for(const x of [-.74,.74]){bar([x,.05,-.7],[x,.7,-.25],.075,'dark');bar([x,.05,.7],[x,.7,.25],.075,'dark');box(x,.36,0,.07,.07,1.7,'dark');box(x,.68,0,.07,.05,.8,'dark');}
       bar([-.74,.3,0],[.74,.3,0],.055,'steel');
+      root.userData.streetPropColliders = [
+        { min: [-1.05, 0, -.4225], max: [1.05, .78, .4275] },
+        ...[-.7, .7].map(z => ({ min: [-1.05, 0, z - .15], max: [1.05, .47, z + .15] })),
+      ];
     } else if(kind==='cafe-table') {
       round(0,.7,0,.95,.09,'green');round(0,.755,0,.91,.025,'cream');round(0,.36,0,.09,.7,'steel');
       for(let i=0;i<4;i++){const a=i*Math.PI/2;bar([0,.13,0],[Math.sin(a)*.37,.035,Math.cos(a)*.37],.055,'dark');}

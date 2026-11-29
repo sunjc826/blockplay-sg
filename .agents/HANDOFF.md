@@ -18246,3 +18246,11 @@ Verified purchase and packing in the Store, both wheels with keyboard and touch,
 Confirmed loose weapon pickups lift the equipped variant into view. The lift follows the platform and weight. Plates, supplies, food and grenades use their own models and grips. Expedition duplicates that only award magazines use the existing pouch animation. The central crate keeps its retrieval sequence.
 
 Gestures are cosmetic. A fire press cancels immediately, movement stays live, and reduced motion skips the gesture. A WebGL guest fired during the G36 pickup while strafing. The 62 focused tests and typecheck passed.
+
+## 2026-11-29 District jumping and landing surfaces
+
+The two raised Raffles Place grass beds now have separate landing heights for the stone border and the turf. The Somerset skate bowl uses its fourteen rotated blocks for movement. The Sentosa beach club deck and all ten loungers support players at their visible heights. Two ground-level sector anchors moved beside the deck, and the café row moved one metre to retain all six dining sets beside the loungers.
+
+Street benches, fixed tables and stools, supply sacks and pallets support landings. Benches and picnic sets have separate seat and back or tabletop volumes. Hand-built seating and low planters use the rendered box dimensions, including district grid snapping and terrain rebasing. The Bishan shelter seats match the width of their original navigation obstacles.
+
+The district movement audit reached all 243 clear furniture tops from the ground and landed on the 34 sampled landmark surfaces. The 44 parasol tables retain their overhead clearance checks. Regression tests in src/game/district-jumping.test.ts exercise the Raffles approaches, the rotated rim, the pallet and bench, and the Sentosa loungers and deck.

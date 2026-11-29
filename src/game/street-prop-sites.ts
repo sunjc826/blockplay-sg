@@ -75,7 +75,7 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('terminal-service','Cruise terminal rear service edge','loading',[-112,-5],[-54,-5],18,pi),
   ],
   'sentosa': [
-    strip('beach-club-tables','Beach club bar deck between existing lounger rows','outdoor-dining',[8,76],[52,76],8,0,.92),
+    strip('beach-club-tables','Beach club bar deck beside the lounger rows','outdoor-dining',[8,75],[52,75],8,0,.92),
     strip('beach-rest','Beach pedestrian edge','rest',[-152,112],[-46,112],26,pi),
     strip('resort-front','Resort retail frontage','shopfront',[2,-13],[58,-13],12),
   ],

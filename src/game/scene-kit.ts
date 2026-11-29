@@ -1,3 +1,4 @@
+import { walkableBox } from './walkable-box';
 import { treePart, batchTrees, animateTrees } from './tree-wind';
 import { captureFoliageDrift } from './ambient-drift';
 import { createPalmKit, type PalmKit } from './palm-models';
@@ -103,6 +104,9 @@ export function createSceneKit(options: SceneKitOptions) {
   function solid(x: number, z: number, w: number, d: number) {
     const footprint = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 };
     obstacles.push(freeformDepth ? footprint : snapFootprint(footprint));
+  }
+  function standOn(mesh: THREE.Mesh, minY = 0) {
+    obstacles.push(walkableBox(mesh, minY));
   }
   function blob(x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material, parent: THREE.Object3D = scene) {
     const mesh = new THREE.Mesh(crownGeo, material);
@@ -313,6 +317,6 @@ export function createSceneKit(options: SceneKitOptions) {
     };
   }
 
-  return { scene, obstacles, geo, mat, water, box, cylinder, beam, blob, solid, sign, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
+  return { scene, obstacles, geo, mat, water, box, cylinder, beam, blob, solid, standOn, sign, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
 }
 export type SceneKit = ReturnType<typeof createSceneKit>;

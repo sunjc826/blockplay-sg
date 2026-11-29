@@ -131,9 +131,9 @@ export function coastalBench(kit: SceneKit, x: number, z: number, base: number, 
   const wood = kit.mat('#8b7357'), metal = kit.mat('#52615b', .65), pale = kit.mat('#c5c0ad');
   const box = (px: number, py: number, pz: number, w: number, h: number, d: number, m: THREE.Material, shadow = false) =>
     kit.box(sideways ? x + pz - z : px, py, sideways ? z - px + x : pz, sideways ? d : w, h, sideways ? w : d, m, kit.scene, shadow);
-  const obstacle = (px: number, pz: number, w: number, d: number, minY: number, maxY: number) => {
+  const obstacle = (px: number, pz: number, w: number, d: number, minY: number, maxY: number, supportsTop = false) => {
     if (sideways) { const old = px; px = x + pz - z; pz = z - old + x; [w,d] = [d,w]; }
-    const o = { minX: px - w / 2, maxX: px + w / 2, minZ: pz - d / 2, maxZ: pz + d / 2, minY, maxY };
+    const o = { minX: px - w / 2, maxX: px + w / 2, minZ: pz - d / 2, maxZ: pz + d / 2, minY, maxY, supportsTop };
     kit.obstacles.push(o); kit.scene.userData.traversalObstacles ??= []; kit.scene.userData.traversalObstacles.push(o);
   };
   for (const dz of [-.22, 0, .22]) box(x, base + .51, z + dz, 3.6, .10, .18, wood, true);
@@ -142,7 +142,8 @@ export function coastalBench(kit: SceneKit, x: number, z: number, base: number, 
     box(x + dx, base + .65, z - .29, .14, 1.1, .12, metal);
   }
   for (const dy of [.79, 1.02]) box(x, base + dy, z - .30, 3.6, .16, .10, wood);
-  obstacle(x, z, 3.6, .65, base, base + 1.10);
+  obstacle(x, z, 3.6, .62, base, base + .56, true);
+  obstacle(x, z - .30, 3.6, .10, base + .56, base + 1.10, true);
   if (shade) {
     for (const dx of [-2.6, 2.6]) {
       box(x + dx, base + 1.5, z - 1.1, .22, 3, .22, metal);

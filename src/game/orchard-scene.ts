@@ -231,7 +231,7 @@ export function buildOrchardScene() {
     // Bowl rim: low blocks the player walks between, not a closed ring wall.
     for (let i = 0; i < 14; i++) {
       const angle = i * Math.PI * 2 / 14, bx = x - 10 + Math.cos(angle) * 20, bz = z - facing * 22 + Math.sin(angle) * 14;
-      const lip = box(bx, 0.6, bz, 5, 1.2, 3, concrete); lip.rotation.y = -angle; solid(bx, bz, 3.4, 3.4);
+      const lip = box(bx, 0.6, bz, 5, 1.2, 3, concrete); lip.rotation.y = -angle; kit.standOn(lip);
     }
     for (const dx of [-30, 30]) for (const dz of [-34, 34]) tree(x + dx, z + dz, 8, wood, leaf);
     const somersetSign = sign('SOMERSET', x - 16, 21.4, z + facing * 31.4, 28, 2.3, '#2c3a44');
@@ -348,7 +348,7 @@ export function buildOrchardScene() {
   for (let i = 0; i < 8; i++) { const angle = i * Math.PI / 4; cylinder(205 + Math.cos(angle) * 8, 3.4, -20 + Math.sin(angle) * 8, 0.35, 6.8, pale); }
   const dome = new THREE.Mesh(geo(new THREE.SphereGeometry(9, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2)), tileGreen);
   dome.position.set(205, 7, -20); dome.castShadow = true; scene.add(dome); solid(205, -20, 20, 20);
-  for (const z of [-52, 8, 168]) { box(197, 0.85, z, 3.4, 0.22, 1.2, wood); solid(197, z, 3.6, 1.2); }
+  for (const z of [-52, 8, 168]) { kit.standOn(box(197, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (const z of [-56, -34, 8, 30, 166]) { tree(228, z, 9, wood, leaf); tree(186, z + 12, 8, wood, leaf); }
 
   // West strip: a hotel slab, its porte-cochere and a taxi queue.

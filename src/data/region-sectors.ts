@@ -447,7 +447,7 @@ const SENTOSA_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: -54, z: 122 }, { x: -142, z: 64 }, { x: -118, z: 122 }, { x: -56, z: 64 }, { x: -90, z: 75 }] },
   { id: 'beach-club', name: 'Beach club deck', cover: 'open', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: 0, maxX: 90, minZ: 55, maxZ: 130 },
-    anchors: [{ x: 82, z: 122 }, { x: 8, z: 68 }, { x: 68, z: 64 }, { x: 24, z: 122 }, { x: 52, z: 98 }] },
+    anchors: [{ x: 82, z: 122 }, { x: 8, z: 104 }, { x: 68, z: 64 }, { x: 24, z: 122 }, { x: 52, z: 104 }] },
   { id: 'palm-grove', name: 'Fort Siloso Skywalk approach', cover: 'open', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -245, maxX: -150, minZ: -70, maxZ: 70 },
     anchors: [{ x: -187, z: 8 }, { x: -187, z: -20 }, { x: -236, z: 62 }, { x: -236, z: -62 }, { x: -158, z: 62 }] },

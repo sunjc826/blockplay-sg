@@ -40,7 +40,8 @@ it('Raffles: a host round crosses above the lawn bed and damages a target; the s
   try {
     accelerateInstancedRaycasts(world.scene);
     const cover = createSceneCover(world.scene), from = { x: -44, y: 1.75, z: -33 }, direction = { x: 1, y: 0, z: 0 };
-    expect(arenaWallDistance(from, direction, world.obstacles)).toBe(5);
+    expect(arenaWallDistance(from, direction, world.obstacles)).toBeGreaterThan(32);
+    expect(arenaWallDistance({ ...from, y: .4 }, direction, world.obstacles)).toBeCloseTo(5);
     expect(cover.distance(from, direction, 32)).toBe(32);
     expect(cover.distance({ ...from, y: .4 }, direction, 32)).toBeCloseTo(5);
     const arena = createArena(world.obstacles, 0, 'mixed', {

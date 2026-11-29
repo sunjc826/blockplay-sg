@@ -105,6 +105,10 @@ export interface StreetPropSystem {
   reset():void;
 }
 
+const walkableFixtures = new Set<StreetPropKind>([
+  'bench', 'picnic-table', 'cafe-table', 'hawker-table', 'chess-table', 'pallet-stack', 'sack-stack', 'planter',
+]);
+
 export function withStreetProps<T extends RegionWorld>(world:T,region:DressingRegion):T {
   const kit=createStreetPropKit(), root=new THREE.Group();root.name='District street props';
   const dynamicRoot=new THREE.Group();dynamicRoot.name='Reactive street decorations';dynamicRoot.userData.fpsEffect=true;
@@ -116,7 +120,7 @@ export function withStreetProps<T extends RegionWorld>(world:T,region:DressingRe
       model.updateMatrixWorld(true);const local=model.userData.streetPropBounds;
       for(const shape of model.userData.streetPropColliders??[local]) {
         const b=new THREE.Box3(new THREE.Vector3().fromArray(shape.min),new THREE.Vector3().fromArray(shape.max)).applyMatrix4(model.matrixWorld);
-        world.obstacles.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y});
+        world.obstacles.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,supportsTop:walkableFixtures.has(p.kind)});
       }
     } else {
       dynamicRoot.add(model);

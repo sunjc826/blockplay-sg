@@ -236,7 +236,7 @@ export function buildChangiScene() {
     // Coconut palms (Cocos nucifera) on the coastal strip.
     kit.palm('coconut', px, z, 8.4); solid(px, z, 0.9, 0.9);
   }
-  for (const z of [-60, 40]) { box(234, 0.85, z, 3.4, 0.22, 1.2, wood); solid(234, z, 3.6, 1.2); }
+  for (const z of [-60, 40]) { kit.standOn(box(234, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   box(-232, 0.18, 30, 60, 0.35, 240, lawn);
   for (let z = -80; z < 140; z += 26) tree(-238 + (z % 52 ? 12 : 0), z, 8, wood, leaf);
   for (const z of [-40, 60]) { box(-224, 0.85, z, 8, 0.22, 2.4, wood); solid(-224, z, 8, 2.4); }

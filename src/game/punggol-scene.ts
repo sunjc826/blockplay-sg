@@ -129,7 +129,7 @@ export function buildPunggolScene() {
     for (const dx of [-4, 4]) { const slide = box(x + dx, 2.4, z + 9, 2.2, 0.3, 7, panels[2], scene, true); slide.rotation.x = 0.5; }
     for (const [dx, dz] of [[-16, -11], [16, -11], [-16, 11], [16, 11]] as const) { cylinder(x + dx, 3.4, z + dz, 0.22, 6.8, steel); solid(x + dx, z + dz, 0.6, 0.6); }
     for (const side of [-1, 1]) { const sail = box(x, 6.6, z + side * 6, 34, 0.18, 14, panels[1], scene, true); sail.rotation.x = side * 0.14; }
-    for (const dz of [-14, 14]) { box(x + 18, 0.85, z + dz, 3.4, 0.22, 1.2, wood); solid(x + 18, z + dz, 3.6, 1.2); }
+    for (const dz of [-14, 14]) { kit.standOn(box(x + 18, 0.85, z + dz, 3.4, 0.22, 1.2, wood)); }
   }
 
   /** Waterway Point and Watertown: retail terraces below residential slabs.
@@ -263,7 +263,7 @@ export function buildPunggolScene() {
   // East park: open lawn for the range, planting kept to its margins.
   box(139, 0.18, -28, 78, 0.35, 58, lawn);
   for (const z of [-54, 0]) { tree(106, z, 9, wood, leaf); tree(172, z - 8, 8, wood, leaf); }
-  for (const z of [-44, -8]) { box(168, 0.85, z, 3.4, 0.22, 1.2, wood); solid(168, z, 3.6, 1.2); }
+  for (const z of [-44, -8]) { kit.standOn(box(168, 0.85, z, 3.4, 0.22, 1.2, wood)); }
 
   // West end: a park connector, a boat shelter and perimeter planting.
   box(-212, 0.2, 40, 50, 0.4, 150, lawn);

@@ -280,7 +280,7 @@ export function buildChinatownScene() {
   for (let x = -158; x < -90; x += 5) for (let z = 52; z < 106; z += 5) if ((Math.round(x / 5) + Math.round(z / 5)) % 3 === 0) box(x, 0.32, z, 4.6, 0.02, 4.6, kerb);
   box(-150, 3.2, 78, 3, 6.4, 34, plaster, scene, true); solid(-150, 78, 3.2, 34);
   for (let z = 63; z < 95; z += 7) box(-148.2, 4.2, z, 0.5, 3.4, 4.4, lacquer);
-  for (const z of [60, 96]) { box(-110, 0.8, z, 10, 0.24, 3.4, wood); solid(-110, z, 10, 3.4); }
+  for (const z of [60, 96]) { kit.standOn(box(-110, 0.8, z, 10, 0.24, 3.4, wood)); }
   for (const x of [-140, -104]) for (const z of [58, 98]) tree(x, z, 8, wood, leaf);
 
   // Club Street slope: terraced shophouses stepped up a planted bank.
@@ -293,7 +293,7 @@ export function buildChinatownScene() {
   // Outer strips: a temple garden, low shops, a car park and street furniture.
   box(192, 0.2, 0, 44, 0.4, 150, grass);
   for (const z of [-56, -14, 28, 70]) { tree(186, z, 9, wood, leaf); tree(202, z + 18, 8, wood, leaf); }
-  for (const z of [-30, 40]) { box(196, 0.75, z, 9, 0.22, 3.2, wood); solid(196, z, 9, 3.2); }
+  for (const z of [-30, 40]) { kit.standOn(box(196, 0.75, z, 9, 0.22, 3.2, wood)); }
   box(-196, 0.18, -104, 44, 0.35, 62, asphalt);
   for (let z = -128; z < -78; z += 7) for (const x of [-208, -184]) { box(x, 0.7, z, 4.4, 1.4, 2, shopColors[Math.abs(Math.round(z / 7)) % 6]); solid(x, z, 4.6, 2.2); }
   shophouseRow(-210, 150, 3, 1, 11);

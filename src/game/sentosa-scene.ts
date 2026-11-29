@@ -1,3 +1,4 @@
+import { walkableBox } from './walkable-box';
 import { leafShape } from './tree-wind';
 import { roundMetalBars } from './metal-bar';
 import { batchRigidMeshes } from './rigid-batches';
@@ -275,13 +276,15 @@ export function buildSentosaScene() {
 
   /** Beach club: a raised deck, a bar, loungers and a volleyball net. */
   function beachClub(x: number, z: number) {
-    box(x, 0.5, z, 70, 0.8, 52, plank); solid(x, z - 18, 70, 16);
+    const deck = walkableBox(box(x, 0.5, z, 70, 0.8, 52, plank));
+    (scene.userData.traversalObstacles ??= []).push(deck);
     box(x, 4.4, z - 14, 44, 7, 14, pale, scene, true);
+    kit.obstacles.push({ minX: x - 22, maxX: x + 22, minZ: z - 21, maxZ: z - 7, minY: deck.maxY, maxY: 7.9 });
     for (const side of [-1, 1]) { const roof = box(x, 8.6, z - 14 + side * 5, 50, 0.4, 14, terra, scene, true); roof.rotation.x = side * 0.28; }
     for (let dx = -18; dx < 20; dx += 6) box(x + dx, 3.4, z - 7.4, 4.4, 4, 0.5, dark);
     for (const dx of [-24, 24]) { cylinder(x + dx, 3.4, z - 7, 0.4, 6.8, wood); solid(x + dx, z - 7, 1, 1); }
     for (let dx = -26; dx <= 26; dx += 13) for (const dz of [6, 18]) {
-      box(x + dx, 1.3, z + dz, 2.2, 0.24, 5.4, cloth[Math.abs(Math.round(dx / 13)) % 4]);
+      kit.standOn(box(x + dx, 1.3, z + dz, 2.2, 0.24, 5.4, cloth[Math.abs(Math.round(dx / 13)) % 4]), deck.maxY);
       for (const dd of [-2.2, 2.2]) cylinder(x + dx, 1, z + dz + dd, 0.14, 0.7, wood);
     }
     for (const dx of [-16, 16]) { cylinder(x + dx, 2.6, z + 32, 0.16, 5.2, steel); solid(x + dx, z + 32, 0.5, 0.5); }
@@ -324,7 +327,7 @@ export function buildSentosaScene() {
   // ground datum used by the range, vehicle wheels/skids and rain impacts.
   box(165, -0.175, 75, 90, 0.35, 70, lawn);
   for (const z of [46, 104]) { palm(126, z, 12, 0.1); tree(204, z - 6, 9, wood, fern); }
-  for (const z of [56, 96]) { box(206, 0.85, z, 3.4, 0.22, 1.2, wood); solid(206, z, 3.6, 1.2); }
+  for (const z of [56, 96]) { kit.standOn(box(206, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   box(-187, 0.18, 0, 36, 0.35, 300, lawn);
   for (let z = -140; z <= 140; z += 26) if (Math.abs(z - 8) > 20) { palm(-198, z, 11, 0.12); tree(-176, z + 13, 9, wood, leaf); }
   for (let x = -200; x <= 200; x += 34) if (Math.abs(x - LANDING_X) > 24) palm(x, -184, 10, -0.1);

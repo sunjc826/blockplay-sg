@@ -246,7 +246,7 @@ export function buildToaPayohScene() {
   box(170, 0.18, 65, 80, 0.35, 70, lawn);
   for (let dx = -32; dx <= 32; dx += 16) box(170 + dx, 0.36, 65, 0.4, 0.02, 60, white);
   for (const z of [40, 92]) { tree(136, z, 9, wood, leaf); tree(204, z + 4, 8, wood, fern); }
-  for (const z of [46, 84]) { box(206, 0.85, z, 3.4, 0.22, 1.2, wood); solid(206, z, 3.6, 1.2); }
+  for (const z of [46, 84]) { kit.standOn(box(206, 0.85, z, 3.4, 0.22, 1.2, wood)); }
 
   // Courtyard planting, void-deck seating and the perimeter trees.
   for (const [cx, cz] of [[50, -50], [-70, 62], [170, -50]] as const) {

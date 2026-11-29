@@ -133,7 +133,7 @@ export function buildJurongLakeScene() {
     cylinder(x, 4, z, 0.5, 8, wood); solid(x, z, 1, 1);
     for (let i = 0; i < 5; i++) registerFoliageDrift(blob(x + (i - 2) * 1.5, 8.6 - Math.abs(i - 2) * 0.6, z, 2.2, 2.6, 2.2, willow), 0);
   }
-  for (const z of [-18, 56]) { box(-142, 0.85, z, 7, 0.22, 2.4, wood); solid(-142, z, 7, 2.4); }
+  for (const z of [-18, 56]) { kit.standOn(box(-142, 0.85, z, 7, 0.22, 2.4, wood)); }
 
   // Eastern shore: seawall, boardwalk, lamps, benches and viewing platforms.
   // The wall runs only as far as the lake, so the cross streets stay open.
@@ -145,7 +145,7 @@ export function buildJurongLakeScene() {
   }
   for (let z = -84; z < 124; z += 9) box(-22, 0.36, z, 15, 0.06, 6.4, wood);
   for (let z = -80; z < 120; z += 26) { box(-14, 3.6, z, 0.18, 7.2, 0.18, dark); box(-14, 6.9, z - 1, 0.24, 0.3, 2.2, white); solid(-14, z, 0.4, 0.4); }
-  for (const z of [-60, 40, 100]) { box(-20, 0.85, z, 3.4, 0.22, 1.1, wood); box(-20, 1.3, z + 0.5, 3.4, 0.9, 0.12, wood); solid(-20, z, 3.6, 1.2); }
+  for (const z of [-60, 40, 100]) { kit.standOn(box(-20, 0.85, z, 3.4, 0.22, 1.1, wood)); kit.standOn(box(-20, 1.3, z + 0.5, 3.4, 0.9, 0.12, wood)); }
   for (let z = -80; z < 120; z += 30) tree(-8, z, 8, wood, leaf);
 
   /** Glass retail box over a banded podium, with a canopied entrance. */

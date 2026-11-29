@@ -248,7 +248,7 @@ export function buildTampinesScene() {
   // Town green at the north, and perimeter planting along the outer loop.
   box(-80, 0.18, 158, 110, 0.35, 40, lawn);
   for (const x of [-124, -36]) for (const z of [146, 172]) tree(x, z, 9, wood, leaf);
-  for (const z of [150, 168]) { box(-80, 0.85, z, 3.4, 0.22, 1.2, wood); solid(-80, z, 3.6, 1.2); }
+  for (const z of [150, 168]) { kit.standOn(box(-80, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (let x = -210; x <= 210; x += 32) tree(x, -EDGE_Z - 16, 8, wood, leaf);
   for (const x of [-EDGE_X - 16, EDGE_X + 16]) for (let z = -150; z <= 150; z += 28) tree(x, z, 8, wood, fern);
 
