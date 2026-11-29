@@ -18310,3 +18310,9 @@ NV-1 and NV-2+ have offset green monocular fields and a dim live view around the
 The night-vision browser smoke checks the eyecups at five viewport sizes, shadow and highlight response, live peripheral vision during afterglow and foreground focus. The optics smoke exercises the sight aperture with the foreground pass active.
 
 The powered eyepiece now shows the glass recessed behind an offset front lip. A mounting shoe and pin overlap the upper housing, and the arm continues to the brow. Browser checks change the background brightness to verify that the arm occludes scenery continuously from the housing to the top of the frame.
+
+## 2026-11-29 Stable home mural during selection
+
+The Next-gen home mural now uses the same centered crop at rest, on hover and on keyboard focus. Panel widths, local brightness and the Store lamps provide the selection feedback. The home menu smoke compares the painting's bounds at rest, on Store, across the gutter into Multiplayer and with Inventory focused.
+
+At 1120×840 the previous painting's right edge travelled 112 CSS pixels in the Store/Multiplayer pointer sweep. Frame-by-frame browser measurements found zero movement on all four edges after the change at both 1120×840 and 1440×900, including a quick reversal. The before/after recording is in .cache/mural-hover/comparison.mp4.

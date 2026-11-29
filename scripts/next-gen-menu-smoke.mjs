@@ -46,6 +46,9 @@ async function overlaysFit() {
   assert.deepEqual(geometry,{visible:true,labels:true,level:true,bottomRight:true});
   assert(await evaluate(`getComputedStyle(document.querySelector('.next-gen-home-panels')).display!=='grid' || (()=>{const labels=[...document.querySelectorAll('.next-gen-equipment strong')].map(e=>e.getBoundingClientRect());return Math.abs(labels[0].bottom-labels[1].bottom)<1})()`), 'Phone equipment labels align above the floating controls');
 }
+function muralBounds() {
+  return evaluate(`document.querySelector('.mural-art').getBoundingClientRect().toJSON()`);
+}
 async function panoramaFits() {
   assert(await evaluate(`document.querySelectorAll('.next-gen-panorama').length===1 && !document.querySelector('.next-gen-main .next-gen-image')`), 'All home panes share one continuous artwork layer');
   assert(await evaluate(`[...document.querySelectorAll('.game-menu-item')].every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')`), 'All actions reveal the shared panorama');
@@ -175,6 +178,7 @@ try {
   const first = '.game-menu-item[href="/play/single-player"]';
   const gear = await evaluate(`(()=>{const r=document.querySelector('.next-gen-settings').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   await send('Input.dispatchMouseEvent', {type:'mouseMoved',...gear}); await delay(800);
+  const restingMural = await muralBounds();
   await shot('desktop-home');
   const before = await evaluate(`document.querySelector('${first}').getBoundingClientRect().width`);
   const point = await evaluate(`(()=>{const r=document.querySelector('${first}').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
@@ -185,14 +189,21 @@ try {
   await checkEquipmentExpansion();
   await hoverEquipment('store');
   await panoramaFits();
-  assert(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transform!=='none'`), 'Store hover animates the shared scene');
+  assert.deepEqual(await muralBounds(), restingMural, 'Store keeps the mural anchored');
   await wait(`getComputedStyle(document.querySelector('.mural-lamp')).opacity === '1'`, 5000);
   await shot('desktop-store-hover');
+  const multiplayer = await evaluate(`document.querySelector('.game-menu-item[href="/play/multiplayer"]').getBoundingClientRect().toJSON()`);
+  for (const x of [multiplayer.right + 5, multiplayer.x + multiplayer.width / 2]) {
+    await send('Input.dispatchMouseEvent', {type:'mouseMoved', x, y:multiplayer.height / 3});
+    await delay(120);
+    assert.deepEqual(await muralBounds(), restingMural, 'The mural stays still when crossing from Store to Multiplayer');
+  }
   await evaluate(`document.querySelector('${first}').focus()`); await key('ArrowRight');
   assert.equal(await evaluate(`document.activeElement.getAttribute('href')`), '/play/multiplayer');
   await key('End'); assert.equal(await evaluate(`document.activeElement.getAttribute('href')`), '/inventory');
   await send('Input.dispatchMouseEvent', {type:'mouseMoved',...gear}); await delay(900);
   const focusedEquipment = await equipmentRects();
+  assert.deepEqual(await muralBounds(), restingMural, 'Keyboard focus keeps the mural anchored');
   assert(focusedEquipment[1].height > focusedEquipment[0].height + 100, 'Keyboard focus expands Inventory');
   await hoverEquipment('store');
   const hoveredEquipment = await equipmentRects();

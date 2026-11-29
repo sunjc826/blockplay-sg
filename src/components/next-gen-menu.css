@@ -104,26 +104,25 @@
 
 /* Home: two full-height play panels and an expanding, vertically split equipment column. */
 .game-menu.next-gen-main { --home-gap:12px; --home-edge:max(24px,env(safe-area-inset-left),env(safe-area-inset-right)); --home-top:max(20px,env(safe-area-inset-top)); --home-bottom:max(16px,env(safe-area-inset-bottom)); padding:0; }
-/* The JPEG and its painted light share one cover-sized surface, including during a reframe. */
+/* Anchor the painting and its effects to the viewport as the panes expand across it. */
 .next-gen-panorama {
   --panorama-art:url('/images/menu/operations-hub.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-sunset.webp');
-  --mural-ratio:1.5; --mural-x:50%;
+  --mural-ratio:1.5;
   position:absolute; inset:-1.5%; overflow:hidden; container-type:size; pointer-events:none;
-  filter:saturate(.95); transition:transform .9s cubic-bezier(.2,.75,.25,1),filter .7s;
+  filter:saturate(.95); transition:filter .7s;
 }
 .next-gen-panorama::after {
   content:''; position:absolute; inset:0;
   background:linear-gradient(180deg,#08101444,transparent 32%,#081014a0);
 }
 .mural-art {
-  position:absolute; top:50%; left:var(--mural-x); translate:calc(0% - var(--mural-x)) -50%;
+  position:absolute; top:50%; left:50%; translate:-50% -50%;
   width:max(100cqw,calc(100cqh * var(--mural-ratio))); aspect-ratio:var(--mural-ratio);
   background:var(--panorama-art) center / 100% 100% no-repeat;
-  transition:left .9s cubic-bezier(.2,.75,.25,1),translate .9s cubic-bezier(.2,.75,.25,1);
 }
 @media (min-width:701px) and (min-aspect-ratio:2/1) {
   /* The boots sit 35% of the painting height below its center. Shift the crop
-     just enough to keep them above the screen edge, including the hover zoom. */
+     just enough to keep them above the screen edge. */
   .mural-art { top:min(50%,calc(96cqh - 35cqw / var(--mural-ratio))); }
 }
 .mural-haze, .mural-sunset, .mural-lamp { position:absolute; }
@@ -190,7 +189,6 @@
 .next-gen-main .next-gen-artwork::after { background:linear-gradient(180deg,transparent 25%,#07101328); opacity:.7; transition:opacity .4s; }
 .next-gen-main .next-gen-grid { display:none; }
 .next-gen-main .game-menu-item:is(:hover,:focus-visible) .next-gen-artwork::after { opacity:0; }
-.next-gen-main:has(.game-menu-item:focus-visible) .next-gen-panorama { transform:scale(1.025); filter:saturate(1.05); }
 .next-gen-main .game-menu-skyline { display:none; }
 .next-gen-main .game-menu-top { position:absolute; z-index:3; pointer-events:none; }
 .next-gen-main .game-menu-main { position:relative; flex:1; min-height:0; max-width:none; width:100%; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:0; padding:0; }
@@ -232,7 +230,6 @@
 }
 @media (hover:hover) and (pointer:fine) and (min-width:701px) {
   .next-gen-main .game-menu-item:not(.is-tile):hover { flex-grow:1.2; }
-  .next-gen-main:has(.game-menu-item:hover) .next-gen-panorama { transform:scale(1.025); filter:saturate(1.05); }
 }
 @media (min-width:701px) {
   .next-gen-main .game-menu-item:not(.is-tile):focus-visible { flex-grow:1.2; }
@@ -243,12 +240,8 @@
   .next-gen-equipment:has(> :focus-visible) { flex-basis:38%; }
   .next-gen-equipment:has(> :where([data-scene='store']:focus-visible)) { grid-template-rows:minmax(0,1.16fr) minmax(0,.84fr); }
   .next-gen-equipment:has(> :where([data-scene='inventory']:focus-visible)) { grid-template-rows:minmax(0,.76fr) minmax(0,1.24fr); }
-  /* Reframe the same shared image to include the rightmost shelf/kit on narrower desktops. */
-  .next-gen-main:has(.next-gen-equipment > :focus-visible) .next-gen-panorama { --mural-x:100%; transform:translateX(-1.4%); }
   @media (hover:hover) and (pointer:fine) {
     .next-gen-main:has(:where(.game-menu-item:hover)) .next-gen-equipment { flex-basis:28%; grid-template-rows:minmax(0,1fr) minmax(0,1fr); }
-    .next-gen-main:has(.game-menu-item:hover) .next-gen-panorama { --mural-x:50%; transform:scale(1.025); }
-    .next-gen-main:has(.next-gen-equipment > :hover) .next-gen-panorama { --mural-x:100%; transform:translateX(-1.4%); }
     .next-gen-main .next-gen-equipment:has(> :hover) { flex-basis:38%; }
     .next-gen-main .next-gen-equipment:has(> [data-scene='store']:hover) { grid-template-rows:minmax(0,1.16fr) minmax(0,.84fr); }
     .next-gen-main .next-gen-equipment:has(> [data-scene='inventory']:hover) { grid-template-rows:minmax(0,.76fr) minmax(0,1.24fr); }
@@ -309,8 +302,7 @@
     .next-gen-main .next-gen-equipment { grid-template-rows:minmax(0,1fr) !important; }
   }
   .next-gen-settings { transition:none; }
-  .next-gen-panorama { transition:none; transform:none !important; --mural-x:50% !important; }
-  .mural-art { transition:none; }
+  .next-gen-panorama { transition:none; }
   .mural-haze, .mural-sunset, .mural-lamp { display:none; }
   .mural-haze { animation:none; }
   .next-gen-main .next-gen-artwork::after { transition:none; }

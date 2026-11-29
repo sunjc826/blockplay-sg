@@ -15,16 +15,15 @@ One continuous panorama runs behind all four actions. A lone soldier overlooks
 the city in Single Player, a closer soldier fills Multiplayer, and the rooftop
 armory and personal loadout bench sit behind Store and Inventory. On phones,
 the lone soldier stands on an upper rooftop ledge, with the armory and personal
-kit side by side at the bottom. Hover and keyboard focus gently move the shared
-scene, including when an equipment action is selected.
+kit side by side at the bottom. The painting keeps a fixed crop as the panels
+expand on hover or keyboard focus.
 Dark gutters separate the panes (12px on desktop, 8px in the stacked layout)
 so hover expansion is more apparent; the panorama assets remain unchanged.
 Panel labels stay clear of these controls. The two play panels expand gently
 on hover/focus. In the wide layout, Store and Inventory widen their column
 from 28% to 38%; Store grows downward to 58% of its height, and Inventory
 grows upward to 62%, revealing more of the shelf or loadout bench. Keyboard
-focus does the same; pointer hover takes precedence. The shared scene gently
-reframes toward its right edge to reveal the full shelf/kit on narrower desktops.
+focus does the same, and pointer hover takes precedence.
 Touch layouts stay steady.
 Back from either mode selector returns to the main menu. Classic retains its
 Play → Single Player / Multiplayer hierarchy, and `/play` remains accessible.
