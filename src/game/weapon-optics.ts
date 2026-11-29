@@ -331,6 +331,18 @@ export function setSightNightVision(sight: WeaponSight | undefined, active: bool
 
 export { SCOPE_TUBE };
 
+/** Ease into the magnified presentation when a variable optic leaves its 1× detent. */
+export const magnifiedSightWeight = (power: number) => THREE.MathUtils.smoothstep(power, 1.01, 1.5);
+
+/** Fit the aimed scope diameter to 82% of the shorter viewport edge. Only the foreground camera changes. */
+export function aimedSightViewFov(sight: WeaponSight | undefined, aspect: number, cant: number) {
+  if (!sight || sight.magnification <= 1.01) return ADS_VIEW_FOV;
+  const eyeDistance = Math.max(.01, -(sight.aimDepth + sight.lens.position.z));
+  const diameterFraction = .82 * Math.min(1, aspect);
+  const scopedFov = THREE.MathUtils.radToDeg(2 * Math.atan(sight.radius / (eyeDistance * diameterFraction)));
+  return THREE.MathUtils.lerp(ADS_VIEW_FOV, scopedFov, magnifiedSightWeight(sight.magnification) * (1 - cant));
+}
+
 /** The target covers only the lens, so crop FOV as well as applying magnification. */
 export function scopeFov(worldFov: number, lensFraction: number, magnification: number) {
   return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(worldFov / 2)) * lensFraction / magnification));
@@ -393,7 +405,7 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
       camera.fov = scopeFov(HIP_FOV, fraction, sight.magnification); camera.updateProjectionMatrix();
       // `fraction` is the lens radius over half the view height, so this is its
       // diameter in drawing-buffer pixels, in 128px steps to avoid reallocating.
-      const size = THREE.MathUtils.clamp(Math.ceil(fraction * renderer.getDrawingBufferSize(buffer).y / 128) * 128, 384, 1024);
+      const size = THREE.MathUtils.clamp(Math.ceil(fraction * renderer.getDrawingBufferSize(buffer).y / 128) * 128, 384, 2048);
       if (target.width !== size) target.setSize(size, size);
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(target); renderer.clear(); renderer.render(world, camera); renderer.setRenderTarget(previous);

@@ -20,7 +20,11 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width:1200,height:800,deviceScaleFactor:1,mobile:false});
   await load();const checked=await evaluate('window.verify()');console.log('Pixel checks:',JSON.stringify(checked));
   const focus = await evaluate('window.verifyDepthOfField()');
+  console.log('Focus checks:', JSON.stringify(focus));
   const {off, nearFocus, farFocus, restored} = focus;
+  assert.equal(focus.changedInside, 0, 'Switching peripheral blur on preserves the PiP image and reticle');
+  assert(focus.dark > 20 && focus.bright > 20, 'The lens resolves contrasting stripes');
+  assert(focus.changedOutside > 100, 'The world around the lens visibly blurs');
   assert.deepEqual(restored, off, 'Disabling depth of field restores contrast');
   assert.equal(nearFocus[0], off[0], 'Near subject stays sharp when centred');
   assert.equal(farFocus[1], off[1], 'Far subject stays sharp when centred');
@@ -69,6 +73,7 @@ try{
   await wait(`window.hud.aimProgress<.01 && ${focusActive}==='false'`);
   await evaluate('window.engine.toggleAim()');
   await wait(`window.hud.aimProgress>.99 && ${focusActive}==='true'`);
+  await screenshot('live-scope-depth-of-field');
   await evaluate(toggleFocus);
   await wait(`window.hud.aiming && ${focusActive}==='false'`);
   await evaluate('window.engine.dispose()');

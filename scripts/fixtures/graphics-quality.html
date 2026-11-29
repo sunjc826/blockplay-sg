@@ -1,6 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Graphics quality review</title></head>
 <body style="margin:0"><script type="module">
 import * as THREE from 'three';
+import { aimedSightViewFov, createScopeRenderer, fitWeaponOptic, getWeaponSight } from '/src/game/weapon-optics.ts';
+import { createFrameBlur } from '/src/game/frame-blur.ts';
+import { FPS_WEAPONS } from '/src/game/fps-rules.ts';
 import { createWorldOcclusion } from '/src/game/world-occlusion.ts';
 import { createSunShadows } from '/src/game/fps-sun-shadows.ts';
 import { getRegion } from '/src/game/regions.ts';
@@ -82,9 +85,20 @@ window.verifyDepthOfField = () => {
   far.position.z = -40; far.scale.set(200, 200, 1);
   testScene.add(far, near);
   const effect = createWorldOcclusion(renderer, testScene, testCamera);
-  function contrast(strength) {
+  const foreground = new THREE.Scene(), model = new THREE.Group();
+  const removeOptic = fitWeaponOptic(model, FPS_WEAPONS[0]), sight = getWeaponSight(model);
+  model.position.set(0, -sight.aimHeight, sight.aimDepth); foreground.add(model);
+  const eye = new THREE.PerspectiveCamera(aimedSightViewFov(sight, camera.aspect, 0), camera.aspect, .01, 3);
+  const pip = createScopeRenderer(renderer), blur = createFrameBlur(renderer);
+  function frame(strength, showScope = false, blurSurround = false) {
+    if (showScope) pip.render(testScene, testCamera, eye, sight, true);
     effect.render(false, false, false, false, 'off', false, undefined, strength);
-    const image = pixels(), {width, height} = renderer.domElement;
+    if (showScope) { renderer.clearDepth(); renderer.render(foreground, eye); }
+    if (blurSurround) blur.presentScope(1, eye, sight.lens, sight.radius);
+    return pixels();
+  }
+  function contrast(strength) {
+    const image = frame(strength), {width, height} = renderer.domElement;
     return [.25, .75].map(fraction => {
       const start = (Math.floor(height / 2) * width + Math.floor(width * fraction)) * 4;
       const values = Array.from({length: 36}, (_, i) => image[start + i * 4]);
@@ -96,9 +110,25 @@ window.verifyDepthOfField = () => {
     const off = contrast(0), nearFocus = contrast(1);
     near.position.x = -5.4;
     const farFocus = contrast(1), restored = contrast(0);
-    return {off, nearFocus, farFocus, restored};
+    const before = frame(0, true), after = frame(0, true, true);
+    const {width, height} = renderer.domElement;
+    let changedInside = 0, changedOutside = 0, dark = 0, bright = 0;
+    const lensRadius = Math.min(width, height) * .82 / 2;
+    // Sample above the horizontal reticle line, across the picture and both flanks.
+    const row = Math.floor(height / 2 - lensRadius * .21);
+    for (let x = 0; x < width; x++) {
+      const index = (row * width + x) * 4;
+      const radius = Math.hypot(x - width / 2, row - height / 2) / lensRadius;
+      if (radius < .7) {
+        if (before[index] !== after[index]) changedInside++;
+        if (after[index] < 64) dark++;
+        if (after[index] > 160) bright++;
+      }
+      if (radius > 1.1 && Math.abs(after[index] - before[index]) > 10) changedOutside++;
+    }
+    return {off, nearFocus, farFocus, restored, changedInside, changedOutside, dark, bright};
   } finally {
-    effect.dispose(); geometry.dispose(); stripes.dispose();
+    blur.dispose(); pip.dispose(); removeOptic(); effect.dispose(); geometry.dispose(); stripes.dispose();
     window.draw();
   }
 };

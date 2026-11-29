@@ -18296,3 +18296,9 @@ Chrome on Metal verified that foreground and background stripes exchange focus a
 ## 2026-11-29 Depth of field follows aiming
 
 The depth-of-field preference now applies only as a first-person weapon comes up to its sights. Blur strength follows the aiming animation in both directions. Hip fire and exploration use zero blur. Chrome on Metal verified lowering and raising the sights with the checkbox enabled and disabling the effect while still aiming. Typecheck and 31 graphics and scope tests passed.
+
+## 2026-11-29 Magnified scope framing and peripheral blur
+
+At full aim a magnified sight frames its aperture at 82% of the viewport's shorter dimension. The foreground camera frames the housing and the PiP camera adjusts its field of view to preserve the selected power. The sizing applies with either depth-of-field setting and eases out for a 1× detent or offset dot.
+
+With depth of field enabled, the scoped frame blurs outside the projected lens after the held model is drawn. The mask follows the lens position and tilt. Pixel checks found no change inside the sampled sight picture and visible blur on both sides. Chrome checks covered three scopes at their supported powers across desktop, landscape and portrait layouts.

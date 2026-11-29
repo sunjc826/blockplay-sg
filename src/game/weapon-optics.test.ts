@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createScopeRenderer, fitWeaponOptic, getWeaponSight, scopeFov, scopeScreenScale, setSightNightVision } from './weapon-optics';
+import { aimedSightViewFov, createScopeRenderer, fitWeaponOptic, getWeaponSight, scopeFov, scopeScreenScale, setSightNightVision } from './weapon-optics';
 import { ADS_VIEW_FOV, ADS_WORLD_FOV, FPS_WEAPONS, HIP_FOV, aimWorldFov, magnifiedFov, opticMagnification } from './fps-rules';
 import { createProfile, equip, purchase, resolveLoadout, restoreProfile } from './armory-state';
 import { itemById } from './armory-catalog';
@@ -33,6 +33,22 @@ describe('fixed weapon optics', () => {
     expect(getWeaponSight(root)?.magnification).toBeCloseTo(1); removeReflex();
     expect(native.visible).toBe(true); expect(root.children).toEqual([native]); expect(getWeaponSight(root)).toBeUndefined();
   });
+  it('frames the magnified lens on the shorter screen edge and restores the normal view for a 1× sight', () => {
+    const root = new THREE.Group(), remove = fitWeaponOptic(root, FPS_WEAPONS[0]);
+    const sight = getWeaponSight(root)!;
+    const depth = -(sight.aimDepth + sight.lens.position.z);
+    for (const aspect of [16 / 9, 1, 9 / 16]) {
+      const fov = aimedSightViewFov(sight, aspect, 0);
+      const diameter = sight.radius / (depth * Math.tan(fov * Math.PI / 360));
+      expect(diameter / Math.min(1, aspect)).toBeCloseTo(.82);
+      expect(aimedSightViewFov(sight, aspect, 1)).toBe(ADS_VIEW_FOV);
+    }
+    sight.magnification = 1;
+    expect(aimedSightViewFov(sight, 1, 0)).toBe(ADS_VIEW_FOV);
+    expect(aimedSightViewFov(undefined, 1, 0)).toBe(ADS_VIEW_FOV);
+    remove();
+  });
+
   it('crops the PiP camera to the lens and magnifies 1.5× regardless of lens size', () => {
     for (const fraction of [.12, .28, .5]) {
       const fov = scopeFov(HIP_FOV, fraction, 1.5);

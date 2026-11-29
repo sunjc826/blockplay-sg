@@ -61,7 +61,7 @@ import { carriedVariants, findRangeArmoryPlot, focusRack, rangeArmoryObstacles, 
 import { createRangeArmory, type RangeArmoryEntry } from './range-armory-visuals';
 import { combatFeedReward, type RaiderBounty } from './combat-rewards';
 import { WEATHER } from './world-events';
-import { createDeploymentBlur } from './deployment-blur';
+import { createFrameBlur } from './frame-blur';
 import { aerialNearPlane, createDeploymentOverview, deploymentMarkers, overviewFrame, overviewPanDelta, WORLD_CAMERA_NEAR } from './deployment-overview';
 import { createDeploymentIntro, DEPLOYMENT_SECONDS } from './deployment-intro';
 import { createBriefingClock, type BriefingInfo } from './deployment-briefing';
@@ -126,7 +126,7 @@ import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ADS_VIEW_FOV, HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
+import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
 import { firstVisibleHit, visibleHits } from './fps-raycast';
@@ -183,7 +183,7 @@ import { pouchWeaponOffset } from './fps-pouch-reload';
 import { readyEnergy, readyViewKick, reloadEnergy } from './fps-reload-energy';
 import { createWeaponHandling } from './fps-viewmodel';
 import { magazineAmmoState } from './magazine-ammo';
-import { createScopeRenderer, getWeaponSight, scopeScreenScale, setSightNightVision } from './weapon-optics';
+import { aimedSightViewFov, createScopeRenderer, getWeaponSight, magnifiedSightWeight, scopeScreenScale, setSightNightVision } from './weapon-optics';
 import { DEFLECT_LINE, sightRangeAgainst } from './armor-inserts';
 import { muzzleSocket, railEmitters } from './weapon-accessory-models';
 import { accessorySpreadScale, hasLaser, hasLight, type MuzzleDevice, type RailDevice } from './weapon-accessories';
@@ -602,7 +602,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const iffTracker = createIffTracker();
   // Sun flare, haze dust and rain on the lens, over the world and weapon and under any vision device.
   const lens = createLensEffects(renderer);
-  const deploymentBlur = createDeploymentBlur(renderer);
+  const frameBlur = createFrameBlur(renderer);
   // The weapon has its own scene, so it is lit to match the world's hour by hand: same key direction, colour and balance.
   const viewSky = new THREE.HemisphereLight('#e4efff', '#576350', 2.1); viewScene.add(viewSky);
   const weaponLight = new THREE.DirectionalLight('#fff4dd', 2.5); weaponLight.position.set(1, 2, 1); viewScene.add(weaponLight);
@@ -3110,7 +3110,6 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     camera.fov = aimWorldFov(aim * motionScale) + Math.max(bodyMotion.sprint * 6, slideWeight * 8) * (1 - aim) * motionScale;
     if (vehicles.mounted) updateVehicleCamera(dt);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-    viewCamera.fov = THREE.MathUtils.lerp(HIP_FOV, ADS_VIEW_FOV, aim); viewCamera.updateProjectionMatrix();
     const sway = Math.sin(gait) * (poseStance === 'prone' ? .025 : .014) * gaitWeight * (1 - aim * .94);
     const bodyFollow = (bodyMotion.compression * .35 + bodyMotion.eyeVelocity * -.012) * motionScale * (1 - aim * .8);
     // A laser that is switched off still weighs the gun down, but it no longer shows where the round goes.
@@ -3165,11 +3164,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const reloadTravel = 1 - (handling[hud.weapon]?.bipodDeployment ?? 0);
     // Canting rolls the weapon over until the offset dot stands upright on the
     // eye line: the eye goes to that sight's point, turned by the same roll.
-    const offsetSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon])?.offset : undefined;
+    const scopeSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
+    const offsetSight = scopeSight?.offset;
     cant = THREE.MathUtils.damp(cant, cantWanted && offsetSight && remaining <= 0 ? 1 : 0, 14, dt);
     if (cant < .001) cant = 0;
+    viewCamera.fov = THREE.MathUtils.lerp(HIP_FOV, aimedSightViewFov(scopeSight, viewCamera.aspect, offsetSight ? cant : 0), aim);
+    viewCamera.updateProjectionMatrix();
     const roll = offsetSight ? cant * offsetSight.roll : 0;
-    const mainEyeX = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon])?.aimX ?? 0 : 0;
+    const mainEyeX = scopeSight?.aimX ?? 0;
     const eyeX = offsetSight ? THREE.MathUtils.lerp(mainEyeX, offsetSight.aimX * Math.cos(roll) - offsetSight.aimHeight * Math.sin(roll), cant) : mainEyeX;
     const eyeY = THREE.MathUtils.lerp(handling[hud.weapon]?.aimHeight ?? .435, offsetSight ? offsetSight.aimX * Math.sin(roll) + offsetSight.aimHeight * Math.cos(roll) : 0, offsetSight ? cant : 0);
     const eyeDepth = THREE.MathUtils.lerp(handling[hud.weapon]?.aimDepth ?? -.47, offsetSight?.aimDepth ?? 0, offsetSight ? cant : 0);
@@ -3196,7 +3198,6 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     rig.rotation.x -= landingRoll.tuck * .35;
     // A scoped gun trails a turn about its eyepiece: the lens stays on the aim
     // point while the tube swings, and the scope shadow follows from that.
-    const scopeSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
     const scoped = !!scopeSight && scopeSight.magnification > 1.01 && hud.phase === 'playing' && !motionPreference?.matches && !vehicles.active;
     const trailing = hud.phase === 'playing' && !motionPreference?.matches && !vehicles.active;
     const turnLag = aimedTurnLag.update(dt, yawDelta, pitchDelta, trailing, heft);
@@ -5462,12 +5463,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (reflectionCaptured) canvas.dataset.reflexCaptures = String(Number(canvas.dataset.reflexCaptures || 0) + 1);
       const graphics = getGraphicsSettings();
       const normalWorldView = !vision.thermal && !nvgAiming && !overviewActive();
+      const focusStrength = normalWorldView && opticActive && graphics.depthOfField && occlusion.supported
+        ? THREE.MathUtils.smoothstep(aimProgress, .2, 1) : 0;
+      const scopeWeight = scopeActive && sight ? magnifiedSightWeight(sight.magnification) : 0;
+      const peripheralStrength = focusStrength * scopeWeight;
       canvas.dataset.occlusion = String(occlusion.render(!overviewActive() && atmosphere.light.occlusion && !vision.thermal,
         graphics.bloom && !vision.thermal && !nvgAiming,
         normalWorldView && graphics.rainReflections, normalWorldView && graphics.waterReflections,
         normalWorldView ? graphics.godRays : 'off', normalWorldView, sunBlocker,
-        normalWorldView && opticActive && graphics.depthOfField ? THREE.MathUtils.smoothstep(aimProgress, 0.2, 1) : 0));
-      canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled);
+        focusStrength * (1 - scopeWeight)));
+      canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled || peripheralStrength > 0);
       canvas.dataset.godRays = String(occlusion.godRaysEnabled);
       canvas.dataset.smaa = String(occlusion.smaaEnabled);
       canvas.dataset.bloom = String(occlusion.bloomEnabled);
@@ -5477,10 +5482,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       canvas.dataset.rainReflections = String(occlusion.rainReflectionsEnabled);
       const descent = hud.phase === 'deploying' ? deploymentIntro.frame(eyeHeight() + vertical, pitch, deploymentRoof) : null;
       const blurAmount = descent && !motionPreference?.matches && !getEnvironmentSettings().reducedEffects ? descent.blur : 0;
-      deploymentBlur.present(blurAmount); canvas.dataset.deploymentBlur = blurAmount.toFixed(4);
+      if (peripheralStrength === 0) frameBlur.presentDeployment(blurAmount);
+      canvas.dataset.deploymentBlur = blurAmount.toFixed(4);
       // The gun and hands get their own occlusion, on the same setting and under the same vision limits as the world's.
       canvas.dataset.viewOcclusion = String(viewOcclusion.prepare(rig.visible && !overviewActive() && atmosphere.light.occlusion && !vision.thermal && !nvgAiming));
       renderer.clearDepth(); renderer.render(viewScene, viewCamera);
+      if (peripheralStrength > 0 && sight) frameBlur.presentScope(peripheralStrength, viewCamera, sight.lens, sight.radius);
       const { lighting } = atmosphere.light, air = atmosphere.air;
       if (getGraphicsSettings().lensEffects) lens.present({ camera, dt: realDt, time: now / 1000, sun: lighting.key, elevation: lighting.elevation, sunColor: lighting.keyColor, dusk: lighting.shift,
         sunlight: air.sunlight, haze: air.haze, rain: air.rain, wind: air.wind * air.gust, sheltered: air.sheltered,
@@ -5559,7 +5566,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       compiling.push(compileSettled(renderer, world.scene, camera), compileSettled(renderer, viewScene, viewCamera));
     }
     renderer.setRenderTarget(previous);
-    compiling.push(vision.warm(), deploymentBlur.warm());
+    compiling.push(vision.warm(), frameBlur.warm());
     // Every program exists by now and links in the background, so the loading screen can count
     // them. Asking is only free where the driver compiles in parallel; elsewhere it would block.
     const programs = (renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
@@ -5891,7 +5898,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility);
       // First, so every mesh has its own material back before anything else restores or disposes them.
       maidModel?.dispose();
-      vision.dispose(); lens.dispose(); deploymentBlur.dispose(); overview.dispose();
+      vision.dispose(); lens.dispose(); frameBlur.dispose(); overview.dispose();
       wetView.dispose();merlionVisuals.dispose();
       void audio?.close().catch(() => {}); arenaRuntime?.dispose(); reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); nightLights.dispose(); atmosphere.dispose(); playerBody.dispose(); world.dispose();
       proxyVisuals.dispose();
