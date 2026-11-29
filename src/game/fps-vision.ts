@@ -245,25 +245,27 @@ uniform float uDay;
 uniform float uGain;
 uniform bool uFocusedLens;
 uniform mat3 uNdcToLens;
+uniform vec2 uTurn; // displacement of the far aperture, in radii
 uniform vec3 uEyepiece; // radius, horizontal offset, half-separation in pixels
 uniform float uForeground;
 void main() {
   vec2 centre = vec2(0.5 + uEyepiece.y / uResolution.x, 0.5);
   vec2 delta = vUv - centre, p = delta * uResolution;
-  float radial = length(vec2(abs(p.x) - uEyepiece.z, p.y)) / uEyepiece.x;
-  float binocular = step(0.5, uEyepiece.z);
   vec2 eye = p / uEyepiece.x;
-  // The free eye sees most clearly to the left. The helmet brow and the
-  // occupied side cast a broad, continuous shadow across the periphery.
+  float spacing = uEyepiece.z / uEyepiece.x;
+  // Both far apertures move behind one fixed helmet mount.
+  vec2 glass = eye - uTurn;
+  float radial = length(vec2(abs(glass.x) - spacing, glass.y));
+  float binocular = step(0.5, uEyepiece.z);
   float side = smoothstep(-0.7, 1.55, eye.x + 0.38 * eye.y);
-  float brow = 1.0 - smoothstep(0.0, 0.19, (1.0 - vUv.y) * uResolution.y / uEyepiece.x);
-  float surround = mix(mix(0.50, 0.965, side), 0.985, binocular);
-  surround = mix(surround, 0.99, 0.74 * brow);
   if (radial >= 1.0) {
     // The glass sits behind the nearer eyecup. Their offset centres expose
     // the inside wall on one side, as seen from slightly off the optical axis.
     vec2 front = eye - vec2(mix(0.105, 0.05, binocular), 0.075);
     float mouth = length(vec2(abs(front.x) - uEyepiece.z / uEyepiece.x, front.y)) / 1.16;
+    // Only the immediate lip shades the uncovered eye.
+    float lipShadow = 0.16 * (1.0 - smoothstep(1.0, 1.09, mouth));
+    float surround = mix(lipShadow, 0.985, binocular);
     float cup = 1.0 - smoothstep(0.985, 1.025, mouth);
     float wallDepth = clamp((radial - 1.0) / max(0.025, radial - mouth), 0.0, 1.0);
     float grazing = clamp(0.48 + 0.42 * eye.y - 0.23 * eye.x, 0.1, 1.0);
@@ -299,12 +301,14 @@ void main() {
   }
   // The curved shoulder bends the scene more sharply in the last part of the glass.
   // Even the best tube has a little refraction; its centre stays undistorted.
-  float shoulder = smoothstep(0.72, 1.0, radial);
-  float bend = (0.025 + uDistortion * 0.12) * pow(radial, 4.0)
+  // Sample scenery in fixed screen coordinates as the aperture moves across it.
+  float opticalRadius = length(vec2(abs(eye.x) - spacing, eye.y));
+  float shoulder = smoothstep(0.72, 1.0, opticalRadius);
+  float bend = (0.025 + uDistortion * 0.12) * pow(opticalRadius, 4.0)
     + (0.018 + uDistortion * 0.045) * shoulder * shoulder;
   vec2 uv = centre + delta * (1.0 - bend);
   // A cheap tube is soft everywhere and softer at its rim.
-  vec2 px = (uBlur * (1.0 + 1.6 * radial * radial) * 1.8 + shoulder * (0.7 + uDistortion * 2.0)) / uResolution;
+  vec2 px = (uBlur * (1.0 + 1.6 * opticalRadius * opticalRadius) * 1.8 + shoulder * (0.7 + uDistortion * 2.0)) / uResolution;
   float l = luma(texture2D(tFrame, uv).rgb) * 0.4
     + (luma(texture2D(tFrame, uv + px).rgb) + luma(texture2D(tFrame, uv - px).rgb)
     + luma(texture2D(tFrame, uv + vec2(px.x, -px.y)).rgb) + luma(texture2D(tFrame, uv + vec2(-px.x, px.y)).rgb)) * 0.15;
@@ -355,7 +359,9 @@ void main() {
   // The far glass rolls into the recessed wall, with a softer transition on
   // the uncovered-eye side. No specular line runs all the way round the image.
   float edge = 1.0 - smoothstep(mix(0.91, 0.967, side), 1.0, radial);
-  float falloff = 1.0 - 0.25 * pow(radial, 3.0);
+  float falloff = 1.0 - 0.25 * pow(opticalRadius, 3.0);
+  // The trailing side loses a little light; the shared field stays clear in the middle.
+  falloff *= 1.0 - 10.0 * max(dot(eye, uTurn), 0.0) * smoothstep(0.70, 0.98, radial);
   vec3 innerWall = uTint * 0.09 * clamp(0.48 + 0.42 * eye.y - 0.23 * eye.x, 0.1, 1.0);
   gl_FragColor = present(mix(innerWall, colour * falloff * smoothstep(0.0, 1.0, uWarm), edge));
 }`;
@@ -435,7 +441,7 @@ void main() {
 const PALETTE_INDEX = { 'white-hot': 0, 'black-hot': 1, ironbow: 2 } as const;
 
 /** The two post passes, drawn over the finished canvas. */
-function createVisionPost(renderer: THREE.WebGLRenderer) {
+function createVisionPost(renderer: THREE.WebGLRenderer, turn: THREE.Vector2) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -447,7 +453,7 @@ function createVisionPost(renderer: THREE.WebGLRenderer) {
   const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, over = false) =>
     new THREE.ShaderMaterial({ vertexShader: POST_VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, transparent: over, premultipliedAlpha: over });
   const nvg = pass(NVG_FRAGMENT, { ...common(), uStrain: { value: 0 }, uDay: { value: 0 }, uGain: { value: 1 },
-    uFocusedLens: { value: false }, uNdcToLens: { value: new THREE.Matrix3() }, uEyepiece: { value: new THREE.Vector3() }, uForeground: { value: 0 } }, true);
+    uTurn: { value: turn }, uFocusedLens: { value: false }, uNdcToLens: { value: new THREE.Matrix3() }, uEyepiece: { value: new THREE.Vector3() }, uForeground: { value: 0 } }, true);
   const thermal = pass(THERMAL_POST_FRAGMENT, { ...common(), uRows: { value: 240 }, uDetail: { value: 0 }, uPalette: { value: 0 } }, true);
   const bright = pass(GLOW_FRAGMENT, { tFrame: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0 }, tWorld: { value: null }, uForeground: { value: 0 } });
   const quad = new THREE.Mesh(geometry, nvg); quad.frustumCulled = false; quadScene.add(quad);
@@ -520,7 +526,9 @@ function createVisionPost(renderer: THREE.WebGLRenderer) {
  * `end` runs once the weapon is on the canvas.
  */
 export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { world: THREE.Scene; view: THREE.Scene }) {
-  const materials = createThermalMaterials(), post = createVisionPost(renderer), mount = createVisionMount(), iff = createIffOverlay();
+  const turn = new THREE.Vector2(), targetTurn = new THREE.Vector2();
+  let lastYaw: number | undefined, lastPitch = 0;
+  const materials = createThermalMaterials(), post = createVisionPost(renderer, turn), mount = createVisionMount(), iff = createIffOverlay();
   const viewport = new THREE.Vector2();
   const background = new THREE.Color(), fog = new THREE.Color(), COLD_SKY = new THREE.Color(.004, .004, .005);
   let thermalOn = false, rescan = 0, saved: { background: THREE.Color | null; fog: THREE.Color | null } | null = null;
@@ -530,9 +538,20 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
     get thermal() { return thermalOn; },
     get swapped() { return materials.swappedCount; },
     warm() { return Promise.all([mount.warm(renderer), iff.warm(renderer)]); },
-    begin(spec: VisionSpec | undefined, state: VisionState, frame: { dt: number; lighting: LightingState; blackout: number; exposure: number }) {
+    begin(spec: VisionSpec | undefined, state: VisionState, frame: { dt: number; lighting: LightingState; blackout: number; exposure: number; look?: { yaw: number; pitch: number } }) {
       // Nothing changes the world's picture until the device is in front of the eyes.
       const lowered = state.on && state.mount >= 1;
+      const look = lowered && spec?.kind === 'nvg' && state.tube > 0 ? frame.look : undefined;
+      if (look && lastYaw !== undefined && frame.dt > 0 && frame.dt <= .15) {
+        const yaw = look.yaw - lastYaw;
+        // Use head turn speed before camera shake or weapon sway. At full travel
+        // the glass shifts 1.8% of its radius; the near lip and bracket stay put.
+        targetTurn.set(Math.atan2(Math.sin(yaw), Math.cos(yaw)), lastPitch - look.pitch)
+          .multiplyScalar(.006 / frame.dt).clampLength(0, .018);
+        turn.lerp(targetTurn, -Math.expm1(-23 * frame.dt));
+      } else turn.set(0, 0);
+      lastYaw = look?.yaw;
+      lastPitch = look?.pitch ?? 0;
       const wantThermal = spec?.kind === 'thermal' && lowered;
       if (wantThermal !== thermalOn) {
         thermalOn = wantThermal; rescan = 0;
@@ -565,7 +584,7 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
       // Off, the canvas has gone back to the naked eye; the dying picture is the last one the device drew.
       if (spec && visionHasPicture(spec) && visionMountPose(state.mount).cover > 0 && (spec.kind !== 'nvg' || state.tube > 0)) post.present(spec, state, { gain, day, time, hold: state.calibrating > 0 || !state.on });
       if (wallFrame.boxes.length) iff.draw(renderer, wallFrame, undefined, .75);
-      if (spec && iffActive(spec, state)) iff.draw(renderer, iffFrame, spec.kind === 'nvg' && state.tube >= .5 ? spec : undefined, 1);
+      if (spec && iffActive(spec, state)) iff.draw(renderer, iffFrame, spec.kind === 'nvg' && state.tube >= .5 ? spec : undefined, 1, turn);
     },
     dispose() { materials.dispose(); post.dispose(); mount.dispose(); iff.dispose(); },
   };

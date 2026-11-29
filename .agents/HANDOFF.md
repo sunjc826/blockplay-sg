@@ -18324,3 +18324,9 @@ The authored aperture and eye relief determine each scope's apparent diameter ag
 World and scope shaders use the depth under the reticle to select the focal plane. The scope samples its own depth texture before drawing the etching. Reflex and holographic sights use the world's focus across the whole view. Only a magnified scope adds the soft surround. With DOF off, aiming still uses each rifle's own scope size.
 
 Chrome pixel checks switched focus between two striped planes inside the magnified lens. The focused patch held its contrast at 222 while the other fell to 31, swapping when the aim moved. On both 1× window types, turning DOF on changed zero sampled pixel values on the aimed wall inside and outside the glass. The in-game graphics smoke and three-scope desktop, landscape and portrait checks passed.
+
+## 2026-11-29 NVG turn response
+
+The monocular shows unaided scenery beyond the lip on both sides. A shared yaw and pitch response moves the recessed aperture by up to 1.8% of its radius and shades its trailing inner edge. The mount stays steady, both binocular tubes move together, and reduced motion suppresses the turn response. The IFF clipping boundary follows the glass.
+
+The night-vision smoke measures turn, reversal, vertical shading, settling, peripheral brightness and scene alignment with a stationary chart.

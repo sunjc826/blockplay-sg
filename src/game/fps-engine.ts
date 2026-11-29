@@ -5436,7 +5436,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       // Prepare tube gain or thermal materials before rendering the scene.
       const visionSpec = equipment.vision?.spec;
       advanceVision(visionState, visionSpec, realDt, !!motionPreference?.matches);
-      renderer.toneMappingExposure = vision.begin(visionSpec, visionState, { dt: realDt, lighting: atmosphere.light.lighting, blackout, exposure: renderer.toneMappingExposure });
+      const look = visionSpec?.kind === 'nvg' && hud.phase === 'playing' && !motionPreference?.matches && !overviewActive()
+        ? { yaw, pitch } : undefined;
+      renderer.toneMappingExposure = vision.begin(visionSpec, visionState, { dt: realDt, lighting: atmosphere.light.lighting, blackout, exposure: renderer.toneMappingExposure, look });
       const opticActive = rig.visible && (!vehicles.active || vehicles.canUseFirearm) && hud.phase === 'playing';
       const nvgAiming = nvgAimingActive(visionSpec, visionState);
       updateRail(opticActive, nvgAiming);

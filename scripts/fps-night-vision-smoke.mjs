@@ -72,9 +72,9 @@ try {
             if(thermal ? peak<3 : Math.max(data[i+1],data[i+2])-data[i]<5)missing++;
           }
           if(!thermal && r>1.002 && r<1.012 && peak>27)brightWall++;
-          if(thermal ? r>1.005 : x<centre-1.36*radius && Math.abs(y-h/2)<.48*radius){
+          if(thermal ? r>1.005 : Math.abs(x-centre)>1.42*radius+(dual ? .12*radius : 0) && Math.abs(y-h/2)<.48*radius){
             exterior++;
-            const expected=thermal?0:base.data[i]*(dual ? .015 : .50);
+            const expected=thermal?0:base.data[i]*(dual ? .015 : 1);
             if(Math.abs(peak-expected)>2)leaks++;
           }
         }
@@ -149,6 +149,57 @@ try {
     assert(result.edge > result.centre * 4, `${result.id}: refraction stays peripheral`);
   }
   console.log('PASS peripheral refraction:', refraction);
+  // Keep the world chart still while injecting a look turn. Any movement of the
+  // chart, seam through the overlap, or drift of the helmet bracket is visible.
+  for (const device of ['nvg-gen2', 'nvg-gen3']) {
+    const turns = await evaluate(`(() => {
+      const v=window.visionReview, device='${device}', dual=device==='nvg-gen3';
+      const w=innerWidth, h=innerHeight, radius=(dual ? .89 : .72)*Math.min(w,h)/2;
+      const centre=w/2+(dual ? 0 : .23*radius), extent=radius*(dual ? 1.12 : 1);
+      const level=v.world.scene.children[0].material.uniforms.chartLevel;
+      level.value=.32;
+      let yaw=0, pitch=0;
+      const draw=()=>v.draw(device,{noise:0},undefined,null,{yaw,pitch});
+      function measure() {
+        const {data}=v.pixels();
+        const green=(x,y)=>data[(Math.floor(y)*w+Math.floor(x))*4+1];
+        const edges=[];
+        for(let x=Math.floor(centre-extent*1.09);x<centre+extent*1.09;x++){
+          const i=4*(Math.floor(h/2)*w+x);
+          if(data[i+1]>45 && data[i+1]>data[i]+3) edges.push(x);
+        }
+        return {left:edges[0],right:edges.at(-1),centre:green(centre,h/2),
+          leftLight:green(centre-.84*extent,h/2),rightLight:green(centre+.84*extent,h/2),
+          topLight:green(centre,h/2-.85*radius),bottomLight:green(centre,h/2+.85*radius)};
+      }
+      v.draw(device,{noise:0});draw();const rest=measure();
+      for(let i=0;i<6;i++){yaw-=.12;draw();}const right=measure();
+      for(let i=0;i<8;i++){yaw+=.12;draw();}const left=measure();
+      for(let i=0;i<8;i++){pitch+=.12;draw();}const up=measure();
+      for(let i=0;i<18;i++)draw();
+      const settled=measure();
+      level.value=-1;v.draw(device,{noise:0});
+      const before=v.pixels().data;
+      draw();yaw+=.18;draw();
+      const after=v.pixels().data;
+      let drift=0;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const r=Math.hypot(Math.abs(x-centre)-(dual ? .12*radius : 0),y-h/2)/radius;
+        if(r<.55 || r>1.4) drift+=Math.abs(after[(y*w+x)*4+1]-before[(y*w+x)*4+1]);
+      }
+      return {radius,rest,right,left,up,settled,drift};
+    })()`);
+    const {radius,rest,right,left,up,settled,drift}=turns;
+    for (const edge of ['left','right']) {
+      assert(right[edge]<rest[edge] && left[edge]>rest[edge],device+' aperture trails and reverses on both sides '+JSON.stringify(turns));
+      assert(Math.abs(left[edge]-rest[edge])<radius*.03 && Math.abs(right[edge]-rest[edge])<radius*.03,device+' bounded movement');
+    }
+    assert(right.leftLight<rest.leftLight-3 && left.rightLight<rest.rightLight-3,device+' trailing crescent reverses');
+    assert(up.bottomLight<rest.bottomLight-3 && up.topLight>=rest.topLight-1,device+' upward turn shades lower rim');
+    assert.deepEqual(settled,rest,device+' settles back to neutral');
+    assert.equal(drift,0,device+' stable scenery at centre and beyond the rim');
+    console.log('PASS turn, reversal and recovery',device,right.left-rest.left,left.left-rest.left);
+  }
   const response = await evaluate(`(() => {
     const v=window.visionReview, level=v.world.scene.children[0].material.uniforms.chartLevel;
     function sample(state) {

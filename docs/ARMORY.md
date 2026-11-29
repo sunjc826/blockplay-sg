@@ -1178,10 +1178,12 @@ scopes retain their existing etching and target image.
 A tube is a worse *instrument* at a lower tier, not a different filter: less
 gain, so the dark stays dark; more grain, worst when the gain is up; a narrower
 image circle; and halos that hide what stands under a lamp. The two green monoculars use circles with diameters of 62% and 72%
-of the shorter screen side. Both sit slightly right of centre with a dim live
-view around the eyecup. The white-phosphor pair fuses two strongly overlapping
+of the shorter screen side. Both sit slightly right of centre with the unaided scene visible on both
+sides and a narrow contact shadow at the lip. The white-phosphor pair fuses two strongly overlapping
 89% circles around a single landscape image. The recessed glass sits inside a shaded eyecup with an offset front lip.
-Its upper mounting arm continues out of view at the brow. The foreground equipment softens inside the tube
+Its upper mounting arm continues out of view at the brow. During a turn the far
+aperture trails slightly and a soft crescent shades the trailing edge. Both binocular
+apertures move together. Reduced motion keeps the assembly steady. The foreground equipment softens inside the tube
 while the landscape stays in focus. Thermal retains its longer-side diameters
 of 76% and 98%. The table's
 screen shares use a 16:9 viewport. A tube's automatic brightness control holds

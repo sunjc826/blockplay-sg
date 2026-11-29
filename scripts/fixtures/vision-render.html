@@ -80,12 +80,12 @@ if (chart) {
   }));
   foreground.add(stripes);
 }
-function draw(id = params.get('device') || 'nvg-gen1', overrides = {}, state = createVisionState(true), focusTest = null) {
+function draw(id = params.get('device') || 'nvg-gen1', overrides = {}, state = createVisionState(true), focusTest = null, look) {
   const spec = VISION_DEVICES[id] ? { ...VISION_DEVICES[id], ...overrides } : undefined;
   atmosphere?.update(1 / 30, camera);
   const lighting = atmosphere?.light.lighting ?? dayLighting(22.5);
   lights?.update(lighting, params.has('shelter') ? 1 : 0, 1 / 30, camera, renderer);
-  renderer.toneMappingExposure = system.begin(spec, state, { dt:1 / 30, lighting, blackout:0, exposure:lighting.exposure });
+  renderer.toneMappingExposure = system.begin(spec, state, { dt:1 / 30, lighting, blackout:0, exposure:lighting.exposure, look });
   world.animate?.(0); renderer.clear(); renderer.render(world.scene, camera);
   if (focusTest) {
     if (focusTest === 'near') system.captureWorld();
