@@ -149,6 +149,20 @@
 @media (prefers-reduced-motion:no-preference) {
   .mural-sunset { background-image:var(--sunset-loop); }
 }
+.mural-soldiers { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; pointer-events:none; }
+.mural-soldier-band { position:absolute; transform-origin:left bottom; will-change:transform; }
+.mural-soldier-band svg { display:block; }
+@media (prefers-reduced-motion:no-preference) {
+  .mural-soldier-band { animation:mural-idle var(--idle-duration) cubic-bezier(.43,0,.48,1) var(--idle-delay) infinite; }
+  .mural-soldier-near { --idle-duration:9.8s; --idle-delay:-.35s; }
+  .mural-soldier-far { --idle-duration:11.7s; --idle-delay:-3.9s; }
+}
+@keyframes mural-idle {
+  0%, 96%, 100% { transform:matrix(1,0,0,1,0,0); }
+  20% { transform:var(--inhale); }
+  48% { transform:var(--settle); }
+  70% { transform:var(--next-inhale); }
+}
 /* A narrow bloom at each fixture and a wider pool down its pegboard. */
 .mural-lamp {
   width:10.7%; height:16%; translate:-50% 0; rotate:-11deg; transform-origin:50% 9%;

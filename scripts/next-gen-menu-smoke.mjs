@@ -50,6 +50,13 @@ async function panoramaFits() {
   assert(await evaluate(`document.querySelectorAll('.next-gen-panorama').length===1 && !document.querySelector('.next-gen-main .next-gen-image')`), 'All home panes share one continuous artwork layer');
   assert(await evaluate(`[...document.querySelectorAll('.game-menu-item')].every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')`), 'All actions reveal the shared panorama');
   await evaluate(`(async()=>{const stacked=getComputedStyle(document.querySelector('.next-gen-home-panels')).display==='grid';const name=stacked?'operations-hub-portrait.jpg':'operations-hub.jpg';const background=getComputedStyle(document.querySelector('.mural-art')).backgroundImage;if(!background.includes(name))throw Error('Wrong panorama for layout');const image=new Image();image.src='/images/menu/'+name;await image.decode()})()`);
+  assert(await evaluate(`(() => {
+    const soldiers = document.querySelector('.mural-soldiers');
+    const image = soldiers?.querySelector('image')?.getAttribute('href');
+    return image && getComputedStyle(document.querySelector('.mural-art')).backgroundImage.includes(image)
+      && soldiers.querySelectorAll('.mural-soldier-band').length === 4
+      && soldiers.getAnimations({subtree:true}).filter(animation => animation.animationName === 'mural-idle').length === 4;
+  })()`), 'Both soldiers use the active painting and animate across the upper body and hips');
   await evaluate(`(async () => {
     const layer = document.querySelector('.mural-sunset');
     const background = getComputedStyle(layer).backgroundImage;
@@ -95,13 +102,15 @@ async function modeLayoutFits() {
   assert.deepEqual(layout,{fullHeight:true,gaps:true,controls:true,noVerticalScroll:true,noFooter:true});
 }
 async function modeExpansionWorks() {
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:60,y:40});
-  await evaluate('document.activeElement.blur()'); await delay(600);
+  const back = await evaluate(`(()=>{const r=document.querySelector('.activity-navigation a').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...back});
+  await evaluate('document.activeElement.blur()');
+  await wait(`getComputedStyle(document.querySelector('.activity-card')).flexGrow === '1'`);
   const before=await evaluate(`document.querySelector('.activity-card').getBoundingClientRect().width`);
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:before/2,y:200}); await delay(600);
-  assert(await evaluate(`document.querySelector('.activity-card').getBoundingClientRect().width`)>before+20,'Mode hover expands the pane');
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:before/2,y:200});
+  await wait(`document.querySelector('.activity-card').getBoundingClientRect().width > ${before+20}`);
   await modeLayoutFits(); await shot('desktop-mode-hover');
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:60,y:40});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...back});
   await evaluate(`document.querySelector('.activity-card').focus()`); await key('End'); await delay(600);
   assert(await evaluate(`document.querySelector('.activity-card:last-child').getBoundingClientRect().width`)>before+20,'Keyboard focus expands mode panes');
   await evaluate('document.activeElement.blur()'); await delay(600);
@@ -165,7 +174,7 @@ try {
   await hoverEquipment('store');
   await panoramaFits();
   assert(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transform!=='none'`), 'Store hover animates the shared scene');
-  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.mural-lamp')).opacity`), '1', 'Store lights warm on hover');
+  await wait(`getComputedStyle(document.querySelector('.mural-lamp')).opacity === '1'`, 5000);
   await shot('desktop-store-hover');
   await evaluate(`document.querySelector('${first}').focus()`); await key('ArrowRight');
   assert.equal(await evaluate(`document.activeElement.getAttribute('href')`), '/play/multiplayer');
@@ -183,12 +192,12 @@ try {
   assert.equal(await evaluate(`document.querySelectorAll('.activity-card').length`), 5);
   assert.equal(await evaluate(`document.querySelector('.activity-navigation a').getAttribute('href')`), '/');
   await click('.activity-navigation a'); await wait(`location.pathname==='/' && !!document.querySelector('.next-gen-main')`);
-  assert.equal(await evaluate(`document.activeElement.getAttribute('href')`), '/play/single-player');
+  await wait(`document.activeElement.getAttribute('href') === '/play/single-player'`);
   for (const [route,selector] of [['/store','.armory'],['/inventory','.armory'],['/settings','.armory-settings']]) {
     await click(route==='/settings' ? '.next-gen-settings' : `.game-menu-item[href="${route}"]`);
     await wait(`location.pathname===${JSON.stringify(route)} && !!document.querySelector(${JSON.stringify(selector)})`);
     await click('.game-back[href="/"]'); await wait(`location.pathname==='/' && !!document.querySelector('.next-gen-main')`);
-    assert.equal(await evaluate(`document.activeElement.getAttribute('href')`), route);
+    await wait(`document.activeElement.getAttribute('href') === ${JSON.stringify(route)}`);
   }
   await click('.game-menu-item[href="/play/multiplayer"]'); await wait(`location.pathname==='/play/multiplayer'`);
   assert.equal(await evaluate(`document.querySelector('.activity-navigation a').getAttribute('href')`), '/');
@@ -213,6 +222,7 @@ try {
   assert.deepEqual(await equipmentRects(), reducedBefore, 'Reduced motion keeps equipment dimensions steady');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transform`), 'none');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transitionDuration`), '0s');
+  assert.equal(await evaluate(`document.querySelector('.mural-soldiers') === null`), true, 'Reduced motion uses the resting soldiers in the JPEG');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.mural-sunset')).backgroundImage`), 'none', 'Reduced motion uses the still sunset');
   assert.equal(await evaluate(`document.querySelector('.mural-art').getAnimations({subtree:true}).length`), 0, 'Reduced motion keeps the mural still');
   await go('/play', '.next-gen-panel');

@@ -13,6 +13,7 @@ import ArmorySettings from './ArmorySettings';
 import { SettingsStoreContext } from './SettingsOverlay';
 import ProfileBanner from './ProfileBanner';
 import MenuHeader from './MenuHeader';
+import MuralSoldiers from './MuralSoldiers';
 import PlayLoading, { Skyline } from './PlayLoading';
 import StartingPointPicker from './StartingPointPicker';
 import { useArmory } from '../game/use-armory';
@@ -553,6 +554,7 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
       <div className="mural-art">
         <span className="mural-haze" />
         <span className="mural-sunset" />
+        <MuralSoldiers />
         <span className="mural-lamp mural-lamp-near" />
         <span className="mural-lamp mural-lamp-far" />
       </div>

@@ -18272,3 +18272,11 @@ Typecheck, 10 focused tests and the responsive menu smoke passed. Browser captur
 The Next-gen home mural now uses one localized 18-second sunset loop per composition. The cloud texture comes from the corresponding painting. Its coverage of the sun controls the shading and blur of the rippling bay, with the shoreline and foreground masked. The original painting serves reduced motion. The two transparent WebPs can be rebuilt with scripts/menu-sunset.mjs.
 
 Typecheck and nine menu tests passed. The responsive menu smoke passed in isolation after earlier focus and hover timing failures. Chrome decoded all 288 frames per asset. Pixel samples from the actual 1440×900 desktop and 390×844 emulated phone recordings confirmed the sun and water dim and brighten together. Both rebuilds matched the shipped files byte-for-byte. The recordings and close-up are in .cache/mural-sunset/.
+
+## 2026-11-29 Idle motion for the menu soldiers
+
+The two soldiers in each Next-gen mural breathe on separate rhythms and shift their weight between breaths. MuralSoldiers traces the figures in the existing JPEG. Each upper-body layer includes the hands, weapon and rig. A second layer below the gear tapers the displacement to zero above the boots. The composition follows the same crop as the sunset on title, home and hover. Reduced motion skips these layers.
+
+Pixel tracking in Chrome at 1440×900 and an emulated 390×844 found roughly 3px and 1.5px of vertical lift at the nearer helmet respectively. The sampled boot, ledge and shelf stayed fixed. In a short alternating motion-on/off check, both layouts had a median frame interval of 16.7ms on this VM. Full menu recordings and a side-by-side close-up are in .cache/mural-idle/. The bot recon friendly-ping and Bukit Timah team deathmatch unit failures also reproduced from the parent commit in isolation.
+
+Typecheck and the responsive menu browser smoke passed. The smoke checks the active soldier artwork, all four moving layers and the reduced-motion fallback. The full unit run had 5,115 passes, four skips and the two baseline failures above.

@@ -63,6 +63,14 @@ To rebuild the two overlays after changing the artwork, run
 The source-pixel crops in that script match the overlay bounds in
 `src/components/next-gen-menu.css`.
 
+## Soldier idle motion
+
+The home and title screens reuse the active mural JPEG for both figures. Each
+painting has its own silhouette masks. The upper body carries the helmet, rig,
+hands and rifle together. A second strip below the gear tapers the movement to
+zero above the boots. The near and far figures breathe at different rates.
+Reduced motion uses the soldiers already painted into the still image.
+
 ## Artwork provenance
 
 The November 29 edits used the shipped armory thumbnails as visual references for
