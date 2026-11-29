@@ -18330,3 +18330,7 @@ Chrome pixel checks switched focus between two striped planes inside the magnifi
 The monocular shows unaided scenery beyond the lip on both sides. A shared yaw and pitch response moves the recessed aperture by up to 1.8% of its radius and shades its trailing inner edge. The mount stays steady, both binocular tubes move together, and reduced motion suppresses the turn response. The IFF clipping boundary follows the glass.
 
 The night-vision smoke measures turn, reversal, vertical shading, settling, peripheral brightness and scene alignment with a stationary chart.
+
+## 2026-11-29 Selected magnified scope framing
+
+The scope tuner selection increases each magnified optic's original diameter by 50%. At full aim, Peace Offering spans about 39% of the shorter screen edge, Smart Power 63%, and Foreign Intervention 69%. Landscape and portrait projection tests and the browser autofocus checks passed at this setting.

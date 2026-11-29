@@ -34,7 +34,7 @@ describe('fixed weapon optics', () => {
     expect(native.visible).toBe(true); expect(root.children).toEqual([native]); expect(getWeaponSight(root)).toBeUndefined();
   });
   it('preserves the authored precision-scope advantage on landscape and portrait displays', () => {
-    for (const [id, expected] of [['ff-oicw', .30], ['ff-longwatch', .48], ['ff-intervention', .53]] as const) {
+    for (const [id, expected] of [['ff-oicw', .39], ['ff-longwatch', .63], ['ff-intervention', .69]] as const) {
       const model = buildProxyWeapon(id, true);
       const remove = fitWeaponOptic(model.root, FPS_WEAPONS.find(spec => spec.id === id)!);
       const sight = getWeaponSight(model.root)!;

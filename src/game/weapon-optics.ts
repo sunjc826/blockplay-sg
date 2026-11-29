@@ -347,11 +347,11 @@ export { SCOPE_TUBE };
 export const magnifiedSightWeight = (sight: WeaponSight | undefined) =>
   sight?.scopeFocus ? THREE.MathUtils.smoothstep(sight.magnification, 1.01, 1.5) : 0;
 
-/** Give each authored aperture a 15% lift on the shorter screen edge, preserving the rifles' size advantage. */
+/** Enlarge each authored aperture by 50% relative to the shorter screen edge. */
 export function aimedSightViewFov(sight: WeaponSight | undefined, aspect: number, cant: number) {
   const weight = magnifiedSightWeight(sight) * (1 - cant);
   if (!weight) return ADS_VIEW_FOV;
-  const scale = 1.15 * Math.min(1, aspect);
+  const scale = 1.5 * Math.min(1, aspect);
   const scopedFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(ADS_VIEW_FOV / 2)) / scale));
   return THREE.MathUtils.lerp(ADS_VIEW_FOV, scopedFov, weight);
 }
