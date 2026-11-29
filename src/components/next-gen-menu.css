@@ -104,7 +104,72 @@
 
 /* Home: two full-height play panels and an expanding, vertically split equipment column. */
 .game-menu.next-gen-main { --home-gap:12px; --home-edge:max(24px,env(safe-area-inset-left),env(safe-area-inset-right)); --home-top:max(20px,env(safe-area-inset-top)); --home-bottom:max(16px,env(safe-area-inset-bottom)); padding:0; }
-.next-gen-panorama { --panorama-art:url('/images/menu/operations-hub.jpg'); position:absolute; inset:-1.5%; pointer-events:none; background:linear-gradient(180deg,#08101444,transparent 32%,#081014a0),var(--panorama-art) center / cover; filter:saturate(.95); transition:transform .9s cubic-bezier(.2,.75,.25,1),background-position .9s cubic-bezier(.2,.75,.25,1),filter .7s; }
+/* The JPEG and its painted light share one cover-sized surface, including during a reframe. */
+.next-gen-panorama {
+  --panorama-art:url('/images/menu/operations-hub.jpg'); --mural-ratio:1.5; --mural-x:50%;
+  position:absolute; inset:-1.5%; overflow:hidden; container-type:size; pointer-events:none;
+  filter:saturate(.95); transition:transform .9s cubic-bezier(.2,.75,.25,1),filter .7s;
+}
+.next-gen-panorama::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(180deg,#08101444,transparent 32%,#081014a0);
+}
+.mural-art {
+  position:absolute; top:50%; left:var(--mural-x); translate:calc(0% - var(--mural-x)) -50%;
+  width:max(100cqw,calc(100cqh * var(--mural-ratio))); aspect-ratio:var(--mural-ratio);
+  background:var(--panorama-art) center / 100% 100% no-repeat;
+  transition:left .9s cubic-bezier(.2,.75,.25,1),translate .9s cubic-bezier(.2,.75,.25,1);
+}
+.mural-haze, .mural-water, .mural-lamp { position:absolute; }
+/* Wisps follow the low, sunlit air at the foot of the far skyline. */
+.mural-haze {
+  left:20%; top:47.5%; width:17%; height:5%;
+  background:radial-gradient(ellipse 37% 25% at 29% 65%,#f6cba287,transparent),
+             radial-gradient(ellipse 42% 36% at 62% 50%,#e0c1ab80,transparent),
+             radial-gradient(ellipse 28% 19% at 75% 35%,#e8c9b569,transparent);
+  animation:mural-haze-drift 14s ease-in-out infinite alternate;
+}
+@keyframes mural-haze-drift {
+  from { transform:translate(-6%,5%); opacity:.28; }
+  to { transform:translate(7%,-4%); opacity:.78; }
+}
+/* Two sets of broken, shallow highlights follow the painted strip of gold on the bay. */
+.mural-water { left:21.2%; top:55.7%; width:5.3%; height:3.7%; }
+.mural-water::before, .mural-water::after {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse 12% 2.8% at 45% 16%,#fff1b5,transparent),
+             radial-gradient(ellipse 24% 3.3% at 52% 39%,#ffdfa0,transparent),
+             radial-gradient(ellipse 15% 3.4% at 33% 64%,#fff3c1,transparent),
+             radial-gradient(ellipse 18% 3.8% at 61% 85%,#ffdf9e,transparent);
+  animation:mural-water-glint 3.7s ease-in-out infinite alternate;
+}
+.mural-water::after { inset:8% 5% -5% -8%; scale:-1 1; animation-duration:2.8s; animation-delay:-2.2s; }
+@keyframes mural-water-glint {
+  from { opacity:.12; transform:translateX(-2%); }
+  to { opacity:.88; transform:translateX(2%); }
+}
+/* A narrow bloom at each fixture and a wider pool down its pegboard. */
+.mural-lamp {
+  width:10.7%; height:16%; translate:-50% 0; rotate:-11deg; transform-origin:50% 9%;
+  background:radial-gradient(ellipse 28% 6% at 50% 9%,#ffdfa3b8,transparent),
+             radial-gradient(ellipse 46% 45% at 50% 43%,#ffae5680,transparent);
+  mix-blend-mode:screen; opacity:0; transition:opacity .75s ease-out;
+}
+.mural-lamp-near { left:79%; top:19.6%; }
+.mural-lamp-far { left:90.1%; top:15.6%; }
+.next-gen-main:has([data-scene='store']:focus-visible) .mural-lamp,
+.next-gen-main:has([data-scene='store']:active) .mural-lamp { opacity:1; }
+@media (hover:none) {
+  /* The existing press ripple starts at pointerdown, including on touch browsers
+     that defer :active until the tap is released. */
+  .next-gen-main:has([data-scene='store'] .game-menu-ripple) .mural-lamp {
+    opacity:1; transition-duration:.12s;
+  }
+}
+@media (hover:hover) and (pointer:fine) {
+  .next-gen-main:has(.game-menu-item:hover) .mural-lamp { opacity:0; }
+  .next-gen-main:has(.game-menu-item[data-scene='store']:hover) .mural-lamp { opacity:1; }
+}
 /* Keep the title legible; the existing filter transition restores colour on entry. */
 .next-gen-main.is-title-shown .next-gen-panorama { filter:saturate(.65) brightness(.82); }
 .next-gen-main .next-gen-artwork::after { background:linear-gradient(180deg,transparent 25%,#07101328); opacity:.7; transition:opacity .4s; }
@@ -164,11 +229,11 @@
   .next-gen-equipment:has(> :where([data-scene='store']:focus-visible)) { grid-template-rows:minmax(0,1.16fr) minmax(0,.84fr); }
   .next-gen-equipment:has(> :where([data-scene='inventory']:focus-visible)) { grid-template-rows:minmax(0,.76fr) minmax(0,1.24fr); }
   /* Reframe the same shared image to include the rightmost shelf/kit on narrower desktops. */
-  .next-gen-main:has(.next-gen-equipment > :focus-visible) .next-gen-panorama { background-position:right center; transform:translateX(-1.4%); }
+  .next-gen-main:has(.next-gen-equipment > :focus-visible) .next-gen-panorama { --mural-x:100%; transform:translateX(-1.4%); }
   @media (hover:hover) and (pointer:fine) {
     .next-gen-main:has(:where(.game-menu-item:hover)) .next-gen-equipment { flex-basis:28%; grid-template-rows:minmax(0,1fr) minmax(0,1fr); }
-    .next-gen-main:has(.game-menu-item:hover) .next-gen-panorama { background-position:center; transform:scale(1.025); }
-    .next-gen-main:has(.next-gen-equipment > :hover) .next-gen-panorama { background-position:right center; transform:translateX(-1.4%); }
+    .next-gen-main:has(.game-menu-item:hover) .next-gen-panorama { --mural-x:50%; transform:scale(1.025); }
+    .next-gen-main:has(.next-gen-equipment > :hover) .next-gen-panorama { --mural-x:100%; transform:translateX(-1.4%); }
     .next-gen-main .next-gen-equipment:has(> :hover) { flex-basis:38%; }
     .next-gen-main .next-gen-equipment:has(> [data-scene='store']:hover) { grid-template-rows:minmax(0,1.16fr) minmax(0,.84fr); }
     .next-gen-main .next-gen-equipment:has(> [data-scene='inventory']:hover) { grid-template-rows:minmax(0,.76fr) minmax(0,1.24fr); }
@@ -192,7 +257,12 @@
   .next-gen-main .next-gen-index > span { font-size:8px; }
   .next-gen-main .game-menu-copy small { margin-top:8px; font-size:12px; max-width:30ch; }
   .next-gen-main .next-gen-enter { margin-top:12px; padding-top:10px; }
-  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg'); background-position:center; }
+  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg'); --mural-ratio:calc(2 / 3); }
+  .mural-water { left:43%; top:25.3%; width:9%; height:2.65%; }
+  .mural-haze { left:45%; top:20.8%; width:43%; height:3%; }
+  .mural-lamp { width:22%; height:12%; rotate:5deg; }
+  .mural-lamp-near { left:16.5%; top:72.5%; }
+  .mural-lamp-far { left:40%; top:73.9%; }
   .next-gen-main .next-gen-home-panels > .game-menu-item { padding-bottom:18px; }
   .next-gen-main .next-gen-home-panels > .game-menu-item .next-gen-index { top:16px; }
   .next-gen-main .next-gen-home-panels > .game-menu-item:first-child .next-gen-index { top:calc(var(--home-top) + 64px); }
@@ -221,7 +291,10 @@
     .next-gen-main .next-gen-equipment { grid-template-rows:minmax(0,1fr) !important; }
   }
   .next-gen-settings { transition:none; }
-  .next-gen-panorama { transition:none; transform:none !important; background-position:center !important; }
+  .next-gen-panorama { transition:none; transform:none !important; --mural-x:50% !important; }
+  .mural-art { transition:none; }
+  .mural-haze, .mural-water, .mural-lamp { display:none; }
+  .mural-haze, .mural-water::before, .mural-water::after { animation:none; }
   .next-gen-main .next-gen-artwork::after { transition:none; }
 }
 

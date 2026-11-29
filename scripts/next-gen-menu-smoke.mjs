@@ -49,7 +49,7 @@ async function overlaysFit() {
 async function panoramaFits() {
   assert(await evaluate(`document.querySelectorAll('.next-gen-panorama').length===1 && !document.querySelector('.next-gen-main .next-gen-image')`), 'All home panes share one continuous artwork layer');
   assert(await evaluate(`[...document.querySelectorAll('.game-menu-item')].every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')`), 'All actions reveal the shared panorama');
-  await evaluate(`(async()=>{const stacked=getComputedStyle(document.querySelector('.next-gen-home-panels')).display==='grid';const name=stacked?'operations-hub-portrait.jpg':'operations-hub.jpg';const background=getComputedStyle(document.querySelector('.next-gen-panorama')).backgroundImage;if(!background.includes(name))throw Error('Wrong panorama for layout');const image=new Image();image.src='/images/menu/'+name;await image.decode()})()`);
+  await evaluate(`(async()=>{const stacked=getComputedStyle(document.querySelector('.next-gen-home-panels')).display==='grid';const name=stacked?'operations-hub-portrait.jpg':'operations-hub.jpg';const background=getComputedStyle(document.querySelector('.mural-art')).backgroundImage;if(!background.includes(name))throw Error('Wrong panorama for layout');const image=new Image();image.src='/images/menu/'+name;await image.decode()})()`);
 }
 async function modeArtworkFits() {
   await modeLayoutFits();
@@ -154,6 +154,7 @@ try {
   await hoverEquipment('store');
   await panoramaFits();
   assert(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transform!=='none'`), 'Store hover animates the shared scene');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.mural-lamp')).opacity`), '1', 'Store lights warm on hover');
   await shot('desktop-store-hover');
   await evaluate(`document.querySelector('${first}').focus()`); await key('ArrowRight');
   assert.equal(await evaluate(`document.activeElement.getAttribute('href')`), '/play/multiplayer');
@@ -186,7 +187,7 @@ try {
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/training','/tutorial']);
   await modeArtworkFits(); await shot('desktop-training');
   await click('.activity-navigation a'); await wait(`location.pathname==='/play/single-player'`);
-  await click('.activity-card[href="/play/hardpoint"]'); await wait(`!!document.querySelector('.play-loading,.fps-game')`);
+  await click('.activity-card[href="/play/hardpoint"]'); await wait(`location.pathname==='/play/hardpoint' && !!document.querySelector('.starting-picker')`);
   await go('/play/multiplayer', '.next-gen-panels');
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/multiplayer','/play/multiplayer/team-deathmatch','/play/multiplayer/hardpoint','/play/multiplayer/free-for-all']);
   await modeArtworkFits(); await shot('desktop-multiplayer');
@@ -201,6 +202,7 @@ try {
   assert.deepEqual(await equipmentRects(), reducedBefore, 'Reduced motion keeps equipment dimensions steady');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transform`), 'none');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transitionDuration`), '0s');
+  assert.equal(await evaluate(`document.querySelector('.mural-art').getAnimations({subtree:true}).length`), 0, 'Reduced motion keeps the mural still');
   await go('/play', '.next-gen-panel');
   await modeArtworkFits();
   const reducedModeWidth=await evaluate(`document.querySelector('.activity-card').getBoundingClientRect().width`);
@@ -226,7 +228,7 @@ try {
     }
     await evaluate(`document.querySelector('.activity-card:last-child').scrollIntoView({block:'end'})`);
     await shot(`solo-last-${width}`);
-    await click('.activity-card[href="/play/free-for-all"]',mobile); await wait(`!!document.querySelector('.play-loading,.fps-game')`);
+    await click('.activity-card[href="/play/free-for-all"]',mobile); await wait(`location.pathname==='/play/free-for-all' && !!document.querySelector('.starting-picker')`);
     await go('/play/multiplayer', '.next-gen-panels'); await fits(); await modeArtworkFits(); await shot(`multiplayer-${width}`);
   }
   // Simulate Safari's manual install capability without invoking a native install prompt.

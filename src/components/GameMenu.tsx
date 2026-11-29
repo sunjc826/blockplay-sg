@@ -549,7 +549,14 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
   };
 
   return <div data-ai-screen={title === "gone" ? "main-menu" : undefined} data-ai-title="Main menu" className={`game-menu${arriving ? ' is-arriving' : ''}${title === 'gone' ? '' : ` is-title-${title}`}${nextGen ? ' next-gen-main' : ''}`}>
-    {nextGen && <div className="next-gen-panorama" aria-hidden="true" />}
+    {nextGen && <div className="next-gen-panorama" aria-hidden="true">
+      <div className="mural-art">
+        <span className="mural-haze" />
+        <span className="mural-water" />
+        <span className="mural-lamp mural-lamp-near" />
+        <span className="mural-lamp mural-lamp-far" />
+      </div>
+    </div>}
     <Skyline />
     {title !== 'gone' && <button type="button" className="game-title" autoFocus aria-label={titleTap ? 'Tap to start' : 'Press any key to start'} onClick={leaveTitle}>
       <span className="game-title-prompt" aria-hidden="true">{titleTap ? 'TAP TO START' : 'PRESS ANY KEY'}</span>

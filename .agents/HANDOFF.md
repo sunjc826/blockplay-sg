@@ -18254,3 +18254,9 @@ The two raised Raffles Place grass beds now have separate landing heights for th
 Street benches, fixed tables and stools, supply sacks and pallets support landings. Benches and picnic sets have separate seat and back or tabletop volumes. Hand-built seating and low planters use the rendered box dimensions, including district grid snapping and terrain rebasing. The Bishan shelter seats match the width of their original navigation obstacles.
 
 The district movement audit reached all 243 clear furniture tops from the ground and landed on the 34 sampled landmark surfaces. The 44 parasol tables retain their overhead clearance checks. Regression tests in src/game/district-jumping.test.ts exercise the Raffles approaches, the rotated rim, the pallet and bench, and the Sentosa loungers and deck.
+
+## 2026-11-29 Composited home mural
+
+The Next-gen title and home screens use the existing landscape and portrait paintings with separately positioned water glints, drifting skyline haze and two Store shelf lights. The lights respond to hover, keyboard focus and touch press. Reduced motion shows the still painting. All effects share the artwork's crop and reframe.
+
+Typecheck, 20 menu unit tests and the responsive menu browser smoke passed. The smoke now follows solo Hardpoint and Free-for-All to their arena pickers. Desktop and portrait motion previews are in .cache/mural-prototype/.
