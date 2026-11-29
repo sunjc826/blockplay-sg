@@ -18338,3 +18338,7 @@ The scope tuner selection increases each magnified optic's original diameter by 
 ## 2026-11-30 Variable scope housing size
 
 The equipped scope now determines its aimed framing at every zoom setting. Bilateral Accord's rifle and launcher keep the same opening throughout the 1×–3× transition. Its outer blur still follows the selected power. Chrome measured a 278.56 px opening at both settings on a 1280 × 800 viewport and 135.80 px on a 390 × 844 viewport. Smart Power and Foreign Intervention also held their diameters at every detent. The typecheck and 64 focused tests passed.
+
+## 2026-11-30 Binocular peripheral visibility
+
+Both tier 3 NVGs show the live unaided scene outside the housing at 30% display brightness. The browser smoke checks that brightness against the same scene with the device off across five viewport sizes, alongside the existing overlap and turn checks.

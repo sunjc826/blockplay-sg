@@ -72,9 +72,9 @@ try {
             if(thermal ? peak<3 : Math.max(data[i+1],data[i+2])-data[i]<5)missing++;
           }
           if(!thermal && r>1.002 && r<1.012 && peak>27)brightWall++;
-          if(thermal ? r>1.005 : Math.abs(x-centre)>1.42*radius+(dual ? .12*radius : 0) && Math.abs(y-h/2)<.48*radius){
+          if(thermal ? r>1.005 : r>1.40 && y>h/2){
             exterior++;
-            const expected=thermal?0:base.data[i]*(dual ? .015 : 1);
+            const expected=thermal?0:base.data[i]*(dual ? .30 : 1);
             if(Math.abs(peak-expected)>2)leaks++;
           }
         }
@@ -98,6 +98,7 @@ try {
       })()`);
       assert(result.interior > 1000, 'chart includes the tube interior');
       assert.equal(result.missing, 0, `${device}: continuous phosphor across the interior including binocular overlap`);
+      assert(result.exterior > 0, 'chart includes scenery beyond the housing');
       assert.equal(result.leaks, 0, `${device}: peripheral brightness at ${width}x${height}`);
       if (!device.startsWith('thermal')) {
         assert(result.armSamples > 4, 'mount reaches above the lens');

@@ -265,7 +265,8 @@ void main() {
     float mouth = length(vec2(abs(front.x) - uEyepiece.z / uEyepiece.x, front.y)) / 1.16;
     // Only the immediate lip shades the uncovered eye.
     float lipShadow = 0.16 * (1.0 - smoothstep(1.0, 1.09, mouth));
-    float surround = mix(lipShadow, 0.985, binocular);
+    // The binocular housing leaves a faint unaided view beyond its silhouette.
+    float surround = mix(lipShadow, 0.70, binocular);
     float cup = 1.0 - smoothstep(0.985, 1.025, mouth);
     float wallDepth = clamp((radial - 1.0) / max(0.025, radial - mouth), 0.0, 1.0);
     float grazing = clamp(0.48 + 0.42 * eye.y - 0.23 * eye.x, 0.1, 1.0);
