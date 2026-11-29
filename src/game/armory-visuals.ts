@@ -87,10 +87,35 @@ export function disposeModel(root: THREE.Object3D) {
   root.traverse(o => { if (o instanceof THREE.Mesh) { geometries.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { materials.add(m); Object.values(m).forEach(v => { if (v instanceof THREE.Texture) textures.add(v); }); }); } });
   geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => { t.dispose(); if (typeof ImageBitmap !== 'undefined' && t.source.data instanceof ImageBitmap) t.source.data.close(); });
 }
+function armorAccent(item: ShopItem) {
+  return item.tier === 'Mythic' ? '#de967c' : item.tier === 'Legendary' ? '#b2a0d3' : item.tier === 'Ultra' ? '#77bcc8' : tierRank(item.tier) >= tierRank('Elite') ? '#b59856' : '#303b2c';
+}
+
+export function armorInsertModel(item: ShopItem, trim = new THREE.MeshStandardMaterial({ color: armorAccent(item), roughness: .7 })) {
+  const elite = tierRank(item.tier) >= tierRank('Elite');
+  const shape = new THREE.Shape(); shape.moveTo(-.13, -.20); shape.lineTo(.13, -.20); shape.lineTo(.14, .12); shape.lineTo(.075, .20); shape.lineTo(-.075, .20); shape.lineTo(-.14, .12); shape.closePath();
+  const material = new THREE.MeshStandardMaterial({ color: item.secondWind ? '#345c5f' : item.id === 'plate-strider' ? '#406a73' : item.id === 'plate-guardian' ? '#655a80' : elite ? '#363c44' : item.id === 'plate-soft' ? '#788268' : '#393c3b', roughness: .78, metalness: .08 });
+  const depth = item.id === 'plate-strider' ? .018 : item.id === 'plate-pillbox' ? .06 : .026;
+  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: .012, bevelThickness: .008, bevelSegments: 2, steps: 1 }), material);
+  const detail = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, d / 5), trim);
+    mesh.position.set(x, y, z); plate.add(mesh);
+  };
+  detail(.15, .06, .004, 0, .055, .015 + depth);
+  if (item.secondWind) {
+    const pad = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .017, bevelEnabled: true, bevelSize: .009, bevelThickness: .008, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: '#c5c4a5', roughness: .97 }));
+    pad.position.z = -.026; pad.scale.set(1.06, 1.04, 1); plate.add(pad);
+  }
+  if (item.id === 'plate-strider' || item.id === 'plate-guardian') {
+    for (const x of [-.075, 0, .075]) detail(.012, .15, .008, x, -.07, .02 + depth);
+  }
+  return plate;
+}
+
 /** Visual game interpretation of a carrying rig and removable insert, not a protection specification. */
 export function armorModel(item: ShopItem) {
   const group = new THREE.Group(), elite = tierRank(item.tier) >= tierRank('Elite');
-  const accent = item.tier === 'Mythic' ? '#de967c' : item.tier === 'Legendary' ? '#b2a0d3' : item.tier === 'Ultra' ? '#77bcc8' : elite ? '#b59856' : '#303b2c';
+  const accent = armorAccent(item);
   const cloth = document.createElement('canvas'); cloth.width = cloth.height = 64;
   const ctx = cloth.getContext('2d')!; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 64, 64);
   for (let i = 0; i < 64; i += 4) { ctx.fillStyle = '#9a9a9a'; ctx.fillRect(i, 0, 1, 64); ctx.fillStyle = '#666666'; ctx.fillRect(0, i, 64, 1); }
@@ -114,19 +139,8 @@ export function armorModel(item: ShopItem) {
       box(.116, .025, .085, x, y + .055, z + .005, trim);
     }
   } else if (item.id !== 'plate-none') {
-    const shape = new THREE.Shape(); shape.moveTo(-.13, -.20); shape.lineTo(.13, -.20); shape.lineTo(.14, .12); shape.lineTo(.075, .20); shape.lineTo(-.075, .20); shape.lineTo(-.14, .12); shape.closePath();
-    const material = new THREE.MeshStandardMaterial({ color: item.secondWind ? '#345c5f' : item.id === 'plate-strider' ? '#406a73' : item.id === 'plate-guardian' ? '#655a80' : elite ? '#363c44' : item.id === 'plate-soft' ? '#788268' : '#393c3b', roughness: .78, metalness: .08 });
-    const depth = item.id === 'plate-strider' ? .018 : item.id === 'plate-pillbox' ? .06 : .026;
-    const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: .012, bevelThickness: .008, bevelSegments: 2, steps: 1 }), material);
+    const plate = armorInsertModel(item, trim);
     plate.position.set(.36, .015, .30); plate.rotation.y = -.20; group.add(plate);
-    box(.15, .06, .004, .36, .07, .315 + depth, trim);
-    if (item.secondWind) {
-      const pad = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .017, bevelEnabled: true, bevelSize: .009, bevelThickness: .008, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: '#c5c4a5', roughness: .97 }));
-      pad.position.z = -.026; pad.scale.set(1.06, 1.04, 1); plate.add(pad);
-    }
-    if (item.id === 'plate-strider' || item.id === 'plate-guardian') {
-      for (const x of [-.075, 0, .075]) box(.012, .15, .008, .36 + x, -.055, .32 + depth, trim);
-    }
   }
   if (item.reserveCarrier === 'pack') {
     const pack = createTenPack(); pack.position.set(.65, -.04, .02); pack.rotation.y = -.3; group.add(pack);

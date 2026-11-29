@@ -18240,3 +18240,9 @@ The elastic bandage and smoke grenade are permanent issue. Other utilities rent 
 Recovery and combat each share a timer across their wheel. The automatic ammo pouch has its own timer. A confirmed use starts recharge and the wheel shows a clockwise amber sweep until it turns mint. Switching, respawning and district travel preserve recharge. Expedition finds unlock a utility for that match. A duplicate recharges its slot if needed and otherwise stays on the ground.
 
 Verified purchase and packing in the Store, both wheels with keyboard and touch, automatic reserve reload, and hosted simulation pickup handling. The Raffles Place and Pulau Ubin Hardpoint, Bukit Timah team deathmatch and friendly-ping bot checks also show failures on the prior commit.
+
+## 2026-11-29 First-person pickup gestures
+
+Confirmed loose weapon pickups lift the equipped variant into view. The lift follows the platform and weight. Plates, supplies, food and grenades use their own models and grips. Expedition duplicates that only award magazines use the existing pouch animation. The central crate keeps its retrieval sequence.
+
+Gestures are cosmetic. A fire press cancels immediately, movement stays live, and reduced motion skips the gesture. A WebGL guest fired during the G36 pickup while strafing. The 62 focused tests and typecheck passed.

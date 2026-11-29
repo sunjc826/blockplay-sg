@@ -71,6 +71,21 @@ try {
  await screenshot(mode+'-keyboard');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA'});
  await wait(`JSON.parse(document.querySelector('#world canvas').dataset.movement).speed>1`);
+ // Fire on the first rendered pickup frame, including on a slow renderer.
+ await evaluate(`window.pickupShot = new Promise(resolve => {
+   const check = () => {
+     const canvas = document.querySelector('#world canvas');
+     if (canvas.dataset.pickupGesture !== 'g36-rifle') { requestAnimationFrame(check); return; }
+     const before = canvas.dataset.movement, capacity = hud.magazineCapacity, shots = hud.shots;
+     engine.setInput('fire', true);
+     const nextGameFrame = () => {
+       if (canvas.dataset.movement === before) { requestAnimationFrame(nextGameFrame); return; }
+       engine.setInput('fire', false);
+       resolve({ ended: !canvas.dataset.pickupGesture, capacity, shots });
+     };
+     requestAnimationFrame(nextGameFrame);
+   }; requestAnimationFrame(check);
+ }); true`);
  await key('e','KeyE');await wait(`hud.weapon===6 && hud.arenaSelf.weaponPickup?.catalogId==='g36-rifle'`);
  await delay(250);
  assert(await evaluate(`JSON.parse(document.querySelector('#world canvas').dataset.movement).speed>1`),'weapon pickup preserves held movement');
@@ -79,8 +94,8 @@ try {
  assert(await evaluate('hud.magazine>0 && hud.reserve>0'));
  assert.equal(await evaluate('JSON.stringify(profile)===original'),true);
  assert(await evaluate(`!hud.fieldLoot.some(item=>item.catalogId==='g36-rifle')`));
- const full=await evaluate('hud.magazine');await evaluate(`engine.setInput('fire',true)`);await delay(250);await evaluate(`engine.setInput('fire',false)`);
- await wait(`hud.magazine<${full}`);const spent=await evaluate('hud.magazine');await delay(500);assert.equal(await evaluate('hud.magazine'),spent);
+ const {ended,capacity:full,shots}=await evaluate('pickupShot');assert(ended,'firing interrupts the pickup in one frame');
+ await wait(`hud.shots>${shots}`);const spent=await evaluate('hud.magazine');await delay(500);assert.equal(await evaluate('hud.magazine'),spent);
  await evaluate('engine.reload()');await wait(`hud.reloading>0`);await wait(`hud.reloading===0 && hud.magazine>=${full}`,15000);
  // Another variant through the actual touch pickup button.
  await evaluate(`window.touch=true;makeDrop('g36c');renderHud()`);

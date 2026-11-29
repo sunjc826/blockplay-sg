@@ -7,6 +7,7 @@ import type { wallPeekCommentary } from './streamer-wall-peek';
 import { sectorTravelPoint, sectorApproach, placeTravelPoint } from './pilot-sector';
 import { compileSettled, withWarmRenderObjects } from './warm-render-objects';
 import { createAmmoPlacementQueue, type AmmoPlacement, type AmmoPlacementSource } from './ammo-placement';
+import { createPickupViewmodel } from './fps-pickup-viewmodel';
 import { createAmmoPlacementViewmodel } from './fps-ammo-placement';
 import { CARRIER_CAPACITY, CARRIER_NAME, carrierUsed, stepCarrierTransfer, transferCandidate, type ReserveCarrierKind } from './reserve-carrier';
 import { createMaidFollower } from './maid-companion';
@@ -619,6 +620,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // Hands and the supply in them; `apply` lands its effect at the commit point and says whether it could.
   const supplyHands = createSupplyViewmodel(viewScene);
   const mantleHands = createMantleHands(viewScene);
+  const pickupHands = createPickupViewmodel(viewScene);
   const ammoPlacementHands = createAmmoPlacementViewmodel(viewScene);
   const merlionVisuals = createMerlionVisuals(world.scene);
   const swimHands = createSwimHands(viewScene), swim = createSwim();
@@ -862,11 +864,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const interrupt = hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || !!vehicles.active || swimming() ||
       !!loadout[hud.weapon].reloadRemaining || !!weaponSwitch || trigger || pullBuffer > 0 || ads || touchAim || keys.has('shift') || stickRunning ||
       !!grenadeHeld || !!grenadeAfter || hud.mapExpanded || hud.proxyMenu || !!wheel || !!recoveryPicker || !!grenadePicker || pilotEnabled;
+    if (pickupHands.id && (interrupt || reserveTransferHeld || supplyUse || mantle.active || slide.active || diving ||
+        inspectElapsed !== null || motionPreference?.matches || burstLeft > 0 || galloping())) pickupHands.cancel();
     if (interrupt || reserveTransferHeld) ammoPlacements.clear();
-    else if (!supplyUse) ammoPlacements.step(dt, true);
+    else if (!supplyUse && !pickupHands.id) ammoPlacements.step(dt, true);
     ammoPlacement = reserveTransferProgress > 0 && candidate && destination !== undefined
       ? { slot: destination, magazine: candidate, source: carrierStock()!.kind, progress: reserveTransferProgress }
-      : !interrupt && !supplyUse ? ammoPlacements.current : undefined;
+      : !interrupt && !supplyUse && !pickupHands.id ? ammoPlacements.current : undefined;
     if (result.completed) handsSound('world-aim', .1, 1);
     if (debugDatasets) canvas.dataset.reserveCarrier = JSON.stringify({ ...carrierHud(), position: maid?.position, walking: maid?.walking,
       stock: carrierStock()?.magazines, held: reserveTransferHeld });
@@ -1242,7 +1246,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     minimapSeen = minimapSightings(camera, world.scene, hud.arenaSelf, hud.arena?.actors ?? [], combatSubjects(true), clouds, range);
     return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
   };
-  const clearInput = () => { cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
+  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
   function configureDebug(value: FpsDebugSettings) {
     if (!debugAvailable || disposed) return;
     const fraction = hud.health / hud.maxHealth;
@@ -1593,21 +1597,23 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!interruptReload(loadout[hud.weapon], hud.weapon, specs)) return;
     previousReloadRemaining = 1; publish();
   }
-  function switchWeapon(index: number) {
+  function switchWeapon(index: number, fromPickup = false) {
+    if (fromPickup) weaponSwitch = null;
     if (weaponSwitch) return;
     if (grenadeHeld?.pinned) return;
     if (grenadeHeld) { grenadeHeld = null; publish(); }
     if (hud.phase === 'deploying' || deploymentIntro.active || hud.phase === 'loading' || hud.phase === 'error' || index === hud.weapon || !validWeaponIndex(index) || !equipment.carriedFamilies.includes(index)) return;
     stopInspect(); stopReload(); endSupply();
-    trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; emptyFireAudio.clear();
+    burstLeft = 0; emptyFireAudio.clear();
+    if (!fromPickup) { trigger = false; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; }
     const shoulderedMode = primaryWeaponFamily(index) === primaryWeaponFamily(hud.weapon) && specs[primaryWeaponFamily(index)].equipment.variant === 'cc-bilateral';
-    if (!shoulderedMode) { ads = false; touchAim = false; }
+    if (!shoulderedMode && !fromPickup) { ads = false; touchAim = false; }
     resetWeaponRecoil(); cantWanted = false; cant = 0;
     const previous = hud.weapon;
-    weaponSwitch = hud.phase === 'playing' && !vehicles.active && !swimming() && weapons[previous] && equipment.carriedFamilies.includes(previous)
+    weaponSwitch = !fromPickup && hud.phase === 'playing' && !vehicles.active && !swimming() && weapons[previous] && equipment.carriedFamilies.includes(previous)
       ? beginWeaponSwitch(previous, index, specs) : null;
     // No stow or draw to hear: a thumb on a rifle's selector, or a hand landing on the gun in a vehicle seat.
-    if (!weaponSwitch && hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !swimming() && (!vehicles.active || vehicles.canUseFirearm)) {
+    if (!fromPickup && !weaponSwitch && hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !swimming() && (!vehicles.active || vehicles.canUseFirearm)) {
       const cue = primaryWeaponFamily(previous) === primaryWeaponFamily(index) ? WEAPON_MODE_CUE : weaponSettleCue(specs[index]);
       handsSound(cue.group, cue.pan, cue.level);
     }
@@ -1879,6 +1885,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if (slot && !pickUtility(beltSelected, supplies)) beltSelected = slot.kind;
         hud.lootNotice = `${item.name} unlocked for this match · ${channel === 'combat' ? 'G combat' : channel === 'reserve' ? 'Automatic ammo reserve' : 'F recovery'}`;
       }
+      pickupHands.start(item);
       pickupSound(item.supplyType === 'food' ? 'combat-pickup-food' : 'combat-pickup-item');
       comms.add('system', 'Supplies', hud.lootNotice); radioCall('pickup');
       markers?.remove(taken.id); hud.fieldLoot = expedition.loot.remaining(expedition.zone); lootNoticeTime = 3;
@@ -1902,9 +1909,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       undress.splice(0).forEach(dispose => dispose());
       weapons.forEach((model, i) => { undress.push(dressCarriedWeapon(model, specs[i])); weaponStyles[i] = effectStyleForWeapon(specs[i]); });
       effects.setStyles(weaponStyles, family);
-      switchWeapon(family); expedition.onEquipment(copyProfile(fieldProfile));
+      const equipsWeapon = changed || !wasCarried || family !== hud.weapon;
+      switchWeapon(family, true);
+      if (equipsWeapon && hud.weapon === family) pickupHands.start(item, specs[family]);
+      expedition.onEquipment(copyProfile(fieldProfile));
       hud.lootNotice = !changed && wasCarried ? `+${specs[family].capacity} rounds for ${specs[family].name}.` : `${item.name} equipped for this expedition.`;
     } else if (collected.kind === 'armor' && item && armorResult) {
+      pickupHands.start(item);
       pickupSound('combat-pickup-armor');
       if (armorResult.equip) {
         const next = copyProfile(fieldProfile); next.owned = [...new Set([...next.owned, item.id])]; next.plate = item.id;
@@ -1922,6 +1933,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   function applyMatchArmor(receipt: MatchArmorPickup) {
     armorPickupSeen = receipt.serial;
+    pickupHands.start(itemById(receipt.catalogId)!);
     if (receipt.plateId && fieldProfile.plate !== receipt.plateId) {
       const next = copyProfile(fieldProfile);
       next.owned = [...new Set([...next.owned, receipt.plateId])]; next.plate = receipt.plateId;
@@ -1953,11 +1965,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     // Equipping a pickup must preserve held movement, stance and momentum.
     weaponSwitch = null; stopInspect(); reloadAudio.clear(); supplyUse = null;
-    trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false;
-    ads = touchAim = actualAim = false; resetWeaponRecoil();
+    burstLeft = 0; resetWeaponRecoil();
     undress.splice(0).forEach(dispose => dispose());
     weapons.forEach((model, i) => { undress.push(dressCarriedWeapon(model, specs[i])); model.visible = i === family; weaponStyles[i] = effectStyleForWeapon(specs[i]); });
     hud.weapon = family;
+    if (!receipt.central) pickupHands.start(itemById(receipt.catalogId)!, specs[family]);
+    else pickupHands.cancel();
     effects.attachMuzzle(muzzleSocket(weapons[family], FPS_WEAPONS[family].id)); effects.setStyles(weaponStyles, family);
     options.onLoadout?.(equipment);
     pickupSound('combat-pickup-weapon'); hud.lootNotice = `${itemById(receipt.catalogId)!.name} equipped · ammo included`; lootNoticeTime = 3;
@@ -2089,7 +2102,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       trigger = false; burstLeft = 0; pullBuffer = 0; return;
     }
     if (arenaConditionModifiers(conditions).frozen) return;
-    if (held) stopInspect();
+    if (held) { pickupHands.cancel(); stopInspect(); }
     if (held && !trigger) { dryFireSpent = false; triggerSpent = false; pullBuffer = TRIGGER_BUFFER; }
     trigger = held; if (!held) triggerSpent = false;
   }
@@ -2952,6 +2965,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   function updateCameras(dt: number, moving: boolean, sprinting: boolean) {
     updateHorse(dt);
+    if (hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || deploymentIntro.active) pickupHands.cancel();
     ammoPlacementHands.update();
     if (weaponSwitch && (hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || swimming() || hud.phase !== 'playing' && hud.phase !== 'paused')) weaponSwitch = null;
     if (weaponSwitch && hud.phase === 'playing') {
@@ -3266,7 +3280,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     handsView = grenadeMotion?.view ?? supply?.view ?? { pitch: 0, roll: 0 };
     // The support hand is the one on the ledge.
     const climbing = mantleHands.update(rig.visible && hud.phase === 'playing' ? mantle : null, camera, projectionScale);
-    const tucked = (supply && supply.weaponTuck > 0) || (climbing && climbing.release < 1) || wet ? handling[hud.weapon] ?? null : null;
+    const pickupReach = pickupHands.update(dt, rig, viewCamera.aspect);
+    if (debugDatasets) canvas.dataset.pickupGesture = pickupHands.id ?? '';
+    const tucked = pickupReach || (supply && supply.weaponTuck > 0) || (climbing && climbing.release < 1) || wet ? handling[hud.weapon] ?? null : null;
     swimHands.update(swim, viewCamera.aspect);
     if (tuckedHandling !== tucked) { tuckedHandling?.setSupportHand(true); tucked?.setSupportHand(false); tuckedHandling = tucked; }
     const weaponTuck = supply?.weaponTuck ?? 0;
@@ -5883,7 +5899,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       targets.forEach(target => target.label?.dispose());
       targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose();
       rangeStation?.dispose(); rangeArmory?.dispose();
-      scopeRenderer.dispose(); opticReflections.dispose(); viewOcclusion.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(); occlusion.dispose();
+      scopeRenderer.dispose(); opticReflections.dispose(); viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(); occlusion.dispose();
       swimHands.dispose();
       renderer.setRenderTarget(null); renderer.renderLists.dispose();
       if (!options.surface) fpsSurface.dispose();
