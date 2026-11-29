@@ -106,7 +106,7 @@
 .game-menu.next-gen-main { --home-gap:12px; --home-edge:max(24px,env(safe-area-inset-left),env(safe-area-inset-right)); --home-top:max(20px,env(safe-area-inset-top)); --home-bottom:max(16px,env(safe-area-inset-bottom)); padding:0; }
 /* The JPEG and its painted light share one cover-sized surface, including during a reframe. */
 .next-gen-panorama {
-  --panorama-art:url('/images/menu/operations-hub.jpg'); --mural-ratio:1.5; --mural-x:50%;
+  --panorama-art:url('/images/menu/operations-hub.jpg?v=field-kit'); --mural-ratio:1.5; --mural-x:50%;
   position:absolute; inset:-1.5%; overflow:hidden; container-type:size; pointer-events:none;
   filter:saturate(.95); transition:transform .9s cubic-bezier(.2,.75,.25,1),filter .7s;
 }
@@ -120,10 +120,15 @@
   background:var(--panorama-art) center / 100% 100% no-repeat;
   transition:left .9s cubic-bezier(.2,.75,.25,1),translate .9s cubic-bezier(.2,.75,.25,1);
 }
+@media (min-width:701px) and (min-aspect-ratio:2/1) {
+  /* The boots sit 35% of the painting height below its center. Shift the crop
+     just enough to keep them above the screen edge, including the hover zoom. */
+  .mural-art { top:min(50%,calc(96cqh - 35cqw / var(--mural-ratio))); }
+}
 .mural-haze, .mural-water, .mural-lamp { position:absolute; }
 /* Wisps follow the low, sunlit air at the foot of the far skyline. */
 .mural-haze {
-  left:20%; top:47.5%; width:17%; height:5%;
+  left:7%; top:48%; width:16%; height:4%;
   background:radial-gradient(ellipse 37% 25% at 29% 65%,#f6cba287,transparent),
              radial-gradient(ellipse 42% 36% at 62% 50%,#e0c1ab80,transparent),
              radial-gradient(ellipse 28% 19% at 75% 35%,#e8c9b569,transparent);
@@ -134,7 +139,7 @@
   to { transform:translate(7%,-4%); opacity:.78; }
 }
 /* Two sets of broken, shallow highlights follow the painted strip of gold on the bay. */
-.mural-water { left:21.2%; top:55.7%; width:5.3%; height:3.7%; }
+.mural-water { left:20.25%; top:55.55%; width:2.5%; height:2.65%; }
 .mural-water::before, .mural-water::after {
   content:''; position:absolute; inset:0;
   background:radial-gradient(ellipse 12% 2.8% at 45% 16%,#fff1b5,transparent),
@@ -257,9 +262,9 @@
   .next-gen-main .next-gen-index > span { font-size:8px; }
   .next-gen-main .game-menu-copy small { margin-top:8px; font-size:12px; max-width:30ch; }
   .next-gen-main .next-gen-enter { margin-top:12px; padding-top:10px; }
-  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg'); --mural-ratio:calc(2 / 3); }
+  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg?v=field-kit'); --mural-ratio:calc(2 / 3); }
   .mural-water { left:43%; top:25.3%; width:9%; height:2.65%; }
-  .mural-haze { left:45%; top:20.8%; width:43%; height:3%; }
+  .mural-haze { left:41%; top:20.8%; width:25%; height:3%; }
   .mural-lamp { width:22%; height:12%; rotate:5deg; }
   .mural-lamp-near { left:16.5%; top:72.5%; }
   .mural-lamp-far { left:40%; top:73.9%; }

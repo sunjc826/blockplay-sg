@@ -11,12 +11,12 @@ full-viewport-height panels, alongside a narrower column split into Store and
 Inventory. Profile/level and Settings float over the top of the artwork, with
 Install and Debug together at the bottom right. The keyboard hint and edition
 caption are omitted on Next-gen home; keyboard navigation still works.
-One continuous panorama runs behind all four actions: Singapore city at the
-left, teammates in the middle, a rooftop armory counter behind Store, and a
-personal field kit and loadout bench behind Inventory. Phone screens use a
-portrait composition with the armory and personal kit side by side at the
-bottom. Hover/focus gently moves the shared scene, including equipment actions;
-no individual image crops break continuity at pane boundaries.
+One continuous panorama runs behind all four actions. A lone soldier overlooks
+the city in Single Player, a closer soldier fills Multiplayer, and the rooftop
+armory and personal loadout bench sit behind Store and Inventory. On phones,
+the lone soldier stands on an upper rooftop ledge, with the armory and personal
+kit side by side at the bottom. Hover and keyboard focus gently move the shared
+scene, including when an equipment action is selected.
 Dark gutters separate the panes (12px on desktop, 8px in the stacked layout)
 so hover expansion is more apparent; the panorama assets remain unchanged.
 Panel labels stay clear of these controls. The two play panels expand gently
@@ -52,6 +52,12 @@ FPS_APP_ORIGIN / FPS_CHROME_ORIGIN used by `test:menu-navigation`. Screenshots
 are written to `.cache/next-gen-menu/`.
 
 ## Artwork provenance
+
+The November 29 edits used the shipped armory thumbnails as visual references for
+both paintings. The Store rack shows the SAR 21 · BMT, Ultimax · Sai Kang and
+M16 · Hand-Me-Down. The foreground soldier wears the ILBV and carries the issued
+SAR. The Inventory bench features the LBS · Enhanced rig, first aid kit, elastic
+bandage and SAF ammunition pouch. These are fixed illustrations of catalog gear.
 
 Home landscape edit prompt:
 

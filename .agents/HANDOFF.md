@@ -18260,3 +18260,9 @@ The district movement audit reached all 243 clear furniture tops from the ground
 The Next-gen title and home screens use the existing landscape and portrait paintings with separately positioned water glints, drifting skyline haze and two Store shelf lights. The lights respond to hover, keyboard focus and touch press. Reduced motion shows the still painting. All effects share the artwork's crop and reframe.
 
 Typecheck, 20 menu unit tests and the responsive menu browser smoke passed. The smoke now follows solo Hardpoint and Free-for-All to their arena pickers. Desktop and portrait motion previews are in .cache/mural-prototype/.
+
+## 2026-11-29 Single Player framing and catalog equipment
+
+Single Player frames the smaller soldier on desktop and on an upper ledge in portrait. The mural's rifles, rigs and supplies use the game's armory renders as painting references. The portrait rack and Inventory bench place the equipment inside the phone crop. The bay glints and haze follow the visible background around the repositioned soldier.
+
+Typecheck, 10 focused tests and the responsive menu smoke passed. Browser captures checked the soldier's bounding box in eight layouts from 320×568 to 2560×1080, including Single Player and Store hover on desktop. Captures, references and image edit prompts are in .cache/mural-framing/.
