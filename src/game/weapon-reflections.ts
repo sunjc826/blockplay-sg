@@ -36,6 +36,7 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
   const viewFromSurface = new THREE.Matrix4(), normalMatrix = new THREE.Matrix3(), instance = new THREE.Matrix4();
   const extent = new THREE.Vector3(), instanceScale = new THREE.Vector3();
   const classified = new WeakSet<THREE.Object3D>();
+  let capturedGlass: OpticGlass | undefined;
   let taggedWorld: THREE.Scene | undefined, lastTag = -Infinity;
 
   /** The widest reflected eye ray across the lens, as a tangent in the capture camera. */
@@ -77,6 +78,9 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
 
   return {
     render(world: THREE.Scene, worldCamera: THREE.PerspectiveCamera, viewCamera: THREE.PerspectiveCamera, glass: OpticGlass | undefined, active: boolean, seconds: number) {
+      // The texture and its projection are valid for exactly one pane and pose.
+      if (capturedGlass) capturedGlass.uniforms.reflectionReady.value = 0;
+      capturedGlass = undefined;
       if (!active || !glass) return false;
       worldCamera.updateMatrixWorld(); viewCamera.updateMatrixWorld(); glass.surface.updateWorldMatrix(true, false);
       glass.surface.getWorldPosition(lens).applyMatrix4(viewCamera.matrixWorldInverse);
@@ -130,6 +134,7 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
       glass.uniforms.reflectionTanHalfFov.value = Math.tan(halfFov);
       glass.uniforms.reflectionReady.value = 1;
       glass.uniforms.reflectionViewToCapture.value.setFromMatrix4(captureFromView);
+      capturedGlass = glass;
       return true;
     },
     /** Draws the world into the target once while loading, so the GPU builds its pipelines for this target's format before the first capture needs them. */
@@ -139,6 +144,10 @@ export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { f
       renderer.setRenderTarget(target); renderer.clear(); renderer.render(world, worldCamera); renderer.setRenderTarget(previous);
       renderer.shadowMap.needsUpdate = shadows;
     },
-    dispose() { target.dispose(); },
+    dispose() {
+      if (capturedGlass) capturedGlass.uniforms.reflectionReady.value = 0;
+      capturedGlass = undefined;
+      target.dispose();
+    },
   };
 }

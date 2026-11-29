@@ -52,7 +52,7 @@ function windowPane(window: SightWindow, rings = 6) {
 /** Coated glass: positive curvature is concave towards the eye, negative is convex, zero is flat. See docs/OPTIC-GLASS.md. */
 /** A scope's `reticle` is the etching the coating thins over; a magnified sight without one shows none. */
 /** A `window` cuts the glass to that outline instead of a disc of `radius`, which should then just reach its corners. */
-export function createOpticGlass(radius: number, curvature: number, profile: 'reflex' | 'holo' | 'scope', reticle?: ScopeReticle, window?: SightWindow) {
+export function createOpticGlass(radius: number, curvature: number, profile: 'reflex' | 'offset-reflex' | 'holo' | 'scope', reticle?: ScopeReticle, window?: SightWindow) {
   const scope = profile === 'scope', holo = profile === 'holo';
   const uniforms: OpticGlass['uniforms'] = {
     reflectionMap: { value: null }, reflectionViewToCapture: { value: new THREE.Matrix3() },
@@ -99,10 +99,11 @@ export function createOpticGlass(radius: number, curvature: number, profile: 're
       // Live capture (Ultra) shows more of the glass where it reflects scenery,
       // keeping a scope's centre and a holographic window's aiming area clear.
       ${scope ? '' : `diffuseColor.a = min(1.0, diffuseColor.a + reflectionReady * inCapture * ${holo ? '(0.015 + 0.12 * grazing)' : '0.14'});`}
+      ${profile === 'offset-reflex' ? 'diffuseColor.a = mix(diffuseColor.a, 0.012 + rim * 0.09 + grazing * 0.16, aiming);' : ''}
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => `${profile}-scenery-glass-v7-${reticle ?? 'plain'}${window ? '-window' : ''}`;
+  material.customProgramCacheKey = () => `${profile}-scenery-glass-v8-${reticle ?? 'plain'}${window ? '-window' : ''}`;
   const geometry = window ? windowPane(window) : new THREE.RingGeometry(0, radius, 48, 8);
   const vertices = geometry.attributes.position, uvs = geometry.attributes.uv;
   for (let i = 0; i < vertices.count; i++) {

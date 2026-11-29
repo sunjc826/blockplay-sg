@@ -18222,3 +18222,9 @@ All seven rigs passed checks for rifle, double-stack and launcher loads. A brows
 ## 2026-11-29 Unclaimed central crate persists
 
 The crate keeps its first rolled weapon until a player or bot secures it or the match ends. A scheduled drop skips an occupied site and an in-progress claim continues across that time. The host uses the match end as the crate’s expiry in snapshots. Loose weapon and armor drops retain their normal expiry. The persistence, pickup and network suites passed (74 tests), as did typecheck. Keyboard and touch pickup browser checks passed for all three arena modes; Hardpoint needed a retry after a pickup wait timed out.
+
+## 2026-11-29 — SAR 21 Two Eyes Open lens reflections
+
+Switching between the prism and offset dot now clears the previous pane’s live scenery capture and aiming state. The chevron is drawn on the active 4× image. Aiming through the 1× window leaves a faint reflection near the rim and a clear center.
+
+TypeScript and 78 focused tests passed. A WebGL comparison reproduced the reflection streaks and verified a centered red dot after switching from the prism, with only the selected lens sampling the captured scenery.

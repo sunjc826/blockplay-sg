@@ -5370,13 +5370,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const mountedSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
       setSightNightVision(mountedSight, nvgAiming);
       const sight = mountedSight?.offset && cant > .5 ? mountedSight.offset : mountedSight;
-      if (mountedSight?.offset) (sight === mountedSight ? mountedSight.offset : mountedSight).lens.visible = false;
+      if (mountedSight?.offset) {
+        const unused = sight === mountedSight ? mountedSight.offset : mountedSight;
+        unused.lens.visible = false;
+        if (unused.reflection) unused.reflection.uniforms.aiming.value = 0;
+      }
       canvas.dataset.cant = cant.toFixed(2);
       const scopeActive = scopeRenderer.render(world.scene, camera, viewCamera, sight, opticActive, aimProgress, { relief: scopeRelief });
       if (debugDatasets) { canvas.dataset.scopeShadow = JSON.stringify(sight?.scopeEye?.value.toArray() ?? null); canvas.dataset.scopeBox = JSON.stringify(sight?.scopeBox?.value.toArray() ?? null); }
       // Without live capture the glass keeps its tint, coating and clearcoat highlights but shows no scenery.
       const reflectionsOn = getGraphicsSettings().sightReflections;
-      if (!reflectionsOn && sight?.reflection) sight.reflection.uniforms.reflectionReady.value = 0;
       const reflectionCaptured = opticReflections.render(world.scene, camera, viewCamera, sight?.reflection, opticActive && reflectionsOn, now / 1000);
       canvas.dataset.scopeActive = String(scopeActive);
       canvas.dataset.reflexPowered = String(!!sight && sight.magnification <= 1.01 && sight.lens.visible);

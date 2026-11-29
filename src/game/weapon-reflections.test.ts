@@ -44,9 +44,26 @@ it('captures hip-position glass but skips offscreen and absent optics', () => {
   expect(f.reflections.render(f.world, f.camera, f.view, f.sight.reflection, true, 0)).toBe(true);
   f.model.position.x = 5;
   expect(f.reflections.render(f.world, f.camera, f.view, f.sight.reflection, true, 1)).toBe(false);
+  expect(f.sight.reflection!.uniforms.reflectionReady.value).toBe(0);
   expect(f.reflections.render(f.world, f.camera, f.view, undefined, true, 2)).toBe(false);
   expect(f.renderer.render).toHaveBeenCalledOnce();
   f.dispose();
+});
+
+it('uses the shared scenery texture only on the selected SAR lens across a cant and return', () => {
+  const f = fixture(), rifle = new THREE.Group();
+  const remove = fitWeaponOptic(rifle, { ...FPS_WEAPONS[0], accessories: { sight: 'prism', offsetDot: true } });
+  const sight = getWeaponSight(rifle)!, prism = sight.reflection!, dot = sight.offset!.reflection!;
+  rifle.position.set(0, -sight.aimHeight, -.5);
+  const ready = () => [prism.uniforms.reflectionReady.value, dot.uniforms.reflectionReady.value];
+  for (const glass of [prism, dot, prism]) {
+    expect(f.reflections.render(f.world, f.camera, f.view, glass, true, 0)).toBe(true);
+    expect(ready()).toEqual(glass === prism ? [1, 0] : [0, 1]);
+  }
+  f.reflections.render(f.world, f.camera, f.view, dot, false, 0);
+  expect(ready()).toEqual([0, 0]);
+  expect(f.renderer.render).toHaveBeenCalledTimes(3);
+  remove(); f.dispose();
 });
 
 it('leaves a pending sun-shadow update for the main view', () => {
