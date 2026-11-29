@@ -51,6 +51,18 @@ Verification: `pnpm test:menu-design` with Vite and Chrome CDP at the same
 FPS_APP_ORIGIN / FPS_CHROME_ORIGIN used by `test:menu-navigation`. Screenshots
 are written to `.cache/next-gen-menu/`.
 
+## Sunset animation
+
+Each composition has an 18-second transparent WebP loop aligned to its painted
+sun and bay. A narrow bank sampled from the sky passes across the sun. Its
+coverage of the solar disc controls the brightness and softness of the rippling
+reflection. Reduced motion displays the still JPEG.
+
+To rebuild the two overlays after changing the artwork, run
+`node scripts/menu-sunset.mjs` with the promo project's dependencies installed.
+The source-pixel crops in that script match the overlay bounds in
+`src/components/next-gen-menu.css`.
+
 ## Artwork provenance
 
 The November 29 edits used the shipped armory thumbnails as visual references for

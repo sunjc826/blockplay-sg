@@ -106,7 +106,8 @@
 .game-menu.next-gen-main { --home-gap:12px; --home-edge:max(24px,env(safe-area-inset-left),env(safe-area-inset-right)); --home-top:max(20px,env(safe-area-inset-top)); --home-bottom:max(16px,env(safe-area-inset-bottom)); padding:0; }
 /* The JPEG and its painted light share one cover-sized surface, including during a reframe. */
 .next-gen-panorama {
-  --panorama-art:url('/images/menu/operations-hub.jpg?v=field-kit'); --mural-ratio:1.5; --mural-x:50%;
+  --panorama-art:url('/images/menu/operations-hub.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-sunset.webp');
+  --mural-ratio:1.5; --mural-x:50%;
   position:absolute; inset:-1.5%; overflow:hidden; container-type:size; pointer-events:none;
   filter:saturate(.95); transition:transform .9s cubic-bezier(.2,.75,.25,1),filter .7s;
 }
@@ -125,7 +126,7 @@
      just enough to keep them above the screen edge, including the hover zoom. */
   .mural-art { top:min(50%,calc(96cqh - 35cqw / var(--mural-ratio))); }
 }
-.mural-haze, .mural-water, .mural-lamp { position:absolute; }
+.mural-haze, .mural-sunset, .mural-lamp { position:absolute; }
 /* Wisps follow the low, sunlit air at the foot of the far skyline. */
 .mural-haze {
   left:7%; top:48%; width:16%; height:4%;
@@ -138,20 +139,15 @@
   from { transform:translate(-6%,5%); opacity:.28; }
   to { transform:translate(7%,-4%); opacity:.78; }
 }
-/* Two sets of broken, shallow highlights follow the painted strip of gold on the bay. */
-.mural-water { left:20.25%; top:55.55%; width:2.5%; height:2.65%; }
-.mural-water::before, .mural-water::after {
-  content:''; position:absolute; inset:0;
-  background:radial-gradient(ellipse 12% 2.8% at 45% 16%,#fff1b5,transparent),
-             radial-gradient(ellipse 24% 3.3% at 52% 39%,#ffdfa0,transparent),
-             radial-gradient(ellipse 15% 3.4% at 33% 64%,#fff3c1,transparent),
-             radial-gradient(ellipse 18% 3.8% at 61% 85%,#ffdf9e,transparent);
-  animation:mural-water-glint 3.7s ease-in-out infinite alternate;
+/* This transparent crop contains both the moving cloud and its reflection.
+   Keep it in the painting's coordinates so the two stay registered on hover. */
+.mural-sunset {
+  left:calc(100% * 210 / 1536); top:calc(100% * 415 / 1024);
+  width:calc(100% * 296 / 1536); height:calc(100% * 200 / 1024);
+  background-size:100% 100%; background-repeat:no-repeat;
 }
-.mural-water::after { inset:8% 5% -5% -8%; scale:-1 1; animation-duration:2.8s; animation-delay:-2.2s; }
-@keyframes mural-water-glint {
-  from { opacity:.12; transform:translateX(-2%); }
-  to { opacity:.88; transform:translateX(2%); }
+@media (prefers-reduced-motion:no-preference) {
+  .mural-sunset { background-image:var(--sunset-loop); }
 }
 /* A narrow bloom at each fixture and a wider pool down its pegboard. */
 .mural-lamp {
@@ -262,8 +258,11 @@
   .next-gen-main .next-gen-index > span { font-size:8px; }
   .next-gen-main .game-menu-copy small { margin-top:8px; font-size:12px; max-width:30ch; }
   .next-gen-main .next-gen-enter { margin-top:12px; padding-top:10px; }
-  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg?v=field-kit'); --mural-ratio:calc(2 / 3); }
-  .mural-water { left:43%; top:25.3%; width:9%; height:2.65%; }
+  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-portrait-sunset.webp'); --mural-ratio:calc(2 / 3); }
+  .mural-sunset {
+    left:calc(100% * 301 / 1024); top:calc(100% * 242 / 1536);
+    width:calc(100% * 324 / 1024); height:calc(100% * 208 / 1536);
+  }
   .mural-haze { left:41%; top:20.8%; width:25%; height:3%; }
   .mural-lamp { width:22%; height:12%; rotate:5deg; }
   .mural-lamp-near { left:16.5%; top:72.5%; }
@@ -298,8 +297,8 @@
   .next-gen-settings { transition:none; }
   .next-gen-panorama { transition:none; transform:none !important; --mural-x:50% !important; }
   .mural-art { transition:none; }
-  .mural-haze, .mural-water, .mural-lamp { display:none; }
-  .mural-haze, .mural-water::before, .mural-water::after { animation:none; }
+  .mural-haze, .mural-sunset, .mural-lamp { display:none; }
+  .mural-haze { animation:none; }
   .next-gen-main .next-gen-artwork::after { transition:none; }
 }
 

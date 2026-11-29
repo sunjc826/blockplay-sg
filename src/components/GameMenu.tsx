@@ -552,7 +552,7 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
     {nextGen && <div className="next-gen-panorama" aria-hidden="true">
       <div className="mural-art">
         <span className="mural-haze" />
-        <span className="mural-water" />
+        <span className="mural-sunset" />
         <span className="mural-lamp mural-lamp-near" />
         <span className="mural-lamp mural-lamp-far" />
       </div>

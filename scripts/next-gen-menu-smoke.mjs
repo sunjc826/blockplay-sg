@@ -50,6 +50,17 @@ async function panoramaFits() {
   assert(await evaluate(`document.querySelectorAll('.next-gen-panorama').length===1 && !document.querySelector('.next-gen-main .next-gen-image')`), 'All home panes share one continuous artwork layer');
   assert(await evaluate(`[...document.querySelectorAll('.game-menu-item')].every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')`), 'All actions reveal the shared panorama');
   await evaluate(`(async()=>{const stacked=getComputedStyle(document.querySelector('.next-gen-home-panels')).display==='grid';const name=stacked?'operations-hub-portrait.jpg':'operations-hub.jpg';const background=getComputedStyle(document.querySelector('.mural-art')).backgroundImage;if(!background.includes(name))throw Error('Wrong panorama for layout');const image=new Image();image.src='/images/menu/'+name;await image.decode()})()`);
+  await evaluate(`(async () => {
+    const layer = document.querySelector('.mural-sunset');
+    const background = getComputedStyle(layer).backgroundImage;
+    const portrait = getComputedStyle(document.querySelector('.next-gen-home-panels')).display === 'grid';
+    const file = portrait ? 'operations-hub-portrait-sunset.webp' : 'operations-hub-sunset.webp';
+    if (!background.includes(file)) throw Error('Wrong sunset loop for this artwork');
+    const loop = new Image();
+    loop.src = '/images/menu/' + file;
+    await loop.decode();
+    if (!loop.naturalWidth || !layer.getBoundingClientRect().height) throw Error('Missing sunset layer');
+  })()`);
 }
 async function modeArtworkFits() {
   await modeLayoutFits();
@@ -202,6 +213,7 @@ try {
   assert.deepEqual(await equipmentRects(), reducedBefore, 'Reduced motion keeps equipment dimensions steady');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transform`), 'none');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.next-gen-panorama')).transitionDuration`), '0s');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.mural-sunset')).backgroundImage`), 'none', 'Reduced motion uses the still sunset');
   assert.equal(await evaluate(`document.querySelector('.mural-art').getAnimations({subtree:true}).length`), 0, 'Reduced motion keeps the mural still');
   await go('/play', '.next-gen-panel');
   await modeArtworkFits();

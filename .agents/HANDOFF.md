@@ -18266,3 +18266,9 @@ Typecheck, 20 menu unit tests and the responsive menu browser smoke passed. The 
 Single Player frames the smaller soldier on desktop and on an upper ledge in portrait. The mural's rifles, rigs and supplies use the game's armory renders as painting references. The portrait rack and Inventory bench place the equipment inside the phone crop. The bay glints and haze follow the visible background around the repositioned soldier.
 
 Typecheck, 10 focused tests and the responsive menu smoke passed. Browser captures checked the soldier's bounding box in eight layouts from 320×568 to 2560×1080, including Single Player and Store hover on desktop. Captures, references and image edit prompts are in .cache/mural-framing/.
+
+## 2026-11-29 Cloud shadow and bay reflections
+
+The Next-gen home mural now uses one localized 18-second sunset loop per composition. The cloud texture comes from the corresponding painting. Its coverage of the sun controls the shading and blur of the rippling bay, with the shoreline and foreground masked. The original painting serves reduced motion. The two transparent WebPs can be rebuilt with scripts/menu-sunset.mjs.
+
+Typecheck and nine menu tests passed. The responsive menu smoke passed in isolation after earlier focus and hover timing failures. Chrome decoded all 288 frames per asset. Pixel samples from the actual 1440×900 desktop and 390×844 emulated phone recordings confirmed the sun and water dim and brighten together. Both rebuilds matched the shipped files byte-for-byte. The recordings and close-up are in .cache/mural-sunset/.
