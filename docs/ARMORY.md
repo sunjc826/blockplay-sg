@@ -1152,13 +1152,13 @@ reduced motion the swing and the dying are skipped. The canvas records
 
 | Device | Tier | Gain at night | Screen inside the image | Grain | Notes |
 | --- | --- | ---: | ---: | ---: | --- |
-| NV-1 · Blur Like Sotong | Field, LV 2, 850 CR | 4.4× | 68% | 42% | Soft, barrel-distorted, noticeable halos, 1.4 s warm-up |
-| NV-2+ · Jaga Malam | Field, LV 4, 1,900 CR | 5.2× | 82% | 32% | Smaller halos, 0.8 s |
-| NV-3 · Confirm Plus Chop | Elite, LV 6, 280 TK | 7.5× | 92% | 13% | White phosphor, sharp, 0.35 s |
+| NV-1 · Blur Like Sotong | Field, LV 2, 850 CR | 4.4× | 17% | 42% | Soft, barrel-distorted, noticeable halos, 1.4 s warm-up |
+| NV-2+ · Jaga Malam | Field, LV 4, 1,900 CR | 5.2× | 23% | 32% | Smaller halos, 0.8 s |
+| NV-3 · Confirm Plus Chop | Elite, LV 6, 280 TK | 7.5× | 40% | 13% | White phosphor, sharp, 0.35 s |
 | TI-1 · Cheap and Good | Field, LV 5, 2,600 CR | — | 68% | 30% | 160 lines, white-hot only, freezes 0.4 s every 26 s to recalibrate |
 | TI-2 · Kiasu Fusion | Elite, LV 8, 420 TK | — | 92% | 10% | 360 lines, edge enhancement, white-hot / black-hot / ironbow |
 | IFF-1 · Kawan or Lawan | Field, LV 5, 2,200 CR | — | 100% | — | Clear visor, no light gain; boxes people in sight within 80 m |
-| NV-3X · Confirm Kawan | Ultra, LV 10, 520 TK | 7.5× | 92% | 13% | The NV-3 tube plus the IFF reader, 120 m, boxes inside the circle; J for IFF only; 0.45 s |
+| NV-3X · Confirm Kawan | Ultra, LV 10, 520 TK | 7.5× | 40% | 13% | The NV-3 tube plus the IFF reader, 120 m, boxes inside the circle; J for IFF only; 0.45 s |
 
 Gen 1 should reveal nearby obstacles and people in shade well enough to justify
 wearing it. It keeps the smallest view, softer optics, more grain and bloom, and
@@ -1177,16 +1177,13 @@ scopes retain their existing etching and target image.
 
 A tube is a worse *instrument* at a lower tier, not a different filter: less
 gain, so the dark stays dark; more grain, worst when the gain is up; a narrower
-image circle; and halos that hide what stands under a lamp. All three NVG
-tiers use circular lenses with diameters of 76%, 88% and 98%
-of the viewport's longer side. The circle extends beyond the shorter edges
-on portrait, landscape and ultrawide screens, giving Gen 3 roughly 92% screen
-coverage at 16:9. A dark rolled edge, subtle bevel highlights and
-peripheral refraction make the lens read as curved glass; the basic tube bends
-and softens edges most. Thermal cores use the same longer-side sizing,
-with diameters of 76% and 98%: basic thermal matches Gen 1 NVG and advanced
-thermal matches Gen 3, including on portrait and ultrawide screens. Their edge feather scales
-with the lens so the rim stays consistent across aspect ratios. The table's
+image circle; and halos that hide what stands under a lamp. The two green monoculars use circles with diameters of 62% and 72%
+of the shorter screen side. Both sit slightly right of centre with a dim live
+view around the eyecup. The white-phosphor pair fuses two strongly overlapping
+89% circles around a single landscape image. A dark lip and faint outer
+reflection frame the glass. The foreground equipment softens inside the tube
+while the landscape stays in focus. Thermal retains its longer-side diameters
+of 76% and 98%. The table's
 screen shares use a 16:9 viewport. A tube's automatic brightness control holds
 the gain near 1 by day and opens it as the hour's light
 goes (`visionGain`), further in a blackout, so a tube at noon is a washed-out
@@ -1253,7 +1250,8 @@ material swap and both post passes, which read the finished canvas back),
 `fps-iff.ts` (friend-or-foe boxes), `FpsVisionChip.tsx` (desktop HUD chip), `visionModel` in `armory-visuals.ts`
 (shop preview). Tests in `vision-devices.test.ts`; `pnpm test:fps:lens` watches
 both kinds switch in a browser. `node scripts/fps-night-vision-smoke.mjs` checks
-the rendered circles and peripheral refraction at four viewport sizes, and
+eyepiece geometry at five viewport sizes, peripheral refraction, foreground focus,
+phosphor highlights and monocular afterglow. It also
 captures city views for all three tubes and both thermal cores using
 `scripts/fixtures/vision-render.html`. Gameplay values are
 fictional and the device names are game names, not real products.

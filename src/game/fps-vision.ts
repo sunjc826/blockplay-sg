@@ -1,18 +1,18 @@
+import { projectEyepiece } from './frame-blur';
+import type { WeaponSight } from './weapon-optics';
 import { inheritTreeWind } from './tree-wind';
 import * as THREE from 'three';
 import type { LightingState } from './world-lighting';
 import { isWaterObject } from './water';
 import { createVisionMount, visionMountPose } from './fps-vision-mount';
-import { activePalette, HEAT_SOURCES, iffActive, isHeatSource, visionAperture, visionGain, visionHasPicture, visionStrain, type VisionSpec, type VisionState } from './vision-devices';
+import { activePalette, HEAT_SOURCES, iffActive, isHeatSource, visionFootprint, visionGain, visionHasPicture, visionStrain, type VisionSpec, type VisionState } from './vision-devices';
 import { createIffOverlay, EMPTY_IFF_FRAME, type IffFrame } from './fps-iff';
 
 /**
  * Draws what a worn vision device sees (vision-devices holds the devices).
  *
- * Night vision amplifies light, so it does so before tone mapping: the frame
- * renders at the tube's gain, lamps blow out the way an intensifier's do, and a
- * post pass turns the picture into phosphor with the tube's grain, halo, blur
- * and image circle.
+ * Night vision draws over the normal-exposure frame. Gain is confined to the
+ * eyepiece so the uncovered eye keeps the live scene, including during afterglow.
  *
  * Thermal sees heat, which no material in the scene carries, so while it is on
  * every opaque mesh draws with an unlit temperature shader instead: people are
@@ -242,10 +242,26 @@ const NVG_FRAGMENT = /* glsl */`
 ${POST_COMMON}
 uniform float uStrain;
 uniform float uDay;
+uniform float uGain;
+uniform bool uFocusedLens;
+uniform mat3 uNdcToLens;
+uniform vec3 uEyepiece; // radius, horizontal offset, half-separation in pixels
+uniform float uForeground;
 void main() {
-  float r = rim();
-  float radial = r / uAperture;
-  vec2 centre = vec2(0.5), delta = vUv - centre;
+  vec2 centre = vec2(0.5 + uEyepiece.y / uResolution.x, 0.5);
+  vec2 delta = vUv - centre, p = delta * uResolution;
+  float radial = length(vec2(abs(p.x) - uEyepiece.z, p.y)) / uEyepiece.x;
+  float aa = 1.0 / uEyepiece.x;
+  float binocular = step(0.5, uEyepiece.z);
+  if (radial >= 1.0) {
+    // Opaque eyecup, a fine reflected lip, then the live unaided view.
+    float rubber = 1.0 - smoothstep(1.045, 1.14, radial);
+    float lip = exp(-pow(abs(radial - 1.026) / max(aa, 0.008), 2.0));
+    float opacity = mix(mix(0.46, 0.96, binocular), 1.0, rubber) * uCover;
+    vec3 rimColour = uTint * lip * (0.027 + 0.028 * clamp(p.y / uEyepiece.x, 0.0, 1.0));
+    gl_FragColor = vec4(rimColour * opacity, opacity);
+    return;
+  }
   // The curved shoulder bends the scene more sharply in the last part of the glass.
   // Even the best tube has a little refraction; its centre stays undistorted.
   float shoulder = smoothstep(0.72, 1.0, radial);
@@ -260,33 +276,48 @@ void main() {
   // A displaced, faint second image at the bevel reads as thick glass, in the tube's phosphor colour.
   float refracted = luma(texture2D(tFrame, uv - delta * (0.012 + uDistortion * 0.035)).rgb);
   l = mix(l, refracted, shoulder * (0.12 + uDistortion * 0.18));
+  // The reduced pass marks pixels changed by the close equipment. Filter the
+  // final image there so hidden scenery cannot show through an opaque surface.
+  vec4 optics = texture2D(tGlow, uv);
+  if (uForeground > 0.5) {
+    float coverage = smoothstep(0.0, 0.018, optics.g);
+    if (uFocusedLens) {
+      vec3 lens = uNdcToLens * vec3(uv * 2.0 - 1.0, 1.0);
+      if (lens.z > 0.0) coverage *= smoothstep(1.0, 1.06, length(lens.xy / lens.z));
+    }
+    l = mix(l, optics.a, 0.84 * coverage);
+  }
+  // A soft shoulder leaves intense pools pale and retains midtone separation.
+  l = (l * uGain) / (1.0 + (uGain - 1.0) * l);
+  // Reserve the palest phosphor for highlights above the compressed midtones.
+  l *= 0.82 + 0.18 * smoothstep(0.82, 1.0, l);
   // Halos: bright points spread into the tube around them.
   vec2 h = (0.004 + 0.012 * uHalo) * vec2(uResolution.y / uResolution.x, 1.0);
-  float glow = luma(texture2D(tGlow, uv).rgb) * 0.4 + (luma(texture2D(tGlow, uv + h).rgb) + luma(texture2D(tGlow, uv - h).rgb)
-    + luma(texture2D(tGlow, uv + vec2(h.x, -h.y)).rgb) + luma(texture2D(tGlow, uv + vec2(-h.x, h.y)).rgb)) * 0.15;
+  float glow = optics.r * 0.4 + (texture2D(tGlow, uv + h).r + texture2D(tGlow, uv - h).r
+    + texture2D(tGlow, uv + vec2(h.x, -h.y)).r + texture2D(tGlow, uv + vec2(-h.x, h.y)).r) * 0.15;
   l += glow * uHalo * 1.6;
   // Lighting: the tube catches from the middle out, and overshoots before its brightness control reins it in.
-  float lit = 1.0 - smoothstep(uWarm * 2.4 - 0.5, uWarm * 2.4, r / uAperture);
+  float lit = 1.0 - smoothstep(uWarm * 2.4 - 0.5, uWarm * 2.4, radial);
   float surge = smoothstep(0.12, 0.42, uWarm) * (1.0 - smoothstep(0.42, 0.95, uWarm));
   l *= lit * (1.0 + surge * 1.5);
   // Switched off, the phosphor glows on with the last picture, its brightest parts longest, closing towards the middle.
   float dying = 1.0 - uOff;
-  l *= pow(dying, 1.0 + 2.5 * (1.0 - clamp(l, 0.0, 1.0))) * (1.0 - smoothstep(dying * 1.5 - 0.2, dying * 1.5 + 0.2, r / uAperture) * uOff);
+  l *= pow(dying, 1.0 + 2.5 * (1.0 - clamp(l, 0.0, 1.0))) * (1.0 - smoothstep(dying * 1.5 - 0.2, dying * 1.5 + 0.2, radial) * uOff);
   // In daylight the automatic brightness control flattens the picture.
   l = mix(l, 0.2 + l * 0.75, uDay * 0.45);
   // Grain is coarser on a blurry tube, worst when the gain is up and while the tube is still lighting.
-  vec2 cell = floor(vUv * uResolution / (1.0 + uBlur * 1.5));
+  vec2 cell = floor(vUv * uResolution / (1.0 + uBlur * 0.45));
   float amount = uNoise * (0.3 + 0.7 * uStrain) * (1.6 - 0.6 * uWarm) * dying;
   // Keep grain below the image signal: fixed-strength snow used to drown the
   // very shadows the tube is meant to reveal, especially on the first generation.
-  float grain = min(amount * 0.55, max(l, 0.0) * (0.35 + uNoise));
+  float grain = min(amount * 0.31, max(l, 0.0) * (0.35 + uNoise));
   l += (hash(cell + fract(uTime * 7.31) * 113.0) - 0.5) * grain * lit;
   // Scintillation: the odd bright speck from the photocathode.
-  l += step(1.0 - 0.0008 * uNoise * uStrain, hash(cell * 1.37 + fract(uTime * 3.7) * 71.0)) * min(1.0, uNoise * 100.0) * 0.35 * lit * dying;
+  l += step(1.0 - 0.00045 * uNoise * uStrain, hash(cell * 1.37 + fract(uTime * 3.7) * 71.0)) * min(1.0, uNoise * 100.0) * 0.35 * lit * dying;
   l = max(l, 0.0);
-  vec3 colour = uTint * l + smoothstep(0.85, 1.7, l) * 0.45;
+  float highlight = smoothstep(0.62, 1.12, l);
+  vec3 colour = mix(uTint, vec3(0.94, 0.99, 0.94), 0.72 * highlight) * l;
   // Keep the circumference readable on every tier, with a dark rolled edge and a fine lit bevel.
-  float aa = 2.0 / (uAperture * max(uResolution.x, uResolution.y));
   float circle = 1.0 - smoothstep(1.0 - aa, 1.0, radial);
   float rolloff = (1.0 - 0.22 * pow(clamp(radial, 0.0, 1.0), 3.0))
     * (1.0 - 0.82 * smoothstep(0.91, 1.0, radial));
@@ -348,10 +379,25 @@ varying vec2 vUv;
 uniform sampler2D tFrame;
 uniform vec2 uTexel;
 uniform float uThreshold;
+uniform sampler2D tWorld;
+uniform float uForeground;
 void main() {
+  const vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+  float difference = 0.0, soft = 0.0;
   vec3 sum = vec3(0.0);
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += max(texture2D(tFrame, vUv + vec2(float(x), float(y)) * uTexel).rgb - uThreshold, 0.0);
-  gl_FragColor = vec4(sum / 9.0, 1.0);
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+    vec2 uv = vUv + vec2(float(x), float(y)) * uTexel;
+    vec3 frame = texture2D(tFrame, uv).rgb;
+    sum += max(frame - uThreshold, 0.0);
+    if (uForeground > 0.5) {
+      difference += abs(dot(frame - texture2D(tWorld, uv).rgb, weights));
+      soft += dot(frame, weights);
+    }
+  }
+  // Thermal needs the full-colour average. NVG packs halo, foreground mask
+  // and defocused brightness into the existing quarter-resolution target.
+  gl_FragColor = uThreshold == 0.0 ? vec4(sum / 9.0, 1.0)
+    : vec4(dot(sum, weights), difference, 0.0, soft) / 9.0;
 }`;
 
 const PALETTE_INDEX = { 'white-hot': 0, 'black-hot': 1, ironbow: 2 } as const;
@@ -368,38 +414,53 @@ function createVisionPost(renderer: THREE.WebGLRenderer) {
     uOff: { value: 0 }, uCover: { value: 1 }, uTint: { value: new THREE.Color() } });
   const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, over = false) =>
     new THREE.ShaderMaterial({ vertexShader: POST_VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, transparent: over, premultipliedAlpha: over });
-  const nvg = pass(NVG_FRAGMENT, { ...common(), uStrain: { value: 0 }, uDay: { value: 0 } }, true);
+  const nvg = pass(NVG_FRAGMENT, { ...common(), uStrain: { value: 0 }, uDay: { value: 0 }, uGain: { value: 1 },
+    uFocusedLens: { value: false }, uNdcToLens: { value: new THREE.Matrix3() }, uEyepiece: { value: new THREE.Vector3() }, uForeground: { value: 0 } }, true);
   const thermal = pass(THERMAL_POST_FRAGMENT, { ...common(), uRows: { value: 240 }, uDetail: { value: 0 }, uPalette: { value: 0 } }, true);
-  const bright = pass(GLOW_FRAGMENT, { tFrame: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0 } });
+  const bright = pass(GLOW_FRAGMENT, { tFrame: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0 }, tWorld: { value: null }, uForeground: { value: 0 } });
   const quad = new THREE.Mesh(geometry, nvg); quad.frustumCulled = false; quadScene.add(quad);
   const size = new THREE.Vector2();
-  let frame: THREE.FramebufferTexture | null = null;
+  let frame: THREE.FramebufferTexture | null = null, world: THREE.FramebufferTexture | null = null;
+  let worldCaptured = false;
+  function capture(texture: THREE.FramebufferTexture | null) {
+    renderer.getDrawingBufferSize(size);
+    if (!texture || texture.image.width !== size.x || texture.image.height !== size.y) {
+      texture?.dispose(); texture = new THREE.FramebufferTexture(size.x, size.y);
+      texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    }
+    renderer.state.activeTexture(renderer.getContext().TEXTURE0);
+    renderer.copyFramebufferToTexture(texture);
+    return texture;
+  }
   return {
+    captureWorld(eye?: THREE.PerspectiveCamera, sight?: Pick<WeaponSight, 'lens' | 'radius'>) {
+      world = capture(world); worldCaptured = true;
+      nvg.uniforms.uFocusedLens.value = !!(eye && sight?.lens.visible);
+      if (eye && sight?.lens.visible) projectEyepiece(eye, sight.lens, sight.radius, nvg.uniforms.uNdcToLens.value);
+    },
     /** Reads the canvas back and draws the device's picture over it. `hold` keeps the last frame (a calibration freeze, or a dying picture). */
     present(spec: VisionSpec, state: VisionState, info: { gain: number; day: number; time: number; hold: boolean }) {
       renderer.getDrawingBufferSize(size);
-      if (!frame || frame.image.width !== size.x || frame.image.height !== size.y) {
-        frame?.dispose(); frame = new THREE.FramebufferTexture(size.x, size.y);
-        frame.minFilter = frame.magFilter = THREE.LinearFilter;
-        glow.setSize(Math.max(1, Math.ceil(size.x / 4)), Math.max(1, Math.ceil(size.y / 4)));
-      }
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(null);
-      if (!info.hold) {
-        // Three can skip activating unit 0 when this texture is still cached
-        // there. Copying on the glow's active unit then targets its smaller
-        // texture and leaves the old picture in place (INVALID_VALUE).
-        renderer.state.activeTexture(renderer.getContext().TEXTURE0);
-        renderer.copyFramebufferToTexture(frame);
-      }
+      const resized = !frame || frame.image.width !== size.x || frame.image.height !== size.y;
       const thermalPass = spec.kind === 'thermal';
+      if (!info.hold || resized) {
+        frame = capture(frame);
+        glow.setSize(Math.max(1, Math.ceil(size.x / 4)), Math.max(1, Math.ceil(size.y / 4)));
+        const foreground = !thermalPass && worldCaptured ? 1 : 0;
+        bright.uniforms.uForeground.value = nvg.uniforms.uForeground.value = foreground;
+        bright.uniforms.tWorld.value = foreground ? world : frame;
+        nvg.uniforms.uGain.value = info.gain;
+      }
+      worldCaptured = false;
       bright.uniforms.tFrame.value = frame; bright.uniforms.uTexel.value.set(2 / size.x, 2 / size.y);
       // Night vision halos only what is bright; thermal blurs everything for its soft sensor average.
-      bright.uniforms.uThreshold.value = thermalPass ? 0 : .62;
+      bright.uniforms.uThreshold.value = thermalPass ? 0 : .52;
       quad.material = bright; renderer.setRenderTarget(glow); renderer.render(quadScene, quadCamera);
       const material = thermalPass ? thermal : nvg, u = material.uniforms;
       u.tFrame.value = frame; u.uResolution.value.copy(size); u.uTime.value = info.time;
-      u.uNoise.value = spec.noise; u.uBlur.value = spec.blur; u.uHalo.value = spec.halo; u.uAperture.value = visionAperture(spec);
+      u.uNoise.value = spec.noise; u.uBlur.value = spec.blur; u.uHalo.value = spec.halo; u.uAperture.value = spec.aperture;
       u.uDistortion.value = spec.distortion; u.uWarm.value = state.warm; u.uTint.value.set(spec.phosphor);
       u.uOff.value = state.on ? 0 : 1 - state.fading;
       // The physical eyecup meets the eye before the sensor takes over. The
@@ -409,11 +470,15 @@ function createVisionPost(renderer: THREE.WebGLRenderer) {
       if (thermalPass) {
         u.uRows.value = spec.rows || size.y; u.uDetail.value = spec.detail;
         u.uPalette.value = PALETTE_INDEX[activePalette(state, spec) || 'white-hot'];
-      } else { u.uStrain.value = visionStrain(spec, info.gain); u.uDay.value = info.day; }
+      } else {
+        const { radius, offset, separation } = visionFootprint(spec, size.x, size.y);
+        u.uEyepiece.value.set(radius, offset, separation);
+        u.uStrain.value = visionStrain(spec, u.uGain.value); u.uDay.value = info.day;
+      }
       quad.material = material; renderer.setRenderTarget(null); renderer.render(quadScene, quadCamera);
       renderer.setRenderTarget(previous);
     },
-    dispose() { frame?.dispose(); glow.dispose(); geometry.dispose(); nvg.dispose(); thermal.dispose(); bright.dispose(); },
+    dispose() { frame?.dispose(); world?.dispose(); glow.dispose(); geometry.dispose(); nvg.dispose(); thermal.dispose(); bright.dispose(); },
   };
 }
 
@@ -453,8 +518,9 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
       }
       day = 1 - frame.lighting.shift;
       gain = spec && lowered ? 1 + (visionGain(spec, frame.lighting.shift, frame.blackout) - 1) * (spec.kind === 'nvg' ? state.tube : 1) : 1;
-      return frame.exposure * gain;
+      return frame.exposure;
     },
+    captureWorld: post.captureWorld,
     /** `iffFrame` is the IFF reader's boxes, already projected; drawn only while the reader is up. */
     end(spec: VisionSpec | undefined, state: VisionState, time: number, iffFrame: IffFrame = EMPTY_IFF_FRAME, wallFrame: IffFrame = EMPTY_IFF_FRAME) {
       if (saved) {
@@ -466,8 +532,8 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
       mount.update(spec, state, viewport.x / viewport.y); mount.render(renderer);
       // Off, the canvas has gone back to the naked eye; the dying picture is the last one the device drew.
       if (spec && visionHasPicture(spec) && visionMountPose(state.mount).cover > 0 && (spec.kind !== 'nvg' || state.tube > 0)) post.present(spec, state, { gain, day, time, hold: state.calibrating > 0 || !state.on });
-      if (wallFrame.boxes.length) iff.draw(renderer, wallFrame, 9, .75);
-      if (spec && iffActive(spec, state)) iff.draw(renderer, iffFrame, spec.kind === 'nvg' && state.tube >= .5 ? visionAperture(spec) : 9, 1);
+      if (wallFrame.boxes.length) iff.draw(renderer, wallFrame, undefined, .75);
+      if (spec && iffActive(spec, state)) iff.draw(renderer, iffFrame, spec.kind === 'nvg' && state.tube >= .5 ? spec : undefined, 1);
     },
     dispose() { materials.dispose(); post.dispose(); mount.dispose(); iff.dispose(); },
   };

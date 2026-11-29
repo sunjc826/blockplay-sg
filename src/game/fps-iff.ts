@@ -1,3 +1,4 @@
+import { visionFootprint, type VisionSpec } from './vision-devices';
 import { compileSettled } from './warm-render-objects';
 import * as THREE from 'three';
 import { visiblePilotContacts, type PilotSubject } from './fps-pilot-perception';
@@ -169,14 +170,14 @@ const OVERLAY_FRAGMENT = /* glsl */`
 varying vec4 vColour;
 varying float vZone;
 uniform vec2 uResolution;
-uniform float uAperture;
+uniform vec3 uEyepiece; // pixel radius, horizontal offset, half-separation
 uniform float uOpacity;
 uniform vec3 uLens;
 uniform float uLensVisibility;
 void main() {
   // Inside a tube the reader is injected into the image, so it ends at the image circle.
-  float r = length(gl_FragCoord.xy - 0.5 * uResolution) / (0.5 * max(uResolution.x, uResolution.y));
-  if (r > uAperture) discard;
+  vec2 p = gl_FragCoord.xy - 0.5 * uResolution - vec2(uEyepiece.y, 0.0);
+  if (uEyepiece.x > 0.0 && length(vec2(abs(p.x) - uEyepiece.z, p.y)) > uEyepiece.x) discard;
   // Zone 0 is the unmagnified view, zone 1 the scope's picture: each gives way to the other on the lens as the raise brings it up.
   float inLens = 1.0 - step(uLens.z, length(gl_FragCoord.xy - uLens.xy));
   float alpha = vColour.a * uOpacity;
@@ -194,7 +195,7 @@ export function createIffOverlay() {
   const zone = new THREE.BufferAttribute(zones, 1).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('position', position); geometry.setAttribute('colour', colour); geometry.setAttribute('zone', zone); geometry.setDrawRange(0, 0);
   const material = new THREE.ShaderMaterial({ vertexShader: OVERLAY_VERTEX, fragmentShader: OVERLAY_FRAGMENT, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-    uniforms: { uResolution: { value: new THREE.Vector2(1, 1) }, uAperture: { value: 9 }, uOpacity: { value: 1 }, uLens: { value: new THREE.Vector3(0, 0, -1) }, uLensVisibility: { value: 0 } } });
+    uniforms: { uResolution: { value: new THREE.Vector2(1, 1) }, uEyepiece: { value: new THREE.Vector3() }, uOpacity: { value: 1 }, uLens: { value: new THREE.Vector3(0, 0, -1) }, uLensVisibility: { value: 0 } } });
   const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false;
   const scene = new THREE.Scene(); scene.add(mesh);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), size = new THREE.Vector2();
@@ -208,8 +209,8 @@ export function createIffOverlay() {
     count += 6;
   };
   return {
-    /** `aperture` is the image circle the boxes stay inside (9 for none); `opacity` fades the whole overlay. */
-    draw(renderer: THREE.WebGLRenderer, frame: IffFrame, aperture: number, opacity: number) {
+    /** A lowered tube clips the overlay to its eyepiece. */
+    draw(renderer: THREE.WebGLRenderer, frame: IffFrame, spec: VisionSpec | undefined, opacity: number) {
       const { boxes, lens, aim } = frame;
       if (!boxes.length || opacity <= 0) return;
       renderer.getDrawingBufferSize(size);
@@ -242,7 +243,9 @@ export function createIffOverlay() {
       material.uniforms.uLens.value.set(centre.x, centre.y, lensPixels); material.uniforms.uLensVisibility.value = lens?.visibility ?? 0;
       position.needsUpdate = colour.needsUpdate = zone.needsUpdate = true;
       geometry.setDrawRange(0, count);
-      material.uniforms.uResolution.value.copy(size); material.uniforms.uAperture.value = aperture; material.uniforms.uOpacity.value = opacity;
+      const footprint = spec && visionFootprint(spec, size.x, size.y);
+      material.uniforms.uEyepiece.value.set(footprint?.radius ?? 0, footprint?.offset ?? 0, footprint?.separation ?? 0);
+      material.uniforms.uResolution.value.copy(size); material.uniforms.uOpacity.value = opacity;
       const previous = renderer.getRenderTarget(), autoClear = renderer.autoClear;
       renderer.setRenderTarget(null); renderer.autoClear = false;
       renderer.render(scene, camera);

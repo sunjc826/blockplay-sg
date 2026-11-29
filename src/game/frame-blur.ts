@@ -1,6 +1,21 @@
 import { compileSettled } from './warm-render-objects';
 import * as THREE from 'three';
 
+const lensToClip = new THREE.Matrix4();
+
+/** Map screen NDC onto the unit disc of the actual lens plane, including tilt and offset. */
+export function projectEyepiece(eye: THREE.PerspectiveCamera, lens: THREE.Object3D, radius: number, ndcToLens: THREE.Matrix3) {
+  eye.updateWorldMatrix(true, false);
+  lens.updateWorldMatrix(true, false);
+  lensToClip.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).multiply(lens.matrixWorld);
+  const m = lensToClip.elements;
+  ndcToLens.set(
+    m[0] * radius, m[4] * radius, m[12],
+    m[1] * radius, m[5] * radius, m[13],
+    m[3] * radius, m[7] * radius, m[15],
+  ).invert();
+}
+
 /** Filter the current frame before the HUD is composed. Deployment and scoped aim share one copy. */
 export function createFrameBlur(renderer: THREE.WebGLRenderer) {
   const geometry = new THREE.BufferGeometry();
@@ -44,7 +59,7 @@ export function createFrameBlur(renderer: THREE.WebGLRenderer) {
   });
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; scene.add(mesh);
-  const size = new THREE.Vector2(), lensToClip = new THREE.Matrix4();
+  const size = new THREE.Vector2();
   let frame: THREE.FramebufferTexture | null = null;
   const release = () => { frame?.dispose(); frame = null; material.uniforms.tFrame.value = null; };
   function draw() {
@@ -73,15 +88,7 @@ export function createFrameBlur(renderer: THREE.WebGLRenderer) {
       return true;
     },
     presentScope(strength: number, eye: THREE.PerspectiveCamera, lens: THREE.Object3D, radius: number) {
-      // Project the actual lens plane, including its tilt and offset during the aim animation.
-      // Inverting its planar projection maps each screen pixel back to the unit aperture disc.
-      lensToClip.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).multiply(lens.matrixWorld);
-      const m = lensToClip.elements;
-      material.uniforms.ndcToLens.value.set(
-        m[0] * radius, m[4] * radius, m[12],
-        m[1] * radius, m[5] * radius, m[13],
-        m[3] * radius, m[7] * radius, m[15],
-      ).invert();
+      projectEyepiece(eye, lens, radius, material.uniforms.ndcToLens.value);
       const blurRadius = .0055 * strength * Math.min(1, eye.aspect);
       material.uniforms.footprint.value.set(blurRadius / eye.aspect, blurRadius);
       material.uniforms.scoped.value = true;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ARMORY_CATALOG, itemById } from './armory-catalog';
 import { createProfile, equip, purchase, resolveLoadout, restoreProfile } from './armory-state';
 import { equipmentMovement } from './fps-encumbrance';
-import { activePalette, advanceVision, cloudOpacity, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, visibleShare, visionAperture, visionFigures, visionGain, visionStrain, nvgAimingActive, VISION_DEVICES, VISION_MOUNT_SECONDS } from './vision-devices';
+import { activePalette, advanceVision, cloudOpacity, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, visibleShare, visionFootprint, visionFigures, visionGain, visionStrain, nvgAimingActive, VISION_DEVICES, VISION_MOUNT_SECONDS } from './vision-devices';
 import { createThermalMaterials, thermalProperties } from './fps-vision';
 
 const tubes = ['nvg-gen1', 'nvg-gen2', 'nvg-gen3'].map(id => VISION_DEVICES[id]);
@@ -29,29 +29,26 @@ describe('vision device tiers', () => {
     expect(cores[1].palettes.length).toBeGreaterThan(cores[0].palettes.length);
     expect(cores[0].calibration).toBeDefined(); expect(cores[1].calibration).toBeUndefined();
   });
-  it('fills wide and tall screens with matching NVG and thermal radii and increasing tiers', () => {
-    for (const devices of [tubes, cores]) {
-      for (const aspect of [16 / 9, 9 / 16, 21 / 9, 1]) {
-        const shares = devices.map(spec => visibleShare(visionAperture(spec), aspect));
-        for (let i = 0; i < devices.length; i++) {
-          const diameter = visionAperture(devices[i]) * Math.max(aspect, 1);
-          expect(diameter).toBeCloseTo(devices[i].aperture * Math.max(aspect, 1));
-          if (aspect !== 1) expect(diameter).toBeGreaterThan(Math.min(aspect, 1));
-          if (i > 0) expect(shares[i]).toBeGreaterThan(shares[i - 1]);
+  it('fits complete NV eyepieces, fuses dual tubes and retains thermal coverage', () => {
+    for (const aspect of [16 / 9, 9 / 16, 21 / 9, 1]) {
+      for (const spec of tubes) {
+        const { radius, offset, separation } = visionFootprint(spec, aspect, 1);
+        expect(radius).toBeLessThan(.5);
+        expect(radius + offset + separation).toBeLessThan(aspect / 2);
+        if (spec.generation < 3) {
+          expect(offset).toBeGreaterThan(0);
+          expect(separation).toBe(0);
+        } else {
+          expect(offset).toBe(0);
+          expect(separation / radius).toBeGreaterThan(0);
+          expect(separation / radius).toBeLessThan(.2);
         }
       }
-      for (const spec of devices) {
-        expect(visibleShare(visionAperture(spec), 16 / 9)).toBeCloseTo(visibleShare(visionAperture(spec), 9 / 16), 3);
-        expect(visionFigures(spec).view).toBe(Math.round(visibleShare(visionAperture(spec)) * 100));
-      }
+      expect(visibleShare(tubes[2], aspect)).toBeGreaterThan(visibleShare(tubes[1], aspect));
+      expect(visibleShare(tubes[1], aspect)).toBeGreaterThan(visibleShare(tubes[0], aspect));
+      expect(visionFootprint(cores[0], aspect, 1).radius).toBe(.76 * Math.max(aspect, 1) / 2);
     }
-    expect(visionFigures(tubes[0]).view).toBeGreaterThanOrEqual(65);
-    expect(visionFigures(tubes[1]).view).toBeGreaterThanOrEqual(80);
-    expect(visionFigures(tubes[2]).view).toBeGreaterThanOrEqual(90);
-    for (const [core, tube] of [[cores[0], tubes[0]], [cores[1], tubes[2]]]) {
-      expect(core.aperture).toBe(tube.aperture);
-      expect(visionFigures(core).view).toBe(visionFigures(tube).view);
-    }
+    expect(visionFigures(cores[1]).view).toBe(92);
     expect(visionFigures(undefined)).toMatchObject({ gain: 1, view: 100, grain: 0, sharpness: 100, warmup: 0 });
   });
 });

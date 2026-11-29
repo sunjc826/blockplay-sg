@@ -18302,3 +18302,9 @@ The depth-of-field preference now applies only as a first-person weapon comes up
 At full aim a magnified sight frames its aperture at 82% of the viewport's shorter dimension. The foreground camera frames the housing and the PiP camera adjusts its field of view to preserve the selected power. The sizing applies with either depth-of-field setting and eases out for a 1× detent or offset dot.
 
 With depth of field enabled, the scoped frame blurs outside the projected lens after the held model is drawn. The mask follows the lens position and tilt. Pixel checks found no change inside the sampled sight picture and visible blur on both sides. Chrome checks covered three scopes at their supported powers across desktop, landscape and portrait layouts.
+
+## 2026-11-29 Night-vision eyepieces
+
+NV-1 and NV-2+ have offset green monocular fields and a dim live view around the cup. NV-3 and NV-3X share a strongly overlapping white-phosphor field. Tube gain and highlight compression apply inside the glass. The foreground pass softens close equipment while preserving the focused sight picture. Thermal coverage and the IFF-only view retain their existing framing.
+
+The night-vision browser smoke checks the eyecups at five viewport sizes, shadow and highlight response, live peripheral vision during afterglow and foreground focus. The optics smoke exercises the sight aperture with the foreground pass active.

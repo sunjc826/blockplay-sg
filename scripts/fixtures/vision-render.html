@@ -19,9 +19,10 @@ if (chart) {
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   world.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 vUv;void main(){
+    uniforms: { chartLevel: {value: -1} },
+    fragmentShader: `varying vec2 vUv; uniform float chartLevel; void main(){
       vec2 grid=step(vec2(0.14),fract(vUv*vec2(32.,24.)));
-      float value=0.16+0.34*grid.x*grid.y;
+      float value=chartLevel<0.0 ? 0.16+0.34*grid.x*grid.y : chartLevel;
       gl_FragColor=vec4(vec3(value),1.);
     }`,
   })));
@@ -70,13 +71,27 @@ if (chart) {
   camera.lookAt(...vector('look', params.has('yard') ? [0,0,-4] : [0,7,-100])); camera.updateMatrixWorld(true);
 }
 const system = createVisionSystem(renderer, { world:world.scene, view:new THREE.Scene() });
-function draw(id = params.get('device') || 'nvg-gen1', overrides = {}, state = createVisionState(true)) {
+const foreground = new THREE.Scene();
+if (chart) {
+  const stripes = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.ShaderMaterial({
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: 'void main(){float s=mod(floor(gl_FragCoord.x/2.),2.);gl_FragColor=vec4(vec3(.07+.56*s),1.);}',
+    depthTest:false, depthWrite:false,
+  }));
+  foreground.add(stripes);
+}
+function draw(id = params.get('device') || 'nvg-gen1', overrides = {}, state = createVisionState(true), focusTest = null) {
   const spec = VISION_DEVICES[id] ? { ...VISION_DEVICES[id], ...overrides } : undefined;
   atmosphere?.update(1 / 30, camera);
   const lighting = atmosphere?.light.lighting ?? dayLighting(22.5);
   lights?.update(lighting, params.has('shelter') ? 1 : 0, 1 / 30, camera, renderer);
   renderer.toneMappingExposure = system.begin(spec, state, { dt:1 / 30, lighting, blackout:0, exposure:lighting.exposure });
-  world.animate?.(0); renderer.clear(); renderer.render(world.scene, camera); system.end(spec, state, 1);
+  world.animate?.(0); renderer.clear(); renderer.render(world.scene, camera);
+  if (focusTest) {
+    if (focusTest === 'near') system.captureWorld();
+    renderer.render(foreground, camera);
+  }
+  system.end(spec, state, 1);
 }
 function pixels() {
   const copy = document.createElement('canvas'); copy.width = innerWidth; copy.height = innerHeight;

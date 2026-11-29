@@ -5433,7 +5433,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       !!motionPreference?.matches || hud.phase !== 'playing' || !rig.visible || loadout[hud.weapon].reloadRemaining > 0 || inspectElapsed !== null || weaponSwitch !== null);
     if (debugDatasets) canvas.dataset.shoulderMotion = JSON.stringify(shoulderPose);
     if (drawWorld) shoulderMotion.render(rig, shoulderPose, () => firearmShake.render(camera, viewCamera, firingVibration, () => {
-      // Before anything draws the world: the tube's gain goes into exposure, or the scene turns to temperature.
+      // Prepare tube gain or thermal materials before rendering the scene.
       const visionSpec = equipment.vision?.spec;
       advanceVision(visionState, visionSpec, realDt, !!motionPreference?.matches);
       renderer.toneMappingExposure = vision.begin(visionSpec, visionState, { dt: realDt, lighting: atmosphere.light.lighting, blackout, exposure: renderer.toneMappingExposure });
@@ -5486,6 +5486,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       canvas.dataset.deploymentBlur = blurAmount.toFixed(4);
       // The gun and hands get their own occlusion, on the same setting and under the same vision limits as the world's.
       canvas.dataset.viewOcclusion = String(viewOcclusion.prepare(rig.visible && !overviewActive() && atmosphere.light.occlusion && !vision.thermal && !nvgAiming));
+      if (nvgAiming && rig.visible) vision.captureWorld(viewCamera, sight);
       renderer.clearDepth(); renderer.render(viewScene, viewCamera);
       if (peripheralStrength > 0 && sight) frameBlur.presentScope(peripheralStrength, viewCamera, sight.lens, sight.radius);
       const { lighting } = atmosphere.light, air = atmosphere.air;

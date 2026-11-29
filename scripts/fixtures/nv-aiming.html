@@ -32,7 +32,9 @@ function draw({device='nvg-gen1',profile=true,optic='dot',laser=true,reticle=tru
  for(const [kind,sight] of Object.entries(views)){setSightNightVision(sight,nv);sight.lens.visible=reticle&&kind===optic;}
  rail.update({camera,nightVision:nv,laser:laser?{from:new THREE.Vector3(.2,-.2,-.3),to:laserPoint,hit:true}:undefined,dark:1});
  renderer.toneMappingExposure=system.begin(spec,state,{dt:1/30,lighting:dayLighting(22.5),blackout:0,exposure:1.05});
- renderer.clear();renderer.render(world,camera);renderer.clearDepth();renderer.render(view,camera);system.end(spec,state,1.17);
+ renderer.clear();renderer.render(world,camera);
+ if(nvgAimingActive(spec,state)) system.captureWorld(camera,views[optic]);
+ renderer.clearDepth();renderer.render(view,camera);system.end(spec,state,1.17);
  return {nv,glError:renderer.getContext().getError(),reticleProfile:views[optic].nightVision.value};
 }
 function pixels(){const c=document.createElement('canvas');c.width=width;c.height=height;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(renderer.domElement,0,0);return ctx.getImageData(0,0,width,height);}

@@ -46,47 +46,47 @@ async function screenshot(name) {
 }
 try {
   await send('Runtime.enable'); await send('Page.enable'); await send('Log.enable');
-  // The chart stays lit right up to the aperture; measure its actual pixel mask,
-  // including all four margins, rather than trusting shader uniforms.
+  // The chart is neutral grey before intensification. Check the image, the
+  // unlit rubber lip and the unaided scenery against independent pixel samples.
   for (const [width, height] of [[1280, 760], [390, 844], [844, 390], [1920, 800], [800, 800]]) {
     await load(width, height, true);
-    let previous = 0;
-    for (const [device, aperture] of [['nvg-gen1', .76], ['nvg-gen2', .88], ['nvg-gen3', .98], ['thermal-t1', .76], ['thermal-t2', .98]]) {
-      if (device === 'thermal-t1') previous = 0;
+    for (const [device, aperture] of [['nvg-gen1', .62], ['nvg-gen2', .72], ['nvg-gen3', .89], ['nvg-iff', .89], ['thermal-t1', .76], ['thermal-t2', .98]]) {
       const result = await evaluate(`(() => {
         const v=window.visionReview;
-        // A uniformly hot chart fills thermal white-hot right up to its mask.
-        v.world.scene.children[0].userData.heat='body'; v.draw('${device}', {noise:0});
-        if('${device}'.startsWith('thermal')){
+        v.draw('none'); const base=v.pixels();
+        const device='${device}', thermal=device.startsWith('thermal'), dual=device==='nvg-gen3'||device==='nvg-iff';
+        v.world.scene.children[0].userData.heat='body'; v.draw(device,{noise:0});
+        if(thermal){
           const u=v.world.scene.children[0].material.uniforms;u.uBase.value=2;u.uHeat.value=0;
-          v.draw('${device}',{noise:0});
+          v.draw(device,{noise:0});
         }
         const {data,width:w,height:h}=v.pixels();
-        let minX=w,minY=h,maxX=-1,maxY=-1,count=0,leaks=0,missing=0,interior=0;
-        const radius=${aperture}*Math.max(w,h)/2;
+        const radius=${aperture}*(thermal?Math.max(w,h):Math.min(w,h))/2;
+        const centre=w/2+(thermal || dual ? 0 : .23*radius);
+        let missing=0,leaks=0,lip=0,interior=0,exterior=0;
         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-          const i=(y*w+x)*4,lit=Math.max(data[i],data[i+1],data[i+2])>2;
-          const r=Math.hypot(x+.5-w/2,y+.5-h/2);
-          if(r<radius*.94){interior++;if(!lit)missing++;}
-          if(lit){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);count++;
-            if(r>radius+1)leaks++;}
+          const i=(y*w+x)*4, peak=Math.max(data[i],data[i+1],data[i+2]);
+          const r=Math.hypot(Math.abs(x+.5-centre)-(dual ? .12*radius : 0),y+.5-h/2)/radius;
+          if(r<.92){
+            interior++;
+            if(thermal ? peak<3 : Math.max(data[i+1],data[i+2])-data[i]<5)missing++;
+          }
+          if(!thermal && r>1.002 && r<1.012 && peak>7)lip++;
+          if(r>(thermal ? 1.005 : 1.15)){
+            exterior++;
+            const expected=thermal?0:base.data[i]*(dual ? .04 : .54);
+            if(Math.abs(peak-expected)>2)leaks++;
+          }
         }
-        return {diameterX:maxX-minX+1,diameterY:maxY-minY+1,minX,minY,count,leaks,missing,interior};
+        return {missing,leaks,lip,interior,exterior};
       })()`);
-      const diameter = aperture * Math.max(width, height);
-      // Thermal's coarse sensor/soft edge can move the visible bounds within the feather band.
-      const feather = device === 'thermal-t1' ? .032 : device === 'thermal-t2' ? .0232 : 0;
-      for (const [measured, side] of [[result.diameterX, width], [result.diameterY, height]]) {
-        assert(measured >= Math.min(side, diameter * (1 - feather)) - 4 && measured <= Math.min(side, diameter) + 4,
-          `${device}: circular mask clipped to viewport at ${width}x${height} ${JSON.stringify(result)}`);
-      }
-      assert.equal(result.missing, 0, `${device}: picture fills the circular interior`);
-      assert.equal(result.leaks, 0, `${device}: black outside the lens`);
-      assert(result.count > previous, `${device}: higher tier sees more`); previous = result.count;
-      if (device === 'nvg-gen3' && width !== height) assert(result.count / (width * height) > .9, 'Gen 3 fills over 90% of the viewport');
+      assert(result.interior > 1000 && result.exterior > 1000, 'chart includes both fields');
+      assert.equal(result.missing, 0, `${device}: continuous phosphor across the interior including binocular overlap`);
+      assert.equal(result.leaks, 0, `${device}: peripheral brightness at ${width}x${height}`);
+      assert.equal(result.lip, 0, `${device}: dark eyecup immediately outside glass`);
       await screenshot(`${width}x${height}-${device}-chart`);
     }
-    console.log(`PASS ${width}x${height}: expanded NVG and thermal views, increasing tiers, no picture leakage.`);
+    console.log(`PASS ${width}x${height}: eyepiece shape, centre, rim and peripheral exposure.`);
   }
   // Palette inversion/colour mapping must stay inside the same mask too.
   await load(1280, 760, true);
@@ -114,9 +114,9 @@ try {
       v.draw(id,{noise:0,distortion:0}); const a=v.pixels();
       v.draw(id,{noise:0}); const b=v.pixels();
       let centre=0,edge=0,nc=0,ne=0;
-      const radius=({ 'nvg-gen1':.76,'nvg-gen2':.88,'nvg-gen3':.98 })[id]*Math.max(a.width,a.height)/2;
+      const dual=id==='nvg-gen3', radius=({ 'nvg-gen1':.62,'nvg-gen2':.72,'nvg-gen3':.89 })[id]*Math.min(a.width,a.height)/2;
       for(let y=0;y<a.height;y++)for(let x=0;x<a.width;x++){
-        const r=Math.hypot(x+.5-a.width/2,y+.5-a.height/2)/radius,i=(y*a.width+x)*4;
+        const r=Math.hypot(Math.abs(x+.5-a.width/2-(dual ? 0 : .23*radius))-(dual ? .12*radius : 0),y+.5-a.height/2)/radius,i=(y*a.width+x)*4;
         const d=Math.abs(a.data[i+1]-b.data[i+1]);
         if(r<.3){centre+=d;nc++;}if(r>.75&&r<.95){edge+=d;ne++;}
       }
@@ -129,6 +129,43 @@ try {
     assert(result.edge > result.centre * 4, `${result.id}: refraction stays peripheral`);
   }
   console.log('PASS peripheral refraction:', refraction);
+  const response = await evaluate(`(() => {
+    const v=window.visionReview, level=v.world.scene.children[0].material.uniforms.chartLevel;
+    function sample(state) {
+      v.draw('nvg-gen2',{noise:0},state);
+      const {data,width,height}=v.pixels(), i=4*(width*(height/2)+width/2);
+      return {green:data[i+1],red:data[i],outside:data[1]};
+    }
+    const levels=[0,.06,.24,.95].map(value=>{level.value=value;return sample();});
+    const off={on:false,mount:1,tube:1,warm:1,fading:.8,palette:0,calibrating:0};
+    level.value=.1;const dark=sample(off);
+    level.value=.8;const light=sample(off);
+    level.value=-1;
+    return {levels,dark,light};
+  })()`);
+  const [black,shade,ground,light]=response.levels;
+  assert(black.green<3 && shade.green>black.green+20 && ground.green>shade.green+30, 'shadow and ground remain distinct');
+  assert(light.green>ground.green+20 && light.red/light.green>ground.red/ground.green+.2, 'highlights wash toward pale phosphor');
+  assert.equal(response.dark.green,response.light.green,'afterglow holds the last tube image');
+  assert(response.light.outside>response.dark.outside+50,'the uncovered eye stays live during afterglow');
+  const focus = await evaluate(`(() => {
+    const v=window.visionReview, values=[];
+    for(const placement of ['far','near']){
+      v.draw('nvg-gen3',{noise:0},undefined,placement);
+      const {data,width:w,height:h}=v.pixels();
+      let contrast=0,background=0;
+      for(let x=w/2-60;x<w/2+60;x++){
+        const i=((h/2)*w+x)*4;
+        contrast+=Math.abs(data[i+1]-data[i+9]);
+        background+=data[i+1+w*4*100];
+      }
+      values.push({contrast,background});
+    }
+    return values;
+  })()`);
+  assert(focus[0].contrast>1000 && focus[1].contrast<focus[0].contrast*.55,'close equipment loses fine contrast');
+  assert.equal(focus[0].background,focus[1].background,'landscape keeps its focus');
+  console.log('PASS foreground focus:',focus);
   await load(1280, 760, false);
   for (const device of ['nvg-gen1', 'nvg-gen2', 'nvg-gen3']) {
     await evaluate(`window.visionReview.draw('${device}')`); await screenshot(device);

@@ -31,7 +31,7 @@ export interface VisionSpec {
   gain: number;
   /** Grain at full gain, 0–1. A tube grows noisier as its gain rises. */
   noise: number;
-  /** Image circle radius relative to half the longer viewport side for all devices. */
+  /** Image diameter as a fraction of the shorter side for NVGs, longer side for thermal. */
   aperture: number;
   /** Image softness, 0 sharp to 1 smeared. */
   blur: number;
@@ -64,10 +64,10 @@ export const PALETTE_LABELS: Record<ThermalPalette, string> = { 'white-hot': 'WH
  * what the device does to the picture.
  */
 export const VISION_DEVICES: Readonly<Record<string, VisionSpec>> = {
-  'nvg-gen1': { kind: 'nvg', generation: 1, gain: 4.4, noise: .42, aperture: .76, blur: .42, halo: .78, phosphor: '#7dff6e', distortion: .38, rows: 0, detail: 0, palettes: [], warmup: 1.4, shutdown: .9 },
-  'nvg-gen2': { kind: 'nvg', generation: 2, gain: 5.2, noise: .32, aperture: .88, blur: .28, halo: .6, phosphor: '#8dff9a', distortion: .2, rows: 0, detail: 0, palettes: [], warmup: .8, shutdown: .6 },
-  'nvg-gen3': { kind: 'nvg', generation: 3, gain: 7.5, noise: .13, aperture: .98, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .35, shutdown: .35 },
-  'nvg-iff': { kind: 'nvg', generation: 3, gain: 7.5, noise: .13, aperture: .98, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .45, shutdown: .35, iff: { range: 120 } },
+  'nvg-gen1': { kind: 'nvg', generation: 1, gain: 4.4, noise: .42, aperture: .62, blur: .42, halo: .78, phosphor: '#7dff6e', distortion: .38, rows: 0, detail: 0, palettes: [], warmup: 1.4, shutdown: .9 },
+  'nvg-gen2': { kind: 'nvg', generation: 2, gain: 5.2, noise: .32, aperture: .72, blur: .28, halo: .6, phosphor: '#8dff9a', distortion: .2, rows: 0, detail: 0, palettes: [], warmup: .8, shutdown: .6 },
+  'nvg-gen3': { kind: 'nvg', generation: 3, gain: 7.5, noise: .13, aperture: .89, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .35, shutdown: .35 },
+  'nvg-iff': { kind: 'nvg', generation: 3, gain: 7.5, noise: .13, aperture: .89, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .45, shutdown: .35, iff: { range: 120 } },
   'iff-1': { kind: 'iff', generation: 1, gain: 1, noise: 0, aperture: 9, blur: 0, halo: 0, phosphor: '#ffffff', distortion: 0, rows: 0, detail: 0, palettes: [], warmup: .5, shutdown: .2, iff: { range: 80 } },
   'thermal-t1': { kind: 'thermal', generation: 1, gain: 1, noise: .3, aperture: .76, blur: .3, halo: .55, phosphor: '#e3eadf', distortion: .12, rows: 160, detail: .25, palettes: ['white-hot'], warmup: 1.8, shutdown: .55, calibration: { every: 26, hold: .4 } },
   'thermal-t2': { kind: 'thermal', generation: 2, gain: 1, noise: .1, aperture: .98, blur: .08, halo: .3, phosphor: '#ffffff', distortion: 0, rows: 360, detail: .7, palettes: ['white-hot', 'black-hot', 'ironbow'], warmup: .9, shutdown: .45 },
@@ -205,16 +205,24 @@ export const nvgAimingActive = (spec: VisionSpec | undefined, state: VisionState
 export const cloudOpacity = (amount: number, thermal: boolean) => Math.min(.9, .25 + amount * .7) * (thermal ? .3 : 1);
 /** The control-guide name for a worn device's key. */
 export const visionKeyLabel = (spec: VisionSpec) => spec.kind === 'iff' ? 'IFF goggles' : spec.kind === 'nvg' ? spec.iff ? 'Night vision + IFF · J IFF only' : 'Night vision' : spec.palettes.length > 1 ? 'Thermal · J palette' : 'Thermal';
-/** Radius in the post pass's units (half the longer side). Every device crops its circular rim at the shorter edges. */
-export function visionAperture(spec: VisionSpec) {
-  return spec.aperture;
+/** A dual housing presents one fused image through two closely aligned eyepieces. */
+export const binocularVision = (spec: Pick<VisionSpec, 'kind' | 'generation'>) =>
+  spec.kind === 'nvg' && spec.generation === 3;
+
+/** Eyepiece geometry in framebuffer pixels, shared by the phosphor and IFF masks. */
+export function visionFootprint(spec: VisionSpec, width: number, height: number) {
+  const binocular = binocularVision(spec);
+  const radius = spec.aperture * .5 * (spec.kind === 'nvg' ? Math.min(width, height) : Math.max(width, height));
+  return { radius, offset: spec.kind === 'nvg' && !binocular ? radius * .23 : 0, separation: binocular ? radius * .12 : 0 };
 }
-/** Share of a screen (width / height, 16:9 by default) inside an image circle measured against its longer side, 0–1. */
-export function visibleShare(aperture: number, aspect = 16 / 9) {
-  let inside = 0; const n = 64;
+
+/** Fraction of a display covered by the intensified image, including the overlap only once. */
+export function visibleShare(spec: VisionSpec, aspect = 16 / 9) {
+  const { radius, offset, separation } = visionFootprint(spec, aspect, 1);
+  let inside = 0; const n = 96;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const x = ((i + .5) / n - .5) * aspect, y = (j + .5) / n - .5;
-    if (Math.hypot(x, y) / (.5 * Math.max(aspect, 1)) <= aperture) inside++;
+    const x = ((i + .5) / n - .5) * aspect - offset, y = (j + .5) / n - .5;
+    if (Math.hypot(Math.abs(x) - separation, y) <= radius) inside++;
   }
   return inside / (n * n);
 }
@@ -223,7 +231,7 @@ export function visibleShare(aperture: number, aspect = 16 / 9) {
  * tube is compared with what it costs you as well as what it gives.
  */
 export function visionFigures(spec: VisionSpec | undefined) {
-  return { gain: spec?.kind === 'nvg' ? spec.gain : 1, view: Math.round(visibleShare(spec ? visionAperture(spec) : 9) * 100), grain: Math.round((spec?.noise ?? 0) * 100),
+  return { gain: spec?.kind === 'nvg' ? spec.gain : 1, view: spec ? Math.round(visibleShare(spec) * 100) : 100, grain: Math.round((spec?.noise ?? 0) * 100),
     sharpness: Math.round((1 - (spec?.blur ?? 0)) * 100), halo: Math.round((spec?.kind === 'nvg' ? spec.halo : 0) * 100),
     lines: spec?.kind === 'thermal' ? spec.rows : 0, palettes: spec?.palettes.length ?? 0, warmup: spec?.warmup ?? 0, iffRange: spec?.iff?.range ?? 0 };
 }

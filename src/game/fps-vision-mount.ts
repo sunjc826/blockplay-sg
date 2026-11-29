@@ -1,7 +1,7 @@
 import { compileSettled } from './warm-render-objects';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { visionModelKey, type VisionKind, type VisionSpec, type VisionState } from './vision-devices';
+import { binocularVision, visionModelKey, type VisionKind, type VisionSpec, type VisionState } from './vision-devices';
 
 const smooth = (a: number, b: number, t: number) => THREE.MathUtils.smoothstep(t, a, b);
 
@@ -72,7 +72,7 @@ export function createVisionMount() {
       continue;
     }
     const body = kind === 'thermal' ? graphite : generation === 3 ? tan : olive;
-    const dual = kind === 'nvg' && generation === 3;
+    const dual = binocularVision({ kind, generation });
     const radius = kind === 'nvg' && generation === 1 ? .055 : .043;
     box(model, .036, .14, .028, steel, 0, .115, -.025);
     box(model, .078, .033, .055, rubber, 0, .182, -.025);
@@ -141,7 +141,7 @@ export function createVisionMount() {
       camera.aspect = aspect;
       camera.fov = aspect < 1 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(38)) / aspect)) : 65;
       camera.updateProjectionMatrix();
-      const dual = spec?.kind === 'nvg' && spec.generation === 3;
+      const dual = spec && binocularVision(spec);
       hinge.position.set(dual ? .061 * pose.seat : 0, .19 + .19 * (1 - smooth(.05, .42, state.mount)), -.36 + .245 * pose.seat);
       hinge.rotation.set(-1.48 * (1 - pose.flip), .035 * Math.sin(pose.flip * Math.PI), .025 * Math.sin(pose.flip * Math.PI));
       hinge.updateMatrixWorld(true);
