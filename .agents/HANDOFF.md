@@ -18354,3 +18354,13 @@ Browser samples over each 288-frame sunset loop showed changing water and shafts
 The home menu's AI commentary dialog now uses the Streamer mode setup panel: the same header, access strip with the daily quota, switch rows, persona cards and footer, built from `MenuButton` and `MenuItemCard`. Its close button was a light `session-button` carrying the dialog's light ink, so the icon was nearly invisible. It is now the 44 px panel close button. Persona cards set the label font themselves, because the global button size left their names at 9 px in the commentary dialog.
 
 The in-match `CastPanel` under the start card still uses the compact `CommentaryControls`. Checked in the browser pane at 1280 × 800 and 375 × 812 without the AI server, so the quota strip and the available states were not exercised.
+
+## 2026-11-30 Controller support and vibration
+
+A standard-mapping controller now plays every mode and walks the menus. `lib/gamepad-input` polls while a pad is connected and hands each frame to the game on screen (`use-gamepad-fps`, `use-gamepad-world`), then to `lib/gamepad-menu`, which moves focus spatially with the D-pad or left stick. In a round the sticks and triggers go to the engine directly and every other button stands in for its key through `engine.pressKey`. A round started from the pad uses the new `gamepad` input mode: no pointer capture, no thumb layer, and the thumb's aim assist. The map is in docs/PROJECT-GUIDE.md under Controller.
+
+Vibration is on by default (Settings → Gameplay → Controller and vibration): a kick per round scaled by recoil, in the trigger where the pad has trigger motors, plus hits, blasts, deaths and hard landings. Touch play buzzes only for hits, blasts, deaths and heavy single shots, through `navigator.vibrate`, which iOS Safari lacks.
+
+`pnpm test:gamepad` passed on SwiftShader (Vite 5197, Chrome 9237) with a stand-in pad: title card, menu focus, start without capture, walk, sprint, look, fire with trigger rumble, aim, reload, pause and resume. Not exercised: a physical controller and its motors, the utility pickers and callout wheel on the right stick, vehicles, the walk/drive districts, and a phone's vibration. Match streaks (4–6) have no button yet, and HUD prompts still name keyboard keys.
+
+`bot-recon-arena.test.ts` (friendly ping behind cover) and `team-deathmatch.test.ts` (Bukit Timah · Rail approach) fail on unmodified `f94c327` as well; they were not touched here.

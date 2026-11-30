@@ -7,6 +7,7 @@ import { createFpsEngine, initialFpsHud, type FpsEngine, type FpsHud } from '../
 import { createProfile, resolveLoadout } from '../game/armory-state';
 import { advanceCourse, COURSE_STEPS, COURSE_LAYOUT, startCourse } from '../game/tutorial-course';
 import { useTouchControls } from '../game/use-touch-controls';
+import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
 import type { PlayLoadScreen } from '../game/play-load-stages';
 import { returnToParent } from '../lib/route-transition';
@@ -25,6 +26,7 @@ export default function TutorialGame({ suspended, onStore, onLoaded, loadScreen 
   const [hud, setHud] = useState<FpsHud>(initialFpsHud), [step, setStep] = useState(0), [epoch, setEpoch] = useState(0);
   const [equipment] = useState(() => resolveLoadout(createProfile()));
   const touch = useTouchControls(hud.inputMode);
+  useGamepadFps(engine.current, hud);
   const fullscreen = useFpsFullscreen(stage, () => engine.current?.pause());
   const toggleFullscreen = useRef(fullscreen.toggle); toggleFullscreen.current = fullscreen.toggle;
   useEffect(() => {

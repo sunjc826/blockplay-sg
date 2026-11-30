@@ -1,3 +1,4 @@
+import { haptic } from '../lib/gamepad-input';
 import { itemById } from '../game/armory-catalog';
 import { CommentaryEntry } from './CommentarySettings';
 import { StreamerEntry, useStreamer, useStreamerActive } from './StreamerMode';
@@ -574,7 +575,7 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
     if (!transitionTo(entry.route)) return;
     playMenuSound('click');
     setChosen(index);
-    try { navigator.vibrate?.(12); } catch { /* not allowed here */ }
+    haptic('tap', 1, true);
   };
 
   const item = (index: number) => {

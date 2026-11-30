@@ -10,7 +10,7 @@ import { prefersTouchControls } from './touch-controls';
  * tablet with a keyboard is actually being played with, and the engine flips
  * that back to `mouse` the moment a real mouse event arrives.
  */
-export function useTouchControls(inputMode: 'mouse' | 'touch' = 'mouse') {
+export function useTouchControls(inputMode: 'mouse' | 'touch' | 'gamepad' = 'mouse') {
   const [coarse, setCoarse] = useState(prefersTouchControls);
   useEffect(() => {
     const query = window.matchMedia?.('(pointer: coarse)');
@@ -20,5 +20,6 @@ export function useTouchControls(inputMode: 'mouse' | 'touch' = 'mouse') {
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
-  return coarse || inputMode === 'touch';
+  // A phone in a controller grip is played on the pad: the thumb layer would only cover the scene.
+  return inputMode !== 'gamepad' && (coarse || inputMode === 'touch');
 }

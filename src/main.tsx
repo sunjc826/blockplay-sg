@@ -7,10 +7,15 @@ import './components/menu-controls.css';
 import './components/profile-banner.css';
 import './components/menu-header.css';
 import { registerServiceWorker } from './lib/pwa';
+import { startGamepadInput } from './lib/gamepad-input';
+import { startGamepadMenus } from './lib/gamepad-menu';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>,
 );
+
+// A controller walks the menus and plays the rounds; nothing is polled until one is connected.
+startGamepadInput(); startGamepadMenus();
 
 // Caches the build so an installed blockplaySG opens without a network.
 registerServiceWorker();

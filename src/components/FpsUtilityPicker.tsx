@@ -42,7 +42,7 @@ export default function FpsUtilityPicker({ hud, engine }: { hud: FpsHud; engine:
         <div className="fps-utility-charge-status"><i aria-hidden="true" />{status}</div>
         <small>{recovery ? `${focus.seconds.toFixed(1)} s to use` : 'Fire to throw'}</small>
         <ul>{focus.effects.map((line, index) => <li key={index}>{line}</li>)}</ul>
-        <p>{hud.inputMode === 'touch' ? 'Tap an item to select' : hud.locked ? `Point · release ${key} to select` : 'Click an item to select'}</p>
+        <p>{hud.inputMode === 'touch' ? 'Tap an item to select' : hud.inputMode === 'gamepad' ? 'Point with the right stick · release to select' : hud.locked ? `Point · release ${key} to select` : 'Click an item to select'}</p>
         <button type="button" aria-label="Close utility picker" {...tapProps(close)}>Cancel</button>
       </div>
     </div>

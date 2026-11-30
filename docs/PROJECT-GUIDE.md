@@ -112,6 +112,66 @@ the bare scene turns — and `pnpm test:fullscreen:mobile` checks the immersive
 layout in both orientations against a stand-in notch; they need Vite plus Chrome
 with remote debugging, as the other browser smokes do.
 
+### Controller
+
+A browser reads controllers through the Gamepad API, which Chrome, Edge, Firefox
+and Safari all ship. A pad that reports the `standard` mapping has the Xbox
+layout whatever is printed on it, so Xbox, DualShock/DualSense and Switch Pro
+pads share one map. The browser only reveals a pad after a button is pressed on
+it, so the first press is what connects it.
+
+| Control | On foot | Mounted |
+| --- | --- | --- |
+| Left stick | Move; click to sprint (holds until the stick eases back) | Drive or fly; click to boost |
+| Right stick | Look; click for the worn vision device | Look |
+| RT / LT | Fire / aim while held | Fire / aim |
+| A | Jump | Brake, or climb in a helicopter |
+| B | Crouch; hold for prone | Camera; descend in a helicopter |
+| X | Reload; hold for the contextual action (enter, pick up, talk, travel) | Hold to leave |
+| Y | Next carried weapon | — |
+| LB / RB | Grenade / recovery: tap to use, hold to choose with the right stick | — |
+| D-pad up / down | Callout wheel (hold) / map; through a variable scope, zoom in / out | — |
+| D-pad left / right | Weapon light or laser / fire mode (offset dot where fitted) | — / switch seat |
+| View | Scoreboard while held in a match, otherwise the map | |
+| Menu | Pause; on the start and pause cards, enter or resume | |
+
+`lib/gamepad-input` is the only poller, and it polls only while a pad is
+connected. Each frame goes to the game on screen (`use-gamepad-fps`, or
+`use-gamepad-world` in the walk/drive districts) and whatever that does not
+claim goes to `lib/gamepad-menu`: the D-pad or left stick moves focus to the
+nearest control in that direction, A presses it, B is Escape, LB/RB step a tab
+list and the right stick scrolls. A screen that works by keyboard therefore works
+by controller with nothing of its own; `html[data-input="gamepad"]` draws the
+focus ring a key press would have.
+
+In a round, the sticks and triggers are analog and go to the engine directly
+(`setMoveAxis`, `padLook`, `setAimHeld`, the `fire` input). Every other button
+stands in for the key that already does the job (`engine.pressKey`), so holds,
+wheels, pickers and the map have one set of rules. A round started from the pad
+runs in the `gamepad` input mode: no pointer capture, no thumb layer even on a
+phone in a controller grip, and the aim assist a thumb gets (Settings → Gameplay
+→ Aim assist). A mouse click on the scene pauses it, and resuming with the mouse
+hands the round back to the mouse.
+
+**Vibration** (Settings → Gameplay → Controller and vibration, on by default)
+follows the console-shooter habit: every round kicks, harder and longer for a
+heavier weapon, and in the trigger itself on a pad with trigger motors; a hit
+thumps in proportion to what it took; a blast and a death are stronger and
+longer; a hard landing is a short knock. A stronger effect is never cut short by
+a weaker one. `game/haptics` holds the patterns. Chrome, Edge and Safari drive
+the motors (`vibrationActuator.playEffect`); Firefox has no rumble.
+
+A phone has one coarse motor that cannot follow automatic fire and shakes the
+screen being aimed with, so touch play only buzzes for hits taken, blasts,
+deaths and heavy single shots. That needs `navigator.vibrate`, which Android
+browsers have and iOS Safari does not; on an iPhone the setting does nothing.
+
+`pnpm test:gamepad` plays the range through a stand-in pad (the page's
+`navigator.getGamepads` is replaced; everything under it is real) and checks the
+menus, stick movement and sprint, look, fire with its rumble, aim, reload and
+pause. It needs Vite plus Chrome with remote debugging like the other smokes,
+and counts its holds in frames so a software renderer needs no pacing.
+
 ### Regional FPS and armory
 
 Jump while moving to mount range crates, sandbag walls and the resupply box, or

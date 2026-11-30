@@ -40,7 +40,7 @@ export default function FpsCalloutWheel({ hud, engine }: { hud: FpsHud; engine: 
           {CALLOUT_PAGES.map((p, i) => <button key={p.id} type="button" aria-pressed={i === wheel.page} data-orders={p.callouts.some(c => c.order) || undefined} {...tapProps(() => engine?.setCalloutPage(i))}>{p.name}</button>)}
         </div>
         <p className="fps-callout-kind">{orders ? `Allies act on these · ${allies} in range` : 'Talk only · nobody acts on it'}</p>
-        <small>{hud.inputMode === 'touch' ? 'Tap to say it' : hud.locked ? 'Point · release Y · Tab page' : 'Click to say it · Tab page'}</small>
+        <small>{hud.inputMode === 'touch' ? 'Tap to say it' : hud.inputMode === 'gamepad' ? 'Right stick points · release to say it · LB RB page' : hud.locked ? 'Point · release Y · Tab page' : 'Click to say it · Tab page'}</small>
         <button type="button" className="fps-callout-close" aria-label="Close callout wheel" {...tapProps(() => engine?.closeCalloutWheel())}>×</button>
       </div>
     </div>

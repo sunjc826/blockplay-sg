@@ -125,6 +125,8 @@ import { hitSurface } from './fps-surfaces';
 import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
+import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
+import { fireStrength } from './haptics';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
@@ -254,7 +256,7 @@ export interface FpsCheckpoint { secondWind?: SecondWind; horse?: HorseLocation;
   /** Departures remain absent on revisits, including after an on-foot journey. */
   vehicleDepartures?: Partial<Record<WorldZoneId, { kinds: VehicleKind[]; crew: string[] }>>;
   /** Only physical crossings resume automatically on the retained surface. */
-  continuation?: { inputMode: 'mouse' | 'touch'; keys: string[]; muted: boolean; stick?: StickVector | null };
+  continuation?: { inputMode: FpsInputMode; keys: string[]; muted: boolean; stick?: StickVector | null };
   /** Remaining training stock, including free resupplies, without refilling on travel. */
   rangeSupplies?: Record<string, number>;
   /** Legacy calibre pools, read only when migrating an older checkpoint. */
@@ -292,6 +294,8 @@ export interface FpsExpeditionOptions {
  * cooldown was dropped, and holding was the only pull that reliably fired.
  */
 const TRIGGER_BUFFER = .18;
+/** What the round is being played with. A controller, like a thumb, plays without capturing the mouse. */
+export type FpsInputMode = 'mouse' | 'touch' | 'gamepad';
 /** A dive leaves the ground at this speed, a little faster than the run it came from. */
 const DIVE_LIFT = 4, DIVE_BOOST = 1.08;
 const MAP_CAPTURE_GRACE_MS = 1500;
@@ -363,7 +367,7 @@ export interface FpsHud {
    * engine can dead-reckon where the shooter is pointing. */
   pitch: number; mapMarkers: MinimapMarker[]; mapContactRange: number;
   /** Which control scheme the round is running under; 'touch' skips pointer capture. */
-  inputMode: 'mouse' | 'touch';
+  inputMode: FpsInputMode;
   arena: ArenaSnapshot | null; arenaSelf: ArenaActor | null; arenaConnected: boolean; arenaStarted: boolean;
   merlion?: { state: MerlionState; operating: boolean; consoleNear: boolean; cacheNear: boolean; blocked: string; guide: boolean; waterStrength: number };
   respawn: PlayerRespawnView | null;
@@ -985,7 +989,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let lastPilotObservation: PilotObservation | null = null;
   let pilotGunfireUntil = 0;
   let capturePending = false, capturePromisePending = false;
-  let inputMode: 'mouse' | 'touch' = checkpoint?.continuation?.inputMode ?? 'mouse';
+  let inputMode: FpsInputMode = checkpoint?.continuation?.inputMode ?? 'mouse';
   let lastPointerType: string = inputMode;
   let lastTime = performance.now(), frame = 0, lastReport = 0, wasLocked = false;
   let drag: { id: number; x: number; y: number } | null = null;
@@ -1277,7 +1281,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     mapCaptureUntil = 0;
     if (!['playing', 'deploying'].includes(hud.phase)) return;
     if (rangeMerlion && merlionOperating()) rangeMerlion.action(rangeMerlionPlayer(), 'leave');
-    hud.phase = 'paused'; hud.mapExpanded = false; clearInput(); stopVoice(); encik.clear(); matchCalls.clear(); hud.encikCallout = null; wheel = null; hud.calloutWheel = null; recoveryPicker = null; hud.recoveryPicker = null;
+    hud.phase = 'paused'; hud.mapExpanded = false; clearInput(); stopHaptics(); stopVoice(); encik.clear(); matchCalls.clear(); hud.encikCallout = null; wheel = null; hud.calloutWheel = null; recoveryPicker = null; hud.recoveryPicker = null;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     publish();
   }
@@ -1541,14 +1545,15 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function start() {
     if (disposed || capturePending || !['ready', 'paused'].includes(hud.phase)) return;
     initAudio();
-    inputMode = requiresFpsPointerLock(lastPointerType) ? 'mouse' : 'touch';
+    // A round started from the pad is played on the pad, whatever pointer last moved.
+    inputMode = isGamepadActive() ? 'gamepad' : requiresFpsPointerLock(lastPointerType) ? 'mouse' : 'touch';
     // Returning to the respawn map needs a free cursor. Capturing it here can
     // race the death handler releasing it before pointerlockchange arrives.
     if (expedition && hud.arenaSelf?.alive === false) {
       capturePending = false; hud.phase = 'playing'; hud.message = ''; clearInput();
       updateCameras(0, false, false); publish(); return;
     }
-    if (inputMode === 'touch') { enterPlay(); return; }
+    if (inputMode !== 'mouse') { enterPlay(); return; }
     if (document.pointerLockElement === canvas) { enterPlay(); return; }
     if (!canvas.requestPointerLock) { captureFailed(); return; }
     capturePending = true;
@@ -2135,6 +2140,36 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (pilotEnabled || hud.phase !== 'playing') return;
     const travel = dragLook(dx, dy);
     look(travel.dx, travel.dy, true);
+  }
+  /**
+   * The controller's right stick, already in mouse pixels for this frame. It
+   * points at a wheel or picker while one is open, as the mouse does, and is
+   * helped by the aim assist, as the thumb is.
+   */
+  let padLookAt = -Infinity;
+  function padLook(dx: number, dy: number) {
+    if (pilotEnabled || hud.phase !== 'playing') return;
+    if (wheel) pointCalloutWheel(dx, dy); else if (grenadePicker) pointGrenadePicker(dx, dy); else if (recoveryPicker) pointRecoveryPicker(dx, dy);
+    else { padLookAt = performance.now(); look(dx, dy, true); }
+  }
+  /** The left trigger: sights up while it is held, like the right mouse button. */
+  function setAimHeld(held: boolean) {
+    if (pilotEnabled || hud.phase !== 'playing' || hud.proxyMenu) { ads = false; return; }
+    if (held && !ads) stopInspect();
+    ads = held;
+  }
+  /** A controller button standing in for a key, so both share one set of rules (holds, wheels, the map). */
+  function pressKey(code: string, down: boolean) {
+    const key = code === 'Space' ? ' ' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code;
+    canvas.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key, bubbles: true, cancelable: true }));
+  }
+  /** What the hands feel. A mouse has no motor; a controller always does, and a phone only while it is the input. */
+  function feel(kind: Parameters<typeof haptic>[0], strength = 1) {
+    if (pilotEnabled || inputMode === 'mouse' && !isGamepadActive()) return;
+    haptic(kind, strength, inputMode === 'touch');
+  }
+  function feelDamage(lost: number, blast: boolean | undefined, alive: boolean) {
+    if (!alive) feel('death'); else if (lost > 0) feel(blast ? 'blast' : 'damage', Math.min(1, lost / Math.max(1, hud.maxHealth) * 2.5));
   }
   /** Opens the whole-district map over the scene, or folds it back into the corner. */
   function toggleObjectiveHints() {
@@ -2837,7 +2872,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function refreshAimAssist(dt: number) {
     assistTimer -= dt; if (assistTimer > 0) return;
     assistTimer = .1; assistLock = null; canvas.dataset.aimAssist = ''; hud.aimAssistLocked = false;
-    if (inputMode !== 'touch' || pilotEnabled || vehicles.mounted || merlionOperating() || !getAimAssist()) return;
+    if (inputMode === 'mouse' || pilotEnabled || vehicles.mounted || merlionOperating() || !getAimAssist()) return;
     // One subject per aim point, so the lock lands on the point that can be seen
     // (a head over a wall, not the chest behind it). Only points already near
     // the sights are raycast at all.
@@ -2865,7 +2900,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
    */
   let assistBearing: { root: THREE.Object3D; offset: THREE.Vector3; yaw: number; pitch: number } | null = null;
   function trackAimAssist() {
-    const lock = assistLock, thumb = inputMode === 'touch' && (drag !== null || trigger);
+    const lock = assistLock, thumb = inputMode === 'touch' && (drag !== null || trigger) || inputMode === 'gamepad' && (trigger || performance.now() - padLookAt < 120);
     const contact = lock && thumb && hud.phase === 'playing' && !hud.proxyMenu && !hud.mapExpanded && !arenaConditionModifiers(conditions).frozen ? assistContact() : null;
     if (!lock || !contact) { assistBearing = null; return; }
     const point = lock.root.localToWorld(assistPoint.copy(lock.offset));
@@ -4010,6 +4045,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const eligibleLoss = damage.armor < hud.armor ? hud.health - Math.max(damage.health, ahMa.health) : 0;
     hud.health = ahMa.health; hud.armor = damage.armor; hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY;
     if (equipment.insert.secondWind) hitSecondWind(hud, hud.maxHealth, eligibleLoss);
+    feelDamage(lost, blast, ahMa.health > 0);
     if (!piercing) flinchFrom(lost, from, blast);
     if (ahMa.saved) { hud.message = ahMaLine(hud.health); comms.add('system', 'Ah Ma', hud.message); arenaRuntime?.setVitals({ health: hud.health }); }
     if (!hud.health) { hud.phase = 'defeated'; clearInput(); radioCall('death'); if (document.pointerLockElement === canvas) document.exitPointerLock(); }
@@ -4042,7 +4078,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     aimVehicle();
     const shot = vehicles.fire(); if (!shot) return;
     pullBuffer = 0;
-    hud.shots++; shotSound(VEHICLE_COMBAT[mounted.kind], shot.base);
+    hud.shots++; shotSound(VEHICLE_COMBAT[mounted.kind], shot.base); feel('fire', .8);
     ambientSky.startle(shot.base, .8, shot.direction);
     // The round leaves from the turret base, so a muzzle poked through a wall still meets the wall; it flies like any other.
     if (rounds.length < MAX_ROUNDS_IN_FLIGHT) rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shot.base.clone(), shot.direction.clone(), shot.ballistics),
@@ -4112,7 +4148,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!pilotEnabled && triggerSpent && (weapon.fireMode === 'semi' || weapon.fireMode === 'burst' && !burstLeft)) return;
     if (!fireWeapon(state, hud.weapon, specs)) return;
     if (weapon.fireMode === 'burst') burstLeft = state.magazine > 0 ? (burstLeft || 3) - 1 : 0;
-    hud.shots++; shotSound(specs[hud.weapon]); loudUntil = performance.now() / 1000 + .45;
+    hud.shots++; shotSound(specs[hud.weapon]); feel('fire', fireStrength(specs[hud.weapon].recoil)); loudUntil = performance.now() / 1000 + .45;
     if (!vehicles.active && !pendingBrass) pendingBrass = performance.now() / 1000 + .42 + Math.random() * .12;
     const recoilDamage = unsupportedRecoilDamage(specs[hud.weapon], prone, grounded(), stance() === 'crouch' && !slide.active);
     if (recoilDamage) {
@@ -4414,7 +4450,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (previousSelf?.alive) hurtSound(previousSelf, frame.self, struck && struck.serial !== hurtSerial ? struck : undefined);
       if (struck && struck.serial !== hurtSerial) {
         const lost = previousSelf ? previousSelf.health + previousSelf.armor - frame.self.health - frame.self.armor : 0;
-        if (hurtSerial >= 0 && lost > 0) { showHitDirection(struck, hitStrength(lost, hud.maxHealth), struck.blast ? 'blast' : 'shot'); if (frame.self.alive) flinchFrom(lost, struck, struck.blast); }
+        if (hurtSerial >= 0 && lost > 0) { feelDamage(lost, struck.blast, frame.self.alive); showHitDirection(struck, hitStrength(lost, hud.maxHealth), struck.blast ? 'blast' : 'shot'); if (frame.self.alive) flinchFrom(lost, struck, struck.blast); }
         // Struck for nothing: the host glanced the round off a lucky insert.
         else if (hurtSerial >= 0 && !struck.blast && equipment.insert.deflect > 0) { playTake('combat-hurt-deflect', .7, { pan: panTo({ x: struck.x, y: camera.position.y, z: struck.z }) * .5 }); comms.add('system', 'Inserts', DEFLECT_LINE); }
         hurtSerial = struck.serial;
@@ -5273,7 +5309,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           // Still asking to run when it ends, a slide comes up into the run; otherwise it stays down.
           if (!slide.active && move.sprint && forward > .5 && !keyboardCrouch.holding && canStandUp()) { keyboardCrouch.clear(); keys.delete('c'); }
         }
-        if (next.impactSpeed > 1.5) { landMovement(bodyMotion, next.impactSpeed); movementSound(Math.min(1, next.impactSpeed / 9), true); }
+        if (next.impactSpeed > 1.5) { landMovement(bodyMotion, next.impactSpeed); movementSound(Math.min(1, next.impactSpeed / 9), true); feel('land', next.impactSpeed / 9); }
         wasSprinting = sprinting;
         const previousPosition = position;
         position = next;
@@ -5772,7 +5808,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (resumeCrossing) {
       resumeCrossing = false;
       hud.muted = checkpoint?.continuation?.muted ?? hud.muted;
-      if (!document.hidden && (inputMode === 'touch' || document.pointerLockElement === canvas)) {
+      if (!document.hidden && (inputMode !== 'mouse' || document.pointerLockElement === canvas)) {
         // Apply the authoritative initial position/ammunition before restoring held movement.
         updateArena(0); enterPlay();
         if (['playing'].includes(hud.phase)) {
@@ -5856,7 +5892,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     chooseRespawn: (zone: string) => { const accepted = arenaRuntime?.chooseRespawn(zone) ?? false; publish(); return accepted; },
     setAutoRespawn: (automatic: boolean) => { arenaRuntime?.setAutoRespawn(automatic); publish(); },
     triggerLevolution,
-    adjustScopeZoom, merlionAction, chooseDeployment, zoomDeployment, resetDeploymentView, skipDeployment: finishDeployment, deploymentBriefingTime: () => briefing.time, start, startPilot, setPilotStrategy, replanPilot: () => strategicPlanner?.replan(), forgetPilotPlan: () => strategicPlanner?.reset(), takeControl, pause, reset, reload, inspectWeapon, switchWeapon, useQuickItem, useUtility, jump, setInput, setMoveAxis, lookBy, interactVehicle, switchVehicleSeat, interactLoot, interactNpc, interactFacility, travelZone, configureDebug, refillHealth, triggerCombatEvent, triggerAmbient,
+    adjustScopeZoom, merlionAction, chooseDeployment, zoomDeployment, resetDeploymentView, skipDeployment: finishDeployment, deploymentBriefingTime: () => briefing.time, start, startPilot, setPilotStrategy, replanPilot: () => strategicPlanner?.replan(), forgetPilotPlan: () => strategicPlanner?.reset(), takeControl, pause, reset, reload, inspectWeapon, switchWeapon, useQuickItem, useUtility, jump, setInput, setMoveAxis, lookBy, padLook, setAimHeld, pressKey, interactVehicle, switchVehicleSeat, interactLoot, interactNpc, interactFacility, travelZone, configureDebug, refillHealth, triggerCombatEvent, triggerAmbient,
     setPilotDestination(destination?: WorldZoneId) { pilotDestination = destination; },
     setAfterGameFrame,
     setPilotObserver(observer:typeof pilotObserver) { pilotObserver=observer; },

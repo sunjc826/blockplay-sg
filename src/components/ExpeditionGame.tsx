@@ -51,6 +51,7 @@ import { FpsControlGuide, FpsPlayerTools } from './FpsPlayerTools';
 import ReloadStyleToggle from './ReloadStyleToggle';
 import { useDebugMode } from '../lib/debug-mode';
 import { useTouchControls } from '../game/use-touch-controls';
+import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
 import type { MinimapMarker } from '../game/minimap';
 import { captureObjectives } from '../game/expedition-objectives';
@@ -180,6 +181,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   // A phone's corner holds the weapon slider above and the belt below, so touch lists only the nearest crossings; the map marks them all.
   const nearestGateways = [...gateways].sort((a, b) => distance(a.position) - distance(b.position));
   const touch = useTouchControls(hud.inputMode);
+  useGamepadFps(engine.current, hud);
   const hudHints = useHudHints(), showHints = touch || hudHints;
   const hold = (key: string) => ({
     onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); engine.current?.setInput(key, true); },

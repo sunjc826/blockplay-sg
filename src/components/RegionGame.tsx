@@ -14,6 +14,7 @@ import { getRegion, regionObjective, regionResetLabel, type RegionId, type Regio
 import { minimapProjection } from '../game/minimap';
 import { lookDelta, REGION_LOOK_SCALE, resolveMovement, type StickVector } from '../game/touch-controls';
 import { useTouchControls } from '../game/use-touch-controls';
+import { useGamepadWorld } from '../game/use-gamepad-world';
 import WorldTouchControls from './WorldTouchControls';
 import type { GuideRegion } from '../game/adventure';
 import { beginProfiledFrame, endProfiledFrame } from '../game/perf-overlay';
@@ -42,6 +43,7 @@ export default function RegionGame({ region: regionId }: { region: Exclude<Regio
   // Thumb sticks live outside the scene effect, which never re-runs for input.
   const moveStick = useRef<StickVector | null>(null), lookStick = useRef<StickVector | null>(null);
   const touch = useTouchControls();
+  useGamepadWorld(moveStick, lookStick, keys);
   const reset = useRef(() => {});
   const [hud, setHud] = useState({ distance: 0, speed: 0, x: region.spawn.x, z: region.spawn.z, collected: [] as number[] });
   const [guideSession, setGuideSession] = useState(0);

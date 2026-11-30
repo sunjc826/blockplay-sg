@@ -2,7 +2,7 @@
 export function requiresFpsPointerLock(pointerType: string) {
   // Media queries describe a device's primary pointer, not the current input.
   // Virtual tablets and touch laptops can still deliver real mouse events.
-  return pointerType !== 'touch' && pointerType !== 'pen';
+  return pointerType !== 'touch' && pointerType !== 'pen' && pointerType !== 'gamepad';
 }
 
 export async function requestFpsPointerLock(

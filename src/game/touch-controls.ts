@@ -13,6 +13,8 @@ export interface StickVector {
   y: number;
   /** Length of (x, y), already dead-zoned and clamped to 1. */
   magnitude: number;
+  /** A controller says outright whether it is running (a stick click); a thumb stick leaves this out and runs at its rim. */
+  sprint?: boolean;
 }
 
 export const NEUTRAL_STICK: StickVector = { x: 0, y: 0, magnitude: 0 };
@@ -67,7 +69,7 @@ const held = (keys: ReadonlySet<string>, group: readonly string[]) => group.some
  */
 export function resolveMovement(keys: ReadonlySet<string>, stick?: StickVector | null, running = false) {
   if (stick && stick.magnitude > 0) {
-    return { forward: stick.y, side: stick.x, sprint: stickSprints(stick.magnitude, running) || keys.has('shift') };
+    return { forward: stick.y, side: stick.x, sprint: (stick.sprint ?? stickSprints(stick.magnitude, running)) || keys.has('shift') };
   }
   return {
     forward: Number(held(keys, FORWARD_KEYS)) - Number(held(keys, BACK_KEYS)),
@@ -88,7 +90,7 @@ export function stickKeys(stick?: StickVector | null): string[] {
   // diagonals are reachable without the thumb having to bisect the circle.
   if (stick.y > 0.25) keys.push('w'); else if (stick.y < -0.25) keys.push('s');
   if (stick.x > 0.25) keys.push('d'); else if (stick.x < -0.25) keys.push('a');
-  if (stick.magnitude >= STICK_SPRINT) keys.push('shift');
+  if (stick.sprint ?? stick.magnitude >= STICK_SPRINT) keys.push('shift');
   return keys;
 }
 

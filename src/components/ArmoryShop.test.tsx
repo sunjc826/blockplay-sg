@@ -163,7 +163,7 @@ it('sorts settings into gameplay, video, audio and profile tabs', () => {
   const panel = (tab: 'gameplay' | 'video' | 'audio' | 'profile' | 'advanced') => renderToStaticMarkup(<ArmorySettings store={store} tab={tab} />);
   const gameplay = panel('gameplay');
   expect(gameplay).toContain('aria-selected="true" aria-controls="settings-panel-gameplay"');
-  for (const heading of ['Touch aim assist', 'HUD hints', 'Reload animation']) expect(gameplay).toContain(heading);
+  for (const heading of ['Controller and vibration', 'Aim assist', 'HUD hints', 'Reload animation']) expect(gameplay).toContain(heading);
   expect(gameplay).not.toContain('<h2>Graphics</h2>');
   expect(panel('video')).toContain('<h2>Graphics</h2>');
   // Experimental switches stay out of the everyday tabs.

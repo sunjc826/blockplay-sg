@@ -14,6 +14,7 @@ import { MARINA_BOUNDS, moveInMarina } from '../game/marina-collision';
 import { minimapProjection } from '../game/minimap';
 import { lookDelta, REGION_LOOK_SCALE, resolveMovement, type StickVector } from '../game/touch-controls';
 import { useTouchControls } from '../game/use-touch-controls';
+import { useGamepadWorld } from '../game/use-gamepad-world';
 import WorldTouchControls from './WorldTouchControls';
 import { createAdventure, destinationId } from '../game/adventure';
 import AdventureCompanion from './AdventureCompanion';
@@ -34,6 +35,7 @@ export default function MarinaGame() {
   // Thumb sticks live outside the scene effect, which never re-runs for input.
   const moveStick = useRef<StickVector | null>(null), lookStick = useRef<StickVector | null>(null);
   const touch = useTouchControls();
+  useGamepadWorld(moveStick, lookStick, keys);
   const reset = useRef(() => {});
   const [adventure] = useState(() => createAdventure(destinations, MARINA_SPAWN));
   const [hud, setHud] = useState(() => ({ ...initialHud, activeId: adventure.read().activeId, sessionId: adventure.read().sessionId }));
