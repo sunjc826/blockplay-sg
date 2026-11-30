@@ -18348,3 +18348,9 @@ Both tier 3 NVGs show the live unaided scene outside the housing at 30% display 
 The desktop water mask now includes the bay between the soldiers. The portrait mask reaches farther across the bay and includes the channel beyond the upper soldier. Three feathered crops of the existing JPEG drift across open sky on separate 32–43 second cycles. The original cloud over the sun still drives the reflection. Its coverage of each half of the disc now also controls the soft shafts above the skyline.
 
 Browser samples over each 288-frame sunset loop showed changing water and shafts on both sides of the disc, with zero change at the sampled foreground point. The full menu recordings and side-by-side sky/bay detail are in .cache/mural-atmosphere/.
+
+## 2026-11-30 AI commentary dialog on the menu design system
+
+The home menu's AI commentary dialog now uses the Streamer mode setup panel: the same header, access strip with the daily quota, switch rows, persona cards and footer, built from `MenuButton` and `MenuItemCard`. Its close button was a light `session-button` carrying the dialog's light ink, so the icon was nearly invisible. It is now the 44 px panel close button. Persona cards set the label font themselves, because the global button size left their names at 9 px in the commentary dialog.
+
+The in-match `CastPanel` under the start card still uses the compact `CommentaryControls`. Checked in the browser pane at 1280 × 800 and 375 × 812 without the AI server, so the quota strip and the available states were not exercised.

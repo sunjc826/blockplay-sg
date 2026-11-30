@@ -1,9 +1,11 @@
-import { useCallback, useRef, useState } from 'react';
-import { Captions, X } from 'lucide-react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { AudioLines, Camera, Captions, Check, Crosshair, Frown, Heart, KeyRound, MessageSquare, Mic, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import { castPersona, CAST_PERSONAS } from '../game/ai-cast-personas';
 import { castResetTime, type CastQuota, type CastVoiceStatus } from '../lib/cast-client';
-import { CastVoiceSwitch } from './CastVoiceSwitch';
+import { CastVoiceBudget, CastVoiceSwitch } from './CastVoiceSwitch';
+import { MenuButton, MenuItemCard } from './MenuControls';
 import './fps-cast.css';
+import './streamer-setup.css';
 
 const voices = CAST_PERSONAS.filter(p => p.role === 'commentator');
 const defaults = { enabled:false, voice:false, personaId:voices[0].id, clean:false, screenshots:true };
@@ -70,6 +72,90 @@ export function CommentaryControls({settings:s, update, status, reason, refresh,
   </>;
 }
 
+const personaIcons: Record<string, LucideIcon> = { coach:Crosshair, parent:Frown, duo:Heart, comic:Mic };
+
+function Row({icon, title, detail, checked, disabled, change}: {
+  icon:ReactNode; title:string; detail?:ReactNode; checked:boolean; disabled?:boolean; change:(value:boolean) => void;
+}) {
+  return <label className="stream-setup-row">
+    {icon}<span><strong>{title}</strong>{detail && <small>{detail}</small>}</span>
+    <input type="checkbox" role="switch" aria-label={title} checked={checked} disabled={disabled} onChange={e => change(e.target.checked)}/>
+  </label>;
+}
+
+/** The home-menu dialog. It shares the Streamer mode setup's panel, rows and buttons. */
+function CommentaryPanel({settings:s, update, status, reason, refresh, close}: ControlsProps & {close:() => void}) {
+  const [showLogin, setShowLogin] = useState(false);
+  const q = status?.quota, voice = status?.voice;
+  return <section className="stream-setup">
+    <div className="stream-setup-scroll">
+      <header className="stream-setup-header">
+        <MenuButton className="stream-setup-close" aria-label="Close AI commentary" onClick={close}><X size={19} aria-hidden="true"/></MenuButton>
+        <Captions className="stream-setup-mark" size={27} aria-hidden="true"/>
+        <h2 id="commentary-title">AI commentary</h2>
+        <p>A commentator calls your match in captions, or out loud with Voice on.</p>
+      </header>
+      <div className="stream-setup-account">
+        <div className="stream-account-line">
+          <div><ShieldCheck size={19} aria-hidden="true"/><strong>{status ? status.admin ? 'Admin access' : 'Guest access' : 'AI access'}</strong></div>
+          <MenuButton aria-expanded={status?.admin ? undefined : showLogin} onClick={() => {
+            if (status?.admin) void refresh('admin/logout');
+            else setShowLogin(!showLogin);
+          }}><KeyRound size={15} aria-hidden="true"/>{status?.admin ? 'Sign out' : 'Admin sign-in'}</MenuButton>
+        </div>
+        {q && <div className="stream-account-quota">
+          <span><b>{q.used.toLocaleString()} / {q.limit.toLocaleString()}</b> daily AI calls</span>
+          <small>{q.used >= q.limit ? 'Limit reached · ' : ''}Resets at {castResetTime(q.resetsAt)}</small>
+          <progress aria-label="Daily AI calls" value={q.used} max={Math.max(1, q.limit)}/>
+        </div>}
+        {showLogin && !status?.admin && <form className="stream-account-login" onSubmit={event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const pass = new FormData(form).get('passphrase');
+          if (typeof pass === 'string' && pass) { form.reset(); setShowLogin(false); void refresh('admin/login', pass); }
+        }}>
+          <label>Admin passphrase<input name="passphrase" type="password" autoComplete="current-password" autoFocus required/></label>
+          <MenuButton type="submit">Sign in</MenuButton>
+        </form>}
+        {reason && <p className="stream-setup-error" role="alert">{reason}</p>}
+      </div>
+      <div className="commentary-body">
+        <section aria-labelledby="commentary-settings-title">
+          <h3 id="commentary-settings-title">Commentary</h3>
+          <Row icon={<Captions aria-hidden="true"/>} title="Live commentary"
+            detail={status && !status.available ? 'Cast provider unavailable' : 'Captions during your matches'}
+            checked={s.enabled && status?.available === true} disabled={!status?.available} change={enabled => update({enabled})}/>
+          <Row icon={<AudioLines aria-hidden="true"/>} title="Voice"
+            detail={!voice?.available ? (voice?.reason ?? 'Voice unavailable')+' · Captions only'
+              : s.voice ? <CastVoiceBudget voice={voice}/> : 'Speak the lines aloud'}
+            checked={s.voice && !!voice?.available} disabled={!voice?.available} change={value => update({voice:value})}/>
+          <Row icon={<MessageSquare aria-hidden="true"/>} title="Clean language" detail="Keep every commentator family friendly"
+            checked={s.clean} change={clean => update({clean})}/>
+          <Row icon={<Camera aria-hidden="true"/>} title="Send screenshots" detail="A small picture of the game view with each call"
+            checked={s.screenshots} change={screenshots => update({screenshots})}/>
+        </section>
+        <section aria-labelledby="commentary-persona-title">
+          <h3 id="commentary-persona-title">Choose your commentator</h3>
+          <div className="stream-personas">{voices.map(persona => {
+            const Icon = personaIcons[persona.id] ?? Captions;
+            const selected = s.personaId === persona.id;
+            return <MenuItemCard className="stream-persona" key={persona.id} aria-pressed={selected} onClick={() => update({personaId:persona.id})}>
+              <span className="stream-persona-icon"><Icon size={20} aria-hidden="true"/></span>
+              <span><strong>{persona.name}</strong><small>{persona.blurb}</small></span>
+              <span className="stream-persona-check">{selected && <Check size={12} aria-hidden="true"/>}</span>
+            </MenuItemCard>;
+          })}</div>
+        </section>
+      </div>
+      <p className="stream-setup-privacy">Enabling commentary sends game state and, with screenshots on, a small picture of the game view to the AI provider. With Voice on, the cast’s lines go to the voice provider.</p>
+    </div>
+    <footer className="stream-setup-footer">
+      <div>{status ? status.available ? status.provider+' · '+status.model : 'Cast provider unavailable' : reason ? '' : 'Checking the cast…'}</div>
+      <MenuButton variant="primary" onClick={close}>Done</MenuButton>
+    </footer>
+  </section>;
+}
+
 export function CommentaryEntry() {
   const controls = useCommentarySettings();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,12 +166,9 @@ export function CommentaryEntry() {
       setOpen(true);
       void controls.refresh();
     }}><Captions size={16} aria-hidden="true"/> AI commentary</button>
-    <dialog ref={dialog} className="cast-panel commentary-dialog" aria-labelledby="commentary-title"
+    <dialog ref={dialog} className="commentary-dialog" aria-labelledby="commentary-title"
       onClose={() => setOpen(false)} onKeyDown={event => event.stopPropagation()}>
-      <header><h2 id="commentary-title">AI commentary</h2>
-        <button type="button" className="session-button" aria-label="Close AI commentary" onClick={() => dialog.current?.close()}><X size={18}/></button>
-      </header>
-      {open && <CommentaryControls {...controls}/>}
+      {open && <CommentaryPanel {...controls} close={() => dialog.current?.close()}/>}
     </dialog>
   </>;
 }

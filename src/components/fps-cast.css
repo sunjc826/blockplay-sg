@@ -4,12 +4,14 @@
 .cast-caption:empty{display:none}
 @container fps-hud (max-height:560px){.fps-subtitles:has(.cast-caption:not(:empty))>:is(.fps-chatter,.fps-radio){display:none}}
 
+/* The home-menu dialog wraps a .stream-setup panel; the native dialog only supplies the top layer. */
 .commentary-dialog {
-  box-sizing:border-box; width:min(440px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);
-  margin:auto; padding:20px; color-scheme:dark; color:var(--ui-ink); background:#15221c;
-  border:1px solid var(--ui-border); border-radius:12px; font:400 var(--ui-text)/1.5 var(--ui-font);
+  box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-width:none; max-height:none;
+  margin:auto; padding:0; overflow:visible; border:0; background:transparent; color:inherit;
 }
 .commentary-dialog::backdrop { background:#08100dd9; }
-.commentary-dialog header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.commentary-dialog h2 { margin:0; font-size:1.35rem; }
-.commentary-dialog label { margin-block:10px; }
+.commentary-dialog .stream-setup { width:100%; max-height:calc(100dvh - 24px); }
+.commentary-dialog .stream-setup-header p { max-width:34ch; }
+.commentary-body { display:grid; gap:22px; padding:20px 24px 16px; }
+.commentary-body section { min-width:0; }
+@media (max-width:600px) { .commentary-body { padding-inline:16px; } }
