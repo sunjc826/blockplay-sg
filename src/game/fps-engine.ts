@@ -1262,6 +1262,20 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!debugAvailable || disposed || hud.health <= 0) return;
     delete hud.secondWind; hud.health = hud.maxHealth; arenaRuntime?.setVitals({ health: hud.health }); recoveryDelay = 0; publish();
   }
+  /** Debug: set health outright, between 1 and the maximum. Dying is left to the game. */
+  function debugSetHealth(value: number) {
+    if (!debugAvailable || disposed || hud.health <= 0 || !Number.isFinite(value)) return false;
+    hud.health = Math.min(hud.maxHealth, Math.max(1, value)); arenaRuntime?.setVitals({ health: hud.health }); publish(); return true;
+  }
+  /** Debug: stand the player on the highest footing at a point, if someone on foot fits there. */
+  function debugTeleport(x: number, z: number) {
+    if (!debugAvailable || disposed || hud.health <= 0 || vehicles.active || horse?.mounted || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+    const y = footMovement.supportHeight(x, z, 400, .38, 1.8);
+    if (y === null || y === undefined || !footMovement.canOccupy(x, y, z, .38, 1.8)) return false;
+    position = { x, z }; vertical = y; velocityY = 0; resetMovementMotion(bodyMotion, eyeHeight()); hud.x = x; hud.z = z; publish(); return true;
+  }
+  /** Debug, solo only: remove a living bot from the fight. */
+  function debugEliminate(id: string) { return !!debugAvailable && !disposed && !!arenaRuntime?.eliminateActor(id); }
   const castStops = new Set<() => void>();
   function stopCastAudio() { castStops.forEach(stop => stop()); }
   function pause() {
@@ -5892,7 +5906,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     chooseRespawn: (zone: string) => { const accepted = arenaRuntime?.chooseRespawn(zone) ?? false; publish(); return accepted; },
     setAutoRespawn: (automatic: boolean) => { arenaRuntime?.setAutoRespawn(automatic); publish(); },
     triggerLevolution,
-    adjustScopeZoom, merlionAction, chooseDeployment, zoomDeployment, resetDeploymentView, skipDeployment: finishDeployment, deploymentBriefingTime: () => briefing.time, start, startPilot, setPilotStrategy, replanPilot: () => strategicPlanner?.replan(), forgetPilotPlan: () => strategicPlanner?.reset(), takeControl, pause, reset, reload, inspectWeapon, switchWeapon, useQuickItem, useUtility, jump, setInput, setMoveAxis, lookBy, padLook, setAimHeld, pressKey, interactVehicle, switchVehicleSeat, interactLoot, interactNpc, interactFacility, travelZone, configureDebug, refillHealth, triggerCombatEvent, triggerAmbient,
+    adjustScopeZoom, merlionAction, chooseDeployment, zoomDeployment, resetDeploymentView, skipDeployment: finishDeployment, deploymentBriefingTime: () => briefing.time, start, startPilot, setPilotStrategy, replanPilot: () => strategicPlanner?.replan(), forgetPilotPlan: () => strategicPlanner?.reset(), takeControl, pause, reset, reload, inspectWeapon, switchWeapon, useQuickItem, useUtility, jump, setInput, setMoveAxis, lookBy, padLook, setAimHeld, pressKey, interactVehicle, switchVehicleSeat, interactLoot, interactNpc, interactFacility, travelZone, configureDebug, refillHealth, debugSetHealth, debugTeleport, debugEliminate, triggerCombatEvent, triggerAmbient,
     setPilotDestination(destination?: WorldZoneId) { pilotDestination = destination; },
     setAfterGameFrame,
     setPilotObserver(observer:typeof pilotObserver) { pilotObserver=observer; },

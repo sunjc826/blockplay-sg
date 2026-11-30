@@ -23,7 +23,7 @@ export const SIM_METHODS = {
   preparePlayer: 'send', holdPlayerShield: 'send', setPlayerRespawnSeconds: 'send', merlionAction: 'send', facilityAction: 'send',
   addPlayer: 'send', removePlayer: 'send', setInput: 'send', reloadPlayer: 'send', reset: 'send', setPlayerLoadout: 'send',
   setPlayerEquipmentRentals: 'send', setPlayerVitals: 'send', setPlayerSupplies: 'send', setPlayerGrenades: 'send',
-  setPlayerHealthMultiplier: 'send', setCombatEvents: 'send', detachVehicle: 'send', callout: 'send', pickupArmor: 'send',
+  setPlayerHealthMultiplier: 'send', eliminateActor: 'send', setCombatEvents: 'send', detachVehicle: 'send', callout: 'send', pickupArmor: 'send',
   pickupWeapon: 'send', useSupply: 'answer',
   shoot: 'answer', activateStreak: 'answer', configureStreaks: 'answer', setStartingWeapons: 'answer', queuePlayerWeapons: 'answer',
   configureBots: 'answer', vehicleAction: 'answer', vehicleTravel: 'answer', restoreVehicleTravel: 'answer',

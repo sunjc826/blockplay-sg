@@ -85,6 +85,23 @@ describe('arena runtime authority and renderer bridge', () => {
       expect(runtime.update(0.02, input(-20, 70)).self).toMatchObject({ health: 100, armor: 75 });
     } finally { runtime.dispose(); }
   });
+  it("removes a living bot for the solo player's console, and leaves players and guests' matches alone", () => {
+    vi.useFakeTimers();
+    const runtime = createArenaRuntime({ scene: new THREE.Scene(), session: createSoloSession('Explorer'), obstacles: [], profile: createProfile(), botCount: 1,
+      environment: { bounds: MARINA_BOUNDS, move: moveInMarina, spawns: [{ x: -44, z: 68 }, { x: 4, z: 74 }], endless: true, playerSpawn: { x: -20, z: 70, yaw: 1.2, pitch: 0.1 } } });
+    const [hostSession] = localPair(), host = createArenaRuntime({ scene: new THREE.Scene(), session: hostSession, obstacles: [], botCount: 1 });
+    try {
+      const before = runtime.update(0.02, input(-20, 70)), bot = before.snapshot!.actors.find(a => a.bot)!;
+      expect(bot.alive).toBe(true);
+      expect(runtime.eliminateActor(before.self!.id)).toBe(true);
+      expect(runtime.update(0.02, input(-20, 70)).self).toMatchObject({ alive: true, kills: 0 });
+      expect(runtime.eliminateActor(bot.id)).toBe(true);
+      const after = runtime.update(0.02, input(-20, 70));
+      expect(after.snapshot!.actors.find(a => a.id === bot.id)).toMatchObject({ alive: false, health: 0, deaths: 1 });
+      expect(after.self!.kills).toBe(1);
+      expect(host.eliminateActor(bot.id)).toBe(false);
+    } finally { runtime.dispose(); host.dispose(); }
+  });
   it('rejects malformed input and snapshots before they reach scene geometry', () => {
     expect(validArenaInput(input())).toBe(true);
     expect(validArenaInput({ ...input(), x: NaN })).toBe(false);

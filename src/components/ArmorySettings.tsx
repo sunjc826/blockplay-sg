@@ -97,7 +97,7 @@ export default function ArmorySettings({ store, tab: initialTab }: { store: Pick
         </div>
         <SimThreadSettings />
         <div className="armory-settings-group">
-          <h2>Console</h2><p>A command line for settings, districts and solo cheats, as PC games used to have. On a keyboard, press the <strong>`</strong> key (under Esc) on any screen. Type <strong>help</strong> for the commands.</p>
+          <h2>Console</h2><p>A command line for settings, districts and solo cheats, as PC games used to have, with the game laid out as files to read and write. On a keyboard, press the ` key (under Esc) on any screen, then type “help”.</p>
           <MenuButton onClick={() => setConsoleOpen(true)}>Open console</MenuButton>
         </div>
       </>}

@@ -40,7 +40,9 @@ const entry = `document.querySelector('.game-console input')?.value`;
 async function run(line) {
   const before = (await evaluate(log)).length;
   await send('Input.insertText', { text: line }); await key('Enter', 'Enter');
-  await wait(`(${log}).length > ${before + line.length + 2}`);
+  // More than the echoed line (the prompt, a space, the line) means the command has answered.
+  const prompt = await evaluate(`document.querySelector('.game-console-entry span').textContent.length`);
+  await wait(`(${log}).length > ${before + line.length + prompt + 2} && document.querySelector('.game-console-log').getAttribute('aria-busy') !== 'true'`);
   return (await evaluate(log)).slice(before);
 }
 try {
@@ -107,12 +109,30 @@ try {
   await key('ArrowUp', 'ArrowUp');
   assert.equal(await evaluate(entry), 'showfps fps', '↑ recalls the last line');
   await key('Enter', 'Enter');
+
+  step = 'files';
+  // The game as files: read state, write health, and move the player by writing a position.
+  assert.match(await run('ls /'), /bin\/\s+cfg\/\s+dev\/\s+game\/\s+home\/\s+maps\//, 'ls lists the root');
+  assert.match(await run('cat /game/player/health /game/mode'), /1000\ntraining/, 'cat reads the running game');
+  assert.match(await run('echo 250 > /game/player/health; cat /game/player/health'), /\n250\s*$/, 'Writing health sets it');
+  assert.match(await run('echo 1000 > /game/player/health; cat /game/player/health'), /\n1000\s*$/);
+  let moved = null;
+  for (const [dx, dz] of [[3, 0], [0, 3], [-3, 0], [0, -3]]) {
+    const to = { x: after.x + dx, z: after.z + dz };
+    const said = await run(`echo ${to.x.toFixed(2)} ${to.z.toFixed(2)} > /game/player/position; cat /game/player/position`);
+    if (!/Invalid argument/.test(said)) { assert.match(said, new RegExp(`\\n${to.x.toFixed(2)} ${to.z.toFixed(2)}\\s*$`), 'The position file reads back what was written'); moved = to; break; }
+  }
+  assert.ok(moved, 'Somewhere within 3 m of the firing point can be stood on');
+  assert.match(await run('cd /game/player; pwd'), /\/game\/player\s*$/);
+  assert.equal(await evaluate(`document.querySelector('.game-console-entry span').textContent`), '/game/player ]', 'The prompt shows the directory');
+  await screenshot('files');
   assert.match(await run('showfps off; cheats 0'), /health back to normal\. This game still pays nothing/);
   await key('Escape', 'Escape');
   await wait(`!${isOpen}`);
   await wait(`document.querySelector('.fps-game').dataset.health === '100.0'`);
   await delay(800);
   const resumed = await evaluate(phase('playing'));
+  if (resumed) { const landed = await evaluate(where); assert.ok(Math.hypot(landed.x - moved.x, landed.z - moved.z) < .5, `The player stays where the position file put them (${JSON.stringify(landed)} vs ${JSON.stringify(moved)})`); }
 
   assert.deepEqual(errors, [], `No page errors (${errors.join('; ')})`);
   console.log(`Console smoke passed. After Esc the round ${resumed ? 'resumed' : 'stayed paused (the browser kept the mouse)'}.`);

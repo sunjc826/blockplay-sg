@@ -12,7 +12,7 @@ const editable = (target: EventTarget | null) => target instanceof HTMLElement &
  * it keeps the keyboard, so nothing typed reaches the game or the menus.
  */
 export default function GameConsole() {
-  const { open, lines } = useSyncExternalStore(subscribeConsole, getConsoleState, getConsoleState);
+  const { open, lines, prompt, busy } = useSyncExternalStore(subscribeConsole, getConsoleState, getConsoleState);
   const [value, setValue] = useState('');
   const [host, setHost] = useState<Element | null>(null);
   const input = useRef<HTMLInputElement>(null), log = useRef<HTMLDivElement>(null);
@@ -84,10 +84,10 @@ export default function GameConsole() {
   if (!open || !host) return null;
   return createPortal(<div className="game-console-layer" onPointerDown={event => { if (event.target === event.currentTarget) setConsoleOpen(false); }}>
     <div className="game-console" role="dialog" aria-label="Console" onPointerDown={event => { if (event.target !== input.current) { event.preventDefault(); input.current?.focus({ preventScroll: true }); } }}>
-      <div className="game-console-log" ref={log} role="log" aria-live="polite">
+      <div className="game-console-log" ref={log} role="log" aria-live="polite" aria-busy={busy}>
         {lines.map(line => <div key={line.id} data-tone={line.tone}>{line.text || ' '}</div>)}
       </div>
-      <label className="game-console-entry"><span aria-hidden="true">]</span>
+      <label className="game-console-entry"><span aria-hidden="true">{prompt}</span>
         <input ref={input} value={value} onChange={event => { edit(event.target.value); recall.current = null; }}
           aria-label="Console command" spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off" enterKeyHint="go" /></label>
     </div>

@@ -18374,3 +18374,12 @@ The **`** key drops a command console over any screen (Settings → Advanced has
 `pnpm test:console` passed on SwiftShader (Vite 5173, Chrome 9241, `CONSOLE_SMOKE_PACE=4`): open over the start card, pause and mouse release in a round, typed letters kept from the game, completion, `god` refused then applied, resume on both ` and Esc. The menu commands (`help`, chaining, `map` from Settings into Open World) were checked in the browser pane. Not exercised: `map` out of a running game through the leave prompt, `restart`, `event` and `levolution` against a real match, the console inside fullscreen, a phone's on-screen keyboard, and an online match.
 
 The full unit suite had `bot-recon-arena.test.ts` and `team-deathmatch.test.ts` (Bukit Timah) failing, as on unmodified `fb6f578`, and one `expanded-arenas.test.ts` failure while a browser smoke ran alongside; that file passes when run alone.
+
+## 2026-11-30 Console file system
+
+The console now also lays the game out as files, after the owner asked for "pseudo filesystem like access to the game state". `ls`, `cd`, `pwd`, `cat`, `tree`, `touch`, `mkdir`, `rm`, `cp`, `mv` and `exec` walk `/bin` (commands), `/cfg` (saved settings), `/dev`, `/game` (the game on screen: mode, player, actors, events), `/home` (the player's own files in localStorage, 64 KB) and `/maps`. `command > file` and `>>` redirect; a file that runs is run by typing its path; `.cfg` files under `/home` are scripts and `~/autoexec.cfg` runs at start-up. The prompt shows the working directory. The table is in docs/PROJECT-GUIDE.md under "The game as files".
+
+Writes go through the commands of the same name, so the cheat gate and the online refusal are unchanged. Three new engine hooks sit behind the `/game` writes, all solo-only: `debugSetHealth`, `debugTeleport` (highest footing at the point, on foot only) and `debugEliminate`, which reaches a new `eliminateActor` in `arena-rules.ts` through `arena-runtime.ts` and the `sim-protocol.ts` table. `rm /game/actors/<name>` only takes a living hostile bot and is credited as the player's kill through `hurtActor`.
+
+`lib/console-fs.ts` is the file system, `lib/console-files.ts` the tree and shell commands; `game-console.ts` gained redirection, a `ConsoleFiles` hook and the prompt.
+

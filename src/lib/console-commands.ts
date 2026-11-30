@@ -2,7 +2,8 @@
  * What the console can do: saved settings as variables (`weather squall`,
  * `r_scale 70`), getting around (`map bishan`, `goto store`) and, in a solo
  * game with `cheats 1`, the debug panel's tools (`god`, `event artillery`).
- * The registry itself is `game-console.ts`.
+ * The registry itself is `game-console.ts`; the file system that lays the same
+ * things out as files (`cat /game/player/health`) is `console-files.ts`.
  */
 import { useEffect, useRef } from 'react';
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
@@ -21,7 +22,8 @@ import { CELEBRATIONS, WEATHER } from '../game/world-events';
 import { TIMES_OF_DAY } from '../game/world-lighting';
 import type { WorldZoneId } from '../game/world-zones';
 import { getEffectsVolume, setEffectsVolume } from './effects-volume';
-import { clearConsole, consolePrint, getCheats, getCommand, listCommands, onCheatsChange, onConsoleToggle, registerCommand, setCheats, type ConsoleCommand, type ConsoleContext } from './game-console';
+import { createConsoleFiles } from './console-files';
+import { clearConsole, consolePrint, getCheats, getCommand, listCommands, onCheatsChange, onConsoleToggle, registerCommand, setCheats, setConsoleFiles, setConsoleOpen, type ConsoleCommand, type ConsoleContext } from './game-console';
 import { getMusicVolume, setMusicVolume } from './music';
 import { requestLeave } from './navigation-guard';
 import { ROUTE_PATHS, routeFromPath, routeLabel, type Route } from './routes';
@@ -83,8 +85,12 @@ export function subscribeDistrictRequests(listener: () => void) { districtListen
 
 interface Variable { name: string; summary: string; group: string; values: readonly string[]; get(): string; set(value: string): void; note?: string }
 const TRUE = ['1', 'on', 'true', 'yes'], FALSE = ['0', 'off', 'false', 'no'];
+/** Every setting, for the file system to show under /cfg. */
+const variables: { name: string; group: string; get(): string }[] = [];
+const listed = (name: string, group: string, get: () => string) => { variables.push({ name, group, get }); };
 
 function variable({ name, summary, group, values, get, set, note }: Variable): ConsoleCommand {
+  listed(name, group, get);
   return {
     name, summary, group, usage: `[${values.join('|')}]`, complete: index => index === 0 ? values : [],
     run([value], context) {
@@ -102,6 +108,7 @@ function toggle(name: string, summary: string, group: string, get: () => boolean
   return { ...base, run: ([value, ...rest], context) => base.run(value === undefined ? [] : [TRUE.includes(value.toLowerCase()) ? '1' : FALSE.includes(value.toLowerCase()) ? '0' : value, ...rest], context) };
 }
 function volume(name: string, summary: string, get: () => number, set: (value: number) => void): ConsoleCommand {
+  listed(name, 'Sound', () => String(Math.round(get() * 100)));
   return {
     name, summary, group: 'Sound', usage: '[0-100]',
     run([value], context) {
@@ -143,8 +150,9 @@ function go(route: Route, context: ConsoleContext, before?: () => void) {
   requestLeave(() => { before?.(); if (routeFromPath(window.location.pathname) !== route) transitionTo(route, true); });
 }
 
-const GROUP_ORDER = ['Console', 'Travel', 'Game', 'World', 'Video', 'Sound', 'Controls', 'Cheats'];
+const GROUP_ORDER = ['Console', 'Files', 'Travel', 'Game', 'World', 'Video', 'Sound', 'Controls', 'Cheats'];
 function buildCommands(): ConsoleCommand[] {
+  variables.length = 0;
   const general: ConsoleCommand[] = [
     {
       name: 'help', usage: '[command]', summary: 'List the commands, or explain one.', group: 'Console',
@@ -163,7 +171,7 @@ function buildCommands(): ConsoleCommand[] {
           const width = Math.max(...members.map(command => command.name.length));
           context.print(members.map(command => `  ${command.name.padEnd(width)}  ${command.summary}${command.cheat ? ' *' : ''}`).join('\n'));
         }
-        context.print('* needs cheats 1.  A setting typed alone shows its value.  Tab completes, ↑ recalls, ; chains.');
+        context.print('* needs cheats 1.  A setting typed alone shows its value.  Tab completes, ↑ recalls, ; chains, > writes to a file.\nThe game is also laid out as files: cat ~/readme.txt');
       },
     },
     { name: 'clear', summary: 'Empty the scrollback.', group: 'Console', run: () => clearConsole() },
@@ -358,6 +366,8 @@ function buildCommands(): ConsoleCommand[] {
       },
     },
   ];
+  // The cheat settings that are commands of their own rather than variables.
+  listed('cheats', 'Cheats', () => getCheats() ? '1' : '0'); listed('hp', 'Cheats', () => String(debugSettings().healthMultiplier));
   return [...general, ...travel, ...settings, ...play];
 }
 
@@ -366,6 +376,8 @@ let installed: (() => void) | null = null;
 export function installConsoleCommands() {
   if (installed) return installed;
   const removals = buildCommands().map(registerCommand);
+  const fileSystem = createConsoleFiles({ game: () => game, variables: () => variables });
+  removals.push(...fileSystem.commands.map(registerCommand), setConsoleFiles(fileSystem.files));
   removals.push(onCheatsChange(on => { if (on) tainted = true; }));
   removals.push(onConsoleToggle(open => {
     const engine = game?.engine();
@@ -377,6 +389,7 @@ export function installConsoleCommands() {
     else resumeOwed = null;
   }));
   consolePrint('blockplaySG console. Type help for commands; ` or Esc puts it away.');
+  void fileSystem.autoexec({ print: consolePrint, close: () => setConsoleOpen(false) });
   installed = () => { removals.forEach(remove => remove()); installed = null; };
   return installed;
 }

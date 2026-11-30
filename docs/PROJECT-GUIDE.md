@@ -188,6 +188,7 @@ this browser); `;` chains commands, as in `time night; weather squall`.
 | Group | Commands |
 | --- | --- |
 | Console | `help`, `clear`, `echo`, `version` (the deploy stamp of the build) |
+| Files | `ls [-l]`, `cd`, `pwd`, `cat`, `tree`, `touch`, `mkdir`, `rm [-r]`, `cp`, `mv`, `exec` |
 | Travel | `map <district> [training\|world]`, `maps`, `goto <screen>`, `quit` |
 | Game | `status`, `pos`, `restart` (range and solo matches), `sky <set piece>` |
 | World | `weather`, `time`, `celebration`, `bot_skill` |
@@ -207,6 +208,42 @@ the tab. A game in which cheats were on awards no credits or XP, even after
 `cheats 0`; the next game does. The end-of-round summary still shows what the
 round would have earned. `god` is 10× health with regeneration, not
 invulnerability.
+
+#### The game as files
+
+The same things are also laid out as a file system, with the working directory
+shown in the prompt. Reading a file reads the game, and writing one changes it
+by the route the named command takes, cheat gate included.
+
+| Path | Holds |
+| --- | --- |
+| `/bin` | Every command. `cat /bin/map` explains it; `/bin/map bishan` runs it |
+| `/cfg/<group>/<setting>` | The saved settings: `cat /cfg/world/weather`, `echo 70 > /cfg/video/r_scale` |
+| `/dev` | `null`, `random`, `console` |
+| `/game` | The game on screen; empty at the menus. `mode`, `phase`, `district` (writing a district loads it), `player/`, `sky/`, and where the mode has them `actors/`, `events/`, `levolution/` |
+| `/home` (`~`) | Your own files, kept in this browser (64 KB). Starts with `readme.txt` and `autoexec.cfg` |
+| `/maps/<district>` | `cat` describes it; typing its path loads it |
+
+`command > file` writes what a command prints to a file and `>>` appends. A
+file that runs is marked `*` by `ls`: typing its path runs it, and so does
+`touch`. A `.cfg` file under `/home` is a script, one command a line with `#`
+for comments, run by name (`storm.cfg`); `exec` runs any file as one; `~/autoexec.cfg` runs each
+time the game starts. Tab completes paths.
+
+With `cheats 1` in solo play, `/game` can be written to:
+`echo 500 > /game/player/health` (1 to the maximum),
+`echo 12 -40 > /game/player/position` (or `x` and `z` alone; it stands you on
+the highest footing there and refuses where nobody on foot fits),
+`rm /game/actors/<name>` (removes a living hostile bot, credited as your kill;
+never a player, an ally or yourself), and `touch /game/events/artillery`.
+`mv /game/player /maps/bishan` travels. Without cheats these answer
+"Operation not permitted (needs cheats 1)".
+
+`lib/console-fs.ts` is the file system itself (paths, nodes, errors, the stored
+home directory) and `lib/console-files.ts` the tree and the shell commands. A
+new file is one more entry in the directory it belongs to there. The engine
+hooks behind the writes are `debugSetHealth`, `debugTeleport` and
+`debugEliminate` (`eliminateActor` in the match simulation).
 
 `lib/game-console.ts` is the registry, parser, completion and history;
 `lib/console-commands.ts` holds the commands and the link to the game on screen
@@ -868,7 +905,7 @@ Browser checks require a running app and a separate Chrome profile with remote d
 | `pnpm test:arena:solo`, `test:expedition` | 5175 / 9228 | See script headers for origin overrides |
 | `pnpm test:combat-events` | 5175 / 9228 | Debug truck, helicopter and barrage in a real expedition, then an unattended soak (`COMBAT_SMOKE_SOAK` seconds, default 150) that needs a strike from the director |
 | `pnpm test:touch` | 5175 / 9224 | Thumb sticks, analog pace, trigger-drag aim and the district sticks, in an emulated phone. `TOUCH_SMOKE_PACE=4` on a software renderer |
-| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: pause and resume, typing kept from the game, cheats behind `cheats 1`. `CONSOLE_SMOKE_PACE=4` on a software renderer |
+| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: pause and resume, typing kept from the game, cheats behind `cheats 1`, health and position written through `/game/player`. `CONSOLE_SMOKE_PACE=4` on a software renderer |
 | `pnpm test:fullscreen:mobile` | 5175 / 9224 | Immersive phone play in both orientations: the scene owns the screen and the HUD stays inside a stand-in safe area |
 
 Use the normal development build for full-feature browser checks; the Sites build intentionally disables online features. `pnpm test:adventure --live` spends real model credits for text checks; other failure/voice checks remain mocked. Actual microphone and listening quality need human verification.
