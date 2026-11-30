@@ -60,8 +60,14 @@ are written to `.cache/next-gen-menu/`.
 
 Each composition has an 18-second transparent WebP loop aligned to its painted
 sun and bay. A narrow bank sampled from the sky passes across the sun. Its
-coverage of the solar disc controls the brightness and softness of the rippling
-reflection. Reduced motion displays the still JPEG.
+coverage of the solar disc controls the brightness and softness of the reflection.
+Water masks also cover the open channel between the desktop soldiers and the
+more distant water on the phone. Gaps on either side of the cloud produce soft
+shafts of sunlight in the open sky. The cloud, rays and water share one clock.
+
+Three feathered patches of the active JPEG drift across the upper sky at
+different speeds. Their positions follow the landscape or portrait painting.
+Reduced motion displays the still JPEG.
 
 To rebuild the two overlays after changing the artwork, run
 `node scripts/menu-sunset.mjs` with the promo project's dependencies installed.

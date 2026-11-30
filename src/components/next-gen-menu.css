@@ -106,7 +106,7 @@
 .game-menu.next-gen-main { --home-gap:12px; --home-edge:max(24px,env(safe-area-inset-left),env(safe-area-inset-right)); --home-top:max(20px,env(safe-area-inset-top)); --home-bottom:max(16px,env(safe-area-inset-bottom)); padding:0; }
 /* Anchor the painting and its effects to the viewport as the panes expand across it. */
 .next-gen-panorama {
-  --panorama-art:url('/images/menu/operations-hub.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-sunset.webp');
+  --panorama-art:url('/images/menu/operations-hub.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-sunset.webp?v=bay-light');
   --mural-ratio:1.5;
   position:absolute; inset:-1.5%; overflow:hidden; container-type:size; pointer-events:none;
   filter:saturate(.95); transition:filter .7s;
@@ -138,11 +138,34 @@
   from { transform:translate(-6%,5%); opacity:.28; }
   to { transform:translate(7%,-4%); opacity:.78; }
 }
-/* This transparent crop contains both the moving cloud and its reflection.
-   Keep it in the painting's coordinates so the two stay registered on hover. */
+/* Each patch starts registered to the same JPEG as the mural. Its soft edges
+   blend back into the underlying sky as it travels downwind. Units are percent
+   of the full painting. All three footprints stay in open sky. */
+.mural-cloud { display:none; }
+.mural-cloud-west { --x:0; --y:11; --w:29; --h:20; --drift:32s; --phase:-7s; }
+.mural-cloud-high { --x:21; --y:6; --w:29; --h:19; --drift:43s; --phase:-22s; }
+.mural-cloud-east { --x:23; --y:22; --w:24; --h:12; --drift:37s; --phase:-26s; }
+@media (prefers-reduced-motion:no-preference) {
+  .mural-cloud {
+    display:block; position:absolute; pointer-events:none;
+    left:calc(var(--x) * 1%); top:calc(var(--y) * 1%);
+    width:calc(var(--w) * 1%); height:calc(var(--h) * 1%);
+    background-image:var(--panorama-art); background-repeat:no-repeat;
+    background-size:calc(10000% / var(--w)) calc(10000% / var(--h));
+    background-position:calc(100% * var(--x) / (100 - var(--w))) calc(100% * var(--y) / (100 - var(--h)));
+    mask-image:radial-gradient(ellipse closest-side,black 46%,transparent);
+    animation:mural-cloud-drift var(--drift) linear var(--phase) infinite;
+  }
+}
+@keyframes mural-cloud-drift {
+  from { transform:translate(-4%,1%); opacity:0; }
+  18%, 77% { opacity:1; }
+  to { transform:translate(6%,-1.5%); opacity:0; }
+}
+/* Cloud passage, directional shafts and bay share the same baked frames. */
 .mural-sunset {
-  left:calc(100% * 210 / 1536); top:calc(100% * 415 / 1024);
-  width:calc(100% * 296 / 1536); height:calc(100% * 200 / 1024);
+  left:calc(100% * 190 / 1536); top:calc(100% * 285 / 1024);
+  width:calc(100% * 488 / 1536); height:calc(100% * 332 / 1024);
   background-size:100% 100%; background-repeat:no-repeat;
 }
 @media (prefers-reduced-motion:no-preference) {
@@ -265,11 +288,14 @@
   .next-gen-main .next-gen-index > span { font-size:8px; }
   .next-gen-main .game-menu-copy small { margin-top:8px; font-size:12px; max-width:30ch; }
   .next-gen-main .next-gen-enter { margin-top:12px; padding-top:10px; }
-  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-portrait-sunset.webp'); --mural-ratio:calc(2 / 3); }
+  .next-gen-panorama { --panorama-art:url('/images/menu/operations-hub-portrait.jpg?v=field-kit'); --sunset-loop:url('/images/menu/operations-hub-portrait-sunset.webp?v=bay-light'); --mural-ratio:calc(2 / 3); }
   .mural-sunset {
-    left:calc(100% * 301 / 1024); top:calc(100% * 242 / 1536);
-    width:calc(100% * 324 / 1024); height:calc(100% * 208 / 1536);
+    left:calc(100% * 280 / 1024); top:calc(100% * 109 / 1536);
+    width:calc(100% * 594 / 1024); height:calc(100% * 342 / 1536);
   }
+  .mural-cloud-west { --x:6; --y:0; --w:34; --h:8; }
+  .mural-cloud-high { --x:35; --y:0; --w:38; --h:8.5; }
+  .mural-cloud-east { --x:42; --y:8; --w:37; --h:4.8; }
   .mural-haze { left:41%; top:20.8%; width:25%; height:3%; }
   .mural-lamp { width:22%; height:12%; rotate:5deg; }
   .mural-lamp-near { left:16.5%; top:72.5%; }

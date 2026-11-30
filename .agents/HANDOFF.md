@@ -18342,3 +18342,9 @@ The equipped scope now determines its aimed framing at every zoom setting. Bilat
 ## 2026-11-30 Binocular peripheral visibility
 
 Both tier 3 NVGs show the live unaided scene outside the housing at 30% display brightness. The browser smoke checks that brightness against the same scene with the device off across five viewport sizes, alongside the existing overlap and turn checks.
+
+## 2026-11-30 Wider bay ripples and sunset shafts
+
+The desktop water mask now includes the bay between the soldiers. The portrait mask reaches farther across the bay and includes the channel beyond the upper soldier. Three feathered crops of the existing JPEG drift across open sky on separate 32–43 second cycles. The original cloud over the sun still drives the reflection. Its coverage of each half of the disc now also controls the soft shafts above the skyline.
+
+Browser samples over each 288-frame sunset loop showed changing water and shafts on both sides of the disc, with zero change at the sampled foreground point. The full menu recordings and side-by-side sky/bay detail are in .cache/mural-atmosphere/.

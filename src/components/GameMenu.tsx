@@ -594,6 +594,9 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
   return <div data-ai-screen={title === "gone" ? "main-menu" : undefined} data-ai-title="Main menu" className={`game-menu${arriving ? ' is-arriving' : ''}${title === 'gone' ? '' : ` is-title-${title}`}${nextGen ? ' next-gen-main' : ''}`}>
     {nextGen && <div className="next-gen-panorama" aria-hidden="true">
       <div className="mural-art">
+        <span className="mural-cloud mural-cloud-west" />
+        <span className="mural-cloud mural-cloud-high" />
+        <span className="mural-cloud mural-cloud-east" />
         <span className="mural-haze" />
         <span className="mural-sunset" />
         <MuralSoldiers />

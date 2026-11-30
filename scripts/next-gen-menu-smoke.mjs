@@ -67,9 +67,15 @@ async function panoramaFits() {
     const file = portrait ? 'operations-hub-portrait-sunset.webp' : 'operations-hub-sunset.webp';
     if (!background.includes(file)) throw Error('Wrong sunset loop for this artwork');
     const loop = new Image();
-    loop.src = '/images/menu/' + file;
+    loop.src = background.slice(5, -2);
     await loop.decode();
     if (!loop.naturalWidth || !layer.getBoundingClientRect().height) throw Error('Missing sunset layer');
+    const art = getComputedStyle(document.querySelector('.mural-art')).backgroundImage;
+    const clouds = [...document.querySelectorAll('.mural-cloud')];
+    if (clouds.length !== 3 || !clouds.every(cloud => getComputedStyle(cloud).backgroundImage === art
+      && cloud.getAnimations().some(animation => animation.animationName === 'mural-cloud-drift'))) {
+      throw Error('Missing drifting cloud layers for this painting');
+    }
   })()`);
 }
 async function modeArtworkFits() {
