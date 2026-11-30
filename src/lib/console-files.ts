@@ -9,6 +9,11 @@
  *   /game     the game on screen: mode, player, actors, events. Empty at the menus
  *   /home     your own files, kept on this device; a `.cfg` is a script, and `autoexec.cfg` runs at start-up
  *   /maps     the districts; a district's path loads it
+ *   /proc     the frame counter, the renderer and memory
+ *   /var/log  the kill feed of the match on screen
+ *
+ * The text and system tools that work on these (`grep`, `find`, `watch`, `ps`)
+ * are in `console-tools.ts`.
  *
  * Anything that changes a running game (health, position, removing a bot,
  * calling an event) needs `cheats 1`, exactly as the commands do.
@@ -19,8 +24,10 @@ import { AMBIENT_KINDS } from '../game/ambient-sky';
 import type { ArenaActor } from '../game/arena-rules';
 import { compassBearing } from '../game/compass';
 import { DEBUG_EVENTS } from '../game/fps-debug';
+import { perfSnapshot } from '../game/perf-overlay';
 import type { ConsoleGame } from './console-commands';
-import { baseName, decorate, dir, file, fixedDir, FsError, HOME, lookup, modeOf, normalizePath, parentPath, resolveDir, resolveFile, resolveNode, storedDir, tildePath, writeFile, type FsDir, type FsFile, type FsNode } from './console-fs';
+import { createConsoleTools } from './console-tools';
+import { baseName, decorate, dir, file, fixedDir, FsError, globPaths, HOME, lookup, modeOf, normalizePath, parentPath, resolveDir, resolveFile, resolveNode, storedDir, tildePath, writeFile, type FsDir, type FsFile, type FsNode } from './console-fs';
 import { getCheats, listCommands, runConsoleCommand, runConsoleLine, setConsolePrompt, type ConsoleCommand, type ConsoleContext, type ConsoleFiles } from './game-console';
 
 export interface FilesHost {
@@ -45,6 +52,14 @@ const HOME_SEED = () => ({
     '  echo 12 -40 > /game/player/position',
     '  rm /game/actors/<name>           removes a hostile bot',
     '  touch /game/events/artillery     calls it in',
+    '  kill 3                           the same as rm, by the number ps gives',
+    '',
+    'Commands join up with | and file names take * and ?:',
+    '  cat /game/actors/* | grep -c alive',
+    '  grep -r hostile /game/actors',
+    '  find /cfg -name "r_*"',
+    '  watch cat /game/player/position  pins it to the screen; unwatch takes it down',
+    '  fortune | cowsay',
     '',
     'This directory is yours. Save commands to a .cfg file and run it by name:',
     '  echo "weather squall; time night" > storm.cfg',
@@ -111,11 +126,25 @@ export function createConsoleFiles(host: FilesHost) {
     sector: file(() => hud.sector),
     vehicle: file(() => hud.vehicle),
   });
+  /** Online, an opponent's file says no more than the scoreboard does: not where they are or how hurt. */
+  const concealed = (actor: ArenaActor) => {
+    const hud = live()?.hud, self = hud?.arenaSelf;
+    return !!hud && !hud.debugAvailable && actor.id !== self?.id && !(self && !self.freeForAll && actor.faction === self.faction && actor.team === self.team);
+  };
   const actorSheet = (actor: ArenaActor, self: boolean) => [
     `name     ${actor.name}${self ? ' (you)' : ''}`, `kind     ${actor.bot ? 'bot' : 'player'}`, `faction  ${actor.faction}`, `role     ${actor.role}`,
-    `state    ${actor.alive ? 'alive' : `down, back in ${Math.ceil(actor.respawnIn)} s`}`, `health   ${Math.round(actor.health)}`, `armor    ${Math.round(actor.armor)}`,
-    `position ${fixed(actor.x)} ${fixed(actor.z)}`, `score    ${actor.kills} kills, ${actor.deaths} deaths`,
+    ...(concealed(actor) ? [] : [`state    ${actor.alive ? 'alive' : `down, back in ${Math.ceil(actor.respawnIn)} s`}`, `health   ${Math.round(actor.health)}`, `armor    ${Math.round(actor.armor)}`, `position ${fixed(actor.x)} ${fixed(actor.z)}`]),
+    `score    ${actor.kills} kills, ${actor.deaths} deaths`,
   ].join('\n');
+  /** Takes a living hostile bot out of a solo match, as the player's kill. */
+  const eliminate = (actor: ArenaActor) => {
+    const { engine, hud: { arenaSelf: self } } = cheating();
+    if (actor.id === self?.id) throw new FsError('EPERM', '', 'that is you');
+    if (!actor.bot) throw new FsError('EPERM', '', 'a player, not a bot');
+    if (!actor.alive) throw new FsError('EBUSY', '', 'already down');
+    if (self && !self.freeForAll && actor.faction === self.faction && actor.team === self.team) throw new FsError('EPERM', '', 'on your side');
+    if (!engine.debugEliminate(actor.id)) throw new FsError('EPERM', '', 'this mode keeps its actors');
+  };
   const actorsDir = (hud: FpsHud) => {
     const named = new Map<string, ArenaActor>();
     for (const actor of hud.arena?.actors ?? []) {
@@ -125,14 +154,7 @@ export function createConsoleFiles(host: FilesHost) {
     }
     const self = hud.arenaSelf;
     return dir(() => Object.fromEntries([...named].map(([name, actor]) => [name, file(() => actorSheet(actor, actor.id === self?.id))])), {
-      remove(name) {
-        const { engine } = cheating(), actor = named.get(name)!;
-        if (actor.id === self?.id) throw new FsError('EPERM', '', 'that is you');
-        if (!actor.bot) throw new FsError('EPERM', '', 'a player, not a bot');
-        if (!actor.alive) throw new FsError('EBUSY', '', 'already down');
-        if (self && !self.freeForAll && actor.faction === self.faction && actor.team === self.team) throw new FsError('EPERM', '', 'on your side');
-        if (!engine.debugEliminate(actor.id)) throw new FsError('EPERM', '', 'this mode keeps its actors');
-      },
+      remove(name) { eliminate(named.get(name)!); },
     });
   };
   const gameDir = dir(() => {
@@ -178,8 +200,29 @@ export function createConsoleFiles(host: FilesHost) {
     random: file(() => String(Math.floor(Math.random() * 256))),
     console: file(() => '', { write: (text, context) => context.print(text) }),
   });
+  const idle = 'idle (needs showfps fps and a game being drawn)';
+  const procDir = fixedDir({
+    fps: file(() => { const perf = perfSnapshot(); return perf ? `${fixed(perf.fps)} (1% low ${fixed(perf.lowFps)})` : idle; }),
+    frametime: file(() => { const perf = perfSnapshot(); return perf ? `${fixed(perf.frameMs, 2)} ms a frame, ${fixed(perf.workMs, 2)} ms of it on the main thread, worst ${fixed(perf.worstMs, 2)} ms` : idle; }),
+    renderer: file(() => { const counts = perfSnapshot()?.renderer; return counts ? Object.entries(counts).map(([name, value]) => `${name.padEnd(11)} ${value}`).join('\n') : idle; }),
+    meminfo: file(() => {
+      const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+      return memory ? `heap used  ${fixed(memory.usedJSHeapSize / 1048576)} MB\nheap limit ${fixed(memory.jsHeapSizeLimit / 1048576)} MB` : 'This browser does not report its memory.';
+    }),
+    uptime: file(() => fixed(performance.now() / 1000)),
+  });
+  // The match keeps only its last few feed lines, so they are gathered here whenever the log is read.
+  let feedOf: object | null = null, feedSeen = new Set<string>(), feedLog: string[] = [];
+  const killfeed = file(() => {
+    const current = live(), arena = current?.hud.arena;
+    if (current?.game !== feedOf) { feedOf = current?.game ?? null; feedSeen = new Set(); feedLog = []; }
+    for (const entry of arena?.feed ?? []) if (!feedSeen.has(entry.id)) { feedSeen.add(entry.id); feedLog.push(`[${fixed(arena!.elapsed).padStart(6)}] ${entry.text}`); }
+    feedLog = feedLog.slice(-200);
+    return feedLog.join('\n');
+  });
+  const varDir = fixedDir({ log: fixedDir({ killfeed }) });
   const homeDir = storedDir(HOME_KEY, HOME_LIMIT, HOME_SEED, name => name.endsWith('.cfg'), (text, _, context) => runScript(text, context));
-  const root = fixedDir({ bin: binDir, cfg: cfgDir, dev: devDir, game: gameDir, home: homeDir, maps: mapsDir });
+  const root = fixedDir({ bin: binDir, cfg: cfgDir, dev: devDir, game: gameDir, home: homeDir, maps: mapsDir, proc: procDir, var: varDir });
 
   // ── Shell commands ───────────────────────────────────────────────────────
 
@@ -192,6 +235,13 @@ export function createConsoleFiles(host: FilesHost) {
   const shell = (name: string, body: (args: string[], context: ConsoleContext) => void | Promise<void>): ConsoleCommand['run'] => async (args, context) => {
     try { await body(args, context); }
     catch (error) { if (error instanceof FsError) context.print(`${name}: ${error.message}`, 'error'); else throw error; }
+  };
+  /** Does each path in turn; one that is refused says so and the rest still go ahead, as with `rm *`. */
+  const each = (name: string, targets: string[], context: ConsoleContext, action: (path: string) => void) => {
+    for (const path of targets.map(absolute)) {
+      try { at(path, () => action(path)); }
+      catch (error) { if (error instanceof FsError) context.print(`${name}: ${error.message}`, 'error'); else throw error; }
+    }
   };
   const flags = (args: string[]) => ({ options: args.filter(arg => /^-[a-zA-Z]+$/.test(arg)).join(''), paths: args.filter(arg => !/^-[a-zA-Z]+$/.test(arg)) });
   const preview = (node: FsNode) => {
@@ -243,6 +293,8 @@ export function createConsoleFiles(host: FilesHost) {
         const { options, paths: [path = '.'] } = flags(args), target = absolute(path), node = at(target, () => resolveNode(root, target));
         const entries = node.kind === 'dir' ? Object.entries(node.entries()) : [[baseName(target), node] as [string, FsNode]];
         if (!entries.length) { if (target === '/game') context.print('No game is running. Start one first, for example: /maps/bishan', 'warn'); return; }
+        // Down a pipe, as a real ls: bare names, one a line.
+        if (context.piped && !options.includes('l')) { context.print(entries.map(([name]) => name).join('\n')); return; }
         if (!options.includes('l')) { context.print(entries.map(([name, child]) => decorate(name, child)).join('   ')); return; }
         const width = Math.max(...entries.map(([name, child]) => decorate(name, child).length));
         context.print(entries.map(([name, child]) => `${modeOf(child)}  ${decorate(name, child).padEnd(width)}  ${preview(child)}`.trimEnd()).join('\n'));
@@ -250,10 +302,11 @@ export function createConsoleFiles(host: FilesHost) {
     },
     {
       name: 'cat', usage: '<file>…', summary: 'Print a file: cat /game/player/health.', group: 'Files', complete: paths,
-      run: shell('cat', (args, context) => {
+      run: (args, context) => {
+        if (!args.length && context.stdin !== undefined) { context.print(context.stdin); return; }
         if (!args.length) { context.print('Usage: cat <file>', 'warn'); return; }
-        for (const path of args.map(absolute)) context.print(at(path, () => resolveFile(root, path).read()));
-      }),
+        each('cat', args, context, path => context.print(resolveFile(root, path).read()));
+      },
     },
     {
       name: 'tree', usage: '[path]', summary: 'Everything under a directory, with values: tree /game.', group: 'Files', complete: (_index, _args, partial) => completePath(partial, 'dir'),
@@ -291,7 +344,7 @@ export function createConsoleFiles(host: FilesHost) {
       run: shell('rm', (args, context) => {
         const { options, paths: targets } = flags(args);
         if (!targets.length) { context.print('Usage: rm [-r] <path>', 'warn'); return; }
-        for (const path of targets.map(absolute)) remove(path, options.includes('r'), context);
+        each('rm', targets, context, path => remove(path, options.includes('r'), context));
       }),
     },
     {
@@ -336,7 +389,9 @@ export function createConsoleFiles(host: FilesHost) {
       await node.exec(args, context); return true;
     },
     complete: partial => completePath(partial),
+    glob: pattern => globPaths(root, pattern, cwd),
   };
+  commands.push(...createConsoleTools({ root, absolute, at, shell, completePath, live, eliminate, concealed }));
 
   /** Runs ~/autoexec.cfg, saying so only when it holds a command. */
   async function autoexec(context: ConsoleContext) {

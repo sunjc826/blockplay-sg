@@ -8,6 +8,10 @@
 .game-console-entry > span { white-space:nowrap; }
 .game-console-entry { display:flex; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px solid #d9a44155; color:#d9a441; font-weight:700; }
 .game-console-entry input { flex:1; min-width:0; padding:2px 0; border:0; border-radius:0; outline:0; background:none; color:#f3f6ee; caret-color:#d9a441; font:inherit; font-weight:500; }
+/* What `watch` pins up: under the console while it is down, in the corner once it is away. Never in the way of a click. */
+.game-console-watch { position:fixed; z-index:2147483601; top:calc(env(safe-area-inset-top, 0px) + 64px); right:calc(env(safe-area-inset-right, 0px) + 12px); max-width:min(46vw, 460px); padding:6px 10px 7px; box-sizing:border-box; pointer-events:none; background:#0b120dd9; border:1px solid #d9a44166; border-left:2px solid #d9a441; color:#cfe3cf; font:500 12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; white-space:pre; overflow:hidden; text-overflow:ellipsis; }
+.game-console-watch[data-console=open] { top:calc(min(50vh, 460px) + 10px); }
+.game-console-watch-title { color:#d9a441; font-weight:700; overflow:hidden; text-overflow:ellipsis; }
 @keyframes game-console-drop { from { transform:translateY(-100%); } }
 @media (prefers-reduced-motion: reduce) { .game-console { animation:none; } }
-@media (max-width:600px) { .game-console { font-size:12px; height:min(46vh, 360px); } .game-console-entry input { font-size:16px; } }
+@media (max-width:600px) { .game-console { font-size:12px; height:min(46vh, 360px); } .game-console-watch { font-size:11px; max-width:70vw; } .game-console-watch[data-console=open] { top:calc(min(46vh, 360px) + 10px); } .game-console-entry input { font-size:16px; } }

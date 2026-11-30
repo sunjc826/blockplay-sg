@@ -18383,3 +18383,14 @@ Writes go through the commands of the same name, so the cheat gate and the onlin
 
 `lib/console-fs.ts` is the file system, `lib/console-files.ts` the tree and shell commands; `game-console.ts` gained redirection, a `ConsoleFiles` hook and the prompt.
 
+## 2026-11-30 Console pipes, patterns and unix tools
+
+After the owner agreed to a ranked list of "more classic Linux tools", the console gained pipes (`a | b`), file name patterns (unquoted `*` and `?`), and the tools that make them worth having: `grep` (with `-r`), `find`, `head`, `tail`, `wc`, `sort`, `uniq`, `tee`, `xargs`; `watch` / `unwatch` and `tail -f`, which pin a command's output to a small panel that stays on screen with the console away; `ps`, `top` and `kill <pid>` over the match's actors; `/proc` (frame counter, renderer counts, memory) and `/var/log/killfeed`; and `df`, `du`, `uptime`, `free`, `date`, `whoami`, `uname`, `history`, `which`, `man`. Unlisted: `sudo`, `fortune`, `cowsay`, `vim`. The table is in docs/PROJECT-GUIDE.md under "Unix tools".
+
+`game-console.ts` parses `|` and marks unquoted patterns; a command reads what was piped in from `context.stdin` and can tell from `context.piped` that it is not printing to the screen. `lib/console-tools.ts` holds the tools, `lib/console-watch.ts` the watch. `kill` and `rm /game/actors/*` go through the same `eliminate` as `rm` on one actor, so the cheat gate and refusals are shared; `rm` and `cat` now carry on past a path that is refused.
+
+Not built from the list: `alias`, `&&`, `sleep`, `$(...)`, `diff`, an editor, `chmod`, `ln`, and `ping` (nothing in the client measures latency). `/proc/fps`, `frametime` and `renderer` read the profiler's counters, so they say "idle" unless `showfps` is on and a game is drawing. `/var/log/killfeed` only gathers the feed when it is read, so lines that scroll out of the match's eight-line feed between reads are missed; `tail -f` reads every second.
+
+Online, `/game/actors/<opponent>`, `ps` and `top` now leave out an opponent's state, health, armour and position. Before this the actor files printed them for everyone since the file-system commit, and `watch` would have made that a live radar. Unit-tested against a HUD marked online; not exercised in a real hosted match.
+
+`pnpm test:console` passed on SwiftShader (Vite 5173, Chrome 9241, `CONSOLE_SMOKE_PACE=6`) with a pipe, a pattern and a `watch` on the position file that stayed up after the console closed. Its Tab step now types `wea`, since `w` alone is shared with `watch`, `wc`, `which` and `whoami`. The pipe-and-tools output was also looked at on the menu in the browser pane. Not exercised live: `ps`, `top`, `kill`, `rm *` and the kill feed against a real match, `/proc` with the frame counter on, the watch panel in fullscreen or on a phone.

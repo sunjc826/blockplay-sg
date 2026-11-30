@@ -76,6 +76,7 @@ try {
   assert.equal(await evaluate(entry), '', 'The backtick that opened the console is not typed into it');
   await key('w', 'KeyW', 500);
   assert.equal(await evaluate(entry), 'w', 'Letters go to the console');
+  await send('Input.insertText', { text: 'ea' });
   await key('Tab', 'Tab');
   assert.equal(await evaluate(entry), 'weather ', 'Tab completes a command');
   const weather = await run('haze; weather auto');
@@ -112,7 +113,7 @@ try {
 
   step = 'files';
   // The game as files: read state, write health, and move the player by writing a position.
-  assert.match(await run('ls /'), /bin\/\s+cfg\/\s+dev\/\s+game\/\s+home\/\s+maps\//, 'ls lists the root');
+  assert.match(await run('ls /'), /bin\/\s+cfg\/\s+dev\/\s+game\/\s+home\/\s+maps\/\s+proc\/\s+var\//, 'ls lists the root');
   assert.match(await run('cat /game/player/health /game/mode'), /1000\ntraining/, 'cat reads the running game');
   assert.match(await run('echo 250 > /game/player/health; cat /game/player/health'), /\n250\s*$/, 'Writing health sets it');
   assert.match(await run('echo 1000 > /game/player/health; cat /game/player/health'), /\n1000\s*$/);
@@ -126,12 +127,22 @@ try {
   assert.match(await run('cd /game/player; pwd'), /\/game\/player\s*$/);
   assert.equal(await evaluate(`document.querySelector('.game-console-entry span').textContent`), '/game/player ]', 'The prompt shows the directory');
   await screenshot('files');
+  // Pipes and patterns, then a watch that has to outlive the console.
+  assert.match(await run('ls / | wc -l'), /\n8\s*$/, 'A pipe counts the root');
+  assert.match(await run('echo /game/player/he* | cat'), /\n\/game\/player\/health\s*$/, 'A pattern is filled in');
+  assert.match(await run('watch cat /game/player/position'), /Watching "cat \/game\/player\/position"/);
+  await wait(`/\\d/.test(document.querySelector('.game-console-watch')?.textContent ?? '')`);
   assert.match(await run('showfps off; cheats 0'), /health back to normal\. This game still pays nothing/);
   await key('Escape', 'Escape');
   await wait(`!${isOpen}`);
   await wait(`document.querySelector('.fps-game').dataset.health === '100.0'`);
   await delay(800);
   const resumed = await evaluate(phase('playing'));
+  const pinned = await evaluate(`document.querySelector('.game-console-watch')?.textContent ?? ''`);
+  const at = /position(-?\d+\.\d\d) (-?\d+\.\d\d)$/.exec(pinned);
+  assert.ok(at, `The watch panel stays up with the console away (${pinned})`);
+  assert.ok(Math.hypot(Number(at[1]) - moved.x, Number(at[2]) - moved.z) < .5, 'The watch panel shows where the player is');
+  await screenshot('watch');
   if (resumed) { const landed = await evaluate(where); assert.ok(Math.hypot(landed.x - moved.x, landed.z - moved.z) < .5, `The player stays where the position file put them (${JSON.stringify(landed)} vs ${JSON.stringify(moved)})`); }
 
   assert.deepEqual(errors, [], `No page errors (${errors.join('; ')})`);

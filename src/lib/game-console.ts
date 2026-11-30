@@ -5,9 +5,10 @@
  *
  * A line is split on `;` into commands and on spaces into arguments; double
  * quotes keep spaces. Commands marked `cheat` run only while `cheats` is on.
- * `> path` and `>> path` send what a command prints to a file instead, and a
- * name that is no command may be a file to run: both are the business of
- * whoever calls `setConsoleFiles` (`console-files.ts`).
+ * `a | b` hands what `a` prints to `b` as its input. `> path` and `>> path` send
+ * what a command prints to a file instead, an unquoted `*` or `?` is matched
+ * against file names, and a name that is no command may be a file to run: those
+ * three are the business of whoever calls `setConsoleFiles` (`console-files.ts`).
  */
 export type ConsoleTone = 'input' | 'info' | 'ok' | 'warn' | 'error';
 export interface ConsoleLine { id: number; tone: ConsoleTone; text: string }
@@ -15,6 +16,10 @@ export interface ConsoleContext {
   print(text: string, tone?: ConsoleTone): void;
   /** Puts the console away, for commands that hand the screen to something else. */
   close(): void;
+  /** What the command before a `|` printed. Undefined when nothing is piped in. */
+  stdin?: string;
+  /** What is printed goes to another command or a file, not the screen. */
+  piped?: boolean;
 }
 export interface ConsoleCommand {
   name: string;
@@ -36,8 +41,11 @@ export interface ConsoleFiles {
   /** A name that is no command: true when it was a file and has been run. */
   run(name: string, args: string[], context: ConsoleContext): boolean | Promise<boolean>;
   complete(partial: string): readonly string[];
+  /** The paths an unquoted `*` or `?` pattern picks out; none leaves the word as typed. */
+  glob(pattern: string): readonly string[];
 }
-export interface ConsoleInvocation { args: string[]; redirect?: { path: string; append: boolean } }
+/** One command, the commands it pipes into, and the file the last of them writes to. */
+export interface ConsoleInvocation { args: string[]; pipe?: string[][]; redirect?: { path: string; append: boolean } }
 
 const MAX_LINES = 300, MAX_HISTORY = 50;
 const HISTORY_KEY = 'blockplay-sg-console-history-v1', CHEATS_KEY = 'blockplay.console-cheats.v1';
@@ -89,28 +97,40 @@ export function setCheats(on: boolean) {
 }
 export function onCheatsChange(listener: (on: boolean) => void) { cheatListeners.add(listener); return () => { cheatListeners.delete(listener); }; }
 
-/** As `parseConsoleLine`, keeping each command's `> path` or `>> path`. */
-export function parseConsoleInvocations(line: string): ConsoleInvocation[] {
+// An unquoted * or ? is kept apart from a quoted one until the words are matched against file names.
+const STAR = '\uE000', MARK = '\uE001';
+const plain = (word: string) => word.replaceAll(STAR, '*').replaceAll(MARK, '?');
+function parse(line: string): ConsoleInvocation[] {
   const result: ConsoleInvocation[] = [];
-  let args: string[] = [], word = '', quoted = false, started = false, redirect: { path: string; append: boolean } | undefined, target = false;
+  let stages: string[][] = [[]], word = '', quoted = false, started = false, redirect: { path: string; append: boolean } | undefined, target = false;
   const endWord = () => {
-    if (started) { if (target && redirect) { redirect.path = word; target = false; } else args.push(word); }
+    if (started) { if (target && redirect) { redirect.path = plain(word); target = false; } else stages[stages.length - 1].push(word); }
     word = ''; started = false;
   };
-  const endCommand = () => { endWord(); if (args.length) result.push(redirect?.path ? { args, redirect } : { args }); args = []; redirect = undefined; target = false; };
+  const endCommand = () => {
+    endWord();
+    const [args, ...pipe] = stages.filter(stage => stage.length);
+    if (args) result.push({ args, ...(pipe.length ? { pipe } : {}), ...(redirect?.path ? { redirect } : {}) });
+    stages = [[]]; redirect = undefined; target = false;
+  };
   for (const char of line) {
     if (char === '"') { quoted = !quoted; started = true; }
     else if (!quoted && char === ';') endCommand();
+    else if (!quoted && char === '|') { endWord(); stages.push([]); }
     else if (!quoted && char === '>') {
       endWord();
       // A second > straight after the first appends.
       if (target && redirect) redirect.append = true; else { redirect = { path: '', append: false }; target = true; }
     }
     else if (!quoted && /\s/.test(char)) endWord();
-    else { word += char; started = true; }
+    else { word += quoted ? char : char === '*' ? STAR : char === '?' ? MARK : char; started = true; }
   }
   endCommand();
   return result;
+}
+/** As `parseConsoleLine`, keeping each command's `| next` and `> path` or `>> path`. */
+export function parseConsoleInvocations(line: string): ConsoleInvocation[] {
+  return parse(line).map(({ args, pipe, ...rest }) => ({ args: args.map(plain), ...(pipe ? { pipe: pipe.map(stage => stage.map(plain)) } : {}), ...rest }));
 }
 /** `a "b c"; d` → [['a', 'b c'], ['d']]. An unclosed quote runs to the end of the line. */
 export const parseConsoleLine = (line: string): string[][] => parseConsoleInvocations(line).map(command => command.args);
@@ -146,17 +166,30 @@ export async function runConsoleCommand([name, ...args]: string[], to: ConsoleCo
   catch (error) { to.print(`${command.name} failed: ${failure(error)}`, 'error'); }
 }
 
+/** The words with file patterns filled in. The command's own name is left alone. */
+const expand = (words: string[]) => words.flatMap((word, index) => {
+  if (!index || !word.includes(STAR) && !word.includes(MARK)) return [plain(word)];
+  const found = files?.glob(plain(word)) ?? [];
+  return found.length ? found : [plain(word)];
+});
+
 /** Runs a line without echoing or remembering it, as a script file does for each of its lines. */
 export async function runConsoleLine(line: string, to: ConsoleContext = context) {
-  const invocations = parseConsoleInvocations(line);
-  for (const [index, { args, redirect }] of invocations.entries()) {
+  for (const [index, { args, pipe = [], redirect }] of parse(line).entries()) {
     // A turn of the event loop between commands, so the next one sees what the last one changed
     // once the screen has caught up: `echo 500 > /game/player/health; cat /game/player/health`.
     if (index) await new Promise(resolve => setTimeout(resolve));
-    if (!redirect) { await runConsoleCommand(args, to); continue; }
-    // Only what the command says goes to the file; warnings and errors still reach the screen.
-    const said: string[] = [];
-    await runConsoleCommand(args, { ...to, print: (text, tone = 'info') => { if (tone === 'info' || tone === 'ok') said.push(text); else to.print(text, tone); } });
+    const stages = [args, ...pipe];
+    let said: string[] = [], stdin: string | undefined;
+    for (const [at, stage] of stages.entries()) {
+      // Only what a command says goes down the pipe or to the file; warnings and errors still reach the screen.
+      const kept = at < stages.length - 1 || !!redirect, heard: string[] = [];
+      await runConsoleCommand(expand(stage), kept
+        ? { ...to, stdin, piped: true, print: (text, tone = 'info') => { if (tone === 'info' || tone === 'ok') heard.push(text); else to.print(text, tone); } }
+        : { ...to, stdin });
+      said = heard; stdin = heard.join('\n');
+    }
+    if (!redirect) continue;
     if (!files) { to.print('There is nowhere to write to.', 'error'); continue; }
     try { files.write(redirect.path, said.join('\n'), redirect.append, to); }
     catch (error) { to.print(failure(error), 'error'); }
@@ -187,7 +220,7 @@ const commonPrefix = (words: readonly string[]) => words.reduce((prefix, word) =
  * the next Tab goes on into it.
  */
 export function completeConsole(input: string): { value: string; options: string[] } {
-  const cut = input.lastIndexOf(';') + 1, head = input.slice(0, cut), tail = input.slice(cut).replace(/^\s+/, '');
+  const cut = Math.max(input.lastIndexOf(';'), input.lastIndexOf('|')) + 1, head = input.slice(0, cut), tail = input.slice(cut).replace(/^\s+/, '');
   const lead = input.slice(cut, input.length - tail.length);
   const fresh = tail === '' || /\s$/.test(tail), words = parseConsoleLine(tail)[0] ?? [];
   // After a > the word is a file to write to, whatever the command.

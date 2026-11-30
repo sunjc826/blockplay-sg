@@ -23,6 +23,7 @@ import { TIMES_OF_DAY } from '../game/world-lighting';
 import type { WorldZoneId } from '../game/world-zones';
 import { getEffectsVolume, setEffectsVolume } from './effects-volume';
 import { createConsoleFiles } from './console-files';
+import { stopWatch } from './console-watch';
 import { clearConsole, consolePrint, getCheats, getCommand, listCommands, onCheatsChange, onConsoleToggle, registerCommand, setCheats, setConsoleFiles, setConsoleOpen, type ConsoleCommand, type ConsoleContext } from './game-console';
 import { getMusicVolume, setMusicVolume } from './music';
 import { requestLeave } from './navigation-guard';
@@ -150,7 +151,7 @@ function go(route: Route, context: ConsoleContext, before?: () => void) {
   requestLeave(() => { before?.(); if (routeFromPath(window.location.pathname) !== route) transitionTo(route, true); });
 }
 
-const GROUP_ORDER = ['Console', 'Files', 'Travel', 'Game', 'World', 'Video', 'Sound', 'Controls', 'Cheats'];
+const GROUP_ORDER = ['Console', 'Files', 'Text', 'System', 'Travel', 'Game', 'World', 'Video', 'Sound', 'Controls', 'Cheats'];
 function buildCommands(): ConsoleCommand[] {
   variables.length = 0;
   const general: ConsoleCommand[] = [
@@ -171,7 +172,7 @@ function buildCommands(): ConsoleCommand[] {
           const width = Math.max(...members.map(command => command.name.length));
           context.print(members.map(command => `  ${command.name.padEnd(width)}  ${command.summary}${command.cheat ? ' *' : ''}`).join('\n'));
         }
-        context.print('* needs cheats 1.  A setting typed alone shows its value.  Tab completes, ↑ recalls, ; chains, > writes to a file.\nThe game is also laid out as files: cat ~/readme.txt');
+        context.print('* needs cheats 1.  A setting typed alone shows its value.  Tab completes, ↑ recalls, ; chains, | pipes, > writes to a file, * matches file names.\nThe game is also laid out as files: cat ~/readme.txt');
       },
     },
     { name: 'clear', summary: 'Empty the scrollback.', group: 'Console', run: () => clearConsole() },
@@ -378,7 +379,7 @@ export function installConsoleCommands() {
   const removals = buildCommands().map(registerCommand);
   const fileSystem = createConsoleFiles({ game: () => game, variables: () => variables });
   removals.push(...fileSystem.commands.map(registerCommand), setConsoleFiles(fileSystem.files));
-  removals.push(onCheatsChange(on => { if (on) tainted = true; }));
+  removals.push(onCheatsChange(on => { if (on) tainted = true; }), stopWatch);
   removals.push(onConsoleToggle(open => {
     const engine = game?.engine();
     if (open) {

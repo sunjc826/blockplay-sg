@@ -47,7 +47,7 @@ describe('redirection', () => {
 
 describe('walking the tree', () => {
   it('lists the root and follows cd in the prompt', async () => {
-    expect(await run('ls /')).toBe('bin/   cfg/   dev/   game/   home/   maps/');
+    expect(await run('ls /')).toBe('bin/   cfg/   dev/   game/   home/   maps/   proc/   var/');
     expect(getConsoleState().prompt).toBe('~ ]');
     expect(await run('cd /cfg/video; pwd')).toBe('/cfg/video');
     expect(getConsoleState().prompt).toBe('/cfg/video ]');

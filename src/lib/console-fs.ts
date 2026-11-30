@@ -36,6 +36,8 @@ export interface FsDir {
   create?(name: string, kind: 'file' | 'dir'): FsNode;
   /** Absent where nothing can be removed. Throws an FsError to refuse. */
   remove?(name: string, context: ConsoleContext): void;
+  /** Present where the directory is real storage with a size, for `df`. */
+  usage?(): { used: number; limit: number };
 }
 export type FsNode = FsFile | FsDir;
 
@@ -103,6 +105,30 @@ export function writeFile(root: FsDir, path: string, text: string, append: boole
   catch (error) { try { made?.remove?.(baseName(path), context); } catch { /* The refusal is what matters. */ } throw error; }
 }
 
+/** A `*` and `?` pattern for one name, as a test. */
+export function globMatcher(pattern: string): (name: string) => boolean {
+  const source = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]');
+  const test = new RegExp(`^${source}$`);
+  return name => test.test(name);
+}
+/** The paths a pattern picks out, spelled the way it was: `actors/*` stays relative. None when nothing matches. */
+export function globPaths(root: FsDir, pattern: string, cwd: string): string[] {
+  const parts = pattern.split('/'), rooted = parts[0] === '';
+  const exists = (path: string) => { try { return lookup(root, normalizePath(path, cwd)); } catch { return null; } };
+  let found = [''];
+  parts.forEach((part, index) => {
+    if (rooted && !index) return;
+    const join = (prefix: string, name: string) => index ? `${prefix}/${name}` : name;
+    if (!/[*?]/.test(part)) { found = found.map(prefix => join(prefix, part)); return; }
+    const matches = globMatcher(part);
+    found = found.flatMap(prefix => {
+      const node = exists(prefix || (rooted ? '/' : '.'));
+      return node?.kind === 'dir' ? Object.keys(node.entries()).filter(matches).sort().map(name => join(prefix, name)) : [];
+    });
+  });
+  return found.filter(path => exists(path));
+}
+
 /** `drwx`, `-rw-`, `-r-x`: what `ls -l` shows. */
 export const modeOf = (node: FsNode) => node.kind === 'dir' ? `dr${node.create || node.remove ? 'w' : '-'}x` : `-r${node.write ? 'w' : '-'}${node.exec ? 'x' : '-'}`;
 /** A name as `ls` shows it: `dir/`, `runnable*`. */
@@ -155,6 +181,7 @@ export function storedDir(key: string, limit: number, seed: () => Record<string,
   });
   // Looked up afresh each time, so a cleared cache (tests) or another tab's write is picked up on reload.
   return dir(() => view(load(), HOME).entries(), {
+    usage: () => ({ used: JSON.stringify(load()).length, limit }),
     create: (name, kind) => view(load(), HOME).create!(name, kind),
     remove: (name, context) => view(load(), HOME).remove!(name, context),
   });

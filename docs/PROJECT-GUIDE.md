@@ -223,6 +223,8 @@ by the route the named command takes, cheat gate included.
 | `/game` | The game on screen; empty at the menus. `mode`, `phase`, `district` (writing a district loads it), `player/`, `sky/`, and where the mode has them `actors/`, `events/`, `levolution/` |
 | `/home` (`~`) | Your own files, kept in this browser (64 KB). Starts with `readme.txt` and `autoexec.cfg` |
 | `/maps/<district>` | `cat` describes it; typing its path loads it |
+| `/proc` | `fps`, `frametime`, `renderer` (these three need `showfps` on and a game being drawn), `meminfo`, `uptime` |
+| `/var/log/killfeed` | The match's feed, gathered each time the file is read |
 
 `command > file` writes what a command prints to a file and `>>` appends. A
 file that runs is marked `*` by `ls`: typing its path runs it, and so does
@@ -239,11 +241,35 @@ never a player, an ally or yourself), and `touch /game/events/artillery`.
 `mv /game/player /maps/bishan` travels. Without cheats these answer
 "Operation not permitted (needs cheats 1)".
 
+#### Unix tools
+
+`a | b` gives what `a` prints to `b`; warnings and errors still go to the
+screen. An unquoted `*` or `?` in any word after the command is matched against
+file names, and left as typed when nothing matches. Down a pipe `ls` prints
+bare names, one a line.
+
+| Tools | Notes |
+| --- | --- |
+| `grep [-ivcnr]`, `head`, `tail`, `wc`, `sort [-rnu]`, `uniq [-c]`, `tee`, `xargs`, `cat` | Filters: they read the files named, or what is piped in. `grep -r` and `find [-name] [-type]` walk a directory |
+| `watch [-n seconds] <command>`, `unwatch` | Runs a line every second (0.5 s at the least) and pins what it prints to a panel that stays up with the console away. One watch at a time. A line with a pipe is quoted: `watch "ls /game/actors \| wc -l"`. `tail -f <file>` is a watch on that file |
+| `ps`, `top`, `kill <pid>` | The match as a process table: `R` up, `Z` down, numbered in the match's own order; `top` ranks by kills. `kill` is `rm` on the actor's file, with the same cheat gate and refusals |
+| `df`, `du`, `uptime`, `free`, `date`, `whoami`, `uname`, `history`, `which`, `man` | `df` shows how full `/home` is |
+
+In an online match an opponent's file under `/game/actors`, and their row in
+`ps` and `top`, leave out state, health, armour and position: the console
+shows no more of them than the scoreboard does.
+
+`rm /game/actors/*` removes every hostile bot standing and names each actor it
+left. Unlisted: `sudo` (runs the command once cheats are on), `fortune`,
+`cowsay`, and `vim` and its rivals.
+
 `lib/console-fs.ts` is the file system itself (paths, nodes, errors, the stored
 home directory) and `lib/console-files.ts` the tree and the shell commands. A
 new file is one more entry in the directory it belongs to there. The engine
 hooks behind the writes are `debugSetHealth`, `debugTeleport` and
 `debugEliminate` (`eliminateActor` in the match simulation).
+`lib/console-tools.ts` holds the unix tools and `lib/console-watch.ts` the
+watch, whose panel `components/GameConsole.tsx` draws.
 
 `lib/game-console.ts` is the registry, parser, completion and history;
 `lib/console-commands.ts` holds the commands and the link to the game on screen
@@ -905,7 +931,7 @@ Browser checks require a running app and a separate Chrome profile with remote d
 | `pnpm test:arena:solo`, `test:expedition` | 5175 / 9228 | See script headers for origin overrides |
 | `pnpm test:combat-events` | 5175 / 9228 | Debug truck, helicopter and barrage in a real expedition, then an unattended soak (`COMBAT_SMOKE_SOAK` seconds, default 150) that needs a strike from the director |
 | `pnpm test:touch` | 5175 / 9224 | Thumb sticks, analog pace, trigger-drag aim and the district sticks, in an emulated phone. `TOUCH_SMOKE_PACE=4` on a software renderer |
-| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: pause and resume, typing kept from the game, cheats behind `cheats 1`, health and position written through `/game/player`. `CONSOLE_SMOKE_PACE=4` on a software renderer |
+| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: pause and resume, typing kept from the game, cheats behind `cheats 1`, health and position written through `/game/player`, a pipe, and a `watch` panel that outlives the console. `CONSOLE_SMOKE_PACE=4` on a software renderer |
 | `pnpm test:fullscreen:mobile` | 5175 / 9224 | Immersive phone play in both orientations: the scene owns the screen and the HUD stays inside a stand-in safe area |
 
 Use the normal development build for full-feature browser checks; the Sites build intentionally disables online features. `pnpm test:adventure --live` spends real model credits for text checks; other failure/voice checks remain mocked. Actual microphone and listening quality need human verification.
