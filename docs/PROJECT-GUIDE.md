@@ -237,7 +237,7 @@ With `cheats 1` in solo play, `/game` can be written to:
 `echo 12 -40 > /game/player/position` (or `x` and `z` alone; it stands you on
 the highest footing there and refuses where nobody on foot fits),
 `rm /game/actors/<name>` (removes a living hostile bot, credited as your kill;
-never a player or yourself, and an ally only with `sudo`), and `touch /game/events/artillery`.
+never another player, and an ally or yourself only with `sudo`), and `touch /game/events/artillery`.
 `mv /game/player /maps/bishan` travels. Without cheats these answer
 "Operation not permitted (needs cheats 1)".
 
@@ -268,8 +268,9 @@ out, so the console shows no more of them than the scoreboard does.
 
 `sudo <command>` runs a command as root. It needs cheats on (so the game pays
 nothing), and then it reads the closed files, online included, and lets `rm`
-and `kill` take a bot on your own side in solo play. It never changes an
-online match, and a player or yourself stay refused. As in a real shell,
+and `kill` take a bot on your own side, or you, in solo play: `sudo rm
+/game/actors/*` leaves nobody standing. It never changes an online match, and
+another player stays refused. As in a real shell,
 `sudo` covers the command and not a `>` after it.
 
 `rm /game/actors/*` removes every hostile bot standing and names each actor it

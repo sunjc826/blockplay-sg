@@ -930,10 +930,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     publishMeals(entry);
   }
-  /** Debug, solo only: the player's console removes a living bot. Whether it counts as their kill is hurtActor's call, as for any hit. */
+  /** Debug, solo only: the player's console removes a living bot, or the player themselves. Whether a bot counts as their kill is hurtActor's call, as for any hit; their own death is self-inflicted, as with their own grenade. */
   function eliminateActor(id: string, target: string) {
     const by = members.get(id), victim = members.get(target);
-    if (!by || by.actor.bot || !victim?.actor.bot || !victim.actor.alive) return;
+    if (!by || by.actor.bot || !victim?.actor.alive || !victim.actor.bot && victim !== by) return;
     hurtActor(victim, 1e6, by, 'Console', undefined, false, true);
   }
   function setPlayerHealthMultiplier(id: string, multiplier: 1 | 5 | 10, regeneration = false) {
@@ -1264,7 +1264,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; victim.meals = undefined; delete victim.actor.food;
       if (attacker && attacker !== victim) attacker.actor.kills++;
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
-      announce(cause && !attacker ? `${cause} killed ${victim.actor.name}` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`, attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'));
+      announce(cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`, attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'));
       if (attacker && attacker !== victim) bark(attacker, 'kill');
       // The nearest of their own side who saw it go down says so.
       const witness = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= 30)

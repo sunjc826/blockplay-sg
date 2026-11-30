@@ -93,12 +93,15 @@ describe('arena runtime authority and renderer bridge', () => {
     try {
       const before = runtime.update(0.02, input(-20, 70)), bot = before.snapshot!.actors.find(a => a.bot)!;
       expect(bot.alive).toBe(true);
-      expect(runtime.eliminateActor(before.self!.id)).toBe(true);
-      expect(runtime.update(0.02, input(-20, 70)).self).toMatchObject({ alive: true, kills: 0 });
       expect(runtime.eliminateActor(bot.id)).toBe(true);
       const after = runtime.update(0.02, input(-20, 70));
       expect(after.snapshot!.actors.find(a => a.id === bot.id)).toMatchObject({ alive: false, health: 0, deaths: 1 });
-      expect(after.self!.kills).toBe(1);
+      expect(after.self).toMatchObject({ alive: true, kills: 1, deaths: 0 });
+      // Their own actor too: a self-inflicted death, and nobody's kill.
+      expect(runtime.eliminateActor(before.self!.id)).toBe(true);
+      const fallen = runtime.update(0.02, input(-20, 70));
+      expect(fallen.self).toMatchObject({ alive: false, health: 0, kills: 1, deaths: 1 });
+      expect(fallen.snapshot!.feed.at(-1)).toMatchObject({ text: 'Explorer ownself kill ownself', killerId: before.self!.id, victimId: before.self!.id, cause: 'Console' });
       expect(host.eliminateActor(bot.id)).toBe(false);
     } finally { runtime.dispose(); host.dispose(); }
   });

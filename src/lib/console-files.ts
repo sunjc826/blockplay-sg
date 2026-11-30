@@ -21,7 +21,7 @@
  * An actor is a directory of one-value files, as in sysfs, with `stat` as the
  * whole of it in one read. Online, the files that would say where an opponent
  * is or how hurt are closed (`----`, Permission denied). `sudo`, which needs
- * cheats on, reads them anyway and may remove a bot on your own side; it never
+ * cheats on, reads them anyway and may remove a bot on your own side or you; it never
  * changes an online match.
  */
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
@@ -56,7 +56,7 @@ const HOME_SEED = () => ({
     'With cheats 1, in a solo game:',
     '  echo 500 > /game/player/health',
     '  echo 12 -40 > /game/player/position',
-    '  rm /game/actors/<name>           removes a hostile bot (sudo rm, one on your side)',
+    '  rm /game/actors/<name>           removes a hostile bot (sudo rm: one on your side, or you)',
     '  touch /game/events/artillery     calls it in',
     '  kill 3                           the same as rm, by the number ps gives',
     '',
@@ -81,7 +81,7 @@ const numbers = (text: string) => text.trim().split(/[\s,]+/).filter(Boolean).ma
 
 export function createConsoleFiles(host: FilesHost) {
   let cwd = HOME, scriptDepth = 0, rootDepth = 0;
-  /** Runs something as root: what `sudo` does. Closed files open, and a bot on your side can be removed. */
+  /** Runs something as root: what `sudo` does. Closed files open, and a bot on your side, or you, can be removed. */
   const asRoot = async (action: () => void | Promise<void>) => { rootDepth++; try { await action(); } finally { rootDepth--; } };
   const absolute = (path: string) => normalizePath(path, cwd);
   const command = (args: string[]) => (context: ConsoleContext, rest: string[] = []) => runConsoleCommand([...args, ...rest], context);
@@ -161,10 +161,10 @@ export function createConsoleFiles(host: FilesHost) {
   /** Takes a living hostile bot out of a solo match, as the player's kill. */
   const eliminate = (actor: ArenaActor) => {
     const { engine, hud: { arenaSelf: self } } = cheating();
-    if (actor.id === self?.id) throw new FsError('EPERM', '', 'that is you');
-    if (!actor.bot) throw new FsError('EPERM', '', 'a player, not a bot');
+    const own = actor.id === self?.id;
+    if (!actor.bot && !own) throw new FsError('EPERM', '', 'a player, not a bot');
     if (!actor.alive) throw new FsError('EBUSY', '', 'already down');
-    if (sameSide(actor, self) && !rootDepth) throw new FsError('EPERM', '', 'on your side; sudo insists');
+    if ((own || sameSide(actor, self)) && !rootDepth) throw new FsError('EPERM', '', `${own ? 'that is you' : 'on your side'}; sudo insists`);
     if (!engine.debugEliminate(actor.id)) throw new FsError('EPERM', '', 'this mode keeps its actors');
   };
   const actorsDir = (hud: FpsHud) => {

@@ -32,7 +32,7 @@ export default function DeathRecap({ recap, respawnIn, touch, onSkip, onMenu, on
     ['Longest kill', life.longestKill ? `${life.longestKill} m` : '–'],
   ];
   const total = attackers.reduce((most, entry) => Math.max(most, entry.damage), 1);
-  const headline = recap.selfInflicted ? 'Self-inflicted' : killer?.friendly ? 'Friendly fire' : 'Killed by';
+  const headline = recap.selfInflicted ? 'Ownself kill ownself' : killer?.friendly ? 'Friendly fire' : 'Killed by';
   return <section data-ai-screen="death-recap" data-ai-title="Defeated · respawn options" className="death-recap" role="status" aria-label={`${headline} ${killer?.name ?? recap.cause}`} data-recap-serial={recap.serial} data-has-killer={!!killer}>
     <div className="death-recap-flash" key={recap.serial} />
     <header className="death-recap-head">

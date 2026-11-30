@@ -66,11 +66,11 @@ describe('file name patterns', () => {
     const { engine } = fakeGame();
     const said = await run('cheats 1; rm /game/actors/*');
     expect(engine.debugEliminate.mock.calls).toEqual([['b2']]);
-    expect(said).toMatch(/you: Operation not permitted \(that is you\)/);
+    expect(said).toMatch(/you: Operation not permitted \(that is you; sudo insists\)/);
     expect(said).toMatch(/cpl-tan: Operation not permitted \(on your side; sudo insists\)/);
     expect(said).toMatch(/merc-vane-2: Device or resource busy \(already down\)/);
-    expect(await run('sudo rm /game/actors/cpl-tan /game/actors/you')).toBe('rm: /game/actors/you: Operation not permitted (that is you)');
-    expect(engine.debugEliminate.mock.calls).toEqual([['b2'], ['b1']]);
+    expect(await run('sudo rm /game/actors/cpl-tan /game/actors/you')).toBe('');
+    expect(engine.debugEliminate.mock.calls).toEqual([['b2'], ['b1'], ['me']]);
   });
 });
 
@@ -108,7 +108,7 @@ describe('the match as processes', () => {
     expect(await run('ps')).toMatch(/^ PID  STAT[^\n]+\n   1  R[^\n]+You \(you\)\n   2  R[^\n]+Cpl Tan\n   3  R[^\n]+Merc Vane\n   4  Z[^\n]+Merc Vane$/);
     expect(await run('top')).toMatch(/^up 1:15 · 4 in the match, 3 standing\n[^\n]+\n   3 [^\n]+\n   1 /);
     expect(await run('kill 3')).toBe('kill: (3) - Operation not permitted (needs cheats 1)');
-    expect(await run('cheats 1; kill -9 3 1 99')).toMatch(/Killed Merc Vane\.\nkill: \(1\) - Operation not permitted \(that is you\)\nkill: \(99\) - No such process$/);
+    expect(await run('cheats 1; kill -9 3 1 99')).toMatch(/Killed Merc Vane\.\nkill: \(1\) - Operation not permitted \(that is you; sudo insists\)\nkill: \(99\) - No such process$/);
     expect(engine.debugEliminate.mock.calls).toEqual([['b2']]);
   });
   it('shows no more of an opponent online than the scoreboard does', async () => {
