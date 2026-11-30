@@ -17,6 +17,12 @@
  *
  * Anything that changes a running game (health, position, removing a bot,
  * calling an event) needs `cheats 1`, exactly as the commands do.
+ *
+ * An actor is a directory of one-value files, as in sysfs, with `stat` as the
+ * whole of it in one read. Online, the files that would say where an opponent
+ * is or how hurt are closed (`----`, Permission denied). `sudo`, which needs
+ * cheats on, reads them anyway and may remove a bot on your own side; it never
+ * changes an online match.
  */
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
 import { locations } from '../data/locations';
@@ -50,13 +56,14 @@ const HOME_SEED = () => ({
     'With cheats 1, in a solo game:',
     '  echo 500 > /game/player/health',
     '  echo 12 -40 > /game/player/position',
-    '  rm /game/actors/<name>           removes a hostile bot',
+    '  rm /game/actors/<name>           removes a hostile bot (sudo rm, one on your side)',
     '  touch /game/events/artillery     calls it in',
     '  kill 3                           the same as rm, by the number ps gives',
     '',
     'Commands join up with | and file names take * and ?:',
-    '  cat /game/actors/* | grep -c alive',
-    '  grep -r hostile /game/actors',
+    '  cat /game/actors/*/state | grep -c alive',
+    '  cat /game/actors/*/stat          each actor in one read',
+    '  grep -r mercenaries /game/actors',
     '  find /cfg -name "r_*"',
     '  watch cat /game/player/position  pins it to the screen; unwatch takes it down',
     '  fortune | cowsay',
@@ -73,7 +80,9 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 const numbers = (text: string) => text.trim().split(/[\s,]+/).filter(Boolean).map(Number);
 
 export function createConsoleFiles(host: FilesHost) {
-  let cwd = HOME, scriptDepth = 0;
+  let cwd = HOME, scriptDepth = 0, rootDepth = 0;
+  /** Runs something as root: what `sudo` does. Closed files open, and a bot on your side can be removed. */
+  const asRoot = async (action: () => void | Promise<void>) => { rootDepth++; try { await action(); } finally { rootDepth--; } };
   const absolute = (path: string) => normalizePath(path, cwd);
   const command = (args: string[]) => (context: ConsoleContext, rest: string[] = []) => runConsoleCommand([...args, ...rest], context);
   /** A file that runs a command when its path is typed, or when it is touched. */
@@ -126,23 +135,36 @@ export function createConsoleFiles(host: FilesHost) {
     sector: file(() => hud.sector),
     vehicle: file(() => hud.vehicle),
   });
-  /** Online, an opponent's file says no more than the scoreboard does: not where they are or how hurt. */
-  const concealed = (actor: ArenaActor) => {
+  const sameSide = (actor: ArenaActor, self: ArenaActor | null | undefined) => !!self && !self.freeForAll && actor.faction === self.faction && actor.team === self.team;
+  /** Online, an opponent's files say no more than the scoreboard does: not where they are or how hurt. */
+  const closed = (actor: ArenaActor) => {
     const hud = live()?.hud, self = hud?.arenaSelf;
-    return !!hud && !hud.debugAvailable && actor.id !== self?.id && !(self && !self.freeForAll && actor.faction === self.faction && actor.team === self.team);
+    return !!hud && !hud.debugAvailable && actor.id !== self?.id && !sameSide(actor, self);
   };
-  const actorSheet = (actor: ArenaActor, self: boolean) => [
-    `name     ${actor.name}${self ? ' (you)' : ''}`, `kind     ${actor.bot ? 'bot' : 'player'}`, `faction  ${actor.faction}`, `role     ${actor.role}`,
-    ...(concealed(actor) ? [] : [`state    ${actor.alive ? 'alive' : `down, back in ${Math.ceil(actor.respawnIn)} s`}`, `health   ${Math.round(actor.health)}`, `armor    ${Math.round(actor.armor)}`, `position ${fixed(actor.x)} ${fixed(actor.z)}`]),
-    `score    ${actor.kills} kills, ${actor.deaths} deaths`,
-  ].join('\n');
+  /** Closed, and not being read as root. */
+  const concealed = (actor: ArenaActor) => !rootDepth && closed(actor);
+  /** One value a file, and `stat` for all of them at one moment. */
+  const actorDir = (actor: ArenaActor, self: boolean): FsDir => {
+    const open: [string, () => string][] = [['name', () => actor.name], ['kind', () => actor.bot ? 'bot' : 'player'], ['faction', () => actor.faction], ['role', () => actor.role]];
+    const guarded: [string, () => string][] = [
+      ['state', () => actor.alive ? 'alive' : `down, back in ${Math.ceil(actor.respawnIn)} s`], ['health', () => String(Math.round(actor.health))],
+      ['armor', () => String(Math.round(actor.armor))], ['position', () => `${fixed(actor.x)} ${fixed(actor.z)}`],
+    ];
+    const score: [string, () => string][] = [['kills', () => String(actor.kills)], ['deaths', () => String(actor.deaths)]];
+    const stat = () => [...open, ...(concealed(actor) ? [] : guarded), ...score].map(([name, read]) => `${name.padEnd(8)} ${read()}${name === 'name' && self ? ' (you)' : ''}`).join('\n');
+    return { ...fixedDir(Object.fromEntries<FsNode>([
+      ...[...open, ...score].map(([name, read]): [string, FsNode] => [name, file(read)]),
+      ...guarded.map(([name, read]): [string, FsNode] => [name, file(() => { if (concealed(actor)) throw new FsError('EACCES', '', 'an opponent, in an online match'); return read(); }, { locked: () => closed(actor) })]),
+      ['stat', file(stat)],
+    ])), single: true };
+  };
   /** Takes a living hostile bot out of a solo match, as the player's kill. */
   const eliminate = (actor: ArenaActor) => {
     const { engine, hud: { arenaSelf: self } } = cheating();
     if (actor.id === self?.id) throw new FsError('EPERM', '', 'that is you');
     if (!actor.bot) throw new FsError('EPERM', '', 'a player, not a bot');
     if (!actor.alive) throw new FsError('EBUSY', '', 'already down');
-    if (self && !self.freeForAll && actor.faction === self.faction && actor.team === self.team) throw new FsError('EPERM', '', 'on your side');
+    if (sameSide(actor, self) && !rootDepth) throw new FsError('EPERM', '', 'on your side; sudo insists');
     if (!engine.debugEliminate(actor.id)) throw new FsError('EPERM', '', 'this mode keeps its actors');
   };
   const actorsDir = (hud: FpsHud) => {
@@ -153,7 +175,7 @@ export function createConsoleFiles(host: FilesHost) {
       named.set(name, actor);
     }
     const self = hud.arenaSelf;
-    return dir(() => Object.fromEntries([...named].map(([name, actor]) => [name, file(() => actorSheet(actor, actor.id === self?.id))])), {
+    return dir(() => Object.fromEntries([...named].map(([name, actor]) => [name, actorDir(actor, actor.id === self?.id)])), {
       remove(name) { eliminate(named.get(name)!); },
     });
   };
@@ -262,7 +284,7 @@ export function createConsoleFiles(host: FilesHost) {
   const remove = (path: string, recursive: boolean, context: ConsoleContext) => at(path, () => {
     if (path === '/') throw new FsError('EPERM', path, 'it is a game, not a hard drive');
     const node = resolveNode(root, path), parent = resolveDir(root, parentPath(path));
-    if (node.kind === 'dir' && !recursive) throw new FsError('EISDIR', path, 'rm -r removes directories');
+    if (node.kind === 'dir' && !recursive && !node.single) throw new FsError('EISDIR', path, 'rm -r removes directories');
     if (!parent.remove) throw new FsError('EACCES', path);
     parent.remove(baseName(path), context);
   });
@@ -391,7 +413,7 @@ export function createConsoleFiles(host: FilesHost) {
     complete: partial => completePath(partial),
     glob: pattern => globPaths(root, pattern, cwd),
   };
-  commands.push(...createConsoleTools({ root, absolute, at, shell, completePath, live, eliminate, concealed }));
+  commands.push(...createConsoleTools({ root, absolute, at, shell, completePath, live, eliminate, concealed, asRoot }));
 
   /** Runs ~/autoexec.cfg, saying so only when it holds a command. */
   async function autoexec(context: ConsoleContext) {

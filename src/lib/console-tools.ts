@@ -25,6 +25,8 @@ export interface Shell {
   eliminate(actor: ArenaActor): void;
   /** An opponent in an online match, whose state and health are not shown. */
   concealed(actor: ArenaActor): boolean;
+  /** Runs something as root, for `sudo`. */
+  asRoot(action: () => void | Promise<void>): Promise<void>;
 }
 
 const FORTUNES = [
@@ -32,7 +34,7 @@ const FORTUNES = [
   'watch cat /game/player/position keeps your coordinates on screen while you walk.',
   'Lines in ~/autoexec.cfg run every time the game starts.',
   'tree /game is the whole running game on one screen.',
-  'cat /game/actors/* | grep -c alive counts who is still standing.',
+  'cat /game/actors/*/state | grep -c alive counts who is still standing.',
   'showfps fps, then watch cat /proc/fps: two frame counters are better than one.',
   'There is no rm -rf / here. Someone tried.',
   'The pause menu is for people who do not know about the ` key.',
@@ -63,7 +65,7 @@ function options(args: string[], valued = '') {
   return { flags, values, rest };
 }
 
-export function createConsoleTools({ root, absolute, at, shell, completePath, live, eliminate, concealed }: Shell): ConsoleCommand[] {
+export function createConsoleTools({ root, absolute, at, shell, completePath, live, eliminate, concealed, asRoot }: Shell): ConsoleCommand[] {
   const paths: ConsoleCommand['complete'] = (_index, _args, partial) => completePath(partial);
   const read = (path: string) => { const target = absolute(path); return at(target, () => resolveFile(root, target).read()); };
   /** What a filter works on: the files named, or what was piped in. */
@@ -302,7 +304,7 @@ export function createConsoleTools({ root, absolute, at, shell, completePath, li
       name: 'sudo', summary: '', group: 'System', hidden: true,
       async run(args, context) {
         if (!getCheats()) { context.print('recruit is not in the sudoers file. This incident will be reported to Encik.\n(cheats 1 is the nearest thing to root here.)', 'warn'); return; }
-        if (args.length) await runConsoleCommand(args, context);
+        if (args.length) await asRoot(() => runConsoleCommand(args, context));
       },
     },
     ...['vim', 'vi', 'nano', 'emacs'].map((name): ConsoleCommand => ({

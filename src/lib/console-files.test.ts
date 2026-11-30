@@ -120,8 +120,12 @@ describe('the game as files', () => {
   it('reads the game on screen', async () => {
     fakeGame();
     expect(await run('cat /game/player/health /game/player/position /game/district')).toBe('40\n12.35 -6.50\nbishan');
-    expect(await run('ls /game/actors')).toBe('you   cpl-tan   merc-vane   merc-vane-2');
-    expect(await run('cat /game/actors/merc-vane-2')).toContain('down, back in');
+    expect(await run('ls /game/actors')).toBe('you/   cpl-tan/   merc-vane/   merc-vane-2/');
+    expect(await run('cat /game/actors/merc-vane-2/state')).toMatch(/^down, back in \d+ s$/);
+    expect(await run('cat /game/actors/merc-vane-2')).toBe('cat: /game/actors/merc-vane-2: Is a directory');
+    expect(await run('ls /game/actors/you')).toBe('name   kind   faction   role   kills   deaths   state   health   armor   position   stat');
+    expect(await run('cat /game/actors/you/stat')).toMatch(/^name     You \(you\)\nkind     player\n[^]*\nposition [^\n]+\nkills    \d+\ndeaths   \d+$/);
+    expect(await run('echo 5 > /game/actors/you/health; rm /game/actors/you/health')).toBe('/game/actors/you/health: Permission denied\nrm: /game/actors/you/health: Permission denied');
     expect(await run('tree /game/player')).toContain('├── health = 40');
   });
   it('changes it only with cheats on', async () => {

@@ -237,9 +237,15 @@ With `cheats 1` in solo play, `/game` can be written to:
 `echo 12 -40 > /game/player/position` (or `x` and `z` alone; it stands you on
 the highest footing there and refuses where nobody on foot fits),
 `rm /game/actors/<name>` (removes a living hostile bot, credited as your kill;
-never a player, an ally or yourself), and `touch /game/events/artillery`.
+never a player or yourself, and an ally only with `sudo`), and `touch /game/events/artillery`.
 `mv /game/player /maps/bishan` travels. Without cheats these answer
 "Operation not permitted (needs cheats 1)".
+
+Each actor under `/game/actors` is a directory of one-value files, as in sysfs:
+`name`, `kind`, `faction`, `role`, `kills`, `deaths`, `state`, `health`,
+`armor` and `position`, all read-only. `stat` is the whole actor in one read,
+for a view from a single moment: `cat /game/actors/*/stat`. `rm` takes an
+actor's directory without `-r`.
 
 #### Unix tools
 
@@ -252,16 +258,22 @@ bare names, one a line.
 | --- | --- |
 | `grep [-ivcnr]`, `head`, `tail`, `wc`, `sort [-rnu]`, `uniq [-c]`, `tee`, `xargs`, `cat` | Filters: they read the files named, or what is piped in. `grep -r` and `find [-name] [-type]` walk a directory |
 | `watch [-n seconds] <command>`, `unwatch` | Runs a line every second (0.5 s at the least) and pins what it prints to a panel that stays up with the console away. One watch at a time. A line with a pipe is quoted: `watch "ls /game/actors \| wc -l"`. `tail -f <file>` is a watch on that file |
-| `ps`, `top`, `kill <pid>` | The match as a process table: `R` up, `Z` down, numbered in the match's own order; `top` ranks by kills. `kill` is `rm` on the actor's file, with the same cheat gate and refusals |
+| `ps`, `top`, `kill <pid>` | The match as a process table: `R` up, `Z` down, numbered in the match's own order; `top` ranks by kills. `kill` is `rm` on the actor's directory, with the same cheat gate and refusals |
 | `df`, `du`, `uptime`, `free`, `date`, `whoami`, `uname`, `history`, `which`, `man` | `df` shows how full `/home` is |
 
-In an online match an opponent's file under `/game/actors`, and their row in
-`ps` and `top`, leave out state, health, armour and position: the console
-shows no more of them than the scoreboard does.
+In an online match an opponent's `state`, `health`, `armor` and `position`
+files are closed: `ls -l` shows `----` and reading one answers "Permission
+denied". Their `stat`, and their row in `ps` and `top`, leave the same four
+out, so the console shows no more of them than the scoreboard does.
+
+`sudo <command>` runs a command as root. It needs cheats on (so the game pays
+nothing), and then it reads the closed files, online included, and lets `rm`
+and `kill` take a bot on your own side in solo play. It never changes an
+online match, and a player or yourself stay refused. As in a real shell,
+`sudo` covers the command and not a `>` after it.
 
 `rm /game/actors/*` removes every hostile bot standing and names each actor it
-left. Unlisted: `sudo` (runs the command once cheats are on), `fortune`,
-`cowsay`, and `vim` and its rivals.
+left. Unlisted: `fortune`, `cowsay`, and `vim` and its rivals.
 
 `lib/console-fs.ts` is the file system itself (paths, nodes, errors, the stored
 home directory) and `lib/console-files.ts` the tree and the shell commands. A

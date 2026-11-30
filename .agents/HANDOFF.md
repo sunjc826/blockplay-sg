@@ -18394,3 +18394,11 @@ Not built from the list: `alias`, `&&`, `sleep`, `$(...)`, `diff`, an editor, `c
 Online, `/game/actors/<opponent>`, `ps` and `top` now leave out an opponent's state, health, armour and position. Before this the actor files printed them for everyone since the file-system commit, and `watch` would have made that a live radar. Unit-tested against a HUD marked online; not exercised in a real hosted match.
 
 `pnpm test:console` passed on SwiftShader (Vite 5173, Chrome 9241, `CONSOLE_SMOKE_PACE=6`) with a pipe, a pattern and a `watch` on the position file that stayed up after the console closed. Its Tab step now types `wea`, since `w` alone is shared with `watch`, `wc`, `which` and `whoami`. The pipe-and-tools output was also looked at on the menu in the browser pane. Not exercised live: `ps`, `top`, `kill`, `rm *` and the kill feed against a real match, `/proc` with the frame counter on, the watch panel in fullscreen or on a phone.
+
+## 2026-11-30 Actors as directories, and sudo
+
+Each actor under `/game/actors` is now a directory of one-value files (`name`, `kind`, `faction`, `role`, `kills`, `deaths`, `state`, `health`, `armor`, `position`) with `stat` as the whole actor in one read. `cat /game/actors/*` therefore answers "Is a directory"; use `/game/actors/*/stat` or `/game/actors/*/state`. `rm` still takes an actor without `-r` (`FsDir.single`).
+
+Online, an opponent's `state`, `health`, `armor` and `position` are closed files (`FsFile.locked`): `----` in `ls -l`, "Permission denied" on a read, and left out of `stat`, `ps` and `top`. `sudo` runs its command as root (`asRoot` in `console-files.ts`, a depth counter the files check). It needs cheats on, reads the closed files even online, and lets `rm`/`kill` take a friendly bot in solo play. Writes to an online match stay refused. The owner asked for the override on the condition that it does not break the game; reading opponents online is a wallhack for whoever joined with cheats already on, and was left in on that instruction. To forbid it, make `concealed` ignore `rootDepth`.
+
+Unit tests only (34 in the two console files) plus the typecheck; not run against a real match or a hosted one.

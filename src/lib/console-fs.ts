@@ -24,6 +24,8 @@ export class FsError extends Error {
 export interface FsFile {
   kind: 'file';
   read(): string;
+  /** Present on a file that can be closed to its reader, and true while it is: `ls -l` shows `----`. */
+  locked?(): boolean;
   /** Absent on a read-only file. Throws an FsError to refuse a value. */
   write?(text: string, context: ConsoleContext): void;
   /** Present on a file that can be run by typing its path. */
@@ -36,6 +38,8 @@ export interface FsDir {
   create?(name: string, kind: 'file' | 'dir'): FsNode;
   /** Absent where nothing can be removed. Throws an FsError to refuse. */
   remove?(name: string, context: ConsoleContext): void;
+  /** One thing rather than a tree of files, so `rm` takes it without `-r`. */
+  single?: boolean;
   /** Present where the directory is real storage with a size, for `df`. */
   usage?(): { used: number; limit: number };
 }
@@ -130,7 +134,7 @@ export function globPaths(root: FsDir, pattern: string, cwd: string): string[] {
 }
 
 /** `drwx`, `-rw-`, `-r-x`: what `ls -l` shows. */
-export const modeOf = (node: FsNode) => node.kind === 'dir' ? `dr${node.create || node.remove ? 'w' : '-'}x` : `-r${node.write ? 'w' : '-'}${node.exec ? 'x' : '-'}`;
+export const modeOf = (node: FsNode) => node.kind === 'dir' ? `dr${node.create || node.remove ? 'w' : '-'}x` : node.locked?.() ? '----' : `-r${node.write ? 'w' : '-'}${node.exec ? 'x' : '-'}`;
 /** A name as `ls` shows it: `dir/`, `runnable*`. */
 export const decorate = (name: string, node: FsNode) => node.kind === 'dir' ? `${name}/` : node.exec ? `${name}*` : name;
 

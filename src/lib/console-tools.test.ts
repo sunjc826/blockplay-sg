@@ -41,7 +41,7 @@ describe('pipes', () => {
     expect(await run('ls /game/actors | wc -l')).toBe('4');
     expect(await run('ls / | grep a')).toBe('game\nmaps\nvar');
     expect(await run('ls / | grep -v a | sort -r | head -2')).toBe('proc\nhome');
-    expect(await run('cat /game/actors/* | grep -c "state +alive"')).toBe('3');
+    expect(await run('cat /game/actors/*/stat | grep -c "state +alive"; cat /game/actors/*/state | grep -c alive')).toBe('3\n3');
     expect(await run('echo hello | cat')).toBe('hello');
     expect(await run('wc')).toMatch(/nothing to read/);
   });
@@ -67,16 +67,18 @@ describe('file name patterns', () => {
     const said = await run('cheats 1; rm /game/actors/*');
     expect(engine.debugEliminate.mock.calls).toEqual([['b2']]);
     expect(said).toMatch(/you: Operation not permitted \(that is you\)/);
-    expect(said).toMatch(/cpl-tan: Operation not permitted \(on your side\)/);
+    expect(said).toMatch(/cpl-tan: Operation not permitted \(on your side; sudo insists\)/);
     expect(said).toMatch(/merc-vane-2: Device or resource busy \(already down\)/);
+    expect(await run('sudo rm /game/actors/cpl-tan /game/actors/you')).toBe('rm: /game/actors/you: Operation not permitted (that is you)');
+    expect(engine.debugEliminate.mock.calls).toEqual([['b2'], ['b1']]);
   });
 });
 
 describe('searching', () => {
   it('greps through a directory', async () => {
     fakeGame();
-    expect(await run('grep -r mercenaries /game/actors')).toBe('/game/actors/merc-vane:faction  mercenaries\n/game/actors/merc-vane-2:faction  mercenaries');
-    expect(await run('grep -rc bot /game/actors | grep -v ":1"')).toBe('/game/actors/you:0');
+    expect(await run('grep -r mercenaries /game/actors')).toBe('/game/actors/merc-vane/faction:mercenaries\n/game/actors/merc-vane/stat:faction  mercenaries\n/game/actors/merc-vane-2/faction:mercenaries\n/game/actors/merc-vane-2/stat:faction  mercenaries');
+    expect(await run('grep -c bot /game/actors/*/kind | grep -v ":1"')).toBe('/game/actors/you/kind:0');
     expect(await run('grep -in SQUALL /home/readme.txt')).toMatch(/^\d+: +echo "weather squall; time night" > storm.cfg$/);
     expect(await run('grep x /cfg')).toBe('grep: /cfg: Is a directory');
   });
@@ -111,11 +113,26 @@ describe('the match as processes', () => {
   });
   it('shows no more of an opponent online than the scoreboard does', async () => {
     fakeGame({ debugAvailable: false });
-    expect(await run('cat /game/actors/merc-vane')).toBe('name     Merc Vane\nkind     bot\nfaction  mercenaries\nrole     rifleman\nscore    5 kills, 0 deaths');
-    expect(await run('cat /game/actors/cpl-tan')).toContain('position 1.0 2.0');
-    expect(await run('grep -rc "position|health" /game/actors')).toBe('/game/actors/you:2\n/game/actors/cpl-tan:2\n/game/actors/merc-vane:0\n/game/actors/merc-vane-2:0');
+    expect(await run('cat /game/actors/merc-vane/stat')).toBe('name     Merc Vane\nkind     bot\nfaction  mercenaries\nrole     rifleman\nkills    5\ndeaths   0');
+    expect(await run('cat /game/actors/merc-vane/kills /game/actors/merc-vane/position')).toBe('5\ncat: /game/actors/merc-vane/position: Permission denied (an opponent, in an online match)');
+    expect(await run('cat /game/actors/cpl-tan/position')).toBe('1.0 2.0');
+    expect(await run('ls -l /game/actors/merc-vane')).toMatch(/-r--  name +Merc Vane\n[^]*\n----  state\n----  health\n----  armor\n----  position\n-r--  stat/);
+    expect(await run('ls -l /game/actors/cpl-tan')).not.toContain('----');
+    expect(await run('grep -c "position|health" /game/actors/*/stat')).toBe('/game/actors/cpl-tan/stat:2\n/game/actors/merc-vane/stat:0\n/game/actors/merc-vane-2/stat:0\n/game/actors/you/stat:2');
+    expect(await run('grep -r . /game/actors/merc-vane | grep -c position')).toBe('0');
     expect(await run('ps')).toMatch(/\n   3  \?       -      5 [^\n]+Merc Vane\n   4  \?       - /);
     expect(await run('top')).toMatch(/^up 1:15 · 4 in the match\n/);
+  });
+  it('opens them to sudo, which still changes nothing online', async () => {
+    fakeGame({ debugAvailable: false });
+    expect(await run('sudo cat /game/actors/merc-vane/position')).toMatch(/not in the sudoers file/);
+    sessionStorage.setItem('blockplay.console-cheats.v1', 'on'); uninstall?.(); resetConsole(); uninstall = installConsoleCommands(); const { engine } = fakeGame({ debugAvailable: false });
+    expect(await run('sudo cat /game/actors/merc-vane/position')).toBe('1.0 2.0');
+    expect(await run('sudo cat /game/actors/merc-vane/stat | grep -c "state|health|armor|position"')).toBe('4');
+    expect(await run('sudo ps')).toMatch(/\n   3  R +100 /);
+    expect(await run('cat /game/actors/merc-vane/position; ps')).toMatch(/Permission denied[^]*\n   3  \? /);
+    expect(await run('sudo rm /game/actors/merc-vane; sudo kill 3')).toBe('rm: /game/actors/merc-vane: Operation not permitted (not in an online match)\nkill: (3) - Operation not permitted (not in an online match)');
+    expect(engine.debugEliminate).not.toHaveBeenCalled();
   });
   it('says so when there is no match', async () => {
     expect(await run('ps')).toMatch(/no match is running/);
