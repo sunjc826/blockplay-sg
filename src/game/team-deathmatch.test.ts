@@ -106,8 +106,9 @@ describe.each(TDM_AREAS)('$name real district',area=>{
       expect(s.actors.every(a=>a.shots>0)).toBe(true);
       expect(s.actors.some(a=>Math.hypot(a.x-initial.actors.find(p=>p.id===a.id)!.x,a.z-initial.actors.find(p=>p.id===a.id)!.z)>20)).toBe(true);
       for(const key of ['facilities','vehicles','transports','heat','reinforcementClocks','proxies'])expect(s).not.toHaveProperty(key);
-      // Match Hunter streaks use drone events; expedition's event director stays absent.
+      // Match Hunter streaks use drone events, and a map-changing collapse leaves its dust; expedition's event director stays absent.
       for(const event of s.events ?? []) {
+        if (event.kind === 'collapse-dust') { expect(world.environment.levolution).toBeTruthy(); continue; }
         expect(event.kind).toBe('drone');
         expect(s.streaks?.effects.some(effect => effect.kind === 'hunter' && effect.event === event.id)).toBe(true);
       }

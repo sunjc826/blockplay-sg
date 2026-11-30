@@ -18402,3 +18402,13 @@ Each actor under `/game/actors` is now a directory of one-value files (`name`, `
 Online, an opponent's `state`, `health`, `armor` and `position` are closed files (`FsFile.locked`): `----` in `ls -l`, "Permission denied" on a read, and left out of `stat`, `ps` and `top`. `sudo` runs its command as root (`asRoot` in `console-files.ts`, a depth counter the files check). It needs cheats on, reads the closed files even online, and lets `rm`/`kill` take a friendly bot, or the player themselves, in solo play (the simulation's `eliminateActor` now accepts the caller as its own target, as its own attacker, so the recap reads "Ownself kill ownself · Console" and no kill is credited). The kill feed now words any self-inflicted death, a player's own grenade included, as "<name> ownself kill ownself" where it used to say "<name> eliminated <name>". Writes to an online match stay refused. The owner asked for the override on the condition that it does not break the game; reading opponents online is a wallhack for whoever joined with cheats already on, and was left in on that instruction. To forbid it, make `concealed` ignore `rootDepth`.
 
 Unit tests only (34 in the two console files) plus the typecheck; not run against a real match or a hosted one. The recap headline for a self-inflicted death is now "Ownself kill ownself" as well, at the owner's request.
+
+## 2026-11-30 Deploys were red since f94c327: two stale tests
+
+Every push from `f94c327` to `58d9ec1` failed the deploy workflow at `pnpm test`, so the live site stayed on `5ff477f` and none of the controller or console work was served. Both failures were tests left behind by features, not faults in the game:
+
+- `bot-recon-arena.test.ts` watched the first alpha bot, which since `89542b3` (central weapon drops, found by bisect) is its team's runner to the drop at 0:20 and heads for the middle whatever the pings say. The test now watches the alpha bot farthest from the drop.
+- `team-deathmatch.test.ts` required every event in a team match to be a Hunter drone. Bukit Timah's map-changing collapse leaves a `collapse-dust` event, which `validArenaSnapshot` already allows where the environment has levolution; the test allows it on the same condition.
+
+A failing test here is not "pre-existing and harmless": it blocks the deploy for every session. Fix or report it as a blocker before pushing.
+

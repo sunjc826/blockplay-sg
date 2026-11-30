@@ -28,7 +28,9 @@ function setup(recon: boolean) {
   }
   if (recon) expect(a.activateStreak('one', 'recon')).toBe(true);
   tick(a, .1);
-  const bot = a.snapshot().actors.find(p => p.bot && p.team === 'alpha')!;
+  // The central weapon drop has landed by now and sends each team's nearest bot to it whatever the pings say, so watch the one farthest from it.
+  const view = a.snapshot(), drop = view.weaponDrops?.find(d => d.id.startsWith('central-drop')) ?? { x: 0, z: 0 };
+  const bot = view.actors.filter(p => p.bot && p.team === 'alpha').sort((p, q) => Math.hypot(q.x - drop.x, q.z - drop.z) - Math.hypot(p.x - drop.x, p.z - drop.z))[0];
   return { a, bot: bot.id, open: (value: boolean) => open = value, move: () => moving = true };
 }
 
