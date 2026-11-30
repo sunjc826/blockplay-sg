@@ -26,6 +26,7 @@ import { FFA_AREAS, TDM_AREAS, DEFAULT_FFA_AREA, type ArenaMatch } from '../game
 import { MATCH_MODES, readMatchPreference, saveMatchPreference } from '../game/match-menu';
 import type { WorldZoneId } from '../game/world-zones';
 import { locations } from '../data/locations';
+import { subscribeDistrictRequests, takeDistrictRequest } from '../lib/console-commands';
 import { enterMainMenu, getMenuPage, initializeMenuHistory, navigate, parentRoute, useBackAction, returnToTitleScreen, ROUTE_PATHS, routeLabel, type Route } from '../lib/routes';
 import { returnToParent, transitionTo, useShift } from '../lib/route-transition';
 import { DebugMode } from '../lib/debug-mode';
@@ -257,6 +258,12 @@ function PlaySession({ mode, initial, armory, suspended, onChoose }: { mode: 'tr
   const [start, setStart] = useState<WorldZoneId | null>(() => sandbox ? streamer?.startRegion ?? null : null);
   useEffect(() => { if (sandbox && streamer) streamer.startRegion = undefined; },[sandbox,streamer]);
   const [zone, setZone] = useState(start ?? initial);
+  // `map` in the console: load the district it names, over whatever this screen is showing.
+  const [run, setRun] = useState(0);
+  useLayoutEffect(() => {
+    const serve = () => { const id = takeDistrictRequest(mode); if (id) { onChoose(id); setZone(id); setStart(id); setRun(n => n + 1); } };
+    serve(); return subscribeDistrictRequests(serve);
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
   useBackAction(start ? () => setStart(null) : null);
   // The map's track runs on through loading, until the game takes over the music.
   useEffect(() => { if (!start) setMusicCue('map'); }, [start]);
@@ -266,7 +273,7 @@ function PlaySession({ mode, initial, armory, suspended, onChoose }: { mode: 'tr
   const nav = <PlayNav value={zone} onChoose={() => setStart(null)} />;
   return <div className={`game-screen game-screen-play game-screen-${mode}`}>
     <main className="game-screen-body"><DebugMode.Provider value={false}>
-      <PlayLoading mode={mode} district={locationName(start)} back={<button className="play-nav-back" onClick={() => setStart(null)}><ArrowLeft size={16} /> Districts</button>}>
+      <PlayLoading key={run} mode={mode} district={locationName(start)} back={<button className="play-nav-back" onClick={() => setStart(null)}><ArrowLeft size={16} /> Districts</button>}>
         {(onLoaded, loadScreen) => mode === 'training'
           ? <FpsGame suspended={suspended} region={start} onRegionChange={setZone} profile={armory.profile} nav={nav} onLoaded={onLoaded} loadScreen={loadScreen} onReward={armory.award} onElimination={armory.awardElimination} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime} onOpenShop={() => transitionTo('store')} />
           : <ExpeditionGame suspended={suspended} initialZone={start} onZoneChange={setZone} nav={nav} onLoaded={onLoaded} loadScreen={loadScreen} profile={armory.profile} onVendorPurchase={armory.buyFromVendor} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime} onElimination={armory.awardElimination} onExit={() => transitionTo('menu')} onBackToDistricts={() => setStart(null)} />}

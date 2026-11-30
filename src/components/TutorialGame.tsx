@@ -1,3 +1,4 @@
+import { useConsoleGame } from '../lib/console-commands';
 import { FpsGraphicsError } from '../game/fps-surface';
 import { CastSession, CastCaption } from './FpsCast';
 import { confirmAction, useNavigationGuard } from '../lib/navigation-guard';
@@ -27,6 +28,7 @@ export default function TutorialGame({ suspended, onStore, onLoaded, loadScreen 
   const [equipment] = useState(() => resolveLoadout(createProfile()));
   const touch = useTouchControls(hud.inputMode);
   useGamepadFps(engine.current, hud);
+  useConsoleGame('tutorial', engine, hud);
   const fullscreen = useFpsFullscreen(stage, () => engine.current?.pause());
   const toggleFullscreen = useRef(fullscreen.toggle); toggleFullscreen.current = fullscreen.toggle;
   useEffect(() => {

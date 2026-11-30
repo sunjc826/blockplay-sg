@@ -26,7 +26,8 @@ export function useModalFocus(ref: RefObject<HTMLElement | null>, open: boolean,
       event.preventDefault(); event.stopImmediatePropagation();
       (items[(at + (event.shiftKey ? -1 : 1) + items.length) % items.length] ?? panel).focus();
     };
-    const contain = (event: FocusEvent) => { if (!panel.contains(event.target as Node)) (controls()[0] ?? panel).focus({ preventScroll: true }); };
+    // The console drops over everything, dialogs included, and keeps the keyboard while it is down.
+    const contain = (event: FocusEvent) => { if (!panel.contains(event.target as Node) && !(event.target as Element).closest?.('.game-console-layer')) (controls()[0] ?? panel).focus({ preventScroll: true }); };
     window.addEventListener('keydown', key, true); document.addEventListener('focusin', contain);
     return () => {
       window.removeEventListener('keydown', key, true); document.removeEventListener('focusin', contain);

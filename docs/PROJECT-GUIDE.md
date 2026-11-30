@@ -172,6 +172,51 @@ menus, stick movement and sprint, look, fire with its rumble, aim, reload and
 pause. It needs Vite plus Chrome with remote debugging like the other smokes,
 and counts its holds in frames so a software renderer needs no pacing.
 
+### Console
+
+The **`** key (under Esc, the physical key on any keyboard layout) drops a
+command console over any screen; `` ` `` or Esc puts it away. Settings →
+Advanced has an **Open console** button for devices without the key. While it
+is open it keeps the keyboard: nothing typed reaches the game or the menus. A
+round in play pauses for it and resumes when it closes, unless a command took
+the screen somewhere else.
+
+Type `help` for the list and `help <command>` for one. Tab completes commands,
+districts and values; ↑ and ↓ recall earlier lines (the last 50 are saved in
+this browser); `;` chains commands, as in `time night; weather squall`.
+
+| Group | Commands |
+| --- | --- |
+| Console | `help`, `clear`, `echo`, `version` (the deploy stamp of the build) |
+| Travel | `map <district> [training\|world]`, `maps`, `goto <screen>`, `quit` |
+| Game | `status`, `pos`, `restart` (range and solo matches), `sky <set piece>` |
+| World | `weather`, `time`, `celebration`, `bot_skill` |
+| Video | `showfps`, `r_preset`, `r_scale`, `r_maxfps`, `r_shadows`, `r_godrays`, `r_ao`, `r_bloom`, `r_dof`, `r_lens`, `r_smaa` |
+| Sound | `s_music`, `s_effects`, `s_voice` (0 to 100) |
+| Controls | `aimassist`, `vibration`, `hud_hints` |
+| Cheats | `cheats`, `god`, `hp`, `regen`, `heal`, `event <kind>`, `events`, `levolution [event]` |
+
+A setting typed alone prints its value and what it accepts. The settings are
+the same saved ones the Settings page edits, so a change in either shows in the
+other. `map` stays in the current mode from Training and otherwise loads Open
+World; leaving a run in progress still asks first.
+
+The cheats are the `/debug` panel's survival and event tools. They need
+`cheats 1`, work only in solo play (an online match refuses them), and last for
+the tab. A game in which cheats were on awards no credits or XP, even after
+`cheats 0`; the next game does. The end-of-round summary still shows what the
+round would have earned. `god` is 10× health with regeneration, not
+invulnerability.
+
+`lib/game-console.ts` is the registry, parser, completion and history;
+`lib/console-commands.ts` holds the commands and the link to the game on screen
+(`useConsoleGame` in each game view); `components/GameConsole.tsx` draws it.
+A new command is one more entry in `buildCommands`. `pnpm test:console` drives
+it over a live range round: opening pauses and releases the mouse, typed
+letters do not move the player, cheats are refused until enabled, and closing
+resumes. It needs Vite plus Chrome with remote debugging like the other smokes
+(`CONSOLE_SMOKE_PACE=4` on a software renderer).
+
 ### Regional FPS and armory
 
 Jump while moving to mount range crates, sandbag walls and the resupply box, or
@@ -823,6 +868,7 @@ Browser checks require a running app and a separate Chrome profile with remote d
 | `pnpm test:arena:solo`, `test:expedition` | 5175 / 9228 | See script headers for origin overrides |
 | `pnpm test:combat-events` | 5175 / 9228 | Debug truck, helicopter and barrage in a real expedition, then an unattended soak (`COMBAT_SMOKE_SOAK` seconds, default 150) that needs a strike from the director |
 | `pnpm test:touch` | 5175 / 9224 | Thumb sticks, analog pace, trigger-drag aim and the district sticks, in an emulated phone. `TOUCH_SMOKE_PACE=4` on a software renderer |
+| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: pause and resume, typing kept from the game, cheats behind `cheats 1`. `CONSOLE_SMOKE_PACE=4` on a software renderer |
 | `pnpm test:fullscreen:mobile` | 5175 / 9224 | Immersive phone play in both orientations: the scene owns the screen and the HUD stays inside a stand-in safe area |
 
 Use the normal development build for full-feature browser checks; the Sites build intentionally disables online features. `pnpm test:adventure --live` spends real model credits for text checks; other failure/voice checks remain mocked. Actual microphone and listening quality need human verification.

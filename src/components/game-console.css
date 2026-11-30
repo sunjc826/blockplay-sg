@@ -1,0 +1,12 @@
+.game-console-layer { position:fixed; inset:0; z-index:2147483600; background:#00000059; }
+.game-console { position:absolute; top:0; left:0; right:0; height:min(50vh, 460px); min-height:180px; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 14px) 8px calc(env(safe-area-inset-left, 0px) + 14px); box-sizing:border-box; background:linear-gradient(#0b120df2, #101a13f2), repeating-linear-gradient(0deg, #ffffff08 0 1px, transparent 1px 3px); border-bottom:2px solid #d9a441; box-shadow:0 10px 30px #000000a0; color:#cfe3cf; font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; animation:game-console-drop .14s ease-out; }
+.game-console-log { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; white-space:pre-wrap; overflow-wrap:anywhere; scrollbar-width:thin; scrollbar-color:#d9a44180 transparent; user-select:text; }
+.game-console-log > div[data-tone=input] { color:#f3f6ee; }
+.game-console-log > div[data-tone=ok] { color:#8fe09a; }
+.game-console-log > div[data-tone=warn] { color:#f0c869; }
+.game-console-log > div[data-tone=error] { color:#f58b78; }
+.game-console-entry { display:flex; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px solid #d9a44155; color:#d9a441; font-weight:700; }
+.game-console-entry input { flex:1; min-width:0; padding:2px 0; border:0; border-radius:0; outline:0; background:none; color:#f3f6ee; caret-color:#d9a441; font:inherit; font-weight:500; }
+@keyframes game-console-drop { from { transform:translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .game-console { animation:none; } }
+@media (max-width:600px) { .game-console { font-size:12px; height:min(46vh, 360px); } .game-console-entry input { font-size:16px; } }

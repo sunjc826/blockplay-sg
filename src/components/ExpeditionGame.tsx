@@ -50,6 +50,7 @@ import { PlayMenuButton, PlayPanel } from './PlayPanel';
 import { FpsControlGuide, FpsPlayerTools } from './FpsPlayerTools';
 import ReloadStyleToggle from './ReloadStyleToggle';
 import { useDebugMode } from '../lib/debug-mode';
+import { cheatsWithholdRewards, useConsoleGame } from '../lib/console-commands';
 import { useTouchControls } from '../game/use-touch-controls';
 import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
@@ -117,7 +118,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
           onVendorPurchase,
         },
         onConsume,
-        onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => eliminationCallback.current?.(id, bounty),
+        onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current?.(id, bounty); },
         onFullscreen: () => { void fullscreenAction.current(); },
       });
     } catch (error) {
@@ -182,6 +183,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   const nearestGateways = [...gateways].sort((a, b) => distance(a.position) - distance(b.position));
   const touch = useTouchControls(hud.inputMode);
   useGamepadFps(engine.current, hud);
+  useConsoleGame('world', engine, hud);
   const hudHints = useHudHints(), showHints = touch || hudHints;
   const hold = (key: string) => ({
     onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); engine.current?.setInput(key, true); },

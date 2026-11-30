@@ -63,6 +63,7 @@ import { PlayMenuButton, PlayPanel } from './PlayPanel';
 import { FpsControlGuide, FpsPlayerTools } from './FpsPlayerTools';
 import ReloadStyleToggle from './ReloadStyleToggle';
 import { useDebugMode } from '../lib/debug-mode';
+import { cheatsWithholdRewards, useConsoleGame } from '../lib/console-commands';
 import { useTouchControls } from '../game/use-touch-controls';
 import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
@@ -136,7 +137,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
           setHud(current => ({ ...current, phase: 'loading' }));
           setScene({ region: transition.to, spawn: transition.spawn, checkpoint });
         } },
-        loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, arena: arenaOptions, notice: restartNotice.current, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => rewardCallback.current(result), onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => eliminationCallback.current(id, bounty), onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
+        loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, arena: arenaOptions, notice: restartNotice.current, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => { if (!cheatsWithholdRewards()) rewardCallback.current(result); }, onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current(id, bounty); }, onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
     }
     catch (error) {
       console.error('Game startup failed', error);
@@ -198,6 +199,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   const rangeObjective = drill === 'classic' ? `Clear the ${district.targets.length} dummies around the ${district.setting}.` : drill === 'timed' ? 'Clear as many targets as you can in 90 seconds.' : 'Keep practising. Targets will return; end the drill from the pause menu.';
   const touch = useTouchControls(hud.inputMode);
   useGamepadFps(engine.current, hud, isArena);
+  useConsoleGame(isArena ? 'match' : 'training', engine, hud, region);
   const hudHints = useHudHints(), showHints = touch || hudHints;
   const aerial = hud.phase === 'ready' && !debug ? {
     zoom: hud.overviewZoom, onZoom: (factor: number) => engine.current?.zoomDeployment(factor), onResetView: () => engine.current?.resetDeploymentView(),

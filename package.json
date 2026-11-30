@@ -62,6 +62,7 @@
     "test:pointer": "node scripts/pointer-smoke.mjs",
     "test:touch": "node scripts/touch-controls-smoke.mjs",
     "test:gamepad": "node scripts/gamepad-smoke.mjs",
+    "test:console": "node scripts/console-smoke.mjs",
     "test:arena:lan": "node scripts/arena-lan-smoke.mjs",
     "test:arena:lan:food": "node scripts/arena-lan-food-smoke.mjs",
     "test:arena:solo": "node scripts/arena-solo-smoke.mjs",

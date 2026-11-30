@@ -1,3 +1,4 @@
+import { setConsoleOpen } from '../lib/game-console';
 import { MenuButton, MenuTabs } from './MenuControls';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import ControllerSettings from './ControllerSettings';
@@ -95,6 +96,10 @@ export default function ArmorySettings({ store, tab: initialTab }: { store: Pick
           <h2>Advanced</h2><p>Experimental options. They are off unless you turn them on, and the game runs the usual way if one cannot work on this device.</p>
         </div>
         <SimThreadSettings />
+        <div className="armory-settings-group">
+          <h2>Console</h2><p>A command line for settings, districts and solo cheats, as PC games used to have. On a keyboard, press the <strong>`</strong> key (under Esc) on any screen. Type <strong>help</strong> for the commands.</p>
+          <MenuButton onClick={() => setConsoleOpen(true)}>Open console</MenuButton>
+        </div>
       </>}
       {tab === 'audio' && <>
         <MusicSettings />

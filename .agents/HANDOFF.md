@@ -18364,3 +18364,13 @@ Vibration is on by default (Settings → Gameplay → Controller and vibration):
 `pnpm test:gamepad` passed on SwiftShader (Vite 5197, Chrome 9237) with a stand-in pad: title card, menu focus, start without capture, walk, sprint, look, fire with trigger rumble, aim, reload, pause and resume. Not exercised: a physical controller and its motors, the utility pickers and callout wheel on the right stick, vehicles, the walk/drive districts, and a phone's vibration. Match streaks (4–6) have no button yet, and HUD prompts still name keyboard keys.
 
 `bot-recon-arena.test.ts` (friendly ping behind cover) and `team-deathmatch.test.ts` (Bukit Timah · Rail approach) fail on unmodified `f94c327` as well; they were not touched here.
+
+## 2026-11-30 Drop-down console
+
+The **`** key drops a command console over any screen (Settings → Advanced has a button for devices without the key). It edits the saved settings as variables (`weather squall`, `r_scale 70`, `showfps profiler`), travels (`map bishan`, `goto store`), reports on the game on screen (`status`, `pos`) and, in solo play after `cheats 1`, runs the `/debug` panel's survival and event tools (`god`, `heal`, `event artillery`, `levolution`). A game in which cheats were on awards no credits or XP; the round summary still shows what it would have earned. A round in play pauses while the console is open and resumes when it closes. The command table and code map are in docs/PROJECT-GUIDE.md under Console.
+
+`lib/game-console.ts` is the registry, `lib/console-commands.ts` the commands, `components/GameConsole.tsx` the overlay. The debug panel's event lists moved to `game/fps-debug.ts` so both use them. `useModalFocus` now lets focus go to the console, so it can open over a dialog.
+
+`pnpm test:console` passed on SwiftShader (Vite 5173, Chrome 9241, `CONSOLE_SMOKE_PACE=4`): open over the start card, pause and mouse release in a round, typed letters kept from the game, completion, `god` refused then applied, resume on both ` and Esc. The menu commands (`help`, chaining, `map` from Settings into Open World) were checked in the browser pane. Not exercised: `map` out of a running game through the leave prompt, `restart`, `event` and `levolution` against a real match, the console inside fullscreen, a phone's on-screen keyboard, and an online match.
+
+The full unit suite had `bot-recon-arena.test.ts` and `team-deathmatch.test.ts` (Bukit Timah) failing, as on unmodified `fb6f578`, and one `expanded-arenas.test.ts` failure while a browser smoke ran alongside; that file passes when run alone.

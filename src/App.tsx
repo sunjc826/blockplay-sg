@@ -4,6 +4,7 @@ import DebugApp from './DebugApp';
 import GameMenu from './components/GameMenu';
 import PwaUpdateModal from './components/PwaUpdateModal';
 import PerfOverlay from './components/PerfOverlay';
+import GameConsole from './components/GameConsole';
 import RouteShift from './components/RouteShift';
 import ShaderWarmBar from './components/ShaderWarmBar';
 import { isStreamerRoute, useRoute } from './lib/routes';
@@ -21,7 +22,7 @@ function Routes() {
   useLayoutEffect(() => {
     if (sandbox && !solo) streamer?.stop('Streamer mode is available on solo screens.');
   },[sandbox,solo,streamer]);
-  if (route === 'prop-designs') return <><Suspense fallback={<p>Loading street props…</p>}><PropDesigns /></Suspense><PwaUpdateModal /></>;
-  if (route === 'faction-designs') return <><Suspense fallback={<p>Loading faction studies…</p>}><FactionDesigns /></Suspense><PwaUpdateModal /></>;
-  return <>{route === 'debug' ? <DebugApp /> : <div style={{display:"contents"}} data-ai-solo={solo || undefined}><SoloStreamer.Provider value={solo}><GameMenu screen={route} sandbox={sandbox} /></SoloStreamer.Provider></div>}<NavigationConfirm /><PwaUpdateModal /><RouteShift route={route} /><ShaderWarmBar /><PerfOverlay /></>;
+  if (route === 'prop-designs') return <><Suspense fallback={<p>Loading street props…</p>}><PropDesigns /></Suspense><PwaUpdateModal /><GameConsole /></>;
+  if (route === 'faction-designs') return <><Suspense fallback={<p>Loading faction studies…</p>}><FactionDesigns /></Suspense><PwaUpdateModal /><GameConsole /></>;
+  return <>{route === 'debug' ? <DebugApp /> : <div style={{display:"contents"}} data-ai-solo={solo || undefined}><SoloStreamer.Provider value={solo}><GameMenu screen={route} sandbox={sandbox} /></SoloStreamer.Provider></div>}<NavigationConfirm /><PwaUpdateModal /><RouteShift route={route} /><ShaderWarmBar /><PerfOverlay /><GameConsole /></>;
 }
