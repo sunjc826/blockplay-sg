@@ -128,6 +128,7 @@ import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-
 import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { meterPlay } from '../lib/telemetry';
 import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
@@ -450,6 +451,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const region = expedition?.zone ?? (hardpoint?hardpoint.area.region:tdm ? tdmArea(tdm.area)!.region : ffa?.region ?? options.region) ?? 'marina-bay';
   const district = options.tutorial ? TUTORIAL_DISTRICT : getFpsDistrict(region), spawn = rangeTravel?.spawn ?? district.spawn, targetPositions = district.targets;
   const practiceRange = !expedition && !options.arena && !options.tutorial;
+  const usage = meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
   let rangeDirector = !expedition && !options.arena ? createRangeDirector(drillMode, targetPositions.length, Math.floor(Math.random() * 0xffffffff)) : null;
   let rangeEndedEarly = false;
@@ -1139,6 +1141,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   const publish = () => {
     if (disposed) return;
+    usage.sample(hud.phase === 'playing', FPS_WEAPONS[hud.weapon]?.id ?? '');
     const merlion = merlionState(), player = merlionPlayer();
     hud.merlion = merlion && player?.alive ? {
       state: { ...merlion }, operating: merlion.operator === player.id,
@@ -5928,6 +5931,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     toggleSound() { hud.muted = !hud.muted; if (hud.muted) { stopCastAudio(); stopVoice(); impactAudio.clear(); bulletFlybys.clear(); gunshots.clear(); emptyFireAudio.clear(); reloadAudio.clear(); } if (hud.phase === 'playing') { canvas.focus({ preventScroll: true }); if (!hud.muted) initAudio(); } publish(); },
     dispose() {
       if (disposed) return;
+      usage.end();
       if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); }
       canvas.removeEventListener('webglcontextlost', contextLost);
       stopCastAudio(); castStops.clear();

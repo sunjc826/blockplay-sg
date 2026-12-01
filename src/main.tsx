@@ -9,6 +9,7 @@ import './components/menu-header.css';
 import { registerServiceWorker } from './lib/pwa';
 import { startGamepadInput } from './lib/gamepad-input';
 import { startGamepadMenus } from './lib/gamepad-menu';
+import { startTelemetry } from './lib/telemetry';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>,
@@ -16,6 +17,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // A controller walks the menus and plays the rounds; nothing is polled until one is connected.
 startGamepadInput(); startGamepadMenus();
+
+// Anonymous counts of what gets played and for how long; off in development.
+startTelemetry();
 
 // Caches the build so an installed blockplaySG opens without a network.
 registerServiceWorker();

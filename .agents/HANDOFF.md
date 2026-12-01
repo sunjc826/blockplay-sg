@@ -18438,3 +18438,26 @@ files are read-only; making them writable would mean passing limits into
 Checked in the dev build: the listings, and `play hardpoint bishan` from the
 menu loading Bishan · Shelter court. `host` and the other modes are covered by
 unit tests only (they assert the route each opens).
+
+## 2026-12-01 Anonymous usage counts
+
+The site now counts what gets played. `src/lib/telemetry.ts` meters the page
+(time open and in view) and each game (mode, district, solo or online, seconds
+in the `playing` phase, seconds per weapon in hand) and posts small reports to
+`/api/telemetry`; `cloudflare/telemetry.js` holds daily totals in a new
+`Telemetry` SQLite Durable Object (migration `telemetry-v1`). The engine's only
+part is three lines in `fps-engine.ts`: `meterPlay(...)` at creation,
+`usage.sample(...)` in `publish`, `usage.end()` in `dispose`.
+
+No identifier is kept: the report id is random per page load and lives in
+memory, and no IP or user agent is stored. Nothing is sent from a dev build,
+under `navigator.webdriver`, or with Do Not Track / Global Privacy Control set.
+Reading the totals (`GET /api/telemetry`, HTML or JSON) needs the commentary
+admin cookie or the admin token as a Bearer token. docs/CLOUDFLARE.md, "Usage
+counts", has the detail. `wrangler.jsonc` also enables Workers observability.
+
+Unit tests cover both halves. Not exercised against a real Worker before the
+push: the first deploy creates the Durable Object, so check `/api/telemetry`
+on the live site afterwards. Not counted yet: kills per weapon, loadout
+choices in the Armory, and time on each menu screen. There is no in-game
+notice or off switch beyond the browser's own signals.

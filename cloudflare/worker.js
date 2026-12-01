@@ -4,7 +4,9 @@ import { env } from 'cloudflare:workers';
 import { createCloudflareAdventureHandler } from '../server/cloudflare-api.ts';
 import { readRoomBody, roomOriginAllowed } from '../server/public-rooms.js';
 import { handleLevelReviews } from '../server/level-reviews.ts';
+import { handleTelemetry } from './telemetry.js';
 export { AiUsage } from './ai-usage.js';
+export { Telemetry } from './telemetry.js';
 export { LevelReviews } from '../server/level-reviews.ts';
 export { PublicRooms } from '../server/public-rooms.js';
 
@@ -71,6 +73,7 @@ export default {
       }
       return env.PUBLIC_ROOMS.getByName('test-directory-v1').fetch(new Request(request.url, { method: request.method, headers, ...(body === undefined ? {} : { body }) }));
     }
+    if (path === '/api/telemetry') return handleTelemetry(request, env);
     if (path === '/api/health' && request.method === 'GET') {
       return Response.json({ service: 'blockplay-cloudflare', companion: !!env.OPENAI_API_KEY && env.ADVENTURE_ENABLED !== 'false' },
         { headers: { 'Cache-Control': 'no-store' } });

@@ -6,10 +6,12 @@
   "compatibility_date": "2026-08-28",
   "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "workers_dev": true,
+  // Request logs and errors in the Cloudflare dashboard (Workers → blockplay-sg → Observability).
+  "observability": { "enabled": true },
   "durable_objects": {
-    "bindings": [{ "name": "AI_USAGE", "class_name": "AiUsage" }, { "name": "PUBLIC_ROOMS", "class_name": "PublicRooms" }, { "name": "LEVEL_REVIEWS", "class_name": "LevelReviews" }]
+    "bindings": [{ "name": "AI_USAGE", "class_name": "AiUsage" }, { "name": "PUBLIC_ROOMS", "class_name": "PublicRooms" }, { "name": "LEVEL_REVIEWS", "class_name": "LevelReviews" }, { "name": "TELEMETRY", "class_name": "Telemetry" }]
   },
-  "migrations": [{ "tag": "public-rooms-v1", "new_sqlite_classes": ["PublicRooms"] }, { "tag": "level-reviews-v1", "new_sqlite_classes": ["LevelReviews"] }, { "tag": "ai-usage-v1", "new_sqlite_classes": ["AiUsage"] }],
+  "migrations": [{ "tag": "public-rooms-v1", "new_sqlite_classes": ["PublicRooms"] }, { "tag": "level-reviews-v1", "new_sqlite_classes": ["LevelReviews"] }, { "tag": "ai-usage-v1", "new_sqlite_classes": ["AiUsage"] }, { "tag": "telemetry-v1", "new_sqlite_classes": ["Telemetry"] }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",

@@ -55,6 +55,7 @@ Built with React, TypeScript, Vite and Three.js.
 - [Project guide](docs/PROJECT-GUIDE.md) — controls, optional services, testing and deployment.
 - [Installable app](docs/PWA.md) — home-screen install, what is cached and offline play.
 - [Cloudflare deployment](docs/CLOUDFLARE.md) — game hosting, companion API, secrets and GitHub builds.
+- [Usage counts](docs/CLOUDFLARE.md#usage-counts) — the anonymous play and visit-length totals the public site keeps, and how to read them.
 - [Adventure companions](docs/ADVENTURE.md) — objective changes, educational guides and voice.
 - [Pulau Ubin and its ferry crossing](docs/PULAU-UBIN.md) — island trails and travel from Changi.
 - [Botanic Gardens](docs/BOTANIC-GARDENS.md) — graded hills, Palm Valley and two lakes; a first pass built from a level plan.

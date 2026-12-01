@@ -179,3 +179,36 @@ and the `workers.dev` origin keeps working alongside it.
 ## AI commentary
 
 Set the private Worker secret `ANTHROPIC_API_KEY` for the default commentator and optionally `AI_ADMIN_TOKEN` for admin sign-in. The existing `AI_ADMIN_KEY` binding also serves as the passphrase when `AI_ADMIN_TOKEN` is unset. Use Wrangler's interactive `secret put` command for each. Configure provider, model and daily limits as server vars. The `AI_USAGE` binding and `ai-usage-v1` migration create the SQLite-backed `AiUsage` Durable Object. A single named instance admits calls atomically across isolates, using Cloudflare's client IP. A storage failure makes commentary and pilot planning unavailable. [AI commentary setup](AI-CAST.md)
+
+## Usage counts
+
+The site keeps anonymous counts of what gets played, in the `Telemetry` SQLite
+Durable Object (`cloudflare/telemetry.js`, sent by `src/lib/telemetry.ts`):
+
+- **Visits and their length**: time the page is open and in view, per page load.
+- **Games**: per mode (`world`, `training`, `tutorial`, `tdm`, `hardpoint`,
+  `ffa`), per district, and solo against online; a game counts once it is
+  actually played, and its time is time in the `playing` phase.
+- **Weapons**: seconds each weapon is in hand, and the number of games it was
+  held in.
+- **Countries**: a daily count of visits by Cloudflare's country code.
+
+Totals are per day, Singapore time. A report carries a random id made for that
+page load and held only in memory, so one visit's reports add up; no IP
+address, user agent, cookie or stored identifier is kept, and visit rows are
+dropped after 180 days. The browser sends nothing from a development build, an
+automated browser, or one with Do Not Track or Global Privacy Control set.
+Reports are same-origin only and bounded, but they are unauthenticated: a
+determined visitor can inflate a count, so read them as a guide, not an audit.
+
+Read the totals at `/api/telemetry` (add `?days=7`, `30`, `90` or `365`; default
+30) in a browser signed in as the commentary admin, or with the token:
+
+```sh
+curl -H "Authorization: Bearer $AI_ADMIN_TOKEN" "https://blockplaysg.fun/api/telemetry?days=30"
+```
+
+Without the `AI_ADMIN_TOKEN` (or `AI_ADMIN_KEY`) secret the counts are still
+collected but cannot be read. `wrangler.jsonc` also turns on Workers
+observability, so request logs and errors appear under the Worker's
+Observability tab in the Cloudflare dashboard.
