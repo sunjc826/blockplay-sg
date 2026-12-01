@@ -9,7 +9,7 @@ export const STREAKS = {
   interceptor: { name: 'Guardian Interceptor', cost: 400, seconds: 20, health: 60, description: 'Intercepts three enemy thrown grenades within 6m and line of sight.' },
   supply: { name: 'Supply Drop', cost: 450, seconds: 30, health: 0, description: 'Mark ground within 8m. A crate lands after 3s. The first operator to reach it, friend or enemy, gets one of their other rewards ready.' },
   hunter: { name: 'Hunter Drone', cost: 500, seconds: 30, health: 30, description: 'Launch along your aim. Autonomously searches, locks and dives at enemies.' },
-  strike: { name: 'Precision Strike', cost: 600, seconds: 3, health: 0, description: 'Designate up to 250m away. 8m blast radius with a powerful 4m core after a 3s warning. Solid roofs protect.' },
+  strike: { name: 'Precision Strike', cost: 600, seconds: 3, health: 0, description: 'Designate up to 250m away. 14m blast radius with a devastating 7m core after a 3s warning. Solid roofs protect.' },
   sentry: { name: 'Sentry Turret', cost: 700, seconds: 18, health: 100, description: 'Fixed 90° arc, 25m reach. Smoke and cover break targeting.' },
   blackout: { name: 'Blackout', cost: 750, seconds: 12, health: 0, description: 'Knocks out every enemy reward in the field. For 12s the enemy has no recon picture and cannot deploy rewards.' },
   barrage: { name: 'Rolling Barrage', cost: 800, seconds: 6, health: 0, description: 'Designate up to 250m away. After a 3s warning five shells walk 28m along your line of aim. Solid roofs protect.' },
@@ -18,7 +18,7 @@ export const STREAKS = {
 /** No reward costs more, so no charge is worth keeping past it. */
 export const STREAK_MAX_CHARGE = 900;
 export const SUPPLY_DROP = { landing: 3, reach: 2 } as const;
-export const BARRAGE = { warning: 3, shells: 5, interval: .6, spacing: 7, radius: 6, coreRadius: 3, damage: 200, edgeDamage: 50 } as const;
+export const BARRAGE = { warning: 3, shells: 5, interval: .6, spacing: 7, radius: 9, coreRadius: 5, damage: 300, edgeDamage: 90 } as const;
 export const GUNSHIP = { range: 40, damage: 14, hover: 16, minimumSky: 8 } as const;
 /** Where each shell of a barrage lands: from the marked point, away from the caller along their aim. */
 export const barragePoints = (effect: { x: number; y: number; z: number; yaw: number }): ArenaPoint[] =>

@@ -22,9 +22,9 @@ it('retains bounded targeting, solid cover, supported floors and protection for 
   expect(precisionStrikePlacement(origin, target, { ...options, spawns: [{ ...target, x: 10 }] }).at).not.toBeNull();
 });
 it('keeps a lethal core, meaningful outer damage and a hard radius limit', () => {
-  expect(precisionStrikeDamage(0)).toBe(250);
-  expect(precisionStrikeDamage(4)).toBe(250);
-  expect(precisionStrikeDamage(6)).toBe(155);
-  expect(precisionStrikeDamage(8)).toBe(60);
-  expect(precisionStrikeDamage(8.01)).toBe(0);
+  expect(precisionStrikeDamage(0)).toBe(400);
+  expect(precisionStrikeDamage(7)).toBe(400);
+  expect(precisionStrikeDamage(10.5)).toBe(260);
+  expect(precisionStrikeDamage(14)).toBe(120);
+  expect(precisionStrikeDamage(14.01)).toBe(0);
 });

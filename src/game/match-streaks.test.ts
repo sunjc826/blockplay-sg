@@ -270,7 +270,7 @@ describe('added scorestreaks', () => {
     expect(shell.mock.calls.map(c => Math.round(c[1].x))).toEqual([-20, -27, -34, -41, -48]);
     expect(barragePoints({ x: 0, y: 0, z: 0, yaw: 0 })[4].z).toBeCloseTo(-28);
     s.step(6); expect(s.effects).toHaveLength(0); expect(shell).toHaveBeenCalledTimes(BARRAGE.shells);
-    expect(barrageDamage(0)).toBe(200); expect(barrageDamage(BARRAGE.radius)).toBe(50); expect(barrageDamage(BARRAGE.radius + .1)).toBe(0);
+    expect(barrageDamage(0)).toBe(300); expect(barrageDamage(BARRAGE.radius)).toBe(90); expect(barrageDamage(BARRAGE.radius + .1)).toBe(0);
   });
   it('the gunship fires all round on enemies in view, turns to face them, and can be shot down', () => {
     const { system: s, a, b, earn, damage, setClear, destroyed, actors } = setup();

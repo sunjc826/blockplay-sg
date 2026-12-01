@@ -77,7 +77,7 @@ it('authority accepts a 200m designation but retains the reward beyond 250m', ()
   expect(validArenaSnapshot(a.snapshot(), environment)).toBe(true);
 });
 it('strike kills across its core and damages the outer ring without extending beyond it', () => {
-  for (const [offset, health] of [[4, 0], [7, 0], [8, 40], [8.1, 100]]) {
+  for (const [offset, health] of [[4, 0], [7, 0], [12, 0], [14, 0], [14.1, 100]]) {
     const { a, earn } = setup(); earn(4);
     a.setPlayerVitals('two', { health: 100 }); const target = actor(a, 'two');
     expect(a.activateStreak('one', 'strike', { x: target.x + offset, y: 0, z: target.z })).toBe(true);

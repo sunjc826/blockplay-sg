@@ -87,6 +87,23 @@ it('hosts a real impact grenade, checks mode ownership and refuses hand-thrown l
   sim.shoot('q',q,{x:0,y:0,z:-1},OICW_LAUNCHER); expect(sim.snapshot().grenades).toHaveLength(0);
 });
 
+it('bursts a launcher round on the enemy it is aimed at, not on the ground far behind them', () => {
+  const e=equipped('ff-oicw');
+  const env:ArenaEnvironment={bounds:{minX:-100,maxX:100,minZ:-100,maxZ:100},spawns:[{x:0,z:0},{x:0,z:-30}],move:(p,dx,dz)=>({x:p.x+dx,z:p.z+dz}),endless:true};
+  const sim=createArena([],0,'mixed',env);
+  sim.addPlayer('p','Player',0,0,e.weapons,undefined,false,e.carriedFamilies); sim.addPlayer('q','Target',100,.8);
+  const actor=(id:string)=>sim.snapshot().actors.find(a=>a.id===id)!;
+  for(let t=0;t<3.2;t+=.05)sim.step(.05);
+  sim.setInput('p',{...actor('p'),weapon:OICW_LAUNCHER,playing:true}); sim.step(.05);
+  const p=actor('p'), q=actor('q'), dx=q.x-p.x, dy=q.y-.6-p.y, dz=q.z-p.z, d=Math.hypot(dx,dy,dz);
+  expect(d).toBeGreaterThan(20);
+  sim.shoot('p',{x:p.x,y:p.y,z:p.z},{x:dx/d,y:dy/d,z:dz/d},OICW_LAUNCHER);
+  for(let t=0;t<1;t+=.01)sim.step(.01);
+  const burst=sim.snapshot().grenadeEvents?.[0].point;
+  expect(Math.hypot(burst!.x-q.x,burst!.z-q.z)).toBeLessThan(1);
+  // Plated to the full 100 at 80% absorption: the old 100-damage round left this target standing.
+  expect(actor('q').alive).toBe(false); expect(actor('p').kills).toBe(1);
+});
 it('refits excess rifle spares for the cargo launcher kit without converting retained magazines or other ammunition', () => {
  const old=resolveLoadout(createProfile()), e=equipped('ff-oicw');
  const states=replacePooledWeapon(createPooledLoadout(old.weapons,old.carriedFamilies),old.weapons,old.carriedFamilies,e.weapons,e.carriedFamilies,OICW_RIFLE);

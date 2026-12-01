@@ -1,11 +1,17 @@
 import type { ArenaPoint } from './arena-rules';
 import type { createVerticalMovement } from './vertical-movement';
 
-export const PRECISION_STRIKE = { range: 250, radius: 8, coreRadius: 4, damage: 250, edgeDamage: 60 } as const;
+export const PRECISION_STRIKE = { range: 250, radius: 14, coreRadius: 7, damage: 400, edgeDamage: 120, keepOut: 9 } as const;
+
+/**
+ * What a bot's strike does to another bot: the numbers before the December 2026 buff. With the full
+ * strike between bots, a simulated Hardpoint match (Pulau Ubin village lanes) ended with a station never held.
+ */
+export const BOT_STRIKE = { radius: 8, coreRadius: 4, damage: 250, edgeDamage: 60 } as const;
 
 /** Full damage across the core, then falloff through the marked outer ring. */
-export function precisionStrikeDamage(distance: number) {
-  const { radius, coreRadius, damage, edgeDamage } = PRECISION_STRIKE;
+export function precisionStrikeDamage(distance: number, strike: typeof BOT_STRIKE | typeof PRECISION_STRIKE = PRECISION_STRIKE) {
+  const { radius, coreRadius, damage, edgeDamage } = strike;
   if (!Number.isFinite(distance) || distance < 0 || distance > radius) return 0;
   return damage - (damage - edgeDamage) * Math.max(0, distance - coreRadius) / (radius - coreRadius);
 }
@@ -27,7 +33,7 @@ export function precisionStrikePlacement(origin: ArenaPoint, target: ArenaPoint 
   const length = Math.hypot(at.x - origin.x, at.y - origin.y, at.z - origin.z);
   if (length > .1 && options.wallDistance(origin, { x: (at.x - origin.x) / length, y: (at.y - origin.y) / length, z: (at.z - origin.z) / length }, length) < length - .1)
     return { at: null, reason: 'An obstacle blocks the target. Aim at visible ground.' };
-  if ([...options.spawns, ...options.protectedEnemies].some(p => Math.hypot(p.x - at.x, p.z - at.z) < PRECISION_STRIKE.radius + 1))
+  if ([...options.spawns, ...options.protectedEnemies].some(p => Math.hypot(p.x - at.x, p.z - at.z) < PRECISION_STRIKE.keepOut))
     return { at: null, reason: 'Move the strike zone farther from spawn protection.' };
   return { at, reason: '' };
 }

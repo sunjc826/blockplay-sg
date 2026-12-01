@@ -2,7 +2,7 @@
 import { itemById } from './armory-catalog';
 import { combatRandom, type CombatPayload, type CombatVector, type BlastSpec } from './combat-events';
 import { grenadeBlast, grenadeDangerRadius, type GrenadeEffect } from './grenade-catalog';
-import { launchGrenade, predictGrenadeLanding, stepGrenadeFlight, type GrenadeFlight, type GrenadeTrace } from './grenade-flight';
+import { launchGrenade, predictGrenadeLanding, stepGrenadeFlight, type GrenadeCollision, type GrenadeFlight, type GrenadeTrace } from './grenade-flight';
 import type { GrenadeCondition } from './grenade-effects';
 export const MAX_GRENADES = 24, MAX_GRENADE_EVENTS = 48;
 export interface ThrowGrenade { id: string; origin: CombatVector; direction: CombatVector; under: boolean; cooked: number }
@@ -62,7 +62,11 @@ export function grenadePops(event: GrenadeEvent): { time: number; point: CombatV
   for (const p of grenadePayloads(event)) if (p.type === 'munition' && p.blast) result.push({ time: p.time, point: { ...p.impact, y: event.point.y }, blast: p.blast, shred: 0, pop: false });
   return result;
 }
-export function createGrenadeSystem(trace: GrenadeTrace, burst: (burst: GrenadeBurst) => void) {
+/**
+ * `meets` lets an impact round (a launcher's) stop on something the world trace does not know about, a body:
+ * it is asked about each stretch of flight up to the first wall, and what it returns is where the round bursts.
+ */
+export function createGrenadeSystem(trace: GrenadeTrace, burst: (burst: GrenadeBurst) => void, meets?: (grenade: LiveGrenade, from: CombatVector, to: CombatVector) => GrenadeCollision | null) {
   const live: LiveGrenade[] = [], events: GrenadeEvent[] = [], resolved = new Map<number, Set<number>>(); let serial = 0, clock = 0;
   function throwGrenade(caller: string, input: ThrowGrenade) {
     if (!validThrowGrenade(input) || live.length >= MAX_GRENADES) return false;
@@ -75,7 +79,8 @@ export function createGrenadeSystem(trace: GrenadeTrace, burst: (burst: GrenadeB
     clock += dt;
     for (let i = live.length - 1; i >= 0; i--) {
       const g = live[i], spec = itemById(g.id)!.grenade!;
-      if (!stepGrenadeFlight(g, spec, dt, trace)) continue;
+      const flown: GrenadeTrace = meets && spec.trigger === 'impact' ? (from, to) => { const wall = trace(from, to); return meets(g, from, wall?.point ?? to) ?? wall; } : trace;
+      if (!stepGrenadeFlight(g, spec, dt, flown)) continue;
       const point = { ...g.position };
       if (g.launched) point.y -= 60; // Ember footprint stays at the launch site.
       const event = { serial: g.serial, id: g.id, caller: g.caller, point, heading: Math.atan2(g.velocity.x, g.velocity.z), start: clock, seed: (g.serial * 2654435761) >>> 0 };

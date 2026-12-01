@@ -18553,3 +18553,29 @@ multiplier.
 - Not done: the practice range's dummies (head and chest zones only), any hit
   marker or sound for a limb, per-weapon limb multipliers.
 - Overkill follows: a leg shot leaves less over.
+
+## 2026-12-01 Explosions buffed: launcher rounds, Precision Strike, Rolling Barrage
+
+Owner found the Mythic explosives barely killed. Two causes: small numbers, and
+launcher rounds flew straight through the enemy aimed at (the grenade trace
+only knew the world) and burst on the ground far behind.
+
+- **Launcher round** (`OICW_AMMUNITION`, `grenade-catalog.ts`): 100 damage / 4 m
+  → 220 / 7 m, half of it through plates. It now bursts on the first enemy body
+  in its way (`grenadeMeets`, `arena-rules.ts`, through the new optional third
+  argument of `createGrenadeSystem`); it still passes its firer and their side.
+  The range's `splash` trait and `damage` on the two launcher specs match.
+- **Precision Strike** (`precision-strike.ts`): 8 m / 4 m core / 250→60 is now
+  14 m / 7 m core / 400→120. Placement keeps its old 9 m distance from spawns
+  (`keepOut`), so tight courts lose no designation spots.
+- **Not between two bots.** A bot's strike on a bot keeps the old numbers
+  (`BOT_STRIKE`) and bots still run from the old 10 m ring: with the full strike
+  between bots, Pulau Ubin's simulated Hardpoint match left a station unheld.
+  A bot's strike on a player is the full one. Bots standing in the 10–14 m ring
+  of a player's strike do not run.
+- **Rolling Barrage** (`match-streaks.ts`): each shell 6 m / 200→50 is now
+  9 m / 5 m core / 300→90, between bots too.
+- Not done: hand grenades (frag and the rest unchanged), event mortars and
+  drones, the explosion visuals and sound (same size as before), body impact
+  for launcher rounds on the practice range's dummies or on vehicles.
+- Checked by unit tests only (`pnpm test`, `pnpm typecheck`); not played.

@@ -3,7 +3,7 @@ import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type Se
 import { FPS_REGEN_DELAY, regenerateHealth } from './fps-debug';
 import { WHITE_HORSE } from './mobility-aids';
 import { HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, validArenaHorse, type ArenaHorse } from './horse-mount';
-import { PRECISION_STRIKE, precisionStrikeDamage, precisionStrikePlacement } from './precision-strike';
+import { BOT_STRIKE, PRECISION_STRIKE, precisionStrikeDamage, precisionStrikePlacement } from './precision-strike';
 import { matchRegeneratedHealth, matchBotArmor, matchArmorGain, MAX_MATCH_ARMOR_DROPS, type MatchArmorDrop, type MatchArmorPickup } from './match-recovery';
 import { createMatchScore, type ScoreSnapshot } from './match-score';
 import { createLevolutionHost } from './levolution-host';
@@ -1628,7 +1628,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       applyGrenadeConditions(a.conditions ??= {}, b.conditions.map(e => ({ ...e, seconds: e.seconds * (away ? .5 : 1) })), !a.bot);
     }
   }
-  const grenadeSystem = createGrenadeSystem(grenadeTrace, grenadeBurst);
+  /** A launcher round bursts on the first enemy body in its way; it passes its firer and their own side. */
+  function grenadeMeets(g: LiveGrenade, from: ArenaPoint, to: ArenaPoint) {
+    const firer = members.get(g.caller), d = distance(from, to); if (!firer || d < 1e-8) return null;
+    const ray = { x: (to.x - from.x) / d, y: (to.y - from.y) / d, z: (to.z - from.z) / d };
+    let nearest = d;
+    for (const m of members.values()) {
+      const a = m.actor; if (m === firer || !a.alive || m.reserve || a.transport || seatOf(vehicles, a.id) || !hostile(firer.actor, a)) continue;
+      nearest = Math.min(nearest, actorRayDistance(from, ray, a));
+    }
+    return nearest < d ? { point: { x: from.x + ray.x * nearest, y: from.y + ray.y * nearest, z: from.z + ray.z * nearest }, normal: { x: -ray.x, y: -ray.y, z: -ray.z } } : null;
+  }
+  const grenadeSystem = createGrenadeSystem(grenadeTrace, grenadeBurst, grenadeMeets);
   function stepGrenades(dt: number) {
     for (const m of members.values()) { if (m.actor.conditions) advanceGrenadeConditions(m.actor.conditions, dt); delete m.actor.markedBy; }
     grenadeSystem.step(dt);
@@ -1661,7 +1672,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     clear: lineClear,
     notice: text => announce(text),
     damage: (e, a, damage) => { const victim = members.get(a.id), owner = members.get(e.owner); if (victim && owner) hurtActor(victim, damage, owner, STREAKS[e.kind].name, e, false, false, undefined, 0, true); },
-    strike: e => streakBlast(e, e, PRECISION_STRIKE.radius, precisionStrikeDamage),
+    strike: e => streakBlast(e, e, PRECISION_STRIKE.radius, d => precisionStrikeDamage(d), d => precisionStrikeDamage(d, BOT_STRIKE)),
     // Each shell bursts on whatever ground is under its point of the line.
     shell: (e, at) => streakBlast(e, { ...at, y: floorAt({ ...at, y: e.y + 2 }) + .4 }, BARRAGE.radius, barrageDamage),
     drone: (owner, effect) => {
@@ -1681,13 +1692,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     removeDrone: id => { raiders.delete(id); const i = events.findIndex(e => e.descriptor.id === id); if (i >= 0) events.splice(i, 1); },
   }) : null;
   /** Ordnance from above: a roof or a wall between the burst and a body saves it. */
-  function streakBlast(e: StreakEffect, at: ArenaPoint, radius: number, damageAt: (distance: number) => number) {
+  function streakBlast(e: StreakEffect, at: ArenaPoint, radius: number, damageAt: (distance: number) => number, betweenBots = damageAt) {
     const owner = members.get(e.owner); if (!owner) return;
     levolution?.blast(at, radius, damageAt(0), elapsed, owner.actor.name);
     for (const victim of members.values()) {
       const a = victim.actor, d = Math.hypot(a.x - at.x, a.z - at.z);
       if (!a.alive || d > radius || roofed(a) || !clearBlast(at, chestOf(a), distance(at, chestOf(a)))) continue;
-      hurtActor(victim, damageAt(d), owner, STREAKS[e.kind].name, at, true, false, undefined, 0, true);
+      const damage = owner.actor.bot && a.bot ? betweenBots(d) : damageAt(d);
+      if (damage > 0) hurtActor(victim, damage, owner, STREAKS[e.kind].name, at, true, false, undefined, 0, true);
     }
     for (const device of [...(streaks?.effects ?? [])]) if (device !== e && distance(at, device) <= radius && clearBlast(at, device, distance(at, device))) streaks?.hurt(device, damageAt(distance(at, device)), owner.actor);
   }
@@ -3158,7 +3170,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // A barrage is a row of zones; the shells already down are no longer a reason to move.
       for (const zone of e.kind === 'strike' ? [e] : barragePoints(e).slice(e.shots)) {
         const dx = actor.x - zone.x, dz = actor.z - zone.z, d = Math.hypot(dx, dz);
-        if (d < (e.kind === 'strike' ? PRECISION_STRIKE.radius : BARRAGE.radius) + 2 && !roofed(actor)) return d > .01 ? { x: dx / d, z: dz / d } : { x: 1, z: 0 };
+        if (d < (e.kind === 'strike' ? BOT_STRIKE.radius : BARRAGE.radius) + 2 && !roofed(actor)) return d > .01 ? { x: dx / d, z: dz / d } : { x: 1, z: 0 };
       }
     }
     for (const r of raiders.values()) if (r.kind === 'drone' && (r.state === 'lock' || r.state === 'dive') && r.victim === (actor as ArenaActor).id) {
