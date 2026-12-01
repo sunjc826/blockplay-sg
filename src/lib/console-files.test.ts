@@ -139,6 +139,8 @@ describe('the game as files', () => {
     // Nothing left is a way out, and the game may refuse it.
     expect(await run('echo 0 > /game/player/health')).toBe('');
     expect(engine.debugSetHealth).toHaveBeenLastCalledWith(0);
+    await run('echo -300 > /game/player/health');
+    expect(engine.debugSetHealth).toHaveBeenLastCalledWith(-300);
     engine.debugSetHealth.mockReturnValueOnce(false);
     expect(await run('echo 0 > /game/player/health')).toBe('/game/player/health: Operation not permitted (this mode keeps you standing)');
     expect(await run('echo 5000 0 > /game/player/position')).toMatch(/Invalid argument \(nowhere to stand/);

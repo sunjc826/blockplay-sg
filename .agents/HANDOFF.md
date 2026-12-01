@@ -18502,3 +18502,32 @@ needed, unlike `rm` on yourself. It is refused on the ready screen ("the game is
 not under way"). The console pauses a solo game while open, so `paused` counts
 as under way. Checked headless (SwiftShader, touch input: mouse capture is
 blocked there) in Training and Team Deathmatch at Bishan.
+
+## 2026-12-01 Overkill: bodies thrown, blown apart, vaporised
+
+Owner's idea, tiers agreed before building. Overkill is the damage left over
+once a kill has taken the last health; `overkill.ts` holds the tiers (thrown
+from 25, blown apart from 100, vaporised from 300) and the wording.
+
+- **Simulation** (`hurtActor` in `arena-rules.ts`) measures it on every kill,
+  publishes it on the fallen actor (`overkill`, cleared at respawn) and on the
+  feed entry, and tags the feed text (`· sent flying`). A bullet's leftover
+  counts for half (`BULLET_OVERKILL`): measured over three bot matches, plain
+  excess threw about 40% of rifle kills, half throws about 10%.
+- **Runtime** (`arena-runtime.ts`, `startDeath`): a thrown body flies from what
+  hit it and lands on the ground below; the other two hide the figure and hand
+  over to `overkill-effects.ts`, which scatters plain coloured blocks (or a
+  flash, small cubes and the hat). For show only. `reducedEffects` keeps every
+  death an ordinary fall, though the feed still names the tier.
+- **Console**: `echo -300 > /game/player/health` is a self-kill with exactly
+  300 of overkill. The recap headline shows the tier and the number.
+- Outside a match simulation (Training) there is no body to show, so a negative
+  write there is just a death.
+- Also fixed: `combatFeedReward` paid an elimination for killing yourself
+  (own grenade, or the console), banner and credits included.
+
+Checked: unit tests for tiers, the runtime showing each tier, and the feed;
+the effects on a throwaway page stepped by hand (blocks scatter, bounce, shrink
+away by ~5 s); in a headless TDM the feed tag and the recap headline. Not seen
+in a real match frame by frame: headless SwiftShader was too slow to catch the
+player's own death before the respawn. Thrown bodies ignore walls.

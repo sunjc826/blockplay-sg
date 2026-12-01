@@ -1271,7 +1271,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (value <= 0) {
       if (hud.phase !== 'playing' && hud.phase !== 'paused') return false; // The console pauses a solo game while it is open.
       // A match counts the death itself; elsewhere the hurt is dealt here, again if Ah Ma's soup caught the first.
-      if (arenaRuntime) return !!hud.arenaSelf && arenaRuntime.eliminateActor(hud.arenaSelf.id);
+      if (arenaRuntime) return !!hud.arenaSelf && arenaRuntime.eliminateActor(hud.arenaSelf.id, -value);
       for (let tries = 0; hud.health > 0 && tries < 3; tries++) hurtPlayer(1e9, undefined, true);
       publish(); return hud.health <= 0;
     }
@@ -5798,7 +5798,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       reportSimulationThread(remote ? remote.stats : options.arena.session.role === 'guest' ? undefined : 'main');
       // Development probe: the drawn scene's answer to cover rays, to compare with the worker's (`blockplaySimCover`).
       if (import.meta.env.DEV) (globalThis as { blockplayMainCover?: unknown }).blockplayMainCover = (rays: Parameters<typeof facilityCover.probe>[0]) => ({ elapsed: hud.elapsed, ...facilityCover.probe(rays) });
-      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
+      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
       if (expedition) arenaRuntime.setFieldSupplies(supplies);
       canvas.dataset.navigationGraph = JSON.stringify(arenaRuntime.navigationGraphStatus());
       if (checkpoint?.vehicleTravel?.crew && !arenaRuntime.restoreVehicleTravel(checkpoint.vehicleTravel.crew)) throw new Error('Vehicle crew could not enter the destination district');

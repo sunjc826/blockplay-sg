@@ -247,7 +247,7 @@ time the game starts. Tab completes paths.
 
 With `cheats 1` in solo play, `/game` can be written to:
 `echo 500 > /game/player/health` (up to the maximum; `0` takes you out, as
-your own doing),
+your own doing, and a negative number is that much overkill: see `overkill.ts`),
 `echo 12 -40 > /game/player/position` (or `x` and `z` alone; it stands you on
 the highest footing there and refuses where nobody on foot fits),
 `rm /game/actors/<name>` (removes a living hostile bot, credited as your kill;

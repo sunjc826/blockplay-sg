@@ -31,8 +31,10 @@ import { validGrenadeConditions } from './grenade-effects';
 import { MAX_GRENADES, MAX_GRENADE_EVENTS, validLiveGrenade, validGrenadeEvent, validThrowGrenade, type ThrowGrenade } from './grenade-system';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
-import { createCharacterRig, type CharacterDrive, type CharacterRig } from './character-rig';
+import { createCharacterRig, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
 import { arenaCharacterLook, arenaRoleColor } from './character-looks';
+import { OVERKILL_FROM, OVERKILL_LIMIT, overkillThrow, overkillTier } from './overkill';
+import { createOverkillEffects } from './overkill-effects';
 import { getArenaFaction, isProxyFaction, PLAYER_FACTION } from './arena-factions';
 import { MARINA_BOUNDS } from './marina-collision';
 import { PRONE_EYE_HEIGHT } from './fps-stance';
@@ -64,6 +66,8 @@ export interface ArenaRuntimeFrame {
   barks: ArenaBark[];
 }
 export interface ArenaRuntimeOptions {
+  /** True while the player wants less motion: bodies then only ever fall where they stand. */
+  reducedEffects?: () => boolean;
   /** New figures stood in the scene this frame, before they are first drawn. */
   onFiguresAdded?: () => void;
   /**
@@ -159,6 +163,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.bailoutAt !== undefined && !(finite(actor.bailoutAt) && actor.bailoutAt >= 0 && actor.bailoutAt <= value.elapsed && actor.alive && !actor.vehicle)) ||
       (actor.ground !== undefined && !(finite(actor.ground) && actor.ground >= -50 && actor.ground <= (actor.transport ? 405 : 124))) ||
       (actor.healing !== undefined && !(finite(actor.healing) && actor.healing >= 0 && actor.healing <= 1)) ||
+      (actor.overkill !== undefined && !validOverkill(actor.overkill)) ||
       (actor.conditions !== undefined && !validGrenadeConditions(actor.conditions)) || (actor.grenade !== undefined && !['grenade-frag', 'grenade-smoke'].includes(String(actor.grenade))) || (actor.markedBy !== undefined && (!Array.isArray(actor.markedBy) || actor.markedBy.length > 8 || !actor.markedBy.every(id => typeof id === 'string' && id.length <= 100))) || (actor.food !== undefined && !validMeals(actor.food)) || (actor.ahMaSaves !== undefined && !(Number.isInteger(actor.ahMaSaves) && (actor.ahMaSaves as number) >= 0)) ||
       (actor.rank !== undefined && !(Number.isInteger(actor.rank) && (actor.rank as number) >= 1 && (actor.rank as number) <= 3)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
@@ -277,7 +282,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     ((BARK_EVENTS as readonly unknown[]).includes(b.kind) || b.kind === 'callout' && !!getPlayerCallout(b.callout)) && (b.callout === undefined || b.kind === 'callout') && (b.at === undefined || point(b.at)) &&
     (b.order === undefined || object(b.order) && Number.isInteger(b.order.allies) && (b.order.allies as number) >= 0 && (b.order.allies as number) <= 20 && (b.order.note === undefined || typeof b.order.note === 'string' && b.order.note.length <= 100))))) return false;
   return value.feed.every(entry => object(entry) && typeof entry.id === 'string' && entry.id.length <= 100 && typeof entry.text === 'string' && entry.text.length <= 160 &&
-    (entry.killerId === undefined || typeof entry.killerId === 'string') && (entry.victimId === undefined || typeof entry.victimId === 'string') && (entry.cause === undefined || typeof entry.cause === 'string' && entry.cause.length <= 80) &&
+    (entry.killerId === undefined || typeof entry.killerId === 'string') && (entry.victimId === undefined || typeof entry.victimId === 'string') && (entry.cause === undefined || typeof entry.cause === 'string' && entry.cause.length <= 80) && (entry.overkill === undefined || validOverkill(entry.overkill)) &&
     (entry.bounty === undefined || validRaiderBounty(entry.bounty) && typeof entry.killerId === 'string' && entry.victimId === undefined));
 }
 function point(value: unknown): value is ArenaPoint { return object(value) && finite(value.x) && finite(value.y) && finite(value.z); }
@@ -289,6 +294,10 @@ function validMeals(value: unknown) {
 }
 
 interface Avatar {
+  /** What the figure wears, for the blocks it breaks into. */
+  look: CharacterLook;
+  /** How this death is being shown (overkill): in the air while `velocity` is set, and nothing left to draw once `gone`. */
+  death: { velocity: THREE.Vector3 | null; thrown: boolean; gone: boolean } | null;
   rig: CharacterRig; root: THREE.Group; health: THREE.Sprite; label: THREE.Sprite | null; muzzle: THREE.Mesh | null;
   /** A rooftop sniper's scope catching the light while they aim. */
   glint: THREE.Sprite | null;
@@ -409,7 +418,7 @@ export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<Ar
 let avatarSlot = 0;
 function createAvatar(actor: ArenaActor): Avatar {
   // One skinned mesh per body: a fight puts twenty-odd figures in view, and per-joint meshes made them half the frame's draw calls.
-  const rig = createCharacterRig(arenaCharacterLook(actor), `arena-${actor.id}`, { skinned: true });
+  const look = arenaCharacterLook(actor), rig = createCharacterRig(look, `arena-${actor.id}`, { skinned: true });
   const root = rig.root; root.userData.arenaActorId = actor.id;
   // A friendly squad's uniform is plain to see, so the AI pilot may read it off the figure.
   root.userData.arenaFriendly = actor.bot && actor.faction === PLAYER_FACTION;
@@ -445,7 +454,7 @@ function createAvatar(actor: ArenaActor): Avatar {
   const reveal = new THREE.Mesh(revealGeo, revealMat); reveal.position.y = 1; reveal.visible = false; reveal.raycast = noRaycast; reveal.renderOrder = 10; root.add(reveal); resources.push(revealGeo, revealMat);
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
-  return { key: avatarKey(actor), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
+  return { look, death: null, key: avatarKey(actor), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
     alive: actor.alive, lastHealth: actor.health, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /**
@@ -475,13 +484,14 @@ function glintTexture() {
   }
   glintMap = new THREE.DataTexture(data, size, size); glintMap.needsUpdate = true; return glintMap;
 }
+const validOverkill = (value: unknown) => Number.isInteger(value) && (value as number) >= OVERKILL_FROM.thrown && (value as number) <= OVERKILL_LIMIT;
 /** Falling bodies stay visible briefly but never stop a shot or read as a target. */
 function setAvatarDown(avatar: Avatar, down: boolean) {
   avatar.rig.setDown(down); avatar.root.userData.arenaDown = down;
   avatar.root.traverse(node => { if (node instanceof THREE.Mesh && node !== avatar.muzzle && node !== avatar.halo?.mesh && !isParachutePart(node, avatar.parachute)) node.raycast = down ? noRaycast : THREE.Mesh.prototype.raycast; });
 }
 function isParachutePart(node: THREE.Object3D, root: THREE.Object3D) { for (let p: THREE.Object3D | null = node; p; p = p.parent) if (p === root) return true; return false; }
-const ARENA_CORPSE_SECONDS = 1.6;
+const ARENA_CORPSE_SECONDS = 1.6, THROWN_CORPSE_SECONDS = 2.4, THROWN_GRAVITY = 17;
 const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** Host owns bots, damage, spawns and score. The renderer submits only local input. */
@@ -707,6 +717,16 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     return footing.supportHeight(x, z, eye - .5, .35, .6) ?? 0;
   }
   const destination = new THREE.Vector3(), local = { x: 0, z: 0 };
+  const overkillEffects = createOverkillEffects(scene, { ground: (x, z, y) => groundBelow(x, z, y + 1.1) });
+  function startDeath(avatar: Avatar, actor: ArenaActor): NonNullable<Avatar['death']> {
+    const still = { velocity: null, thrown: false, gone: false };
+    const tier = options.reducedEffects?.() || actor.swimming || actor.vehicle || actor.transport || actor.horse?.mounted ? 'down' : overkillTier(actor.overkill);
+    if (tier === 'down') return still;
+    const at = avatar.root.position, from = actor.hurtFrom && Math.hypot(actor.hurtFrom.x - at.x, actor.hurtFrom.z - at.z) < 400 ? actor.hurtFrom : undefined;
+    if (tier === 'thrown') { const launch = overkillThrow(actor.overkill ?? 0, { x: at.x, z: at.z, yaw: avatar.yaw }, from); return { velocity: new THREE.Vector3(launch.x, launch.y, launch.z), thrown: true, gone: false }; }
+    overkillEffects.burst(tier, at, avatar.yaw, avatar.look, from);
+    return { ...still, gone: true };
+  }
   let frameParity = 0;
   const remoteHorses = new Map<string, ReturnType<typeof buildWhiteHorse>>();
   function animateAvatar(avatar: Avatar, actor: ArenaActor, dt: number) {
@@ -716,7 +736,11 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     else if (actor.alive && !avatar.alive) { setAvatarDown(avatar, false); avatar.groundTimer = 0; }
     const respawned = actor.alive && !avatar.alive;
     avatar.alive = actor.alive;
-    root.visible = actor.alive || (actor.id === session.id ? ownCorpseShown : rig.down && rig.downTime < ARENA_CORPSE_SECONDS && !actor.vehicle && !actor.transport);
+    root.visible = actor.alive || (actor.id === session.id ? ownCorpseShown : rig.down && rig.downTime < (avatar.death?.thrown ? THROWN_CORPSE_SECONDS : ARENA_CORPSE_SECONDS) && !actor.vehicle && !actor.transport);
+    // The first frame a body is seen down decides how it goes (overkill): where it stands, thrown, or in pieces.
+    if (actor.alive) avatar.death = null;
+    else if (root.visible && !avatar.death) avatar.death = startDeath(avatar, actor);
+    if (avatar.death?.gone) root.visible = false;
     const viewer = snapshot?.actors.find(a => a.id === session.id);
     root.userData.arenaFriendly = !!viewer && !hostile(viewer,actor);
     avatar.reveal.visible = actor.alive && !!viewer && !!actor.markedBy?.some(id => { const caller = snapshot?.actors.find(a => a.id === id); return caller && (caller.id === viewer.id || !hostile(viewer, caller)); });
@@ -737,6 +761,11 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (actor.alive) {
       if (!authority || actor.transport) root.position.copy(destination);
       else root.position.lerp(destination, respawned || root.position.distanceTo(destination) > 7 ? 1 : 1 - Math.exp(-15 * dt));
+    } else if (avatar.death?.velocity) {
+      const flight = avatar.death.velocity;
+      flight.y -= THROWN_GRAVITY * dt; root.position.addScaledVector(flight, dt);
+      const floor = groundBelow(root.position.x, root.position.z, root.position.y + 1.7);
+      if (flight.y <= 0 && root.position.y <= floor) { root.position.y = floor; avatar.death.velocity = null; }
     }
     // Velocity from what is rendered, so the stride matches the glide.
     const moved = avatar.previous.distanceTo(root.position);
@@ -819,6 +848,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       else if (self && connected && inputTime >= 1 / 20) { inputTime %= 1 / 20; sendInput(input); }
     }
     const activeIds = new Set<string>(); frameParity ^= 1;
+    overkillEffects.update(dt);
     // The player has no figure of their own, except the body the death camera looks at. Loading in dead has none.
     ownCorpse = !!self && !self.alive && (ownCorpse || selfWasAlive); selfWasAlive = !!self?.alive;
     if (!ownCorpse) ownCorpseShown = false;
@@ -1031,9 +1061,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     simulation.setPlayerHealthMultiplier(session.id, multiplier, regeneration); publish(); return true;
   }
   /** Debug, solo only: remove a living bot, as the console's `rm` does. */
-  function eliminateActor(id: string) {
+  function eliminateActor(id: string, overkill = 0) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
-    simulation.eliminateActor(session.id, id); publish(); return true;
+    simulation.eliminateActor(session.id, id, overkill); publish(); return true;
   }
   /** Debug, solo only: start one of this map's Levolution events now. */
   function triggerLevolution(binding: string, refused?: () => void): unknown {
@@ -1060,6 +1090,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     for (const callback of utilityRequests.values()) callback?.(false); utilityRequests.clear();
     if (disposed) return; disposed = true; clearInterval(timer); unsubscribe(); unsubscribePeers();
     remote?.setRunning(false); remote?.dispose?.();
+    overkillEffects.dispose();
     for (const avatar of avatars.values()) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); }
     for (const model of remoteHorses.values()) { model.root.removeFromParent(); disposeModel(model.root); }
     remoteHorses.clear();

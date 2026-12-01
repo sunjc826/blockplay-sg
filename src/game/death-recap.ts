@@ -33,6 +33,8 @@ export interface DeathRecap {
   /** Null when no one is to blame, or you are: see `cause`. */
   killer: DeathRecapKiller | null;
   selfInflicted: boolean;
+  /** Damage left over by the kill, where it was enough to show (overkill); 0 for an ordinary fall. */
+  overkill: number;
   /** What did it when no one did, or what you did it with. */
   cause: string;
   dealtToKiller: { damage: number; hits: number };
@@ -150,7 +152,7 @@ export function createDeathRecapTracker() {
       bestSeconds = Math.max(bestSeconds, seconds); bestKills = Math.max(bestKills, kills);
       recaps++;
       return {
-        serial: self.deaths, killer, selfInflicted, cause, dealtToKiller, attackers,
+        serial: self.deaths, killer, selfInflicted, overkill: fatal?.overkill ?? 0, cause, dealtToKiller, attackers,
         life: { seconds, kills, shots, hits: hitsLanded, accuracy: shots > 0 ? Math.min(100, Math.round(hitsLanded / shots * 100)) : null,
           damageDealt: Math.round(damageDealt), distance: Math.round(distance), longestKill: Math.round(longestKill), credits: Math.max(0, frame.earned - startEarned) },
         session: { kills: self.kills, deaths: self.deaths },

@@ -105,6 +105,41 @@ describe('arena runtime authority and renderer bridge', () => {
       expect(host.eliminateActor(bot.id)).toBe(false);
     } finally { runtime.dispose(); host.dispose(); }
   });
+  it('names the overkill of a kill and shows the body going the way of its tier', () => {
+    vi.useFakeTimers();
+    const scene = new THREE.Scene(), reduced = { on: false };
+    const runtime = createArenaRuntime({ scene, session: createSoloSession('Explorer'), obstacles: [], profile: createProfile(), botCount: 3, reducedEffects: () => reduced.on,
+      environment: { bounds: MARINA_BOUNDS, move: moveInMarina, spawns: [{ x: -44, z: 68 }, { x: 4, z: 74 }, { x: 20, z: 60 }], endless: true, playerSpawn: { x: -20, z: 70, yaw: 1.2, pitch: 0.1 } } });
+    const pieces = () => scene.children.filter(child => child.userData.fpsEffect).length;
+    const figure = (id: string) => scene.children.find(child => child.userData.arenaActorId === id)!;
+    try {
+      const before = runtime.update(0.02, input(-20, 70)), [thrown, apart, still] = before.snapshot!.actors.filter(a => a.bot);
+      // Thrown: the body stays in one piece and leaves where it stood.
+      const stood = figure(thrown.id).position.clone();
+      expect(runtime.eliminateActor(thrown.id, 60)).toBe(true);
+      const first = runtime.update(0.02, input(-20, 70));
+      expect(first.snapshot!.actors.find(a => a.id === thrown.id)).toMatchObject({ alive: false, overkill: 60 });
+      expect(first.snapshot!.feed.at(-1)).toMatchObject({ text: `Explorer eliminated ${thrown.name} · sent flying`, overkill: 60 });
+      for (let frame = 0; frame < 10; frame++) runtime.update(0.02, input(-20, 70));
+      expect(figure(thrown.id).visible).toBe(true);
+      expect(figure(thrown.id).position.distanceTo(stood)).toBeGreaterThan(.3);
+      expect(pieces()).toBe(0);
+      // Blown apart: the figure goes and its blocks take its place.
+      expect(runtime.eliminateActor(apart.id, 150)).toBe(true);
+      const second = runtime.update(0.02, input(-20, 70));
+      expect(second.snapshot!.feed.at(-1)).toMatchObject({ text: `Explorer eliminated ${apart.name} · blown apart`, overkill: 150 });
+      expect(figure(apart.id).visible).toBe(false);
+      expect(pieces()).toBeGreaterThan(8);
+      // With less motion asked for, everyone just falls, whatever the feed says.
+      reduced.on = true; const shown = pieces();
+      expect(runtime.eliminateActor(still.id, 900)).toBe(true);
+      const third = runtime.update(0.02, input(-20, 70));
+      expect(third.snapshot!.feed.at(-1)!.text).toBe(`Explorer eliminated ${still.name} · vaporised`);
+      expect(figure(still.id).visible).toBe(true);
+      expect(pieces()).toBeLessThanOrEqual(shown);
+    } finally { runtime.dispose(); }
+    expect(pieces()).toBe(0);
+  });
   it('rejects malformed input and snapshots before they reach scene geometry', () => {
     expect(validArenaInput(input())).toBe(true);
     expect(validArenaInput({ ...input(), x: NaN })).toBe(false);

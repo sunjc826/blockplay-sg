@@ -13,6 +13,7 @@ import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
 import { ARENA_TEAMS, FFA_RULES, TDM_RULES, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { BULLET_OVERKILL, OVERKILL_TAGS, overkillTier, publishedOverkill } from './overkill';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
 import { insideLift, liftBodies, liftDeparture, liftSample } from './building-lifts';
@@ -112,6 +113,8 @@ export interface ArenaActor {
   healing?: number;
   /** Where the last thing that hurt this actor came from; `serial` changes with every hit. */
   hurtFrom?: { x: number; z: number; serial: number; blast?: boolean; /** Players only: who and what did it, for the death recap. */ by?: string; cause?: string };
+  /** While down: the damage left over by what killed them, where it was enough to show (overkill). */
+  overkill?: number;
   /** Players: how many times Ah Ma's tingkat has kept them up (food-effects), so their engine can say so. */
   ahMaSaves?: number;
   /** Players: the meals still working on them, as the host runs them (food-effects). */
@@ -162,7 +165,7 @@ export interface ArenaRaider {
   /** Finite mounted-gun stock; absent on drones. */
   ammo?: number;
 }
-export interface ArenaFeed { id: string; text: string; killerId?: string; victimId?: string; bounty?: RaiderBounty; /** What did it, where that is more than the killer's gun. */ cause?: string }
+export interface ArenaFeed { id: string; text: string; killerId?: string; victimId?: string; bounty?: RaiderBounty; /** What did it, where that is more than the killer's gun. */ cause?: string; /** Damage left over after the kill, where it was enough to show (overkill). */ overkill?: number }
 /**
  * Something said aloud: a bot's bark (npc-barks) or a player's callout from the
  * wheel (player-callouts). Screens decide who is near enough to hear it.
@@ -636,8 +639,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const text = barker.offer(actor.id, { faction: actor.faction, side: getArenaFaction(actor.faction)?.side, role: actor.role, rank: actor.rank }, event, elapsed);
     if (text) say(actor.id, text, event);
   }
-  const announce = (text: string, killerId?: string, victimId?: string, bounty?: RaiderBounty, cause?: string) => {
-    feed.push({ ...(validRaiderBounty(bounty) ? { bounty } : {}), id: String(++eventId), text, ...(killerId ? { killerId } : {}), ...(victimId ? { victimId } : {}), ...(cause ? { cause } : {}) });
+  const announce = (text: string, killerId?: string, victimId?: string, bounty?: RaiderBounty, cause?: string, overkill?: number) => {
+    feed.push({ ...(validRaiderBounty(bounty) ? { bounty } : {}), id: String(++eventId), text, ...(killerId ? { killerId } : {}), ...(victimId ? { victimId } : {}), ...(cause ? { cause } : {}), ...(overkill ? { overkill } : {}) });
     if (feed.length > 8) feed.shift();
   };
   const groundObstacles = obstacles.filter(o => (o.maxY ?? 200) > 0.15);
@@ -736,7 +739,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       wearInsert(entry, entry.spawnArmor.insert); entry.spawnArmor = undefined;
     }
     delete entry.actor.armorPickup;
-    delete entry.actor.bailoutAt;
+    delete entry.actor.bailoutAt; delete entry.actor.overkill;
     Object.assign(entry.actor, { x: p.x, z: p.z }, { y: 1.75 + (destination?.y ?? bounds.groundHeight?.(p.x,p.z) ?? 0), health: entry.healthMax, armor: entry.armorMax, alive: true, prone: false, respawnIn: 0,
       yaw: destination?.yaw ?? (Number.isFinite(preferred?.yaw) ? preferred!.yaw! : 0), pitch: Number.isFinite(preferred?.pitch) ? clamp(preferred!.pitch!, -1.5, 1.5) : 0 });
     if (entry.spawnWeapons) {
@@ -938,10 +941,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     publishMeals(entry);
   }
   /** Debug, solo only: the player's console removes a living bot, or the player themselves. Whether a bot counts as their kill is hurtActor's call, as for any hit; their own death is self-inflicted, as with their own grenade. */
-  function eliminateActor(id: string, target: string) {
+  /** A console kill names its own overkill: the hit itself is "everything", whatever is in the way. */
+  let consoleOverkill: number | undefined;
+  function eliminateActor(id: string, target: string, overkill = 0) {
     const by = members.get(id), victim = members.get(target);
     if (!by || by.actor.bot || !victim?.actor.alive || !victim.actor.bot && victim !== by) return;
-    hurtActor(victim, 1e6, by, 'Console', undefined, false, true);
+    consoleOverkill = Number.isFinite(overkill) ? Math.max(0, overkill) : 0;
+    try { hurtActor(victim, 1e6, by, 'Console', undefined, false, true); } finally { consoleOverkill = undefined; }
   }
   function setPlayerHealthMultiplier(id: string, multiplier: 1 | 5 | 10, regeneration = false) {
     const entry = members.get(id); if (!entry || entry.actor.bot || ![1, 5, 10].includes(multiplier)) return;
@@ -1251,6 +1257,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const killed = victim.actor.health <= 0;
     if (score && attacker && attacker !== victim && victim.actor.alive) score.damage(attacker.actor, victim.actor, vitalsBefore - victim.actor.health - victim.actor.armor, elapsed);
     if (killed && victim.actor.alive) {
+      // A round passes through where a blast lifts, so a bullet's leftover counts for half: rifles drop people, heavy hits throw them.
+      const overkill = publishedOverkill(consoleOverkill ?? (damage - (piercing ? previousHealth : vitalsBefore)) * (blasted || piercing ? 1 : BULLET_OVERKILL));
+      if (overkill) victim.actor.overkill = overkill; else delete victim.actor.overkill;
       delete victim.actor.bailoutAt;
       if (streaks) {
         const site = environment?.hardpoint ? controlAt(elapsed, environment.hardpoint.sites).site : undefined;
@@ -1271,7 +1280,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; victim.meals = undefined; delete victim.actor.food;
       if (attacker && attacker !== victim) attacker.actor.kills++;
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
-      announce(cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`, attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'));
+      const tag = OVERKILL_TAGS[overkillTier(overkill)];
+      announce((cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`) + (tag ? ` · ${tag}` : ''), attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'), overkill);
       if (attacker && attacker !== victim) bark(attacker, 'kill');
       // The nearest of their own side who saw it go down says so.
       const witness = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= 30)

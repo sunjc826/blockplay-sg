@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { OVERKILL_TAGS, overkillTier } from '../game/overkill';
 import { DEATH_WINDOW_SECONDS, formatDuration, type DeathRecapView } from '../game/death-recap';
 import './death-recap.css';
 
@@ -33,10 +34,11 @@ export default function DeathRecap({ recap, respawnIn, touch, onSkip, onMenu, on
   ];
   const total = attackers.reduce((most, entry) => Math.max(most, entry.damage), 1);
   const headline = recap.selfInflicted ? 'Ownself kill ownself' : killer?.friendly ? 'Friendly fire' : 'Killed by';
+  const overkill = OVERKILL_TAGS[overkillTier(recap.overkill)];
   return <section data-ai-screen="death-recap" data-ai-title="Defeated · respawn options" className="death-recap" role="status" aria-label={`${headline} ${killer?.name ?? recap.cause}`} data-recap-serial={recap.serial} data-has-killer={!!killer}>
     <div className="death-recap-flash" key={recap.serial} />
     <header className="death-recap-head">
-      <span>{headline}</span>
+      <span>{headline}{overkill && <b className="death-recap-overkill" data-overkill={overkillTier(recap.overkill)}> · {overkill} (−{recap.overkill})</b>}</span>
       <h2>{killer ? killer.name : recap.cause}</h2>
       {killer && <p>{killer.rank && <b>{killer.rank}</b>}{killer.faction && <i>{killer.faction}</i>}</p>}
     </header>

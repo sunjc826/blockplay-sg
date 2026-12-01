@@ -10,6 +10,7 @@
 
 .death-recap-head{position:relative;text-align:center;text-shadow:0 2px 16px #000d;animation:death-recap-drop .6s .35s cubic-bezier(.2,.7,.2,1) both}
 .death-recap-head>span{display:block;font:11px monospace;letter-spacing:5px;text-transform:uppercase;color:#f0a58e}
+.death-recap-overkill{font-weight:700;color:#ffd27a}
 .death-recap-head h2{margin:7px 0 3px;font-size:clamp(25px,4.6vh,38px);font-weight:700;letter-spacing:-.5px;line-height:1.1;overflow-wrap:anywhere}
 .death-recap-head p{display:flex;gap:9px;justify-content:center;margin:0;font-size:12px;color:#e0d5bf}
 .death-recap-head p b{font-weight:600;color:#f3d796}.death-recap-head p i{font-style:normal}
