@@ -72,6 +72,8 @@
 .game-menu-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:clamp(8px,2vh,18px) 0 max(clamp(8px,2.4vh,22px),env(safe-area-inset-bottom,0px)); border-top:1px solid var(--menu-line); font-size:10px; color:var(--menu-dim); }
 .game-debug-link { display:flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--menu-line); border-radius:5px; color:var(--menu-dim); text-decoration:none; font:10px ui-monospace,'SFMono-Regular',monospace; letter-spacing:1px; text-transform:uppercase; }
 @media (hover:none) { .game-menu-hint { display:none; } }
+.game-menu-tools { display:flex; align-items:center; gap:8px; }
+.game-console-link { background:transparent; cursor:pointer; }
 .game-debug-link:hover { color:var(--menu-ink); border-color:#ffffff40; }
 .game-menu-hint kbd { border-color:#ffffff30; background:#ffffff0a; color:var(--menu-ink); margin-right:3px; }
 .game-menu-edition { display:flex; align-items:center; gap:14px; letter-spacing:1px; font-size:9px; }

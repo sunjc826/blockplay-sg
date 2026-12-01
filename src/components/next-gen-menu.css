@@ -232,6 +232,9 @@
 .next-gen-main .game-menu-item.is-tile .next-gen-reticle { display:none; }
 .next-gen-main .game-menu-foot { position:absolute; z-index:3; bottom:var(--home-bottom); right:var(--home-edge); display:flex; justify-content:flex-end; gap:8px; font-size:10px; padding:0; min-height:44px; border:0; }
 .next-gen-main .game-debug-link { order:2; min-height:44px; padding:0 12px; color:#d5dbd6; border-radius:2px; background:#111719e6; backdrop-filter:blur(12px); }
+.next-gen-main .game-menu-tools { order:2; }
+/* Three labelled buttons are wider than the smallest phones: the console keeps its icon. */
+@media (max-width:359px) { .next-gen-main .game-console-link { min-width:44px; justify-content:center; } .next-gen-main .game-console-link span { display:none; } }
 .next-gen-main .game-menu-edition { order:1; }
 .next-gen-main .game-install-card { position:absolute; z-index:4; bottom:calc(var(--home-bottom) + 56px); right:var(--home-edge); width:min(440px,calc(100% - var(--home-edge) * 2)); border-radius:2px; margin:0; padding:12px; background:#111719f5; box-shadow:0 12px 40px #0008; }
 .next-gen-main .game-install-icon { width:30px; height:30px; border-radius:2px; }

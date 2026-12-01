@@ -5,12 +5,13 @@ import { StreamerEntry, useStreamer, useStreamerActive } from './StreamerMode';
 import { requestLeave } from '../lib/navigation-guard';
 import TutorialGame from './TutorialGame';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, SquarePlus, Users, Wrench, X } from 'lucide-react';
+import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, SquarePlus, Terminal, Users, Wrench, X } from 'lucide-react';
 import MatchGame from './MatchGame';
 import FpsGame from './FpsGame';
 import ExpeditionGame from './ExpeditionGame';
 import LoadoutStore from './LoadoutStore';
 import ArmorySettings from './ArmorySettings';
+import { setConsoleOpen } from '../lib/game-console';
 import { SettingsStoreContext } from './SettingsOverlay';
 import ProfileBanner from './ProfileBanner';
 import MenuHeader from './MenuHeader';
@@ -642,10 +643,14 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
     </main>
 
     <footer className="game-menu-foot">{title === "gone" && !streaming && <div className="game-menu-cast"><StreamerEntry /><CommentaryEntry /></div>}
-      <a className="game-debug-link" {...link('debug', true)} onPointerEnter={hover} onFocus={focus} onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        playMenuSound('click'); link('debug', true).onClick(event);
-      }}><Wrench size={13} /> Debug</a>
+      <span className="game-menu-tools">
+        <a className="game-debug-link" {...link('debug', true)} onPointerEnter={hover} onFocus={focus} onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          playMenuSound('click'); link('debug', true).onClick(event);
+        }}><Wrench size={13} /> Debug</a>
+        {/* The ` key opens the console on a keyboard; a phone has only this. */}
+        <button type="button" className="game-debug-link game-console-link" aria-label="Console" onPointerEnter={hover} onFocus={focus} onClick={() => { playMenuSound('click'); setConsoleOpen(true); }}><Terminal size={13} aria-hidden="true" /><span>Console</span></button>
+      </span>
       {!nextGen && <span className="game-menu-hint"><kbd>↑</kbd><kbd>↓</kbd> choose · <kbd>Enter</kbd> select</span>}
       <span className="game-menu-edition">
         <span className="game-update-control">

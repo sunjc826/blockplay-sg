@@ -18482,3 +18482,12 @@ Two of four seeds tried reproduce the Ubin shut-out deterministically (74093,
 60493); 28657, the one kept, and 19391 pass all 24 Hardpoint arenas. So the
 shut-out is real for some crates on Ubin, and the seed only keeps the test from
 landing on it: a balance question for that arena, not fixed here.
+
+## 2026-12-01 Console button on the main menu
+
+A phone has no ` key, and the only way into the console was Settings →
+Advanced. The main menu's footer now has a Console button beside Debug, in both
+menu designs (`.game-menu-tools` in `GameMenu.tsx`). On Next-gen under 360 px
+wide it keeps only its icon so the footer stays on one row. Checked in the dev
+build at 320 and 375 px in both designs; no touch-HUD button in game yet, and
+Tab completion and history still need a keyboard.
