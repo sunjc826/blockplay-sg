@@ -8,7 +8,8 @@
  *   /dev      null, random, console
  *   /game     the game on screen: mode, player, actors, events. Empty at the menus
  *   /home     your own files, kept on this device; a `.cfg` is a script, and `autoexec.cfg` runs at start-up
- *   /maps     the districts; a district's path loads it
+ *   /maps     the districts; a district's path loads it in the mode you are in
+ *   /modes    the ways to play, each holding where: `/modes/tdm/bishan/shelter-court` starts that match
  *   /proc     the frame counter, the renderer and memory
  *   /var/log  the kill feed of the match on screen
  *
@@ -32,6 +33,7 @@ import { compassBearing } from '../game/compass';
 import { DEBUG_EVENTS } from '../game/fps-debug';
 import { perfSnapshot } from '../game/perf-overlay';
 import type { ConsoleGame } from './console-commands';
+import { districtName, isMatchMode, MODE_NAMES, modeRules, PLAY_MODES, zoneDistricts, zonesOf } from './console-modes';
 import { createConsoleTools } from './console-tools';
 import { baseName, decorate, dir, file, fixedDir, FsError, globPaths, HOME, lookup, modeOf, normalizePath, parentPath, resolveDir, resolveFile, resolveNode, storedDir, tildePath, writeFile, type FsDir, type FsFile, type FsNode } from './console-fs';
 import { getCheats, listCommands, runConsoleCommand, runConsoleLine, setConsolePrompt, type ConsoleCommand, type ConsoleContext, type ConsoleFiles } from './game-console';
@@ -50,7 +52,8 @@ const HOME_SEED = () => ({
     '',
     '  cat /game/player/health          read some state',
     '  echo 70 > /cfg/video/r_scale     change a setting',
-    '  /maps/bishan                     run a file: this one loads Bishan',
+    '  /modes/tdm/bishan/shelter-court  run a file: this one starts that match',
+    '  ls /modes                        the ways to play, and where',
     '  tree /game                       everything about the game on screen',
     '',
     'With cheats 1, in a solo game:',
@@ -217,6 +220,11 @@ export function createConsoleFiles(host: FilesHost) {
   });
   const mapsDir = fixedDir(Object.fromEntries(locations.map(place => [place.id,
     runs(`${place.name} · ${place.subtitle}\n${place.district}${place.tags.length ? ` · ${place.tags.join(', ')}` : ''}\n${place.description}`, ['map', place.id])])));
+  // A district is a directory under a match mode even with one zone in it, so a second zone moves nothing.
+  const modesDir = fixedDir(Object.fromEntries(PLAY_MODES.map(mode => [mode, fixedDir(isMatchMode(mode)
+    ? { rules: file(() => modeRules(mode)), ...Object.fromEntries(zoneDistricts(mode).map(id => [id, fixedDir(Object.fromEntries(zonesOf(mode, id).map(zone => [zone.slug,
+      runs(`${districtName(id)} · ${zone.name}\n${MODE_NAMES[mode]}`, ['play', mode, `${id}/${zone.slug}`])])))])) }
+    : Object.fromEntries(locations.map(place => [place.id, runs(`${place.name} · ${MODE_NAMES[mode]}\n${place.description}`, ['play', mode, place.id])])))])));
   const devDir = fixedDir({
     null: file(() => '', { write() { /* Gone. */ } }),
     random: file(() => String(Math.floor(Math.random() * 256))),
@@ -244,7 +252,7 @@ export function createConsoleFiles(host: FilesHost) {
   });
   const varDir = fixedDir({ log: fixedDir({ killfeed }) });
   const homeDir = storedDir(HOME_KEY, HOME_LIMIT, HOME_SEED, name => name.endsWith('.cfg'), (text, _, context) => runScript(text, context));
-  const root = fixedDir({ bin: binDir, cfg: cfgDir, dev: devDir, game: gameDir, home: homeDir, maps: mapsDir, proc: procDir, var: varDir });
+  const root = fixedDir({ bin: binDir, cfg: cfgDir, dev: devDir, game: gameDir, home: homeDir, maps: mapsDir, modes: modesDir, proc: procDir, var: varDir });
 
   // ── Shell commands ───────────────────────────────────────────────────────
 
@@ -310,16 +318,26 @@ export function createConsoleFiles(host: FilesHost) {
       run: shell('cd', ([path = '~']) => { const next = absolute(path); at(next, () => resolveDir(root, next)); cwd = next; setConsolePrompt(`${tildePath(cwd)} ]`); }),
     },
     {
-      name: 'ls', usage: '[-l] [path]', summary: 'List a directory; -l shows what each file holds.', group: 'Files', complete: paths,
+      name: 'ls', usage: '[-l] [path]…', summary: 'List a directory; -l shows what each file holds.', group: 'Files', complete: paths,
       run: shell('ls', (args, context) => {
-        const { options, paths: [path = '.'] } = flags(args), target = absolute(path), node = at(target, () => resolveNode(root, target));
-        const entries = node.kind === 'dir' ? Object.entries(node.entries()) : [[baseName(target), node] as [string, FsNode]];
-        if (!entries.length) { if (target === '/game') context.print('No game is running. Start one first, for example: /maps/bishan', 'warn'); return; }
-        // Down a pipe, as a real ls: bare names, one a line.
-        if (context.piped && !options.includes('l')) { context.print(entries.map(([name]) => name).join('\n')); return; }
-        if (!options.includes('l')) { context.print(entries.map(([name, child]) => decorate(name, child)).join('   ')); return; }
-        const width = Math.max(...entries.map(([name, child]) => decorate(name, child).length));
-        context.print(entries.map(([name, child]) => `${modeOf(child)}  ${decorate(name, child).padEnd(width)}  ${preview(child)}`.trimEnd()).join('\n'));
+        const { options, paths: given } = flags(args), long = options.includes('l');
+        const listing = (entries: [string, FsNode][]) => {
+          // Down a pipe, as a real ls: bare names, one a line.
+          if (context.piped && !long) return entries.map(([name]) => name).join('\n');
+          if (!long) return entries.map(([name, child]) => decorate(name, child)).join('   ');
+          const width = Math.max(...entries.map(([name, child]) => decorate(name, child).length));
+          return entries.map(([name, child]) => `${modeOf(child)}  ${decorate(name, child).padEnd(width)}  ${preview(child)}`.trimEnd()).join('\n');
+        };
+        if (given.length < 2) {
+          const target = absolute(given[0] ?? '.'), node = at(target, () => resolveNode(root, target));
+          const entries = node.kind === 'dir' ? Object.entries(node.entries()) : [[baseName(target), node] as [string, FsNode]];
+          if (!entries.length) { if (target === '/game') context.print('No game is running. Start one first, for example: play world bishan', 'warn'); return; }
+          context.print(listing(entries)); return;
+        }
+        // Several paths, as `ls /modes/*/bishan` gives: the files by the paths typed, then each directory under its own.
+        const nodes = given.map(path => { const target = absolute(path); return [path, at(target, () => resolveNode(root, target))] as [string, FsNode]; });
+        const plain = nodes.filter(([, node]) => node.kind === 'file');
+        context.print([...(plain.length ? [listing(plain)] : []), ...nodes.flatMap(([path, node]) => node.kind === 'dir' ? [`${path}:\n${listing(Object.entries(node.entries()))}`.trimEnd()] : [])].join('\n\n'));
       }),
     },
     {

@@ -70,7 +70,7 @@ describe('settings', () => {
     expect(help).toMatch(/god .*\*$/m);
     expect(help.indexOf('CONSOLE')).toBeLessThan(help.indexOf('CHEATS'));
     expect(help).not.toContain('iddqd');
-    expect(await run('help map')).toMatch(/^map <district> \[training\|world\]/);
+    expect(await run('help map')).toMatch(/^map <district> \[world\|training\|tdm\|hardpoint\|ffa\]/);
   });
   it('completes values and districts', () => {
     expect(completeConsole('time ni').value).toBe('time night ');
@@ -157,9 +157,67 @@ describe('map', () => {
     expect(takeDistrictRequest('training')).toBeNull();
     stop();
   });
+  it('stays in the match mode it is run from', async () => {
+    const pushed: string[] = [];
+    Object.assign(window, { location: { pathname: '/play/hardpoint/bishan-court', search: '' }, history: { state: null, pushState: (_: unknown, __: string, url: string) => { pushed.push(url); }, replaceState() {}, back() {} } });
+    expect(await run('map tampines')).toBe('Loading Tampines · Hub court · Hardpoint');
+    expect(pushed.at(-1)).toBe('/play/hardpoint/tampines-hub');
+    expect(await run('map tampines ffa')).toBe('Loading Tampines · Hub court · Free-for-all');
+    expect(await run('map tampines chess')).toBe('The mode is one of: world, training, tdm, hardpoint, ffa');
+  });
   it('rejects unknown and ambiguous districts', async () => {
     expect(await run('map atlantis')).toMatch(/No district called "atlantis"/);
     expect(await run('map b')).toMatch(/could be: /);
     expect(takeDistrictRequest('world')).toBeNull();
+  });
+});
+
+describe('play and host', () => {
+  const visits = () => {
+    const pushed: string[] = [];
+    Object.assign(window, { history: { state: null, pushState: (_: unknown, __: string, url: string) => { pushed.push(url); }, replaceState() {}, back() {} } });
+    return pushed;
+  };
+  it('loads a district for Open World and Training', async () => {
+    expect(await run('play training bishan')).toBe('Loading Bishan · Training');
+    expect(takeDistrictRequest('training')).toBe('bishan');
+    expect(await run('play open-world marina')).toBe('Loading Marina Bay · Open World');
+    expect(takeDistrictRequest('world')).toBe('marina-bay');
+    expect(await run('play world bishan/shelter-court')).toMatch(/^Open World loads the whole district/);
+  });
+  it('starts a match in the district\'s first zone, or the one named', async () => {
+    const pushed = visits();
+    expect(await run('play tdm bishan')).toBe('Loading Bishan · Shelter court · Team Deathmatch');
+    expect(pushed.at(-1)).toBe('/play/team-deathmatch/bishan-court');
+    expect(await run('play hardpoint bishan/shelter-court')).toBe('Loading Bishan · Shelter court · Hardpoint');
+    expect(pushed.at(-1)).toBe('/play/hardpoint/bishan-court');
+    expect(await run('play ffa bukit/rail')).toBe('Loading Bukit Timah · Rail approach · Free-for-all');
+    expect(pushed.at(-1)).toBe('/play/free-for-all/timah-corridor');
+    expect(await run('play tdm bishan/rooftop')).toBe('Bishan has no Team Deathmatch zone called "rooftop". It has: shelter-court');
+    expect(await run('play chess bishan')).toBe('The mode is one of: world, training, tdm, hardpoint, ffa');
+    expect(await run('play tdm')).toMatch(/^Usage: play /);
+    expect(pushed).toHaveLength(3);
+  });
+  it('hosts a match, and nothing else', async () => {
+    const pushed = visits();
+    expect(await run('host hardpoint bishan')).toBe('Hosting Bishan · Shelter court · Hardpoint');
+    expect(pushed.at(-1)).toBe('/play/multiplayer/hardpoint/bishan-court');
+    expect(await run('host tdm tampines')).toBe('Hosting Tampines · Hub court · Team Deathmatch');
+    expect(pushed.at(-1)).toBe('/play/multiplayer/team-deathmatch/tampines-hub');
+    expect(await run('host world bishan')).toBe('host takes tdm, hardpoint or ffa. Open World is played alone.');
+    expect(pushed).toHaveLength(2);
+  });
+  it('completes modes, districts and zones', () => {
+    expect(completeConsole('play hard').value).toBe('play hardpoint ');
+    expect(completeConsole('host ').options).toEqual(['tdm', 'hardpoint', 'ffa']);
+    expect(completeConsole('play tdm bis').value).toBe('play tdm bishan ');
+    expect(completeConsole('play tdm bishan/').value).toBe('play tdm bishan/shelter-court ');
+  });
+  it('keeps goto for screens, still opening a zone by its old name', async () => {
+    const pushed = visits(), offered = completeConsole('goto ').options;
+    expect(offered).toContain('store'); expect(offered).toContain('team-deathmatch');
+    expect(offered.some(option => option.includes('bishan-court'))).toBe(false);
+    expect(await run('goto hardpoint-bishan-court')).toMatch(/^Opening /);
+    expect(pushed.at(-1)).toBe('/play/hardpoint/bishan-court');
   });
 });

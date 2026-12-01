@@ -1,13 +1,12 @@
 /**
  * What the console can do: saved settings as variables (`weather squall`,
- * `r_scale 70`), getting around (`map bishan`, `goto store`) and, in a solo
+ * `r_scale 70`), getting around (`play tdm bishan`, `goto store`) and, in a solo
  * game with `cheats 1`, the debug panel's tools (`god`, `event artillery`).
  * The registry itself is `game-console.ts`; the file system that lays the same
  * things out as files (`cat /game/player/health`) is `console-files.ts`.
  */
 import { useEffect, useRef } from 'react';
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
-import { locations } from '../data/locations';
 import { getAimAssist, setAimAssist } from '../game/aim-assist-setting';
 import { AMBIENT_KINDS, type AmbientKind } from '../game/ambient-sky';
 import { getBotDifficulty, setBotDifficulty } from '../game/bot-difficulty-setting';
@@ -23,6 +22,7 @@ import { TIMES_OF_DAY } from '../game/world-lighting';
 import type { WorldZoneId } from '../game/world-zones';
 import { getEffectsVolume, setEffectsVolume } from './effects-volume';
 import { createConsoleFiles } from './console-files';
+import { districtName, DISTRICTS, findDistrict, findMode, findZone, isMatchMode, isZoneRoute, matchRoute, MODE_NAMES, modeOfRoute, PLAY_MODES, zoneDistricts, zonesOf, type MatchMode, type PlayMode } from './console-modes';
 import { stopWatch } from './console-watch';
 import { clearConsole, consolePrint, getCheats, getCommand, listCommands, onCheatsChange, onConsoleToggle, registerCommand, setCheats, setConsoleFiles, setConsoleOpen, type ConsoleCommand, type ConsoleContext } from './game-console';
 import { getMusicVolume, setMusicVolume } from './music';
@@ -57,7 +57,7 @@ export function useConsoleGame(mode: ConsoleGameMode, engine: { current: FpsEngi
 function playing(context: ConsoleContext): { engine: FpsEngine; hud: FpsHud; mode: ConsoleGameMode } | null {
   const engine = game?.engine(), hud = game?.hud();
   if (!game || !engine || !hud || hud.phase === 'loading' || hud.phase === 'error') {
-    context.print(game ? 'The game is still loading.' : 'No game is running. Start one first, for example: map bishan', 'warn');
+    context.print(game ? 'The game is still loading.' : 'No game is running. Start one first, for example: play world bishan', 'warn');
     return null;
   }
   return { engine, hud, mode: game.mode };
@@ -71,7 +71,7 @@ function solo(context: ConsoleContext) {
 
 // ── District requests, served by the menu's play screens ──────────────────
 
-type DistrictMode = 'training' | 'world';
+type DistrictMode = Exclude<PlayMode, MatchMode>;
 let districtRequest: { mode: DistrictMode; id: WorldZoneId } | null = null;
 const districtListeners = new Set<() => void>();
 /** The district `map` asked this mode to load, once. */
@@ -134,17 +134,6 @@ function configureDebug(patch: Partial<FpsDebugSettings>) {
   if (engine && game?.hud().debugAvailable) engine.configureDebug(next); else saveFpsDebug(next);
 }
 
-const DISTRICTS = locations.map(place => place.id) as readonly WorldZoneId[];
-const districtName = (id: string) => locations.find(place => place.id === id)?.name ?? id;
-/** An id, or the one id or name a prefix picks out. */
-function findDistrict(word: string): WorldZoneId | readonly WorldZoneId[] {
-  const wanted = word.toLowerCase();
-  const exact = DISTRICTS.find(id => id === wanted || districtName(id).toLowerCase() === wanted);
-  if (exact) return exact;
-  const matches = DISTRICTS.filter(id => id.startsWith(wanted) || districtName(id).toLowerCase().startsWith(wanted));
-  return matches.length === 1 ? matches[0] : matches;
-}
-
 function go(route: Route, context: ConsoleContext, before?: () => void) {
   // Leaving, or being asked to confirm it, is no moment to resume play.
   resumeOwed = null; context.close();
@@ -189,25 +178,66 @@ function buildCommands(): ConsoleCommand[] {
     },
   ];
 
+  /** Loads a place in a mode: a district for Open World and Training, one of its zones for a match. */
+  const launch = (name: string, mode: PlayMode, place: string, host: boolean, context: ConsoleContext) => {
+    const [word, zoneWord, ...more] = place.split('/');
+    const district = findDistrict(word);
+    if (typeof district !== 'string') { context.print(district.length ? `"${word}" could be: ${district.join(', ')}` : `No district called "${word}". Type maps for the list.`, 'error'); return; }
+    if (!isMatchMode(mode)) {
+      if (host) { context.print(`${name} takes tdm, hardpoint or ffa. ${MODE_NAMES[mode]} is played alone.`, 'error'); return; }
+      if (zoneWord !== undefined) { context.print(`${MODE_NAMES[mode]} loads the whole district: ${name} ${mode} ${district}`, 'error'); return; }
+      context.print(`Loading ${districtName(district)} · ${MODE_NAMES[mode]}`, 'ok');
+      go(mode, context, () => { districtRequest = { mode, id: district }; districtListeners.forEach(listener => listener()); });
+      return;
+    }
+    const zones = zonesOf(mode, district);
+    if (!zones.length) { context.print(`${districtName(district)} has no ${MODE_NAMES[mode]} zone. ls /modes/${mode} lists the districts that do.`, 'error'); return; }
+    const zone = zoneWord === undefined ? zones[0] : more.length ? null : findZone(zones, zoneWord);
+    if (!zone || 'length' in zone) { context.print(`${districtName(district)} has no ${MODE_NAMES[mode]} zone called "${[zoneWord, ...more].join('/')}". It has: ${zones.map(entry => entry.slug).join(', ')}`, 'error'); return; }
+    context.print(`${host ? 'Hosting' : 'Loading'} ${districtName(district)} · ${zone.name} · ${MODE_NAMES[mode]}`, 'ok');
+    go(matchRoute(mode, zone, host), context);
+  };
+  /** Districts, or a district's zones once the word has a slash in it. */
+  const places = (mode: PlayMode | null, partial: string): readonly string[] => {
+    if (!mode) return [];
+    if (!isMatchMode(mode)) return DISTRICTS;
+    const cut = partial.indexOf('/'), district = cut < 0 ? null : findDistrict(partial.slice(0, cut));
+    return typeof district === 'string' ? zonesOf(mode, district).map(zone => `${partial.slice(0, cut)}/${zone.slug}`) : zoneDistricts(mode);
+  };
+  const MATCH_MODES = PLAY_MODES.filter(isMatchMode);
   const travel: ConsoleCommand[] = [
     {
-      name: 'map', usage: '<district> [training|world]', summary: 'Load a district. Stays in the current mode; Open World otherwise.', group: 'Travel',
-      complete: index => index === 0 ? DISTRICTS : index === 1 ? ['training', 'world'] : [],
-      run([word, wantedMode], context) {
-        if (!word) { context.print('Usage: map <district> [training|world]. Type maps for the districts.', 'warn'); return; }
-        const found = findDistrict(word);
-        if (typeof found !== 'string') { context.print(found.length ? `"${word}" could be: ${found.join(', ')}` : `No district called "${word}". Type maps for the list.`, 'error'); return; }
-        const here = routeFromPath(window.location.pathname);
-        const mode = wantedMode?.toLowerCase() ?? (here === 'training' ? 'training' : 'world');
-        if (mode !== 'training' && mode !== 'world') { context.print('The mode is training or world.', 'error'); return; }
-        context.print(`Loading ${districtName(found)} · ${mode === 'training' ? 'Training' : 'Open World'}`, 'ok');
-        go(mode, context, () => { districtRequest = { mode, id: found }; districtListeners.forEach(listener => listener()); });
+      name: 'play', usage: `<${PLAY_MODES.join('|')}> <district>[/<zone>]`, summary: 'Start a game: play tdm bishan. A match takes the district\'s first zone unless one is named.', group: 'Travel',
+      complete: (index, args, partial) => index === 0 ? PLAY_MODES : index === 1 ? places(findMode(args[0]), partial) : [],
+      run([modeWord, place], context) {
+        const mode = findMode(modeWord);
+        if (!mode || !place) { context.print(modeWord && !mode ? `The mode is one of: ${PLAY_MODES.join(', ')}` : `Usage: play <${PLAY_MODES.join('|')}> <district>[/<zone>]. ls /modes shows what there is.`, modeWord && !mode ? 'error' : 'warn'); return; }
+        launch('play', mode, place, false, context);
       },
     },
-    { name: 'maps', summary: 'List the districts map can load.', group: 'Travel', run: (_, context) => context.print(DISTRICTS.map(id => `  ${id.padEnd(18)} ${districtName(id)}`).join('\n')) },
     {
-      name: 'goto', usage: '<screen>', summary: 'Open a screen: menu, store, inventory, settings, training, world…', group: 'Travel',
-      complete: index => index === 0 ? Object.keys(ROUTE_PATHS) : [],
+      name: 'host', usage: `<${MATCH_MODES.join('|')}> <district>[/<zone>]`, summary: 'Open an online room for a match: host hardpoint bishan.', group: 'Travel',
+      complete: (index, args, partial) => index === 0 ? MATCH_MODES : index === 1 ? places(findMode(args[0]), partial) : [],
+      run([modeWord, place], context) {
+        const mode = findMode(modeWord);
+        if (!mode || !place) { context.print(modeWord && !mode ? `The mode is one of: ${MATCH_MODES.join(', ')}` : `Usage: host <${MATCH_MODES.join('|')}> <district>[/<zone>]`, modeWord && !mode ? 'error' : 'warn'); return; }
+        launch('host', mode, place, true, context);
+      },
+    },
+    {
+      name: 'map', usage: `<district> [${PLAY_MODES.join('|')}]`, summary: 'Change district. Stays in the current mode; Open World otherwise.', group: 'Travel',
+      complete: index => index === 0 ? DISTRICTS : index === 1 ? PLAY_MODES : [],
+      run([word, wantedMode], context) {
+        if (!word) { context.print('Usage: map <district> [mode]. Type maps for the districts.', 'warn'); return; }
+        const mode = wantedMode === undefined ? modeOfRoute(routeFromPath(window.location.pathname)) ?? 'world' : findMode(wantedMode);
+        if (!mode) { context.print(`The mode is one of: ${PLAY_MODES.join(', ')}`, 'error'); return; }
+        launch('map', mode, word.split('/')[0], false, context);
+      },
+    },
+    { name: 'maps', summary: 'List the districts.', group: 'Travel', run: (_, context) => context.print(DISTRICTS.map(id => `  ${id.padEnd(18)} ${districtName(id)}`).join('\n')) },
+    {
+      name: 'goto', usage: '<screen>', summary: 'Open a screen: menu, store, inventory, settings… To start a game, use play.', group: 'Travel',
+      complete: index => index === 0 ? Object.keys(ROUTE_PATHS).filter(route => !isZoneRoute(route)) : [],
       run([screen], context) {
         const route = screen?.toLowerCase();
         if (!route || !Object.hasOwn(ROUTE_PATHS, route)) { context.print(route ? `No screen called "${route}". Press Tab after goto for the list.` : 'Usage: goto <screen>', 'error'); return; }

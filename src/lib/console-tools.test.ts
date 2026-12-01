@@ -40,7 +40,7 @@ describe('pipes', () => {
     fakeGame();
     expect(await run('ls /game/actors | wc -l')).toBe('4');
     expect(await run('ls / | grep a')).toBe('game\nmaps\nvar');
-    expect(await run('ls / | grep -v a | sort -r | head -2')).toBe('proc\nhome');
+    expect(await run('ls / | grep -v a | sort -r | head -2')).toBe('proc\nmodes');
     expect(await run('cat /game/actors/*/stat | grep -c "state +alive"; cat /game/actors/*/state | grep -c alive')).toBe('3\n3');
     expect(await run('echo hello | cat')).toBe('hello');
     expect(await run('wc')).toMatch(/nothing to read/);

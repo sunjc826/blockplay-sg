@@ -18412,3 +18412,29 @@ Every push from `f94c327` to `58d9ec1` failed the deploy workflow at `pnpm test`
 
 A failing test here is not "pre-existing and harmless": it blocks the deploy for every session. Fix or report it as a blocker before pushing.
 
+
+## 2026-12-01 Console: play, host and /modes
+
+The console starts any game now, mode first. `play <mode> <district>[/<zone>]`
+covers `world`, `training`, `tdm`, `hardpoint` and `ffa`; `host` opens the
+online room for a match; `map <district>` keeps the mode of the screen it is run
+from. `/modes/<mode>/…` lays the same out as files: a file per district for Open
+World and Training, and for a match mode a read-only `rules` plus a directory
+per district holding a file per zone. `goto` no longer lists the 144 per-zone
+screens, though it still opens them by name. `ls` takes several paths.
+
+The table is `src/lib/console-modes.ts`. A zone is an arena-catalogue entry
+filed under its district, and a mode lists it only when it has a layout
+(`tdmArea`, `hardpointArena`, `ffaArea`). Today that is one zone in each of the
+24 districts for all three modes. The owner chose mode-first so that a mode can
+gain extra zones in a district: adding one is a catalogue entry, and
+`play tdm bishan` keeps taking the first.
+
+`FFA_RULES` in `arena-match.ts` now names the free-for-all limits beside
+`TDM_RULES`; `ARENA_DURATION` and `ARENA_KILL_LIMIT` read from it. The `rules`
+files are read-only; making them writable would mean passing limits into
+`createArena`, which takes them from constants.
+
+Checked in the dev build: the listings, and `play hardpoint bishan` from the
+menu loading Bishan · Shelter court. `host` and the other modes are covered by
+unit tests only (they assert the route each opens).

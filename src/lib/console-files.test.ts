@@ -47,7 +47,7 @@ describe('redirection', () => {
 
 describe('walking the tree', () => {
   it('lists the root and follows cd in the prompt', async () => {
-    expect(await run('ls /')).toBe('bin/   cfg/   dev/   game/   home/   maps/   proc/   var/');
+    expect(await run('ls /')).toBe('bin/   cfg/   dev/   game/   home/   maps/   modes/   proc/   var/');
     expect(getConsoleState().prompt).toBe('~ ]');
     expect(await run('cd /cfg/video; pwd')).toBe('/cfg/video');
     expect(getConsoleState().prompt).toBe('/cfg/video ]');
@@ -171,6 +171,18 @@ describe('running files', () => {
     fakeGame();
     await run('mv /game/player /maps/marina-bay');
     expect(takeDistrictRequest('world')).toBe('marina-bay');
+  });
+  it('lays the modes out with where each is played', async () => {
+    expect(await run('ls /modes')).toBe('world/   training/   tdm/   hardpoint/   ffa/');
+    expect(await run('ls /modes/tdm/bishan')).toBe('shelter-court*');
+    expect(await run('ls /modes/*/bishan')).toBe('/modes/training/bishan*   /modes/world/bishan*\n\n/modes/ffa/bishan:\nshelter-court*\n\n/modes/hardpoint/bishan:\nshelter-court*\n\n/modes/tdm/bishan:\nshelter-court*');
+    expect(await run('cat /modes/tdm/rules')).toContain('score_limit  30 kills');
+    expect(await run('cat /modes/hardpoint/rules')).toContain('rotation     60 s');
+    expect(await run('echo 50 > /modes/tdm/rules')).toBe('/modes/tdm/rules: Permission denied');
+    expect(await run('/modes/training/bishan')).toBe('Loading Bishan · Training');
+    expect(takeDistrictRequest('training')).toBe('bishan');
+    expect(await run('/modes/ffa/bishan/shelter-court')).toBe('Loading Bishan · Shelter court · Free-for-all');
+    expect(await run('/modes/tdm/bishan')).toMatch(/Is a directory/);
   });
   it('runs a command from /bin and will not run a plain file or a directory', async () => {
     expect(await run('/bin/echo hello')).toBe('hello');

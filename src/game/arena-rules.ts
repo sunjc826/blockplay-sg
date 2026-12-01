@@ -12,7 +12,7 @@ import { BARRAGE, GUNSHIP, barrageDamage, barragePoints, createMatchStreaks, isS
 import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
-import { ARENA_TEAMS, TDM_RULES, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { ARENA_TEAMS, FFA_RULES, TDM_RULES, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
 import { insideLift, liftBodies, liftDeparture, liftSample } from './building-lifts';
@@ -319,8 +319,8 @@ const FORCES_NAMES = ['Tan', 'Rahman', 'Kumar', 'Lim', 'Hafiz', 'Ong', 'Raj', 'G
 const CALLSIGNS = ['Merlion', 'Orchid', 'Sentosa', 'Katong', 'Jewel', 'Kallang', 'Bedok', 'Changi', 'Kranji', 'Seletar', 'Tekong', 'Ubin', 'Simei', 'Lentor', 'Dover', 'Pasir'];
 /** How long a bot trusts its last mesh line-of-sight check before casting again. */
 export const ARENA_SIGHT_RECHECK = .2;
-export const ARENA_DURATION = 180;
-export const ARENA_KILL_LIMIT = 15;
+export const ARENA_DURATION = FFA_RULES.duration;
+export const ARENA_KILL_LIMIT = FFA_RULES.killLimit;
 export const ARENA_RESPAWN_SECONDS = 3;
 /** The played game keeps players down longer than bots, so the scene of death can play out (death-recap); see setPlayerRespawnSeconds. */
 export const ARENA_PLAYER_RESPAWN_SECONDS = 6;

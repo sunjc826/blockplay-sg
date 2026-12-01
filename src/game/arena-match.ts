@@ -9,6 +9,7 @@ export type ArenaTeam = 'alpha' | 'bravo';
 export const ARENA_TEAMS = ['alpha', 'bravo'] as const;
 export const TEAM_NAMES = { alpha: 'Alpha', bravo: 'Bravo' } as const;
 export const TDM_RULES = { teamSize: 4, scoreLimit: 30, duration: 300, respawnSeconds: 3, shieldSeconds: 3 } as const;
+export const FFA_RULES = { killLimit: 15, duration: 180 } as const;
 export type ArenaAreaId = keyof typeof ARENA_CATALOG;
 export const ARENA_AREA_IDS = Object.keys(ARENA_CATALOG) as ArenaAreaId[];
 export type HardpointAreaId = ArenaAreaId;

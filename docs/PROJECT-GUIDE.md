@@ -188,8 +188,8 @@ this browser); `;` chains commands, as in `time night; weather squall`.
 | Group | Commands |
 | --- | --- |
 | Console | `help`, `clear`, `echo`, `version` (the deploy stamp of the build) |
-| Files | `ls [-l]`, `cd`, `pwd`, `cat`, `tree`, `touch`, `mkdir`, `rm [-r]`, `cp`, `mv`, `exec` |
-| Travel | `map <district> [training\|world]`, `maps`, `goto <screen>`, `quit` |
+| Files | `ls [-l] [path]…`, `cd`, `pwd`, `cat`, `tree`, `touch`, `mkdir`, `rm [-r]`, `cp`, `mv`, `exec` |
+| Travel | `play <mode> <district>[/<zone>]`, `host <mode> <district>[/<zone>]`, `map <district> [mode]`, `maps`, `goto <screen>`, `quit` |
 | Game | `status`, `pos`, `restart` (range and solo matches), `sky <set piece>` |
 | World | `weather`, `time`, `celebration`, `bot_skill` |
 | Video | `showfps`, `r_preset`, `r_scale`, `r_maxfps`, `r_shadows`, `r_godrays`, `r_ao`, `r_bloom`, `r_dof`, `r_lens`, `r_smaa` |
@@ -199,8 +199,20 @@ this browser); `;` chains commands, as in `time night; weather squall`.
 
 A setting typed alone prints its value and what it accepts. The settings are
 the same saved ones the Settings page edits, so a change in either shows in the
-other. `map` stays in the current mode from Training and otherwise loads Open
-World; leaving a run in progress still asks first.
+other.
+
+`play` starts a game. The modes are `world`, `training`, `tdm`, `hardpoint` and
+`ffa`. Open World and Training load a whole district (`play world bishan`); a
+match is played in a zone, a fought-over part of a district, and takes the
+district's first unless one is named (`play tdm bishan`,
+`play tdm bishan/shelter-court`). `host` opens the online room for a match the
+same way. `map <district>` changes place and keeps the mode of the screen it is
+run from (Open World from a menu or a hosted room). `goto` opens menus and
+pickers; the old per-zone screen names still work but are no longer listed.
+Leaving a run in progress still asks first. The mode and zone table is
+`src/lib/console-modes.ts`: a mode lists a zone only when it has a layout for
+it, so a district with a second zone, or a zone built for one mode only, needs
+no change to the commands.
 
 The cheats are the `/debug` panel's survival and event tools. They need
 `cheats 1`, work only in solo play (an online match refuses them), and last for
@@ -222,7 +234,8 @@ by the route the named command takes, cheat gate included.
 | `/dev` | `null`, `random`, `console` |
 | `/game` | The game on screen; empty at the menus. `mode`, `phase`, `district` (writing a district loads it), `player/`, `sky/`, and where the mode has them `actors/`, `events/`, `levolution/` |
 | `/home` (`~`) | Your own files, kept in this browser (64 KB). Starts with `readme.txt` and `autoexec.cfg` |
-| `/maps/<district>` | `cat` describes it; typing its path loads it |
+| `/maps/<district>` | `cat` describes it; typing its path loads it in the current mode |
+| `/modes/<mode>` | Where each mode is played. `world` and `training` hold a file per district; `tdm`, `hardpoint` and `ffa` hold `rules` (read-only: limits and timings) and a directory per district with a file per zone. Typing a path starts it: `/modes/tdm/bishan/shelter-court` |
 | `/proc` | `fps`, `frametime`, `renderer` (these three need `showfps` on and a game being drawn), `meminfo`, `uptime` |
 | `/var/log/killfeed` | The match's feed, gathered each time the file is read |
 
