@@ -136,6 +136,11 @@ describe('the game as files', () => {
     await run('cheats 1; echo 500 > /game/player/health; echo 3 -4 > /game/player/position; echo 9 > /game/player/x');
     expect(engine.debugSetHealth).toHaveBeenCalledWith(500);
     expect(engine.debugTeleport.mock.calls).toEqual([[3, -4], [9, -6.5]]);
+    // Nothing left is a way out, and the game may refuse it.
+    expect(await run('echo 0 > /game/player/health')).toBe('');
+    expect(engine.debugSetHealth).toHaveBeenLastCalledWith(0);
+    engine.debugSetHealth.mockReturnValueOnce(false);
+    expect(await run('echo 0 > /game/player/health')).toBe('/game/player/health: Operation not permitted (this mode keeps you standing)');
     expect(await run('echo 5000 0 > /game/player/position')).toMatch(/Invalid argument \(nowhere to stand/);
   });
   it('removes a hostile bot, and nobody else', async () => {

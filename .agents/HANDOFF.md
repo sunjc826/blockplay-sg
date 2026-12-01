@@ -18491,3 +18491,14 @@ menu designs (`.game-menu-tools` in `GameMenu.tsx`). On Next-gen under 360 px
 wide it keeps only its icon so the footer stays on one row. Checked in the dev
 build at 320 and 375 px in both designs; no touch-HUD button in game yet, and
 Tab completion and history still need a keyboard.
+
+## 2026-12-01 `echo 0 > /game/player/health` takes the player out
+
+The health file clamped a write to at least 1, so writing 0 left the player on
+1 health and said nothing. `debugSetHealth(0)` now kills: in a match through the
+simulation's `eliminateActor` (the feed reads "ownself kill ownself"), elsewhere
+through `hurtPlayer`, repeated if Ah Ma's soup catches the first. No `sudo`
+needed, unlike `rm` on yourself. It is refused on the ready screen ("the game is
+not under way"). The console pauses a solo game while open, so `paused` counts
+as under way. Checked headless (SwiftShader, touch input: mouse capture is
+blocked there) in Training and Team Deathmatch at Bishan.

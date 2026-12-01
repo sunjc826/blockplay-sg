@@ -1265,9 +1265,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!debugAvailable || disposed || hud.health <= 0) return;
     delete hud.secondWind; hud.health = hud.maxHealth; arenaRuntime?.setVitals({ health: hud.health }); recoveryDelay = 0; publish();
   }
-  /** Debug: set health outright, between 1 and the maximum. Dying is left to the game. */
+  /** Debug: set health outright, up to the maximum. Nothing, or less, takes the player out by their own hand. */
   function debugSetHealth(value: number) {
     if (!debugAvailable || disposed || hud.health <= 0 || !Number.isFinite(value)) return false;
+    if (value <= 0) {
+      if (hud.phase !== 'playing' && hud.phase !== 'paused') return false; // The console pauses a solo game while it is open.
+      // A match counts the death itself; elsewhere the hurt is dealt here, again if Ah Ma's soup caught the first.
+      if (arenaRuntime) return !!hud.arenaSelf && arenaRuntime.eliminateActor(hud.arenaSelf.id);
+      for (let tries = 0; hud.health > 0 && tries < 3; tries++) hurtPlayer(1e9, undefined, true);
+      publish(); return hud.health <= 0;
+    }
     hud.health = Math.min(hud.maxHealth, Math.max(1, value)); arenaRuntime?.setVitals({ health: hud.health }); publish(); return true;
   }
   /** Debug: stand the player on the highest footing at a point, if someone on foot fits there. */

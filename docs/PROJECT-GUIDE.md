@@ -246,7 +246,8 @@ for comments, run by name (`storm.cfg`); `exec` runs any file as one; `~/autoexe
 time the game starts. Tab completes paths.
 
 With `cheats 1` in solo play, `/game` can be written to:
-`echo 500 > /game/player/health` (1 to the maximum),
+`echo 500 > /game/player/health` (up to the maximum; `0` takes you out, as
+your own doing),
 `echo 12 -40 > /game/player/position` (or `x` and `z` alone; it stands you on
 the highest footing there and refuses where nobody on foot fits),
 `rm /game/actors/<name>` (removes a living hostile bot, credited as your kill;

@@ -58,6 +58,7 @@ const HOME_SEED = () => ({
     '',
     'With cheats 1, in a solo game:',
     '  echo 500 > /game/player/health',
+    '  echo 0 > /game/player/health     ownself kill ownself',
     '  echo 12 -40 > /game/player/position',
     '  rm /game/actors/<name>           removes a hostile bot (sudo rm: one on your side, or you)',
     '  touch /game/events/artillery     calls it in',
@@ -121,8 +122,10 @@ export function createConsoleFiles(host: FilesHost) {
     health: file(() => String(Math.round(hud.health)), {
       write(text) {
         const { engine } = cheating(), [value] = numbers(text);
-        if (!Number.isFinite(value)) throw new FsError('EINVAL', '', `takes 1 to ${hud.maxHealth}`);
-        if (!engine.debugSetHealth(value)) throw new FsError('EBUSY', '', 'not while down');
+        if (!Number.isFinite(value)) throw new FsError('EINVAL', '', `takes 0 to ${hud.maxHealth}; 0 takes you out`);
+        if (hud.health <= 0 || hud.arenaSelf?.alive === false) throw new FsError('EBUSY', '', 'not while down');
+        if (value <= 0 && hud.phase !== 'playing' && hud.phase !== 'paused') throw new FsError('EBUSY', '', 'the game is not under way');
+        if (!engine.debugSetHealth(value)) throw new FsError('EPERM', '', value <= 0 ? 'this mode keeps you standing' : 'not now');
       },
     }),
     max_health: file(() => String(hud.maxHealth)),
