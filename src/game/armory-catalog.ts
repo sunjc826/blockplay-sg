@@ -35,14 +35,15 @@ export function byUnlock(a: ShopItem, b: ShopItem) {
  * shop can say which part is responsible for which gain.
  *
  * Numeric fields are added to the platform's own figure, except `mobility`,
- * which multiplies, and `ballistics`, which replaces.
+ * which multiplies, and `ballistics`, which replaces. `ergonomics` is points
+ * on top of what the variant's weight already costs it (`builtErgonomics`).
  */
 export interface InternalPart {
   id: string; name: string; description: string;
   /** Optional chambering change supplied by a complete variant. */
   caliberMm?: number;
   damage?: number; capacity?: number; interval?: number; reload?: number; recoil?: number; recoilRecovery?: number;
-  mobility?: number; ballistics?: BallisticSpec; traits?: readonly WeaponTrait[];
+  mobility?: number; ergonomics?: number; ballistics?: BallisticSpec; traits?: readonly WeaponTrait[];
   /** A trigger group that changes how the weapon fires, which replaces. */
   fireMode?: WeaponSpec['fireMode'];
   /** What the weapon is fed from, which replaces: a drum-fed gun taking box magazines. */

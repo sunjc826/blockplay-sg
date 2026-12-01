@@ -3113,7 +3113,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     wasAiming = aiming;
     actualAim = aiming;
     // Heavier carry costs time to settle the sights as well as ground speed.
-    aimProgress = THREE.MathUtils.damp(aimProgress, aiming ? 1 : 0, 15 * (aiming ? movement().aimSpeed * (specs[hud.weapon].handling?.aimSpeed ?? 1) * aimSpeedScale(foodEffects) * arenaConditionModifiers(conditions).aim : 1), dt);
+    aimProgress = THREE.MathUtils.damp(aimProgress, aiming ? 1 : 0, 15 * (aiming ? movement().aimSpeed * aimSpeedScale(foodEffects) * arenaConditionModifiers(conditions).aim : 1), dt);
     const aim = smoothStep(aimProgress);
     rig.visible = !galloping() && (!options.arena || hud.arenaSelf?.alive !== false) && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
     const poseStance = stance(), crouching = poseStance !== 'stand' && !slide.active;

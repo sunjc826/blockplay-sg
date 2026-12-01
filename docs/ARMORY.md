@@ -916,15 +916,23 @@ Movement now combines **total carried load** and **the weapon in hand**.
   20–100% final movement. Walking, sprinting, crouching and aimed movement all
   use this same factor. Swapping to the pistol does not discard the stowed MGs.
 - Jump velocity is `0.5 + 0.5 * movement`; displayed jump height squares that
-  factor. Aim-in speed is `(0.35 + 0.65 * carried) * inHand`, with a positive
-  minimum. Both remain usable under extreme burdens. Vehicles are unaffected.
+  factor. Aim-in speed is `(0.35 + 0.65 * carried) * ergonomics / 70`, with a
+  positive minimum. Both remain usable under extreme burdens. Vehicles are unaffected.
+- Ergonomics is a 0–100 score on each weapon, separate from its mobility: how
+  readily it comes onto its sights. 70 is a service rifle (about .2 s to aim);
+  the pistol is 92, the Ultimax 60, the MG4 46, the FN MAG 36 (about .4 s) and
+  the CIS 50MG 22. The factor is bounded to 20–130%. A variant takes its
+  platform's score times the square root of platform weight over its own
+  weight, so a build a fifth heavier loses about a tenth; a part may add or
+  take points on top (`ergonomics` on its build part). Aim-out is not affected.
 - Actual ammunition mass decreases when fired and increases when picked up.
   Each physical spare is weighed once, plus loaded and hand-held ammunition.
   Discarded rounds reduce carried weight; taking and seating a spare conserve it. Consuming supplies removes their mass exactly once,
   including after expedition equipment is re-resolved. Spent armor remains worn.
 
 The shop compares full-load weight, carried mobility, in-hand mobility and
-combined movement; its armor view also compares jump height and aim-in speed.
+combined movement; its armor view also compares jump height and aim-in speed,
+and its weapon view ergonomics and aim-in speed.
 The FPS ammunition HUD reports live kilograms carried and final movement percent.
 A premium rig's extra reserve ammo now has weight even without extra rig bulk.
 

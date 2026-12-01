@@ -6,7 +6,7 @@ import { equipLoadoutItem, loadoutEquipError, slotItem, type LoadoutTarget } fro
 import { restoreCarrySlots } from './armory-slots';
 import { equipmentMovement } from './fps-encumbrance';
 import { startingAmmoPools } from './ammo-pools';
-import { hitDamage, opticMagnification } from './fps-rules';
+import { SERVICE_ERGONOMICS, hitDamage, opticMagnification } from './fps-rules';
 import { THREAT_CLASSES, THREAT_NAMES } from './armor-inserts';
 import { visionFigures, visionSpec } from './vision-devices';
 
@@ -40,6 +40,8 @@ export function loadoutComparison(profile: ArmoryProfile, item: ShopItem, target
     row('Limb hit', equipped && hitDamage(equipped, 15, 'limb'), hitDamage(weapon, 15, 'limb')),
     row('Sight magnification', equipped && opticMagnification(equipped), opticMagnification(weapon), { unit: '×', digits: 2, neutral: true }),
     row('Weapon weight', equipped?.weightKg ?? (equipped ? 0 : undefined), weapon.weightKg ?? 0, weight),
+    row('Ergonomics', equipped && (equipped.ergonomics ?? SERVICE_ERGONOMICS), weapon.ergonomics ?? SERVICE_ERGONOMICS),
+    row('Aim-in speed', equipped && beforeMovement.aimSpeed * 100, afterMovement.aimSpeed * 100, percent),
   ] });
   if (item.category === 'rig' || item.category === 'plate') {
     const beforeAmmo = startingAmmoPools(current.weapons, current.carriedFamilies), afterAmmo = startingAmmoPools(preview.weapons, preview.carriedFamilies);

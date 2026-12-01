@@ -26,8 +26,8 @@ export const UPPER_TIER_WEAPONS = [
     part: { name: 'Parade-store drum kit', capacity: 15, damage: 28, interval: -.021, recoil: -.016, recoilRecovery: .83, traits: band(34, 84, .64, 2) },
   }),
   edition('ult-one-drum', 1, 'Mythic', 'Ultimax · One Drum Enough', 'A numbered hundred-round drum and low open sight. Steady walking fire, with a slower aim and a longer drum change.', {
-    requiredLevel: 25, price: 740, accent: '#a49f85', weightKg: 6.6, handling: { walkingSpread: .55, aimSpeed: .82 },
-    part: { name: 'Section hundred-round drum', capacity: 40, damage: 32, interval: -.025, reload: .65, recoil: -.018, recoilRecovery: .95, traits: band(38, 90, .68, 2.1) },
+    requiredLevel: 25, price: 740, accent: '#a49f85', weightKg: 6.6, handling: { walkingSpread: .55 },
+    part: { name: 'Section hundred-round drum', ergonomics: -4, capacity: 40, damage: 32, interval: -.025, reload: .65, recoil: -.018, recoilRecovery: .95, traits: band(38, 90, .68, 2.1) },
   }),
   edition('mag-kopi', 3, 'Ultra', 'FN MAG · Kopi Break', 'A stained canvas box holds 100 rounds. Change belts early for a short reload. Running dry takes the full empty-belt change.', {
     requiredLevel: 26, price: 600, weightKg: 12.2, accent: '#846546', handling: { emptyReload: 6.9 },
@@ -38,8 +38,8 @@ export const UPPER_TIER_WEAPONS = [
     part: { name: 'Shift-watch kit', damage: 18, interval: -.025, recoil: -.012, recoilRecovery: .3, traits: band(52, 120, .63, 1.9) },
   }),
   edition('mag-full-shift', 3, 'Mythic', 'FN MAG · Full Shift', 'A deep green tin holds 200 rounds. The iron sights and heavy bipod suit a long stay. It is slow to aim and slowest to reload from empty.', {
-    requiredLevel: 40, price: 840, weightKg: 15.8, accent: '#516447', bipod: 'heavy', handling: { aimSpeed: .74 },
-    part: { name: 'Two-hundred-round watch tin', capacity: 100, damage: 24, interval: -.032, reload: 1, recoil: -.015, recoilRecovery: .37, traits: band(60, 120, .58, 2) },
+    requiredLevel: 40, price: 840, weightKg: 15.8, accent: '#516447', bipod: 'heavy',
+    part: { name: 'Two-hundred-round watch tin', ergonomics: -5, capacity: 100, damage: 24, interval: -.032, reload: 1, recoil: -.015, recoilRecovery: .37, traits: band(60, 120, .58, 2) },
   }),
   edition('cis50-weighbridge', 4, 'Ultra', 'CIS 50MG · Weighbridge', 'A shallow 35-round box and reduced carry weight leave room in the loadout for supplies. The heavy mount retains its normal setup.', {
     requiredLevel: 34, price: 750, weightKg: 25, accent: '#c0b8a2',

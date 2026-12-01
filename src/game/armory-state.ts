@@ -14,7 +14,7 @@ import type { MotorVehicleKind } from './vehicle-rules';
 import { progression, levelSkip, xpForLevel, ELIMINATION_XP, ELIMINATION_CREDITS, MAX_LEVEL } from './progression';
 import { DEFAULT_RANK_SET, isRankSet, rankInsignia } from './rank-insignia';
 import { DEFAULT_ENCIK_TONE, type EncikAddress, type EncikTone } from './encik-registers';
-import { DEFAULT_VARIANTS, validWeaponIndex, FPS_WEAPONS, type WeaponSpec, type WeaponTrait } from './fps-rules';
+import { DEFAULT_VARIANTS, validWeaponIndex, FPS_WEAPONS, SERVICE_ERGONOMICS, builtErgonomics, type WeaponSpec, type WeaponTrait } from './fps-rules';
 /** Hardware a variant already carries, by the slot it permanently fills. */
 export const fittedParts = (variantId: string): Partial<Record<AttachmentSlot, FittedPart>> =>
   Object.fromEntries((itemById(variantId)?.fitted ?? []).map(part => [part.slot, part]));
@@ -294,6 +294,7 @@ export function applyBuild(base: WeaponSpec, parts: readonly InternalPart[] = []
     spec.interval += part.interval ?? 0; spec.reload += part.reload ?? 0; spec.recoil += part.recoil ?? 0;
     spec.recoilRecovery += part.recoilRecovery ?? 0;
     spec.mobility *= part.mobility ?? 1;
+    if (part.ergonomics) spec.ergonomics = (spec.ergonomics ?? SERVICE_ERGONOMICS) + part.ergonomics;
     if (part.caliberMm !== undefined) spec.caliberMm = part.caliberMm;
     if (part.ballistics) spec.ballistics = part.ballistics;
     if (part.fireMode) spec.fireMode = part.fireMode;
@@ -304,7 +305,8 @@ export function applyBuild(base: WeaponSpec, parts: readonly InternalPart[] = []
 }
 /** A variant as it leaves the armoury, before its fixed fittings are applied. */
 export const variantSpec = (item: ShopItem) =>
-  item.category === 'weapon' && item.family !== undefined ? { ...applyBuild(FPS_WEAPONS[item.family], item.build), handling: item.handling, zoomSteps: item.zoomSteps ?? FPS_WEAPONS[item.family].zoomSteps, bipod: item.bipod ?? FPS_WEAPONS[item.family].bipod, requiresMount: item.requiresMount ?? FPS_WEAPONS[item.family].requiresMount, weightKg: item.weightKg ?? FPS_WEAPONS[item.family].weightKg } : null;
+  item.category === 'weapon' && item.family !== undefined ? { ...applyBuild(FPS_WEAPONS[item.family], item.build), handling: item.handling, zoomSteps: item.zoomSteps ?? FPS_WEAPONS[item.family].zoomSteps, bipod: item.bipod ?? FPS_WEAPONS[item.family].bipod, requiresMount: item.requiresMount ?? FPS_WEAPONS[item.family].requiresMount, weightKg: item.weightKg ?? FPS_WEAPONS[item.family].weightKg,
+    ergonomics: builtErgonomics(applyBuild(FPS_WEAPONS[item.family], item.build).ergonomics, FPS_WEAPONS[item.family].weightKg, item.weightKg) } : null;
 /** Host bots and player loadouts must fire the same fitted weapon, including its suppressor and optic. */
 export function fittedVariantSpec(item: ShopItem): WeaponSpec | null {
   const spec = variantSpec(item);

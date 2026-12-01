@@ -18579,3 +18579,29 @@ only knew the world) and burst on the ground far behind.
   drones, the explosion visuals and sound (same size as before), body impact
   for launcher rounds on the practice range's dummies or on vehicles.
 - Checked by unit tests only (`pnpm test`, `pnpm typecheck`); not played.
+
+## 2026-12-01 Ergonomics: a weapon's own aim-in speed
+
+Owner asked that a heavy machine gun not come onto its sights as readily as a
+rifle. Aim-in speed used to follow the weapon's movement `mobility`, so the
+Ultimax aimed exactly like the SAR 21 and the FN MAG only a quarter slower.
+
+- **`ergonomics`** (0–100) on every platform in `FPS_WEAPONS` (`fps-rules.ts`);
+  70 is a service rifle. `ergonomicsAim` turns it into the aim-in rate, in
+  proportion and bounded to 20–130%. `equipmentMovement` (`fps-encumbrance.ts`)
+  uses it where it used `inHand`; mobility still decides walking speed, aimed
+  strafing and sprint-out.
+- Rough aim times unloaded: pistol .15 s, rifles .2 s, Ultimax .23 s, MG4 .3 s,
+  FN MAG .4 s, Foreign Intervention .44 s, CIS 50MG .64 s. Before: .2 s for the
+  Ultimax, .27 s for the MAG, .36 s for the .50.
+- **Variants** take the platform's score scaled by the square root of the
+  weight ratio (`builtErgonomics`, applied in `variantSpec`), so the listed
+  `weightKg` now matters to aiming. A build part can add points with
+  `ergonomics`. `handling.aimSpeed` is gone: One Drum Enough and Full Shift
+  carry `ergonomics: -4` / `-5` on their parts instead.
+- The armoury's weapon panel and the loadout comparison show "Ergonomics" and
+  "Aim-in speed".
+- Not done: aim-out (same for every weapon), weapon swap time, sway, bots (they
+  have no aim-in time), fitted parts (a suppressor's or laser's cost is only
+  what the variant's weight says).
+- Checked by unit tests only (`pnpm test`, `pnpm typecheck`); not played.

@@ -91,7 +91,7 @@ prone mount; screenshots go to `.cache/mg-review/`.
 Carry On / Chope / Jaga Corner deal 60 / 66 / 70 damage, with full power through
 45 m and a 70% floor at 120 m. Each takes two unarmored body hits through 45 m,
 three at the range floor (100–115 HP targets). Cadence is .120 / .112 / .108 s.
-The base has .042 recoil, .75 recovery and .74 in-hand mobility; slower aim-in,
+The base has .042 recoil, .75 recovery, .74 in-hand mobility and 36 ergonomics; slower aim-in,
 carry burden and long belt changes reward deliberate positioning. Chope trades
 a longer belt change for 125 rounds and a steadier, quicker feed. Jaga keeps
 100 rounds and improves power, cadence and recovery at extra weight/mobility cost.

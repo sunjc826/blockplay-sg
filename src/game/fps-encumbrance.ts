@@ -1,7 +1,7 @@
 import { mobilityBenefits } from './mobility-aids';
 import type { ResolvedLoadout } from './armory-state';
 import type { ShopItem } from './armory-catalog';
-import type { WeaponState } from './fps-rules';
+import { ergonomicsAim, type WeaponState } from './fps-rules';
 import { beltWeightKg } from './utility-belt';
 import { createPooledLoadout } from './ammo-pools';
 import { SPRINT_OUT, SPRINT_OUT_RANGE } from './fps-sprint';
@@ -69,8 +69,9 @@ export function equipmentMovement(equipment: ResolvedLoadout, active: number,
   const movement = Math.max(.2, Math.min(1, carried * inHand));
   return { totalKg, feltKg, assistedKg, weaponsKg, ammoKg, suppliesKg, carried, inHand, movement,
     // Keep low cover reachable even with heavy equipment; weight still taxes the arc.
-    jumpVelocity: .9 + .1 * movement, aimSpeed: Math.max(.25, (.35 + .65 * carried) * inHand) / (1 - (benefits.aim ?? 0)),
-    // What is in hand decides how well it moves on aim and how soon it fires out of a run.
+    // The load slows the arms a little; the weapon's ergonomics decide the rest of how soon it is on its sights.
+    jumpVelocity: .9 + .1 * movement, aimSpeed: Math.max(.2, (.35 + .65 * carried) * ergonomicsAim(held)) / (1 - (benefits.aim ?? 0)),
+    // Its mobility decides how well it moves on aim and how soon it fires out of a run.
     // A rifle is 1; a pistol strafes a fifth faster on its sights, a machine gun under three quarters as fast.
     aimMove: Math.max(.7, Math.min(1.25, 1 + 1.5 * (inHand - 1))),
     sprintOut: Math.max(SPRINT_OUT_RANGE.min, Math.min(SPRINT_OUT_RANGE.max, SPRINT_OUT / (inHand * inHand))) };
