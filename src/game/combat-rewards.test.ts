@@ -20,6 +20,7 @@ describe('raider bounties', () => {
     expect(combatFeedReward({ killerId: 'one', victimId: 'bot-1' })).toEqual({ credits: 20, xp: 25 });
     expect(combatFeedReward({ killerId: 'one' })).toBeNull();
     expect(combatFeedReward({ victimId: 'bot-1' })).toBeNull();
+    expect(combatFeedReward({ killerId: 'one', victimId: 'one' })).toBeNull();
     expect(combatFeedReward({ bounty: 'gunship' })).toBeNull();
   });
   it('accepts only known, credited bounty records in host snapshots', () => {

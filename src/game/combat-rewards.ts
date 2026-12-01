@@ -10,5 +10,6 @@ export const validRaiderBounty = (value: unknown): value is RaiderBounty => valu
 export function combatFeedReward(event: { killerId?: string; victimId?: string; bounty?: RaiderBounty }) {
   if (!event.killerId) return null;
   if (validRaiderBounty(event.bounty)) return RAIDER_BOUNTIES[event.bounty];
-  return event.victimId ? { credits: ELIMINATION_CREDITS, xp: ELIMINATION_XP } : null;
+  // Taking yourself out, with your own grenade or the console, is nobody's elimination.
+  return event.victimId && event.victimId !== event.killerId ? { credits: ELIMINATION_CREDITS, xp: ELIMINATION_XP } : null;
 }
