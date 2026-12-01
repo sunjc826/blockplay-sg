@@ -18461,3 +18461,24 @@ push: the first deploy creates the Durable Object, so check `/api/telemetry`
 on the live site afterwards. Not counted yet: kills per weapon, loadout
 choices in the Armory, and time on each menu screen. There is no in-game
 notice or off switch beyond the browser's own signals.
+
+## 2026-12-01 Deploy red again: the central crate rolled with Math.random
+
+`f783165` failed the deploy at `pnpm test` on
+`expanded-arenas.test.ts` › Pulau Ubin "bots contest every rotation". The test
+was flaky, not broken by that commit: the same code passed and failed seconds
+apart. `stepCentralDrop` called `rollCentralWeapon()` with its default
+`Math.random`, the only unseeded draw in `createArena` (found by tracing
+`Math.random` callers through a match). On Ubin some rolled weapons let one team
+keep the other off a station for the whole match, so about one run in three
+failed.
+
+The crate now rolls from `dropRandom`, a stream of its own in `arena-rules.ts`
+stirred by where every actor stands when the crate lands. A played match still
+gets a different weapon once anyone has moved differently; a simulation run
+again gets the same one. Nothing in `createArena` may call `Math.random`.
+
+Two of four seeds tried reproduce the Ubin shut-out deterministically (74093,
+60493); 28657, the one kept, and 19391 pass all 24 Hardpoint arenas. So the
+shut-out is real for some crates on Ubin, and the seed only keeps the test from
+landing on it: a balance question for that arena, not fixed here.

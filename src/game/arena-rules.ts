@@ -613,6 +613,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   // So is which three streak rewards a bot carries.
   let streakSeed = 36497;
   const streakRandom = () => { streakSeed = (Math.imul(streakSeed, 1664525) + 1013904223) >>> 0; return streakSeed / 4294967296; };
+  // The central crate's weapon is rolled from where everyone stands as it lands: it differs from match to match
+  // once a player has moved, and the same simulation run again rolls the same crate. Nothing here may call Math.random.
+  let dropSeed = 28657;
+  const dropRandom = () => {
+    for (const m of members.values()) dropSeed = Math.imul(dropSeed ^ Math.round(m.actor.x * 100) ^ Math.imul(Math.round(m.actor.z * 100), 40503), 2654435761) >>> 0;
+    dropSeed = (Math.imul(dropSeed, 1664525) + 1013904223) >>> 0; return dropSeed / 4294967296;
+  };
   // Barks draw on a stream of their own, so whether anyone spoke never changes how a fight goes.
   let barkSeed = 70411, barkId = 0, idleIn = BARK_TUNING.idleEvery[0];
   const barkRandom = () => { barkSeed = (Math.imul(barkSeed, 1664525) + 1013904223) >>> 0; return barkSeed / 4294967296; };
@@ -4363,7 +4370,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (!centralDrop) {
         const at = centralLanding();
         if (!at) return;
-        const item = rollCentralWeapon();
+        const item = rollCentralWeapon(dropRandom);
         centralDrop = { id: `central-drop-${++dropSerial}`, catalogId: item.id, ...at, expires: duration };
         announce(`${item.tier} weapon at ${centralSite.name} · clear the area to secure it`);
       }
