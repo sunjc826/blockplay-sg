@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createArena, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
+import { createArena, limbHit, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
 import { mergeHits, validArenaSnapshot } from './arena-runtime';
 import { moveInMarina } from './marina-collision';
 import { VEHICLE_COMBAT } from './vehicle-combat';
@@ -7,7 +7,7 @@ import { itemById } from './armory-catalog';
 import { variantSpec } from './armory-state';
 import { BOT_RANKS } from './arena-ranks';
 import { BALLISTIC_SCALE, flightTime } from './fps-ballistics';
-import { FPS_WEAPONS } from './fps-rules';
+import { FPS_WEAPONS, LIMB_DAMAGE } from './fps-rules';
 import { needsFlight } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 
@@ -89,6 +89,32 @@ describe('travelling rounds', () => {
     for (let t = 0; t < 10 && !view; t += .02) { arena.step(.02); view = arena.snapshot().rounds?.find(r => r.shooter === 'bot-1'); }
     const spec = variantSpec(itemById(find(arena, 'bot-1').variant!)!)!;
     expect(view).toMatchObject({ calibre: spec.caliberMm, power: spec.damage });
+  });
+  it('take a quarter off a round that finds an arm or a leg, and none off one in the trunk', () => {
+    // `drop` is how far below the target's eye the round is aimed, `aside` how far to one side of them.
+    const fire = (drop: number, aside = 0) => {
+      const arena = createArena([], 0, 'mixed', field([{ x: 1000, z: 1000 }, { x: 1000, z: 985 }]));
+      arena.addPlayer('one', 'Alpha'); arena.addPlayer('two', 'Bravo');
+      const one = find(arena, 'one'), two = find(arena, 'two'), x = two.x + aside - one.x, y = two.y - drop - one.y, z = two.z - one.z, l = Math.hypot(x, y, z);
+      arena.shoot('one', one, { x: x / l, y: y / l, z: z / l }, one.weapon);
+      for (let i = 0; i < 20; i++) arena.step(.02);
+      return mergeHits(arena.takeHits('one'))?.damage ?? 0;
+    };
+    const trunk = fire(.65), leg = fire(1.3), arm = fire(.65, .36);
+    expect(trunk).toBeGreaterThan(0);
+    expect(leg).toBe(Math.round(trunk * LIMB_DAMAGE));
+    expect(arm).toBe(leg);
+    // Shoulders and the gap between the legs' top and the hip are trunk still.
+    expect(fire(.65, .2)).toBe(trunk); expect(fire(.9)).toBe(trunk);
+  });
+  it('find limbs only on someone upright and on foot', () => {
+    const actor = { x: 0, y: 1.75, z: 0 } as Parameters<typeof limbHit>[2], from = { x: 0, y: 1.75, z: 10 }, level = { x: 0, y: 0, z: -1 };
+    const at = (y: number, x = 0, body = actor) => limbHit({ ...from, x, y }, level, body, 10);
+    expect([at(1.1), at(.6), at(.2)]).toEqual([false, true, true]);
+    expect([at(1.1, .25), at(1.1, .34), at(1.1, -.34), at(1.6, .34)]).toEqual([false, true, true, false]);
+    for (const state of [{ prone: true }, { swimming: true }, { vehicle: 'car' }, { transport: 'x' }]) expect(at(.4, 0, { ...actor, ...state } as typeof actor)).toBe(false);
+    // Straight down from above there is no side to pass on.
+    expect(limbHit({ x: .34, y: 9, z: 0 }, { x: 0, y: -1, z: 0 }, actor, 7.9)).toBe(false);
   });
   it('read several hits landing at once as one marker', () => {
     expect(mergeHits([])).toBeNull();

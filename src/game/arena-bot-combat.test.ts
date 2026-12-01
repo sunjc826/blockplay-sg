@@ -107,7 +107,7 @@ describe('bots in the arena', () => {
       if (you.health < before - .01) {
         const spec = variantSpec(itemById(shooter.variant!)!)!, range = Math.hypot(shooter.x - you.x, shooter.y - you.y, shooter.z - you.z);
         // A lethal hit takes only what health is left.
-        expect([hitDamage(spec, range), hitDamage(spec, range, 'head')].map(d => Math.min(d, Math.round(before)))).toContain(Math.round(before - you.health));
+        expect([hitDamage(spec, range), hitDamage(spec, range, 'head'), hitDamage(spec, range, 'limb')].map(d => Math.min(d, Math.round(before)))).toContain(Math.round(before - you.health));
         expect(you.hurtFrom).toMatchObject({ x: expect.closeTo(shooter.x, 0), z: expect.closeTo(shooter.z, 0) });
         checked++;
       }

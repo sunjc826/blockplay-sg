@@ -18531,3 +18531,25 @@ the effects on a throwaway page stepped by hand (blocks scatter, bounce, shrink
 away by ~5 s); in a headless TDM the feed tag and the recap headline. Not seen
 in a real match frame by frame: headless SwiftShader was too slow to catch the
 player's own death before the respawn. Thrown bodies ignore walls.
+
+## 2026-12-01 Limb hits take three quarters
+
+Owner asked for a limb penalty after comparing damage models. A round that
+finds an arm or a leg deals `LIMB_DAMAGE` (.75, `fps-rules.ts`), for every gun;
+`hitDamage` takes the zone `'limb'`. The head keeps priority and its per-weapon
+multiplier.
+
+- Where a limb is (`limbHit`, `arena-rules.ts`): below 1 m under the eye is a
+  leg; between .3 m and 1 m under it, a round passing more than .3 m from the
+  body's upright axis is an arm. The hit volume is still the three spheres, so
+  this splits it rather than adding to it. Prone, swimming, seated and mounted
+  bodies are one target as before.
+- **Not between two bots.** With it applied there, two Hardpoint arenas (Bishan
+  shelter court, Punggol precinct green) ended a simulated match with a station
+  never held: longer bot fights keep the tight courts contested. Bot against
+  bot keeps the old numbers; the rule counts whenever a player shoots or is
+  shot.
+- The loadout comparison has a "Limb hit" row beside "Precision hit".
+- Not done: the practice range's dummies (head and chest zones only), any hit
+  marker or sound for a limb, per-weapon limb multipliers.
+- Overkill follows: a leg shot leaves less over.

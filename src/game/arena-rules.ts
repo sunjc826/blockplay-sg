@@ -48,7 +48,7 @@ import { applyArmorDamage } from './armory-state';
 import { insertTraits, sightRangeAgainst, smokeHides, type InsertTraits } from './armor-inserts';
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage } from './fps-stance';
 import { MARINA_BOUNDS, moveInMarina, type Obstacle } from './marina-collision';
-import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
+import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
 import { armamentFamilies, chooseArmament, getArenaRole, type ArenaRolePlugin } from './arena-roles';
 import { fittedVariantSpec } from './armory-state';
 import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstLimit, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
@@ -498,6 +498,22 @@ function sphereDistance(origin: ArenaPoint, direction: ArenaPoint, center: Arena
 function headHit(origin: ArenaPoint, direction: ArenaPoint, actor: ArenaActor, distance: number) {
   const head = actor.prone ? { x: actor.x, y: actor.y - PRONE_EYE_HEIGHT + .45, z: actor.z } : { x: actor.x, y: actor.y - .06, z: actor.z };
   return Math.abs(sphereDistance(origin, direction, head, .15) - distance) < .35;
+}
+/** How far below the eye the legs begin, and how far a round must pass from the body's upright axis to find an arm. */
+const LEG_BELOW_EYE = 1, ARM_FROM_AXIS = .3, ARM_BELOW_EYE = .3;
+/**
+ * Whether a ray that reaches `actor` strikes an arm or a leg rather than the
+ * trunk. Only someone upright on foot has limbs to pick out: lying down, in a
+ * seat or in the water the body is one target, as it always was.
+ */
+export function limbHit(origin: ArenaPoint, direction: ArenaPoint, actor: ArenaActor, distance: number) {
+  if (actor.prone || actor.swimming || actor.vehicle || actor.transport || actor.horse?.mounted || !Number.isFinite(distance)) return false;
+  const y = origin.y + direction.y * distance;
+  if (y < actor.y - LEG_BELOW_EYE) return true;
+  // A round coming almost straight down has no side to pass on.
+  const flat = Math.hypot(direction.x, direction.z);
+  if (flat < .2 || y > actor.y - ARM_BELOW_EYE) return false;
+  return Math.abs((actor.x - origin.x) * direction.z - (actor.z - origin.z) * direction.x) / flat > ARM_FROM_AXIS;
 }
 export function actorRayDistance(origin: ArenaPoint, direction: ArenaPoint, actor: ArenaActor) {
   if (actor.prone) return Math.min(...[0, .55, 1.1].map(back =>
@@ -1421,7 +1437,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (victim) underFire(victim, entry, source);
     if (flown !== undefined && !raider && !hull && !victim && !equipment && !transport && !streakDevice) return { ...EMPTY_SHOT, stopped: wallStops };
     const headshot = !!victim && headHit(origin, ray, victim.actor, nearest);
-    if (spec) damage = hitDamage(spec, (flown ?? 0) + nearest, headshot ? 'head' : undefined);
+    // Between two bots a hit is a hit: their fights set the pace every arena was balanced at, and a limb rule there
+    // left stations in the tightest Hardpoint courts contested all match. It counts wherever a player shoots or is shot.
+    const limb = !!victim && !headshot && !(entry.actor.bot && victim.actor.bot) && limbHit(origin, ray, victim.actor, nearest);
+    if (spec) damage = hitDamage(spec, (flown ?? 0) + nearest, headshot ? 'head' : limb ? 'limb' : undefined);
+    else if (limb) damage *= LIMB_DAMAGE;
     if (streakDevice) {
       const taken = streaks!.hurt(streakDevice, damage, entry.actor);
       return { hitId: taken ? streakDevice.id : null, damage: taken, killed: taken > 0 && streakDevice.health === 0, stopped: true };

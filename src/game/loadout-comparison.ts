@@ -37,6 +37,7 @@ export function loadoutComparison(profile: ArmoryProfile, item: ShopItem, target
     row('Recoil recovery', equipped && equipped.recoilRecovery * 100, weapon.recoilRecovery * 100, percent),
     row('Damage at 60 m', equipped && hitDamage(equipped, 60), hitDamage(weapon, 60)),
     row('Precision hit', equipped && hitDamage(equipped, 15, 'head'), hitDamage(weapon, 15, 'head')),
+    row('Limb hit', equipped && hitDamage(equipped, 15, 'limb'), hitDamage(weapon, 15, 'limb')),
     row('Sight magnification', equipped && opticMagnification(equipped), opticMagnification(weapon), { unit: '×', digits: 2, neutral: true }),
     row('Weapon weight', equipped?.weightKg ?? (equipped ? 0 : undefined), weapon.weightKg ?? 0, weight),
   ] });

@@ -341,10 +341,13 @@ export const FPS_TARGETS = [
  * falloff or precision trait cannot mean one thing in the range and another on
  * the dossier. Rounded, so shots-to-kill breakpoints stay predictable.
  */
+/** The share of a round's damage an arm or a leg takes: the same for every gun. */
+export const LIMB_DAMAGE = .75;
+/** Damage of one round at `distance` on a `zone`: 'head' (a precision weapon's multiplier), 'limb' (LIMB_DAMAGE), or anywhere else on the body. */
 export function hitDamage(weapon: WeaponSpec, distance: number, zone?: string) {
   const falloff = findTrait(weapon.traits, 'falloff'), precision = findTrait(weapon.traits, 'precision');
   const ranged = weapon.damage * (falloff ? falloffScale(distance, falloff.near, falloff.far, falloff.minScale) : 1);
-  return Math.max(1, Math.round(ranged * (zone === 'head' && precision ? precision.multiplier : 1)));
+  return Math.max(1, Math.round(ranged * (zone === 'head' && precision ? precision.multiplier : zone === 'limb' ? LIMB_DAMAGE : 1)));
 }
 
 /**
