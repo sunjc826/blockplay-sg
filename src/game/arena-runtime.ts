@@ -1,4 +1,5 @@
 import { validSecondWind } from './second-wind';
+import { isUtility, UTILITY_TIMER_LIMIT } from './utility-recharge';
 import { validArenaHorse, RIDER_EYE } from './horse-mount';
 import { buildWhiteHorse } from './mobility-models';
 import { disposeModel } from './armory-visuals';
@@ -140,7 +141,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     if (!object(actor) || (actor.centralAward !== undefined && (environment?.endless || !isCentralWeapon(actor.centralAward))) || (actor.armorPickup !== undefined && (environment?.endless || actor.bot || !validMatchArmorPickup(actor.armorPickup))) || (actor.weaponPickup !== undefined && (environment?.endless || actor.bot || !validMatchPickup(actor.weaponPickup))) || typeof actor.id !== 'string' || actor.id.length > 100 || ids.has(actor.id) || typeof actor.name !== 'string' || actor.name.length > 24 ||
       !['x', 'y', 'z', 'yaw', 'pitch', 'health', 'armor', 'kills', 'deaths', 'respawnIn', 'shots', 'weapon'].every(key => finite(actor[key])) ||
       (environment?.freeForAll ? actor.freeForAll!==true : actor.freeForAll!==undefined) ||
-      (actor.utilityReadyAt !== undefined && (!object(actor.utilityReadyAt) || Object.entries(actor.utilityReadyAt).some(([key, at]) => !['recovery', 'combat', 'reserve'].includes(key) || !finite(at) || at < 0 || at > Number(value.elapsed) + 361))) ||
+      (actor.utilityReadyAt !== undefined && (!object(actor.utilityReadyAt) || Object.entries(actor.utilityReadyAt).some(([key, at]) => !isUtility(key) || !finite(at) || at < 0 || at > Number(value.elapsed) + UTILITY_TIMER_LIMIT + 1))) ||
       (actor.controlSeconds!==undefined && (!environment?.hardpoint || !finite(actor.controlSeconds) || actor.controlSeconds<0 || actor.controlSeconds>HARDPOINT_RULES.duration)) ||
       (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo') : actor.team!==undefined) ||
       (isProxyFaction(String(actor.faction)) && (actor.proxyOperation === undefined || actor.proxyTargets === undefined)) ||

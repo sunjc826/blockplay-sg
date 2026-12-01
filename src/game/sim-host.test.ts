@@ -121,7 +121,7 @@ describe('a hosted simulation', () => {
     expect(link.client.arena.choosePlayerRespawn('me', 'nowhere')).toBe(false);
   });
 
-  it('acknowledges rechargeable supplies and applies a duplicate pickup only to its slot', async () => {
+  it('acknowledges rechargeable supplies, each on its own charges, and a duplicate pickup returns one charge', async () => {
     const arena = createArena([], 0, 'mixed', environment());
     arena.addPlayer('me', 'Player', 0, 0, [weapon], undefined, true);
     const link = hosted(arena);
@@ -132,12 +132,21 @@ describe('a hosted simulation', () => {
       return link.client.lastAnswer();
     }
     expect(await use('kit-bandage')).toBe(true);
+    // One item recharging leaves the others on its wheel ready.
+    expect(await use('kit-dressing')).toBe(true);
+    // The bandage holds three, the pouch and the dressing two.
+    expect(await use('kit-bandage')).toBe(true);
+    expect(await use('kit-bandage')).toBe(true);
+    expect(await use('kit-bandage')).toBe(false);
     expect(await use('kit-ammo')).toBe(true);
-    expect(await use('kit-dressing')).toBe(false);
+    expect(await use('kit-ammo')).toBe(true);
+    expect(await use('kit-ammo')).toBe(false);
     link.client.arena.setPlayerSupplies('me', held, 'kit-bandage');
     expect(await use('kit-ammo')).toBe(false);
-    expect(await use('kit-dressing')).toBe(true);
+    expect(await use('kit-bandage')).toBe(true);
     expect(await use('kit-bandage')).toBe(false);
+    expect(await use('kit-dressing')).toBe(true);
+    expect(await use('kit-dressing')).toBe(false);
   });
 
   it('pushes fresh state after a call, except the ones made every frame', () => {

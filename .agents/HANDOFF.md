@@ -18605,3 +18605,37 @@ Ultimax aimed exactly like the SAR 21 and the FN MAG only a quarter slower.
   have no aim-in time), fitted parts (a suppressor's or laser's cost is only
   what the variant's weight says).
 - Checked by unit tests only (`pnpm test`, `pnpm typecheck`); not played.
+
+## 2026-12-01 Utilities recharge one by one and hold charges
+
+Owner asked for more utility use: each utility on its own cooldown, and able to
+bank more than one. Before, a wheel shared one timer, so a bandage locked every
+other recovery item and a smoke locked every grenade.
+
+- **Rules** (`utility-recharge.ts`): `chargeByItem` gives each utility
+  `[charges held, seconds per charge]`. Bandage 3 × 25 s, smoke 3 × 30 s, frag
+  2 × 45 s, stun 2 × 35 s, chilli 2 × 60 s, dressing 2 × 45 s, first aid
+  2 × 80 s, spare inserts 2 × 60 s, ammo pouch 2 × 75 s, kaya toast 2 × 75 s,
+  curry puff 2 × 60 s; everything else holds one at its old time. A match
+  starts full.
+- **State** is one number per item: the time every charge is back
+  (`UtilityTimers`, keyed by catalogue id; `actor.utilityReadyAt` on the host,
+  `readyAt` in the engine). Charges return one after another, so
+  `utilityCharges` and `utilityNextIn` read both from it. Checkpoints carry the
+  seconds left per item; an old checkpoint's `recovery`/`combat` keys are
+  dropped.
+- A found duplicate hands back one charge (`restoreUtility`) and stays on the
+  ground only when the utility is full.
+- **HUD**: the belt slot shows `2/3` for a stacking item and counts down only
+  when empty. Each wheel item has its own ring and a charge number; the hub
+  reads `1 of 2 ready · next in 45s`.
+- **Store**: `UtilityChargeFacts` (`EquipmentDossier.tsx`) states charges and
+  recharge on the item page in both store screens; the catalogue note reads
+  `Holds 3 · 25s each`.
+- Not done: bots (still counted grenades, no supplies), any shared lockout
+  between items (the use animation and the host's .9 s between throws are the
+  only limits, so a full belt can be emptied in a row), rental prices.
+- Checked: `pnpm test`, `pnpm typecheck`, and `fps-utility-wheels-smoke`
+  (updated: smoke thrown leaves 2/3 and the frag ready; frag thrown; both rings
+  refill separately). The store pages by their rendered HTML in unit tests
+  only, not by eye.

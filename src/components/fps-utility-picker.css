@@ -17,7 +17,8 @@
 @media(max-width:720px),(max-height:560px){.fps-utility-hub{gap:4px}.fps-utility-hub>strong{font-size:12px}.fps-utility-hub ul{font-size:9px}.fps-utility-hub>span{font-size:9px}.fps-utility-hub button{min-height:44px}}
 
 .fps-utility-ring{--charge-color:#a8edd1;--charge-track:#465451}
-.fps-utility-picker[data-charging] .fps-utility-ring{--charge-color:#ffcf85}
+.fps-utility-picker[data-charging] .fps-utility-hub,.fps-utility-option[data-filling]{--charge-color:#ffcf85}
+.fps-utility-option[data-empty] img{opacity:.4;filter:grayscale(1)}
 .fps-utility-option{border-radius:50%;padding:7px;background:radial-gradient(circle at 48% 35%,#33483e,#11201c 78%)}
 .fps-utility-charge-ring{position:absolute;inset:2px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,var(--charge-color) 0 var(--recharged),var(--charge-track) var(--recharged) 100%);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
 .fps-utility-option[data-current]{outline:2px solid var(--hud-gold);outline-offset:1px}

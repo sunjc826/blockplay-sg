@@ -4,7 +4,9 @@ import { grenadeEffectLines } from './grenade-catalog';
 import { supplyProfile } from './fps-healing';
 
 export type UtilityGroup = 'recovery' | 'combat';
-export interface UtilityOption { id: string; name: string; tier: ShopItem['tier']; count: number; remaining?: number; rechargeProgress?: number; effects: string[]; seconds: number }
+export interface UtilityOption { id: string; name: string; tier: ShopItem['tier']; count: number;
+  /** Charges ready now and held when full; seconds to the next one (0 when full) and how far along it is. */
+  charges?: number; capacity?: number; remaining?: number; rechargeProgress?: number; effects: string[]; seconds: number }
 export const UTILITY_HOLD_MS = 280;
 export function utilityGroup(item: ShopItem | undefined): UtilityGroup | null {
   if (item?.category !== 'consumable' || item.effect?.reserve || item.specialist) return null;

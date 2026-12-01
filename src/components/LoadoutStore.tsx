@@ -1,4 +1,4 @@
-import { utilityRecharge } from '../game/utility-recharge';
+import { utilityCapacity, utilityRecharge, utilityRechargeLabel } from '../game/utility-recharge';
 import { useStreamerActive } from './StreamerMode';
 import ProfileBanner from './ProfileBanner';
 import MenuHeader from './MenuHeader';
@@ -258,7 +258,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
         {equipError && !locked && <div className="loadout-notice loadout-warning">{equipError}{expiredExtra && <MenuButton onClick={() => go('extra')}>Rent extra slot</MenuButton>}</div>}
         {!locked && item.category === 'weapon' && item.family !== SIDEARM_FAMILY && hasItemAccess(profile, EXTRA_SLOT_ID) && <label className="loadout-field">Equip in<MenuSelect aria-label="Equip destination" value={ui.slot} onChange={e => setUi(u => ({ ...u, slot: e.target.value as 'main' | 'extra' }))}><option value="main">Main weapon</option><option value="extra">Extra main</option></MenuSelect></label>}
         <div className="loadout-actions">{actionButton(action)}{profile.rentals[item.id] > 0 && <MenuButton data-extend-rental onClick={() => rental(true)}>Extend rental</MenuButton>}</div>
-        {supply && <small>Recharges in {utilityRecharge(item.id)}s after use.</small>}
+        {supply && <small data-utility-recharge-note>{utilityCapacity(item.id) > 1 ? `Holds ${utilityCapacity(item.id)} charges · ${utilityRecharge(item.id)} s to recharge each.` : `1 charge · recharges in ${utilityRecharge(item.id)} s.`}</small>}
         {supply && equipped && <MenuButton data-pack-supply onClick={() => transact(() => store.bringSupply(item.id, false))}>Leave in locker</MenuButton>}
         {!supply && !equipped && !locked && <small>Replaces {current?.name ?? 'the empty slot'} in your {slotLabel(ui.slot).toLowerCase()}.</small>}
         {profile.rentals[item.id] > 0 && <details><summary>Manage rental</summary><DiscardRental key={item.id} name={item.name} remainingMs={profile.rentals[item.id]} onDiscard={() => store.discardWeaponRental(item.id)} /></details>}
@@ -321,7 +321,7 @@ function Locker({ profile, heading, onOpen }: { profile: ArmoryProfile; heading:
     if (i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision') return profile[i.category] === i.id ? slotLabel(i.category) : null;
     return null;
   };
-  const note = (i: ShopItem, worn: string | null) => worn ?? (i.category === 'weapon' ? FPS_WEAPONS[i.family!].name : i.category === 'consumable' ? `${utilityRecharge(i.id)}s recharge` : i.category === 'loadout' ? 'Second main weapon' : i.category === 'skin' ? 'Weapon skin' : i.category === 'vehicleSkin' ? 'Vehicle skin' : slotLabel(i.category as LoadoutSlot));
+  const note = (i: ShopItem, worn: string | null) => worn ?? (i.category === 'weapon' ? FPS_WEAPONS[i.family!].name : i.category === 'consumable' ? utilityRechargeLabel(i.id) : i.category === 'loadout' ? 'Second main weapon' : i.category === 'skin' ? 'Weapon skin' : i.category === 'vehicleSkin' ? 'Vehicle skin' : slotLabel(i.category as LoadoutSlot));
   const rentalCount = owned.filter(i => !profile.owned.includes(i.id) && profile.rentals[i.id] > 0).length;
   return <section className="loadout-stack loadout-locker">
     <div><h2 ref={heading} tabIndex={-1}>Your locker</h2><p>{owned.length} items · {rentalCount} {rentalCount === 1 ? 'rental' : 'rentals'}</p></div>

@@ -37,11 +37,11 @@ describe('host-owned grenades', () => {
     expect(actor(a, 'bot-1').grenade).toBeUndefined();
   });
   it('does not refill a player\'s grenades or reset the mission cooldown on respawn', () => {
-    const a = pair(); a.setPlayerGrenades('a', { 'grenade-smoke': 1 });
-    expect(a.throwGrenade('a', input(a, 'a', 'grenade-smoke'))).toBe(true);
+    const a = pair(); a.setPlayerGrenades('a', { 'grenade-fogging': 1 });
+    expect(a.throwGrenade('a', input(a, 'a', 'grenade-fogging'))).toBe(true);
     a.setPlayerVitals('a', { health: 0 }); advance(a, 3.1);
-    expect(actor(a, 'a').alive).toBe(true); expect(a.throwGrenade('a', input(a, 'a', 'grenade-smoke'))).toBe(false);
-    a.reset(); expect(a.throwGrenade('a', input(a, 'a', 'grenade-smoke'))).toBe(true);
+    expect(actor(a, 'a').alive).toBe(true); expect(a.throwGrenade('a', input(a, 'a', 'grenade-fogging'))).toBe(false);
+    a.reset(); expect(a.throwGrenade('a', input(a, 'a', 'grenade-fogging'))).toBe(true);
   });
   it('runs the half-duration human stun and freezes authoritative movement/fire at attention', () => {
     const a = pair(); a.setPlayerGrenades('a', { 'grenade-whistle': 1 });
@@ -89,8 +89,8 @@ function sessions() {
   return [0, 1].map((n): LanSession => ({ id: n ? 'guest' : 'host', name: n ? 'Guest' : 'Host', role: n ? 'guest' : 'host', getPeers: () => [{ id: n ? 'host' : 'guest', name: 'Other' }], onPeers: () => () => {}, subscribe(cb) { listeners[n].add(cb); return () => { listeners[n].delete(cb); }; }, send(p) { for (const cb of listeners[1 - n]) cb(n ? 'guest' : 'host', JSON.parse(JSON.stringify(p))); }, close() {} }));
 }
 afterEach(() => vi.useRealTimers());
-it('replicates a guest throw and refuses a second unbrought grenade through the real runtime', () => {
-  vi.useFakeTimers(); const [hostSession, guestSession] = sessions(), profile = createProfile(); profile.consumables = { 'grenade-smoke': 1 };
+it('replicates a guest throw and refuses one more than its charges through the real runtime', () => {
+  vi.useFakeTimers(); const [hostSession, guestSession] = sessions(), profile = createProfile(); profile.rentals = { 'grenade-fogging': 3600000 };
   const host = createArenaRuntime({ scene: new THREE.Scene(), obstacles: [], botCount: 0, session: hostSession });
   const guest = createArenaRuntime({ scene: new THREE.Scene(), obstacles: [], botCount: 0, session: guestSession, profile });
   const pos: ArenaInput = { x: -44, y: 1.75, z: 68, yaw: 0, pitch: 0, weapon: 0, playing: true };
@@ -101,9 +101,11 @@ it('replicates a guest throw and refuses a second unbrought grenade through the 
     const grenade = { id: 'grenade-smoke', origin: { x: joined.x, y: joined.y, z: joined.z }, direction: { x: 0, y: 0, z: -1 }, cooked: 0, under: false };
     const accepted = vi.fn(); expect(guest.throwGrenade(grenade, accepted)).toBe(true); expect(accepted).toHaveBeenCalledWith(true); vi.advanceTimersByTime(100);
     expect(guest.update(.1, { ...joined, playing: true }).snapshot?.grenades).toHaveLength(1);
+    // Smoke holds three charges: two more go, the fourth is refused.
+    for (let extra = 0; extra < 2; extra++) { vi.advanceTimersByTime(1000); const again = vi.fn(); guest.throwGrenade(grenade, again); expect(again).toHaveBeenCalledWith(true); vi.advanceTimersByTime(100); guest.update(.1, { ...joined, playing: true }); }
     vi.advanceTimersByTime(1000); const refused = vi.fn(); guest.throwGrenade(grenade, refused); expect(refused).toHaveBeenCalledWith(false); vi.advanceTimersByTime(100);
-    const snapshot = guest.update(.1, { ...joined, playing: true }).snapshot!; expect(snapshot.grenades).toHaveLength(1); expect(validArenaSnapshot(snapshot)).toBe(true);
-    vi.advanceTimersByTime(1000); expect(guest.update(.1, { ...joined, playing: true }).snapshot?.grenadeEvents).toHaveLength(1);
+    const snapshot = guest.update(.1, { ...joined, playing: true }).snapshot!; expect((snapshot.grenades?.length ?? 0) + (snapshot.grenadeEvents?.length ?? 0)).toBeGreaterThan(0); expect(validArenaSnapshot(snapshot)).toBe(true);
+    expect(Object.keys(snapshot.actors.find(actor => actor.id === 'guest')?.utilityReadyAt ?? {})).toEqual(['grenade-smoke']);
   } finally { host.dispose(); guest.dispose(); }
 });
 

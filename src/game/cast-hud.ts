@@ -81,7 +81,7 @@ export function hudReadout(h:FpsHud,c:Context):HudReadout {
     h.rail && h.rail.kind !== 'light' && 'laser '+((h.rail.laserOn ?? h.rail.on) ? 'on' : 'off'),
     h.rail && h.rail.kind !== 'laser' && 'light '+((h.rail.lightOn ?? h.rail.on) ? 'on' : 'off')].filter(Boolean).join(', ');
   const facility = h.phase === 'playing' && !h.lootCard ? h.facility : null;
-  const quick = [h.recoveryItem,h.combatItem].flatMap((item,i) => item ? [name((i ? 'G ' : 'F ')+item.name+' ×'+item.count)] : []);
+  const quick = [h.recoveryItem,h.combatItem].flatMap((item,i) => item ? [name((i ? 'G ' : 'F ')+item.name+' ×'+(item.charges ?? item.count))] : []);
   const picker = h.recoveryPicker ?? h.grenadePicker;
   const station = h.merlion, proxies = h.arena?.proxies, op = proxies?.operation;
   const showOperation = c.mode === 'expedition' && op && proxies && !h.mapExpanded && self?.alive && (op.phase !== 'complete' || op.cargo === 'carried');

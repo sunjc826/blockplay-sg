@@ -122,7 +122,7 @@ export interface LootCardContext {
   carried: readonly CarriedGun[]; inHand: number;
 }
 
-/** A ready duplicate stays available on the ground. */
+/** A duplicate hands back one charge; with every charge ready it stays on the ground. `cooling` is any charge missing. */
 export function utilityPickup(held: Readonly<Record<string, number>>, id: string, cooling: boolean) {
   if (!(held[id] > 0)) return 'unlock';
   return cooling ? 'recharge' : 'ready';
@@ -191,5 +191,5 @@ export function lootCard(loot: FieldLoot, context: LootCardContext): LootCard {
   const type = item?.grenade ? 'Grenade' : item?.supplyType === 'food' ? 'Food' : 'Medical';
   return { ...base, type, stats, action: pickup === 'unlock' ? 'Pick up' : 'Recharge',
     detail: slot ? `${item?.effect?.reserve ? 'Automatic ammo reserve' : item?.grenade ? 'G · Combat wheel' : 'F · Recovery wheel'} · ${slot.label}` : 'To your belt',
-    ...(pickup === 'ready' ? { blocked: 'Slot already ready' } : { note: pickup === 'unlock' ? 'Unlocks for this match' : 'Instantly readies this slot' }) };
+    ...(pickup === 'ready' ? { blocked: 'Already fully charged' } : { note: pickup === 'unlock' ? 'Unlocks for this match' : 'Returns one charge now' }) };
 }

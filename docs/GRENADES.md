@@ -168,7 +168,7 @@ Tap **G** to ready the selected grenade. Hold **G** to open the combat wheel, th
 
 Fire pulls the pin. Hold fire to cook, then release to throw. Hold aim as you release for a short underarm lob. The crosshair ring tracks the fuse. Before the pin is pulled, switching weapons stows the grenade.
 
-An accepted throw starts the combat slot’s recharge. The wheel shows the remaining time with a circular sweep. All carried grenades share that timer. Smoke is issued for free. Each other grenade uses the equipment rental terms. Each carried type adds its listed weight once.
+An accepted throw spends one charge of that grenade and starts its recharge. Each grenade type recharges on its own timer and nothing else on the wheel is affected. Smoke holds three charges, frag, stun and chilli two, and the rest one. Its ring on the wheel fills as the next charge returns. Smoke is issued for free. Each other grenade uses the equipment rental terms. Each carried type adds its listed weight once.
 
 A live grenade you can hear within its blast radius + 2 m shows the usual
 direction indicator around the crosshair.

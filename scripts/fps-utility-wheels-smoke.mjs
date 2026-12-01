@@ -58,18 +58,26 @@ try {
  await release('combat');assert.equal(await evaluate('window.hud.recoveryChoice'),recovery);assert(!await evaluate('window.hud.grenadeHeld'));
  await key('g','KeyG');await wait(`window.hud.grenadeHeld?.id==='grenade-smoke'`);await delay(500);
  await evaluate(`window.engine.setInput('fire',true)`);await delay(180);await evaluate(`window.engine.setInput('fire',false)`);await wait(`window.hud.combatItem.remaining>0`);
- await open('combat');await wait(`!!document.querySelector('.fps-utility-picker[data-charging] .fps-utility-charge-ring')`);
+ // Smoke holds three: one is refilling, two are still ready, and nothing else on the wheel is affected.
+ assert.deepEqual(await evaluate('[window.hud.combatItem.charges,window.hud.combatItem.capacity]'),[2,3]);
+ assert.equal(await evaluate(`document.querySelector('.fps-quick-slot[data-group="combat"] b').textContent`),'2/3');
+ assert.equal(await evaluate('window.hud.recoveryItem.id'),recovery);assert(await evaluate('window.hud.recoveryItem.remaining>0'));
+ await open('combat');await wait(`!!document.querySelector('.fps-utility-option[data-item="grenade-smoke"][data-filling] .fps-utility-charge-ring')`);
+ assert(!await evaluate(`document.querySelector('.fps-utility-option[data-item="grenade-frag"]').matches('[data-filling],[data-empty]')`));
  await wait(`window.hud.combatItem.rechargeProgress>0`);await screenshot('combat-recharging');
- await pointItem('combat','grenade-frag');await release('combat');assert(await evaluate('window.hud.combatItem.remaining>0'));
-
- await delay(1100);await key('g','KeyG');assert.equal(await evaluate('window.hud.grenadeChoice'),'grenade-frag');assert(!await evaluate('window.hud.grenadeHeld'));
+ await pointItem('combat','grenade-frag');await release('combat');
+ assert.deepEqual(await evaluate('[window.hud.combatItem.id,window.hud.combatItem.remaining,window.hud.combatItem.charges]'),['grenade-frag',0,2]);
+ // The frag is ready while the smoke refills.
+ await delay(1100);await key('g','KeyG');await wait(`window.hud.grenadeHeld?.id==='grenade-frag'`);await delay(500);
+ await evaluate(`window.engine.setInput('fire',true)`);await delay(180);await evaluate(`window.engine.setInput('fire',false)`);await wait(`window.hud.combatItem.charges===1`);
+ await open('combat');assert.deepEqual(await evaluate(`['grenade-smoke','grenade-frag'].map(id=>window.hud.grenadePicker.options.find(o=>o.id===id).charges)`),[2,1]);await screenshot('combat-two-recharging');await release('combat');await delay(6000);
  // A cancelled hold, Escape, obsolete number keys and repeat events never use anything.
  await open('recovery');await send('Input.dispatchMouseEvent',{type:'mousePressed',x:700,y:500,button:'right',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:700,y:500,button:'right',clickCount:1});await release('recovery');assert(!await evaluate('window.hud.supplyUse'));
  await open('recovery');await key('Escape','Escape');await release('recovery');await wait(`window.hud.phase==='paused'`);assert(!await evaluate('window.hud.supplyUse||window.hud.recoveryPicker||window.hud.grenadePicker'));
  await evaluate(`window.engine.start()`);await wait(`window.hud.phase==='playing'`);
  for(const n of ['4','5','6','7','8','9'])await key(n,'Digit'+n);
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',autoRepeat:true});await release('recovery');assert(!await evaluate('window.hud.supplyUse'));
- console.log('PASS F/G: hold-select, tap-use, independent choices, no use on select/cancel/pause/repeat, slot cooldown survives switching from smoke to frag');
+ console.log('PASS F/G: hold-select, tap-use, independent choices, no use on select/cancel/pause/repeat, each item on its own charges; smoke refilling leaves frag ready');
  // Touch portrait and landscape: same components, image targets, no synthetic-click double use.
  await evaluate('window.engine.pause()');await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

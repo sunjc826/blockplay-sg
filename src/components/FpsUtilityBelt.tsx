@@ -12,16 +12,19 @@ function QuickUtility({ group, item, canUse, onUse, onPick, progress }: { group:
   useEffect(() => cancel, []);
   useEffect(() => { if (!canUse) { cancel(); held.current = true; } }, [canUse]);
   const key = group === 'recovery' ? 'F' : 'G', label = group === 'recovery' ? 'Recovery' : 'Combat';
-  const status = !item?.count ? 'Choose item' : item.remaining ? `${item.remaining}s` : 'Ready';
+  // A stacking utility shows what is left; an empty one counts down to its next charge.
+  const charges = item?.charges ?? 1, capacity = item?.capacity ?? 1;
+  const status = !item?.count ? 'Choose item' : !charges ? `${item.remaining ?? 0}s` : capacity > 1 ? `${charges}/${capacity}` : 'Ready';
+  const spoken = !item?.count || !charges || capacity < 2 ? status : `${charges} of ${capacity} ready${item.remaining ? `, next in ${item.remaining}s` : ''}`;
   const down = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
     event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); cancel(); held.current = false;
     timer.current = setTimeout(() => { timer.current = null; held.current = true; onPick?.(); }, UTILITY_HOLD_MS);
   };
   return <div className="fps-quick-utility">
-    <button className="fps-belt-slot fps-quick-slot" type="button" data-group={group} data-item={item?.id} data-recharge={item?.remaining ?? 0}
-      data-depleted={!item?.count || undefined} data-using={progress !== undefined || undefined} disabled={!canUse}
-      aria-label={`${label}: ${item?.name ?? 'none selected'}, ${status}. Tap ${key} to use, hold to choose.`}
+    <button className="fps-belt-slot fps-quick-slot" type="button" data-group={group} data-item={item?.id} data-recharge={item?.remaining ?? 0} data-charges={item ? charges : undefined}
+      data-depleted={!item?.count || undefined} data-empty={!!item?.count && !charges || undefined} data-using={progress !== undefined || undefined} disabled={!canUse}
+      aria-label={`${label}: ${item?.name ?? 'none selected'}, ${spoken}. Tap ${key} to use, hold to choose.`}
       onPointerDown={down} onPointerUp={event => { event.preventDefault(); cancel(); if (!held.current) onUse?.(); }}
       onPointerCancel={() => { cancel(); held.current = true; }} onClick={event => { if (event.detail === 0 && !(event.nativeEvent as globalThis.PointerEvent).pointerType) onUse?.(); }}>
       <kbd>{key}</kbd>{item && <img src={`${import.meta.env.BASE_URL}images/armory/${armoryThumbnailFile(itemById(item.id)!)}`} alt="" draggable={false} />}

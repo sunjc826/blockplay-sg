@@ -139,6 +139,7 @@
 .fps-quick-slot img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .fps-quick-slot small{position:absolute;bottom:3px;left:0;right:0;text-align:center;background:#101b18c9}
 .fps-quick-slot[data-depleted] img{opacity:.35;filter:grayscale(1)}
+.fps-quick-slot[data-empty] img{opacity:.5;filter:grayscale(.7)}
 .fps-quick-choose{display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--hud-line);border-radius:5px;background:var(--hud-bg);color:var(--hud-dim);font:9px system-ui;min-height:24px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .fps-game[data-touch=on] .fps-quick-choose{min-height:44px}
 .fps-game[data-touch=on] .fps-belt .fps-belt-slots{display:flex;flex-wrap:nowrap;max-width:none;gap:5px}

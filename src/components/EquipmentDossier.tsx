@@ -1,4 +1,5 @@
 import type { InternalPart, ShopItem } from '../game/armory-catalog';
+import { utilityCapacity, utilityRecharge } from '../game/utility-recharge';
 import { hardwareByPart } from '../game/weapon-hardware';
 import { visionSpec, PALETTE_LABELS } from '../game/vision-devices';
 import { grenadeEffectLines } from '../game/grenade-catalog';
@@ -38,8 +39,17 @@ export function VisionDeviceDetails({ item }: { item: ShopItem }) {
     <p>{!spec ? 'Equip a device, then press N in the field (the eye button on touch).' : `N switches it on${spec.palettes.length > 1 ? ', J cycles palettes' : spec.kind === 'nvg' && spec.iff ? ', J switches between tube with IFF and IFF only' : ''}. It takes ${spec.warmup.toFixed(1)} s to come up.${spec.calibration ? ` Freezes ${spec.calibration.hold.toFixed(1)} s every ${spec.calibration.every} s to recalibrate.` : ''}`}</p>
   </section>;
 }
+/** A utility's charges and recharge time, which belong to the item as much as what it restores. */
+export function UtilityChargeFacts({ item }: { item: ShopItem }) {
+  const capacity = utilityCapacity(item.id), seconds = utilityRecharge(item.id);
+  return <p className="utility-charge-facts" data-utility-charges={capacity} data-utility-recharge={seconds}>
+    <strong>Charges</strong> {capacity} · <strong>Recharge</strong> {seconds} s{capacity > 1 ? ` per charge · ${capacity * seconds} s from empty` : ' after use'}
+    <br /><small>{capacity > 1 ? `Carry up to ${capacity} at once. Used charges come back one at a time, and the rest stay ready meanwhile.` : 'One use, then it recharges.'} Every utility recharges on its own timer.</small>
+  </p>;
+}
 export function SupplyDetails({ item }: { item: ShopItem }) {
   return <section className="loadout-stack"><h3>{item.grenade ? 'Grenade effects' : item.foodEffects?.length ? 'Food effects' : 'What one use restores'}</h3>
+    <UtilityChargeFacts item={item} />
     {item.effect && <p>{[item.effect.health && `${item.effect.health} health`, item.effect.armor && `${item.effect.armor} armor points`, item.effect.reserve && '2 compatible magazines', item.effect.ammoRefill && 'Full weapon + all empty rig pouches'].filter(Boolean).join(' · ')}</p>}
     {item.grenade ? <><ul>{grenadeEffectLines(item.grenade).map(line => <li key={line}>{line}</li>)}</ul><p>{item.weightKg} kg · {item.grenade.throwSpeed} m/s · {item.grenade.fuse} s fuse. Tap G to ready, hold G to choose. Hold fire to cook; release to throw. Hold aim for a lob.</p></> : item.foodEffects?.length ? <><ul>{foodEffectLines(item.foodEffects).map(line => <li key={line}>{line}</li>)}</ul><p>Effects start when you finish eating. Eating something that gives an effect already running keeps the stronger and the longer of the two; it never stacks. Hold F to choose this meal; tap F to eat.</p></> : item.effect?.ammoRefill ? <p>1.8 s to refill the weapon in your hands and every empty rig pouch. Existing spare magazines stay put. Hold F to choose; tap F to use. Cancelling before the effect keeps the refill.</p> : <p>Armor is restored only up to the protection your inserts provide. Ammo pouches refill empty rig pouches automatically when R needs a spare magazine. Hold F to choose recovery items; tap F to use.</p>}
   </section>;

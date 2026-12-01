@@ -628,9 +628,9 @@ Old saves refund carried and stowed copies at their old prices in the original c
 | `F` — Recovery | Use the selected food, dressing, medkit or plates | Choose a carried recovery item |
 | `G` — Combat | Ready the selected grenade or other throwable | Choose a carried combat item |
 
-The wheel marks each item with a ring that fills clockwise during recharge. The center displays the remaining seconds and a check when ready. Recovery and combat recharge independently. A completed use or accepted throw starts the timer for that whole slot. Swapping items, respawning and crossing districts retain the remaining time. Each new match starts ready.
+Every utility has its own number of charges and its own recharge time, both listed on its Store page (`chargeByItem` in `src/game/utility-recharge.ts`). The elastic bandage holds three charges at 25 seconds each and the smoke grenade three at 30. Single-charge items such as the combat medic pack keep one long recharge. A completed use or accepted throw spends one charge of that item only. Spent charges return one after another while the rest stay ready. The wheel marks each item with its own ring, which fills clockwise as the next charge returns, and a charge count on items that hold more than one. The center shows the pointed item's charges and the seconds to its next one. The belt slot shows `2/3` and counts down only when the item is empty. Swapping items, respawning and crossing districts retain every timer. Each new match starts full.
 
-A carried automatic ammo pouch provides up to two compatible magazines when a reload needs a spare. It has its own 90-second recharge. Ammo Refill uses the recovery slot.
+A carried automatic ammo pouch provides up to two compatible magazines when a reload needs a spare. It holds two charges at 75 seconds each. Ammo Refill sits on the recovery wheel with its own 120-second recharge.
 
 The catalog's `medical` field ('dressing' or 'kit') still chooses the use
 animation: a kit is opened and worked through (4.4 s), a dressing wound on
@@ -1320,11 +1320,11 @@ for the phases, their dependencies and the design decisions already taken.
 
 ### Grenades
 
-Tap **G** to ready the selected grenade or hold **G** to choose one. Hold fire to cook, then release to throw. The host confirms the throw and starts the combat slot’s recharge. [Grenade effects](GRENADES.md)
+Tap **G** to ready the selected grenade or hold **G** to choose one. Hold fire to cook, then release to throw. The host confirms the throw and starts that grenade’s recharge. [Grenade effects](GRENADES.md)
 
 ## Practice range equipment
 
-The equipment box provides practice utilities and ammunition. Practice utilities recharge during the exercise. The first field pickup of a utility unlocks it through respawns and district travel for the current expedition. Picking up a carried utility instantly recharges its slot. A duplicate stays on the ground while the slot is ready. Neither changes the player’s rental balance. [Range drills and resupply](RANGE-DRILLS.md)
+The equipment box provides practice utilities and ammunition. Practice utilities recharge during the exercise. The first field pickup of a utility unlocks it through respawns and district travel for the current expedition. Picking up a carried utility returns one charge of it. A duplicate stays on the ground while that utility is full. Neither changes the player’s rental balance. [Range drills and resupply](RANGE-DRILLS.md)
 
 ## Proxy faction art candidates
 

@@ -96,8 +96,8 @@ describe('the loot card', () => {
   it('offers a match unlock, a recharge, or leaves an already-ready duplicate on the ground', () => {
     const bandage = loot('bandage', 0, 0);
     expect(lootCard(bandage, context())).toMatchObject({ action: 'Pick up', detail: 'F · Recovery wheel · Bandage', type: 'Medical' });
-    expect(lootCard(bandage, context({ belt: { 'kit-bandage': CONSUMABLE_LIMIT } })).blocked).toBe('Slot already ready');
-    expect(lootCard(bandage, context({ belt: { 'kit-bandage': 1 }, utilityCooling: true }))).toMatchObject({ action: 'Recharge', note: 'Instantly readies this slot' });
+    expect(lootCard(bandage, context({ belt: { 'kit-bandage': CONSUMABLE_LIMIT } })).blocked).toBe('Already fully charged');
+    expect(lootCard(bandage, context({ belt: { 'kit-bandage': 1 }, utilityCooling: true }))).toMatchObject({ action: 'Recharge', note: 'Returns one charge now' });
     expect(lootCard(bandage, context({ utilityCooling: true }))).toMatchObject({ action: 'Pick up', note: 'Unlocks for this match' });
     expect(lootCard(loot('food', 0, 0, { catalogId: 'food-curry-puff', name: 'Curry puff' }), context()).detail).toBe('F · Recovery wheel · Food');
   });

@@ -65,10 +65,15 @@ describe('meals in the arena simulation', () => {
     arena.setPlayerSupplies('two', { 'kit-bandage': 2, 'food-kaya-toast': 99, 'not-an-item': 3, 'rig-lbs': 1 });
     arena.setPlayerVitals('two', { health: 20 });
     expect(arena.useSupply('two', 'kit-first-aid')).toBe(false);
-    expect(arena.useSupply('two', 'kit-bandage')).toBe(true);
+    // The bandage holds three charges; a fourth has to wait for one to come back.
+    for (let use = 0; use < 3; use++) expect(arena.useSupply('two', 'kit-bandage')).toBe(true);
     expect(arena.useSupply('two', 'kit-bandage')).toBe(false);
-    advance(arena, 39);
+    // The toast is on its own timer, with two charges of its own.
+    expect(arena.useSupply('two', 'food-kaya-toast')).toBe(true);
+    expect(arena.useSupply('two', 'food-kaya-toast')).toBe(true);
     expect(arena.useSupply('two', 'food-kaya-toast')).toBe(false);
+    advance(arena, 24);
+    expect(arena.useSupply('two', 'kit-bandage')).toBe(false);
     advance(arena, 1.1);
     arena.setPlayerVitals('two', { health: 45 });
     expect(arena.useSupply('two', 'kit-bandage')).toBe(true);

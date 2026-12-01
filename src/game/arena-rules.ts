@@ -1,4 +1,4 @@
-import { utilityChannel, utilityRecharge, type UtilityTimers } from './utility-recharge';
+import { restoreUtility, spendUtility, utilityCharges, type UtilityTimers } from './utility-recharge';
 import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { FPS_REGEN_DELAY, regenerateHealth } from './fps-debug';
 import { WHITE_HORSE } from './mobility-aids';
@@ -884,9 +884,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id); if (!entry || entry.actor.bot) return;
     const supplies = held && typeof held === 'object' ? heldSupplies(held as Record<string, number>) : {};
     const pickup = rechargeItem ? itemById(rechargeItem) : undefined;
-    if (pickup && supplies[pickup.id] && entry.supplies?.[pickup.id] && entry.actor.utilityReadyAt) {
-      const timers = { ...entry.actor.utilityReadyAt };
-      delete timers[utilityChannel(pickup)];
+    if (pickup && supplies[pickup.id] && entry.supplies?.[pickup.id] && entry.actor.utilityReadyAt?.[pickup.id] !== undefined) {
+      const timers = { ...entry.actor.utilityReadyAt }, at = restoreUtility(pickup.id, timers[pickup.id], elapsed);
+      if (at > elapsed) timers[pickup.id] = at; else delete timers[pickup.id];
       entry.actor.utilityReadyAt = timers;
     }
     entry.supplies = supplies; setPlayerGrenades(id, supplies);
@@ -900,13 +900,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function throwGrenade(id: string, input: ThrowGrenade) {
     const entry = members.get(id);
     if (!entry || merlion?.state.operator===id || entry.actor.swimming || finished || !entry.actor.alive || !entry.playing || seatOf(vehicles, id) || !validThrowGrenade(input) || distance(input.origin, entry.actor) > 1.5) return false;
-    if (input.id === OICW_GRENADE || elapsed < (entry.actor.utilityReadyAt?.combat ?? 0)) return false;
+    if (input.id === OICW_GRENADE || !entry.actor.bot && !utilityCharges(input.id, entry.actor.utilityReadyAt?.[input.id], elapsed)) return false;
     if (arenaConditionModifiers(entry.actor.conditions).frozen && input.cooked < itemById(input.id)!.grenade!.fuse) return false;
     if (elapsed - (entry.lastGrenadeAt ?? -Infinity) < .9 || (entry.grenadeSupplies?.[input.id] ?? 0) <= 0) return false;
     if (entry.actor.bot && input.id === 'grenade-red-smoke' && elapsed - (entry.lastMissionAt ?? -Infinity) < 60) return false;
     if (!grenadeSystem.throwGrenade(id, input)) return false;
     if (entry.actor.bot) entry.grenadeSupplies![input.id]--;
-    else entry.actor.utilityReadyAt = { ...entry.actor.utilityReadyAt, combat: elapsed + utilityRecharge(input.id) };
+    else entry.actor.utilityReadyAt = { ...entry.actor.utilityReadyAt, [input.id]: spendUtility(input.id, entry.actor.utilityReadyAt?.[input.id], elapsed) };
     entry.lastGrenadeAt = elapsed; if(teamArea || environment?.freeForAll) entry.shieldUntil=0;
     if (entry.actor.bot) delete entry.actor.grenade;
     if (input.id === 'grenade-red-smoke') entry.lastMissionAt = elapsed;
@@ -927,9 +927,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id), item = typeof itemId === 'string' ? itemById(itemId) : undefined;
     if (!entry || merlion?.state.operator===id || entry.actor.swimming || entry.actor.bot || finished || !entry.actor.alive || item?.category !== 'consumable' || !item.effect) return false;
     if (entry.supplies && !((entry.supplies[item.id] ?? 0) > 0)) return false;
-    const channel = utilityChannel(item);
-    if (elapsed < (entry.actor.utilityReadyAt?.[channel] ?? 0)) return false;
-    entry.actor.utilityReadyAt = { ...entry.actor.utilityReadyAt, [channel]: elapsed + utilityRecharge(item.id) };
+    if (!utilityCharges(item.id, entry.actor.utilityReadyAt?.[item.id], elapsed)) return false;
+    entry.actor.utilityReadyAt = { ...entry.actor.utilityReadyAt, [item.id]: spendUtility(item.id, entry.actor.utilityReadyAt?.[item.id], elapsed) };
     if (item.effect.ammoRefill) refillAmmo(entry.ammo[entry.actor.weapon], entry.weapons[entry.actor.weapon]);
     const { health = 0, armor = 0 } = item.effect;
     if (health) {
