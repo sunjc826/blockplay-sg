@@ -1,5 +1,6 @@
 import { FPS_WEAPONS } from './fps-rules';
 import { muzzleSignature } from './weapon-accessories';
+import { caseSize, SERVICE_CASE, type CaseSize } from './fps-casings';
 import { impactProfile, sanitizeImpactProfile, DEFAULT_IMPACT_PROFILE, type ImpactProfile } from './fps-impact-profile';
 import { itemById } from './armory-catalog';
 import type { EquippedWeapon } from './armory-state';
@@ -52,6 +53,8 @@ export interface EffectStyle {
   /** Darkness of the crater material; .7 is the neutral authored texture. */
   scorch: number;
   impact: ImpactProfile;
+  /** The spent case this weapon throws, sized by its cartridge. */
+  casing: CaseSize;
 }
 /** Every field optional and one level deep, which is as deep as a style goes. */
 export type EffectStylePatch = {
@@ -72,7 +75,7 @@ export const ISSUED_STYLE: EffectStyle = Object.freeze({
   dust: '#bfb49c', dustScale: 1,
   smoke: '#8d949b',
   brass: { colour: '#c9a656', metalness: .85, roughness: .34 },
-  scorch: .7, impact: DEFAULT_IMPACT_PROFILE,
+  scorch: .7, impact: DEFAULT_IMPACT_PROFILE, casing: SERVICE_CASE,
 }) as EffectStyle;
 
 /** Field kit: cleaner powder, so a tighter and slightly whiter flash. */
@@ -202,7 +205,7 @@ export function resolveEffectStyle(request: EffectStyleRequest): EffectStyle {
   const item = itemById(variant), platform = FPS_WEAPONS[item?.family ?? 0];
   const damage = request.damage ?? platform.damage + (item?.build ?? []).reduce((sum, part) => sum + (part.damage ?? 0), 0);
   const caliber = request.caliberMm ?? (item?.build ?? []).reduce((bore, part) => part.caliberMm ?? bore, platform.caliberMm);
-  let style = { ...(accent ? tintStyle(base, accent) : base), impact: impactProfile(caliber, damage) };
+  let style = { ...(accent ? tintStyle(base, accent) : base), impact: impactProfile(caliber, damage), casing: caseSize(caliber) };
   // A skin is bought for how it looks, so it has the last word over the weapon.
   style = patchStyle(patchStyle(style, registry.get(variant)), registry.get(skin));
   // A skin decides the flash's colour, but what is on the muzzle decides how much flash there is.

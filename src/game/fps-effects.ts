@@ -169,7 +169,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   // White base colour, because the brass tint arrives per instance: two weapons
   // firing into the same pool can leave two different colours of case on the floor.
   const casingMaterial = hold(new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: .85, roughness: .34 }));
-  const casingMesh = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(.0048, .0055, .023, 6)), casingMaterial, MAX_CASINGS);
+  const casingMesh = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(.47, .5, 1, 8)), casingMaterial, MAX_CASINGS);
   casingMesh.name = 'fps-brass';
   casingMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); casingMesh.frustumCulled = false; casingMesh.userData.fpsEffect = true; root.add(casingMesh);
 
@@ -312,7 +312,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     shot.eject.getWorldQuaternion(quaternion).premultiply(shot.camera.quaternion);
     shot.eject.getWorldPosition(position); shot.camera.localToWorld(position);
     right.set(1, 0, 0).applyQuaternion(quaternion); up.set(0, 1, 0).applyQuaternion(quaternion); back.set(0, 0, 1).applyQuaternion(quaternion);
-    ejectCasing(casings, position, right, up, back, shot.carry ?? { x: 0, y: 0, z: 0 }, Math.random, current.id);
+    ejectCasing(casings, position, right, up, back, shot.carry ?? { x: 0, y: 0, z: 0 }, Math.random, current.id, current.casing);
   }
 
   return {
@@ -432,7 +432,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         const fade = casingFade(casing);
         quaternion.setFromAxisAngle(axis.set(casing.ax, casing.ay, casing.az), casing.angle);
         casingMesh.setColorAt(i, colour.set(styleOf(casing.style).brass.colour));
-        casingMesh.setMatrixAt(i, matrix.compose(position.set(casing.x, casing.y, casing.z), quaternion, scale.setScalar(fade)));
+        casingMesh.setMatrixAt(i, matrix.compose(position.set(casing.x, casing.y + casing.diameter / 2, casing.z), quaternion, scale.set(casing.diameter * fade, casing.length * fade, casing.diameter * fade)));
       }
       casingMesh.instanceMatrix.needsUpdate = true; casingMesh.instanceColor!.needsUpdate = true;
 

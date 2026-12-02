@@ -18704,3 +18704,25 @@ move and sounds rather than a character animation, with no loss of control.
   browser: `scripts/vehicle-smoke.mjs` is stale (it waits for a "Marina FPS"
   mode card that `/debug` no longer has), and the machine was too loaded to
   drive a SwiftShader session by hand. Levels of the step cues are a guess.
+
+## 2026-12-02 Ejected cases are the size of the cartridge
+
+Owner saw no difference between the .50's brass and a rifle's. There was none:
+every gun threw one 10 × 23 mm cylinder.
+
+- **Size** (`fps-casings.ts`): `caseSize(caliberMm)` gives the case's diameter
+  and length from a table of the armoury's cartridges (5.56, 5.8, 7.62, 9,
+  10.36, 12.7, 20 mm; an unlisted bore scales the nearest). A 5.56 case is
+  9.6 × 45 mm, a .50's 20 × 99 mm, a 9 mm's 10 × 19 mm. `EffectStyle.casing`
+  carries it (resolved beside the impact profile, so a calibre-changing build
+  part counts) and each `Casing` keeps its own, so brass on the ground stays the
+  size it was thrown.
+- **Weight** (`caseHeft`): a heavy case is thrown less far, tumbles more slowly
+  and comes up less from a bounce.
+- The instanced mesh is now a unit cylinder scaled per case, and a case rests on
+  its side on the floor instead of half sunk in it.
+- Not done: a sound for brass landing (there is none for any calibre), links
+  from belt-fed guns, launcher rounds getting their own case shape.
+- Checked: `pnpm test`, `pnpm typecheck`, and one look at the CIS 50MG firing in
+  the engine on the software renderer. The scene tests that build every
+  district timed out at 5 s on this loaded VM and passed with a longer timeout.

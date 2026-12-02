@@ -20,7 +20,29 @@ export interface Casing {
    * weapon that ejected it after the player has switched to another one.
    */
   style?: string;
+  /** The case's own size in metres, from the cartridge that left it. */
+  diameter: number; length: number;
 }
+
+/** A spent case, in metres. */
+export interface CaseSize { diameter: number; length: number }
+/** Calibre in mm to case body diameter and length in mm, for the cartridges the armoury fires. */
+const CASES: readonly (readonly [number, number, number])[] = [
+  [5.56, 9.6, 44.7], [5.8, 10.4, 42], [7.62, 12, 51], [9, 9.9, 19.2], [10.36, 16.2, 77], [12.7, 20.4, 99], [20, 21, 46],
+];
+/** The 5.56 mm case every other one is weighed against. */
+export const SERVICE_CASE: CaseSize = { diameter: CASES[0][1] / 1000, length: CASES[0][2] / 1000 };
+/** The case a calibre leaves behind: its own for a known cartridge, the nearest one's proportions otherwise. */
+export function caseSize(caliberMm: number): CaseSize {
+  if (!(caliberMm > 0)) return SERVICE_CASE;
+  let nearest = CASES[0];
+  for (const entry of CASES) if (Math.abs(entry[0] - caliberMm) < Math.abs(nearest[0] - caliberMm)) nearest = entry;
+  const scale = caliberMm / nearest[0];
+  return { diameter: nearest[1] * scale / 1000, length: nearest[2] * scale / 1000 };
+}
+/** How much heavier than a 5.56 mm case, as a length: 1 for a rifle, about 2.2 for a .50, under 1 for a pistol. */
+export const caseHeft = (size: CaseSize) =>
+  Math.cbrt(size.diameter * size.diameter * size.length / (SERVICE_CASE.diameter * SERVICE_CASE.diameter * SERVICE_CASE.length));
 
 /** Brass on the ground at once. The oldest case is recycled past this. */
 export const MAX_CASINGS = 36;
@@ -42,17 +64,19 @@ const unit = (v: CasingVector): CasingVector => {
  * `right`, `up` and `back` are the weapon's axes in world space.
  */
 export function ejectCasing(list: Casing[], origin: CasingVector, right: CasingVector, up: CasingVector, back: CasingVector,
-  carry: CasingVector = { x: 0, y: 0, z: 0 }, random: () => number = Math.random, style?: string): Casing {
+  carry: CasingVector = { x: 0, y: 0, z: 0 }, random: () => number = Math.random, style?: string, size: CaseSize = SERVICE_CASE): Casing {
   const r = unit(right), u = unit(up), b = unit(back);
-  const side = 2.0 + random() * 1.3, lift = 1.5 + random() * 0.9, drift = (random() * 2 - 1) * 0.6;
+  // The same shove throws a heavy case less far and turns it over more slowly.
+  const heft = caseHeft(size), throwSpeed = heft ** -.35, tumble = heft ** -.7;
+  const side = (2.0 + random() * 1.3) * throwSpeed, lift = (1.5 + random() * 0.9) * throwSpeed, drift = (random() * 2 - 1) * 0.6 * throwSpeed;
   const axis = unit({ x: random() * 2 - 1, y: random() * 2 - 1, z: random() * 2 - 1 });
   const casing: Casing = {
     x: origin.x, y: origin.y, z: origin.z,
     vx: r.x * side + u.x * lift + b.x * drift + carry.x,
     vy: r.y * side + u.y * lift + b.y * drift + carry.y,
     vz: r.z * side + u.z * lift + b.z * drift + carry.z,
-    ax: axis.x, ay: axis.y, az: axis.z, angle: random() * Math.PI * 2, spin: 14 + random() * 16,
-    age: 0, life: CASING_LIFE, bounces: 0, resting: false, style,
+    ax: axis.x, ay: axis.y, az: axis.z, angle: random() * Math.PI * 2, spin: (14 + random() * 16) * tumble,
+    age: 0, life: CASING_LIFE, bounces: 0, resting: false, style, diameter: size.diameter, length: size.length,
   };
   if (list.length >= MAX_CASINGS) {
     // Oldest by age, which is the one that has least left to show.
@@ -76,7 +100,8 @@ export function advanceCasings(list: Casing[], dt: number, groundY = 0) {
     casing.angle += casing.spin * step;
     if (casing.y > groundY) continue;
     casing.y = groundY; casing.bounces++;
-    casing.vy = Math.abs(casing.vy) * RESTITUTION;
+    // A big case lands with a thud: it comes up less from each bounce.
+    casing.vy = Math.abs(casing.vy) * RESTITUTION * Math.min(1, caseHeft(casing) ** -.5);
     casing.vx *= FRICTION; casing.vz *= FRICTION; casing.spin *= 0.45;
     // A case that has stopped keeps its pose and simply fades, rather than
     // jittering on the floor through the rest of its life.
