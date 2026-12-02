@@ -178,8 +178,9 @@ The **`** key (under Esc, the physical key on any keyboard layout) drops a
 command console over any screen; `` ` `` or Esc puts it away. Settings →
 Advanced has an **Open console** button for devices without the key. While it
 is open it keeps the keyboard: nothing typed reaches the game or the menus. A
-round in play pauses for it and resumes when it closes, unless a command took
-the screen somewhere else.
+round in play carries on under it with no pause menu: the controls are let go
+and the mouse freed, and the mouse comes back when it closes. A command that
+leaves the round pauses it first.
 
 Type `help` for the list and `help <command>` for one. Tab completes commands,
 districts and values; ↑ and ↓ recall earlier lines (the last 50 are saved in
@@ -958,7 +959,7 @@ Browser checks require a running app and a separate Chrome profile with remote d
 | `pnpm test:arena:solo`, `test:expedition` | 5175 / 9228 | See script headers for origin overrides |
 | `pnpm test:combat-events` | 5175 / 9228 | Debug truck, helicopter and barrage in a real expedition, then an unattended soak (`COMBAT_SMOKE_SOAK` seconds, default 150) that needs a strike from the director |
 | `pnpm test:touch` | 5175 / 9224 | Thumb sticks, analog pace, trigger-drag aim and the district sticks, in an emulated phone. `TOUCH_SMOKE_PACE=4` on a software renderer |
-| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: pause and resume, typing kept from the game, cheats behind `cheats 1`, health and position written through `/game/player`, a pipe, and a `watch` panel that outlives the console. `CONSOLE_SMOKE_PACE=4` on a software renderer |
+| `pnpm test:console` | 5175 / 9224 | The drop-down console over a range round: play carrying on under it and the mouse coming back after, typing kept from the game, cheats behind `cheats 1`, health and position written through `/game/player`, a pipe, and a `watch` panel that outlives the console. `CONSOLE_SMOKE_PACE=4` on a software renderer |
 | `pnpm test:fullscreen:mobile` | 5175 / 9224 | Immersive phone play in both orientations: the scene owns the screen and the HUD stays inside a stand-in safe area |
 
 Use the normal development build for full-feature browser checks; the Sites build intentionally disables online features. `pnpm test:adventure --live` spends real model credits for text checks; other failure/voice checks remain mocked. Actual microphone and listening quality need human verification.

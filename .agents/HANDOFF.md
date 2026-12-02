@@ -18639,3 +18639,22 @@ other recovery item and a smoke locked every grenade.
   (updated: smoke thrown leaves 2/3 and the frag ready; frag thrown; both rings
   refill separately). The store pages by their rendered HTML in unit tests
   only, not by eye.
+
+## 2026-12-02 The console drops over a round without the pause menu
+
+Owner asked for the console to open without going into the game menu, as in
+other games.
+
+- `fps-engine.ts`: `holdForConsole(held)`. In `playing`/`deploying` it lets go
+  of the controls (the console swallows key-ups), closes the wheels, frees the
+  mouse and sets `consoleHeld`, which keeps `lockchange` and the frame watchdog
+  from pausing. On release the mouse comes back through `recaptureAfterMap`, so
+  a refused capture still ends in the pause menu with a working Resume.
+  `pause()` clears the hold. Outside a round it does nothing.
+- `console-commands.ts`: the toggle listener calls `holdForConsole` in place of
+  `pause()`/`start()`; `resumeOwed` is gone. A command that leaves the screen
+  (`go`) pauses first, so the leave question sits over the pause menu as before.
+- The round keeps running under the console (bots shoot, timers run). A gamepad
+  still plays while it is down. The AI pilot is no longer stopped by it.
+- Checked: `pnpm test`, `pnpm typecheck`, `pnpm test:console` on SwiftShader
+  (also brought up to date with the `/modes` directory it predated).

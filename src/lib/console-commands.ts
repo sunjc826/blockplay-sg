@@ -38,15 +38,13 @@ export interface ConsoleGame { mode: ConsoleGameMode; engine(): FpsEngine | null
 let game: ConsoleGame | null = null;
 /** Cheats were on at some point in the game on screen: it pays nothing, even after `cheats 0`. */
 let tainted = false;
-/** The console paused a game that was being played, and owes it a resume. */
-let resumeOwed: ConsoleGame | null = null;
 
 /** Whether the game on screen should hold back credits and XP. */
 export const cheatsWithholdRewards = () => tainted || getCheats();
 
 export function attachConsoleGame(next: ConsoleGame) {
   game = next; tainted = getCheats();
-  return () => { if (game === next) { game = null; tainted = false; } if (resumeOwed === next) resumeOwed = null; };
+  return () => { if (game === next) { game = null; tainted = false; } };
 }
 /** Makes a game view the one console commands act on, for as long as it is mounted. */
 export function useConsoleGame(mode: ConsoleGameMode, engine: { current: FpsEngine | null }, hud: FpsHud, district?: string) {
@@ -135,8 +133,8 @@ function configureDebug(patch: Partial<FpsDebugSettings>) {
 }
 
 function go(route: Route, context: ConsoleContext, before?: () => void) {
-  // Leaving, or being asked to confirm it, is no moment to resume play.
-  resumeOwed = null; context.close();
+  // Leaving, or being asked to confirm it, is no moment to carry on playing: the pause menu waits behind the question.
+  game?.engine()?.pause(); context.close();
   requestLeave(() => { before?.(); if (routeFromPath(window.location.pathname) !== route) transitionTo(route, true); });
 }
 
@@ -322,7 +320,7 @@ function buildCommands(): ConsoleCommand[] {
         const current = playing(context); if (!current) return;
         if (current.mode === 'world' || current.mode === 'tutorial') { context.print('Open World and the tutorial restart from their own pause cards.', 'warn'); return; }
         if (!current.hud.debugAvailable) { context.print('Not in an online match.', 'warn'); return; }
-        resumeOwed = null; current.engine.reset(); context.print('Restarted.', 'ok'); context.close();
+        current.engine.reset(); context.print('Restarted.', 'ok'); context.close();
       },
     },
     {
@@ -411,13 +409,8 @@ export function installConsoleCommands() {
   removals.push(...fileSystem.commands.map(registerCommand), setConsoleFiles(fileSystem.files));
   removals.push(onCheatsChange(on => { if (on) tainted = true; }), stopWatch);
   removals.push(onConsoleToggle(open => {
-    const engine = game?.engine();
-    if (open) {
-      // A game being played stops for the console and carries on after it.
-      resumeOwed = game && engine && game.hud().phase === 'playing' && !game.hud().pilotEnabled ? game : null;
-      engine?.pause();
-    } else if (resumeOwed && resumeOwed === game && game.hud().phase === 'paused') { resumeOwed = null; engine?.start(); }
-    else resumeOwed = null;
+    // A round in play carries on under the console: the engine lets go of the controls and the mouse, with no pause menu.
+    game?.engine()?.holdForConsole(open);
   }));
   consolePrint('blockplaySG console. Type help for commands; ` or Esc puts it away.');
   void fileSystem.autoexec({ print: consolePrint, close: () => setConsoleOpen(false) });

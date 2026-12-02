@@ -1,5 +1,5 @@
-// The drop-down console over a live range round: ` pauses and opens it, typing
-// stays out of the game, cheats sit behind `cheats 1`, and closing resumes play.
+// The drop-down console over a live range round: ` opens it without pausing, typing
+// stays out of the game, cheats sit behind `cheats 1`, and closing takes the mouse back.
 // Run a local Vite server and an isolated Chrome with --remote-debugging-port=9224.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -69,9 +69,10 @@ try {
   const start = await evaluate(where);
 
   step = 'open in play';
-  // In a round: ` releases the mouse, pauses, and nothing typed reaches the game.
+  // In a round: ` releases the mouse with no pause menu, and nothing typed reaches the game.
   await key('`', 'Backquote');
-  await wait(isOpen); await wait(phase('paused'));
+  await wait(isOpen); await delay(400);
+  assert.equal(await evaluate(phase('playing')), true, 'The round carries on under the console');
   assert.equal(await evaluate(`document.pointerLockElement`), null, 'The console releases the mouse');
   assert.equal(await evaluate(entry), '', 'The backtick that opened the console is not typed into it');
   await key('w', 'KeyW', 500);
@@ -106,14 +107,15 @@ try {
   step = 'escape';
   // Esc closes too; ↑ recalls; cheats 0 puts health back.
   await key('`', 'Backquote');
-  await wait(isOpen); await wait(phase('paused'));
+  await wait(isOpen); await delay(400);
+  assert.equal(await evaluate(phase('playing')), true, 'The round carries on under the console again');
   await key('ArrowUp', 'ArrowUp');
   assert.equal(await evaluate(entry), 'showfps fps', '↑ recalls the last line');
   await key('Enter', 'Enter');
 
   step = 'files';
   // The game as files: read state, write health, and move the player by writing a position.
-  assert.match(await run('ls /'), /bin\/\s+cfg\/\s+dev\/\s+game\/\s+home\/\s+maps\/\s+proc\/\s+var\//, 'ls lists the root');
+  assert.match(await run('ls /'), /bin\/\s+cfg\/\s+dev\/\s+game\/\s+home\/\s+maps\/\s+modes\/\s+proc\/\s+var\//, 'ls lists the root');
   assert.match(await run('cat /game/player/health /game/mode'), /1000\ntraining/, 'cat reads the running game');
   assert.match(await run('echo 250 > /game/player/health; cat /game/player/health'), /\n250\s*$/, 'Writing health sets it');
   assert.match(await run('echo 1000 > /game/player/health; cat /game/player/health'), /\n1000\s*$/);
@@ -128,7 +130,7 @@ try {
   assert.equal(await evaluate(`document.querySelector('.game-console-entry span').textContent`), '/game/player ]', 'The prompt shows the directory');
   await screenshot('files');
   // Pipes and patterns, then a watch that has to outlive the console.
-  assert.match(await run('ls / | wc -l'), /\n8\s*$/, 'A pipe counts the root');
+  assert.match(await run('ls / | wc -l'), /\n9\s*$/, 'A pipe counts the root');
   assert.match(await run('echo /game/player/he* | cat'), /\n\/game\/player\/health\s*$/, 'A pattern is filled in');
   assert.match(await run('watch cat /game/player/position'), /Watching "cat \/game\/player\/position"/);
   await wait(`/\\d/.test(document.querySelector('.game-console-watch')?.textContent ?? '')`);

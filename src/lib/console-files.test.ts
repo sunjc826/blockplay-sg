@@ -18,7 +18,7 @@ function fakeGame(overrides: Partial<FpsHud> = {}) {
     arena: { actors: [self, actor('b1', 'Cpl Tan', 'saf'), actor('b2', 'Merc Vane', 'mercenaries'), actor('b3', 'Merc Vane', 'mercenaries', { alive: false })] }, arenaSelf: self,
     combatEventsAvailable: true, levolutionEvents: [{ id: 'crane', name: 'Crane collapse' }], pilotEnabled: false, ...overrides } as unknown as FpsHud;
   const engine = {
-    configureDebug: vi.fn(), refillHealth: vi.fn(), triggerCombatEvent: vi.fn(), triggerAmbient: vi.fn(), triggerLevolution: vi.fn(), reset: vi.fn(), pause: vi.fn(), start: vi.fn(),
+    configureDebug: vi.fn(), refillHealth: vi.fn(), triggerCombatEvent: vi.fn(), triggerAmbient: vi.fn(), triggerLevolution: vi.fn(), reset: vi.fn(), pause: vi.fn(), holdForConsole: vi.fn(), start: vi.fn(),
     debugSetHealth: vi.fn(() => true), debugTeleport: vi.fn((x: number) => x < 1000), debugEliminate: vi.fn(() => true),
   };
   attachConsoleGame({ mode: 'match', engine: () => engine as unknown as FpsEngine, hud: () => hud, district: () => 'bishan' });

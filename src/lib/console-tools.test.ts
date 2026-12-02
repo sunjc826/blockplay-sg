@@ -15,7 +15,7 @@ function fakeGame(overrides: Partial<FpsHud> = {}) {
   const hud = { phase: 'playing', debugAvailable: true, debug: { ...DEFAULT_FPS_DEBUG }, health: 40, maxHealth: 100, armor: 0, magazine: 30, reserve: 90, x: 12.345, z: -6.5, yaw: 0, pitch: 0, sector: 'Junction 8', vehicle: 'on-foot', elapsed: 75, expeditionZone: null,
     arena: { elapsed: 75, feed: [{ id: '1', text: 'You dropped Merc Vane' }], actors: [self, actor('b1', 'Cpl Tan', 'saf'), actor('b2', 'Merc Vane', 'mercenaries', { kills: 5 }), actor('b3', 'Merc Vane', 'mercenaries', { alive: false })] }, arenaSelf: self,
     combatEventsAvailable: true, levolutionEvents: [], pilotEnabled: false, ...overrides } as unknown as FpsHud;
-  const engine = { configureDebug: vi.fn(), pause: vi.fn(), start: vi.fn(), debugSetHealth: vi.fn(() => true), debugTeleport: vi.fn(() => true), debugEliminate: vi.fn(() => true) };
+  const engine = { configureDebug: vi.fn(), pause: vi.fn(), holdForConsole: vi.fn(), start: vi.fn(), debugSetHealth: vi.fn(() => true), debugTeleport: vi.fn(() => true), debugEliminate: vi.fn(() => true) };
   detach = attachConsoleGame({ mode: 'match', engine: () => engine as unknown as FpsEngine, hud: () => hud, district: () => 'bishan' });
   return { hud, engine };
 }

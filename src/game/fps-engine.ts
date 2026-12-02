@@ -1028,6 +1028,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let mapReturnStance: { prone: boolean; crouch: boolean } | null = null;
   /** How long play carries on without the mouse while it is being taken back after the map. */
   let mapCaptureUntil = 0;
+  /** The console is down over a round in play: controls let go and the mouse free, with no pause. */
+  let consoleHeld = false;
   const keyboardCrouch = createKeyboardCrouch();
   const crouchRequested = () => keyboardCrouch.active || keys.has('c');
   const restoreMapStance = (stance: { prone: boolean; crouch: boolean }) => {
@@ -1304,7 +1306,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     reloadAudio.clear();
     pilotEnabled = false; pilot.reset(); strategicPlanner?.reset(); hud.pilotStatus = 'Player controls'; hud.pilotGoal = null; hud.pilotContacts = 0;
     capturePending = false;
-    mapCaptureUntil = 0;
+    mapCaptureUntil = 0; consoleHeld = false;
     if (!['playing', 'deploying'].includes(hud.phase)) return;
     if (rangeMerlion && merlionOperating()) rangeMerlion.action(rangeMerlionPlayer(), 'leave');
     hud.phase = 'paused'; hud.mapExpanded = false; clearInput(); stopHaptics(); stopVoice(); encik.clear(); matchCalls.clear(); hud.encikCallout = null; wheel = null; hud.calloutWheel = null; recoveryPicker = null; hud.recoveryPicker = null;
@@ -2224,6 +2226,25 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     publish();
   }
   /**
+   * The console dropping over a round is not a pause either: play carries on
+   * with the controls let go and the mouse free, and the mouse comes back the
+   * way it does after the map when the console goes away. Outside a round
+   * there is nothing to hold.
+   */
+  function holdForConsole(held: boolean) {
+    if (disposed || held === consoleHeld) return;
+    if (!['playing', 'deploying'].includes(hud.phase)) { consoleHeld = false; return; }
+    consoleHeld = held;
+    const posture = { prone, crouch: crouchRequested() };
+    if (held) {
+      // The console swallows key-ups, so nothing may stay held under it.
+      clearInput(); restoreMapStance(posture); wheel = null; hud.calloutWheel = null; recoveryPicker = null; hud.recoveryPicker = null;
+      mapCaptureUntil = 0; mapReturnStance = null;
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    } else if (!hud.mapExpanded && !hud.proxyMenu && !pilotEnabled && inputMode === 'mouse' && document.pointerLockElement !== canvas && (!expedition || hud.arenaSelf?.alive !== false)) recaptureAfterMap(posture);
+    publish();
+  }
+  /**
    * Closing the map is not a pause: the match never stopped, so play carries on
    * while the mouse comes back. Denial, or no answer, leaves a working Resume button.
    */
@@ -2657,9 +2678,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const locked = document.pointerLockElement === canvas;
     if (locked && capturePending) enterPlay();
     // The map can be reopened before the mouse comes back from closing it.
-    else if (locked && (hud.mapExpanded || !['playing', 'deploying'].includes(hud.phase))) document.exitPointerLock();
+    else if (locked && (hud.mapExpanded || consoleHeld || !['playing', 'deploying'].includes(hud.phase))) document.exitPointerLock();
     else if (locked && mapCaptureUntil) { mapCaptureUntil = 0; mapReturnStance = null; canvas.focus({ preventScroll: true }); }
-    if (!locked && performance.now() >= mapCaptureUntil && !hud.mapExpanded && !hud.proxyMenu && !pilotEnabled && (!expedition || hud.arenaSelf?.alive !== false) && ['playing', 'deploying'].includes(hud.phase) && (wasLocked || inputMode === 'mouse' && !respawnDescent)) pause(); wasLocked = locked; publish();
+    if (!locked && performance.now() >= mapCaptureUntil && !hud.mapExpanded && !consoleHeld && !hud.proxyMenu && !pilotEnabled && (!expedition || hud.arenaSelf?.alive !== false) && ['playing', 'deploying'].includes(hud.phase) && (wasLocked || inputMode === 'mouse' && !respawnDescent)) pause(); wasLocked = locked; publish();
   };
   const proxyKeydown = (event: KeyboardEvent) => {
     if (!hud.proxyMenu || hud.phase!=='playing' || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -5142,7 +5163,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     if (hud.phase === 'complete' || hud.phase === 'defeated' || hud.arenaSelf?.alive === false) settleEquipmentRentals();
     // Stop controls even if a browser/VM delays or drops pointerlockchange.
-    if (['playing', 'deploying'].includes(hud.phase) && !respawnDescent && !hud.mapExpanded && !hud.proxyMenu && (!expedition || hud.arenaSelf?.alive !== false) && !pilotEnabled && inputMode === 'mouse' && document.pointerLockElement !== canvas && performance.now() >= mapCaptureUntil) pause();
+    if (['playing', 'deploying'].includes(hud.phase) && !respawnDescent && !hud.mapExpanded && !consoleHeld && !hud.proxyMenu && (!expedition || hud.arenaSelf?.alive !== false) && !pilotEnabled && inputMode === 'mouse' && document.pointerLockElement !== canvas && performance.now() >= mapCaptureUntil) pause();
 
     if (pilotEnabled && ['complete', 'defeated', 'error'].includes(hud.phase)) { pilotEnabled = false; pilot.reset(); strategicPlanner?.reset(); }
     if (hud.phase === 'deploying' || hud.phase === 'playing') briefing.advance(realDt);
@@ -5914,7 +5935,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     chooseRespawn: (zone: string) => { const accepted = arenaRuntime?.chooseRespawn(zone) ?? false; publish(); return accepted; },
     setAutoRespawn: (automatic: boolean) => { arenaRuntime?.setAutoRespawn(automatic); publish(); },
     triggerLevolution,
-    adjustScopeZoom, merlionAction, chooseDeployment, zoomDeployment, resetDeploymentView, skipDeployment: finishDeployment, deploymentBriefingTime: () => briefing.time, start, startPilot, setPilotStrategy, replanPilot: () => strategicPlanner?.replan(), forgetPilotPlan: () => strategicPlanner?.reset(), takeControl, pause, reset, reload, inspectWeapon, switchWeapon, useQuickItem, useUtility, jump, setInput, setMoveAxis, lookBy, padLook, setAimHeld, pressKey, interactVehicle, switchVehicleSeat, interactLoot, interactNpc, interactFacility, travelZone, configureDebug, refillHealth, debugSetHealth, debugTeleport, debugEliminate, triggerCombatEvent, triggerAmbient,
+    adjustScopeZoom, merlionAction, chooseDeployment, zoomDeployment, resetDeploymentView, skipDeployment: finishDeployment, deploymentBriefingTime: () => briefing.time, start, startPilot, setPilotStrategy, replanPilot: () => strategicPlanner?.replan(), forgetPilotPlan: () => strategicPlanner?.reset(), takeControl, pause, holdForConsole, reset, reload, inspectWeapon, switchWeapon, useQuickItem, useUtility, jump, setInput, setMoveAxis, lookBy, padLook, setAimHeld, pressKey, interactVehicle, switchVehicleSeat, interactLoot, interactNpc, interactFacility, travelZone, configureDebug, refillHealth, debugSetHealth, debugTeleport, debugEliminate, triggerCombatEvent, triggerAmbient,
     setPilotDestination(destination?: WorldZoneId) { pilotDestination = destination; },
     setAfterGameFrame,
     setPilotObserver(observer:typeof pilotObserver) { pilotObserver=observer; },

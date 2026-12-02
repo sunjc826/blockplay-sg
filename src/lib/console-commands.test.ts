@@ -16,7 +16,7 @@ function fakeGame(overrides: Partial<FpsHud> = {}) {
   const hud = { phase: 'playing', debugAvailable: true, debug: { ...DEFAULT_FPS_DEBUG }, health: 40, maxHealth: 100, armor: 0, magazine: 30, reserve: 90, x: 12.345, z: -6.5, yaw: -Math.PI / 2, pitch: 0, sector: 'Bishan', expeditionZone: null, arena: null, combatEventsAvailable: true, levolutionEvents: [{ id: 'crane', name: 'Crane collapse' }], pilotEnabled: false, ...overrides } as unknown as FpsHud;
   const engine = {
     configureDebug: vi.fn((next: FpsHud['debug']) => { hud.debug = next; hud.maxHealth = 100 * next.healthMultiplier; }), refillHealth: vi.fn(), triggerCombatEvent: vi.fn(), triggerAmbient: vi.fn(), triggerLevolution: vi.fn(), reset: vi.fn(),
-    pause: vi.fn(() => { if (hud.phase === 'playing') hud.phase = 'paused'; }), start: vi.fn(() => { hud.phase = 'playing'; }),
+    pause: vi.fn(() => { if (hud.phase === 'playing') hud.phase = 'paused'; }), holdForConsole: vi.fn(), start: vi.fn(() => { hud.phase = 'playing'; }),
   };
   const detach = attachConsoleGame({ mode: 'match', engine: () => engine as unknown as FpsEngine, hud: () => hud, district: () => 'bishan' });
   return { hud, engine, detach };
@@ -124,15 +124,14 @@ describe('game commands', () => {
     await run('cheats 0');
     expect(readFpsDebug().regeneration).toBe(false);
   });
-  it('pause a game in play for the console and resume it after', () => {
+  it('hold a game in play for the console without pausing it', () => {
     const { engine, hud, detach } = fakeGame();
     setConsoleOpen(true);
-    expect(hud.phase).toBe('paused');
+    expect(engine.holdForConsole).toHaveBeenLastCalledWith(true);
+    expect(engine.pause).not.toHaveBeenCalled(); expect(hud.phase).toBe('playing');
     setConsoleOpen(false);
-    expect(engine.start).toHaveBeenCalledOnce(); expect(hud.phase).toBe('playing');
-    hud.phase = 'paused';
-    setConsoleOpen(true); setConsoleOpen(false);
-    expect(engine.start).toHaveBeenCalledOnce();
+    expect(engine.holdForConsole).toHaveBeenLastCalledWith(false);
+    expect(engine.start).not.toHaveBeenCalled(); expect(hud.phase).toBe('playing');
     detach();
   });
   it('do not resume after restart', async () => {
