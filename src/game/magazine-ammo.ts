@@ -9,10 +9,16 @@ interface Stack {
   rounds: number; capacity: number;
 }
 const stacks = new WeakMap<THREE.Object3D, Stack[]>();
+/** Witness holes down the back of a magazine that stands out of the grip: brass shows while a round sits behind one. */
+interface Witness { group: THREE.Group; brass: THREE.InstancedMesh; holes: number[]; fitted: number; lit: number }
+const witnesses = new WeakMap<THREE.Object3D, Witness>();
+/** Where the top round sits in the P30's magazine, in the magazine's own frame. */
+const PISTOL_FEED_TOP = .108;
 const MAX_ROUNDS = 200;
 
 /** Two instanced draws for all cartridges, plus one follower. No per-round physics. */
 export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: number) {
+  if (id === 'p30-inspired') return fitWitnessHoles(root, id, capacity);
   if (!['sar21-inspired', 'xm8-inspired', 'g36-inspired'].includes(id)) return () => {};
   const magazine = root.getObjectByName(`${id}__magazine`);
   if (!magazine) return () => {};
@@ -83,6 +89,53 @@ export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: num
   };
 }
 
+/**
+ * A pistol magazine is steel and hidden up the grip, so its rounds only show
+ * where an extended one hangs below the frame. Each hole is numbered by depth:
+ * the stack hangs from the feed lips, so the lowest holes go dark first and
+ * every shot empties one until the follower has risen into the grip.
+ */
+function fitWitnessHoles(root: THREE.Object3D, id: string, capacity?: number) {
+  const extension = root.getObjectByName(`${id}__magazine`)?.getObjectByName('magazine-extension');
+  if (!(extension instanceof THREE.Mesh)) return () => {};
+  extension.geometry.computeBoundingBox();
+  const box = extension.geometry.boundingBox!, top = extension.position.y + box.max.y, bottom = extension.position.y + box.min.y;
+  const length = PISTOL_FEED_TOP - bottom - .004;
+  // Without a count to go by, the rounds are as deep as the standard fifteen are in the standard body.
+  const fitted = Math.max(1, Math.floor(capacity ?? 15 * length / (PISTOL_FEED_TOP - top)));
+  const pitch = length / fitted, step = Math.ceil(.0055 / pitch);
+  const holes: number[] = [], heights: number[] = [];
+  for (let round = fitted; round > 0; round -= step) {
+    const y = PISTOL_FEED_TOP - (round - .5) * pitch;
+    if (y > top - .004) break;
+    if (y > bottom + .005) { holes.unshift(round); heights.unshift(y); }
+  }
+  if (!holes.length) return () => {};
+  const group = new THREE.Group(); group.name = 'magazine-witness-holes';
+  group.position.set(extension.position.x, 0, extension.position.z + box.max.z); extension.parent!.add(group);
+  const lift = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  const shadow = new THREE.MeshStandardMaterial({ name: 'Witness hole', color: '#050607', roughness: .9, ...lift });
+  const brass = new THREE.MeshStandardMaterial({ name: 'Cartridge brass', color: '#c5a25b', roughness: .4, metalness: .65, ...lift, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const holeGeometry = new THREE.CircleGeometry(.0027, 14), caseGeometry = new THREE.CircleGeometry(.0021, 12);
+  const dark = new THREE.InstancedMesh(holeGeometry, shadow, holes.length), cases = new THREE.InstancedMesh(caseGeometry, brass, holes.length);
+  dark.name = 'magazine-witness-shadows'; cases.name = 'magazine-witness-rounds';
+  // The staggered columns of a double stack: odd rounds one side, even the other.
+  holes.forEach((round, i) => {
+    transform.position.set((round % 2 ? 1 : -1) * .0055, heights[i], .0003); transform.updateMatrix(); dark.setMatrixAt(i, transform.matrix);
+    transform.position.z = .0006; transform.updateMatrix(); cases.setMatrixAt(i, transform.matrix);
+  });
+  transform.position.set(0, 0, 0);
+  for (const mesh of [dark, cases]) mesh.frustumCulled = false;
+  group.add(dark, cases);
+  const witness: Witness = { group, brass: cases, holes, fitted, lit: holes.length };
+  witnesses.set(root, witness);
+  return () => {
+    if (witnesses.get(root) === witness) witnesses.delete(root);
+    group.removeFromParent();
+    for (const resource of [shadow, brass, holeGeometry, caseGeometry, dark, cases]) resource.dispose();
+  };
+}
+
 const transform = new THREE.Object3D();
 function updateStack(stack: Stack, rounds: number, capacity: number) {
   capacity = Math.max(1, Math.min(MAX_ROUNDS, Math.floor(capacity)));
@@ -107,6 +160,18 @@ function updateStack(stack: Stack, rounds: number, capacity: number) {
 /** Counts magazine rounds only; the engine subtracts the chambered round. */
 export function updateMagazineAmmo(root: THREE.Object3D, rounds: number, capacity: number) {
   for (const stack of stacks.get(root) ?? []) updateStack(stack, rounds, capacity);
+  const witness = witnesses.get(root);
+  if (witness) {
+    // Holes are listed from the top down, so the lit ones are always the first few.
+    const held = Math.max(0, rounds) * witness.fitted / Math.max(1, capacity);
+    witness.lit = witness.brass.count = witness.holes.filter(round => held >= round).length;
+  }
+}
+
+/** The round each witness hole is numbered for, top hole first, and how many show brass. */
+export function magazineWitnessState(root: THREE.Object3D) {
+  const witness = witnesses.get(root);
+  return witness ? { holes: [...witness.holes], lit: witness.lit } : null;
 }
 
 export function magazineAmmoState(root: THREE.Object3D) {

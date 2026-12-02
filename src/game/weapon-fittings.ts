@@ -155,7 +155,8 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
     if (spec.drum) mesh(use(new THREE.TorusGeometry(spec.band, .006, 8, 28)), accent, 0, spec.bottom, spec.face, node);
     else {
       const height = weight * .09 + .012;
-      mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .004)), steel, 0, spec.bottom - height / 2, spec.face, node);
+      // Named for the witness holes magazine-ammo.ts cuts in its back.
+      mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .004)), steel, 0, spec.bottom - height / 2, spec.face, node).name = 'magazine-extension';
       mesh(use(new THREE.BoxGeometry(spec.width + .003, .006, spec.depth + .003)), accent, 0, spec.bottom - height, spec.face, node);
     }
   }

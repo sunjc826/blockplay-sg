@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { fitMagazineAmmo, magazineAmmoState, updateMagazineAmmo } from './magazine-ammo';
+import { fitMagazineAmmo, magazineAmmoState, magazineWitnessState, updateMagazineAmmo } from './magazine-ammo';
+import { buildServiceWeapon } from './service-weapon-models';
 import { applyEnemyWeaponConfig, buildEnemyWeapon } from './enemy-weapon-models';
 import { createWeaponHandling } from './fps-viewmodel';
 import { advanceWeapon, beginReload, fireWeapon, FPS_WEAPONS, interruptReload, magazineRounds, type WeaponState } from './fps-rules';
@@ -96,4 +97,36 @@ it('rebinds the visual after a field variant change without retaining disposed i
   expect(root.getObjectByName('magazine-cartridges')).not.toBe(previous);
   expect(magazineAmmoState(root)[0]).toMatchObject({ rounds: 11, capacity: 36 });
   remove(); handling.dispose();
+});
+
+for (const variant of ['p30-sotong', 'p30-chiong', 'p30-atas']) it(`${variant}: witness holes on the extended magazine empty from the bottom, one a shot`, () => {
+  const base = createProfile(), weapon = resolveLoadout(equip({ ...base, owned: [...base.owned, variant] }, variant, 2)).weapons[2];
+  const root = buildServiceWeapon(weapon.id)!, handling = createWeaponHandling(root, 2), remove = dressWeapon(root, weapon);
+  const render = (rounds: number) => handling.update(null, false, undefined, undefined, undefined, { rounds, capacity: weapon.capacity });
+  const magazine = root.getObjectByName('p30-inspired__magazine')!, extension = magazine.getObjectByName('magazine-extension') as THREE.Mesh;
+  const cases = root.getObjectByName('magazine-witness-rounds') as THREE.InstancedMesh, { holes } = magazineWitnessState(root)!;
+  // The lowest hole is the last round in, and every hole is on the part that hangs below the grip.
+  expect(holes.length).toBeGreaterThanOrEqual(3); expect(holes[holes.length - 1]).toBe(weapon.capacity);
+  expect(holes[0]).toBeGreaterThan(FPS_WEAPONS[2].capacity * .6);
+  // In the extension's own frame: inside its height, and on its back face.
+  const box = extension.geometry.boundingBox!, at = new THREE.Matrix4(), point = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  holes.forEach((_, i) => {
+    cases.getMatrixAt(i, at); extension.worldToLocal(point.setFromMatrixPosition(at).applyMatrix4(cases.matrixWorld));
+    expect(point.y).toBeGreaterThan(box.min.y + .002); expect(point.y).toBeLessThan(box.max.y - .002);
+    expect(Math.abs(point.x)).toBeLessThan(box.max.x - .004);
+    expect(point.z).toBeGreaterThan(box.max.z); expect(point.z).toBeLessThan(box.max.z + .001);
+  });
+  render(weapon.capacity); expect(cases.count).toBe(holes.length);
+  render(weapon.capacity - 1); expect(cases.count).toBe(holes.length - 1);
+  render(holes[0]); expect(cases.count).toBe(1);
+  render(holes[0] - 1); expect(cases.count).toBe(0);
+  render(weapon.capacity); expect(cases.count).toBe(holes.length);
+  remove(); handling.dispose();
+  expect(root.getObjectByName('magazine-witness-holes')).toBeUndefined(); expect(magazineWitnessState(root)).toBeNull();
+});
+
+it('cuts no witness holes in the flush fifteen-round magazine', () => {
+  const root = buildServiceWeapon('p30-inspired')!, remove = dressWeapon(root, resolveLoadout(createProfile()).weapons[2]);
+  expect(magazineWitnessState(root)).toBeNull(); remove();
 });
