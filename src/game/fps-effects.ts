@@ -122,6 +122,8 @@ function ringTexture(size: number, peak: number, width: number) {
   return finishTexture(data, size);
 }
 
+/** One case striking the floor: where, how fast it came down, and how big it is. */
+export interface CasingLanding { x: number; y: number; z: number; speed: number; diameter: number; length: number }
 export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options: { worldLight?: boolean; style?: EffectStyle; reduced?: () => boolean } = {}) {
   const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [], textures: THREE.Texture[] = [];
   const keep = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
@@ -166,6 +168,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
 
   // --- brass --------------------------------------------------------------
   const casings: Casing[] = [];
+  const landings: CasingLanding[] = [];
   // White base colour, because the brass tint arrives per instance: two weapons
   // firing into the same pool can leave two different colours of case on the floor.
   const casingMaterial = hold(new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: .85, roughness: .34 }));
@@ -317,6 +320,8 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
 
   return {
     eject,
+    /** The cases that struck the floor in the last `update`, for whoever makes their sound. */
+    landings: landings as readonly CasingLanding[],
     root, flare,
     get style() { return current; },
     /** Live counts, surfaced so a browser smoke can assert the effects ran. */
@@ -398,7 +403,8 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         if (smoke.length >= MAX_SMOKE) smoke.shift();
         smoke.push({ x: position.x, y: position.y, z: position.z, vy: .22 + Math.random() * .16, drift: Math.random() * Math.PI * 2, age: 0, life: 1.1 + Math.random() * .6 });
       }
-      advanceCasings(casings, dt, groundY);
+      landings.length = 0;
+      advanceCasings(casings, dt, groundY, (casing, speed) => { landings.push({ x: casing.x, y: casing.y, z: casing.z, speed, diameter: casing.diameter, length: casing.length }); });
       advanceImpacts(field, dt, ground);
       advanceSplashes(splashField, dt);
       advanceShotSmoke(shotSmoke, dt);

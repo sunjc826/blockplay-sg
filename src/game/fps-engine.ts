@@ -232,6 +232,7 @@ import { createSceneGunshotAcoustics, OPEN_GUNSHOT_ACOUSTICS } from './gunshot-a
 import { combatOutput, disposeCombatOutput } from './combat-output';
 import { createEmptyFireAudio, canDryFire } from './empty-fire-audio';
 import { createImpactAudio, type ImpactSurface } from './impact-audio';
+import { createCasingAudio } from './casing-audio';
 import { createBulletFlybyAudio } from './bullet-flyby-audio';
 import { createReloadAudio } from './reload-audio';
 import { createSfxBank, type SfxGroup } from './sfx-bank';
@@ -720,6 +721,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const gunshotSpaces = createSceneGunshotAcoustics(world.scene);
   const emptyFireAudio = createEmptyFireAudio(() => audio, () => hud.muted || hud.phase !== 'playing', sfx);
   const impactAudio = createImpactAudio(() => audio, () => hud.muted || hud.phase !== 'playing', sfx, combatOutput);
+  const casingAudio = createCasingAudio(() => audio, () => hud.muted || hud.phase !== 'playing', combatOutput);
   const bulletFlybys = createBulletFlybyAudio(() => audio, () => hud.muted || hud.phase !== 'playing', sfx, combatOutput);
   const reloadAudio = createReloadAudio(() => audio, () => hud.muted || !['playing', 'deploying'].includes(hud.phase), sfx);
   // Scenery in the sky beyond the district: never a threat, never sent between peers (ambient-sky).
@@ -1306,7 +1308,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     }
     gunshots.clear(); emptyFireAudio.clear();
-    impactAudio.clear(); bulletFlybys.clear();
+    impactAudio.clear(); bulletFlybys.clear(); casingAudio.clear();
     reloadAudio.clear();
     pilotEnabled = false; pilot.reset(); strategicPlanner?.reset(); hud.pilotStatus = 'Player controls'; hud.pilotGoal = null; hud.pilotContacts = 0;
     capturePending = false;
@@ -1685,7 +1687,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     mapReturnStance = null; mapCaptureUntil = 0;
     gunshotSpaces.clear();
     gunshots.clear(); emptyFireAudio.clear();
-    impactAudio.clear(); bulletFlybys.clear();
+    impactAudio.clear(); bulletFlybys.clear(); casingAudio.clear();
     reloadAudio.clear();
     if (hud.phase === 'loading' || hud.phase === 'error') return;
     if (options.arena?.session.role === 'guest') return;
@@ -5425,7 +5427,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     // A hair proud of the deck, so a case lies on it rather than in it.
     effects.update(realDt, camera, brassFloor + .004, particleFloor);
-    impactAudio.update(); bulletFlybys.update();
+    for (const landing of effects.landings) casingAudio.land(landing, landing.speed, camera.position.distanceTo(landing), panTo(landing));
+    impactAudio.update(); bulletFlybys.update(); casingAudio.update();
     gunshots.update(); emptyFireAudio.update();
     reloadAudio.update();
     // One string, written only when it changes, so a browser smoke can watch
@@ -5977,7 +5980,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     chooseRecovery, closeRecoveryPicker: () => closeRecoveryPicker(),
     toggleVision: () => useVision('toggle'), cycleVisionPalette: () => useVision('palette'), pressVision: () => useVision('button'),
     toggleEncikVoice() { hud.encikVoice = !hud.encikVoice; if (!hud.encikVoice) stopVoice(); publish(); },
-    toggleSound() { hud.muted = !hud.muted; if (hud.muted) { stopCastAudio(); stopVoice(); impactAudio.clear(); bulletFlybys.clear(); gunshots.clear(); emptyFireAudio.clear(); reloadAudio.clear(); } if (hud.phase === 'playing') { canvas.focus({ preventScroll: true }); if (!hud.muted) initAudio(); } publish(); },
+    toggleSound() { hud.muted = !hud.muted; if (hud.muted) { stopCastAudio(); stopVoice(); impactAudio.clear(); casingAudio.clear(); bulletFlybys.clear(); gunshots.clear(); emptyFireAudio.clear(); reloadAudio.clear(); } if (hud.phase === 'playing') { canvas.focus({ preventScroll: true }); if (!hud.muted) initAudio(); } publish(); },
     dispose() {
       if (disposed) return;
       usage.end();
@@ -6010,7 +6013,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       void audio?.close().catch(() => {}); arenaRuntime?.dispose(); reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); nightLights.dispose(); atmosphere.dispose(); playerBody.dispose(); world.dispose();
       proxyVisuals.dispose();
       stageView?.dispose();
-      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); combatVisuals.dispose(); combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
+      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); combatVisuals.dispose(); combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
       targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose();

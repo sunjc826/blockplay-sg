@@ -18726,3 +18726,21 @@ every gun threw one 10 × 23 mm cylinder.
 - Checked: `pnpm test`, `pnpm typecheck`, and one look at the CIS 50MG firing in
   the engine on the software renderer. The scene tests that build every
   district timed out at 5 s on this loaded VM and passed with a longer timeout.
+
+## 2026-12-02 Brass rings when it lands
+
+Follow-up to the case sizes: the owner wanted big rounds to feel big, and brass
+made no sound at all.
+
+- **Sound** (`casing-audio.ts`): each strike on the floor is one short voice,
+  synthesised (a click and three partials of a struck tube; there is no
+  recorded sample). `casingTone` sets it from the case: a longer case rings
+  lower and for longer, a heavier one louder, a slower landing quieter. A .50
+  case rings at about half a rifle case's pitch and twice its level. Heard to
+  14 m, eight voices at most, on the combat output with the other gun sounds.
+- **Source**: `advanceCasings` takes an `onLand(casing, speed)` callback;
+  `effects.landings` lists the last update's strikes and the engine plays them.
+- Not done: the floor's material (brass sounds the same on grass as on
+  concrete), bots' and other players' brass (they eject none).
+- Checked: `pnpm test`, `pnpm typecheck`. Not listened to: this VM session has
+  no way to hear it, so the mix level is a first guess.

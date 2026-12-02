@@ -87,8 +87,11 @@ export function ejectCasing(list: Casing[], origin: CasingVector, right: CasingV
   return casing;
 }
 
-/** Steps every case and drops the expired ones. `groundY` is the floor they land on. */
-export function advanceCasings(list: Casing[], dt: number, groundY = 0) {
+/**
+ * Steps every case and drops the expired ones. `groundY` is the floor they land
+ * on; `onLand` hears each strike with the speed the case came down at.
+ */
+export function advanceCasings(list: Casing[], dt: number, groundY = 0, onLand?: (casing: Casing, speed: number) => void) {
   const step = Math.max(0, Math.min(dt, 0.25));
   for (let i = list.length - 1; i >= 0; i--) {
     const casing = list[i];
@@ -100,6 +103,7 @@ export function advanceCasings(list: Casing[], dt: number, groundY = 0) {
     casing.angle += casing.spin * step;
     if (casing.y > groundY) continue;
     casing.y = groundY; casing.bounces++;
+    onLand?.(casing, Math.abs(casing.vy));
     // A big case lands with a thud: it comes up less from each bounce.
     casing.vy = Math.abs(casing.vy) * RESTITUTION * Math.min(1, caseHeft(casing) ** -.5);
     casing.vx *= FRICTION; casing.vz *= FRICTION; casing.spin *= 0.45;
