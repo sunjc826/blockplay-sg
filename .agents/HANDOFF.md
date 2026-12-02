@@ -18677,3 +18677,30 @@ Owner asked for the ammo belt to move on firing; it was static between reloads.
   the Ultimax drum.
 - `scripts/fps-machine-guns-smoke.mjs` is stale: it waits for a "Marina FPS"
   button on `/debug` that is no longer there. Left as it was.
+
+## 2026-12-02 Boarding a vehicle glides and has its own sounds
+
+Owner asked whether entry animations suit the game; agreed on a short camera
+move and sounds rather than a character animation, with no loss of control.
+
+- **Glide** (`vehicle-boarding.ts`, `createBoardingGlide`): `updateCameras` in
+  `fps-engine.ts` is now a wrapper round `placeCameras`. When the ridden vehicle
+  changes between two steady frames it eases position and rotation from last
+  frame's view to wherever the camera is placed now, .26–.48 s by distance,
+  first or third person, in or out. The target is re-read every frame, so a
+  hull that drives off mid-glide is followed. Works for solo and shared
+  (host-adopted) boarding alike because it only watches `vehicles.active`.
+- No glide: reduced motion, a bail-out with injury (the landing roll owns the
+  view), death, pause, the overview and deployment, or a jump over 20 m.
+  `canvas.dataset.boardingGlide` holds the blend while one runs.
+- **Sounds** (`boardingCues`): timed cues from takes already in the bank. In: a
+  foot on metal, then the door at .22 s (helicopter: same door take slowed to
+  .82). Out: door, then a footstep. Dragon boats, silent before: a foot on
+  wood, plus a paddle knock when boarding. This replaces the single door sound
+  that fired on the frame of the change.
+- Not done: a glide on seat switches, lowering the weapon during the move, any
+  figure animation for other players.
+- Checked: `pnpm typecheck` and the new unit tests. Not seen or heard in a
+  browser: `scripts/vehicle-smoke.mjs` is stale (it waits for a "Marina FPS"
+  mode card that `/debug` no longer has), and the machine was too loaded to
+  drive a SwiftShader session by hand. Levels of the step cues are a guess.

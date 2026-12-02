@@ -114,6 +114,7 @@ import { createVerticalNavigator, elevatedLootAnchors } from './vertical-navigat
 import { getWalkSurfaces, getPhysicalWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { seatPoint, seatFacing, vehicleRayDistance, type VehicleControls } from './vehicle-seats';
 import { placeVehicleFirstPersonCamera } from './vehicle-first-person';
+import { boardingCues, boardingCuesBetween, createBoardingGlide, type BoardingCue } from './vehicle-boarding';
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage, stanceRecoilMultiplier } from './fps-stance';
 import { pickupSlot, restoreCarrySlots } from './armory-slots';
 import { equipmentMovement } from './fps-encumbrance';
@@ -1010,6 +1011,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let enemyStepsHeard = 0;
   // What the world loops and one-off world sounds compare against between frames.
   let lastVehicle: VehicleKind | null = null, lastSeat: number | null = null, lastVehicleSpeed = 0, lastCrash = -Infinity, nextStrokeBeat = 0, wasAiming = false, lastStance = 'stand', wasOnGround = true;
+  // The view a frame ago and the vehicle it belonged to (undefined while no steady view exists), for the boarding glide.
+  const boardingGlide = createBoardingGlide(), lastView = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
+  let glideVehicle: VehicleKind | null | undefined, boarding: { cues: BoardingCue[]; elapsed: number } | null = null;
   let pendingBrass = 0, lastBrass = -Infinity, wasParachuting = false, wasInMovingLift = false, wasStarted = false, stormClock = -1, thunderAt = 0, thunderFrom = 0;
   let transportNear: WorldSoundState['transport'] = null;
   const siteOwners = new Map<string, string | null | undefined>();
@@ -3045,7 +3049,20 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     canvas.dataset.vehicleView = firstPersonVehicle() ? 'first-person' : 'third-person';
     canvas.dataset.vehicleCamera = JSON.stringify({ x: camera.position.x, y: camera.position.y, z: camera.position.z, pitch: camera.rotation.x, yaw: camera.rotation.y, roll: camera.rotation.z });
   }
+  /** Places every camera, then eases the view across a boarding or a step out instead of cutting. */
   function updateCameras(dt: number, moving: boolean, sprinting: boolean) {
+    placeCameras(dt, moving, sprinting);
+    const riding = vehicles.active ?? null;
+    const steady = hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !deathScene && !overviewActive() && !deploymentIntro.active;
+    if (!steady) boardingGlide.cancel();
+    else if (glideVehicle !== undefined && riding !== glideVehicle && bailoutAge === undefined && !motionPreference?.matches) boardingGlide.begin(lastView, camera.position);
+    glideVehicle = steady ? riding : undefined;
+    boardingGlide.apply(camera, dt);
+    lastView.position.copy(camera.position); lastView.quaternion.copy(camera.quaternion);
+    const glide = boardingGlide.active ? boardingGlide.progress.toFixed(2) : '';
+    if (glide !== canvas.dataset.boardingGlide) canvas.dataset.boardingGlide = glide;
+  }
+  function placeCameras(dt: number, moving: boolean, sprinting: boolean) {
     updateHorse(dt);
     if (hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || deploymentIntro.active) pickupHands.cancel();
     ammoPlacementHands.update();
@@ -5430,9 +5447,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       vehicle: vehicles.active ?? null, speed: mountedSpeed, rain: atmosphere.air.rain, wind: atmosphere.air.wind * atmosphere.air.gust, sheltered: atmosphere.air.sheltered, coastal: !!COASTAL_SEA[region ?? ''],
       merlionFiring: merlionOperating() && trigger, inMovingLift: wasInMovingLift, parachuting: wasParachuting, transport: transportNear }), hud.muted);
     if (hud.phase === 'playing' && !hud.muted) {
-      if ((vehicles.active ?? null) !== lastVehicle && (vehicles.active || lastVehicle) && !isDragonBoat((vehicles.active ?? lastVehicle)!)) handsSound('world-vehicle-door', 0);
+      if ((vehicles.active ?? null) !== lastVehicle && (vehicles.active || lastVehicle)) boarding = { cues: boardingCues((vehicles.active ?? lastVehicle)!, !!vehicles.active), elapsed: 0 };
       else if (vehicles.active && vehicles.seat !== lastSeat && lastSeat !== null) handsSound('world-seat', 0);
       if (lastVehicleSpeed - mountedSpeed > CRASH_SPEED_LOSS && vehicles.active && lastVehicle === vehicles.active && clockNow - lastCrash > .6) { playTake('world-vehicle-crash', .8); lastCrash = clockNow; }
+      if (boarding) {
+        const was = boarding.elapsed; boarding.elapsed += realDt;
+        for (const cue of boardingCuesBetween(boarding.cues, was, boarding.elapsed)) playTake(cue.group, cue.level * HANDS_MIX, { pan: cue.pan, rate: cue.rate });
+        if (boarding.elapsed >= boarding.cues[boarding.cues.length - 1].at) boarding = null;
+      }
       const stroke = dragonBoatStroke(vehicles.active ?? null, mountedSpeed);
       if (stroke && clockNow >= nextStrokeBeat) { playTake('world-dragon-drum', .9); playTake('world-paddle', .7, { pan: Math.random() < .5 ? -.3 : .3 }); nextStrokeBeat = clockNow + stroke; }
       if (pendingBrass && clockNow >= pendingBrass) { if (clockNow - lastBrass > .2) { playTake('world-brass', .55, { pan: .25 }); lastBrass = clockNow; } pendingBrass = 0; }
