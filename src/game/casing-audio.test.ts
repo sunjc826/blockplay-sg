@@ -1,21 +1,22 @@
 import { expect, it, vi } from 'vitest';
-import { casingTone, createCasingAudio, CASING_QUIET_SPEED, CASING_SOUND_RANGE, MAX_CASING_VOICES } from './casing-audio';
+import { casingTone, createCasingAudio, CASING_FLOORS, CASING_QUIET_SPEED, CASING_SOUND_RANGE, MAX_CASING_VOICES } from './casing-audio';
 import { advanceCasings, caseSize, ejectCasing, type Casing } from './fps-casings';
 
 function fixture() {
   const sources: { buffer: unknown; playbackRate: { value: number }; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; onended: (() => void) | null }[] = [];
-  const gains: { gain: { value: number } }[] = [], pans: { pan: { value: number } }[] = [];
+  const gains: { gain: { value: number } }[] = [], pans: { pan: { value: number } }[] = [], filters: { type: string; frequency: { value: number } }[] = [];
   const node = <T extends object>(extra: T) => { const made = { ...extra, connect: vi.fn(), disconnect: vi.fn() }; made.connect.mockImplementation((next: unknown) => next); return made; };
   const context = { currentTime: 10, state: 'running', sampleRate: 44100, destination: node({}),
     createBuffer: vi.fn((_channels: number, frames: number) => { const data = new Float32Array(frames); return { length: frames, getChannelData: () => data }; }),
     createBufferSource() { const source = node({ buffer: null as unknown, playbackRate: { value: 1 }, start: vi.fn(), stop: vi.fn(), onended: null as (() => void) | null }); sources.push(source); return source; },
+    createBiquadFilter() { const filter = node({ type: '', frequency: { value: 0 }, Q: { value: 0 } }); filters.push(filter); return filter; },
     createGain() { const gain = node({ gain: { value: 0 } }); gains.push(gain); return gain; },
     createStereoPanner() { const pan = node({ pan: { value: 0 } }); pans.push(pan); return pan; },
   };
   let muted = false;
   const output = node({});
   const audio = createCasingAudio(() => context as unknown as AudioContext, () => muted, () => output as unknown as AudioNode);
-  return { audio, context, sources, gains, pans, mute() { muted = true; } };
+  return { audio, context, sources, gains, pans, filters, mute() { muted = true; } };
 }
 
 it('rings a big case lower and louder than a rifle case, and a pistol case higher', () => {
@@ -70,4 +71,26 @@ it('hears every strike of a real case, each slower than the one before', () => {
   expect(strikes.length).toBeGreaterThanOrEqual(2); expect(strikes.length).toBeLessThanOrEqual(3);
   for (let i = 1; i < strikes.length; i++) expect(strikes[i]).toBeLessThan(strikes[i - 1]);
   expect(casingTone(caseSize(5.56), strikes[0]).level).toBeGreaterThan(casingTone(caseSize(5.56), strikes[strikes.length - 1]).level);
+});
+
+it('rings on a hard floor and only pats on soft ground', () => {
+  const size = caseSize(7.62), on = (surface: Parameters<typeof casingTone>[3]) => casingTone(size, 3, 1.5, surface);
+  expect(on('concrete')).toEqual(casingTone(size, 3, 1.5));
+  // Grass and dirt take the ring out (it sits above 2 kHz for every case) and most of the level.
+  for (const soft of ['foliage', 'dirt', 'flesh'] as const) {
+    expect(on(soft).cutoff).toBeLessThan(2000); expect(on(soft).cutoff).toBeLessThan(casingTone(caseSize(12.7)).pitch);
+    expect(on(soft).level).toBeLessThan(on('concrete').level * .4); expect(on(soft).level).toBeGreaterThan(0);
+  }
+  for (const hard of ['concrete', 'metal', 'glass'] as const) expect(on(hard).cutoff).toBeGreaterThan(casingTone(caseSize(9)).pitch * 2);
+  expect(on('metal').level).toBeGreaterThan(on('concrete').level);
+  expect(on('wood').cutoff).toBeLessThan(on('concrete').cutoff); expect(on('wood').cutoff).toBeGreaterThan(on('dirt').cutoff);
+  // The case still decides the pitch, and a .50 is still the loudest thing to land on grass.
+  expect(on('foliage').rate).toBe(on('concrete').rate);
+  expect(casingTone(caseSize(12.7), 3, 1.5, 'foliage').level).toBeGreaterThan(on('foliage').level);
+  expect(Object.keys(CASING_FLOORS).sort()).toEqual(['concrete', 'dirt', 'flesh', 'foliage', 'glass', 'metal', 'wood']);
+  const f = fixture();
+  f.audio.land(size, 3, 1.5, 0, 'concrete'); f.audio.land(size, 3, 1.5, 0, 'foliage');
+  expect(f.filters.map(filter => filter.type)).toEqual(['lowpass', 'lowpass']);
+  expect(f.filters[1].frequency.value).toBeLessThan(f.filters[0].frequency.value / 8);
+  expect(f.gains[1].gain.value).toBeLessThan(f.gains[0].gain.value * .4);
 });

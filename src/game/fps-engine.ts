@@ -795,6 +795,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // four seconds.
   const floorRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 8);
   let brassFloor = 0, floorCheck = 0;
+  // What the brass lands on, read once per metre of floor between floor checks: a burst drops many cases in one place.
+  const brassSurfaces = new Map<string, ReturnType<typeof surfaceUnder>>();
+  function brassSurface(at: { x: number; y: number; z: number }) {
+    const key = `${Math.round(at.x)},${Math.round(at.z)}`;
+    let surface = brassSurfaces.get(key);
+    if (!surface) { surface = surfaceUnder(at.x, at.y, at.z); brassSurfaces.set(key, surface); }
+    return surface;
+  }
   /** What a spark or a fragment at height `y` comes down on: terrain, decks, roofs and prop tops, and nothing over open water. */
   const particleFloor = (x: number, z: number, y: number) => footMovement.supportHeight(x, z, y, .01, .02);
   const healthGeometry = new THREE.PlaneGeometry(.54, .055), healthMaterial = new THREE.MeshBasicMaterial({ color: "#e1a74e", side: THREE.DoubleSide });
@@ -5420,14 +5428,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!roundsAfterDraw) { advanceRounds(realDt); resolveVehicleDestruction(); }
     floorCheck -= realDt;
     if (floorCheck <= 0 && hud.phase === 'playing' && !vehicles.mounted) {
-      floorCheck = .75;
+      floorCheck = .75; brassSurfaces.clear();
       floorRay.ray.origin.copy(camera.position);
       const ground = firstVisibleHit(floorRay, gameplayCandidates());
       brassFloor = ground ? ground.point.y : 0;
     }
     // A hair proud of the deck, so a case lies on it rather than in it.
     effects.update(realDt, camera, brassFloor + .004, particleFloor);
-    for (const landing of effects.landings) casingAudio.land(landing, landing.speed, camera.position.distanceTo(landing), panTo(landing));
+    for (const landing of effects.landings) casingAudio.land(landing, landing.speed, camera.position.distanceTo(landing), panTo(landing), brassSurface(landing));
     impactAudio.update(); bulletFlybys.update(); casingAudio.update();
     gunshots.update(); emptyFireAudio.update();
     reloadAudio.update();

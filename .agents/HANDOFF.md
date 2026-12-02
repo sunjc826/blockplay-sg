@@ -18744,3 +18744,19 @@ made no sound at all.
   concrete), bots' and other players' brass (they eject none).
 - Checked: `pnpm test`, `pnpm typecheck`. Not listened to: this VM session has
   no way to hear it, so the mix level is a first guess.
+
+## 2026-12-02 Brass sounds like the floor it lands on
+
+Owner asked for brass to differ on grass and concrete.
+
+- `casingTone` takes the floor's `SurfaceKind` (`CASING_FLOORS` in
+  `casing-audio.ts`): each has a level and a low-pass cutoff. Concrete, metal
+  and glass keep the case's ring; wood cuts it to a knock at 5.2 kHz; dirt,
+  foliage and flesh sit under 2 kHz, below every case's ring, at about a third
+  of the level, so only a dull pat is left. A lawn reads as `dirt`, as it does
+  for bullets.
+- The engine reads the floor with `surfaceUnder` (the footsteps' lookup), once
+  per metre of floor and refreshed with the .75 s brass floor check.
+- Not done: the bounce itself is the same on every floor (a case still hops on
+  grass), and there is no recorded sample.
+- Checked: `pnpm test`, `pnpm typecheck`. Not listened to.
