@@ -15,6 +15,14 @@ export function beltPouchTime(time: number) {
   return .84 + time - .70;
 }
 
+/** The pawls pull the next round across in the first part of the cycle, then the belt lies still. */
+export const BELT_FEED_SHARE = .65;
+const BELT_SNAP = .003;
+/** How far the belt has advanced for the shot just fired: 0 at the shot, 1 once the next round is in the tray. */
+export function beltFeed(cycle?: number) {
+  return cycle === undefined ? 1 : smoothStep(Math.max(0, cycle) / BELT_FEED_SHARE);
+}
+
 interface Reload { magazineOut: boolean; pending: boolean; capacity: number; source?: PouchReloadSource }
 type Pouch = ReturnType<typeof createPouchReload>;
 
@@ -44,6 +52,12 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
   let time = 0, active = false, fromEmpty = false, count = rounds.length, first = 0, carried = false;
   let out = false, pending = false, phase = 'idle', attachment = 'tray', source: PouchReloadSource | undefined;
   let handTarget: THREE.Vector3 | null = null, handWeight = 0, spacingError = 0;
+  // Firing: each shot pulls the belt one pitch through the feed. The next round
+  // comes out of the box a pitch behind the first; the belt snaps taut across it.
+  const entry = homes[0].clone().multiplyScalar(2).sub(homes[1] ?? homes[0]);
+  const across = new THREE.Vector3().subVectors(homes[homes.length - 1], homes[0]);
+  across.set(-across.y, across.x, 0).normalize(); if (across.y < 0) across.negate();
+  let feed = 1;
 
   function handAt(point: THREE.Vector3, weight: number, rotation = beltPose) {
     modelToHand.copy(hand.parent!.matrixWorld).invert().multiply(model.matrixWorld);
@@ -81,6 +95,7 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
   return {
     mountMatrix,
     get ammo() { return { total: rounds.length, remaining: count, visible: belt.visible ? count : 0 }; },
+    get feed() { return feed; },
     get grip() { return phase === 'grasp-belt' || phase === 'lay-belt' ? .9 : .6; },
     get debug() {
       contact.copy(finger).applyMatrix4(hand.matrixWorld).applyMatrix4(inverse);
@@ -88,8 +103,10 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
         tip: count ? points[points.length - 1].toArray() : null, handContact: contact.toArray(),
         handError: handTarget && handWeight >= 1 - 1e-12 ? contact.distanceTo(handTarget) : null, spacingError };
     },
-    prepare(t: number, moving: boolean, reload?: Reload, ammunition?: { rounds: number; capacity: number }, empty = false) {
+    /** `ammunition.cycle` is how far the gun is through the shot it just fired, 0 to 1. */
+    prepare(t: number, moving: boolean, reload?: Reload, ammunition?: { rounds: number; capacity: number; cycle?: number }, empty = false) {
       time = t; active = moving; fromEmpty = empty; source = reload?.source;
+      feed = moving ? 1 : beltFeed(ammunition?.cycle);
       out = reload?.magazineOut ?? (active && time >= .38 && time < .74);
       pending = reload?.pending ?? (active && time >= .47 && time < .74);
       count = Math.max(0, Math.min(rounds.length, Math.floor(pending && time >= .47 ? reload?.capacity ?? rounds.length : ammunition?.rounds ?? rounds.length)));
@@ -132,6 +149,10 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
       belt.visible = count > 0 && (!out || fresh);
       homes.forEach((point, i) => points[i].copy(point));
       attachment = 'tray';
+      if (feed < 1) for (let i = points.length - 1; i >= first; i--) {
+        points[i].lerpVectors(i ? homes[i - 1] : entry, homes[i], feed);
+        points[i].addScaledVector(across, BELT_SNAP * Math.sin(Math.PI * feed) * Math.sin(Math.PI * (i + feed) / points.length));
+      }
       if (active && count && (fresh || time > .22 && time < .38)) {
         hanging(first);
         if (fresh) {

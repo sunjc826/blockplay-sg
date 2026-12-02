@@ -38,6 +38,36 @@ for (const family of [3, 4, 7]) {
     disposeModel(f.model);
   });
 
+  it(`${spec.name}: a shot pulls the belt one round toward the feed, then it lies still`, () => {
+    const f = fixture(), homes = f.rounds.map(round => round.position.clone()), n = f.rounds.length;
+    const render = (remaining: number, cycle?: number) => f.handling.update(null, false, undefined, undefined, undefined, { rounds: remaining, capacity: spec.capacity, cycle });
+    const feedEnd = homes[n - 1], gap = (i: number) => f.rounds[i].position.distanceTo(feedEnd);
+    // At the shot every round is where the one ahead of it was, and a new one is at the box.
+    render(spec.capacity - 1, 0); expect(f.handling.beltFeed).toBe(0);
+    for (let i = 1; i < n; i++) expect(f.rounds[i].position.distanceTo(homes[i - 1])).toBeLessThan(1e-9);
+    expect(f.rounds[0].position.distanceTo(homes[0])).toBeCloseTo(homes[1].distanceTo(homes[0]), 9);
+    expect(f.rounds.every(round => round.visible)).toBe(true);
+    // It only ever moves toward the feed, and has arrived before the next shot.
+    let last = f.rounds.map((_, i) => gap(i));
+    for (let cycle = .05; cycle <= 1.0001; cycle += .05) {
+      render(spec.capacity - 1, cycle);
+      f.rounds.forEach((_, i) => { expect(gap(i)).toBeLessThanOrEqual(last[i] + .0035); });
+      last = f.rounds.map((_, i) => gap(i));
+    }
+    expect(f.handling.beltFeed).toBe(1);
+    f.rounds.forEach((round, i) => expect(round.position.distanceTo(homes[i])).toBeLessThan(1e-9));
+    // The tail follows: with three left, they start from the places of the last four's first three.
+    render(3, 0);
+    f.rounds.forEach((round, i) => {
+      expect(round.visible).toBe(i >= n - 3);
+      if (round.visible) expect(round.position.distanceTo(homes[i - 1])).toBeLessThan(1e-9);
+    });
+    // A reload owns the belt: no feed motion under it.
+    f.handling.update(.1, false, undefined, undefined, { magazineOut: false, pending: false, capacity: spec.capacity, saved: 0 }, { rounds: 3, capacity: spec.capacity, cycle: 0 });
+    expect(f.handling.beltFeed).toBe(1);
+    f.done();
+  });
+
   it(`${spec.name}: hides an extracted belt, threads fresh rounds before seating, and resumes interrupted reloads`, () => {
     const f = fixture(), state: WeaponState = { magazine: 3, reserve: spec.capacity * 2, chambered: true, cooldown: 0, reloadRemaining: 0 };
     const render = (progress: number | null, pending = false) => f.handling.update(progress, false, undefined, undefined,

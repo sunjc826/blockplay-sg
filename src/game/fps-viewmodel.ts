@@ -189,6 +189,8 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     get boltCycle() { return manualBolt ? { travel: control.position.z - controlZ, lift: controlRoll - control.rotation.z } : null; },
     get reloadReach() { return pouchReload.debug; },
     get beltAmmo() { return beltReload?.ammo ?? null; },
+    /** 0 at a shot, 1 once the belt has pulled the next round into the tray. */
+    get beltFeed() { return beltReload?.feed ?? null; },
     get beltReload() { return beltReload?.debug ?? null; },
     get bipodDeployment() { return bipod.progress; },
     resetBipod: bipod.reset,

@@ -18658,3 +18658,22 @@ other games.
   still plays while it is down. The AI pilot is no longer stopped by it.
 - Checked: `pnpm test`, `pnpm typecheck`, `pnpm test:console` on SwiftShader
   (also brought up to date with the `/modes` directory it predated).
+
+## 2026-12-02 Machine-gun belts feed as the gun fires
+
+Owner asked for the ammo belt to move on firing; it was static between reloads.
+
+- **Motion** (`fps-belt-reload.ts`): each shot pulls the belt one pitch toward
+  the feed. At the shot every round sits where the one ahead of it was and a new
+  one is a pitch behind the first, at the box; they arrive over the first 65% of
+  the shot interval (`beltFeed`, `BELT_FEED_SHARE`) with a 3 mm snap across the
+  belt, then lie still. The draining tail follows the same step. A reload owns
+  the belt, so there is no feed motion under one.
+- **Input**: the engine already passed `ammunition.cycle` (share of the shot
+  interval elapsed) for bolt actions; it now passes it for `feed: 'belt'` too.
+  FN MAG, CIS 50MG and MG4, first-person viewmodel only.
+- `handling.beltFeed` and `canvas.dataset.beltFeed` (dev only) report it.
+- Not done: third-person and bot guns, links or cases ejecting from the belt,
+  the Ultimax drum.
+- `scripts/fps-machine-guns-smoke.mjs` is stale: it waits for a "Marina FPS"
+  button on `/debug` that is no longer there. Left as it was.
