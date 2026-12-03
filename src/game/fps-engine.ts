@@ -1028,6 +1028,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let transportNear: WorldSoundState['transport'] = null;
   const siteOwners = new Map<string, string | null | undefined>();
   let audio: AudioContext | null = null, soundBuffer: AudioBuffer | null = null;
+  /** Made while loading and held suspended; `initAudio` takes it over on the gesture that enters play. */
+  let preparedAudio: AudioContext | null = null;
   const ray = new THREE.Raycaster(); ray.far = 250;
   const center = new THREE.Vector2(), muzzlePoint = new THREE.Vector3();
   let prone = false;
@@ -1327,11 +1329,24 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     publish();
   }
+  /**
+   * Opens the audio device and starts fetching and decoding the sound bank while the district loads, so the click
+   * that enters play does neither. Only once the page has had a gesture: a browser holds a context made before one.
+   * Nothing plays through it until `initAudio`: every sound checks `audio`, which stays unset.
+   */
+  function prepareAudio() {
+    if (disposed || hud.muted || audio || preparedAudio || !navigator.userActivation?.hasBeenActive) return;
+    try {
+      preparedAudio = new AudioContext();
+      void preparedAudio.suspend().catch(() => {});
+      sfx.load(preparedAudio);
+    } catch { preparedAudio = null; }
+  }
   function initAudio() {
     if (hud.muted) return;
     try {
       if (!audio) {
-        audio = new AudioContext();
+        audio = preparedAudio ?? new AudioContext(); preparedAudio = null;
         motor = audio.createOscillator(); motor.type = 'triangle'; motorGain = audio.createGain(); motorGain.gain.value = 0; motor.connect(motorGain).connect(effectsOutput(audio)); motor.start();
         soundBuffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.07), audio.sampleRate);
         const samples = soundBuffer.getChannelData(0);
@@ -5730,6 +5745,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     renderer.clearDepth(); renderer.render(viewScene, viewCamera);
     world.scene.updateMatrixWorld(true);
     roundIndex.refresh();
+    // The simulation's first step would build this one, on the frame the descent lands.
+    arenaRuntime?.warmCover();
+    prepareAudio();
     // The acoustic cover index is otherwise built synchronously by the first shot.
     gunshotSpaces.at('own', { x: position.x, y: vertical + eyeHeight(), z: position.z }, true);
   }
@@ -6026,7 +6044,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       maidModel?.dispose();
       vision.dispose(); lens.dispose(); frameBlur.dispose(); overview.dispose();
       wetView.dispose();merlionVisuals.dispose();
-      void audio?.close().catch(() => {}); arenaRuntime?.dispose(); reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); nightLights.dispose(); atmosphere.dispose(); playerBody.dispose(); world.dispose();
+      void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); nightLights.dispose(); atmosphere.dispose(); playerBody.dispose(); world.dispose();
       proxyVisuals.dispose();
       stageView?.dispose();
       healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); combatVisuals.dispose(); combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();

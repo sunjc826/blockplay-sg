@@ -18901,3 +18901,39 @@ settings, headless Chrome on the real GPU with the shader disk cache off.
   see any of this.
 - Checked: `pnpm test`, `pnpm typecheck`, the probe above. Dev build on this
   VM's GPU only; not measured on other hardware or on the deployed site.
+
+## 2026-12-03 Click and landing: what was real, and two small fixes
+
+Follow-up to the descent entry above, at the owner's "fix the click and landing
+hitches too". Two of that entry's figures were wrong and are corrected here.
+
+- The "250 ms gap at the click" was not the game. About 250 ms of it was the
+  CPU profiler being started just before the click, and the 87 ms music
+  `AudioContext` only happens on a page's first gesture, which the review
+  fixture's Enter button is and the real app's is not. With the profiler
+  started seconds earlier and a gesture beforehand there is no frame gap at
+  the click; the handler itself was 18 to 26 ms.
+- `prepareAudio` (fps-engine.ts): at the end of `warmShaders`, once the page
+  has had a gesture and sound is on, the engine makes its `AudioContext`,
+  suspends it and starts the sound bank's fetch and decode. `initAudio` adopts
+  it on the click. `audio` stays unset until then, so nothing can play early.
+  Click handler 26 to 12.5 ms, `initAudio` 16.4 to 3.9 ms. Not listened to.
+- `arenaRuntime.warmCover()`: the scene cover's ray index was built by the
+  simulation's first step, 12 to 14 ms on the landing frame. `warmShaders`
+  builds it now. Gone from the landing in three runs.
+- Not fixed, and the larger part of the landing: on a freshly started Chrome
+  there is one 167 to 233 ms stall about 70 to 300 ms after landing with the
+  page's main thread idle. A GPU trace puts it in the browser's compositor:
+  `SkiaOutputSurfaceImplOnGpu::SwapBuffers` 225 ms, of which 65 ms drawing the
+  page's 34 quads (the HUD that React mounts on `playing`) and 160 ms in
+  `CALayerTreeCoordinator::ApplyBackpressure`. Later runs in the same Chrome
+  process do not show it (50 ms at most). Whether a player's Chrome, with its
+  shader disk cache, pays this after a first visit is not known, and the
+  backpressure part may belong to this VM's presentation path.
+- Otherwise the landing is the 20 Hz simulation starting: its first ticks are
+  about 18 ms against 8 ms steady, plus the HUD's React commit (about 15 ms in
+  the dev build).
+- Measuring notes: restart Chrome for every run that is meant to be cold (the
+  GPU process keeps pipelines across tabs), and start the profiler well before
+  the moment of interest.
+- Checked: `pnpm test`, `pnpm typecheck`, the probe before and after.
