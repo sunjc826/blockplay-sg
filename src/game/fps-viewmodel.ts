@@ -191,6 +191,8 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     get beltAmmo() { return beltReload?.ammo ?? null; },
     /** 0 at a shot, 1 once the belt has pulled the next round into the tray. */
     get beltFeed() { return beltReload?.feed ?? null; },
+    /** How far the belt's loosest round has been shaken from rest, in metres. */
+    get beltSway() { return beltReload?.sway ?? null; },
     get beltReload() { return beltReload?.debug ?? null; },
     get bipodDeployment() { return bipod.progress; },
     resetBipod: bipod.reset,
@@ -198,7 +200,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     setSupportHand(on: boolean) { left.visible = on; },
     get aimHeight() { return getWeaponSight(model)?.aimHeight ?? FPS_WEAPONS[index].sightHeight; },
     get aimDepth() { return getWeaponSight(model)?.aimDepth ?? enemy?.aimDepth ?? (index === 2 ? -.52 : index === 3 ? MACHINE_GUN_LAYOUT['mag-inspired'].aimDepth : index === 4 ? MACHINE_GUN_LAYOUT['cis50-inspired'].aimDepth : -.36); },
-    update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number }, reloadStyle: ReloadStyle = 'improved') {
+    update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number }, reloadStyle: ReloadStyle = 'improved') {
       if (ammunition) updateMagazineAmmo(model, ammunition.rounds, ammunition.capacity);
       bipod.update(bipodInput);
       const motionProgress = progress ?? (reload?.magazineOut ? reload.saved : 0);

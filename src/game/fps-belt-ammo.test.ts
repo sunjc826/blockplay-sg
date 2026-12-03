@@ -4,6 +4,7 @@ import { buildServiceWeapon } from './service-weapon-models';
 import { createWeaponHandling } from './fps-viewmodel';
 import { advanceWeapon, beginReload, fireWeapon, FPS_WEAPONS, interruptReload, magazineRounds, type WeaponState } from './fps-rules';
 import { disposeModel } from './armory-visuals';
+import { BELT_SWAY } from './fps-belt-reload';
 
 for (const family of [3, 4, 7]) {
   const spec = FPS_WEAPONS[family];
@@ -65,6 +66,41 @@ for (const family of [3, 4, 7]) {
     // A reload owns the belt: no feed motion under it.
     f.handling.update(.1, false, undefined, undefined, { magazineOut: false, pending: false, capacity: spec.capacity, saved: 0 }, { rounds: 3, capacity: spec.capacity, cycle: 0 });
     expect(f.handling.beltFeed).toBe(1);
+    f.done();
+  });
+
+  it(`${spec.name}: a shot shakes the rounds on the belt, each its own way, and they settle`, () => {
+    const f = fixture(), homes = f.rounds.map(round => round.position.clone()), turns = f.rounds.map(round => round.quaternion.clone()), n = f.rounds.length;
+    const dt = 1 / 60, interval = spec.interval;
+    const frame = (cooldown: number, rounds = spec.capacity - 1) => f.handling.update(null, false, undefined, undefined, undefined,
+      { rounds, capacity: spec.capacity, dt, ...(cooldown > 0 ? { cycle: 1 - cooldown / interval } : {}) });
+    // Nothing moves until the gun fires.
+    for (let i = 0; i < 10; i++) frame(0);
+    expect(f.handling.beltSway).toBe(0);
+    f.rounds.forEach((round, i) => expect(round.position.distanceTo(homes[i])).toBe(0));
+    // A burst: the belt has fed again by the end of each shot, so what is left is the shake.
+    let peak = 0; const tilts = f.rounds.map(() => 0);
+    for (let shot = 0; shot < 5; shot++) for (let cooldown = interval; cooldown > -dt; cooldown -= dt) {
+      frame(Math.max(0, cooldown)); peak = Math.max(peak, f.handling.beltSway!);
+      f.rounds.forEach((round, i) => { tilts[i] = Math.max(tilts[i], round.quaternion.angleTo(turns[i])); });
+    }
+    expect(peak).toBeGreaterThan(.0015); expect(peak).toBeLessThanOrEqual(BELT_SWAY.limit + 1e-9);
+    const shaken = f.rounds.map((round, i) => round.position.clone().sub(homes[i]));
+    expect(tilts.filter(tilt => tilt > .02).length).toBeGreaterThan(n / 2); expect(Math.max(...tilts)).toBeLessThanOrEqual(.3 + 1e-9);
+    // The round in the tray is held; the loose ones move more, and not in step.
+    const loose = Math.max(...shaken.slice(0, n - 2).map(offset => offset.length()));
+    expect(shaken[n - 1].length()).toBeLessThan(loose * .5);
+    const distinct = new Set(shaken.slice(0, n - 1).map(offset => offset.length().toFixed(5)));
+    expect(distinct.size).toBeGreaterThan(n / 2);
+    // Left alone it dies away to exactly where it was authored.
+    for (let i = 0; i < 240; i++) frame(0);
+    expect(f.handling.beltSway).toBe(0);
+    f.rounds.forEach((round, i) => { expect(round.position.distanceTo(homes[i])).toBe(0); expect(round.quaternion.angleTo(turns[i])).toBe(0); });
+    // Throwing the gun about swings the belt without a shot; a reload stills it.
+    for (let i = 0; i < 6; i++) { f.model.position.x = i % 2 ? .03 : 0; f.model.updateMatrixWorld(true); frame(0); }
+    expect(f.handling.beltSway).toBeGreaterThan(.0005);
+    f.handling.update(.1, false, undefined, undefined, { magazineOut: false, pending: false, capacity: spec.capacity, saved: 0 }, { rounds: 3, capacity: spec.capacity, dt });
+    expect(f.handling.beltSway).toBe(0);
     f.done();
   });
 

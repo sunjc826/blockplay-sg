@@ -18640,25 +18640,6 @@ other recovery item and a smoke locked every grenade.
   refill separately). The store pages by their rendered HTML in unit tests
   only, not by eye.
 
-## 2026-12-02 The console drops over a round without the pause menu
-
-Owner asked for the console to open without going into the game menu, as in
-other games.
-
-- `fps-engine.ts`: `holdForConsole(held)`. In `playing`/`deploying` it lets go
-  of the controls (the console swallows key-ups), closes the wheels, frees the
-  mouse and sets `consoleHeld`, which keeps `lockchange` and the frame watchdog
-  from pausing. On release the mouse comes back through `recaptureAfterMap`, so
-  a refused capture still ends in the pause menu with a working Resume.
-  `pause()` clears the hold. Outside a round it does nothing.
-- `console-commands.ts`: the toggle listener calls `holdForConsole` in place of
-  `pause()`/`start()`; `resumeOwed` is gone. A command that leaves the screen
-  (`go`) pauses first, so the leave question sits over the pause menu as before.
-- The round keeps running under the console (bots shoot, timers run). A gamepad
-  still plays while it is down. The AI pilot is no longer stopped by it.
-- Checked: `pnpm test`, `pnpm typecheck`, `pnpm test:console` on SwiftShader
-  (also brought up to date with the `/modes` directory it predated).
-
 ## 2026-12-02 Machine-gun belts feed as the gun fires
 
 Owner asked for the ammo belt to move on firing; it was static between reloads.
@@ -18704,6 +18685,25 @@ move and sounds rather than a character animation, with no loss of control.
   browser: `scripts/vehicle-smoke.mjs` is stale (it waits for a "Marina FPS"
   mode card that `/debug` no longer has), and the machine was too loaded to
   drive a SwiftShader session by hand. Levels of the step cues are a guess.
+
+## 2026-12-02 The console drops over a round without the pause menu
+
+Owner asked for the console to open without going into the game menu, as in
+other games.
+
+- `fps-engine.ts`: `holdForConsole(held)`. In `playing`/`deploying` it lets go
+  of the controls (the console swallows key-ups), closes the wheels, frees the
+  mouse and sets `consoleHeld`, which keeps `lockchange` and the frame watchdog
+  from pausing. On release the mouse comes back through `recaptureAfterMap`, so
+  a refused capture still ends in the pause menu with a working Resume.
+  `pause()` clears the hold. Outside a round it does nothing.
+- `console-commands.ts`: the toggle listener calls `holdForConsole` in place of
+  `pause()`/`start()`; `resumeOwed` is gone. A command that leaves the screen
+  (`go`) pauses first, so the leave question sits over the pause menu as before.
+- The round keeps running under the console (bots shoot, timers run). A gamepad
+  still plays while it is down. The AI pilot is no longer stopped by it.
+- Checked: `pnpm test`, `pnpm typecheck`, `pnpm test:console` on SwiftShader
+  (also brought up to date with the `/modes` directory it predated).
 
 ## 2026-12-02 Ejected cases are the size of the cartridge
 
@@ -18760,3 +18760,29 @@ Owner asked for brass to differ on grass and concrete.
 - Not done: the bounce itself is the same on every floor (a case still hops on
   grass), and there is no recorded sample.
 - Checked: `pnpm test`, `pnpm typecheck`. Not listened to.
+
+## 2026-12-03 Rounds on the belt shake as the gun fires
+
+Owner asked for physics on the belt while firing: the rounds should shake and
+wobble. The feed motion was a fixed curve with every round rigid on it.
+
+- `fps-belt-reload.ts`: each visible round carries a spring offset from where
+  the feed puts it (`BELT_SWAY`: 7 Hz, light damping, tied to its neighbours so
+  a jolt runs along the belt). A shot kicks every round across the belt, along
+  the bore and a little along the belt, by a repeatable per-round scatter, so no
+  two move alike. The gun's own motion in the view (recoil, sway, turn lag)
+  reaches the belt as inertia. The round in the tray is held, the one at the
+  box mouth partly, and a tail that has left the box swings freest. Rounds tip
+  and yaw with their offset. Offsets are capped at 9 mm.
+- It needs frame time: the engine passes `dt` in the `ammunition` argument for
+  the held belt-fed gun. Without `dt` nothing moves, so fixtures and the older
+  tests see the authored belt. A reload stills it and owns the belt as before.
+  At rest the state snaps to exactly zero.
+- `canvas.dataset.beltSway` is the loosest round's offset in metres (dev datasets only).
+- Not done: links keep no fixed length under the shake (the cap keeps it
+  small), no collision with the box or receiver, and bots' belts stay static.
+- Checked: `fps-belt-ammo.test.ts` (new shake test for the three guns),
+  `pnpm typecheck`, a filmstrip on the `belt-ammo.html` fixture and a burst in
+  the live engine on SwiftShader with the FN MAG and the .50 (shake rises to
+  the cap under fire and dies away after). Seen only as stills, not in motion
+  at a real frame rate.

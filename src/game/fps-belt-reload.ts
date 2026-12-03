@@ -23,6 +23,13 @@ export function beltFeed(cycle?: number) {
   return cycle === undefined ? 1 : smoothStep(Math.max(0, cycle) / BELT_FEED_SHARE);
 }
 
+/** The loose belt between the box and the feed: each round hangs on its links
+ * as a damped spring, tied to its neighbours, so a kick runs along the belt. */
+export const BELT_SWAY = { frequency: 7, damping: .08, coupling: .4, limit: .009, kick: .34, inertia: .15, maxAcceleration: 140 };
+const TAU = Math.PI * 2;
+/** A repeatable -1..1 scatter, so no two rounds shake alike and a replay matches. */
+const scatter = (i: number, n: number) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+
 interface Reload { magazineOut: boolean; pending: boolean; capacity: number; source?: PouchReloadSource }
 type Pouch = ReturnType<typeof createPouchReload>;
 
@@ -58,6 +65,40 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
   const across = new THREE.Vector3().subVectors(homes[homes.length - 1], homes[0]);
   across.set(-across.y, across.x, 0).normalize(); if (across.y < 0) across.negate();
   let feed = 1;
+  const along = new THREE.Vector3().subVectors(homes[homes.length - 1], homes[0]).normalize(), nose = new THREE.Vector3(0, 0, -1);
+  const offsets = homes.map(() => new THREE.Vector3()), speeds = homes.map(() => new THREE.Vector3());
+  const reference = new THREE.Vector3(), lastReference = new THREE.Vector3(), drift = new THREE.Vector3(), lastDrift = new THREE.Vector3();
+  const push = new THREE.Vector3(), pull = new THREE.Vector3(), wobble = new THREE.Quaternion();
+  let step = 0, tracked = false, lastCycle: number | undefined, shots = 0, swaying = false;
+  function still() { for (let i = 0; i < offsets.length; i++) { offsets[i].set(0, 0, 0); speeds[i].set(0, 0, 0); } swaying = false; }
+  /** The held end at the tray barely moves; a tail that has left the box swings freest. */
+  const hold = (i: number) => i === homes.length - 1 ? 9 : i === homes.length - 2 ? 2.6 : i === first ? first ? .7 : 3 : 1;
+  function sway(dt: number) {
+    // The gun's own motion (recoil, sway, a turn) reaches the belt as inertia.
+    reference.copy(homes[homes.length >> 1]).applyMatrix4(model.matrixWorld); push.set(0, 0, 0);
+    if (tracked) {
+      drift.subVectors(reference, lastReference).divideScalar(dt);
+      push.subVectors(lastDrift, drift).divideScalar(dt).clampLength(0, BELT_SWAY.maxAcceleration);
+      const size = push.length(); if (size > 1e-9) push.transformDirection(inverse).multiplyScalar(size * BELT_SWAY.inertia);
+      lastDrift.copy(drift);
+    } else lastDrift.set(0, 0, 0);
+    lastReference.copy(reference); tracked = true;
+    const steps = Math.min(6, Math.ceil(dt / (1 / 180))), h = dt / steps, omega = TAU * BELT_SWAY.frequency;
+    let energy = 0;
+    for (let n = 0; n < steps; n++) for (let i = first; i < offsets.length; i++) {
+      const w = omega * (1 + .22 * scatter(i, 7)), k = w * w * hold(i);
+      pull.copy(offsets[i]).multiplyScalar(-k).addScaledVector(speeds[i], -2 * BELT_SWAY.damping * w).add(push);
+      // Links tie each round to the ones either side; past the tray the belt is held.
+      const tie = omega * omega * BELT_SWAY.coupling;
+      if (i > first) pull.addScaledVector(offsets[i - 1], tie).addScaledVector(offsets[i], -tie);
+      if (i < offsets.length - 1) pull.addScaledVector(offsets[i + 1], tie);
+      pull.addScaledVector(offsets[i], -tie);
+      speeds[i].addScaledVector(pull, h); offsets[i].addScaledVector(speeds[i], h);
+      if (offsets[i].lengthSq() > BELT_SWAY.limit ** 2) { offsets[i].setLength(BELT_SWAY.limit); speeds[i].multiplyScalar(.5); }
+      if (n === steps - 1) energy = Math.max(energy, offsets[i].lengthSq() * 1e4, speeds[i].lengthSq());
+    }
+    if (energy < 1e-7) still(); else swaying = true;
+  }
 
   function handAt(point: THREE.Vector3, weight: number, rotation = beltPose) {
     modelToHand.copy(hand.parent!.matrixWorld).invert().multiply(model.matrixWorld);
@@ -96,6 +137,8 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
     mountMatrix,
     get ammo() { return { total: rounds.length, remaining: count, visible: belt.visible ? count : 0 }; },
     get feed() { return feed; },
+    /** How far the loosest round is from where it lies at rest, in metres. */
+    get sway() { let most = 0; for (let i = first; i < offsets.length; i++) most = Math.max(most, offsets[i].length()); return most; },
     get grip() { return phase === 'grasp-belt' || phase === 'lay-belt' ? .9 : .6; },
     get debug() {
       contact.copy(finger).applyMatrix4(hand.matrixWorld).applyMatrix4(inverse);
@@ -104,9 +147,19 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
         handError: handTarget && handWeight >= 1 - 1e-12 ? contact.distanceTo(handTarget) : null, spacingError };
     },
     /** `ammunition.cycle` is how far the gun is through the shot it just fired, 0 to 1. */
-    prepare(t: number, moving: boolean, reload?: Reload, ammunition?: { rounds: number; capacity: number; cycle?: number }, empty = false) {
+    prepare(t: number, moving: boolean, reload?: Reload, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number }, empty = false) {
       time = t; active = moving; fromEmpty = empty; source = reload?.source;
       feed = moving ? 1 : beltFeed(ammunition?.cycle);
+      // A shot jolts every round on the belt: up across it as it snaps taut, and along the bore.
+      const cycle = moving ? undefined : ammunition?.cycle;
+      if (cycle !== undefined && (lastCycle === undefined || cycle < lastCycle - 1e-6)) {
+        shots++;
+        for (let i = 0; i < speeds.length; i++) speeds[i].addScaledVector(across, BELT_SWAY.kick * (.35 + .65 * scatter(i, shots)))
+          .addScaledVector(nose, BELT_SWAY.kick * .6 * scatter(i, shots + 31)).addScaledVector(along, BELT_SWAY.kick * .25 * scatter(i, shots + 67));
+        swaying = true;
+      }
+      lastCycle = cycle; step = moving ? 0 : Math.min(.05, Math.max(0, ammunition?.dt ?? 0));
+      if (moving) { still(); tracked = false; }
       out = reload?.magazineOut ?? (active && time >= .38 && time < .74);
       pending = reload?.pending ?? (active && time >= .47 && time < .74);
       count = Math.max(0, Math.min(rounds.length, Math.floor(pending && time >= .47 ? reload?.capacity ?? rounds.length : ammunition?.rounds ?? rounds.length)));
@@ -153,6 +206,8 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
         points[i].lerpVectors(i ? homes[i - 1] : entry, homes[i], feed);
         points[i].addScaledVector(across, BELT_SNAP * Math.sin(Math.PI * feed) * Math.sin(Math.PI * (i + feed) / points.length));
       }
+      if (step > 0) sway(step); else tracked = false;
+      if (swaying) for (let i = first; i < points.length; i++) points[i].add(offsets[i]);
       if (active && count && (fresh || time > .22 && time < .38)) {
         hanging(first);
         if (fresh) {
@@ -187,6 +242,11 @@ export function createBeltReload(model: THREE.Group, magazine: THREE.Object3D, b
             swing.setFromUnitVectors(axis, heading); round.quaternion.premultiply(swing);
           }
           if (i > first) spacingError = Math.max(spacingError, Math.abs(points[i].distanceTo(points[i - 1]) - lengths[i - 1]));
+        } else if (swaying && i >= first) {
+          // A nose-heavy round lags its link: it tips as it bounces and yaws as it slides.
+          axis.copy(along).multiplyScalar(-offsets[i].dot(across) * 30 + speeds[i].dot(nose) * .12).addScaledVector(across, offsets[i].dot(along) * 30 + speeds[i].dot(across) * .1 * scatter(i, 3));
+          const angle = Math.min(.3, axis.length());
+          if (angle > 1e-6) round.quaternion.premultiply(wobble.setFromAxisAngle(axis.normalize(), angle));
         }
       });
       if (!active) return;
