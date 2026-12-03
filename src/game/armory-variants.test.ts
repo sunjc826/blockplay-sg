@@ -15,8 +15,8 @@ const MAG_BAND = [{ kind: 'falloff', near: 45, far: 120, minScale: .7 }, { kind:
 const CIS_BAND = [{ kind: 'falloff', near: 55, far: 140, minScale: .75 }, { kind: 'precision', multiplier: 1.4 }];
 /** A can slows the round: the platform's own velocity, scaled by the suppressor's modifier. */
 const slowed = (metresPerSecond: number, scale: number) => ({ ...muzzleBallistics(metresPerSecond), velocity: Math.round(muzzleBallistics(metresPerSecond).velocity * scale) });
-const m16 = { aimFov: HIP_FOV, optic: 'iron', ballistics: muzzleBallistics(970), recoilRecovery: 1.05, mobility: 1.02,
-  traits: [{ kind: 'falloff', near: 34, far: 95, minScale: .55 }, { kind: 'precision', multiplier: 1.6 }] };
+const m16 = { aimFov: HIP_FOV, optic: 'iron', ballistics: muzzleBallistics(970), recoilRecovery: 1.25, mobility: 1.02,
+  traits: [{ kind: 'falloff', near: 40, far: 110, minScale: .65 }, { kind: 'precision', multiplier: 2 }] };
 const EXPECTED = {
   'sar-three': { damage: 58, capacity: 30, interval: .1, reload: 1.8, recoil: .009, recoilRecovery: 1.65, mobility: 1, aimFov: magnifiedFov(1.5), optic: 'integrated', ballistics: muzzleBallistics(970), traits: [SAR_BAND, { kind: 'precision', multiplier: 1.6 }, { kind: 'falloff', near: 55, far: 140, minScale: .82 }, { kind: 'precision', multiplier: 2.2 }] },
   'ult-parade': { damage: 58, capacity: 75, interval: .064, reload: 2.5, recoil: .010, recoilRecovery: 1.68, mobility: 1, aimFov: HIP_FOV, optic: 'reflex', ballistics: muzzleBallistics(970), traits: [ULT_BAND, { kind: 'precision', multiplier: 1.5 }, { kind: 'falloff', near: 34, far: 84, minScale: .64 }, { kind: 'precision', multiplier: 2 }] },
@@ -27,12 +27,12 @@ const EXPECTED = {
   'cis50-weighbridge': { damage: 180, capacity: 35, interval: .112, reload: 5.8, recoil: .064, recoilRecovery: .65, mobility: .55, aimFov: HIP_FOV, optic: 'iron', ballistics: muzzleBallistics(890), traits: CIS_BAND },
   'cis50-ferry': { damage: 190, capacity: 50, interval: .106, reload: 5.8, recoil: .053, recoilRecovery: .87, mobility: .55, aimFov: HIP_FOV, optic: 'iron', ballistics: muzzleBallistics(890), traits: CIS_BAND },
   'cis50-port': { damage: 200, capacity: 75, interval: .10, reload: 5.8, recoil: .049, recoilRecovery: .95, mobility: .495, aimFov: magnifiedFov(2), optic: 'precision', ballistics: muzzleBallistics(890), traits: CIS_BAND },
-  'm16-service': { ...m16, damage: 34, capacity: 30, interval: .105, reload: 1.85, recoil: .020 },
-  'm16-my-day': { ...m16, damage: 42, capacity: 30, interval: .100, reload: 1.65, recoil: .020 },
-  'm16-last-ict': { ...m16, mobility: 1.0506, damage: 50, capacity: 36, interval: .095, reload: 1.65, recoil: .020 },
-  'm16-encik': { ...m16, mobility: 1.0506, damage: 54, capacity: 36, interval: .085, reload: 1.65, recoil: .017 },
-  'm16-ex-wife': { ...m16, mobility: 1.0506, damage: 58, capacity: 40, interval: .085, reload: 1.65, recoil: .017 },
-  'm16-museum': { ...m16, mobility: 1.0506, damage: 64, capacity: 40, interval: .075, reload: 1.55, recoil: .016 },
+  'm16-service': { ...m16, damage: 34, capacity: 30, interval: .105, reload: 1.85, recoil: .015 },
+  'm16-my-day': { ...m16, damage: 42, capacity: 30, interval: .100, reload: 1.65, recoil: .015 },
+  'm16-last-ict': { ...m16, mobility: 1.0506, damage: 50, capacity: 36, interval: .095, reload: 1.65, recoil: .015 },
+  'm16-encik': { ...m16, mobility: 1.0506, damage: 54, capacity: 36, interval: .085, reload: 1.65, recoil: .012 },
+  'm16-ex-wife': { ...m16, mobility: 1.0506, damage: 58, capacity: 40, interval: .085, reload: 1.65, recoil: .012 },
+  'm16-museum': { ...m16, mobility: 1.0506, damage: 64, capacity: 40, interval: .075, reload: 1.55, recoil: .011 },
   'sar-issued': { damage: 36, capacity: 30, interval: .12, reload: 1.8, recoil: .018, recoilRecovery: 1, mobility: 1, aimFov: magnifiedFov(1.5), optic: 'integrated', ballistics: muzzleBallistics(970), traits: [SAR_BAND, { kind: 'precision', multiplier: 1.6 }] },
   'sar-ranger': { damage: 39, capacity: 30, interval: .115, reload: 1.65, recoil: .016, recoilRecovery: 1.08, mobility: 1, aimFov: magnifiedFov(1.5), optic: 'integrated', ballistics: muzzleBallistics(970), traits: [SAR_BAND, { kind: 'precision', multiplier: 1.6 }] },
   'sar-vanguard': { damage: 50, capacity: 36, interval: .105, reload: 1.53, recoil: .01008, recoilRecovery: 1.4336, mobility: 1, aimFov: magnifiedFov(1.5), optic: 'integrated', ballistics: muzzleBallistics(970), traits: [SAR_BAND, { kind: 'precision', multiplier: 1.6 }] },

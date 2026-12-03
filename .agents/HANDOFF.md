@@ -18836,3 +18836,15 @@ Carried on from the loose parts above, at the owner's go-ahead.
 - Checked: `loose-parts.test.ts`, `pnpm test`, `pnpm typecheck`, and stills on
   SwiftShader of the three before, 20 ms after and well after a shot. Not seen
   in motion or in the live engine.
+
+## 2026-12-03 M16 buff
+
+The owner found the M16 too hard to land shots with: open sights at 1x and a
+noticeable kick in the opening rounds.
+
+- `fps-rules.ts`, family 18: `recoil` .020 to .015, `recoilRecovery` 1.05 to
+  1.25, falloff 34/95/.55 to 40/110/.65, precision 1.6 to 2 (the SCAR-L's band
+  and headshot multiplier). Damage, cadence and the spray path are unchanged,
+  so the catalog's damage copy still holds. Variant recoil deltas apply on top
+  (Encik/Ex-Wife .012, Museum .011).
+- Checked: `pnpm test`, `pnpm typecheck`. Not played in the live engine.
