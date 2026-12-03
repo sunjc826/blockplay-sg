@@ -381,7 +381,7 @@ each one changes something in play besides a figure in the dossier:
 | Folding brace | Recoil ×0.75, recovery ×1.2, hip cone ×0.75 | `resolveLoadout`, `accessorySpreadScale` |
 | Slide-cut red dot | A 1× dot over the P30's iron sights, which co-witness through the window | `weapon-sight-housings`, `weapon-optics` |
 | Holographic sight | A 1× window with a 65 MOA ring around the dot | the same |
-| 4× prism | A magnified prism with the `prism-chevron` reticle | the same, `scope-reticles` |
+| 4× prism | A magnified prism with the `prism-chevron` reticle, its chevron lit red | the same, `scope-reticles` |
 | Offset dot | A 1× dot at 45° beside the prism. **X** rolls the weapon over onto it and back; the HUD and the scope picture switch with it | `WeaponSight.offset`, `fps-engine` |
 | Pistol scope | A 2.5× long eye-relief scope on a slide-ride mount | `weapon-sight-housings` |
 
@@ -805,7 +805,9 @@ rangefinder fallback. Both are visual adaptations of Leupold's published
 [Mil Dot](https://www.leupold.com/media/EN_2025_Leupold_Catalog.pdf) and
 [TMR](https://www.leupold.com/reticle/tmr) designs: spacing and line weights
 are tuned for small game lenses, not calibrated angular ranging. Neither is
-a claim about these platforms' original factory reticles. The G36, G36K and MG36
+a claim about these platforms' original factory reticles. Both light the inner
+cross red (`SCOPE_GLOW` in `scope-reticles`), as the prism lights its chevron;
+the SAR 21, G36 and match-duplex etchings stay black. The G36, G36K and MG36
 carry the German dual optic: the carry handle is a 3× scope, objective in the
 front leg and eyecup behind the rear block, with a small hooded reflex on top
 (modelled, not aimed through). The G36C swaps it for a short rail handle with

@@ -6,7 +6,7 @@ import { buildSightHousing, windowShape, type SightWindow } from './weapon-sight
 import { createOpticGlass, createScopeBacking, type OpticGlass } from './weapon-glass';
 import type { EnemyOptic } from './enemy-weapon-layout';
 import { enemyOptic } from './enemy-weapon-layout';
-import { scopeReticleFor, scopeReticleGlsl, type ScopeReticle } from './scope-reticles';
+import { scopeReticleFor, scopeReticleGlsl, scopeReticleIlluminated, type ScopeReticle } from './scope-reticles';
 import { createScopeBarrel } from './scope-barrel';
 import { createDepthFocusUniforms, DEPTH_FOCUS_GLSL } from './depth-of-field';
 import { SCOPE_TUBE, limitScopeEye, scopeEyeBox } from './scope-shadow';
@@ -24,6 +24,8 @@ export interface WeaponSight {
   scopeFocus?: ReturnType<typeof createDepthFocusUniforms>;
   /** The etched pattern, for magnified sights only. */
   reticle?: ScopeReticle;
+  /** Whether that pattern's centre is lit red. */
+  illuminated?: boolean;
   /** Eye displacement in lens UVs, used only to shade the outer aperture. */
   scopeEye?: { value: THREE.Vector2 };
   /** The eye box the shadow is drawn with: x is where it turns black, y how far inside that it starts, in lens UVs. */
@@ -110,6 +112,14 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       // The etching sits on a glass plate, so the periphery bend leaves it alone.
       float line = scopeReticle(p, aa) * (1.0 - smoothstep(0.47, 0.49, r));
       diffuseColor.rgb = mix(diffuseColor.rgb, ${reticle === 'accord-ring' ? 'vec3(0.04, 0.46, 0.28)' : 'vec3(0.025, 0.035, 0.028)'}, line);
+      ${scopeReticleIlluminated(reticle) ? `
+      // Illumination: the lit strokes replace the black etching and spill a
+      // faint halo. It sits on the reticle plane, so the eye box shadows it too.
+      float clear = 1.0 - smoothstep(0.47, 0.49, r);
+      float lit = scopeReticleGlow(p, aa) * clear;
+      float halo = scopeReticleGlow(p, aa * 3.0 + 0.004) * clear;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.07, 0.03), lit) + vec3(0.55, 0.04, 0.02) * halo * (1.0 - lit);
+      ` : ''}
       // Alignment moves only the shadow, never the image UVs or the etching.
       // The eye box is one true disc that goes fully black; the renderer limits
       // its travel so the central 44% of the radius stays clear. Only the
@@ -206,7 +216,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
     `);
   };
   const outline = ring ? '-holo-v4-window' : window ? '-window' : '';
-  lensMaterial.customProgramCacheKey = () => magnified ? `scope-reticle-v7-focus-${reticle}` : `reflex-reticle-v7-nv${outline}`;
+  lensMaterial.customProgramCacheKey = () => magnified ? `scope-reticle-v8-focus-${reticle}` : `reflex-reticle-v7-nv${outline}`;
   const lensGeometry = window ? new THREE.ShapeGeometry(windowShape(window), 8) : new THREE.CircleGeometry(radius, 48);
   if (window) {
     const positions = lensGeometry.attributes.position, uvs = lensGeometry.attributes.uv;
@@ -312,7 +322,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     backing.surface.position.copy(main.lens.position); backing.surface.position.z -= .003;
     group.add(backing.surface);
   }
-  const sight: WeaponSight = { reticle, scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision,
+  const sight: WeaponSight = { reticle, illuminated: scopeReticleIlluminated(reticle), scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision,
     reflection: scopeGlass?.reflection ?? housing?.reflection, aimX, roll: 0 };
   // The offset dot is a second sight in its own right: its own lens, glass and
   // place for the eye, mounted turned over by the roll that stands it upright.

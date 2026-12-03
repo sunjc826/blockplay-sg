@@ -27,6 +27,10 @@ import type { EnemyOptic } from './enemy-weapon-layout';
  *   in the manner of fixed-power combat prisms generally rather than any one
  *   model: an open chevron whose apex is the aim, a post under it with
  *   narrowing holdover bars, and short hairlines out to the field stop.
+ *
+ * The better glass lights its centre red (`SCOPE_GLOW`): the prism's chevron,
+ * and the inner cross of the two telescope reticles. The rest of each pattern,
+ * and every other pattern, stays plain black etching.
  */
 export type ScopeReticle = 'g36-zf' | 'sar21-ring' | 'match-duplex' | 'mil-dot' | 'tmr' | 'prism-chevron' | 'accord-ring' | 'accord-corners';
 
@@ -188,5 +192,40 @@ float scopeReticle(vec2 p, float aa) {
 `,
 };
 
-/** Fragment-shader declarations defining `float scopeReticle(vec2 p, float aa)`. */
-export const scopeReticleGlsl = (reticle: ScopeReticle) => HELPERS + PATTERNS[reticle];
+/**
+ * The part of an illuminated pattern that is lit, as `scopeReticleGlow`. Each
+ * lies on strokes the etching already draws, a little heavier than the
+ * telescopes' hairlines so the light reads against a bright picture.
+ */
+const SCOPE_GLOW: Partial<Record<ScopeReticle, string>> = {
+  'prism-chevron': `
+float scopeReticleGlow(vec2 p, float aa) {
+  return max(reticleStroke(reticleSegment(p, vec2(0.0), vec2(-0.034, -0.042)), 0.0048, aa),
+             reticleStroke(reticleSegment(p, vec2(0.0), vec2(0.034, -0.042)), 0.0048, aa));
+}
+`,
+  // The cross inside the first dot on each arm.
+  'mil-dot': `
+float scopeReticleGlow(vec2 p, float aa) {
+  vec2 q = abs(p);
+  return reticleStroke(min(q.x, q.y), 0.0026, aa) * (1.0 - smoothstep(0.042, 0.05, max(q.x, q.y)));
+}
+`,
+  // The cross out to the first whole division, its open intersection kept.
+  'tmr': `
+float scopeReticleGlow(vec2 p, float aa) {
+  vec2 q = abs(p);
+  float reach = max(q.x, q.y);
+  return reticleStroke(min(q.x, q.y), 0.003, aa) * smoothstep(0.002, 0.005, reach) * (1.0 - smoothstep(0.056, 0.064, reach));
+}
+`,
+};
+
+/** Whether the sight lights the centre of this pattern. */
+export const scopeReticleIlluminated = (reticle: ScopeReticle | undefined) => !!reticle && reticle in SCOPE_GLOW;
+
+/**
+ * Fragment-shader declarations defining `float scopeReticle(vec2 p, float aa)`
+ * and, for an illuminated pattern, `float scopeReticleGlow(vec2 p, float aa)`.
+ */
+export const scopeReticleGlsl = (reticle: ScopeReticle) => HELPERS + PATTERNS[reticle] + (SCOPE_GLOW[reticle] ?? '');

@@ -10,6 +10,7 @@ import { itemById } from './armory-catalog';
 import { recoverProxyWeapon } from './proxy-equipment';
 import { QTS_LAUNCHER, QTS_RIFLE } from './weapon-modes';
 import { buildProxyWeapon } from './proxy-weapon-models';
+import { scopeReticleGlsl, scopeReticleIlluminated } from './scope-reticles';
 import { MINI_REFLEX_WINDOW, windowRadius, type SightWindow } from './weapon-sight-housings';
 
 describe('fixed weapon optics', () => {
@@ -270,6 +271,19 @@ it('etches each magnified sight with its own reticle and leaves red dots alone',
   expect(reticleOf({ ...xm8, optic: 'integrated', aimFov: magnifiedFov(3.5) }, 'sharpshooter')).toBe('mil-dot');
   expect(reticleOf(xm8, 'carbine')).toBeUndefined();
   expect(reticleOf(g36, 'c')).toBeUndefined();
+});
+
+it('lights the centre of the prism and telescope reticles only', () => {
+  const lit = (['g36-zf', 'sar21-ring', 'match-duplex', 'mil-dot', 'tmr', 'prism-chevron', 'accord-ring', 'accord-corners'] as const).filter(scopeReticleIlluminated);
+  expect(lit).toEqual(['mil-dot', 'tmr', 'prism-chevron']);
+  for (const reticle of lit) expect(scopeReticleGlsl(reticle)).toContain('float scopeReticleGlow(');
+  expect(scopeReticleGlsl('sar21-ring')).not.toContain('scopeReticleGlow');
+  const sightOf = (weapon: (typeof FPS_WEAPONS)[number]) => {
+    const root = new THREE.Group(), remove = fitWeaponOptic(root, weapon), sight = getWeaponSight(root);
+    remove(); return sight;
+  };
+  expect(sightOf({ ...FPS_WEAPONS[0], optic: 'precision', aimFov: magnifiedFov(4), accessories: { sight: 'prism' } })).toMatchObject({ reticle: 'prism-chevron', illuminated: true });
+  expect(sightOf(FPS_WEAPONS[0])).toMatchObject({ reticle: 'sar21-ring', illuminated: false });
 });
 
 it('exports the SAR scope as a detachable mesh in both shipped assets', () => {

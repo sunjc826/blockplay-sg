@@ -18848,3 +18848,23 @@ noticeable kick in the opening rounds.
   so the catalog's damage copy still holds. Variant recoil deltas apply on top
   (Encik/Ex-Wife .012, Museum .011).
 - Checked: `pnpm test`, `pnpm typecheck`. Not played in the live engine.
+
+## 2026-12-03 Illuminated scope centres
+
+The owner asked for lit centres on some of the higher-tier magnified sights.
+
+- `scope-reticles.ts`: `SCOPE_GLOW` gives three patterns a lit part
+  (`scopeReticleGlow`), and `scopeReticleIlluminated` says which. The prism's
+  chevron (Two Eyes Open, Lepak Position, Bukit Timah), and the inner cross of
+  the `mil-dot` (Foreign Intervention, XM8 Sharpshooter) and `tmr` (Smart
+  Power) telescopes. The SAR 21 ring, G36 ZF and match duplex stay black
+  etching; the QTS-11's green ring is as it was.
+- `weapon-optics.ts`: the scope lens paints the lit strokes red over the
+  etching with a faint halo, before the eye-box shadow, so the shadow still
+  covers it. `WeaponSight.illuminated`. Lens program cache key is now v8.
+- Chosen by pattern, not by catalog tier: a variant gets the light by carrying
+  one of those sights. Always on, same brightness day and night; no switch,
+  no night-vision dimming.
+- Checked: `weapon-optics.test.ts`, `pnpm test`, `pnpm typecheck`, and a still
+  on SwiftShader of the three real fitted lenses over a day and a night
+  picture (a throwaway fixture, not kept). Not seen in the live engine.
