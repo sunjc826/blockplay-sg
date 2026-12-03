@@ -440,8 +440,11 @@ function buildMg4(k: Kit) {
     k.cylinder('gas-tube', .009, gas, 0, .183, -.20 - gas / 2, k.steel, group);
     k.box('gas-block', .03, .05, .03, 0, .195, -.20 - gas, k.dark, group);
     // The barrel's carry handle folds flat, below the sight line.
-    for (const z of [-.29, -.33]) k.rod('barrel-handle-post', new THREE.Vector3(0, y + radius, z), new THREE.Vector3(.04, .268, z), .005, k.steel, group);
-    k.rod('barrel-handle-grip', new THREE.Vector3(.04, .268, -.285), new THREE.Vector3(.04, .268, -.335), .009, k.polymer, group);
+    // Its own node, hinged on the barrel, so it can lift and rattle.
+    const handle = new THREE.Group(); handle.name = 'mg4-inspired__carry-handle'; handle.position.set(0, y + radius, -.31); group.add(handle);
+    const lift = .268 - y - radius;
+    for (const z of [.02, -.02]) k.rod('barrel-handle-post', new THREE.Vector3(0, 0, z), new THREE.Vector3(.04, lift, z), .005, k.steel, handle);
+    k.rod('barrel-handle-grip', new THREE.Vector3(.04, lift, .025), new THREE.Vector3(.04, lift, -.025), .009, k.polymer, handle);
     frontSight(group, sightZ);
     return group;
   };

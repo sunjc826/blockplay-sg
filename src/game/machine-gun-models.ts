@@ -160,8 +160,10 @@ export function buildMachineGun(id: MachineGunId) {
     box('handguard', .072, .055, .17, 0, .175, -.26, polymer);
     for (const side of [-1, 1]) for (let i = 0; i < 5; i++) box('handguard-vent', .003, .015, .014, side * .037, .185, -.20 - i * .027, dark);
     // Side-folded carry handle: connected at the barrel socket, out of the sight window.
-    rod('carry-handle-stem', new THREE.Vector3(.025, .23, -.18), new THREE.Vector3(.085, .285, -.18), .006, steel);
-    cylinder('carry-handle', .012, .11, .085, .285, -.123, polymer);
+    // Its own node, hinged where the stem meets the barrel, so it can lift and rattle.
+    const handle = new THREE.Group(); handle.name = `${id}__carry-handle`; handle.position.set(.025, .23, -.18); root.add(handle);
+    rod('carry-handle-stem', new THREE.Vector3(), new THREE.Vector3(.06, .055, 0), .006, steel, handle);
+    cylinder('carry-handle-grip', .012, .11, .06, .055, .057, polymer, handle);
   }
   mergeStaticParts(root);
   root.add(buildWeaponBipod(id)!);

@@ -87,7 +87,8 @@ export function fitWeaponAccessories(root: THREE.Object3D, weapon: EquippedWeapo
     sling.name = parade ? 'ultimax-canvas-sling' : 'm16-canvas-sling';
     if (parade) sling.scale.z = 1.15;
     const buckle = material('#99834f', .58, .55);
-    mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, parade ? -.05 : -.027, .042, parade ? .207 : .18).rotation.x = -.33;
+    const slide = mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, parade ? -.05 : -.027, .042, parade ? .207 : .18);
+    slide.rotation.x = -.33; slide.name = `${sling.name}-buckle`;
   }
 
   function muzzleDevice(device: MuzzleDevice) {

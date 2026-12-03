@@ -11,6 +11,7 @@ import { ENEMY_WEAPON_LAYOUT, isEnemyWeaponId } from './enemy-weapon-layout';
 import { buildFinger, buildThumb, forearmGeometry, gloveArmourGeometry, palmGeometry } from './fps-viewmodel-hand';
 import { updateMagazineAmmo } from './magazine-ammo';
 import { beltPouchTime, createBeltReload } from './fps-belt-reload';
+import { createLooseParts } from './loose-parts';
 
 /** Metres of sleeve behind each gun hand's wrist. */
 const FOREARM = .62;
@@ -182,7 +183,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   const cover = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-cover`) : undefined;
   const belt = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-belt`) : undefined;
   const controlZ = control.position.z, controlRoll = control.rotation.z;
-  const bipod = createBipodMotion(model, FPS_WEAPONS[index].id);
+  const bipod = createBipodMotion(model, FPS_WEAPONS[index].id), looseParts = createLooseParts(model, FPS_WEAPONS[index].id);
   const pouchReload = createPouchReload(model, left, magazine, sleeve);
   const beltReload = magazine && belt && cover ? createBeltReload(model, magazine, belt, cover, left) : undefined;
   return {
@@ -194,15 +195,17 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     /** How far the belt's loosest round has been shaken from rest, in metres. */
     get beltSway() { return beltReload?.sway ?? null; },
     get beltReload() { return beltReload?.debug ?? null; },
+    /** How far the carrying handle, folded bipod legs and sling are off their rest, in radians. */
+    get looseParts() { return looseParts.state; },
     get bipodDeployment() { return bipod.progress; },
     resetBipod: bipod.reset,
     /** Takes the support hand off the weapon, while the left hand is busy with something else. */
     setSupportHand(on: boolean) { left.visible = on; },
     get aimHeight() { return getWeaponSight(model)?.aimHeight ?? FPS_WEAPONS[index].sightHeight; },
     get aimDepth() { return getWeaponSight(model)?.aimDepth ?? enemy?.aimDepth ?? (index === 2 ? -.52 : index === 3 ? MACHINE_GUN_LAYOUT['mag-inspired'].aimDepth : index === 4 ? MACHINE_GUN_LAYOUT['cis50-inspired'].aimDepth : -.36); },
-    update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number }, reloadStyle: ReloadStyle = 'improved') {
+    update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number; shot?: number }, reloadStyle: ReloadStyle = 'improved') {
       if (ammunition) updateMagazineAmmo(model, ammunition.rounds, ammunition.capacity);
-      bipod.update(bipodInput);
+      bipod.update(bipodInput); looseParts.update(ammunition?.dt, ammunition?.shot, bipod.progress);
       const motionProgress = progress ?? (reload?.magazineOut ? reload.saved : 0);
       // The spawn rack reuses the reload's poses, but has only the one form.
       const style = ready === undefined ? reloadStyle : 'improved', improved = style === 'improved';
@@ -353,7 +356,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     },
     dispose() {
       pistolSlide.forEach(({ part, z }) => { part.position.z = z; });
-      pouchReload.dispose(); beltReload?.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
+      pouchReload.dispose(); beltReload?.dispose(); looseParts.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
       additions.removeFromParent(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); },
   };
 }

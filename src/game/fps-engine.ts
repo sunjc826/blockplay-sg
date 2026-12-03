@@ -3354,14 +3354,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       i === hud.weapon ? { source: source && worldToView ? { ...source, worldToView } : undefined, magazineOut: state.magazineOut === true, pending: !!state.pendingMagazine, capacity: state.pendingMagazine ? specs[i].capacity : magazineCapacity(state, specs[i]), baseCapacity: specs[i].capacity, saved: savedPose } : undefined,
       { rounds: magazineRounds(loadout[i], specs[i]), capacity: magazineCapacity(loadout[i], specs[i]),
         ...(i === hud.weapon && (specs[i].action === 'bolt' || specs[i].feed === 'belt') && loadout[i].cooldown > 0 && !loadout[i].reloadRemaining && !loadout[i].magazineOut
-          ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}), ...(i === hud.weapon && specs[i].feed === 'belt' ? { dt } : {}) }, reloadStyle));
+          ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}), ...(i === hud.weapon ? { dt, shot: hud.shots } : {}) }, reloadStyle));
     if (switching?.phase === 'stow' && loadout[heldFamily].magazineOut) {
       const magazine = weapons[heldFamily].getObjectByName(`${FPS_WEAPONS[heldFamily].id}__magazine`);
       if (magazine) magazine.visible = false;
     }
     if (debugDatasets) canvas.dataset.magazineAmmo = JSON.stringify(weapons[hud.weapon] ? magazineAmmoState(weapons[hud.weapon]) : []);
     if (debugDatasets) canvas.dataset.beltAmmo = JSON.stringify(handling[hud.weapon]?.beltAmmo ?? null);
-    if (debugDatasets) { canvas.dataset.beltFeed = String(handling[hud.weapon]?.beltFeed ?? ''); canvas.dataset.beltSway = String(handling[hud.weapon]?.beltSway ?? ''); }
+    if (debugDatasets) { canvas.dataset.beltFeed = String(handling[hud.weapon]?.beltFeed ?? ''); canvas.dataset.beltSway = String(handling[hud.weapon]?.beltSway ?? ''); canvas.dataset.looseParts = JSON.stringify(handling[hud.weapon]?.looseParts ?? null); }
     if (debugDatasets) canvas.dataset.boltCycle = JSON.stringify(handling[hud.weapon]?.boltCycle ?? null);
     if (debugDatasets) canvas.dataset.beltReload = JSON.stringify(handling[hud.weapon]?.beltReload ?? null);
     if (debugDatasets) canvas.dataset.reloadReach = JSON.stringify(handling[hud.weapon]?.reloadReach ?? null);

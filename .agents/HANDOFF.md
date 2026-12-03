@@ -18786,3 +18786,33 @@ wobble. The feed motion was a fixed curve with every round rigid on it.
   the live engine on SwiftShader with the FN MAG and the .50 (shake rises to
   the cap under fire and dies away after). Seen only as stills, not in motion
   at a real frame rate.
+
+## 2026-12-03 Carrying handles, folded bipod legs and the canvas sling move
+
+Owner asked for hanging and folding parts on the other guns to give them life
+when they fire, in any order.
+
+- `loose-parts.ts` (new): `stepHinge` is a sprung hinge, optionally resting on
+  a stop it can only lift off and bounce back onto. `createLooseParts(model,
+  id)` drives three kinds of part on the held gun; a shot kicks each and the
+  gun's motion in the view reaches them as inertia (`LOOSE_PARTS` to tune).
+  - Carrying handle: FN MAG and MG4. The handle is now its own node,
+    `${id}__carry-handle`, hinged where it meets the barrel (it was merged
+    static detail), and lifts off its stop about the bore axis.
+  - Folded bipod legs: every gun with a bipod. Each leg drops a little from
+    under the barrel and slaps back, the two out of step. Deployed legs stand
+    still. It adds to `fold.rotation.x` after `poseWeaponBipod`, and notices
+    when the bipod has re-posed.
+  - Canvas sling: the existing fitted sling (M16, Ultimax; a bought handling
+    part, not on every gun) swings as one piece about the line between its two
+    ends, with its buckle (now named `…-canvas-sling-buckle`).
+- The engine now passes `dt` and `shot: hud.shots` in the `ammunition` argument
+  for the held gun, whatever its feed. No frame time lays every part at rest.
+- `canvas.dataset.looseParts` (dev datasets).
+- Not done: the sling is rigid (it swings, it does not ripple) and does not
+  collide with arms or the magazine; other guns' handles (G36, XM8, M16) are
+  fixed parts of the receiver and stay so; no dust covers, lanyard or
+  reciprocating handles yet; third-person guns are unchanged.
+- Checked: `loose-parts.test.ts`, `pnpm test`, `pnpm typecheck`, a filmstrip on
+  SwiftShader of the FN MAG, MG4 and a slung M16 at rest and under fire. Stills
+  only; not seen in motion or in the live engine.
