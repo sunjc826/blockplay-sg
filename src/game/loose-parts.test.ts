@@ -5,7 +5,7 @@ import { createWeaponHandling } from './fps-viewmodel';
 import { FPS_WEAPONS } from './fps-rules';
 import { disposeModel } from './armory-visuals';
 import { fitWeaponAccessories } from './weapon-accessory-models';
-import { LOOSE_PARTS, stepHinge } from './loose-parts';
+import { boltStroke, LOOSE_PARTS, stepHinge } from './loose-parts';
 
 const dt = 1 / 60, family = (id: string) => FPS_WEAPONS.findIndex(spec => spec.id === id);
 function held(id: string, fit?: (model: THREE.Group) => void) {
@@ -32,7 +32,7 @@ for (const id of ['mag-inspired', 'mg4-inspired']) it(`${id}: the folded carryin
   expect(handle).toBeDefined(); expect(legs.length).toBe(id === 'mag-inspired' ? 2 : 0);
   const restHandle = handle.rotation.z, restLegs = legs.map(leg => leg.rotation.x);
   for (let i = 0; i < 10; i++) f.frame();
-  expect(f.handling.looseParts).toEqual({ handle: 0, legs: [0, 0], sling: null });
+  expect(f.handling.looseParts).toEqual({ handle: 0, legs: [0, 0], sling: null, cover: null });
   let handlePeak = 0; const legPeaks = [0, 0];
   for (let shot = 0; shot < 4; shot++) for (let i = 0; i < 6; i++) {
     f.frame(i === 0);
@@ -45,7 +45,7 @@ for (const id of ['mag-inspired', 'mg4-inspired']) it(`${id}: the folded carryin
   if (legs.length) expect(legPeaks[0]).not.toBeCloseTo(legPeaks[1], 4);
   for (let i = 0; i < 300; i++) f.frame();
   expect(handle.rotation.z).toBe(restHandle); legs.forEach((leg, n) => expect(leg.rotation.x).toBeCloseTo(restLegs[n], 12));
-  expect(f.handling.looseParts).toEqual({ handle: 0, legs: [0, 0], sling: null });
+  expect(f.handling.looseParts).toEqual({ handle: 0, legs: [0, 0], sling: null, cover: null });
   // Mid-rattle, a frame without time (the gun put away) lays everything back.
   f.frame(true); f.frame(); expect(f.handling.looseParts.handle).toBeGreaterThan(0);
   f.frame(false, 0);
@@ -95,4 +95,39 @@ for (const id of ['m16-inspired']) it(`${id}: a fitted canvas sling swings on it
   for (let i = 0; i < 6; i++) { f.model.position.x = i % 2 ? .02 : 0; f.model.updateMatrixWorld(true); f.frame(); }
   expect(Math.abs(f.handling.looseParts.sling!)).toBeGreaterThan(.005);
   f.done(); undress();
+});
+
+it('the M16\'s ejection-port cover is shut until the first shot, flies open and shivers on later ones', () => {
+  const id = 'm16-inspired', f = held(id), cover = f.model.getObjectByName(`${id}__dust-cover`)!, shut = cover.rotation.z;
+  for (let i = 0; i < 20; i++) f.frame();
+  expect(cover.rotation.z).toBe(shut); expect(f.handling.looseParts.cover).toEqual({ open: false, angle: 0 });
+  f.frame(true); expect(f.handling.looseParts.cover!.open).toBe(true);
+  const open = shut - LOOSE_PARTS.cover.open;
+  for (let i = 0; i < 120; i++) { f.frame(); expect(cover.rotation.z).toBeGreaterThanOrEqual(open - 1e-12); expect(cover.rotation.z).toBeLessThanOrEqual(shut + 1e-12); }
+  expect(cover.rotation.z).toBe(open);
+  // It stays open; another shot only makes it shiver against its stop.
+  let lift = 0; f.frame(true);
+  for (let i = 0; i < 6; i++) { f.frame(); lift = Math.max(lift, cover.rotation.z - open); }
+  expect(lift).toBeGreaterThan(.02); expect(lift).toBeLessThan(.5);
+  for (let i = 0; i < 120; i++) f.frame();
+  expect(cover.rotation.z).toBe(open);
+  f.done(); expect(cover.rotation.z).toBe(shut);
+});
+
+it('a bolt is thrown back fast and runs home, once per shot', () => {
+  expect(boltStroke(0)).toBe(0); expect(boltStroke(.021)).toBeCloseTo(1, 6); expect(boltStroke(.07)).toBe(0); expect(boltStroke(Infinity)).toBe(0); expect(boltStroke(-1)).toBe(0);
+  for (let t = .001; t < .07; t += .003) { expect(boltStroke(t)).toBeGreaterThan(0); expect(boltStroke(t)).toBeLessThanOrEqual(1); }
+});
+
+for (const id of ['ff-scar-l', 'ff-scar-h', 'p30-inspired', 'm16-inspired']) it(`${id}: the charging handle ${id === 'm16-inspired' ? 'stays put' : 'travels with the bolt'} when it fires`, () => {
+  const f = held(id), step = 1 / 240, moves = id !== 'm16-inspired';
+  const slide = id === 'p30-inspired' ? f.model.getObjectByName(`${id}__slide`)! : undefined, slideHome = slide?.position.z ?? 0;
+  for (let i = 0; i < 10; i++) f.frame(false, step);
+  expect(f.handling.actionTravel).toBe(0);
+  let back = 0, slideBack = 0; f.frame(true, step);
+  for (let i = 0; i < 40; i++) { f.frame(false, step); back = Math.max(back, f.handling.actionTravel); if (slide) slideBack = Math.max(slideBack, slide.position.z - slideHome); }
+  if (moves) { expect(back).toBeGreaterThan(.02); expect(back).toBeLessThan(.07); } else expect(back).toBe(0);
+  if (slide) expect(slideBack).toBeCloseTo(back, 9);
+  expect(f.handling.actionTravel).toBe(0); if (slide) expect(slide.position.z).toBe(slideHome);
+  f.done();
 });

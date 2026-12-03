@@ -11,7 +11,7 @@ import { ENEMY_WEAPON_LAYOUT, isEnemyWeaponId } from './enemy-weapon-layout';
 import { buildFinger, buildThumb, forearmGeometry, gloveArmourGeometry, palmGeometry } from './fps-viewmodel-hand';
 import { updateMagazineAmmo } from './magazine-ammo';
 import { beltPouchTime, createBeltReload } from './fps-belt-reload';
-import { createLooseParts } from './loose-parts';
+import { boltStroke, createLooseParts, RECIPROCATING } from './loose-parts';
 
 /** Metres of sleeve behind each gun hand's wrist. */
 const FOREARM = .62;
@@ -183,6 +183,9 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   const cover = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-cover`) : undefined;
   const belt = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-belt`) : undefined;
   const controlZ = control.position.z, controlRoll = control.rotation.z;
+  // A handle fixed to the bolt, or a pistol's slide, is thrown back by every shot.
+  const reciprocates = RECIPROCATING.has(FPS_WEAPONS[index].id), cycleSeconds = Math.min(.075, FPS_WEAPONS[index].interval * .8);
+  let shotAge = Infinity, lastShot: number | undefined;
   const bipod = createBipodMotion(model, FPS_WEAPONS[index].id), looseParts = createLooseParts(model, FPS_WEAPONS[index].id);
   const pouchReload = createPouchReload(model, left, magazine, sleeve);
   const beltReload = magazine && belt && cover ? createBeltReload(model, magazine, belt, cover, left) : undefined;
@@ -197,6 +200,8 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     get beltReload() { return beltReload?.debug ?? null; },
     /** How far the carrying handle, folded bipod legs and sling are off their rest, in radians. */
     get looseParts() { return looseParts.state; },
+    /** How far back the charging handle or slide stands from its seat, in metres. */
+    get actionTravel() { return control.position.z - controlZ; },
     get bipodDeployment() { return bipod.progress; },
     resetBipod: bipod.reset,
     /** Takes the support hand off the weapon, while the left hand is busy with something else. */
@@ -242,6 +247,9 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       const cycle = manualBolt && progress === null && ready === undefined && ammunition?.cycle !== undefined ? boltCycleMotion(ammunition.cycle) : undefined;
       const strokeLength = index === 2 ? .035 : .075;
       const stroke = (cycle?.travel ?? motion.action) * strokeLength;
+      if (ammunition?.shot !== undefined && lastShot !== undefined && ammunition.shot > lastShot) shotAge = 0; else shotAge += ammunition?.dt ?? Infinity;
+      lastShot = ammunition?.shot;
+      const boltBack = reciprocates && progress === null && ready === undefined ? boltStroke(shotAge, cycleSeconds) * strokeLength * .8 : 0;
       const cockTime = ready === undefined ? (empty && progress !== null ? motionProgress * reloadLength(empty) : 0)
         : readyClock(ready);
       const flick = cockingHandRelease(releaseFlick ? cockTime : 0, style), topFlick = improved && side === 'top', flung = improved ? flick.open : 0;
@@ -346,12 +354,12 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
         }
         thumb.position.copy(pistolThumbHome).lerp(new THREE.Vector3(.02, -.064, -.025), clasp);
         thumb.rotation.z *= 1 - clasp;
-        pistolSlide.forEach(({ part, z }) => { part.position.z = z + stroke; });
+        pistolSlide.forEach(({ part, z }) => { part.position.z = z + stroke + boltBack; });
       }
       // The CIS 50's spade grips are thin, and fired with the thumbs: every finger closes right round them.
       const rightHeld = holdGrip(right), leftHeld = holdGrip(left), spade = index === 4;
       curlFingers(right, 0, spade ? 0 : rightHeld, spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
-      control.position.z = controlZ + stroke;
+      control.position.z = controlZ + stroke + boltBack;
       control.rotation.z = controlRoll - (cycle?.lift ?? (manualBolt ? motion.action : 0)) * .9;
     },
     dispose() {

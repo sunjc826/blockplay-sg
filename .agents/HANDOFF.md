@@ -18816,3 +18816,23 @@ when they fire, in any order.
 - Checked: `loose-parts.test.ts`, `pnpm test`, `pnpm typecheck`, a filmstrip on
   SwiftShader of the FN MAG, MG4 and a slung M16 at rest and under fire. Stills
   only; not seen in motion or in the live engine.
+
+## 2026-12-03 Dust cover, travelling charging handles and the pistol slide
+
+Carried on from the loose parts above, at the owner's go-ahead.
+
+- M16: an ejection port and sprung cover on the right of the receiver
+  (`m16-inspired__dust-cover`, a group hinged on the port's lower edge). It is
+  shut until the first shot, falls open against its stop with a bounce, stays
+  open and shivers on each later shot (`LOOSE_PARTS.cover`). A new handling
+  (a new round) starts shut. Only the M16 has one: the SCAR has no port cover.
+- `RECIPROCATING` in `loose-parts.ts`: the SCAR-L, SCAR-H and Mk 20 charging
+  handles and the P30's slide are thrown back by every shot and run home
+  (`boltStroke`, 75 ms or 0.8 of the shot interval if shorter; 60 mm on the
+  rifles, 28 mm on the pistol). It rides on top of the reload's own stroke and
+  is off during a reload or the ready rack. `handling.actionTravel` reads it.
+- Not done: no slide lock-back on the pistol's last round; the QBZ-family and
+  other handles are left fixed (not sure enough which reciprocate).
+- Checked: `loose-parts.test.ts`, `pnpm test`, `pnpm typecheck`, and stills on
+  SwiftShader of the three before, 20 ms after and well after a shot. Not seen
+  in motion or in the live engine.

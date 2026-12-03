@@ -25,9 +25,19 @@ export const LOOSE_PARTS = {
   leg: { frequency: 4.5, damping: .08, limit: .16, bounce: .55, kick: 2.6, inertia: 4 },
   /** A slack sling swings about the line between its two swivels, slowly. */
   sling: { frequency: 1.5, damping: .07, limit: .7, kick: 2, inertia: 9 },
+  /** A sprung ejection-port cover: thrown open by the first shot, then shivering against its stop. */
+  cover: { frequency: 8, damping: .2, limit: 3, bounce: .25, kick: 8, open: 2.7 },
   maxAcceleration: 140,
 } as const;
 const scatter = (i: number, n: number) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+
+/** Guns whose charging handle (or slide) is fixed to the bolt and travels with it on every shot. */
+export const RECIPROCATING: ReadonlySet<string> = new Set(['p30-inspired', 'ff-scar-l', 'ff-scar-h', 'ff-longwatch']);
+/** Where the bolt is `age` seconds after a shot, 0 to 1 of its travel: thrown back fast, run home slower. */
+export function boltStroke(age: number, seconds = .07) {
+  const t = age / seconds; if (!(t >= 0) || t >= 1) return 0;
+  return t < .3 ? 1 - (1 - t / .3) ** 2 : .5 + .5 * Math.cos(Math.PI * (t - .3) / .7);
+}
 
 /**
  * The loose parts of a held gun: its folded carrying handle, its folded bipod
@@ -37,6 +47,9 @@ const scatter = (i: number, n: number) => { const x = Math.sin(i * 127.1 + n * 3
 export function createLooseParts(model: THREE.Object3D, id: string) {
   const handles: { node: THREE.Object3D; rest: number; hinge: Hinge }[] = [];
   model.traverse(node => { if (node.name === `${id}__carry-handle`) handles.push({ node, rest: node.rotation.z, hinge: { angle: 0, speed: 0 } }); });
+  // Measured back from fully open, so the open stop is the hinge's rest.
+  const coverNode = model.getObjectByName(`${id}__dust-cover`), cover = { hinge: { angle: 0, speed: 0 }, open: false, rest: coverNode?.rotation.z ?? 0 };
+  const poseCover = () => { if (coverNode) coverNode.rotation.z = cover.open ? cover.rest - LOOSE_PARTS.cover.open + cover.hinge.angle : cover.rest; };
   const legs = (['left', 'right'] as const).map(side => ({ side, node: undefined as THREE.Object3D | undefined, written: 0, hinge: { angle: 0, speed: 0 } }));
   let bipodRevision: unknown = {}, fittings: THREE.Object3D | undefined | null = null;
   const sling = { parts: [] as { node: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion }[], pivot: new THREE.Vector3(), axis: new THREE.Vector3(0, 0, 1), hinge: { angle: 0, speed: 0 } };
@@ -84,12 +97,14 @@ export function createLooseParts(model: THREE.Object3D, id: string) {
       leg.hinge.angle = leg.hinge.speed = 0; leg.written = leg.node?.rotation.x ?? 0;
     }
     if (sling.hinge.angle || sling.hinge.speed) { sling.hinge.angle = sling.hinge.speed = 0; poseSling(); }
+    cover.hinge.angle = cover.hinge.speed = 0; poseCover();
     tracked = false;
   }
 
   return {
     /** Current lift of each part off its rest, in radians: for tests and the dev overlay. */
-    get state() { return { handle: handles.reduce((most, handle) => Math.max(most, handle.hinge.angle), 0), legs: legs.map(leg => leg.hinge.angle), sling: sling.parts.length ? sling.hinge.angle : null }; },
+    get state() { return { handle: handles.reduce((most, handle) => Math.max(most, handle.hinge.angle), 0), legs: legs.map(leg => leg.hinge.angle), sling: sling.parts.length ? sling.hinge.angle : null,
+      cover: coverNode ? { open: cover.open, angle: cover.hinge.angle } : null }; },
     /**
      * `shot` is a count that rises with each round fired; `bipod` is how far the legs are deployed.
      * Run it after the bipod has been posed. Without frame time everything lies at rest.
@@ -126,12 +141,17 @@ export function createLooseParts(model: THREE.Object3D, id: string) {
         }
         leg.node.rotation.x = leg.written = base + leg.hinge.angle;
       });
+      if (coverNode) {
+        if (fired && !cover.open) { cover.open = true; cover.hinge.angle = LOOSE_PARTS.cover.open; cover.hinge.speed = 0; }
+        else if (fired) cover.hinge.speed += LOOSE_PARTS.cover.kick * (.7 + .3 * scatter(17, shots));
+        stepHinge(cover.hinge, dt, LOOSE_PARTS.cover); poseCover();
+      }
       if (sling.parts.length) {
         if (fired) sling.hinge.speed += LOOSE_PARTS.sling.kick * (.35 + .65 * scatter(11, shots));
         stepHinge(sling.hinge, dt, LOOSE_PARTS.sling, push.x * LOOSE_PARTS.sling.inertia);
         poseSling();
       }
     },
-    dispose() { rest(); },
+    dispose() { rest(); cover.open = false; poseCover(); },
   };
 }

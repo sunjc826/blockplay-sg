@@ -45,6 +45,11 @@ export function buildM16() {
   box(root, .018, .083, .016, steel, 0, .23, -.391);
   box(root, .007, .033, .008, dark, 0, .2795, -.391).name = id + '__front-sight';
   box(root, .063, .012, .017, dark, 0, .216, .142).name = id + '__charging-handle';
+  // Ejection port on the right of the receiver, and its sprung cover: shut until
+  // the first shot throws it open, hinged along the port's lower edge.
+  box(root, .002, .017, .05, dark, .0288, .19, .016);
+  const cover = new THREE.Group(); cover.name = id + '__dust-cover'; cover.position.set(.0302, .1805, .016); root.add(cover);
+  box(cover, .0022, .02, .054, steel, 0, .0098, 0); box(cover, .0034, .004, .02, dark, .0006, .017, 0);
   for (const [name, x, y, z] of [['muzzle', 0, .188, -.59], ['eject', .031, .185, .016]] as const) {
     const node = new THREE.Object3D(); node.name = id + '__socket_' + name; node.position.set(x, y, z); root.add(node);
   }
