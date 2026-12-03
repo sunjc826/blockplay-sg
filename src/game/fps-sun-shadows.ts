@@ -68,6 +68,8 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     get enabled() { return enabled; },
     /** Meshes flagged to throw and take shadows so far. */
     get casters() { return casters; },
+    /** Flags casters added since the last periodic rescan, for a caller about to draw them. */
+    scan() { if (enabled) scan(); },
     /**
      * Turns shadows on or off and centres the frustum a little ahead of the
      * camera. `direction` points towards the light. Call once a frame, before

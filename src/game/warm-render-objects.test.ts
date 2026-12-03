@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { compileSettled, withWarmRenderObjects } from './warm-render-objects';
+import { compileSettled, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
 
 it.each([false, true])('submits dormant renderables and restores state, including on error: %s', fail => {
   const root = new THREE.Group(); root.visible = false;
@@ -51,4 +51,16 @@ describe('compileSettled', () => {
       await vi.advanceTimersByTimeAsync(200); expect(settled).toBe(true);
     } finally { vi.useRealTimers(); }
   });
+});
+
+it.each([false, true])('draws with every shadow caster unculled and restores culling, including on error: %s', fail => {
+  const scene = new THREE.Scene(), caster = new THREE.Mesh(), plain = new THREE.Mesh(), already = new THREE.Mesh();
+  caster.castShadow = already.castShadow = true; already.frustumCulled = false; scene.add(caster, plain, already);
+  const draw = vi.fn(() => {
+    expect([caster.frustumCulled, plain.frustumCulled, already.frustumCulled]).toEqual([false, true, false]);
+    if (fail) throw Error('lost context');
+  });
+  if (fail) expect(() => withShadowCastersUnculled(scene, draw)).toThrow('lost context'); else withShadowCastersUnculled(scene, draw);
+  expect(draw).toHaveBeenCalledOnce();
+  expect([caster.frustumCulled, plain.frustumCulled, already.frustumCulled]).toEqual([true, true, false]);
 });

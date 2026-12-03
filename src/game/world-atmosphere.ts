@@ -156,7 +156,7 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
      * when this district draws a gradient sky; null otherwise (the plain clear colour applies).
      */
     lensSky(graded: boolean) { return look ? look.skyAtSun(graded ? scene.userData.colorGrade as ColorGrade : null, lensSky) : null; },
-    update(dt: number, camera: THREE.Camera, now = Date.now()) {
+    update(dt: number, camera: THREE.Camera, now = Date.now(), ground?: { x: number; z: number }) {
       if (disposed) return;
       waterX = NaN; // The water moves: an answer is only good within the frame.
       const settings = getEnvironmentSettings();
@@ -186,7 +186,7 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
       sunRays.sunlight = sunlight; sunRays.reduced = reduced; sunRays.moon = moonRayAmount(lighting.elevation);
       const time = (now % 3600_000) / 1000, trees = treeWindTime(scene);
       if (trees !== treeClock) gustClock = treeClock = trees; else gustClock += step;
-      scene.userData.groundCover?.grass.update(camera, gustClock, reduced, coarsePointer?.matches ?? false, getGraphicsSettings().grassDetail, wind, GRASS_LAYOUT_BUDGET);
+      scene.userData.groundCover?.grass.update(camera, gustClock, reduced, coarsePointer?.matches ?? false, getGraphicsSettings().grassDetail, wind, GRASS_LAYOUT_BUDGET, ground);
       driftWeather.wind = wind; driftWeather.rain = wetness; driftWeather.sun = sunlight; driftWeather.night = night;
       driftWeather.reduced = reduced; driftWeather.detail = getGraphicsSettings().grassDetail; driftWeather.mobile = coarsePointer?.matches ?? false;
       drift?.update(time, driftWeather, exposurePoint);

@@ -34,6 +34,21 @@ export function withWarmRenderObjects(roots: readonly THREE.Object3D[], draw: ()
 }
 
 /**
+ * Draws with every shadow caster under `root` inside the sun's frustum, whatever it covers. `renderer.compile`
+ * builds no depth programs: three makes each on the frame a caster of its kind first falls inside the shadow
+ * camera, and blocks on the link. The caller asks for the shadow pass (`shadowMap.needsUpdate`).
+ */
+export function withShadowCastersUnculled(root: THREE.Object3D, draw: () => void) {
+  const culled: THREE.Object3D[] = [];
+  try {
+    root.traverse(object => { if (object.castShadow && object.frustumCulled) { culled.push(object); object.frustumCulled = false; } });
+    draw();
+  } finally {
+    for (const object of culled) object.frustumCulled = true;
+  }
+}
+
+/**
  * `renderer.compileAsync`, but one that always ends. Three's own reads each waiting material's program inside a
  * timer, and a material disposed in the meantime has none: the timer throws, nothing checks again, and the promise
  * never settles, which leaves the loading screen up for good. A material without a program has nothing left to

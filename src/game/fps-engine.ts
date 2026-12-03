@@ -5,7 +5,7 @@ import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-a
 import { buildWhiteHorse } from './mobility-models';
 import type { wallPeekCommentary } from './streamer-wall-peek';
 import { sectorTravelPoint, sectorApproach, placeTravelPoint } from './pilot-sector';
-import { compileSettled, withWarmRenderObjects } from './warm-render-objects';
+import { compileSettled, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
 import { createAmmoPlacementQueue, type AmmoPlacement, type AmmoPlacementSource } from './ammo-placement';
 import { createPickupViewmodel } from './fps-pickup-viewmodel';
 import { createAmmoPlacementViewmodel } from './fps-ammo-placement';
@@ -5516,7 +5516,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     rangeFigures?.update(realDt, camera.position);
     // Shadows move the sun's target first; the atmosphere then places the sun from it.
     lightView(realDt);
-    atmosphere.update(dt, camera);
+    // From overhead the grass is laid out where the view will land, not under the camera.
+    atmosphere.update(dt, camera, undefined, overviewActive() || deploymentIntro.active ? position : undefined);
     if (debugDatasets) canvas.dataset.rain = JSON.stringify(atmosphere.root.userData.rain);
     // The overview's altitude must not turn a ground-level weather preset into
     // an opaque sheet. Restore the exact world fog after this presentation pass.
@@ -5676,6 +5677,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // The real figures only arrive after this.
     const removeFigures = options.arena ? standInFigures(world.scene, camera.getWorldPosition(new THREE.Vector3()).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 6)) : null;
     patchMaterials();
+    // The stand-ins arrived after this frame's caster scan.
+    sunShadows.scan();
     const targetVisibility = targets.map(t => t.root.visible); targets.forEach(t => t.root.visible = true);
     const previous = renderer.getRenderTarget(), offscreen = new THREE.WebGLRenderTarget(1, 1), compiling: Promise<unknown>[] = [];
     for (const target of [null, offscreen]) {
@@ -5695,13 +5698,18 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (!disposed) {
         // Hidden viewmodels and empty effect pools compile but never draw in the
         // aerial overview. Pay their first-use checks/uploads here, not on reveal.
-        withWarmRenderObjects([rig, playerBody.root, effects.root], () => {
+        // Grass has no instances until the view comes down to it, a quarter of a second into the descent.
+        const grass = world.scene.userData.groundCover?.grass as { mesh: THREE.Object3D; farMesh: THREE.Object3D; sward?: THREE.Object3D } | undefined;
+        const dormant = [rig, playerBody.root, effects.root, grass?.mesh, grass?.farMesh, grass?.sward].filter((root): root is THREE.Object3D => !!root);
+        withWarmRenderObjects(dormant, () => withShadowCastersUnculled(world.scene, () => {
+          // The first render draws the sun's depth pass with every caster in it.
+          if (sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
           for (const target of [offscreen, null]) {
             renderer.setRenderTarget(target); renderer.clear();
             renderer.render(world.scene, camera);
             renderer.clearDepth(); renderer.render(viewScene, viewCamera);
           }
-        });
+        }));
         // Stand-in materials are disposed below; retain their programs before
         // removing the last owner, for the real arena figures that arrive later.
         keepShadersLinked();

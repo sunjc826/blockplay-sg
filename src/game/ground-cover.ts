@@ -562,7 +562,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
     });
   };
   const centre = (on: Layer, value: number) => Math.floor(value / on.grid) * on.grid + on.grid / 2;
-  let job: ((deadline: number) => boolean) | undefined;
+  let job: ((deadline: number) => boolean) | undefined, jobX = 0, jobZ = 0;
   return {
     mesh, farMesh, sward,
     get radius() { return farReach.value; },
@@ -571,11 +571,14 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
      * `budget` is how many milliseconds of laying out a call may do. Each layer is laid out again when the viewer
      * crosses into another of its squares, which takes tens of milliseconds at the dense settings: with a budget
      * that is spread over the following frames (the layers reach a few metres past what the shader shows, so the
-     * old layout serves meanwhile). Without one, and after a jump or a change of quality, it is done at once. */
-    update(camera: THREE.Camera, seconds: number, reduced: boolean, mobile = false, detail: WorldDetail = 'low', windSpeed = 0, budget?: number) {
+     * old layout serves meanwhile). Without one, and after a jump or a change of quality, it is done at once.
+     * `ground` lays the grass out round that point instead of under the camera, for a camera far overhead that is
+     * on its way down to it: nothing of the layout shows from there, so even a jump keeps to the budget. */
+    update(camera: THREE.Camera, seconds: number, reduced: boolean, mobile = false, detail: WorldDetail = 'low', windSpeed = 0, budget?: number, ground?: { x: number; z: number }) {
       if (disposed) return;
       wind.value = reduced ? 0 : grassWindLean(windSpeed);
       camera.getWorldPosition(cameraPosition); eye.value.copy(cameraPosition); time.value = reduced ? 0 : seconds;
+      if (ground) { cameraPosition.x = ground.x; cameraPosition.z = ground.z; }
       const quality = `${detail}:${reduced}:${mobile}`, profile = grassDetail(detail, reduced, mobile), lawnProfile = swardDetail(detail, reduced, mobile);
       reach.value = nearReach.value = profile.near; farReach.value = profile.radius;
       band.value = grassFadeBand(profile.near, !profile.farLimit); farBand.value = grassFadeBand(profile.radius, true);
@@ -595,9 +598,11 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
       // Further behind than one square (a vehicle at speed), the layout may take a larger share of the frame.
       const behind = Math.max(...layers.map(on => Math.max(Math.abs(on.x - cameraPosition.x), Math.abs(on.z - cameraPosition.z)) / on.grid));
       let deadline = budget === undefined ? Infinity : performance.now() + budget * Math.min(4, Math.max(1, behind));
-      if (layers.some(far)) { deadline = Infinity; job = undefined; }
+      // A jump is laid out at once. Towards a point the camera is not at, it keeps to the budget over the frames that
+      // follow, and only a further jump of the point drops the layout under way.
+      if (layers.some(far) && (!ground || Math.abs(jobX - cameraPosition.x) > 24 || Math.abs(jobZ - cameraPosition.z) > 24)) { if (!ground) deadline = Infinity; job = undefined; }
       for (;;) {
-        if (!job) { const next = layers.find(stale); if (!next) break; job = start(next); }
+        if (!job) { const next = layers.find(stale); if (!next) break; job = start(next); jobX = cameraPosition.x; jobZ = cameraPosition.z; }
         if (!job(deadline)) break;
         job = undefined;
       }

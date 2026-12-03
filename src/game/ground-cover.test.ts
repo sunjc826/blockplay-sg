@@ -231,3 +231,23 @@ for (const id of ['queenstown', 'botanic-gardens', 'sentosa'] as const) it(`${id
     expect(differ / checked).toBeLessThan(.002);
   } finally { world.dispose(); }
 }, 30000);
+
+it('lays grass out round a given point for a camera far overhead, and keeps a jump there within the budget', () => {
+  const grass = createGrass(new THREE.Scene(), { minX: -400, maxX: 400, minZ: -400, maxZ: 400 }, () => 0), camera = new THREE.PerspectiveCamera();
+  camera.position.set(300, 900, -250);
+  const now = vi.spyOn(performance, 'now');
+  try {
+    // Every row takes a "millisecond", so a budgeted call does one or a few rows and stops.
+    let clock = 0; now.mockImplementation(() => clock++);
+    grass.update(camera, 0, false, false, 'high', 0, 1.2, { x: 40, z: 60 });
+    expect(grass.mesh.count).toBe(0);
+    for (let frame = 0; frame < 2000 && !grass.farMesh.count; frame++) grass.update(camera, 0, false, false, 'high', 0, 1.2, { x: 40, z: 60 });
+    expect(grass.mesh.count).toBeGreaterThan(500); expect(grass.farMesh.count).toBeGreaterThan(500);
+    expect(grass.mesh.position.x).toBe(42); expect(grass.mesh.position.z).toBe(62);
+    // The shader still fades from the real eye.
+    expect((grass.mesh.material as THREE.Material).userData.shader?.uniforms.grassEye.value.x ?? 300).toBe(300);
+    // Without the point, the same jump is laid out at once under the camera.
+    grass.update(camera, 1, false, false, 'high', 0, 1.2);
+    expect(grass.mesh.position.x).toBe(302); expect(grass.farMesh.position.z).toBe(-250);
+  } finally { now.mockRestore(); grass.dispose(); }
+});

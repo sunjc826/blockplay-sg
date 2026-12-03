@@ -18868,3 +18868,36 @@ The owner asked for lit centres on some of the higher-tier magnified sights.
 - Checked: `weapon-optics.test.ts`, `pnpm test`, `pnpm typecheck`, and a still
   on SwiftShader of the three real fitted lenses over a day and a night
   picture (a throwaway fixture, not kept). Not seen in the live engine.
+
+## 2026-12-03 Descent hitch: grass first use and sun-shadow depth shaders
+
+The owner asked why the first descent into a map always hitches when every
+shader should be loaded. Measured on Queenstown's expedition entry, default
+settings, headless Chrome on the real GPU with the shader disk cache off.
+
+- Cause 1, the visible hitch: the three grass programs were compiled at load
+  but never drawn. The grass meshes are empty and hidden until laid out round
+  the camera, and the warm draw only forced the gun, body and effects. The
+  descent's sideways slide to the spawn gave the grass its first instances
+  about 250 ms in, and three's first-use check blocked that frame (50 to 86 ms
+  callbacks). The same slide counted as a jump, so the layout ran unbudgeted.
+- Cause 2: `renderer.compile` builds no depth programs, so eight sun-shadow
+  depth programs linked during the descent as casters entered the frustum.
+- `warmShaders` now adds the grass meshes to the warm draw, and draws it inside
+  `withShadowCastersUnculled` (new, `warm-render-objects.ts`) with the shadow
+  pass requested, after `sunShadows.scan()` (new) flags the arena stand-ins.
+- `createGrass().update` takes a `ground` point: from the overview and during
+  the descent the engine lays the grass out round the player's position, within
+  the frame budget even after a jump (`atmosphere.update`'s fourth argument).
+- After: worst descent callback 18.5 ms, worst frame gap 33 ms (was 67 to 83),
+  no grass first use, depth links 8 down to 1. One run of two; the other probe
+  run failed to start and was not repeated.
+- Not done: one depth program still links mid-descent (a double-sided,
+  colourless instanced "Reactive prop instances" batch, about 1 ms here), and
+  two `MeshBasicMaterial` programs still link when the gun appears. The click
+  itself still spends about 120 ms creating the audio contexts, and the first
+  frames after landing can spike as the arena simulation starts.
+  `scripts/fps-hitch-smoke.mjs` runs with shadows and occlusion off and cannot
+  see any of this.
+- Checked: `pnpm test`, `pnpm typecheck`, the probe above. Dev build on this
+  VM's GPU only; not measured on other hardware or on the deployed site.
