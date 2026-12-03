@@ -18937,3 +18937,25 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   GPU process keeps pipelines across tabs), and start the profiler well before
   the moment of interest.
 - Checked: `pnpm test`, `pnpm typecheck`, the probe before and after.
+
+## 2026-12-04 Landing stall: the open-world HUD mounts under the deployment map
+
+- `ExpeditionGame` mounted most of its HUD on `playing`, so the browser
+  composited it for the first time on the landing frame. It now mounts while
+  the landing zone is being chosen and through the descent, in a warming state:
+  `data-warming` gives each piece `opacity:.01` and no pointer events, and
+  `inert` keeps it out of focus and the accessibility tree. The second HUD
+  block has a `display:contents` wrapper (`.fps-hud-set`); the map and sector
+  inside `FpsHudLayout` take the attribute on `.fps-hud-navigation`, because
+  that container's rules use child selectors a wrapper would break.
+- Cold Chrome, two runs each. Before: one 167 to 233 ms stall after landing.
+  Mounted at the start of the descent: landing 67 ms, but the same stall (158 ms
+  `ApplyBackpressure`, with a WebGL status read queued behind it) 20 ms into
+  the descent. Mounted under the deployment map: descent 50 ms and landing 50 ms
+  at most. Where the stall went on the overview screen was not looked for; the
+  3 s before the click showed 67 to 83 ms at most.
+- Opacity 0 would not do: Chrome skips drawing fully transparent layers.
+- Only the open world. `FpsGame` (training and matches) still mounts its HUD on
+  `playing` and was not measured.
+- Checked: `pnpm test`, `pnpm typecheck`, screenshots of the overview (nothing
+  shows through) and of play (HUD as before). No browser smoke was run.

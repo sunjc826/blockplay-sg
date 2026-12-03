@@ -8,10 +8,10 @@ import { FpsHealthLine } from './FpsVitals';
 import './fps-hud-layout.css';
 
 /** Navigation and speech share available space rather than fixed screen offsets. */
-export default function FpsHudLayout({ hud, history = false, children }: { hud: FpsHud; history?: boolean; children: ReactNode }) {
+export default function FpsHudLayout({ hud, history = false, warming = false, children }: { hud: FpsHud; history?: boolean; warming?: boolean; children: ReactNode }) {
   return <div className="fps-hud-layout">
     <FpsHealthLine hud={hud} />
-    <div className="fps-hud-navigation">
+    <div className="fps-hud-navigation" data-warming={warming || undefined} inert={warming}>
       {children}
       {history && hud.phase === 'playing' && <FpsCommsLog entries={hud.comms} />}
     </div>

@@ -89,3 +89,6 @@
   .fps-subtitles .fps-chatter p:nth-last-child(n+2){display:none}
   .fps-subtitles .fps-radio-message>p{font-size:10px}
 }
+/* Mounted early for the descent: drawn, so the compositor builds its pipelines, but not seen or reachable. */
+.fps-hud-set{display:contents}
+.fps-hud-set[data-warming]>*,.fps-hud-navigation[data-warming]>*{opacity:.01!important;pointer-events:none!important}

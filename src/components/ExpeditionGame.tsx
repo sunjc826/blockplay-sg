@@ -149,6 +149,8 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   }, [briefingOpen, planning]);
   const deploying = hud.phase === 'deploying';
   const playing = hud.phase === 'playing', alive = hud.arenaSelf?.alive !== false, canFight = playing && alive;
+  // The HUD mounts under the deployment map, all but transparent, so the browser has composited it long before the landing frame.
+  const hudWarming = (planning || deploying) && !playing && alive, hudUp = (playing || hudWarming) && alive;
   // Before landing the deployment has the spawn track, then a cue timed so its impact meets the ground.
   const descentPlayed = useRef(false);
   // With reduced motion there is no descent for the cue to land on.
@@ -206,8 +208,8 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       <div className="fps-top"><span className="fps-badge"><span className="status-dot" /> {zone.name.toUpperCase()} / EXPEDITION</span><span className="expedition-wallet">{hud.credits.toLocaleString()} CR · {hud.tokens.toLocaleString()} TK</span><span className={`expedition-risk risk-${zone.risk}`}>{zone.risk.toUpperCase()} THREAT</span></div>
       {fullscreen.immersive && <div className="fps-immersive-hint">ESC · MENU & RELEASE MOUSE</div>}
       {fullscreen.immersive && !playing && <button className="fps-leave-screen" onClick={() => { void fullscreen.toggle(); }}><Minimize size={14} /> Exit fullscreen</button>}
-      <FpsHudLayout hud={hud} history={debug && fullscreen.immersive}>
-        {playing && alive && <>
+      <FpsHudLayout hud={hud} history={debug && fullscreen.immersive} warming={hudWarming}>
+        {hudUp && <>
           {(hud.sector || hud.sectorHeat) && <div className="expedition-sector" role="status"><span>LOCATION</span><strong>{hud.sector || zone.name}</strong>
             {hud.sectorHeat && <div className="expedition-heat" aria-label="Faction heat here">{[...SQUAD_FACTIONS].reverse().map(id =>
               <div key={id} data-faction={id}><small>{getArenaFaction(id)!.short}</small><i style={{ width: `${Math.round(hud.sectorHeat![id] * 100)}%`, background: getArenaFaction(id)!.accent }} /></div>)}</div>}</div>}
@@ -218,7 +220,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       <FpsCalloutWheel hud={hud} engine={engine.current} />
       <FpsUtilityPicker hud={hud} engine={engine.current} />
       {hud.pilotEnabled && playing && (!streaming || hud.pilotStatus.startsWith('Heading to ')) && <div className="fps-pilot-indicator">AI PILOT · {hud.pilotStatus}<span className="fps-hud-hint"> · ESC TO STOP</span></div>}
-      {playing && alive && <>
+      {hudUp && <div className="fps-hud-set" data-warming={hudWarming || undefined} inert={hudWarming}>
         {alive && <button type="button" className="expedition-objective-toggle" aria-pressed={hud.objectiveHints} onClick={() => engine.current?.toggleObjectiveHints()}>{!touch && <kbd>H</kbd>} {hud.objectiveHints ? 'Hide objectives' : 'Show objectives'}</button>}
         {alive && hud.objectiveHints && !hud.mapExpanded && <div className="expedition-objective-markers" aria-label="Enemy facility directions">{hud.objectiveMarkers.map(marker => <div key={marker.id} className="expedition-objective-marker" data-objective-id={marker.id} data-edge={marker.edge} style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>
           <span className="expedition-objective-arrow" style={marker.edge ? { transform: `rotate(${marker.bearing}deg)` } : undefined}>{marker.edge ? '↑' : '◆'}</span><strong>{marker.name}</strong><small>{marker.distance}m · CAPTURE / DESTROY</small>
@@ -245,7 +247,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         <FpsLootCard hud={hud} touch={touch} actions={touch && playing && alive && !hud.pilotEnabled && !mounted && !merlionOperating ? { take: () => engine.current?.interactLoot(), swap: hud.lootCard?.swap ? () => engine.current?.interactLoot('swap') : undefined } : undefined} />
         <div className="expedition-prompts" role="status">{hud.npcPrompt && <strong>{showHints ? hud.npcPrompt : hud.npcPrompt.replace(/^E · /, '')}</strong>}{hud.travelPrompt && <strong>{showHints ? hud.travelPrompt : hud.travelPrompt.replace(/^T · /, '')}</strong>}{hud.lootNotice && <span>{hud.lootNotice}</span>}</div>
         <div className="expedition-route-hud">{nextCheckpoint && <strong>ROUTE TO {getWorldZone(destination!).name.toUpperCase()}</strong>}{(nextCheckpoint ? [nextCheckpoint] : touch ? nearestGateways.slice(0, 2) : gateways).map(gateway => <span key={gateway.id}>{getWorldZone(gateway.to).name}{gateway.kind === 'ferry' ? ' · Bumboat' : ''} <b>{distance(gateway.position)}m</b></span>)}</div>
-      </>}
+      </div>}
       {playing && !alive && hud.deathRecap && <DeathRecap recap={hud.deathRecap} respawnIn={hud.arenaSelf?.respawnIn ?? 0} touch={touch} onSkip={() => engine.current?.skipDeathScene()} onMenu={() => engine.current?.pause()} />}
       {playing && !alive && !hud.deathRecap && hud.respawn && <ExpeditionRespawn view={hud.respawn} seconds={hud.arenaSelf?.respawnIn ?? 0}
           onLoadout={openLoadout} onMenu={() => engine.current?.pause()} onChoose={id => engine.current?.chooseRespawn(id)}
