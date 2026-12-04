@@ -44,7 +44,8 @@ export const sprintDropsToggledAim = (toggled: boolean, held: boolean, sprintKey
  * Only a fresh press arms it, so Shift held before a slide, a crouch or a dive
  * does not undo any of them, and it waits for forward movement, a held crouch
  * key, a slide and a dive still in the air.
- * Keyboard only: the touch stick reaches the rim during ordinary crouched movement.
+ * On touch the fresh press is the thumb entering the sprint zone above the stick
+ * (`SPRINT_ZONE`); a gamepad's stick click does not arm it.
  */
 export const sprintStandsUp = (armed: boolean, crouchHeld: boolean, sliding: boolean, diving: boolean, forward: number) =>
   armed && !crouchHeld && !sliding && !diving && forward > .5;

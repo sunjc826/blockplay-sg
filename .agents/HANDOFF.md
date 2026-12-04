@@ -19072,3 +19072,23 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   AO path, copy path and plain path, outside and from both driver seats, no
   shader errors. Not checked in a district or on a phone; the fixture's night
   is too dark to judge how the tint sits with night driving.
+
+## 2026-12-04 Touch sprint zone replaces rim sprint on foot
+
+- On request, to try. On foot the touch stick no longer runs at its rim. A
+  dashed circle (`SPRINT_ZONE`: 80 px above the planted base, 24 px radius)
+  shows while the thumb is down; dragging into it starts the run, and the run
+  holds while the stick stays forward (`zoneSprints` in `touch-controls.ts`).
+  `TouchStick` takes `sprintZone` and then sends `sprint` outright, the way a
+  gamepad does, so the engine needed no new input path.
+- Entering the zone while crouched or prone stands up into the run (the touch
+  form of the fresh Shift press); in the zone already, Crouch still slides.
+- Vehicles, swimming, the Merlion station and the region worlds keep the rim.
+- Checked: `pnpm test`, `pnpm typecheck`, and a one-off CDP check on the range
+  in an emulated 844x390 phone under SwiftShader (rim walks, zone runs, hold,
+  release, crouch and prone stand up). `pnpm test:touch` did not get as far as
+  its sprint step: at `TOUCH_SMOKE_PACE=4` the analog-walk step measured no
+  movement, at pace 1 the load timed out. Not established whether that step
+  failed before this change. `test:fps:slide` and the crossing smokes not run.
+- Open: on a 390 px tall screen the circle overlaps the minimap legend. Size
+  and distance want a try on a real phone. A toggled aim still blocks the run.

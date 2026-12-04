@@ -13,7 +13,7 @@ export interface StickVector {
   y: number;
   /** Length of (x, y), already dead-zoned and clamped to 1. */
   magnitude: number;
-  /** A controller says outright whether it is running (a stick click); a thumb stick leaves this out and runs at its rim. */
+  /** A controller says outright whether it is running (a stick click), and so does a thumb stick with a sprint zone; one without leaves this out and runs at its rim. */
   sprint?: boolean;
 }
 
@@ -28,6 +28,28 @@ export const STICK_SPRINT = 0.92;
 export const STICK_SPRINT_RELEASE = 0.8;
 /** Whether a stick this far over runs, given whether it was running a moment ago. */
 export const stickSprints = (magnitude: number, running = false) => magnitude >= (running ? STICK_SPRINT_RELEASE : STICK_SPRINT);
+/**
+ * On foot the run is not at the rim, which a thumb reaches in ordinary movement,
+ * but in a marked circle above the planted base: far enough past the rim that
+ * getting there is a drag made on purpose. Pixels from the base's centre.
+ */
+export const SPRINT_ZONE = { distance: 80, radius: 24 } as const;
+/** A run begun in the zone holds while the stick stays this far forward, so the thumb can relax back onto the stick. */
+export const SPRINT_ZONE_HOLD = 0.5;
+/**
+ * Whether a thumb `dx` pixels right of the base and `up` pixels above it runs.
+ * Starting takes the zone itself, or the column above it for a thumb that
+ * overshoots; holding takes only the forward quarter of the stick.
+ */
+export function zoneSprints(dx: number, up: number, running = false) {
+  if (!Number.isFinite(dx) || !Number.isFinite(up)) return false;
+  if (running) {
+    const stick = stickVector(0, 0, dx, -up);
+    return stick.y >= SPRINT_ZONE_HOLD && Math.abs(stick.x) <= stick.y + 1e-9;
+  }
+  const { distance, radius } = SPRINT_ZONE;
+  return up >= distance ? Math.abs(dx) <= radius : Math.hypot(dx, up - distance) <= radius;
+}
 /** Pixels-per-second of equivalent mouse travel at full look deflection. */
 export const LOOK_RATE_X = 900;
 export const LOOK_RATE_Y = 620;

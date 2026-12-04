@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LOOK_RATE_X, NEUTRAL_STICK, STICK_DEAD_ZONE, STICK_RADIUS, STICK_SPRINT, STICK_SPRINT_RELEASE,
   TOUCH_LOOK_GAIN_X, TOUCH_LOOK_GAIN_Y,
-  dragLook, lookDelta, promptLabel, resolveMovement, stickKeys, stickOffset, stickVector, padSlot,
+  dragLook, lookDelta, promptLabel, resolveMovement, stickKeys, stickOffset, stickVector, padSlot, SPRINT_ZONE, zoneSprints,
 } from './touch-controls';
 import { movementInput } from './fps-rules';
 import { turnFpsLook } from './fps-pointer';
@@ -103,6 +103,36 @@ describe('resolveMovement', () => {
     const stick = movementInput(move.forward, move.side, 0, 10, 1);
     const keyboard = movementInput(1, 1, 0, 10, 1);
     expect(Math.hypot(stick.x, stick.z)).toBeLessThanOrEqual(Math.hypot(keyboard.x, keyboard.z) + 1e-9);
+  });
+});
+
+describe('zoneSprints', () => {
+  const { distance, radius } = SPRINT_ZONE;
+  it('starts the run only in the marked circle, well past the rim', () => {
+    expect(distance - radius).toBeGreaterThan(STICK_RADIUS + 8);
+    expect(zoneSprints(0, STICK_RADIUS)).toBe(false);
+    expect(zoneSprints(0, distance - radius - 2)).toBe(false);
+    expect(zoneSprints(0, distance)).toBe(true);
+    expect(zoneSprints(radius - 2, distance)).toBe(true);
+    // A thumb that overshoots is still running; one out to the side is not.
+    expect(zoneSprints(0, distance + 80)).toBe(true);
+    expect(zoneSprints(radius + 6, distance)).toBe(false);
+    expect(zoneSprints(distance, 0)).toBe(false);
+    expect(zoneSprints(0, -distance)).toBe(false);
+    expect(zoneSprints(NaN, distance)).toBe(false);
+  });
+  it('holds a run with the thumb back on the stick, until it eases off or swings aside', () => {
+    expect(zoneSprints(0, STICK_RADIUS, true)).toBe(true);
+    expect(zoneSprints(0, STICK_RADIUS * 0.7, true)).toBe(true);
+    expect(zoneSprints(STICK_RADIUS * 0.5, STICK_RADIUS, true)).toBe(true);
+    expect(zoneSprints(0, STICK_RADIUS * 0.4, true)).toBe(false);
+    expect(zoneSprints(STICK_RADIUS, STICK_RADIUS * 0.5, true)).toBe(false);
+    expect(zoneSprints(0, -STICK_RADIUS, true)).toBe(false);
+  });
+  it('overrides the rim once the stick says outright whether it runs', () => {
+    const full = stickVector(0, 0, 0, -STICK_RADIUS);
+    expect(resolveMovement(new Set(), { ...full, sprint: false }).sprint).toBe(false);
+    expect(resolveMovement(new Set(), { ...stickVector(0, 0, 0, -STICK_RADIUS * 0.7), sprint: true }).sprint).toBe(true);
   });
 });
 

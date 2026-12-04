@@ -142,7 +142,7 @@ export default function TouchControls({ hud, engine, mode, onMenu, crossing = fa
     <button type="button" className="touch-chip" data-touch-action="menu" aria-label="Menu" title="Menu" {...tapProps(onMenu)}><Menu size={16} /></button>
     <CalloutChip hud={hud} engine={engine} />
     <div className="touch-move">
-      <TouchStick kind="move" label={merlion?.operating ? 'STATION' : mounted ? hud.vehicleSeat === 0 ? hud.vehicle.startsWith('dragon-boat') ? 'PADDLE' : 'DRIVE' : 'RIDING' : hud.swimming ? 'SWIM' : 'MOVE'} onChange={merlion?.operating || mounted && hud.vehicleSeat !== 0 ? () => {} : move} />
+      <TouchStick kind="move" label={merlion?.operating ? 'STATION' : mounted ? hud.vehicleSeat === 0 ? hud.vehicle.startsWith('dragon-boat') ? 'PADDLE' : 'DRIVE' : 'RIDING' : hud.swimming ? 'SWIM' : 'MOVE'} sprintZone={!mounted && !hud.swimming && !merlion?.operating} onChange={merlion?.operating || mounted && hud.vehicleSeat !== 0 ? () => {} : move} />
     </div>
 
     {prompts.length > 0 && <div className="touch-prompts">

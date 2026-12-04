@@ -5325,8 +5325,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       } else {
       if (!arenaRuntime) vehicles.step(keys, dt);
       for (const dt of movementFrameSteps(realDt)) {
-        const move = resolveMovement(keys, moveStick, stickRunning);
+        const move = resolveMovement(keys, moveStick, stickRunning), stickRan = stickRunning;
         stickRunning = !!moveStick && move.sprint;
+        // The thumb entering the sprint zone is touch's fresh sprint key: it asks a crouch or a prone body to stand.
+        if (inputMode === 'touch' && stickRunning !== stickRan) sprintStands = stickRunning && moveStick?.sprint === true && (crouchRequested() || prone);
         const forward = move.forward, side = move.side;
         const onGround = grounded(), burden = movement(), footScale = footSpeedScale(foodEffects) * (stageEvents.length && hud.arena?.levolution ? stagePace(stageEvents, hud.arena.levolution.events, eventClock, position.x, position.z) : 1);
         coolSlide(slide, dt);
@@ -5353,8 +5355,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           handsSound('world-cloth-up', 0); wasSprinting = false;
         };
         const facing = movementInput(1, 0, yaw, 1, 1);
-        // Sprint out of a keyboard crouch or from prone: stand as soon as there is headroom, and the run follows.
-        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, diving || prone && !onGround, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; prone = false; keyboardCrouch.clear(); }
+        // Sprint out of a crouch or from prone: stand as soon as there is headroom, and the run follows.
+        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, diving || prone && !onGround, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; prone = false; keyboardCrouch.clear(); keys.delete('c'); }
         // Crouch mid-sprint is a slide. Sprinting needs a standing body, so last frame's run is the proof.
         if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming())) endSlide(slide);

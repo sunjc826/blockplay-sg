@@ -29,13 +29,20 @@
   background:radial-gradient(circle,#0d1a1266 0%,#0d1a1233 70%,#0d1a1200 100%);border:1px solid #f4f4e94d;
   opacity:.5;transition:opacity .15s ease,border-color .15s ease}
 .touch-stick[data-active=true] .touch-stick-base{opacity:.95}
-/* The outer ring is the sprint threshold, so the run is somewhere you can see. */
+/* The outer ring is the sprint threshold where the stick runs at its rim (vehicles, the region worlds). */
 .touch-stick-base>i{position:absolute;inset:3px;border-radius:50%;border:1px dashed #f4f4e940}
 .touch-stick[data-sprint=true] .touch-stick-base{border-color:#e0bb72}
 .touch-stick[data-sprint=true] .touch-stick-base>i{border-color:#e0bb72cc;border-style:solid}
 .touch-stick-thumb{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
   background:#f4f4e9d9;border:1px solid #17231daa;box-shadow:0 3px 10px #0a140d66}
 .touch-stick[data-sprint=true] .touch-stick-thumb{background:#f0d9a8ee}
+/* On foot the run is this circle above the base: drag the thumb up into it. Its place and size are SPRINT_ZONE. */
+.touch-stick-sprint{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-104px 0 0 -24px;border-radius:50%;box-sizing:border-box;
+  display:none;place-items:center;color:#f4f4e9cc;background:#0d1a1255;border:1.5px dashed #f4f4e999;pointer-events:none;
+  transition:background .12s ease,border-color .12s ease,color .12s ease}
+.touch-stick[data-active=true] .touch-stick-sprint{display:grid}
+.touch-stick[data-sprint=true] .touch-stick-sprint{background:#e0bb72d9;border-color:#f0d9a8;border-style:solid;color:#17231d}
+.touch-stick[data-sprint-zone] .touch-stick-base>i{border-style:dashed;border-color:#f4f4e940}
 .touch-stick-label{position:absolute;left:0;right:0;bottom:-2px;text-align:center;font:7px monospace;letter-spacing:2px;color:#f4f4e9;opacity:.55;text-shadow:0 1px 3px #000}
 
 /* Leaving the round is not a combat action, so it takes the top-left corner,
