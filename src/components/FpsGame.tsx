@@ -178,6 +178,8 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   const merlionOperating=hud.merlion?.operating;
   const deploying = hud.phase === 'deploying';
   const playing = hud.phase === 'playing', weapon = equipment.weapons[hud.weapon];
+  // The HUD mounts under the aerial view and through the descent, all but transparent, so the browser has composited it before the landing frame.
+  const hudWarming = hud.phase === 'ready' || deploying, hudUp = playing || hudWarming;
   const physicalCrossing = !isArena && !!scene.checkpoint?.continuation;
   const canFight = playing && (!isArena || (hud.arenaSelf?.alive === true && hud.arenaConnected));
   const disconnected = isArena && (guest || arenaOptions.session.transport === 'public') && hud.phase !== 'loading' && !hud.arenaConnected;
@@ -230,8 +232,8 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       <div className="fps-top"><span className="fps-badge"><span className="status-dot" /> {zone.name.toUpperCase()}{(!touch || isArena) && ` / ${isArena ? 'ARENA' : 'FIELD RANGE'}`}</span><span className="fps-score">{isArena ? `${hud.arenaSelf?.kills || 0} K / ${hud.arenaSelf?.deaths || 0} D` : drill === 'classic' ? `${hud.hits} / ${district.targets.length} TARGETS` : `${hud.hits} CLEARED`} <b>{isArena ? arenaClock : rangeClock}</b></span></div>
       {isArena && playing && <><div className="arena-kill-feed" aria-label="Elimination feed">{hud.arena?.feed.slice(-4).map(event => <p key={event.id} className={event.killerId === arenaOptions.session.id ? 'own-kill' : event.victimId === arenaOptions.session.id ? 'own-death' : ''}>{event.text}</p>)}</div>{hud.arenaSelf && !hud.arenaSelf.alive && hud.deathRecap && <DeathRecap recap={hud.deathRecap} respawnIn={hud.arenaSelf.respawnIn} touch={touch} onLoadout={openLoadout} />}{hud.arenaSelf && !hud.arenaSelf.alive && !hud.deathRecap && <div className="arena-respawn" role="status"><span>ELIMINATED</span><strong>Back in {Math.ceil(hud.arenaSelf.respawnIn)}s</strong><small>{teamMode || arenaOptions.match?.area ? 'Armor and ammo replenish · Protection ends when firing.' : 'Infantry armor/ammo replenish on respawn · Vehicle ammo resets with the match.'}</small><button type="button" data-ai-action="choose-loadout" data-ai-kind="navigate" className="respawn-loadout-trigger" onClick={openLoadout}>Choose next respawn loadout</button></div>}{!hud.arenaStarted && !disconnected && <div className="arena-waiting" role="status">Waiting for the host to start the match.</div>}</>}
       {!debug && playing && !hud.pilotEnabled && (!touch || hud.arenaSelf?.alive === false) && <PlayMenuButton compact={touch} onMenu={() => engine.current?.pause()} />}
-      <FpsHudLayout hud={hud} history={debug && fullscreen.immersive}>
-        {playing && <FpsMinimap matchBounds={matchBounds} zone={region} player={hud} markers={hud.mapMarkers} contactRange={hud.mapContactRange} mode={isArena ? 'arena' : 'practice'} expanded={hud.mapExpanded} dangers={hud.mapDangers} jammed={hud.mapJammed} reconPulse={reconPulse()} onToggle={() => engine.current?.toggleMap()} />}
+      <FpsHudLayout hud={hud} history={debug && fullscreen.immersive} warming={hudWarming}>
+        {hudUp && <FpsMinimap matchBounds={matchBounds} zone={region} player={hud} markers={hud.mapMarkers} contactRange={hud.mapContactRange} mode={isArena ? 'arena' : 'practice'} expanded={hud.mapExpanded} dangers={hud.mapDangers} jammed={hud.mapJammed} reconPulse={reconPulse()} onToggle={() => engine.current?.toggleMap()} />}
       </FpsHudLayout>
       <FpsCalloutWheel hud={hud} engine={engine.current} />
       {isArena && playing && !disconnected && hud.arena && hud.scoreboardHeld &&
@@ -241,7 +243,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         </section>}
       <FpsUtilityPicker hud={hud} engine={engine.current} />
       {hud.pilotEnabled && playing && (!streaming || hud.pilotStatus.startsWith('Heading to ')) && <div className="fps-pilot-indicator">AI PILOT · {hud.pilotStatus}<span className="fps-hud-hint"> · ESC TO STOP</span></div>}
-      {playing && <>
+      {hudUp && <div className="fps-hud-set" data-warming={hudWarming || undefined} inert={hudWarming}>
         {!touch && <span className="fps-capture-state fps-input-status" aria-label="Mouse capture status">{hud.pilotEnabled ? 'AI PILOT' : hud.locked ? 'MOUSE LOCKED' : 'DRAG TO LOOK'}</span>}
         <FpsVisionChip hud={hud} touch={touch} />
         {hud.hurt && <div className="fps-damage-overlay" aria-hidden="true" />}
@@ -267,7 +269,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         {!hud.rangeSupplyPrompt && !hud.lootCard && (hud.interact || hud.travelPrompt) && <div className="fps-interact-prompt">{hud.travelPrompt || (showHints ? hud.interact : hud.interact.replace(/^E · /, ''))}</div>}
         {hud.vehicleNotice && <div className="fps-vehicle-notice" role="status">{hud.vehicleNotice}</div>}
         <FpsVehicleHud hud={hud} />
-      </>}
+      </div>}
       {isArena && playing && !hud.mapExpanded && !hud.scoreboardHeld && <MatchScoreFeed score={hud.arena?.score} selfId={hud.arenaSelf?.id} now={hud.arena?.elapsed ?? 0} />}
       {isArena && playing && !hud.mapExpanded && !hud.scoreboardHeld && <MatchStreakHud progress={hud.arenaSelf ? hud.arena?.streaks?.players[hud.arenaSelf.id] : undefined} effects={(hud.arena?.streaks?.effects ?? []).filter(e => streakFriendly(hud.arena?.actors.find(a => a.id === e.owner), hud.arenaSelf))} now={hud.arena?.elapsed ?? 0} hardpoint={hp} alive={hud.arenaSelf?.alive === true} touch={touch} placement={hud.streakPlacement} notice={hud.streakNotice} onUse={slot => engine.current?.useStreak(slot)} onConfirm={() => engine.current?.confirmStreak()} onCancel={() => engine.current?.cancelStreak()} />}
       {touch && !hud.pilotEnabled && hud.arenaSelf?.alive !== false && (playing || physicalCrossing && hud.phase === 'loading') && <TouchControls hud={hud} engine={engine.current} mode={isArena ? 'arena' : 'range'} crossing={physicalCrossing && hud.phase === 'loading'} onMenu={() => engine.current?.pause()} />}

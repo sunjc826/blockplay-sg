@@ -18959,3 +18959,19 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   `playing` and was not measured.
 - Checked: `pnpm test`, `pnpm typecheck`, screenshots of the overview (nothing
   shows through) and of play (HUD as before). No browser smoke was run.
+
+## 2026-12-04 Landing stall: training and matches mount their HUD early too
+
+- `FpsGame` now does what `ExpeditionGame` does (entry above): the minimap and
+  the main HUD block mount on `ready` and through the descent in the warming
+  state, and show on `playing`. The match-only pieces (kill feed, score feed,
+  streak HUD, live scoreboard) still mount on `playing`.
+- Cold Chrome, training range at Marina Bay (`range-drills-ui.html`). Before:
+  183 ms after landing (one run). After: 67 ms in two runs. A 100 ms compositor
+  swap remains around the landing; the probe emulates touch, so the touch
+  controls still mount there, which may be it. Not chased.
+- Matches were not measured; there is no quick fixture for one.
+- Three of seven cold loads of that fixture lost the WebGL context while
+  loading, one of them before this change. Not looked into.
+- Checked: `pnpm test`, `pnpm typecheck`, screenshots of the aerial start
+  screen (nothing shows through) and of play. No browser smoke was run.
