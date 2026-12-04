@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, SPRINT_OUT, SPRINT_RESUME } from './fps-sprint';
+import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp, SPRINT_OUT, SPRINT_RESUME } from './fps-sprint';
 
 const frame = 1 / 60;
 
@@ -71,4 +71,14 @@ it('lets only a fresh sprint key drop a toggled aim', () => {
   // A held aim wins, and with no toggle there is nothing to drop.
   expect(sprintDropsToggledAim(true, true, true, false, true)).toBe(false);
   expect(sprintDropsToggledAim(false, true, true, false, true)).toBe(false);
+});
+it('stands a toggled crouch up on a fresh sprint key, once moving forward', () => {
+  expect(sprintStandsUp(true, false, false, false, 1)).toBe(true);
+  // Not armed, standing still, or strafing.
+  expect(sprintStandsUp(false, false, false, false, 1)).toBe(false);
+  expect(sprintStandsUp(true, false, false, false, 0)).toBe(false);
+  // A held crouch key, a slide in progress and prone all keep the body down.
+  expect(sprintStandsUp(true, true, false, false, 1)).toBe(false);
+  expect(sprintStandsUp(true, false, true, false, 1)).toBe(false);
+  expect(sprintStandsUp(true, false, false, true, 1)).toBe(false);
 });

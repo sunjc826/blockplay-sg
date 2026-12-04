@@ -198,7 +198,7 @@ import { createOpticReflectionRenderer } from './weapon-reflections';
 import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep } from './fps-weapon-motion';
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
-import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim } from './fps-sprint';
+import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
 import { SLIDE_ENTRY_SHARE, SLIDE_EYE_HEIGHT, slideSpread, advanceSlide, coolSlide, createSlide, endSlide, resolveSlideContact, startSlide } from './fps-slide';
 import { createMantleHands, mantleMotion } from './fps-mantle-hands';
 import { advanceSwim, createSwim, createSwimHands, swimMotion } from './fps-swim-hands';
@@ -900,7 +900,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const aimedTurnLag = createAimedTurnLag(), turnLagPivot = new THREE.Vector3(), turnLagTurn = new THREE.Quaternion(), turnLagAngles = new THREE.Euler();
   let trigger = false, pullBuffer = 0, ads = false, touchAim = false, actualAim = false, hitTime = 0;
   // Aim beats sprint. On the ground it breaks the run as the trigger does; in the air the jump keeps its speed.
-  let airAim = false, sightsReady = true, sprintKeyWas = false;
+  let airAim = false, sightsReady = true, sprintKeyWas = false, sprintStands = false;
   const bodyMotion = createMovementMotion();
   let bailoutAge: number | undefined;
   // Two-stage recoil: see fps-recoil. The view still couples through the same
@@ -1273,7 +1273,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     minimapSeen = minimapSightings(camera, world.scene, hud.arenaSelf, hud.arena?.actors ?? [], combatSubjects(true), clouds, range);
     return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
   };
-  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
+  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
   function configureDebug(value: FpsDebugSettings) {
     if (!debugAvailable || disposed) return;
     const fraction = hud.health / hud.maxHealth;
@@ -2371,7 +2371,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     // A second press stands up out of a slide.
     endSlide(slide);
-    keyboardCrouch.toggle(); publish();
+    sprintStands = false; keyboardCrouch.toggle(); publish();
   }
   function interactFacility() {
     if (!expedition || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || !hud.facilityPrompt || !hud.facility) return;
@@ -2566,7 +2566,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     else if (key === 'g') { if (!event.repeat && !wheel && !grenadePicker && !recoveryPicker) grenadeKeyAt = performance.now(); }
     else if (/^[1-3]$/.test(key)) switchWeapon(physicalWeaponFamilies(equipment.carriedFamilies)[Number(key) - 1]);
     else if (key === ' ') { if (vehicles.active) keys.add(' '); else if (!event.repeat) jump(); }
-    else keys.add(key);
+    else {
+      // A fresh sprint key asks a toggled crouch to stand; one already held when C went down does not.
+      if (key === 'shift' && !event.repeat) sprintStands = keyboardCrouch.active;
+      keys.add(key);
+    }
   };
   const pilotEscape = (event: KeyboardEvent) => { if (pilotEnabled && event.key === 'Escape') { event.preventDefault(); pause(); } };
   const keyup = (event: KeyboardEvent) => {
@@ -2578,6 +2582,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       keyboardCrouch.hold(event.code || key, false);
       if (!keyboardCrouch.holding) keys.delete(key);
     } else keys.delete(key);
+    if (key === 'shift') sprintStands = false;
     if (key === 'g') releaseGrenadeKey();
     if (key === 'y') closeCalloutWheel(true);
     if (key === 'f') releaseRecoveryKey();
@@ -5326,6 +5331,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           handsSound('world-cloth-up', 0); wasSprinting = false;
         };
         const facing = movementInput(1, 0, yaw, 1, 1);
+        // Sprint out of a keyboard crouch: stand as soon as there is headroom, and the run follows.
+        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, prone, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; keyboardCrouch.clear(); }
         // Crouch mid-sprint is a slide. Sprinting needs a standing body, so last frame's run is the proof.
         if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming())) endSlide(slide);
