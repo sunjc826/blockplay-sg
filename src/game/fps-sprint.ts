@@ -40,10 +40,11 @@ export function advanceSprintBreak(state: SprintBreak, wantsSprint: boolean, tri
 export const sprintDropsToggledAim = (toggled: boolean, held: boolean, sprintKey: boolean, sprintKeyWas: boolean, wantsSprint: boolean) =>
   toggled && !held && sprintKey && !sprintKeyWas && wantsSprint;
 /**
- * A sprint key pressed while crouched stands the body up into the run. Only a
- * fresh press arms it, so Shift held before a slide or a crouch does not undo
- * either, and it waits for forward movement, a held crouch key and a slide.
+ * A sprint key pressed while crouched or prone stands the body up into the run.
+ * Only a fresh press arms it, so Shift held before a slide, a crouch or a dive
+ * does not undo any of them, and it waits for forward movement, a held crouch
+ * key, a slide and a dive still in the air.
  * Keyboard only: the touch stick reaches the rim during ordinary crouched movement.
  */
-export const sprintStandsUp = (armed: boolean, crouchHeld: boolean, sliding: boolean, prone: boolean, forward: number) =>
-  armed && !crouchHeld && !sliding && !prone && forward > .5;
+export const sprintStandsUp = (armed: boolean, crouchHeld: boolean, sliding: boolean, diving: boolean, forward: number) =>
+  armed && !crouchHeld && !sliding && !diving && forward > .5;

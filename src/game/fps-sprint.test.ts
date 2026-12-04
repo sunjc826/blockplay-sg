@@ -72,12 +72,12 @@ it('lets only a fresh sprint key drop a toggled aim', () => {
   expect(sprintDropsToggledAim(true, true, true, false, true)).toBe(false);
   expect(sprintDropsToggledAim(false, true, true, false, true)).toBe(false);
 });
-it('stands a toggled crouch up on a fresh sprint key, once moving forward', () => {
+it('stands a toggled crouch or a prone body up on a fresh sprint key, once moving forward', () => {
   expect(sprintStandsUp(true, false, false, false, 1)).toBe(true);
   // Not armed, standing still, or strafing.
   expect(sprintStandsUp(false, false, false, false, 1)).toBe(false);
   expect(sprintStandsUp(true, false, false, false, 0)).toBe(false);
-  // A held crouch key, a slide in progress and prone all keep the body down.
+  // A held crouch key, a slide in progress and a dive in the air all keep the body down.
   expect(sprintStandsUp(true, true, false, false, 1)).toBe(false);
   expect(sprintStandsUp(true, false, true, false, 1)).toBe(false);
   expect(sprintStandsUp(true, false, false, true, 1)).toBe(false);

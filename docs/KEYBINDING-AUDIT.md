@@ -11,8 +11,8 @@ of permanent HUD instruction needed.
 ## Accepted scheme — implemented
 
 - Hold **Ctrl** to crouch; tap **C** to toggle crouch on foot. **Z** toggles prone.
-- A fresh **Shift** press with forward held stands a **C** crouch up into the run.
-  Held **Ctrl** and prone stay down. Keyboard only: touch and gamepad crouch are unchanged.
+- A fresh **Shift** press with forward held stands a **C** crouch or a prone body
+  up into the run. Held **Ctrl** stays down. Keyboard only: touch and gamepad crouch are unchanged.
 - While mounted, **C** changes camera, **Ctrl** descends helicopters, and Space climbs.
 - **N** switches night vision / thermal, and **J** retains thermal palette cycling.
 - **L** switches a fitted weapon light; **B** switches a fitted laser. Combined

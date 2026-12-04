@@ -40,7 +40,8 @@ describe('weighted infantry movement', () => {
     expect(air.x).toBeGreaterThan(4.8);
     advanceGroundMotion(air, -5, 0, false, 1, 'stand', false, .1);
     advanceGroundMotion(ground, -5, 0, true, 1, 'stand', false, .1);
-    expect(air.x).toBeGreaterThan(2); expect(ground.x).toBeLessThan(0);
+    // A tenth of a second of reverse in the air still carries forward; on the ground it has turned.
+    expect(air.x).toBeGreaterThan(1); expect(ground.x).toBeLessThan(0);
   });
   it('heavy gear accelerates more slowly and a deployed mount stops all drift', () => {
     const light = createMovementMotion(), heavy = createMovementMotion();

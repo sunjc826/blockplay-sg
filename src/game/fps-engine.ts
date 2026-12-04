@@ -2142,6 +2142,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (key === 'k') { if (held) inspectWeapon(); return; }
     if (key === 'v') { if (held) switchVehicleSeat(); return; }
     if (key === 'z') { if (held && !vehicles.active && !mantle.active && grounded()) {
+      sprintStands = false;
       // Going prone out of a sprint is a dive: the run carries on through the air and lands flat.
       // Like the slide, it takes a real run: a sprint held against a wall just lies down.
       if (!prone && wasSprinting && !slide.active && Math.hypot(bodyMotion.x, bodyMotion.z) > INFANTRY_SPEED.sprint * movement().movement * SLIDE_ENTRY_SHARE) { diving = true; velocityY = DIVE_LIFT; bodyMotion.x *= DIVE_BOOST; bodyMotion.z *= DIVE_BOOST; }
@@ -2567,8 +2568,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     else if (/^[1-3]$/.test(key)) switchWeapon(physicalWeaponFamilies(equipment.carriedFamilies)[Number(key) - 1]);
     else if (key === ' ') { if (vehicles.active) keys.add(' '); else if (!event.repeat) jump(); }
     else {
-      // A fresh sprint key asks a toggled crouch to stand; one already held when C went down does not.
-      if (key === 'shift' && !event.repeat) sprintStands = keyboardCrouch.active;
+      // A fresh sprint key asks a toggled crouch or a prone body to stand; one already held when C or Z went down does not.
+      if (key === 'shift' && !event.repeat) sprintStands = keyboardCrouch.active || prone;
       keys.add(key);
     }
   };
@@ -5331,8 +5332,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           handsSound('world-cloth-up', 0); wasSprinting = false;
         };
         const facing = movementInput(1, 0, yaw, 1, 1);
-        // Sprint out of a keyboard crouch: stand as soon as there is headroom, and the run follows.
-        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, prone, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; keyboardCrouch.clear(); }
+        // Sprint out of a keyboard crouch or from prone: stand as soon as there is headroom, and the run follows.
+        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, diving || prone && !onGround, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; prone = false; keyboardCrouch.clear(); }
         // Crouch mid-sprint is a slide. Sprinting needs a standing body, so last frame's run is the proof.
         if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming())) endSlide(slide);

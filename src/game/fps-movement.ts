@@ -36,8 +36,8 @@ export function consumeJump(state: MovementMotion, grounded: boolean, canJump: b
   }
   return jump;
 }
-/** Per second, towards the wanted velocity. Air control bends a jump without turning it round. */
-export const GROUND_ACCELERATION = 11, GROUND_STOP = 16, AIR_CONTROL = 3;
+/** Per second, towards the wanted velocity. In the air half of a change of direction arrives in about .15 s of a .64 s jump. */
+export const GROUND_ACCELERATION = 11, GROUND_STOP = 16, AIR_CONTROL = 4.5;
 /** Accelerate in world space: looking around in midair cannot rotate momentum. */
 export function advanceGroundMotion(state: MovementMotion, targetX: number, targetZ: number,
   grounded: boolean, mobility: number, stance: MovementStance, locked: boolean, dt: number) {

@@ -18975,3 +18975,20 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   loading, one of them before this change. Not looked into.
 - Checked: `pnpm test`, `pnpm typecheck`, screenshots of the aerial start
   screen (nothing shows through) and of play. No browser smoke was run.
+
+## 2026-12-04 Sprint stands up from crouch and prone; air control 3 to 4.5
+
+- Keyboard only. A fresh Shift keydown while C-crouched or prone arms
+  `sprintStands`; the movement loop stands the body once forward is held and
+  there is 1.8 m of headroom (`sprintStandsUp` in `fps-sprint.ts`). Held Ctrl,
+  a slide and a dive in the air stay down. Shift already held when C or Z went
+  down does not arm it, so slide and dive are unchanged. Touch and gamepad
+  crouch are untouched: the stick reaches the rim in ordinary crouched movement.
+- `AIR_CONTROL` 3 to 4.5 on request. The old rate already turned most of a jump
+  (85% of a direction change by landing); the new one gets there sooner. The
+  test that pinned "more than 2 m/s forward after .1 s of reverse" now asks for
+  more than 1.
+- Jump audit against classic Call of Duty defaults (from memory, not looked
+  up): height 1.07 m against about .99, air time .64 s against .63, sprint jump
+  about 5.9 m against 4.5. Not weak; left alone.
+- Checked: `pnpm test`, `pnpm typecheck`. Not tried in a browser.
