@@ -3,7 +3,7 @@
  *
  * A drag across glass cannot make the half-degree corrections a mouse can, so a
  * phone shooter without help loses most fights to the input rather than to the
- * other player. The help here is deliberately small, and it has one rule that
+ * other player. The help here is firm enough to feel, and it has one rule that
  * keeps recoil meaningful: **it only bends the thumb's own movement.** With the
  * thumb still, the assist does nothing at all, so a burst climbs off a target
  * exactly as far as it would without it and still has to be pulled back down.
@@ -27,9 +27,10 @@
  *   sights still rise off a strafing target and have to be pulled down onto it.
  *   This is the part a thumb actually feels; the other two only reshape a drag.
  *
- * All three fade from full strength on the target to nothing at the cone's
- * edge, so there is no ledge to feel, and the cone scales with the target's
- * size on screen — a distant figure gets a narrow cone rather than a free hit.
+ * All three are at full strength anywhere on the figure itself and fade to
+ * nothing at the cone's edge, so there is no ledge to feel, and the cone scales
+ * with the target's size on screen — a distant figure gets a narrow cone rather
+ * than a free hit.
  *
  * All angles are radians in screen space: x is right, y is up.
  */
@@ -43,31 +44,37 @@ export interface AssistContact {
 }
 
 /** How many of the target's own radii the cone reaches out to. */
-export const ASSIST_CONE_RADII = 3;
+export const ASSIST_CONE_RADII = 4;
 /** The cone never shrinks below this, so a distant figure is still helped a little. */
-export const ASSIST_CONE_MIN = 0.03; // ~1.7°
+export const ASSIST_CONE_MIN = 0.04; // ~2.3°
 /** Nor grows past this, so a figure at arm's length does not grab the whole screen. */
-export const ASSIST_CONE_MAX = 0.105; // ~6°
+export const ASSIST_CONE_MAX = 0.15; // ~8.6°
 /** Share of away-and-across travel removed at the centre of the cone. */
-export const ASSIST_SLOWDOWN = 0.45;
+export const ASSIST_SLOWDOWN = 0.6;
 /** Share of towards travel added at the centre of the cone, off the trigger only. */
-export const ASSIST_PULL = 0.3;
+export const ASSIST_PULL = 0.5;
 /** Share of the target's bearing change the sights follow at the centre of the cone. */
-export const ASSIST_TRACK = 0.6;
-/** A bearing jump bigger than this in one frame is a respawn, a teleport or a new aim point, not movement. */
-export const ASSIST_TRACK_JUMP = 0.03;
+export const ASSIST_TRACK = 0.85;
+/**
+ * A bearing turning faster than this (radians a second) is a respawn, a teleport
+ * or a new aim point, not movement. A rate, not a per-frame step: a phone at
+ * 30 fps sees twice the step of one at 60 from the same strafe.
+ */
+export const ASSIST_TRACK_RATE = 2.4;
 /** Past this the assist ignores a target outright. */
 export const ASSIST_RANGE = 90;
 
 export const assistCone = (angularRadius: number) =>
   Math.max(ASSIST_CONE_MIN, Math.min(ASSIST_CONE_MAX, (Number.isFinite(angularRadius) ? angularRadius : 0) * ASSIST_CONE_RADII));
 
-/** 1 on the target, 0 at the cone's edge and beyond, eased so the edge has no step. */
+/** 1 anywhere on the target itself, 0 at the cone's edge and beyond, eased so the edge has no step. */
 export function assistStrength(contact: AssistContact | null | undefined) {
   if (!contact) return 0;
   const error = Math.hypot(contact.yawError, contact.pitchError);
   if (!Number.isFinite(error)) return 0;
-  const t = Math.max(0, 1 - error / assistCone(contact.angularRadius));
+  const cone = assistCone(contact.angularRadius);
+  const body = Math.min(Number.isFinite(contact.angularRadius) ? Math.max(0, contact.angularRadius) : 0, cone / 2);
+  const t = Math.max(0, Math.min(1, (cone - error) / (cone - body)));
   return t * t * (3 - 2 * t);
 }
 
@@ -107,11 +114,11 @@ const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
  * How far to turn the sights after the target's bearing moved from `before` to
  * `after` (world yaw/pitch from the eye to the target, so the player's own aim
  * and recoil play no part). `contact` is where the target sits relative to the
- * aim now, which sets the strength.
+ * aim now, which sets the strength, and `dt` the seconds between the two bearings.
  */
-export function assistTrack(before: { yaw: number; pitch: number }, after: { yaw: number; pitch: number }, contact: AssistContact | null | undefined) {
+export function assistTrack(before: { yaw: number; pitch: number }, after: { yaw: number; pitch: number }, contact: AssistContact | null | undefined, dt = 1 / 60) {
   const strength = assistStrength(contact);
   const dYaw = wrap(after.yaw - before.yaw), dPitch = after.pitch - before.pitch;
-  if (strength === 0 || !Number.isFinite(dYaw) || !Number.isFinite(dPitch) || Math.hypot(dYaw, dPitch) > ASSIST_TRACK_JUMP) return { yaw: 0, pitch: 0 };
+  if (strength === 0 || !Number.isFinite(dYaw) || !Number.isFinite(dPitch) || Math.hypot(dYaw, dPitch) > ASSIST_TRACK_RATE * Math.max(1 / 240, Math.min(.1, Number.isFinite(dt) ? dt : 0))) return { yaw: 0, pitch: 0 };
   return { yaw: dYaw * ASSIST_TRACK * strength, pitch: dPitch * ASSIST_TRACK * strength };
 }

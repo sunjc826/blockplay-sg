@@ -2953,6 +2953,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   function refreshAimAssist(dt: number) {
     assistTimer -= dt; if (assistTimer > 0) return;
+    const held = assistLock;
     assistTimer = .1; assistLock = null; canvas.dataset.aimAssist = ''; hud.aimAssistLocked = false;
     if (inputMode === 'mouse' || pilotEnabled || vehicles.mounted || merlionOperating() || !getAimAssist()) return;
     // One subject per aim point, so the lock lands on the point that can be seen
@@ -2971,7 +2972,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const score = contact ? Math.hypot(contact.yawError, contact.pitchError) / assistCone(contact.angularRadius) : Infinity;
       if (!best || score < best.score) best = { subject, score };
     }
-    if (best) assistLock = { root: best.subject.root, offset: best.subject.root.worldToLocal(best.subject.points[0].clone()), radius: best.subject.radius };
+    if (best) {
+      const offset = best.subject.root.worldToLocal(best.subject.points[0].clone());
+      // The same aim point as last time keeps its offset. A moving root never
+      // gives the same numbers twice, and tracking reads a changed offset as a
+      // new point and sits that frame out, which was one frame in every refresh.
+      const same = held && held.root === best.subject.root && held.offset.distanceToSquared(offset) < .1 * .1;
+      assistLock = { root: best.subject.root, offset: same ? held.offset : offset, radius: best.subject.radius };
+    }
     canvas.dataset.aimAssist = assistLock ? 'locked' : ''; hud.aimAssistLocked = !!assistLock;
   }
   /**
@@ -2981,7 +2989,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
    * the bearing) is never paid off here and `compensateRecoil` is not told.
    */
   let assistBearing: { root: THREE.Object3D; offset: THREE.Vector3; yaw: number; pitch: number } | null = null;
-  function trackAimAssist() {
+  function trackAimAssist(dt: number) {
     const lock = assistLock, thumb = inputMode === 'touch' && (drag !== null || trigger) || inputMode === 'gamepad' && (trigger || performance.now() - padLookAt < 120);
     const contact = lock && thumb && hud.phase === 'playing' && !hud.proxyMenu && !hud.mapExpanded && !arenaConditionModifiers(conditions).frozen ? assistContact() : null;
     if (!lock || !contact) { assistBearing = null; return; }
@@ -2989,7 +2997,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const dx = point.x - camera.position.x, dy = point.y - camera.position.y, dz = point.z - camera.position.z;
     const bearing = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) };
     if (assistBearing && assistBearing.root === lock.root && assistBearing.offset.equals(lock.offset)) {
-      const turn = assistTrack(assistBearing, bearing, contact);
+      const turn = assistTrack(assistBearing, bearing, contact, dt);
       yaw += turn.yaw; pitch = clampFpsPitch(pitch + turn.pitch);
     }
     assistBearing = { root: lock.root, offset: lock.offset, ...bearing };
@@ -5423,7 +5431,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       advanceRecoil(kick, realDt * (!trigger ? specs[hud.weapon].handling?.releaseRecovery ?? 1 : 1)); applyAimPush();
       stepCarrier(realDt);
       updateCameras(Math.min(realDt, .25), moving, sprinting);
-      refreshAimAssist(realDt); trackAimAssist();
+      refreshAimAssist(realDt); trackAimAssist(realDt);
       resolveVehicleDestruction();
       vehicleAimTimer -= realDt;
       if (vehicles.active && vehicleAimTimer <= 0) { aimVehicle(); vehicleAimTimer = .05; }

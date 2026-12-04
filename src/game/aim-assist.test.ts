@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ASSIST_CONE_MAX, ASSIST_CONE_MIN, ASSIST_PULL, ASSIST_SLOWDOWN, ASSIST_TRACK, ASSIST_TRACK_JUMP, assistCone, assistLook, assistStrength, assistTrack } from './aim-assist';
+import { ASSIST_CONE_MAX, ASSIST_CONE_MIN, ASSIST_PULL, ASSIST_SLOWDOWN, ASSIST_TRACK, ASSIST_TRACK_RATE, assistCone, assistLook, assistStrength, assistTrack } from './aim-assist';
 
-// A torso about 20 m out: ~0.86° across, so a ~2.1° cone.
+// A torso about 20 m out: ~0.86° to its edge, so a ~3.4° cone.
 const torso = (yawError = 0, pitchError = 0) => ({ yawError, pitchError, angularRadius: Math.atan(.3 / 20) });
 
 describe('aim assist', () => {
@@ -19,7 +19,7 @@ describe('aim assist', () => {
   it('scales the cone with the target and keeps it narrow', () => {
     expect(assistCone(0)).toBe(ASSIST_CONE_MIN);
     expect(assistCone(1)).toBe(ASSIST_CONE_MAX);
-    expect(ASSIST_CONE_MAX).toBeLessThan(6.1 * Math.PI / 180);
+    expect(ASSIST_CONE_MAX).toBeLessThan(9 * Math.PI / 180);
   });
 
   it('slows a drag off the target by at most the slowdown share', () => {
@@ -71,7 +71,22 @@ describe('aim assist', () => {
   it('wraps yaw across ±π and ignores jumps', () => {
     const across = assistTrack({ yaw: Math.PI - .002, pitch: 0 }, { yaw: -Math.PI + .002, pitch: 0 }, torso());
     expect(across.yaw).toBeCloseTo(.004 * ASSIST_TRACK, 9);
-    expect(assistTrack({ yaw: 0, pitch: 0 }, { yaw: ASSIST_TRACK_JUMP * 1.5, pitch: 0 }, torso())).toEqual({ yaw: 0, pitch: 0 });
+    expect(assistTrack({ yaw: 0, pitch: 0 }, { yaw: ASSIST_TRACK_RATE / 60 * 1.5, pitch: 0 }, torso())).toEqual({ yaw: 0, pitch: 0 });
+  });
+
+  it('judges a jump by its rate, so a slow frame still follows the same strafe', () => {
+    // 1.2 rad/s across the sights: a sprint past a figure a few metres off.
+    const rate = 1.2;
+    for (const fps of [120, 60, 30, 20]) expect(assistTrack({ yaw: 0, pitch: 0 }, { yaw: rate / fps, pitch: 0 }, torso(), 1 / fps).yaw).toBeCloseTo(rate / fps * ASSIST_TRACK, 12);
+    expect(assistTrack({ yaw: 0, pitch: 0 }, { yaw: 5 / 30, pitch: 0 }, torso(), 1 / 30)).toEqual({ yaw: 0, pitch: 0 });
+  });
+
+  it('is at full strength anywhere on the figure, not only dead centre', () => {
+    const edge = torso().angularRadius;
+    expect(assistStrength(torso(edge * .99, 0))).toBe(1);
+    expect(assistStrength(torso(0, edge * .5))).toBe(1);
+    const off = assistStrength(torso(edge * 2, 0));
+    expect(off).toBeGreaterThan(0); expect(off).toBeLessThan(1);
   });
 
   it('follows a bearing, never the aim, so a climb is left alone', () => {

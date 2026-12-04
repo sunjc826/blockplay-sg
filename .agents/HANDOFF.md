@@ -18992,3 +18992,25 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   up): height 1.07 m against about .99, air time .64 s against .63, sprint jump
   about 5.9 m against 4.5. Not weak; left alone.
 - Checked: `pnpm test`, `pnpm typecheck`. Not tried in a browser.
+
+## 2026-12-04 Touch aim assist: two tracking faults, and stronger numbers
+
+- Owner: the assist feels very weak on a phone. Two faults in the tracking
+  part, both worst exactly where it is meant to help:
+  - `refreshAimAssist` rebuilt the lock every 100 ms with a freshly computed
+    offset, and `trackAimAssist` compared offsets exactly. For a root that
+    moves or animates the numbers never repeat, so tracking sat out one frame
+    per refresh: a sixth of it at 60 fps, a third at 30. The same aim point
+    (within 10 cm) now keeps its offset.
+  - The teleport guard was a step per frame (0.03 rad), so at 30 fps anything
+    turning past 0.9 rad/s, a sprint past a figure a few metres off, was not
+    followed at all. It is a rate now (`ASSIST_TRACK_RATE`, 2.4 rad/s) and
+    `assistTrack` takes `dt`.
+- Stronger: full strength anywhere on the figure rather than only dead centre
+  (it was down to 74% at the body's edge), cone 3 to 4 radii clamped 2.3° to
+  8.6° (was 1.7° to 6°), slowdown .45 to .6, pull .3 to .5, tracking .6 to .85.
+- Unchanged: a still thumb on a still target gets nothing, and recoil is never
+  paid off. There is still no snap on raising the sights; that would be the
+  next step if this is not enough.
+- Checked: `pnpm test`, `pnpm typecheck`. Not tried in a browser or on a phone;
+  the numbers are judgement, not measurement.
