@@ -30,7 +30,7 @@ import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
 import { ffaArea, tdmArea, type ArenaMatch } from './arena-match';
 import { RANGE_ARMOR_TIERS, rangeDamageDps, createRangeDamageMeter, damageRangeDummy, expireRangeDamage, type RangeArmorTier, type RangeDamageMeter } from './range-damage';
 import { createRangeDamageLabel } from './range-damage-label';
-import { cloneRangeDummy, createRangeDummyModel, RANGE_DUMMY_BASE_DEPTH } from './range-dummy';
+import { cloneRangeDummy, createRangeDummyModel, RANGE_DUMMY_BASE_DEPTH, RANGE_DUMMY_HIPS, rangeDummyZone } from './range-dummy';
 import { effectsOutput } from '../lib/effects-volume';
 import { namedObject } from './named-object';
 import { needsAmmoRefill, refillAmmo } from './ammo-refill';
@@ -142,7 +142,7 @@ import { isWaterObject, rippleWater } from './water';
 import { setWaterSwimmer } from './water-waves';
 import { setFoliageBodies, type FoliageBody } from './foliage-disturbance';
 import { createFpsEffects, type ImpactKind } from './fps-effects';
-import { assistCone, assistLook, assistTrack, ASSIST_RANGE } from './aim-assist';
+import { assistCone, assistLook, assistTrack, nearestOnFigure, ASSIST_RANGE } from './aim-assist';
 import { getAimAssist } from './aim-assist-setting';
 import { getHitmarkerSound } from './hitmarker-sound-setting';
 import { getReloadStyle } from './reload-style-setting';
@@ -667,7 +667,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const bloom = specs.map(() => createWeaponBloom());
   let spreadAngle = .005;
   const shotRight = new THREE.Vector3(), shotUp = new THREE.Vector3();
-  const targets: { tier: RangeArmorTier; armor: number; meter: RangeDamageMeter; label?: ReturnType<typeof createRangeDamageLabel>; root: THREE.Group; hinge: THREE.Group; hitZone: THREE.Mesh; headZone: THREE.Mesh; alive: boolean; activation: number; collider: { minX: number; maxX: number; minZ: number; maxZ: number; maxY: number }; health: number; maxHealth: number; bar: THREE.Mesh }[] = [];
+  const targets: { tier: RangeArmorTier; armor: number; meter: RangeDamageMeter; label?: ReturnType<typeof createRangeDamageLabel>; root: THREE.Group; hinge: THREE.Group; /** The mannequin, where the target is one: its arms and legs are limbs. */ dummy?: THREE.Object3D; hitZone: THREE.Mesh; headZone: THREE.Mesh; alive: boolean; activation: number; collider: { minX: number; maxX: number; minZ: number; maxZ: number; maxY: number }; health: number; maxHealth: number; bar: THREE.Mesh }[] = [];
   const decorations = new THREE.Group(); world.scene.add(decorations);
   const propBoxes: Obstacle[] = [];
   /** Your section and some onlookers at a practice range: friendlies and neutrals for an IFF reader. */
@@ -2801,8 +2801,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (disposed) return;
     pause(); start();
   }
-  /** Everything the player may shoot at right now, as the pilot's sensor and the thumb's aim assist both see it. */
-  function combatSubjects(includeAllies = false): PilotSubject[] {
+  /**
+   * Everything the player may shoot at right now, as the pilot's sensor and the thumb's aim assist both see it.
+   * `figure` is the aim assist's reading: every aim point a body has, in order from the head down, which it
+   * treats as a line. The pilot keeps its own list, chest first, so what it sees and aims at does not change.
+   */
+  function combatSubjects(includeAllies = false, figure = false): PilotSubject[] {
     const subjects: PilotSubject[] = [];
     if (options.arena) {
       // Read rendered avatars here, never hand the authoritative actor list to a policy.
@@ -2810,9 +2814,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       for (const root of world.scene.children) if (root.visible && typeof root.userData.arenaActorId === 'string' && !root.userData.arenaDown && (includeAllies || !root.userData.arenaFriendly)) {
         const named = ['avatar-aim-chest', 'avatar-aim-head'].map(name => namedObject(root, name)?.getWorldPosition(new THREE.Vector3()));
         subjects.push({ id: root.userData.arenaActorId, root, radius: .3, points: named.every(Boolean) ? named as THREE.Vector3[] : [1.15, 1.62].map(y => root.localToWorld(new THREE.Vector3(0, y, 0))) });
+        if (figure) subjects[subjects.length - 1].points.reverse();
       }
     } else for (let i = 0; i < targets.length; i++) if (targets[i].alive) {
-      subjects.push({ id: `target-${i}-${targets[i].activation}`, root: targets[i].root, radius: .24, points: [targets[i].hitZone.getWorldPosition(new THREE.Vector3())] });
+      const t = targets[i], points = (figure ? [t.headZone, t.hitZone] : [t.hitZone]).map(zone => zone.getWorldPosition(new THREE.Vector3()));
+      if (figure && t.dummy) points.push(t.dummy.localToWorld(new THREE.Vector3().copy(RANGE_DUMMY_HIPS)));
+      subjects.push({ id: `target-${i}-${t.activation}`, root: t.root, radius: .24, points });
     }
     const now = arenaRuntime ? hud.arena?.elapsed ?? 0 : localGrenades.clock;
     return subjects.map(subject => ({ ...subject, points: subject.points.filter(p => !grenadeSmokeBetween(activeGrenadeEvents(), now, camera.position, p)) })).filter(subject => subject.points.length > 0);
@@ -2937,7 +2944,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
    * raycasts the scene; where it is relative to the aim is recomputed on every
    * drag, from its root, so a moving figure is followed between checks.
    */
-  let assistLock: { root: THREE.Object3D; offset: THREE.Vector3; radius: number } | null = null, assistTimer = 0;
+  let assistLock: { root: THREE.Object3D; offset: THREE.Vector3; /** Every aim point of the figure in sight, in order along the body. */ line: THREE.Vector3[]; radius: number } | null = null, assistTimer = 0;
   const assistFrame = new THREE.Object3D(), assistPoint = new THREE.Vector3();
   /** The angles from the aim itself — yaw and pitch, not the rendered camera, which carries the view kick. */
   function aimContact(point: THREE.Vector3, radius: number) {
@@ -2949,7 +2956,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function assistContact() {
     const lock = assistLock;
     if (!lock || !lock.root.visible || lock.root.userData.arenaDown) return null;
-    return aimContact(lock.root.localToWorld(assistPoint.copy(lock.offset)), lock.radius);
+    // The nearest place on the figure, not the nearest of its points: see `nearestOnFigure`.
+    const points = lock.line.map(offset => aimContact(lock.root.localToWorld(assistPoint.copy(offset)), lock.radius));
+    return points.every(Boolean) ? nearestOnFigure(points as NonNullable<typeof points[number]>[]) : null;
   }
   function refreshAimAssist(dt: number) {
     assistTimer -= dt; if (assistTimer > 0) return;
@@ -2960,14 +2969,15 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // (a head over a wall, not the chest behind it). Only points already near
     // the sights are raycast at all.
     const near: PilotSubject[] = [];
-    for (const subject of combatSubjects()) for (const point of subject.points) {
+    for (const subject of combatSubjects(false, true)) for (const point of subject.points) {
       const contact = aimContact(point, subject.radius);
       if (contact && contact.distance <= ASSIST_RANGE && Math.hypot(contact.yawError, contact.pitchError) < assistCone(contact.angularRadius))
         near.push({ id: `${near.length}`, root: subject.root, radius: subject.radius, points: [point] });
     }
     if (!near.length) return;
     let best: { subject: PilotSubject; score: number } | null = null;
-    for (const seen of visiblePilotContacts(camera, world.scene, near)) {
+    const sighted = visiblePilotContacts(camera, world.scene, near);
+    for (const seen of sighted) {
       const subject = near[Number(seen.id)], contact = aimContact(subject.points[0], subject.radius);
       const score = contact ? Math.hypot(contact.yawError, contact.pitchError) / assistCone(contact.angularRadius) : Infinity;
       if (!best || score < best.score) best = { subject, score };
@@ -2978,7 +2988,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       // gives the same numbers twice, and tracking reads a changed offset as a
       // new point and sits that frame out, which was one frame in every refresh.
       const same = held && held.root === best.subject.root && held.offset.distanceToSquared(offset) < .1 * .1;
-      assistLock = { root: best.subject.root, offset: same ? held.offset : offset, radius: best.subject.radius };
+      const root = best.subject.root, line = sighted.map(seen => near[Number(seen.id)]).filter(subject => subject.root === root).map(subject => root.worldToLocal(subject.points[0].clone()));
+      assistLock = { root, offset: same ? held.offset : offset, line, radius: best.subject.radius };
     }
     canvas.dataset.aimAssist = assistLock ? 'locked' : ''; hud.aimAssistLocked = !!assistLock;
   }
@@ -3637,6 +3648,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
    * surface. Returns the damage scale left over, so a round still in flight can
    * carry it into the next segment.
    */
+  const dummyPoint = new THREE.Vector3();
   function resolveSurfaces(hits: THREE.Intersection[], weapon: number, rangeAt: (hit: THREE.Intersection) => number, scale: number, hitTargets?: Set<number>) {
     const decay = findTrait(specs[weapon].traits, 'penetration')?.decay ?? 1;
     const struckVehicles = new Set<VehicleKind>();
@@ -3651,7 +3663,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const target = hit.object.userData.fpsTarget;
       if (typeof target === 'number') {
         hitTargets?.add(target);
-        damageTarget(target, weapon, rangeAt(hit), hit.object.userData.fpsZone, scale);
+        const dummy = targets[target]?.dummy;
+        damageTarget(target, weapon, rangeAt(hit), hit.object.userData.fpsZone ?? (dummy ? rangeDummyZone(dummy.worldToLocal(dummyPoint.copy(hit.point))) : undefined), scale);
       }
       scale *= decay;
     }
@@ -5845,7 +5858,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (label) { label.sprite.position.y = 2; root.add(label.sprite); }
       const bar = new THREE.Mesh(healthGeometry, healthMaterial); bar.position.set(0, 1.91, .04); root.add(bar);
       const collider = { minX: p.x - .42, maxX: p.x + .42, minZ: p.z - .42, maxZ: p.z + .42, maxY: 2.08 };
-      world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, hitZone, headZone, alive: true, activation: 0, health: maxHealth, maxHealth, bar, collider });
+      world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: dummy?.model, hitZone, headZone, alive: true, activation: 0, health: maxHealth, maxHealth, bar, collider });
       world.obstacles.push(collider);
     });
     updateRangeTargets();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSIST_CONE_MAX, ASSIST_CONE_MIN, ASSIST_PULL, ASSIST_SLOWDOWN, ASSIST_TRACK, ASSIST_TRACK_RATE, assistCone, assistLook, assistStrength, assistTrack } from './aim-assist';
+import { ASSIST_CONE_MAX, ASSIST_CONE_MIN, ASSIST_PULL, ASSIST_SLOWDOWN, ASSIST_TRACK, ASSIST_TRACK_RATE, assistCone, assistLook, assistStrength, assistTrack, nearestOnFigure } from './aim-assist';
 
 // A torso about 20 m out: ~0.86° to its edge, so a ~3.4° cone.
 const torso = (yawError = 0, pitchError = 0) => ({ yawError, pitchError, angularRadius: Math.atan(.3 / 20) });
@@ -87,6 +87,25 @@ describe('aim assist', () => {
     expect(assistStrength(torso(0, edge * .5))).toBe(1);
     const off = assistStrength(torso(edge * 2, 0));
     expect(off).toBeGreaterThan(0); expect(off).toBeLessThan(1);
+  });
+
+  it('treats a figure as a line, so moving along the body is neither slowed nor pulled', () => {
+    // Head .012 rad above the chest; the sights sit between them, a little to the left of the body.
+    const r = torso().angularRadius, between = [{ yawError: -.004, pitchError: .008, angularRadius: r }, { yawError: -.004, pitchError: -.004, angularRadius: r }];
+    const on = nearestOnFigure(between)!;
+    expect(on.yawError).toBeCloseTo(-.004, 12); expect(on.pitchError).toBeCloseTo(0, 12);
+    // Straight up the body: exactly the thumb's own travel, firing or not.
+    expect(assistLook(0, .003, 0, on, false).pitch).toBeCloseTo(.003, 12);
+    expect(assistLook(0, -.003, 0, on, true).pitch).toBeCloseTo(-.003, 12);
+    // Against the chest alone the same climb was resisted.
+    expect(assistLook(0, .003, 0, { ...between[1], yawError: 0 }, true).pitch).toBeLessThan(.003);
+    // Off the side of the body is still resisted.
+    expect(Math.abs(assistLook(.003, 0, 0, on, true).yaw)).toBeLessThan(.003);
+    // Past the head the line ends, and the head is the nearest place.
+    const above = nearestOnFigure([{ yawError: 0, pitchError: -.002, angularRadius: r }, { yawError: 0, pitchError: -.014, angularRadius: r }])!;
+    expect(above.pitchError).toBeCloseTo(-.002, 12);
+    expect(nearestOnFigure([])).toBeNull();
+    expect(nearestOnFigure([between[0]])).toBe(between[0]);
   });
 
   it('follows a bearing, never the aim, so a climb is left alone', () => {

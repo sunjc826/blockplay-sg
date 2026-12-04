@@ -19014,3 +19014,31 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   next step if this is not enough.
 - Checked: `pnpm test`, `pnpm typecheck`. Not tried in a browser or on a phone;
   the numbers are judgement, not measurement.
+
+## 2026-12-04 Aim assist reads a figure as a line; range mannequins have limbs
+
+- Owner: aiming at the head should not be worked back towards the body, and
+  the range's body targets should have head, torso and legs with a match's
+  damage scaling.
+- Aim assist. The lock was one point (chest or head, whichever was nearer), so
+  walking the sights from chest to head was damped as "away" for the first
+  half. The lock now also keeps every aim point of the figure in sight
+  (`assistLock.line`, head down), and `nearestOnFigure` in `aim-assist.ts`
+  gives the nearest place on the line through them with the line's direction
+  (`AssistContact.axis`). `assistLook` sets travel along that axis aside and
+  hands it back untouched; only travel off the figure sideways is slowed or
+  pulled. Past either end the nearest end point is used, as before.
+  `combatSubjects(false, true)` is the assist's reading (head, chest, and on a
+  range mannequin the hips); the pilot's list is unchanged, chest first.
+  Range targets used to give the assist the chest only.
+- Range damage. Only the mannequin's head was a zone; arms and legs took trunk
+  damage. `rangeDummyZone` (`range-dummy.ts`) reads the hit point in the
+  model's frame: below the hip block (.83 m) or outside the chest's half width
+  below the shoulders is `'limb'`, so `hitDamage` applies `LIMB_DAMAGE` (.75)
+  as `arena-rules` does for a person. It follows the mannequin's own shape, not
+  the match's eye-height rule, so the cut lines differ by a few centimetres.
+  The flat target boards outside the practice range are unchanged.
+- Not done: no aim point below the hips (a point between the legs fails its
+  sight check through the gap), so the assist fades over the shins. The range's
+  damage label does not say which zone was hit.
+- Checked: `pnpm test`, `pnpm typecheck`. Not tried in a browser or on a phone.

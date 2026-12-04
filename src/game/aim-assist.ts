@@ -41,6 +41,12 @@ export interface AssistContact {
   pitchError: number;
   /** Half-width the target subtends, so near figures get a wider cone. */
   angularRadius: number;
+  /**
+   * Which way the figure runs past this place, as a unit step of (yawError,
+   * pitchError), where the place is part-way along its line rather than at an
+   * end. Travel along it is the thumb's own; see `nearestOnFigure`.
+   */
+  axis?: { yaw: number; pitch: number };
 }
 
 /** How many of the target's own radii the cone reaches out to. */
@@ -63,6 +69,29 @@ export const ASSIST_TRACK = 0.85;
 export const ASSIST_TRACK_RATE = 2.4;
 /** Past this the assist ignores a target outright. */
 export const ASSIST_RANGE = 90;
+
+/**
+ * A figure is a line, not a point: given where its aim points sit relative to
+ * the sights, in order along the body (head, chest, hips), this is the nearest
+ * place on the line through them. Moving the sights up or down the body then
+ * leads neither towards nor away from the target, so a thumb that walks from
+ * the chest to the head is not slowed on the way, and nothing draws a head shot
+ * back to the chest. Only drifting off the figure sideways is resisted.
+ */
+export function nearestOnFigure<T extends AssistContact>(points: readonly T[]): T | null {
+  if (!points.length) return null;
+  let best = points[0], bestError = Math.hypot(best.yawError, best.pitchError);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i], dx = b.yawError - a.yawError, dy = b.pitchError - a.pitchError, length = dx * dx + dy * dy;
+    const t = length > 1e-12 ? Math.max(0, Math.min(1, -(a.yawError * dx + a.pitchError * dy) / length)) : 1;
+    const yawError = a.yawError + dx * t, pitchError = a.pitchError + dy * t, error = Math.hypot(yawError, pitchError);
+    if (error < bestError) {
+      const span = Math.sqrt(length), axis = t > 0 && t < 1 ? { yaw: dx / span, pitch: dy / span } : undefined;
+      bestError = error; best = { ...(t < .5 ? a : b), yawError, pitchError, angularRadius: a.angularRadius + (b.angularRadius - a.angularRadius) * t, axis };
+    }
+  }
+  return best;
+}
 
 export const assistCone = (angularRadius: number) =>
   Math.max(ASSIST_CONE_MIN, Math.min(ASSIST_CONE_MAX, (Number.isFinite(angularRadius) ? angularRadius : 0) * ASSIST_CONE_RADII));
@@ -88,7 +117,10 @@ export function assistLook(dYaw: number, dPitch: number, pitch: number, contact:
   if (!contact || strength === 0 || !Number.isFinite(dYaw) || !Number.isFinite(dPitch)) return { yaw: dYaw, pitch: dPitch };
   // Into screen space. The look limit stops short of the poles, so this cosine never reaches zero.
   const cos = Math.max(0.2, Math.cos(pitch));
-  const x = -dYaw * cos, y = dPitch;
+  let x = -dYaw * cos, y = dPitch;
+  // Travel along the body is set aside and handed back untouched.
+  const ax = contact.axis ? -contact.axis.yaw : 0, ay = contact.axis ? contact.axis.pitch : 0, axial = x * ax + y * ay;
+  x -= axial * ax; y -= axial * ay;
   const ex = -contact.yawError, ey = contact.pitchError, error = Math.hypot(ex, ey);
   let nx: number, ny: number;
   if (error < 1e-6) {
@@ -104,7 +136,7 @@ export function assistLook(dYaw: number, dPitch: number, pitch: number, contact:
       : along * damp;
     nx = ux * toward + acrossX * damp; ny = uy * toward + acrossY * damp;
   }
-  return { yaw: -nx / cos, pitch: ny };
+  return { yaw: -nx / cos - axial * ax / cos, pitch: ny + axial * ay };
 }
 
 /** Yaw difference wrapped into (-π, π]. */

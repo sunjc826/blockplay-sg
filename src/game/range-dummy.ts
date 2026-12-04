@@ -45,6 +45,21 @@ export function createRangeDummyModel() {
   return root;
 }
 
+/** Below this the mannequin is leg: the underside of its hip block. */
+const DUMMY_LEG_TOP = .83;
+/** Past this from the centre line, and below the shoulders, it is arm: the chest block's half width. */
+const DUMMY_ARM_FROM_AXIS = .225, DUMMY_SHOULDER = 1.5;
+/** Where the hips are, the low end of the line the thumb's aim assist follows up to the head. */
+export const RANGE_DUMMY_HIPS = { x: 0, y: .91, z: 0 };
+/**
+ * Which damage zone a point on the mannequin falls in, in the model's own
+ * frame: its arms and legs take a limb's share, as a person's do in a match.
+ * The head is its own mesh and is tagged there.
+ */
+export function rangeDummyZone(local: { x: number; y: number }): 'limb' | undefined {
+  return local.y < DUMMY_LEG_TOP || Math.abs(local.x) > DUMMY_ARM_FROM_AXIS && local.y < DUMMY_SHOULDER ? 'limb' : undefined;
+}
+
 export function cloneRangeDummy(template: THREE.Object3D, target: number) {
   const model = template.clone(true);
   const chest = model.getObjectByName('dummy-chest') as THREE.Mesh;
