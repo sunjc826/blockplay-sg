@@ -8,6 +8,7 @@ import { softwareRenderer } from './fps-sun-shadows';
 import { getGraphicsSettings } from './graphics-settings';
 import { createWaterReflections } from './water-reflections';
 import { createWaterSurfacePass } from './water-surface-pass';
+import { createGlassBackdrop } from './vehicle-glass';
 import { createWaterWaves } from './water-waves';
 import { getEnvironmentSettings } from './environment-settings';
 import { createRainReflections, type WetGround } from './rain-reflections';
@@ -55,6 +56,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
   const water = createWaterReflections(renderer,scene,camera);
   const waterSurface = createWaterSurfacePass(renderer,scene,camera);
   const waterWaves = createWaterWaves(renderer,scene,camera);
+  const glass = createGlassBackdrop(renderer);
   let waterReflectionsEnabled = false;
   let sunRays: ReturnType<typeof createSunRays> | null = null, godRaysEnabled = false;
   const sunUv = new THREE.Vector2();
@@ -146,7 +148,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       depthOfFieldEnabled = supported && depthOfFieldStrength > 0;
       smaaEnabled = supported && getGraphicsSettings().smaa;
       // Release optional full-resolution buffers when the player switches back to a light preset.
-      if (!smaaEnabled && smaa) { smaa.dispose(); smaaTarget!.dispose(); smaa = null; smaaTarget = null; }
+      if (!smaaEnabled && smaa) { glass.forget(); smaa.dispose(); smaaTarget!.dispose(); smaa = null; smaaTarget = null; }
       camera.updateMatrixWorld();
       const ultraWater = supported && wantWaterSurface && getGraphicsSettings().waterDetail === 'ultra' && !getEnvironmentSettings().reducedEffects;
       const waterSurfaceEnabled = waterSurface.prepare(ultraWater);
@@ -161,7 +163,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       gradeApplied = false;
       const dome = scene.userData.skyDome as SkyDome | undefined;
       if (!supported || (!want && !depthOfFieldEnabled && !bloomEnabled && !rainReflectionsEnabled && !godRaysEnabled && !smaaEnabled && !waterSurfaceEnabled)) {
-        dome?.setGrade(null);
+        dome?.setGrade(null); glass.forget();
         renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
         return false;
       }
@@ -174,7 +176,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       renderer.getClearColor(clearColor); const clearAlpha = renderer.getClearAlpha();
       if (sky) { scene.background = null; renderer.setClearColor(0x000000, 0); }
       if (dome) dome.mesh.visible = false;
-      renderer.setRenderTarget(sceneTarget); renderer.clear(); waterSurface.render(sceneTarget!);
+      renderer.setRenderTarget(sceneTarget); renderer.clear();
+      glass.begin(sceneTarget!); waterSurface.render(sceneTarget!); glass.end();
       if (dome) dome.mesh.visible = true;
       scene.background = sky ?? scene.background;
       if (want) {
@@ -197,6 +200,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
         renderer.setClearColor(clearColor, clearAlpha);
         picture = smaaTarget!;
       }
+      // Vehicle glass bends this picture at its rims in the next frame.
+      glass.keep(picture, sceneTarget!);
       renderer.setRenderTarget(null);
       if (sky) renderer.setClearColor(sky, 1);
       renderer.clear();
@@ -216,7 +221,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       sceneTarget?.depthTexture?.dispose(); sceneTarget?.dispose(); aoTarget?.dispose(); gtao?.dispose(); aoTemporal?.dispose(); output?.dispose();
       smaa?.dispose(); smaaTarget?.dispose();
       bloom?.dispose(); sunRays?.dispose();
-      rain?.dispose(); water.dispose(); waterSurface.dispose(); waterWaves.dispose();
+      glass.dispose(); rain?.dispose(); water.dispose(); waterSurface.dispose(); waterWaves.dispose();
       // Three r180's pass disposes its blur/composite materials, but not this one.
       bloom?.materialHighPassFilter.dispose();
     },

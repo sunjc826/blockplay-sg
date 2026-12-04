@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { airframeLoft, helicopterNose } from './helicopter-airframe';
 import { buildHelicopterDashboard } from './helicopter-dashboard';
+import { createVehicleGlass, glassPane } from './vehicle-glass';
 
 /** A hollow airframe: the same floor, bulkhead and glazing are visible inside and out. */
 export function buildHelicopterCabin(paint: THREE.MeshStandardMaterial) {
@@ -8,7 +9,7 @@ export function buildHelicopterCabin(paint: THREE.MeshStandardMaterial) {
   const trim = new THREE.MeshStandardMaterial({ color: '#242d30', roughness: .83 });
   const cushion = new THREE.MeshStandardMaterial({ color: '#394138', roughness: .95 });
   const frame = new THREE.MeshStandardMaterial({ color: '#515b58', metalness: .55, roughness: .48 });
-  const glass = new THREE.MeshStandardMaterial({ color: '#a9d6dc', transparent: true, opacity: .09, roughness: .15, depthWrite: false, side: THREE.DoubleSide });
+  const glass = createVehicleGlass();
   const box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, material = trim) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
     mesh.name = name; mesh.position.set(x, y, z); root.add(mesh); return mesh;
@@ -18,10 +19,9 @@ export function buildHelicopterCabin(paint: THREE.MeshStandardMaterial) {
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), 8), frame);
     mesh.position.copy(start.add(end).multiplyScalar(.5)); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize()); root.add(mesh);
   };
-  const pane = (points: number[][], edged = true) => {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3)); geometry.setIndex([0, 1, 2, 0, 2, 3]); geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, glass); mesh.name = 'cockpit-glazing'; root.add(mesh);
+  /** `posts` says which sides of a pane without its own edging still end in a frame. */
+  const pane = (points: number[][], edged = true, posts = [true, true, true, true]) => {
+    const mesh = new THREE.Mesh(glassPane(points, edged ? undefined : posts), glass); mesh.name = 'cockpit-glazing'; root.add(mesh);
     if (edged) points.forEach((p, i) => rod(p, points[(i + 1) % points.length]));
   };
   root.add(airframeLoft('cabin-belly', [
@@ -54,7 +54,7 @@ export function buildHelicopterCabin(paint: THREE.MeshStandardMaterial) {
     lower.push([1.08 * Math.sin(arc), 1.51, -1.55 - .9 * Math.cos(arc)]);
     upper.push([.94 * Math.sin(arc), 2.53 + .05 * Math.cos(arc), -1.25 - .45 * Math.cos(arc)]);
     if (i > 0) {
-      pane([lower[i - 1], lower[i], upper[i], upper[i - 1]], false);
+      pane([lower[i - 1], lower[i], upper[i], upper[i - 1]], false, [true, i === 6 || i === 12, true, i === 1 || i === 7]);
       rod(lower[i - 1], lower[i], .025); rod(upper[i - 1], upper[i], .025);
     }
     if (i === 0 || i === 6 || i === 12) rod(lower[i], upper[i], .03);

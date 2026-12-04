@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createVehicleGlass, glassPane } from './vehicle-glass';
 
 /** A hollow utility cab with open passenger windows, shared by interior and exterior views. */
 export function buildHumveeCabin(paint: THREE.MeshStandardMaterial) {
@@ -7,7 +8,7 @@ export function buildHumveeCabin(paint: THREE.MeshStandardMaterial) {
   const rubber = new THREE.MeshStandardMaterial({ color: '#141d20', roughness: .92, emissive: '#141d20', emissiveIntensity: .1 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#4c5546', roughness: .98, emissive: '#4c5546', emissiveIntensity: .1 });
   const metal = new THREE.MeshStandardMaterial({ color: '#78817b', roughness: .5, metalness: .5 });
-  const glazing = new THREE.MeshStandardMaterial({ color: '#b8d5d8', transparent: true, opacity: .08, depthWrite: false, side: THREE.DoubleSide, roughness: .18 });
+  const glazing = createVehicleGlass();
   const box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material = trim, parent: THREE.Object3D = root) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.name = name; mesh.position.set(x, y, z); parent.add(mesh); return mesh;
   };
@@ -21,7 +22,7 @@ export function buildHumveeCabin(paint: THREE.MeshStandardMaterial) {
   box('cab-rear-wall', 1.98, .55, .12, 0, 1.3, 1.6, paint);
   box('cab-rear-lining', 1.84, .5, .04, 0, 1.31, 1.51);
   box('cab-rear-header', 2.01, .12, .12, 0, 2.05, 1.59, paint);
-  const rear = new THREE.Mesh(new THREE.PlaneGeometry(1.79, .48), glazing); rear.name = 'cab-rear-window'; rear.position.set(0, 1.79, 1.59); root.add(rear);
+  const rear = new THREE.Mesh(glassPane([[-.895, -.24, 0], [.895, -.24, 0], [.895, .24, 0], [-.895, .24, 0]]), glazing); rear.name = 'cab-rear-window'; rear.position.set(0, 1.79, 1.59); root.add(rear);
   // Split roof leaves a real opening underneath the standing gunner.
   box('cab-roof-front', 2.04, .12, .85, 0, 2.1, -.645, paint);
   box('cab-roof-back', 2.04, .12, 1.19, 0, 2.1, 1.055, paint);
@@ -45,8 +46,8 @@ export function buildHumveeCabin(paint: THREE.MeshStandardMaterial) {
       for (const strap of [-.2, .2]) box('cab-seat-seam', .012, .4, .012, side * .5 + strap, 1.46, z + .228, rubber);
     }
     rod([side * .83, 1.93, .64], [side * .83, 1.93, 1.02], .018, metal);
-    // Thin glazing keeps the road clear; side windows are wound down for rifles.
-    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.48, -1.065, x, 1.48, -1.065, x, 2.04, -.87, 0, 2.04, -.87], 3)); geometry.setIndex([0, 1, 2, 0, 2, 3]); geometry.computeVertexNormals();
+    // Lightly tinted glazing keeps the road clear; side windows are wound down for rifles.
+    const geometry = glassPane([[0, 1.48, -1.065], [x, 1.48, -1.065], [x, 2.04, -.87], [0, 2.04, -.87]]);
     const window = new THREE.Mesh(geometry, glazing); window.name = 'cab-windscreen'; root.add(window);
     rod([side * .14, 1.49, -1.08], [side * .73, 1.58, -1.06], .012);
     rod([side * .3, 1.5, -1.08], [side * .6, 1.5, -1.08], .008);

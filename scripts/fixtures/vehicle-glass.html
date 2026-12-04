@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Vehicle glass</title><style>html,body,#world{margin:0;width:100%;height:100%;overflow:hidden;background:#000}</style></head><body><div id="world"></div><script type="module">
+// Review fixture for src/game/vehicle-glass.ts: the car, helicopter and troop truck in front of a striped wall.
+// ?view=front|glance|rim|cab|heli|cockpit|truck  ?path=ao (picture from the occlusion buffer, default) | copy
+// (bloom only: the scene buffer is copied) | plain (one render to the canvas: no bent rim)  ?sun=low  ?night
+import * as THREE from 'three';
+import {buildVehicleModel} from '/src/game/vehicle-models.ts';
+import {buildTruck} from '/src/game/combat-event-visuals.ts';
+import {createWorldOcclusion} from '/src/game/world-occlusion.ts';
+import {createSkyLight} from '/src/game/world-sky-light.ts';
+const params=new URLSearchParams(location.search),path=params.get('path')||'ao',night=params.has('night');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=night?.9:1;
+document.getElementById('world').append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(night?'#0b1420':'#9cc3e6');
+const fill=new THREE.HemisphereLight(night?'#2b3a52':'#e4efff',night?'#15181a':'#71746e',night?.5:1.65);scene.add(fill);
+const sunAt=params.get('sun')==='low'?new THREE.Vector3(-.75,.28,-.6):new THREE.Vector3(-.45,.8,-.4);sunAt.normalize();
+const sun=new THREE.DirectionalLight(night?'#8fa6c9':'#fff3dc',night?.35:3.1);sun.position.copy(sunAt).multiplyScalar(40);scene.add(sun);
+const rgb=c=>[c.r,c.g,c.b],sky=createSkyLight(renderer,scene);
+sky.update({sky:rgb(fill.color),horizon:rgb(scene.background),ground:rgb(fill.groundColor),key:rgb(sun.color),keyDirection:sunAt,keyRatio:sun.intensity/fill.intensity},fill.intensity,1);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:'#6f726c',roughness:.95}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const stripes=['#d8d2c0','#8a3b2e','#e9c46a','#2a6f77','#f4f1e8','#33402f'];
+for(let i=0;i<60;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),new THREE.MeshStandardMaterial({color:stripes[i%stripes.length],roughness:.8}));post.position.set(-15+i*.5,3,9);scene.add(post);
+  const far=post.clone();far.position.set(-15+i*.5,3,-14);scene.add(far);}
+for(let i=0;i<8;i++){const rail=new THREE.Mesh(new THREE.BoxGeometry(34,.12,.12),new THREE.MeshStandardMaterial({color:'#f2efe6'}));rail.position.set(0,.6+i*.7,8.7);scene.add(rail);const far=rail.clone();far.position.z=-13.7;scene.add(far);}
+const car=buildVehicleModel('car');scene.add(car);
+const heli=buildVehicleModel('helicopter');heli.position.x=9;scene.add(heli);
+const truck=buildTruck();truck.position.x=-9;scene.add(truck);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.05,400);
+const views={front:[[1.6,1.9,-6],[0,1.7,0]],glance:[[4.6,2,-3.2],[0,1.75,-.9]],rim:[[.75,1.85,-2.4],[.55,1.78,-.95]],cab:[[-.5,1.82,.05],[-.5,1.72,-6]],
+  heli:[[11.5,2.2,-6.5],[9,1.9,-1.2]],cockpit:[[8.51,1.95,-.75],[8.6,1.75,-8]],truck:[[-6.6,2.5,-7.5],[-9,2.2,-2.6]],all:[[0,3.4,-13],[0,1.6,0]]};
+const [from,to]=views[params.get('view')||'front'];camera.position.set(...from);camera.lookAt(...to);
+const post=createWorldOcclusion(renderer,scene,camera);let frames=0;
+function frame(){
+  if(path==='plain'){renderer.setRenderTarget(null);renderer.render(scene,camera);}
+  else post.render(path==='ao',path!=='ao',false,false,'off',false);
+  if(++frames===8){window.ready=true;document.title='ready '+renderer.getContext().getParameter(renderer.getContext().VERSION)+' post='+post.supported;}
+  requestAnimationFrame(frame);
+}
+frame();
+</script></body></html>

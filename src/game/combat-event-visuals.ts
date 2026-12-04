@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { combatPhase, combatRandom, combatTimeline, cratePose, flyerPose, orbitPose, transportPose, type CombatEventDescriptor, type MunitionPayload, type TransportPayload } from './combat-events';
 import type { ArenaRaider } from './arena-rules';
 import { buildVehicleModel } from './vehicle-models';
+import { createVehicleGlass } from './vehicle-glass';
 import { withInstanceOpacity } from './fps-impact-material';
 import { createExplosionTexture } from './explosion-textures';
 import { disturbFoliage } from './foliage-disturbance';
@@ -49,7 +50,7 @@ function radial(size: number, edge: number) {
 export function buildTruck() {
   const root = new THREE.Group(), olive = new THREE.MeshStandardMaterial({ color: '#4a5236', roughness: .8 }),
     canvas = new THREE.MeshStandardMaterial({ color: '#5d6045', roughness: .95 }), dark = new THREE.MeshStandardMaterial({ color: '#1d2120', roughness: .85 }),
-    glass = new THREE.MeshStandardMaterial({ color: '#809fa0', roughness: .2, metalness: .1, transparent: true, opacity: .22, depthWrite: false });
+    glass = createVehicleGlass({ rim: false, side: THREE.FrontSide });
   root.userData.heat = 'engine';
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); root.add(mesh); return mesh;

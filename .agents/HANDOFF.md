@@ -19042,3 +19042,33 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   sight check through the gap), so the assist fades over the shins. The range's
   damage label does not say which zone was hit.
 - Checked: `pnpm test`, `pnpm typecheck`. Not tried in a browser or on a phone.
+
+## 2026-12-04 Vehicle glass: tint, Fresnel reflection, a bent rim
+
+- Owner asked for glass that reads as glass. The car's and helicopter's panes
+  were plain standard materials at 8 to 9% opacity, which multiplies every
+  highlight by that opacity and leaves a faint milky film.
+- `src/game/vehicle-glass.ts` is now the one material for vehicle panes (car,
+  helicopter, and the troop truck's cab without the rim). It writes a
+  premultiplied result: the tint takes a share of the view that grows with the
+  path through the pane, the sky and sun glint cover the view by their own
+  brightness (Fresnel, so mostly at a glance), and within 7.5 cm of a framed
+  edge the normal leans out and the tint deepens. Numbers are in
+  `VEHICLE_GLASS`.
+- Panes are built by `glassPane`, which stores each vertex's distance to the
+  framed sides (`glassRim`); sides shared with the next section of the
+  helicopter's curved screen are marked open.
+- Distortion at the rim reads last frame's picture, so it costs no extra scene
+  render: `createGlassBackdrop` in `world-occlusion.ts` hands over the AO or
+  SMAA buffer when there is one, and otherwise copies the scene buffer on frames
+  a pane was drawn. Scope and reflection cameras, the plain one-render path and
+  software renderers get no bend, only the tint, reflection and leaning rim.
+  About half of each rim pixel stays this frame's own, because the picture read
+  is itself bent and a full read smeared the rim.
+- A wreck's cloned materials lose the shader hook and fall back to a plain
+  tinted pane.
+- Checked: `pnpm test`, `pnpm typecheck`, and `scripts/fixtures/vehicle-glass.html`
+  in headless Chrome on the Metal GPU (views and paths are listed at its top):
+  AO path, copy path and plain path, outside and from both driver seats, no
+  shader errors. Not checked in a district or on a phone; the fixture's night
+  is too dark to judge how the tint sits with night driving.
