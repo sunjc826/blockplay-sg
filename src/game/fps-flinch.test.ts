@@ -15,13 +15,13 @@ describe('player flinch', () => {
     expect(flinchStrength(4)).toBe(.2);
   });
 
-  it('throws the aim up by about half a degree for a rifle round, never more than a degree and a quarter', () => {
+  it('throws the aim up by most of a degree for a rifle round, never more than two', () => {
     const rifle = flinchAim(flinchStrength(25), 0, .5);
-    expect(deg(rifle.pitch)).toBeGreaterThan(.4); expect(deg(rifle.pitch)).toBeLessThan(.7);
+    expect(deg(rifle.pitch)).toBeGreaterThan(.6); expect(deg(rifle.pitch)).toBeLessThan(1);
     for (const random of [0, .3, .99]) for (const bearing of [-Math.PI, -1, 0, 1, Math.PI / 2]) {
       const aim = flinchAim(1, bearing, random);
       expect(aim.pitch).toBeGreaterThan(0);
-      expect(deg(Math.hypot(aim.pitch, aim.yaw))).toBeLessThan(1.4);
+      expect(deg(Math.hypot(aim.pitch, aim.yaw))).toBeLessThan(2);
     }
   });
 
@@ -46,7 +46,7 @@ describe('player flinch', () => {
     flinch.advance(FLINCH.peak);
     const snap = flinch.sample();
     expect(snap.pitch).toBeGreaterThan(0); expect(snap.yaw).toBeGreaterThan(0); expect(snap.roll).not.toBe(0);
-    expect(deg(Math.hypot(snap.pitch, snap.yaw, snap.roll))).toBeLessThan(3);
+    expect(deg(Math.hypot(snap.pitch, snap.yaw, snap.roll))).toBeLessThan(6);
     // Through a 4x scope it moves half as far, and reduced motion keeps it still.
     expect(flinch.sample(4).pitch).toBeCloseTo(snap.pitch / 2);
     expect(flinch.sample(1, true)).toEqual(zero);

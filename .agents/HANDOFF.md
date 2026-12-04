@@ -19092,3 +19092,24 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   failed before this change. `test:fps:slide` and the crossing smokes not run.
 - Open: on a 390 px tall screen the circle overlaps the minimap legend. Size
   and distance want a try on a real phone. A toggled aim still blocks the run.
+
+## 2026-12-04 Stronger flinch, and figures that visibly take a hit
+
+- On request: the owner could not tell that enemies flinch. They did, but the
+  rig's flinch was a one-frame snap gone in .2 s, always backwards, and it only
+  fired when health fell, so a round the plates took moved nobody.
+- `character-rig.ts`: `rig.flinch(strength, bearing)`. The body is thrown away
+  from where the hit came from (back, forward or sideways), with the hips
+  shoved along that line, the knees buckling, the trunk twisting and the weapon
+  knocked off the shoulder line. `RIG_FLINCH`: thrown in 60 ms, held 70 ms,
+  recovered by .55 s; the lightest hit is 55% of the full throw. Reduced when
+  prone, none once down.
+- `arena-runtime.ts` fires it on health plus armor lost (`flinchStrength`, so
+  under 3 points does nothing) and takes the direction from `hurtFrom` when
+  that hit's serial is new.
+- Player (`FLINCH` in `fps-flinch.ts`): the view snap is doubled (pitch .06,
+  yaw .032, roll .07 rad) and lasts .5 s; the aim nudge is up by half (1.7
+  degrees up at full strength, about .85 for a rifle round).
+- Checked: `pnpm test`, `pnpm typecheck`. Not looked at in a running game; the
+  sizes are judged from the numbers and the rig test (head moves over 15 cm on
+  a full hit) and want an eye on them.

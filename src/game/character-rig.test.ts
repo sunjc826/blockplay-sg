@@ -5,7 +5,7 @@ import { createArena } from './arena-rules';
 import { getArenaFaction, listArenaFactions, PLAYER_FACTION } from './arena-factions';
 import { getArenaRole, registerArenaRole } from './arena-roles';
 import { arenaCharacterLook, arenaFaction, arenaRoleColor, npcCharacterLook, npcIdleGesture } from './character-looks';
-import { CHARACTER_DIMENSIONS, CHARACTER_EYE, createCharacterRig, solveLimb, type CharacterDrive, type CharacterRig } from './character-rig';
+import { CHARACTER_DIMENSIONS, CHARACTER_EYE, RIG_FLINCH, createCharacterRig, rigFlinchEnvelope, solveLimb, type CharacterDrive, type CharacterRig } from './character-rig';
 import { expeditionNpcs } from './expedition-npcs';
 import type { LanSession } from './lan-peer';
 import { WORLD_ZONES } from './world-zones';
@@ -218,6 +218,30 @@ describe('articulated characters', () => {
     run(rig, { lookAt: new THREE.Vector3(3, 1.7, -1) }, 1.5);
     const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(rig.joints.head.getWorldQuaternion(new THREE.Quaternion()));
     expect(facing.x).toBeGreaterThan(.4);
+  });
+  it('is thrown away from a hit far enough to see, keeps its feet, and recovers', () => {
+    expect(rigFlinchEnvelope(0)).toBe(0); expect(rigFlinchEnvelope(RIG_FLINCH.peak)).toBeCloseTo(1); expect(rigFlinchEnvelope(RIG_FLINCH.seconds)).toBe(0);
+    const rig = soldier(); run(rig, {}, 1);
+    const rest = worldOf(rig.joints.head), feet = [sole(rig, 'L'), sole(rig, 'R')];
+    const thrown = (strength: number, bearing?: number) => {
+      rig.flinch(strength, bearing); run(rig, {}, RIG_FLINCH.peak + .02);
+      const head = worldOf(rig.joints.head).sub(rest);
+      for (const [i, side] of (['L', 'R'] as const).entries()) expect(Math.abs(sole(rig, side) - feet[i])).toBeLessThan(.015);
+      run(rig, {}, RIG_FLINCH.seconds + .5);
+      expect(worldOf(rig.joints.head).distanceTo(rest)).toBeLessThan(.05); // the idle sway is all that is left
+      return head;
+    };
+    // The body faces -z: from ahead it rocks back, from behind forward, from the right to the left.
+    const front = thrown(1, 0), light = thrown(.2, 0);
+    expect(front.z).toBeGreaterThan(.15); expect(front.y).toBeLessThan(-.03);
+    expect(light.z).toBeGreaterThan(.07); expect(light.z).toBeLessThan(front.z);
+    expect(thrown(1, Math.PI).z).toBeLessThan(-.12);
+    expect(thrown(1, Math.PI / 2).x).toBeLessThan(-.1);
+    expect(thrown(1, -Math.PI / 2).x).toBeGreaterThan(.1);
+    expect(thrown(1).z).toBeGreaterThan(.15);
+    rig.flinch(0); run(rig, {}, .1);
+    expect(worldOf(rig.joints.head).distanceTo(rest)).toBeLessThan(.05); // the idle sway is all that is left
+    rig.dispose();
   });
   it('releases every geometry and material it created', () => {
     const rig = soldier(), scene = new THREE.Scene(); scene.add(rig.root);

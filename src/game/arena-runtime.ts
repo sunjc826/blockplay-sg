@@ -26,6 +26,7 @@ import { validReinforcementClocks } from './naval-landings';
 import { validTransport } from './combat-transports';
 import { validRaiderBounty } from './combat-rewards';
 import { MAX_CONFIRMED_IMPACTS, IMPACT_LIFETIME } from './confirmed-impacts';
+import { flinchStrength } from './fps-flinch';
 import { createSceneCover } from './scene-cover';
 import type { SimClient } from './sim-client';
 import { validGrenadeConditions } from './grenade-effects';
@@ -307,7 +308,7 @@ interface Avatar {
   parachute: THREE.Group;
   reveal: THREE.Mesh;
   shots: number; flash: number; maxHealth: number; resources: { dispose(): void }[];
-  alive: boolean; lastHealth: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
+  alive: boolean; lastHealth: number; lastHurt: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
   previous: THREE.Vector3; velocity: THREE.Vector3;
   /** Seconds since the rig was last posed, and which frames it takes at half rate. */
   unposed: number; poseSlot: number;
@@ -456,7 +457,7 @@ function createAvatar(actor: ArenaActor): Avatar {
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
   return { look, death: null, key: avatarKey(actor), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
-    alive: actor.alive, lastHealth: actor.health, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
+    alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /**
  * Stands one figure of each kind at `at`, for building their shaders before the
@@ -748,7 +749,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     updateWaterStatus(avatar,actor);
     if(avatar.bubble)avatar.bubble.sprite.position.y=avatar.waterStatus?.sprite.visible?3.1:2.72;
     avatar.health.visible = actor.alive; if (avatar.label) avatar.label.visible = actor.alive;
-    if (!root.visible) { avatar.shots = actor.shots; avatar.lastHealth = actor.health; return; }
+    if (!root.visible) { avatar.shots = actor.shots; avatar.lastHealth = actor.health + actor.armor; avatar.lastHurt = actor.hurtFrom?.serial ?? 0; return; }
     avatar.groundTimer -= dt;
     if (actor.ground !== undefined) avatar.ground = actor.ground;
     else if (avatar.groundTimer <= 0) { avatar.groundTimer = .12; avatar.ground = groundBelow(actor.x, actor.z, actor.y); }
@@ -779,8 +780,15 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     const cos = Math.cos(avatar.yaw), sin = Math.sin(avatar.yaw);
     local.x = avatar.velocity.x * cos - avatar.velocity.z * sin; local.z = avatar.velocity.x * sin + avatar.velocity.z * cos;
     if (actor.shots > avatar.shots) { avatar.flash = 0.085; avatar.fireTimer = 1.6; rig.fire(); }
-    if (actor.alive && actor.health < avatar.lastHealth - .5) rig.flinch();
-    avatar.shots = actor.shots; avatar.lastHealth = actor.health;
+    // Plates count: a round the armour takes still rocks whoever wears it. Gas and other small ticks do not.
+    const vitals = actor.health + actor.armor, hurt = actor.hurtFrom, fresh = !!hurt && hurt.serial !== avatar.lastHurt;
+    const strength = actor.alive ? flinchStrength(avatar.lastHealth - vitals, avatar.maxHealth, fresh && !!hurt.blast) : 0;
+    if (strength > 0) {
+      // Where it came from in the body's frame, clockwise from straight ahead (-z), when this hit says.
+      const dx = fresh ? hurt.x - root.position.x : 0, dz = fresh ? hurt.z - root.position.z : 0;
+      rig.flinch(strength, fresh && Math.hypot(dx, dz) > .05 ? Math.atan2(dx * cos - dz * sin, -(dx * sin + dz * cos)) : undefined);
+    }
+    avatar.shots = actor.shots; avatar.lastHealth = vitals; avatar.lastHurt = hurt?.serial ?? 0;
     avatar.fireTimer = Math.max(0, avatar.fireTimer - dt); avatar.flash = Math.max(0, avatar.flash - dt);
     const speed = Math.hypot(local.x, local.z);
     if (avatar.halo) {

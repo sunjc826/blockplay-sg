@@ -12,20 +12,20 @@
  * The nudge is mostly up, with a sideways part pushed away from the side the
  * round came from (hit from the right, the view turns left) and a little
  * random yaw so a hit from straight ahead still wanders. Its size follows the
- * damage: a rifle round is about half a degree, a hit for half a health bar
+ * damage: a rifle round is about .8 of a degree, a hit for half a health bar
  * or a blast the full figure below.
  */
 export const FLINCH = {
-  /** Radians of real aim at full strength: about 1.15 degrees up, .6 sideways. */
-  aimPitch: .02,
-  aimYaw: .0105,
-  /** Radians the view snaps at full strength on top of that, and settles back. */
-  viewPitch: .03,
-  viewYaw: .016,
-  viewRoll: .035,
+  /** Radians of real aim at full strength: about 1.7 degrees up, .9 sideways. */
+  aimPitch: .03,
+  aimYaw: .016,
+  /** Radians the view snaps at full strength on top of that, and settles back: about 3.4 degrees up, 4 of roll. */
+  viewPitch: .06,
+  viewYaw: .032,
+  viewRoll: .07,
   /** The snap peaks here, in seconds, and is gone by `seconds`. */
   peak: .045,
-  seconds: .4,
+  seconds: .5,
   /** Hits for less than this, in health and armor lost, do not flinch (gas, a graze). */
   minimumDamage: 3,
 } as const;

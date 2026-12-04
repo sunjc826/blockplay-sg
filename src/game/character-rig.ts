@@ -92,7 +92,12 @@ export interface CharacterRig {
    */
   age(dt: number): void;
   fire(): void;
-  flinch(): void;
+  /**
+   * A hit landed. `strength` is 0 to 1 (see `flinchStrength`); `bearing` is
+   * where it came from in the body's own frame, clockwise from straight ahead,
+   * and the body is thrown away from it. Unknown, it rocks back.
+   */
+  flinch(strength?: number, bearing?: number): void;
   setDown(down: boolean): void;
   readonly down: boolean;
   /** Seconds since setDown(true); 0 when standing. */
@@ -128,6 +133,20 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (current: number, target: number, rate: number, dt: number) => current + (target - current) * (1 - Math.exp(-rate * dt));
 const ease = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * The body's flinch: thrown in `peak` seconds, held a moment at the hit's
+ * end of the swing, then recovered by `seconds`. Long enough to read at range,
+ * where the old one-frame snap was gone before it was seen.
+ */
+export const RIG_FLINCH = { peak: .06, hold: .07, seconds: .55, /** The lightest hit still moves the body this much of the full throw. */ floor: .55 } as const;
+export function rigFlinchEnvelope(age: number) {
+  if (!(age >= 0) || age >= RIG_FLINCH.seconds) return 0;
+  if (age < RIG_FLINCH.peak) return Math.sin(age / RIG_FLINCH.peak * Math.PI / 2);
+  if (age < RIG_FLINCH.peak + RIG_FLINCH.hold) return 1;
+  const t = (age - RIG_FLINCH.peak - RIG_FLINCH.hold) / (RIG_FLINCH.seconds - RIG_FLINCH.peak - RIG_FLINCH.hold);
+  return (1 - ease(t)) * (1 - t);
+}
 
 /**
  * Two-bone IK in the upper joint's parent space. Bones point down local -Y and
@@ -743,6 +762,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   // Animation state.
   let time = hashString(name) % 1000 / 37, phase = 0, moveWeight = 0, speedSmoothed = 0, runWeight = 0;
   let crouch = 0, prone = 0, seated = 0, slide = 0, air = 0, aim = 1, driving = 0, kick = 0, flinch = 0, flinchSide = 1;
+  // The flinch in flight: seconds since the hit, its size, and the body-local way it throws the trunk (+z is backwards).
+  let flinchAge: number = RIG_FLINCH.seconds, flinchSize = 0, flinchX = 0, flinchZ = 1;
   let heal = 0, healTime = 0;
   let waterBlind = 0, waterMist = 0, waterTime = 0;
   let lastWater: CharacterDrive['water'];
@@ -841,7 +862,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const wipe = ease(clamp01((Math.sin(waterTime * 3.8) + .3) / .8));
     const waterShield = waterBlind + waterMist * wipe;
     if (dressing) { dressing.visible = heal > .35; dressing.scale.setScalar(.6 + clamp01(drive.healing ?? 0) * .6); }
-    kick = Math.max(0, kick - clock * 9); flinch = Math.max(0, flinch - clock * 5);
+    kick = Math.max(0, kick - clock * 9); flinchAge = Math.min(RIG_FLINCH.seconds, flinchAge + clock);
+    // Lying down there is little to throw, and a body going down has its own fall.
+    flinch = down ? 0 : flinchSize * rigFlinchEnvelope(flinchAge) * (1 - prone * .6);
+    // Thrown back or forward along the shot, tipped to the side it pushes, and twisted off the aim.
+    const flinchBack = flinch * flinchZ, flinchTip = flinch * flinchX, flinchTwist = flinch * flinchSide;
     if (down) downTime += clock;
     // A released gesture fades back to rest before it is forgotten.
     const requested = drive.gesture ?? 'idle';
@@ -918,21 +943,25 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     // Leaning into a stop or start dips the hips a little as the legs take it.
     const settle = Math.abs(leanSpring.value) * .12 + Math.abs(rollSpring.value) * .08;
     hips.position.set(sway + support.shift * (.022 - gait.blend * .012) * stepping - rollSpring.value * .2, hipHeight - crouchDrop - bob - settle + air * .06 - slide * .16, crouch * .08 * (1 - seated) + seated * .02 + slide * .1);
+    // The hit shoves the hips along its line and buckles the knees; the planted feet stay where they are.
+    const shove = (1 - seated) * (1 - prone);
+    hips.position.x += flinchTip * .07 * shove; hips.position.z += flinchBack * .09 * shove; hips.position.y -= flinch * .06 * shove;
     const lean = runWeight * .28 + moveWeight * .05 * -moveDirection.y;
     // The pelvis turns with the leading leg; the shoulders turn against it.
     const pelvisYaw = (feet[1].along - feet[0].along) * .5 * (.12 + gait.blend * .05) * stepping * -moveDirection.y;
     const pelvisRoll = support.roll * .045 * (1 - gait.blend * .5) * stepping + weight * .035;
-    hips.rotation.set(-(crouch * .35 * (1 - seated)) - lean * .4 + slide * .75 - leanSpring.value * .5, pelvisYaw, pelvisRoll + flinch * .06 * flinchSide, 'YXZ');
+    hips.rotation.set(-(crouch * .35 * (1 - seated)) - lean * .4 + slide * .75 - leanSpring.value * .5, pelvisYaw + flinchTwist * .08, pelvisRoll - flinchTip * .08, 'YXZ');
+    hips.rotation.x += flinchBack * .06;
     const pitchAim = (drive.pitch ?? 0) * (1 - prone * .3);
     const gestureLean = gesture === 'wipe' ? .22 * gestureBlend : gesture === 'offer' ? .1 * gestureBlend : 0;
     // A shouldered weapon keeps the chest square to the aim; empty hands let the shoulders swing.
     const holding = !!weapon && weapon.visible && !down && heal <= .5;
     const twist = holding ? 1 : 1.6, steady = holding ? aim : 0;
     // The hips roll back into a slide; the spine curls forward again so the head and gun stay level.
-    spine.rotation.set(-crouch * .05 * (1 - seated) - lean * .35 - gestureLean * .5 + breathe * .012 * deep + flinch * .18 + seated * .05 - slide * .3 - leanSpring.value * .4,
-      -pelvisYaw * twist * .55, -pelvisRoll * .75 + rollSpring.value * .7);
-    chest.rotation.set(-(pitchAim * .35 * aim) - lean * .25 - gestureLean * .5 + breathe * .02 + flinch * .2 + crouch * .25 * (1 - seated) + fall * .3 - slide * .4 + (leanSpring.value * .9 - breathe * .012 * (deep - 1)) * steady,
-      -pelvisYaw * twist * .45 + lookYaw * .3, flinch * -.08 * flinchSide - rollSpring.value * .5 * steady);
+    spine.rotation.set(-crouch * .05 * (1 - seated) - lean * .35 - gestureLean * .5 + breathe * .012 * deep + flinchBack * .2 + seated * .05 - slide * .3 - leanSpring.value * .4,
+      -pelvisYaw * twist * .55 + flinchTwist * .1, -pelvisRoll * .75 + rollSpring.value * .7 - flinchTip * .16);
+    chest.rotation.set(-(pitchAim * .35 * aim) - lean * .25 - gestureLean * .5 + breathe * .02 + flinchBack * .26 + crouch * .25 * (1 - seated) + fall * .3 - slide * .4 + (leanSpring.value * .9 - breathe * .012 * (deep - 1)) * steady,
+      -pelvisYaw * twist * .45 + lookYaw * .3 + flinchTwist * .22, -flinchTip * .2 - rollSpring.value * .5 * steady);
     spine.rotation.x += waterBlind * (.1 + .035 * Math.sin(waterTime * 8));
     chest.rotation.x += waterBlind * .12 - waterMist * .06;
     chest.rotation.z += waterBlind * Math.sin(waterTime * 7) * .035;
@@ -953,7 +982,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     // The head stays level and facing the way the figure is going while the trunk rolls and twists under it.
     const trunkRoll = hips.rotation.z + spine.rotation.z + chest.rotation.z, trunkYaw = pelvisYaw * (1 - twist);
     neck.rotation.set(-chest.rotation.x * .4 + pitchAim * .3 * aim + lookPitch * .4 + prone * .55, lookYaw * .35 - trunkYaw * .75 * upright, -trunkRoll * .7 * upright);
-    head.rotation.set(pitchAim * .35 * aim + lookPitch * .6 - nod + prone * .65 - fall * .5 + flinch * .25, lookYaw * .5, flinch * .12 * flinchSide);
+    head.rotation.set(pitchAim * .35 * aim + lookPitch * .6 - nod + prone * .65 - fall * .5 + flinchBack * .3 + flinch * .12, lookYaw * .5 - flinchTwist * .15, -flinchTip * .22 + flinchTwist * .1);
 
     head.rotation.y += waterBlind * (.2 + Math.sin(waterTime * 9) * .18) + waterMist * Math.sin(waterTime * 2.8) * .16;
     head.rotation.x -= waterBlind * .12 + waterMist * (.07 + wipe * .06);
@@ -979,6 +1008,9 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         // A lowered weapon trails the body's bob a moment behind; a shouldered one stays on the sight line.
         weapon.position.y += (hipDrop - weaponLag.value) * low * (1 - prone);
         weapon.rotation.set(pitchAim * .65 * ready - low * .42 - run * .15 + kick * .09 + prone * Math.PI / 2, run * .55 - .04 * ready + Math.sin(phase) * .05 * swing, run * .25 + Math.sin(phase) * .06 * swing, 'YXZ');
+        // The hit knocks the weapon off the shoulder line: muzzle up and aside, pulled in to the chest.
+        weapon.rotation.x += flinch * .22 * (1 - prone); weapon.rotation.y += flinchTwist * .2; weapon.rotation.z += flinchTwist * .12;
+        weapon.position.y -= flinch * .03; weapon.position.z += flinch * .035;
       }
     }
 
@@ -1088,9 +1120,19 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const rig: CharacterRig = {
     root, body, weapon, muzzle, joints, skinned, resources,
     update,
-    age(dt: number) { if (!Number.isFinite(dt) || dt <= 0) return; aged += dt; time += dt; breath += dt * (1.7 + exertion * 2.2); if (down) downTime += dt; kick = Math.max(0, kick - dt * 9); flinch = Math.max(0, flinch - dt * 5); },
+    age(dt: number) { if (!Number.isFinite(dt) || dt <= 0) return; aged += dt; time += dt; breath += dt * (1.7 + exertion * 2.2); if (down) downTime += dt; kick = Math.max(0, kick - dt * 9); flinchAge = Math.min(RIG_FLINCH.seconds, flinchAge + dt); },
     fire() { kick = 1; aim = Math.max(aim, .8); },
-    flinch() { flinch = 1; flinchSide = Math.random() < .5 ? -1 : 1; },
+    flinch(strength = 1, bearing?: number) {
+      if (!(strength > 0)) return;
+      // A second hit during the first refreshes it rather than stacking.
+      flinchSize = Math.max(flinchSize * rigFlinchEnvelope(flinchAge), RIG_FLINCH.floor + (1 - RIG_FLINCH.floor) * Math.min(1, strength));
+      flinchAge = 0;
+      const known = bearing !== undefined && Number.isFinite(bearing);
+      // The body faces -z, so a hit from ahead throws it to +z; from the right (+x), to -x.
+      flinchX = known ? -Math.sin(bearing!) : 0; flinchZ = known ? Math.cos(bearing!) : 1;
+      // The shoulder on the hit's side goes back; dead ahead or behind, either one.
+      flinchSide = Math.abs(flinchX) > .25 ? Math.sign(flinchX) : Math.random() < .5 ? -1 : 1;
+    },
     setDown(next: boolean) { if (next === down) return; down = next; downTime = 0; waterBlind = waterMist = waterTime = 0; lastWater = undefined; if (!next) { crouch = 0; prone = 0; } },
     get down() { return down; },
     get downTime() { return downTime; },
