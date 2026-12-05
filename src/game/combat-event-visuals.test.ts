@@ -118,4 +118,13 @@ describe('explosion particles without arena events', () => {
     expect(onGround).toBeGreaterThan(0);
     visuals.dispose();
   });
+  it('gives the coloured pools their colours before anything is drawn, so the first blast links no new shader', () => {
+    const scene = new THREE.Scene();
+    const visuals = createCombatEventVisuals(scene, origin => new THREE.Vector3(origin.x, 0, origin.z), { reduced: () => false });
+    for (const name of ['combat-fire', 'combat-smoke', 'combat-debris', 'combat-clouds']) {
+      const mesh = scene.getObjectByName(name) as THREE.InstancedMesh;
+      expect(mesh.instanceColor, name).toBeTruthy(); expect(mesh.count, name).toBe(0);
+    }
+    visuals.dispose();
+  });
 });

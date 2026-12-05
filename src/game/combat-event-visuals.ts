@@ -33,6 +33,7 @@ const BOMB_SPEED = 48;
 const CLOUD_PUFFS = [18, 8] as const;
 const CRATER_LIFE = 60;
 const noRaycast = () => {};
+const WHITE = new THREE.Color('#ffffff');
 export type CombatCast = (origin: THREE.Vector3, direction: THREE.Vector3, far: number) => THREE.Vector3 | null;
 
 interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; grow: number; colour: THREE.Color; spin: number; floor: number; floorX: number; floorZ: number;
@@ -200,8 +201,11 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   const [soft, blot, flame, billow] = textures;
   const keep = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
   const hold = <T extends THREE.Material>(m: T) => { materials.push(m); return m; };
-  const pool = (geometry: THREE.BufferGeometry, material: THREE.Material, count: number, name: string) => {
+  // `coloured` gives the pool its colour attribute now. Three adds one on the first `setColorAt`, and that
+  // changes the material's program: the first explosion would link a new one in the middle of a fight.
+  const pool = (geometry: THREE.BufferGeometry, material: THREE.Material, count: number, name: string, coloured = false) => {
     const mesh = new THREE.InstancedMesh(geometry, material, count); mesh.name = name; mesh.frustumCulled = false; mesh.raycast = noRaycast;
+    if (coloured) mesh.setColorAt(0, WHITE);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; root.add(mesh); return mesh;
   };
   const opacityPool = (count: number) => {
@@ -209,10 +213,10 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     geometry.setAttribute('effectOpacity', opacity); return { geometry, opacity };
   };
   const fireQuad = opacityPool(FIRE);
-  const fireMesh = pool(fireQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: flame, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))), FIRE, 'combat-fire');
+  const fireMesh = pool(fireQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: flame, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))), FIRE, 'combat-fire', true);
   const smokeQuad = opacityPool(SMOKE);
-  const smokeMesh = pool(smokeQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: billow, transparent: true, depthWrite: false }))), SMOKE, 'combat-smoke');
-  const debrisMesh = pool(keep(new THREE.BoxGeometry(1, 1, 1)), hold(new THREE.MeshBasicMaterial({ color: '#ffffff' })), DEBRIS, 'combat-debris');
+  const smokeMesh = pool(smokeQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: billow, transparent: true, depthWrite: false }))), SMOKE, 'combat-smoke', true);
+  const debrisMesh = pool(keep(new THREE.BoxGeometry(1, 1, 1)), hold(new THREE.MeshBasicMaterial({ color: '#ffffff' })), DEBRIS, 'combat-debris', true);
   const sparkGeometry = keep(new THREE.BoxGeometry(1, 1, 1));
   const sparkOpacity = new THREE.InstancedBufferAttribute(new Float32Array(SPARKS), 1).setUsage(THREE.DynamicDrawUsage);
   sparkGeometry.setAttribute('effectOpacity', sparkOpacity);
@@ -234,7 +238,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   const roperMesh = pool(keep(new THREE.CapsuleGeometry(.24, 1.1, 3, 6)), hold(new THREE.MeshStandardMaterial({ color: '#3f4632', roughness: .9 })), ROPERS, 'combat-ropers');
   const bombMesh = pool(keep(new THREE.CapsuleGeometry(.22, 1.2, 3, 8)), hold(new THREE.MeshStandardMaterial({ color: '#2c302b', roughness: .6 })), BOMBS, 'combat-bombs');
   const puffQuad = opacityPool(PUFFS);
-  const puffMesh = pool(puffQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false }))), PUFFS, 'combat-clouds');
+  const puffMesh = pool(puffQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false }))), PUFFS, 'combat-clouds', true);
 
   // Models that most matches never see are built the first time they are needed, up to a fixed count each.
   type Prop = { model: THREE.Group; owner: string; extra?: Record<string, number> };

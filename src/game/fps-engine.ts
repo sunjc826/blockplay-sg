@@ -5721,7 +5721,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     playerBody.update(0, equipment, loadout, { x: position.x, y: vertical, z: position.z, yaw, visible: false, activeFamily: hud.weapon });
     lightView(0);
     // The real figures only arrive after this.
-    const removeFigures = options.arena ? standInFigures(world.scene, camera.getWorldPosition(new THREE.Vector3()).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 6)) : null;
+    const ahead = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 6);
+    const removeFigures = options.arena ? standInFigures(world.scene, ahead) : null;
+    // What the fallen leave is not in the district until somebody falls.
+    const removeDrops = markers?.standInDrops(ahead);
     patchMaterials();
     // The stand-ins arrived after this frame's caster scan.
     sunShadows.scan();
@@ -5746,7 +5749,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         // aerial overview. Pay their first-use checks/uploads here, not on reveal.
         // Grass has no instances until the view comes down to it, a quarter of a second into the descent.
         const grass = world.scene.userData.groundCover?.grass as { mesh: THREE.Object3D; farMesh: THREE.Object3D; sward?: THREE.Object3D } | undefined;
-        const dormant = [rig, playerBody.root, effects.root, grass?.mesh, grass?.farMesh, grass?.sward].filter((root): root is THREE.Object3D => !!root);
+        // The stand-in drops sit nearer than the overview's near plane, and the combat pools are empty until the first blast.
+        const dormant = [rig, playerBody.root, effects.root, grass?.mesh, grass?.farMesh, grass?.sward, markers?.root, world.scene.getObjectByName('combat-events')].filter((root): root is THREE.Object3D => !!root);
         withWarmRenderObjects(dormant, () => withShadowCastersUnculled(world.scene, () => {
           // The first render draws the sun's depth pass with every caster in it.
           if (sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
@@ -5763,7 +5767,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     } finally {
       if (!disposed) renderer.setRenderTarget(previous);
       targets.forEach((t, i) => t.root.visible = targetVisibility[i]); offscreen.dispose();
-      removeFigures?.();
+      removeFigures?.(); removeDrops?.();
     }
     if (disposed) return;
     options.loadScreen?.report('shaders', (1 + COMPILE_SHARE) / 2);

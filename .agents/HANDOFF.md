@@ -19165,3 +19165,36 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   one-off Playwright run against local Wrangler (its simulated mail) covering
   sign-up with an address, confirm, forgot, reset, the other device signed out,
   remove, and used links refused. Not checked: a real mail leaving Cloudflare.
+
+## 2026-12-05 First-kill hitch: what the fallen leave is warmed while loading
+
+- Cause: a fallen soldier's weapon is drawn as itself on the ground
+  (`expedition-visuals.ts` `addDrop`). Its coated optic glass, sight glow and
+  translucent magazine are programs nothing else in the district had drawn, so
+  the first of each platform to drop compiled them on the frame of the kill:
+  130 to 170 ms in `getProgramInfoLog`, then 80 to 230 ms gaps, on a cold
+  Chrome at Queenstown. The second kill paid again for a different platform.
+- Fix: `markers.standInDrops(at)` lays one of every enemy-issue and issued
+  weapon plus the kit kinds; `warmShaders` adds them before `patchMaterials`
+  and removes them after the warm draw (`keepShadersLinked` holds the
+  programs). `markers.root` joins the dormant list because the stand-ins sit
+  nearer than the overview's near plane and were compiled but never drawn.
+- Also: the combat pools that use `setColorAt` (fire, smoke, debris, clouds)
+  now own their colour attribute from creation. Three adds it on first use,
+  which changed the program and linked a new one at the first blast (38 ms).
+  The `combat-events` root is in the dormant list too.
+- After, two cold runs: no frame gap over 50 ms from 1.5 s before the first
+  kill to the end of the run; no link or first-use check at either kill.
+- Not fixed: `buildServiceWeapon` takes 18 to 26 ms of script (dev build,
+  profiler on) every time a weapon drops. A per-platform template cloned per
+  drop would remove it, if `dressWeapon` is safe on clones of every platform;
+  only the SAR's borrowed template does that today.
+- Not fixed: the parachute's depth program still links when the first
+  reinforcement drops in (1 to 18 ms).
+- Training dummies were clean before this (two kills, no frame over 30 ms).
+  Matches were not measured. The stand-ins add roughly 0.4 s of model
+  building to loading (378 ms in the unit test).
+- Probe: the AI pilot gets the kills. Find the engine through the React fibre
+  of `.expedition-game` (a ref whose `current` has `startPilot`), call it after
+  landing and watch for `.fps-kill-callout`.
+- Checked: `pnpm test`, `pnpm typecheck`. No browser smoke was run.

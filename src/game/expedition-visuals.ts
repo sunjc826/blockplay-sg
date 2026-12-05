@@ -2,7 +2,7 @@ import { buildGrenadeModel } from './grenade-models';
 import * as THREE from 'three';
 import type { FieldLoot } from './expedition-loot';
 import type { ExpeditionNpc } from './expedition-npcs';
-import { itemById, type ShopItem } from './armory-catalog';
+import { ARMORY_CATALOG, isEnemyIssue, itemById, type ShopItem } from './armory-catalog';
 import { FPS_WEAPONS } from './fps-rules';
 import { buildServiceWeapon } from './service-weapon-models';
 import { createProfile, previewLoadout } from './armory-state';
@@ -258,6 +258,24 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
       local.gesture = gesture; local.react = seconds; local.greeted = true;
     },
     addDrop,
+    /** Everything drawn here, for the shader warm-up to submit whatever the view. */
+    root,
+    /**
+     * One of everything a fallen soldier can leave, set down at `at` for the shader warm-up to draw
+     * and thrown away by the returned function. A weapon's optic glass, sight glow and magazine are
+     * programs nothing else in the district uses, and the first to drop compiled them on the frame of the kill.
+     */
+    standInDrops(at: { x: number; y: number; z: number }) {
+      const ids: string[] = [];
+      const lay = (kind: FieldLoot['kind'], catalogId: string, more: Partial<FieldLoot> = {}) => {
+        const id = `stand-in-${ids.length}`; ids.push(id);
+        addDrop({ id, zoneId: zone ?? 'queenstown', kind, catalogId, name: '', tier: 'Issued', x: at.x, z: at.z, y: at.y, amount: 1, placement: 'field', dropped: true, ...more });
+      };
+      for (const item of ARMORY_CATALOG) if (item.category === 'weapon' && item.family !== undefined && (isEnemyIssue(item) || item.tier === 'Issued' && item.price === 0)) lay('weapon', item.id);
+      lay('armor', 'plate-soft'); lay('ammo', '', { caliberMm: 5.56 }); lay('ammo', '', { caliberMm: 7.62 });
+      lay('medical', 'grenade-frag'); lay('medical', 'grenade-smoke'); lay('medical', 'kit-bandage');
+      return () => ids.forEach(id => this.remove(id));
+    },
     updateCrateClaim(drop: MatchWeaponDrop, elapsed: number, dt: number) {
       const progress = drop.claim ? THREE.MathUtils.clamp(1 - (drop.claim.until - elapsed) / CENTRAL_DROP.secure, 0, 1) : 0;
       drops.get(drop.id)?.updateClaim?.(progress, dt);
