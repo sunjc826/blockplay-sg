@@ -19266,7 +19266,8 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
 - A test lays every enemy-issue weapon twice and compares its visible meshes,
   vertex count and bounds with one built and dressed directly: identical for
   the 21 built platforms. Not looked at on screen.
-- Found on the way: `sar-proxy-prototype` (family 0) has no built model, so in
-  the open world, where no SAR template is lent, that drop shows only its ring.
-  Not changed.
+- Found on the way, from reading the code only: `sar-proxy-prototype`
+  (family 0) has no built model, so in the open world, where no SAR template is
+  lent, `addDrop` returns before drawing anything for it. Not checked in play,
+  not changed.
 - Checked: `pnpm test`, `pnpm typecheck`.
