@@ -19113,3 +19113,34 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
 - Checked: `pnpm test`, `pnpm typecheck`. Not looked at in a running game; the
   sizes are judged from the numbers and the rig test (head moves over 15 cm on
   a full hit) and want an eye on them.
+
+## 2026-12-05 Optional accounts, and review access that follows one
+
+- On request. **Settings → Account**: create an account (name and password, no
+  email, so no reset), sign in, sign out, change password, delete. Signed out
+  nothing changed: the save stays in local storage and no account request is
+  made. See `docs/ACCOUNTS.md`.
+- `server/accounts.ts`: `/api/account/*` on a new SQLite Durable Object
+  (`ACCOUNTS`, migration `accounts-v1`, first created by the deploy of this
+  commit). PBKDF2 passwords, hashed session tokens in an HttpOnly cookie,
+  attempt limits, compare-and-set saves per key.
+- `src/lib/account-save.ts` lists what a save carries (`SAVE_KEYS`) and decides
+  which side wins; `src/lib/account.ts` is the browser's side. Account values
+  are written into local storage only before the first render (`main.tsx` waits
+  on `bootAccount`, signed-in browsers only, 2.5 s at most), because the running
+  game writes its in-memory save back. Sign-in with progress on both sides, or
+  a newer save from another device, asks at the bottom of every screen
+  (`AccountNotice`).
+- Level review: a signed-in browser that connects to the board saves the access
+  on the account (stored as a hash; the Worker returns the key while it matches
+  `LEVEL_REVIEW_TOKEN`), and signing in connects any other browser. The cloud
+  panel has the sign-in form. `scripts/level-review-cloud.mjs grant --user NAME`
+  does it from here.
+- Checked: `pnpm test`, `pnpm typecheck`, `pnpm check:cloudflare`, and a
+  one-off Playwright run against local Wrangler plus Vite (not committed):
+  register, second device, both conflict answers, the question surviving a
+  reload, a stale page not overwriting, review access by sign-in, sign-out,
+  delete. Not checked: a phone, the in-game settings overlay, the installed
+  PWA offline, and production until the deploy lands.
+- Open: the owner's account does not exist yet, so the grant has not been run.
+  Whole keys win; nothing merges inside a profile. No password recovery.

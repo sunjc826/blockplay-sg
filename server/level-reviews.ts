@@ -23,15 +23,16 @@ export async function readReviewBody(request: Request) {
   } finally { reader.releaseLock(); }
   return raw + decoder.decode();
 }
-async function authorized(request: Request, secret: string) {
-  const token = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
-  if (!token) return false;
+/** Whether a presented key is the board's current secret, compared without an early exit. */
+export async function reviewKeyMatches(token: string, secret: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return false;
   const digest = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   const [a, b] = await Promise.all([digest(token), digest(secret)]);
   const left = new Uint8Array(a), right = new Uint8Array(b);
   let difference = 0; for (let i = 0; i < left.length; i++) difference |= left[i] ^ right[i];
   return difference === 0;
 }
+const authorized = (request: Request, secret: string) => reviewKeyMatches(request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1] ?? '', secret);
 /** One private project. Authorization happens before touching storage or reading bodies. */
 export async function handleLevelReviews(request: Request, env: ReviewEnvironment): Promise<Response> {
   const path = new URL(request.url).pathname;

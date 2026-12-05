@@ -1,5 +1,5 @@
 // Private development client. Never logs or places the access key in command arguments.
-// node --experimental-strip-types scripts/level-review-cloud.mjs init|pull|push|reply|link
+// node --experimental-strip-types scripts/level-review-cloud.mjs init|pull|push|reply|link|grant
 import fs from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { register } from 'node:module';
@@ -55,5 +55,12 @@ try {
     const link = `${origin}/debug?${process.argv.includes('--assets') ? 'asset=prop/vending' : 'review=marina-bay'}${process.argv.includes('--verification') ? '&reviewCloudTest=1' : ''}#review-key=${await token()}`;
     await write(new URL('.cache/level-review-private-link.txt', root), link + '\n');
     console.log('Private collaboration link saved to .cache/level-review-private-link.txt. Anyone with it can read and edit.');
-  } else throw new Error('Use init, pull [--out file], push --file file, reply --thread ID --body-file file, or link. Add --assets for model discussions; --verification selects the isolated test board.');
+  } else if (command === 'grant') {
+    // Saves this review access on a player account, so signing in connects any browser.
+    if (!flag('user')) throw new Error('Use grant --user ACCOUNT_NAME');
+    const response = await fetch(new URL('/api/account/review-key', origin), { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: flag('user') }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(`Account ${response.status}: ${result.error || 'Request failed'}`);
+    console.log(`Review access saved on account ${result.name}. Signing in connects a browser to the board.`);
+  } else throw new Error('Use init, pull [--out file], push --file file, reply --thread ID --body-file file, link, or grant --user NAME. Add --assets for model discussions; --verification selects the isolated test board.');
 } catch (error) { console.error(error.message); process.exitCode = 1; }

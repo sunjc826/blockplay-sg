@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { Accounts, handleAccounts, type AccountContext, type AccountEnvironment } from './accounts';
+import { PROFILE_KEY } from '../src/lib/account-save';
+
+const origin = 'https://game.test', reviewKey = 'a'.repeat(64);
+let db: DatabaseSync, env: AccountEnvironment;
+function context(): AccountContext {
+  return { storage: {
+    sql: { exec: <T extends Record<string, unknown>>(query: string, ...bindings: unknown[]) => { const rows = db.prepare(query).all(...bindings as never[]) as T[]; return { toArray: () => rows }; } },
+    transactionSync: <T>(work: () => T) => { db.exec('BEGIN'); try { const result = work(); db.exec('COMMIT'); return result; } catch (error) { db.exec('ROLLBACK'); throw error; } },
+  } };
+}
+beforeEach(() => {
+  db = new DatabaseSync(':memory:');
+  const store = new Accounts(context());
+  env = { LEVEL_REVIEW_TOKEN: reviewKey, ACCOUNTS: { getByName: () => store } };
+});
+afterEach(() => db.close());
+
+/** A browser: keeps the cookie it is given, and names its origin. */
+function browser(ip = '1.1.1.1') {
+  let cookie = '';
+  return async (path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const response = await handleAccounts(new Request(`${origin}/api/account${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'CF-Connecting-IP': ip, ...(body === undefined ? {} : { Origin: origin, 'Content-Type': 'application/json' }), ...(cookie ? { Cookie: cookie } : {}), ...headers },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }), env);
+    const set = response.headers.get('Set-Cookie');
+    if (set) { expect(set).toMatch(/HttpOnly; SameSite=Lax; Max-Age=\d+; Secure$/); cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0]; }
+    return { status: response.status, data: await response.json() };
+  };
+}
+const password = 'correct horse';
+
+describe('accounts', () => {
+  it('registers, signs in on a second device and refuses a wrong password', async () => {
+    const first = browser(), second = browser('2.2.2.2');
+    expect((await first('/')).status).toBe(401);
+    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null });
+    expect((await first('/')).data.name).toBe('Ah_Beng');
+    expect((await second('/register', { name: 'ah_beng', password })).status).toBe(409);
+    expect((await second('/register', { name: 'x', password })).status).toBe(400);
+    expect((await second('/register', { name: 'other', password: 'short' })).status).toBe(400);
+    expect((await second('/login', { name: 'AH_BENG', password: 'wrong horse' })).status).toBe(401);
+    expect((await second('/login', { name: 'nobody', password })).status).toBe(401);
+    expect((await second('/login', { name: 'AH_BENG', password })).data.name).toBe('Ah_Beng');
+    expect((await second('/logout', {})).status).toBe(200);
+    expect((await second('/')).status).toBe(401);
+    expect((await first('/')).status).toBe(200);
+  });
+
+  it('stores no password and no session token as given', async () => {
+    const me = browser(); await me('/register', { name: 'beng', password });
+    const dump = JSON.stringify([db.prepare('SELECT * FROM accounts').all(), db.prepare('SELECT * FROM sessions').all()]);
+    expect(dump).not.toContain(password);
+    let cookie = ''; const probe = await handleAccounts(new Request(`${origin}/api/account/login`, { method: 'POST', headers: { Origin: origin }, body: JSON.stringify({ name: 'beng', password }) }), env);
+    cookie = probe.headers.get('Set-Cookie')!.split(';')[0].split('=')[1];
+    expect(cookie).toMatch(/^[a-f0-9]{64}$/);
+    expect(JSON.stringify(db.prepare('SELECT * FROM sessions').all())).not.toContain(cookie);
+  });
+
+  it('carries a save between devices and lets only the browser that saw the newest value replace it', async () => {
+    const home = browser(), work = browser();
+    await home('/register', { name: 'beng', password }); await work('/login', { name: 'beng', password });
+    expect((await home('/save')).data.keys).toEqual({});
+    const saved = (await home('/save', { changes: { [PROFILE_KEY]: { value: '{"xp":10}', base: 0 }, 'not-a-save-key': { value: 'x', base: 0 } } })).data;
+    expect(saved.saved[PROFILE_KEY].rev).toBe(1); expect(Object.keys(saved.saved)).toEqual([PROFILE_KEY]);
+    expect((await work('/save')).data.keys[PROFILE_KEY]).toMatchObject({ value: '{"xp":10}', rev: 1 });
+    expect((await work('/save', { changes: { [PROFILE_KEY]: { value: '{"xp":20}', base: 1 } } })).data.saved[PROFILE_KEY].rev).toBe(2);
+    const stale = (await home('/save', { changes: { [PROFILE_KEY]: { value: '{"xp":11}', base: 1 } } })).data;
+    expect(stale.saved).toEqual({}); expect(stale.conflicts[PROFILE_KEY]).toMatchObject({ value: '{"xp":20}', rev: 2 });
+    // Sending the value already held is not a new revision.
+    expect((await home('/save', { changes: { [PROFILE_KEY]: { value: '{"xp":20}', base: 2 } } })).data.saved[PROFILE_KEY].rev).toBe(2);
+    expect((await home('/save', { changes: { [PROFILE_KEY]: { value: 'x'.repeat(200_000), base: 2 } } })).data.saved).toEqual({});
+  });
+
+  it('rejects another site, and a browser post without an origin', async () => {
+    const post = (headers: Record<string, string>) => handleAccounts(new Request(`${origin}/api/account/login`, { method: 'POST', headers, body: JSON.stringify({ name: 'beng', password }) }), env);
+    expect((await post({ Origin: 'https://evil.test' })).status).toBe(403);
+    expect((await post({})).status).toBe(403);
+    expect((await handleAccounts(new Request(`${origin}/api/account/nothing`), env)).status).toBe(404);
+    expect((await handleAccounts(new Request(`${origin}/api/account`), {})).status).toBe(503);
+  });
+
+  it('slows down password guessing against one name', async () => {
+    await browser()('/register', { name: 'beng', password });
+    const guesser = browser('9.9.9.9');
+    for (let i = 0; i < 10; i++) expect((await guesser('/login', { name: 'beng', password: `guess ${i}` })).status).toBe(401);
+    expect((await guesser('/login', { name: 'beng', password })).status).toBe(429);
+  });
+
+  it('changes the password, signing other devices out, and deletes the account with its save', async () => {
+    const home = browser(), work = browser();
+    await home('/register', { name: 'beng', password }); await work('/login', { name: 'beng', password });
+    await home('/save', { changes: { [PROFILE_KEY]: { value: '{}', base: 0 } } });
+    expect((await home('/password', { password: 'wrong horse', next: 'battery staple' })).status).toBe(403);
+    expect((await home('/password', { password, next: 'short' })).status).toBe(400);
+    expect((await home('/password', { password, next: 'battery staple' })).status).toBe(200);
+    expect((await work('/')).status).toBe(401); expect((await home('/')).status).toBe(200);
+    expect((await work('/login', { name: 'beng', password })).status).toBe(401);
+    expect((await home('/delete', { password: 'battery staple' })).status).toBe(200);
+    expect((await home('/')).status).toBe(401);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM saves').get()).toEqual({ n: 0 });
+    expect((await work('/register', { name: 'beng', password })).status).toBe(200);
+  });
+
+  it('keeps review access on an account while the review secret stands', async () => {
+    const home = browser(), work = browser();
+    await home('/register', { name: 'owner', password });
+    expect((await home('/review-key', { key: 'b'.repeat(64) })).status).toBe(403);
+    expect((await browser()('/review-key', { key: reviewKey })).status).toBe(401);
+    expect((await home('/review-key', { key: reviewKey })).data).toEqual({ name: 'owner', reviewKey });
+    expect((await work('/login', { name: 'owner', password })).data.reviewKey).toBe(reviewKey);
+    expect((await work('/save')).data.reviewKey).toBe(reviewKey);
+    // The stored grant is a hash, and a rotated secret withdraws it.
+    expect(JSON.stringify(db.prepare('SELECT * FROM accounts').all())).not.toContain(reviewKey);
+    env.LEVEL_REVIEW_TOKEN = 'c'.repeat(64);
+    expect((await work('/')).data.reviewKey).toBeNull();
+    env.LEVEL_REVIEW_TOKEN = reviewKey;
+    expect((await work('/review-key', { key: null })).data.reviewKey).toBeNull();
+    expect((await home('/')).data.reviewKey).toBeNull();
+  });
+
+  it('lets the developer CLI grant review access to a named account with the key alone', async () => {
+    await browser()('/register', { name: 'owner', password });
+    const grant = (name: string, key = reviewKey) => handleAccounts(new Request(`${origin}/api/account/review-key`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ name }) }), env);
+    expect((await grant('owner', 'b'.repeat(64))).status).toBe(403);
+    expect((await grant('nobody')).status).toBe(404);
+    expect(await (await grant('Owner')).json()).toEqual({ name: 'owner', reviewKey });
+    expect((await browser()('/login', { name: 'owner', password })).data.reviewKey).toBe(reviewKey);
+  });
+});

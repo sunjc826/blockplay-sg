@@ -4,10 +4,12 @@ import { env } from 'cloudflare:workers';
 import { createCloudflareAdventureHandler } from '../server/cloudflare-api.ts';
 import { readRoomBody, roomOriginAllowed } from '../server/public-rooms.js';
 import { handleLevelReviews } from '../server/level-reviews.ts';
+import { handleAccounts } from '../server/accounts.ts';
 import { handleTelemetry } from './telemetry.js';
 export { AiUsage } from './ai-usage.js';
 export { Telemetry } from './telemetry.js';
 export { LevelReviews } from '../server/level-reviews.ts';
+export { Accounts } from '../server/accounts.ts';
 export { PublicRooms } from '../server/public-rooms.js';
 
 // One handler per isolate preserves the existing concurrency/request guards.
@@ -58,6 +60,7 @@ export default {
   async fetch(request, _bindings, ctx) {
     const path = new URL(request.url).pathname;
     if (path === '/api/level-review' || path.startsWith('/api/level-review/') || path === '/api/asset-review' || path.startsWith('/api/asset-review/')) return handleLevelReviews(request, env);
+    if (path === '/api/account' || path.startsWith('/api/account/')) return handleAccounts(request, env);
     if (path === '/api/rooms' || path.startsWith('/api/rooms/')) {
       if (!env.PUBLIC_ROOMS || env.PUBLIC_ROOMS_ENABLED === 'false') return Response.json({ error: 'Public rooms are unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
       if (!roomOriginAllowed(request)) return Response.json({ error: 'Unexpected origin.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });

@@ -9,9 +9,9 @@
   // Request logs and errors in the Cloudflare dashboard (Workers → blockplay-sg → Observability).
   "observability": { "enabled": true },
   "durable_objects": {
-    "bindings": [{ "name": "AI_USAGE", "class_name": "AiUsage" }, { "name": "PUBLIC_ROOMS", "class_name": "PublicRooms" }, { "name": "LEVEL_REVIEWS", "class_name": "LevelReviews" }, { "name": "TELEMETRY", "class_name": "Telemetry" }]
+    "bindings": [{ "name": "AI_USAGE", "class_name": "AiUsage" }, { "name": "PUBLIC_ROOMS", "class_name": "PublicRooms" }, { "name": "LEVEL_REVIEWS", "class_name": "LevelReviews" }, { "name": "TELEMETRY", "class_name": "Telemetry" }, { "name": "ACCOUNTS", "class_name": "Accounts" }]
   },
-  "migrations": [{ "tag": "public-rooms-v1", "new_sqlite_classes": ["PublicRooms"] }, { "tag": "level-reviews-v1", "new_sqlite_classes": ["LevelReviews"] }, { "tag": "ai-usage-v1", "new_sqlite_classes": ["AiUsage"] }, { "tag": "telemetry-v1", "new_sqlite_classes": ["Telemetry"] }],
+  "migrations": [{ "tag": "public-rooms-v1", "new_sqlite_classes": ["PublicRooms"] }, { "tag": "level-reviews-v1", "new_sqlite_classes": ["LevelReviews"] }, { "tag": "ai-usage-v1", "new_sqlite_classes": ["AiUsage"] }, { "tag": "telemetry-v1", "new_sqlite_classes": ["Telemetry"] }, { "tag": "accounts-v1", "new_sqlite_classes": ["Accounts"] }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",

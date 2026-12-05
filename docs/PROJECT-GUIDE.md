@@ -1067,6 +1067,6 @@ To serve companions and LAN from one origin, route `/api/adventure/*` to the com
 - `server/`: private companion API; `scripts/lan-server.mjs`: LAN signaling/static server.
 - `public/models/field-kit/`: original GLB assets; `asset-pack/`: editable art sources.
 
-Stamps, conversations, expedition loot and arena scores are session-only. Armory credits, XP, ownership and equipped loadouts persist in browser local storage. There are no accounts, cloud saves or persistent online leaderboards.
+Stamps, conversations, expedition loot and arena scores are session-only. Armory credits, XP, ownership and equipped loadouts persist in browser local storage. An optional account ([ACCOUNTS.md](ACCOUNTS.md)) copies that save and the player's settings online so another device can continue; signed out, nothing leaves the browser. There are no persistent online leaderboards.
 
 See [PLAN.md](../.agents/PLAN.md) for experiments and future work, and [HANDOFF.md](../.agents/HANDOFF.md) for continuing on another computer.

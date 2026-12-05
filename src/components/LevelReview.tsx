@@ -9,6 +9,8 @@ import modelNotes from '../../docs/level-reviews/asset-notes.json';
 import './level-review.css';
 import { reviewCacheKey } from '../lib/level-review-cloud';
 import { useLevelReviewCloud } from './use-level-review-cloud';
+import AccountPanel from './AccountPanel';
+import { attachReview, detachReview, useAccount } from '../lib/account';
 import { getReviewAsset, REVIEW_ASSETS } from '../game/review-assets';
 import ModelReviewViewer from './ModelReviewViewer';
 import DistrictReviewViewer from './DistrictReviewViewer';
@@ -58,6 +60,14 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
       localStorage.setItem(reviewCacheKey(collection), JSON.stringify(merged)); current.current = merged; setDocument(merged);
     }
   }, !!initial.error, collection);
+  // An account keeps this board's access, so a lost link or a new device only needs a sign-in.
+  const account = useAccount(), accountHeldAccess = useRef(false);
+  useEffect(() => {
+    if (account.name && cloud.token && !account.review) void attachReview(cloud.token);
+    else if (account.reviewKey && !cloud.token) cloud.connect(account.reviewKey);
+    else if (!account.name && accountHeldAccess.current && cloud.token) cloud.disconnect();
+    accountHeldAccess.current = !!account.name && account.review;
+  }, [account.name, account.review, account.reviewKey, cloud.token]);
   const [panel, setPanel] = useState<'canvas' | 'discussion'>(() => new URLSearchParams(window.location.search).has('thread') ? 'discussion' : 'canvas');
   const [cloudOpen, setCloudOpen] = useState(false);
   const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get('thread') ?? '');
@@ -212,8 +222,11 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
     {cloud.available && <details id="review-cloud-panel" className="lr-cloud" open={cloudOpen} onToggle={e => setCloudOpen(e.currentTarget.open)}>
       <summary>{cloud.token ? 'Private cloud workspace' : 'Connect cloud sync'}</summary>
       <p>{cloud.token ? 'Connected to the shared board. Changes sync automatically; other devices refresh within 15 seconds. Anyone with the private link can read and edit.' : 'Open your private collaboration link, or paste it below. Connecting merges this browser’s threads into the shared board.'}</p>
-      {cloud.token ? <div className="lr-actions"><button onClick={cloud.retry}>Sync now</button><button onClick={() => void copy(`${window.location.origin}/debug?${targetQuery}${testQuery}#review-key=${cloud.token}`, 'Private collaboration link copied. Anyone with it can read and edit this board.', 'private-level-review-link.txt')}>Copy private link</button><button onClick={cloud.disconnect}>Disconnect</button></div> : <form onSubmit={event => { event.preventDefault(); if (cloud.connect(access)) setAccess(''); }}><label>Private collaboration link<input type="password" autoComplete="off" value={access} onChange={event => setAccess(event.target.value)} /></label><button type="submit">Connect & sync threads</button></form>}
+      {cloud.token ? <div className="lr-actions"><button onClick={cloud.retry}>Sync now</button><button onClick={() => void copy(`${window.location.origin}/debug?${targetQuery}${testQuery}#review-key=${cloud.token}`, 'Private collaboration link copied. Anyone with it can read and edit this board.', 'private-level-review-link.txt')}>Copy private link</button><button onClick={() => { cloud.disconnect(); if (account.review) void detachReview(); }}>{account.review ? 'Disconnect and remove from account' : 'Disconnect'}</button></div> : <form onSubmit={event => { event.preventDefault(); if (cloud.connect(access)) setAccess(''); }}><label>Private collaboration link<input type="password" autoComplete="off" value={access} onChange={event => setAccess(event.target.value)} /></label><button type="submit">Connect & sync threads</button></form>}
       {cloud.problem && <p role="alert" className="lr-warning">{cloud.problem} <button onClick={cloud.retry}>Retry sync</button></p>}
+      {account.name
+        ? <p data-review-account>Signed in as <strong>{account.name}</strong>. {account.review ? 'This access is saved on your account: signing in on another device connects it, with no link to keep.' : cloud.token ? 'Saving this access on your account…' : 'Connect once with the private link and the access stays on your account.'}</p>
+        : account.available && <details className="lr-account"><summary>{cloud.token ? 'Sign in to keep this access on your account' : 'Sign in, if your account already has access'}</summary><AccountPanel plain /></details>}
       <small>Cloud threads remain saved when you disconnect. A copy stays in this browser; export it before clearing site data while offline.</small>
     </details>}
     {(error || notice || cloud.problem) && <div className="lr-feedback" aria-live="polite">{error ? <><strong role="alert">{error}</strong><button onClick={() => { try { download(localStorage.getItem(reviewCacheKey(collection)) ?? '', 'level-review-storage-backup.txt', 'text/plain'); } catch { setNotice('Browser storage is unavailable. Export review still downloads the loaded threads.'); } }}>Export saved backup</button></> : cloud.problem || notice}<button className="lr-dismiss" aria-label="Dismiss notification" onClick={() => setNotice('')} hidden={!notice || !!error || !!cloud.problem}>×</button></div>}

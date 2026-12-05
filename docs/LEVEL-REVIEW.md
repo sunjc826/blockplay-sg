@@ -36,6 +36,12 @@ Comments tied to a moment, checks, proposals and a lit view are designed in
    its existing threads into the shared cloud board. The fragment key is removed
    from the address bar after being saved locally. **Connect cloud sync** also
    accepts a pasted link. Anyone with the link can read and edit; do not publish it.
+   Signed in to a player account ([ACCOUNTS.md](ACCOUNTS.md)), the browser saves
+   that access on the account the first time the board connects. After that,
+   signing in on any device connects it and the link no longer needs keeping.
+   The cloud panel has the sign-in form, and says when the access is on the
+   account. The developer CLI can do the same for a named account:
+   `scripts/level-review-cloud.mjs grant --user NAME`.
 2. Pin a place, name its floor/height and explain the problem or desired
    experience. The comment is saved locally first, then synced to Cloudflare.
    The status pill distinguishes syncing, cloud acknowledgement, offline work and
@@ -55,6 +61,8 @@ link** identifies a location/thread but does not grant access. **Copy AI brief**
 JSON export/import and repository notes remain available for backups and offline
 handoffs. Disconnect removes this browser's saved credential; cloud history and
 the cached browser copy remain. It does not revoke a previously shared link.
+With the access saved on an account the button reads **Disconnect and remove
+from account** and does both; signing out also removes it from that browser.
 
 ## 3D layout pins
 

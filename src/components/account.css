@@ -1,0 +1,17 @@
+/* Account forms inherit their host's colours: the dark settings screen and the light review workspace both use them. */
+.account-panel { display: grid; gap: 12px; max-width: 520px; }
+.account-panel label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
+.account-panel input { min-height: 40px; padding: 8px 10px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 6px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit; font-weight: 400; }
+.account-panel input:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.account-panel form { display: grid; gap: 12px; margin: 10px 0 0; }
+.account-panel details > summary { cursor: pointer; font-size: 12px; font-weight: 600; }
+.account-panel small { font-size: 11px; opacity: .75; }
+.armory-settings .account-panel strong, .account-notice strong { display: inline; font-size: inherit; }
+.account-note { margin: 0; font-size: 12px; line-height: 1.55; opacity: .85; }
+.account-problem { margin: 0; font-size: 12px; line-height: 1.5; color: #ff9d8a; }
+.level-review .account-problem { color: #a3281c; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-choice { display: grid; gap: 10px; padding: 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; }
+.account-choice p { margin: 0; font-size: 12px; line-height: 1.55; }
+.account-notice { position: fixed; z-index: 9000; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(440px, calc(100vw - 24px)); display: grid; gap: 8px; border-radius: 10px; background: #131c1d; color: #f2f0e4; box-shadow: 0 12px 40px #000a; }
+.account-notice .account-choice { border-color: #ffffff30; }
