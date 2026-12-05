@@ -19250,3 +19250,23 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   normal. Punggol on the pad likewise. Under SwiftShader the post pipeline is
   off, so the software smokes cannot see this. Not checked: a phone, the
   passenger seats, night.
+
+## 2026-12-05 Dropped weapons copy a platform built once
+
+- `expedition-visuals.ts` `displayWeapon` built the whole weapon model for
+  every drop (`buildServiceWeapon`, 18 to 27 ms in the dev build, on the frame
+  somebody fell). The markers now keep one built model per weapon family and
+  each drop is a `clone(true)` of it, sharing geometry and materials;
+  `dressWeapon` already gives each copy its own materials and fittings and
+  takes them back. The platforms are disposed with the markers. The stand-in
+  drops of the shader warm-up build every platform while the district loads.
+- Open world at Queenstown, profiler on: `addDrop` 18 to 27 ms before, 0.3 to
+  1.9 ms after, and no `buildServiceWeapon` during play. Unit timing 15 ms to
+  0.6 ms.
+- A test lays every enemy-issue weapon twice and compares its visible meshes,
+  vertex count and bounds with one built and dressed directly: identical for
+  the 21 built platforms. Not looked at on screen.
+- Found on the way: `sar-proxy-prototype` (family 0) has no built model, so in
+  the open world, where no SAR template is lent, that drop shows only its ring.
+  Not changed.
+- Checked: `pnpm test`, `pnpm typecheck`.

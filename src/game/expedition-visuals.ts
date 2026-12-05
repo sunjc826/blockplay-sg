@@ -42,16 +42,24 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
   // with a tier ring so it reads from a distance. Each owns its resources, so
   // the oldest can be thrown away when a new one drops.
   const drops = new Map<string, { group: THREE.Group; resources: { dispose(): void }[]; updateClaim?: (progress: number, dt: number) => void; opacity?: number; fadeUniform?: { value: number } }>();
+  // A platform is built once and each weapon on the ground is a copy sharing its geometry and materials.
+  // Building one takes some twenty milliseconds, and it used to happen on the frame somebody fell.
+  const platforms = new Map<number, THREE.Group>();
+  function platform(family: number) {
+    let built = platforms.get(family);
+    if (!built) { built = buildServiceWeapon(FPS_WEAPONS[family].id); if (built) platforms.set(family, built); }
+    return built;
+  }
   function displayWeapon(variant: ShopItem, borrowed?: THREE.Group) {
     const family = variant.family!;
-    const model = borrowed?.clone(true) ?? buildServiceWeapon(FPS_WEAPONS[family].id);
+    const model = (borrowed ?? platform(family))?.clone(true);
     if (!model) return;
     const weapon = previewLoadout(createProfile(), variant, family).weapons[family];
+    // Dressing gives the copy materials and fittings of its own, and takes them back.
     const undress = dressWeapon(model, { ...weapon, equipment: { ...weapon.equipment, skin: '' } });
     return { model, dispose() {
       model.removeFromParent();
       undress();
-      if (!borrowed) disposeModel(model);
     } };
   }
   function addDrop(item: FieldLoot) {
@@ -321,6 +329,6 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
       const group=pickups.get(id); if(group){group.visible=false;pickups.delete(id);}
       const dropped=drops.get(id); if(dropped){dropped.group.removeFromParent();dropped.resources.forEach(resource=>resource.dispose());drops.delete(id);}
     },
-    dispose() { root.removeFromParent(); resources.forEach(resource=>resource.dispose()); drops.forEach(entry=>entry.resources.forEach(resource=>resource.dispose())); drops.clear(); pickups.clear(); },
+    dispose() { root.removeFromParent(); resources.forEach(resource=>resource.dispose()); drops.forEach(entry=>entry.resources.forEach(resource=>resource.dispose())); drops.clear(); pickups.clear(); platforms.forEach(disposeModel); platforms.clear(); },
   };
 }
