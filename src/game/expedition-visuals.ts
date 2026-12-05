@@ -45,14 +45,18 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
   // A platform is built once and each weapon on the ground is a copy sharing its geometry and materials.
   // Building one takes some twenty milliseconds, and it used to happen on the frame somebody fell.
   const platforms = new Map<number, THREE.Group>();
+  // The SAR 21 and the Ultimax are loaded files, not built here. The engine lends them once they arrive;
+  // they stay its own to throw away. A weapon of theirs that fell before then waits here.
+  const lent = new Set<number>(), awaited: FieldLoot[] = [];
+  if (sarTemplate) { platforms.set(0, sarTemplate); lent.add(0); }
   function platform(family: number) {
     let built = platforms.get(family);
     if (!built) { built = buildServiceWeapon(FPS_WEAPONS[family].id); if (built) platforms.set(family, built); }
     return built;
   }
-  function displayWeapon(variant: ShopItem, borrowed?: THREE.Group) {
+  function displayWeapon(variant: ShopItem) {
     const family = variant.family!;
-    const model = (borrowed ?? platform(family))?.clone(true);
+    const model = platform(family)?.clone(true);
     if (!model) return;
     const weapon = previewLoadout(createProfile(), variant, family).weapons[family];
     // Dressing gives the copy materials and fittings of its own, and takes them back.
@@ -67,7 +71,7 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
     const variant = itemById(item.catalogId ?? '');
     if (variant?.family === undefined) return;
     const central = item.placement === 'central-crate';
-    const display = displayWeapon(variant, central && variant.family === 0 ? sarTemplate : undefined);
+    const display = displayWeapon(variant);
     if (central) {
       const crate = buildCentralWeaponCrate(tierColor(item.tier));
       const owned: { dispose(): void }[] = [];
@@ -83,7 +87,7 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
       spot(item);
       return;
     }
-    if (!display) return;
+    if (!display) { if (!awaited.some(waiting => waiting.id === item.id)) awaited.push(item); return; }
     const model = display.model;
     const group = new THREE.Group(), owned: { dispose(): void }[] = [display];
     group.name = `drop-${item.id}`; group.position.set(item.x, (item.y ?? 0) + .02, item.z); root.add(group);
@@ -268,6 +272,12 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
     addDrop,
     /** Everything drawn here, for the shader warm-up to submit whatever the view. */
     root,
+    /** A loaded weapon model for `family`, undressed, to copy for each one left on the ground. It remains the lender's. */
+    lendPlatform(family: number, model: THREE.Group) {
+      if (platforms.has(family)) return;
+      platforms.set(family, model); lent.add(family);
+      for (const item of awaited.splice(0)) addDrop(item);
+    },
     /**
      * One of everything a fallen soldier can leave, set down at `at` for the shader warm-up to draw
      * and thrown away by the returned function. A weapon's optic glass, sight glow and magazine are
@@ -326,9 +336,10 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
     },
     remove(id:string) {
       spots.delete(id); if (id === focusedId) { focusRing.visible = false; focusedId = null; }
+      const waiting = awaited.findIndex(item => item.id === id); if (waiting >= 0) awaited.splice(waiting, 1);
       const group=pickups.get(id); if(group){group.visible=false;pickups.delete(id);}
       const dropped=drops.get(id); if(dropped){dropped.group.removeFromParent();dropped.resources.forEach(resource=>resource.dispose());drops.delete(id);}
     },
-    dispose() { root.removeFromParent(); resources.forEach(resource=>resource.dispose()); drops.forEach(entry=>entry.resources.forEach(resource=>resource.dispose())); drops.clear(); pickups.clear(); platforms.forEach(disposeModel); platforms.clear(); },
+    dispose() { root.removeFromParent(); resources.forEach(resource=>resource.dispose()); drops.forEach(entry=>entry.resources.forEach(resource=>resource.dispose())); drops.clear(); pickups.clear(); platforms.forEach((model, family) => { if (!lent.has(family)) disposeModel(model); }); platforms.clear(); awaited.length = 0; },
   };
 }

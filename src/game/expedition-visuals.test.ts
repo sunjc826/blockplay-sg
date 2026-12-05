@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { createExpeditionMarkers } from './expedition-visuals';
 import { ARMORY_CATALOG, isEnemyIssue } from './armory-catalog';
@@ -70,5 +72,26 @@ describe('expedition markers', () => {
     }
     expect(checked).toBeGreaterThan(15);
     markers.dispose();
+  });
+  it('lays down a SAR 21 once the engine lends the loaded model, including one that fell before it arrived', async () => {
+    const bytes = readFileSync('public/models/field-kit/sar21-inspired.glb');
+    const loader = new GLTFLoader().register(parser => ({ name: 'skip-textures', loadMaterial: async (index: number) => {
+      const material = new THREE.MeshStandardMaterial(); material.name = parser.json.materials[index].name; return material;
+    } }));
+    const sar = (await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')).scene;
+    const scene = new THREE.Scene(), markers = createExpeditionMarkers(scene, null, []);
+    const lay = (id: string) => markers.addDrop({ id, zoneId: 'queenstown', kind: 'weapon', catalogId: 'sar-proxy-prototype', name: '', tier: 'Mythic', x: 0, z: 0, y: 0, amount: 1, placement: 'field', dropped: true });
+    const meshes = (id: string) => { let count = 0; markers.root.getObjectByName(`drop-${id}`)?.traverseVisible(node => { if (node instanceof THREE.Mesh) count++; }); return count; };
+    lay('early'); lay('taken'); markers.remove('taken');
+    expect(meshes('early')).toBe(0);
+    markers.lendPlatform(0, sar);
+    // The weapon and its ring, not the ring alone.
+    expect(meshes('early')).toBeGreaterThan(2);
+    expect(markers.root.getObjectByName('drop-taken')).toBeUndefined();
+    lay('late'); expect(meshes('late')).toBe(meshes('early'));
+    // The lent model is the engine's: the markers leave its geometry alone.
+    let disposed = false; sar.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.addEventListener('dispose', () => { disposed = true; }); });
+    markers.dispose();
+    expect(disposed).toBe(false);
   });
 });

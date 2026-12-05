@@ -5840,7 +5840,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (disposed) return;
     performance.mark('blockplay-load:models');
     // Before the hands dress these two: the rack copies them undressed.
-    if (matchDrops) markers = createExpeditionMarkers(world.scene, null, hud.fieldLoot, [], loaded[0].clone(true));
+    if (matchDrops) markers = createExpeditionMarkers(world.scene, null, hud.fieldLoot, []);
+    // The two loaded weapons, for when one is left on the ground: the markers build every other platform themselves.
+    markers?.lendPlatform(0, loaded[0].clone(true)); markers?.lendPlatform(1, loaded[1].clone(true));
     rangeArmory?.fill([loaded[0], loaded[1]]);
     rangeArmory?.setCarried(carriedVariants(equipment));
     weapons.push(loaded[0], loaded[1], ...FPS_WEAPONS.slice(2).map(spec => {

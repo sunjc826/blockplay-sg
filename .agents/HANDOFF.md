@@ -19271,3 +19271,23 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   lent, `addDrop` returns before drawing anything for it. Not checked in play,
   not changed.
 - Checked: `pnpm test`, `pnpm typecheck`.
+
+## 2026-12-05 SAR 21 and Ultimax drops are drawn
+
+- A weapon of family 0 or 1 left on the ground drew nothing outside the match
+  crate: the two are loaded files, `buildServiceWeapon` has no model for them,
+  and `addDrop` returned early. That hid the SAR prototype an enemy drops and
+  every friendly soldier's issued SAR 21 or Ultimax, in the open world and in
+  matches.
+- `markers.lendPlatform(family, model)`: the engine lends an undressed copy of
+  each loaded model when they arrive, for the open world and matches alike.
+  The lender keeps ownership (the markers never dispose a lent platform). A
+  weapon that fell before the loan waits in `awaited` and is laid down then.
+  The old `sarTemplate` argument still works and counts as a loan of family 0.
+- Seen in a small scene (headless Chrome): before, only a G36 of four drops was
+  drawn; after, the SAR prototype, issued SAR 21 and Ultimax lie in their
+  rings. The open world loads and plays to a kill with no page errors.
+- One open-world run had two script-heavy frames (181 ms and 107 ms, no GL
+  time) that a profiled rerun did not: there every `addDrop` was under 2.5 ms.
+  Other sessions were using the machine. Not attributed.
+- Checked: `pnpm test`, `pnpm typecheck`.
