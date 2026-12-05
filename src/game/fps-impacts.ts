@@ -54,8 +54,10 @@ export const MAX_IMPACTS = 24, MAX_SPARKS = 120, MAX_SCORCHES = 96, MAX_DEBRIS =
  * profile alone would make them, so where a round lands reads at fighting
  * range. Profiles stay relative (the issued rifle is 1); this is applied here,
  * through `visibility`, so the heavy calibres that already fill a wall grow less.
+ * `debrisLifetime` stretches every fragment's life alike, so a chip thrown off a
+ * wall at chest height reaches the ground before it shrinks away.
  */
-export const IMPACT_VISIBILITY = { smokeSize: 2.6, smokeOpacity: 1.35, smokeLifetime: 1.6, debrisCount: 2, debrisSize: 1.8 } as const;
+export const IMPACT_VISIBILITY = { smokeSize: 2.6, smokeOpacity: 1.35, smokeLifetime: 1.6, debrisCount: 2, debrisSize: 1.8, debrisLifetime: 1.5 } as const;
 /**
  * Raises a calibre-relative amount (the issued rifle is 1) by `boost`, by less
  * the bigger it already is: a rifle's strike gets the whole boost, a .50's
@@ -152,7 +154,7 @@ export function recordImpact(field: ImpactField, point: ImpactVector, normal: Im
         x: point.x + n.x * .01, y: point.y + n.y * .01, z: point.z + n.z * .01, vx: d.x * speed, vy: d.y * speed + debris.speed * .25, vz: d.z * speed,
         ax: axis.x, ay: axis.y, az: axis.z, angle: random() * Math.PI * 2, spin: (6 + random() * 18) * (random() < .5 ? -1 : 1),
         sx: size * debris.shape[0], sy: size * debris.shape[1], sz: size * debris.shape[2], gravity: debris.gravity, drag: debris.drag,
-        age: 0, life: debris.life * (.6 + random() * .7), colour: debris.colours[Math.floor(random() * debris.colours.length) % debris.colours.length],
+        age: 0, life: debris.life * (.6 + random() * .7) * IMPACT_VISIBILITY.debrisLifetime, colour: debris.colours[Math.floor(random() * debris.colours.length) % debris.colours.length],
         flutter: debris.gravity < 5 ? .8 + random() * .8 : 0, bounce: surface === 'foliage' || surface === 'flesh' ? 0 : DEBRIS_BOUNCE,
       }, MAX_DEBRIS);
     }
