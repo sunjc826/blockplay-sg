@@ -37,9 +37,15 @@ export interface AccountState {
   savedAt: number | null;
   /** The account holds level-review access; `reviewKey` is that access. */
   review: boolean; reviewKey: string;
+  /** The confirmed recovery address, as a hint (`s•••@example.com`), and one still waiting for its link. */
+  email: string | null; emailPending: string | null;
+  /** A link from a mail opened this page: a password to choose, or an address to confirm. */
+  link: { kind: 'reset' | 'email'; token: string } | null;
+  /** Something that went well and is worth saying once. */
+  notice: string;
 }
 
-let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false, problem: '', choice: null, stale: false, savedAt: null, review: false, reviewKey: '' };
+let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false, problem: '', choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, link: null, notice: '' };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) { state = { ...state, ...patch }; for (const listener of listeners) listener(); }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -83,11 +89,18 @@ function forget(problem = '') {
   const stored = readStored();
   if (stored?.review) try { localStorage.removeItem(REVIEW_ACCESS_KEY); } catch { /* Nothing saved to remove. */ }
   writeStored(null);
-  set({ name: null, choice: null, stale: false, savedAt: null, review: false, reviewKey: '', problem });
+  set({ name: null, choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, problem });
 }
 function failed(error: unknown) {
   if (error instanceof AccountError && error.status === 401 && state.name) forget('You were signed out. Sign in again to keep saving to your account.');
   else set({ problem: error instanceof Error ? error.message : 'The account server is unavailable.' });
+}
+const hint = (value: unknown) => typeof value === 'string' && value ? value : null;
+/** Take what a reply says about the account itself: its recovery address and its review access. */
+function adopt(data: Record<string, unknown>) {
+  if ('email' in data) set({ email: hint(data.email), emailPending: hint(data.emailPending) });
+  if (typeof data.mailProblem === 'string') set({ problem: data.mailProblem });
+  if ('reviewKey' in data) adoptReview(data.reviewKey);
 }
 function adoptReview(reviewKey: unknown) {
   const stored = readStored(); if (!stored) return;
@@ -127,7 +140,7 @@ function recordSaved(stored: Stored, sent: Record<string, { value: string }>, sa
  */
 async function fullSync(prefer: Prefer, canApply: () => boolean = () => false) {
   const data = await api('/save'), remote = remoteKeys(data.keys);
-  adoptReview(data.reviewKey);
+  adopt(data);
   const stored = readStored(); if (!stored) return { pending: false };
   const local = readLocal(), plan = planSync(local, stored, remote, prefer);
   if (plan.conflicts.length) {
@@ -149,7 +162,7 @@ async function fullSync(prefer: Prefer, canApply: () => boolean = () => false) {
     const after = readStored() ?? stored; recordSaved(after, plan.push, result.saved); writeStored(after);
     if (Object.keys((result.conflicts ?? {}) as object).length) stale = true;
   }
-  set({ choice: null, stale, savedAt: Date.now(), problem: '' });
+  set({ choice: null, stale, savedAt: Date.now() });
   return { pending: stale };
 }
 
@@ -170,7 +183,7 @@ async function pushLocal(keepalive = false) {
 /** Notice a newer save made on another device, without touching this one. */
 async function checkRemote() {
   const data = await api('/save'), stored = readStored(); if (!stored) return;
-  adoptReview(data.reviewKey);
+  adopt(data);
   const plan = planSync(readLocal(), stored, remoteKeys(data.keys), 'ask');
   if (Object.keys(plan.pull).length || plan.conflicts.length) set({ stale: true });
 }
@@ -184,6 +197,12 @@ const settle = (stored: Stored): Prefer => stored.take ? 'remote' : stored.ask ?
  */
 export function bootAccount(timeoutMs = 2500): Promise<void> {
   const stored = IS_STATIC_SITE ? null : readStored();
+  // A link from a recovery mail. The token leaves the address bar at once.
+  const link = IS_STATIC_SITE ? null : /^#account-(reset|email)=([a-f0-9]{64})$/.exec(window.location.hash);
+  if (link) {
+    set({ link: { kind: link[1] as 'reset' | 'email', token: link[2] } });
+    try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* It stays in the bar; it is single-use. */ }
+  }
   if (!stored) return Promise.resolve();
   set({ name: stored.name, review: !!stored.review, reviewKey: stored.review ? get(REVIEW_ACCESS_KEY) ?? '' : '' });
   let booting = true;
@@ -203,6 +222,7 @@ export function startAccountSync() {
     else if (!state.choice && !state.stale && Date.now() - checked > 60_000) { checked = Date.now(); void checkRemote().catch(failed); }
   });
   window.addEventListener('pagehide', () => { if (state.name) void pushLocal(true).catch(quiet); });
+  if (state.link?.kind === 'email') void confirmEmail(state.link.token);
   // Signing in or out in another tab of this browser.
   window.addEventListener('storage', event => {
     if (event.key !== ACCOUNT_KEY) return;
@@ -217,21 +237,50 @@ function takeOnReload() {
   window.location.reload();
 }
 async function busy<T>(work: () => Promise<T>): Promise<T | undefined> {
-  set({ busy: true, problem: '' });
+  set({ busy: true, problem: '', notice: '' });
   try { return await work(); } catch (error) { failed(error); return undefined; } finally { set({ busy: false }); }
 }
 /** Sign in, or create the account. A new account takes this browser's save as its own. */
-export function signIn(name: string, password: string, create: boolean) {
+export function signIn(name: string, password: string, create: boolean, email = '') {
+  return busy(() => enter(create ? '/register' : '/login', { name, password, ...(create && email.trim() ? { email } : {}) }, create));
+}
+async function enter(path: string, body: unknown, create: boolean) {
+  const data = await api(path, body);
+  const stored: Stored = { name: String(data.name), base: {}, dirty: {}, ask: !create };
+  writeStored(stored); set({ name: stored.name, stale: false, choice: null });
+  adopt(data);
+  const { pending } = await fullSync(create ? 'local' : settle(stored));
+  if (pending) takeOnReload();
+  return true;
+}
+/** Set the recovery address (a confirmation link is mailed to it), or remove it with `null`. */
+export function setEmail(email: string | null, password: string) {
   return busy(async () => {
-    const data = await api(create ? '/register' : '/login', { name, password });
-    const stored: Stored = { name: String(data.name), base: {}, dirty: {}, ask: !create };
-    writeStored(stored); set({ name: stored.name, stale: false, choice: null });
-    adoptReview(data.reviewKey);
-    const { pending } = await fullSync(create ? 'local' : settle(stored));
-    if (pending) takeOnReload();
+    const data = await api('/email', { email, password }); adopt(data);
+    set({ notice: data.emailPending ? `A confirmation link is on its way to ${data.emailPending}. The address counts once you open it.` : email ? 'That is already your recovery address.' : 'Recovery address removed.' });
     return true;
   });
 }
+/** Ask for a reset link. The answer is the same whether or not an account uses the address. */
+export function forgotPassword(email: string) {
+  return busy(async () => { await api('/forgot', { email }); set({ notice: 'If an account has that confirmed recovery address, a reset link is on its way. It works for an hour.' }); return true; });
+}
+/** Choose a new password with the link from a reset mail. This browser is then signed in, like any other sign-in. */
+export function resetPassword(password: string) {
+  return busy(async () => {
+    const link = state.link; if (!link) return false;
+    await enter('/reset', { token: link.token, password }, false);
+    set({ link: null, notice: 'Password changed. Every other device needs to sign in again.' });
+    return true;
+  });
+}
+async function confirmEmail(token: string) {
+  try {
+    const data = await api('/email/confirm', { token });
+    set({ link: null, notice: `${data.email} is now the recovery address for ${data.name}.`, ...(state.name ? { email: hint(data.email), emailPending: null } : {}) });
+  } catch (error) { set({ link: null, notice: error instanceof Error ? error.message : 'That link did not work.' }); }
+}
+export const dismissAccountNotice = () => set({ link: null, notice: '' });
 /** Settle which save continues: the account's, or this browser's. */
 export function chooseSave(which: 'local' | 'remote') {
   return busy(async () => {

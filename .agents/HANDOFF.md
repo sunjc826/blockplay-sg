@@ -19144,3 +19144,24 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   PWA offline, and production until the deploy lands.
 - Open: the owner's account does not exist yet, so the grant has not been run.
   Whole keys win; nothing merges inside a profile. No password recovery.
+
+## 2026-12-05 Recovery email on accounts
+
+- On request, following the accounts entry above. An account may hold an
+  optional recovery address: given at sign-up or under **Settings → Account →
+  Recovery email**, confirmed by a mailed link, then usable from **Forgot
+  password**. `docs/ACCOUNTS.md`, "Recovery email".
+- `server/accounts.ts`: `/email`, `/email/confirm`, `/forgot`, `/reset`; a
+  `tokens` table and `email_hash`/`email_hint` columns added to existing
+  accounts by `ALTER TABLE` in the constructor. The address is hashed in the
+  Worker and never stored; the Durable Object hands back what to mail and the
+  Worker sends it. Mail links use `#account-email=` / `#account-reset=`,
+  read in `bootAccount` and removed from the address bar.
+- `wrangler.jsonc` gains the `EMAIL` `send_email` binding and
+  `ACCOUNT_MAIL_FROM`. **Nothing is delivered until the owner onboards
+  blockplaysg.fun to Email Sending in the Cloudflare dashboard**; until then
+  adding an address reports that the mail could not be sent.
+- Verified: `pnpm test`, `pnpm typecheck`, `pnpm check:cloudflare`, and a
+  one-off Playwright run against local Wrangler (its simulated mail) covering
+  sign-up with an address, confirm, forgot, reset, the other device signed out,
+  remove, and used links refused. Not checked: a real mail leaving Cloudflare.

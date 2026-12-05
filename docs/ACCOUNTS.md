@@ -7,9 +7,36 @@ can carry on from it.
 
 **Settings → Account** creates one, signs in and out, changes the password and
 deletes the account. A name is 3 to 20 letters, digits, `-` or `_`; a password
-is at least 8 characters. There is no email on an account, so **a forgotten
-password cannot be reset**. The local save is never removed by signing out or
+is at least 8 characters. The local save is never removed by signing out or
 by deleting the account.
+
+## Recovery email
+
+An email address is optional, and used only to reset a forgotten password.
+**Without a confirmed address a forgotten password cannot be reset.**
+
+- Give one when creating the account, or later under **Recovery email** (the
+  password is asked again). A confirmation link is mailed to it and works for a
+  day; the address counts only once that link is opened.
+- **Forgot password** on the sign-in form asks for the address and mails a
+  link, valid for an hour and usable once, for each account that confirmed it
+  (five at most). The answer on screen is the same whether or not any account
+  uses the address.
+- Opening a reset link shows a new-password form on whichever screen loads.
+  Choosing one signs every device out and this browser in, as an ordinary
+  sign-in: the save question is asked if both sides have progress.
+- The address itself is not stored. The Worker hashes it, keeps the hash and a
+  hint (`s•••@example.com`) and sends the mail; that is why resetting means
+  typing the address again. An address is guessable, so treat the hash as a way
+  to keep a list of addresses out of the database, not as a secret.
+
+Mail goes out through Cloudflare Email Service: the `EMAIL` `send_email`
+binding in `wrangler.jsonc`, from `ACCOUNT_MAIL_FROM`
+(`noreply@blockplaysg.fun`). That needs the domain onboarded to Email Sending
+in the Cloudflare dashboard, and a plan that may send to addresses other than
+the account's own verified ones. Until then adding an address answers "could
+not be sent", and accounts work as before without one. Locally, `wrangler dev`
+prints each mail's headers and writes its text under `.wrangler/tmp/email/`.
 
 ## What moves between devices
 
@@ -67,13 +94,18 @@ it does from old links.
 
 `server/accounts.ts`: the Worker routes `/api/account/*` to one SQLite Durable
 Object (`ACCOUNTS`, class `Accounts`, object `accounts-v1`, migration
-`accounts-v1`). It needs no secret of its own.
+`accounts-v1`). It needs no secret of its own; recovery mail needs the `EMAIL`
+binding described above.
 
 | Request | Does |
 | --- | --- |
-| `POST /api/account/register`, `/login` `{name, password}` | Starts a session |
+| `POST /api/account/register` `{name, password, email?}`, `/login` `{name, password}` | Starts a session |
+| `POST /api/account/email` `{email, password}` or `{email: null, password}` | Mails a confirmation link, or removes the address |
+| `POST /api/account/email/confirm` `{token}` | Makes the mailed address the recovery address |
+| `POST /api/account/forgot` `{email}` | Mails reset links; always `{ok: true}` |
+| `POST /api/account/reset` `{token, password}` | Sets the password, ends every session, starts one |
 | `POST /api/account/logout` | Ends this session |
-| `GET /api/account` | `{name, reviewKey}` |
+| `GET /api/account` | `{name, reviewKey, email, emailPending}` (the last two are hints) |
 | `GET /api/account/save` | That, plus `keys: {key: {value, rev, at}}` |
 | `POST /api/account/save` `{changes: {key: {value, base}}}` | Writes each key whose `base` is the held revision; returns `saved` and `conflicts` |
 | `POST /api/account/password` `{password, next}` | Changes it and signs other devices out |
@@ -88,6 +120,11 @@ Object (`ACCOUNTS`, class `Accounts`, object `accounts-v1`, migration
 - A `POST` must name the site's own origin.
 - Ten wrong passwords for a name, or forty from an address, lock sign-in for
   fifteen minutes. An address may create five accounts a day.
+- Mail links carry a random 256-bit token in the URL fragment, which the page
+  removes from the address bar; only its SHA-256 is stored. An account may ask
+  for three confirmation mails a day; a recovery address is sent reset mails
+  three times a day, and a network address may ask five times in fifteen
+  minutes.
 - A value is at most 160 000 characters, a request 1.5 MB.
 - Review access is stored as a hash of the key. The Worker returns the key to
   the account's browsers while the hash matches the current secret.

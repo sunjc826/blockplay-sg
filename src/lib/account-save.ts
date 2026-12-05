@@ -40,6 +40,14 @@ export function accountName(value: unknown) {
 export const MIN_PASSWORD = 8, MAX_PASSWORD = 128;
 export const validPassword = (value: unknown): value is string => typeof value === 'string' && value.length >= MIN_PASSWORD && value.length <= MAX_PASSWORD;
 
+/** The stored form of a recovery address, or '' when it cannot be one. */
+export function accountEmail(value: unknown) {
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '';
+}
+/** Enough of an address for its owner to recognise it: `s•••@example.com`. */
+export const emailHint = (email: string) => `${email[0]}•••${email.slice(email.lastIndexOf('@'))}`;
+
 export interface RemoteEntry { value: string; rev: number; at: number }
 /** What this browser last agreed with the account for one key. */
 export interface SyncBase { rev: number; hash: string }

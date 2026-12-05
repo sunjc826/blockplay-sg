@@ -4,7 +4,8 @@ import { Accounts, handleAccounts, type AccountContext, type AccountEnvironment 
 import { PROFILE_KEY } from '../src/lib/account-save';
 
 const origin = 'https://game.test', reviewKey = 'a'.repeat(64);
-let db: DatabaseSync, env: AccountEnvironment;
+let db: DatabaseSync, env: AccountEnvironment, sent: { to: string; subject: string; text: string }[];
+const linkToken = (mail = sent.at(-1)!) => /#account-(?:email|reset)=([a-f0-9]{64})/.exec(mail.text)![1];
 function context(): AccountContext {
   return { storage: {
     sql: { exec: <T extends Record<string, unknown>>(query: string, ...bindings: unknown[]) => { const rows = db.prepare(query).all(...bindings as never[]) as T[]; return { toArray: () => rows }; } },
@@ -14,7 +15,8 @@ function context(): AccountContext {
 beforeEach(() => {
   db = new DatabaseSync(':memory:');
   const store = new Accounts(context());
-  env = { LEVEL_REVIEW_TOKEN: reviewKey, ACCOUNTS: { getByName: () => store } };
+  sent = [];
+  env = { LEVEL_REVIEW_TOKEN: reviewKey, ACCOUNTS: { getByName: () => store }, ACCOUNT_MAIL_FROM: 'noreply@game.test', EMAIL: { send: async message => { sent.push(message); } } };
 });
 afterEach(() => db.close());
 
@@ -38,7 +40,7 @@ describe('accounts', () => {
   it('registers, signs in on a second device and refuses a wrong password', async () => {
     const first = browser(), second = browser('2.2.2.2');
     expect((await first('/')).status).toBe(401);
-    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null });
+    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null, email: null, emailPending: null });
     expect((await first('/')).data.name).toBe('Ah_Beng');
     expect((await second('/register', { name: 'ah_beng', password })).status).toBe(409);
     expect((await second('/register', { name: 'x', password })).status).toBe(400);
@@ -111,7 +113,7 @@ describe('accounts', () => {
     await home('/register', { name: 'owner', password });
     expect((await home('/review-key', { key: 'b'.repeat(64) })).status).toBe(403);
     expect((await browser()('/review-key', { key: reviewKey })).status).toBe(401);
-    expect((await home('/review-key', { key: reviewKey })).data).toEqual({ name: 'owner', reviewKey });
+    expect((await home('/review-key', { key: reviewKey })).data).toMatchObject({ name: 'owner', reviewKey });
     expect((await work('/login', { name: 'owner', password })).data.reviewKey).toBe(reviewKey);
     expect((await work('/save')).data.reviewKey).toBe(reviewKey);
     // The stored grant is a hash, and a rotated secret withdraws it.
@@ -130,5 +132,71 @@ describe('accounts', () => {
     expect((await grant('nobody')).status).toBe(404);
     expect(await (await grant('Owner')).json()).toEqual({ name: 'owner', reviewKey });
     expect((await browser()('/login', { name: 'owner', password })).data.reviewKey).toBe(reviewKey);
+  });
+
+  it('resets a forgotten password through a confirmed recovery address, and keeps no address', async () => {
+    const home = browser(), lost = browser('3.3.3.3'), address = 'Beng@Example.com';
+    expect((await home('/register', { name: 'beng', password, email: 'not an address' })).status).toBe(400);
+    const made = (await home('/register', { name: 'beng', password, email: address })).data;
+    expect(made).toEqual({ name: 'beng', reviewKey: null, email: null, emailPending: 'b•••@example.com' });
+    expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ to: 'beng@example.com', subject: expect.stringContaining('Confirm') });
+    // Until the link is opened the address resets nothing.
+    expect((await lost('/forgot', { email: address })).data).toEqual({ ok: true });
+    expect(sent).toHaveLength(1);
+    expect((await lost('/email/confirm', { token: 'f'.repeat(64) })).status).toBe(410);
+    expect((await lost('/email/confirm', { token: linkToken() })).data).toEqual({ name: 'beng', email: 'b•••@example.com' });
+    expect((await lost('/email/confirm', { token: linkToken() })).status).toBe(410);
+    expect((await home('/')).data).toMatchObject({ email: 'b•••@example.com', emailPending: null });
+    expect(JSON.stringify([db.prepare('SELECT * FROM accounts').all(), db.prepare('SELECT * FROM tokens').all()]).toLowerCase()).not.toContain('beng@example.com');
+
+    expect((await lost('/forgot', { email: 'nobody@example.com' })).data).toEqual({ ok: true });
+    expect(sent).toHaveLength(1);
+    expect((await lost('/forgot', {})).status).toBe(400);
+    expect((await lost('/forgot', { email: address })).data).toEqual({ ok: true });
+    expect(sent).toHaveLength(2); expect(sent[1].text).toContain('"beng"');
+    const token = linkToken();
+    expect(JSON.stringify(db.prepare('SELECT * FROM tokens').all())).not.toContain(token);
+    expect((await lost('/reset', { token, password: 'short' })).status).toBe(400);
+    expect((await lost('/reset', { token, password: 'battery staple' })).data).toMatchObject({ name: 'beng', email: 'b•••@example.com' });
+    expect((await lost('/reset', { token, password: 'another staple' })).status).toBe(410);
+    expect((await lost('/')).status).toBe(200); expect((await home('/')).status).toBe(401);
+    expect((await home('/login', { name: 'beng', password })).status).toBe(401);
+    expect((await home('/login', { name: 'beng', password: 'battery staple' })).status).toBe(200);
+  });
+
+  it('changes and removes the recovery address only with the password, and limits the mail it sends', async () => {
+    const me = browser();
+    await me('/register', { name: 'beng', password });
+    expect((await me('/email', { email: 'a@example.com', password: 'wrong horse' })).status).toBe(403);
+    expect((await browser()('/email', { email: 'a@example.com', password })).status).toBe(401);
+    expect((await me('/email', { email: 'a@example.com', password })).data).toMatchObject({ email: null, emailPending: 'a•••@example.com' });
+    const first = linkToken();
+    // A second address replaces the first link.
+    expect((await me('/email', { email: 'b@example.com', password })).data.emailPending).toBe('b•••@example.com');
+    expect((await me('/email/confirm', { token: first })).status).toBe(410);
+    expect((await me('/email/confirm', { token: linkToken() })).status).toBe(200);
+    expect((await me('/email', { email: 'b@example.com', password })).data).toMatchObject({ email: 'b•••@example.com', emailPending: null });
+    expect(sent).toHaveLength(2);
+    expect((await me('/email', { email: 'c@example.com', password })).status).toBe(200);
+    expect((await me('/email', { email: 'd@example.com', password })).status).toBe(429);
+    for (let i = 0; i < 3; i++) await browser(`4.4.4.${i}`)('/forgot', { email: 'b@example.com' });
+    expect(sent).toHaveLength(6);
+    await browser('4.4.4.9')('/forgot', { email: 'b@example.com' });
+    expect(sent).toHaveLength(6);
+    expect((await me('/email', { email: null, password })).data).toMatchObject({ email: null, emailPending: null });
+    await browser('5.5.5.5')('/forgot', { email: 'b@example.com' });
+    expect(sent).toHaveLength(6);
+  });
+
+  it('says so when it cannot send mail, and still creates the account when a send fails', async () => {
+    env.EMAIL = { send: async () => { throw Object.assign(new Error('not onboarded'), { code: 'E_SENDER_DOMAIN_NOT_AVAILABLE' }); } };
+    const me = browser();
+    const made = (await me('/register', { name: 'beng', password, email: 'a@example.com' })).data;
+    expect(made.name).toBe('beng'); expect(made.mailProblem).toMatch(/could not be sent/); expect(made.mail).toBeUndefined();
+    expect((await browser()('/forgot', { email: 'a@example.com' })).data).toEqual({ ok: true });
+    delete env.EMAIL;
+    expect((await me('/email', { email: 'a@example.com', password })).status).toBe(503);
+    expect((await browser()('/forgot', { email: 'a@example.com' })).status).toBe(503);
+    expect((await browser()('/register', { name: 'other', password })).status).toBe(200);
   });
 });
