@@ -118,7 +118,9 @@ uniform float glassReady;
     // in for the pane and the view together, never under a second coat of tint. Part of each frame stays
     // undisplaced: the picture read is itself bent, and all of it would run the rim into one smear.
     vec4 glassBehind = texture2D(glassScene, clamp(glassUv, 0.0, 1.0));
-    float glassBent = smoothstep(0.0, 0.35, glassBand) * ${f(rim.bent)};
+    // A NaN or infinite pixel in that picture must not come back into this frame, where bloom would spread it.
+    float glassBent = dot(abs(glassBehind), vec4(1.0)) < 1.0e6 ? smoothstep(0.0, 0.35, glassBand) * ${f(rim.bent)} : 0.0;
+    if (glassBent == 0.0) glassBehind = vec4(0.0);
     glassLight = mix(glassLight, glassBehind.rgb, glassBent);
     glassCover = mix(glassCover, clamp(glassBehind.a, 0.0, 1.0), glassBent);
   }

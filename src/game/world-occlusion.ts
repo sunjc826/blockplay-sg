@@ -9,6 +9,7 @@ import { getGraphicsSettings } from './graphics-settings';
 import { createWaterReflections } from './water-reflections';
 import { createWaterSurfacePass } from './water-surface-pass';
 import { createGlassBackdrop } from './vehicle-glass';
+import { dropNonFinite, patchSmaaBlend } from './smaa-blend';
 import { createWaterWaves } from './water-waves';
 import { getEnvironmentSettings } from './environment-settings';
 import { createRainReflections, type WetGround } from './rain-reflections';
@@ -105,6 +106,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       .replace('vec4 texel = texture2D( tDiffuse, vUv );', `vec4 texel = vec4(0.0);
         for (int i = 0; i < 4; i++) {
           vec4 tap = texture2D(tDiffuse, vUv + vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * sourceTexel);
+          // One NaN or infinite pixel would spread through every blur level and blank the frame.
+          ${dropNonFinite('tap')}
           tap.rgb *= min(1.0, ${BLOOM_SOURCE_CAP.toFixed(1)} / max(max(tap.r, tap.g), max(tap.b, 1e-4)));
           texel += tap * 0.25;
         }`);
@@ -190,6 +193,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       if (smaaEnabled) {
         if (!smaa) {
           smaa = new SMAAPass(); smaa.clear = true; // Edge detection discards non-edges; never retain last frame's edges.
+          patchSmaaBlend(smaa);
           smaa.setSize(sceneTarget!.width, sceneTarget!.height);
           smaaTarget = new THREE.WebGLRenderTarget(sceneTarget!.width, sceneTarget!.height, { type: THREE.HalfFloatType, depthBuffer: false });
         }

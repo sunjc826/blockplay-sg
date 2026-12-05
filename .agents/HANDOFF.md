@@ -19224,3 +19224,29 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
 - Headless Metal Chrome lost its WebGL context on most cold loads today while
   other sessions' Chromes were running; retrying got through.
 - Checked: `pnpm test`, `pnpm typecheck`. docs/RANGE-DRILLS.md has the mode.
+
+## 2026-12-05 World going black from a helicopter's cockpit (SMAA)
+
+- Owner report: in Changi the whole map went black when aiming in a
+  helicopter. Aiming in a vehicle forces the first-person view, so this was
+  the cockpit view, and it was not Changi alone: Punggol and Marina Bay did
+  the same, Tuas did not. It needed **Edge smoothing (SMAA)** on, which the
+  Ultra preset turns on; High and below were unaffected.
+- Cause, three steps. Three's SMAA blend takes `pow(colour, 2.2)` of linear HDR
+  colour, and a channel a hair below zero gives NaN: a few black specks per
+  frame, there since SMAA went in. Vehicle glass (2026-12-04) reads last
+  frame's picture at its rims, which with SMAA on is the SMAA buffer, so from
+  the cockpit a speck came back into the scene. Bloom then blurred the NaN over
+  the whole frame, and tone mapping shows NaN as black; the sky survived
+  because it is drawn separately under the picture.
+- Fix: `src/game/smaa-blend.ts` clamps the base of both `pow` calls in the
+  pass's blend material (`patchSmaaBlend`, called where `world-occlusion.ts`
+  builds the pass). Two guards behind it: bloom's high pass drops a tap that is
+  not finite, and the glass rim ignores a backdrop pixel that is not finite.
+- Checked: `pnpm test`, `pnpm typecheck`, and a one-off CDP run of the real
+  engine in headless Chrome on the Metal GPU (not committed): Changi on Ultra,
+  airborne, pilot seat, aiming, read back every frame's SMAA buffer: 2 to 8
+  non-finite pixels a frame before, none in 778 frames after, and the view is
+  normal. Punggol on the pad likewise. Under SwiftShader the post pipeline is
+  off, so the software smokes cannot see this. Not checked: a phone, the
+  passenger seats, night.
