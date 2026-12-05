@@ -49,6 +49,30 @@ it('applies debug health to actual damage, refill caps and respawns', () => {
   expect(actor(arena, 'two').health).toBe(100);
 });
 
+describe('passive bots', () => {
+  const yard = (passive: boolean): ArenaEnvironment => ({ bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }, spawns: [{ x: 0, z: -12 }, { x: 8, z: -10 }, { x: -8, z: -10 }, { x: 0, z: 12 }], move: (p, dx, dz) => ({ x: p.x + dx, z: p.z + dz }), playerSpawn: { x: 0, z: 12 }, passive });
+  function stand(passive: boolean) {
+    const arena = createArena([], 3, 'assault', yard(passive));
+    arena.addPlayer('one', 'Trainee', 0, 0, [{ ...weapon, damage: 100 }]);
+    for (let t = 0; t < 30; t += .1) { arena.setInput('one', { ...actor(arena, 'one'), playing: true }); arena.step(.1); }
+    return arena;
+  }
+  it('are shot at by nobody: no bot fires in half a minute in the open, where armed bots do', () => {
+    const armed = stand(false), passive = stand(true);
+    expect(armed.snapshot().actors.filter(a => a.bot).reduce((shots, a) => shots + a.shots, 0)).toBeGreaterThan(0);
+    expect(passive.snapshot().actors.filter(a => a.bot).every(a => a.shots === 0)).toBe(true);
+    expect(actor(passive, 'one')).toMatchObject({ health: 100, alive: true, deaths: 0 });
+  });
+  it('fall and come back, in a match with no kill limit and no clock', () => {
+    const arena = createArena([], 0, 'mixed', yard(true));
+    arena.addPlayer('one', 'Alpha', 0, 0, [{ ...weapon, damage: 100 }]); arena.addPlayer('two', 'Bravo');
+    for (let i = 0; i < 16; i++) { expect(fireAt(arena).killed).toBe(true); advance(arena, 3.1); }
+    advance(arena, ARENA_DURATION + 1);
+    expect(actor(arena, 'one').kills).toBe(16); expect(actor(arena, 'two').alive).toBe(true);
+    expect(arena.snapshot().finished).toBe(false); expect(arena.snapshot().elapsed).toBeGreaterThan(ARENA_DURATION);
+  });
+});
+
 describe('expedition arena environments', () => {
   it('uses zone bounds, valid candidate spawns and delegated collision for players and bots', () => {
     const environment = distantEnvironment(); const movement = vi.fn(environment.move); environment.move = movement;

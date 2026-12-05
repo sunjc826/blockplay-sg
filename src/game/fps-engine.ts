@@ -253,6 +253,8 @@ import { createVisionSystem } from './fps-vision';
 import { waterSplashExposure, createLensEffects } from './fps-lens';
 import { activePalette, advanceVision, iffActive, iffOnly, nvgAimingActive, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, VISION_MOUNT_SECONDS, visionViews, type ThermalPalette, type VisionKind, type VisionSpec } from './vision-devices';
 
+/** How many passive bots walk a training district. */
+export const PASSIVE_BOT_COUNT = 6;
 export interface FpsArenaOptions { match?: ArenaMatch; session: LanSession; botCount: number; composition?: string; profile: ArmoryProfile; environment?: ArenaEnvironment; initialVitals?: Partial<ArenaVitals> }
 export interface FpsCheckpoint { secondWind?: SecondWind; horse?: HorseLocation; health: number; armor: number; weapon: number; ammunition: WeaponState[]; pilot?: boolean; pilotStrategy?: 'local' | 'llm'; encikVoice?: boolean; comms?: readonly CommsEntry[];
   vehicleTravel?: { state: VehicleState; seat: number; view?: 'first-person' | 'third-person'; crew?: VehicleCrewTransfer };
@@ -428,7 +430,7 @@ function disposeAssets(roots: THREE.Object3D[]) {
   textures.forEach(t => { t.dispose(); if (typeof ImageBitmap !== 'undefined' && t.source.data instanceof ImageBitmap) t.source.data.close(); });
 }
 
-export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: { armoryProfile?: () => ArmoryProfile; surface?: FpsSurface; rangeTravel?: FpsRangeTravelOptions; rangeDrill?: RangeDrillId; tutorial?: boolean; deploymentIntro?: boolean; region?: WorldZoneId; playerPilot?: PlayerPilot; onLoadout?: (equipment: ResolvedLoadout) => void; onRentalTime?: (elapsedMs: number) => void; loadout?: ResolvedLoadout; combat?: boolean; arena?: FpsArenaOptions; expedition?: FpsExpeditionOptions; onComplete?: (reward: ExerciseReward) => void; onElimination?: (id: string, bounty?: RaiderBounty) => void; onConsume?: (id: string) => void; onFullscreen?: () => void; loadScreen?: PlayLoadScreen;
+export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: { armoryProfile?: () => ArmoryProfile; surface?: FpsSurface; rangeTravel?: FpsRangeTravelOptions; rangeDrill?: RangeDrillId; tutorial?: boolean; deploymentIntro?: boolean; region?: WorldZoneId; playerPilot?: PlayerPilot; onLoadout?: (equipment: ResolvedLoadout) => void; onRentalTime?: (elapsedMs: number) => void; loadout?: ResolvedLoadout; combat?: boolean; /** Training with passive bots: the district's own free-for-all, in which no bot fires and nothing is paid. */ passiveBots?: boolean; arena?: FpsArenaOptions; expedition?: FpsExpeditionOptions; onComplete?: (reward: ExerciseReward) => void; onElimination?: (id: string, bounty?: RaiderBounty) => void; onConsume?: (id: string) => void; onFullscreen?: () => void; loadScreen?: PlayLoadScreen;
   /** Read per callout, so a level-up mid-exercise is heard immediately. */
   encik?: () => EncikAddress;
   /** A match's simulation worker stopped mid-match. The match cannot go on; the caller starts it again (the worker is not tried twice). */
@@ -442,20 +444,22 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
    * build skips it; so does dev with `globalThis.blockplayProfileLikeProduction`, for profiling.
    */
   const debugDatasets = import.meta.env.DEV && !(globalThis as { blockplayProfileLikeProduction?: boolean }).blockplayProfileLikeProduction;
-  const rangeTravel = !expedition && !options.arena && !options.tutorial ? options.rangeTravel : undefined;
+  // Its arena options are made below, once the district is built.
+  const sparring = !!options.passiveBots && !expedition && !options.arena && !options.tutorial;
+  const rangeTravel = !expedition && !options.arena && !options.tutorial && !sparring ? options.rangeTravel : undefined;
   const checkpoint = expedition?.checkpoint ?? rangeTravel?.checkpoint;
   const tdm = !expedition && options.arena?.match?.mode === 'team-deathmatch' ? options.arena.match : undefined;
   const hardpoint = !expedition && options.arena?.match?.mode==='hardpoint' ? hardpointArena(options.arena.match.area) : undefined;
   const teamMatch=!!tdm || !!hardpoint;
   const ffa = !expedition && options.arena?.match?.mode==='free-for-all' && options.arena.match.area ? ffaArea(options.arena.match.area) : undefined;
   const boundedMatch=teamMatch || !!ffa;
-  const freeForAll = !expedition && !!options.arena && !teamMatch;
+  const freeForAll = !expedition && (!!options.arena || sparring) && !teamMatch;
   const region = expedition?.zone ?? (hardpoint?hardpoint.area.region:tdm ? tdmArea(tdm.area)!.region : ffa?.region ?? options.region) ?? 'marina-bay';
   const district = options.tutorial ? TUTORIAL_DISTRICT : getFpsDistrict(region), spawn = rangeTravel?.spawn ?? district.spawn, targetPositions = district.targets;
-  const practiceRange = !expedition && !options.arena && !options.tutorial;
+  const practiceRange = !expedition && !options.arena && !options.tutorial && !sparring;
   const usage = meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
-  let rangeDirector = !expedition && !options.arena ? createRangeDirector(drillMode, targetPositions.length, Math.floor(Math.random() * 0xffffffff)) : null;
+  let rangeDirector = !expedition && !options.arena && !sparring ? createRangeDirector(drillMode, targetPositions.length, Math.floor(Math.random() * 0xffffffff)) : null;
   let rangeEndedEarly = false;
   let rangeCompletionAge = 0;
   const currentLifeAccess = (profile: ArmoryProfile) => ({ ...profile, owned: [...profile.owned, ...Object.keys(profile.rentals)] });
@@ -481,8 +485,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // An expedition is given its solo session below.
   const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld) : undefined;
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
-    : ffa ? buildFreeForAllWorld(ffa.id) : buildDistrictWorld(region, expedition?.spawn, { barricades: freeForAll });
+    : ffa ? buildFreeForAllWorld(ffa.id) : buildDistrictWorld(region, expedition?.spawn, { barricades: freeForAll && !sparring });
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:zoneWorld.environment}};
+  if (sparring) {
+    // The district as the open world patrols it, without its events, transports or factions.
+    const { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors } = zoneWorld.environment!;
+    options = { ...options, arena: { session: createSoloSession('Trainee'), profile: copyProfile(options.armoryProfile?.() ?? createProfile()), botCount: PASSIVE_BOT_COUNT, composition: 'mixed',
+      environment: { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors, passive: true } } };
+  }
   const world = zoneWorld; world.stamps.forEach(o => o.visible = false);
   // A third of the scene is hidden at any time (pooled effects, figures' spare parts); the renderer's
   // every-frame matrix pass skips it. Explicit forced updates still reach everything.
@@ -4660,7 +4670,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       hud.callout = event.bounty ? `BOUNTY +${reward.credits} CR · +${reward.xp} XP` : chain.label || 'ELIMINATION'; calloutTime = 2.4; announce(hud.callout, chain.count);
       // Feed ids restart with each session, so the round id keeps a kill from matching one already paid.
       const killId = `${roundId}:kill:${event.id}`;
-      hud.earned += reward.credits; hud.earnedXp += reward.xp; options.onElimination?.(killId, event.bounty);
+      // Bots that cannot shoot back are not paid for.
+      if (!sparring) { hud.earned += reward.credits; hud.earnedXp += reward.xp; options.onElimination?.(killId, event.bounty); }
       if (expedition) {
         // The wallet on screen and the profile the next district starts from both read the field copy.
         fieldProfile = claimElimination(fieldProfile, killId, event.bounty); hud.credits = fieldProfile.credits;

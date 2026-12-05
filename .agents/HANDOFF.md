@@ -19198,3 +19198,29 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   of `.expedition-game` (a ref whose `current` has `startPilot`), call it after
   landing and watch for `.fps-kill-callout`.
 - Checked: `pnpm test`, `pnpm typecheck`. No browser smoke was run.
+
+## 2026-12-05 Training: passive bots
+
+- Training's start panel has a third choice beside Practice and Counter-fire:
+  Passive bots. `FpsGame` builds the engine again with `passiveBots`; the
+  engine (`sparring` in `fps-engine.ts`) makes itself a solo whole-district
+  free-for-all from the district's own bounds, spawns and patrol sectors, with
+  `environment.passive` and six bots (`PASSIVE_BOT_COUNT`).
+- `passive` in `arena-rules.ts`: no bot fires, throws a grenade or fires a
+  vehicle gun; no kill limit, clock, streaks or central crate. Bots still move,
+  seek cover, fall and respawn.
+- Nothing is paid: the engine skips `onElimination` and the earned totals.
+- In this mode there are no dummies, drills, resupply box, gallery wall or
+  district travel. The HUD keeps training's layout with `N DOWN` and seconds.
+- Checked in a browser at Queenstown with the AI pilot shooting: two kills,
+  player health 100 throughout, no page errors. I did not see a bot or a
+  dropped weapon in a screenshot, and did not play it by hand or on touch.
+  The `+25 XP` line was taken off the kill callout after that run.
+- Not done: no bot-count or squad chooser, no way to make the bots stand
+  still, and the match-only HUD (kill feed, scoreboard) is not shown.
+- For hitch work: `[data-ai-action=passive-bots]` then Enter range, start the
+  pilot, watch `data-arena-kills` on `.fps-game`. A kill here takes the same
+  feed, death and match weapon-drop path as a match.
+- Headless Metal Chrome lost its WebGL context on most cold loads today while
+  other sessions' Chromes were running; retrying got through.
+- Checked: `pnpm test`, `pnpm typecheck`. docs/RANGE-DRILLS.md has the mode.

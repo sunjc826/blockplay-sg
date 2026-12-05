@@ -9,6 +9,19 @@ or after finishing/resetting; Practice and Counter-fire are independent choices.
 | Continuous | Up to three active/appearing targets, replaced indefinitely | Pause, then End drill & view summary |
 | 90-second challenge | Up to three active/appearing targets | Ninety seconds of active play, or end early from pause |
 
+## Passive bots
+
+A third choice beside Practice and Counter-fire replaces the range with real
+soldiers who never fire. The engine is built again as a whole-district
+free-for-all for one player (`passiveBots` in `createFpsEngine`), whose
+simulation environment carries `passive: true` (`arena-rules.ts`): bots move,
+take cover, fall and return as in a match, but do not shoot, throw grenades or
+fire vehicle guns, and the match has no kill limit, clock, streaks or crate
+drop. Eliminations pay no credits or XP. There are no dummies, drills, resupply
+box, gallery wall or district travel in this mode. A kill goes through the same
+feed, death and weapon-drop path as a match, which makes it the quick place to
+reproduce those (`data-passive-bots` and `data-arena-kills` on `.fps-game`).
+
 Human-shaped dummies have five armor tiers. Hits use the visible head and
 body, and the range marks headshots separately. Dynamic drills
 reuse the eight target positions. A target rises over .45 seconds,

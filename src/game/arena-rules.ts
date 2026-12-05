@@ -258,6 +258,8 @@ export interface ArenaEnvironment {
   move: (position: { x: number; z: number }, dx: number, dz: number, radius: number, obstacles: readonly Obstacle[]) => { x: number; z: number };
   spawns: readonly { x: number; z: number }[];
   endless?: boolean;
+  /** Training's passive bots: they move and take hits as any bot does but never fire or throw, and the match has no end. */
+  passive?: boolean;
   /** Authority-owned accuracy preference, read live; shared matches use Normal. */
   botDifficulty?: () => BotDifficulty;
   playerSpawn?: { x: number; z: number; yaw?: number; pitch?: number };
@@ -1318,7 +1320,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         teamScores[attacker.actor.team]++;
         if(teamScores[attacker.actor.team]>=TDM_RULES.scoreLimit) {finished=true;winner=teamWinner(teamScores);announce(`${winner} wins · score limit`);}
       }
-      if (!teamArea && attacker && !environment?.endless && attacker.actor.kills >= ARENA_KILL_LIMIT) { finished = true; winner = attacker.actor.name; }
+      if (!teamArea && attacker && !environment?.endless && !environment?.passive && attacker.actor.kills >= ARENA_KILL_LIMIT) { finished = true; winner = attacker.actor.name; }
     } else if (!killed && factionHeat && isSquad(victim.actor.faction) && attacker !== victim && damage > 0) {
       // Taking fire heats a side a little before anyone falls.
       factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker) * HEAT_TUNING.contact * Math.min(1, damage / 100));
@@ -1665,7 +1667,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const raiders = new Map<string, Raider>();
   interface Transport extends ArenaTransport { payload: TransportPayload; emergency: boolean; escape: number; nextExit: number; fallSpeed: number; ground: number; driftX: number; driftZ: number; sea?: { site: NavalLandingSite; departing?: number; blocked?: number }; }
   const transports = new Map<string, Transport>();
-  const streaks = !environment?.endless ? createMatchStreaks(hardpoint ? 'hardpoint' : teamArea ? 'team-deathmatch' : 'free-for-all', {
+  const streaks = !environment?.endless && !environment?.passive ? createMatchStreaks(hardpoint ? 'hardpoint' : teamArea ? 'team-deathmatch' : 'free-for-all', {
     actors: () => [...members.values()].filter(m => !m.reserve).map(m => m.actor),
     protected: a => elapsed < (members.get(a.id)?.shieldUntil ?? 0) || preparingPlayers.has(a.id),
     clear: lineClear,
@@ -3306,7 +3308,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const gunner=gunnerId(v),gun=gunner?members.get(gunner):undefined;
     if(gun?.actor.bot) {
       const target=m.phase==='support'?vehicleEnemy(gun,v):undefined;
-      hold(gun.actor.id,{...(gun===driver?input:{forward:0,steer:0,lift:0,brake:true,boost:false,fire:false}),fire:!!target,...(target?{aim:chestOf(target.actor)}:{})});
+      hold(gun.actor.id,{...(gun===driver?input:{forward:0,steer:0,lift:0,brake:true,boost:false,fire:false}),fire:!!target&&!environment?.passive,...(target?{aim:chestOf(target.actor)}:{})});
     }
   }
   function walkBoatInfantry(entry:InternalActor,goal:BoatPoint,dt:number) {
@@ -3603,7 +3605,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         const target = vehicleEnemy(gunnerEntry, v);
         // AI gunfire uses the mounted gun and finite hull ammunition, never the infantry weapon.
         const previous = controls.get(gunner)?.input ?? neutral;
-        hold(gunner, { ...previous, fire: !!target, ...(target ? { aim: chestOf(target.actor) } : {}) });
+        hold(gunner, { ...previous, fire: !!target && !environment?.passive, ...(target ? { aim: chestOf(target.actor) } : {}) });
       }
     }
   }
@@ -3859,7 +3861,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (visible && !aircraft && threat && enemy?.actor.id === threat.id) { threat.point = { x: target.x, y: target.y, z: target.z }; threat.until = elapsed + BOT_THREAT.memory; }
     if (visible) entry.lastContact = { x: target.x, y: target.y, z: target.z, time: elapsed };
     const contact = entry.lastContact;
-    if (!riding && !visible && contact && elapsed - contact.time < 6 && horizontal <= 25 && actor.grenade && grenadeSystem.live.filter(g => members.get(g.caller)?.actor.bot).length < 3 && elapsed - (entry.lastGrenadeAt ?? -Infinity) >= 20) {
+    if (!environment?.passive && !riding && !visible && contact && elapsed - contact.time < 6 && horizontal <= 25 && actor.grenade && grenadeSystem.live.filter(g => members.get(g.caller)?.actor.bot).length < 3 && elapsed - (entry.lastGrenadeAt ?? -Infinity) >= 20) {
       const dx = contact.x - actor.x, dz = contact.z - actor.z, d = Math.hypot(dx, dz), speed = itemById(actor.grenade)!.grenade!.throwSpeed;
       if (d >= 5 && d <= 25) { const angle = Math.asin(Math.min(.95, 9.8 * d / (speed * speed))) / 2;
         throwGrenade(actor.id, { id: actor.grenade, origin: actor, direction: { x: dx / d * Math.cos(angle), y: Math.sin(angle), z: dz / d * Math.cos(angle) }, under: false, cooked: 0 }); }
@@ -4009,7 +4011,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
     const reaction = Math.max(.1, role.reaction + (entry.rank?.reaction ?? 0));
-    if (escaping || !visible || !intent.fire || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
+    if (environment?.passive || escaping || !visible || !intent.fire || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
     if (entry.target !== targetId) {
@@ -4233,7 +4235,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       for (const id of Object.keys(entry.equipmentRentals ?? {})) entry.equipmentRentals![id] = Math.max(0, entry.equipmentRentals![id] - dt * 1000);
     }
     const previousElapsed=elapsed;
-    elapsed = environment?.endless ? elapsed + dt : Math.min(duration, elapsed + dt); tick++;
+    elapsed = environment?.endless || environment?.passive ? elapsed + dt : Math.min(duration, elapsed + dt); tick++;
     stepFacilities(dt); stepSquads(dt);
     // Wreck cleanup is independent of nearby players, facility supply and replacement safety.
     for (const v of vehicles) {
@@ -4316,7 +4318,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       if (finished) break;
     }
-    if (!finished && !environment?.endless && elapsed < duration) stepCentralDrop(previousElapsed);
+    if (!finished && !environment?.endless && !environment?.passive && elapsed < duration) stepCentralDrop(previousElapsed);
     stepNavigation();
     stepBarks(dt);
     if(hardpoint && !finished) {
@@ -4327,7 +4329,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const scores=hardpoint.scores();
       if(Math.max(scores.alpha,scores.bravo)>=HARDPOINT_RULES.scoreLimit){finished=true;winner=teamWinner(scores);announce(`${winner} wins · control limit`);}
     }
-    if (!environment?.endless && elapsed >= duration && !finished) {
+    if (!environment?.endless && !environment?.passive && elapsed >= duration && !finished) {
       finished = true;
       const leaders = [...members.values()].map(m => m.actor).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
       winner = hardpoint ? teamWinner(hardpoint.scores()) : teamArea ? teamWinner(teamScores) : leaders.length > 1 && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
