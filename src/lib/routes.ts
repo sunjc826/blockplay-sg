@@ -32,7 +32,7 @@ export const ROUTE_PATHS = {
   // Keep child arenas after their pickers: route order also drives transition direction.
   ...arenaRoutes,
   multiplayer: '/multiplayer',
-  store: '/store', inventory: '/inventory', settings: '/settings', debug: '/debug',
+  store: '/store', inventory: '/inventory', settings: '/settings', account: '/account', debug: '/debug',
   'faction-designs': '/faction-designs', 'prop-designs': '/prop-designs',
 } as const;
 
@@ -117,7 +117,7 @@ export const routeLabel = (route: Route) => ({
   hardpoint: 'Hardpoint', 'free-for-all': 'Free for All', multiplayer: 'Find a Room',
   'host-team-deathmatch': 'Team Deathmatch',
   'host-hardpoint': 'Hardpoint', 'host-free-for-all': 'Free for All',
-  store: 'Store', inventory: 'Inventory', settings: 'Settings', debug: 'Debug', 'faction-designs': 'Faction designs', 'prop-designs': 'Street props',
+  store: 'Store', inventory: 'Inventory', settings: 'Settings', account: 'Account', debug: 'Debug', 'faction-designs': 'Faction designs', 'prop-designs': 'Street props',
 })[route];
 
 /** The title and main menu share a URL but are distinct navigation steps. */

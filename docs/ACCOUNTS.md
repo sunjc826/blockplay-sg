@@ -1,21 +1,28 @@
 # Accounts
 
-An account is optional. Signed out, the game plays exactly as before: rank,
-credits, loadouts and settings live in the browser's local storage and nothing
-is sent anywhere. An account keeps a copy of that save online so another device
-can carry on from it.
+Everyone plays on an account. A **guest** account is the one every browser
+starts with: rank, credits, loadouts and settings live in local storage, a name
+of the player's choosing is used in online rooms, and nothing is sent anywhere.
+An **online** account keeps a copy of that save on the server so another device
+can carry on from it, and adds friends and a profile other players can open.
+Signing in never removes the local save, and signing out returns to the guest
+with it intact.
 
-**Settings → Account** creates one, signs in and out, changes the password and
-deletes the account. A name is 3 to 20 letters, digits, `-` or `_`; a password
-is at least 8 characters. The local save is never removed by signing out or
-by deleting the account.
+The account is on every menu: the banner beside the wallet shows the player's
+name (`Guest` until one is chosen) over their rank, with a dot when a friend
+request is waiting, and its panel links to the **Account** page (`/account`).
+That page shows who is playing and, for a guest, the room name, sign-in and
+account creation; signed in, it has Friends, Profile and Security (recovery
+email, password, delete) as sections. A name is 3 to 20 letters, digits, `-`
+or `_`; a password is at least 8 characters. `usePlayer()`
+(`src/lib/account.ts`) is the one answer to "who is playing" for both kinds.
 
 ## Recovery email
 
 An email address is optional, and used only to reset a forgotten password.
 **Without a confirmed address a forgotten password cannot be reset.**
 
-- Give one when creating the account, or later under **Recovery email** (the
+- Give one when creating the account, or later under **Security → Recovery email** (the
   password is asked again). A confirmation link is mailed to it and works for a
   day; the address counts only once that link is opened.
 - **Forgot password** on the sign-in form asks for the address and mails a
@@ -50,7 +57,7 @@ and gets no badge.
 A marked name opens that player's **profile**: name, rank badge and title,
 level, experience and the day the account was made. Nothing else about an
 account is shown. `/?player=name` opens the same profile as a link, and
-**Settings → Account → Profile** has **Find a player by exact name**. There is
+the **Account** page has **Find a player by exact name**. There is
 no listing or partial search of names, because the name is also what a player
 signs in with. Profiles are visible by default; **Let other players see my
 profile** hides one, after which it answers exactly like a name nobody has.
@@ -61,7 +68,7 @@ for a leaderboard.
 
 ## Friends
 
-**Settings → Account → Friends**, and the buttons on any player's profile.
+The **Friends** section of the Account page, and the buttons on any player's profile.
 
 - **Add** by exact name, from a profile, or from **Played with recently**
   (signed-in players met in online rooms; that list is kept in the browser

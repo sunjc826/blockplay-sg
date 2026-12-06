@@ -11,6 +11,7 @@ import FpsGame from './FpsGame';
 import ExpeditionGame from './ExpeditionGame';
 import LoadoutStore from './LoadoutStore';
 import ArmorySettings from './ArmorySettings';
+import AccountScreen from './AccountScreen';
 import { setConsoleOpen } from '../lib/game-console';
 import { SettingsStoreContext } from './SettingsOverlay';
 import ProfileBanner from './ProfileBanner';
@@ -196,6 +197,7 @@ function panelScene(route: Route) {
   if (['play', 'single-player', 'world'].includes(route)) return 'city';
   if (route.includes('training') || route === 'tutorial') return 'training';
   if (['inventory', 'store', 'settings'].includes(route)) return route;
+  if (route === 'account') return 'settings';
   return route.includes('hardpoint') ? 'objective' : route.includes('free-for-all') ? 'solo' : 'squad';
 }
 
@@ -301,7 +303,7 @@ function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<ty
   const [storeTour, setStoreTour] = useState(false);
   const install = usePwa();
   useEffect(() => {
-    if (!['store', 'inventory', 'settings'].includes(screen)) return;
+    if (!['store', 'inventory', 'settings', 'account'].includes(screen)) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || (event.target instanceof Element && event.target.matches('input, select, textarea'))) return;
       const open = document.querySelector<HTMLDetailsElement>('details[open]');
@@ -381,6 +383,16 @@ function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<ty
         <h1>Settings</h1>
       </MenuHeader>
       <main className="game-screen-body"><ArmorySettings store={armory} /></main>
+    </div>;
+  }
+
+  if (screen === 'account') {
+    return <div {...plainScreenSounds} className="game-screen game-screen-settings game-screen-account">
+      <MenuHeader className="game-screen-bar" profile={profile}>
+        <ReturnLink />
+        <h1>Account</h1>
+      </MenuHeader>
+      <main className="game-screen-body"><AccountScreen store={armory} /></main>
     </div>;
   }
 

@@ -2,8 +2,7 @@ import { setConsoleOpen } from '../lib/game-console';
 import { MenuButton, MenuTabs } from './MenuControls';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import ControllerSettings from './ControllerSettings';
-import { Gamepad2, KeyRound, Monitor, SlidersHorizontal, UserRound, Volume2 } from 'lucide-react';
-import AccountPanel from './AccountPanel';
+import { Gamepad2, Monitor, SlidersHorizontal, UserRound, Volume2 } from 'lucide-react';
 import RankBadge from './RankBadge';
 import HudHintsToggle from './HudHintsToggle';
 import BotDifficultySettings from './BotDifficultySettings';
@@ -28,7 +27,6 @@ export const SETTINGS_TABS = [
   { id: 'video', name: 'Video', icon: Monitor },
   { id: 'audio', name: 'Audio', icon: Volume2 },
   { id: 'profile', name: 'Profile', icon: UserRound },
-  { id: 'account', name: 'Account', icon: KeyRound },
   // Experimental switches most players should leave alone.
   { id: 'advanced', name: 'Advanced', icon: SlidersHorizontal },
 ] as const;
@@ -108,10 +106,6 @@ export default function ArmorySettings({ store, tab: initialTab }: { store: Pick
         <EffectsSettings />
         <VoiceSettings />
       </>}
-      {tab === 'account' && <div className="armory-settings-group">
-        <h2>Account</h2><p>Optional. Carry your rank, credits, loadouts and settings to another device.</p>
-        <AccountPanel />
-      </div>}
       {tab === 'profile' && <>
         <div className="armory-settings-group">
           <h2>Rank insignia</h2><p>The badge your rank is drawn with, previewed at your level.</p>

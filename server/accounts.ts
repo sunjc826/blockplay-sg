@@ -142,7 +142,7 @@ export async function handleAccounts(request: Request, env: AccountEnvironment, 
       .then(() => true, error => { console.error('account mail failed', (error as { code?: string })?.code, error instanceof Error ? error.message : ''); return false; });
     // A reset answers the same whether or not anything was sent, and as quickly.
     if (op === '/forgot' && ctx) ctx.waitUntil(sending);
-    else if (!await sending && op !== '/forgot') data.mailProblem = 'The confirmation mail could not be sent. Add the address again later, in Settings → Account.';
+    else if (!await sending && op !== '/forgot') data.mailProblem = 'The confirmation mail could not be sent. Add the address again later, on the Account page.';
   }
   if ('review' in data) { data.reviewKey = data.review === true ? secret : null; delete data.review; }
   return json(data, response.status, response.headers.get('Set-Cookie') ?? undefined);
@@ -275,7 +275,7 @@ export class Accounts {
     }
     if (op === '/email/confirm' && post) {
       const held = await this.redeem(body.token, 'confirm', now), target = held ? this.account(held.name) : undefined;
-      if (!held || !target) return json({ error: 'That confirmation link has expired or was already used. Add the address again in Settings → Account.' }, 410);
+      if (!held || !target) return json({ error: 'That confirmation link has expired or was already used. Add the address again on the Account page.' }, 410);
       this.sql.exec('UPDATE accounts SET email_hash = ?, email_hint = ? WHERE name = ?', held.email_hash, held.email_hint, target.name);
       this.sql.exec('DELETE FROM tokens WHERE token = ?', held.token);
       return json({ name: target.display, email: held.email_hint });

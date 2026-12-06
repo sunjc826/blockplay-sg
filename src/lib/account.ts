@@ -62,7 +62,7 @@ let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false,
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) { state = { ...state, ...patch }; for (const listener of listeners) listener(); }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-export const useAccount = () => useSyncExternalStore(subscribe, () => state);
+export const useAccount = () => useSyncExternalStore(subscribe, () => state, () => state);
 export const accountState = () => state;
 
 const get = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -371,4 +371,21 @@ export function rememberPlayers(met: string[]) {
   if (!fresh.length) return;
   const seen = new Set(fresh.map(accountName));
   try { localStorage.setItem(RECENT_PLAYERS_KEY, JSON.stringify([...fresh, ...recentPlayers().filter(name => !seen.has(accountName(name)))].slice(0, 20))); } catch { /* Nothing to remember them in. */ }
+}
+
+/**
+ * A guest is the account every browser starts with: the same save, kept in
+ * local storage only, under a name of the player's choosing for online rooms.
+ */
+export const GUEST_NAME_KEY = 'blockplay.guest-name.v1';
+const cleanGuest = (value: string) => value.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 20);
+export function guestName() { return cleanGuest(get(GUEST_NAME_KEY) ?? ''); }
+export function setGuestName(value: string) {
+  try { const name = cleanGuest(value); if (name) localStorage.setItem(GUEST_NAME_KEY, name); else localStorage.removeItem(GUEST_NAME_KEY); } catch { /* It lasts for this visit. */ }
+  set({});
+}
+/** Who is playing: the signed-in account, or this browser's guest. */
+export function usePlayer() {
+  const account = useAccount();
+  return account.name ? { guest: false as const, name: account.name } : { guest: true as const, name: guestName() || 'Guest' };
 }

@@ -19376,3 +19376,23 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   small engine wiring), the HDR post-chain path with grade (SwiftShader takes
   the plain path; the grade is not inverted for the uncovered eye), a phone,
   real GPU.
+
+## 2026-12-07 The account as a first-class page; guests as accounts
+
+- Owner's direction: the account should not be hidden in Settings, and a guest
+  is a special case of an account, with local storage only.
+- New route `account` (`/account`, `AccountScreen`), reached from the profile
+  banner on every menu, which now leads with the player's name (`Guest`, the
+  guest's chosen name, or the account name) over rank and level, and a dot for
+  waiting friend requests. Settings no longer has an Account tab.
+- `usePlayer()` answers who is playing for both kinds. A guest's room name is
+  kept in `blockplay.guest-name.v1` (set on the Account page or by joining a
+  room) and seeds the lobby's name field.
+- `AccountPanel` takes a `part` so the page can lay identity, profile and
+  security out as cards; the level-review workspace still uses the whole panel.
+- Verified: `pnpm test`, `pnpm typecheck`, `pnpm check:cloudflare`, one-off
+  Playwright on local Wrangler (guest banner and page with no account
+  requests, guest name to banner and lobby, sign-up from the page, sections,
+  sign-out back to the guest). Not checked: phone widths of the banner with a
+  20-character name, the store's header, production.
+- Still next in the agreed order: presence and invite to lobby, then clans.

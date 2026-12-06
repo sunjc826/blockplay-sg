@@ -8,6 +8,8 @@ import RankBadge from './RankBadge';
 import { MenuButton } from './MenuControls';
 import { playMenuSound } from '../lib/menu-audio';
 import { prepareStoreAudio, storeWithAudio } from '../lib/store-audio';
+import { useAccount, usePlayer } from '../lib/account';
+import { navigate, ROUTE_PATHS } from '../lib/routes';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -16,6 +18,8 @@ export default function ProfileBanner({ store: sourceStore }: { store: ArmorySto
   const store = storeWithAudio(sourceStore), { profile } = store;
   const root = useRef<HTMLDivElement>(null), account = useRef<HTMLDetailsElement>(null);
   const [showFeedback, setShowFeedback] = useState(false);
+  const player = usePlayer(), { friendRequests, available } = useAccount();
+  const openAccount = (event: React.MouseEvent) => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); if (account.current) account.current.open = false; playMenuSound('click'); navigate('account'); };
   const level = progression(profile.xp), rank = rankInsignia(level.level, profile.rankSet);
   const skip = levelSkip(profile.xp);
   const nextUnlocks = ARMORY_CATALOG.filter(item => (item.requiredLevel ?? 0) > level.level);
@@ -29,10 +33,10 @@ export default function ProfileBanner({ store: sourceStore }: { store: ArmorySto
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, []);
-  const rankLabel = `${rank.label}, level ${level.level}, ${level.xp.toLocaleString('en')} XP`;
+  const rankLabel = `${player.name}, ${player.guest ? 'guest' : 'signed in'}. ${rank.label}, level ${level.level}, ${level.xp.toLocaleString('en')} XP`;
   const rankContent = <>
     <span className="game-rank" aria-hidden="true"><RankBadge insignia={rank} size={28} /></span>
-    <span className="game-rank-copy"><strong>{rank.label}</strong><small>LV {level.level}<span className="game-profile-xp"> · {level.xp.toLocaleString('en')} XP</span></small></span>
+    <span className="game-rank-copy"><strong data-player-name data-guest={player.guest || undefined}>{player.name}{friendRequests > 0 && <span className="profile-banner-request" title="Friend request waiting" />}</strong><small>{rank.label} · LV {level.level}<span className="game-profile-xp"> · {level.xp.toLocaleString('en')} XP</span></small></span>
   </>;
   return <div ref={root} className="game-profile profile-banner" role="group" aria-label="Rank and currencies" onKeyDown={event => {
     if (event.key === 'Escape' && account.current?.open) {
@@ -47,6 +51,11 @@ export default function ProfileBanner({ store: sourceStore }: { store: ArmorySto
     }}>
       <summary className="profile-banner-rank" aria-label={`${rankLabel}. Account details`} onClick={() => playMenuSound('click')}>{rankContent}<ChevronDown className="profile-banner-chevron" size={12} aria-hidden="true" /></summary>
       <div className="profile-banner-panel">
+        <div className="profile-banner-identity" data-banner-identity={player.guest ? 'guest' : 'account'}>
+          <p><strong>{player.name}</strong></p>
+          <p>{player.guest ? (available ? 'Guest account. Your progress is saved in this browser only.' : 'Your progress is saved in this browser.') : `Signed in.${friendRequests ? ` ${friendRequests} friend request${friendRequests > 1 ? 's' : ''} waiting.` : ''}`}</p>
+          <a className="ui-button ui-button-secondary" href={ROUTE_PATHS.account} data-account-link onClick={openAccount}>{player.guest ? (available ? 'Sign in or create an account' : 'Account') : 'Account and friends'}</a>
+        </div>
         <h2>Rank & demo wallet</h2>
         <div className="profile-banner-rank-detail"><RankBadge insignia={rank} size={36} /><strong>{rank.label}</strong></div>
         <p>{level.xp.toLocaleString('en')} XP{level.level < 50 ? ` / ${level.next.toLocaleString('en')} XP` : ' · Maximum level reached'}</p>

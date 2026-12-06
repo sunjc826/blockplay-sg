@@ -25,7 +25,7 @@ function SaveChoice() {
 }
 
 /** Open another player's profile by their exact name. There is no listing or partial search of names. */
-function FindPlayer({ look }: { look?: string }) {
+export function FindPlayer({ look }: { look?: string }) {
   const [wanted, setWanted] = useState(''), [bad, setBad] = useState(false);
   return <form className="account-find" data-account-find onSubmit={event => { event.preventDefault(); event.stopPropagation(); setBad(!viewProfile(wanted)); }}>
     <label>Find a player by exact name<input autoCapitalize="none" spellCheck={false} maxLength={20} required value={wanted} aria-invalid={bad} onChange={event => { setWanted(event.target.value); setBad(false); }} /></label>
@@ -33,8 +33,11 @@ function FindPlayer({ look }: { look?: string }) {
   </form>;
 }
 
-/** Sign in, create an account, or manage the one signed in. `plain` leaves the buttons to the host's styling. */
-export default function AccountPanel({ plain = false }: { plain?: boolean }) {
+/**
+ * Sign in, create an account, or manage the one signed in. `plain` leaves the buttons to the host's styling.
+ * The Account page lays the signed-in controls out as separate cards, one `part` each.
+ */
+export default function AccountPanel({ plain = false, part = 'all' }: { plain?: boolean; part?: 'all' | 'identity' | 'profile' | 'security' }) {
   const account = useAccount();
   const [mode, setMode] = useState<'signin' | 'create' | 'forgot'>('signin'), [name, setName] = useState(''), [password, setPassword] = useState(''), [email, setEmailText] = useState('');
   const create = mode === 'create';
@@ -73,7 +76,9 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
   const recover = async (event: FormEvent) => { event.preventDefault(); if (await setEmail(email, mailPassword)) { setEmailText(''); setMailPassword(''); } };
   const forget = async () => { if (await setEmail(null, mailPassword)) setMailPassword(''); };
   const remove = async (event: FormEvent) => { event.preventDefault(); if (await deleteAccount(confirm)) setConfirm(''); };
-  return <div className="account-panel" data-account="signed-in">
+  const show = (wanted: typeof part) => part === 'all' || part === wanted;
+  return <div className="account-panel" data-account="signed-in" data-account-part={part}>
+    {show('identity') && <>
     <p className="account-note">Signed in as <strong data-account-name>{account.name}</strong>. Progress and settings are copied to the account as you play{account.savedAt ? `; last checked ${new Date(account.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Graphics and performance settings stay with each device.</p>
     {(account.choice || account.stale) && <p className="account-note"><strong>Nothing is being copied yet.</strong> Choose which save continues, at the bottom of the screen.</p>}
     {account.problem && <p role="alert" className="account-problem">{account.problem}</p>}
@@ -83,6 +88,8 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
       <button type="button" className={secondary} disabled={account.busy} onClick={() => void signOut()}>Sign out</button>
     </div>
     <small>Signing out keeps this device’s save and stops copying it.{account.review ? ' It also removes level-review access from this browser.' : ''}</small>
+    </>}
+    {part === 'all' && <>
     <details data-account-friends open={friendsOpen} onToggle={event => setFriendsOpen(event.currentTarget.open)}><summary>Friends{account.friendRequests ? `: ${account.friendRequests} request${account.friendRequests > 1 ? 's' : ''} waiting` : ''}</summary>{friendsOpen && <FriendsPanel look={secondary} />}</details>
     <details data-account-profile><summary>Profile: {account.profilePublic ? 'visible to other players' : 'hidden'}</summary><div className="account-panel">
       <p className="account-note">In online rooms you go by your account name, marked as signed in. Other players can open your profile from there or by your name: it shows your name, rank, level, experience and the day you joined, nothing else.</p>
@@ -90,6 +97,16 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
       <div className="account-actions"><button type="button" className={secondary} onClick={() => viewProfile(account.name!)}>View my profile</button></div>
       <FindPlayer look={secondary} />
     </div></details>
+    </>}
+    {part === 'profile' && <>
+      <p className="account-note">In online rooms you go by your account name, marked as signed in. Other players can open your profile from there or by your name: it shows your name, rank, level, experience and the day you joined, nothing else.</p>
+      <label className="account-check"><input type="checkbox" checked={account.profilePublic} disabled={account.busy} onChange={event => void setProfilePublic(event.target.checked)} />Let other players see my profile</label>
+      <div className="account-actions"><button type="button" className={secondary} onClick={() => viewProfile(account.name!)}>View my profile</button></div>
+      <FindPlayer look={secondary} />
+    </>}
+    {part !== 'all' && part !== 'identity' && account.problem && <p role="alert" className="account-problem">{account.problem}</p>}
+    {show('security') && <>
+      {part === 'security' && done && <p className="account-note" role="status">{done}</p>}
     <details data-account-email><summary>Recovery email{account.email ? `: ${account.email}` : account.emailPending ? ': waiting for confirmation' : ': none'}</summary><form onSubmit={recover}>
       <p className="account-note">{account.email ? <>A forgotten password can be reset through <strong>{account.email}</strong>. </> : 'Without a confirmed address a forgotten password cannot be reset. '}{account.emailPending && <>A confirmation link was mailed to <strong>{account.emailPending}</strong>; it works for a day. </>}Only a short hint of the address is kept, so it is typed again to reset.</p>
       <label>{account.email ? 'New recovery email' : 'Recovery email'}<input name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={event => setEmailText(event.target.value)} /></label>
@@ -109,6 +126,7 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
       <label>Password<input type="password" autoComplete="current-password" required value={confirm} onChange={event => setConfirm(event.target.value)} /></label>
       <button type="submit" className={secondary} disabled={account.busy}>Delete account</button>
     </form></details>
+    </>}
   </div>;
 }
 

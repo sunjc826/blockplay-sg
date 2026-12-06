@@ -10,7 +10,7 @@ import { createPublicRoom, joinPublicRoom, listPublicRooms, ROOM_BUILD, type Pub
 import type { LanSession } from '../game/lan-peer';
 import { HAS_PUBLIC_ROOMS } from '../lib/deployment';
 import { ROUTE_PATHS } from '../lib/routes';
-import { rememberPlayers, useAccount } from '../lib/account';
+import { guestName, rememberPlayers, setGuestName, useAccount } from '../lib/account';
 import { PlayerName } from './PlayerProfile';
 import './lan-lobby.css';
 import './public-lobby.css';
@@ -23,7 +23,7 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
 }) {
   const joining = !match;
   const [rooms, setRooms] = useState<PublicRoom[]>([]), [listError, setListError] = useState(''), [loading, setLoading] = useState(true);
-  const [name, setName] = useState('Operator'), [title, setTitle] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(() => joining ? invitedRoom() : '');
+  const [name, setName] = useState(() => guestName() || 'Operator'), [title, setTitle] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(() => joining ? invitedRoom() : '');
   const [session, setSession] = useState<LanSession | null>(null), [peers, setPeers] = useState<{ id: string; name: string; account?: boolean }[]>([]);
   const account = useAccount();
   const [connected, setConnected] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
@@ -67,6 +67,8 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
       else connection = await joinPublicRoom(name, code, password, attempt.signal);
       if (!alive.current || attempt.signal.aborted) { connection.close(); return; }
       owned.current = connection; setSession(connection); setPassword('');
+      // A guest keeps the name they played under, as their account's name.
+      if (!connection.account && name.trim() !== 'Operator') setGuestName(name);
     } catch (failure) { if (alive.current && !attempt.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not connect to room.'); }
     finally { if (controller.current === attempt) { controller.current = null; if (alive.current) setBusy(false); } }
   };

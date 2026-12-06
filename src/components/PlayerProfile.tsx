@@ -52,13 +52,13 @@ export default function PlayerProfile() {
         <div><dt>Experience</dt><dd>{card.xp.toLocaleString('en')} XP</dd></div>
         <div><dt>Joined</dt><dd>{new Date(card.joined).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })}</dd></div>
       </dl>
-      {card.own && <p className="account-note">{card.hidden ? 'Only you can see this. Your profile is hidden from other players (Settings → Account).' : 'This is what other players see. You can hide it in Settings → Account.'}</p>}
+      {card.own && <p className="account-note">{card.hidden ? 'Only you can see this. Your profile is hidden from other players (Account page).' : 'This is what other players see. You can hide it on the Account page.'}</p>}
       {me && !card.own && <div className="account-actions" data-profile-relation={card.relation}>
         {card.relation === 'friend' && <span className="account-note">Friends</span>}{card.relation === 'incoming' && <span className="account-note">Wants to be friends</span>}{card.relation === 'outgoing' && <span className="account-note">Request sent</span>}
         <FriendButtons name={card.name} relation={card.relation} look="ui-button ui-button-secondary" onDone={() => setVersion(value => value + 1)} />
       </div>}
       {me && !card.own && accountProblem && <p role="alert" className="account-problem">{accountProblem}</p>}
-      {!me && <p className="account-note">Sign in (Settings → Account) to add friends.</p>}
+      {!me && <p className="account-note">Sign in on the Account page to add friends.</p>}
       {!card.hidden && <div className="account-actions"><button type="button" className="ui-button ui-button-secondary" onClick={() => void copy()}>{copied ? 'Link copied' : 'Copy profile link'}</button></div>}
     </>}
   </dialog>;
