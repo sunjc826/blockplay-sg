@@ -138,6 +138,8 @@ export function buildOrchardScene() {
         mesh.rotation.z = (col + row) % 2 ? 0.65 : -0.65;
       }
     }
+    // The shell is a wall either side of the atrium opening, which stays clear.
+    for (const side of [-1, 1]) solid(x + side * 22, z + facing * 40.3, 28, 1.2);
     // Slender tower set back from the frontage, banded in glass and steel.
     box(x + 6, 52, z - facing * 8, 30, 56, 34, pale, scene, true);
     for (let y = 28; y < 78; y += 3.8) for (const side of [-1, 1]) {
@@ -176,7 +178,7 @@ export function buildOrchardScene() {
       cylinder(x + dx, 7, z + facing * 40, 0.22, 14, steel); solid(x + dx, z + facing * 40, 0.6, 0.6);
       box(x + dx + 1.8, 12.4, z + facing * 40, 3.4, 2.2, 0.16, banner);
     }
-    for (let dx = -32; dx <= 32; dx += 8) box(x + dx, 9, z - facing * 33.4, 5.4, 16, 0.6, deepGlass);
+    for (let dx = -32; dx <= 32; dx += 8) { box(x + dx, 9, z - facing * 33.4, 5.4, 16, 0.6, deepGlass); solid(x + dx, z - facing * 33.4, 5.4, 0.7); }
     sign('NGEE ANN CITY', x, 12.6, z + facing * 41.8, 34, 2.4, '#3a3a36');
   }
 
@@ -225,7 +227,7 @@ export function buildOrchardScene() {
     for (let y = 4; y < 27; y += 3.6) for (let dz = -20; dz < 22; dz += 6) box(x + 10.6, y, z + facing * 16 + dz, 0.6, 2.6, 4.6, glass);
     box(x + 24, 29.4, z + facing * 16, 30, 1.6, 52, steel);
     // Screen wall and its frame, turned toward the plaza.
-    box(x - 16, 10, z + facing * 30, 34, 20, 2.4, dark, scene, true); solid(x - 16, z + facing * 30, 34, 2.6);
+    box(x - 16, 10, z + facing * 30, 34, 20, 2.4, dark, scene, true); solid(x - 16, z + facing * 30, 36.2, 2.6);
     box(x - 16, 11.4, z + facing * 28.6, 29, 15, 0.4, deepGlass);
     for (const dx of [-17.4, 17.4]) cylinder(x - 16 + dx, 10, z + facing * 30, 0.7, 20, steel);
     // Bowl rim: low blocks the player walks between, not a closed ring wall.
@@ -303,6 +305,7 @@ export function buildOrchardScene() {
     sign(y === 0 ? 'SHOPS / ATRIUM' : `LEVEL ${y / 5 + 1}  RETAIL`, x, y + 2.8, -43, 16, .8, '#465f62');
     for (const side of [-1, 1]) for (const z of [-79, -51]) {
       box(x + side * 32.6, y + 1.7, z, .4, 3.4, 12, z === -79 ? fashionGlass : lifestyleGlass);
+      if (!y) solid(x + side * 32.6, z, .5, 12);
       box(x + side * 28.5, y + 3.6, z, 8, .3, 12, pale);
       // Framed display walls, shop headers and stock on the already-solid
       // counters give the occupied floors a retail scale without narrowing aisles.
@@ -369,7 +372,7 @@ export function buildOrchardScene() {
     for (const side of [-1, 1]) {
       box(x, 2.9, side * 22, 9, 0.3, 4.4, awning, scene, true);
       for (const dx of [-4, 4]) { cylinder(x + dx, 1.45, side * 23.6, 0.16, 2.9, steel); solid(x + dx, side * 23.6, 0.5, 0.5); }
-      box(x - 4.6, 1.6, side * 22, 0.3, 3.2, 4.2, deepGlass);
+      box(x - 4.6, 1.6, side * 22, 0.3, 3.2, 4.2, deepGlass); solid(x - 4.6, side * 21.6, 0.5, 3.4); // short of the kerb end: a sector anchor parks beside one
     }
   }
   for (let x = -200; x <= 200; x += 50) if (clearOfJunction(x, 20)) for (const side of [-1, 1]) {

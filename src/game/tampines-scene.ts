@@ -67,7 +67,12 @@ export function buildTampinesScene() {
       // Stall bays face outward around the drum, with shutters between piers.
       const sx = x + Math.cos(angle + 0.13) * (radius - 3), sz = z + Math.sin(angle + 0.13) * (radius - 3);
       const stall = box(sx, 2, sz, 5.4, 4, 6, panels[i % panels.length]);
-      stall.rotation.y = -angle; solid(sx, sz, 5.6, 5.6);
+      stall.rotation.y = -angle;
+      // The stall's own turned outline, so its corners are as solid as its faces.
+      const footprint = [[-2.7, -3], [2.7, -3], [2.7, 3], [-2.7, 3]].map(([dx, dz]) =>
+        ({ x: sx + Math.cos(angle) * dx - Math.sin(angle) * dz, z: sz + Math.sin(angle) * dx + Math.cos(angle) * dz }));
+      kit.obstacles.push({ minX: Math.min(...footprint.map(p => p.x)), maxX: Math.max(...footprint.map(p => p.x)),
+        minZ: Math.min(...footprint.map(p => p.z)), maxZ: Math.max(...footprint.map(p => p.z)), footprint });
       const board = box(x + Math.cos(angle + 0.13) * (radius + 0.6), 5.4, z + Math.sin(angle + 0.13) * (radius + 0.6), 5.6, 1.3, 0.3, [teal, rust, safety][i % 3]);
       board.rotation.y = -angle;
     }
@@ -183,7 +188,7 @@ export function buildTampinesScene() {
   /** Slab precinct: long blocks on a hawker deck, with corner stair towers. */
   function precinct(x: number, z: number) {
     for (const [dz, len, h] of [[-24, 86, 36], [24, 74, 42]] as const) {
-      box(x, 4, z + dz, len, 8, 18, concrete); solid(x, z + dz, len, 18);
+      box(x, 4, z + dz, len, 8, 18, concrete); solid(x, z + dz - 0.35, len, 18.7); // out to the shop glazing
       for (let dx = -len / 2 + 6; dx < len / 2 - 4; dx += 9) box(x + dx, 4, z + dz - 9.4, 5, 5.4, 0.6, glass);
       box(x, h / 2 + 8.4, z + dz, len - 6, h, 15, pale, scene, true);
       for (let y = 11; y < h + 7; y += STOREY) {

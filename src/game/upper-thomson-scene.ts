@@ -93,6 +93,8 @@ export function buildUpperThomsonScene() {
     box(-172, 0.42, z, 20, 0.24, 9, plank); solid(-176, z, 12, 9);
     for (const dz of [-4, 4]) for (const dx of [-8, 0, 8]) cylinder(-172 + dx, 0.2, z + dz, 0.24, 0.9, wood);
     box(-172, 1.1, z + 4.4, 20, 1.2, 0.2, wood);
+    // The fence's shore end, beyond the platform solid; low enough to pass under the raised boardwalk.
+    solid(-164, z + 4.4, 4, 0.3); kit.obstacles.at(-1)!.maxY = 1.7;
   }
 
   /** Secondary forest: bare trunks under a layered canopy, thinning at the road. */

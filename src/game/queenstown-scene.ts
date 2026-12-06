@@ -331,7 +331,7 @@ export function buildQueenstownScene() {
   const ribPath=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,6.42,-19.96),new THREE.Vector3(0,9.78,-13),new THREE.Vector3(0,6.42,-6.04));
   const ribGeo=geo(new THREE.TubeGeometry(ribPath,12,0.035,4,false));
   for(let x=40;x<106;x+=2.2) {const rib=new THREE.Mesh(ribGeo,stationBlue);rib.position.x=x;scene.add(rib);}
-  for (let x = 44; x < 104; x += 8) box(x,2.8,-6.2,0.45,5.6,0.7,white);
+  for (let x = 44; x < 104; x += 8) { box(x,2.8,-6.2,0.45,5.6,0.7,white); solid(x,-6.2,0.45,0.7,5.6); }
   // Community court with accurately marked game-scale basketball half circles.
   box(85, 0.08, -53, 32, 0.16, 45, red);
   box(85, 0.18, -53, 27, 0.02, 40, mat('#729888'));
@@ -437,7 +437,7 @@ export function buildQueenstownScene() {
     structure(x,height/2,z,25,height,22,white);
     for (let dx=-9;dx<=9;dx+=6) {
       box(x+dx,height/2,z+11.1,3.8,height-4,0.15,glass);
-      box(x+dx+2.2,height/2,z+11.5,0.55,height,1,concrete);
+      structure(x+dx+2.2,height/2,z+11.5,0.55,height,1,concrete);
     }
     for (let y=6;y<height;y+=3.2) box(x,y,z+11.8,25,0.25,1.4,white);
     for(let y=10;y<height;y+=3.2) {
@@ -553,6 +553,8 @@ export function buildQueenstownScene() {
   // level pads; draped paving and the terrain already use absolute elevations.
   for(const child of scene.children) {
     if(child===terrain.mesh || child===car || child===train || child instanceof THREE.Light || child.userData.grounded) continue;
+    // The signs share one group at the origin: each panel takes the ground under itself.
+    if(child===signs) { for(const panel of signs.children) panel.position.y+=queenstownTerrainHeight(panel.position.x,panel.position.z); continue; }
     const elevation = queenstownTerrainHeight(child.userData.treePart?.root.x ?? child.position.x,child.userData.treePart?.root.z ?? child.position.z);
     child.position.y+=elevation;
     if (child.userData.treePart) child.userData.treePart.root.y+=elevation;

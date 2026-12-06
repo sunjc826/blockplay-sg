@@ -285,7 +285,9 @@ export function buildChinatownScene() {
 
   // Club Street slope: terraced shophouses stepped up a planted bank.
   for (let step = 0; step < 3; step++) {
-    box(95, 0.4 + step * 1.1, 96 - step * 22, 68, 0.9 + step * 2.2, 18, grass);
+    // The bank stands proud of its terrace on three sides; without its own footprint those margins walk through.
+    const bank = box(95, 0.4 + step * 1.1, 96 - step * 22, 68, 0.9 + step * 2.2, 18, grass);
+    if (step) solid(95, 96 - step * 22, 68, 18); else kit.standOn(bank);
     shophouseRow(62, 96 - step * 22, 6, -1, 11);
   }
   for (const x of [52, 140]) for (const z of [46, 68, 106]) tree(x, z, 7, wood, leaf);

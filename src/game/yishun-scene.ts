@@ -47,7 +47,7 @@ export function buildYishunScene() {
       box(x, y, -112.7, width - 3, 3.4, .4, mallGlass);
       box(x, y, -177.3, width - 3, 3.4, .4, mallGlass);
     }
-    for (let dx = -width / 2 + 3; dx < width / 2; dx += 7) box(x + dx, 14, -112.2, 1.3, 28, 1, red);
+    for (let dx = -width / 2 + 3; dx < width / 2; dx += 7) { box(x + dx, 14, -112.2, 1.3, 28, 1, red); solid(x + dx, -112.35, 1.3, 1.3); }
     box(x, height + 1, -145, width + 3, 1.8, 67, steel);
     for (let dx = -16; dx <= 16; dx += 16) box(x + dx, height + 2.5, -145, 10, 1.2, 12, lawn);
   }

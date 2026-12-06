@@ -173,7 +173,7 @@ export function buildJurongLakeScene() {
           const low = portal ? 18 : 0;
           box(x + dx, (height + low) / 2, z + side * (d / 2 + .4), .35, height - low, .8, concrete);
           for (const y of [0.6, 6, 12, 18, 24]) {
-            if (y > height || (portal && y < 18)) continue;
+            if (y > height || (portal && y < 18) || (y < 1 && label === 'JEM' && side === -1 && Math.abs(dx) < span)) continue; // JEM's front doorway
             box(x + dx, y, z + side * (d / 2 + .4), span, .65, .8, concrete);
           }
         }
@@ -188,8 +188,13 @@ export function buildJurongLakeScene() {
       // and a planted balcony give JEM a distinct frontage from the other malls.
       const facadeWhite = mat('#edece6'), terraceLeaf = mat('#537746');
       const front = z - d / 2;
-      box(x, 6, front - 0.7, w - 4, 11, 0.6, glass);
-      for (let dx = -w / 2 + 4; dx < w / 2; dx += 8) box(x + dx, 6, front - 1.1, 0.3, 11, 0.3, dark);
+      // The glazing parts for a two-bay doorway under the canopy: the atrium and its stair are entered here.
+      const door = w / 12, pane = w / 2 - 2 - door;
+      for (const side of [-1, 1]) {
+        box(x + side * (door + pane / 2), 6, front - 0.7, pane, 11, 0.6, glass);
+        solid(x + side * (door + pane / 2), front - 0.5, pane, 1);
+      }
+      for (let dx = -w / 2 + 4; dx < w / 2; dx += 8) if (Math.abs(dx) > door) box(x + dx, 6, front - 1.1, 0.3, 11, 0.3, dark);
       box(x, 14, front - 2, w + 2, 5, 7, facadeWhite, scene, true);
       box(x + 17, 23, front - 1, w * 0.46, 12, 3, facadeWhite, scene, true);
       box(x - 22, 21, front - 0.5, w * 0.38, 7, 0.6, glass);
@@ -214,6 +219,7 @@ export function buildJurongLakeScene() {
     cylinder(x + 30, 14, z + 26, 13, 28, steel); solid(x + 30, z + 26, 27, 27);
     for (let ring = 0; ring < 6; ring++) cylinder(x + 30, 28 + ring * 1.7, z + 26, 12.4 * Math.cos(ring / 6 * Math.PI / 2.1), 1.8, glass);
     for (let dz = -10; dz <= 10; dz += 5) box(x - 41, 6, z + dz, 0.6, 12, 3.4, glass);
+    solid(x - 41, z, 0.6, 23.4);
     box(x, 0.2, z - 38, 92, 0.4, 20, paving);
     sign('SCIENCE CENTRE', x, 6.4, z - 31.6, 30, 2.3, '#2f4a56');
   }
@@ -241,6 +247,8 @@ export function buildJurongLakeScene() {
   function pondGarden(x: number, z: number) {
     box(x, 0.18, z, 96, 0.35, 76, lawn);
     box(x, 0.02, z + 8, 60, 0.4, 30, water); solid(x - 22, z + 8, 16, 30); solid(x + 22, z + 8, 16, 30);
+    // The bridge and the water north of it. The pocket south of the bridge stays open: the garden's stamp sits in it.
+    solid(x, z + 13.75, 28, 18.5);
     for (let n = 0; n <= 12; n++) {
       const angle = Math.PI * n / 12, bx = x + Math.cos(angle) * 11;
       box(bx, 0.8 + Math.sin(angle) * 2.6, z + 8, 2.4, 0.5, 7, lacquer);

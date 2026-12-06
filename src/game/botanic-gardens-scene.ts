@@ -344,7 +344,8 @@ export function buildBotanicGardensScene() {
     mesh.scale.set(2.9 + .2 * hash(x, z, 30), 2.6 + hash(x, z) * 1.2, 3.2);
     mesh.rotation.y = hash(x, z, 31) * Math.PI * 2;
     mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh); solid(x, z, 4, 4);
+    // As wide as the stone and as long as the 6 m pitch, so the row is one wall; the 5 m path keeps a 7.4 m corridor.
+    scene.add(mesh); solid(x, z, 5.6, 6.2);
   }
   // Evolution Garden: petrified trunks, cycads and tree ferns along the north edge.
   for (let i = 0; i < 9; i++) {

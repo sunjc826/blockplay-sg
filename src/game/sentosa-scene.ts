@@ -116,7 +116,7 @@ export function buildSentosaScene() {
     // Open the resort base into inhabitable arcades, galleries and roof wings.
     for (const dx of [-36, 36]) for (const dz of [-39, 39]) { box(x + dx, 8, z + dz, 2, 16, 2, pale); solid(x + dx, z + dz, 2, 2); }
     for (let dx = -34; dx < 36; dx += 8.5) for (const side of [-1, 1]) {
-      cylinder(x + dx, 5, z + side * 42.4, 1.5, 10, pale);
+      cylinder(x + dx, 5, z + side * 42.4, 1.5, 10, pale); solid(x + dx, z + side * 42.4, 3, 3);
       for (let n = 0; n <= 6; n++) { const angle = Math.PI * n / 6; box(x + dx + 4.25 - Math.cos(angle) * 4.25, 10 + Math.sin(angle) * 3.4, z + side * 42.4, 1.6, 1.4, 3, pale); }
     }
     for (const side of [-1, 1]) box(x, 17.4, z + side * 42, 80, 2, 6, terra);
@@ -172,11 +172,14 @@ export function buildSentosaScene() {
     // Rampart floor now has movement support from the terrain network.
     for (const side of [-1, 1]) {
       box(x + side * 17, 13.4, z - 3, 2.6, 3.4, 16, stone);
+      kit.obstacles.push({ minX: x + side * 17 - 1.3, maxX: x + side * 17 + 1.3, minZ: z - 11, maxZ: z + 5, minY: 11.7, maxY: 15.1 });
       // Low continuous gun parapets, not medieval battlements.
     }
     for (const dz of [-7, -2, 3]) {
       const barrel = cylinder(x + 13, 13.4, z + dz, 0.7, 9, dark);
       barrel.rotation.z = -Math.PI / 2 + 0.22;
+      // The carriage collides as a traversal obstacle; this is the barrel beyond it.
+      kit.obstacles.push({ minX: x + 10.2, maxX: x + 17.4, minZ: z + dz - 0.7, maxZ: z + dz + 0.7, minY: 12.2, maxY: 14.4 });
       for (const dx of [-1.6, 1.6]) cylinder(x + 9 + dx, 12, z + dz, 1.3, 0.5, wood);
       box(x + 8, 12.4, z + dz, 4.4, 1.4, 2.6, wood);
     }

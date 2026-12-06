@@ -88,8 +88,8 @@ export function buildPulauUbinScene() {
   box(-107.5,.035,-95,85,.2,70,quarry);
   k.obstacles.push({minX:-150,maxX:-65,minZ:-130,maxZ:-60,maxY:.2});
   // Broken granite outcrops border the quarry; clear gaps retain shore access.
-  for(let i=0;i<14;i++) { const x=-145+i*6;blob(x,2.2,-135,4,3+(i%3),4,granite);k.obstacles.push({minX:x-3,maxX:x+3,minZ:-138,maxZ:-132,maxY:5}); }
-  for(const z of [-120,-95,-70]) {blob(-156,2,z,4,3.5,5,granite);k.obstacles.push({minX:-159,maxX:-153,minZ:z-4,maxZ:z+4,maxY:5});}
+  for(let i=0;i<14;i++) { const x=-145+i*6;blob(x,2.2,-135,4,3+(i%3),4,granite);k.obstacles.push({minX:x-4,maxX:x+4,minZ:-139,maxZ:-131,maxY:5}); }
+  for(const z of [-120,-95,-70]) {blob(-156,2,z,4,3.5,5,granite);k.obstacles.push({minX:-160,maxX:-152,minZ:z-5,maxZ:z+5,maxY:5});}
   sign('QUARRY / LOOKOUT TRAIL',-180,4,-18,31,1.6,'#496c55');
   // The wetland pool has accessible banks and a complete timber circuit.
   box(170,.035,90,50,.2,50,mud);k.obstacles.push({minX:145,maxX:195,minZ:65,maxZ:115,maxY:.2});

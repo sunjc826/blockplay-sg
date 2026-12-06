@@ -42,6 +42,7 @@ export function buildLittleIndiaScene() {
   // Tan Teng Niah-inspired colourful villa. The covered front veranda and
   // its colonnade are outside the closed building footprint.
   box(-65, 5, 98, 36, 10, 24, painted[0], scene, true); solid(-65, 98, 36, 24);
+  solid(-65, 110.45, 36, .9); // the painted front, its doors and windows
   for (let i = 0; i < 6; i++) {
     const x = -80 + i * 6;
     box(x, 5, 110.3, 5.6, 10, .5, painted[i % painted.length]);

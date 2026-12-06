@@ -118,7 +118,7 @@ export function buildToaPayohScene() {
       box(x + Math.cos(a) * r, 0.34, z + Math.sin(a) * r * 0.7, 2.4, 0.04, 2.4, i % 2 ? paving : stone);
     }
     // Head: a blunt mass with mosaic bands, brows and a grinning mouth.
-    box(x - 20, 2.6, z, 7, 5.2, 6.4, scale1, scene, true); solid(x - 20, z, 7.2, 6.6);
+    box(x - 20, 2.6, z, 7, 5.2, 6.4, scale1, scene, true); solid(x - 20.55, z, 8.3, 6.6);
     for (let band = 0; band < 4; band++) box(x - 20, 1.4 + band * 1.3, z, 7.2, 0.5, 6.6, band % 2 ? scale2 : scale3);
     for (const dz of [-2, 2]) { box(x - 23.4, 4.2, z + dz, 1.6, 1.2, 1.6, scale3); box(x - 23.8, 4.2, z + dz, 0.8, 0.7, 0.8, dark); }
     box(x - 23.6, 1.6, z, 1.6, 1.4, 5.4, scale3);
@@ -133,7 +133,7 @@ export function buildToaPayohScene() {
       box(sx, 3.6 + rise, z, 1.1, 1, 1.1, scale3);
     }
     // Tail: three tapering blocks, and the slide that runs off the last one.
-    for (let n = 0; n < 3; n++) box(x + 24 + n * 3, 1.4 - n * 0.3, z, 3, 2.2 - n * 0.5, 4 - n, n % 2 ? scale2 : scale1);
+    for (let n = 0; n < 3; n++) { box(x + 24 + n * 3, 1.4 - n * 0.3, z, 3, 2.2 - n * 0.5, 4 - n, n % 2 ? scale2 : scale1); solid(x + 24 + n * 3, z, 3, 4 - n); }
     const slide = box(x + 33, 1.2, z, 8, 0.3, 2.6, scale3, scene, true); slide.rotation.z = -0.24;
     for (const dz of [-1.5, 1.5]) box(x + 33, 1.8, z + dz, 8, 0.9, 0.3, scale3);
     for (const [dx, dz] of [[-6, -14], [10, -14], [-6, 14], [10, 14]] as const) {

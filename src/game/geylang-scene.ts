@@ -173,7 +173,7 @@ export function buildGeylangScene() {
     box(x, 0.2, z, 42, 0.4, 74, paving);
     box(x, 5.4, z, 34, 10.8, 56, plaster, scene, true); solid(x, z, 34, 56);
     for (const side of [-1, 1]) for (let dz = -22; dz <= 22; dz += 7.4) {
-      cylinder(x + side * 17.4, 3.4, z + dz, 0.6, 6.8, plaster);
+      cylinder(x + side * 17.4, 3.4, z + dz, 0.6, 6.8, plaster); solid(x + side * 17.4, z + dz, 1.3, 1.3);
       for (let n = 0; n <= 6; n++) {
         const angle = Math.PI * n / 6;
         box(x + side * 17.4, 7 + Math.sin(angle) * 2.6, z + dz + Math.cos(angle) * 3.5, 1.1, 1, 1.4, plaster);

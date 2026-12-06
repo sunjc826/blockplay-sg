@@ -19444,3 +19444,38 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
 - Known: faint facets on the shelf where neighbouring slab pieces meet at
   different points. Jurong's causeway deck (already under the lake) now shows
   through the water.
+
+## 2026-12-07: pass-through wall audit and collider fixes
+
+On request ("some walls are passthrough"). New tool `scripts/passthrough-audit.mjs`: builds a district, takes every
+straight ground-level run the first-person footing (`createVerticalMovement`) lets a body walk, and casts rendered-scene
+rays along it at 0.7 m and 1.4 m; clusters of non-floor hits are candidates (stamp rings, walkers, thin posts and
+foliage show up too and need a reader). Ground level only. Seconds for most districts; minutes on graded ones;
+Queenstown about 45 minutes. Run under node@22.
+
+- Fixed (collider added or widened to what is drawn, unless noted): Marina civic shopfront glass and conservatory
+  porches; Little India villa front; Yishun Northpoint fins; Bishan station glass walls; Raffles bus-shelter glass;
+  Botanic ravine boulders (5.6 x 6.2); Changi dome panes (rotated footprint per segment, entrances open); Sentosa
+  battery parapets, gun barrels, podium columns; Geylang mosque columns; Chinatown Club Street banks (lowest is
+  `standOn`); HarbourFront colonnade columns, harbour wall, boardwalk rails to z 181, Vivo ground glass band raised
+  to 3.8 m, depot doors set back; Punggol jetty rails and slide feet; Jurong JEM front (now has a doorway), pond
+  north of the bridge (bridge solid), Science Centre west glazing; Kampong Glam cloth bolts; Tampines podium glazing
+  and round-market stalls (rotated footprints); Orchard ION frontage, mall shop windows, Ngee Ann rear glazing,
+  shelter end panels (short of the kerb end), Somerset columns; Tuas truck cabs; Toa Payoh dragon tail and snout;
+  Queenstown tower fins, market columns, and signs now lifted by the terrain under each panel (the gateway sign hung
+  across the opening); Ubin granite; Upper Thomson platform fence ends; Bukit Timah station pilasters; Woodlands
+  far-shore towers (except x 76 and 180) and pylons.
+- Tried and backed out because a sector anchor, stamp, road or arena objective stands on or beside the drawn thing
+  (`zone-sectors`, `vertical-routes`, `expanded-arenas`, `levolution`, `regions` tests): Punggol waterway banks,
+  Tuas quay wall, Geylang canal walls, Woodlands seawall, Causeway Point arcade front and two towers (jetty anchors
+  at (68,-206) and (172,-206) are inside them), Bukit Timah canal parapets and bungalow steps, Jurong causeway
+  balustrades, Sentosa islet mounds, Tampines Hub piers, Toa Payoh slide, Orchard TANGS glazing and terrace
+  pilasters, Bishan stepping stones (they span the x=10 road, with a stamp on them). Each needs the anchor, stamp or
+  geometry moved, not just a collider.
+- Not touched, owner's call: Tuas bund walls (comment says drawn only), Kampong Glam heritage fence (on a road
+  centreline), handrails with post-only colliders, Upper Thomson hedges, low furniture, Jurong moon gate. Reverse
+  cases seen (collider with nothing drawn at ground): Punggol HDB void decks, HarbourFront gangways, Raffles Market
+  Hall block, Jurong bus interchange.
+- `src/data/cast-map-index.json` regenerated (HarbourFront and Woodlands places shifted).
+- Checked: `pnpm test` (5332 passed), `pnpm typecheck`, per-district after-sweeps by the agents before the back-outs.
+  Not run: browser smokes, `pnpm build`. No sweep was rerun after the back-outs.

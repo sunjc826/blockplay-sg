@@ -66,7 +66,12 @@ export function buildChangiScene() {
       if (!entrance(angle)) {
         const mx = DOME.x + cos * 86, mz = DOME.z + sin * 86;
         const mullion = box(mx, 8, mz, 1.3, 16, 2.6, steel, scene, true);
-        mullion.rotation.y = -angle; solid(mx, mz, 2.8, 2.8);
+        mullion.rotation.y = -angle;
+        // One collider per glazed segment, turned with it: the pane is as solid as its mullion.
+        const cx = DOME.x + cos * 85.9, cz = DOME.z + sin * 85.9;
+        const footprint = [[0.8, 4.5], [0.8, -4.5], [-0.8, -4.5], [-0.8, 4.5]].map(([r, t]) => ({ x: cx + cos * r - sin * t, z: cz + sin * r + cos * t }));
+        kit.obstacles.push({ minX: Math.min(...footprint.map(p => p.x)), maxX: Math.max(...footprint.map(p => p.x)),
+          minZ: Math.min(...footprint.map(p => p.z)), maxZ: Math.max(...footprint.map(p => p.z)), footprint });
         const pane = box(DOME.x + cos * 85.4, 8, DOME.z + sin * 85.4, 0.4, 15, 8.6, glass);
         pane.rotation.y = -angle;
       }

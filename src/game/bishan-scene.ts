@@ -139,7 +139,7 @@ export function buildBishanScene() {
   function railStation(x: number, z: number) {
     box(x, 0.2, z, 22, 0.4, 52, concrete);
     for (const side of [-1, 1]) {
-      box(x + side * 8.4, 2.8, z, 0.5, 5.6, 50, glass);
+      box(x + side * 8.4, 2.8, z, 0.5, 5.6, 50, glass); solid(x + side * 8.4, z, 0.5, 50);
       box(x + side * 8.6, 4.8, z, 0.8, 0.6, 52, pale);
       for (let dz = -22; dz <= 22; dz += 11) {
         cylinder(x + side * 9, 3.2, z + dz, 0.32, 6.4, steel);

@@ -126,7 +126,11 @@ export function buildPunggolScene() {
     for (const dx of [-9, 9]) for (const dz of [-6, 6]) { cylinder(x + dx, 2, z + dz, 0.26, 4, steel); solid(x + dx, z + dz, 0.7, 0.7); }
     for (const dx of [-9, 9]) box(x + dx, 4.1, z, 0.6, 0.35, 12.6, steel);
     for (let dz = -6; dz <= 6; dz += 3) box(x, 4.1, z + dz, 18.6, 0.35, 0.6, steel);
-    for (const dx of [-4, 4]) { const slide = box(x + dx, 2.4, z + 9, 2.2, 0.3, 7, panels[2], scene, true); slide.rotation.x = 0.5; }
+    for (const dx of [-4, 4]) {
+      const slide = box(x + dx, 2.4, z + 9, 2.2, 0.3, 7, panels[2], scene, true); slide.rotation.x = 0.5;
+      // Only the foot of the slide is below head height.
+      solid(x + dx, z + 10.8, 2.2, 2.6); kit.obstacles[kit.obstacles.length - 1].maxY = 1.8;
+    }
     for (const [dx, dz] of [[-16, -11], [16, -11], [-16, 11], [16, 11]] as const) { cylinder(x + dx, 3.4, z + dz, 0.22, 6.8, steel); solid(x + dx, z + dz, 0.6, 0.6); }
     for (const side of [-1, 1]) { const sail = box(x, 6.6, z + side * 6, 34, 0.18, 14, panels[1], scene, true); sail.rotation.x = side * 0.14; }
     for (const dz of [-14, 14]) { kit.standOn(box(x + 18, 0.85, z + dz, 3.4, 0.22, 1.2, wood)); }
@@ -225,7 +229,10 @@ export function buildPunggolScene() {
       box(x, 0.62, z, 8.6, 0.06, 1.8, wood);
       for (const dx of [-3.8, 3.8]) { cylinder(x + dx, 0.1, z, 0.28, 1.1, wood); if (z % 15 < 5) { cylinder(x + dx, 1.5, z, 0.18, 2.6, wood); solid(x + dx, z, 0.6, 0.6); } }
     }
-    for (const dx of [-3.6, 3.6]) box(x + dx, 1.6, (BAY.minZ + BAY.maxZ) / 2 + 4, 0.14, 0.9, BAY.maxZ - BAY.minZ + 10, wood);
+    for (const dx of [-3.6, 3.6]) {
+      box(x + dx, 1.6, (BAY.minZ + BAY.maxZ) / 2 + 4, 0.14, 0.9, BAY.maxZ - BAY.minZ + 10, wood);
+      kit.obstacles.push({ minX: x + dx - 0.12, maxX: x + dx + 0.12, minZ: BAY.minZ - 1, maxZ: BAY.maxZ + 9, maxY: 2.05 });
+    }
     for (const dx of [-3.2, 3.2]) for (const z of [BAY.minZ + 6, BAY.maxZ - 4]) {
       cylinder(x + dx, 3.4, z, 0.16, 6.8, dark); box(x + dx, 6.6, z, 0.9, 0.35, 0.9, pale); solid(x + dx, z, 0.5, 0.5);
     }

@@ -97,9 +97,10 @@ export function buildWoodlandsScene() {
     if (Math.abs(x - RAIL_ROUTES.woodlands.cross) < 17) continue;
     const h = 14 + (Math.abs(Math.round(x)) % 5) * 6;
     box(x, h / 2, -214, 18, h, 20, panels[Math.abs(Math.round(x / 26)) % panels.length], scene, true);
+    if (x !== 76 && x !== 180) solid(x, -214, 18, 20); // the jetty sector's anchors at (68, -206) and (172, -206) stand in those two towers' corners
     for (let y = 5; y < h; y += 4) box(x, y, -203.6, 15, 2.4, 0.5, glass);
   }
-  for (let x = -200; x <= 200; x += 40) { cylinder(x, 16, -224, 1, 32, steel); box(x, 33, -224, 7, 1.4, 1.4, steel); }
+  for (let x = -200; x <= 200; x += 40) { cylinder(x, 16, -224, 1, 32, steel); box(x, 33, -224, 7, 1.4, 1.4, steel); solid(x, -224, 2, 2); }
 
   /** Checkpoint: booth rows either side of the open lanes, under a long canopy. */
   function checkpointComplex(z: number) {

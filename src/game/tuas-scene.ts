@@ -448,7 +448,7 @@ export function buildTuasScene() {
   box(0, 0.18, -148, 240, 0.35, 34, asphalt);
   for (let x = -100; x <= 100; x += 25) {
     box(x, 2.2, -148, 10, 4.4, 4.4, [pale, boxes[1], boxes[4]][Math.abs(Math.round(x / 25)) % 3]); solid(x, -148, 10.2, 4.6);
-    box(x - 6.4, 1.6, -148, 3.4, 3.2, 4, dark);
+    box(x - 6.4, 1.6, -148, 3.4, 3.2, 4, dark); solid(x - 6.4, -148, 3.4, 4.2);
   }
   sign('BENOI TRUCK PARK', 0, 6.4, -166, 30, 2.4, '#4a5560');
   for (let z = -170; z <= 170; z += 34) tree(EDGE_X + 16, z, 14, wood, leaf);

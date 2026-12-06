@@ -188,7 +188,7 @@ export function buildBukitTimahScene() {
     box(x, 3.2, z + 12, 18, 6, 12, rust, scene, true); solid(x, z + 12, 18, 12);
     for (const dz of [-17, -7, 7, 17]) {
       box(x - 9.3, 3.2, z + dz, 0.8, 6, 0.8, pale);
-      if (Math.abs(dz) == 7) solid(x - 9.3, z + dz, 0.8, 0.8);
+      solid(x - 9.3, z + dz, 0.8, 0.8);
     }
     // Low brick wall at the back of the open shelter.
     box(x + 8.5, 1.2, z, 0.7, 2, 12, rust); solid(x + 8.5, z, 0.7, 12);

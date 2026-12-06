@@ -71,6 +71,7 @@ export function buildHarbourfrontScene() {
   box((BASIN.minX + BASIN.maxX) / 2, -0.06, (BASIN.minZ + BASIN.maxZ) / 2, BASIN.maxX - BASIN.minX, 0.4, BASIN.maxZ - BASIN.minZ, water);
   solid((BASIN.minX + BASIN.maxX) / 2, (BASIN.minZ + BASIN.maxZ) / 2, BASIN.maxX - BASIN.minX, BASIN.maxZ - BASIN.minZ);
   box((BASIN.minX + BASIN.maxX) / 2, 0.6, BASIN.minZ - 2.4, BASIN.maxX - BASIN.minX + 8, 1.4, 4, stone);
+  solid((BASIN.minX + BASIN.maxX) / 2, BASIN.minZ - 2.4, BASIN.maxX - BASIN.minX + 8, 4);
   for (let x = BASIN.minX; x <= BASIN.maxX; x += 12) { cylinder(x, 1.2, BASIN.minZ - 4.6, 0.6, 1.6, dark); solid(x, BASIN.minZ - 4.6, 1.4, 1.4); }
   // Quay promenade between the road and the water, and the boardwalk south.
   box(0, 0.2, 132, 460, 0.4, 12, paving);
@@ -80,7 +81,10 @@ export function buildHarbourfrontScene() {
     box(BOARDWALK_X, 0.025, z, 13.6, 0.03, 1.8, wood);
     for (const dx of [-6, 6]) { cylinder(BOARDWALK_X + dx, 0.2, z, 0.26, 1, wood); if (z % 12 < 4) { cylinder(BOARDWALK_X + dx, 1.5, z, 0.16, 2.6, wood); solid(BOARDWALK_X + dx, z, 0.5, 0.5); } }
   }
-  for (const dx of [-5.8, 5.8]) box(BOARDWALK_X + dx, 1.6, 165, 0.14, 0.9, 56, wood);
+  for (const dx of [-5.8, 5.8]) {
+    box(BOARDWALK_X + dx, 1.6, 165, 0.14, 0.9, 56, wood);
+    kit.obstacles.push({ minX: BOARDWALK_X + dx - 0.12, maxX: BOARDWALK_X + dx + 0.12, minZ: 137, maxZ: 181, maxY: 2.05 }); // short of the south road the rails are drawn across
+  }
   sign('SENTOSA BOARDWALK', BOARDWALK_X, 4.2, 137, 20, 2, '#2f6b78');
   buildBoardwalkConnection(kit, 'harbourfront');
 
@@ -95,7 +99,9 @@ export function buildHarbourfrontScene() {
       const dx = -46 + segment * 4;
       const wave = Math.sin((segment / 23) * Math.PI * 2) * 1.6;
       for (const y of [6, 13, 20]) {
-        box(x + dx, y - 2.4, z + side * (48.1 + wave), 4.2, 4.4, 0.5, glass);
+        // The ground floor is open, so its glass stops above head height rather than at chest height.
+        if (y === 6) box(x + dx, 4.8, z + side * (48.1 + wave), 4.2, 2, 0.5, glass);
+        else box(x + dx, y - 2.4, z + side * (48.1 + wave), 4.2, 4.4, 0.5, glass);
         box(x + dx, y + wave * 0.35, z + side * (49 + wave), 4.3, 1.4, 2.4, deckWhite);
       }
     }
@@ -106,7 +112,7 @@ export function buildHarbourfrontScene() {
     }
     box(x, 9.7, z + 50, 90, 0.18, 0.18, deckWhite);
     for (let dx = -42; dx <= 42; dx += 14) {
-      cylinder(x + dx, 3, z + 48, 0.5, 6, deckWhite);
+      cylinder(x + dx, 3, z + 48, 0.5, 6, deckWhite); solid(x + dx, z + 48, 1.1, 1.1);
       box(x + dx, 6.2, z + 50, 0.35, 0.35, 7, deckWhite);
     }
     box(x, 6.2, z + 53, 88, 0.35, 0.35, deckWhite);
@@ -417,7 +423,7 @@ export function buildHarbourfrontScene() {
   for (let level = 0; level < 4; level++) for (let dx = -44; dx < 46; dx += 8) box(60 + dx, 3 + level * 4.4, -85.4, 6, 0.7, 0.6, stone);
   for (const side of [-1, 1]) box(60, 18.6, -105 + side * 18, 102, 1.6, 5, stone);
   box(180, 6, -105, 60, 12, 40, pale, scene, true); solid(180, -105, 60, 40);
-  for (let dx = -24; dx < 26; dx += 8) { box(180 + dx, 4.4, -84.6, 6, 8, 0.5, dark); box(180 + dx, 9.4, -84.2, 6.6, 1.2, 0.9, orange); }
+  for (let dx = -24; dx < 26; dx += 8) { box(180 + dx, 4.4, -85.1, 6, 8, 0.5, dark); box(180 + dx, 9.4, -84.2, 6.6, 1.2, 0.9, orange); }
   sign('HARBOUR DEPOT', 180, 11.4, -84.4, 26, 2.2, '#2f4a56');
 
   // Ridge lawn, the east park that carries the range, and perimeter planting.

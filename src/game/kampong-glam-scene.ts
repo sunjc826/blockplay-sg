@@ -150,7 +150,8 @@ export function buildKampongGlamScene() {
         const bolt = cylinder(x - 3.6 + i * 1.8, 1.4, z + 6.4, 0.4, 2.8, fabric[(i + Math.abs(Math.round(x / 11))) % fabric.length]);
         bolt.rotation.z = 0.12;
       }
-      box(x, 0.7, z + 8.6, 8, 1.4, 1.6, wood); solid(x, z + 8.6, 8, 1.6);
+      // One footprint for the counter and the row of bolts standing in front of it.
+      box(x, 0.7, z + 8.6, 8, 1.4, 1.6, wood); solid(x, z + 7.6, 8, 3.6);
     }
     sign('ARAB STREET', (fromX + toX) / 2, 6.6, z + 9.6, 26, 2, '#7c2a38');
   }

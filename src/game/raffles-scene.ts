@@ -239,7 +239,7 @@ export function buildRafflesScene() {
   }
   for(const x of [239,278]){cylinder(x,4,-25,0.6,8,silver);obstacles.push({ minX:x-0.6,maxX:x+0.6,minZ:-25.6,maxZ:-24.6,maxY:8 });}
   for(let x=227;x<290;x+=2)box(x,8.08,-25,0.08,0.05,6.5,silver);
-  box(241,3.5,15,7,0.3,22,pale,scene,true);box(238,1.8,15,0.14,3.6,22,glass);
+  box(241,3.5,15,7,0.3,22,pale,scene,true);box(238,1.8,15,0.14,3.6,22,glass);solid(238,15,0.3,22);
   for(const z of [6,24]){box(238,1.8,z,0.3,3.6,0.3,stone);solid(238,z,0.4,0.4);}
   obstacles.push(walkableBox(box(239,0.85,15,1.1,0.2,12,wood)));
   for(const z of [4,10,20,26]){cylinder(245,0.55,z,0.18,1.1,silver);box(245,0.8,z+0.19,0.28,0.32,0.06,orange);solid(245,z,0.4,0.4);}
