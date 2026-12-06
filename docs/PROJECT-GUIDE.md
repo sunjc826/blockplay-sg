@@ -552,7 +552,7 @@ arc (`skipRound`), each up to twice. Any steeper and the water takes it. Either
 way the surface throws spray instead of sparks, dust or a scorch: a crown of
 droplets, a central jet for a plunging round (a skim sprays forward instead),
 and two foam rings. Droplets are integrated in fixed 1/60 s substeps so a slow
-renderer doesn't lose them in one long step. Marina's bay and Sentosa's southern beach use a shader surface
+renderer doesn't lose them in one long step. Every body of water uses one shader surface
 (`createWaterMaterial`): travelling-wave normals, Schlick Fresnel against a
 two-colour sky, a sun glint, and up to twelve shot ripples written straight into
 its uniforms. The bay has quay walls and a bed 1.56 m below its mean surface.
@@ -567,8 +567,26 @@ With water reflections enabled, the bay uses a mirrored scene capture at half
 resolution, capped at 1024 pixels on Ultra (768 otherwise). Ultra filters its
 mip levels and stretches highlights slightly, with more softening in rain.
 Refraction requires hardware WebGL2, visible above-water primary surface geometry and
-unreduced Ultra detail; lowering detail releases the snapshot. Other districts
-retain their authored water. A district can select one surface via `scene.userData.primaryWater`; Marina remains the default. Ultra softens the last 12 cm of water contact and
+unreduced Ultra detail; lowering detail releases the snapshot. A district can select one surface via `scene.userData.primaryWater`; Marina remains the default name, and
+elsewhere it is the largest body of water the district authored.
+
+District water is authored as solid slabs with nothing beneath. `water-beds.ts`
+(`withWaterBeds`, the last ground step of every district build in `regions.ts`)
+lays a bed under it and switches its material to the bay's translucent surface,
+so the same refraction, depth colour, soft contact edge and caustics apply. The
+bed shelves from every bank over 6 m to a silt floor 1.6 m below the lowest
+ground-level surface (so a strait and the boundary sea beyond it share a floor),
+with a kerb behind the slab's rim; a raised pool gets a 35 cm tiled basin. It is
+one vertex-coloured mesh, fine on the slopes and coarse on the flat (about
+1,000–34,000 triangles), drawn but never struck by a ray. Bedded today: Raffles
+Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang, Tuas,
+Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin's sea and
+Sentosa's north strait. Left solid: falls and water stairs, flood sheets, and
+water drawn straight onto modelled ground (the Botanic Gardens' lakes, Pulau
+Ubin's quarry and mangrove), where a translucent surface would show lawn 8 cm
+down. Those keep reflections, Ultra wave detail and, when primary, the wave
+simulation. Only the primary surface refracts; other bedded water is
+alpha-blended over its bed, as Marina's museum pond is. Ultra softens the last 12 cm of water contact and
 reduces refraction over thin water and stair-height discontinuities, keeping
 foreground geometry out of the distorted sample.
 

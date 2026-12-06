@@ -14,6 +14,7 @@ import { BOTANIC_GARDENS_STAMPS } from '../data/region-stamps';
 import { withSetPieces, type SetPieceCue } from './district-set-pieces';
 import { withDistrictBoundaries } from './district-boundaries';
 import { withGroundCover } from './ground-cover';
+import { withWaterBeds } from './water-beds';
 import { withSurfaceOwnership } from './surface-ownership';
 import { withRoofDetail } from './roof-detail';
 import type * as THREE from 'three';
@@ -549,7 +550,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
 // Every district is built with its set pieces, whatever mode builds it.
 for (const id of REGION_IDS) {
   const { build, bounds } = definitions[id];
-  definitions[id] = { ...definitions[id], build: options => withRoofDetail(withAnimals(withDistrictBoundaries(id, withSetPieces(id, withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id])), bounds, options?.barricades), definitions[id])) };
+  definitions[id] = { ...definitions[id], build: options => withRoofDetail(withAnimals(withWaterBeds(withDistrictBoundaries(id, withSetPieces(id, withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id])), bounds, options?.barricades)), definitions[id])) };
 }
 
 export const REGIONS: readonly RegionDefinition[] = REGION_IDS.map(id => definitions[id]);

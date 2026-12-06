@@ -148,7 +148,7 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     level = surface.height; bounds.copy(surface.bounds);
     // Slab water is cut around islands, banks and bridge gaps, and one material
     // may lie at more than one height: the patch draws only over its real outline.
-    if (!water!.transparent && !water!.uniforms.uWaterDepthReady.value) {
+    if (water!.userData.slabs && !water!.uniforms.uWaterDepthReady.value) {
       const faces: number[] = [];
       scene.traverse(object => {
         if (!(object instanceof THREE.Mesh) || object.material !== water || object.userData.fpsEffect) return;

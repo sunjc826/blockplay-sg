@@ -430,6 +430,10 @@ const fragmentShader = /* glsl */ `
 export type WaterMaterial = THREE.ShaderMaterial & {
   userData: {
     fpsWater: true;
+    /** Authored as slabs cut around banks and islands (createDistrictWater), not one plane. */
+    slabs?: boolean;
+    /** Made translucent over a bed laid by water-beds. */
+    bedded?: boolean;
     ripple: (x: number, z: number, strength?: number) => void;
     /** Optional Ultra simulation hook; cheap rings remain the fallback. */
     waveImpulse?: (x: number, z: number, strength: number) => void;
@@ -532,16 +536,19 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
 /**
  * The same surface for a district's authored water: lakes, canals, ponds and
  * straits built as slabs, with the body and reflected sky taken from the one
- * colour the district chose and the sky it sits under.
+ * colour the district chose and the sky it sits under. Built solid; the
+ * district build then lays a bed under it and makes it translucent (water-beds).
  */
 export function createDistrictWater(color: string, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean }) {
   const body = new THREE.Color(color), sky = new THREE.Color(options.background);
   const hex = (c: THREE.Color) => `#${c.getHexString()}`;
-  return createWaterMaterial({
+  const material = createWaterMaterial({
     deep: hex(body.clone().multiplyScalar(.5)), shallow: hex(body),
     sky: hex(sky.clone().lerp(new THREE.Color('#6f9fc8'), .45)), horizon: hex(sky.clone().lerp(body, .55).multiplyScalar(.74)),
     sun: options.sun, choppiness: options.choppiness ?? .7, falls: options.falls, swell: 0, opaque: true,
   });
+  material.userData.slabs = true;
+  return material;
 }
 
 /** Hands a shot's ripple to whatever water it struck, if that water can take one. */

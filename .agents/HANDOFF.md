@@ -19396,3 +19396,51 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   sign-out back to the guest). Not checked: phone widths of the banner with a
   20-character name, the store's header, production.
 - Still next in the agreed order: presence and invite to lobby, then clans.
+
+## 2026-12-07 Marina's translucent water for the other districts (water-beds)
+
+- Asked: audit which maps lack Marina Bay's advanced water and apply it. Audit
+  (every district built, every water mesh listed): all water already wore the one
+  surface shader, the planar reflection, Ultra wave detail and (primary surface)
+  the wave simulation, from the 2026-11-15 pass. What only Marina Bay and the
+  Sentosa beach had was the translucent surface over a modelled bed, which is
+  what refraction, depth colour, the soft contact edge and caustics need. Sixteen
+  districts have water; six have none (Queenstown, Chinatown, Kampong Glam,
+  Orchard, Little India, Katong).
+- `src/game/water-beds.ts`, `withWaterBeds` in the `regions.ts` build chain after
+  `withDistrictBoundaries` (slabs must be opaque while ground-cover partitions
+  caps, and the boundary sea must exist). It reads each slab material's upward
+  faces, finds the outline (edge stretches with no water 5 cm beyond), builds a
+  bed by longest-side bisection (2.5-5 m on the shelf, up to 48 m on the flat),
+  a kerb wall 1 cm behind the rim, and a flat sheet under the floor to fill
+  T-junction slits, then sets `transparent`, `depthWrite=false`, `uClarity=.5`,
+  `renderOrder=1`. `createDistrictWater` still builds solid and tags
+  `userData.slabs`; `water-waves` now keys its coverage mask on that tag instead
+  of `!transparent`.
+- Bedded: Raffles Place, Jurong Lake, Changi (sea and the Jewel tiers), Upper
+  Thomson, Punggol, HarbourFront (and its rooftop pool), Geylang, Tuas,
+  Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin's sea,
+  Sentosa's north strait. Left solid on purpose: falls, flood sheets (no surface
+  at build), and water with ground within 30 cm under more than a quarter of it:
+  Botanic Gardens' lakes, Ubin's quarry and mangrove. Translucent, those were a
+  film over lawn. Giving them depth means cutting the terrain under them.
+- Only the primary surface refracts. A second bedded body at another height
+  (Sentosa's strait, Punggol's boundary sea) is alpha-blended over its bed.
+- Raised basins get their own bed mesh each: one mesh for everything stretched
+  a bounding box from the sea floor to HarbourFront's roof, which flight and
+  cover scans read as an obstacle (Changi, HarbourFront tests).
+- Checked: full `vitest` suite and `tsc` on a clean worktree with only this
+  change (another session was mid-edit on every scene file; thirteen files that
+  timed out at 5 s under load passed with the suite's 60 s). `water-beds.test.ts`
+  (shelf, floor, bridge gap, joined heights, pool
+  basin, exclusions, dispose, and the list of bedded districts), headless Chrome
+  on the VM's GPU through `district-water.html` at Ultra: Jurong (also High,
+  night, monsoon), Tuas, Bishan (before/after), Changi sea and Jewel, Raffles
+  (before/after), Yishun, Woodlands, HarbourFront pool, Sentosa strait, Ubin,
+  Botanic; `refraction: true`, `glError 0` in each bedded district.
+- Not checked: the running game (first-person engine, scopes, flood events over
+  bedded water), frame time, a phone, the CDP water smokes. Triangles in view
+  rose with Ultra as before; the bed itself adds 1k-34k (Punggol most).
+- Known: faint facets on the shelf where neighbouring slab pieces meet at
+  different points. Jurong's causeway deck (already under the lake) now shows
+  through the water.
