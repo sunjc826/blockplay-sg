@@ -15,7 +15,7 @@
  * browsers while that hash still matches the configured secret, so rotating the
  * secret withdraws it exactly as it withdraws an old private link.
  */
-import { accountEmail, accountName, emailHint, MAX_SAVE_VALUE, NAME_RULE, SAVE_KEYS, validPassword, MIN_PASSWORD, type RemoteEntry } from '../src/lib/account-save';
+import { accountEmail, accountName, emailHint, PROFILE_KEY, MAX_SAVE_VALUE, NAME_RULE, SAVE_KEYS, validPassword, MIN_PASSWORD, type RemoteEntry } from '../src/lib/account-save';
 import { reviewKeyMatches } from './level-reviews';
 
 interface Sql { exec<T extends Record<string, unknown>>(query: string, ...bindings: unknown[]): { toArray(): T[] } }
@@ -30,9 +30,9 @@ const COOKIE = 'bp_session', SESSION_MS = 365 * 86400e3, MAX_SESSIONS = 20, MAX_
 /** The Workers runtime refuses PBKDF2 above 100 000 rounds. Stored per account so it can rise. */
 const ROUNDS = 100_000;
 const WINDOW_MS = 15 * 60e3, DAY_MS = 86400e3;
-const LIMITS = { loginIp: 40, loginName: 10, registerIp: 5, emailName: 3, forgotIp: 5, forgotEmail: 3 };
+const LIMITS = { loginIp: 40, loginName: 10, loginNameAll: 100, profileIp: 60, registerIp: 5, emailName: 3, forgotIp: 5, forgotEmail: 3 };
 const CONFIRM_MS = DAY_MS, RESET_MS = 60 * 60e3;
-const OPS = ['/', '/register', '/login', '/logout', '/save', '/password', '/delete', '/review-key', '/email', '/email/confirm', '/forgot', '/reset'];
+const OPS = ['/', '/register', '/login', '/logout', '/save', '/password', '/delete', '/review-key', '/email', '/email/confirm', '/forgot', '/reset', '/profile'];
 
 function letter(mail: Outgoing, origin: string) {
   const confirm = mail.kind === 'confirm', link = `${origin}/#account-${confirm ? 'email' : 'reset'}=${mail.token}`;
@@ -71,6 +71,18 @@ async function readBody(request: Request) {
   return raw + decoder.decode();
 }
 
+const sessionOf = (request: Request) => new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1] ?? '';
+/** The account a request is signed in to, by its display name, for other parts of the Worker (rooms). */
+export async function sessionAccount(request: Request, env: AccountEnvironment): Promise<string | null> {
+  const session = sessionOf(request);
+  if (!session || !env.ACCOUNTS) return null;
+  try {
+    const response = await env.ACCOUNTS.getByName('accounts-v1').fetch(new Request(new URL('/api/account', request.url), { headers: { 'x-session': session } }));
+    const data = response.ok ? await response.json() as { name?: unknown } : {};
+    return typeof data.name === 'string' && accountName(data.name) ? data.name : null;
+  } catch { return null; }
+}
+
 /**
  * The Worker's side: origin and size checks, and everything that needs the
  * review secret. The Durable Object never sees that secret, only its hash.
@@ -104,7 +116,7 @@ export async function handleAccounts(request: Request, env: AccountEnvironment, 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'x-client-ip': request.headers.get('CF-Connecting-IP') || 'local',
-    'x-session': new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1] ?? '',
+    'x-session': sessionOf(request),
     'x-review-hash': secret ? await sha256(secret) : '',
   };
   if (op === '/review-key') {
@@ -135,7 +147,7 @@ export async function handleAccounts(request: Request, env: AccountEnvironment, 
   return json(data, response.status, response.headers.get('Set-Cookie') ?? undefined);
 }
 
-interface AccountRow extends Record<string, unknown> { name: string; display: string; salt: string; hash: string; rounds: number; review_grant: string | null; email_hash: string | null; email_hint: string | null }
+interface AccountRow extends Record<string, unknown> { name: string; display: string; salt: string; hash: string; rounds: number; review_grant: string | null; email_hash: string | null; email_hint: string | null; created: number; profile_public: number }
 
 export class Accounts {
   private sql: Sql;
@@ -147,12 +159,12 @@ export class Accounts {
     this.sql.exec('CREATE TABLE IF NOT EXISTS saves (name TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, rev INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (name, key))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL)');
     // Accounts made before recovery addresses existed gain the columns here.
-    for (const column of ['email_hash', 'email_hint']) try { this.sql.exec(`ALTER TABLE accounts ADD COLUMN ${column} TEXT`); } catch { /* Already there. */ }
+    for (const column of ['email_hash TEXT', 'email_hint TEXT', 'profile_public INTEGER NOT NULL DEFAULT 1']) try { this.sql.exec(`ALTER TABLE accounts ADD COLUMN ${column}`); } catch { /* Already there. */ }
     this.sql.exec('CREATE INDEX IF NOT EXISTS account_email ON accounts(email_hash)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, email_hash TEXT, email_hint TEXT, expires INTEGER NOT NULL)');
   }
   private rows<T extends Record<string, unknown>>(query: string, ...bindings: unknown[]) { return this.sql.exec<T>(query, ...bindings).toArray(); }
-  private account(name: string) { return this.rows<AccountRow>('SELECT name, display, salt, hash, rounds, review_grant, email_hash, email_hint FROM accounts WHERE name = ?', name)[0]; }
+  private account(name: string) { return this.rows<AccountRow>('SELECT name, display, salt, hash, rounds, review_grant, email_hash, email_hint, created, profile_public FROM accounts WHERE name = ?', name)[0]; }
   private limited(id: string, max: number, now: number) {
     const row = this.rows<{ n: number; reset: number }>('SELECT n, reset FROM attempts WHERE id = ?', id)[0];
     return !!row && row.reset > now && row.n >= max;
@@ -171,7 +183,20 @@ export class Accounts {
   }
   private status(account: AccountRow, reviewHash: string) {
     const pending = this.rows<{ email_hint: string }>("SELECT email_hint FROM tokens WHERE name = ? AND kind = 'confirm' AND expires > ?", account.name, Date.now())[0];
-    return { name: account.display, review: !!reviewHash && account.review_grant === reviewHash, email: account.email_hint, emailPending: pending?.email_hint ?? null };
+    return { name: account.display, review: !!reviewHash && account.review_grant === reviewHash, email: account.email_hint, emailPending: pending?.email_hint ?? null, profilePublic: !!account.profile_public };
+  }
+  /**
+   * What anyone may see of an account. Progress is read from the save the
+   * player's own browser sent, so it is what they claim, not what was earned.
+   */
+  private card(account: AccountRow, own: boolean) {
+    let xp = 0, rankSet = '';
+    try {
+      const profile = JSON.parse(this.rows<{ value: string }>('SELECT value FROM saves WHERE name = ? AND key = ?', account.name, PROFILE_KEY)[0]?.value ?? '{}');
+      if (Number.isFinite(profile.xp)) xp = Math.max(0, Math.min(1e9, Math.floor(profile.xp)));
+      if (typeof profile.rankSet === 'string') rankSet = profile.rankSet.slice(0, 40);
+    } catch { /* No readable save: a new recruit. */ }
+    return { name: account.display, joined: account.created, xp, rankSet, own, hidden: !account.profile_public };
   }
   /** A single-use link for one account. Only the token's hash is kept, like a session's. */
   private async issue(account: { name: string; display: string }, kind: Outgoing['kind'], now: number, emailHash: string | null = null, hint: string | null = null): Promise<Outgoing> {
@@ -212,12 +237,12 @@ export class Accounts {
     }
     if (op === '/login' && post) {
       const name = accountName(body.name), password = typeof body.password === 'string' ? body.password.slice(0, 1024) : '';
-      if (this.limited(`login:${ip}`, LIMITS.loginIp, now) || name && this.limited(`login-name:${name}`, LIMITS.loginName, now)) return json({ error: 'Too many attempts. Wait fifteen minutes and try again.' }, 429);
+      if (this.limited(`login:${ip}`, LIMITS.loginIp, now) || name && (this.limited(`login-name:${name}:${ip}`, LIMITS.loginName, now) || this.limited(`login-name:${name}`, LIMITS.loginNameAll, now))) return json({ error: 'Too many attempts. Wait fifteen minutes and try again.' }, 429);
       const account = name ? this.account(name) : undefined;
       // An unknown name costs the same work as a wrong password.
       const hash = await derive(password, account?.salt ?? '00'.repeat(16), account?.rounds ?? ROUNDS);
       if (!account || !same(hash, account.hash)) {
-        this.count(`login:${ip}`, WINDOW_MS, now); if (name) this.count(`login-name:${name}`, WINDOW_MS, now);
+        this.count(`login:${ip}`, WINDOW_MS, now); if (name) { this.count(`login-name:${name}:${ip}`, WINDOW_MS, now); this.count(`login-name:${name}`, WINDOW_MS, now); }
         return json({ error: 'Wrong name or password.' }, 401);
       }
       return json(this.status(account, reviewHash), 200, cookie(await this.open(account.name, now), secure));
@@ -254,7 +279,7 @@ export class Accounts {
       // Every device signs in again, and the lock from wrong guesses lifts.
       this.sql.exec('DELETE FROM sessions WHERE name = ?', target.name);
       this.sql.exec("DELETE FROM tokens WHERE name = ? AND kind = 'reset'", target.name);
-      this.sql.exec('DELETE FROM attempts WHERE id = ?', `login-name:${target.name}`);
+      this.sql.exec('DELETE FROM attempts WHERE id = ? OR id LIKE ?', `login-name:${target.name}`, `login-name:${target.name}:%`);
       return json(this.status(target, reviewHash), 200, cookie(await this.open(target.name, now), secure));
     }
 
@@ -266,11 +291,25 @@ export class Accounts {
       return json({ name: target.display, review: grant === reviewHash });
     }
 
+    if (op === '/profile' && !post) {
+      if (this.limited(`profile:${ip}`, LIMITS.profileIp, now)) return json({ error: 'Too many profile lookups. Try again in a minute.' }, 429);
+      this.count(`profile:${ip}`, 60e3, now);
+      const wanted = accountName(url.searchParams.get('name')), target = wanted ? this.account(wanted) : undefined;
+      const viewer = sessionId ? this.rows<{ name: string }>('SELECT name FROM sessions WHERE token = ? AND expires > ?', sessionId, now)[0]?.name : undefined;
+      // A hidden profile and a name nobody has answer alike.
+      if (!target || !target.profile_public && viewer !== target.name) return json({ error: 'No player has that name, or their profile is hidden.' }, 404);
+      return json(this.card(target, viewer === target.name));
+    }
+
     const session = sessionId ? this.rows<{ name: string }>('SELECT name FROM sessions WHERE token = ? AND expires > ?', sessionId, now)[0] : undefined;
     const account = session ? this.account(session.name) : undefined;
     if (!account) return json({ error: 'Sign in first.' }, 401, presented ? cookie('', secure, 0) : undefined);
 
     if (op === '/' && !post) return json(this.status(account, reviewHash));
+    if (op === '/profile' && post) {
+      this.sql.exec('UPDATE accounts SET profile_public = ? WHERE name = ?', body.public === false ? 0 : 1, account.name);
+      return json(this.status(this.account(account.name)!, reviewHash));
+    }
     if (op === '/save' && !post) return json({ ...this.status(account, reviewHash), keys: this.saved(account.name) });
     if (op === '/save' && post) {
       const changes = body.changes && typeof body.changes === 'object' && !Array.isArray(body.changes) ? body.changes as Record<string, unknown> : {};
@@ -297,8 +336,8 @@ export class Accounts {
     }
     if ((op === '/password' || op === '/delete' || op === '/email') && post) {
       const password = typeof body.password === 'string' ? body.password.slice(0, 1024) : '';
-      if (this.limited(`login-name:${account.name}`, LIMITS.loginName, now)) return json({ error: 'Too many attempts. Wait fifteen minutes and try again.' }, 429);
-      if (!same(await derive(password, account.salt, account.rounds), account.hash)) { this.count(`login-name:${account.name}`, WINDOW_MS, now); return json({ error: 'That is not the current password.' }, 403); }
+      if (this.limited(`login-name:${account.name}:${ip}`, LIMITS.loginName, now)) return json({ error: 'Too many attempts. Wait fifteen minutes and try again.' }, 429);
+      if (!same(await derive(password, account.salt, account.rounds), account.hash)) { this.count(`login-name:${account.name}:${ip}`, WINDOW_MS, now); return json({ error: 'That is not the current password.' }, 403); }
       if (op === '/delete') {
         this.ctx.storage.transactionSync(() => { for (const table of ['saves', 'sessions', 'tokens', 'accounts']) this.sql.exec(`DELETE FROM ${table} WHERE name = ?`, account.name); });
         return json({ ok: true }, 200, cookie('', secure, 0));

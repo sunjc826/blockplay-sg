@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { createCloudflareAdventureHandler } from '../server/cloudflare-api.ts';
 import { readRoomBody, roomOriginAllowed } from '../server/public-rooms.js';
 import { handleLevelReviews } from '../server/level-reviews.ts';
-import { handleAccounts } from '../server/accounts.ts';
+import { handleAccounts, sessionAccount } from '../server/accounts.ts';
 import { handleTelemetry } from './telemetry.js';
 export { AiUsage } from './ai-usage.js';
 export { Telemetry } from './telemetry.js';
@@ -66,6 +66,9 @@ export default {
       if (!roomOriginAllowed(request)) return Response.json({ error: 'Unexpected origin.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
       const headers = new Headers(request.headers);
       headers.set('x-room-client-ip', request.headers.get('CF-Connecting-IP') || 'local');
+      // Only this Worker may say which account a player is signed in to.
+      headers.delete('x-room-account');
+      if (request.method === 'POST') { const account = await sessionAccount(request, env); if (account) headers.set('x-room-account', account); }
       // Detach the bounded POST body before forwarding. A DO can reject early;
       // leaving its body tied to the original request stream races the response.
       let body;

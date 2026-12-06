@@ -38,6 +38,27 @@ the account's own verified ones. Until then adding an address answers "could
 not be sent", and accounts work as before without one. Locally, `wrangler dev`
 prints each mail's headers and writes its text under `.wrangler/tmp/email/`.
 
+## In online rooms, and profiles
+
+A signed-in player joins and hosts online rooms under their account name. The
+Worker reads the session cookie and tells the room server
+(`x-room-account`, which it strips from anything a browser sends), so the name
+cannot be typed by someone else: the roster and the room list mark it with a
+badge. A guest still types any name, including one that belongs to an account,
+and gets no badge.
+
+A marked name opens that player's **profile**: name, rank badge and title,
+level, experience and the day the account was made. Nothing else about an
+account is shown. `/?player=name` opens the same profile as a link, and
+**Settings → Account → Profile** has **Find a player by exact name**. There is
+no listing or partial search of names, because the name is also what a player
+signs in with. Profiles are visible by default; **Let other players see my
+profile** hides one, after which it answers exactly like a name nobody has.
+
+Level and experience come from the save the player's own browser sent. They are
+what the player claims, not a verified record: fine for a profile, not a basis
+for a leaderboard.
+
 ## What moves between devices
 
 The keys in `SAVE_KEYS` (`src/lib/account-save.ts`): the armory profile (XP,
@@ -105,7 +126,9 @@ binding described above.
 | `POST /api/account/forgot` `{email}` | Mails reset links; always `{ok: true}` |
 | `POST /api/account/reset` `{token, password}` | Sets the password, ends every session, starts one |
 | `POST /api/account/logout` | Ends this session |
-| `GET /api/account` | `{name, reviewKey, email, emailPending}` (the last two are hints) |
+| `GET /api/account` | `{name, reviewKey, email, emailPending, profilePublic}` (the two addresses are hints) |
+| `GET /api/account/profile?name=` | `{name, joined, xp, rankSet, own, hidden}`, without signing in; 404 when hidden or unknown |
+| `POST /api/account/profile` `{public}` | Shows or hides the signed-in account's profile |
 | `GET /api/account/save` | That, plus `keys: {key: {value, rev, at}}` |
 | `POST /api/account/save` `{changes: {key: {value, base}}}` | Writes each key whose `base` is the held revision; returns `saved` and `conflicts` |
 | `POST /api/account/password` `{password, next}` | Changes it and signs other devices out |
@@ -118,8 +141,11 @@ binding described above.
   valid for a year; only their SHA-256 is stored. An account keeps its 20
   newest sessions.
 - A `POST` must name the site's own origin.
-- Ten wrong passwords for a name, or forty from an address, lock sign-in for
-  fifteen minutes. An address may create five accounts a day.
+- Ten wrong passwords for a name from one network address, forty from an
+  address for any names, or a hundred for a name from everywhere, lock sign-in
+  for fifteen minutes. Names are public in rooms, so the per-name lock counts
+  per address: a stranger's guesses do not lock the owner out. An address may
+  create five accounts a day, and look up sixty profiles a minute.
 - Mail links carry a random 256-bit token in the URL fragment, which the page
   removes from the address bar; only its SHA-256 is stored. An account may ask
   for three confirmation mails a day; a recovery address is sent reset mails

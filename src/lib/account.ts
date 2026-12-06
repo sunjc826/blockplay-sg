@@ -14,7 +14,7 @@
  *   and `stale` asks the player to choose.
  */
 import { useSyncExternalStore } from 'react';
-import { localChanged, planSync, PROFILE_KEY, SAVE_KEYS, saveHash, type Prefer, type RemoteEntry, type SyncBase } from './account-save';
+import { accountName, localChanged, planSync, PROFILE_KEY, SAVE_KEYS, saveHash, type Prefer, type RemoteEntry, type SyncBase } from './account-save';
 import { REVIEW_ACCESS_KEY, validReviewToken } from './level-review-cloud';
 import { IS_STATIC_SITE } from './deployment';
 
@@ -43,9 +43,15 @@ export interface AccountState {
   link: { kind: 'reset' | 'email'; token: string } | null;
   /** Something that went well and is worth saying once. */
   notice: string;
+  /** Other players may open this account's profile. */
+  profilePublic: boolean;
+  /** The player whose profile is open, by name. */
+  viewing: string | null;
 }
+/** What anyone may see of a player. `xp` is what their own browser saved, not a verified record. */
+export interface PlayerCard { name: string; joined: number; xp: number; rankSet: string; own: boolean; hidden: boolean }
 
-let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false, problem: '', choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, link: null, notice: '' };
+let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false, problem: '', choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, link: null, notice: '', profilePublic: true, viewing: null };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) { state = { ...state, ...patch }; for (const listener of listeners) listener(); }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -99,6 +105,7 @@ const hint = (value: unknown) => typeof value === 'string' && value ? value : nu
 /** Take what a reply says about the account itself: its recovery address and its review access. */
 function adopt(data: Record<string, unknown>) {
   if ('email' in data) set({ email: hint(data.email), emailPending: hint(data.emailPending) });
+  if (typeof data.profilePublic === 'boolean') set({ profilePublic: data.profilePublic });
   if (typeof data.mailProblem === 'string') set({ problem: data.mailProblem });
   if ('reviewKey' in data) adoptReview(data.reviewKey);
 }
@@ -203,6 +210,9 @@ export function bootAccount(timeoutMs = 2500): Promise<void> {
     set({ link: { kind: link[1] as 'reset' | 'email', token: link[2] } });
     try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* It stays in the bar; it is single-use. */ }
   }
+  // A shared profile link: `/?player=name`.
+  const shared = IS_STATIC_SITE ? '' : accountName(new URLSearchParams(window.location.search).get('player'));
+  if (shared) set({ viewing: shared });
   if (!stored) return Promise.resolve();
   set({ name: stored.name, review: !!stored.review, reviewKey: stored.review ? get(REVIEW_ACCESS_KEY) ?? '' : '' });
   let booting = true;
@@ -306,4 +316,23 @@ export async function detachReview() {
 export async function attachReview(key: string) {
   if (!state.name || !validReviewToken(key)) return;
   try { adoptReview((await api('/review-key', { key })).reviewKey); } catch { /* The board works from this browser regardless. */ }
+}
+
+/** Let other players open this account's profile, or hide it from them. */
+export function setProfilePublic(open: boolean) { return busy(async () => { adopt(await api('/profile', { public: open })); return true; }); }
+/** Open a player's profile over whatever screen is showing, or close it with `null`. */
+export function viewProfile(name: string | null) {
+  const wanted = name === null ? null : accountName(name);
+  if (wanted === '') return false;
+  set({ viewing: wanted });
+  // A link that opened a profile should not reopen it on the next reload.
+  if (wanted === null && new URLSearchParams(window.location.search).has('player')) try {
+    const url = new URL(window.location.href); url.searchParams.delete('player');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  } catch { /* The link stays as it is. */ }
+  return true;
+}
+export async function fetchProfile(name: string): Promise<PlayerCard> {
+  const data = await api(`/profile?name=${encodeURIComponent(name)}`);
+  return { name: String(data.name), joined: Number(data.joined) || 0, xp: Number(data.xp) || 0, rankSet: String(data.rankSet ?? ''), own: data.own === true, hidden: data.hidden === true };
 }

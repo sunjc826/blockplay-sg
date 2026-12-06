@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { Accounts, handleAccounts, type AccountContext, type AccountEnvironment } from './accounts';
+import { Accounts, handleAccounts, sessionAccount, type AccountContext, type AccountEnvironment } from './accounts';
 import { PROFILE_KEY } from '../src/lib/account-save';
 
 const origin = 'https://game.test', reviewKey = 'a'.repeat(64);
@@ -40,7 +40,7 @@ describe('accounts', () => {
   it('registers, signs in on a second device and refuses a wrong password', async () => {
     const first = browser(), second = browser('2.2.2.2');
     expect((await first('/')).status).toBe(401);
-    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null, email: null, emailPending: null });
+    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null, email: null, emailPending: null, profilePublic: true });
     expect((await first('/')).data.name).toBe('Ah_Beng');
     expect((await second('/register', { name: 'ah_beng', password })).status).toBe(409);
     expect((await second('/register', { name: 'x', password })).status).toBe(400);
@@ -91,6 +91,8 @@ describe('accounts', () => {
     const guesser = browser('9.9.9.9');
     for (let i = 0; i < 10; i++) expect((await guesser('/login', { name: 'beng', password: `guess ${i}` })).status).toBe(401);
     expect((await guesser('/login', { name: 'beng', password })).status).toBe(429);
+    // A stranger's guesses do not lock the owner out from their own network.
+    expect((await browser('8.8.8.8')('/login', { name: 'beng', password })).status).toBe(200);
   });
 
   it('changes the password, signing other devices out, and deletes the account with its save', async () => {
@@ -138,7 +140,7 @@ describe('accounts', () => {
     const home = browser(), lost = browser('3.3.3.3'), address = 'Beng@Example.com';
     expect((await home('/register', { name: 'beng', password, email: 'not an address' })).status).toBe(400);
     const made = (await home('/register', { name: 'beng', password, email: address })).data;
-    expect(made).toEqual({ name: 'beng', reviewKey: null, email: null, emailPending: 'b•••@example.com' });
+    expect(made).toEqual({ name: 'beng', reviewKey: null, email: null, emailPending: 'b•••@example.com', profilePublic: true });
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ to: 'beng@example.com', subject: expect.stringContaining('Confirm') });
     // Until the link is opened the address resets nothing.
     expect((await lost('/forgot', { email: address })).data).toEqual({ ok: true });
@@ -198,5 +200,29 @@ describe('accounts', () => {
     expect((await me('/email', { email: 'a@example.com', password })).status).toBe(503);
     expect((await browser()('/forgot', { email: 'a@example.com' })).status).toBe(503);
     expect((await browser()('/register', { name: 'other', password })).status).toBe(200);
+  });
+
+  it('shows a public profile to anyone, and a hidden one only to its owner', async () => {
+    const me = browser(), stranger = browser('6.6.6.6');
+    await me('/register', { name: 'Beng', password });
+    await me('/save', { changes: { [PROFILE_KEY]: { value: JSON.stringify({ xp: 800.7, rankSet: 'field', credits: 99, owned: ['secret'] }), base: 0 } } });
+    const card = (await stranger('/profile?name=BENG')).data;
+    expect(card).toEqual({ name: 'Beng', joined: expect.any(Number), xp: 800, rankSet: 'field', own: false, hidden: false });
+    expect((await stranger('/profile?name=nobody')).status).toBe(404);
+    expect((await stranger('/profile', { public: false })).status).toBe(401);
+    expect((await me('/profile', { public: false })).data.profilePublic).toBe(false);
+    expect((await stranger('/profile?name=beng')).data).toEqual((await stranger('/profile?name=nobody')).data);
+    expect((await me('/profile?name=beng')).data).toMatchObject({ own: true, hidden: true, xp: 800 });
+    expect((await me('/profile', { public: true })).data.profilePublic).toBe(true);
+    expect((await stranger('/profile?name=beng')).status).toBe(200);
+  });
+
+  it('tells the rest of the Worker which account a request is signed in to', async () => {
+    let cookie = '';
+    const made = await handleAccounts(new Request(`${origin}/api/account/register`, { method: 'POST', headers: { Origin: origin }, body: JSON.stringify({ name: 'Beng', password }) }), env);
+    cookie = made.headers.get('Set-Cookie')!.split(';')[0];
+    expect(await sessionAccount(new Request(`${origin}/api/rooms`, { headers: { Cookie: cookie } }), env)).toBe('Beng');
+    expect(await sessionAccount(new Request(`${origin}/api/rooms`, { headers: { Cookie: `bp_session=${'0'.repeat(64)}` } }), env)).toBeNull();
+    expect(await sessionAccount(new Request(`${origin}/api/rooms`), env)).toBeNull();
   });
 });

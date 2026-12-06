@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { changePassword, chooseSave, deleteAccount, dismissAccountNotice, forgotPassword, resetPassword, setEmail, signIn, signOut, syncNow, useAccount } from '../lib/account';
+import { changePassword, chooseSave, deleteAccount, dismissAccountNotice, forgotPassword, resetPassword, setEmail, setProfilePublic, signIn, signOut, syncNow, useAccount, viewProfile } from '../lib/account';
 import { MIN_PASSWORD, NAME_RULE } from '../lib/account-save';
 import { restoreProfile } from '../game/armory-state';
 import { progression } from '../game/progression';
@@ -21,6 +21,15 @@ function SaveChoice() {
       <button type="button" className={look} disabled={account.busy} data-account-choice="local" onClick={() => void chooseSave('local')}>Keep this device’s save</button>
     </div>
   </div>;
+}
+
+/** Open another player's profile by their exact name. There is no listing or partial search of names. */
+function FindPlayer({ look }: { look?: string }) {
+  const [wanted, setWanted] = useState(''), [bad, setBad] = useState(false);
+  return <form className="account-find" data-account-find onSubmit={event => { event.preventDefault(); event.stopPropagation(); setBad(!viewProfile(wanted)); }}>
+    <label>Find a player by exact name<input autoCapitalize="none" spellCheck={false} maxLength={20} required value={wanted} aria-invalid={bad} onChange={event => { setWanted(event.target.value); setBad(false); }} /></label>
+    <button type="submit" className={look}>View profile</button>
+  </form>;
 }
 
 /** Sign in, create an account, or manage the one signed in. `plain` leaves the buttons to the host's styling. */
@@ -71,6 +80,12 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
       <button type="button" className={secondary} disabled={account.busy} onClick={() => void signOut()}>Sign out</button>
     </div>
     <small>Signing out keeps this device’s save and stops copying it.{account.review ? ' It also removes level-review access from this browser.' : ''}</small>
+    <details data-account-profile><summary>Profile: {account.profilePublic ? 'visible to other players' : 'hidden'}</summary><div className="account-panel">
+      <p className="account-note">In online rooms you go by your account name, marked as signed in. Other players can open your profile from there or by your name: it shows your name, rank, level, experience and the day you joined, nothing else.</p>
+      <label className="account-check"><input type="checkbox" checked={account.profilePublic} disabled={account.busy} onChange={event => void setProfilePublic(event.target.checked)} />Let other players see my profile</label>
+      <div className="account-actions"><button type="button" className={secondary} onClick={() => viewProfile(account.name!)}>View my profile</button></div>
+      <FindPlayer look={secondary} />
+    </div></details>
     <details data-account-email><summary>Recovery email{account.email ? `: ${account.email}` : account.emailPending ? ': waiting for confirmation' : ': none'}</summary><form onSubmit={recover}>
       <p className="account-note">{account.email ? <>A forgotten password can be reset through <strong>{account.email}</strong>. </> : 'Without a confirmed address a forgotten password cannot be reset. '}{account.emailPending && <>A confirmation link was mailed to <strong>{account.emailPending}</strong>; it works for a day. </>}Only a short hint of the address is kept, so it is typed again to reset.</p>
       <label>{account.email ? 'New recovery email' : 'Recovery email'}<input name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={event => setEmailText(event.target.value)} /></label>

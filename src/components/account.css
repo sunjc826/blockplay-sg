@@ -15,3 +15,21 @@
 .account-choice p { margin: 0; font-size: 12px; line-height: 1.55; }
 .account-notice { position: fixed; z-index: 9000; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(440px, calc(100vw - 24px)); display: grid; gap: 8px; border-radius: 10px; background: #131c1d; color: #f2f0e4; box-shadow: 0 12px 40px #000a; }
 .account-notice .account-choice { border-color: #ffffff30; }
+.player-name { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.player-name:hover, .player-name:focus-visible { text-decoration-style: solid; }
+.player-profile { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(380px, calc(100vw - 24px)); padding: 22px; border: 1px solid #ffffff30; border-radius: 12px; background: #131c1d; color: #f2f0e4; box-shadow: 0 16px 60px #000c; }
+.player-profile::backdrop { background: #000a; }
+.player-profile-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.player-profile-close:hover, .player-profile-close:focus-visible { background: #ffffff1a; }
+.player-profile-head { display: flex; align-items: center; gap: 14px; margin: 0 28px 16px 0; }
+.player-profile-head h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.player-profile-head p { margin: 2px 0 0; font-size: 13px; opacity: .8; }
+.player-profile-badge { display: grid; place-items: center; color: #d8b56a; }
+.player-profile dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+.player-profile dl div { padding: 10px; border: 1px solid #ffffff22; border-radius: 8px; }
+.player-profile dt { font-size: 11px; opacity: .7; }
+.player-profile dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+.account-panel form.account-find { display: flex; gap: 8px; align-items: end; margin: 0; }
+.account-find label { flex: 1; }
+.account-check { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; font-weight: 400 !important; }
+.account-check input { min-height: 0; width: 16px; height: 16px; padding: 0; }

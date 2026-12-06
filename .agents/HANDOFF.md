@@ -19291,3 +19291,25 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   time) that a profiled rerun did not: there every `addDrop` was under 2.5 ms.
   Other sessions were using the machine. Not attributed.
 - Checked: `pnpm test`, `pnpm typecheck`.
+
+## 2026-12-06 Account names in rooms, and player profiles
+
+- On request: first slice of the multiplayer account plan the owner agreed
+  (identity in rooms, profiles; then friends with block and recent players;
+  presence and lobby invites; clans last).
+- Rooms: the Worker resolves the session cookie (`sessionAccount`) and passes
+  `x-room-account` to `PublicRooms`; a signed-in member goes by the account
+  name with `account: true` in the ticket, roster and room summary
+  (`hostAccount`). `PublicLobby` drops the name field when signed in and marks
+  vouched names (`PlayerName`), which open the profile.
+- Profiles: `GET /api/account/profile?name=` (public, exact name, rate-limited)
+  and `POST /api/account/profile {public}`; `profile_public` column, default
+  visible. `PlayerProfile` dialog on every route, `/?player=name` links,
+  Settings → Account → Profile. Level and XP are self-reported from the save.
+- Sign-in lock is now per name and network address (ten), with a hundred per
+  name overall, since names are public.
+- Verified: `pnpm test`, `pnpm typecheck`, `pnpm check:cloudflare`, and a
+  one-off Playwright run on local Wrangler: signed-in host, guest typing the
+  host's name gets no badge, profile from roster and from a link, hidden
+  profile refused. Not checked: a phone, the in-match scoreboard (names there
+  are unchanged and unmarked), production.

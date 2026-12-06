@@ -3,14 +3,14 @@ import { cleanLanName, cleanRoomCode, type LanPeer, type LanSession } from './la
 
 export interface PublicRoom {
   code: string; title: string; host: string; players: number; maxPlayers: number;
-  locked: boolean; createdAt: number; build: string; map: string; mode: string;
+  locked: boolean; createdAt: number; build: string; map: string; mode: string; hostAccount?: boolean;
 }
 export const ROOM_BUILD: string = import.meta.env.VITE_ROOM_BUILD || 'development';
 const API = '/api/rooms', PROTOCOL = 1, MAX_PACKET = 48 * 1024;
-interface Ticket { code: string; id: string; token: string; hostId: string; role: 'host' | 'guest' }
+interface Ticket { code: string; id: string; token: string; hostId: string; role: 'host' | 'guest'; name?: string; account?: boolean }
 export async function roomApi<T>(path = '', body?: unknown): Promise<T> {
   const response = await fetch(API + path, {
-    method: body === undefined ? 'GET' : 'POST', cache: 'no-store',
+    method: body === undefined ? 'GET' : 'POST', cache: 'no-store', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10_000),
   });
@@ -38,7 +38,8 @@ export function connectRoom(ticket: Ticket, name: string, signal?: AbortSignal):
       if (socket?.readyState === WebSocket.OPEN) try { socket.send(JSON.stringify({ kind })); } catch { /* Close/heartbeat recovers the socket. */ }
     };
     const session: LanSession = {
-      id: ticket.id, name: cleanLanName(name), role: ticket.role, transport: 'public',
+      // The server's word on the name: a signed-in player's account name replaces what was typed.
+      id: ticket.id, name: cleanLanName(typeof ticket.name === 'string' ? ticket.name : name), role: ticket.role, transport: 'public', ...(ticket.account === true ? { account: true } : {}),
       // A recoverable socket interruption preserves the logical room and actors.
       isConnected: () => ready && !closed,
       send(payload, to) {
@@ -91,7 +92,7 @@ export function connectRoom(ticket: Ticket, name: string, signal?: AbortSignal):
         if (packet?.kind === 'pong') return;
         if (packet?.kind === 'closed') { fail(packet.reason || 'Host left. The room is closed.'); return; }
         if (packet?.kind === 'roster' && Array.isArray(packet.peers)) {
-          peers = packet.peers.slice(0, 4).filter((peer: LanPeer) => peer && typeof peer.id === 'string' && typeof peer.name === 'string' && peer.id !== ticket.id).map((peer: LanPeer) => ({ id: peer.id, name: cleanLanName(peer.name) }));
+          peers = packet.peers.slice(0, 4).filter((peer: LanPeer) => peer && typeof peer.id === 'string' && typeof peer.name === 'string' && peer.id !== ticket.id).map((peer: LanPeer) => ({ id: peer.id, name: cleanLanName(peer.name), ...(peer.account === true ? { account: true } : {}) }));
           // Host is always first; arena-runtime derives its authority from this list.
           peers.sort((a, b) => Number(b.id === ticket.hostId) - Number(a.id === ticket.hostId));
           if (ticket.role === 'host' || peers.some(peer => peer.id === ticket.hostId)) {

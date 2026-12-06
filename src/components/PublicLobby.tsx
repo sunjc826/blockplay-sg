@@ -10,6 +10,8 @@ import { createPublicRoom, joinPublicRoom, listPublicRooms, ROOM_BUILD, type Pub
 import type { LanSession } from '../game/lan-peer';
 import { HAS_PUBLIC_ROOMS } from '../lib/deployment';
 import { ROUTE_PATHS } from '../lib/routes';
+import { useAccount } from '../lib/account';
+import { PlayerName } from './PlayerProfile';
 import './lan-lobby.css';
 import './public-lobby.css';
 
@@ -22,7 +24,8 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
   const joining = !match;
   const [rooms, setRooms] = useState<PublicRoom[]>([]), [listError, setListError] = useState(''), [loading, setLoading] = useState(true);
   const [name, setName] = useState('Operator'), [title, setTitle] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(() => joining ? invitedRoom() : '');
-  const [session, setSession] = useState<LanSession | null>(null), [peers, setPeers] = useState<{ id: string; name: string }[]>([]);
+  const [session, setSession] = useState<LanSession | null>(null), [peers, setPeers] = useState<{ id: string; name: string; account?: boolean }[]>([]);
+  const account = useAccount();
   const [connected, setConnected] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [resolved,setResolved]=useState<ArenaMatch>(),[presence,setPresence]=useState<Record<string,RoomPresence>>({});
   const root=useRef<HTMLElement>(null);
@@ -93,13 +96,15 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
         {!session && <>
           {match && <MatchSummary match={match} />}
           {!HAS_PUBLIC_ROOMS && <p className="match-choice-hint">Online rooms are unavailable in this build.</p>}
-          <label className="lan-field"><span>Your name</span><input autoComplete="nickname" maxLength={20} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>
+          {account.name
+            ? <p className="match-choice-hint" data-room-account>Playing as <strong>{account.name}</strong>, your account. Other players see that you are signed in.</p>
+            : <label className="lan-field"><span>Your name</span><input autoComplete="nickname" maxLength={20} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>}
           {joining && <>
             <label className="lan-field"><span>Room code</span><input ref={roomCode} className="lan-code-input" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={6} value={code} disabled={busy} placeholder="ABC123" onChange={event => { setCode(event.target.value.replace(/[^a-f0-9]/gi, '').toUpperCase()); setError(''); }} onKeyDown={event => { if (event.key === 'Enter') void connect(); }} /></label>
             <label className="lan-field"><span>Password <small>If the room is locked</small></span><input ref={roomPassword} type="password" autoComplete="current-password" maxLength={64} value={password} disabled={busy} onChange={event => setPassword(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void connect(); }} /></label>
           </>}
           {match && <details className="public-options"><summary>Room name &amp; password <LockKeyhole size={15} /></summary>
-            <label className="lan-field"><span>Room name <small>Optional</small></span><input maxLength={40} value={title} disabled={busy} placeholder={`${name.trim() || 'Operator'}'s room`} onChange={event => setTitle(event.target.value)} /></label>
+            <label className="lan-field"><span>Room name <small>Optional</small></span><input maxLength={40} value={title} disabled={busy} placeholder={`${account.name || name.trim() || 'Operator'}'s room`} onChange={event => setTitle(event.target.value)} /></label>
             <label className="lan-field"><span>Password <small>Optional · 4–64 characters</small></span><input type="password" autoComplete="new-password" maxLength={64} value={password} disabled={busy} onChange={event => setPassword(event.target.value)} /></label>
           </details>}
         </>}
@@ -128,13 +133,13 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
           {listError && <p className="lan-error" role="status">{listError}</p>}
           {!loading && !listError && !rooms.length && <p className="match-choice-hint">No rooms are listed right now. You can still enter a room code.</p>}
           <ul className="public-rooms">{rooms.map(room => <li key={room.code} data-room-code={room.code}>
-            <div><strong>{room.locked && <LockKeyhole size={14} aria-label="Password protected" />} {room.title}</strong><span>{room.host} · {room.map} · {room.mode}</span><small>{room.locked ? 'Password required' : 'Open room'}</small></div>
+            <div><strong>{room.locked && <LockKeyhole size={14} aria-label="Password protected" />} {room.title}</strong><span><PlayerName name={room.host} account={room.hostAccount} /> · {room.map} · {room.mode}</span><small>{room.locked ? 'Password required' : 'Open room'}</small></div>
             <div className="public-room-action"><span><Users size={14} /> {room.players}/{room.maxPlayers}</span>
               <button className="lan-secondary" aria-label={room.players >= room.maxPlayers || room.build !== ROOM_BUILD ? undefined : `Select ${room.title}`} disabled={busy || room.players >= room.maxPlayers || room.build !== ROOM_BUILD} onClick={() => selectRoom(room)}>{room.players >= room.maxPlayers ? 'Full' : room.build !== ROOM_BUILD ? 'Reload to join' : 'Select'}</button>
             </div>
           </li>)}</ul>
         </section>}
-    </div>{session && <aside className="lan-sidebar"><div className="lan-roster"><div className="lan-roster-heading"><h3>Human players <span>{1 + peers.length}/4</span></h3><Users size={18} /></div><ul><li><span className="public-player-avatar">{name.slice(0, 1).toUpperCase()}</span><div><strong>{name} <small>YOU</small></strong><span>{session.role==='host'?'Host · ':''}{presence[session.id]??'In room'}</span></div><Check size={17} /></li>{peers.map(peer => <li key={peer.id}><span className="public-player-avatar">{peer.name.slice(0, 1).toUpperCase()}</span><div><strong>{peer.name}</strong><span>{session.role==='guest'&&peer.id===session.getPeers()[0]?.id?'Host · ':''}{presence[peer.id]??'In room'}</span></div><Check size={17} /></li>)}</ul>{!peers.length && <p>Waiting for friends. You can start now; they can join during the match.</p>}</div></aside>}</div>
+    </div>{session && <aside className="lan-sidebar"><div className="lan-roster"><div className="lan-roster-heading"><h3>Human players <span>{1 + peers.length}/4</span></h3><Users size={18} /></div><ul><li><span className="public-player-avatar">{session.name.slice(0, 1).toUpperCase()}</span><div><strong><PlayerName name={session.name} account={session.account} /> <small>YOU</small></strong><span>{session.role==='host'?'Host · ':''}{presence[session.id]??'In room'}</span></div><Check size={17} /></li>{peers.map(peer => <li key={peer.id}><span className="public-player-avatar">{peer.name.slice(0, 1).toUpperCase()}</span><div><strong><PlayerName name={peer.name} account={peer.account} /></strong><span>{session.role==='guest'&&peer.id===session.getPeers()[0]?.id?'Host · ':''}{presence[peer.id]??'In room'}</span></div><Check size={17} /></li>)}</ul>{!peers.length && <p>Waiting for friends. You can start now; they can join during the match.</p>}</div></aside>}</div>
     <footer className="lan-footer"><details className="public-room-help"><summary>How rooms work</summary><p>The host runs the match. Switching apps holds your room for up to five minutes; return to reconnect. Share room passwords separately from invite links.</p></details></footer>
   </section>;
 }

@@ -158,3 +158,13 @@ it.each(['invalid','__proto__','constructor',null,42,['marina-gardens'],{}].map(
   const {directory}=await setup();
   expect((await directory.fetch(request('',{name:'Host',protocol:1,build:'test',match:{mode:'free-for-all',area}}))).status).toBe(400);
 });
+
+it('names a signed-in player by the account the Worker vouches for, and a guest by what they typed', async () => {
+  const { directory, create } = await setup(), { room, ticket } = await create();
+  expect(ticket).toMatchObject({ name: 'Host', account: false });
+  const join = async headers => (await directory.fetch(request(`/${room.code}/join`, { name: 'Typed', protocol: 1, build: 'test' }, headers))).json();
+  expect(await join({ 'x-room-account': 'Ah_Beng' })).toMatchObject({ name: 'Ah_Beng', account: true });
+  expect(await join({ 'x-room-account': '<b>not a name</b>' })).toMatchObject({ name: 'Typed', account: false });
+  expect(room.members.map(({ name, account }) => [name, !!account])).toEqual([['Host', false], ['Ah_Beng', true], ['Typed', false]]);
+  expect(directory.summary(room)).toMatchObject({ host: 'Host', hostAccount: false });
+});

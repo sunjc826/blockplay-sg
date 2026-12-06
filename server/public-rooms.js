@@ -49,7 +49,7 @@ export class PublicRooms {
   save() { return this.ctx.storage.put('rooms', [...this.rooms]); }
   sockets(code) { return this.ctx.getWebSockets(code); }
   summary(room) {
-    return { code: room.code, title: room.title, host: room.members[0].name, players: room.members.length, maxPlayers: MAX_PLAYERS, locked: !!room.passwordHash, createdAt: room.createdAt, build: room.build, map: ['hardpoint','team-deathmatch','free-for-all'].includes(room.match?.mode) && Object.hasOwn(ARENA_CATALOG,room.match.area) ? ARENA_CATALOG[room.match.area].name : 'Marina Bay', mode: room.match?.mode==='hardpoint'?'Hardpoint':room.match?.mode==='team-deathmatch' ? 'Team Deathmatch' : 'Free for all' };
+    return { code: room.code, title: room.title, host: room.members[0].name, hostAccount: !!room.members[0].account, players: room.members.length, maxPlayers: MAX_PLAYERS, locked: !!room.passwordHash, createdAt: room.createdAt, build: room.build, map: ['hardpoint','team-deathmatch','free-for-all'].includes(room.match?.mode) && Object.hasOwn(ARENA_CATALOG,room.match.area) ? ARENA_CATALOG[room.match.area].name : 'Marina Bay', mode: room.match?.mode==='hardpoint'?'Hardpoint':room.match?.mode==='team-deathmatch' ? 'Team Deathmatch' : 'Free for all' };
   }
   limited(key, max, windowMs = 60_000) {
     const now = Date.now();
@@ -60,7 +60,7 @@ export class PublicRooms {
   }
   send(socket, packet) { try { socket.send(JSON.stringify(packet)); } catch { /* Close callback handles a broken connection. */ } }
   roster(room) {
-    const peers = room.members.filter(member => member.connected).map(({ id, name }) => ({ id, name }));
+    const peers = room.members.filter(member => member.connected).map(({ id, name, account }) => ({ id, name, ...(account ? { account: true } : {}) }));
     for (const socket of this.sockets(room.code)) this.send(socket, { kind: 'roster', peers });
   }
   closeRoom(room, reason = 'Host left. The room is closed.') {
@@ -105,7 +105,9 @@ export class PublicRooms {
         }
         if (body.protocol !== ROOM_PROTOCOL || typeof body.build !== 'string' || !/^[a-zA-Z0-9.-]{1,80}$/.test(body.build)) return json({ error: 'Update the game before joining multiplayer.' }, 409);
         if (body.password !== undefined && (typeof body.password !== 'string' || body.password.length > 64)) return json({ error: 'Passwords must be at most 64 characters.' }, 400);
-        const name = clean(body.name, 20, 'Recruit'), password = body.password || '';
+        // A signed-in player goes by their account name, which the Worker vouches for; a guest by what they typed.
+        const signedIn = request.headers.get('x-room-account') || '', account = /^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/.test(signedIn);
+        const name = account ? signedIn : clean(body.name, 20, 'Recruit'), password = body.password || '';
         if (creating && password && password.length < 4) return json({ error: 'Use at least 4 characters for a room password.' }, 400);
         let room;
         if (creating) {
@@ -125,10 +127,10 @@ export class PublicRooms {
           if (room.passwordHash && await passwordHash(password, room.salt) !== room.passwordHash) return json({ error: 'Incorrect room password.' }, 403);
         }
         const token = random() + random(), id = random();
-        const member = { id, name, tokenHash: await hash(token), connected: false, expiresAt: Date.now() + RESERVATION_MS };
+        const member = { id, name, ...(account ? { account: true } : {}), tokenHash: await hash(token), connected: false, expiresAt: Date.now() + RESERVATION_MS };
         room.members.push(member); if (creating) room.hostId = id;
         await this.save(); await this.ctx.storage.setAlarm(Date.now() + 15_000);
-        return json({ code: room.code, id, token, hostId: room.hostId, role: creating ? 'host' : 'guest' }, 201);
+        return json({ code: room.code, id, token, hostId: room.hostId, role: creating ? 'host' : 'guest', name, account }, 201);
       } finally { await this.save(); await this.ctx.storage.put('rates', [...this.rates]); }
     });
   }

@@ -1,7 +1,10 @@
-export interface LanPeer { id: string; name: string }
+/** `account`: the room server vouches that `name` is the player's signed-in account. */
+export interface LanPeer { id: string; name: string; account?: boolean }
 export interface LanSession {
   id: string; role: 'host' | 'guest' | 'solo'; name: string;
   transport?: 'public';
+  /** `name` is the signed-in account, confirmed by the room server. */
+  account?: boolean;
   isConnected?(): boolean;
   send(payload: unknown, to?: string): void;
   subscribe(handler: (from: string, payload: unknown) => void): () => void;
