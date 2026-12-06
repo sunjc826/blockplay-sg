@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { ARMORY_CATALOG, itemById } from './armory-catalog';
 import { createProfile, equip, purchase, resolveLoadout, restoreProfile } from './armory-state';
 import { equipmentMovement } from './fps-encumbrance';
-import { activePalette, advanceVision, cloudOpacity, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, visibleShare, visionFootprint, visionFigures, visionGain, visionStrain, nvgAimingActive, VISION_DEVICES, VISION_MOUNT_SECONDS } from './vision-devices';
-import { createThermalMaterials, thermalProperties } from './fps-vision';
+import { activePalette, advanceVision, cloudOpacity, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, tubeGain, visibleShare, visionFootprint, visionFigures, visionGain, visionOverload, visionStrain, nvgAimingActive, VISION_DEVICES, VISION_MOUNT_SECONDS } from './vision-devices';
+import { boostedSky, createThermalMaterials, thermalProperties, tubeCurve } from './fps-vision';
+import { acesFilmic, inverseAcesFilmic } from './district-look';
+import { dayLighting } from './world-lighting';
 
 const tubes = ['nvg-gen1', 'nvg-gen2', 'nvg-gen3'].map(id => VISION_DEVICES[id]);
 const cores = ['thermal-t1', 'thermal-t2'].map(id => VISION_DEVICES[id]);
@@ -66,14 +68,49 @@ it('uses NV aiming only with a lowered, powered intensifier and restores it for 
 });
 
 describe('vision gain', () => {
-  it('holds a tube near 1 by day and opens to its rated gain at night or in a blackout', () => {
+  it('opens a tube to its rated gain at night or in a blackout, holds it back at dusk, and cannot close it much below half by day', () => {
     for (const spec of tubes) {
-      expect(visionGain(spec, 0)).toBe(1);
+      expect(visionGain(spec, 0)).toBeCloseTo(1 + (spec.gain - 1) * .45);
       expect(visionGain(spec, 1)).toBeCloseTo(spec.gain);
       expect(visionGain(spec, .5, 1)).toBeCloseTo(spec.gain);
       expect(visionStrain(spec, visionGain(spec, 1))).toBeCloseTo(1);
+      const dusk = visionGain(spec, dayLighting(18.75).shift);
+      expect(dusk).toBeLessThan(1 + (spec.gain - 1) * .4); expect(dusk).toBeGreaterThan(1);
     }
     expect(visionGain(cores[0], 1)).toBe(1);
+  });
+  it('gets most of the gain at night as real light, and all of it from the curve by day', () => {
+    for (const spec of tubes) {
+      const night = tubeGain(spec, 1), day = tubeGain(spec, 0);
+      expect(night.exposure).toBeCloseTo(spec.gain ** .7); expect(night.exposure * night.curve).toBeCloseTo(spec.gain);
+      expect(day.exposure).toBe(1); expect(day.curve).toBeCloseTo(visionGain(spec, 0));
+    }
+    expect(tubeGain(cores[1], 1)).toEqual({ exposure: 1, curve: 1 });
+  });
+  it('lifts black by the curve gain and leaves white where it is', () => {
+    for (const gain of [1, 3.3, 5.5, 30]) {
+      const k = tubeCurve(gain), curve = (l: number) => Math.log1p(k * l) / Math.log1p(k);
+      expect(curve(1e-5) / 1e-5).toBeCloseTo(gain, 1);
+      expect(curve(1)).toBeCloseTo(1);
+    }
+  });
+  it('raises a clear-colour sky so the uncovered eye\'s re-exposure hands it back', () => {
+    for (const hex of ['#101827', '#5d5f86', '#b9dcea']) {
+      const sky = new THREE.Color(hex), raised = boostedSky(sky, 4);
+      expect(raised.r + raised.g + raised.b).toBeGreaterThan(sky.r + sky.g + sky.b);
+      const back = acesFilmic(inverseAcesFilmic([raised.r, raised.g, raised.b], 4), 1);
+      [sky.r, sky.g, sky.b].forEach((c, i) => expect(back[i]).toBeCloseTo(c, 2));
+    }
+  });
+  it('overloads a tube in daylight but not at dawn, dusk or night, and never a thermal core or IFF', () => {
+    const at = (hour: number) => dayLighting(hour).shift;
+    for (const spec of tubes) {
+      expect(visionOverload(spec, at(13))).toBe(1);
+      expect(visionOverload(spec, at(9.5))).toBeGreaterThan(.9);
+      for (const hour of [7.25, 18.75, 22.5]) expect(visionOverload(spec, at(hour)), String(hour)).toBe(0);
+      expect(visionOverload(spec, at(13), 2)).toBe(0);
+    }
+    expect(visionOverload(cores[1], 0)).toBe(0); expect(visionOverload(VISION_DEVICES['iff-1'], 0)).toBe(0);
   });
   it('lets a thermal core see through most of a smoke cloud', () => {
     expect(cloudOpacity(1, true)).toBeLessThan(cloudOpacity(1, false) * .5);
@@ -124,6 +161,28 @@ describe('vision state', () => {
     toggleVision(reduced, spec); advanceVision(reduced, spec, .01, true); expect(reduced).toMatchObject({ mount: 0, fading: 0 });
     // A restored checkpoint starts with the device already down and lit.
     expect(createVisionState(true)).toMatchObject({ mount: 1, warm: 1, fading: 0 });
+  });
+  it('trips a tube off in daylight after its cut-out time, and trips a better tube later', () => {
+    const lit = (spec: typeof tubes[number]) => { const state = createVisionState(); toggleVision(state, spec); advanceVision(state, spec, VISION_MOUNT_SECONDS + spec.warmup); return state; };
+    for (const spec of tubes) {
+      const state = lit(spec);
+      expect(state.on).toBe(true); expect(state.tripped).toBe(false);
+      advanceVision(state, spec, spec.cutoff! * .9, false, 1); expect(state.on).toBe(true);
+      advanceVision(state, spec, spec.cutoff! * .2, false, 1);
+      // Its picture dies on the phosphor like any switch-off, and it says why.
+      expect(state).toMatchObject({ on: false, tripped: true, fading: 1 });
+      // Switched straight back on, it has not cooled down and trips sooner.
+      toggleVision(state, spec); expect(state.tripped).toBe(false);
+      advanceVision(state, spec, VISION_MOUNT_SECONDS + spec.warmup, false, 1);
+      expect(state.on).toBe(false); expect(state.tripped).toBe(true);
+    }
+    expect(tubes[2].cutoff).toBeGreaterThan(tubes[0].cutoff!);
+    // At night, or with the tube switched to IFF only, nothing builds up.
+    const night = lit(tubes[2]); advanceVision(night, tubes[2], 60, false, 0); expect(night.on).toBe(true); expect(night.glare).toBe(0);
+    const reader = VISION_DEVICES['nvg-iff'], iff = createVisionState(); toggleVision(iff, reader); cycleVisionPalette(iff, reader);
+    advanceVision(iff, reader, 30, false, 1); expect(iff.on).toBe(true); expect(iff.glare).toBe(0);
+    // A thermal core and the IFF goggles work in daylight.
+    for (const spec of [cores[0], VISION_DEVICES['iff-1']]) { const state = createVisionState(); toggleVision(state, spec); advanceVision(state, spec, 30, false, 1); expect(state.on).toBe(true); }
   });
   it('cycles palettes only on a core that has them, and walks them on the touch button', () => {
     const state = createVisionState();

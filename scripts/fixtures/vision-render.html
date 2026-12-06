@@ -17,13 +17,16 @@ let world, camera, atmosphere, lights, region, createAtmosphere, exposureBakeMs 
 if (chart) {
   world = { scene: new THREE.Scene() };
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  // Tone-mapped like scenery at moonlit-ground levels, so a lit tube's extra exposure reaches it and the uncovered eye's re-exposure undoes it.
   world.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
     uniforms: { chartLevel: {value: -1} },
     fragmentShader: `varying vec2 vUv; uniform float chartLevel; void main(){
       vec2 grid=step(vec2(0.14),fract(vUv*vec2(32.,24.)));
       float value=chartLevel<0.0 ? 0.16+0.34*grid.x*grid.y : chartLevel;
-      gl_FragColor=vec4(vec3(value),1.);
+      gl_FragColor=vec4(vec3(value*0.12),1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }`,
   })));
 } else {

@@ -251,7 +251,7 @@ import { createWorldOcclusion } from './world-occlusion';
 import { createViewmodelOcclusion } from './viewmodel-occlusion';
 import { createVisionSystem } from './fps-vision';
 import { waterSplashExposure, createLensEffects } from './fps-lens';
-import { activePalette, advanceVision, iffActive, iffOnly, nvgAimingActive, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, VISION_MOUNT_SECONDS, visionViews, type ThermalPalette, type VisionKind, type VisionSpec } from './vision-devices';
+import { activePalette, advanceVision, iffActive, iffOnly, nvgAimingActive, createVisionState, cycleVisionPalette, stepVisionButton, toggleVision, VISION_MOUNT_SECONDS, visionOverload, visionViews, type ThermalPalette, type VisionKind, type VisionSpec } from './vision-devices';
 
 /** How many passive bots walk a training district. */
 export const PASSIVE_BOT_COUNT = 6;
@@ -408,7 +408,7 @@ export interface FpsHud {
   mapExpanded: boolean;
   objectiveHints: boolean; objectiveMarkers: ObjectiveHint[];
   /** The worn night-vision or thermal device, if any, and what it is doing. */
-  vision: { name: string; kind: VisionKind; generation: number; iff: boolean; iffOnly: boolean; on: boolean; palette: ThermalPalette | ''; palettes: number; warm: number; calibrating: boolean } | null;
+  vision: { name: string; kind: VisionKind; generation: number; iff: boolean; iffOnly: boolean; on: boolean; palette: ThermalPalette | ''; palettes: number; warm: number; calibrating: boolean; overload: boolean; tripped: boolean } | null;
   /** Selected variable-scope power; fixed optics have no adjustment controls. */
   scopeZoom: ScopeZoom | null;
   /** The weapon in hand's laser (B) and light (L), and its offset dot (X cants onto it). */
@@ -2339,7 +2339,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function visionHud(): FpsHud['vision'] {
     const worn = equipment.vision; if (!worn) return null;
     return { name: worn.name, kind: worn.spec.kind, generation: worn.spec.generation, iff: !!worn.spec.iff, iffOnly: iffOnly(worn.spec, visionState), on: visionState.on, palette: activePalette(visionState, worn.spec),
-      palettes: visionViews(worn.spec), warm: visionState.warm, calibrating: visionState.calibrating > 0 };
+      palettes: visionViews(worn.spec), warm: visionState.warm, calibrating: visionState.calibrating > 0,
+      overload: visionState.on && visionState.glare > .05 && visionOverload(worn.spec, atmosphere.light.lighting.shift, blackout) > 0, tripped: visionState.tripped };
   }
   /** N: the worn device on or off. J: the next thermal palette. The touch button walks both (see vision-devices). */
   function useVision(step: 'toggle' | 'palette' | 'button') {
@@ -5606,7 +5607,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (drawWorld) shoulderMotion.render(rig, shoulderPose, () => firearmShake.render(camera, viewCamera, firingVibration, () => {
       // Prepare tube gain or thermal materials before rendering the scene.
       const visionSpec = equipment.vision?.spec;
-      advanceVision(visionState, visionSpec, realDt, !!motionPreference?.matches);
+      const visionWasOn = visionState.on;
+      advanceVision(visionState, visionSpec, realDt, !!motionPreference?.matches, visionOverload(visionSpec, atmosphere.light.lighting.shift, blackout));
+      // Too much light: the tube's bright-source protection switched it off.
+      if (visionWasOn && !visionState.on && visionSpec) { visionSound('off', visionSpec); publish(); }
       const look = visionSpec?.kind === 'nvg' && hud.phase === 'playing' && !motionPreference?.matches && !overviewActive()
         ? { yaw, pitch } : undefined;
       renderer.toneMappingExposure = vision.begin(visionSpec, visionState, { dt: realDt, lighting: atmosphere.light.lighting, blackout, exposure: renderer.toneMappingExposure, look });

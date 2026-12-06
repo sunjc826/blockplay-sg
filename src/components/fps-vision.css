@@ -13,3 +13,6 @@
 .fps-vision-chip[data-vision=iff][data-on] { border-color:#ffffff66 }
 .fps-vision-chip[data-vision=iff][data-on] i { background:#fff; box-shadow:0 0 6px #fff }
 .fps-vision-chip[data-iff][data-on] i { background:linear-gradient(90deg,#ff3b30 50%,#3dff6e 50%); box-shadow:0 0 6px #ffffff88 }
+/* A tube in too much light, or one its bright-source protection has switched off. */
+.fps-vision-chip[data-alarm] { opacity:1; border-color:#ffc86b99 }
+.fps-vision-chip[data-alarm] b { color:#ffd58a }

@@ -7,6 +7,11 @@
  * into a halo that hides whatever stands under it. A third-generation
  * white-phosphor tube is wide, clean and quick to light.
  *
+ * No tube is for daylight. Its brightness control cannot turn the gain down
+ * far enough, so the picture blooms to white and its bright-source protection
+ * switches it off after a couple of seconds; better tubes hold on a little
+ * longer. Switched back on in daylight, it trips again.
+ *
  * Thermal sees heat rather than light, so it works the same at noon and at
  * midnight and finds people in shadow, but it cannot read a sign, does not see
  * through glass, and a cheap core is coarse and freezes to recalibrate.
@@ -27,7 +32,11 @@ export interface VisionSpec {
   kind: VisionKind;
   /** Generation as sold, shown on the HUD: tubes 1–3, thermal cores 1–2. */
   generation: number;
-  /** NVG only: the most the tube multiplies the scene's light by, in full dark. Thermal is 1. */
+  /**
+   * NVG only: what the tube multiplies the darkest shadows by, in full dark.
+   * Its response is logarithmic, so brighter parts of the scene are lifted
+   * less and a lamp stays paler than the street round it. Thermal is 1.
+   */
   gain: number;
   /** Grain at full gain, 0–1. A tube grows noisier as its gain rises. */
   noise: number;
@@ -55,6 +64,8 @@ export interface VisionSpec {
   calibration?: { every: number; hold: number };
   /** Boxes friend, foe and neutral within this many metres in line of sight. */
   iff?: { range: number };
+  /** NVG only: seconds of full daylight before the bright-source protection switches the tube off. */
+  cutoff?: number;
 }
 
 export const PALETTE_LABELS: Record<ThermalPalette, string> = { 'white-hot': 'WHT', 'black-hot': 'BLK', ironbow: 'IRON' };
@@ -64,10 +75,10 @@ export const PALETTE_LABELS: Record<ThermalPalette, string> = { 'white-hot': 'WH
  * what the device does to the picture.
  */
 export const VISION_DEVICES: Readonly<Record<string, VisionSpec>> = {
-  'nvg-gen1': { kind: 'nvg', generation: 1, gain: 4.4, noise: .42, aperture: .62, blur: .42, halo: .78, phosphor: '#7dff6e', distortion: .38, rows: 0, detail: 0, palettes: [], warmup: 1.4, shutdown: .9 },
-  'nvg-gen2': { kind: 'nvg', generation: 2, gain: 5.2, noise: .32, aperture: .72, blur: .28, halo: .6, phosphor: '#8dff9a', distortion: .2, rows: 0, detail: 0, palettes: [], warmup: .8, shutdown: .6 },
-  'nvg-gen3': { kind: 'nvg', generation: 3, gain: 7.5, noise: .13, aperture: .89, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .35, shutdown: .35 },
-  'nvg-iff': { kind: 'nvg', generation: 3, gain: 7.5, noise: .13, aperture: .89, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .45, shutdown: .35, iff: { range: 120 } },
+  'nvg-gen1': { kind: 'nvg', generation: 1, gain: 11, cutoff: 1.6, noise: .42, aperture: .62, blur: .42, halo: .78, phosphor: '#7dff6e', distortion: .38, rows: 0, detail: 0, palettes: [], warmup: 1.4, shutdown: .9 },
+  'nvg-gen2': { kind: 'nvg', generation: 2, gain: 17, cutoff: 2.1, noise: .32, aperture: .72, blur: .28, halo: .6, phosphor: '#8dff9a', distortion: .2, rows: 0, detail: 0, palettes: [], warmup: .8, shutdown: .6 },
+  'nvg-gen3': { kind: 'nvg', generation: 3, gain: 30, cutoff: 2.6, noise: .13, aperture: .89, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .35, shutdown: .35 },
+  'nvg-iff': { kind: 'nvg', generation: 3, gain: 30, cutoff: 2.6, noise: .13, aperture: .89, blur: .06, halo: .32, phosphor: '#e2f1ff', distortion: .05, rows: 0, detail: 0, palettes: [], warmup: .45, shutdown: .35, iff: { range: 120 } },
   'iff-1': { kind: 'iff', generation: 1, gain: 1, noise: 0, aperture: 9, blur: 0, halo: 0, phosphor: '#ffffff', distortion: 0, rows: 0, detail: 0, palettes: [], warmup: .5, shutdown: .2, iff: { range: 80 } },
   'thermal-t1': { kind: 'thermal', generation: 1, gain: 1, noise: .3, aperture: .76, blur: .3, halo: .55, phosphor: '#e3eadf', distortion: .12, rows: 160, detail: .25, palettes: ['white-hot'], warmup: 1.8, shutdown: .55, calibration: { every: 26, hold: .4 } },
   'thermal-t2': { kind: 'thermal', generation: 2, gain: 1, noise: .1, aperture: .98, blur: .08, halo: .3, phosphor: '#ffffff', distortion: 0, rows: 360, detail: .7, palettes: ['white-hot', 'black-hot', 'ironbow'], warmup: .9, shutdown: .45 },
@@ -107,8 +118,12 @@ export interface VisionState {
   fading: number;
   /** Seconds until the next calibration freeze, and what is left of the current one. */
   untilCalibration: number; calibrating: number;
+  /** How close a tube's bright-source protection is to switching it off, 0–1. Drains while it is dark or off. */
+  glare: number;
+  /** The tube switched itself off in too much light, and has not been switched on since. */
+  tripped: boolean;
 }
-export const createVisionState = (on = false): VisionState => ({ on, palette: 0, tube: 1, warm: on ? 1 : 0, mount: on ? 1 : 0, fading: 0, untilCalibration: 0, calibrating: 0 });
+export const createVisionState = (on = false): VisionState => ({ on, palette: 0, tube: 1, warm: on ? 1 : 0, mount: on ? 1 : 0, fading: 0, untilCalibration: 0, calibrating: 0, glare: 0, tripped: false });
 
 /** How many views J steps through: a core's palettes, a tube with a reader's two modes, otherwise one. */
 export const visionViews = (spec: VisionSpec | undefined) =>
@@ -127,6 +142,7 @@ export function toggleVision(state: VisionState, spec: VisionSpec | undefined) {
   state.on = !!spec && !state.on;
   state.fading = was && !state.on && state.mount >= 1 && state.warm > 0 && (spec?.kind !== 'nvg' || state.tube > 0) ? 1 : 0;
   if (state.on) { state.warm = 0; state.tube = tubeWanted(spec, state); }
+  state.tripped = false;
   state.calibrating = 0;
   state.untilCalibration = spec?.calibration?.every ?? 0;
   return state.on;
@@ -149,13 +165,26 @@ export function stepVisionButton(state: VisionState, spec: VisionSpec | undefine
   state.palette = 0; return toggleVision(state, spec);
 }
 /**
+ * Fills or drains the bright-source protection by `dt` under `exposure` (0–1);
+ * returns whether it has tripped. It drains half as fast as it fills.
+ */
+function settleGlare(state: VisionState, spec: VisionSpec, dt: number, exposure: number) {
+  const cutoff = spec.cutoff ?? 0;
+  if (!cutoff) { state.glare = 0; return false; }
+  state.glare = exposure > 0 ? Math.min(1, state.glare + dt * exposure / cutoff) : Math.max(0, state.glare - dt / (cutoff * 2));
+  return state.glare >= 1;
+}
+/**
  * Moves the device on by `dt` seconds. Switched on, it swings down and powers
  * once it is in front of the eyes; switched off, its picture dies and then it
  * swings back up. `instant` (reduced motion) skips the swing and the dying.
+ * `overload` is `visionOverload` for the hour: a lit tube in too much light
+ * switches itself off (`tripped`) once its protection fills.
  */
-export function advanceVision(state: VisionState, spec: VisionSpec | undefined, dt: number, instant = false) {
-  if (!spec) { state.mount = 0; state.fading = 0; return; }
+export function advanceVision(state: VisionState, spec: VisionSpec | undefined, dt: number, instant = false, overload = 0) {
+  if (!spec) { state.mount = 0; state.fading = 0; state.glare = 0; return; }
   if (!state.on) {
+    settleGlare(state, spec, dt, 0);
     if (instant) { state.fading = 0; state.mount = 0; return; }
     if (state.fading > 0) { state.fading = Math.max(0, state.fading - dt / Math.max(.05, spec.shutdown)); return; }
     state.mount = Math.max(0, state.mount - dt / VISION_MOUNT_SECONDS);
@@ -177,6 +206,8 @@ export function advanceVision(state: VisionState, spec: VisionSpec | undefined, 
   // The calibration clock starts once the core is up, not partway through the frame that brings it up.
   const warming = state.warm < 1;
   state.warm = Math.min(1, state.warm + dt / Math.max(.05, spec.warmup));
+  // A tube still lighting up is not yet taking the full glare.
+  if (settleGlare(state, spec, dt, overload * state.tube * state.warm)) { toggleVision(state, spec); state.tripped = true; return; }
   state.calibrating = Math.max(0, state.calibrating - dt);
   if (!spec.calibration || warming) return;
   state.untilCalibration -= dt;
@@ -185,15 +216,43 @@ export function advanceVision(state: VisionState, spec: VisionSpec | undefined, 
 export const activePalette = (state: VisionState, spec: VisionSpec | undefined): ThermalPalette | '' =>
   spec?.kind === 'thermal' ? spec.palettes[state.palette % spec.palettes.length] ?? 'white-hot' : '';
 
+const darknessOf = (darkness: number, blackout: number) => Math.max(0, Math.min(1, darkness + blackout * .5));
+/** How far the brightness control has the tube open, 0–1: it reins the tube in through twilight and opens fully only once night has fallen. */
+const opening = (darkness: number, blackout: number) => darknessOf(darkness, blackout) ** 6;
 /**
- * How much the tube amplifies right now. Its automatic brightness control
- * holds it near 1 in daylight and opens it up as the light goes: `darkness` is
- * the hour's shift from day (0) to night (1), and a blackout darkens further.
+ * How far the light is beyond what a tube can take, 0–1: none through dawn,
+ * dusk and night, all of it from mid-morning to mid-afternoon. Thermal and IFF
+ * do not mind daylight.
+ */
+export function visionOverload(spec: VisionSpec | undefined, darkness: number, blackout = 0) {
+  if (spec?.kind !== 'nvg') return 0;
+  const t = Math.max(0, Math.min(1, (1 - darknessOf(darkness, blackout) - .25) / .4));
+  return t * t * (3 - 2 * t);
+}
+/**
+ * How much the tube amplifies the darkest shadows right now. Its automatic
+ * brightness control holds it back through twilight, so the picture stays
+ * usable at dawn and dusk, and opens it fully once night has fallen. Daylight
+ * is past the end of its range: the gain cannot close below about half its
+ * rating there, which is why daylight swamps the tube.
  */
 export function visionGain(spec: VisionSpec | undefined, darkness: number, blackout = 0) {
   if (spec?.kind !== 'nvg') return 1;
-  const dark = Math.max(0, Math.min(1, darkness + blackout * .5));
-  return 1 + (spec.gain - 1) * dark ** 1.3;
+  return 1 + (spec.gain - 1) * Math.max(opening(darkness, blackout), .45 * visionOverload(spec, darkness, blackout));
+}
+/** The share of a tube's gain (as a power) that is drawn as real light. */
+const LIGHT_SHARE = .7;
+/**
+ * How the tube's gain is made. Part is real light: the world is drawn brighter
+ * by `exposure` before the screen's dark end crushes it, which brings up
+ * shadows no curve over the finished picture could recover. The tube's
+ * response curve adds `curve` on top. By day there is no light to add, so the
+ * gain the brightness control cannot shed is all curve.
+ */
+export function tubeGain(spec: VisionSpec | undefined, darkness: number, blackout = 0) {
+  if (spec?.kind !== 'nvg') return { exposure: 1, curve: 1 };
+  const exposure = 1 + (spec.gain ** LIGHT_SHARE - 1) * opening(darkness, blackout);
+  return { exposure, curve: Math.max(1, visionGain(spec, darkness, blackout) / exposure) };
 }
 /** How hard the tube is working, 0–1, which is how noisy its picture is. */
 export const visionStrain = (spec: VisionSpec | undefined, gain: number) =>

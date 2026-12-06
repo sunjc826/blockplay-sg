@@ -63,7 +63,7 @@ try {
         const {data,width:w,height:h}=v.pixels();
         const radius=${aperture}*(thermal?Math.max(w,h):Math.min(w,h))/2;
         const centre=w/2+(thermal || dual ? 0 : .23*radius);
-        let missing=0,leaks=0,brightWall=0,interior=0,exterior=0;
+        let missing=0,leaks=0,brightWall=0,interior=0,exterior=0,drift=0;
         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
           const i=(y*w+x)*4, peak=Math.max(data[i],data[i+1],data[i+2]);
           const r=Math.hypot(Math.abs(x+.5-centre)-(dual ? .12*radius : 0),y+.5-h/2)/radius;
@@ -76,6 +76,7 @@ try {
             exterior++;
             const expected=thermal?0:base.data[i]*(dual ? .30 : 1);
             if(Math.abs(peak-expected)>2)leaks++;
+            drift+=peak-expected;
           }
         }
         // Change the scenery behind the mount. An attached arm occludes it all
@@ -94,12 +95,16 @@ try {
           }
           level.value=-1; v.draw(device,{noise:0});
         }
-        return {missing,leaks,brightWall,interior,exterior,armLeak,armSamples};
+        return {missing,leaks,brightWall,interior,exterior,armLeak,armSamples,drift:drift/Math.max(1,exterior)};
       })()`);
       assert(result.interior > 1000, 'chart includes the tube interior');
       assert.equal(result.missing, 0, `${device}: continuous phosphor across the interior including binocular overlap`);
       assert(result.exterior > 0, 'chart includes scenery beyond the housing');
-      assert.equal(result.leaks, 0, `${device}: peripheral brightness at ${width}x${height}`);
+      // A lit tube draws the world brighter and takes the uncovered eye back down through the tone curve.
+      // Antialiased edges blend in display space, so the odd edge pixel cannot round-trip exactly; the field must.
+      assert(result.leaks <= Math.max(2, result.exterior * .001), `${device}: peripheral brightness at ${width}x${height} (${result.leaks} pixels off)`);
+      // Within one 8-bit level: the round trip may move a grey level by a step, never the field.
+      assert(Math.abs(result.drift) < 1, `${device}: mean peripheral brightness unchanged at ${width}x${height} (${result.drift.toFixed(2)})`);
       if (!device.startsWith('thermal')) {
         assert(result.armSamples > 4, 'mount reaches above the lens');
         assert.equal(result.armLeak, 0, 'no gap between the upper housing and the brow');

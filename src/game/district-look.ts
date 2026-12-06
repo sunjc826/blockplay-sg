@@ -355,6 +355,22 @@ export function inverseAcesFilmic(c: Rgb, exposure: number): Rgb {
   return [Math.max(0, (1.76474 * v[0] - .67578 * v[1] - .08896 * v[2]) * s), Math.max(0, (-.14703 * v[0] + 1.16025 * v[1] - .01322 * v[2]) * s), Math.max(0, (-.03634 * v[0] - .16244 * v[1] + 1.19878 * v[2]) * s)];
 }
 
+/**
+ * GLSL: what a displayed linear colour becomes when the scene behind it is
+ * drawn `boost` times brighter, through three's ACES (`inverseAcesFilmic`,
+ * then `acesFilmic`). A night-vision tube raises the sky with it, and takes its
+ * uncovered eye's view back down with 1 / boost.
+ */
+export const ACES_BOOST_GLSL = /* glsl */`
+vec3 acesBoost(vec3 c, float boost) {
+  const mat3 outputInverse = mat3(vec3(0.64304, 0.05927, 0.00596), vec3(0.31119, 0.93144, 0.06393), vec3(0.04578, 0.00929, 0.93012));
+  const mat3 outputMatrix = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  vec3 y = clamp(outputInverse * clamp(c, 0.0, 0.985), 0.0, 1.01);
+  vec3 a = 1.0 - 0.983729 * y, b = 0.0245786 - 0.432951 * y, k = -(0.000090537 + 0.238081 * y);
+  vec3 v = (-b + sqrt(max(b * b - 4.0 * a * k, 0.0))) / (2.0 * a) * boost;
+  return clamp(outputMatrix * ((v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081)), 0.0, 1.0);
+}`;
+
 /** The grade on a tone-mapped linear colour. Mirrors `lookGrade` in the output pass. */
 export function gradeColor(c: Rgb, grade: ColorGrade): Rgb {
   if (grade.amount <= 0) return c;
@@ -695,6 +711,8 @@ void main() { vDir = position; vec4 clip = projectionMatrix * vec4(mat3(viewMatr
 const DOME_FRAGMENT = /* glsl */`
 ${LOOK_SKY_GLSL}
 ${GRADE_GLSL}
+${ACES_BOOST_GLSL}
+uniform float lookBoost;
 uniform vec4 lookCloud;
 uniform vec2 lookCloudShape;
 uniform float lookCloudOpacity;
@@ -732,6 +750,8 @@ void main() {
     colour = mix(colour, cloud.rgb / max(cloud.a, 1e-4), cloud.a * fade);
   }
   // Display colours, like the plain sky it replaces: never tone-mapped, graded only with the post chain's grade.
+  // While night vision draws the scene brighter, the sky comes up with the haze that fades into it.
+  if (lookBoost > 1.001) colour = acesBoost(colour, lookBoost);
   gl_FragColor = vec4(clamp(colour, 0.0, 1.0), 1.0);
   if (gradeAmount > 0.0) gl_FragColor.rgb = lookGrade(gl_FragColor.rgb);
   #include <colorspace_fragment>
@@ -763,6 +783,8 @@ export interface SkyDome {
   draw(renderer: THREE.WebGLRenderer, camera: THREE.Camera, grade: ColorGrade | null): void;
   /** The grade the in-scene dome carries: none on the plain one-render path. */
   setGrade(grade: ColorGrade | null): void;
+  /** How many times brighter than the hour's exposure the scene is being drawn (night vision); 1 normally. */
+  setBoost(boost: number): void;
 }
 
 /**
@@ -785,7 +807,7 @@ export function createDistrictLook(look: DistrictLook, options: { software?: boo
   };
   const grade = createGradeUniforms();
   const domeUniforms = { ...shared, lookZenith: v3(), lookHorizon: v3(), lookGround: v3(), lookSunGlow: v3(), lookDuskTint: v3(), ...grade.uniforms,
-    lookCloud: { value: new THREE.Vector4(0, 0, .3, 0) }, lookCloudShape: { value: new THREE.Vector2(look.clouds.height, look.clouds.cell) },
+    lookBoost: { value: 1 }, lookCloud: { value: new THREE.Vector4(0, 0, .3, 0) }, lookCloudShape: { value: new THREE.Vector2(look.clouds.height, look.clouds.cell) },
     lookCloudOpacity: { value: 1 }, lookCloudDetail: { value: options.software ? 0 : 1 }, lookCloudLit: v3(), lookCloudMid: v3(), lookCloudShade: v3() };
   const material = new THREE.ShaderMaterial({ name: 'district-sky', uniforms: domeUniforms, vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT,
     side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
@@ -805,6 +827,7 @@ export function createDistrictLook(look: DistrictLook, options: { software?: boo
   const skyDome: SkyDome = {
     mesh: dome,
     setGrade(g) { grade.set(g); },
+    setBoost(boost) { domeUniforms.lookBoost.value = boost; },
     draw(renderer, camera, g) {
       grade.set(g);
       const autoClear = renderer.autoClear; renderer.autoClear = false;

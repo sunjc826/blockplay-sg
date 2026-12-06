@@ -5,14 +5,23 @@ import * as THREE from 'three';
 import type { LightingState } from './world-lighting';
 import { isWaterObject } from './water';
 import { createVisionMount, visionMountPose } from './fps-vision-mount';
-import { activePalette, HEAT_SOURCES, iffActive, isHeatSource, visionFootprint, visionGain, visionHasPicture, visionStrain, type VisionSpec, type VisionState } from './vision-devices';
+import { activePalette, HEAT_SOURCES, iffActive, isHeatSource, tubeGain, visionFootprint, visionGain, visionHasPicture, visionOverload, visionStrain, type VisionSpec, type VisionState } from './vision-devices';
 import { createIffOverlay, EMPTY_IFF_FRAME, type IffFrame } from './fps-iff';
+import { ACES_BOOST_GLSL, acesFilmic, inverseAcesFilmic, type SkyDome } from './district-look';
 
 /**
  * Draws what a worn vision device sees (vision-devices holds the devices).
  *
- * Night vision draws over the normal-exposure frame. Gain is confined to the
- * eyepiece so the uncovered eye keeps the live scene, including during afterglow.
+ * Night vision amplifies light, so while a tube is lit the world is drawn at a
+ * higher exposure (`tubeGain`): shadows the screen would crush to black arrive
+ * with detail in them. The gain is confined to the eyepiece: the post pass
+ * undoes the extra exposure through the tone curve for the uncovered eye, and
+ * the sky colour is raised to match so it comes back unchanged. Effects drawn
+ * without tone mapping (beacons, glows) look a little dimmer to that eye.
+ * The tube's response is logarithmic: near-black shadows are multiplied by the
+ * tube's full gain, brighter surfaces by less, so a lamp pool stays the
+ * brightest thing without swallowing the street. In daylight the picture
+ * blooms to the phosphor's white and flattens until the tube trips off.
  *
  * Thermal sees heat, which no material in the scene carries, so while it is on
  * every opaque mesh draws with an unlit temperature shader instead: people are
@@ -202,6 +211,14 @@ export function createThermalMaterials() {
   };
 }
 
+/**
+ * The sky colour to clear to while the world is drawn `boost` times brighter
+ * (linear, as displayed), so the uncovered eye's re-exposure hands back `color`.
+ */
+export function boostedSky(color: THREE.Color, boost: number, target = new THREE.Color()) {
+  return target.setRGB(...acesFilmic(inverseAcesFilmic([color.r, color.g, color.b], 1), boost));
+}
+
 const POST_VERTEX = /* glsl */`
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -241,13 +258,26 @@ float aperture(float r) {
 const NVG_FRAGMENT = /* glsl */`
 ${POST_COMMON}
 uniform float uStrain;
-uniform float uDay;
-uniform float uGain;
+uniform float uGlare;
+uniform float uCurve;
+uniform float uBoost; // how much brighter the world was drawn for the tube
 uniform bool uFocusedLens;
 uniform mat3 uNdcToLens;
 uniform vec2 uTurn; // displacement of the far aperture, in radii
 uniform vec3 uEyepiece; // radius, horizontal offset, half-separation in pixels
 uniform float uForeground;
+${ACES_BOOST_GLSL}
+/** What the uncovered eye sees of the canvas: the frame without the tube's extra exposure. */
+vec3 unaided(vec3 c) {
+  vec3 l = acesBoost(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), 1.0 / uBoost);
+  return mix(l * 12.92, 1.055 * pow(l, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, l));
+}
+/** The device layer over the canvas, premultiplied; with the world drawn brighter, what shows through is taken back down. */
+vec4 over(vec3 colour, float opacity) {
+  if (uBoost < 1.001) return vec4(colour, opacity) * uCover;
+  float a = opacity * uCover;
+  return vec4(colour * uCover + unaided(texture2D(tFrame, vUv).rgb) * (1.0 - a), 1.0);
+}
 void main() {
   vec2 centre = vec2(0.5 + uEyepiece.y / uResolution.x, 0.5);
   vec2 delta = vUv - centre, p = delta * uResolution;
@@ -297,7 +327,7 @@ void main() {
     shoeColour *= 0.58 + 0.42 * smoothstep(0.023, 0.038, pin);
     shoeColour += vec3(0.050) * (1.0 - smoothstep(0.006, 0.015, abs(pin - 0.040)));
     float opacity = mix(mix(mix(surround, 1.0, arm), 1.0, cup), 1.0, shoe);
-    gl_FragColor = vec4(mix(mix(arm * metal, wall, cup), shoeColour, shoe), opacity) * uCover;
+    gl_FragColor = over(mix(mix(arm * metal, wall, cup), shoeColour, shoe), opacity);
     return;
   }
   // The curved shoulder bends the scene more sharply in the last part of the glass.
@@ -327,15 +357,18 @@ void main() {
     }
     l = mix(l, optics.a, 0.84 * coverage);
   }
-  // A soft shoulder leaves intense pools pale and retains midtone separation.
-  l = (l * uGain) / (1.0 + (uGain - 1.0) * l);
+  // Logarithmic response: the darkest shadows get the tube's full gain (the
+  // curve's slope at black), each brighter step less, and white stays white.
+  l = log(1.0 + uCurve * l) / log(1.0 + uCurve);
   // Reserve the palest phosphor for highlights above the compressed midtones.
   l *= 0.82 + 0.18 * smoothstep(0.82, 1.0, l);
-  // Halos: bright points spread into the tube around them.
-  vec2 h = (0.004 + 0.012 * uHalo) * vec2(uResolution.y / uResolution.x, 1.0);
+  // Daylight swamps the tube: the whole picture is driven past the phosphor's full brightness and its contrast goes.
+  l = mix(l, 0.8 + 0.7 * l, uGlare);
+  // Halos: bright points spread into the tube around them, and in daylight everything is a bright point.
+  vec2 h = (0.004 + 0.012 * uHalo) * (1.0 + 1.5 * uGlare) * vec2(uResolution.y / uResolution.x, 1.0);
   float glow = optics.r * 0.4 + (texture2D(tGlow, uv + h).r + texture2D(tGlow, uv - h).r
     + texture2D(tGlow, uv + vec2(h.x, -h.y)).r + texture2D(tGlow, uv + vec2(-h.x, h.y)).r) * 0.15;
-  l += glow * uHalo * 1.6;
+  l += glow * (uHalo + 0.5 * uGlare) * 1.6;
   // Lighting: the tube catches from the middle out, and overshoots before its brightness control reins it in.
   float lit = 1.0 - smoothstep(uWarm * 2.4 - 0.5, uWarm * 2.4, radial);
   float surge = smoothstep(0.12, 0.42, uWarm) * (1.0 - smoothstep(0.42, 0.95, uWarm));
@@ -343,8 +376,6 @@ void main() {
   // Switched off, the phosphor glows on with the last picture, its brightest parts longest, closing towards the middle.
   float dying = 1.0 - uOff;
   l *= pow(dying, 1.0 + 2.5 * (1.0 - clamp(l, 0.0, 1.0))) * (1.0 - smoothstep(dying * 1.5 - 0.2, dying * 1.5 + 0.2, radial) * uOff);
-  // In daylight the automatic brightness control flattens the picture.
-  l = mix(l, 0.2 + l * 0.75, uDay * 0.45);
   // Grain is coarser on a blurry tube, worst when the gain is up and while the tube is still lighting.
   vec2 cell = floor(vUv * uResolution / (1.0 + uBlur * 0.45));
   float amount = uNoise * (0.3 + 0.7 * uStrain) * (1.6 - 0.6 * uWarm) * dying;
@@ -356,7 +387,8 @@ void main() {
   l += step(1.0 - 0.00045 * uNoise * uStrain, hash(cell * 1.37 + fract(uTime * 3.7) * 71.0)) * min(1.0, uNoise * 100.0) * 0.35 * lit * dying;
   l = max(l, 0.0);
   float highlight = smoothstep(0.62, 1.12, l);
-  vec3 colour = mix(uTint, vec3(0.94, 0.99, 0.94), 0.72 * highlight) * l;
+  // Overdriven, a green phosphor clips to a saturated green rather than paling to white.
+  vec3 colour = mix(uTint, vec3(0.94, 0.99, 0.94), 0.72 * highlight * (1.0 - 0.7 * uGlare)) * l;
   // The far glass rolls into the recessed wall, with a softer transition on
   // the uncovered-eye side. No specular line runs all the way round the image.
   float edge = 1.0 - smoothstep(mix(0.91, 0.967, side), 1.0, radial);
@@ -364,7 +396,7 @@ void main() {
   // The trailing side loses a little light; the shared field stays clear in the middle.
   falloff *= 1.0 - 10.0 * max(dot(eye, uTurn), 0.0) * smoothstep(0.70, 0.98, radial);
   vec3 innerWall = uTint * 0.09 * clamp(0.48 + 0.42 * eye.y - 0.23 * eye.x, 0.1, 1.0);
-  gl_FragColor = present(mix(innerWall, colour * falloff * smoothstep(0.0, 1.0, uWarm), edge));
+  gl_FragColor = over(mix(innerWall, colour * falloff * smoothstep(0.0, 1.0, uWarm), edge), 1.0);
 }`;
 const THERMAL_POST_FRAGMENT = /* glsl */`
 ${POST_COMMON}
@@ -441,6 +473,18 @@ void main() {
 
 const PALETTE_INDEX = { 'white-hot': 0, 'black-hot': 1, ironbow: 2 } as const;
 
+
+/**
+ * The strength `k` of the tube's response log(1 + k·l) / log(1 + k) whose
+ * slope at black is `gain`, that is k / ln(1 + k) = gain. 1 leaves the picture as it is.
+ */
+export function tubeCurve(gain: number) {
+  if (gain <= 1.0005) return 1e-3;
+  let low = 1e-3, high = 1e6;
+  for (let i = 0; i < 60; i++) { const k = Math.sqrt(low * high); if (k / Math.log1p(k) < gain) low = k; else high = k; }
+  return Math.sqrt(low * high);
+}
+
 /** The two post passes, drawn over the finished canvas. */
 function createVisionPost(renderer: THREE.WebGLRenderer, turn: THREE.Vector2) {
   const geometry = new THREE.BufferGeometry();
@@ -453,7 +497,7 @@ function createVisionPost(renderer: THREE.WebGLRenderer, turn: THREE.Vector2) {
     uOff: { value: 0 }, uCover: { value: 1 }, uTint: { value: new THREE.Color() } });
   const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, over = false) =>
     new THREE.ShaderMaterial({ vertexShader: POST_VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, transparent: over, premultipliedAlpha: over });
-  const nvg = pass(NVG_FRAGMENT, { ...common(), uStrain: { value: 0 }, uDay: { value: 0 }, uGain: { value: 1 },
+  const nvg = pass(NVG_FRAGMENT, { ...common(), uStrain: { value: 0 }, uGlare: { value: 0 }, uCurve: { value: 1e-3 }, uBoost: { value: 1 },
     uTurn: { value: turn }, uFocusedLens: { value: false }, uNdcToLens: { value: new THREE.Matrix3() }, uEyepiece: { value: new THREE.Vector3() }, uForeground: { value: 0 } }, true);
   const thermal = pass(THERMAL_POST_FRAGMENT, { ...common(), uRows: { value: 240 }, uDetail: { value: 0 }, uPalette: { value: 0 } }, true);
   const bright = pass(GLOW_FRAGMENT, { tFrame: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0 }, tWorld: { value: null }, uForeground: { value: 0 } });
@@ -478,7 +522,7 @@ function createVisionPost(renderer: THREE.WebGLRenderer, turn: THREE.Vector2) {
       if (eye && sight?.lens.visible) projectEyepiece(eye, sight.lens, sight.radius, nvg.uniforms.uNdcToLens.value);
     },
     /** Reads the canvas back and draws the device's picture over it. `hold` keeps the last frame (a calibration freeze, or a dying picture). */
-    present(spec: VisionSpec, state: VisionState, info: { gain: number; day: number; time: number; hold: boolean }) {
+    present(spec: VisionSpec, state: VisionState, info: { gain: number; strain: number; glare: number; boost: number; time: number; hold: boolean }) {
       renderer.getDrawingBufferSize(size);
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(null);
@@ -490,7 +534,7 @@ function createVisionPost(renderer: THREE.WebGLRenderer, turn: THREE.Vector2) {
         const foreground = !thermalPass && worldCaptured ? 1 : 0;
         bright.uniforms.uForeground.value = nvg.uniforms.uForeground.value = foreground;
         bright.uniforms.tWorld.value = foreground ? world : frame;
-        nvg.uniforms.uGain.value = info.gain;
+        nvg.uniforms.uCurve.value = tubeCurve(info.gain); nvg.uniforms.uGlare.value = info.glare;
       }
       worldCaptured = false;
       bright.uniforms.tFrame.value = frame; bright.uniforms.uTexel.value.set(2 / size.x, 2 / size.y);
@@ -512,7 +556,7 @@ function createVisionPost(renderer: THREE.WebGLRenderer, turn: THREE.Vector2) {
       } else {
         const { radius, offset, separation } = visionFootprint(spec, size.x, size.y);
         u.uEyepiece.value.set(radius, offset, separation);
-        u.uStrain.value = visionStrain(spec, u.uGain.value); u.uDay.value = info.day;
+        u.uStrain.value = info.strain; u.uBoost.value = info.boost;
       }
       quad.material = material; renderer.setRenderTarget(null); renderer.render(quadScene, quadCamera);
       renderer.setRenderTarget(previous);
@@ -533,7 +577,7 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
   const viewport = new THREE.Vector2();
   const background = new THREE.Color(), fog = new THREE.Color(), COLD_SKY = new THREE.Color(.004, .004, .005);
   let thermalOn = false, rescan = 0, saved: { background: THREE.Color | null; fog: THREE.Color | null } | null = null;
-  let gain = 1, day = 1;
+  let gain = 1, strain = 0, overload = 0, boost = 1;
   return {
     /** Whether the scene is drawing temperature this frame; ambient occlusion has no meaning then. */
     get thermal() { return thermalOn; },
@@ -559,6 +603,7 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
         if (!wantThermal) materials.restore();
       }
       if (thermalOn) {
+        (scenes.world.userData.skyDome as SkyDome | undefined)?.setBoost(1); boost = 1;
         // New figures, vehicles and pickups join on the next scan.
         rescan -= frame.dt;
         if (rescan <= 0) { rescan = .4; materials.apply(scenes.world); materials.apply(scenes.view); }
@@ -568,9 +613,17 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
         sky?.copy(COLD_SKY); haze?.copy(COLD_SKY);
         return 1;
       }
-      day = 1 - frame.lighting.shift;
-      gain = spec && lowered ? 1 + (visionGain(spec, frame.lighting.shift, frame.blackout) - 1) * (spec.kind === 'nvg' ? state.tube : 1) : 1;
-      return frame.exposure;
+      const tube = spec?.kind === 'nvg' && lowered ? state.tube : 0, split = tubeGain(spec, frame.lighting.shift, frame.blackout);
+      // The curve's share is there from the first glimmer; the extra light comes up with the tube.
+      gain = 1 + (split.curve - 1) * tube;
+      strain = visionStrain(spec, 1 + (visionGain(spec, frame.lighting.shift, frame.blackout) - 1) * tube);
+      boost = 1 + (split.exposure - 1) * tube * state.warm;
+      overload = visionOverload(spec, frame.lighting.shift, frame.blackout) * tube;
+      // A district's sky dome comes up itself (and would flatten to a changed clear colour); a plain clear-colour sky is raised here.
+      const dome = scenes.world.userData.skyDome as SkyDome | undefined, sky = scenes.world.background instanceof THREE.Color ? scenes.world.background : null;
+      dome?.setBoost(boost);
+      if (!dome && sky && boost > 1.001) { saved = { background: background.copy(sky), fog: null }; boostedSky(background, boost, sky); }
+      return frame.exposure * boost;
     },
     captureWorld: post.captureWorld,
     /** `iffFrame` is the IFF reader's boxes, already projected; drawn only while the reader is up. */
@@ -583,7 +636,7 @@ export function createVisionSystem(renderer: THREE.WebGLRenderer, scenes: { worl
       renderer.getDrawingBufferSize(viewport);
       mount.update(spec, state, viewport.x / viewport.y); mount.render(renderer);
       // Off, the canvas has gone back to the naked eye; the dying picture is the last one the device drew.
-      if (spec && visionHasPicture(spec) && visionMountPose(state.mount).cover > 0 && (spec.kind !== 'nvg' || state.tube > 0)) post.present(spec, state, { gain, day, time, hold: state.calibrating > 0 || !state.on });
+      if (spec && visionHasPicture(spec) && visionMountPose(state.mount).cover > 0 && (spec.kind !== 'nvg' || state.tube > 0)) post.present(spec, state, { gain, strain, glare: overload * (.7 + .3 * state.glare), boost, time, hold: state.calibrating > 0 || !state.on });
       if (wallFrame.boxes.length) iff.draw(renderer, wallFrame, undefined, .75);
       if (spec && iffActive(spec, state)) iff.draw(renderer, iffFrame, spec.kind === 'nvg' && state.tube >= .5 ? spec : undefined, 1, turn);
     },

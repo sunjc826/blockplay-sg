@@ -19335,3 +19335,44 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   offered. Not checked: a phone, production. Requests are noticed on page load
   or tab focus, not live.
 - Next in the agreed order: presence and invite to lobby, then clans.
+
+## 2026-12-06 Night vision: real light gain, daylight overload and auto-off
+
+- On request: NVGs felt underpowered in the dark and were comfortable by day.
+  Measured first in `vision-render.html` (SwiftShader): ~30% of a Bishan night
+  view sits at luma 0–3 after ACES's toe, and under the yard roof every tube
+  read 0 on the committed build. No curve over the finished frame can lift that.
+- `tubeGain`: a lit tube now draws the world brighter by gain^0.7 (exposure from
+  `vision.begin`), the rest is a logarithmic response (`tubeCurve`) whose slope
+  at black is the remaining gain. Rated gains 11× / 17× / 30× (were 4.4/5.2/7.5,
+  a Reinhard curve on the 8-bit frame). The uncovered eye is re-exposed back
+  through ACES in the NVG pass (`acesBoost` in district-look, 1/boost); the
+  district dome (`SkyDome.setBoost`) or a plain clear colour (`boostedSky`) is
+  raised so haze and sky still meet. Untone-mapped effects (beacons, glows)
+  read a little dimmer to the uncovered eye while a tube is lit.
+- Brightness control follows darkness^6, so dawn/dusk stay readable. Daylight
+  (`visionOverload`, from mid-morning to mid-afternoon) floors the gain at 45%
+  and overdrives the picture (saturated green, white on white phosphor, wide
+  halos). Bright-source protection (`spec.cutoff` 1.6/2.1/2.6 s, `state.glare`)
+  then switches the tube off with its phosphor fade and the off click; HUD chip
+  TOO BRIGHT / AUTO-OFF · TOO BRIGHT, touch badge BRT/AUTO, cast HUD too. Glare
+  drains at half rate, so switching straight back on trips sooner. NV-3X's
+  IFF-only view, thermal and IFF are unaffected.
+- Numbers (Bishan night, centre of view, luma /255, before → after): gen 1
+  darkest quarter 8 → 31, median 60 → 98; gen 3 darkest tenth 6 → 47, quarter
+  15 → 71; near-black pixels 12% → 0%. Yard roof (gen-1 smoke patch): 0 →
+  7.7 / 13.1 / 22.5 for the three tubes. Noon now 200–255 inside the tube.
+  A figure deep under a solid roof stays a silhouette: its scene value is below
+  ACES's toe even at ×10.8, by the shelter model's design.
+- `fps-night-vision-smoke`: the chart is now tone-mapped at moonlit-ground
+  levels (an untone-mapped chart cannot round-trip), and the periphery check
+  allows 0.1% antialiased-edge pixels and a mean within one 8-bit level.
+- Verified: `pnpm test`, `pnpm typecheck`, `fps-night-vision-smoke` and
+  `fps-nv-aiming-smoke` (both PASS; the first needed a longer CDP timeout under
+  load, run from a scratch copy). `fps-gen1-vision-smoke` is stale: its probe
+  lands on the eyepiece housing and it already fails on the previous build
+  (gen 3 0.06 < gen 2 17); pointed at the shelter it shows the gains above.
+  Not checked: the auto-off in the running game (unit-tested state machine,
+  small engine wiring), the HDR post-chain path with grade (SwiftShader takes
+  the plain path; the grade is not inverted for the uncovered eye), a phone,
+  real GPU.

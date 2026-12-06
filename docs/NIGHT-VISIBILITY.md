@@ -30,7 +30,9 @@ the same local visibility. Thermal temperature materials remain independent.
 Open streets, roofs and elevated spaces can receive moonlight. Walls, roofs
 and surrounding buildings reduce it in alleys, interiors and underpasses.
 Shelter retains a small residual sky contribution so NVG can amplify a signal
-that remains nearly black unaided. The geometry field runs with GPU shadows
+that remains nearly black unaided. A lit tube draws the world brighter by
+gain^0.7 before tone mapping (docs/ARMORY.md), so that residual
+reaches the tube with detail rather than as the bottom few 8-bit levels. The geometry field runs with GPU shadows
 and ambient occlusion disabled too. It is a coarse static visibility model,
 not triangle-accurate or dynamic object shadowing.
 

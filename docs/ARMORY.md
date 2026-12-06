@@ -1160,15 +1160,38 @@ the device swings back up. Switching off before it lit just swings it up. With
 reduced motion the swing and the dying are skipped. The canvas records
 `data-vision-motion` as mount:fading.
 
-| Device | Tier | Gain at night | Screen inside the image | Grain | Notes |
+| Device | Tier | Gain on the deepest shadows at night | Screen inside the image | Grain | Notes |
 | --- | --- | ---: | ---: | ---: | --- |
-| NV-1 · Blur Like Sotong | Field, LV 2, 850 CR | 4.4× | 17% | 42% | Soft, barrel-distorted, noticeable halos, 1.4 s warm-up |
-| NV-2+ · Jaga Malam | Field, LV 4, 1,900 CR | 5.2× | 23% | 32% | Smaller halos, 0.8 s |
-| NV-3 · Confirm Plus Chop | Elite, LV 6, 280 TK | 7.5× | 40% | 13% | White phosphor, sharp, 0.35 s |
+| NV-1 · Blur Like Sotong | Field, LV 2, 850 CR | 11× | 17% | 42% | Soft, barrel-distorted, noticeable halos, 1.4 s warm-up |
+| NV-2+ · Jaga Malam | Field, LV 4, 1,900 CR | 17× | 23% | 32% | Smaller halos, 0.8 s |
+| NV-3 · Confirm Plus Chop | Elite, LV 6, 280 TK | 30× | 40% | 13% | White phosphor, sharp, 0.35 s |
 | TI-1 · Cheap and Good | Field, LV 5, 2,600 CR | — | 68% | 30% | 160 lines, white-hot only, freezes 0.4 s every 26 s to recalibrate |
 | TI-2 · Kiasu Fusion | Elite, LV 8, 420 TK | — | 92% | 10% | 360 lines, edge enhancement, white-hot / black-hot / ironbow |
 | IFF-1 · Kawan or Lawan | Field, LV 5, 2,200 CR | — | 100% | — | Clear visor, no light gain; boxes people in sight within 80 m |
-| NV-3X · Confirm Kawan | Ultra, LV 10, 520 TK | 7.5× | 40% | 13% | The NV-3 tube plus the IFF reader, 120 m, boxes inside the circle; J for IFF only; 0.45 s |
+| NV-3X · Confirm Kawan | Ultra, LV 10, 520 TK | 30× | 40% | 13% | The NV-3 tube plus the IFF reader, 120 m, boxes inside the circle; J for IFF only; 0.45 s |
+
+A tube amplifies light, so most of its gain (gain^0.7, `tubeGain`) is real
+light: while it is lit the world is drawn that much brighter, before tone
+mapping crushes the shadows, and the uncovered eye's part of the screen is taken back
+down through the same ACES curve (the district sky dome and a plain sky colour
+are raised to match, so haze and sky still meet). The rest is a logarithmic
+response over the picture, whose slope at black is the remaining gain, so the
+darkest shadows come up most and a lamp stays the brightest thing in view.
+Effects drawn without tone mapping (beacons, glows) read a little dimmer to the
+uncovered eye while a tube is lit.
+
+The brightness control follows the light steeply (darkness^6), so at dawn and
+dusk a tube is held back to a bright but readable picture and opens fully only
+once night has fallen. No tube is for daylight: past the end of the control's
+range it cannot close the gain below about 45% of its rating, so from
+mid-morning to mid-afternoon (`visionOverload`, none through dawn, dusk and
+night) the picture is driven past full brightness:
+a saturated green on Gen 1 and 2, white on white phosphor, halos everywhere.
+Bright-source protection then switches the tube off (`cutoff`: 1.6 s, 2.1 s and
+2.6 s of full daylight once lit), its picture dying on the phosphor; the HUD says
+TOO BRIGHT while it builds and AUTO-OFF · TOO BRIGHT afterwards. The glare drains
+at half the rate it filled, so switching straight back on trips sooner. The
+NV-3X's IFF-only view (J) has no tube up and works by day, as do thermal and IFF.
 
 Gen 1 should reveal nearby obstacles and people in shade well enough to justify
 wearing it. It keeps the smallest view, softer optics, more grain and bloom, and
