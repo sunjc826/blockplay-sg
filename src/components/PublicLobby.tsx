@@ -10,7 +10,7 @@ import { createPublicRoom, joinPublicRoom, listPublicRooms, ROOM_BUILD, type Pub
 import type { LanSession } from '../game/lan-peer';
 import { HAS_PUBLIC_ROOMS } from '../lib/deployment';
 import { ROUTE_PATHS } from '../lib/routes';
-import { useAccount } from '../lib/account';
+import { rememberPlayers, useAccount } from '../lib/account';
 import { PlayerName } from './PlayerProfile';
 import './lan-lobby.css';
 import './public-lobby.css';
@@ -52,7 +52,7 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
   }, [joining]);
   useEffect(() => {
     if (!session) { setPeers([]); setConnected(false); return; }
-    const update = () => { setPeers(session.getPeers()); setConnected(session.isConnected?.() ?? true); };
+    const update = () => { const now = session.getPeers(); setPeers(now); setConnected(session.isConnected?.() ?? true); rememberPlayers(now.filter(peer => peer.account).map(peer => peer.name)); };
     update(); return session.onPeers(update);
   }, [session]);
   const disconnect = () => { controller.current?.abort(); controller.current = null; owned.current?.close(); owned.current = null; onDisconnect?.(); setSession(null); setBusy(false); setPassword(''); setError(''); setNotice(''); if (joining && HAS_PUBLIC_ROOMS) void refresh(); };

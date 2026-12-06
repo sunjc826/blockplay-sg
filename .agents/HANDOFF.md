@@ -19313,3 +19313,25 @@ hitches too". Two of that entry's figures were wrong and are corrected here.
   host's name gets no badge, profile from roster and from a link, hidden
   profile refused. Not checked: a phone, the in-match scoreboard (names there
   are unchanged and unmarked), production.
+
+## 2026-12-06 Friends, block and recently played
+
+- Second slice of the multiplayer account plan. `server/accounts.ts`: a
+  `relations` table (`friend` as two rows, `request` from the asker, `block`
+  from the blocker), `GET`/`POST /api/account/friends`, `relation` and
+  `signedIn` on a profile, `friendRequests` in the account status. Friends see
+  a hidden profile; a blocked player sees nothing and their requests are
+  silently dropped. Deleting an account removes its relations both ways.
+- Browser: `FriendsPanel` under Settings → Account → Friends (fetched when
+  opened, opens itself when a request waits), `FriendButtons` on
+  `PlayerProfile`, and `rememberPlayers` from `PublicLobby` into
+  `blockplay.recent-players.v1` (browser-only).
+- Fixed on the way: Escape with a profile open on Settings or the store closed
+  a section behind it, or left the screen (`GameMenu`'s window handler). The
+  profile now takes Escape in the capture phase.
+- Verified: `pnpm test`, `pnpm typecheck`, `pnpm check:cloudflare`, one-off
+  Playwright on local Wrangler with two accounts: request, accept from the
+  profile, both lists, block, blocked profile refused, unblock, recent player
+  offered. Not checked: a phone, production. Requests are noticed on page load
+  or tab focus, not live.
+- Next in the agreed order: presence and invite to lobby, then clans.

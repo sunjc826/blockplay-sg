@@ -59,6 +59,27 @@ Level and experience come from the save the player's own browser sent. They are
 what the player claims, not a verified record: fine for a profile, not a basis
 for a leaderboard.
 
+## Friends
+
+**Settings → Account → Friends**, and the buttons on any player's profile.
+
+- **Add** by exact name, from a profile, or from **Played with recently**
+  (signed-in players met in online rooms; that list is kept in the browser
+  only). The other player sees the request the next time their game reads the
+  account, and the Friends section opens itself with a count.
+- A request is **accepted** or **declined**; asking someone who has already
+  asked you makes you friends at once. Either side can **remove** a friend or
+  cancel a request. Nobody is told that they were declined, removed or blocked.
+- **Block** ends any friendship and pending request. A blocked player cannot
+  open the blocker's profile (it answers like a name nobody has), and their
+  requests appear to go out but are never delivered.
+- Friends see each other's profile even when it is hidden from everyone else.
+- A list holds 100 friends, 50 unanswered requests and 200 blocks; an account
+  may send 40 requests a day. Adding a name does reveal whether an account
+  with that name exists, as creating an account already does.
+
+Friends have no presence or invites yet: the list does not show who is online.
+
 ## What moves between devices
 
 The keys in `SAVE_KEYS` (`src/lib/account-save.ts`): the armory profile (XP,
@@ -126,9 +147,11 @@ binding described above.
 | `POST /api/account/forgot` `{email}` | Mails reset links; always `{ok: true}` |
 | `POST /api/account/reset` `{token, password}` | Sets the password, ends every session, starts one |
 | `POST /api/account/logout` | Ends this session |
-| `GET /api/account` | `{name, reviewKey, email, emailPending, profilePublic}` (the two addresses are hints) |
-| `GET /api/account/profile?name=` | `{name, joined, xp, rankSet, own, hidden}`, without signing in; 404 when hidden or unknown |
+| `GET /api/account` | `{name, reviewKey, email, emailPending, profilePublic, friendRequests}` (the two addresses are hints) |
+| `GET /api/account/profile?name=` | `{name, joined, xp, rankSet, own, hidden, signedIn, relation}`, without signing in; 404 when hidden or unknown |
 | `POST /api/account/profile` `{public}` | Shows or hides the signed-in account's profile |
+| `GET /api/account/friends` | `{friends, incoming, outgoing, blocked}`, display names |
+| `POST /api/account/friends` `{name, action}` | `add`, `remove`, `block` or `unblock`; returns the lists |
 | `GET /api/account/save` | That, plus `keys: {key: {value, rev, at}}` |
 | `POST /api/account/save` `{changes: {key: {value, base}}}` | Writes each key whose `base` is the held revision; returns `saved` and `conflicts` |
 | `POST /api/account/password` `{password, next}` | Changes it and signs other devices out |

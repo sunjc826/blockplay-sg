@@ -30,9 +30,10 @@ const COOKIE = 'bp_session', SESSION_MS = 365 * 86400e3, MAX_SESSIONS = 20, MAX_
 /** The Workers runtime refuses PBKDF2 above 100 000 rounds. Stored per account so it can rise. */
 const ROUNDS = 100_000;
 const WINDOW_MS = 15 * 60e3, DAY_MS = 86400e3;
-const LIMITS = { loginIp: 40, loginName: 10, loginNameAll: 100, profileIp: 60, registerIp: 5, emailName: 3, forgotIp: 5, forgotEmail: 3 };
+const MAX_FRIENDS = 100, MAX_PENDING = 50, MAX_BLOCKED = 200;
+const LIMITS = { friendAdds: 40, loginIp: 40, loginName: 10, loginNameAll: 100, profileIp: 60, registerIp: 5, emailName: 3, forgotIp: 5, forgotEmail: 3 };
 const CONFIRM_MS = DAY_MS, RESET_MS = 60 * 60e3;
-const OPS = ['/', '/register', '/login', '/logout', '/save', '/password', '/delete', '/review-key', '/email', '/email/confirm', '/forgot', '/reset', '/profile'];
+const OPS = ['/', '/register', '/login', '/logout', '/save', '/password', '/delete', '/review-key', '/email', '/email/confirm', '/forgot', '/reset', '/profile', '/friends'];
 
 function letter(mail: Outgoing, origin: string) {
   const confirm = mail.kind === 'confirm', link = `${origin}/#account-${confirm ? 'email' : 'reset'}=${mail.token}`;
@@ -161,6 +162,9 @@ export class Accounts {
     // Accounts made before recovery addresses existed gain the columns here.
     for (const column of ['email_hash TEXT', 'email_hint TEXT', 'profile_public INTEGER NOT NULL DEFAULT 1']) try { this.sql.exec(`ALTER TABLE accounts ADD COLUMN ${column}`); } catch { /* Already there. */ }
     this.sql.exec('CREATE INDEX IF NOT EXISTS account_email ON accounts(email_hash)');
+    // `friend` is held as two rows; `request` runs from the asker; `block` from the blocker.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS relations (name TEXT NOT NULL, other TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (name, other))');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS relation_other ON relations(other, kind)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, email_hash TEXT, email_hint TEXT, expires INTEGER NOT NULL)');
   }
   private rows<T extends Record<string, unknown>>(query: string, ...bindings: unknown[]) { return this.sql.exec<T>(query, ...bindings).toArray(); }
@@ -183,7 +187,25 @@ export class Accounts {
   }
   private status(account: AccountRow, reviewHash: string) {
     const pending = this.rows<{ email_hint: string }>("SELECT email_hint FROM tokens WHERE name = ? AND kind = 'confirm' AND expires > ?", account.name, Date.now())[0];
-    return { name: account.display, review: !!reviewHash && account.review_grant === reviewHash, email: account.email_hint, emailPending: pending?.email_hint ?? null, profilePublic: !!account.profile_public };
+    return { name: account.display, review: !!reviewHash && account.review_grant === reviewHash, email: account.email_hint, emailPending: pending?.email_hint ?? null, profilePublic: !!account.profile_public, friendRequests: this.related(account.name, 'request', true).length };
+  }
+  private kind(name: string, other: string) { return this.rows<{ kind: string }>('SELECT kind FROM relations WHERE name = ? AND other = ?', name, other)[0]?.kind; }
+  /** Display names on the far side of this account's relations; `inbound` reads the rows pointing at it. */
+  private related(name: string, kind: string, inbound = false) {
+    const [mine, theirs] = inbound ? ['other', 'name'] : ['name', 'other'];
+    return this.rows<{ display: string }>(`SELECT a.display FROM relations r JOIN accounts a ON a.name = r.${theirs} WHERE r.${mine} = ? AND r.kind = ? ORDER BY r.at DESC`, name, kind).map(row => row.display);
+  }
+  private friendLists(name: string) {
+    return { friends: this.related(name, 'friend').sort((a, b) => a.localeCompare(b)), incoming: this.related(name, 'request', true), outgoing: this.related(name, 'request'), blocked: this.related(name, 'block') };
+  }
+  /** How the viewer stands to another player, as the viewer may know it: being blocked reads as nothing. */
+  private relation(viewer: string | undefined, other: string) {
+    if (!viewer) return 'none';
+    if (viewer === other) return 'self';
+    const mine = this.kind(viewer, other);
+    if (mine === 'friend' || mine === 'block') return mine === 'block' ? 'blocked' : 'friend';
+    if (mine === 'request') return 'outgoing';
+    return this.kind(other, viewer) === 'request' ? 'incoming' : 'none';
   }
   /**
    * What anyone may see of an account. Progress is read from the save the
@@ -297,8 +319,10 @@ export class Accounts {
       const wanted = accountName(url.searchParams.get('name')), target = wanted ? this.account(wanted) : undefined;
       const viewer = sessionId ? this.rows<{ name: string }>('SELECT name FROM sessions WHERE token = ? AND expires > ?', sessionId, now)[0]?.name : undefined;
       // A hidden profile and a name nobody has answer alike.
-      if (!target || !target.profile_public && viewer !== target.name) return json({ error: 'No player has that name, or their profile is hidden.' }, 404);
-      return json(this.card(target, viewer === target.name));
+      // Friends see each other's profile even when it is hidden from everyone else; someone blocked sees nothing.
+      const friend = !!viewer && !!target && this.kind(target.name, viewer) === 'friend', blocked = !!viewer && !!target && this.kind(target.name, viewer) === 'block';
+      if (!target || blocked || !target.profile_public && viewer !== target.name && !friend) return json({ error: 'No player has that name, or their profile is hidden.' }, 404);
+      return json({ ...this.card(target, viewer === target.name), signedIn: !!viewer, relation: this.relation(viewer, target.name) });
     }
 
     const session = sessionId ? this.rows<{ name: string }>('SELECT name FROM sessions WHERE token = ? AND expires > ?', sessionId, now)[0] : undefined;
@@ -306,6 +330,39 @@ export class Accounts {
     if (!account) return json({ error: 'Sign in first.' }, 401, presented ? cookie('', secure, 0) : undefined);
 
     if (op === '/' && !post) return json(this.status(account, reviewHash));
+    if (op === '/friends' && !post) return json(this.friendLists(account.name));
+    if (op === '/friends' && post) {
+      const me = account.name, wanted = accountName(body.name), target = wanted && wanted !== me ? this.account(wanted) : undefined;
+      if (!target) return json({ error: wanted === me ? 'That is your own name.' : 'No player has that name.' }, 404);
+      const them = target.name, drop = (a: string, b: string, kind?: string) => this.sql.exec(`DELETE FROM relations WHERE name = ? AND other = ?${kind ? ' AND kind = ?' : ''}`, ...(kind ? [a, b, kind] : [a, b]));
+      const put = (a: string, b: string, kind: string) => this.sql.exec('INSERT INTO relations (name, other, kind, at) VALUES (?, ?, ?, ?) ON CONFLICT(name, other) DO UPDATE SET kind = excluded.kind, at = excluded.at', a, b, kind, now);
+      const total = (kind: string) => this.rows<{ n: number }>('SELECT COUNT(*) AS n FROM relations WHERE name = ? AND kind = ?', me, kind)[0].n;
+      const mine = this.kind(me, them), theirs = this.kind(them, me);
+      let problem = '';
+      if (body.action === 'add') {
+        if (mine === 'block') problem = 'You have blocked this player. Unblock them first.';
+        else if (mine !== 'friend' && total('friend') >= MAX_FRIENDS) problem = `A friends list holds ${MAX_FRIENDS} players.`;
+        else if (theirs === 'request') this.ctx.storage.transactionSync(() => { put(me, them, 'friend'); put(them, me, 'friend'); });
+        else if (!mine) {
+          if (total('request') >= MAX_PENDING) problem = 'Too many requests are waiting for an answer. Cancel some first.';
+          else if (this.limited(`friend:${me}`, LIMITS.friendAdds, now)) problem = 'Too many friend requests today. Try again tomorrow.';
+          else {
+            this.count(`friend:${me}`, DAY_MS, now);
+            // A request to someone who blocked you looks sent, and is never delivered.
+            if (theirs !== 'block') put(me, them, 'request');
+            else return json({ ...this.friendLists(me), outgoing: [target.display, ...this.related(me, 'request')] });
+          }
+        }
+      } else if (body.action === 'remove') {
+        // Unfriend, cancel my request, or decline theirs.
+        this.ctx.storage.transactionSync(() => { if (mine !== 'block') drop(me, them); if (theirs !== 'block') drop(them, me); });
+      } else if (body.action === 'block') {
+        if (mine !== 'block' && total('block') >= MAX_BLOCKED) problem = `A block list holds ${MAX_BLOCKED} players.`;
+        else this.ctx.storage.transactionSync(() => { if (theirs !== 'block') drop(them, me); put(me, them, 'block'); });
+      } else if (body.action === 'unblock') drop(me, them, 'block');
+      else problem = 'Unknown action.';
+      return problem ? json({ error: problem }, 409) : json(this.friendLists(me));
+    }
     if (op === '/profile' && post) {
       this.sql.exec('UPDATE accounts SET profile_public = ? WHERE name = ?', body.public === false ? 0 : 1, account.name);
       return json(this.status(this.account(account.name)!, reviewHash));
@@ -339,7 +396,7 @@ export class Accounts {
       if (this.limited(`login-name:${account.name}:${ip}`, LIMITS.loginName, now)) return json({ error: 'Too many attempts. Wait fifteen minutes and try again.' }, 429);
       if (!same(await derive(password, account.salt, account.rounds), account.hash)) { this.count(`login-name:${account.name}:${ip}`, WINDOW_MS, now); return json({ error: 'That is not the current password.' }, 403); }
       if (op === '/delete') {
-        this.ctx.storage.transactionSync(() => { for (const table of ['saves', 'sessions', 'tokens', 'accounts']) this.sql.exec(`DELETE FROM ${table} WHERE name = ?`, account.name); });
+        this.ctx.storage.transactionSync(() => { for (const table of ['saves', 'sessions', 'tokens', 'relations', 'accounts']) this.sql.exec(`DELETE FROM ${table} WHERE name = ?`, account.name); this.sql.exec('DELETE FROM relations WHERE other = ?', account.name); });
         return json({ ok: true }, 200, cookie('', secure, 0));
       }
       if (op === '/email') {

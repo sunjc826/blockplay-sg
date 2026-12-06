@@ -47,11 +47,18 @@ export interface AccountState {
   profilePublic: boolean;
   /** The player whose profile is open, by name. */
   viewing: string | null;
+  /** Friend requests waiting for an answer. */
+  friendRequests: number;
+  /** The friends lists, once asked for. */
+  friends: FriendLists | null;
 }
+export interface FriendLists { friends: string[]; incoming: string[]; outgoing: string[]; blocked: string[] }
+export type FriendAction = 'add' | 'remove' | 'block' | 'unblock';
+export type Relation = 'none' | 'self' | 'friend' | 'incoming' | 'outgoing' | 'blocked';
 /** What anyone may see of a player. `xp` is what their own browser saved, not a verified record. */
-export interface PlayerCard { name: string; joined: number; xp: number; rankSet: string; own: boolean; hidden: boolean }
+export interface PlayerCard { name: string; joined: number; xp: number; rankSet: string; own: boolean; hidden: boolean; signedIn: boolean; relation: Relation }
 
-let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false, problem: '', choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, link: null, notice: '', profilePublic: true, viewing: null };
+let state: AccountState = { available: !IS_STATIC_SITE, name: null, busy: false, problem: '', choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, link: null, notice: '', profilePublic: true, viewing: null, friendRequests: 0, friends: null };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) { state = { ...state, ...patch }; for (const listener of listeners) listener(); }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -95,7 +102,7 @@ function forget(problem = '') {
   const stored = readStored();
   if (stored?.review) try { localStorage.removeItem(REVIEW_ACCESS_KEY); } catch { /* Nothing saved to remove. */ }
   writeStored(null);
-  set({ name: null, choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, problem });
+  set({ name: null, choice: null, stale: false, savedAt: null, review: false, reviewKey: '', email: null, emailPending: null, friendRequests: 0, friends: null, problem });
 }
 function failed(error: unknown) {
   if (error instanceof AccountError && error.status === 401 && state.name) forget('You were signed out. Sign in again to keep saving to your account.');
@@ -106,6 +113,7 @@ const hint = (value: unknown) => typeof value === 'string' && value ? value : nu
 function adopt(data: Record<string, unknown>) {
   if ('email' in data) set({ email: hint(data.email), emailPending: hint(data.emailPending) });
   if (typeof data.profilePublic === 'boolean') set({ profilePublic: data.profilePublic });
+  if (Number.isSafeInteger(data.friendRequests)) set({ friendRequests: data.friendRequests as number });
   if (typeof data.mailProblem === 'string') set({ problem: data.mailProblem });
   if ('reviewKey' in data) adoptReview(data.reviewKey);
 }
@@ -334,5 +342,33 @@ export function viewProfile(name: string | null) {
 }
 export async function fetchProfile(name: string): Promise<PlayerCard> {
   const data = await api(`/profile?name=${encodeURIComponent(name)}`);
-  return { name: String(data.name), joined: Number(data.joined) || 0, xp: Number(data.xp) || 0, rankSet: String(data.rankSet ?? ''), own: data.own === true, hidden: data.hidden === true };
+  return { name: String(data.name), joined: Number(data.joined) || 0, xp: Number(data.xp) || 0, rankSet: String(data.rankSet ?? ''), own: data.own === true, hidden: data.hidden === true,
+    signedIn: data.signedIn === true, relation: (['self', 'friend', 'incoming', 'outgoing', 'blocked'] as const).find(kind => kind === data.relation) ?? 'none' };
+}
+
+const names = (value: unknown) => Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : [];
+function adoptFriends(data: Record<string, unknown>) {
+  const friends = { friends: names(data.friends), incoming: names(data.incoming), outgoing: names(data.outgoing), blocked: names(data.blocked) };
+  set({ friends, friendRequests: friends.incoming.length });
+}
+/** Read the friends lists. Quiet on failure: the lists simply stay as they were. */
+export async function loadFriends() {
+  if (!state.name) return;
+  try { adoptFriends(await api('/friends')); } catch (error) { if (error instanceof AccountError && error.status === 401) failed(error); }
+}
+/** Ask, accept (`add`), decline, cancel or unfriend (`remove`), block or unblock a player by name. */
+export function friendAction(name: string, action: FriendAction) {
+  return busy(async () => { adoptFriends(await api('/friends', { name, action })); return true; });
+}
+
+/** Signed-in players met in online rooms, newest first. Kept in this browser only. */
+export const RECENT_PLAYERS_KEY = 'blockplay.recent-players.v1';
+export function recentPlayers(): string[] {
+  try { const value = JSON.parse(get(RECENT_PLAYERS_KEY) ?? '[]'); return Array.isArray(value) ? value.filter(name => typeof name === 'string' && accountName(name)).slice(0, 20) : []; } catch { return []; }
+}
+export function rememberPlayers(met: string[]) {
+  const mine = accountName(state.name), fresh = met.filter(name => accountName(name) && accountName(name) !== mine);
+  if (!fresh.length) return;
+  const seen = new Set(fresh.map(accountName));
+  try { localStorage.setItem(RECENT_PLAYERS_KEY, JSON.stringify([...fresh, ...recentPlayers().filter(name => !seen.has(accountName(name)))].slice(0, 20))); } catch { /* Nothing to remember them in. */ }
 }

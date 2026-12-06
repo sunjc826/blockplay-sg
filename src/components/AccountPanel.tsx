@@ -3,6 +3,7 @@ import { changePassword, chooseSave, deleteAccount, dismissAccountNotice, forgot
 import { MIN_PASSWORD, NAME_RULE } from '../lib/account-save';
 import { restoreProfile } from '../game/armory-state';
 import { progression } from '../game/progression';
+import FriendsPanel from './FriendsPanel';
 import './account.css';
 
 const levelOf = (raw: string | null) => raw ? `Level ${progression(restoreProfile(raw).xp).level}` : 'no progress yet';
@@ -38,6 +39,8 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
   const [mode, setMode] = useState<'signin' | 'create' | 'forgot'>('signin'), [name, setName] = useState(''), [password, setPassword] = useState(''), [email, setEmailText] = useState('');
   const create = mode === 'create';
   const [current, setCurrent] = useState(''), [next, setNext] = useState(''), [confirm, setConfirm] = useState(''), [done, setDone] = useState(''), [mailPassword, setMailPassword] = useState('');
+  // Fetched only once the section is opened; it opens itself when a request is waiting.
+  const [friendsOpen, setFriendsOpen] = useState(account.friendRequests > 0);
   const primary = plain ? undefined : 'ui-button ui-button-primary', secondary = plain ? undefined : 'ui-button ui-button-secondary';
   if (!account.available) return <p className="account-note">Accounts need the online game. This copy keeps everything in this browser.</p>;
   const submit = async (event: FormEvent) => { event.preventDefault(); if (await signIn(name, password, create, email)) { setPassword(''); setEmailText(''); } };
@@ -80,6 +83,7 @@ export default function AccountPanel({ plain = false }: { plain?: boolean }) {
       <button type="button" className={secondary} disabled={account.busy} onClick={() => void signOut()}>Sign out</button>
     </div>
     <small>Signing out keeps this device’s save and stops copying it.{account.review ? ' It also removes level-review access from this browser.' : ''}</small>
+    <details data-account-friends open={friendsOpen} onToggle={event => setFriendsOpen(event.currentTarget.open)}><summary>Friends{account.friendRequests ? `: ${account.friendRequests} request${account.friendRequests > 1 ? 's' : ''} waiting` : ''}</summary>{friendsOpen && <FriendsPanel look={secondary} />}</details>
     <details data-account-profile><summary>Profile: {account.profilePublic ? 'visible to other players' : 'hidden'}</summary><div className="account-panel">
       <p className="account-note">In online rooms you go by your account name, marked as signed in. Other players can open your profile from there or by your name: it shows your name, rank, level, experience and the day you joined, nothing else.</p>
       <label className="account-check"><input type="checkbox" checked={account.profilePublic} disabled={account.busy} onChange={event => void setProfilePublic(event.target.checked)} />Let other players see my profile</label>

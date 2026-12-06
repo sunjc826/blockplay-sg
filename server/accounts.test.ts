@@ -40,7 +40,7 @@ describe('accounts', () => {
   it('registers, signs in on a second device and refuses a wrong password', async () => {
     const first = browser(), second = browser('2.2.2.2');
     expect((await first('/')).status).toBe(401);
-    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null, email: null, emailPending: null, profilePublic: true });
+    expect((await first('/register', { name: 'Ah_Beng', password })).data).toEqual({ name: 'Ah_Beng', reviewKey: null, email: null, emailPending: null, profilePublic: true, friendRequests: 0 });
     expect((await first('/')).data.name).toBe('Ah_Beng');
     expect((await second('/register', { name: 'ah_beng', password })).status).toBe(409);
     expect((await second('/register', { name: 'x', password })).status).toBe(400);
@@ -140,7 +140,7 @@ describe('accounts', () => {
     const home = browser(), lost = browser('3.3.3.3'), address = 'Beng@Example.com';
     expect((await home('/register', { name: 'beng', password, email: 'not an address' })).status).toBe(400);
     const made = (await home('/register', { name: 'beng', password, email: address })).data;
-    expect(made).toEqual({ name: 'beng', reviewKey: null, email: null, emailPending: 'b•••@example.com', profilePublic: true });
+    expect(made).toEqual({ name: 'beng', reviewKey: null, email: null, emailPending: 'b•••@example.com', profilePublic: true, friendRequests: 0 });
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ to: 'beng@example.com', subject: expect.stringContaining('Confirm') });
     // Until the link is opened the address resets nothing.
     expect((await lost('/forgot', { email: address })).data).toEqual({ ok: true });
@@ -207,7 +207,7 @@ describe('accounts', () => {
     await me('/register', { name: 'Beng', password });
     await me('/save', { changes: { [PROFILE_KEY]: { value: JSON.stringify({ xp: 800.7, rankSet: 'field', credits: 99, owned: ['secret'] }), base: 0 } } });
     const card = (await stranger('/profile?name=BENG')).data;
-    expect(card).toEqual({ name: 'Beng', joined: expect.any(Number), xp: 800, rankSet: 'field', own: false, hidden: false });
+    expect(card).toEqual({ name: 'Beng', joined: expect.any(Number), xp: 800, rankSet: 'field', own: false, hidden: false, signedIn: false, relation: 'none' });
     expect((await stranger('/profile?name=nobody')).status).toBe(404);
     expect((await stranger('/profile', { public: false })).status).toBe(401);
     expect((await me('/profile', { public: false })).data.profilePublic).toBe(false);
@@ -224,5 +224,62 @@ describe('accounts', () => {
     expect(await sessionAccount(new Request(`${origin}/api/rooms`, { headers: { Cookie: cookie } }), env)).toBe('Beng');
     expect(await sessionAccount(new Request(`${origin}/api/rooms`, { headers: { Cookie: `bp_session=${'0'.repeat(64)}` } }), env)).toBeNull();
     expect(await sessionAccount(new Request(`${origin}/api/rooms`), env)).toBeNull();
+  });
+
+  it('makes friends by request and answer, and undoes it from either side', async () => {
+    const a = browser(), b = browser('2.2.2.2'), lists = { friends: [], incoming: [], outgoing: [], blocked: [] };
+    await a('/register', { name: 'Ah_Beng', password }); await b('/register', { name: 'Mei', password });
+    expect((await browser()('/friends')).status).toBe(401);
+    expect((await a('/friends')).data).toEqual(lists);
+    expect((await a('/friends', { name: 'nobody', action: 'add' })).status).toBe(404);
+    expect((await a('/friends', { name: 'ah_beng', action: 'add' })).status).toBe(404);
+    expect((await a('/friends', { name: 'mei', action: 'dance' })).status).toBe(409);
+    expect((await a('/friends', { name: 'MEI', action: 'add' })).data).toEqual({ ...lists, outgoing: ['Mei'] });
+    expect((await a('/friends', { name: 'mei', action: 'add' })).data.outgoing).toEqual(['Mei']);
+    expect((await b('/')).data.friendRequests).toBe(1);
+    expect((await b('/friends')).data).toEqual({ ...lists, incoming: ['Ah_Beng'] });
+    expect((await b('/profile?name=ah_beng')).data).toMatchObject({ signedIn: true, relation: 'incoming' });
+    expect((await a('/profile?name=mei')).data.relation).toBe('outgoing');
+    // Asking back is the answer.
+    expect((await b('/friends', { name: 'ah_beng', action: 'add' })).data).toEqual({ ...lists, friends: ['Ah_Beng'] });
+    expect((await a('/friends')).data).toEqual({ ...lists, friends: ['Mei'] });
+    expect((await b('/')).data.friendRequests).toBe(0);
+    // A friend sees a profile hidden from everyone else.
+    await a('/profile', { public: false });
+    expect((await b('/profile?name=ah_beng')).data).toMatchObject({ relation: 'friend', hidden: true });
+    expect((await browser('7.7.7.7')('/profile?name=ah_beng')).status).toBe(404);
+    expect((await b('/friends', { name: 'ah_beng', action: 'remove' })).data).toEqual(lists);
+    expect((await a('/friends')).data).toEqual(lists);
+    expect((await b('/profile?name=ah_beng')).status).toBe(404);
+    // Declining, and cancelling.
+    await a('/friends', { name: 'mei', action: 'add' });
+    expect((await b('/friends', { name: 'ah_beng', action: 'remove' })).data).toEqual(lists);
+    await a('/friends', { name: 'mei', action: 'add' });
+    expect((await a('/friends', { name: 'mei', action: 'remove' })).data).toEqual(lists);
+    expect((await b('/friends')).data).toEqual(lists);
+  });
+
+  it('blocks a player without telling them, and forgets relations with a deleted account', async () => {
+    const a = browser(), b = browser('2.2.2.2'), lists = { friends: [], incoming: [], outgoing: [], blocked: [] };
+    await a('/register', { name: 'beng', password }); await b('/register', { name: 'mei', password });
+    await a('/friends', { name: 'mei', action: 'add' }); await b('/friends', { name: 'beng', action: 'add' });
+    expect((await b('/friends', { name: 'beng', action: 'block' })).data).toEqual({ ...lists, blocked: ['beng'] });
+    expect((await a('/friends')).data).toEqual(lists);
+    // To the blocked player the other has vanished, and a request seems to go out.
+    expect((await a('/profile?name=mei')).status).toBe(404);
+    expect((await a('/friends', { name: 'mei', action: 'add' })).data.outgoing).toEqual(['mei']);
+    expect((await a('/friends')).data).toEqual(lists);
+    expect((await b('/friends')).data).toEqual({ ...lists, blocked: ['beng'] });
+    expect((await b('/profile?name=beng')).data.relation).toBe('blocked');
+    expect((await b('/friends', { name: 'beng', action: 'add' })).status).toBe(409);
+    // Removing from the blocked side does not lift the block.
+    await a('/friends', { name: 'mei', action: 'remove' });
+    expect((await b('/friends')).data.blocked).toEqual(['beng']);
+    expect((await b('/friends', { name: 'beng', action: 'unblock' })).data).toEqual(lists);
+    await a('/friends', { name: 'mei', action: 'add' });
+    expect((await b('/friends')).data.incoming).toEqual(['beng']);
+    await a('/delete', { password });
+    expect((await b('/friends')).data).toEqual(lists);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM relations').get()).toEqual({ n: 0 });
   });
 });
