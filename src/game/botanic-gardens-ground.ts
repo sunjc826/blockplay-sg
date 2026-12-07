@@ -79,19 +79,39 @@ function authored(x: number, z: number) {
   for (const disc of DISCS) h = Math.max(h, disc.y * (1 - smooth((Math.hypot(x - disc.x, z - disc.z) - disc.r + 3) / 3)));
   return h * smooth((Math.min(BOTANIC_EDGE.x - Math.abs(x), BOTANIC_EDGE.z - Math.abs(z)) - 8) / 16);
 }
+/** How deep the lakes are cut, and how far in from a shore or an islet the bed stays level before it falls away. */
+export const LAKE_BASIN = { depth: 1.5, margin: 3.2, slope: 5 };
+/**
+ * The lake beds, as a depth below the authored ground: drawn, so the water can be seen into, and never
+ * walked on. The margin keeps every grid cell that straddles a shore level, so no lawn dips beside the water.
+ */
+function basin(x: number, z: number) {
+  let depth = 0;
+  for (const lake of [SWAN_LAKE, SYMPHONY_LAKE]) {
+    const inside = (1 - Math.hypot((x - lake.cx) / lake.rx, (z - lake.cz) / lake.rz)) * Math.min(lake.rx, lake.rz);
+    if (inside <= LAKE_BASIN.margin) continue;
+    let fall = smooth((inside - LAKE_BASIN.margin) / LAKE_BASIN.slope);
+    for (const disc of DISCS) fall *= smooth((Math.hypot(x - disc.x, z - disc.z) - disc.r - LAKE_BASIN.margin) / LAKE_BASIN.slope);
+    depth = Math.max(depth, LAKE_BASIN.depth * fall);
+  }
+  return depth;
+}
 
 const COLUMNS = 145, ROWS = 178;
 const stepX = (BOTANIC_EXTENT.maxX - BOTANIC_EXTENT.minX) / (COLUMNS - 1), stepZ = (BOTANIC_EXTENT.maxZ - BOTANIC_EXTENT.minZ) / (ROWS - 1);
 const heights = new Float32Array(COLUMNS * ROWS);
-for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) heights[j * COLUMNS + i] = authored(BOTANIC_EXTENT.minX + i * stepX, BOTANIC_EXTENT.minZ + j * stepZ);
+for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) {
+  const x = BOTANIC_EXTENT.minX + i * stepX, z = BOTANIC_EXTENT.minZ + j * stepZ;
+  heights[j * COLUMNS + i] = authored(x, z) - basin(x, z);
+}
 
-/** Height of the drawn ground, read off the same triangles the mesh draws. */
+/** Height of the drawn ground, read off the same triangles the mesh draws. A lake bed counts as the level ground it is cut from. */
 export function botanicGroundHeight(x: number, z: number) {
   const u = (x - BOTANIC_EXTENT.minX) / stepX, v = (z - BOTANIC_EXTENT.minZ) / stepZ;
   if (!(u > 0 && v > 0 && u < COLUMNS - 1 && v < ROWS - 1)) return 0;
   const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, n = j * COLUMNS + i;
   const a = heights[n], b = heights[n + 1], c = heights[n + COLUMNS], d = heights[n + COLUMNS + 1];
-  return fu + fv <= 1 ? a + (b - a) * fu + (c - a) * fv : d + (c - d) * (1 - fu) + (b - d) * (1 - fv);
+  return Math.max(0, fu + fv <= 1 ? a + (b - a) * fu + (c - a) * fv : d + (c - d) * (1 - fu) + (b - d) * (1 - fv));
 }
 
 export const inLake = (lake: Lake, x: number, z: number, margin = 0) => Math.hypot((x - lake.cx) / (lake.rx + margin), (z - lake.cz) / (lake.rz + margin)) < 1;
@@ -122,12 +142,12 @@ export interface GroundRibbon { points: readonly { x: number; z: number }[]; wid
 
 export function buildBotanicGround(ribbons: readonly GroundRibbon[]) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  const lawn = new THREE.Color('#7f9c5c'), high = new THREE.Color('#6c8a50'), forest = new THREE.Color('#5d7446'), bed = new THREE.Color('#6f7f5a');
+  const lawn = new THREE.Color('#7f9c5c'), high = new THREE.Color('#6c8a50'), forest = new THREE.Color('#5d7446'), bed = new THREE.Color('#6f7f5a'), silt = new THREE.Color('#565c49');
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) {
     const x = BOTANIC_EXTENT.minX + i * stepX, z = BOTANIC_EXTENT.minZ + j * stepZ, y = heights[j * COLUMNS + i];
     const shaded = x > 84 && x < 198 && Math.abs(z) < 112 && distanceToRing(x, z) > 8;
     const wet = inLake(SWAN_LAKE, x, z, 2) || inLake(SYMPHONY_LAKE, x, z, 2);
-    const color = wet && y < .3 ? bed : shaded ? forest : lawn.clone().lerp(high, Math.min(1, y / 11));
+    const color = wet && y < .3 ? bed.clone().lerp(silt, Math.min(1, -y / LAKE_BASIN.depth)) : shaded ? forest : lawn.clone().lerp(high, Math.min(1, y / 11));
     positions.push(x, y, z); colors.push(color.r, color.g, color.b);
     if (i < COLUMNS - 1 && j < ROWS - 1) { const n = j * COLUMNS + i; indices.push(n, n + COLUMNS, n + 1, n + COLUMNS + 1, n + 1, n + COLUMNS); }
   }

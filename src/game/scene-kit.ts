@@ -67,8 +67,8 @@ export function createSceneKit(options: SceneKitOptions) {
     materials.push(material); return material;
   };
   const waters: WaterMaterial[] = [];
-  /** Water in the district's colour, on the surface shader every district shares (water.ts). */
-  const water = (color: string, surface: { choppiness?: number; falls?: boolean } = {}) => {
+  /** Water in the district's colour, on the surface shader every district shares (water.ts). `depth` asks water-beds for a shallower bed than its default. */
+  const water = (color: string, surface: { choppiness?: number; falls?: boolean; depth?: number } = {}) => {
     const material = createDistrictWater(color, { sun: sun.position, background: options.background, ...surface });
     materials.push(material); waters.push(material); return material;
   };

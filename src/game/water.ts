@@ -434,6 +434,8 @@ export type WaterMaterial = THREE.ShaderMaterial & {
     slabs?: boolean;
     /** Made translucent over a bed laid by water-beds. */
     bedded?: boolean;
+    /** Depth in metres of the bed water-beds lays, where the district wants shallower than its default. */
+    bedDepth?: number;
     ripple: (x: number, z: number, strength?: number) => void;
     /** Optional Ultra simulation hook; cheap rings remain the fallback. */
     waveImpulse?: (x: number, z: number, strength: number) => void;
@@ -539,7 +541,7 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
  * colour the district chose and the sky it sits under. Built solid; the
  * district build then lays a bed under it and makes it translucent (water-beds).
  */
-export function createDistrictWater(color: string, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean }) {
+export function createDistrictWater(color: string, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean; depth?: number }) {
   const body = new THREE.Color(color), sky = new THREE.Color(options.background);
   const hex = (c: THREE.Color) => `#${c.getHexString()}`;
   const material = createWaterMaterial({
@@ -548,6 +550,7 @@ export function createDistrictWater(color: string, options: { sun: THREE.Vector3
     sun: options.sun, choppiness: options.choppiness ?? .7, falls: options.falls, swell: 0, opaque: true,
   });
   material.userData.slabs = true;
+  if (options.depth !== undefined) material.userData.bedDepth = options.depth;
   return material;
 }
 

@@ -19479,3 +19479,27 @@ Queenstown about 45 minutes. Run under node@22.
 - `src/data/cast-map-index.json` regenerated (HarbourFront and Woodlands places shifted).
 - Checked: `pnpm test` (5332 passed), `pnpm typecheck`, per-district after-sweeps by the agents before the back-outs.
   Not run: browser smokes, `pnpm build`. No sweep was rerun after the back-outs.
+
+## 2026-12-08 Ground cut under Botanic's lakes and Ubin's quarry and wetland
+
+- Owner's follow-up to the water-beds entry above: cut the terrain so the three
+  bodies left solid can be translucent.
+- Pulau Ubin: the island `ShapeGeometry` has rectangular holes at `QUARRY` and
+  `WETLAND` (one constant each for hole, slab and obstacle). Ground-cover had
+  already cut the sea plate there, so water-beds lays a bed: the quarry falls to
+  the shared floor (about 1.9 m), the wetland pool asks for 14 cm
+  (`k.water(colour, { depth })` -> `userData.bedDepth`), which puts its floor at
+  the ground the mangrove trunks stand on.
+- Botanic Gardens: `basin()` in `botanic-gardens-ground.ts` lowers the drawn
+  grid under both lakes (`LAKE_BASIN`), keeping 3.2 m level inside every shore
+  and islet so no cell straddling a shore dips the lawn. `botanicGroundHeight`
+  clamps at 0, so gameplay height is unchanged. The 900 x 1000 lawn plate is now
+  four boxes framing the terrain; it used to lie 2 cm under all of it. The
+  waterfall's plunge pool has its own material and stays solid.
+- water-beds: a ground-level material with a floor within 4 m under most of it,
+  and not within 30 cm, is `carved`: made translucent, no generated bed.
+- Checked: `pnpm test`, `pnpm typecheck`; headless Chrome on the GPU through
+  `district-water.html` at Ultra for both lakes, the plunge pool, the quarry
+  (overview and bank) and the wetland. Not checked: the running game, frame
+  time, a phone. Ubin's quarry and wetland are not the primary surface, so they
+  are alpha-blended over their beds without refraction or the planar mirror.

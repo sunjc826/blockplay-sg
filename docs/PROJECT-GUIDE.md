@@ -580,11 +580,17 @@ with a kerb behind the slab's rim; a raised pool gets a 35 cm tiled basin. It is
 one vertex-coloured mesh, fine on the slopes and coarse on the flat (about
 1,000–34,000 triangles), drawn but never struck by a ray. Bedded today: Raffles
 Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang, Tuas,
-Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin's sea and
-Sentosa's north strait. Left solid: falls and water stairs, flood sheets, and
-water drawn straight onto modelled ground (the Botanic Gardens' lakes, Pulau
-Ubin's quarry and mangrove), where a translucent surface would show lawn 8 cm
-down. Those keep reflections, Ultra wave detail and, when primary, the wave
+Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin and
+Sentosa's north strait. Pulau Ubin's island polygon has holes under its quarry
+and wetland pool, so those get beds too; the wetland asks for a 14 cm one
+(`k.water(colour, { depth })`) because trees stand in it. The Botanic Gardens'
+lakes lie over terrain, so the terrain itself is cut (`LAKE_BASIN` in
+`botanic-gardens-ground.ts`: level for 3.2 m in from a shore or islet, then down
+to 1.5 m); water-beds finds that floor within 4 m, adds no bed and only makes
+the water translucent. `botanicGroundHeight` reports a lake bed as level ground.
+Left solid: falls and water stairs, flood sheets, and water drawn straight onto
+modelled ground with under 30 cm beneath it (the Botanic Gardens' plunge pool).
+Those keep reflections, Ultra wave detail and, when primary, the wave
 simulation. Only the primary surface refracts; other bedded water is
 alpha-blended over its bed, as Marina's museum pond is. Ultra softens the last 12 cm of water contact and
 reduces refraction over thin water and stair-height discontinuities, keeping

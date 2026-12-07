@@ -75,9 +75,11 @@ export function buildBotanicGardensScene() {
   const pane = mat('#5d7b78', .3, .1); pane.userData.nightWindow = true;
   const blooms = [mat('#b65aa6'), mat('#e6c64f'), mat('#d9d2e6')];
   for (const m of [...ginger, hedge, ...blooms]) m.userData.visualCover = true;
-  const lake = k.water('#5d8f86', { choppiness: .2 }), falls = k.water('#9fc6c2', { falls: true });
+  // The plunge pool lies on the ground, so it is its own solid water; the lakes are seen into, over the beds cut in the terrain.
+  const lake = k.water('#5d8f86', { choppiness: .2 }), plunge = k.water('#5d8f86', { choppiness: .2 }), falls = k.water('#9fc6c2', { falls: true });
 
-  box(0, -.12, 0, 900, .2, 1000, grass);
+  // The plain beyond the graded ground, as a frame round it: nothing lies under the terrain, or the lake beds would stop at it.
+  for (const [x, z, w, d] of [[-332.5, 0, 235, 1000], [332.5, 0, 235, 1000], [0, -382.5, 430, 235], [0, 382.5, 430, 235]]) box(x, -.12, z, w, .2, d, grass);
   const B = BOTANIC_GARDENS_BUILDINGS, plaza = BOTANIC_PADS.plaza;
   const floor = (f: { x: number; z: number; w: number; d: number }, grow = 0): GroundRibbon => ({ points: [{ x: f.x - f.w / 2 - grow, z: f.z }, { x: f.x + f.w / 2 + grow, z: f.z }], width: f.d + grow * 2, color: '#cfc6ae', square: true });
   // Everything paved is one mesh draped on the ground: the ring road, then the paths over it, then the floors.
@@ -213,7 +215,7 @@ export function buildBotanicGardensScene() {
   const lipStone = mat('#8f9186'), lip = box(fall.x, 5.2, fall.z - .5, fall.w, .6, 7, lipStone, scene, true);
   lip.geometry = k.geo(lip.geometry.clone());
   fitStoneBoxUVs(lip.geometry, lip.scale.x, lip.scale.y, lip.scale.z);
-  k.freeform(() => { box(fall.x, 2.45, fall.z + 2.2, fall.w - 4, 4.9, .12, falls); box(fall.x, .06, fall.z + 5.5, fall.w - 2, .1, 6, lake); });
+  k.freeform(() => { box(fall.x, 2.45, fall.z + 2.2, fall.w - 4, 4.9, .12, falls); box(fall.x, .06, fall.z + 5.5, fall.w - 2, .1, 6, plunge); });
 
   // Planting. `clear` is every place a trunk may not stand.
   const footprints = Object.values(B);

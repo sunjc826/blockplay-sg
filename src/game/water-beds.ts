@@ -26,6 +26,8 @@ export const WATER_BED = {
   clarity: .5,
   /** Ground this close under a ground-level surface means the water was drawn onto it. */
   clearance: .3,
+  /** Ground within this, but deeper than that, is a basin the district modelled itself: no bed is added. */
+  modelled: 4,
 };
 
 interface Face { ax: number; az: number; bx: number; bz: number; cx: number; cz: number; y: number; bottom: number; material: WaterMaterial; sheet: string }
@@ -70,17 +72,19 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
     if (!found) solid.add(material);
     meshes.set(material, [...meshes.get(material) ?? [], object]);
   });
-  // Water drawn straight onto modelled ground (a lake over graded lawn) has no room
-  // for a bed: seen through, it would be a film over grass. It stays solid.
+  // Water drawn straight onto modelled ground (a pool over graded lawn) has no room
+  // for a bed: seen through, it would be a film over grass. It stays solid. Water over
+  // a basin the district carved itself (the Botanic Gardens' lakes) is translucent as it is.
   const raised = (y: number) => Math.abs(y) > WATER_BED.ground;
   const cover: THREE.Mesh[] = [], reach = new THREE.Box3(), ray = new THREE.Raycaster();
-  ray.far = WATER_BED.clearance;
+  ray.far = WATER_BED.modelled;
+  const carved = new Set<WaterMaterial>();
   for (const [material] of meshes) {
     if (solid.has(material)) continue;
     const own = faces.filter(face => face.material === material && !raised(face.y));
     if (!own.length) continue;
     reach.makeEmpty();
-    for (const f of own) reach.expandByPoint(a.set(f.ax, f.y - WATER_BED.clearance, f.az)).expandByPoint(a.set(f.bx, f.y, f.bz)).expandByPoint(a.set(f.cx, f.y, f.cz));
+    for (const f of own) reach.expandByPoint(a.set(f.ax, f.y - WATER_BED.modelled, f.az)).expandByPoint(a.set(f.bx, f.y, f.bz)).expandByPoint(a.set(f.cx, f.y, f.cz));
     cover.length = 0;
     world.scene.traverse(object => {
       if (!(object instanceof THREE.Mesh) || !object.visible || isWaterObject(object)) return;
@@ -88,19 +92,20 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
       const bounds = object instanceof THREE.InstancedMesh ? (object.boundingBox ?? (object.computeBoundingBox(), object.boundingBox!)) : (object.geometry.boundingBox ?? (object.geometry.computeBoundingBox(), object.geometry.boundingBox!));
       if (box.copy(bounds).applyMatrix4(object.matrixWorld).intersectsBox(reach)) cover.push(object);
     });
-    let blocked = 0, tried = 0;
+    let blocked = 0, floored = 0, tried = 0;
     const stride = Math.max(1, Math.ceil(own.length / 24));
     for (let i = 0; i < own.length && cover.length; i += stride) {
       const f = own[i], cx = (f.ax + f.bx + f.cx) / 3, cz = (f.az + f.bz + f.cz) / 3;
       for (const [x, z] of [[cx, cz], [(cx + f.ax) / 2, (cz + f.az) / 2], [(cx + f.bx) / 2, (cz + f.bz) / 2], [(cx + f.cx) / 2, (cz + f.cz) / 2]]) {
         ray.set(a.set(x, f.y + .01, z), b.set(0, -1, 0)); tried++;
-        if (ray.intersectObjects(cover, false).length) blocked++;
+        const [hit] = ray.intersectObjects(cover, false);
+        if (hit) { floored++; if (hit.distance <= WATER_BED.clearance) blocked++; }
       }
     }
-    if (blocked > tried * .25) solid.add(material);
+    if (blocked > tried * .25) solid.add(material); else if (floored > tried * .6) carved.add(material);
   }
-  const beds = faces.filter(face => !solid.has(face.material));
-  if (!beds.length) return world;
+  const beds = faces.filter(face => !solid.has(face.material) && !(carved.has(face.material) && !raised(face.y)));
+  if (![...meshes.keys()].some(material => !solid.has(material))) return world;
 
   // Which faces cover a point, at about a height: neighbouring slabs are one body of water.
   const FACE_CELL = 24, faceCells = new Map<number, Face[]>();
@@ -172,7 +177,9 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
   for (const face of beds) {
     draw(face.sheet);
     const pool = raised(face.y), reach = pool ? WATER_BED.poolShelf : WATER_BED.shelf;
-    const top = face.y - WATER_BED.edge, bottom = pool ? face.y - WATER_BED.poolDepth : floor;
+    // A district may ask for shallow water (`depth`): a mangrove pool its trees stand in.
+    const shallow = face.material.userData.bedDepth;
+    const top = face.y - Math.min(WATER_BED.edge, (shallow ?? 1) * .7), bottom = pool ? face.y - WATER_BED.poolDepth : shallow !== undefined ? face.y - shallow : floor;
     const level = Math.round(face.y * 10);
     const point = (x: number, z: number) => {
       const key = `${Math.round(x * 200)}/${Math.round(z * 200)}/${level}/${face.sheet}`, known = shared.get(key); if (known !== undefined) return known;
