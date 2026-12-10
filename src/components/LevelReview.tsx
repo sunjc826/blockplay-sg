@@ -14,6 +14,7 @@ import { attachReview, detachReview, useAccount } from '../lib/account';
 import { getReviewAsset, REVIEW_ASSETS } from '../game/review-assets';
 import ModelReviewViewer from './ModelReviewViewer';
 import DistrictReviewViewer from './DistrictReviewViewer';
+import LevelPlanViewer from './LevelPlanViewer';
 import { DISTRICT_PIN_REACH, REVIEW_SHAPE_COLORS } from '../game/district-review';
 import ReviewPointer from './ReviewPointer';
 import { useReviewGestures } from './use-review-gestures';
@@ -93,14 +94,15 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const [hiddenTones, setHiddenTones] = useState<readonly ReviewShapeTone[]>([]);
   useNavigationGuard(!!((anchor && (title.trim() || body.trim())) || reply.trim()), { title: 'Leave this draft?', detail: 'This comment has not been posted. Stay to finish it, or leave and discard the draft. Saved threads are unaffected.', confirmLabel: 'Discard draft & leave' });
   // The schematic is the light default; the built district only loads when the 3D layout is asked for.
-  const [layout, setLayout] = useState<'map' | 'scene'>(() => !assetId && new URLSearchParams(window.location.search).get('view') === '3d' ? 'scene' : 'map');
+  const [layout, setLayout] = useState<'map' | 'scene' | 'plan'>(() => { const view = assetId ? null : new URLSearchParams(window.location.search).get('view'); return view === '3d' ? 'scene' : view === 'plan' ? 'plan' : 'map'; });
   const [detached, setDetached] = useState<string[] | null>(null);
-  const showLayout = (next: 'map' | 'scene') => {
+  const showLayout = (next: 'map' | 'scene' | 'plan') => {
     setLayout(next); setPlacing(false); if (next === 'map') setDetached(null);
-    const query = new URLSearchParams(window.location.search); if (next === 'scene') query.set('view', '3d'); else query.delete('view');
+    const query = new URLSearchParams(window.location.search); if (next === 'scene') query.set('view', '3d'); else if (next === 'plan') query.set('view', 'plan'); else { query.delete('view'); query.delete('plan'); query.delete('level'); }
     window.history.replaceState(window.history.state, '', `${window.location.pathname}?${query}${window.location.hash}`);
   };
   const scene = !assetId && layout === 'scene';
+  const plan = !assetId && layout === 'plan';
   const [zoom, setZoom] = useState(1), [center, setCenter] = useState<{ x: number; z: number } | null>(null);
   const more = useRef<HTMLDetailsElement>(null);
   useEffect(() => { const close = (event: PointerEvent) => { if (more.current && !more.current.contains(event.target as Node)) more.current.open = false; }; window.document.addEventListener('pointerdown', close); return () => window.document.removeEventListener('pointerdown', close); }, []);
@@ -245,14 +247,14 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
       <small>Cloud threads remain saved when you disconnect. A copy stays in this browser; export it before clearing site data while offline.</small>
     </details>}
     {(error || notice || cloud.problem) && <div className="lr-feedback" aria-live="polite">{error ? <><strong role="alert">{error}</strong><button onClick={() => { try { download(localStorage.getItem(reviewCacheKey(collection)) ?? '', 'level-review-storage-backup.txt', 'text/plain'); } catch { setNotice('Browser storage is unavailable. Export review still downloads the loaded threads.'); } }}>Export saved backup</button></> : cloud.problem || notice}<button className="lr-dismiss" aria-label="Dismiss notification" onClick={() => setNotice('')} hidden={!notice || !!error || !!cloud.problem}>×</button></div>}
-    <div className="lr-panel-switch" role="group" aria-label="Review panels"><button aria-pressed={panel === 'canvas'} onClick={() => setPanel('canvas')}>{assetId ? 'Model' : scene ? '3D layout' : 'Map'}</button><button aria-pressed={panel === 'discussion'} onClick={() => setPanel('discussion')}>Discussion · {scoped.length}{anchor ? ' · Draft' : ''}</button></div>
+    <div className="lr-panel-switch" role="group" aria-label="Review panels"><button aria-pressed={panel === 'canvas'} onClick={() => setPanel('canvas')}>{assetId ? 'Model' : scene ? '3D layout' : plan ? 'Plan' : 'Map'}</button><button aria-pressed={panel === 'discussion'} onClick={() => setPanel('discussion')}>Discussion · {scoped.length}{anchor ? ' · Draft' : ''}</button></div>
     <div className="lr-layout">
       <div className="lr-map-column">
-        <div className="lr-map-heading"><strong>{assetId ? asset?.name ?? assetId : region.name}</strong>{assetId ? <span>3D / STATIC STUDY</span> : <div className="lr-view-switch" role="group" aria-label="Review view"><button aria-pressed={!scene} onClick={() => showLayout('map')}>Schematic</button><button aria-pressed={scene} onClick={() => showLayout('scene')}>3D layout</button></div>}</div>
+        <div className="lr-map-heading"><strong>{assetId ? asset?.name ?? assetId : region.name}</strong>{assetId ? <span>3D / STATIC STUDY</span> : <div className="lr-view-switch" role="group" aria-label="Review view"><button aria-pressed={!scene && !plan} onClick={() => showLayout('map')}>Schematic</button><button aria-pressed={scene} onClick={() => showLayout('scene')}>3D layout</button><button aria-pressed={plan} onClick={() => showLayout('plan')}>Plan</button></div>}</div>
         {sessionPicker}
         {!assetId && scoped.some(t => t.anchor.shape) && <div className="lr-tones" role="group" aria-label="Show drawings">{(['existing', 'problem', 'proposal'] as const).map(tone => { const count = scoped.filter(t => t.anchor.shape?.tone === tone).length, shown = !hiddenTones.includes(tone); return <button key={tone} disabled={!count} aria-pressed={shown} data-tone={tone} onClick={() => setHiddenTones(current => current.includes(tone) ? current.filter(t => t !== tone) : [...current, tone])}><span className="lr-shape-key" style={{ background: REVIEW_SHAPE_COLORS[tone] }} />{TONE_NAMES[tone]} · {count}</button>; })}</div>}
         {assetId ? <><ModelReviewViewer assetId={assetId} placing={placing} draft={anchor} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onRevision={setAssetRevision} />
-          {asset && <details className="lr-method"><summary>Developer context · {asset.name}</summary><p>{asset.description}</p><p>{asset.rationale}</p><p>Source: {asset.source.startsWith('https://') ? <a href={asset.source} target="_blank" rel="noreferrer">Species reference ↗</a> : <code>{asset.source}</code>} · <a href={asset.gallery}>Original gallery ↗</a></p><button onClick={() => requestLeave(() => { setReply(''); setPlacing(false); setAnchor({ x: 0, z: 0, level: 'Whole model' }); setLevel('Whole model'); setTitle(`Design intent: ${asset.name}`.slice(0, 160)); setBody(''); setKind('design-note'); setSelected(''); })}>Discuss the design intent</button></details>}</> : scene ? <DistrictReviewViewer district={district} placing={placing} draft={anchor} draftShape={draftShape} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onDetached={setDetached} /> : <>
+          {asset && <details className="lr-method"><summary>Developer context · {asset.name}</summary><p>{asset.description}</p><p>{asset.rationale}</p><p>Source: {asset.source.startsWith('https://') ? <a href={asset.source} target="_blank" rel="noreferrer">Species reference ↗</a> : <code>{asset.source}</code>} · <a href={asset.gallery}>Original gallery ↗</a></p><button onClick={() => requestLeave(() => { setReply(''); setPlacing(false); setAnchor({ x: 0, z: 0, level: 'Whole model' }); setLevel('Whole model'); setTitle(`Design intent: ${asset.name}`.slice(0, 160)); setBody(''); setKind('design-note'); setSelected(''); })}>Discuss the design intent</button></details>}</> : scene ? <DistrictReviewViewer district={district} placing={placing} draft={anchor} draftShape={draftShape} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onDetached={setDetached} /> : plan ? <LevelPlanViewer district={district} threads={threads} onOpenThread={select} /> : <>
         <div ref={frame} className={`lr-map ${placing ? 'is-placing' : ''}`}>
           <div ref={mapSurface} className="lr-map-surface" data-map-zoom={zoom} data-map-center={JSON.stringify(focus)}><svg ref={svg} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} tabIndex={0} role="group" aria-label="Review map. In pin mode drag the pointer, then choose Pin here. Enter focuses the pointer. Arrows pan the map." onKeyDown={e => {
             if (e.target !== e.currentTarget) return;

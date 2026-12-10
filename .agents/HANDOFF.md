@@ -19548,3 +19548,29 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
   local Wrangler: host and guest see the same options, the guest's vote reaches the host, both load the voted arena in
   the same room and play. Not run: `pnpm build`, the CDP smokes, Hardpoint in a browser, a real phone. On SwiftShader
   the online run lost its relay socket during the load stalls twice; not seen on the GPU.
+
+## 2026-12-10: Level plans, and plain writing on the review board
+
+- Owner's feedback on the Marina Bay critic pilot, all of it standing: review-board threads must be a few plain
+  sentences (they called the first batch "AI slop"; rule in `docs/LEVEL-REVIEW.md`, "Writing a thread", and
+  `CLAUDE.md`); the problem with the level "isn't just visibility", it is pathing and looking like a real place
+  (straight roads, right-angle bends, towers on grass, an empty north-west); and a flat ground plan is not enough to
+  judge a proposal.
+- New **Plan** view on the level review (`&view=plan`, `LevelPlanViewer.tsx`): one proposal at five levels of detail,
+  sketch, ground plan, massing, walk, corner. Format and helpers in `src/game/level-plan.ts`, massing in
+  `level-plan-scene.ts`, plans in `src/plans/`. `docs/LEVEL-PLANS.md` is the guide. Each level links to one board
+  thread and shows the owner's latest verdict on it. `scripts/level-plan-sight.mjs` runs sight rays through a plan's
+  massing or the built district.
+- First plan: `src/plans/marina-bay-basin.ts`, Marina Bay around a rounded basin with a river from the north-west, a
+  ring of quay streets and the western towers on street blocks. Sketch, ground plan and walk are drawn; no corner.
+  **It is a proposal with no verdict. Do not build from it.** Its four thread ids are named in the plan but the
+  threads are not posted yet: the owner sees a sample first.
+- Board state: owner agreed `marina-plain-1-merlion` ("interesting yet believable") and the overview, sent
+  `marina-plain-4-lanes` back as rework, and has not answered the garden court, Cloud dome or Flyer roof threads. The
+  Merlion build is on hold until the bay's shape is settled by the plan.
+- Not done: pins on a plan view; a corner for any plan; the game reading plan files. The pilot's capture and critic
+  scripts are still only in `.cache/level-critic-pilot/`, and `scripts/fixtures/marina-layout.html` has an
+  uncommitted one-line camera hook from that pilot.
+- Checked: `pnpm test`, `pnpm typecheck`, and `pnpm test:plans:browser` on headless Chrome with SwiftShader at
+  1500x2600 and 390x844. The smoke brings its tab to the front: a background tab gets no animation frames and the 3D
+  views draw on one. Not run: `pnpm build`, the other review smokes.

@@ -8,6 +8,10 @@ pins comments to its surfaces with a real height; see [3D layout pins](#3d-layou
 The schematic is the default and builds nothing. The board does not start
 gameplay or automatically call a model.
 
+**Plan** (or `&view=plan`) shows a proposal for the district at five levels of
+detail, from a sketch of places to grey massing and eye-height stills, before
+anything is built: see [LEVEL-PLANS.md](LEVEL-PLANS.md).
+
 ## Levolution timeline
 
 A district whose arenas have [Levolution](LEVOLUTION.md) events (Tuas today) shows a

@@ -1,0 +1,111 @@
+# Level plans
+
+A level plan is a proposal for a district, drawn before anything is built. Open
+`/debug?review=marina-bay&view=plan`, or press **Plan** beside **Schematic** and
+**3D layout** on the level review. Nothing in a plan is the built level, and
+drawing one changes no game geometry.
+
+A plan exists because a flat polygon on the schematic cannot answer whether a
+change makes the district feel like a place, and building it to find out is
+expensive. The same proposal is drawn at five levels of detail, each answering
+one question and each cheap to reject before the next is drawn.
+
+| # | Level | What it shows | The question |
+|---|---|---|---|
+| 1 | Sketch | Named places, the ways between them, where each team starts | Is this the right set of places, and is any quarter empty? |
+| 2 | Ground plan | Streets at true width with their bends, the water's edge, every patch of ground as building, pavement, road, planting or water | Does it read as a city from above? |
+| 3 | Massing | The ground plan stood up as grey blocks, under an orbit camera | Do the shapes and skyline work, and what hides what? |
+| 4 | Walk | Eye-height stills at chosen spots in the massing, beside the same spot today | What do I see when I turn this corner? |
+| 5 | Corner | One small piece built properly | Is the finish believable before the whole district gets it? |
+
+## Using the view
+
+- **Levels.** The five tabs show each level's state: the owner's latest verdict
+  on its thread, *No verdict yet*, or *Not drawn*. The level and plan are kept in
+  the address (`&plan=basin&level=ground`).
+- **Sketch and ground plan** are drawings with a 50 m bar and north up. **Show
+  today's roads** lays the district's present roads over either as a dashed
+  orange line. The ground plan has a **Names** switch.
+- **Massing.** Drag orbits, Shift-drag or two fingers slide, wheel or pinch
+  zooms, arrow keys slide and Shift+arrows orbit. **Overview**, **Top** and
+  **Low** set the camera. **Ghost today's level over it** builds the district as
+  it stands and tints it orange through the massing, cut to the playable bounds;
+  that takes a few seconds.
+- **Walk.** Each stop is a pair: the proposal on the left, today on the right,
+  from the same spot and heading at eye height. *Something stands on this spot
+  now* means today's camera is under or inside a structure.
+- **Corner.** An orbit view of the one built piece, when the plan has one.
+- **Discuss this level** opens the level's review thread. Verdicts are given
+  there, as on any thread.
+
+The walk and the ghost build the real district in the browser, so they need
+WebGL and are slow on a software renderer.
+
+## Order of work
+
+A level is drawn after the one before it is agreed. The view says so when a
+level has been drawn ahead of a verdict. A rejected sketch means no ground plan
+is drawn for it; a new plan is started instead. The corner is the last thing
+drawn and the first thing built with real materials.
+
+Board threads for a plan follow the writing rule in
+[LEVEL-REVIEW.md](LEVEL-REVIEW.md#writing-a-thread): the drawing carries the
+detail, the thread is a few plain sentences.
+
+## Drawing a plan
+
+A plan is a TypeScript module in `src/plans/`, registered in
+`src/plans/index.ts`. The format is `LevelPlan` in `src/game/level-plan.ts`.
+Points are world metres, `[x, z]`, north is −z.
+
+- `sketch.places` are circles with a role (`spawn`, `objective`, `landmark`,
+  `quarter`) and an optional note; `sketch.links` join two places as a `main`,
+  `side` or `water` way, bending through `via` points.
+- `ground.areas` are outlines of `water`, `pavement`, `plaza` or `planting`.
+  Water is drawn over paving, so a quay is one outline around the water.
+- `ground.streets` are centre lines with a carriageway `width`. A `road` gets a
+  pavement each side (3 m unless `pavement` says otherwise); a `walk` has none;
+  a `bridge` is a deck at `deck` metres.
+- `ground.blocks` are outlines with a `height`, and a `base` for a tower on a
+  podium. `keep: true` marks a structure that stands today and is not being
+  changed; it is drawn darker so the plan reads whole.
+- Outlines and lines are rounded through their points unless `smooth: false`.
+- `walk` is a list of stops: a name, where to stand, where to look.
+- `corner` names a spot and a `build()` that returns the finished piece.
+- `threads` names the review thread for each level.
+
+`planProblems` reports what would make a plan draw wrongly (repeated ids,
+points outside the district, a link to a missing place); `level-plan.test.ts`
+runs it over every registered plan. It says nothing about whether a plan is
+good.
+
+## Checking sightlines on a plan
+
+```sh
+node --experimental-strip-types scripts/level-plan-sight.mjs marina-bay basin \
+  floor -68,-52  line -24,1.8,-78 10,1.8,45  fan -24,1.8,-78
+node --experimental-strip-types scripts/level-plan-sight.mjs marina-bay built line -24,1.7,-78 10,1.66,45
+```
+
+`line` says whether two eye positions see each other and what is in the way,
+`fan` gives clear sight in 24 directions, `floor` gives the standing height at
+a spot in the massing, and `box` stands a trial block in the scene first. The
+second argument is a plan id, or `built` for the district as it stands, so the
+same line can be compared before and after. The massing is plain volumes: it
+has no trees, railings or glass, so it understates cover.
+
+## Checks
+
+`pnpm test` covers the format, the geometry helpers and the massing.
+`pnpm test:plans:browser` opens every level in Chrome (Vite and CDP as for the
+other review smokes; `LEVEL_PLAN_SIZE=390x844` for a phone-sized page) and
+writes screenshots to `.cache/level-plan/`.
+
+## Limits
+
+- The massing and the walk are grey on purpose. Only the corner shows finish,
+  and only for one spot.
+- An agreed plan is still built by hand. The game does not read plan files.
+- Pins cannot be placed on a plan view yet; each level has one thread.
+- No plan has a corner yet, so the corner view has only been exercised through
+  the shared orbit code, not with a real piece.
