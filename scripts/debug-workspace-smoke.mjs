@@ -41,11 +41,12 @@ try {
  await click('.lr-local');assert(await evaluate(`document.querySelector('.lr-cloud').open`));await click('.lr-local');
  await click('.debug-resources summary');await button('About & controls');assert(await evaluate(`document.querySelector('dialog').contains(document.activeElement)`));await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});assert.equal(await evaluate(`!!document.querySelector('dialog')`),false);
 
- await button('Focus workspace');assert(await evaluate(`getComputedStyle(document.querySelector('.debug-navigation')).display==='none'`));await button('Show tools');
- await evaluate(`(()=>{const e=document.querySelector('.debug-context select');e.value='queenstown';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);await wait(`location.search.includes('queenstown') && document.querySelector('.lr-map-heading').textContent.includes('Queenstown')`);
- await cdp('Page.reload');await delay(400);await wait(`document.querySelector('.debug-context select')?.value==='queenstown'`);
- await click('.debug-district-search summary');await input('.debug-district-search input','Katong');assert.equal(await evaluate(`document.querySelectorAll('.debug-district-results button').length`),1);await click('.debug-district-results button');assert(await evaluate(`location.search.includes('katong-joo-chiat')`));
- await click('[data-debug-tool] .mode-card:nth-child(2)');await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);assert(await evaluate(`location.search.includes('asset=')`));measured.push(await metrics('desktop-model'));await capture('after-desktop-model');
+ await click('.debug-focus-button');assert(await evaluate(`getComputedStyle(document.querySelector('.debug-navigation')).display==='none'`));await click('.debug-focus-button');
+ await evaluate(`(()=>{const e=document.querySelector('#debug-district');e.value='queenstown';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);await wait(`location.search.includes('queenstown') && document.querySelector('.lr-map-heading').textContent.includes('Queenstown')`);
+ await cdp('Page.reload');await delay(400);await wait(`document.querySelector('#debug-district')?.value==='queenstown'`);
+ await click('[aria-label="Next district"]');await wait(`document.querySelector('#debug-district')?.value!=='queenstown'`);await click('[aria-label="Previous district"]');await wait(`location.search.includes('queenstown')`);
+ await evaluate(`(()=>{const e=document.querySelector('#debug-district');e.value='katong-joo-chiat';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);await wait(`location.search.includes('katong-joo-chiat')`);
+ await click('[data-tool=models]');await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);assert(await evaluate(`location.search.includes('asset=')`));measured.push(await metrics('desktop-model'));await capture('after-desktop-model');
  await navigate('');await wait(`document.querySelector('.debug-shell')?.dataset.debugTool==='models'`);
  // Mobile canvas is visible immediately, then a new pin moves to its editor.
  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});await delay(250);
@@ -57,8 +58,8 @@ try {
  await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...tap,id:1}]});await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await clickText('Pin here');await wait(`!!document.querySelector('.lr-compose') && document.querySelector('.level-review').dataset.reviewPanel==='discussion'`);
  await wait(`document.activeElement===document.querySelector('.lr-compose input')`);
  await input('.lr-compose input','Keep this draft');await capture('after-mobile-draft');await button('Model');await button('Discussion · 1 · Draft');assert.equal(await evaluate(`document.querySelector('.lr-compose input').value`),'Keep this draft');
- await button('Tools');await click('.mode-card:first-child');await wait(`!!document.querySelector('.navigation-confirm')`);await button('Stay here');assert.equal(await evaluate(`document.querySelector('.lr-compose input').value`),'Keep this draft');
- await click('.mode-card:first-child');await button('Discard draft & leave');await wait(`document.querySelector('.debug-shell').dataset.debugTool==='maps'`);assert.equal(await evaluate(`document.querySelector('.debug-mobile-menu').getAttribute('aria-expanded')`),'false');
+ await click('.debug-mobile-menu');await click('[data-tool=maps]');await wait(`!!document.querySelector('.navigation-confirm')`);await button('Stay here');assert.equal(await evaluate(`document.querySelector('.lr-compose input').value`),'Keep this draft');
+ await click('[data-tool=maps]');await button('Discard draft & leave');await wait(`document.querySelector('.debug-shell').dataset.debugTool==='maps'`);assert.equal(await evaluate(`document.querySelector('.debug-mobile-menu').getAttribute('aria-expanded')`),'false');
  measured.push(await metrics('mobile-map'));await capture('after-mobile-map');
  assert(await evaluate(`document.querySelector('.lr-map svg').getBoundingClientRect().bottom<innerHeight`));
  await button('Discussion · 0');assert(await evaluate(`getComputedStyle(document.querySelector('.lr-discussion')).display!=='none'`));await button('Map');

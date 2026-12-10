@@ -19644,3 +19644,20 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
 - Checked: `pnpm test`, `pnpm typecheck`, `pnpm test:plans:browser` at 1500x950 and 390x844 on headless Chrome with
   SwiftShader. Not done: the in-game maps (M and the minimap), a corner for any plan, tying a pin to a plan version.
 
+
+## 2026-12-11: Debug shell reworked as a devtool
+
+- Owner asked for a design pass over the whole debug page, as a devtool first. Detail is in
+  `docs/DEBUG-WORKSPACE-AUDIT.md`, "Devtool pass".
+- Shell (`DebugApp.tsx`, `debug-workspace.css`): header and context strip are one 44 px bar with the district picker
+  and previous/next buttons; tools are 32 px rows in Review / Playtest / Reference with distinct icons; Alt shortcuts
+  (1 to 8 tool, brackets district, backslash fold, F focus); a build stamp from `deploy.json`; a copy-link button.
+  The sidebar's district search is gone, and the picker hides on the model and arena tabs where it did nothing.
+- Views: FPS, open world, walk and Street View viewports take the window height. The 3D model and 3D layout view
+  buttons are back on their stage; they had been floating over the discussion since the map's zoom cluster became an
+  overlay (`.level-review .lr-map-navigation`). That fix lives in `debug-workspace.css`; `LevelReview.tsx` and
+  `level-review.css` were left alone because another session has work in them.
+- Checked: `pnpm test`, `pnpm typecheck`, and the shell driven in headless Chromium at three sizes. Not run:
+  `pnpm build`, and `scripts/debug-workspace-smoke.mjs` (selectors updated, but a Chrome with a debugging port
+  raised a macOS prompt here).
+- Suggested, not built: a compact FPS setup card in this shell, equipment as a table, the map hint as a popover.

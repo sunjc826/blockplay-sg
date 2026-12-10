@@ -93,3 +93,40 @@ Worker, a physical phone, assistive technology.
 Verified: 17 unit tests for the camera, picking and file contract;
 `scripts/district-review-smoke.mjs`; the existing level, model, gesture and
 workspace smokes. Evidence in ignored `.cache/district-review/`.
+
+## Devtool pass — 11 December 2026
+
+The page is a devtool first, so this pass removed what a frequent user reads
+past and gave the room to the thing under inspection.
+
+- **One bar, 44 px.** The header and the context strip said the tool's name
+  twice and carried a tagline. They are one bar now: tool, district picker with
+  previous/next buttons, then the build stamp, copy link, focus and Play. Every
+  tab gains 40 px; a phone gains 50.
+- **Tools are rows in three groups** (Review, Playtest, Reference), 32 px each,
+  with their own icons. Three pairs shared an icon before, which made the folded
+  rail guesswork.
+- **Alt shortcuts**: `Alt+1`–`8` tool, `Alt+[` `]` district, `Alt+\` fold,
+  `Alt+F` focus. Alt, so the games keep every plain key; ignored while typing.
+- **The district picker only shows where it does something** (not on a model or
+  the arena lobby). The sidebar's district search went: the picker already
+  takes type-ahead and the step buttons cover a sweep.
+- **Build stamp** (`src/lib/build-stamp.ts`) reads `deploy.json`: commit and
+  age, or "dev server" under Vite.
+- **Playable views fill the window.** The FPS, open-world, walk and Street View
+  viewports were capped near 560 px; they now take the height that is left,
+  with the FPS toolbar still on screen and the other panels one scroll below.
+- **3D viewers' view buttons** sit on the corner of their stage. Since the flat
+  map's zoom cluster became an overlay they had been landing on the page corner,
+  over the discussion and the Levolution controls.
+- The arena lobby's banner is a heading here, and Street View lost a second
+  title row.
+
+Checked by driving the shell in headless Chromium at 1500x900, 1000x700 and
+390x844. `scripts/debug-workspace-smoke.mjs` has the new selectors but was not
+run: starting a Chrome with a debugging port raised a macOS prompt.
+
+Not done, and worth doing next: a compact FPS setup card for this shell (the
+game's title-screen card covers the view being tested), the equipment page
+as a table rather than a 4,000 px storefront, the map hint as a `?` popover,
+and the review toolbar merged into the map heading row.
