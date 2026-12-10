@@ -126,7 +126,8 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const focus = center ?? middle, spanX = (bounds.maxX - bounds.minX) / zoom, spanZ = (bounds.maxZ - bounds.minZ) / zoom;
   const view = { minX: focus.x - spanX / 2, maxX: focus.x + spanX / 2, minZ: focus.z - spanZ / 2, maxZ: focus.z + spanZ / 2 };
   const mapSurface = useRef<HTMLDivElement>(null), liveMapView = useRef({ zoom, center: focus }); liveMapView.current = { zoom, center: focus };
-  const gestures = useReviewGestures(mapSurface, gesture => mapGesture.current(gesture), undefined, scene);
+  // Keyed on the view, not on 3D alone: the map is unmounted for the plan view too, and comes back as a new element.
+  const gestures = useReviewGestures(mapSurface, gesture => mapGesture.current(gesture), undefined, layout);
   const applyMapGesture = (gesture: Parameters<typeof gestureMapView>[4]) => { const next = gestureMapView(bounds, WIDTH, HEIGHT, liveMapView.current, gesture); liveMapView.current = next; setZoom(next.zoom); setCenter(next.center); };
   const mapGesture = useRef(applyMapGesture); mapGesture.current = applyMapGesture;
   // The wheel zooms about the cursor; a background drag with the mouse or one finger slides the map. A second finger hands over to the pinch gesture.
@@ -143,19 +144,18 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
     const up = () => { last = null; };
     node.addEventListener('wheel', wheel, { passive: false }); node.addEventListener('pointerdown', down); node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up); node.addEventListener('lostpointercapture', up);
     return () => { node.removeEventListener('wheel', wheel); node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); node.removeEventListener('lostpointercapture', up); };
-  }, [scene]);
+  }, [layout]);
   const map = minimapProjection(view, WIDTH, HEIGHT, 24);
   const labels = minimapLabels(region.stamps.map((stamp, i) => ({ id: String(i), name: stamp.name, x: map.x(stamp.x), y: map.y(stamp.z) - 8, priority: 1 })).filter(p => p.x > 0 && p.x < WIDTH && p.y > 0 && p.y < HEIGHT), WIDTH, HEIGHT);
   useEffect(() => {
     if (!frame.current) return;
     const observer = new ResizeObserver(([entry]) => {
       const width = Math.max(240, entry.contentRect.width);
-      const controls = frame.current?.querySelector('.lr-map-navigation')?.getBoundingClientRect().height ?? 0;
-      const height = frame.current?.closest('.debug-shell') ? Math.max(160, entry.contentRect.height - controls) : Math.max(300, width * .7);
+      const height = frame.current?.closest('.debug-shell') ? Math.max(160, entry.contentRect.height) : Math.max(300, width * .7);
       setSize({ width, height });
     });
     observer.observe(frame.current); return () => observer.disconnect();
-  }, [scene]);
+  }, [layout]);
   const threads = document.threads.filter(t => assetId ? t.asset === assetId : t.district === district);
   // Each pass over a district is read on its own: three sets of drawings on one map cannot be told apart.
   const sessions = reviewSessions(threads), session = sessionId === 'all' ? undefined : sessions.find(s => s.id === sessionId) ?? sessions[sessions.length - 1];
@@ -268,10 +268,12 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
         {assetId ? <><ModelReviewViewer assetId={assetId} placing={placing} draft={anchor} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onRevision={setAssetRevision} />
           {asset && <details className="lr-method"><summary>Developer context · {asset.name}</summary><p>{asset.description}</p><p>{asset.rationale}</p><p>Source: {asset.source.startsWith('https://') ? <a href={asset.source} target="_blank" rel="noreferrer">Species reference ↗</a> : <code>{asset.source}</code>} · <a href={asset.gallery}>Original gallery ↗</a></p><button onClick={() => requestLeave(() => { setReply(''); setPlacing(false); setAnchor({ x: 0, z: 0, level: 'Whole model' }); setLevel('Whole model'); setTitle(`Design intent: ${asset.name}`.slice(0, 160)); setBody(''); setKind('design-note'); setSelected(''); })}>Discuss the design intent</button></details>}</> : scene ? <DistrictReviewViewer district={district} placing={placing} draft={anchor} draftShape={draftShape} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onDetached={setDetached} /> : plan ? <LevelPlanViewer district={district} threads={threads} onOpenThread={select} /> : <>
         <div ref={frame} className={`lr-map ${placing ? 'is-placing' : ''}`}>
-          <div ref={mapSurface} className="lr-map-surface" data-map-zoom={zoom} data-map-center={JSON.stringify(focus)}><svg ref={svg} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} tabIndex={0} role="group" aria-label="Review map. In pin mode drag the pointer, then choose Pin here. Enter focuses the pointer. Arrows pan the map." onKeyDown={e => {
+          <div ref={mapSurface} className="lr-map-surface" data-map-zoom={zoom} data-map-center={JSON.stringify(focus)}><svg ref={svg} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} tabIndex={0} role="group" aria-label="Review map. In pin mode drag the pointer, then choose Pin here. Enter focuses the pointer. Arrows pan the map; plus and minus zoom." onKeyDown={e => {
             if (e.target !== e.currentTarget) return;
             const directions: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
             if (directions[e.key]) { e.preventDefault(); pan(...directions[e.key]); }
+            if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(Math.min(8, zoom * 1.5)); }
+            if (e.key === '-') { e.preventDefault(); setZoom(Math.max(1, zoom / 1.5)); }
             if (e.key === 'Enter' && placing) { e.preventDefault(); frame.current?.querySelector<HTMLButtonElement>('.lr-pointer-handle')?.focus(); }
             if (e.key === 'Escape') setPlacing(false);
           }}>
@@ -296,12 +298,11 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
             <path d={`M24 ${HEIGHT - 34}v6h${50 * map.scale}v-6`} stroke="#344b45" fill="none" /><text x="24" y={HEIGHT - 42} fontSize="12" fill="#344b45">50 world units</text>
           </svg>{placing && <ReviewPointer resetKey={`${zoom}:${focus.x}:${focus.z}:${gestures.version}`} gesturing={gestures.active} pick={pickMap} onConfirm={confirmPin} onCancel={() => setPlacing(false)} surface="map" />}</div>
           <div className="lr-map-navigation" role="group" aria-label="Map navigation">
-            <button aria-label="Zoom in" disabled={zoom >= 8} onClick={() => setZoom(Math.min(8, zoom * 1.5))}>＋</button><button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom / 1.5))}>−</button><button onClick={() => { setZoom(1); setCenter(null); }}>Fit</button>
-            <button aria-label="Pan left" onClick={() => pan(-1, 0)}>←</button><button aria-label="Pan north" onClick={() => pan(0, -1)}>↑</button><button aria-label="Pan south" onClick={() => pan(0, 1)}>↓</button><button aria-label="Pan right" onClick={() => pan(1, 0)}>→</button>
+            <input type="range" aria-label="Zoom" min={0} max={3} step={.05} value={Math.log2(zoom)} onChange={e => setZoom(Math.max(1, Math.min(8, 2 ** Number(e.target.value))))} /><output>{zoom < 1.05 ? 'Fit' : `${zoom.toFixed(1)}×`}</output><button disabled={zoom === 1 && !center} onClick={() => { setZoom(1); setCenter(null); }}>Fit</button>
           </div>
         </div>
         <p className="lr-built-key" data-built-state={built.failed ? 'failed' : built.features ? 'ready' : 'loading'}>{built.failed ? 'Today’s buildings could not be drawn here; the map shows roads only.' : !built.features ? 'Drawing today’s buildings…' : <><span><i className="solid" />Solid</span><span><i className="low" />Low cover</span><span><i className="overhead" />Deck or roof overhead</span><span><i className="water" />Water</span><em>Generated from what the level collides with, as it is built now.</em></>}</p>
-        <p className="lr-map-hint">{placing ? 'Drag the pointer, release, then choose Pin here. Arrow keys move the pointer; Enter offers Pin here. Two fingers pan and pinch to zoom.' : 'Drag to slide the map once zoomed in; pinch or scroll to zoom. Select a pin or a drawing to read its thread. Gold: discussion · Teal: design note · ✓: resolved. Drawings: blue as built · red problem · green proposal · dashed sightline.'}</p>
+        <p className="lr-map-hint">{placing ? 'Drag the pointer, release, then choose Pin here. Arrow keys move the pointer; Enter offers Pin here. Two fingers pan and pinch to zoom.' : 'Scroll or pinch to zoom, drag to slide; arrow keys and + − work with the map focused. Select a pin or a drawing to read its thread. Gold: discussion · Teal: design note · ✓: resolved. Drawings: blue as built · red problem · green proposal · dashed sightline.'}</p>
         </>}
         <details className="lr-method"><summary>How we collaborate</summary><ol><li><strong>You point and explain.</strong> Pin a place on the schematic or on the 3D layout, name it, describe the problem or desired experience.</li><li><strong>Sync the discussion.</strong> Connect your private cloud workspace. The AI can fetch its threads and reply to the same IDs with intent, alternatives, tradeoffs and a test plan.</li><li><strong>Read replies here.</strong> Connected boards refresh automatically. Export/import is still available for backups and offline handoffs.</li><li><strong>Review in game, then resolve.</strong> Record what changed and how it played. Reopen with a comment if the result misses the intent.</li></ol><p>Connected threads are stored on Cloudflare. This board does not call an AI automatically. Author labels describe contributors, not verified identities. Schematic pins use world X/Z plus a floor label you type. 3D layout pins sit on a surface of the built district and save world X/Y/Z with the view they were placed from. Model pins store a mesh-local surface point and viewing angle in the frozen study pose; changed geometry asks for re-verification.</p></details>
       </div>
