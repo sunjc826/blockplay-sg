@@ -30,3 +30,19 @@ export function builtMapFeatures(obstacles: readonly Obstacle[]): BuiltMapFeatur
   return features.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.area - a.area);
 }
 export const builtMapCounts = (features: readonly BuiltMapFeature[]) => Object.fromEntries(ORDER.map(kind => [kind, features.filter(f => f.kind === kind).length])) as Record<BuiltMapKind, number>;
+
+const inside = (outline: readonly PlanPoint[], x: number, z: number) => {
+  let hit = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const a = outline[i], b = outline[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; }
+  return hit;
+};
+/** Splits today's features by whether their middle lies inside any of the given outlines. A plan uses this to show
+ * the real shape of a landmark it keeps, where its own outline is only a hand-placed stand-in. Water is never kept. */
+export function splitBuiltMap(features: readonly BuiltMapFeature[], outlines: readonly (readonly PlanPoint[])[]) {
+  const within: BuiltMapFeature[] = [], outside: BuiltMapFeature[] = [];
+  for (const feature of features) {
+    const x = feature.outline.reduce((sum, p) => sum + p[0], 0) / feature.outline.length, z = feature.outline.reduce((sum, p) => sum + p[1], 0) / feature.outline.length;
+    (feature.kind !== 'water' && outlines.some(outline => inside(outline, x, z)) ? within : outside).push(feature);
+  }
+  return { within, outside };
+}

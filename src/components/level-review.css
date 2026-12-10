@@ -37,3 +37,13 @@
 @media(max-width:700px){.lr-map-readout{display:none}.level-review .lr-map-navigation input[type=range]{width:96px}}
 /* Heights are written on the larger shapes once the map is close enough to read them. */
 .lr-built-height{font-size:2.6px;font-weight:600;fill:#fff;paint-order:stroke;stroke:rgba(40,46,54,.75);stroke-width:.5px;stroke-linejoin:round}[data-detail=coarse] .lr-built-height{display:none}
+/* A plan drawn on the flat map. --lr-u is one screen pixel in world units, so names and outlines keep their size. */
+.lr-plan-street{fill:none;stroke-linejoin:round;stroke-linecap:butt}
+.lr-plan-block{fill:#9a9ea6;stroke:#5d6168;stroke-width:calc(var(--lr-u,1) * 1px)}.lr-plan-block.kept{fill:#6f7c8f;stroke:#3f4958}.lr-plan-block.kept.low{fill:#8f9bab}.lr-plan-block.kept.overhead{fill:rgba(111,124,143,.4);stroke-dasharray:calc(var(--lr-u,1) * 4px) calc(var(--lr-u,1) * 3px)}
+.lr-plan-today{fill:none;stroke:#c2571a;stroke-width:calc(var(--lr-u,1) * 1.4px);stroke-dasharray:calc(var(--lr-u,1) * 5px) calc(var(--lr-u,1) * 3px)}
+[data-detail=coarse] .lr-plan-block.tiny,[data-detail=coarse] .lr-plan-today.tiny{display:none}
+.lr-plan-names text{font-size:calc(var(--lr-u,1) * 11px);font-weight:600;fill:#1d2b27;paint-order:stroke;stroke:rgba(255,253,247,.92);stroke-width:calc(var(--lr-u,1) * 3px);stroke-linejoin:round}
+.lr-plan-names text.block{font-size:calc(var(--lr-u,1) * 10px);font-weight:500;fill:#20252b;stroke:rgba(214,217,222,.9)}[data-detail=coarse] .lr-plan-names text.block{display:none}
+.lr-plan-marker{r:calc(var(--lr-u,1) * 6px);stroke:#fff;stroke-width:calc(var(--lr-u,1) * 2px);pointer-events:auto}
+.lr-built-key i.plan-new{background:#9a9ea6;border-color:#5d6168}.lr-built-key i.plan-kept{background:#6f7c8f;border-color:#3f4958}.lr-built-key i.plan-today{background:none;border:1.5px dashed #c2571a}
+.lr-show-switch{display:inline-flex;gap:3px;margin-left:10px;padding-left:10px;border-left:1px solid var(--lr-border)}

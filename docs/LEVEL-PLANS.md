@@ -1,9 +1,12 @@
 # Level plans
 
-A level plan is a proposal for a district, drawn before anything is built. Open
-`/debug?review=marina-bay&view=plan`, or press **Plan** beside **Schematic** and
-**3D layout** on the level review. Nothing in a plan is the built level, and
-drawing one changes no game geometry.
+A level plan is a proposal for a district, drawn before anything is built.
+Nothing in a plan is the built level, and drawing one changes no game geometry.
+
+On the level review, a district that has a plan shows a second switch beside
+**Map** and **3D layout**: **Today**, **Plan** or **Both**. That switch says
+what the view shows; the first says how. Open
+`/debug?review=marina-bay&show=plan` for the plan on the map.
 
 A plan exists because a flat polygon on the schematic cannot answer whether a
 change makes the district feel like a place, and building it to find out is
@@ -18,27 +21,36 @@ one question and each cheap to reject before the next is drawn.
 | 4 | Walk | Eye-height stills at chosen spots in the massing, beside the same spot today | What do I see when I turn this corner? |
 | 5 | Corner | One small piece built properly | Is the finish believable before the whole district gets it? |
 
-## Using the view
+## Using it
 
-- **Levels.** The five tabs show each level's state: the owner's latest verdict
-  on its thread, *No verdict yet*, or *Not drawn*. The level and plan are kept in
-  the address (`&plan=basin&level=ground`).
-- **Sketch and ground plan** are drawings with a 50 m bar and north up. **Show
-  today's roads** lays the district's present roads over either as a dashed
-  orange line. The ground plan has a **Names** switch.
-- **Massing.** Drag orbits, Shift-drag or two fingers slide, wheel or pinch
-  zooms, arrow keys slide and Shift+arrows orbit. **Overview**, **Top** and
-  **Low** set the camera. **Ghost today's level over it** builds the district as
-  it stands and tints it orange through the massing, cut to the playable bounds;
-  that takes a few seconds.
-- **Walk.** Each stop is a pair: the proposal on the left, today on the right,
-  from the same spot and heading at eye height. *Something stands on this spot
-  now* means today's camera is under or inside a structure.
-- **Corner.** An orbit view of the one built piece, when the plan has one.
-- **Discuss this level** opens the level's review thread. Verdicts are given
-  there, as on any thread.
+With **Plan** or **Both** chosen, a bar above the view names the plan and lists
+its five levels. Each level shows the owner's latest verdict on its thread, the
+bar gives the question that level answers, and **Discuss this level** opens the
+thread. Pressing a level goes to where it is drawn:
 
-The walk and the ghost build the real district in the browser, so they need
+- **Ground plan** is the **Map** showing the plan. It is the same viewer as
+  today's map, with the same zoom, drag and slider
+  ([LEVEL-REVIEW.md](LEVEL-REVIEW.md), "Moving around the map"), and pins and
+  drawings work on it. A pin made here records that it was made on the plan.
+  Landmarks the plan keeps are drawn from the built level's real footprints,
+  not from the plan's stand-in boxes, once those have been read. **Both** adds
+  everything else that stands today as a dashed orange outline.
+- **Massing** is the **3D layout** showing the plan. **Plan** hides what stands
+  today and shows the grey massing; **Both** keeps today and adds the plan's
+  blocks in translucent green. The camera, pins and picking are the 3D
+  layout's own, so a pin can be put on a proposed block.
+- **Sketch**, **Walk** and **Corner** are sheets of their own. The sketch has a
+  **Show today's roads** switch. Each walk stop is a pair, the proposal on the
+  left and today on the right, from the same spot and heading at eye height;
+  *something stands on this spot now* means today's camera is under or inside
+  a structure. The corner is an orbit view of the one built piece.
+
+The address keeps the choice: `&show=plan|both`, `&plan=<id>`, `&level=<level>`,
+with `&view=3d` for the 3D layout and `&view=plan` for a sheet. Links from when
+plans had a tab of their own (`&view=plan&level=ground`) still open the right
+view. **Today** drops the plan from the address.
+
+The walk and the 3D layout build the real district in the browser, so they need
 WebGL and are slow on a software renderer.
 
 ## Order of work
@@ -99,13 +111,15 @@ has no trees, railings or glass, so it understates cover.
 `pnpm test` covers the format, the geometry helpers and the massing.
 `pnpm test:plans:browser` opens every level in Chrome (Vite and CDP as for the
 other review smokes; `LEVEL_PLAN_SIZE=390x844` for a phone-sized page) and
-writes screenshots to `.cache/level-plan/`.
+writes screenshots to `.cache/level-plan/`. It covers the plan on the map,
+in the 3D layout, the three sheets and the old links.
 
 ## Limits
 
 - The massing and the walk are grey on purpose. Only the corner shows finish,
   and only for one spot.
 - An agreed plan is still built by hand. The game does not read plan files.
-- Pins cannot be placed on a plan view yet; each level has one thread.
+- A pin made on a plan keeps its place in world metres, but nothing ties it to the plan's version: if the plan is redrawn, the pin stays where it was.
+- In **Both**, the map shows the plan with today outlined, and the 3D layout shows today with the plan's blocks added. They are two readings of the same comparison, not one picture.
 - No plan has a corner yet, so the corner view has only been exercised through
   the shared orbit code, not with a real piece.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useReviewGestures } from './use-review-gestures';
 import { getRegion } from '../game/regions';
@@ -6,51 +6,43 @@ import type { RegionId } from '../game/region-ids';
 import type { RegionBounds } from '../game/region-collision';
 import { clampDistrictView, districtOverview, DISTRICT_REVIEW_FOV, panDistrictView, placeDistrictCamera } from '../game/district-review';
 import type { ReviewSceneView, ReviewThread } from '../game/level-review';
-import { PLAN_LEVELS, PLAN_LEVEL_NAMES, PLAN_LEVEL_QUESTIONS, planAreasInOrder, planCentre, planArea, planLevelDrawn, planLevelVerdict, planLinkLine, planOutline, planPath, streetPavement, svgPlanPath, type LevelPlan, type PlanLevel, type PlanPoint, type PlanStop } from '../game/level-plan';
-import { PLAN_COLORS, buildPlanMassing, disposePlanGroup, planFloor, planLights } from '../game/level-plan-scene';
-import { plansFor } from '../plans';
+import { PLAN_LEVELS, PLAN_LEVEL_NAMES, PLAN_LEVEL_QUESTIONS, planLevelDrawn, planLevelVerdict, planLinkLine, planOutline, svgPlanPath, type LevelPlan, type PlanLevel, type PlanPoint, type PlanStop } from '../game/level-plan';
+import { buildPlanMassing, disposePlanGroup, planFloor, planLights } from '../game/level-plan-scene';
 import './level-plan.css';
 
 const EYE = 1.6, WALK_FOV = 70;
 const VERDICT_WORDS = { agree: 'Agreed', disagree: 'Rejected', rework: 'Rework' } as const;
 const ROLE_COLORS = { spawn: '#c2571a', objective: '#b8860b', landmark: '#4b5d7a', quarter: '#2f7d6c' } as const;
-const query = (key: string) => new URLSearchParams(window.location.search).get(key);
-function setQuery(values: Record<string, string>) {
-  const next = new URLSearchParams(window.location.search); for (const [key, value] of Object.entries(values)) next.set(key, value);
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}?${next}${window.location.hash}`);
-}
 
-/** A proposal for the district at five levels of detail. Nothing here is the built level; see docs/LEVEL-PLANS.md. */
-export default function LevelPlanViewer({ district, threads, onOpenThread }: { district: RegionId; threads: readonly ReviewThread[]; onOpenThread(thread: ReviewThread): void }) {
-  const plans = plansFor(district), region = getRegion(district);
-  const [planId, setPlanId] = useState(() => plans.find(p => p.id === query('plan'))?.id ?? plans[0]?.id ?? '');
-  const plan = plans.find(p => p.id === planId) ?? plans[0];
-  const [level, setLevel] = useState<PlanLevel>(() => PLAN_LEVELS.find(l => l === query('level')) ?? 'sketch');
-  const [today, setToday] = useState(false);
-  useEffect(() => { if (plan) setQuery({ plan: plan.id, level }); }, [plan, level]);
-  if (!plan) return <div className="lp-empty"><strong>No plan drawn for {region.name} yet.</strong><p>A plan is a proposal drawn before anything is built: first as a sketch of places, then a ground plan, grey massing, a walk through it at eye height and one finished corner.</p></div>;
+export type PlanShow = 'today' | 'plan' | 'both';
+/** The strip that goes with a plan wherever it is shown: its five levels, each with the owner's latest verdict,
+ * the question the open level answers, and the way into its thread. Ground plan and massing open in the map and
+ * the 3D layout; sketch, walk and corner have sheets of their own (docs/LEVEL-PLANS.md). */
+export function PlanBar({ plans, plan, level, threads, onPlan, onLevel, onOpenThread }: {
+  plans: readonly LevelPlan[]; plan: LevelPlan; level: PlanLevel; threads: readonly ReviewThread[];
+  onPlan(id: string): void; onLevel(level: PlanLevel): void; onOpenThread(thread: ReviewThread): void;
+}) {
   const drawn = planLevelDrawn(plan, level), thread = threads.find(t => t.id === plan.threads?.[level]);
   const waiting = PLAN_LEVELS.slice(0, PLAN_LEVELS.indexOf(level)).find(l => planLevelVerdict(plan, l, threads) !== 'agree');
-  return <div className="level-plan" data-level={level}>
-    <header className="lp-head">
-      <div><span className="lp-kicker">Plan · drawn {plan.drawn} · not built</span><h3>{plan.title}</h3><p>{plan.summary}</p></div>
-      {plans.length > 1 && <label>Plan <select value={plan.id} onChange={e => setPlanId(e.target.value)}>{plans.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
-    </header>
+  return <div className="lp-bar" data-plan={plan.id} data-level={level}>
+    <div className="lp-bar-head"><span className="lp-kicker">Plan · not built</span>
+      {plans.length > 1 ? <select aria-label="Plan" value={plan.id} onChange={e => onPlan(e.target.value)}>{plans.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select> : <strong title={plan.summary}>{plan.title}</strong>}</div>
     <div className="lp-levels" role="tablist" aria-label="Level of detail">{PLAN_LEVELS.map((l, i) => {
-      const verdict = planLevelVerdict(plan, l, threads), has = planLevelDrawn(plan, l);
-      return <button key={l} role="tab" aria-selected={l === level} data-verdict={verdict ?? (has ? 'open' : 'none')} onClick={() => setLevel(l)}><b>{i + 1}</b><span>{PLAN_LEVEL_NAMES[l]}</span><small>{verdict ? VERDICT_WORDS[verdict] : has ? 'No verdict yet' : 'Not drawn'}</small></button>;
+      const verdict = planLevelVerdict(plan, l, threads), has = planLevelDrawn(plan, l), state = verdict ? VERDICT_WORDS[verdict] : has ? 'No verdict yet' : 'Not drawn';
+      return <button key={l} role="tab" aria-selected={l === level} data-verdict={verdict ?? (has ? 'open' : 'none')} title={`${PLAN_LEVEL_NAMES[l]}: ${state}`} aria-label={`${PLAN_LEVEL_NAMES[l]}, ${state}`} onClick={() => onLevel(l)}><b>{i + 1}</b><span>{PLAN_LEVEL_NAMES[l]}</span></button>;
     })}</div>
     <div className="lp-question"><strong>{PLAN_LEVEL_QUESTIONS[level]}</strong>
       {drawn && waiting && <span>Drawn ahead of your verdict on the {PLAN_LEVEL_NAMES[waiting].toLowerCase()}.</span>}
-      <span className="lp-actions">
-        {drawn && level !== 'walk' && level !== 'corner' && <label className="lp-toggle"><input type="checkbox" checked={today} onChange={e => setToday(e.target.checked)} /> {level === 'massing' ? 'Ghost today’s level over it' : 'Show today’s roads'}</label>}
-        {thread ? <button onClick={() => onOpenThread(thread)}>Discuss this level</button> : drawn ? <em>Not posted for review yet.</em> : null}
-      </span>
-    </div>
-    {!drawn ? <div className="lp-empty"><strong>The {PLAN_LEVEL_NAMES[level].toLowerCase()} is not drawn yet.</strong><p>{level === 'corner' ? 'One corner gets built properly once the massing is agreed, so the finish can be judged before the whole district gets it.' : 'It is drawn once the level before it is agreed.'}</p></div>
-      : level === 'sketch' ? <Sketch plan={plan} bounds={region.bounds} roads={today ? region.mapRoads : []} />
-      : level === 'ground' ? <Ground plan={plan} bounds={region.bounds} roads={today ? region.mapRoads : []} />
-      : level === 'massing' ? <Orbit key={plan.id} bounds={region.bounds} ghost={today ? district : undefined} build={async () => buildPlanMassing(plan, region.bounds)} label={`Grey massing of ${plan.title}`} />
+      {thread ? <button onClick={() => onOpenThread(thread)}>Discuss this level</button> : drawn ? <em>Not posted for review yet.</em> : null}</div>
+  </div>;
+}
+
+/** The levels that are drawings of their own, not a layer on the map or the 3D layout. */
+export function PlanSheet({ plan, level, district }: { plan: LevelPlan; level: PlanLevel; district: RegionId }) {
+  const region = getRegion(district), [today, setToday] = useState(false);
+  if (!planLevelDrawn(plan, level)) return <div className="lp-empty" data-level={level}><strong>The {PLAN_LEVEL_NAMES[level].toLowerCase()} is not drawn yet.</strong><p>{level === 'corner' ? 'One corner gets built properly once the massing is agreed, so the finish can be judged before the whole district gets it.' : 'It is drawn once the level before it is agreed.'}</p></div>;
+  return <div className="level-plan" data-level={level}>
+    {level === 'sketch' ? <><label className="lp-toggle"><input type="checkbox" checked={today} onChange={e => setToday(e.target.checked)} /> Show today’s roads</label><Sketch plan={plan} bounds={region.bounds} roads={today ? region.mapRoads : []} /></>
       : level === 'walk' ? <Walk key={plan.id} plan={plan} district={district} />
       : <Orbit key={`${plan.id}-corner`} bounds={region.bounds} focus={plan.corner} build={() => plan.corner!.build()} label={plan.corner!.name} note={plan.corner!.note} />}
   </div>;
@@ -81,56 +73,28 @@ function Sketch({ plan, bounds, roads }: { plan: LevelPlan; bounds: RegionBounds
   <ul className="lp-notes">{places.filter(p => p.note).map(p => <li key={p.id}><strong>{p.name}.</strong> {p.note}</li>)}</ul></div>;
 }
 
-function Ground({ plan, bounds, roads }: { plan: LevelPlan; bounds: RegionBounds; roads: Roads }) {
-  const ground = plan.ground!, [names, setNames] = useState(true);
-  const streets = useMemo(() => ground.streets.map(street => ({ street, line: planPath(street) })), [ground]);
-  const middle = (line: readonly PlanPoint[]) => line[Math.floor(line.length / 2)];
-  return <div className="lp-sheet"><svg viewBox={frame(bounds)} role="img" aria-label={`Ground plan of ${plan.title}`}>
-    <rect className="lp-land" x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} />
-    {planAreasInOrder(ground.areas).map(area => <path key={area.id} d={svgPlanPath(planOutline(area), true)} fill={PLAN_COLORS[area.kind]} />)}
-    {streets.filter(s => streetPavement(s.street)).map(({ street, line }) => <path key={street.id} className="lp-street" d={svgPlanPath(line, false)} stroke={PLAN_COLORS.pavement} strokeWidth={street.width + streetPavement(street) * 2} />)}
-    {streets.filter(s => s.street.kind !== 'bridge').map(({ street, line }) => <path key={street.id} className="lp-street" d={svgPlanPath(line, false)} stroke={PLAN_COLORS[street.kind]} strokeWidth={street.width} />)}
-    {ground.blocks.map(block => <path key={block.id} className={block.keep ? 'lp-block kept' : 'lp-block'} d={svgPlanPath(planOutline(block), true)} />)}
-    {streets.filter(s => s.street.kind === 'bridge').map(({ street, line }) => <path key={street.id} className="lp-street lp-bridge" d={svgPlanPath(line, false)} stroke={PLAN_COLORS.bridge} strokeWidth={street.width} />)}
-    <TodayRoads roads={roads} />
-    {plan.sketch.places.filter(p => p.role === 'spawn' || p.role === 'objective').map(p => <g key={p.id} className="lp-marker"><circle cx={p.at[0]} cy={p.at[1]} r={5} fill={ROLE_COLORS[p.role]} /><text x={p.at[0]} y={p.at[1] - 8} textAnchor="middle">{p.name}</text></g>)}
-    {names && <g className="lp-names">
-      {streets.filter(s => s.street.name && s.line.length > 2).map(({ street, line }) => <text key={street.id} x={middle(line)[0]} y={middle(line)[1] - street.width / 2 - 2} textAnchor="middle">{street.name}</text>)}
-      {ground.blocks.filter(b => b.name && !b.base && planArea(b.outline) > 500).map(b => { const c = planCentre(b.outline); return <text key={b.id} className="block" x={c[0]} y={c[1] + 2} textAnchor="middle">{b.name}</text>; })}
-    </g>}
-    <Furniture bounds={bounds} />
-  </svg>
-  <div className="lp-legend"><span><i style={{ background: PLAN_COLORS.block }} />New building</span><span><i style={{ background: PLAN_COLORS.kept }} />Stands today, unchanged</span><span><i style={{ background: PLAN_COLORS.road }} />Road</span><span><i style={{ background: PLAN_COLORS.walk }} />Walk</span><span><i style={{ background: PLAN_COLORS.plaza }} />Paved square</span><span><i style={{ background: PLAN_COLORS.planting }} />Planting</span><span><i style={{ background: PLAN_COLORS.water }} />Water</span>
-    <label className="lp-toggle"><input type="checkbox" checked={names} onChange={e => setNames(e.target.checked)} /> Names</label></div></div>;
-}
-
 /** One WebGL context, or null when the browser has none. Views draw on demand, so the frame is kept for stills and checks. */
 function createRenderer(canvas?: HTMLCanvasElement) {
   try { const renderer = new THREE.WebGLRenderer({ antialias: true, canvas, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor('#dfe7ea'); return renderer; }
   catch { return null; }
 }
 const NO_WEBGL = 'This view needs WebGL, which this browser is not providing.';
-/** Today's level as a tint: cut to the playable bounds and lifted off the ground, so only what stands there shows. */
-const ghostMaterial = (bounds: RegionBounds) => new THREE.MeshBasicMaterial({ color: '#c2571a', transparent: true, opacity: .3, depthWrite: false, clippingPlanes: [
-  new THREE.Plane(new THREE.Vector3(1, 0, 0), -bounds.minX), new THREE.Plane(new THREE.Vector3(-1, 0, 0), bounds.maxX), new THREE.Plane(new THREE.Vector3(0, 0, 1), -bounds.minZ), new THREE.Plane(new THREE.Vector3(0, 0, -1), bounds.maxZ), new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.2)] });
-
-function Orbit({ bounds, build, ghost, focus, label, note }: { bounds: RegionBounds; build(): Promise<THREE.Object3D>; ghost?: RegionId; focus?: { at: PlanPoint; span: number }; label: string; note?: string }) {
+function Orbit({ bounds, build, focus, label, note }: { bounds: RegionBounds; build(): Promise<THREE.Object3D>; focus?: { at: PlanPoint; span: number }; label: string; note?: string }) {
   const stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), redraw = useRef(() => {});
   const home = (): ReviewSceneView => focus ? { x: focus.at[0], y: 2, z: focus.at[1], yaw: .6, pitch: .45, distance: focus.span * 1.6 } : districtOverview(bounds);
-  const view = useRef<ReviewSceneView>(home()), built = useRef<{ scene: THREE.Scene; dispose?: () => void } | null>(null);
-  const [state, setState] = useState<'building' | 'ready' | 'error'>('building'), [error, setError] = useState(''), [ghostState, setGhostState] = useState<'off' | 'loading' | 'on' | 'error'>('off');
+  const view = useRef<ReviewSceneView>(home());
+  const [state, setState] = useState<'building' | 'ready' | 'error'>('building'), [error, setError] = useState('');
   const change = (next: ReviewSceneView) => { view.current = clampDistrictView(next, bounds); redraw.current(); };
   useReviewGestures(stage, gesture => change({ ...panDistrictView(view.current, gesture.to.x - gesture.from.x, gesture.to.y - gesture.from.y), distance: view.current.distance / gesture.scale }));
   useEffect(() => {
     const node = canvas.current!, host = stage.current!, renderer = createRenderer(node);
     if (!renderer) { setError(NO_WEBGL); setState('error'); return; }
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(DISTRICT_REVIEW_FOV, 1.5, .5, 6000); let content: THREE.Object3D | null = null, gone = false, queued = 0;
-    scene.add(planLights()); renderer.autoClear = false; renderer.localClippingEnabled = true; const tint = ghostMaterial(bounds);
+    scene.add(planLights());
     const draw = () => {
       queued = 0; const rect = host.getBoundingClientRect(); if (!rect.width || !rect.height) return;
       renderer.setSize(rect.width, rect.height, false); camera.aspect = rect.width / rect.height; camera.updateProjectionMatrix(); placeDistrictCamera(camera, view.current);
-      renderer.clear(); renderer.render(scene, camera);
-      if (built.current) { const world = built.current.scene, fog = world.fog, background = world.background; world.overrideMaterial = tint; world.fog = null; world.background = null; renderer.render(world, camera); world.overrideMaterial = null; world.fog = fog; world.background = background; }
+      renderer.render(scene, camera);
     };
     redraw.current = () => { if (!queued) queued = requestAnimationFrame(draw); };
     build().then(object => { if (gone) { disposePlanGroup(object); return; } content = object; scene.add(object); setState('ready'); redraw.current(); }, cause => { if (!gone) { setError(cause instanceof Error ? cause.message : 'The view could not be built.'); setState('error'); } });
@@ -154,27 +118,17 @@ function Orbit({ bounds, build, ghost, focus, label, note }: { bounds: RegionBou
     return () => {
       gone = true; resize.disconnect(); cancelAnimationFrame(queued); redraw.current = () => {};
       node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); node.removeEventListener('contextmenu', menu); node.removeEventListener('keydown', key); host.removeEventListener('wheel', wheel);
-      if (content) disposePlanGroup(content); built.current?.dispose?.(); built.current = null; tint.dispose(); renderer.dispose();
+      if (content) disposePlanGroup(content); renderer.dispose();
     };
     // The plan and corner are fixed for the life of this component: the parent remounts it by key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    if (!ghost) { built.current?.dispose?.(); built.current = null; setGhostState('off'); redraw.current(); return; }
-    let gone = false; setGhostState('loading');
-    // Building a district blocks the page for a few seconds; let the "loading" label paint first.
-    const timer = window.setTimeout(() => {
-      try { const world = getRegion(ghost).build(); world.animate(0); world.scene.updateMatrixWorld(true); if (gone) { world.dispose?.(); return; } built.current = world; setGhostState('on'); redraw.current(); }
-      catch { if (!gone) setGhostState('error'); }
-    }, 60);
-    return () => { gone = true; window.clearTimeout(timer); };
-  }, [ghost]);
   return <div className="lp-orbit">
     <div className="lp-stage" ref={stage}><canvas ref={canvas} tabIndex={0} aria-label={`${label}. Drag to orbit, Shift-drag to slide, wheel to zoom.`} />
       {state !== 'ready' && <p className="lp-stage-note" role="status">{state === 'building' ? 'Building the view…' : error}</p>}
-      {ghostState === 'loading' && <p className="lp-stage-note" role="status">Building today’s level…</p>}{ghostState === 'error' && <p className="lp-stage-note" role="alert">Today’s level could not be built here.</p>}</div>
+</div>
     <div className="lp-legend"><button onClick={() => change(home())}>Overview</button><button onClick={() => change({ ...view.current, yaw: 0, pitch: 1.5 })}>Top</button><button onClick={() => change({ ...view.current, pitch: .12, distance: Math.min(view.current.distance, 160) })}>Low</button>
-      <span>Drag orbits · Shift-drag or two fingers slide · wheel or pinch zooms</span>{ghostState === 'on' && <span><i style={{ background: '#c2571a', opacity: .5 }} />Today’s level</span>}</div>
+      <span>Drag orbits · Shift-drag or two fingers slide · wheel or pinch zooms</span></div>
     {note && <p className="lp-caption">{note}</p>}
   </div>;
 }

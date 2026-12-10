@@ -4,14 +4,16 @@ import ReviewPointer from './ReviewPointer';
 import { useReviewGestures } from './use-review-gestures';
 import { getRegion } from '../game/regions';
 import type { RegionId } from '../game/region-ids';
-import { buildDistrictShapes, disposeDistrictShapes, districtShapeScale, clampDistrictView, detachedDistrictPins, districtAnchorWorld, districtOverview, districtSurfaceHit, DISTRICT_REVIEW_FOV, panDistrictView, pickDistrictAnchor, placeDistrictCamera } from '../game/district-review';
+import { REVIEW_SHAPE_COLORS, buildDistrictShapes, disposeDistrictShapes, districtShapeScale, clampDistrictView, detachedDistrictPins, districtAnchorWorld, districtOverview, districtSurfaceHit, DISTRICT_REVIEW_FOV, panDistrictView, pickDistrictAnchor, placeDistrictCamera } from '../game/district-review';
 import { threadStatus, type ReviewAnchor, type ReviewSceneView, type ReviewShape, type ReviewThread } from '../game/level-review';
 import { DEFAULT_STAGE_OVERLAYS, createStageReview, districtStageArenas, stagePhase, stageSpan, stageTicks, type StageOverlays, type StageReviewArena } from '../game/levolution-review';
 import { createStageReviewAudio } from '../game/stage-review-audio';
+import type { LevelPlan } from '../game/level-plan';
+import { buildPlanMassing, disposePlanGroup } from '../game/level-plan-scene';
 
 /** The district as built for play, held still under an orbit camera. Pins are world-space points on its surfaces. */
-export default function DistrictReviewViewer({ district, placing, draft, draftShape, threads, numbers, selected, onPick, onSelect, onCancel, onDetached }: {
-  district: RegionId; placing: boolean; draft: ReviewAnchor | null; draftShape?: ReviewShape | null; threads: ReviewThread[]; selected?: ReviewThread; numbers: Record<string, number>;
+export default function DistrictReviewViewer({ district, plan, planShow = 'today', placing, draft, draftShape, threads, numbers, selected, onPick, onSelect, onCancel, onDetached }: {
+  district: RegionId; /** A plan to stand up in the scene, and whether it replaces today's level or joins it. */ plan?: LevelPlan; planShow?: 'today' | 'plan' | 'both'; placing: boolean; draft: ReviewAnchor | null; draftShape?: ReviewShape | null; threads: ReviewThread[]; selected?: ReviewThread; numbers: Record<string, number>;
   onCancel(): void; onPick(anchor: ReviewAnchor): void; onSelect(thread: ReviewThread): void; onDetached(ids: string[]): void;
 }) {
   const region = getRegion(district), bounds = region.bounds;
@@ -25,7 +27,7 @@ export default function DistrictReviewViewer({ district, placing, draft, draftSh
   const changeView = (next: ReviewSceneView) => { view.current = clampDistrictView(next, bounds); setPlacementVersion(n => n + 1); };
   const pickSurface = useRef<(x: number, y: number) => ReviewAnchor | null>(() => null), cancelDrag = useRef(() => {});
   const lastPlacement = useRef(-Infinity);
-  const [slides, setSlides] = useState(false);
+  const [slides, setSlides] = useState(false), builtScene = useRef<THREE.Scene | null>(null), overlay = useRef(0);
   // Levolution: the district's events on a timeline (docs/LEVOLUTION.md, "Reviewing events in the debug view").
   const [arenas, setArenas] = useState<StageReviewArena[]>([]), [arenaId, setArenaId] = useState(''), [off, setOff] = useState<string[]>([]);
   const [stageTime, setStageTime] = useState(0), [playing, setPlaying] = useState(false), [speed, setSpeed] = useState(1), [overlays, setOverlays] = useState<StageOverlays>(DEFAULT_STAGE_OVERLAYS), [sound, setSound] = useState(true);
@@ -126,7 +128,7 @@ export default function DistrictReviewViewer({ district, placing, draft, draftSh
         drawings = buildDistrictShapes([...now.threads.flatMap(thread => thread.anchor.shape ? [{ shape: thread.anchor.shape, selected: thread.id === now.selected?.id }] : []), ...(now.draftShape ? [{ shape: now.draftShape, selected: true }] : [])], bounds, thickness);
         world.scene.add(drawings); node.dataset.drawings = String(drawings.children.length);
       }
-      const signature = JSON.stringify([view.current, shapes, now.draft, staged]);
+      const signature = JSON.stringify([view.current, shapes, now.draft, staged, overlay.current]);
       if (signature === drawn) return;
       drawn = signature; placeDistrictCamera(camera, view.current); renderer.render(world.scene, camera);
       for (const el of pins.current?.querySelectorAll<HTMLElement>('[data-scene-pin]') ?? []) {
@@ -147,7 +149,7 @@ export default function DistrictReviewViewer({ district, placing, draft, draftSh
     const building = window.setTimeout(() => {
       try {
         world = region.build(); world.scene.fog = null; world.animate(0); world.scene.updateMatrixWorld(true);
-        const scene = world.scene;
+        const scene = world.scene; builtScene.current = scene;
         pickSurface.current = (x, y) => { placeDistrictCamera(camera, view.current); return pickDistrictAnchor(scene, camera, new THREE.Vector2(x * 2 - 1, 1 - y * 2), view.current, bounds); };
         if (!latest.current.selected) view.current = districtOverview(bounds, camera.aspect);
         const found = districtStageArenas(district, scene);
@@ -157,10 +159,26 @@ export default function DistrictReviewViewer({ district, placing, draft, draftSh
     }, 30);
     frame = requestAnimationFrame(render);
     return () => {
-      window.clearTimeout(building); cancelAnimationFrame(frame); observer.disconnect(); pickSurface.current = () => null; cancelDrag.current = () => {};
+      builtScene.current = null; window.clearTimeout(building); cancelAnimationFrame(frame); observer.disconnect(); pickSurface.current = () => null; cancelDrag.current = () => {};
       surface.removeEventListener('wheel', zoom); if (drawings) disposeDistrictShapes(drawings); review?.dispose(); audio.current?.dispose(); audio.current = null; setArenas([]); world?.dispose(); renderer.dispose(); canvas.remove(); delete node.dataset.ready;
     };
   }, [district]);
+  // A plan's massing joins the built scene, so the same camera, pins and picking work on it. "Plan" hides what stands
+  // today and shows the whole massing; "both" keeps today and adds only the plan's blocks, in the proposal green.
+  useEffect(() => {
+    const scene = builtScene.current; if (state !== 'ready' || !scene || !plan?.ground || planShow === 'today') return;
+    const massing = buildPlanMassing(plan, bounds), hidden: THREE.Object3D[] = [];
+    if (planShow === 'plan') { for (const child of scene.children) if (child.visible && !(child as THREE.Light).isLight && !child.userData.reviewOverlay && child.name !== 'Review drawings') { child.visible = false; hidden.push(child); } }
+    else for (const child of [...massing.children]) {
+      const mesh = child as THREE.Mesh;
+      if (!child.name.startsWith('Plan block') && !child.name.startsWith('Plan bridge')) { massing.remove(child); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); continue; }
+      (mesh.material as THREE.Material).dispose(); mesh.material = new THREE.MeshLambertMaterial({ color: REVIEW_SHAPE_COLORS.proposal, transparent: true, opacity: .55, depthWrite: false });
+    }
+    // The scene is only redrawn when something it shows has changed, so the overlay counts its changes.
+    massing.userData.reviewOverlay = true; scene.add(massing); scene.updateMatrixWorld(true); overlay.current++; if (host.current) host.current.dataset.plan = `${plan.id}:${planShow}`;
+    return () => { overlay.current++; scene.remove(massing); disposePlanGroup(massing); for (const child of hidden) child.visible = true; if (host.current) delete host.current.dataset.plan; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, plan, planShow]);
   const step = (change: (v: ReviewSceneView) => ReviewSceneView) => changeView(change(view.current));
   return <div className="lr-model-review lr-scene-review">
     <div ref={stage} className={`lr-model-stage ${placing ? 'is-placing' : ''}`} onClickCapture={event => { /* A touch can synthesize a click after pinning changes the visible panel. */ if (!(event.target as HTMLElement).closest('.lr-placement') && (placing || performance.now() - lastPlacement.current < 400)) { event.preventDefault(); event.stopPropagation(); } }}>

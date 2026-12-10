@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtMapCounts, builtMapFeatures, builtMapKind } from './built-map';
+import { builtMapCounts, builtMapFeatures, builtMapKind, splitBuiltMap } from './built-map';
 import { getRegion } from './regions';
 
 describe('today’s map, generated from collision', () => {
@@ -22,6 +22,12 @@ describe('today’s map, generated from collision', () => {
     expect(features[1].outline).toEqual([[10, 0], [30, 0], [10, 20]]); expect(features[2].outline).toEqual([[0, 0], [2, 0], [2, 2], [0, 2]]);
     expect(features[1].top).toBe(9); expect(features[0].top).toBeUndefined();
     expect(builtMapCounts(features)).toEqual({ water: 1, low: 0, solid: 2, overhead: 0 });
+  });
+  it('hands a plan the real shapes standing inside a landmark it keeps', () => {
+    const features = builtMapFeatures([{ minX: 0, maxX: 10, minZ: 0, maxZ: 10, maxY: 20 }, { minX: 2, maxX: 3, minZ: 2, maxZ: 3, maxY: 1 }, { minX: 40, maxX: 50, minZ: 0, maxZ: 10, maxY: 20 }, { minX: -5, maxX: 15, minZ: -5, maxZ: 15, water: true }]);
+    const { within, outside } = splitBuiltMap(features, [[[-1, -1], [12, -1], [12, 12], [-1, 12]]]);
+    expect(within.map(f => f.kind)).toEqual(['low', 'solid']); expect(outside.map(f => f.kind)).toEqual(['water', 'solid']);
+    expect(splitBuiltMap(features, []).within).toEqual([]);
   });
   it('draws Marina Bay from its real level: water, buildings, low cover and decks, all inside the district', () => {
     const region = getRegion('marina-bay'), world = region.build(), features = builtMapFeatures(world.obstacles), counts = builtMapCounts(features); world.dispose();

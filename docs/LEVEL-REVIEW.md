@@ -30,9 +30,9 @@ reduced motion asked for, the camera arrives in one step. The maths is in
 `src/lib/map-camera.ts` and the pointer handling in
 `src/components/use-map-camera.ts`.
 
-**Plan** (or `&view=plan`) shows a proposal for the district at five levels of
-detail, from a sketch of places to grey massing and eye-height stills, before
-anything is built: see [LEVEL-PLANS.md](LEVEL-PLANS.md).
+A district with a plan also has a **Today / Plan / Both** switch: the map and
+the 3D layout can show a proposal in place of, or together with, what is built.
+See [LEVEL-PLANS.md](LEVEL-PLANS.md).
 
 ## Levolution timeline
 

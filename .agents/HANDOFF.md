@@ -19626,3 +19626,21 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
 - Checked: `pnpm test`, `pnpm typecheck`; wheel, flick, double-click, slider, Fit, pin click and pin placement driven
   in headless Chrome, including after Plan and 3D layout round trips.
 
+## 2026-12-11: Plans are a layer on the map and the 3D layout
+
+- Steps 2 and 3 of the unification the owner agreed to. The Plan tab is gone. A district with a plan has a
+  **Today / Plan / Both** switch beside **Map / 3D layout**; `PlanBar` (the five levels, verdicts, question and
+  thread button) sits above whichever view shows the plan. Ground plan = the map showing the plan
+  (`PlanGroundLayer.tsx`, drawn inside the same camera as today's map, so pins and drawings work on it). Massing =
+  the 3D layout showing the plan (`DistrictReviewViewer` adds `buildPlanMassing` to the built scene). Sketch, walk
+  and corner stay sheets of their own (`PlanSheet`); the owner chose to keep the sketch separate "first".
+- Kept landmarks on the map come from the built level: `splitBuiltMap` takes today's footprints that fall inside a
+  plan's `keep` outline, so the hand-placed boxes are only a fallback until the district has been read.
+- **Both** means two different pictures: on the map, the plan with today in dashed orange; in 3D, today with the
+  plan's blocks in translucent green. Documented as a limit.
+- The 3D layout only redraws when its signature changes; the overlay bumps a counter for that. A trailing `//`
+  comment on that line once swallowed the statement after it, which is why it is on its own line now.
+- Old links (`view=plan&level=...`) still open the right view. State is in the address as `show`, `plan`, `level`.
+- Checked: `pnpm test`, `pnpm typecheck`, `pnpm test:plans:browser` at 1500x950 and 390x844 on headless Chrome with
+  SwiftShader. Not done: the in-game maps (M and the minimap), a corner for any plan, tying a pin to a plan version.
+
