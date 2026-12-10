@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { clampSize, dragResize, storeSize, storedSize } from '../lib/drag-resize';
 import { getRegion, type RegionMapShape } from '../game/regions';
 import type { RegionId } from '../game/region-ids';
@@ -17,11 +17,13 @@ import ModelReviewViewer from './ModelReviewViewer';
 import DistrictReviewViewer from './DistrictReviewViewer';
 import LevelPlanViewer from './LevelPlanViewer';
 import { useBuiltMap } from './use-built-map';
-import { svgPlanPath } from '../game/level-plan';
+import { useMapCamera } from './use-map-camera';
+import { MAP_ZOOM_MAX, clampZoom, gridStep, scaleBar, type MapCamera } from '../lib/map-camera';
+import type { BuiltMapFeature } from '../game/built-map';
+import { planCentre, svgPlanPath } from '../game/level-plan';
 import { DISTRICT_PIN_REACH, REVIEW_SHAPE_COLORS } from '../game/district-review';
 import ReviewPointer from './ReviewPointer';
 import { useReviewGestures } from './use-review-gestures';
-import { gestureMapView } from '../lib/review-gestures';
 import { requestLeave, useNavigationGuard } from '../lib/navigation-guard';
 
 const seeds = parseReview(JSON.stringify(developerNotes)), assetSeeds = parseReview(JSON.stringify(modelNotes));
@@ -45,6 +47,26 @@ const VERDICT_NAMES: Record<ReviewVerdict, string> = { agree: 'Agree', disagree:
 const sessionLabel = (s: ReviewSession) => `${new Date(s.from).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · ${s.author === 'ai' ? 'AI developer' : 'Designer'} · ${s.threads.length} ${s.threads.length === 1 ? 'thread' : 'threads'} · ${s.title.length > 60 ? `${s.title.slice(0, 59)}…` : s.title}`;
 const shapeSummary = (shape: ReviewShape) => `${TONE_NAMES[shape.tone]} · ${SHAPE_NAMES[shape.kind].toLowerCase()} · ${shape.points.length} points · ${Math.round(shapeLength(shape))} m${shape.kind === 'zone' ? ' round' : ''}`;
 const SIDE_KEY = 'blockplay.review.discussion-width';
+type GroundRegion = ReturnType<typeof getRegion>;
+/** Everything of the map that does not change while the camera moves. Memoised, so a frame of motion only rewrites the transform around it. */
+const MapGround = memo(function MapGround({ region, features }: { region: GroundRegion; features: BuiltMapFeature[] | null }) {
+  const bounds = region.bounds, line = (road: GroundRegion['mapRoads'][number]) => road.points.map(p => `${p.x},${p.z}`).join(' ');
+  return <>
+    <rect data-review-bounds x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} fill={region.mapPaper} stroke="#7b8b7e" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+    <Shapes shapes={region.decor.filter(s => s.layer === 'under')} />
+    {region.mapRoads.map((road, i) => <polyline key={`kerb${i}`} points={line(road)} fill="none" stroke="#d6d2c8" strokeWidth={region.roadWidth + 5} strokeLinejoin="round" />)}
+    {region.mapRoads.map((road, i) => <polyline key={i} points={line(road)} fill="none" stroke="#565a60" strokeWidth={region.roadWidth} strokeLinejoin="round" />)}
+    <Shapes shapes={region.decor.filter(s => s.layer !== 'under')} />
+    {features && <g data-built-map={features.length} pointerEvents="none">{features.map((f, i) => <path key={i} className={`lr-built ${f.kind}${f.area < 2 ? ' tiny' : ''}`} d={svgPlanPath(f.outline, true)} />)}{features.filter(f => f.kind !== 'water' && f.top !== undefined && f.area >= 40).map((f, i) => { const c = planCentre(f.outline); return <text key={`h${i}`} className="lr-built-height" x={c[0]} y={c[1] + 1} textAnchor="middle">{f.top! < 10 ? f.top!.toFixed(1) : f.top!.toFixed(0)} m</text>; })}</g>}
+  </>;
+});
+/** Faint lines every `step` metres, a heavier one every fifth. */
+const MapGrid = memo(function MapGrid({ bounds, step }: { bounds: GroundRegion['bounds']; step: number }) {
+  const lines: ReactElement[] = [];
+  for (let x = Math.ceil(bounds.minX / step) * step; x <= bounds.maxX; x += step) lines.push(<line key={`x${x}`} className={Math.round(x / step) % 5 === 0 ? 'major' : undefined} x1={x} x2={x} y1={bounds.minZ} y2={bounds.maxZ} />);
+  for (let z = Math.ceil(bounds.minZ / step) * step; z <= bounds.maxZ; z += step) lines.push(<line key={`z${z}`} className={Math.round(z / step) % 5 === 0 ? 'major' : undefined} x1={bounds.minX} x2={bounds.maxX} y1={z} y2={z} />);
+  return <g className="lr-grid" pointerEvents="none">{lines}</g>;
+});
 export default function LevelReview({ district, assetId, onAssetChange, onWorkspaceChange }: { district: RegionId; assetId?: string; onAssetChange?: (id: string) => void; onWorkspaceChange?: (tool: 'maps' | 'models') => void }) {
   const collection: ReviewCollection = assetId ? 'asset' : 'level';
   const asset = assetId ? getReviewAsset(assetId) : undefined;
@@ -128,24 +150,13 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const mapSurface = useRef<HTMLDivElement>(null), liveMapView = useRef({ zoom, center: focus }); liveMapView.current = { zoom, center: focus };
   // Keyed on the view, not on 3D alone: the map is unmounted for the plan view too, and comes back as a new element.
   const gestures = useReviewGestures(mapSurface, gesture => mapGesture.current(gesture), undefined, layout);
-  const applyMapGesture = (gesture: Parameters<typeof gestureMapView>[4]) => { const next = gestureMapView(bounds, WIDTH, HEIGHT, liveMapView.current, gesture); liveMapView.current = next; setZoom(next.zoom); setCenter(next.center); };
-  const mapGesture = useRef(applyMapGesture); mapGesture.current = applyMapGesture;
-  // The wheel zooms about the cursor; a background drag with the mouse or one finger slides the map. A second finger hands over to the pinch gesture.
-  useEffect(() => {
-    const node = mapSurface.current; if (!node) return;
-    const at = (e: MouseEvent) => { const rect = node.getBoundingClientRect(); return { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height }; };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); const point = at(e); mapGesture.current({ from: point, to: point, scale: Math.exp(-e.deltaY * .0015) }); };
-    let last: { x: number; y: number } | null = null, held = -1;
-    const down = (e: PointerEvent) => { panned.current = false; last = null; if (e.isPrimary && e.button === 0 && !(e.target as Element).closest('.lr-placement')) { last = at(e); held = e.pointerId; } };
-    const move = (e: PointerEvent) => { if (!last || e.pointerId !== held) return; const point = at(e);
-      // Capture only once the drag is real, so a plain tap or click still reaches the pin or drawing under it.
-      if (!panned.current) { if (Math.hypot(point.x - last.x, point.y - last.y) <= .012) return; panned.current = true; try { node.setPointerCapture(e.pointerId); } catch { /* The pointer may already be gone. */ } }
-      mapGesture.current({ from: last, to: point, scale: 1 }); last = point; };
-    const up = () => { last = null; };
-    node.addEventListener('wheel', wheel, { passive: false }); node.addEventListener('pointerdown', down); node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up); node.addEventListener('lostpointercapture', up);
-    return () => { node.removeEventListener('wheel', wheel); node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); node.removeEventListener('lostpointercapture', up); };
-  }, [layout]);
-  const map = minimapProjection(view, WIDTH, HEIGHT, 24);
+  // The camera lives in this state; use-map-camera eases it for the wheel, glides it after a drag and flies it to a place.
+  const readout = useRef<HTMLOutputElement>(null);
+  const applyCamera = (next: MapCamera) => { liveMapView.current = next; setZoom(next.zoom); setCenter(next.center); };
+  const mapCamera = useMapCamera({ surface: mapSurface, bounds, size, camera: { zoom, center: focus }, apply: applyCamera, mount: layout, panned,
+    onPointer: world => { if (readout.current) readout.current.textContent = world ? `x ${world.x.toFixed(0)} · z ${world.z.toFixed(0)}` : ''; } });
+  const mapGesture = useRef(mapCamera.nudge); mapGesture.current = mapCamera.nudge;
+  const map = minimapProjection(view, WIDTH, HEIGHT, 24), bar = scaleBar(map.scale);
   const labels = minimapLabels(region.stamps.map((stamp, i) => ({ id: String(i), name: stamp.name, x: map.x(stamp.x), y: map.y(stamp.z) - 8, priority: 1 })).filter(p => p.x > 0 && p.x < WIDTH && p.y > 0 && p.y < HEIGHT), WIDTH, HEIGHT);
   useEffect(() => {
     if (!frame.current) return;
@@ -168,7 +179,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const chooseSession = (next: string) => { const kept = next === 'all' || !active || sessions.find(s => s.id === next)?.threads.includes(active); if (kept) showSession(next); else requestLeave(() => { showSession(next); setSelected(''); setReply(''); }); };
   const sessionPicker = sessions.length > 1 && <label className="lr-session">Review session<select value={session?.id ?? 'all'} onChange={e => chooseSession(e.target.value)}>{[...sessions].reverse().map(s => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}<option value="all">All sessions together · {threads.length} threads</option></select></label>;
   useEffect(() => { if (active && panel === 'discussion') { discussion.current?.scrollTo(0, 0); discussion.current?.focus({ preventScroll: true }); } }, [active?.id, panel]);
-  const select = (thread: ReviewThread) => requestLeave(() => { setPanel('discussion'); setSelected(thread.id); setAnchor(null); setPlacing(false); setReply(''); if (!assetId) setCenter(reviewPoint(thread.anchor.x, thread.anchor.z, bounds)); });
+  const select = (thread: ReviewThread) => requestLeave(() => { setPanel('discussion'); setSelected(thread.id); setAnchor(null); setPlacing(false); setReply(''); if (!assetId) mapCamera.fly({ center: reviewPoint(thread.anchor.x, thread.anchor.z, bounds) }); });
   // Refreshes and other tabs merge their append-only histories before any write.
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -231,7 +242,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
       {shape.kind === 'sightline' && shape.points.map((p, i) => <circle key={i} cx={map.x(p.x)} cy={map.y(p.z)} r="5" fill={color} pointerEvents="none" />)}
     </g>;
   };
-  const pan = (dx: number, dz: number) => setCenter(reviewPoint(focus.x + dx * spanX * .2, focus.z + dz * spanZ * .2, bounds));
+  const pan = (dx: number, dz: number) => mapCamera.fly({ center: reviewPoint(focus.x + dx * spanX * .2, focus.z + dz * spanZ * .2, bounds) });
   return <section className={`level-review ${assetId ? "asset-review" : ""}`} aria-label={assetId ? "3D asset review" : "Level design review"} data-map-revision={revision} data-review-panel={panel}>
     <header className="lr-header"><div><span className="lr-eyebrow">DESIGN WORKSPACE / {assetId ? asset?.category ?? "ASSET" : region.shortName}</span><h2>{assetId ? "Model review" : "Level review"}<span>●</span></h2><p>{assetId ? "Point to a surface. Discuss the detail. Revisit the same view." : "Point to a place. Discuss the intent. Test the change."}</p></div><button className="lr-local" aria-live="polite" aria-expanded={cloudOpen} aria-controls="review-cloud-panel" disabled={!cloud.available} onClick={() => setCloudOpen(!cloudOpen)}><span data-cloud-status>{cloud.status}</span> · Sync</button></header>
     <nav className="lr-workspaces" aria-label="Design review workspaces"><a onClick={e => { if (onWorkspaceChange) { e.preventDefault(); onWorkspaceChange('maps'); } }} href={`/debug?review=${district}${testQuery}`} aria-current={!assetId ? 'page' : undefined}>Maps</a><a onClick={e => { if (onWorkspaceChange) { e.preventDefault(); onWorkspaceChange('models'); } }} href={`/debug?asset=prop/vending${testQuery}`} aria-current={assetId ? 'page' : undefined}>3D models</a></nav>
@@ -272,20 +283,17 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
             if (e.target !== e.currentTarget) return;
             const directions: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
             if (directions[e.key]) { e.preventDefault(); pan(...directions[e.key]); }
-            if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(Math.min(8, zoom * 1.5)); }
-            if (e.key === '-') { e.preventDefault(); setZoom(Math.max(1, zoom / 1.5)); }
+            if (e.key === '+' || e.key === '=') { e.preventDefault(); mapCamera.zoomBy(1.5); }
+            if (e.key === '-') { e.preventDefault(); mapCamera.zoomBy(1 / 1.5); }
+            if (e.key === '0') { e.preventDefault(); mapCamera.fly({ zoom: 1, center: middle }); }
             if (e.key === 'Enter' && placing) { e.preventDefault(); frame.current?.querySelector<HTMLButtonElement>('.lr-pointer-handle')?.focus(); }
             if (e.key === 'Escape') setPlacing(false);
           }}>
             <defs><clipPath id={clip}><rect width={WIDTH} height={HEIGHT} /></clipPath>{(['existing', 'problem', 'proposal'] as const).map(tone => <marker key={tone} id={`${clip}-${tone}`} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill={REVIEW_SHAPE_COLORS[tone]} /></marker>)}</defs>
             <g clipPath={`url(#${clip})`}>
-              <g transform={map.transform}>
-                <rect data-review-bounds x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} fill={region.mapPaper} stroke="#7b8b7e" strokeWidth={1 / map.scale} />
-                <Shapes shapes={region.decor.filter(s => s.layer === 'under')} />
-                {region.mapRoads.map((road, i) => <polyline key={`kerb${i}`} points={road.points.map(p => `${p.x},${p.z}`).join(' ')} fill="none" stroke="#d6d2c8" strokeWidth={region.roadWidth + 5} strokeLinejoin="round" />)}
-                {region.mapRoads.map((road, i) => <polyline key={i} points={road.points.map(p => `${p.x},${p.z}`).join(' ')} fill="none" stroke="#565a60" strokeWidth={region.roadWidth} strokeLinejoin="round" />)}
-                <Shapes shapes={region.decor.filter(s => s.layer !== 'under')} />
-                {built.features && <g data-built-map={built.features.length} pointerEvents="none">{built.features.map((f, i) => <path key={i} className={`lr-built ${f.kind}`} d={svgPlanPath(f.outline, true)} />)}</g>}
+              <g transform={map.transform} data-detail={map.scale > 2.6 ? 'fine' : 'coarse'}>
+                <MapGround region={region} features={built.features} />
+                <MapGrid bounds={bounds} step={gridStep(map.scale)} />
               </g>
               {region.stamps.map((stamp, i) => <g key={i} className="lr-landmark" pointerEvents="none"><circle cx={map.x(stamp.x)} cy={map.y(stamp.z)} r="3" />{labels.has(String(i)) && <text x={labels.get(String(i))!.x} y={labels.get(String(i))!.y} textAnchor="middle">{stamp.name}</text>}</g>)}
               {visible.map(thread => thread.anchor.shape && drawing(thread.anchor.shape, thread.id, selected === thread.id, thread))}
@@ -295,14 +303,14 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
               </g>)}
               {anchor && <g transform={`translate(${map.x(anchor.x)},${map.y(anchor.z)})`} className="lr-draft-pin"><circle r="17" /><text textAnchor="middle" dy="5">＋</text></g>}
             </g>
-            <path d={`M24 ${HEIGHT - 34}v6h${50 * map.scale}v-6`} stroke="#344b45" fill="none" /><text x="24" y={HEIGHT - 42} fontSize="12" fill="#344b45">50 world units</text>
+            <g className="lr-scale" pointerEvents="none"><path d={`M16 ${HEIGHT - 22}v6h${bar.pixels}v-6`} /><text x={16 + bar.pixels / 2} y={HEIGHT - 26} textAnchor="middle">{bar.metres >= 1 ? bar.metres : bar.metres.toFixed(1)} m</text></g>
           </svg>{placing && <ReviewPointer resetKey={`${zoom}:${focus.x}:${focus.z}:${gestures.version}`} gesturing={gestures.active} pick={pickMap} onConfirm={confirmPin} onCancel={() => setPlacing(false)} surface="map" />}</div>
           <div className="lr-map-navigation" role="group" aria-label="Map navigation">
-            <input type="range" aria-label="Zoom" min={0} max={3} step={.05} value={Math.log2(zoom)} onChange={e => setZoom(Math.max(1, Math.min(8, 2 ** Number(e.target.value))))} /><output>{zoom < 1.05 ? 'Fit' : `${zoom.toFixed(1)}×`}</output><button disabled={zoom === 1 && !center} onClick={() => { setZoom(1); setCenter(null); }}>Fit</button>
+            <output ref={readout} className="lr-map-readout" aria-hidden="true" /><input type="range" aria-label="Zoom" min={0} max={Math.log2(MAP_ZOOM_MAX)} step={.01} value={Math.log2(zoom)} onChange={e => { mapCamera.stop(); applyCamera({ zoom: clampZoom(2 ** Number(e.target.value)), center: focus }); }} /><output>{zoom < 1.02 ? 'Fit' : `${zoom < 10 ? zoom.toFixed(1) : zoom.toFixed(0)}×`}</output><button disabled={zoom === 1 && Math.hypot(focus.x - middle.x, focus.z - middle.z) < .5} onClick={() => mapCamera.fly({ zoom: 1, center: middle })}>Fit</button>
           </div>
         </div>
         <p className="lr-built-key" data-built-state={built.failed ? 'failed' : built.features ? 'ready' : 'loading'}>{built.failed ? 'Today’s buildings could not be drawn here; the map shows roads only.' : !built.features ? 'Drawing today’s buildings…' : <><span><i className="solid" />Solid</span><span><i className="low" />Low cover</span><span><i className="overhead" />Deck or roof overhead</span><span><i className="water" />Water</span><em>Generated from what the level collides with, as it is built now.</em></>}</p>
-        <p className="lr-map-hint">{placing ? 'Drag the pointer, release, then choose Pin here. Arrow keys move the pointer; Enter offers Pin here. Two fingers pan and pinch to zoom.' : 'Scroll or pinch to zoom, drag to slide; arrow keys and + − work with the map focused. Select a pin or a drawing to read its thread. Gold: discussion · Teal: design note · ✓: resolved. Drawings: blue as built · red problem · green proposal · dashed sightline.'}</p>
+        <p className="lr-map-hint">{placing ? 'Drag the pointer, release, then choose Pin here. Arrow keys move the pointer; Enter offers Pin here. Two fingers pan and pinch to zoom.' : 'Scroll or pinch to zoom on the cursor, drag to slide, double-click to step in. With the map focused: arrows, + − and 0 to fit. Select a pin or a drawing to read its thread. Gold: discussion · Teal: design note · ✓: resolved. Drawings: blue as built · red problem · green proposal · dashed sightline.'}</p>
         </>}
         <details className="lr-method"><summary>How we collaborate</summary><ol><li><strong>You point and explain.</strong> Pin a place on the schematic or on the 3D layout, name it, describe the problem or desired experience.</li><li><strong>Sync the discussion.</strong> Connect your private cloud workspace. The AI can fetch its threads and reply to the same IDs with intent, alternatives, tradeoffs and a test plan.</li><li><strong>Read replies here.</strong> Connected boards refresh automatically. Export/import is still available for backups and offline handoffs.</li><li><strong>Review in game, then resolve.</strong> Record what changed and how it played. Reopen with a comment if the result misses the intent.</li></ol><p>Connected threads are stored on Cloudflare. This board does not call an AI automatically. Author labels describe contributors, not verified identities. Schematic pins use world X/Z plus a floor label you type. 3D layout pins sit on a surface of the built district and save world X/Y/Z with the view they were placed from. Model pins store a mesh-local surface point and viewing angle in the frozen study pose; changed geometry asks for re-verification.</p></details>
       </div>

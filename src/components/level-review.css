@@ -26,4 +26,14 @@
 .level-review .lr-map-navigation{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;flex-wrap:nowrap;gap:3px;padding:3px;border:1px solid #b7c6ba;border-radius:9px;background:rgba(255,253,247,.94);box-shadow:0 2px 8px rgba(30,50,40,.14)}
 .level-review .lr-map-navigation button{min-width:30px;min-height:30px;padding:2px 8px;font-size:12px;border-radius:6px}
 .level-review .lr-map-navigation{align-items:center;gap:6px;padding:3px 3px 3px 10px}.level-review .lr-map-navigation input[type=range]{width:120px;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:#244e43}.lr-map-navigation output{min-width:30px;font-size:11px;color:var(--lr-muted);text-align:right}
-
+/* The flat map as a viewer: a hand cursor, a grid and scale that follow the zoom, and small things only when close. */
+.lr-map-surface{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.lr-map-surface[data-dragging]{cursor:grabbing}.lr-map.is-placing .lr-map-surface{cursor:crosshair}
+.lr-map-surface svg{shape-rendering:geometricPrecision}.lr-map-surface svg:focus-visible{outline:2px solid #ae742c;outline-offset:-2px}
+.lr-grid line{stroke:rgba(40,60,50,.1);stroke-width:1;vector-effect:non-scaling-stroke}.lr-grid line.major{stroke:rgba(40,60,50,.2)}
+[data-detail=coarse] .lr-built.tiny{display:none}
+.lr-scale path{fill:none;stroke:#2c403a;stroke-width:1.5}.lr-scale text{font-size:11px;font-weight:600;fill:#2c403a;paint-order:stroke;stroke:rgba(255,253,247,.9);stroke-width:3px;stroke-linejoin:round}
+.lr-map-readout{min-width:92px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--lr-muted);text-align:left;white-space:nowrap}
+.level-review .lr-map-navigation input[type=range]{width:132px}
+@media(max-width:700px){.lr-map-readout{display:none}.level-review .lr-map-navigation input[type=range]{width:96px}}
+/* Heights are written on the larger shapes once the map is close enough to read them. */
+.lr-built-height{font-size:2.6px;font-weight:600;fill:#fff;paint-order:stroke;stroke:rgba(40,46,54,.75);stroke-width:.5px;stroke-linejoin:round}[data-detail=coarse] .lr-built-height{display:none}

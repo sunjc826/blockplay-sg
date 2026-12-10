@@ -17,6 +17,19 @@ the level marks it as water (Marina Bay today; elsewhere it is the hand-placed
 map furniture). The older docs and thread fields call this view the schematic.
 The board does not start gameplay or automatically call a model.
 
+**Moving around the map.** The wheel or a trackpad zooms on the cursor and
+eases to a stop; a pinch does the same under two fingers. A drag slides the map
+one to one and it glides on when released. Double-click steps in, Shift
+double-click steps out. The corner holds a zoom slider (to 16×), **Fit**, and
+the world position under the cursor. With the map focused, arrows slide, `+`
+and `-` zoom and `0` fits. Selecting a thread flies to its pin. The scale bar
+picks a round length for the zoom, a grid appears at the same steps, and from
+about 2.6 px a metre the small obstacles and the heights of the larger shapes
+are drawn. Pins, labels and drawings stay the same size on screen. With
+reduced motion asked for, the camera arrives in one step. The maths is in
+`src/lib/map-camera.ts` and the pointer handling in
+`src/components/use-map-camera.ts`.
+
 **Plan** (or `&view=plan`) shows a proposal for the district at five levels of
 detail, from a sketch of places to grey massing and eye-height stills, before
 anything is built: see [LEVEL-PLANS.md](LEVEL-PLANS.md).

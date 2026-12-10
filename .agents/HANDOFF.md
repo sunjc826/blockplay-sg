@@ -19608,3 +19608,21 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
   corner minimap buildings and water only, plans never. Not built; the generator was written so a HUD can reuse it.
 - Checked: `pnpm test`, `pnpm typecheck`, headless Chrome on Marina Bay, Queenstown, Jurong Lake and Botanic Gardens.
 
+## 2026-12-10: The flat review map moves like a viewer
+
+- Owner hit a bug (zoom cut off, wheel dead) and asked for a "professional, smooth-feeling" 2D viewer with a zoom
+  slider and no arrow buttons. The bug was mine from the Plan view: the map's wheel, drag and resize effects were
+  keyed on the 3D flag, so returning from Plan left a new map element with none of them and a stale 800x560 size.
+  They are keyed on the view now.
+- Camera (`src/lib/map-camera.ts`, `use-map-camera.ts`): wheel and trackpad zoom ease towards the cursor with the
+  point under it held still, a drag follows the hand and glides on release, double-click steps in, thread selection
+  and Fit fly. Zoom goes to 16x. The camera still lives in `LevelReview` state; the unchanging ground is a memoised
+  component, so a frame of motion rewrites one transform and the pins.
+- Also: zoom slider, Fit and a cursor readout in a corner cluster (the ± and arrow buttons are gone; arrow keys
+  remain for keyboard users), a round-number scale bar, a grid, small obstacles and heights only when close.
+- Measured in headless Chrome on SwiftShader: about 30 fps during a wheel burst, with the profile 75% idle and about
+  5 ms of React per frame in dev mode, so the limit there is software rasterising, not script. Not measured on a
+  real GPU or a phone.
+- Checked: `pnpm test`, `pnpm typecheck`; wheel, flick, double-click, slider, Fit, pin click and pin placement driven
+  in headless Chrome, including after Plan and 3D layout round trips.
+
