@@ -8,6 +8,12 @@ import { transitionTo } from '../lib/route-transition';
 import { DebugMode } from '../lib/debug-mode';
 import { setMusicCue } from '../lib/music';
 import type { RoomPresence } from '../game/room-presence';
+import { saveMatchPreference } from '../game/match-menu';
+import { useStreamerActive } from './StreamerMode';
+import type { Route } from '../lib/routes';
+
+/** Bot settings a solo player carries from one arena to the one voted next. */
+let soloCarry: { area?: string; botCount: number; composition: string } | undefined;
 
 type Props = {
   armory: ArmoryStore;
@@ -25,11 +31,13 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
   const profile = armory.profile;
   const status: RoomPresence = !inMatch ? 'In room' : phase === 'loading' ? 'Loading' : phase === 'ready' ? 'Ready' : phase === 'complete' ? 'Match complete' : 'In match';
   const onPhase = useCallback((next: string) => setPhase(next), []);
+  const sandbox = useStreamerActive();
   useEffect(() => setMusicCue(inMatch ? null : 'menu'), [inMatch]);
   useEffect(() => {
     if (kind !== 'solo' || !match) return;
     const session = createSoloSession('Operator');
-    setArena({ session, botCount: 3, composition: 'mixed', match });
+    const carry = soloCarry, carried = carry && carry.area === match.area ? { botCount: carry.botCount, composition: carry.composition } : undefined;
+    setArena({ session, botCount: 3, composition: 'mixed', ...carried, match });
     setInMatch(true);
     return () => session.close();
   }, [kind, match]);
@@ -51,18 +59,26 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
       setLeaveRequest(n => n + 1);
     }
   };
+  /** The vote after a match picked another arena. Solo follows its route; a room stays open and its host loads the arena for everyone. */
+  const nextMatch = (next: ArenaMatch, bots?: { botCount: number; composition: string }) => {
+    if (!sandbox) saveMatchPreference(next);
+    if (kind === 'solo') {
+      soloCarry = bots && { ...bots, area: next.area };
+      transitionTo(`${next.mode === 'team-deathmatch' ? '' : `${next.mode}-`}${next.area}` as Route, true);
+    } else { setPhase('loading'); setArena(current => current && { ...current, ...bots, match: next }); }
+  };
   const setup = { active: !inMatch, hasMatch: !!arena, onBack, backLabel };
 
   return <div className={`game-screen game-screen-match ${inMatch ? 'has-match' : 'has-lobby'}`}>
     <main className="game-screen-body"><DebugMode.Provider value={false}>
       <div style={{ display: inMatch ? 'none' : 'contents' }}>
-        {kind === 'online' && <PublicLobby {...setup} match={match} status={status} leaveRequest={leaveRequest} onDisconnect={disconnect} onLaunch={launch} />}
+        {kind === 'online' && <PublicLobby {...setup} match={match} current={match && arena?.session.role === 'host' ? arena.match : undefined} status={status} leaveRequest={leaveRequest} onDisconnect={disconnect} onLaunch={launch} />}
       </div>
       {arena && <div style={{ display: inMatch ? 'contents' : 'none' }} aria-hidden={!inMatch}>
         <ArenaMatchGame key={arena.session.id} roomView={!inMatch} suspended={suspended || !inMatch} onPhaseChange={onPhase}
           onReturnRoom={kind === 'online' ? () => setInMatch(false) : undefined} region="marina-bay" arena={arena} profile={profile} onReward={armory.award}
           onElimination={armory.awardElimination} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime}
-          onOpenShop={() => transitionTo('store')} onLeaveArena={leave} />
+          onOpenShop={() => transitionTo('store')} onLeaveArena={leave} onNextMatch={nextMatch} />
       </div>}
     </DebugMode.Provider></main>
   </div>;

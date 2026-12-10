@@ -28,7 +28,9 @@ it('waits for the host, ignores forged/invalid configs, and handles a late host'
   expect(received).toEqual([]);
   const host=connectArenaMatch(n.sessions[0],{mode:'hardpoint',area:'smith-street'},()=>{});
   vi.advanceTimersByTime(1000);expect(received).toEqual([{mode:'hardpoint',area:'smith-street'}]);
-  n.deliver(1,'host',{type:'arena-config',match:DEFAULT_ARENA_MATCH});expect(received).toHaveLength(1);
+  // A repeat is not news; a different arena from the host is the room moving on after a vote.
+  n.deliver(1,'host',{type:'arena-config',match:{mode:'hardpoint',area:'smith-street'}});expect(received).toHaveLength(1);
+  n.deliver(1,'host',{type:'arena-config',match:DEFAULT_ARENA_MATCH});expect(received).toEqual([{mode:'hardpoint',area:'smith-street'},DEFAULT_ARENA_MATCH]);
   guest();host();
 });
 it.each(HARDPOINT_ARENAS)('synchronizes $area.id teams, late join, respawn, reset, and departure',({area,sites})=>{

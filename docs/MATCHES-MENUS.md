@@ -18,6 +18,19 @@ Both host and guest see the host’s mode, map, rules and capacity before enteri
 
 **Leave room** disconnects a guest. **Close room for everyone** disconnects the host and closes the room. Navigation confirmation remains in place. Solo has **Return to setup** and **End solo match**. Ending a match retains the bot settings and loadout for another match. The room component owns the connection while its route is open and keeps the session mounted when switching between the room and game.
 
+## After a match
+
+A finished match opens a full-screen summary in place of the match menu. It shows **Victory**, **Defeat** or **Draw** with the final score and your place, your own figures (score, eliminations, deaths, assists, K/D, accuracy, and hold time in Hardpoint), the credits and XP earned, up to four honours (MVP from the winning side, Objective anchor in Hardpoint, Most eliminations, Team player, Hardest to kill; each goes only to whoever led that stat, and nobody is named twice) and the full scoreboard.
+
+Below it is the vote for the next arena: three other arenas of the same mode, each from a different district and not one played in the last few matches, plus **Play again** on the current arena. Each card draws the district's map cropped to the arena, with team spawns and, in Hardpoint, the control stations. The vote runs for 30 seconds. Player votes decide it. Bots vote too, shown as small dots, but only to break a tie between players or to choose when no player voted. Once every player in the room has voted the clock drops to three seconds, and a vote can be changed until it closes. The winner is shown for two seconds, then it loads.
+
+- **Solo**: the winning arena is its own route, so the address and the Arenas back link follow it. Bot count and squad carry over.
+- **Online**: the host counts the votes (`map-vote` from a guest, `map-vote-state` back to everyone). The room, its code and its members stay as they are; the host loads the new arena and announces it with `arena-config`, and each guest rebuilds on it and enters from the ready screen as at the start. A guest sitting in the room view moves with the room. The public room list keeps showing the arena the room was created on.
+- **Play again** winning restarts the match in place, as the old rematch button did.
+- Streamer mode and the area-less LAN free-for-all have no vote: they keep the single **Start a rematch** button.
+
+Code: `src/game/map-vote.ts` (draw, count, host and guest sides), `src/game/match-accolades.ts`, `src/components/PostMatch.tsx`.
+
 ## Scoreboards and small screens
 
 Hold **Tab** during play to see the live scoreboard and release it to close. When the callout wheel is open, **Tab** and **Shift+Tab** still page through callouts. The match menu also shows **Players & scores**.
@@ -33,6 +46,7 @@ Ready and pause panels use the Open World layout across Training, Tutorial and m
 - `scripts/matches-menu-smoke.mjs`: real desktop host and 390×844 touch-emulated guest through Cloudflare’s local WebSocket room relay. Covers mode selection, guest match details, first-spawn loadout, guest entry before host, return from ready/pause, host/guest continuity, same player IDs, retained loadout and scores, advancing authority clock, visible mobile team headings, resuming, explicit leave, bot fill and host closure, plus solo FFA and TDM start/return/end flows. Evidence is in `.cache/matches-menu/`. Uses Vite on 5313, Wrangler on 8787 and Chrome CDP on 9499, configurable with `MATCHES_APP_ORIGIN` / `MATCHES_CHROME_ORIGIN`.
 - `room-presence.test.ts`: host relay, sender validation, departure cleanup and non-disconnecting presence updates.
 - `ArenaScoreboard.test.tsx`: team grouping, own-team indicator, objective-first ordering and legacy FFA standings.
+- `map-vote.test.ts`, `match-accolades.test.ts`, `PostMatch.test.tsx`, `arena-match-session.test.ts`: the draw, the count and its tie-breaks, a solo vote and a host with two guests over a fake relay (forged and invalid packets ignored), honours, the summary markup, and a guest following the room to a new arena.
 - `hardpoint.test.ts`: hold contribution for multiple teammates, contest and departure without multiplying team score.
 - Existing TDM/Hardpoint multiplayer smokes retain gameplay and rematch coverage; full unit suite and typecheck cover expedition and other modes.
 

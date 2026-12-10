@@ -16,8 +16,8 @@ import './lan-lobby.css';
 import './public-lobby.css';
 
 const invitedRoom = () => new URLSearchParams(window.location.search).get('room')?.replace(/[^a-f0-9]/gi, '').slice(0, 6).toUpperCase() || '';
-export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisconnect, active=true, hasMatch=false, status='In room', leaveRequest=0 }: {
- match?: ArenaMatch; backLabel: string;
+export default function PublicLobby({ match, current, onLaunch, onBack, backLabel, onDisconnect, active=true, hasMatch=false, status='In room', leaveRequest=0 }: {
+ match?: ArenaMatch; /** The arena a host's room has moved on to since it was created. */ current?: ArenaMatch; backLabel: string;
  onLaunch:(session:LanSession,bots:number,squad:MatchSquad,match:ArenaMatch)=>void; onBack:()=>void; onDisconnect?:()=>void;
  leaveRequest?:number; active?:boolean;hasMatch?:boolean;status?:RoomPresence;
 }) {
@@ -33,7 +33,7 @@ export default function PublicLobby({ match, onLaunch, onBack, backLabel, onDisc
   const roomPassword = useRef<HTMLInputElement>(null);
   useEffect(()=>{if(active&&session){const id=requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>('.lan-deploy')?.focus());return()=>cancelAnimationFrame(id);}},[active,session,resolved]);
   const presenceConnection=useRef<ReturnType<typeof connectRoomPresence>|null>(null);
-  useEffect(()=>{setResolved(undefined);if(!session)return;const stop=connectArenaMatch(session,match ?? DEFAULT_ARENA_MATCH,setResolved);const p=connectRoomPresence(session,setPresence);presenceConnection.current=p;p.set(status);return()=>{stop();p.dispose();presenceConnection.current=null;};},[session,match]);
+  useEffect(()=>{setResolved(undefined);if(!session)return;const stop=connectArenaMatch(session,current ?? match ?? DEFAULT_ARENA_MATCH,setResolved);const p=connectRoomPresence(session,setPresence);presenceConnection.current=p;p.set(status);return()=>{stop();p.dispose();presenceConnection.current=null;};},[session,match,current]);
   useEffect(()=>{presenceConnection.current?.set(status);},[status]);
   useNavigationGuard(active && !!session, { title: 'Leave this room?', detail: session?.role === 'host' ? 'You are hosting. Leaving closes this room for everyone.' : 'You will disconnect from this room. You can rejoin with its code while it remains open.' });
   const owned = useRef<LanSession | null>(null), controller = useRef<AbortController | null>(null), alive = useRef(true), refreshId = useRef(0);

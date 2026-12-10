@@ -1,0 +1,90 @@
+/* After a match: result, honours and board above; the next-arena vote docked below. */
+.post-match { --tone: #d9dfc9; position: absolute; inset: 0; z-index: 5; display: grid; grid-template-rows: minmax(0, 1fr) auto; color: #f0eedf; text-align: left;
+  background: linear-gradient(180deg, #0d1712e6 0%, #0f1b15d9 45%, #0c1510f2 100%); backdrop-filter: blur(5px); animation: post-match-in .35s ease-out; }
+.post-match[data-outcome=victory] { --tone: #f0ce8c; }
+.post-match[data-outcome=defeat] { --tone: #e79a86; }
+.post-match-scroll { min-height: 0; overflow-y: auto; padding: clamp(12px, 2.4vw, 28px) clamp(12px, 3vw, 40px) 14px; }
+.post-match-scroll > * { max-width: 1180px; margin-inline: auto; }
+.post-match-nav .play-nav { margin: 0 0 10px; padding: 0; border: 0; flex-wrap: wrap; }
+.post-match-nav .play-nav .arena-leave { margin-left: auto; }
+.post-match-result { padding: 4px 0 16px; border-bottom: 1px solid #adbb9230; }
+.post-match-result .eyebrow { display: block; font: 10px monospace; letter-spacing: 1.6px; color: #a9b799; }
+.post-match-result h2 { margin: 6px 0 4px; font: 800 clamp(38px, 7vw, 76px)/.95 'Manrope', sans-serif; letter-spacing: -.03em; text-transform: uppercase; color: var(--tone); animation: post-match-headline .5s cubic-bezier(.2, .9, .3, 1.2); }
+.post-match-result p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; font-size: 13px; color: #b6c3ac; }
+.post-match-result p strong { font: 700 15px monospace; letter-spacing: 1px; color: #f0eedf; }
+.post-match-body { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 16px 22px; align-items: start; padding-top: 16px; }
+.post-match-side { display: grid; gap: 16px; min-width: 0; }
+.post-match h3 { margin: 0 0 9px; font: 10px monospace; letter-spacing: 1.6px; text-transform: uppercase; color: #a9b799; }
+.post-match-you dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 0; }
+.post-match-you dl > div { padding: 9px 10px; border: 1px solid #adbb9226; border-radius: 7px; background: #ffffff08; }
+.post-match-you dt { font: 9px monospace; letter-spacing: 1px; text-transform: uppercase; color: #9bae8e; }
+.post-match-you dd { margin: 3px 0 0; font: 700 20px 'DM Sans', sans-serif; font-variant-numeric: tabular-nums; }
+.post-match-earned { margin: 9px 0 0; font: 11px monospace; letter-spacing: .6px; color: #f0ce8c; }
+.post-match-earned strong { display: inline-block; margin-left: 10px; padding: 2px 7px; border-radius: 4px; background: #f0ce8c; color: #1c2a20; }
+.post-match-accolades ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.post-match-accolades li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 8px 10px 8px 12px; border-left: 3px solid #a9b79966; border-radius: 0 7px 7px 0; background: #ffffff08; }
+.post-match-accolades li[data-accolade=mvp] { border-left-color: #f0ce8c; background: #f0ce8c14; }
+.post-match-accolades li.is-self strong { color: #f2dba2; }
+.post-match-accolades li > span { grid-column: 1 / -1; font: 9px monospace; letter-spacing: 1.2px; text-transform: uppercase; color: #a9b799; }
+.post-match-accolades li[data-accolade=mvp] > span { color: #f0ce8c; }
+.post-match-accolades strong { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.post-match-accolades strong small { margin-left: 6px; font: 8px monospace; color: #aebb99; }
+.post-match-accolades em { font: 12px 'DM Sans', sans-serif; font-style: normal; color: #b6c3ac; white-space: nowrap; align-self: center; }
+.post-match .arena-scoreboard { min-width: 0; padding: 10px 12px; border: 1px solid #c8d3ae29; border-radius: 9px; background: #121f18cc; }
+
+.map-vote { position: relative; padding: 12px clamp(12px, 3vw, 40px) calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #adbb9240; background: #0b130fec; }
+.map-vote > * { max-width: 1180px; margin-inline: auto; }
+.map-vote > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; margin-bottom: 10px; }
+.map-vote h3 { margin: 0; font: 800 17px 'Manrope', sans-serif; letter-spacing: 0; text-transform: none; color: #f0eedf; }
+.map-vote > header p { grid-column: 1; margin: 0; font-size: 12px; color: #a7b89b; }
+.map-vote-clock { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #f0ce8c66; border-radius: 6px; font: 700 15px monospace; color: #f0ce8c; font-variant-numeric: tabular-nums; }
+.map-vote-bar { grid-column: 1 / -1; height: 2px; margin-top: 7px; background: #f0ce8c; transform-origin: left; transition: transform 1s linear; }
+.map-vote-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.map-vote-card { display: grid; grid-template-rows: auto auto auto; gap: 7px; min-width: 0; padding: 0 0 8px; overflow: hidden; border: 1px solid #adbb9240; border-radius: 9px; background: #17251d; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s, opacity .3s, background .15s; }
+.map-vote-card:hover:not(:disabled) { border-color: #f0ce8c99; transform: translateY(-2px); }
+.map-vote-card:focus-visible { outline: 2px solid #e4c780; outline-offset: 2px; }
+.map-vote-card.is-mine { border-color: #f0ce8c; background: #2a2f1c; box-shadow: 0 0 0 1px #f0ce8c inset; }
+.map-vote-card:disabled { cursor: default; }
+.map-vote.is-decided .map-vote-card:not(.is-winner) { opacity: .35; }
+.map-vote-card.is-winner { border-color: #f0ce8c; box-shadow: 0 0 0 2px #f0ce8c inset, 0 0 26px #f0ce8c40; animation: map-vote-won .5s ease-out; }
+.map-vote-art { position: relative; display: block; height: clamp(64px, 13vh, 118px); background: #27382f; }
+.map-vote-plan { display: block; width: 100%; height: 100%; }
+.map-vote-art b { position: absolute; left: 7px; top: 7px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 4px; background: #0b130fd9; font: 9px monospace; letter-spacing: 1px; color: #f0ce8c; }
+.map-vote-name { display: grid; gap: 1px; padding: 0 10px; min-width: 0; }
+.map-vote-name small { font: 9px monospace; letter-spacing: 1.2px; text-transform: uppercase; color: #9bae8e; }
+.map-vote-name strong { font: 700 14px 'Manrope', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-vote-tally { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 20px; padding: 0 10px; }
+.map-vote-tally i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #d9dfc9; color: #17251d; font: 700 10px 'Manrope', sans-serif; font-style: normal; animation: map-vote-pip .25s ease-out; }
+.map-vote-tally i.is-self { background: #f0ce8c; }
+.map-vote-tally i.is-bot { width: 9px; height: 9px; background: #8fa08566; }
+.map-vote-tally em { font: 10px monospace; font-style: normal; color: #7f9077; }
+.map-vote.is-rematch-only .primary-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(100%, 420px); min-height: 48px; margin-inline: auto; }
+
+@keyframes post-match-in { from { opacity: 0; } }
+@keyframes post-match-headline { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes map-vote-pip { from { transform: scale(0); } }
+@keyframes map-vote-won { 40% { transform: scale(1.03); } }
+
+@media (max-width: 860px) {
+  .post-match-body { grid-template-columns: minmax(0, 1fr); }
+  .map-vote-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .map-vote-art { height: 58px; }
+}
+/* A phone on its side: one scrolling column with the vote straight under the result. */
+@media (max-height: 520px) {
+  .post-match { display: flex; flex-direction: column; overflow-y: auto; }
+  .post-match-scroll { display: contents; }
+  .post-match-nav, .post-match-result, .post-match-body, .map-vote { flex: none; margin-inline: 12px; }
+  .post-match-nav { order: 0; margin-top: 10px; }
+  .post-match-result { order: 1; padding-bottom: 10px; }
+  .post-match-result h2 { font-size: 34px; }
+  .map-vote { order: 2; padding: 10px 0; border-top: 0; background: none; }
+  .post-match-body { order: 3; padding-bottom: 16px; }
+  .map-vote-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .map-vote-art { height: 52px; }
+}
+@media (max-height: 520px) and (max-width: 620px) { .map-vote-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) {
+  .post-match, .post-match-result h2, .map-vote-tally i, .map-vote-card.is-winner { animation: none; }
+  .map-vote-card, .map-vote-bar { transition: none; }
+}

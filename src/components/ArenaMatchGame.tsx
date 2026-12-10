@@ -20,7 +20,8 @@ export default function ArenaMatchGame(props: ComponentProps<typeof FpsGame> & {
   const info = matchSummary(match);
   const back = props.onReturnRoom ?? props.onLeaveArena;
   const backLabel = props.onReturnRoom ? solo ? 'Setup' : 'Room' : 'Leave match';
-  return <PlayLoading mode="arena" district={info.map} heading={`${solo ? 'SINGLE PLAYER' : 'MULTIPLAYER'} · ${info.name.toUpperCase()}`}
+  // Keyed by arena: a room that votes for another one builds a fresh scene and engine on the same session.
+  return <PlayLoading key={`${match.mode}:${match.area ?? ''}`} mode="arena" district={info.map} heading={`${solo ? 'SINGLE PLAYER' : 'MULTIPLAYER'} · ${info.name.toUpperCase()}`}
     back={back && <button className="play-nav-back" onClick={back}><ArrowLeft size={16} /> {backLabel}</button>}>
     {(onLoaded, loadScreen) => <FpsGame {...props} arena={{ ...arena, match }} region={match.area ? tdmArea(match.area)!.region : 'marina-bay'}
       onLoaded={onLoaded} loadScreen={loadScreen} />}

@@ -19520,3 +19520,31 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
 - `LevelReview.tsx`: **Review session** list above the map (also above the thread list under 900 px). Newest session by default, **All sessions together** for the old overlay. It scopes the schematic, the 3D layout, the thread list, the tone chips and the counts. Kept in `&session=`; a thread link or a new thread switches to its session. `debugWorkspaceUrl` drops the parameter on a district change unless it is `all`.
 - The review smokes now open `session=all`, since they count every pin. Docs: `docs/LEVEL-REVIEW.md`, "Review sessions".
 - Checked: `pnpm test`, `pnpm typecheck`, and headless Chrome on the real board data (Marina Bay 7 / 17 / 2 / 26 pins by session, 3D layout 17, thread link, Botanic with one session shows no list). Not run: the CDP review smokes, `pnpm build`.
+
+## 2026-12-10: Post-match screen with a next-arena vote
+
+- Owner asked for a better post-game, after CS:GO and CoD: a handful of random maps to vote on. A finished match
+  (Team Deathmatch, Hardpoint, Free for All; solo and online) now opens `PostMatch` over the whole screen in place of
+  the match menu card: Victory / Defeat / Draw with the score and your place, your own figures and CR / XP, honours
+  (`match-accolades.ts`), the scoreboard, and the vote docked at the bottom. docs/MATCHES-MENUS.md, "After a match".
+- The vote (`map-vote.ts`): three other arenas of the mode from different districts, not ones played in the last few
+  matches of this page, plus Play again. 30 s; 3 s once every human has voted; 2 s reveal. Humans decide, bots only
+  break ties or choose when nobody voted. Cards draw the district's minimap furniture around the arena bounds.
+- Solo follows the winning arena's route (`MatchGame.nextMatch`), carrying bot count and squad. Online stays in the
+  room: the host counts `map-vote` packets and broadcasts `map-vote-state`, then swaps `arena.match`;
+  `connectArenaMatch` now announces on start and guests accept a changed `arena-config`, and `ArenaMatchGame` keys the
+  loader by arena so both sides rebuild the engine on the same session. The host's lobby gets the current arena
+  (`PublicLobby current`) so its answer to `arena-config-request` cannot disagree with the match screen's.
+- An honour goes only to the real leader of its stat and nobody is named twice; a first version handed "Hardest to
+  kill" down to a bot with 8 deaths.
+- Not done: the public room list (`server/public-rooms.js`) still shows the arena the room was created on. Streamer
+  mode and area-less LAN free-for-all keep the single rematch button. The vote runs while a host sits in the room view.
+- Headless note: pointer lock never resolves in Playwright's headless shell, so a match will not start from a mouse
+  click; a context with `hasTouch` and `page.tap` on `[data-ai-action=enter-game]` starts it in touch mode.
+- Checked: `pnpm test` (two failures, both the old "first arena-config only" assertion in `team-deathmatch-network`
+  and `hardpoint-network`, updated; those files and the new ones rerun green), `pnpm typecheck`. Headless, solo, on
+  SwiftShader: free-for-all to the vote and on to the voted arena's route; team deathmatch with Play again restarting
+  in place; the screen at 1280x800, 1024x700, 844x390 and 390x844. Online on headless Chrome with the GPU through
+  local Wrangler: host and guest see the same options, the guest's vote reaches the host, both load the voted arena in
+  the same room and play. Not run: `pnpm build`, the CDP smokes, Hardpoint in a browser, a real phone. On SwiftShader
+  the online run lost its relay socket during the load stalls twice; not seen on the GPU.
