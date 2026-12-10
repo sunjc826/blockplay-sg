@@ -5,8 +5,17 @@ All 23 district schematics support world X/Z pins, floor labels, zoom/pan,
 mouse/touch/keyboard placement, threads, design rationale and resolution history.
 **3D layout** (or `&view=3d`) shows the district as it is built for play and
 pins comments to its surfaces with a real height; see [3D layout pins](#3d-layout-pins).
-The schematic is the default and builds nothing. The board does not start
-gameplay or automatically call a model.
+The flat **Map** is the default. It draws the district's roads at once, then
+today's footprints over them: every shape the built district collides with,
+as *solid*, *low cover* (under 1.5 m), *deck or roof overhead* (starting above
+2.5 m) or *water*. Nothing on it is drawn by hand. The district is built once
+in the page, without a renderer, to read those shapes (`src/game/built-map.ts`,
+about a second; the result is kept while the page is open). It shows collision,
+not appearance: trees and decoration with no collision are absent, a void-deck
+block shows as a roof with its columns under it, and water appears only where
+the level marks it as water (Marina Bay today; elsewhere it is the hand-placed
+map furniture). The older docs and thread fields call this view the schematic.
+The board does not start gameplay or automatically call a model.
 
 **Plan** (or `&view=plan`) shows a proposal for the district at five levels of
 detail, from a sketch of places to grey massing and eye-height stills, before

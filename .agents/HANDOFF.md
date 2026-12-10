@@ -19592,3 +19592,19 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
   in this session's Chrome with and without these changes (touch dispatch, and a pin that never unhides), so they
   were not a usable check here.
 
+## 2026-12-10: The review map draws today's level from collision
+
+- Owner liked the plan drawings and asked to unify them with the schematic, which was "far inferior". Agreed order:
+  (1) replace the schematic with a generated map of today, (2) show a plan as a layer on that map and merge the 3D
+  layout with the massing, (3) retire the separate Plan tab. **Step 1 is done; 2 and 3 are not started.**
+- Step 1: the flat view (button now reads **Map**) draws today's footprints over the roads: `builtMapFeatures` in
+  `src/game/built-map.ts` sorts every obstacle of the built district into solid, low cover, overhead or water.
+  `use-built-map.ts` builds the district once in the page without a renderer (0.1 to 1.3 s in Node) and keeps the
+  result. Pins, drawings, zoom and thread anchors are untouched. No hand drawing anywhere in it.
+- Honest limits: collision is not appearance (no trees, no decoration), only Marina Bay marks water on obstacles, and
+  the result is plainer than a plan because pavements, squares and planting are not data the built level has.
+  Queenstown, for one, shows as nearly empty ground with roofs on columns.
+- HUD maps: owner asked how far the in-game map should use this. Answer given: the full district map (M) yes, the
+  corner minimap buildings and water only, plans never. Not built; the generator was written so a HUD can reuse it.
+- Checked: `pnpm test`, `pnpm typecheck`, headless Chrome on Marina Bay, Queenstown, Jurong Lake and Botanic Gardens.
+

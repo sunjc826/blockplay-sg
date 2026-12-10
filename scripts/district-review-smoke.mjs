@@ -19,7 +19,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function wait(expression, timeout = 90000) { const start = Date.now(); while (Date.now() - start < timeout) { if (await evaluate(expression)) return; await delay(100); } throw new Error(`Timed out: ${expression}`); }
 async function press(point) { await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }); await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }); await delay(150); }
 async function click(selector) { await press(await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)throw Error('Missing selector: '+${JSON.stringify(selector)});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)); }
-async function clickText(text) { await evaluate(`(()=>{const e=[...document.querySelectorAll('.level-review button')].find(e=>e.textContent.trim()===${JSON.stringify(text)});if(!e)throw Error('Missing button: '+${JSON.stringify(text)});e.dataset.smokeButton='target'})()`); await click('[data-smoke-button="target"]'); await evaluate(`document.querySelector('[data-smoke-button]')?.removeAttribute('data-smoke-button')`); }
+async function clickText(text, scope = '.level-review') { await evaluate(`(()=>{const e=[...document.querySelectorAll('${scope} button')].find(e=>e.textContent.trim()===${JSON.stringify(text)});if(!e)throw Error('Missing button: '+${JSON.stringify(text)});e.dataset.smokeButton='target'})()`); await click('[data-smoke-button="target"]'); await evaluate(`document.querySelector('[data-smoke-button]')?.removeAttribute('data-smoke-button')`); }
 async function input(selector, value) { await click(selector); await cdp('Input.insertText', { text: value }); }
 async function shot(name) { await delay(300); const r = await cdp('Page.captureScreenshot', { format: 'png' }); await fs.writeFile(new URL(`${name}.png`, output), Buffer.from(r.data, 'base64')); }
 async function upload(data) {
@@ -100,7 +100,7 @@ try {
   await evaluate(`[...document.querySelectorAll('.lr-thread-list button')].find(e=>e.textContent.includes('Removed walkway')).click()`);
   await wait(`!!document.querySelector('[data-pin-detached]')`);
   // The schematic lists the same threads and offers the way back to 3D.
-  await clickText('Schematic'); await wait(`document.querySelectorAll('[data-review-pin]').length===5`);
+  await clickText('Map', '.lr-view-switch'); await wait(`document.querySelectorAll('[data-review-pin]').length===5`);
   assert.equal(await evaluate(`document.querySelectorAll('.experience canvas').length`), 0, 'Leaving 3D releases the district');
   await clickText('View in 3D'); await wait(ready);
   // Rejected: a 3D position on a model thread, and a malformed view.

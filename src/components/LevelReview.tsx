@@ -16,6 +16,8 @@ import { getReviewAsset, REVIEW_ASSETS } from '../game/review-assets';
 import ModelReviewViewer from './ModelReviewViewer';
 import DistrictReviewViewer from './DistrictReviewViewer';
 import LevelPlanViewer from './LevelPlanViewer';
+import { useBuiltMap } from './use-built-map';
+import { svgPlanPath } from '../game/level-plan';
 import { DISTRICT_PIN_REACH, REVIEW_SHAPE_COLORS } from '../game/district-review';
 import ReviewPointer from './ReviewPointer';
 import { useReviewGestures } from './use-review-gestures';
@@ -107,6 +109,8 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
     window.history.replaceState(window.history.state, '', `${window.location.pathname}?${query}${window.location.hash}`);
   };
   const scene = !assetId && layout === 'scene';
+  // Today's footprints are read from the built district, so they are only asked for when the flat map is showing.
+  const built = useBuiltMap(district, !assetId && layout === 'map');
   const plan = !assetId && layout === 'plan';
   const [zoom, setZoom] = useState(1), [center, setCenter] = useState<{ x: number; z: number } | null>(null);
   const more = useRef<HTMLDetailsElement>(null);
@@ -258,7 +262,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
         onPointerDown={e => dragResize(e, x => sizeSide((layoutNode.current?.getBoundingClientRect().right ?? window.innerWidth) - x))} onDoubleClick={() => { setSideWidth(null); storeSize(SIDE_KEY, null); }}
         onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); sizeSide((sideWidth ?? layoutNode.current?.querySelector('.lr-discussion')?.getBoundingClientRect().width ?? 360) + (e.key === 'ArrowLeft' ? 24 : -24)); } }} />
       <div className="lr-map-column">
-        <div className="lr-map-heading"><strong>{assetId ? asset?.name ?? assetId : region.name}</strong>{assetId ? <span>3D / STATIC STUDY</span> : <div className="lr-view-switch" role="group" aria-label="Review view"><button aria-pressed={!scene && !plan} onClick={() => showLayout('map')}>Schematic</button><button aria-pressed={scene} onClick={() => showLayout('scene')}>3D layout</button><button aria-pressed={plan} onClick={() => showLayout('plan')}>Plan</button></div>}</div>
+        <div className="lr-map-heading"><strong>{assetId ? asset?.name ?? assetId : region.name}</strong>{assetId ? <span>3D / STATIC STUDY</span> : <div className="lr-view-switch" role="group" aria-label="Review view"><button aria-pressed={!scene && !plan} onClick={() => showLayout('map')}>Map</button><button aria-pressed={scene} onClick={() => showLayout('scene')}>3D layout</button><button aria-pressed={plan} onClick={() => showLayout('plan')}>Plan</button></div>}</div>
         {sessionPicker}
         {!assetId && scoped.some(t => t.anchor.shape) && <div className="lr-tones" role="group" aria-label="Show drawings">{(['existing', 'problem', 'proposal'] as const).map(tone => { const count = scoped.filter(t => t.anchor.shape?.tone === tone).length, shown = !hiddenTones.includes(tone); return <button key={tone} disabled={!count} aria-pressed={shown} data-tone={tone} onClick={() => setHiddenTones(current => current.includes(tone) ? current.filter(t => t !== tone) : [...current, tone])}><span className="lr-shape-key" style={{ background: REVIEW_SHAPE_COLORS[tone] }} />{TONE_NAMES[tone]} · {count}</button>; })}</div>}
         {assetId ? <><ModelReviewViewer assetId={assetId} placing={placing} draft={anchor} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onRevision={setAssetRevision} />
@@ -276,8 +280,10 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
               <g transform={map.transform}>
                 <rect data-review-bounds x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} fill={region.mapPaper} stroke="#7b8b7e" strokeWidth={1 / map.scale} />
                 <Shapes shapes={region.decor.filter(s => s.layer === 'under')} />
-                {region.mapRoads.map((road, i) => <polyline key={i} points={road.points.map(p => `${p.x},${p.z}`).join(' ')} fill="none" stroke={region.roadStroke} strokeWidth={region.roadWidth} />)}
+                {region.mapRoads.map((road, i) => <polyline key={`kerb${i}`} points={road.points.map(p => `${p.x},${p.z}`).join(' ')} fill="none" stroke="#d6d2c8" strokeWidth={region.roadWidth + 5} strokeLinejoin="round" />)}
+                {region.mapRoads.map((road, i) => <polyline key={i} points={road.points.map(p => `${p.x},${p.z}`).join(' ')} fill="none" stroke="#565a60" strokeWidth={region.roadWidth} strokeLinejoin="round" />)}
                 <Shapes shapes={region.decor.filter(s => s.layer !== 'under')} />
+                {built.features && <g data-built-map={built.features.length} pointerEvents="none">{built.features.map((f, i) => <path key={i} className={`lr-built ${f.kind}`} d={svgPlanPath(f.outline, true)} />)}</g>}
               </g>
               {region.stamps.map((stamp, i) => <g key={i} className="lr-landmark" pointerEvents="none"><circle cx={map.x(stamp.x)} cy={map.y(stamp.z)} r="3" />{labels.has(String(i)) && <text x={labels.get(String(i))!.x} y={labels.get(String(i))!.y} textAnchor="middle">{stamp.name}</text>}</g>)}
               {visible.map(thread => thread.anchor.shape && drawing(thread.anchor.shape, thread.id, selected === thread.id, thread))}
@@ -294,6 +300,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
             <button aria-label="Pan left" onClick={() => pan(-1, 0)}>←</button><button aria-label="Pan north" onClick={() => pan(0, -1)}>↑</button><button aria-label="Pan south" onClick={() => pan(0, 1)}>↓</button><button aria-label="Pan right" onClick={() => pan(1, 0)}>→</button>
           </div>
         </div>
+        <p className="lr-built-key" data-built-state={built.failed ? 'failed' : built.features ? 'ready' : 'loading'}>{built.failed ? 'Today’s buildings could not be drawn here; the map shows roads only.' : !built.features ? 'Drawing today’s buildings…' : <><span><i className="solid" />Solid</span><span><i className="low" />Low cover</span><span><i className="overhead" />Deck or roof overhead</span><span><i className="water" />Water</span><em>Generated from what the level collides with, as it is built now.</em></>}</p>
         <p className="lr-map-hint">{placing ? 'Drag the pointer, release, then choose Pin here. Arrow keys move the pointer; Enter offers Pin here. Two fingers pan and pinch to zoom.' : 'Drag to slide the map once zoomed in; pinch or scroll to zoom. Select a pin or a drawing to read its thread. Gold: discussion · Teal: design note · ✓: resolved. Drawings: blue as built · red problem · green proposal · dashed sightline.'}</p>
         </>}
         <details className="lr-method"><summary>How we collaborate</summary><ol><li><strong>You point and explain.</strong> Pin a place on the schematic or on the 3D layout, name it, describe the problem or desired experience.</li><li><strong>Sync the discussion.</strong> Connect your private cloud workspace. The AI can fetch its threads and reply to the same IDs with intent, alternatives, tradeoffs and a test plan.</li><li><strong>Read replies here.</strong> Connected boards refresh automatically. Export/import is still available for backups and offline handoffs.</li><li><strong>Review in game, then resolve.</strong> Record what changed and how it played. Reopen with a comment if the result misses the intent.</li></ol><p>Connected threads are stored on Cloudflare. This board does not call an AI automatically. Author labels describe contributors, not verified identities. Schematic pins use world X/Z plus a floor label you type. 3D layout pins sit on a surface of the built district and save world X/Y/Z with the view they were placed from. Model pins store a mesh-local surface point and viewing angle in the frozen study pose; changed geometry asks for re-verification.</p></details>
