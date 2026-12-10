@@ -23,4 +23,9 @@ describe('debug workspace entry', () => {
     expect(url).toContain('reviewCloudTest=1'); expect(url).not.toContain('thread='); expect(url).not.toContain('room=');
     expect(readDebugWorkspace(url.split('?')[1])).toMatchObject({ tool: 'models', asset: 'operator/lancer' });
   });
+  it('drops a review session with its district, but keeps the choice to overlay every session', () => {
+    const next = { tool: 'maps' as const, district: 'queenstown' as const, asset: 'prop/vending' };
+    expect(debugWorkspaceUrl(next, '?review=marina-bay&session=ai%402026-12-09T12%3A00%3A00.000Z')).not.toContain('session=');
+    expect(debugWorkspaceUrl(next, '?review=marina-bay&session=all')).toContain('session=all');
+  });
 });

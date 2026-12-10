@@ -28,7 +28,7 @@ async function upload(data) {
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Page.bringToFront');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
-  await cdp('Page.navigate', { url: `${origin}/debug?asset=prop/vending` });
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&asset=prop/vending` });
   await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);
   assert(await evaluate(`document.querySelectorAll('.lr-asset-picker option').length>=47`));
   assert.equal(await evaluate(`document.querySelector('.lr-map svg')`),null,'Model reviews do not render a district map');
@@ -67,7 +67,7 @@ try {
   // A changed mesh hierarchy cannot silently attach an old note to a new part.
   const stale = structuredClone(thread); stale.id='stale-'+crypto.randomUUID(); stale.mapRevision='model-old'; stale.events=stale.events.map(e=>({...e,id:crypto.randomUUID()})); stale.anchor.surface.meshPath=[9999];
   await upload({format:'blockplay-asset-review',version:1,threads:[stale]});
-  await cdp('Page.navigate',{url:`${origin}/debug?asset=prop/vending&thread=${stale.id}`});
+  await cdp('Page.navigate',{url:`${origin}/debug?session=all&asset=prop/vending&thread=${stale.id}`});
   await wait(`document.querySelector('.lr-warning')?.textContent.includes('model changed')`);
   assert.equal(await evaluate(`document.querySelector('[data-model-pin="${stale.id}"]')?.hidden`),true);
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

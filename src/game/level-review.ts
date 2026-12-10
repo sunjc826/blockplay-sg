@@ -94,6 +94,26 @@ export function shapeLength(shape: ReviewShape) {
   for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z, (points[i].y ?? 0) - (points[i - 1].y ?? 0));
   return length;
 }
+/** Threads one author started in one sitting. Nothing stores this: it is read from when each thread began. */
+export interface ReviewSession { id: string; author: ReviewAuthor; from: string; to: string; title: string; threads: ReviewThread[] }
+const SESSION_GAP_MS = 12 * 3600_000;
+/**
+ * Groups threads into review sessions, oldest first: a thread joins its author's current session when it began
+ * within twelve hours of that session's previous thread. A pass pushed in one go is one session; replies and
+ * verdicts stay with the thread they answer.
+ */
+export function reviewSessions(threads: readonly ReviewThread[]): ReviewSession[] {
+  const started = threads.map(thread => ({ thread, first: sortEvents(thread.events)[0] })).sort((a, b) => a.first.at.localeCompare(b.first.at));
+  const sessions: ReviewSession[] = [], current = new Map<ReviewAuthor, ReviewSession>();
+  for (const { thread, first } of started) {
+    const open = current.get(first.author);
+    if (open && Date.parse(first.at) - Date.parse(open.to) <= SESSION_GAP_MS) { open.threads.push(thread); open.to = first.at; continue; }
+    const title = thread.title.replace(/^start here:\s*/i, '');
+    const session: ReviewSession = { id: `${first.author}@${first.at}`, author: first.author, from: first.at, to: first.at, title: title[0].toUpperCase() + title.slice(1), threads: [thread] };
+    sessions.push(session); current.set(first.author, session);
+  }
+  return sessions;
+}
 export const threadStatus = (thread: ReviewThread): ReviewStatus => sortEvents(thread.events).reduce<ReviewStatus>((status, event) => event.status ?? status, 'open');
 
 /** Append-only union: repeat imports are harmless; edits to existing IDs are rejected. */

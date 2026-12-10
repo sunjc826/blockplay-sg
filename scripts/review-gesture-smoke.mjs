@@ -54,7 +54,7 @@ async function gesture(selector,{pin=false,cancel=false,third=false}={}) {
 }
 try {
  await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Page.bringToFront');await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
- await cdp('Page.navigate',{url:origin+'/debug?asset=prop/vending'});await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);
+ await cdp('Page.navigate',{url:origin+'/debug?session=all&asset=prop/vending'});await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);
  const initial=await modelView();await gesture('.lr-model-stage',{third:true});const moved=await modelView();
  assert(moved.zoom>1.3);assert(Math.abs(moved.pan.x)>0.01&&Math.abs(moved.pan.y)>0.01);assert.equal(moved.yaw,initial.yaw);assert.equal(moved.pitch,initial.pitch);
  await shot('model-two-finger');await clickText('Reset view');await delay(150);assert.deepEqual(await modelView(),initial);
@@ -67,11 +67,11 @@ try {
  const thread=await evaluate(`JSON.parse(localStorage.getItem('blockplay.asset-review.v1')).threads.find(t=>t.title==='Panned view')`);assert.deepEqual(thread.anchor.surface.view,saved);
  await cdp('Page.reload');await delay(700);await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);
  await click('.lr-panel-switch button:last-child');await evaluate(`(()=>{const e=[...document.querySelectorAll('.lr-thread-list button')].find(e=>e.textContent.includes('Panned view'));e.dataset.savedThread='true'})()`);await click('[data-saved-thread]');await clickText('Model');await clickText('Restore pin view');await delay(200);assert.deepEqual(await modelView(),saved,'Reloaded thread restores pan and zoom');
- await cdp('Page.navigate',{url:origin+'/debug?review=marina-bay'});await wait(`document.querySelector('.lr-map svg')?.getBoundingClientRect().height>200`);
+ await cdp('Page.navigate',{url:origin+'/debug?session=all&review=marina-bay'});await wait(`document.querySelector('.lr-map svg')?.getBoundingClientRect().height>200`);
  await delay(400);const mapInitial=await mapView();await gesture('.lr-map-surface');const mapMoved=await mapView();assert.equal(await evaluate('visualViewport.scale'),1,'Map gesture must not zoom the page');assert(mapMoved.zoom>1.3);assert.notDeepEqual(mapMoved.center,mapInitial.center);
  await clickText('Fit');await delay(100);assert.deepEqual(await mapView(),mapInitial);
  await clickText('＋ Pin a comment');await drag(await point(.5,.5),await point(.6,.4));await wait(`!!document.querySelector('.lr-pointer-actions')`);await gesture('.lr-map-surface',{pin:true});await shot('map-two-finger');
  await drag(await point(.5,.5),await point(.6,.4));await wait(`!!document.querySelector('.lr-pointer-actions')`);await pinAndPost('After two-finger map gesture');
- await cdp('Page.navigate',{url:origin+'/debug?asset=prop/vending'});await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);await clickText('＋ Pin a comment');await gesture('.lr-model-stage',{pin:true,cancel:true});
+ await cdp('Page.navigate',{url:origin+'/debug?session=all&asset=prop/vending'});await wait(`document.querySelector('.lr-model-canvas')?.dataset.ready==='true'`);await clickText('＋ Pin a comment');await gesture('.lr-model-stage',{pin:true,cancel:true});
  assert.deepEqual(errors,[]);console.log('PASS gestures: model/map pinch + pan, stable orbit, remaining-finger lock, pin cancellation, fresh placement, saved/reloaded camera framing, reset/fit and touch cancellation.');
 } catch(error){console.error('Browser errors:',errors);await shot('failure').catch(()=>{});throw error;}finally{await send('Target.disposeBrowserContext',{browserContextId});ws.close()}

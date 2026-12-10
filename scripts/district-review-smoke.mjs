@@ -46,7 +46,7 @@ async function post(title) {
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Page.bringToFront');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await cdp('Page.navigate', { url: `${origin}/debug?review=marina-bay` });
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&review=marina-bay` });
   await wait(`document.querySelectorAll('[data-review-pin]').length===2`);
   assert.equal(await evaluate(`document.querySelectorAll('.experience canvas').length`), 0, 'The schematic stays the default and builds no district');
   // Mouse parity on the schematic: the wheel zooms about the cursor.
@@ -88,7 +88,7 @@ try {
   await shot('roof-thread');
   // Reload from a thread link: same thread, same camera.
   await clickText('Copy thread link'); await delay(200);
-  await cdp('Page.navigate', { url: `${origin}/debug?review=marina-bay&view=3d&thread=${roof.id}` });
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&review=marina-bay&view=3d&thread=${roof.id}` });
   await wait(`document.querySelector('.lr-thread h3')?.textContent==='SkyPark arrival'`); await wait(ready);
   await viewIs(roof.anchor.space.view);
   assert.match(await evaluate(`document.querySelector('.lr-coordinate').textContent`), /placed in 3D/);
@@ -109,7 +109,7 @@ try {
   // Touch: tap to position, then Pin here; two fingers zoom.
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await cdp('Page.navigate', { url: `${origin}/debug?review=tampines&view=3d` }); await wait(ready);
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&review=tampines&view=3d` }); await wait(ready);
   assert(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), 'Mobile has no horizontal overflow');
   const before = await sceneView(), mid = await stagePoint(.5, .5);
   await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: mid.x - 40, y: mid.y, id: 1 }, { x: mid.x + 40, y: mid.y, id: 2 }] });

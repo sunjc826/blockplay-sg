@@ -28,7 +28,7 @@ async function upload(data) {
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Page.bringToFront');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1100, deviceScaleFactor: 1, mobile: false });
-  await cdp('Page.navigate', { url: `${origin}/debug?review=marina-bay` });
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&review=marina-bay` });
   await wait(`document.querySelectorAll('[data-review-pin]').length===2`);
   assert.equal(await evaluate(`document.querySelectorAll('.experience canvas').length`), 0, 'Review does not mount a game engine');
   await shot('desktop');
@@ -64,13 +64,13 @@ try {
   await upload(response);
   assert.match(await evaluate(`document.querySelector('.lr-feedback').textContent`), /conflicting locations/);
   assert.deepEqual(await evaluate(`JSON.parse(localStorage.getItem('blockplay.level-review.v1')).threads.find(t=>t.id===${JSON.stringify(thread.id)})`), merged);
-  await cdp('Page.navigate', { url: `${origin}/debug?review=queenstown` });
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&review=queenstown` });
   await wait(`document.querySelector('.lr-empty')?.textContent.includes('Start with a place')`);
   // Keyboard pin placement and persistence across district switches.
   await clickText('＋ Pin a comment'); await evaluate(`document.querySelector('.lr-pointer-handle').focus()`);
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight' }); await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter' });
   await clickText('Pin here'); await wait(`!!document.querySelector('.lr-compose')`); await clickText('Cancel');
-  await cdp('Page.navigate', { url: `${origin}/debug?review=marina-bay&thread=${thread.id}` });
+  await cdp('Page.navigate', { url: `${origin}/debug?session=all&review=marina-bay&thread=${thread.id}` });
   await wait(`document.querySelector('.lr-thread h3')?.textContent==='Review the crossing'`);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

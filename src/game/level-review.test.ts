@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyReview, mapRevision, mergeReviews, parseReview, reviewBrief, reviewPoint, threadStatus, type ReviewDocument, type ReviewEvent } from './level-review';
+import { emptyReview, mapRevision, mergeReviews, parseReview, reviewBrief, reviewPoint, reviewSessions, threadStatus, type ReviewDocument, type ReviewEvent } from './level-review';
 import seeds from '../../docs/level-reviews/developer-notes.json';
 const fixture = () => parseReview(JSON.stringify(seeds));
 const reply = (id: string, at = '2026-11-11T02:00:00.000Z', status?: 'open' | 'resolved'): ReviewEvent => ({ id, at, author: 'designer', body: 'Test both approaches in game.', ...(status ? { status } : {}) });
@@ -57,5 +57,26 @@ describe('level review handoff', () => {
     expect(reviewPoint(1000, -50.111, map.bounds)).toEqual({ x: 100, z: -50 });
     expect(reviewPoint(1.234, 2.345, map.bounds)).toEqual({ x: 1.2, z: 2.3 });
     expect(mergeReviews(emptyReview(), fixture())).toEqual(fixture());
+  });
+  it('groups threads into sessions by who started them and when, whatever was said in them later', () => {
+    const base = fixture().threads[0];
+    const thread = (id: string, at: string, author: 'ai' | 'designer' = 'ai', title = id) => ({ ...base, id, title, events: [{ id: `${id}-1`, at, author, body: 'Note.' }] });
+    const threads = [
+      thread('dec-2', '2026-12-09T12:00:00.000Z'),
+      thread('nov-1', '2026-11-17T01:00:00.000Z', 'ai', 'Start here: how I read the bay'),
+      thread('dec-1', '2026-12-09T12:00:00.000Z', 'ai', 'December pass'),
+      thread('nov-2', '2026-11-17T09:30:00.000Z'),
+      thread('mine', '2026-11-17T02:00:00.000Z', 'designer', 'The crossing'),
+      thread('nov-3', '2026-11-17T20:00:00.000Z'),
+    ];
+    // A designer verdict weeks later does not move the thread out of the pass it belongs to.
+    threads[3].events.push({ id: 'late', at: '2026-12-10T00:00:00.000Z', author: 'designer', body: 'Agreed.' });
+    const sessions = reviewSessions(threads);
+    expect(sessions.map(s => [s.id, s.title, s.threads.map(t => t.id)])).toEqual([
+      ['ai@2026-11-17T01:00:00.000Z', 'How I read the bay', ['nov-1', 'nov-2', 'nov-3']],
+      ['designer@2026-11-17T02:00:00.000Z', 'The crossing', ['mine']],
+      ['ai@2026-12-09T12:00:00.000Z', 'Dec-2', ['dec-2', 'dec-1']],
+    ]);
+    expect(reviewSessions([])).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import { getRegion, type RegionMapShape } from '../game/regions';
 import type { RegionId } from '../game/region-ids';
 import { minimapProjection } from '../game/minimap';
 import { minimapLabels } from '../game/minimap-presentation';
-import { emptyReview, mapRevision, MAX_REVIEW_BYTES, mergeReviews, parseReview, reviewBrief, reviewPoint, shapeLength, sortEvents, threadStatus, threadVerdict, MAX_SHAPE_POINTS, type ReviewAnchor, type ReviewShape, type ReviewShapeKind, type ReviewShapePoint, type ReviewShapeTone, type ReviewVerdict, type ReviewCollection, type ReviewDocument, type ReviewEvent, type ReviewThread } from '../game/level-review';
+import { emptyReview, mapRevision, MAX_REVIEW_BYTES, mergeReviews, parseReview, reviewBrief, reviewPoint, reviewSessions, shapeLength, sortEvents, threadStatus, threadVerdict, MAX_SHAPE_POINTS, type ReviewAnchor, type ReviewShape, type ReviewShapeKind, type ReviewShapePoint, type ReviewShapeTone, type ReviewVerdict, type ReviewCollection, type ReviewDocument, type ReviewEvent, type ReviewSession, type ReviewThread } from '../game/level-review';
 import developerNotes from '../../docs/level-reviews/developer-notes.json';
 import modelNotes from '../../docs/level-reviews/asset-notes.json';
 import './level-review.css';
@@ -38,6 +38,7 @@ function Shapes({ shapes }: { shapes: readonly RegionMapShape[] }) {
 const SHAPE_NAMES: Record<ReviewShapeKind, string> = { route: 'Route', zone: 'Area', sightline: 'Sightline' };
 const TONE_NAMES: Record<ReviewShapeTone, string> = { existing: 'As built', problem: 'Problem', proposal: 'Proposal' };
 const VERDICT_NAMES: Record<ReviewVerdict, string> = { agree: 'Agree', disagree: 'Disagree', rework: 'Needs rework' };
+const sessionLabel = (s: ReviewSession) => `${new Date(s.from).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · ${s.author === 'ai' ? 'AI developer' : 'Designer'} · ${s.threads.length} ${s.threads.length === 1 ? 'thread' : 'threads'} · ${s.title.length > 60 ? `${s.title.slice(0, 59)}…` : s.title}`;
 const shapeSummary = (shape: ReviewShape) => `${TONE_NAMES[shape.tone]} · ${SHAPE_NAMES[shape.kind].toLowerCase()} · ${shape.points.length} points · ${Math.round(shapeLength(shape))} m${shape.kind === 'zone' ? ' round' : ''}`;
 export default function LevelReview({ district, assetId, onAssetChange, onWorkspaceChange }: { district: RegionId; assetId?: string; onAssetChange?: (id: string) => void; onWorkspaceChange?: (tool: 'maps' | 'models') => void }) {
   const collection: ReviewCollection = assetId ? 'asset' : 'level';
@@ -73,6 +74,12 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get('thread') ?? '');
   const [filter, setFilter] = useState<'all' | 'open' | 'resolved' | 'design-note'>('all');
   const [search, setSearch] = useState('');
+  // '' follows the newest session, so a pass that arrives by sync is the one shown; 'all' overlays every session.
+  const [sessionId, setSessionId] = useState(() => new URLSearchParams(window.location.search).get('session') ?? '');
+  const showSession = (next: string) => {
+    setSessionId(next); const query = new URLSearchParams(window.location.search); query.set('session', next);
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${query}${window.location.hash}`);
+  };
   const [placing, setPlacing] = useState(false);
   const [anchor, setAnchor] = useState<ReviewAnchor | null>(null);
   const [title, setTitle] = useState(''), [body, setBody] = useState(''), [level, setLevel] = useState('Ground / unspecified');
@@ -139,8 +146,16 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
     observer.observe(frame.current); return () => observer.disconnect();
   }, [scene]);
   const threads = document.threads.filter(t => assetId ? t.asset === assetId : t.district === district);
-  const visible = threads.filter(t => !(t.anchor.shape && hiddenTones.includes(t.anchor.shape.tone) && t.id !== selected) && (filter === 'all' || (filter === 'design-note' ? t.kind === filter : threadStatus(t) === filter)) && `${t.title} ${t.anchor.level} ${t.events.map(e => e.body).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
+  // Each pass over a district is read on its own: three sets of drawings on one map cannot be told apart.
+  const sessions = reviewSessions(threads), session = sessionId === 'all' ? undefined : sessions.find(s => s.id === sessionId) ?? sessions[sessions.length - 1];
+  const scoped = session ? threads.filter(t => session.threads.includes(t)) : threads;
+  const visible = scoped.filter(t => !(t.anchor.shape && hiddenTones.includes(t.anchor.shape.tone) && t.id !== selected) && (filter === 'all' || (filter === 'design-note' ? t.kind === filter : threadStatus(t) === filter)) && `${t.title} ${t.anchor.level} ${t.events.map(e => e.body).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
   const active = threads.find(t => t.id === selected);
+  // A thread opened by link, or one just posted, brings its own session with it.
+  const activeSession = active && session && !session.threads.includes(active) ? sessions.find(s => s.threads.includes(active))?.id : undefined;
+  useEffect(() => { if (activeSession) showSession(activeSession); }, [activeSession]);
+  const chooseSession = (next: string) => { const kept = next === 'all' || !active || sessions.find(s => s.id === next)?.threads.includes(active); if (kept) showSession(next); else requestLeave(() => { showSession(next); setSelected(''); setReply(''); }); };
+  const sessionPicker = sessions.length > 1 && <label className="lr-session">Review session<select value={session?.id ?? 'all'} onChange={e => chooseSession(e.target.value)}>{[...sessions].reverse().map(s => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}<option value="all">All sessions together · {threads.length} threads</option></select></label>;
   useEffect(() => { if (active && panel === 'discussion') { discussion.current?.scrollTo(0, 0); discussion.current?.focus({ preventScroll: true }); } }, [active?.id, panel]);
   const select = (thread: ReviewThread) => requestLeave(() => { setPanel('discussion'); setSelected(thread.id); setAnchor(null); setPlacing(false); setReply(''); if (!assetId) setCenter(reviewPoint(thread.anchor.x, thread.anchor.z, bounds)); });
   // Refreshes and other tabs merge their append-only histories before any write.
@@ -230,11 +245,12 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
       <small>Cloud threads remain saved when you disconnect. A copy stays in this browser; export it before clearing site data while offline.</small>
     </details>}
     {(error || notice || cloud.problem) && <div className="lr-feedback" aria-live="polite">{error ? <><strong role="alert">{error}</strong><button onClick={() => { try { download(localStorage.getItem(reviewCacheKey(collection)) ?? '', 'level-review-storage-backup.txt', 'text/plain'); } catch { setNotice('Browser storage is unavailable. Export review still downloads the loaded threads.'); } }}>Export saved backup</button></> : cloud.problem || notice}<button className="lr-dismiss" aria-label="Dismiss notification" onClick={() => setNotice('')} hidden={!notice || !!error || !!cloud.problem}>×</button></div>}
-    <div className="lr-panel-switch" role="group" aria-label="Review panels"><button aria-pressed={panel === 'canvas'} onClick={() => setPanel('canvas')}>{assetId ? 'Model' : scene ? '3D layout' : 'Map'}</button><button aria-pressed={panel === 'discussion'} onClick={() => setPanel('discussion')}>Discussion · {threads.length}{anchor ? ' · Draft' : ''}</button></div>
+    <div className="lr-panel-switch" role="group" aria-label="Review panels"><button aria-pressed={panel === 'canvas'} onClick={() => setPanel('canvas')}>{assetId ? 'Model' : scene ? '3D layout' : 'Map'}</button><button aria-pressed={panel === 'discussion'} onClick={() => setPanel('discussion')}>Discussion · {scoped.length}{anchor ? ' · Draft' : ''}</button></div>
     <div className="lr-layout">
       <div className="lr-map-column">
         <div className="lr-map-heading"><strong>{assetId ? asset?.name ?? assetId : region.name}</strong>{assetId ? <span>3D / STATIC STUDY</span> : <div className="lr-view-switch" role="group" aria-label="Review view"><button aria-pressed={!scene} onClick={() => showLayout('map')}>Schematic</button><button aria-pressed={scene} onClick={() => showLayout('scene')}>3D layout</button></div>}</div>
-        {!assetId && threads.some(t => t.anchor.shape) && <div className="lr-tones" role="group" aria-label="Show drawings">{(['existing', 'problem', 'proposal'] as const).map(tone => { const count = threads.filter(t => t.anchor.shape?.tone === tone).length, shown = !hiddenTones.includes(tone); return <button key={tone} disabled={!count} aria-pressed={shown} data-tone={tone} onClick={() => setHiddenTones(current => current.includes(tone) ? current.filter(t => t !== tone) : [...current, tone])}><span className="lr-shape-key" style={{ background: REVIEW_SHAPE_COLORS[tone] }} />{TONE_NAMES[tone]} · {count}</button>; })}</div>}
+        {sessionPicker}
+        {!assetId && scoped.some(t => t.anchor.shape) && <div className="lr-tones" role="group" aria-label="Show drawings">{(['existing', 'problem', 'proposal'] as const).map(tone => { const count = scoped.filter(t => t.anchor.shape?.tone === tone).length, shown = !hiddenTones.includes(tone); return <button key={tone} disabled={!count} aria-pressed={shown} data-tone={tone} onClick={() => setHiddenTones(current => current.includes(tone) ? current.filter(t => t !== tone) : [...current, tone])}><span className="lr-shape-key" style={{ background: REVIEW_SHAPE_COLORS[tone] }} />{TONE_NAMES[tone]} · {count}</button>; })}</div>}
         {assetId ? <><ModelReviewViewer assetId={assetId} placing={placing} draft={anchor} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onRevision={setAssetRevision} />
           {asset && <details className="lr-method"><summary>Developer context · {asset.name}</summary><p>{asset.description}</p><p>{asset.rationale}</p><p>Source: {asset.source.startsWith('https://') ? <a href={asset.source} target="_blank" rel="noreferrer">Species reference ↗</a> : <code>{asset.source}</code>} · <a href={asset.gallery}>Original gallery ↗</a></p><button onClick={() => requestLeave(() => { setReply(''); setPlacing(false); setAnchor({ x: 0, z: 0, level: 'Whole model' }); setLevel('Whole model'); setTitle(`Design intent: ${asset.name}`.slice(0, 160)); setBody(''); setKind('design-note'); setSelected(''); })}>Discuss the design intent</button></details>}</> : scene ? <DistrictReviewViewer district={district} placing={placing} draft={anchor} draftShape={draftShape} threads={visible} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onDetached={setDetached} /> : <>
         <div ref={frame} className={`lr-map ${placing ? 'is-placing' : ''}`}>
@@ -295,7 +311,8 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
           <button onClick={() => void copy(`${window.location.origin}/debug?${targetQuery}${testQuery}${active.anchor.space ? '&view=3d' : ''}&thread=${encodeURIComponent(active.id)}`, 'Thread link copied. Other devices need cloud access or the exported review file.', 'review-link.txt')}>Copy thread link</button>
           <ol className="lr-messages">{sortEvents(active.events).map(item => <li key={item.id} className={item.author === 'ai' ? 'by-ai' : ''}><div><strong>{item.author === 'ai' ? 'AI developer' : 'Designer'}</strong><time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time></div>{item.status && <small>{item.status === 'resolved' ? 'Marked resolved' : 'Reopened'}</small>}{item.verdict && <small className={`lr-verdict ${item.verdict}`}>{VERDICT_NAMES[item.verdict]}</small>}<p>{item.body}</p></li>)}</ol>
           <form onSubmit={e => { e.preventDefault(); addReply(); }}><label>Reply as designer<textarea maxLength={8000} rows={4} value={reply} onChange={e => setReply(e.target.value)} placeholder="Add feedback, a decision, or a playtest result…" /></label><div className="lr-actions"><button className="lr-primary" disabled={!reply.trim()}>Reply</button><button type="button" disabled={!reply.trim()} onClick={() => addReply(threadStatus(active) === 'open' ? 'resolved' : 'open')}>{threadStatus(active) === 'open' ? 'Reply & resolve' : 'Reply & reopen'}</button></div>{!assetId && <div className="lr-actions lr-verdicts" role="group" aria-label="Your verdict on this thread (the comment above is optional)"><span>Verdict</span>{(['agree', 'disagree', 'rework'] as const).map(verdict => <button key={verdict} type="button" className={`lr-verdict ${verdict}`} aria-pressed={threadVerdict(active) === verdict} onClick={() => addReply(undefined, verdict)}>{VERDICT_NAMES[verdict]}</button>)}</div>}</form><small className="lr-id">Thread {active.id}</small>
-        </div> : <><div className="lr-list-heading"><h3>Conversations <span>{threads.length}</span></h3><span>{threads.filter(t => threadStatus(t) === 'open').length} open</span></div>
+        </div> : <><div className="lr-list-heading"><h3>Conversations <span>{scoped.length}</span></h3><span>{scoped.filter(t => threadStatus(t) === 'open').length} open</span></div>
+          {sessionPicker}
           {selected && <p className="lr-warning">This thread is not available here. Import its review file, or choose a thread below.</p>}
           <label className="lr-search">Search threads<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Title, comment or floor…" /></label>
           <div className="lr-filters" role="group" aria-label="Filter threads">{(['all', 'open', 'resolved', 'design-note'] as const).map(value => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'design-note' ? 'Design notes' : value[0].toUpperCase() + value.slice(1)}</button>)}</div>

@@ -18,6 +18,8 @@ export function debugWorkspaceUrl(state: DebugWorkspace, search = '') {
   const query = new URLSearchParams(search);
   for (const key of ['review', 'asset', 'tool', 'district', 'thread', 'room']) query.delete(key);
   if (state.tool !== 'maps') query.delete('view');
+  // A review session belongs to one district or model; only the choice to overlay them all carries over.
+  if (query.get('session') !== 'all') query.delete('session');
   if (state.tool === 'maps') query.set('review', state.district);
   else if (state.tool === 'models') query.set('asset', state.asset);
   else { query.set('tool', state.tool); query.set('district', state.district); }

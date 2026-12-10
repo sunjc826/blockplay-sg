@@ -46,7 +46,7 @@ async function client() {
   const button = async text => { await evaluate(`(()=>{document.querySelector('[data-cloud-smoke]')?.removeAttribute('data-cloud-smoke');const e=[...document.querySelectorAll('.level-review button')].find(e=>e.textContent.trim()===${JSON.stringify(text)});if(!e)throw Error('Missing button');e.dataset.cloudSmoke='target'})()`); await click('[data-cloud-smoke="target"]'); };
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
-  await cdp('Page.navigate', { url: `${origin}/debug?${assets ? 'asset=prop/vending' : 'review=marina-bay'}&reviewCloudTest=1&thread=${id}#review-key=${token}` });
+  await cdp('Page.navigate', { url: `${origin}/debug?${assets ? 'asset=prop/vending' : 'review=marina-bay'}&session=all&reviewCloudTest=1&thread=${id}#review-key=${token}` });
   await wait(`document.querySelector('[data-cloud-status]')?.textContent.includes('Cloud saved')`);
   assert.equal(await evaluate('location.hash'), '', 'Private fragment removed after connecting');
   await wait(`document.querySelector('.lr-thread h3')?.textContent===${JSON.stringify(thread.title)}`);

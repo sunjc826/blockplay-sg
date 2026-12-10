@@ -19513,3 +19513,10 @@ On request; the owner recalls lag spikes on a phone with the setting on. No sour
 - **Read from the code, not measured**: every non-quiet call (`shoot` among them) answers with a whole extra state; a saturated worker also answers shots and applies input hundreds of milliseconds late.
 - **Not checked**: a real phone (which K a given phone is, is unknown), firing, vehicles, matches, LAN hosting. Worker JS heap 25-58 MB on top of the page's 140-216 MB.
 - **Suggested, not done**: wake on a deadline or with slack so a slightly early wake still steps; post a state after each step of a catch-up; when behind, take one longer step as the main thread does rather than several fixed ones (or fall back to the main thread when `droppedMs` keeps growing); one state per wake for calls.
+
+## 2026-12-10: Level review shows one review session at a time
+Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov notes, the 17 Nov reading and the 9 Dec critic pass overlaid).
+- `reviewSessions` (`src/game/level-review.ts`) groups a district's threads by the author of the first comment and a twelve-hour gap between thread starts. Derived, so no schema change, no Worker change and nothing to migrate.
+- `LevelReview.tsx`: **Review session** list above the map (also above the thread list under 900 px). Newest session by default, **All sessions together** for the old overlay. It scopes the schematic, the 3D layout, the thread list, the tone chips and the counts. Kept in `&session=`; a thread link or a new thread switches to its session. `debugWorkspaceUrl` drops the parameter on a district change unless it is `all`.
+- The review smokes now open `session=all`, since they count every pin. Docs: `docs/LEVEL-REVIEW.md`, "Review sessions".
+- Checked: `pnpm test`, `pnpm typecheck`, and headless Chrome on the real board data (Marina Bay 7 / 17 / 2 / 26 pins by session, 3D layout 17, thread link, Botanic with one session shows no list). Not run: the CDP review smokes, `pnpm build`.

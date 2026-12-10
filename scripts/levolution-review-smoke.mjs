@@ -17,7 +17,7 @@ await send('Runtime.enable');await send('Page.enable');await send('Emulation.set
 try {
   for (const [name,width,height] of [['desktop',1440,1000],['phone',390,844]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:name==='phone'});
-    await send('Page.navigate',{url:base+'/debug?review=tuas&view=3d'});
+    await send('Page.navigate',{url:base+'/debug?session=all&review=tuas&view=3d'});
     await wait('document.querySelector(".lr-model-canvas")?.dataset.ready==="true" && document.querySelector(".lr-stage")');
     assert.equal(await ev('[...document.querySelectorAll(".lr-stage-chips button")].map(b=>b.textContent).join()'),'West gantry,East gantry');
     await press('Frame arena');await wait('(document.querySelector(".lr-model-canvas").dataset.stage||"").startsWith("2/0.00")');await shot(name+'-as-built');

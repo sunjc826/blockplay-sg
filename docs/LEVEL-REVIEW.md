@@ -151,6 +151,27 @@ still running an older cached build drops `space` or `shape` when it reads the b
 its next sync is refused as a conflicting location until the app updates; no
 history is lost.
 
+## Review sessions
+
+A district that has been reviewed more than once shows a **Review session**
+list above the map (and above the thread list on a small screen). One session
+is shown at a time, on the schematic, in the 3D layout and in the thread list;
+the tone chips and counts follow it. The newest session is shown by default;
+**All sessions together** overlays everything as before.
+
+- A session is not stored. It is the threads one author started in one sitting:
+  a thread joins its author's current session when it began within twelve hours
+  of that session's previous thread (`reviewSessions` in
+  `src/game/level-review.ts`). A set pushed in one go is one session. Replies
+  and verdicts stay with the thread they answer, whenever they are written.
+- The list names each session by date, author, thread count and the title of
+  its first thread; a leading `Start here:` is dropped, so give a pushed set an
+  overview thread titled that way.
+- Pin numbers do not change with the session.
+- The choice is kept in the address as `&session=`. A thread link, or a thread
+  just posted, switches to the session that holds it. `&session=all` survives a
+  change of district; the browser smokes use it.
+
 ## Cloud persistence
 
 A SQLite-backed Cloudflare Durable Object (`LEVEL_REVIEWS`, class `LevelReviews`)
