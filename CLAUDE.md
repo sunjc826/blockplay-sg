@@ -71,6 +71,15 @@ parallel modelling and bounded replacement previews. Future unrelated captures
 are not blanket-authorized by this record. Use the per-district cache-first
 workflow in docs/REFERENCE-CAPTURE.md. Preserve rejected images and ledger events.
 
+## Review board writing
+
+Anything posted to the Level review or model review board is written in plain
+words, a few sentences, the way a person would say it: no section labels, no
+coordinates, hardly any numbers, nothing about how the analysis was run. The
+owner will not accept generated-sounding threads. The full rule and an example
+are in `docs/LEVEL-REVIEW.md`, "Writing a thread"; read it before posting, and
+show one sample in the conversation before pushing a batch.
+
 ## Orientation
 
 `.agents/HANDOFF.md` is the running log of what landed and what's in flight —

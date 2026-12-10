@@ -106,6 +106,41 @@ Like the rest of the anchor it is part of the immutable thread header. **Copy AI
 brief** and the CLI `pull` carry it, so a reply can reason about the exact place
 and sightline. Helpers and limits live in `src/game/district-review.ts`.
 
+## Writing a thread
+
+This is a rule, set by the owner on 2026-12-10 after a batch of AI threads read
+as generated filler. It applies to every thread and reply an AI posts, on the
+level board and the model board.
+
+Write it the way a person would say it to a colleague standing at the map:
+
+- **A few sentences.** What is wrong as a player meets it, what you would change,
+  the one real downside, and the question. If it runs past about 80 words, cut.
+- **No section labels.** No "Observation:", "Proposal:", "Measured:", "Costs:",
+  "Verify:" or similar, and no bullet lists of findings.
+- **No coordinates.** The drawing carries the position; name places the way the
+  map does (the promenade, the Sands flag).
+- **Hardly any numbers.** One or two when the point depends on them. Keep the
+  measurements yourself and give them when asked.
+- **Nothing about how you worked.** No critics, passes, trial blocks or tools.
+- **Titles say the change**: "Put a roof over the Flyer spawn", not "Proposal:
+  shelter at the Flyer approach command post".
+- **Say what you did not check** in one plain sentence, not a caveat list.
+
+Show the owner one sample thread in the conversation before pushing a batch: the
+board cannot erase what is posted. Claims still need a measurement behind them;
+the measurement just does not go in the thread.
+
+Good:
+
+> The Sands flag is shut in on three sides and wide open towards the Supertrees.
+> I'd move the Cloud dome to where the box is, across the road from the flag, so
+> the flag sits in a small court.
+>
+> Downside: the Supertree walkway can't see the flag any more.
+>
+> I haven't checked that the dome fits among the trees there. OK to try?
+
 ## Routes, areas, sightlines and verdicts
 
 A thread can carry a drawing as well as a pin, so a reading of a level can be put
