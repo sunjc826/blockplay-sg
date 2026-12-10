@@ -19574,3 +19574,21 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
 - Checked: `pnpm test`, `pnpm typecheck`, and `pnpm test:plans:browser` on headless Chrome with SwiftShader at
   1500x2600 and 390x844. The smoke brings its tab to the front: a background tab gets no animation frames and the 3D
   views draw on one. Not run: `pnpm build`, the other review smokes.
+
+## 2026-12-10: Debug workspace gives the view more room
+
+- Owner: too little space is left for the view, "workhorse sidebars should be draggable and collapsible", too much
+  wasted at the top, and the discussion panel should be resizable too.
+- Tools column (`DebugApp.tsx`): drag its right edge to resize (150 to 420 px), drag it shut or press the chevron to
+  fold it to a rail of icons, double-click the edge to toggle. Discussion panel (`LevelReview.tsx`): drag its left
+  edge, double-click to go back to the default share. Both are separators with arrow keys, and both sizes are kept in
+  localStorage (`blockplay.debug.nav-width`, `.nav-folded`, `blockplay.review.discussion-width`). `src/lib/drag-resize.ts`.
+- Top of the page, in the debug shell only: header 60 to 44 px, context bar 52 to 40 px, the board's own "Level review"
+  title row removed (the sync button now sits at the right of the toolbar row), and notices are a toast at the bottom
+  left of the board, no longer a strip above the map. The session picker's label sits beside its list. The schematic
+  starts about 100 px higher. Nothing changed at phone width apart from the toast.
+- Checked: `pnpm test`, `pnpm typecheck`, and by driving both handles, the fold, a reload and the reset in headless
+  Chrome at 1920x990, 1500x900 and 390x844. `scripts/level-review-smoke.mjs` and `district-review-smoke.mjs` time out
+  in this session's Chrome with and without these changes (touch dispatch, and a pin that never unhides), so they
+  were not a usable check here.
+

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Box, Crosshair, Download, Globe2, MapPin, PanelLeft, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowUpRight, Box, ChevronsLeft, ChevronsRight, Crosshair, Download, Globe2, MapPin, PanelLeft, Users, X } from 'lucide-react';
 import StreetView from './components/StreetView';
 import LevelReview from './components/LevelReview';
 import MarinaGame from './components/MarinaGame';
@@ -22,7 +22,10 @@ import { pwa, usePwa } from './lib/pwa';
 import { DEBUG_WORKSPACE_KEY, debugWorkspaceUrl, readDebugWorkspace, type DebugTool, type DebugWorkspace } from './lib/debug-workspace';
 import { requestLeave } from './lib/navigation-guard';
 import { useModalFocus } from './lib/use-modal-focus';
+import { clampSize, dragResize, storeSize, storedSize } from './lib/drag-resize';
 import './debug-workspace.css';
+
+const NAV_WIDTH = 208, NAV_MIN = 150, NAV_MAX = 420, NAV_RAIL = 52;
 
 export default function DebugApp() {
   const [workspace, setWorkspace] = useState(() => { let saved: string | null = null; try { saved = localStorage.getItem(DEBUG_WORKSPACE_KEY); } catch { /* Preferences are optional. */ } return readDebugWorkspace(window.location.search, saved); });
@@ -31,6 +34,16 @@ export default function DebugApp() {
   const reviewOpen = tool === 'maps' || tool === 'models', expeditionOpen = tool === 'world', fpsOpen = tool === 'fps';
   const [navOpen, setNavOpen] = useState(false), [focus, setFocus] = useState(() => { try { return localStorage.getItem('blockplay.debug.focus') === 'true'; } catch { return false; } });
   const [districtSearch, setDistrictSearch] = useState('');
+  // The tools column: its width is dragged, and it folds to a rail of icons. Both are remembered in this browser.
+  const [navWidth, setNavWidth] = useState(() => clampSize(storedSize('blockplay.debug.nav-width', NAV_WIDTH) ?? NAV_WIDTH, NAV_MIN, NAV_MAX));
+  const [navFolded, setNavFolded] = useState(() => { try { return localStorage.getItem('blockplay.debug.nav-folded') === 'true'; } catch { return false; } });
+  const workspaceNode = useRef<HTMLElement>(null);
+  const foldNav = (folded: boolean) => { setNavFolded(folded); try { localStorage.setItem('blockplay.debug.nav-folded', String(folded)); } catch { /* Optional. */ } };
+  const sizeNav = (width: number) => { const next = clampSize(width, NAV_MIN, NAV_MAX); setNavWidth(next); storeSize('blockplay.debug.nav-width', next); };
+  /** Dragging well inside the minimum folds the column; dragging back out unfolds it. */
+  const navBeforeDrag = useRef(NAV_WIDTH);
+  const dragNav = (x: number) => { const width = x - (workspaceNode.current?.getBoundingClientRect().left ?? 0); if (width < NAV_MIN - 50) { foldNav(true); sizeNav(navBeforeDrag.current); } else { foldNav(false); sizeNav(width); } };
+  const navColumn = navFolded ? NAV_RAIL : navWidth;
   const [expeditionStart, setExpeditionStart] = useState<WorldZoneId>(workspace.district);
   const [destination, setDestination] = useState<WorldZoneId | undefined>();
   const [arena, setArena] = useState<{ session: LanSession; botCount: number; composition: string } | undefined>();
@@ -86,14 +99,17 @@ export default function DebugApp() {
       </div>
     </header>
     <main className="debug-main">
-      <section className="workspace" aria-label="Debug workspace">
-        <aside id="debug-navigation" className={`sidebar debug-navigation ${navOpen ? 'is-open' : ''}`} onKeyDown={e => { if (e.key === 'Escape') closeNav(); }}>
-          <div className="debug-nav-heading"><span>WORKSPACE TOOLS</span><button className="debug-mobile-close" onClick={closeNav} aria-label="Close tools"><X size={16} /></button></div>
-          <nav className="mode-list" aria-label="Debug tools">{tools.map(({ id, label, detail, icon: Icon }, i) => <button key={id} disabled={id === 'street' && IS_STATIC_SITE} className={`mode-card ${(arena ? id === 'arena' : tool === id) ? 'selected' : ''} ${i === 2 ? 'debug-tool-divider' : ''}`} aria-pressed={(arena ? id === 'arena' : tool === id)} onClick={() => openTool(id)}><Icon size={17} /><span><strong>{label}</strong><small>{detail}</small></span></button>)}</nav>
+      <section ref={workspaceNode} className="workspace" aria-label="Debug workspace" style={{ '--debug-nav': `${navColumn}px` } as CSSProperties}>
+        <aside id="debug-navigation" className={`sidebar debug-navigation ${navOpen ? 'is-open' : ''} ${navFolded ? 'is-folded' : ''}`} onKeyDown={e => { if (e.key === 'Escape') closeNav(); }}>
+          <div className="debug-nav-heading"><span>WORKSPACE TOOLS</span><button className="debug-nav-fold" onClick={() => foldNav(!navFolded)} aria-expanded={!navFolded} aria-controls="debug-navigation" aria-label={navFolded ? 'Expand tools' : 'Collapse tools to icons'} title={navFolded ? 'Expand tools' : 'Collapse to icons'}>{navFolded ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}</button><button className="debug-mobile-close" onClick={closeNav} aria-label="Close tools"><X size={16} /></button></div>
+          <nav className="mode-list" aria-label="Debug tools">{tools.map(({ id, label, detail, icon: Icon }, i) => <button key={id} disabled={id === 'street' && IS_STATIC_SITE} className={`mode-card ${(arena ? id === 'arena' : tool === id) ? 'selected' : ''} ${i === 2 ? 'debug-tool-divider' : ''}`} aria-pressed={(arena ? id === 'arena' : tool === id)} title={navFolded ? label : undefined} aria-label={navFolded ? label : undefined} onClick={() => openTool(id)}><Icon size={17} /><span><strong>{label}</strong><small>{detail}</small></span></button>)}</nav>
           {tool !== 'models' && <details className="debug-district-search"><summary>Find a district <span>{locations.length}</span></summary><label>Search districts<input type="search" value={districtSearch} onChange={e => setDistrictSearch(e.target.value)} placeholder="Name or area…" /></label><div className="debug-district-results">{districts.map(item => <button key={item.id} aria-pressed={location.id === item.id} onClick={() => chooseLocation(item)}>{item.name}</button>)}{!districts.length && <p>No matching districts.</p>}</div></details>}
           {tool !== 'models' && <details className="debug-overview"><summary>Island overview</summary><SingaporeMap selected={location} onSelect={chooseLocation} expedition={expeditionOpen} destination={destination} /></details>}
           <details className="debug-resources"><summary>Design galleries & help</summary><a href="/prop-designs" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign('/prop-designs')); }}>Street props ↗</a><a href="/faction-designs?study=weapons" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign('/faction-designs?study=weapons')); }}>Weapon studies ↗</a><a href="/faction-designs" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign('/faction-designs')); }}>Operator studies ↗</a><button onClick={() => setDialog('about')}>About & controls</button><button onClick={() => setDialog('privacy')}>Privacy</button><button onClick={() => setDialog('terms')}>Terms</button></details>
         </aside>
+        <div className="debug-nav-resizer" role="separator" aria-orientation="vertical" aria-label="Resize tools column" aria-valuemin={NAV_MIN} aria-valuemax={NAV_MAX} aria-valuenow={navColumn} tabIndex={0} title="Drag to resize · double-click to collapse"
+          onPointerDown={e => { navBeforeDrag.current = navWidth; dragResize(e, dragNav); }} onDoubleClick={() => foldNav(!navFolded)}
+          onKeyDown={e => { if (e.key === 'Enter') foldNav(!navFolded); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (navFolded) { if (e.key === 'ArrowRight') foldNav(false); } else if (e.key === 'ArrowLeft' && navWidth <= NAV_MIN) foldNav(true); else sizeNav(navWidth + (e.key === 'ArrowRight' ? 16 : -16)); } }} />
         <div className="debug-work-area">
           <div className="debug-context"><strong>{activeTool.label}</strong>{tool !== 'models' && <label>{expeditionOpen ? 'Travel to' : 'District'}<select aria-label={expeditionOpen ? 'Travel destination' : 'Review district'} value={expeditionOpen ? destination ?? location.id : location.id} onChange={e => chooseLocation(locations.find(item => item.id === e.target.value)!)}>{locations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}<span className="debug-context-note">{reviewOpen ? 'Design · discuss · iterate' : arena ? 'Live arena session' : 'Development tools'}</span></div>
         <div className="experience" id="debug-experience" tabIndex={-1}>

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { clampSize, dragResize, storeSize, storedSize } from '../lib/drag-resize';
 import { getRegion, type RegionMapShape } from '../game/regions';
 import type { RegionId } from '../game/region-ids';
 import { minimapProjection } from '../game/minimap';
@@ -41,6 +42,7 @@ const TONE_NAMES: Record<ReviewShapeTone, string> = { existing: 'As built', prob
 const VERDICT_NAMES: Record<ReviewVerdict, string> = { agree: 'Agree', disagree: 'Disagree', rework: 'Needs rework' };
 const sessionLabel = (s: ReviewSession) => `${new Date(s.from).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · ${s.author === 'ai' ? 'AI developer' : 'Designer'} · ${s.threads.length} ${s.threads.length === 1 ? 'thread' : 'threads'} · ${s.title.length > 60 ? `${s.title.slice(0, 59)}…` : s.title}`;
 const shapeSummary = (shape: ReviewShape) => `${TONE_NAMES[shape.tone]} · ${SHAPE_NAMES[shape.kind].toLowerCase()} · ${shape.points.length} points · ${Math.round(shapeLength(shape))} m${shape.kind === 'zone' ? ' round' : ''}`;
+const SIDE_KEY = 'blockplay.review.discussion-width';
 export default function LevelReview({ district, assetId, onAssetChange, onWorkspaceChange }: { district: RegionId; assetId?: string; onAssetChange?: (id: string) => void; onWorkspaceChange?: (tool: 'maps' | 'models') => void }) {
   const collection: ReviewCollection = assetId ? 'asset' : 'level';
   const asset = assetId ? getReviewAsset(assetId) : undefined;
@@ -96,6 +98,9 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   // The schematic is the light default; the built district only loads when the 3D layout is asked for.
   const [layout, setLayout] = useState<'map' | 'scene' | 'plan'>(() => { const view = assetId ? null : new URLSearchParams(window.location.search).get('view'); return view === '3d' ? 'scene' : view === 'plan' ? 'plan' : 'map'; });
   const [detached, setDetached] = useState<string[] | null>(null);
+  // The discussion panel's width is dragged and remembered; null keeps the stylesheet's share of the page.
+  const layoutNode = useRef<HTMLDivElement>(null), [sideWidth, setSideWidth] = useState<number | null>(() => storedSize(SIDE_KEY, null));
+  const sizeSide = (width: number) => { const next = clampSize(width, 260, (layoutNode.current?.getBoundingClientRect().width ?? 1200) - 320); setSideWidth(next); storeSize(SIDE_KEY, next); };
   const showLayout = (next: 'map' | 'scene' | 'plan') => {
     setLayout(next); setPlacing(false); if (next === 'map') setDetached(null);
     const query = new URLSearchParams(window.location.search); if (next === 'scene') query.set('view', '3d'); else if (next === 'plan') query.set('view', 'plan'); else { query.delete('view'); query.delete('plan'); query.delete('level'); }
@@ -248,7 +253,10 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
     </details>}
     {(error || notice || cloud.problem) && <div className="lr-feedback" aria-live="polite">{error ? <><strong role="alert">{error}</strong><button onClick={() => { try { download(localStorage.getItem(reviewCacheKey(collection)) ?? '', 'level-review-storage-backup.txt', 'text/plain'); } catch { setNotice('Browser storage is unavailable. Export review still downloads the loaded threads.'); } }}>Export saved backup</button></> : cloud.problem || notice}<button className="lr-dismiss" aria-label="Dismiss notification" onClick={() => setNotice('')} hidden={!notice || !!error || !!cloud.problem}>×</button></div>}
     <div className="lr-panel-switch" role="group" aria-label="Review panels"><button aria-pressed={panel === 'canvas'} onClick={() => setPanel('canvas')}>{assetId ? 'Model' : scene ? '3D layout' : plan ? 'Plan' : 'Map'}</button><button aria-pressed={panel === 'discussion'} onClick={() => setPanel('discussion')}>Discussion · {scoped.length}{anchor ? ' · Draft' : ''}</button></div>
-    <div className="lr-layout">
+    <div className="lr-layout" ref={layoutNode} style={sideWidth === null ? undefined : { '--lr-side': `${sideWidth}px` } as CSSProperties}>
+      <div className="lr-side-resizer" role="separator" aria-orientation="vertical" aria-label="Resize discussion panel" tabIndex={0} title="Drag to resize · double-click to reset"
+        onPointerDown={e => dragResize(e, x => sizeSide((layoutNode.current?.getBoundingClientRect().right ?? window.innerWidth) - x))} onDoubleClick={() => { setSideWidth(null); storeSize(SIDE_KEY, null); }}
+        onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); sizeSide((sideWidth ?? layoutNode.current?.querySelector('.lr-discussion')?.getBoundingClientRect().width ?? 360) + (e.key === 'ArrowLeft' ? 24 : -24)); } }} />
       <div className="lr-map-column">
         <div className="lr-map-heading"><strong>{assetId ? asset?.name ?? assetId : region.name}</strong>{assetId ? <span>3D / STATIC STUDY</span> : <div className="lr-view-switch" role="group" aria-label="Review view"><button aria-pressed={!scene && !plan} onClick={() => showLayout('map')}>Schematic</button><button aria-pressed={scene} onClick={() => showLayout('scene')}>3D layout</button><button aria-pressed={plan} onClick={() => showLayout('plan')}>Plan</button></div>}</div>
         {sessionPicker}
