@@ -19779,3 +19779,18 @@ The owner said "go ahead with stage 3".
 - Still to build: Esplanade Mall, centre tower, Marina Centre east, gardens without the road, the two squares as
   team spawns.
 - Checked with headless renders (SwiftShader); not played on a real GPU.
+
+## 2026-12-12: Esplanade and conservatory proposals drawn (not built)
+
+The owner found the Esplanade small and the conservatories "also Esplanade shaped", and said "Yes, draw it".
+
+- `src/plans/marina-esplanade.ts`: two plans over the basin plan's ground, `esplanade` (two long pointed shells,
+  about 38 by 27 m and 16 m high against today's 25 by 16 and 7; concourse grown back to the boulevard; a lane
+  between the shells) and `glasshouses` (Flower Dome long and low, Cloud Forest short and 22 m tall, both leaning
+  west, on today's ground). Registered after the basin plan, which stays the default.
+- `src/plans/marina-esplanade-corner.ts`: the modelled pieces for each plan's corner view. Review only; the game
+  does not load it.
+- Drawn from general knowledge of the buildings. No reference image was captured, and `referenceFeatures` is untouched.
+- Board threads `marina-esplanade-shells` and `marina-glasshouses` are named in the plans but not posted: the
+  wording was shown to the owner first. Nothing is to be built before a verdict.
+- Checked with headless renders (SwiftShader) and by opening both plans in the review page.

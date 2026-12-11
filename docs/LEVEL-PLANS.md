@@ -93,6 +93,17 @@ stands; **Both** shows what is still to come.
   east block, the gardens without their road, and the two team squares as
   spawns.
 
+## Smaller plans
+
+A plan need not redraw a district. Two Marina Bay plans change only landmarks
+and are drawn over the agreed basin plan's ground (`src/plans/marina-esplanade.ts`):
+**A bigger Esplanade with its own shape** and **Conservatories that look like
+glasshouses**. Each has one thread for all its levels, and its corner is the
+landmark itself, modelled properly in `src/plans/marina-esplanade-corner.ts`.
+Both were drawn from general knowledge of the buildings, with no reference image
+captured, and neither is built. Pick a plan from the list in the plan bar, or
+open `/debug?review=marina-bay&show=plan&plan=esplanade&view=plan&level=corner`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in
@@ -150,5 +161,5 @@ in the 3D layout, the three sheets and the old links.
 - An agreed plan is still built by hand. The game does not read plan files.
 - A pin made on a plan keeps its place in world metres, but nothing ties it to the plan's version: if the plan is redrawn, the pin stays where it was.
 - In **Both**, the map shows the plan with today outlined, and the 3D layout shows today with the plan's blocks added. They are two readings of the same comparison, not one picture.
-- No plan has a corner yet, so the corner view has only been exercised through
-  the shared orbit code, not with a real piece.
+- The only corners drawn so far are single landmarks (the Esplanade and the
+  conservatories), not a street corner with paving, rails and planting.
