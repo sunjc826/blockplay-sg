@@ -3,6 +3,7 @@ import { createArena, type ArenaEnvironment, type ArenaSimulation } from './aren
 import { validArenaInput, validArenaSnapshot } from './arena-runtime';
 import { validVehicleControls, type VehicleControls } from './vehicle-seats';
 import { vehicleSpeed } from './vehicle-rules';
+import { vehicleCollisionDamage } from './vehicle-combat';
 import { moveInMarina } from './marina-collision';
 import { shootAndLand } from './arena-test-shots';
 
@@ -22,7 +23,8 @@ function input(arena: ArenaSimulation, id: string, held: Partial<VehicleControls
 }
 describe('shared vehicle seats and authority', () => {
   it.each([false, true])('scales authoritative crash damage with approach speed (open world: %s)', openWorld => {
-    for (const [ticks, expectedDamage] of [[19, 12.5], [29, 50], [39, 112.5]]) {
+    let lastDamage = 0;
+    for (const ticks of [19, 29, 39]) {
       const wall = { minX: -10, maxX: 10, minZ: -90, maxZ: -89 };
       const arena = createArena([wall], 0, 'mixed', environment, { spawns, openWorld });
       arena.addPlayer('driver', 'Driver', 0, 0, [], undefined, true);
@@ -32,9 +34,12 @@ describe('shared vehicle seats and authority', () => {
       // Put a wall just ahead after the run-up, then exercise authority normally.
       Object.assign(wall, { minZ: before.z - 3.4, maxZ: before.z - 2.4 });
       input(arena, 'driver', { forward: 1 }); arena.step(.05);
+      // The longer run-up arrives faster and costs more; the hull is charged for the speed it reported.
+      const impactSpeed = car(arena).impact!.speed, expectedDamage = vehicleCollisionDamage(impactSpeed);
+      expect(impactSpeed).toBeGreaterThanOrEqual(before.speed); expect(expectedDamage).toBeGreaterThan(lastDamage); lastDamage = expectedDamage;
       expect(car(arena).health).toBeCloseTo(600 - expectedDamage);
       expect(car(arena).speed).toBeLessThan(0);
-      expect(car(arena).impact).toMatchObject({ serial: 1, speed: ticks / 2 + .5, x: 0, y: 0, z: 1 });
+      expect(car(arena).impact).toMatchObject({ serial: 1, x: 0, y: 0, z: 1 });
       for (let i = 0; i < 20; i++) { input(arena, 'driver', { forward: 1 }); arena.step(.05); }
       expect(car(arena).health).toBeCloseTo(600 - expectedDamage);
       expect(actor(arena, 'driver').alive).toBe(true);
@@ -213,14 +218,15 @@ it.each([false, true])('applies authoritative bailout injury once, bypassing arm
   const arena = createArena([], 0, 'mixed', environment, { spawns, openWorld });
   for (const id of ['p0', 'p1']) { arena.addPlayer(id, id, 100, .9, [], undefined, true); arena.vehicleAction(id, 'enter', 'car'); }
   for (let i = 0; i < 20; i++) { input(arena, 'p0', { forward: 1 }); arena.step(.05); }
-  expect(car(arena).speed).toBe(10);
+  const pace = car(arena).speed, hurt = 100 - (pace - 3) ** 2 * .5;
+  expect(pace).toBeGreaterThan(8); expect(pace).toBeLessThan(14);
   expect(arena.vehicleAction('p1', 'exit')).toBe(true);
-  expect(actor(arena, 'p1')).toMatchObject({ alive: true, health: 75.5, armor: 100, bailoutAt: arena.snapshot().elapsed });
+  expect(actor(arena, 'p1')).toMatchObject({ alive: true, health: hurt, armor: 100, bailoutAt: arena.snapshot().elapsed });
   expect(actor(arena, 'p1').vehicle).toBeUndefined();
   expect(actor(arena, 'p0').vehicle).toBe('car');
-  expect(car(arena).speed).toBe(10);
+  expect(car(arena).speed).toBe(pace);
   expect(arena.vehicleAction('p1', 'exit')).toBe(false);
-  expect(actor(arena, 'p1').health).toBe(75.5);
+  expect(actor(arena, 'p1').health).toBe(hurt);
   expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
   for (let i = 0; i < 20; i++) arena.step(.05);
   expect(actor(arena, 'p1').bailoutAt).toBeUndefined();

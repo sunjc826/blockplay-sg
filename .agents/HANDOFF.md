@@ -19718,3 +19718,43 @@ board threads still carry no verdict. Built as the first of several playable sta
 - Still to build: rounded bay edge and south promenade, Merlion terrace, bowed Helix, Esplanade Mall, centre
   tower, Marina Centre east, gardens without the road, the two squares as team spawns.
 - Checked with headless renders (SwiftShader) from `.cache/marina-build/`; not played on a real GPU.
+
+## 2026-12-11: Car and helicopter handling
+
+The owner said driving and flying felt like a tank. The cause was in `vehicle-rules.ts`: steering turned the hull and
+its velocity together at a fixed rate from the first frame, with nothing leaning.
+
+- `driveVehicle` and `flyVehicle` now keep world-space momentum through a pilot's turn, not only through a collision
+  spin; tyre grip or the rotor disc brings the velocity round afterwards. `VehicleState.steering` (optional, -1..1) is
+  the wheel or pedal position, which follows the control with a short lag. Tuning is in `CAR_HANDLING` and
+  `HELICOPTER_HANDLING`; `carYawRate` is the turn the car gets from a wheel position at a speed.
+- Car: pull fades towards top speed, opposite throttle is a foot brake, lifting off rolls on instead of stopping in a
+  second, reverse is 7 m/s. Space is unchanged, so the abandoned-car and bot stops behave as before.
+- Helicopter: 1.6 rad/s on the pedals in the hover, 0.8 at boost speed. Climb, descent and speeds are unchanged.
+- `vehicle-lean.ts` reads roll and pitch off the motion the model is shown making, so bot and remote hulls lean too;
+  reduced motion and wrecks stay level. The helicopter used to pitch only for the local pilot.
+- Tests that had the old 10 m/s² ramp written into them (crash damage, bailout injury) now follow the speed the
+  rules report.
+- Not played on a real GPU or with a pad: the numbers come from stepping the rules (a 90° turn takes about 1.5 s
+  from a crawl and about 2 s flat out). Bot drivers and the helicopter autopilot pass their existing tests unchanged.
+
+## 2026-12-11: Marina Bay basin plan, stage 2 (bay edge, promenade, Merlion terrace)
+
+The owner said "Yes, build it" to the next stage after the west bank.
+
+- `src/game/marina-basin.ts` (new, data only): `MARINA_BASIN` is the bay's shape, a square north end and a convex
+  bowl south of the Helix stairs. `inMarinaBasin`, `marinaRimX/Z`, `marinaBasinPieces`, `MARINA_RANGE_TARGETS`.
+- `marina-water.ts`: `MARINA_WATER` is now the box round the basin; water patches are cut to the rim; `canPaddle`
+  tests the outline; `MARINA_RIM_RAILS` is the bowl's rail (one opening, at the longer south jetty); the north
+  landing is the Merlion terrace (8 by 12 m) with its ladder on the west side.
+- `marina-bay-edge.ts` (new): wall, coping, boardwalk, rail and the one furniture band. Called from
+  `marina-west-bank.ts`, whose `land().south` now wraps the bowl as the bay apron.
+- `marina-routes.ts`: `terrace-stair` from the middle of the Helix span down to the terrace. The islet is walkable.
+- `marina-scene.ts`: lawns and sand cut back to the apron, straight walls and rails only on the north end, the bed
+  and water sheets cover the basin's box, slab field starts at z 39.5, south benches and the boardwalk row removed.
+- Moved: the practice range stands, the boats' island-north berth (alongside the terrace), the west planter seats.
+- Trap found: a convex footprint with a repeated corner collides with nothing. Bots walked on water until
+  `marinaBasinPieces` dropped the repeat. See `docs/MARINA-COMBAT.md`, "Bay edge".
+- Still to build: bowed Helix and rounded north end, Esplanade Mall, centre tower, Marina Centre east, gardens
+  without the road, the two squares as team spawns.
+- Checked with headless renders (SwiftShader); not played on a real GPU.

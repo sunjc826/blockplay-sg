@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildMarinaScene } from './marina-scene';
 import { canOccupy, MARINA_BOUNDS } from './marina-collision';
-import { canFly, createVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, vehicleSpeed, wreckAtRest, stopVehicle, type FlightObstacle, type VehicleState } from './vehicle-rules';
+import { CAR_HANDLING, HELICOPTER_HANDLING, carYawRate, canFly, createVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, vehicleSpeed, wreckAtRest, stopVehicle, type FlightObstacle, type VehicleState } from './vehicle-rules';
 import type { Obstacle } from './region-collision';
 import { createProfile, equip, purchase, resolveLoadout, restoreProfile } from './armory-state';
 const wall: FlightObstacle = { minX: -5, maxX: 5, minZ: -5, maxZ: 5, minY: 0, maxY: 12 };
@@ -61,7 +61,8 @@ describe('vehicle collision approach speed', () => {
     // Slow approaches do not reach the wall in this frame.
     if (speed === 0) { expect(hit.impactSpeed).toBe(0); return; }
     expect(hit.blocked).toBe(true);
-    expect(hit.impactSpeed).toBeCloseTo(Math.min(speed + .5, 20));
+    expect(hit.impactSpeed).toBeCloseTo(driveVehicle({ ...v, z: 60 }, 1, 0, false, .05, []).state.speed);
+    expect(hit.impactSpeed).toBeGreaterThanOrEqual(speed); expect(hit.impactSpeed).toBeLessThanOrEqual(20);
     expect(hit.state.speed).toBeLessThan(0);
     expect(driveVehicle(hit.state, 1, 0, false, .05, [wall]).impactSpeed).toBeLessThan(1);
   });
@@ -71,8 +72,8 @@ describe('vehicle collision approach speed', () => {
     const hit = driveVehicle(v, 1, 0, false, .05, [wall]);
     expect(v.z - hit.state.z).toBeGreaterThan(.5);
     expect(hit.blocked).toBe(true); expect(hit.impactSpeed).toBe(20); expect(hit.state.speed).toBeLessThan(0);
-    const reverse = driveVehicle({ ...v, z: -7.4, speed: -6 }, -1, 0, false, .05, [wall]);
-    expect(reverse.blocked).toBe(true); expect(reverse.impactSpeed).toBe(6); expect(reverse.state.speed).toBeGreaterThan(0);
+    const reverse = driveVehicle({ ...v, z: -7.4, speed: -CAR_HANDLING.reverseSpeed }, -1, 0, false, .05, [wall]);
+    expect(reverse.blocked).toBe(true); expect(reverse.impactSpeed).toBe(CAR_HANDLING.reverseSpeed); expect(reverse.state.speed).toBeGreaterThan(0);
   });
 
   it.each(['car', 'helicopter'] as const)('uses only the blocked component of a glancing %s impact', kind => {
@@ -260,5 +261,58 @@ describe('wreck motion', () => {
     expect(stepVehicleWreck(rest, .05, []).state).toBe(rest);
     const boat = { ...createVehicle('dragon-boat-red'), health: 0, speed: 3 };
     expect(stepVehicleWreck(boat, .05, []).state).toBe(boat);
+  });
+});
+
+describe('handling', () => {
+  const run = (v: VehicleState, steps: number, step: (v: VehicleState) => VehicleState) => { for (let i = 0; i < steps; i++) v = step(v); return v; };
+  const heading = (v: VehicleState) => Math.atan2(-worldVelocity(v).x, -worldVelocity(v).z);
+  it('winds the wheel on and off instead of snapping the hull round', () => {
+    const v = { ...createVehicle('car'), x: 0, z: 0, yaw: 0, speed: 8 };
+    const first = driveVehicle(v, 1, 1, false, .05, []).state, later = run(first, 10, s => driveVehicle(s, 1, 1, false, .05, []).state);
+    const after = driveVehicle(later, 1, 1, false, .05, []).state;
+    expect(first.steering).toBeGreaterThan(0); expect(first.steering).toBeLessThan(.5); expect(later.steering).toBe(1);
+    expect(later.yaw - after.yaw).toBeGreaterThan((v.yaw - first.yaw) * 3);
+    const released = run(after, 6, s => driveVehicle(s, 1, 0, false, .05, []).state);
+    expect(released.steering).toBe(0);
+    // Straight on, nothing is left over to drift the hull.
+    const straight = run({ ...v }, 40, s => driveVehicle(s, 1, 0, false, .05, []).state);
+    expect(straight.yaw).toBe(0); expect(straight.lateralSpeed).toBe(0); expect(straight.x).toBeCloseTo(0);
+  });
+  it('turns tightly at a crawl and carries its weight through a fast corner', () => {
+    expect(carYawRate(1, 0)).toBe(0);
+    expect(3 / carYawRate(1, 3)).toBeCloseTo(CAR_HANDLING.turnRadius);
+    expect(carYawRate(1, 20) * 20).toBeCloseTo(CAR_HANDLING.cornering);
+    expect(carYawRate(1, -4)).toBeLessThan(0); expect(carYawRate(-1, 4)).toBeLessThan(0);
+    const fast = run({ ...createVehicle('car'), x: 0, z: 0, yaw: 0, speed: 20 }, 20, s => driveVehicle(s, 1, 1, false, .05, []).state);
+    // Turning right: the nose is ahead of the path and the hull slides a little to its left.
+    expect(fast.lateralSpeed!).toBeLessThan(-.5); expect(fast.lateralSpeed!).toBeGreaterThan(-4);
+    expect(heading(fast) - fast.yaw).toBeGreaterThan(.02);
+    expect(vehicleSpeed(fast)).toBeLessThanOrEqual(20 + 1e-9);
+    const settled = run(fast, 20, s => driveVehicle(s, 1, 0, false, .05, []).state);
+    expect(Math.abs(settled.lateralSpeed!)).toBeLessThan(.05);
+  });
+  it('pulls hardest from rest, brakes on opposite throttle and rolls on when the throttle is lifted', () => {
+    const rest = { ...createVehicle('car'), x: 0, z: 0, yaw: 0 };
+    const launch = driveVehicle(rest, 1, 0, false, .05, []).state.speed, top = driveVehicle({ ...rest, speed: 18 }, 1, 0, false, .05, []).state.speed - 18;
+    expect(launch).toBeGreaterThan(top * 2);
+    expect(run(rest, 80, s => driveVehicle(s, 1, 0, false, .05, []).state).speed).toBe(CAR_HANDLING.topSpeed);
+    expect(run(rest, 80, s => driveVehicle(s, -1, 0, false, .05, []).state).speed).toBe(-CAR_HANDLING.reverseSpeed);
+    const rolling = { ...rest, speed: 15 };
+    const lifted = run(rolling, 20, s => driveVehicle(s, 0, 0, false, .05, []).state).speed, braked = run(rolling, 20, s => driveVehicle(s, -1, 0, false, .05, []).state).speed;
+    expect(lifted).toBeGreaterThan(8); expect(lifted).toBeLessThan(15); expect(braked).toBeLessThan(0);
+    expect(run(rolling, 400, s => driveVehicle(s, 0, 0, false, .05, []).state).speed).toBe(0);
+  });
+  it('lets a helicopter swing its nose in the hover and bank wide at speed', () => {
+    const hover = { ...createVehicle('helicopter'), x: 0, z: 0, y: 30, yaw: 0 };
+    const pedal = run(hover, 20, s => flyVehicle(s, 0, 1, 0, false, .05, []).state);
+    const cruise = run({ ...hover, speed: 20 }, 20, s => flyVehicle(s, 1, 1, 0, false, .05, []).state);
+    expect(pedal.yaw).toBeLessThan(cruise.yaw); expect(cruise.yaw).toBeLessThan(-.5);
+    expect(Math.hypot(pedal.x, pedal.z)).toBeLessThan(1e-9);
+    // The flight path trails the nose, so the airframe slides outwards through the turn.
+    expect(cruise.lateralSpeed!).toBeLessThan(-1); expect(heading(cruise) - cruise.yaw).toBeGreaterThan(.05);
+    expect(vehicleSpeed(cruise)).toBeLessThanOrEqual(HELICOPTER_HANDLING.cruise + 1e-9);
+    const level = run(cruise, 40, s => flyVehicle(s, 1, 0, 0, false, .05, []).state);
+    expect(level.steering).toBe(0); expect(Math.abs(level.lateralSpeed!)).toBeLessThan(.2); expect(level.speed).toBeCloseTo(20, 0);
   });
 });

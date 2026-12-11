@@ -19,6 +19,8 @@ export interface VehicleState {
   x: number; y: number; z: number; yaw: number; speed: number; climb: number;
   /** Sideways velocity in hull space, m/s; absent in older saved snapshots. */
   lateralSpeed?: number;
+  /** Where the wheel or the pedals have got to, -1..1 (right positive); it follows the control with a short lag. */
+  steering?: number;
   /** Collision-induced yaw rate, rad/s. */
   yawSpeed?: number;
   /** Most recent collision, retained for shared visual feedback. */
@@ -29,7 +31,7 @@ export interface FlightObstacle extends Obstacle { minY: number; maxY: number }
 /** Impact speed is the inward velocity at contact, before the collision impulse. */
 export interface VehicleMovement { state: VehicleState; blocked: boolean; impactSpeed: number }
 export const VEHICLE_SPAWNS = { car: marinaPoint({ x: -48, z: 68, yaw: -Math.PI / 2 }), helicopter: marinaPoint({ x: -65, z: 69, yaw: 0 }) };
-export const createVehicle = (kind: VehicleKind, spawn: VehicleSpawn = isDragonBoat(kind) ? DRAGON_BOAT_SPAWNS[kind] : VEHICLE_SPAWNS[kind]): VehicleState => ({ kind, despawned: false, ...spawn, y: isDragonBoat(kind) ? MARINA_WATER.surface : .13, speed: 0, lateralSpeed: 0, yawSpeed: 0, climb: 0, health: VEHICLE_COMBAT[kind].health, ammo: VEHICLE_COMBAT[kind].ammo, weaponCooldown: 0 });
+export const createVehicle = (kind: VehicleKind, spawn: VehicleSpawn = isDragonBoat(kind) ? DRAGON_BOAT_SPAWNS[kind] : VEHICLE_SPAWNS[kind]): VehicleState => ({ kind, despawned: false, ...spawn, y: isDragonBoat(kind) ? MARINA_WATER.surface : .13, speed: 0, lateralSpeed: 0, steering: 0, yawSpeed: 0, climb: 0, health: VEHICLE_COMBAT[kind].health, ammo: VEHICLE_COMBAT[kind].ammo, weaponCooldown: 0 });
 const damp = (a: number, b: number, rate: number, dt: number) => b + (a - b) * Math.exp(-rate * dt);
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export function vehicleBounds(v: VehicleState): Obstacle {
@@ -40,7 +42,41 @@ export function vehicleBounds(v: VehicleState): Obstacle {
 }
 /** Total horizontal motion, including a post-impact skid. */
 export const vehicleSpeed = (v: VehicleState) => Math.hypot(v.speed, v.lateralSpeed ?? 0);
-export function stopVehicle(v: VehicleState) { v.speed = v.climb = v.lateralSpeed = v.yawSpeed = 0; }
+export function stopVehicle(v: VehicleState) { v.speed = v.climb = v.lateralSpeed = v.yawSpeed = v.steering = 0; }
+const toward = (from: number, to: number, step: number) => from + clamp(to - from, -step, step);
+/**
+ * Handling. A hull keeps the momentum it has: steering turns the body, and the
+ * tyres or the rotor disc then pull the velocity round after it, so a hard turn
+ * runs a little wide instead of pivoting on the spot.
+ */
+export const CAR_HANDLING = {
+  topSpeed: 20, reverseSpeed: 7,
+  /** Pull is strongest off the line and fades towards top speed. */
+  launch: 13, topEndPull: 5, reversePull: 9,
+  /** Throttle against the direction of travel is the foot brake. */
+  footBrake: 22,
+  /** Lifting off: a constant drag plus a share of the speed, per second. */
+  rollingDrag: 1.2, engineBraking: .45,
+  /** Seconds-inverse for the wheel to follow the control, and to centre again. */
+  steerIn: 4.5, steerOut: 7,
+  /** Tightest circle at a crawl, the fastest the hull may swing, and the cornering force the driver can ask for. */
+  turnRadius: 5.6, maxYawRate: 1.7, cornering: 18,
+  /** Small slips recover at this rate; a real slide is held back by friction alone. */
+  grip: 9, friction: 22,
+} as const;
+export const HELICOPTER_HANDLING = {
+  cruise: 20, boost: 30, response: 1.8,
+  pedalIn: 3.5, pedalOut: 5,
+  /** Pedal turn in the hover, and the banked turn at full speed. */
+  hoverYawRate: 1.6, cruiseYawRate: .8,
+  /** How quickly a turn drags the flight path round to the nose. */
+  sideslip: 3.2,
+} as const;
+/** Yaw rate a driver gets from a wheel position at a road speed, rad/s; positive turns right. */
+export function carYawRate(steering: number, speed: number) {
+  const pace = Math.abs(speed), h = CAR_HANDLING;
+  return steering * Math.sign(speed) * Math.min(pace / h.turnRadius, h.maxYawRate, h.cornering / Math.max(pace, 1e-6));
+}
 
 /** Advance to the contact surface rather than leaving a substep-sized gap. */
 function contactFraction(clear: (fraction: number) => boolean) {
@@ -97,27 +133,42 @@ function horizontalMotion(v: VehicleState, yaw: number, speed: number, lateral: 
 }
 
 export function driveVehicle(v: VehicleState, forward: number, steer: number, brake: boolean, dt: number, obstacles: readonly Obstacle[], bounds: VehicleWorldBounds = MARINA_BOUNDS): VehicleMovement {
-  if (v.health <= 0) return { state: { ...v, speed: 0, lateralSpeed: 0, yawSpeed: 0, climb: 0 }, blocked: false, impactSpeed: 0 };
+  if (v.health <= 0) return { state: { ...v, speed: 0, lateralSpeed: 0, yawSpeed: 0, steering: 0, climb: 0 }, blocked: false, impactSpeed: 0 };
   dt = clamp(dt, 0, .05);
   if (dt === 0) return { state: { ...v }, blocked: false, impactSpeed: 0 };
-  const speed = brake ? damp(v.speed, 0, 15, dt) : forward ? clamp(v.speed + forward * 10 * dt, -6, 20) : damp(v.speed, 0, 2, dt);
-  const lateral = damp(v.lateralSpeed ?? 0, 0, brake ? 12 : 2.5, dt);
+  const h = CAR_HANDLING;
+  forward = clamp(forward, -1, 1); steer = clamp(steer, -1, 1);
+  let speed: number;
+  if (brake) speed = damp(v.speed, 0, 15, dt);
+  else if (forward && forward * v.speed < 0) speed = toward(v.speed, 0, h.footBrake * Math.abs(forward) * dt);
+  else if (forward > 0) speed = Math.min(Math.max(v.speed, h.topSpeed), v.speed + forward * (h.launch + (h.topEndPull - h.launch) * clamp(v.speed / h.topSpeed, 0, 1)) * dt);
+  else if (forward < 0) speed = Math.max(Math.min(v.speed, -h.reverseSpeed), v.speed + forward * h.reversePull * dt);
+  else speed = toward(damp(v.speed, 0, h.engineBraking, dt), 0, h.rollingDrag * dt);
+  // Tyres: a small slip is taken up at once, a slide only as fast as friction allows.
+  const slip = v.lateralSpeed ?? 0;
+  const lateral = brake ? damp(slip, 0, 12, dt) : toward(slip, 0, Math.min(Math.abs(slip) * (1 - Math.exp(-h.grip * dt)), h.friction * dt));
+  // Sliding uses up some of the top speed.
+  const reach = Math.sqrt(Math.max(0, h.topSpeed ** 2 - lateral ** 2));
+  speed = clamp(speed, -reach, reach);
   const yawSpeed = damp(v.yawSpeed ?? 0, 0, 5, dt);
-  let steerYaw = v.yaw - steer * Math.min(Math.abs(speed) / 8, 1.3) * Math.sign(speed) * dt;
+  let steering = toward(v.steering ?? 0, steer, (steer && steer * (v.steering ?? 0) >= 0 ? h.steerIn : h.steerOut) * dt);
+  if (Math.abs(steering) < 1e-6) steering = 0;
+  let steerYaw = v.yaw - carYawRate(steering, speed) * dt;
   let yaw = steerYaw + yawSpeed * dt;
   const clear = (x: number, z: number, heading = yaw) => {
     const b = vehicleBounds({ ...v, x, z, yaw: heading }), ground = bounds.groundHeight?.(x, z) ?? 0;
     return b.minX >= bounds.minX && b.maxX <= bounds.maxX && b.minZ >= bounds.minZ && b.maxZ <= bounds.maxZ && !obstacles.some(o => (ground + .13 < (o.maxY ?? Infinity) && ground + 2.7 > (o.minY ?? 0)) && overlapsObstacleRect(o, x, z, (b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2));
   };
   if (!clear(v.x, v.z)) { yaw = steerYaw = v.yaw; }
-  // Collision spin rotates the body without rotating its world-space momentum.
-  const turn = yaw - steerYaw;
+  // Neither the wheel nor a collision spin rotates the hull's world-space momentum;
+  // the tyres bring it round on the following frames.
+  const turn = yaw - v.yaw;
   const along = speed * Math.cos(turn) - lateral * Math.sin(turn);
   const across = lateral * Math.cos(turn) + speed * Math.sin(turn);
   const gradeClear = (x: number, z: number, nx: number, nz: number) => !bounds.groundHeight || Math.abs(bounds.groundHeight(nx, nz) - bounds.groundHeight(x, z)) <= Math.hypot(nx - x, nz - z) * .25 + 1e-5;
   const motion = horizontalMotion(v, yaw, along, across, yawSpeed, dt, clear, gradeClear);
   const { blocked, impactSpeed, impulse, ...next } = motion;
-  const state = { ...v, ...next, yaw, y: (bounds.groundHeight?.(next.x, next.z) ?? 0) + .13 };
+  const state = { ...v, ...next, yaw, steering, y: (bounds.groundHeight?.(next.x, next.z) ?? 0) + .13 };
   recordVehicleImpact(state, impactSpeed, impulse);
   return { state, blocked, impactSpeed };
 }
@@ -166,10 +217,17 @@ export function flyVehicle(v: VehicleState, forward: number, steer: number, lift
   if (v.health <= 0) return { state: { ...v, speed: 0, lateralSpeed: 0, yawSpeed: 0, climb: 0 }, blocked: false, impactSpeed: 0 };
   dt = clamp(dt, 0, .05);
   if (dt === 0) return { state: { ...v }, blocked: false, impactSpeed: 0 };
-  const speed = damp(v.speed, forward * (boost ? 30 : 20), 1.8, dt);
+  const h = HELICOPTER_HANDLING;
+  forward = clamp(forward, -1, 1); steer = clamp(steer, -1, 1);
+  const speed = damp(v.speed, forward * (boost ? h.boost : h.cruise), h.response, dt);
   let climb = damp(v.climb, lift * 5, 3, dt), y = v.y, impactY = 0, impulseY = 0, blockedY = false;
-  const yawSpeed = damp(v.yawSpeed ?? 0, 0, 4, dt), yaw = v.yaw - steer * 1.05 * dt + yawSpeed * dt;
-  const turn = yawSpeed * dt, lateral = damp(v.lateralSpeed ?? 0, 0, 1.2, dt);
+  let steering = toward(v.steering ?? 0, steer, (steer && steer * (v.steering ?? 0) >= 0 ? h.pedalIn : h.pedalOut) * dt);
+  if (Math.abs(steering) < 1e-6) steering = 0;
+  // Quick on the pedals in the hover, a wider banked turn at speed.
+  const yawRate = steering * (h.hoverYawRate + (h.cruiseYawRate - h.hoverYawRate) * clamp(Math.abs(v.speed) / h.boost, 0, 1));
+  const yawSpeed = damp(v.yawSpeed ?? 0, 0, 4, dt), yaw = v.yaw - yawRate * dt + yawSpeed * dt;
+  // The nose leads and the flight path follows: the airframe carries its momentum through a turn.
+  const turn = yaw - v.yaw, lateral = damp(v.lateralSpeed ?? 0, 0, h.sideslip, dt);
   const along = speed * Math.cos(turn) - lateral * Math.sin(turn), across = lateral * Math.cos(turn) + speed * Math.sin(turn);
   const verticalSteps = Math.max(1, Math.ceil(Math.abs(climb * dt) / .25));
   for (let i = 0; i < verticalSteps; i++) {
@@ -190,7 +248,7 @@ export function flyVehicle(v: VehicleState, forward: number, steer: number, lift
   }
   const motion = horizontalMotion(v, yaw, along, across, yawSpeed, dt, (x, z) => canFly(x, y, z, obstacles, bounds));
   const { blocked, impactSpeed, impulse, ...next } = motion;
-  const totalImpact = Math.hypot(impactSpeed, impactY), state = { ...v, ...next, y, yaw, climb };
+  const totalImpact = Math.hypot(impactSpeed, impactY), state = { ...v, ...next, y, yaw, climb, steering };
   recordVehicleImpact(state, totalImpact, { ...impulse, y: impulseY });
   return { state, blocked: blocked || blockedY, impactSpeed: totalImpact };
 }

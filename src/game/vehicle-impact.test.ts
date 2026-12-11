@@ -8,7 +8,7 @@ const wall = { minX: -20, maxX: 20, minZ: -5, maxZ: 0, minY: 0, maxY: 20 };
 const magnitude = (value: object) => Math.hypot(...Object.values(value));
 
 it('retains the actual contact direction/severity until another collision, ignoring wall pressure', () => {
-  const v = { ...createVehicle('car'), x: 0, z: 2.4, yaw: 0, speed: 19.5 };
+  const v = { ...createVehicle('car'), x: 0, z: 2.4, yaw: 0, speed: 20 };
   const hit = driveVehicle(v, 1, 0, false, .05, [wall]).state;
   expect(hit.impact).toEqual(impact());
   expect(driveVehicle(hit, 0, 0, false, .05, [wall]).state.impact).toEqual(hit.impact);

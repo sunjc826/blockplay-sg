@@ -4,6 +4,8 @@ import { createFpsVehicles } from './fps-vehicles';
 import { WORLD_VEHICLES } from './world-vehicles';
 import { firstVisibleHit } from './fps-raycast';
 import { createSharedVehicle } from './vehicle-seats';
+import { createVehicle, driveVehicle } from './vehicle-rules';
+import { vehicleCollisionDamage } from './vehicle-combat';
 import type { WaterBoat } from './boat-wake';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -60,7 +62,10 @@ it('applies speed-dependent damage at contact and allows separate impacts withou
   const vehicles = createFpsVehicles(new THREE.Scene(), [wall], { car: '', helicopter: '' }, { spawns });
   try {
     expect(vehicles.interact(vehicles.states.car)?.entered).toBe(true);
-    for (const [speed, damage] of [[4, 0], [9.5, 12.5], [14.5, 50], [19.5, 112.5]]) {
+    for (const speed of [4, 9.5, 14.5, 19.5]) {
+      // The throttle is still down for the tick that reaches the wall.
+      const damage = vehicleCollisionDamage(driveVehicle({ ...createVehicle('car'), x: 0, z: 50, yaw: 0, speed }, 1, 0, false, .05, []).state.speed);
+      expect(damage > 0).toBe(speed > 5);
       Object.assign(vehicles.states.car, spawns.car, { speed, health: 600 });
       vehicles.step(new Set(['w']), .05);
       expect(vehicles.states.car.health).toBeCloseTo(600 - damage);
