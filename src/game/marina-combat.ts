@@ -17,7 +17,10 @@ export const MARINA_COMBAT_FRONTS = [
   { x:214, z:30, name:'Sands garden approach', focus:'secondary' as const },
 ].map(marinaPoint);
 const routeAnchors = [
-  ...[-200,-103,103,214,324].flatMap(x => [-200,-130,-50,40,130].map(z => ({x,z}))),
+  // The west column stands clear of the river and the quay blocks (marina-river); the lanes, Boat Quay,
+  // the Padang and the boulevard each get an anchor of their own.
+  ...[-103,103,214,324].flatMap(x => [-200,-130,-50,40,130].map(z => ({x,z}))),
+  {x:-200,z:-200},{x:-200,z:130},{x:-240,z:-33},{x:-187,z:-36},{x:-163,z:52},{x:-180,z:-160},{x:-250,z:-272},{x:-67,z:-243},
   ...[-280,-200,-100,0,100,200,310].flatMap(x => [-280,164,252].map(z => ({x,z}))),
   ...[-80,-40,0,40,80].flatMap(x => [-130,65,136].map(z => ({x,z}))),
 ].map(marinaPoint);
@@ -42,9 +45,8 @@ export const MARINA_GARDEN_WALLS = [
   {x:145,z:119,width:14,depth:1.4,height:1.05},
   {x:-52,z:177,width:1.2,depth:14,height:2.6},
   {x:46,z:179,width:1.2,depth:13,height:2.6},
-  // West/east approaches: intermittent cover, open roads. The northern crossing
-  // is covered by the Esplanade steps and their planted blocks (marina-routes).
-  ...[-80,-20,40].map(z=>({x:-200,z,width:1.2,depth:16,height:2.6})),
+  // East approaches: intermittent cover, open roads. The northern crossing is covered by the
+  // Esplanade steps and their planted blocks (marina-routes); the west by the quay blocks (marina-river).
   ...[-45,35,115].map(z=>({x:211,z,width:12,depth:1.2,height:2.6})),
   ...[-50,70,130].map(z=>({x:320,z,width:12,depth:1.2,height:2.6})),
 ].map(w=>({...marinaPoint(w),width:w.width*S,depth:w.depth*S}));

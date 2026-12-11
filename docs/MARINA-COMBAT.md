@@ -560,3 +560,53 @@ exact floor plan or verified 2026 refurbishment. No emergency stairs were added.
 
 `pnpm test:marina:atrium` walks the concourse, side entrance and lounge approach,
 then exercises cabin movement, the full roof/planter route and return lift.
+
+## West bank (December 2026)
+
+The first stage of the basin plan (docs/LEVEL-PLANS.md, "What has been built").
+West of the bay the district is no longer towers on a lawn inside three square
+ring roads. It is paved city ground with a river through it.
+
+- **The river** runs from the west edge of the map to the bay, 18 m wide,
+  drawn in to 13.6 m where it comes out through the west quay wall. It is water
+  like the bay: you cannot walk into it, and a swimmer can go up it as far as
+  the first bridge. Boats stay in the bay.
+- **Two streets** replace the ring roads on this side. Marina Boulevard leaves
+  the south road, swings behind the quay blocks, crosses the river and runs
+  along the Padang to the north road. Raffles Quay closes the inner ring from
+  the Esplanade corner over Mouth Bridge and round the bay. Both bridges are
+  level with the street. The outer ring's north-west half is gone.
+- **Blocks.** Three quay blocks with a tower each, the Clifford block, the
+  three-block Shenton row across the boulevard, two shophouse rows on Boat
+  Quay, City Hall behind the Padang and Marina Centre's west block. The stone
+  arcade that stood by the water is now the quay front of the middle block, and
+  the glass entrance canopy is at that block's boulevard door.
+- **Lanes.** Battery Lane and Change Alley cut through the quay blocks to the
+  water; Boat Quay is the walk along the river's north bank.
+
+Where it departs from the drawing, and why:
+
+- The bay keeps its square edge for now, so the river meets the west wall
+  instead of a rounded corner, and Raffles Quay joins the old south road at the
+  south-west junction instead of sweeping on round.
+- The west landing of the Helix Bridge lost its north stair, whose foot would
+  have stood in the river mouth. Mouth Bridge makes that connection.
+- Both river bridges are flat. The drawing gave Mouth Bridge a raised deck.
+- Blocks are rectangles turned to the street, not the drawing's exact outlines,
+  and the Clifford block sits a few metres west so the south-west connector
+  road stays open.
+- North of the Esplanade the boulevard meets the existing north road at the
+  connector instead of running on to the Flyer; that part belongs to the next
+  stage, as do the Esplanade Mall and the centre tower.
+
+Moved with it: the Civic arcade stamp and its sector anchor (now under the
+Shenton row colonnade), one Bay crossing anchor, the west column of combat
+anchors, the helicopter pad (to the west end of the south promenade), one
+walker, and the west prop strip (now tables along the Boat Quay shophouses).
+The three garden walls that stood among the old towers are gone; the quay
+blocks do that job.
+
+The promenade between Raffles Quay and the water is 20 to 30 m wide and faces
+the whole bay, so it carries two staggered rows of 1.2 m planters. With them
+the Skyline frontage sector still measures `broken`; without them it measured
+`open`.

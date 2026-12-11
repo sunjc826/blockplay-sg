@@ -121,8 +121,9 @@ describe.each(REGIONS.map(region => [region.id] as const))('%s', id => {
       expect(look?.preset, `${id} picks a look preset`).toBeDefined();
       expect(LOOK_PRESETS[look!.preset!], `${id} preset exists`).toBeDefined();
       if (id === 'marina-bay') expect(look).toBe(MARINA_LOOK); else expect(look!.skyTint, `${id} keeps its own sky hue`).toHaveLength(3);
-      // Draw-call guard. Marina, the largest district, sits near 210 children.
-      expect(world.scene.children.length).toBeLessThan(260);
+      // Draw-call guard. Marina, the largest district, sits near 265 children since its west bank became
+      // city blocks, a river and curved streets (marina-west-bank); it was near 250 before.
+      expect(world.scene.children.length).toBeLessThan(275);
       expect(region.bounds.maxX).toBeGreaterThan(region.bounds.minX);
       expect(region.bounds.maxZ).toBeGreaterThan(region.bounds.minZ);
       for (const stamp of region.stamps) {

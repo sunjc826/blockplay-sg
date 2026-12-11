@@ -3,16 +3,20 @@ import { expect, it } from 'vitest';
 import { InstancedMesh, Box3, Vector3 } from 'three';
 import { buildMarinaScene, MARINA_LANDMARKS, MARINA_MAP_ROADS, MARINA_SPAWN, MARINA_STAMPS } from './marina-scene';
 import { canOccupy, MARINA_BOUNDS, moveInMarina } from './marina-collision';
+import { MARINA_WEST_STREETS } from './marina-river';
 
 it('keeps spawn, collectibles and the full road loop clear for the car', () => {
   const world = buildMarinaScene();
   try {
     for (const point of [MARINA_SPAWN, ...MARINA_STAMPS]) expect(canOccupy(point.x, point.z, 1.35, world.obstacles), JSON.stringify(point)).toBe(true);
+    // Round the bay: the three straight sides, then back down Raffles Quay over Mouth Bridge.
+    const quay = MARINA_WEST_STREETS.find(street => street.id === 'raffles-quay')!.path.map(([x, z]) => ({ x, z }));
     let position = marinaPoint({ x: -103, z: 94 });
-    for (const next of [{ x: 103, z: 94 }, { x: 103, z: -112 }, { x: -103, z: -112 }, { x: -103, z: 94 }].map(marinaPoint)) {
+    for (const next of [...[{ x: 103, z: 94 }, { x: 103, z: -112 }].map(marinaPoint), ...quay]) {
       position = moveInMarina(position, next.x - position.x, next.z - position.z, 1.35, world.obstacles);
       expect(position.x).toBeCloseTo(next.x); expect(position.z).toBeCloseTo(next.z);
     }
+    expect(position.x).toBeCloseTo(marinaPoint({ x: -103, z: 94 }).x); expect(position.z).toBeCloseTo(marinaPoint({ x: -103, z: 94 }).z);
   } finally { world.dispose(); }
 });
 
@@ -59,7 +63,8 @@ it('uses published SkyPark proportions and batches static details', () => {
     expect(instances.reduce((sum, mesh) => sum + mesh.count, 0)).toBeGreaterThan(8000);
     // Counted as draws: a tree crown's undrawn cover shape (tree-wind.ts) is not one.
     // Royal palms come in three shapes, each a trunk draw and a crown draw (palm-models.ts).
-    expect(instances.filter(mesh => [mesh.material].flat().every(material => material.visible)).length).toBeLessThan(64);
+    // The west bank's shophouses and towers brought four batches of their own (marina-west-bank).
+    expect(instances.filter(mesh => [mesh.material].flat().every(material => material.visible)).length).toBeLessThan(68);
     expect(world.scene.userData.referenceFeatures).toHaveLength(23);
   } finally { world.dispose(); }
 });
@@ -79,7 +84,8 @@ it('models the reviewed facade and landmark details without expanding the play f
     expect(instances.filter(mesh => mesh.name === 'marina-promenade-slabs').reduce((sum, mesh) => sum + mesh.count, 0)).toBe(108 * 16);
     // Counted as draws: a tree crown's undrawn cover shape (tree-wind.ts) is not one.
     // Royal palms come in three shapes, each a trunk draw and a crown draw (palm-models.ts).
-    expect(instances.filter(mesh => [mesh.material].flat().every(material => material.visible)).length).toBeLessThan(64);
+    // The west bank's shophouses and towers brought four batches of their own (marina-west-bank).
+    expect(instances.filter(mesh => [mesh.material].flat().every(material => material.visible)).length).toBeLessThan(68);
     expect(world.scene.children.length).toBeLessThan(240);
   } finally { world.dispose(); }
 });

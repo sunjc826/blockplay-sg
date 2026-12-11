@@ -44,7 +44,8 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
   ],
   'marina-bay': [
     ...[-185,-133,-81,67,119,171].map(x=>strip(`retail-${x}`,'Southern promenade retail frontage','outdoor-dining',[x-13,221],[x+13,221],9,pi)),
-    strip('west-civic-rest','West civic pedestrian arcade','rest',[-255,-246],[-255,52],24,pi/2),
+    // Tables along the five-foot way of the Boat Quay shophouses (marina-river), facing the river.
+    strip('boat-quay-dining','Boat Quay shophouse frontage','outdoor-dining',[-195.5,-173.2],[-156.8,-153.8],9,-.464),
   ].map(s=>({...s,from:s.from.map(v=>v*MARINA_LAYOUT_SCALE) as [number,number],to:s.to.map(v=>v*MARINA_LAYOUT_SCALE) as [number,number]})),
   'little-india': [
     ...[-178,-162].map(x=>strip(`tekka-${x}`,'Tekka market interior dining bays','hawker',[x,73],[x,121],6,0)),

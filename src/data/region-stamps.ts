@@ -15,7 +15,8 @@ export const MARINA_STAMPS = [
   { name: 'Conservatory avenue', x: 326, z: -130 },
   { name: 'Observation wheel', x: 246, z: -265 },
   { name: 'Harbour promenade', x: 85, z: 228 },
-  { name: 'Civic arcade', x: -280, z: 130 },
+  // Under the colonnade of the Shenton row, on the boulevard.
+  { name: 'Civic arcade', x: -257, z: 77 },
 ].map(marinaPoint);
 
 export const QUEENSTOWN_STAMPS = [

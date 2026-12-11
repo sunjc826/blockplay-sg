@@ -24,6 +24,8 @@ import { MARINA_LOOK } from './district-look';
 import { captureFoliageDrift, registerFoliageDrift } from './ambient-drift';
 import { BAND, BAY, BLOCK, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
 import { createStageKit, stageTree } from './stage-props';
+import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
+import { buildMarinaWestBank } from './marina-west-bank';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
 // Authoring scale 0.54: SkyPark 340 × 38m, elevation 200m (Arup/MBS).
@@ -36,21 +38,22 @@ const AUTHORED_LANDMARKS = { towerHeight: 108, skyParkLength: 183.6, skyParkWidt
  * meet; the bed is what you see through it when looking down.
  */
 const AUTHORED_BAY = { minX: -80, maxX: 80, minZ: -90, maxZ: 50, surface: -0.4, bed: -3 };
+/** The straight roads, in authored units. West of the bay the rings gave way to the two curved streets in
+ * marina-river.ts, so the inner ring is three sides and the outer ring stops at the south-west and north-east. */
 const AUTHORED_ROADS = [
-  { points: [{ x: -103, z: 94 }, { x: 103, z: 94 }, { x: 103, z: -112 }, { x: -103, z: -112 }, { x: -103, z: 94 }] },
-  { points: [{ x: -223, z: 164 }, { x: 238, z: 164 }, { x: 238, z: -218 }, { x: -223, z: -218 }, { x: -223, z: 164 }] },
+  { points: [{ x: -97, z: -112 }, { x: 103, z: -112 }, { x: 103, z: 94 }, { x: -103, z: 94 }] },
+  { points: [{ x: 103, z: -218 }, { x: 238, z: -218 }, { x: 238, z: 164 }, { x: -310, z: 164 }] },
   { points: [{ x: -103, z: 94 }, { x: -103, z: 164 }] },
   { points: [{ x: 103, z: 94 }, { x: 103, z: 164 }] },
   { points: [{ x: 103, z: -112 }, { x: 103, z: -218 }] },
-  { points: [{ x: -310, z: 252 }, { x: 350, z: 252 }, { x: 350, z: -295 }, { x: -310, z: -295 }, { x: -310, z: 252 }] },
+  { points: [{ x: 103, z: -295 }, { x: 350, z: -295 }, { x: 350, z: 252 }, { x: -310, z: 252 }, { x: -310, z: 164 }] },
   { points: [{ x: 238, z: 164 }, { x: 350, z: 164 }] },
-  { points: [{ x: -223, z: 164 }, { x: -310, z: 164 }] },
   { points: [{ x: 103, z: -218 }, { x: 103, z: -295 }] },
   { points: [{ x: 0, z: 164 }, { x: 0, z: 252 }] },
 ];
 export const MARINA_LANDMARKS = { towerHeight:108*S, skyParkLength:183.6*S, skyParkWidth:20.52*S, museumHeight:32.4*S };
 export const MARINA_BAY = { ...marinaBounds(AUTHORED_BAY), surface:AUTHORED_BAY.surface*S, bed:AUTHORED_BAY.bed*S };
-export const MARINA_MAP_ROADS = AUTHORED_ROADS.map(r => ({ points:r.points.map(marinaPoint) }));
+export const MARINA_MAP_ROADS = [...AUTHORED_ROADS.map(r => ({ points:r.points.map(marinaPoint) })), ...MARINA_WEST_ROADS];
 export { MARINA_STAMPS } from '../data/region-stamps.ts';
 
 /** Authored, compressed game map. Photos inform the promenade; geometry is not surveyed. */
@@ -143,13 +146,22 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // so looking down into the bay shows its bed and walls, not a lawn.
   const bay = AUTHORED_BAY, bayW = bay.maxX - bay.minX, bayD = bay.maxZ - bay.minZ, bayX = (bay.minX + bay.maxX) / 2, bayZ = (bay.minZ + bay.maxZ) / 2;
   const grass = mat('#687d4e');
-  box(25, -0.6, 180, 770, 1, 260, grass); box(25, -0.6, -220, 770, 1, 260, grass);
-  box(-220, -0.6, -20, 280, 1, 140, grass); box(245, -0.6, -20, 330, 1, 140, grass);
-  box(0, -0.18, 57, 188, 0.35, 14, sand); box(0, -0.18, -97, 188, 0.35, 14, sand);
-  box(-87, -0.18, -20, 14, 0.35, 140, sand); box(87, -0.18, -20, 14, 0.35, 140, sand);
+  // West of the bay the ground is the paved city laid by marina-west-bank, with the river cut through it,
+  // so the lawn and the sand apron stop at its edge (world x -44 north of the bay).
+  const westEdge = -44 / S;
+  // The south lawn stops at the west bank's paving too (world x -56.4, as far south as z 106).
+  const paved = { x: -94, z: 106 / S };
+  box((paved.x + 410) / 2, -0.6, (50 + paved.z) / 2, 410 - paved.x, 1, paved.z - 50, grass); box(25, -0.6, (paved.z + 310) / 2, 770, 1, 310 - paved.z, grass);
+  box((westEdge + 410) / 2, -0.6, -220, 410 - westEdge, 1, 260, grass);
+  box(245, -0.6, -20, 330, 1, 140, grass);
+  box(0, -0.18, 57, 188, 0.35, 14, sand); box((westEdge + 94) / 2, -0.18, -97, 94 - westEdge, 0.35, 14, sand);
+  box(87, -0.18, -20, 14, 0.35, 140, sand);
   const quay = mat('#8d8a80'), silt = mat('#3d4b43');
   box(bayX, bay.bed - 0.25, bayZ, bayW, 0.5, bayD, silt);
-  for (const [x, z, w, d] of [[bayX, bay.maxZ + 0.25, bayW + 1, 0.5], [bayX, bay.minZ - 0.25, bayW + 1, 0.5], [bay.minX - 0.25, bayZ, 0.5, bayD], [bay.maxX + 0.25, bayZ, 0.5, bayD]])
+  // The west wall is in two lengths: the river comes out between them.
+  const mouth = { north: MARINA_RIVER.mouth.north / S, south: MARINA_RIVER.mouth.south / S };
+  for (const [x, z, w, d] of [[bayX, bay.maxZ + 0.25, bayW + 1, 0.5], [bayX, bay.minZ - 0.25, bayW + 1, 0.5], [bay.maxX + 0.25, bayZ, 0.5, bayD],
+    [bay.minX - 0.25, (bay.minZ + mouth.north) / 2, 0.5, mouth.north - bay.minZ], [bay.minX - 0.25, (mouth.south + bay.maxZ) / 2, 0.5, bay.maxZ - mouth.south]])
     box(x, bay.bed / 2, z, w, -bay.bed, d, quay);
   // Enough vertices for the slow swell to move the plane; the chop and the
   // shot ripples are per pixel and need none.
@@ -157,14 +169,14 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   bayWater.rotation.x = -Math.PI / 2; bayWater.position.set(bayX, bay.surface, bayZ); bayWater.name = 'marina-bay-water';
   bayWater.userData.fpsWater = true; bayWater.userData.rainContact = 'water'; bayWater.renderOrder = 1; bayWater.receiveShadow = true; scene.add(bayWater);
   // The road completes a continuous loop around the bay.
+  // The road rounds the bay on three sides; Raffles Quay (marina-river) closes the ring on the west.
   for (const z of [-112, 94]) {
-    box(0, 0, z, 220, 0.08, 15, road);
-    for (let x = -100; x <= 100; x += 12) box(x, 0.06, z, 5, 0.03, 0.15, white);
+    const from = z < 0 ? -97 : -110;
+    box((from + 110) / 2, 0, z, 110 - from, 0.08, 15, road);
+    for (let x = -100; x <= 100; x += 12) if (x > from) box(x, 0.06, z, 5, 0.03, 0.15, white);
   }
-  for (const x of [-103, 103]) {
-    box(x, 0, -9, 15, 0.08, 206, road);
-    for (let z = -100; z < 90; z += 12) box(x, 0.06, z, 0.15, 0.03, 5, white);
-  }
+  box(103, 0, -9, 15, 0.08, 206, road);
+  for (let z = -100; z < 90; z += 12) box(103, 0.06, z, 0.15, 0.03, 5, white);
   box(0, 0, 66, 185, 0.15, 28, sand);
   box(121, 0, 62, 32, 0.15, 24, sand);
   // Promenade paving, boardwalk and bay rails are laid after compaction, in
@@ -363,10 +375,10 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     box(x, h + 3, z, w * 0.55, 4, d * 0.65, dark);
     if (index % 2) box(x, h + 9, z, 0.5, 10, 0.5, steel);
   }
-  for (let i = 0; i < 6; i++) tower(-148 - i % 2 * 22, -100 + i * 38, 22, [76, 109, 64, 92, 62, 84][i], 25, i);
   // The row keeps its ends only: the five towers that stood between the bay and
   // the theatres are gone, so the Esplanade faces the water across its steps.
-  for (const i of [0, 6, 7]) tower(-130 + i * 36, -153, 19 + i % 3 * 3, 30 + (i * 17) % 48, 20, i);
+  // The western one made way for the river.
+  for (const i of [6, 7]) tower(-130 + i * 36, -153, 19 + i % 3 * 3, 30 + (i * 17) % 48, 20, i);
 
   // New connected district circuit: original bay retained, with a longer route
   // behind the skyline and Sands. Distances remain compressed for game pacing.
@@ -416,9 +428,6 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     box(x, 0.5, 117, 9, 1, 5, cream); box(x, 1.05, 117, 8.5, 0.25, 4.5, hedge); collider(x, 117, 9, 5);
     box(x, 0.65, 149, 5, 0.22, 1, wood); collider(x, 149, 5, 1);
   }
-  box(-188, 0.01, 93, 38, 0.12, 52, sand);
-  // The former solid seating plinths become the civic-terrace walkable deck.
-  for (const x of [-207, -169]) for (const z of [73, 123]) palm(x, z, 10);
   // Original sculpted model: cached references support the scale relief and tiled base.
   const merlion=buildMerlionModel();merlion.root.position.set(0,0,-20);scene.add(merlion.root);
 
@@ -470,16 +479,18 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // The middle palm made way for the stair that drops from the concourse between the shells.
   for (const x of [-88, 43]) { palm(x, -202, 9); box(x, 0.5, -202, 6, 1, 3, hedge); collider(x, -202, 6, 3); }
   // Additional city blocks put an inhabited edge around the expanded route.
-  for (let i = 0; i < 4; i++) tower(-251, -160 + i * 73, 18, 35 + i * 13, 28, i);
-  for (let i = 0; i < 5; i++) tower(-150 + i * 74, -245, 26, 32 + i % 3 * 14, 18, i);
+  // The city blocks west and north of the bay are built by marina-west-bank; one tower stays north-east.
+  tower(-150 + 4 * 74, -245, 26, 32 + 4 % 3 * 14, 18, 4);
   // MBFC entrance reference: transparent-looking blue glazing, dark canopy
   // beams and a line of silver cylindrical bollards outside the drop-off.
-  box(-239, 5, 59, 8, 0.18, 18, glass);
-  for (const z of [51, 59, 67]) {
-    box(-239, 4.9, z, 8, 0.3, 0.25, dark);
-    const bollard = new THREE.Mesh(bollardGeo, steel); bollard.position.set(-234, 0.5, z); scene.add(bollard); collider(-234, z, 0.4, 0.4);
+  // It now stands at the boulevard door of the middle quay block (marina-river), wall to the east.
+  const mbfc = { x: -221.5, z: 5 };
+  box(mbfc.x, 5, mbfc.z, 8, 0.18, 18, glass);
+  for (const z of [-8, 0, 8]) {
+    box(mbfc.x, 4.9, mbfc.z + z, 8, 0.3, 0.25, dark);
+    const bollard = new THREE.Mesh(bollardGeo, steel); bollard.position.set(mbfc.x - 5, 0.5, mbfc.z + z); scene.add(bollard); collider(mbfc.x - 5, mbfc.z + z, 0.4, 0.4);
   }
-  box(-242, 2.5, 59, 0.3, 5, 18, glass);
+  box(mbfc.x + 3.6, 2.5, mbfc.z, 0.3, 5, 18, glass);
 
   // Third district ring: a walkable garden/observation-wheel district and
   // inhabited southern/western edges. This is a compressed authored layout.
@@ -614,30 +625,18 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     // Paving seams mark a clear route around the planted seating island.
     if (side === -1) for (const z of [190, 194, 208, 212]) box(x, 10.812, z, 38, .014, .06, sand);
   }
-  // Dense but batched west-side offices and open civic arcades.
-  for (const z of [-230, -140, -50, 45]) {
-    box(-281, 16, z, 24, 32, 34, cream, scene, true); collider(-281, z, 24, 34, 36);
-    box(-281, 33, z, 26, 2, 36, pale);
-    for (let floor = 0; floor < 6; floor++) for (let dz = -12; dz <= 12; dz += 6) box(-268.9, (floor + 0.55) * STOREY / S, z + dz, DETAIL / S, 1.8 / S, 3.8, glass);
-    box(-264, 4, z, 8, 0.18, 36, glass);
-    // Canopy beams sit on the glass, clear of the column tops.
-    for (let dz = -18; dz <= 18; dz += 3) box(-264, 4.25, z + dz, 8, 0.24, 0.15, dark);
-    for (const dx of [-267, -263, -260.2]) box(dx, 4.25, z, 0.15, 0.24, 36, dark);
-    for (const dz of [-16, -8, 0, 8, 16]) { box(-260.5, 2, z + dz, 0.5, 4, 0.5, pale); collider(-260.5, z + dz, 0.6, 0.6); }
-  }
-  box(-280, 0.015, 124, 40, 0.12, 39, sand);
   // Consistent street furniture fills long walks while preserving lane edges.
   for (let x = -280; x <= 325; x += 30) for (const z of [239, -282]) {
+    if (z < 0 && x < 110) continue; // the north road west of the Flyer gave way to the Padang and Marina Centre
     box(x, 3.6, z, 0.14, 7.2, 0.14, steel); box(x + 0.7, 7.2, z, 1.5, 0.15, 0.45, dark); collider(x, z, 0.35, 0.35);
     if (x % 60 === 20) { box(x + 7, 0.6, z, 3.5, 0.3, 0.8, wood); collider(x + 7, z, 3.5, 0.8); }
   }
   for (let z = -260; z <= 235; z += 33) for (const x of [-325, 368]) {
+    if (x < 0 && z > -240 && z < -180) continue; // the river
     palm(x, z, 9 + Math.abs(z % 3));
     box(x, 0.25, z, 4, 0.5, 4, cream); collider(x, z, 4, 4);
   }
-  for (const x of [320, -296]) for (let z = -235; z <= 110; z += 27) {
-    box(x, 0.45, z, 3.5, 0.9, 8, hedge); collider(x, z, 3.5, 8);
-  }
+  for (let z = -235; z <= 110; z += 27) { box(320, 0.45, z, 3.5, 0.9, 8, hedge); collider(320, z, 3.5, 8); }
   // Black/white kerb blocks, paired yellow edge lines and gullies observed in
   // the 2024 Marina Gardens Drive and 2018 Esplanade exterior references.
   for (let z = -270; z < 240; z += 3) {
@@ -648,7 +647,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // Gullies are dark paint on the module: their 2.4 cm grate bars were below the detail floor.
   for (let z = -260; z < 230; z += 30) box(338.8, 0.1, z, 0.65, 0.05, 1.1, dark);
   // Bicycle racks, litter bins and sheltered seating add human-scale detail.
-  for (const [x, z] of [[313, 134], [315, -130], [-285, 139], [95, 230]]) {
+  for (const [x, z] of [[313, 134], [315, -130], [95, 230]]) {
     box(x, 0.65, z, 0.8, 1.3, 0.8, dark); collider(x, z, 0.8, 0.8);
     box(x, 1.34, z, 0.95, 0.12, 0.95, steel);
     for (let i = 0; i < 4; i++) {
@@ -659,7 +658,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   const walkers: { group: THREE.Group; x: number; z: number; axis: 'x' | 'z'; phase: number }[] = [];
   const headGeo = geo(new THREE.IcosahedronGeometry(0.27, 1));
-  for (const [index, [x, z, axis]] of ([[327, 105, 'z'], [305, 135, 'x'], [120, 229, 'x'], [-280, 116, 'z']] as const).entries()) {
+  for (const [index, [x, z, axis]] of ([[327, 105, 'z'], [305, 135, 'x'], [120, 229, 'x'], [-104, 0, 'z']] as const).entries()) {
     const group = new THREE.Group(); scene.add(group);
     box(0, 1, 0, 0.55, 0.85, 0.3, index % 2 ? mint : orange, group);
     box(-0.17, 0.35, 0, 0.2, 0.7, 0.24, dark, group); box(0.17, 0.35, 0, 0.2, 0.7, 0.24, dark, group);
@@ -669,17 +668,18 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
 
   // Fullerton-side stone arcade: arched openings, cornices and planted frontage
   // observed in fullerton-materials.png, compressed into the city-side block.
-  const stone = mat('#b3b6b4'), insetGlass = mat('#273f4a', { roughness: 0.4 });
-  box(-133, 6.5, 30, 24, 13, 38, stone, scene, true); collider(-133, 30, 24, 38, 15);
-  box(-133, 13.4, 30, 25.5, 0.8, 39.5, cream);
-  for (const y of [1.1, 3.5, 6, 8.5, 11, 12.7]) box(-120.7, y, 30, 0.55, 0.22, 38.5, cream);
+  // It is the quay front of the middle block on Raffles Quay (marina-river), which stands behind it.
+  const stone = mat('#b3b6b4'), insetGlass = mat('#273f4a', { roughness: 0.4 }), fx = -164, fz = 5;
+  box(fx, 6.5, fz, 24, 13, 38, stone, scene, true); collider(fx, fz, 24, 38, 15);
+  box(fx, 13.4, fz, 25.5, 0.8, 39.5, cream);
+  for (const y of [1.1, 3.5, 6, 8.5, 11, 12.7]) box(fx + 12.3, y, fz, 0.55, 0.22, 38.5, cream);
   const arch = new THREE.Shape(); arch.moveTo(-1.8, 0); arch.lineTo(-1.8, 4.5); arch.absarc(0, 4.5, 1.8, Math.PI, 0, true); arch.lineTo(1.8, 0); arch.closePath();
   const archGeo = geo(new THREE.ShapeGeometry(arch, 12));
-  for (let z = 16; z <= 44; z += 7) {
-    const opening = new THREE.Mesh(archGeo, insetGlass); opening.rotation.y = Math.PI / 2; opening.position.set(-120.35, 0.2, z); scene.add(opening);
-    box(-120.2, 3, z + 2.3, 0.6, 6, 0.5, pale);
-    box(-120.2, 3, z - 2.3, 0.6, 6, 0.5, pale);
-    box(-117, 0.35, z, 1.5, 0.7, 4.5, cream); box(-117, 1, z, 1.2, 0.9, 4.2, hedge); collider(-117, z, 1.5, 4.5, 1.5);
+  for (let z = fz - 14; z <= fz + 14; z += 7) {
+    const opening = new THREE.Mesh(archGeo, insetGlass); opening.rotation.y = Math.PI / 2; opening.position.set(fx + 12.65, 0.2, z); scene.add(opening);
+    box(fx + 12.8, 3, z + 2.3, 0.6, 6, 0.5, pale);
+    box(fx + 12.8, 3, z - 2.3, 0.6, 6, 0.5, pale);
+    box(fx + 16, 0.35, z, 1.5, 0.7, 4.5, cream); box(fx + 16, 1, z, 1.2, 0.9, 4.2, hedge); collider(fx + 16, z, 1.5, 4.5, 1.5);
   }
   for (const [material, list] of curved) {
     // Each member keeps its own flight and cover bounds (flight-obstacles.ts).
@@ -778,7 +778,9 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   for (let x = -hx.halfSpan + 2.75; x < hx.halfSpan; x += 5.5) for (const side of [-1, 1])
     box(x, hx.deck + 1.75, hx.z + side * (hx.width / 2 + .16), .1, 3.5, .1, helixSteel);
   // Paved landings where the stairs meet each quay.
-  for (const side of [-1, 1]) box(side * hx.stairX, .05, hx.z, 6.4, .1, hx.width + 2 * hx.stairRun + 3, forecourt);
+  // The west one stops at the river mouth, which is why that landing has no north stair (marina-routes).
+  box(hx.stairX, .05, hx.z, 6.4, .1, hx.width + 2 * hx.stairRun + 3, forecourt);
+  box(-hx.stairX, .05, hx.z + hx.stairRun / 2 + .5, 6.4, .1, hx.width + hx.stairRun + 2, forecourt);
 
   // Esplanade forecourt: a paved plaza at the road, planting on the blocks that
   // split the steps, and lamp standards on the concourse edge.
@@ -831,7 +833,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const railStart = scene.children.length;
   const railRuns: [number, number, number, 'x' | 'z'][] = [
     [-48.3, -22, 30.35, 'x'], [-19, 48.3, 30.35, 'x'], [-48.3, 19, -54.35, 'x'], [22, 48.3, -54.35, 'x'],
-    [-54.3, 30.3, -48.35, 'z'], [-54.3, 30.3, 48.35, 'z'],
+    [-54.3, MARINA_RIVER.mouth.north - .2, -48.35, 'z'], [MARINA_RIVER.mouth.south + .2, 30.3, -48.35, 'z'], [-54.3, 30.3, 48.35, 'z'],
   ];
   // The bay rail keeps its compacted 0.7 m height (1.16 authored), so it stays
   // below crouching eye height and leaves the bayfront's cover and sightlines as they were.
@@ -862,6 +864,11 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     if (protectedObstacles.has(o) || o.minY !== undefined || freeform((o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2)) return;
     obstacles[i] = snapFootprint(o);
   });
+
+  // The west bank: paved ground, the river, the curved streets and the city blocks (marina-river.ts).
+  buildMarinaWestBank({ scene, obstacles, box, geo, mat, crownGeo: shrubGeo, water,
+    own: material => { materials.push(material); },
+    m: { cream, pale, glass, dark, steel, stone, wood, hedge, leaf, trunk, road, white, quay, paving: forecourt, slab: slabTones[0], sett: bandSlab, grass } });
 
   // Record which reviewed images informed authored features (not photogrammetry).
   scene.userData.qualityDetails = qualityDetails;

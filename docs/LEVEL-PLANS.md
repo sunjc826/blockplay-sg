@@ -64,6 +64,24 @@ Board threads for a plan follow the writing rule in
 [LEVEL-REVIEW.md](LEVEL-REVIEW.md#writing-a-thread): the drawing carries the
 detail, the thread is a few plain sentences.
 
+## What has been built
+
+The owner agreed the Marina Bay basin plan on 2026-12-11 and it is being built
+in stages, each one playable. **Today** on the review map always shows what
+stands; **Both** shows what is still to come.
+
+- **Built: the west bank, the river and the north side.** The river and its two
+  bridges, Marina Boulevard and Raffles Quay in place of the straight ring
+  roads, the three quay blocks and their towers, the Shenton row, Boat Quay's
+  shophouses, the Padang and City Hall, the civic square and Marina Centre's
+  west block. The data is `src/game/marina-river.ts`, the builder
+  `src/game/marina-west-bank.ts`; `docs/MARINA-COMBAT.md`, "West bank", lists
+  where the build departs from the drawing.
+- **Not built yet:** the rounded bay edge and the south promenade that goes
+  with it, the Merlion terrace and the bowed Helix Bridge, the Esplanade Mall
+  and the centre tower, Marina Centre's east block, the gardens without their
+  road, and the two team squares as spawns.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in

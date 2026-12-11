@@ -19697,3 +19697,24 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
   board from a script, so each district's map is kept the first time someone opens it on the new build.
 - Checked: `pnpm test`, `pnpm typecheck`, and Marina Bay in headless Chromium against a board doctored to hold an
   earlier version of the level.
+
+## 2026-12-11: Marina Bay basin plan, stage 1 built (west bank, river, north side)
+
+The owner agreed the basin plan in chat ("I like the plan. Please implement it"); the four `marina-basin-*`
+board threads still carry no verdict. Built as the first of several playable stages:
+
+- `src/game/marina-river.ts` (data, no three.js: river course, banks, mouth, bridges, streets, lanes, blocks,
+  Padang, civic square) and `src/game/marina-west-bank.ts` (builder, called from `marina-scene.ts` after the
+  module snap). `marina-scene.ts` lost the west towers, the west lawn, the inner ring's west side, the middle
+  ring's west and north-west, and the outer ring's north-west half.
+- Low boxes do not survive the ground system as street surfaces: `withGroundCover` moves every low box to the
+  ground plane and `withSurfaceOwnership` then cuts each where it meets the next (hundreds of draws). Streets,
+  kerbs, lanes and quay copings are therefore one merged mesh a material, flagged `userData.groundPaving`, with
+  a polygon offset. Follow that for the next stage.
+- The river mouth sits between the bay's north-west corner and the Helix landing; the west landing's north
+  stair is gone. `MARINA_QUAY_RAILS` and the rendered rail are open at the mouth.
+- docs: `MARINA-COMBAT.md` "West bank" (what changed and where it departs from the drawing),
+  `LEVEL-PLANS.md` "What has been built".
+- Still to build: rounded bay edge and south promenade, Merlion terrace, bowed Helix, Esplanade Mall, centre
+  tower, Marina Centre east, gardens without the road, the two squares as team spawns.
+- Checked with headless renders (SwiftShader) from `.cache/marina-build/`; not played on a real GPU.

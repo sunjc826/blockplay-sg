@@ -24,6 +24,7 @@ import { MARINA_BOUNDS, moveInMarina, canOccupy as canOccupyMarina } from './mar
 import { RAFFLES_BOUNDS, moveInRaffles, canOccupy as canOccupyRaffles } from './raffles-collision';
 import { QUEENSTOWN_BOUNDS, moveInQueenstown, canOccupy as canOccupyQueenstown } from './queenstown-collision';
 import { buildMarinaScene, MARINA_MAP_ROADS, MARINA_SPAWN } from './marina-scene';
+import { MARINA_RIVER } from './marina-river';
 import { buildRafflesScene, RAFFLES_MAP_ROADS, RAFFLES_SPAWN } from './raffles-scene';
 import { buildQueenstownScene, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN } from './queenstown-scene';
 import { buildChinatownScene, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_SPAWN } from './chinatown-scene';
@@ -105,6 +106,11 @@ export interface RegionDefinition {
   readonly canOccupy: (x: number, z: number, radius: number, obstacles: readonly Obstacle[]) => boolean;
 }
 
+/** The river on Marina Bay's schematic map: its centre line in short strokes, from the map's west edge to the bay. */
+const MARINA_RIVER_MAP: RegionMapShape[] = (() => {
+  const points = MARINA_RIVER.centre.filter(p => p[0] >= MARINA_BOUNDS.minX && p[0] <= MARINA_RIVER.mouthX + 2).filter((_, i, all) => i % 6 === 0 || i === all.length - 1);
+  return points.slice(1).map((to, i): RegionMapShape => ({ kind: 'line', from: { x: points[i][0], z: points[i][1] }, to: { x: to[0], z: to[1] }, stroke: '#7db5b3', width: MARINA_RIVER.half * 2, layer: 'under', fpsStroke: '#315e65', fpsLayer: 'under' }));
+})();
 const chinatownMovement = createRegionMovement(CHINATOWN_BOUNDS);
 const kampongGlamMovement = createRegionMovement(KAMPONG_GLAM_BOUNDS);
 const jurongLakeMovement = createRegionMovement(JURONG_LAKE_BOUNDS);
@@ -221,7 +227,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
       { kind: 'rect', x: -80, z: -90, width: 160, depth: 140, fill: '#7db5b3', layer: 'over', fpsFill: '#315e65', fpsLayer: 'under' },
       ...[-65, -15, 35].map((z): RegionMapShape => ({ kind: 'rect', x: 139, z: z - 15, width: 24, depth: 30, fill: '#eee7ce', layer: 'over' })),
       { kind: 'rect', x: 141, z: -107, width: 20, depth: 184, radius: 4, fill: '#819872', layer: 'over' },
-    ] as RegionMapShape[]).map(s => s.kind === 'rect' ? {...s,x:s.x*MARINA_SCALE,z:s.z*MARINA_SCALE,width:s.width*MARINA_SCALE,depth:s.depth*MARINA_SCALE} : s).concat(MARINA_CAMP_DECKS.map(d=>({kind:'rect' as const,x:d.minX,z:d.minZ,width:d.maxX-d.minX,depth:d.maxZ-d.minZ,fill:'#bba17b',layer:'over' as const,fpsFill:'#c4ad83',fpsLayer:'over' as const}))),
+    ] as RegionMapShape[]).map(s => s.kind === 'rect' ? {...s,x:s.x*MARINA_SCALE,z:s.z*MARINA_SCALE,width:s.width*MARINA_SCALE,depth:s.depth*MARINA_SCALE} : s).concat(MARINA_RIVER_MAP).concat(MARINA_CAMP_DECKS.map(d=>({kind:'rect' as const,x:d.minX,z:d.minZ,width:d.maxX-d.minX,depth:d.maxZ-d.minZ,fill:'#bba17b',layer:'over' as const,fpsFill:'#c4ad83',fpsLayer:'over' as const}))),
     hasGuide: false, build: () => buildMarinaScene(), move: moveInMarina, canOccupy: canOccupyMarina,
   },
   'raffles-place': {

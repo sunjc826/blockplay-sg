@@ -1,5 +1,6 @@
 import { marinaBounds } from './marina-layout.ts';
 import type { Obstacle } from './region-collision.ts';
+import { MARINA_RIVER } from './marina-river.ts';
 
 /** Gameplay metres, shared by rendering, authority and boat movement. */
 export const MARINA_WATER = { ...marinaBounds({ minX: -80, maxX: 80, minZ: -90, maxZ: 50 }), surface: -.24, bed: -1.8 };
@@ -39,7 +40,8 @@ const railLine = (minX: number, maxX: number, minZ: number, maxZ: number): Obsta
 export const MARINA_QUAY_RAILS: readonly Obstacle[] = [
   railLine(-48.36, -22, 30.34, 30.38), railLine(-19, 48.36, 30.34, 30.38),
   railLine(-48.36, 19, -54.38, -54.34), railLine(22, 48.36, -54.38, -54.34),
-  railLine(-48.38, -48.34, -54.38, 30.38), railLine(48.34, 48.38, -54.38, 30.38),
+  // The west rail is open where the river comes out.
+  railLine(-48.38, -48.34, -54.38, MARINA_RIVER.mouth.north - .2), railLine(-48.38, -48.34, MARINA_RIVER.mouth.south + .2, 30.38), railLine(48.34, 48.38, -54.38, 30.38),
 ];
 const overlaps = (a: Obstacle, b: Obstacle) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 /** Remove walkable deck rectangles from the water blocker, preserving every remaining patch. */
