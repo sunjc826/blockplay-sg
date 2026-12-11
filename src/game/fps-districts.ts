@@ -1,5 +1,6 @@
 import { marinaPoint } from './marina-layout';
-import { FPS_SPAWN, FPS_TARGETS } from './fps-rules';
+import { FPS_SPAWN } from './fps-rules';
+import { MARINA_RANGE_TARGETS } from './marina-basin';
 import { VEHICLE_SPAWNS, type VehicleSpawns } from './vehicle-rules';
 import type { WorldZoneId, ZonePosition, ZoneSpawn } from './world-zones';
 
@@ -40,7 +41,7 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 188, 121, .77, .52], [4, 194, 118, 1.87, .41], [5, 189, 122, .37, .37], [5, 191, 122, .37, .37]],
   },
   'marina-bay': {
-    label: 'Marina FPS', setting: 'promenade', spawn: marinaPoint(FPS_SPAWN), targets: FPS_TARGETS.map(marinaPoint),
+    label: 'Marina FPS', setting: 'promenade', spawn: marinaPoint(FPS_SPAWN), targets: MARINA_RANGE_TARGETS,
     // The enemy motor pool sits on the Flyer approach, within reach of its crews.
     vehicles: { ...VEHICLE_SPAWNS, helicopter:{x:-47,z:40,yaw:0}, car: marinaPoint({ x: 214, z: -145, yaw: Math.PI }) },
     props: ([[3, -48, 71, .77, .52], [4, -40, 63, 1.87, .41], [4, -52, 64, 1.87, .41], [5, -45, 72, .37, .37], [5, -43, 72, .37, .37]] as const).map(([asset,x,z,w,d])=>{const p=marinaPoint({x,z});return [asset,p.x,p.z,w,d] as const;}),

@@ -21,6 +21,9 @@ export function buildMarinaCamp() {
         const g=new THREE.CylinderGeometry(radius,radius,h,8);g.rotateY(Math.PI/8);
         const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;m.userData.rainContact='solid';root.add(m);roundGeometries.push(g);
       }
+    }else if(deck.id==='north-landing'){
+      // The terrace is stone to the bed, with a lower course showing at the waterline.
+      box(x,-.85,z,w,1.7,d,metal,deck.id);box(x,-1,z,w+.5,1.6,d+.3,sand);
     }else{box(x,-.12,z,w,.24,d,wood,deck.id);box(x,-.43,z,w-.3,.32,d-.3,float);}
     for(let offset=-d/2+.7;offset<d/2;offset+=.7){
       const half=deck.id==='camp'?Math.min(6,6+6*(Math.SQRT2-1)-Math.abs(offset)):w/2;
@@ -50,11 +53,14 @@ export function buildMarinaCamp() {
     for(let i=0;i<=posts;i++)box(x0+(x1-x0)*i/posts,.38,z0+(z1-z0)*i/posts,DETAIL,.76,DETAIL,metal);
   };
   const gate=.6,edge=MARINA_ISLET.radius-.15,corners=edge*(Math.SQRT2-1),cz=MARINA_ISLET.z;
+  // The south jetty's guards stop where it meets the promenade.
+  const foot=MARINA_CAMP_DECKS.find(d=>d.id==='south-jetty')!.maxZ-.6;
   for(const [x0,z0,x1,z1,gateAt] of [
-    [-21.85,18.15,-21.85,30,24],[-19.15,18.15,-19.15,30],[-21.85,18.15,-19.15,18.15],
+    [-21.85,18.15,-21.85,foot,24],[-19.15,18.15,-19.15,foot],[-21.85,18.15,-19.15,18.15],
     [19.15,-54,19.15,-42.15],[21.85,-54,21.85,-42.15,-48],[19.15,-42.15,21.85,-42.15],
     [-2.25,-6,-2.25,-3.15],[2.25,-6,2.25,-3.15],[-2.25,-3.15,2.25,-3.15,0],
-    [-2.25,-20.85,-2.25,-18],[2.25,-20.85,2.25,-18],[-2.25,-20.85,2.25,-20.85,0],
+    // The terrace: its ladder is on the west side; the stair from the bridge lands in the middle.
+    [-3.85,-29.85,-3.85,-18.15,-21],[3.85,-29.85,3.85,-18.15],[-3.85,-29.85,3.85,-29.85],[-3.85,-18.15,-2.6,-18.15],[2.6,-18.15,3.85,-18.15],
     [6,-9.75,8.85,-9.75],[6,-14.25,8.85,-14.25],[8.85,-14.25,8.85,-9.75,-12],
   ] as const){
     if(gateAt===undefined){guard(x0,z0,x1,z1);continue;}

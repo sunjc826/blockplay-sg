@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {MARINA_RIM_RAILS} from './marina-water';
+import {marinaRimZ} from './marina-basin';
 import { describe, expect, it } from 'vitest';
 import { getRegion } from './regions';
 import { createRainReceivers } from './rain-receivers';
@@ -16,10 +18,12 @@ describe('Marina rain contacts',()=>{
       expect(columns(-30,-20)).toBeCloseTo(-.24,5);
       expect(hit(0,-8).height).toBeCloseTo(0,5); // islet deck
       expect(hit(-20.5,24).height).toBeCloseTo(0,5); // jetty
-      expect(hit(-10,30.36).height).toBeCloseTo(.7,5); // module rail top: 1.16 authored x 0.6, snapped to 0.1 m
-      expect(hit(-10,30.36).kind).toBe('rail');
-      expect(hit(-10,30.5).height).toBeLessThan(.03); // gap beside rail, not a wide invisible roof
-      expect(hit(-20.5,30.36).kind).not.toBe('rail'); // open jetty gate
+      // The south rail follows the bowl's rim, so the samples are taken from one of its lengths.
+      const [a,b]=MARINA_RIM_RAILS.find(([p])=>p[1]>30&&p[0]>-12)!,length=Math.hypot(b[0]-a[0],b[1]-a[1]),rail={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2},out={x:-(b[1]-a[1])/length,z:(b[0]-a[0])/length};
+      expect(hit(rail.x,rail.z).height).toBeCloseTo(.7,5); // module rail top: 1.16 authored x 0.6, snapped to 0.1 m
+      expect(hit(rail.x,rail.z).kind).toBe('rail');
+      expect(hit(rail.x+out.x*.25,rail.z+out.z*.25).height).toBeLessThan(.03); // gap beside rail, not a wide invisible roof
+      expect(hit(-20.5,marinaRimZ(-20.5)+.36).kind).not.toBe('rail'); // open jetty gate
       expect(receivers.water(81,-66)).toBeCloseTo(.114,5); // circular garden pond
       expect(receivers.water(94,-53)).toBeNull(); // outside circle but inside its bounds
     }finally{world.dispose();}

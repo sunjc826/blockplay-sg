@@ -58,7 +58,7 @@ describe('host-owned dragon boat crews',()=>{
     }finally{world.dispose();}
   });
   it('walks down a dry shore approach rather than trying to walk straight across water to the hull',()=>{
-    const {world,arena:a}=setup(true,1,{x:-26,z:36});let boarded=false;
+    const {world,arena:a}=setup(true,1,{x:-26,z:38});let boarded=false;
     try{
       for(let n=0;n<1800;n++){a.step(.05);const b=bot(a,'bot-1');expect(b.swimming).toBeUndefined();if(b.vehicle==='dragon-boat-red'){boarded=true;break;}}
       expect(boarded,JSON.stringify({actor:bot(a,'bot-1'),status:a.boatStatus()})).toBe(true);

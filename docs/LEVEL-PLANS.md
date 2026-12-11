@@ -77,10 +77,15 @@ stands; **Both** shows what is still to come.
   west block. The data is `src/game/marina-river.ts`, the builder
   `src/game/marina-west-bank.ts`; `docs/MARINA-COMBAT.md`, "West bank", lists
   where the build departs from the drawing.
-- **Not built yet:** the rounded bay edge and the south promenade that goes
-  with it, the Merlion terrace and the bowed Helix Bridge, the Esplanade Mall
-  and the centre tower, Marina Centre's east block, the gardens without their
-  road, and the two team squares as spawns.
+- **Built: the rounded bay edge, the south promenade and the Merlion terrace.**
+  South of the Helix Bridge stairs the bay is a bowl that the promenade follows,
+  and a stair drops from the bridge to a stone terrace on the islet's north side.
+  The shape is `src/game/marina-basin.ts`, the builder
+  `src/game/marina-bay-edge.ts`; `docs/MARINA-COMBAT.md`, "Bay edge", lists the
+  departures.
+- **Not built yet:** the bowed Helix Bridge and the rounded north end that goes
+  with it, the Esplanade Mall and the centre tower, Marina Centre's east block,
+  the gardens without their road, and the two team squares as spawns.
 
 ## Drawing a plan
 

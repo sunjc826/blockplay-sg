@@ -130,7 +130,8 @@ it('walks the bridge deck at full speed in the player movement that knows about 
   for (let i = 0; i < 60; i++) { const next = swim.move(state, 5 / 60, 0, 1 / 60); swimming ||= next.swimming; state = next; }
   expect(state.x).toBeCloseTo(-15, 1); expect(state.y).toBeCloseTo(h.deck, 2); expect(swimming).toBe(false);
   // Jumping the rail still ends in the bay.
-  let fall = { x: 0, y: h.deck + 1.3, z: h.z + h.width / 2 + .8, velocityY: 0 }, wet = false;
+  // Off to one side of the stair that drops to the Merlion terrace.
+  let fall = { x: 8, y: h.deck + 1.3, z: h.z + h.width / 2 + .8, velocityY: 0 }, wet = false;
   for (let i = 0; i < 120 && !wet; i++) { const next = swim.move(fall, 0, .02, 1 / 60); wet = next.swimming; fall = next; }
   expect(wet).toBe(true);
 });

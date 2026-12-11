@@ -77,11 +77,11 @@ it('models the reviewed facade and landmark details without expanding the play f
     expect(MARINA_STAMPS).toHaveLength(14);
     expect(world.scene.userData.qualityDetails).toEqual({ esplanadeSunshades: 472, wheelCapsules: 16, conservatoryGlazingSegments: 224, sandsMullions: 2040 });
     const instances = world.scene.children.filter((child): child is InstancedMesh => child instanceof InstancedMesh);
-    // The promenade is 1,728 one-metre module slabs (formerly 4,320 jointed
-    // pavers), so the instanced total sits lower than before the module. A palm is
+    // South of the bowl's apron the promenade is 864 one-metre module slabs (1,728 before the bay was rounded,
+    // and 4,320 jointed pavers before that), so the instanced total sits lower than before the module. A palm is
     // now two instances (trunk, crown), not eleven (trunk and ten fronds).
     expect(instances.reduce((sum, mesh) => sum + mesh.count, 0)).toBeGreaterThan(11000);
-    expect(instances.filter(mesh => mesh.name === 'marina-promenade-slabs').reduce((sum, mesh) => sum + mesh.count, 0)).toBe(108 * 16);
+    expect(instances.filter(mesh => mesh.name === 'marina-promenade-slabs').reduce((sum, mesh) => sum + mesh.count, 0)).toBe(108 * 8);
     // Counted as draws: a tree crown's undrawn cover shape (tree-wind.ts) is not one.
     // Royal palms come in three shapes, each a trunk draw and a crown draw (palm-models.ts).
     // The west bank's shophouses and towers brought four batches of their own (marina-west-bank).

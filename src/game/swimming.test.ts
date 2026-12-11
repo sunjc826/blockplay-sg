@@ -8,6 +8,7 @@ import {createArena,type ArenaSimulation} from './arena-rules';
 import {validArenaSnapshot} from './arena-runtime';
 import {MARINA_ISLET,MARINA_SWIM_EXITS} from './marina-water';
 import {VEHICLE_SPAWNS} from './vehicle-rules';
+import {marinaRimX,marinaRimZ} from './marina-basin';
 function setup(){const world=buildMarinaScene();const traversal={bounds:MARINA_BOUNDS,obstacles:world.obstacles,surfaces:getWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene)};return{world,traversal,swim:createSwimmingMovement(traversal),dry:createVerticalMovement(traversal)};}
 const actor=(a:ArenaSimulation)=>a.snapshot().actors.find(m=>m.id==='p')!;
 function hostGo(a:ArenaSimulation,x:number,z:number,max=3000){for(let i=0;i<max;i++){const p=actor(a),d=Math.hypot(x-p.x,z-p.z);if(d<.08)return;a.step(.05);const stride=Math.min(d,.15);a.setInput('p',{...p,x:p.x+(x-p.x)/d*stride,z:p.z+(z-p.z)/d*stride,y:p.swimming?SWIMMING.eyeHeight:1.75,playing:true});}throw Error(`Host cannot reach ${x},${z}; at ${actor(a).x},${actor(a).z}`);}
@@ -26,18 +27,22 @@ describe('Marina swimming and Merlion islet',()=>{
   expect(swim.isWater(p.x,p.z)).toBe(false);expect(p.y).toBe(0);
  }finally{world.dispose();}});
  it('keeps quay walls closed away from ladders, respects buildings/hulls and has no dry seams through water',()=>{const{world,swim}=setup();try{
-  let p={x:30,y:0,z:29,velocityY:0};for(let i=0;i<100;i++)p=swim.move(p,0,.2,.05);expect(p.z).toBeLessThanOrEqual(30.0001);
-  for(const [x,z]of [[-6,12],[6,12],[0,-25],[-30,-18]])expect(swim.isWater(x,z)).toBe(true);
+  let p={x:30,y:0,z:29,velocityY:0};for(let i=0;i<100;i++)p=swim.move(p,0,.2,.05);expect(p.z).toBeGreaterThan(30);expect(p.z).toBeLessThanOrEqual(marinaRimZ(30)+.0001);
+  for(const [x,z]of [[-6,12],[6,12],[10,-25],[-30,-18]])expect(swim.isWater(x,z)).toBe(true);
   const hit=swim.move({x:-30,y:0,z:0,velocityY:0},.5,0,.05,.38,1.8,[{minX:-29.6,maxX:-28,minZ:-2,maxZ:2}]);expect(hit.x).toBeLessThan(-29.9);
  }finally{world.dispose();}});
  it('stops a walker at every quay rail, even a jumping one, and opens only at the jetties',()=>{const{world,swim}=setup();try{
   const walk=(x:number,z:number,dx:number,dz:number,velocityY=0)=>{let p={x,y:0,z,velocityY};for(let i=0;i<60;i++){p=swim.move(p,dx,dz,.05,.38,1.8,[],{rise:18,fall:24});expect(swim.isWater(p.x,p.z)).toBe(false);}return p;};
   // The body stops clear of the rail, a stride short at most.
-  expect(walk(0,33,0,-.2).z).toBeGreaterThanOrEqual(30.76);expect(walk(0,33,0,-.2).z).toBeLessThan(30.9);
+  // Round the bowl the rail follows the rim, so the stop is measured from the rim there.
+  const south=marinaRimZ(0),west=marinaRimX(0,-1),east=marinaRimX(0,1);
+  expect(walk(0,south+1.8,0,-.2).z).toBeGreaterThanOrEqual(south+.74);expect(walk(0,south+1.8,0,-.2).z).toBeLessThan(south+.95);
   expect(walk(40,-57,0,.2).z).toBeLessThanOrEqual(-54.76);expect(walk(40,-57,0,.2).z).toBeGreaterThan(-54.9);
-  expect(walk(-51,0,.2,0).x).toBeLessThanOrEqual(-48.76);expect(walk(-51,0,.2,0).x).toBeGreaterThan(-48.9);
-  expect(walk(51,0,-.2,0).x).toBeGreaterThanOrEqual(48.76);expect(walk(51,0,-.2,0).x).toBeLessThan(48.9);
-  expect(walk(0,33,0,-.2,7.6).z).toBeGreaterThan(30.7);
+  expect(walk(west-1.8,0,.2,0).x).toBeLessThanOrEqual(west-.74);expect(walk(west-1.8,0,.2,0).x).toBeGreaterThan(west-1);
+  expect(walk(east+1.8,0,-.2,0).x).toBeGreaterThanOrEqual(east+.74);expect(walk(east+1.8,0,-.2,0).x).toBeLessThan(east+1);
+  // The square north end keeps its straight rails.
+  expect(walk(-51,-20,.2,0).x).toBeLessThanOrEqual(-48.76);expect(walk(-51,-20,.2,0).x).toBeGreaterThan(-48.9);
+  expect(walk(0,south+1.8,0,-.2,7.6).z).toBeGreaterThan(south+.7);
   expect(walk(-20.5,33,0,-.2).z).toBeLessThan(25);
   expect(walk(20.5,-57,0,.2).z).toBeGreaterThan(-50);
  }finally{world.dispose();}});
@@ -69,8 +74,9 @@ describe('Marina swimming and Merlion islet',()=>{
   hostGo(a,-24,24);expect(actor(a).swimming).toBe(true);expect(validArenaSnapshot(a.snapshot(),environment)).toBe(true);
   const before={...actor(a)};a.step(.05);for(let i=0;i<20;i++)a.setInput('p',{...actor(a),x:100,z:24,y:80,playing:true});expect(Math.hypot(actor(a).x-before.x,actor(a).z-before.z)).toBeLessThanOrEqual(SWIMMING.speed*.05+.001);expect(actor(a).y).toBe(SWIMMING.eyeHeight);
   hostGo(a,-24,2);hostGo(a,0,2);hostGo(a,0,-3.6);expect(actor(a).swimming).toBeUndefined();
-  hostGo(a,0,-7);hostGo(a,2.25,-7);hostGo(a,2.25,-17);hostGo(a,0,-17);hostGo(a,0,-20.4);hostGo(a,0,-25);expect(actor(a).swimming).toBe(true);
-  hostGo(a,24,-25);hostGo(a,24,-48);hostGo(a,21.4,-48);expect(actor(a).swimming).toBeUndefined();expect(actor(a).y).toBe(1.75);expect(validArenaSnapshot(a.snapshot(),environment)).toBe(true);
+  hostGo(a,0,-7);hostGo(a,2.25,-7);hostGo(a,2.25,-17);hostGo(a,0,-17);hostGo(a,0,-21);hostGo(a,-3.4,-21);hostGo(a,-8,-21);expect(actor(a).swimming).toBe(true);
+  // Round the north end of the Merlion terrace, under the bridge.
+  hostGo(a,-8,-33);hostGo(a,24,-33);hostGo(a,24,-48);hostGo(a,21.4,-48);expect(actor(a).swimming).toBeUndefined();expect(actor(a).y).toBe(1.75);expect(validArenaSnapshot(a.snapshot(),environment)).toBe(true);
  }finally{world.dispose();}});
  it('refuses rifles and moving sidearm fire on the authority, but permits inaccurate stationary pistol shots',()=>{const{world,traversal}=setup();const environment={bounds:MARINA_BOUNDS,move:moveInMarina,playerSpawn:{x:-20.5,z:24},spawns:[{x:-30,z:50}],endless:true};const a=createArena(world.obstacles,0,'assault',environment,undefined,traversal);try{
   a.addPlayer('p','Swimmer',0,0,[],undefined,true);hostGo(a,-21.55,24);a.setInput('p',{...actor(a),y:1.15,playing:true});expect(actor(a).y).toBe(1.15);hostGo(a,-24,24);

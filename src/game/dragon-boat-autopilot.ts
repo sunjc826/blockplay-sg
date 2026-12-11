@@ -13,7 +13,8 @@ export const BOAT_BERTHS: readonly BoatBerth[] = [
   {id:'south-jetty',island:false,pose:DRAGON_BOAT_SPAWNS['dragon-boat-red'],approach:{x:-17,z:12}},
   {id:'north-jetty',island:false,pose:DRAGON_BOAT_SPAWNS['dragon-boat-gold'],approach:{x:17,z:-36}},
   {id:'island-south',island:true,pose:{x:0,z:2,yaw:0},approach:{x:0,z:12}},
-  {id:'island-north',island:true,pose:{x:0,z:-26,yaw:Math.PI},approach:{x:0,z:-36}},
+  // Alongside the Merlion terrace, which fills what was the open water north of the islet.
+  {id:'island-north',island:true,pose:{x:-5.3,z:-24,yaw:Math.PI},approach:{x:-5.3,z:-36}},
   {id:'island-east',island:true,pose:{x:14,z:-12,yaw:Math.PI/2},approach:{x:26,z:-12}},
 ];
 export const BOAT_FOOT_ANCHORS = [{x:-20.5,z:32},{x:-20.5,z:24},{x:20.5,z:-56},{x:20.5,z:-48},{x:0,z:-4},{x:0,z:-20},{x:8,z:-12}];

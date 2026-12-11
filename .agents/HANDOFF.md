@@ -19758,3 +19758,24 @@ The owner said "Yes, build it" to the next stage after the west bank.
 - Still to build: bowed Helix and rounded north end, Esplanade Mall, centre tower, Marina Centre east, gardens
   without the road, the two squares as team spawns.
 - Checked with headless renders (SwiftShader); not played on a real GPU.
+
+## 2026-12-11: Marina Bay basin plan, stage 2 (bay edge, promenade, Merlion terrace)
+
+The owner said "Yes, build it" to the next stage after the west bank.
+
+- `src/game/marina-basin.ts` (new, data only): `MARINA_BASIN` is the bay's shape, a square north end and a convex
+  bowl south of the Helix stairs. `inMarinaBasin`, `marinaRimX/Z`, `marinaBasinPieces`, `MARINA_RANGE_TARGETS`.
+- `marina-water.ts`: `MARINA_WATER` is now the box round the basin; water patches are cut to the rim; `canPaddle`
+  tests the outline; `MARINA_RIM_RAILS` is the bowl's rail (one opening, at the longer south jetty); the north
+  landing is the Merlion terrace (8 by 12 m) with its ladder on the west side.
+- `marina-bay-edge.ts` (new): wall, coping, boardwalk, rail and the one furniture band. Called from
+  `marina-west-bank.ts`, whose `land().south` now wraps the bowl as the bay apron.
+- `marina-routes.ts`: `terrace-stair` from the middle of the Helix span down to the terrace. The islet is walkable.
+- `marina-scene.ts`: lawns and sand cut back to the apron, straight walls and rails only on the north end, the bed
+  and water sheets cover the basin's box, slab field starts at z 39.5, south benches and the boardwalk row removed.
+- Moved: the practice range stands, the boats' island-north berth (alongside the terrace), the west planter seats.
+- Trap found: a convex footprint with a repeated corner collides with nothing. Bots walked on water until
+  `marinaBasinPieces` dropped the repeat. See `docs/MARINA-COMBAT.md`, "Bay edge".
+- Still to build: bowed Helix and rounded north end, Esplanade Mall, centre tower, Marina Centre east, gardens
+  without the road, the two squares as team spawns.
+- Checked with headless renders (SwiftShader); not played on a real GPU.

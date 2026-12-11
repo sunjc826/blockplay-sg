@@ -41,7 +41,7 @@ function sailTo(a:ArenaSimulation,x:number,z:number){
 describe('Marina campsite and dragon boats',()=>{
   it('has continuous dry decks and three accessible landings surrounded by blocked water',()=>{
     const {world,movement}=worldSetup();try{
-      for(const d of MARINA_CAMP_DECKS){const x=d.id==='camp'?3:(d.minX+d.maxX)/2,z=(d.minZ+d.maxZ)/2;expect(movement.supportHeight(x,z,.1)).toBe(0);}
+      for(const d of MARINA_CAMP_DECKS){const x=d.id==='camp'||d.id==='north-landing'?3:(d.minX+d.maxX)/2,z=(d.minZ+d.maxZ)/2;expect(movement.supportHeight(x,z,.1)).toBe(0);}
       for(const [x,z] of [[0,-4],[0,-20],[8,-12],[-20.5,30.8],[20.5,-54.8]])expect(movement.canOccupy(x,0,z,.38,1.8)).toBe(true);
       for(const [x,z] of [[-30,-12],[0,12],[30,-30]])expect(movement.supportHeight(x,z,.35)).toBeNull();
       expect(world.scene.userData.marinaCamp).toMatchObject({landmark:'Merlion',radius:6});
@@ -55,7 +55,7 @@ describe('Marina campsite and dragon boats',()=>{
     const {world,floor,movement}=worldSetup();try{
       for(const kind of ['dragon-boat-red','dragon-boat-gold'] as const){const v=createVehicle(kind);expect(canPaddle(v.x,v.z,v.yaw)).toBe(true);const exit=vehicleExit(v,world.obstacles,MARINA_BOUNDS,floor)!;expect(exit).not.toBeNull();expect(movement.canOccupy(exit.x,exit.y,exit.z)).toBe(true);expect(vehicleExit({...v,speed:1},world.obstacles,MARINA_BOUNDS,floor)).toBeNull();}
       expect(vehicleExit({...createVehicle('dragon-boat-red'),x:-30,z:-12},world.obstacles,MARINA_BOUNDS,floor)).toBeNull();
-      for(const p of [{x:0,z:2,yaw:0},{x:0,z:-26,yaw:Math.PI},{x:14,z:-12,yaw:Math.PI/2}])expect(vehicleExit({...createVehicle('dragon-boat-red'),...p},world.obstacles,MARINA_BOUNDS,floor)).not.toBeNull();
+      for(const p of [{x:0,z:2,yaw:0},{x:-5.3,z:-24,yaw:Math.PI},{x:14,z:-12,yaw:Math.PI/2}])expect(vehicleExit({...createVehicle('dragon-boat-red'),...p},world.obstacles,MARINA_BOUNDS,floor)).not.toBeNull();
     }finally{world.dispose();}
   });
   it('paddles, turns at rest, coasts and brakes without crossing quays, decks or another boat',()=>{

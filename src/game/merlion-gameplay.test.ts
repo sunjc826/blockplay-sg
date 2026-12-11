@@ -9,6 +9,7 @@ import {buildMarinaScene} from './marina-scene';
 import {getWalkSurfaces,getTraversalObstacles} from './vertical-routes';
 import {MARINA_BOUNDS,moveInMarina} from './marina-collision';
 import {MARINA_WATER} from './marina-water';
+import {marinaRimX} from './marina-basin';
 import {createSceneCover} from './scene-cover';
 
 const operator=():WaterActor=>({id:'p',alive:true,bot:false,x:0,y:1.75,z:-8.5,yaw:-Math.PI/2,pitch:-.06});
@@ -66,9 +67,10 @@ describe('Merlion shared controls',()=>{
     expect(mistBetween(c.state,at(MERLION.mistRange+2,-10),at(MERLION.mistRange+2,10))).toBe(false);
   });
   it.each([
-    {x:MARINA_WATER.minX-2,z:MERLION.z},{x:MARINA_WATER.maxX+2,z:MERLION.z},
+    {x:marinaRimX(MERLION.z,-1)-2,z:MERLION.z},{x:marinaRimX(MERLION.z,1)+2,z:MERLION.z},
     {x:0,z:MARINA_WATER.minZ-2},{x:0,z:MARINA_WATER.maxZ+2},
-    ...[MARINA_WATER.minX-2,MARINA_WATER.maxX+2].flatMap(x=>[MARINA_WATER.minZ-2,MARINA_WATER.maxZ+2].map(z=>({x,z}))),
+    // The corners of the square north end, and the promenade behind each shoulder of the bowl.
+    ...[-50,50].flatMap(x=>[MARINA_WATER.minZ-2,32].map(z=>({x,z}))),
   ])('reaches a bot on the real dry promenade at %j',shore=>{
     const c=createMerlionController(clear),p=operator();
     p.yaw=Math.atan2(-shore.x,-(shore.z-MERLION.z));c.state.yaw=p.yaw;

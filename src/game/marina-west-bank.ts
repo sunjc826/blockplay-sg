@@ -7,6 +7,8 @@ import { BAND, BAY, STOREY } from './block-module';
 import type { PlanPoint } from './level-plan';
 import type { Obstacle } from './region-collision';
 import { treePart } from './tree-wind';
+import { MARINA_BASIN } from './marina-basin';
+import { buildMarinaBayEdge } from './marina-bay-edge';
 import { MARINA_CIVIC_SQUARE, MARINA_PADANG, MARINA_RIVER, MARINA_WEST_BLOCKS, MARINA_WEST_LANES, MARINA_WEST_STREETS, blockCorners, marinaRiverObstacles, type MarinaBlock } from './marina-river';
 
 type Mat = THREE.Material;
@@ -18,15 +20,18 @@ export interface WestBankKit {
   /** Hands a material to the scene to dispose of. */
   own(material: Mat): void;
   crownGeo: THREE.BufferGeometry; water: Mat;
+  /** Plants a royal palm of the scene's own kit. */
+  palm(x: number, z: number, height: number): void;
   m: Record<'cream' | 'pale' | 'glass' | 'dark' | 'steel' | 'stone' | 'wood' | 'hedge' | 'leaf' | 'trunk' | 'road' | 'white' | 'quay' | 'paving' | 'slab' | 'sett' | 'grass', Mat>;
 }
 
-/** Ground west of the bay, with the channel left out: the land north of the river and the land south of it. */
+/** Ground west of the bay, with the channel left out: the land north of the river and the land south of it.
+ * The south piece also wraps the bay's bowl: its apron runs round the rim to a strip along the east quay. */
 function land(): { north: PlanPoint[]; south: PlanPoint[] } {
   const r = MARINA_RIVER;
   return {
     north: [[r.westX, -210], [-44, -210], [-44, -54.3], [r.mouthX, -54.3], ...[...r.north].reverse()],
-    south: [...r.south, [r.mouthX, 30], [-56.4, 30], [-56.4, 106], [r.westX, 106]],
+    south: [...r.south, [r.mouthX, MARINA_BASIN.chord], ...MARINA_BASIN.rim, [48.3, MARINA_BASIN.chord], [48.3, -54.3], [53, -54.3], [53, 39.5], [-56.4, 39.5], [-56.4, 106], [r.westX, 106]],
   };
 }
 const offset = (path: readonly PlanPoint[], by: number): PlanPoint[] => path.map((p, i) => {
@@ -276,16 +281,14 @@ export function buildMarinaWestBank(k: WestBankKit) {
   // Trees and benches keep to the rim: the command post camps in the middle.
   ring(1.04, 9, .2).forEach(p => tree(p.x, p.z, 5.6)); ring(.9, 5, .55).forEach(p => bench(p.x, p.z, -p.a + Math.PI / 2)); ring(1.12, 4, .6).forEach(p => lamp(p.x, p.z, -p.a - Math.PI / 2));
 
-  // The bay promenade between Raffles Quay and the water. It is 20 to 30 m wide and faces the whole bay, so it
-  // carries two staggered rows of cover: planted beds on the street side and long planter seats nearer the water,
-  // clear of the row of palms, the stamp and the foot of the Helix Bridge stair.
+  // The bay promenade between Raffles Quay and the water faces the whole bay, so it carries staggered cover:
+  // planted beds on the street side here, and planter seats nearer the water (marina-bay-edge).
   // Each is one mass 1.2 m high and at least 2 m across, which is what the cover measure counts as something to crouch behind.
   for (const z of [-30, -13, 4, 23]) { k.box(-66.5, .6, z, 3.4, 1.2, 7, m.cream, k.scene, true); k.box(-66.5, 1.35, z, 3, .3, 6.6, m.hedge); k.obstacles.push({ minX: -68.2, maxX: -64.8, minZ: z - 3.5, maxZ: z + 3.5, maxY: 1.5 }); }
-  for (const z of [-21.5, -4.5, 14]) {
-    k.box(-58, .6, z, 5, 1.2, 2.2, m.cream, k.scene, true); k.box(-58, 1.35, z, 4.6, .3, 1.8, m.hedge); k.box(-58, .45, z + 1.35, 5, .1, .5, m.wood);
-    k.obstacles.push({ minX: -60.5, maxX: -55.5, minZ: z - 1.1, maxZ: z + 1.1, maxY: 1.5 });
-  }
-  for (const z of [-9, 6.5, 21]) bench(-51.6, z, Math.PI / 2);
+  // One more by the foot of the Helix Bridge stair, where the quay is still straight.
+  k.box(-58, .6, -21.5, 5, 1.2, 2.2, m.cream, k.scene, true); k.box(-58, 1.35, -21.5, 4.6, .3, 1.8, m.hedge); k.box(-58, .45, -20.15, 5, .1, .5, m.wood);
+  k.obstacles.push({ minX: -60.5, maxX: -55.5, minZ: -22.6, maxZ: -20.4, maxY: 1.5 });
+  buildMarinaBayEdge(k, { face, band, offset, along, turned, lamp, bench });
 
   for (const [material, list] of sheets) {
     const geometry = k.geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); geometry.computeVertexNormals();

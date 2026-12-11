@@ -30,7 +30,9 @@ export function createSwimmingMovement(world: VerticalWorld) {
   function move(state:VerticalState,dx:number,dz:number,dt:number,radius=.38,height=1.8,extra:readonly Obstacle[]=[],gravity={rise:15,fall:15},leaping=false) {
     if(!water.length) return {...dry.move(state,dx,dz,dt,radius,height,extra,gravity),swimming:false};
     let next={...state,grounded:false,impactSpeed:0},remainingX=dx,remainingZ=dz;
-    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.12)),tick=Math.max(0,dt)/steps,railed=[...extra,...MARINA_QUAY_RAILS];
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.12)),tick=Math.max(0,dt)/steps;
+    // Only the rails this move could touch: the bowl's rail is some sixty short lengths.
+    const reach=Math.abs(dx)+Math.abs(dz)+radius+.5,rails=MARINA_QUAY_RAILS.filter(o=>state.x+reach>o.minX&&state.x-reach<o.maxX&&state.z+reach>o.minZ&&state.z-reach<o.maxZ),railed=rails.length?[...extra,...rails]:extra;
     for(let i=0;i<steps;i++){
       const wet=isWater(next.x,next.z)&&next.y<=.35;
       let sx=remainingX/(steps-i),sz=remainingZ/(steps-i);
@@ -47,7 +49,7 @@ export function createSwimmingMovement(world: VerticalWorld) {
         const stepsOff=overDeck(next.x,next.z)&&(leaping||onLip||next.y>0||next.velocityY>0||atLadder(next.x,next.z));
         if(!overWater&&toWet&&!stepsOff)continue;
         const traversal=overWater||stepsOff||onLip?afloat:dry;
-        const blockers=fromWet||MARINA_QUAY_RAILS.some(o=>overlapsObstacle(o,next.x,next.z,radius,1e-5))?extra:railed;
+        const blockers=fromWet||rails.some(o=>overlapsObstacle(o,next.x,next.z,radius,1e-5))?extra:railed;
         const result=traversal.move(fromWet?{...next,y:0,velocityY:0}:next,ax,az,tick/2,radius,fromWet||toWet?SWIMMING.bodyHeight:height,blockers,gravity);
         next=result;
         if(isWater(next.x,next.z)&&next.y<=.35)next={...next,y:0,velocityY:0,grounded:false,impactSpeed:0};

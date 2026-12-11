@@ -14,7 +14,7 @@ it('brings the river out through the west quay wall, north of the Helix Bridge l
   expect(mouth.north).toBeGreaterThan(MARINA_BAY.minZ); expect(mouth.north).toBeLessThan(mouth.south);
   expect(mouth.south).toBeLessThan(MARINA_HELIX.z - MARINA_HELIX.width / 2 - 1);
   // The quay rail is open exactly there and nowhere else on that side.
-  const west = MARINA_QUAY_RAILS.filter(r => r.maxX < 0 && r.maxX - r.minX < 1).sort((a, b) => a.minZ - b.minZ);
+  const west = MARINA_QUAY_RAILS.filter(r => !r.footprint && r.maxX < 0 && r.maxX - r.minX < 1).sort((a, b) => a.minZ - b.minZ);
   expect(west).toHaveLength(2); expect(west[0].maxZ).toBeCloseTo(mouth.north - .2); expect(west[1].minZ).toBeCloseTo(mouth.south + .2);
 });
 

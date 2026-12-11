@@ -19,18 +19,22 @@ export const MARINA_HELIX = { z: -36, deck: 3.6, halfSpan: 55, width: 5, stairX:
 const helix = MARINA_HELIX, deckColor = '#b9b5a8', steel = '#8f999c';
 const helixBridge: VerticalPlace = {
   id: 'helix-bridge', name: 'Helix Bridge',
-  note: 'Raised crossing over the bay with two viewing pods; stairs climb to it from the quay on both shores. The west landing has one stair, to the south: the river comes out north of it, and Mouth Bridge crosses that.',
+  note: 'Raised crossing over the bay with two viewing pods; stairs climb to it from the quay on both shores, and one drops from the middle of the span to the Merlion terrace. The west landing has one stair, to the south: the river comes out north of it, and Mouth Bridge crosses that.',
   floors: [
     // Five bays rather than one long floor: each bay carries its own route samples,
     // so bots find the pod openings and stair heads along the span.
     ...[-2, -1, 0, 1, 2].map((bay): PlaceFloor => ({ id: `span-${bay + 2}`, x: bay * helix.halfSpan * .4, z: helix.z, y: helix.deck, width: helix.halfSpan * .4, depth: helix.width, color: deckColor, supports: false })),
     ...[-20, 20].map((x, i): PlaceFloor => ({ id: `pod-${i}`, x, z: helix.z + helix.width / 2 + 1.5, y: helix.deck, width: 7, depth: 3, color: deckColor, supports: false })),
   ],
-  connections: [-1, 1].flatMap(side => [-1, 1].filter(dir => side > 0 || dir > 0).map((dir): PlaceConnection => ({
-    id: `${side < 0 ? 'west' : 'east'}-${dir < 0 ? 'north' : 'south'}-stair`, width: helix.stairWidth, stairs: true, color: '#aeb0aa',
-    from: { x: side * helix.stairX, y: helix.deck, z: helix.z + dir * helix.width / 2 },
-    to: { x: side * helix.stairX, y: 0, z: helix.z + dir * (helix.width / 2 + helix.stairRun) },
-  }))),
+  connections: [
+    ...[-1, 1].flatMap(side => [-1, 1].filter(dir => side > 0 || dir > 0).map((dir): PlaceConnection => ({
+      id: `${side < 0 ? 'west' : 'east'}-${dir < 0 ? 'north' : 'south'}-stair`, width: helix.stairWidth, stairs: true, color: '#aeb0aa',
+      from: { x: side * helix.stairX, y: helix.deck, z: helix.z + dir * helix.width / 2 },
+      to: { x: side * helix.stairX, y: 0, z: helix.z + dir * (helix.width / 2 + helix.stairRun) },
+    }))),
+    // From the middle of the span down to the Merlion terrace (marina-water's north landing), so the islet is reached on foot.
+    { id: 'terrace-stair', width: 3, stairs: true, color: '#aeb0aa', from: { x: 0, y: helix.deck, z: helix.z + helix.width / 2 }, to: { x: 0, y: 0, z: helix.z + helix.width / 2 + helix.stairRun } },
+  ],
   fixtures: [
     // Quay abutments and landing posts; the shore walk continues beneath the landing.
     ...[-1, 1].flatMap((side): PlaceFixture[] => [

@@ -22,9 +22,10 @@ import { marinaWaterObstacles, MARINA_CAMP_COVER, MARINA_ISLET } from './marina-
 import { MARINA_HELIX, MARINA_ESPLANADE, MARINA_LAWN } from './marina-routes';
 import { MARINA_LOOK } from './district-look';
 import { captureFoliageDrift, registerFoliageDrift } from './ambient-drift';
-import { BAND, BAY, BLOCK, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
+import { BAND, BAY, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
 import { createStageKit, stageTree } from './stage-props';
 import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
+import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
@@ -109,7 +110,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [];
   const instances: THREE.InstancedMesh[] = [];
   const qualityDetails = { esplanadeSunshades: 0, wheelCapsules: 0, conservatoryGlazingSegments: 0, sandsMullions: 0 };
-  const obstacles: Obstacle[] = [{ minX: -80, maxX: 80, minZ: -90, maxZ: 50, maxY: 2 }];
+  const obstacles: Obstacle[] = [{ minX: -80, maxX: 80, minZ: -90, maxZ: 50, maxY: 2 }]; // stands in for the bay until its water patches replace it
   const geo = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
   const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => {
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra }); materials.push(material); return material;
@@ -144,29 +145,37 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const curvedMembersWorld: THREE.BufferGeometry[] = [], forecourt = mat('#9c9d97');
   // Ground and the sand apron are laid round the basin rather than across it,
   // so looking down into the bay shows its bed and walls, not a lawn.
-  const bay = AUTHORED_BAY, bayW = bay.maxX - bay.minX, bayD = bay.maxZ - bay.minZ, bayX = (bay.minX + bay.maxX) / 2, bayZ = (bay.minZ + bay.maxZ) / 2;
+  const bay = AUTHORED_BAY, bayW = bay.maxX - bay.minX, bayX = (bay.minX + bay.maxX) / 2;
   const grass = mat('#687d4e');
   // West of the bay the ground is the paved city laid by marina-west-bank, with the river cut through it,
   // so the lawn and the sand apron stop at its edge (world x -44 north of the bay).
   const westEdge = -44 / S;
   // The south lawn stops at the west bank's paving too (world x -56.4, as far south as z 106).
   const paved = { x: -94, z: 106 / S };
-  box((paved.x + 410) / 2, -0.6, (50 + paved.z) / 2, 410 - paved.x, 1, paved.z - 50, grass); box(25, -0.6, (paved.z + 310) / 2, 770, 1, 310 - paved.z, grass);
+  // Round the bowl the ground is the bay apron, also laid by marina-west-bank: paving out to world x 53 on the
+  // east and z 39.5 on the south. The lawns and the sand start at its edge.
+  const apron = { x: 53 / S, z: 39.5 / S };
+  box((paved.x + apron.x) / 2, -0.6, (apron.z + paved.z) / 2, apron.x - paved.x, 1, paved.z - apron.z, grass); box((apron.x + 410) / 2, -0.6, (50 + paved.z) / 2, 410 - apron.x, 1, paved.z - 50, grass);
+  box(25, -0.6, (paved.z + 310) / 2, 770, 1, 310 - paved.z, grass);
   box((westEdge + 410) / 2, -0.6, -220, 410 - westEdge, 1, 260, grass);
-  box(245, -0.6, -20, 330, 1, 140, grass);
-  box(0, -0.18, 57, 188, 0.35, 14, sand); box((westEdge + 94) / 2, -0.18, -97, 94 - westEdge, 0.35, 14, sand);
-  box(87, -0.18, -20, 14, 0.35, 140, sand);
+  box((apron.x + 410) / 2, -0.6, -20, 410 - apron.x, 1, 140, grass);
+  box((westEdge + 94) / 2, -0.18, -97, 94 - westEdge, 0.35, 14, sand);
+  box((apron.x + 94) / 2, -0.18, -20, 94 - apron.x, 0.35, 140, sand);
   const quay = mat('#8d8a80'), silt = mat('#3d4b43');
-  box(bayX, bay.bed - 0.25, bayZ, bayW, 0.5, bayD, silt);
+  // The bed and the water are one sheet each under the whole bay; round the bowl the apron's paving hides what lies beyond the rim.
+  const basin = MARINA_BASIN.bounds, basinX = (basin.minX + basin.maxX) / 2 / S, basinZ = (basin.minZ + basin.maxZ) / 2 / S, basinW = (basin.maxX - basin.minX) / S, basinD = (basin.maxZ - basin.minZ) / S;
+  box(basinX, bay.bed - 0.25, basinZ, basinW, 0.5, basinD, silt);
   // The west wall is in two lengths: the river comes out between them.
   const mouth = { north: MARINA_RIVER.mouth.north / S, south: MARINA_RIVER.mouth.south / S };
-  for (const [x, z, w, d] of [[bayX, bay.maxZ + 0.25, bayW + 1, 0.5], [bayX, bay.minZ - 0.25, bayW + 1, 0.5], [bay.maxX + 0.25, bayZ, 0.5, bayD],
-    [bay.minX - 0.25, (bay.minZ + mouth.north) / 2, 0.5, mouth.north - bay.minZ], [bay.minX - 0.25, (mouth.south + bay.maxZ) / 2, 0.5, bay.maxZ - mouth.south]])
+  // The straight walls are the square north end only; the bowl's wall follows its rim (marina-bay-edge).
+  const chord = MARINA_BASIN.chord / S;
+  for (const [x, z, w, d] of [[bayX, bay.minZ - 0.25, bayW + 1, 0.5], [bay.maxX + 0.25, (bay.minZ + chord) / 2, 0.5, chord - bay.minZ],
+    [bay.minX - 0.25, (bay.minZ + mouth.north) / 2, 0.5, mouth.north - bay.minZ], [bay.minX - 0.25, (mouth.south + chord) / 2, 0.5, chord - mouth.south]])
     box(x, bay.bed / 2, z, w, -bay.bed, d, quay);
   // Enough vertices for the slow swell to move the plane; the chop and the
   // shot ripples are per pixel and need none.
-  const bayWater = new THREE.Mesh(geo(new THREE.PlaneGeometry(bayW, bayD, 48, 42)), water);
-  bayWater.rotation.x = -Math.PI / 2; bayWater.position.set(bayX, bay.surface, bayZ); bayWater.name = 'marina-bay-water';
+  const bayWater = new THREE.Mesh(geo(new THREE.PlaneGeometry(basinW, basinD, 54, 46)), water);
+  bayWater.rotation.x = -Math.PI / 2; bayWater.position.set(basinX, bay.surface, basinZ); bayWater.name = 'marina-bay-water';
   bayWater.userData.fpsWater = true; bayWater.userData.rainContact = 'water'; bayWater.renderOrder = 1; bayWater.receiveShadow = true; scene.add(bayWater);
   // The road completes a continuous loop around the bay.
   // The road rounds the bay on three sides; Raffles Quay (marina-river) closes the ring on the west.
@@ -177,7 +186,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   box(103, 0, -9, 15, 0.08, 206, road);
   for (let z = -100; z < 90; z += 12) box(103, 0.06, z, 0.15, 0.03, 5, white);
-  box(0, 0, 66, 185, 0.15, 28, sand);
+  box(0, 0, (apron.z + 80) / 2, 185, 0.15, 80 - apron.z, sand);
   box(121, 0, 62, 32, 0.15, 24, sand);
   // Promenade paving, boardwalk and bay rails are laid after compaction, in
   // world metres on the block module (see `promenadeOnModule`).
@@ -202,12 +211,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     palm(x, 75, 8.5 + Math.abs(x % 3), scene, true, base); box(x, base + 0.12, 75, 2, 0.24, 2, hedge);
   }
   // The two northern pairs made way for the Helix Bridge stairs on each shore.
-  for (let z = -28; z < 50; z += 26) { palm(-89, z); palm(89, z); }
-  for (let x = -65; x <= 70; x += 45) {
-    box(x, 0.7, 58, 4, 0.25, 1, trunk); box(x - 1.4, 0.35, 58, 0.2, 0.7, 0.6, dark); box(x + 1.4, 0.35, 58, 0.2, 0.7, 0.6, dark); collider(x, 58, 4, 1, 1.4);
-    box(x, 1.05, 58.45, 4, 0.55, 0.12, wood);
-    for (const dx of [-1.8, 1.8]) box(x + dx, 0.95, 58, 0.12, 0.12, 1.1, steel);
-  }
+  // The east row stands back from the bowl; the west row and the south benches follow its rim (marina-bay-edge).
+  for (let z = -28; z < 50; z += 26) palm(92, z);
   // Curved steel frames in south-palms.png replace the generic box pergola.
   for (const x of [-55, -40, -25]) {
     box(x, 3.2, 70, 0.24, 6.4, 0.24, pale, scene, true);
@@ -813,7 +818,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // planks, and a rail of 0.1 m posts and rails. The earlier 1.4 cm
   // paver joints exposed the slab below as dotted lines and AO shimmer.
   const slabTones = ['#a7a7a2', '#a3a39e', '#9f9f9a'].map(c => mat(c)), bandSlab = mat('#7d817f');
-  const paving = { minX: -54, maxX: 54, minZ: 31.5, maxZ: 47.5, top: .0645 };
+  const paving = { minX: -54, maxX: 54, minZ: 39.5, maxZ: 47.5, top: .0645 };
   const slabs = new Map<THREE.Material, THREE.Matrix4[]>(), slabMatrix = new THREE.Object3D();
   for (let x = paving.minX; x < paving.maxX; x += SLAB) for (let z = paving.minZ; z < paving.maxZ; z += SLAB) {
     // Darker expansion bands (south-waterfront.png) are whole slab columns.
@@ -828,12 +833,10 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     const slabMesh = new THREE.InstancedMesh(boxGeo, material, list.length); slabMesh.name = 'marina-promenade-slabs';
     list.forEach((m, i) => slabMesh.setMatrixAt(i, m)); slabMesh.receiveShadow = true; slabMesh.computeBoundingSphere(); scene.add(slabMesh); instances.push(slabMesh);
   }
-  const plankTones = [wood, mat('#806b5f')];
-  for (let x = -48.5, i = 0; x < 48.5; x += BLOCK, i++) box(x + BLOCK / 2, .06, 30.95, BLOCK, .072, 1.1, plankTones[i % 2]);
   const railStart = scene.children.length;
   const railRuns: [number, number, number, 'x' | 'z'][] = [
-    [-48.3, -22, 30.35, 'x'], [-19, 48.3, 30.35, 'x'], [-48.3, 19, -54.35, 'x'], [22, 48.3, -54.35, 'x'],
-    [-54.3, MARINA_RIVER.mouth.north - .2, -48.35, 'z'], [MARINA_RIVER.mouth.south + .2, 30.3, -48.35, 'z'], [-54.3, 30.3, 48.35, 'z'],
+    [-48.3, 19, -54.35, 'x'], [22, 48.3, -54.35, 'x'],
+    [-54.3, MARINA_RIVER.mouth.north - .2, -48.35, 'z'], [MARINA_RIVER.mouth.south + .2, MARINA_BASIN.chord, -48.35, 'z'], [-54.3, MARINA_BASIN.chord, 48.35, 'z'],
   ];
   // The bay rail keeps its compacted 0.7 m height (1.16 authored), so it stays
   // below crouching eye height and leaves the bayfront's cover and sightlines as they were.
@@ -867,6 +870,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
 
   // The west bank: paved ground, the river, the curved streets and the city blocks (marina-river.ts).
   buildMarinaWestBank({ scene, obstacles, box, geo, mat, crownGeo: shrubGeo, water,
+    palm: (x, z, height) => { palms.place('royal', scene, x, 0, z, height); obstacles.push({ minX: x - .3, maxX: x + .3, minZ: z - .3, maxZ: z + .3, maxY: height + .6 }); },
     own: material => { materials.push(material); },
     m: { cream, pale, glass, dark, steel, stone, wood, hedge, leaf, trunk, road, white, quay, paving: forecourt, slab: slabTones[0], sett: bandSlab, grass } });
 

@@ -586,9 +586,10 @@ ring roads. It is paved city ground with a river through it.
 
 Where it departs from the drawing, and why:
 
-- The bay keeps its square edge for now, so the river meets the west wall
-  instead of a rounded corner, and Raffles Quay joins the old south road at the
-  south-west junction instead of sweeping on round.
+- The river meets the square north end of the bay's west wall, not a rounded
+  corner (see "Bay edge" below for why that end stays square), and Raffles Quay
+  joins the old south road at the south-west junction instead of sweeping on
+  round.
 - The west landing of the Helix Bridge lost its north stair, whose foot would
   have stood in the river mouth. Mouth Bridge makes that connection.
 - Both river bridges are flat. The drawing gave Mouth Bridge a raised deck.
@@ -610,3 +611,54 @@ The promenade between Raffles Quay and the water is 20 to 30 m wide and faces
 the whole bay, so it carries two staggered rows of 1.2 m planters. With them
 the Skyline frontage sector still measures `broken`; without them it measured
 `open`.
+
+## Bay edge (December 2026)
+
+The second stage of the basin plan. The bay is no longer a rectangle.
+
+- **The bowl.** South of the Helix Bridge stairs the water opens into a rounded
+  bowl: about 9 m further out on the city side, 4 m on the Sands side and 7 m to
+  the south, with the old square corners filled in as quay. The shape is
+  `MARINA_BASIN` in `src/game/marina-basin.ts`; water collision, the boat limit
+  (`canPaddle`), the rail and the drawing all read it.
+- **The promenade** follows the rim: coping, a timber boardwalk, a line of
+  setts and a strip of slabs, then one band of palms, benches, lamps and four
+  planter seats two to four and a half metres back from the water. Behind that
+  band a lane stays clear all the way round. The rail has one opening, at the
+  south jetty, which is longer because the quay moved away from it.
+- **The practice range** moved with the water. Its stands are spread along the
+  quay either side of the spawn (`MARINA_RANGE_TARGETS`); the old row stood
+  where the bowl now is. The furniture band is left empty across the range.
+- **The Merlion terrace.** The islet's north landing is now a stone quay 8 m by
+  12 m, and a stair drops to it from the middle of the Helix Bridge. The islet
+  can be reached on foot for the first time; before, it took a boat or a swim.
+  Two seat walls on the terrace give cover at the foot of the stair. The swim
+  ladder that was on the landing's end is on the terrace's west side, and the
+  boats' north berth is alongside it.
+
+Where it departs from the drawing, and why:
+
+- The north end stays square from the Esplanade steps to just south of the
+  Helix Bridge. The bridge's abutments and stairs, the river mouth and the north
+  jetty all stand on that straight quay, and bowing the Helix is a later stage.
+- The bowl is shallower on the east than drawn, because the road in front of
+  the Shoppes is still there. The east quay keeps its straight row of palms.
+- The terrace is level with the islet's deck, not a stepped mound five metres
+  high. The Merlion's controls, its water jet and the boat landings are all set
+  to that deck height. It grows north towards the bridge, not all round.
+- The stair comes off the bridge at the middle of the span, as drawn, but the
+  bridge is still straight, so the stair is longer than the drawing's.
+
+What to know when changing it:
+
+- A bot landed on the islet by boat used to be stranded there and so held it.
+  It can now walk off over the bridge once its guard time (`BOAT_AI.islandSeconds`)
+  is up.
+- Water patches are convex footprints cut to the rim. A footprint with a
+  repeated corner overlaps nothing (`overlapsObstacleRect` reads the zero-length
+  edge as a separating axis); `marinaBasinPieces` drops repeats and
+  `marina-basin.test.ts` checks for them.
+- The bay's water and bed are single sheets under the whole bowl's box. The
+  apron's paving hides what lies outside the rim, so the apron polygon in
+  `marina-west-bank.ts` (`land().south`) must keep covering it.
+
