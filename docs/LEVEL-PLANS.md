@@ -2,6 +2,7 @@
 
 A level plan is a proposal for a district, drawn before anything is built.
 Nothing in a plan is the built level, and drawing one changes no game geometry.
+What a plan is judged against is in [LEVEL-DESIGN.md](LEVEL-DESIGN.md).
 
 On the level review, a district that has a plan shows a second switch beside
 **Map** and **3D layout**: **Today**, **Plan** or **Both**. That switch says

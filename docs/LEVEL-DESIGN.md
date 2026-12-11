@@ -1,0 +1,67 @@
+# Level design principles
+
+What a district is held to when it is redrawn or rebuilt. These were written
+down after the Marina Bay basin plan (December 2026), from what the owner asked
+for and what the three built stages taught. They are a bar to design against,
+not a checklist that proves a level is good: only playing it does that.
+
+How a proposal is drawn and reviewed is in [LEVEL-PLANS.md](LEVEL-PLANS.md) and
+[LEVEL-REVIEW.md](LEVEL-REVIEW.md). How a district is added is in
+[DISTRICTS.md](DISTRICTS.md).
+
+## What makes it a place
+
+1. **Shapes come from the city.** Water has a curved edge, a river comes in at a
+   corner, streets bend. A rectangle of water with ring roads round it reads as
+   a diagram. Walls added to a diagram do not fix it.
+2. **Paths bend so that arrival is a reveal.** A lane that turns hides the quay
+   until you step out onto it. A bridge that bows does not show its far end down
+   one straight sightline.
+3. **No empty quarters.** Every side of the map has a named place and a reason
+   to go there.
+4. **Buildings stand on street blocks.** Towers front a street or a quay and
+   have lanes cut through them. They are not objects scattered on open ground.
+5. **Landmarks earn their place.** A landmark stays where it is by default,
+   because players and the rest of the level are oriented by it. That default
+   gives way when moving or reworking one genuinely helps the level. A landmark
+   with no use in play is a candidate: one that is only looked at, or that
+   cannot be entered, climbed or fought round, or that fails as cover because
+   shots pass through its gaps. The ArtScience Museum is the standing example:
+   as built it is a statue on legs that can be shot through.
+
+## What makes it play
+
+6. **A landmark you can see, you can reach on foot.** If the only ways to it are
+   a boat or a swim, most players never go.
+7. **Every new route gets cover and a second way out.** A stair, a terrace or a
+   promenade that can only be left the way it was entered is a trap. Furniture
+   keeps to a band so a lane stays clear behind it.
+8. **One edge, one truth.** The wall, the rail, the water, the boat limit and
+   the ground bots walk on all read the same shape. Nothing lets a player walk
+   where it looks as if they cannot, or stops them where it looks open.
+9. **What depended on the old shape moves with it.** Spawns, practice targets,
+   boat berths, jetties and bot routes are part of the change, not a follow-up.
+
+## How it gets built
+
+10. **Draw first, build after a verdict.** A proposal goes sketch, ground plan,
+    massing, walk, corner, and each level is cheap to reject before the next is
+    drawn.
+11. **Build in stages that each play.** Every stage ships as a working level.
+12. **Where the build cannot follow the drawing, say so.** Each stage records
+    its departures and the reason for each, in the district's own document.
+13. **The game reads built data, never the plan.** A plan stays a proposal even
+    after it is agreed.
+
+## Where Marina Bay stands against these
+
+Written honestly, so the list above is not read as a claim.
+
+- Principles 2, 6 and 7 have been judged from renders and tests. Nobody has yet
+  played the rebuilt bay to check them.
+- Principle 7 was applied unevenly. The Merlion terrace and the promenade have
+  cover; the deck of the Helix Bridge has only its two pod benches.
+- Principle 1 is partly met at the north end of the bay, which is still mostly
+  straight (`docs/MARINA-COMBAT.md`, "Bowed bridge").
+- Principle 5 has not been applied yet. Every landmark was kept where it was,
+  including the ArtScience Museum.

@@ -55,6 +55,9 @@ Adding a district is a registry entry in `src/game/regions.ts` plus a scene file
 built from `src/game/scene-kit.ts` — read `docs/DISTRICTS.md` first for the five
 files it touches.
 
+Redrawing or rebuilding a district's layout is held to the principles in
+`docs/LEVEL-DESIGN.md`; read it before proposing a level change.
+
 ## Reference provenance and capture
 
 All nineteen districts have a September 2026 correction pass; read
