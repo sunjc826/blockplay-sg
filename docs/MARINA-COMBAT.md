@@ -214,8 +214,9 @@ round the bay changes height, all through the shared vertical-places system
 (walk surfaces, stairs and solid terraces), so players, bots and vehicles obey
 the same geometry:
 
-- **Helix Bridge.** A 110 m footbridge 3.6 m over the bay's northern third
-  (z = −36), from the west quay to the museum side, with two viewing pods.
+- **Helix Bridge.** A 110 m footbridge 3.6 m over the bay's northern third,
+  from the west quay to the museum side, with two viewing pods. (Straight at
+  z = −36 when built; it bows south now, see "Bowed bridge" below.)
   Each landing has a stair north and south along the quay; the shore walk
   continues under the landing. Two piers stand in the water and are part of
   `canPaddle`. It replaces the slab that lay on the north shore.
@@ -640,14 +641,15 @@ Where it departs from the drawing, and why:
 
 - The north end stays square from the Esplanade steps to just south of the
   Helix Bridge. The bridge's abutments and stairs, the river mouth and the north
-  jetty all stand on that straight quay, and bowing the Helix is a later stage.
+  jetty all stand on that straight quay. (The bridge was bowed in the next
+  stage, "Bowed bridge", below; the quay under it stayed straight.)
 - The bowl is shallower on the east than drawn, because the road in front of
   the Shoppes is still there. The east quay keeps its straight row of palms.
 - The terrace is level with the islet's deck, not a stepped mound five metres
   high. The Merlion's controls, its water jet and the boat landings are all set
   to that deck height. It grows north towards the bridge, not all round.
-- The stair comes off the bridge at the middle of the span, as drawn, but the
-  bridge is still straight, so the stair is longer than the drawing's.
+- The stair comes off the bridge at the middle of the span, as drawn. It is
+  longer than the drawing's because it keeps the district's gentle stair pitch.
 
 What to know when changing it:
 
@@ -661,4 +663,53 @@ What to know when changing it:
 - The bay's water and bed are single sheets under the whole bowl's box. The
   apron's paving hides what lies outside the rim, so the apron polygon in
   `marina-west-bank.ts` (`land().south`) must keep covering it.
+
+## Bowed bridge (December 2026)
+
+The third stage of the basin plan.
+
+- **The Helix Bridge bows south.** It is straight over the middle of the bay,
+  4 m south of its west landing and 8 m south of its east one, and swings north
+  to each quay. The east landing moved 4 m north, towards the museum; the west
+  landing is where it was. The line is `MARINA_HELIX` and `marinaHelixAt` in
+  `src/game/marina-helix.ts`; the deck, the piers, the steel tubes and the rail
+  all read it.
+- **The deck** is three level floors (the middle and a landing on each quay)
+  joined by two swings of six straight lengths each. The lengths overlap a
+  little at each joint so there is no gap on the outside of the bend.
+- **The rail** is the bridge's own, written out in `marina-routes.ts`, not the
+  one a floor gets by default. It follows the line on both sides and opens at
+  the four stair heads and the two pods. It stands a third of a metre outside
+  the walking width, on an edge beam.
+- **The pods** moved in to the straight middle, either side of the stair to the
+  Merlion terrace. That stair now ends a couple of metres short of the islet,
+  with the terrace to either side of it.
+- **The north-east corner of the bay is rounded**, a quarter circle 12 m in
+  radius (`MARINA_BASIN.corner`). The wall, the rail (`MARINA_CORNER_RAILS`),
+  the water and the boat limit all follow it.
+
+Where it departs from the drawing, and why:
+
+- The bow is shallower than drawn, and it eases into a straight landing at each
+  end. The landings carry stairs that run north and south along the quay, and
+  the stair to the terrace has to end on the terrace, which fixes how far south
+  the middle can go.
+- The bridge ends on the quay where it did, 5 m shorter each side than drawn:
+  the west quay has not moved.
+- Only the north-east corner is rounded. The north-west corner is where the
+  river comes in, and the north quay stays straight under the Esplanade steps.
+  The west side between the river mouth and the bowl is still a straight wall,
+  where the drawing carries the bowl's bulge north: the bridge's west landing,
+  Mouth Bridge and the river's last reach all stand against that wall.
+
+What to know when changing it:
+
+- A level length of deck that is not square to the axes is a `PlaceConnection`
+  with the same height at both ends. `withVerticalPlaces` gives such a
+  connection no rail when its ends touch another level connection, which is
+  every length of a swing, so the rail has to be authored.
+- Infantry step along one axis at a time. A rail hard against a slanted deck
+  edge catches the wide walker that `vertical-place-diagnostics.test.ts` sends
+  down each lane; that is why the rail is set back.
+- The schematic map still draws the north end of the bay as a rectangle.
 

@@ -1,5 +1,6 @@
 import type { VerticalPlace, PlaceConnection, PlaceFixture, PlaceFloor } from './vertical-places';
 import { MARINA_BRIDGE_PIERS } from './marina-water';
+import { MARINA_HELIX, marinaHelixAt } from './marina-helix';
 
 /**
  * Stairs here rise no steeper than 3 in 8: a wide walker stepping between a
@@ -14,38 +15,80 @@ const STAIR_RUN = 8 / 3;
  * not surveyed levels.
  */
 
-/** A footbridge over the bay's northern third, between the west quay and the museum side. */
-export const MARINA_HELIX = { z: -36, deck: 3.6, halfSpan: 55, width: 5, stairX: 52, stairWidth: 4, stairRun: 3.6 * STAIR_RUN };
-const helix = MARINA_HELIX, deckColor = '#b9b5a8', steel = '#8f999c';
+/** A footbridge over the bay's northern third, between the west quay and the museum side. Its line is marina-helix's. */
+export { MARINA_HELIX };
+const helix = MARINA_HELIX, deckColor = '#b9b5a8', steel = '#8f999c', railColor = '#506266';
+const landingZ = (side: number) => side < 0 ? helix.west : helix.east, podX = 8, ARM_CHORDS = 6;
+/** The swing from the middle out to each landing, as straight lengths of level deck. Each runs a little past its
+ * ends, so the lengths overlap on the outside of the bend and nobody steps into a gap. */
+const arms: PlaceConnection[] = [-1, 1].flatMap(side => Array.from({ length: ARM_CHORDS }, (_, i): PlaceConnection => {
+  const at = (n: number) => marinaHelixAt(side * (helix.flat + (helix.landing - helix.flat) * n / ARM_CHORDS));
+  const a = at(i), b = at(i + 1), length = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / length * .3, uz = (b.z - a.z) / length * .3;
+  return { id: `${side < 0 ? 'west' : 'east'}-arm-${i}`, width: helix.width, rails: false, color: deckColor,
+    from: { x: a.x - ux, y: helix.deck, z: a.z - uz }, to: { x: b.x + ux, y: helix.deck, z: b.z + uz } };
+}));
+/** The bridge's own balustrade, following its line on both sides. It opens at each stair head and where a pod joins. */
+function helixRails(): PlaceFixture[] {
+  // It stands a third of a metre outside the walking width, on an edge beam: round the swing a walker steps along
+  // one axis at a time, and a rail hard against the deck would catch a shoulder there.
+  const out: PlaceFixture[] = [], off = helix.width / 2 + .35, stair = [helix.stairX - helix.stairWidth / 2, helix.stairX + helix.stairWidth / 2];
+  const open: Record<string, number[][]> = {
+    '1': [[-stair[1], -stair[0]], stair, [-1.5, 1.5], [-podX - 3.5, -podX + 3.5], [podX - 3.5, podX + 3.5]],
+    '-1': [stair],
+  };
+  const stations = new Set<number>([-helix.halfSpan, helix.halfSpan, ...Object.values(open).flat(2)]);
+  for (let x = -helix.halfSpan + 2.5; x < helix.halfSpan; x += 2.5) if (![...stations].some(s => Math.abs(s - x) < .8)) stations.add(x);
+  const xs = [...stations].sort((a, b) => a - b);
+  const length = (a: { x: number; z: number }, b: { x: number; z: number }, post: boolean, beam = 0) => {
+    const dx = b.x - a.x, dz = b.z - a.z, run = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+    // One guard the height of the rail stops a walker; the bar and the post are what is seen.
+    out.push({ x, y: helix.deck + .565, z, width: .12, height: 1.13, depth: run, yaw, render: false });
+    out.push({ x, y: helix.deck + 1.08, z, width: .1, height: .1, depth: run + .06, yaw, color: railColor, solid: false });
+    if (beam) out.push({ x: x - dz / run * beam * .07, y: helix.deck - .13, z: z + dx / run * beam * .07, width: .64, height: .26, depth: run + .1, yaw, color: deckColor, solid: false });
+    out.push({ x: a.x, y: helix.deck + .54, z: a.z, width: .1, height: 1.08, depth: .1, color: railColor, solid: false });
+    if (post) out.push({ x: b.x, y: helix.deck + .54, z: b.z, width: .1, height: 1.08, depth: .1, color: railColor, solid: false });
+  };
+  for (const side of [-1, 1]) {
+    const edge = xs.map(x => { const p = marinaHelixAt(x); return { x: x - p.dz * side * off, z: p.z + p.dx * side * off }; });
+    const shut = (i: number) => i < xs.length - 1 && !open[side].some(([from, to]) => (xs[i] + xs[i + 1]) / 2 > from && (xs[i] + xs[i + 1]) / 2 < to);
+    for (let i = 0; i < xs.length - 1; i++) if (shut(i)) length(edge[i], edge[i + 1], !shut(i + 1), -side);
+  }
+  // Across each end of the deck.
+  for (const side of [-1, 1]) { const x = side * (helix.halfSpan + .06), z = landingZ(side); length({ x, z: z - off }, { x, z: z + off }, true); }
+  return out;
+}
 const helixBridge: VerticalPlace = {
   id: 'helix-bridge', name: 'Helix Bridge',
-  note: 'Raised crossing over the bay with two viewing pods; stairs climb to it from the quay on both shores, and one drops from the middle of the span to the Merlion terrace. The west landing has one stair, to the south: the river comes out north of it, and Mouth Bridge crosses that.',
+  note: 'Raised crossing that bows south over the bay, with two viewing pods; stairs climb to it from the quay on both shores, and one drops from the middle of the span to the Merlion terrace. The west landing has one stair, to the south: the river comes out north of it, and Mouth Bridge crosses that.',
   floors: [
-    // Five bays rather than one long floor: each bay carries its own route samples,
-    // so bots find the pod openings and stair heads along the span.
-    ...[-2, -1, 0, 1, 2].map((bay): PlaceFloor => ({ id: `span-${bay + 2}`, x: bay * helix.halfSpan * .4, z: helix.z, y: helix.deck, width: helix.halfSpan * .4, depth: helix.width, color: deckColor, supports: false })),
-    ...[-20, 20].map((x, i): PlaceFloor => ({ id: `pod-${i}`, x, z: helix.z + helix.width / 2 + 1.5, y: helix.deck, width: 7, depth: 3, color: deckColor, supports: false })),
+    // The straight middle, and a landing over each quay. The swing between them is `arms`.
+    { id: 'span', x: 0, z: helix.mid, y: helix.deck, width: helix.flat * 2, depth: helix.width, color: deckColor, supports: false, rails: false },
+    ...[-1, 1].map((side): PlaceFloor => ({ id: `${side < 0 ? 'west' : 'east'}-landing`, x: side * (helix.landing + helix.halfSpan) / 2, z: landingZ(side), y: helix.deck,
+      width: helix.halfSpan - helix.landing, depth: helix.width, color: deckColor, supports: false, rails: false })),
+    ...[-podX, podX].map((x, i): PlaceFloor => ({ id: `pod-${i}`, x, z: helix.mid + helix.width / 2 + 1.5, y: helix.deck, width: 7, depth: 3, color: deckColor, supports: false })),
   ],
   connections: [
+    ...arms,
     ...[-1, 1].flatMap(side => [-1, 1].filter(dir => side > 0 || dir > 0).map((dir): PlaceConnection => ({
       id: `${side < 0 ? 'west' : 'east'}-${dir < 0 ? 'north' : 'south'}-stair`, width: helix.stairWidth, stairs: true, color: '#aeb0aa',
-      from: { x: side * helix.stairX, y: helix.deck, z: helix.z + dir * helix.width / 2 },
-      to: { x: side * helix.stairX, y: 0, z: helix.z + dir * (helix.width / 2 + helix.stairRun) },
+      from: { x: side * helix.stairX, y: helix.deck, z: landingZ(side) + dir * helix.width / 2 },
+      to: { x: side * helix.stairX, y: 0, z: landingZ(side) + dir * (helix.width / 2 + helix.stairRun) },
     }))),
     // From the middle of the span down to the Merlion terrace (marina-water's north landing), so the islet is reached on foot.
-    { id: 'terrace-stair', width: 3, stairs: true, color: '#aeb0aa', from: { x: 0, y: helix.deck, z: helix.z + helix.width / 2 }, to: { x: 0, y: 0, z: helix.z + helix.width / 2 + helix.stairRun } },
+    { id: 'terrace-stair', width: 3, stairs: true, color: '#aeb0aa', from: { x: 0, y: helix.deck, z: helix.mid + helix.width / 2 }, to: { x: 0, y: 0, z: helix.mid + helix.width / 2 + helix.stairRun } },
   ],
   fixtures: [
     // Quay abutments and landing posts; the shore walk continues beneath the landing.
     ...[-1, 1].flatMap((side): PlaceFixture[] => [
-      { x: side * 49.3, y: (helix.deck - .26) / 2, z: helix.z, width: 1, height: helix.deck - .26, depth: helix.width, color: '#a9a69b' },
-      ...[-1, 1].map(end => ({ x: side * 54.6, y: (helix.deck - .26) / 2, z: helix.z + end * (helix.width / 2 - .3), width: .4, height: helix.deck - .26, depth: .4, color: steel })),
+      { x: side * 49.3, y: (helix.deck - .26) / 2, z: landingZ(side), width: 1, height: helix.deck - .26, depth: helix.width, color: '#a9a69b' },
+      ...[-1, 1].map(end => ({ x: side * 54.6, y: (helix.deck - .26) / 2, z: landingZ(side) + end * (helix.width / 2 - .3), width: .4, height: helix.deck - .26, depth: .4, color: steel })),
     ]),
     // Piers stand in the water; boats steer round them (see `canPaddle`).
     ...MARINA_BRIDGE_PIERS.map((p): PlaceFixture => ({ x: (p.minX + p.maxX) / 2, y: (helix.deck - .26 - 1.9) / 2, z: (p.minZ + p.maxZ) / 2,
       width: p.maxX - p.minX, height: helix.deck - .26 + 1.9, depth: p.maxZ - p.minZ, color: '#a9a69b' })),
     // Pod benches: low cover facing the bay.
-    ...[-20, 20].map((x): PlaceFixture => ({ x, y: helix.deck + .25, z: helix.z + helix.width / 2 + 2.2, width: 4, height: .5, depth: .6, color: '#766257' })),
+    ...[-podX, podX].map((x): PlaceFixture => ({ x, y: helix.deck + .25, z: helix.mid + helix.width / 2 + 2.2, width: 4, height: .5, depth: .6, color: '#766257' })),
+    ...helixRails(),
   ],
 };
 

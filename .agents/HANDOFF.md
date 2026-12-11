@@ -19758,3 +19758,24 @@ The owner said "Yes, build it" to the next stage after the west bank.
 - Still to build: bowed Helix and rounded north end, Esplanade Mall, centre tower, Marina Centre east, gardens
   without the road, the two squares as team spawns.
 - Checked with headless renders (SwiftShader); not played on a real GPU.
+
+## 2026-12-12: Marina Bay basin plan, stage 3 (bowed Helix Bridge, rounded north-east corner)
+
+The owner said "go ahead with stage 3".
+
+- `src/game/marina-helix.ts` (new, data only): `MARINA_HELIX` and `marinaHelixAt(x)`, the bridge's line. Straight
+  over the middle at z -32, west landing at -36 as before, east landing at -40. `MARINA_HELIX.z` is gone.
+- `marina-routes.ts`: the deck is a middle floor, two landing floors and twelve level diagonal connections
+  (`west-arm-N`, `east-arm-N`). Floors have `rails: false`; `helixRails()` writes the balustrade as fixtures, set
+  back .35 m on an edge beam. Pods are at x ±8. The terrace stair ends at z -19.9.
+- `marina-basin.ts`: `MARINA_BASIN.corner`, a 12 m quarter circle at the north-east. `inMarinaBasin` and
+  `marinaBasinPieces` follow it; `marina-water.ts` has `MARINA_CORNER_RAILS`; the wall is drawn in
+  `marina-bay-edge.ts` and the apron polygon in `marina-west-bank.ts` covers the filled corner.
+- `marina-scene.ts`: the tubes and hoops follow the line; the straight north and east walls and rails stop at the corner.
+- Not done from the drawing: the north-west corner (the river mouth is there), the north quay, and the west wall
+  between the mouth and the bowl are all still straight. The schematic map still shows a square north end.
+- Trap found: a rail hard against a slanted deck catches the wide walker in `vertical-place-diagnostics.test.ts`,
+  because movement steps one axis at a time. See `docs/MARINA-COMBAT.md`, "Bowed bridge".
+- Still to build: Esplanade Mall, centre tower, Marina Centre east, gardens without the road, the two squares as
+  team spawns.
+- Checked with headless renders (SwiftShader); not played on a real GPU.

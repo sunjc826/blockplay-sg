@@ -31,7 +31,7 @@ function land(): { north: PlanPoint[]; south: PlanPoint[] } {
   const r = MARINA_RIVER;
   return {
     north: [[r.westX, -210], [-44, -210], [-44, -54.3], [r.mouthX, -54.3], ...[...r.north].reverse()],
-    south: [...r.south, [r.mouthX, MARINA_BASIN.chord], ...MARINA_BASIN.rim, [48.3, MARINA_BASIN.chord], [48.3, -54.3], [53, -54.3], [53, 39.5], [-56.4, 39.5], [-56.4, 106], [r.westX, 106]],
+    south: [...r.south, [r.mouthX, MARINA_BASIN.chord], ...MARINA_BASIN.rim, [48.3, MARINA_BASIN.chord], ...offset([...MARINA_BASIN.corner].reverse(), .3).map((p, i, all): PlanPoint => i === 0 ? [48.3, MARINA_BASIN.corner[8][1]] : i === all.length - 1 ? [MARINA_BASIN.corner[0][0], -54.3] : p), [53, -54.3], [53, 39.5], [-56.4, 39.5], [-56.4, 106], [r.westX, 106]],
   };
 }
 const offset = (path: readonly PlanPoint[], by: number): PlanPoint[] => path.map((p, i) => {

@@ -9,6 +9,7 @@ import { overlapsObstacle } from './region-collision';
 import { canPaddle, MARINA_BRIDGE_PIERS } from './marina-water';
 import { MARINA_MAP_ROADS, MARINA_SPAWN } from './marina-scene';
 import { MARINA_ESPLANADE, MARINA_HELIX, MARINA_LAWN } from './marina-routes';
+import { marinaHelixAt, marinaHelixZ } from './marina-helix';
 import { MARINA_COMBAT_ANCHORS } from './marina-combat';
 import { MARINA_STAMPS } from '../data/region-stamps';
 import { getFpsDistrict } from './fps-districts';
@@ -33,28 +34,52 @@ function walk(from: Point, ...legs: { x: number; z: number }[]) {
   return state;
 }
 
-it('crosses the bay on the Helix Bridge from quay to quay, on foot', () => {
-  const h = MARINA_HELIX, foot = h.z + h.width / 2 + h.stairRun + 1;
-  const end = walk({ x: -h.stairX, y: 0, z: foot }, { x: -h.stairX, z: h.z }, { x: h.stairX, z: h.z }, { x: h.stairX, z: foot });
-  expect(end.x).toBeCloseTo(h.stairX, 1); expect(end.z).toBeCloseTo(foot, 1); expect(end.y).toBeCloseTo(0, 1);
-  const top = walk({ x: -h.stairX, y: 0, z: foot }, { x: -h.stairX, z: h.z }, { x: 0, z: h.z });
-  expect(top.y).toBeCloseTo(h.deck, 2);
-  // Both stairs at each landing work, and the shore walk continues under the landing.
-  const north = walk({ x: h.stairX, y: h.deck, z: h.z }, { x: h.stairX, z: h.z - h.width / 2 - h.stairRun - 1 });
+/** The bridge's centre line between two x values, as legs to walk. */
+const along = (from: number, to: number) => Array.from({ length: 12 }, (_, i) => { const p = marinaHelixAt(from + (to - from) * (i + 1) / 12); return { x: p.x, z: p.z }; });
+it('crosses the bay on the bowed Helix Bridge from quay to quay, on foot', () => {
+  const h = MARINA_HELIX, run = h.width / 2 + h.stairRun + 1, west = { x: -h.stairX, y: 0, z: h.west + run };
+  const end = walk(west, { x: -h.stairX, z: h.west }, ...along(-h.stairX, h.stairX), { x: h.stairX, z: h.east + run });
+  expect(end.x).toBeCloseTo(h.stairX, 1); expect(end.z).toBeCloseTo(h.east + run, 1); expect(end.y).toBeCloseTo(0, 1);
+  const top = walk(west, { x: -h.stairX, z: h.west }, ...along(-h.stairX, 0));
+  expect(top.y).toBeCloseTo(h.deck, 2); expect(top.z).toBeCloseTo(h.mid, 1);
+  // The bow is real: the middle is further south than either landing, and the east landing is further north than the west.
+  expect(h.mid).toBeGreaterThan(h.west + 3); expect(h.west).toBeGreaterThan(h.east + 3);
+  // Both stairs at the east landing work, and the shore walk continues under the landing.
+  const north = walk({ x: h.stairX, y: h.deck, z: h.east }, { x: h.stairX, z: h.east - run });
   expect(north.y).toBeCloseTo(0, 1);
-  const under = walk({ x: 55.5, y: 0, z: h.z + 6 }, { x: 55.5, z: h.z - 6 });
-  expect(under.z).toBeCloseTo(h.z - 6, 1); expect(under.y).toBeCloseTo(0, 2);
+  const under = walk({ x: 55.5, y: 0, z: h.east + 6 }, { x: 55.5, z: h.east - 6 });
+  expect(under.z).toBeCloseTo(h.east - 6, 1); expect(under.y).toBeCloseTo(0, 2);
+});
+
+it('rails the bowed deck all the way along, open only at the stairs and the pods', () => {
+  const h = MARINA_HELIX;
+  // Walking straight at either side of the deck, on the swing and on the straights, ends at the rail and still on the deck.
+  for (const x of [-50, -38, -27, -18, 0, 16, 25, 33, 41, 48]) for (const side of [-1, 1]) {
+    if (side > 0 && Math.abs(x) < 12) continue; // the terrace stair and the pods are on the south side of the middle
+    if (Math.abs(x) > h.stairX - 3 && (side > 0 || x > 0)) continue; // stair heads
+    const p = marinaHelixAt(x), out = walk({ x: p.x, y: h.deck, z: p.z }, { x: p.x - p.dz * side * 5, z: p.z + p.dx * side * 5 });
+    expect(out.y, `${x} ${side}`).toBeCloseTo(h.deck, 2);
+    expect(Math.hypot(out.x - p.x, out.z - p.z), `${x} ${side}`).toBeLessThan(h.width / 2);
+  }
+  // The ends are shut too.
+  for (const side of [-1, 1]) expect(Math.abs(walk({ x: side * 53, y: h.deck, z: side < 0 ? h.west : h.east }, { x: side * 58, z: side < 0 ? h.west : h.east }).x)).toBeLessThan(h.halfSpan);
+  // The stair to the Merlion terrace leaves from the middle of the south side.
+  const down = walk({ x: 0, y: h.deck, z: h.mid }, { x: 0, z: h.mid + h.width / 2 + h.stairRun + .05 });
+  expect(down.y).toBeCloseTo(0, 1);
 });
 
 it('gives bots the bridge as a route between the shores', () => {
-  const h = MARINA_HELIX, route = nav.route({ x: -h.stairX, y: 0, z: h.z + 13 }, { x: 20, y: h.deck, z: h.z + h.width / 2 + 1.5 });
+  const h = MARINA_HELIX, route = nav.route({ x: -h.stairX, y: 0, z: h.west + 13 }, { x: 8, y: h.deck, z: h.mid + h.width / 2 + 1.5 });
   expect(route.length).toBeGreaterThan(1);
   expect(route.at(-1)!.y).toBeCloseTo(h.deck);
+  // And all the way over: up one shore's stair, round the bow and down the other's.
+  const over = nav.route({ x: -h.stairX, y: 0, z: h.west + 13 }, { x: h.stairX, y: 0, z: h.east + 13 });
+  expect(over.length).toBeGreaterThan(3); expect(Math.max(...over.map(p => p.y))).toBeCloseTo(h.deck);
 });
 
 it('keeps boats off the bridge piers and lets them pass under the deck', () => {
-  for (const pier of MARINA_BRIDGE_PIERS) expect(canPaddle((pier.minX + pier.maxX) / 2, MARINA_HELIX.z, 0)).toBe(false);
-  for (const x of [-12, 0, 11, 44]) expect(canPaddle(x, MARINA_HELIX.z, 0), `${x}`).toBe(true);
+  for (const pier of MARINA_BRIDGE_PIERS) expect(canPaddle((pier.minX + pier.maxX) / 2, (pier.minZ + pier.maxZ) / 2, 0)).toBe(false);
+  for (const x of [-12, 11, 44]) expect(canPaddle(x, marinaHelixZ(x), 0), `${x}`).toBe(true);
 });
 
 it('climbs the Esplanade steps tier by tier, and is stopped by the planted blocks', () => {
@@ -125,13 +150,15 @@ it('leaves every road, spawn, stamp, range target and combat anchor on open grou
 it('walks the bridge deck at full speed in the player movement that knows about water', () => {
   const swim = createSwimmingMovement({ bounds: world.bounds, obstacles: world.obstacles, surfaces: getWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
   const h = MARINA_HELIX;
-  let state = { x: -20, y: h.deck, z: h.z, velocityY: 0 }, swimming = false;
-  // One second of 5 m/s walking in 60 frames, over open water all the way.
-  for (let i = 0; i < 60; i++) { const next = swim.move(state, 5 / 60, 0, 1 / 60); swimming ||= next.swimming; state = next; }
-  expect(state.x).toBeCloseTo(-15, 1); expect(state.y).toBeCloseTo(h.deck, 2); expect(swimming).toBe(false);
+  // One second of 5 m/s walking in 60 frames along the swing, over open water all the way.
+  const from = marinaHelixAt(-30);
+  let state = { x: from.x, y: h.deck, z: from.z, velocityY: 0 }, swimming = false;
+  for (let i = 0; i < 60; i++) { const at = marinaHelixAt(state.x), next = swim.move(state, at.dx * 5 / 60, at.dz * 5 / 60, 1 / 60); swimming ||= next.swimming; state = next; }
+  expect(Math.hypot(state.x - from.x, state.z - from.z)).toBeCloseTo(5, 0); expect(state.y).toBeCloseTo(h.deck, 2); expect(swimming).toBe(false);
+  expect(Math.abs(state.z - marinaHelixZ(state.x))).toBeLessThan(.3);
   // Jumping the rail still ends in the bay.
-  // Off to one side of the stair that drops to the Merlion terrace.
-  let fall = { x: 8, y: h.deck + 1.3, z: h.z + h.width / 2 + .8, velocityY: 0 }, wet = false;
+  const edge = marinaHelixAt(24);
+  let fall = { x: edge.x, y: h.deck + 1.3, z: edge.z + h.width / 2 + .8, velocityY: 0 }, wet = false;
   for (let i = 0; i < 120 && !wet; i++) { const next = swim.move(fall, 0, .02, 1 / 60); wet = next.swimming; fall = next; }
   expect(wet).toBe(true);
 });

@@ -83,9 +83,14 @@ stands; **Both** shows what is still to come.
   The shape is `src/game/marina-basin.ts`, the builder
   `src/game/marina-bay-edge.ts`; `docs/MARINA-COMBAT.md`, "Bay edge", lists the
   departures.
-- **Not built yet:** the bowed Helix Bridge and the rounded north end that goes
-  with it, the Esplanade Mall and the centre tower, Marina Centre's east block,
-  the gardens without their road, and the two team squares as spawns.
+- **Built: the bowed Helix Bridge and the rounded north-east corner.** The
+  bridge swings south over the middle of the bay and lands further north on the
+  museum side; the bay's north-east corner is a quarter circle. The line is
+  `src/game/marina-helix.ts`; `docs/MARINA-COMBAT.md`, "Bowed bridge", lists the
+  departures, the main one being that the rest of the north end stays straight.
+- **Not built yet:** the Esplanade Mall and the centre tower, Marina Centre's
+  east block, the gardens without their road, and the two team squares as
+  spawns.
 
 ## Drawing a plan
 

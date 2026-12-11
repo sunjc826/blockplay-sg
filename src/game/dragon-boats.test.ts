@@ -42,11 +42,11 @@ describe('Marina campsite and dragon boats',()=>{
   it('has continuous dry decks and three accessible landings surrounded by blocked water',()=>{
     const {world,movement}=worldSetup();try{
       for(const d of MARINA_CAMP_DECKS){const x=d.id==='camp'||d.id==='north-landing'?3:(d.minX+d.maxX)/2,z=(d.minZ+d.maxZ)/2;expect(movement.supportHeight(x,z,.1)).toBe(0);}
-      for(const [x,z] of [[0,-4],[0,-20],[8,-12],[-20.5,30.8],[20.5,-54.8]])expect(movement.canOccupy(x,0,z,.38,1.8)).toBe(true);
+      for(const [x,z] of [[0,-4],[0,-19],[3,-24],[8,-12],[-20.5,30.8],[20.5,-54.8]])expect(movement.canOccupy(x,0,z,.38,1.8)).toBe(true);
       for(const [x,z] of [[-30,-12],[0,12],[30,-30]])expect(movement.supportHeight(x,z,.35)).toBeNull();
       expect(world.scene.userData.marinaCamp).toMatchObject({landmark:'Merlion',radius:6});
       // Each landing has a continuous route through the camp, away from the cover.
-      for(const [start,dx,dz] of [[{x:0,y:0,z:-4,velocityY:0},0,-5],[{x:0,y:0,z:-20,velocityY:0},0,5],[{x:8,y:0,z:-12,velocityY:0},-5,0]] as const){
+      for(const [start,dx,dz] of [[{x:0,y:0,z:-4,velocityY:0},0,-5],[{x:0,y:0,z:-19,velocityY:0},0,4],[{x:8,y:0,z:-12,velocityY:0},-5,0]] as const){
         const end=movement.move(start,dx,dz,1);expect(end.x).toBeCloseTo(start.x+dx);expect(end.z).toBeCloseTo(start.z+dz);
       }
     }finally{world.dispose();}

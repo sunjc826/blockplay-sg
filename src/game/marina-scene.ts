@@ -20,6 +20,7 @@ import { MARINA_GARDEN_PAVILIONS, MARINA_GARDEN_WALLS, MARINA_GARDEN_KIOSKS } fr
 import { buildMarinaCamp } from './marina-camp';
 import { marinaWaterObstacles, MARINA_CAMP_COVER, MARINA_ISLET } from './marina-water';
 import { MARINA_HELIX, MARINA_ESPLANADE, MARINA_LAWN } from './marina-routes';
+import { marinaHelixAt } from './marina-helix';
 import { MARINA_LOOK } from './district-look';
 import { captureFoliageDrift, registerFoliageDrift } from './ambient-drift';
 import { BAND, BAY, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
@@ -145,7 +146,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const curvedMembersWorld: THREE.BufferGeometry[] = [], forecourt = mat('#9c9d97');
   // Ground and the sand apron are laid round the basin rather than across it,
   // so looking down into the bay shows its bed and walls, not a lawn.
-  const bay = AUTHORED_BAY, bayW = bay.maxX - bay.minX, bayX = (bay.minX + bay.maxX) / 2;
+  const bay = AUTHORED_BAY;
   const grass = mat('#687d4e');
   // West of the bay the ground is the paved city laid by marina-west-bank, with the river cut through it,
   // so the lawn and the sand apron stop at its edge (world x -44 north of the bay).
@@ -169,7 +170,9 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const mouth = { north: MARINA_RIVER.mouth.north / S, south: MARINA_RIVER.mouth.south / S };
   // The straight walls are the square north end only; the bowl's wall follows its rim (marina-bay-edge).
   const chord = MARINA_BASIN.chord / S;
-  for (const [x, z, w, d] of [[bayX, bay.minZ - 0.25, bayW + 1, 0.5], [bay.maxX + 0.25, (bay.minZ + chord) / 2, 0.5, chord - bay.minZ],
+  // The north and east walls stop where the rounded north-east corner starts; its wall is marina-bay-edge's too.
+  const cornerX = MARINA_BASIN.corner[0][0] / S, cornerZ = MARINA_BASIN.corner[8][1] / S;
+  for (const [x, z, w, d] of [[(bay.minX - .5 + cornerX) / 2, bay.minZ - 0.25, cornerX - bay.minX + .5, 0.5], [bay.maxX + 0.25, (cornerZ + chord) / 2, 0.5, chord - cornerZ],
     [bay.minX - 0.25, (bay.minZ + mouth.north) / 2, 0.5, mouth.north - bay.minZ], [bay.minX - 0.25, (mouth.south + chord) / 2, 0.5, chord - mouth.south]])
     box(x, bay.bed / 2, z, w, -bay.bed, d, quay);
   // Enough vertices for the slow swell to move the plane; the chop and the
@@ -772,20 +775,23 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   for (const [turns, radius, thickness] of [[7, 1, .1], [-7, .93, .07]]) for (const phase of [0, Math.PI]) {
     const points: THREE.Vector3[] = [];
     for (let i = 0; i <= 168; i++) {
-      const t = i / 168, theta = t * Math.PI * 2 * turns + phase;
-      points.push(new THREE.Vector3((t * 2 - 1) * (hx.halfSpan - .4), hx.deck + 1.5 + Math.sin(theta) * 2.7 * radius, hx.z + Math.cos(theta) * 3.3 * radius));
+      // The tubes wind round the bridge's own line, bow and all.
+      const t = i / 168, theta = t * Math.PI * 2 * turns + phase, at = marinaHelixAt((t * 2 - 1) * (hx.halfSpan - .4)), out = Math.cos(theta) * 3.3 * radius;
+      points.push(new THREE.Vector3(at.x - at.dz * out, hx.deck + 1.5 + Math.sin(theta) * 2.7 * radius, at.z + at.dx * out));
     }
     curvedMembersWorld.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 336, thickness, 5, false));
   }
   const helixTubes = mergeGeometries(curvedMembersWorld); curvedMembersWorld.forEach(g => g.dispose());
   if (helixTubes) { const mesh = new THREE.Mesh(geo(helixTubes), helixSteel); mesh.name = 'marina-helix-bridge'; mesh.castShadow = true; scene.add(mesh); }
   // Hoops tie the tubes to the deck edge every 5.5 m and light the walk at night.
-  for (let x = -hx.halfSpan + 2.75; x < hx.halfSpan; x += 5.5) for (const side of [-1, 1])
-    box(x, hx.deck + 1.75, hx.z + side * (hx.width / 2 + .16), .1, 3.5, .1, helixSteel);
+  for (let x = -hx.halfSpan + 2.75; x < hx.halfSpan; x += 5.5) for (const side of [-1, 1]) {
+    const at = marinaHelixAt(x), out = side * (hx.width / 2 + .55);
+    box(at.x - at.dz * out, hx.deck + 1.75, at.z + at.dx * out, .1, 3.5, .1, helixSteel);
+  }
   // Paved landings where the stairs meet each quay.
   // The west one stops at the river mouth, which is why that landing has no north stair (marina-routes).
-  box(hx.stairX, .05, hx.z, 6.4, .1, hx.width + 2 * hx.stairRun + 3, forecourt);
-  box(-hx.stairX, .05, hx.z + hx.stairRun / 2 + .5, 6.4, .1, hx.width + hx.stairRun + 2, forecourt);
+  box(hx.stairX, .05, hx.east, 6.4, .1, hx.width + 2 * hx.stairRun + 3, forecourt);
+  box(-hx.stairX, .05, hx.west + hx.stairRun / 2 + .5, 6.4, .1, hx.width + hx.stairRun + 2, forecourt);
 
   // Esplanade forecourt: a paved plaza at the road, planting on the blocks that
   // split the steps, and lamp standards on the concourse edge.
@@ -835,8 +841,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   const railStart = scene.children.length;
   const railRuns: [number, number, number, 'x' | 'z'][] = [
-    [-48.3, 19, -54.35, 'x'], [22, 48.3, -54.35, 'x'],
-    [-54.3, MARINA_RIVER.mouth.north - .2, -48.35, 'z'], [MARINA_RIVER.mouth.south + .2, MARINA_BASIN.chord, -48.35, 'z'], [-54.3, MARINA_BASIN.chord, 48.35, 'z'],
+    [-48.3, 19, -54.35, 'x'], [22, MARINA_BASIN.corner[0][0], -54.35, 'x'],
+    [-54.3, MARINA_RIVER.mouth.north - .2, -48.35, 'z'], [MARINA_RIVER.mouth.south + .2, MARINA_BASIN.chord, -48.35, 'z'], [MARINA_BASIN.corner[8][1], MARINA_BASIN.chord, 48.35, 'z'],
   ];
   // The bay rail keeps its compacted 0.7 m height (1.16 authored), so it stays
   // below crouching eye height and leaves the bayfront's cover and sightlines as they were.

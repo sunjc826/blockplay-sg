@@ -7,7 +7,7 @@ import type { PlanPoint } from './level-plan';
 import { MARINA_BASIN, marinaRimX, marinaRimZ } from './marina-basin';
 import { MARINA_LAYOUT_SCALE } from './marina-layout';
 import { MARINA_LAWN } from './marina-routes';
-import { MARINA_RIM_RAILS } from './marina-water';
+import { MARINA_CORNER_RAILS, MARINA_RIM_RAILS } from './marina-water';
 import { MARINA_STAMPS } from '../data/region-stamps.ts';
 import { getWorldZone } from './world-zones';
 import type { WestBankKit } from './marina-west-bank';
@@ -37,6 +37,12 @@ export function buildMarinaBayEdge(k: WestBankKit, t: BayEdgeTools) {
     const a = rim[i - 1], b = rim[i];
     t.face(m.quay, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], bed, b[1]], [a[0], bed, a[1]], [b[1] - a[1], 0, a[0] - b[0]]);
   }
+  // The rounded north-east corner has the same wall. Its quay is plain paving, like the straight quays it joins.
+  const corner = MARINA_BASIN.corner;
+  for (let i = 1; i < corner.length; i++) {
+    const a = corner[i - 1], b = corner[i];
+    t.face(m.quay, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], bed, b[1]], [a[0], bed, a[1]], [a[1] - b[1], 0, b[0] - a[0]]);
+  }
   // Coping, a timber boardwalk, a line of setts and a strip of slabs, all following the rim.
   t.band(m.cream, t.offset(rim, .2), .5, .14, .17);
   // All three lie within a few centimetres of the paving: the range's stands are on the boardwalk, and the ground
@@ -47,13 +53,13 @@ export function buildMarinaBayEdge(k: WestBankKit, t: BayEdgeTools) {
 
   // The rail keeps the bay's 0.7 m height, with its opening at the south jetty.
   const railHeight = snap(1.16 * MARINA_LAYOUT_SCALE), rails: THREE.Mesh[] = [];
-  MARINA_RIM_RAILS.forEach(([a, b], i) => {
+  for (const run of [MARINA_RIM_RAILS, MARINA_CORNER_RAILS]) run.forEach(([a, b], i) => {
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
     for (const y of [railHeight - 3 * DETAIL + DETAIL / 2, railHeight - DETAIL / 2]) rails.push(t.turned(x, y, z, RAIL.rail, DETAIL, length + .04, yaw, m.steel));
     const posts = Math.max(1, Math.round(length / RAIL.spacing));
     for (let n = 0; n < posts; n++) rails.push(k.box(a[0] + dx * n / posts, railHeight / 2, a[1] + dz * n / posts, RAIL.post, railHeight, RAIL.post, m.steel));
     // A closing post where the next length does not carry on from this one: at the jetty and at the far end.
-    const next = MARINA_RIM_RAILS[i + 1];
+    const next = run[i + 1];
     if (!next || Math.hypot(next[0][0] - b[0], next[0][1] - b[1]) > .01) rails.push(k.box(b[0], railHeight / 2, b[1], RAIL.post, railHeight, RAIL.post, m.steel));
   });
   for (const rail of rails) rail.userData.rainContact = 'rail';

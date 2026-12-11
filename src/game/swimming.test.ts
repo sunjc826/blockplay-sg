@@ -37,10 +37,12 @@ describe('Marina swimming and Merlion islet',()=>{
   // Round the bowl the rail follows the rim, so the stop is measured from the rim there.
   const south=marinaRimZ(0),west=marinaRimX(0,-1),east=marinaRimX(0,1);
   expect(walk(0,south+1.8,0,-.2).z).toBeGreaterThanOrEqual(south+.74);expect(walk(0,south+1.8,0,-.2).z).toBeLessThan(south+.95);
-  expect(walk(40,-57,0,.2).z).toBeLessThanOrEqual(-54.76);expect(walk(40,-57,0,.2).z).toBeGreaterThan(-54.9);
+  expect(walk(30,-57,0,.2).z).toBeLessThanOrEqual(-54.76);expect(walk(30,-57,0,.2).z).toBeGreaterThan(-54.9);
+  // The north-east corner is rounded, and its rail stops a walker short of the old square corner.
+  expect(walk(46,-57,0,.2).z).toBeLessThan(-49.5);expect(walk(52,-50,-.2,0).x).toBeGreaterThan(44.5);
   expect(walk(west-1.8,0,.2,0).x).toBeLessThanOrEqual(west-.74);expect(walk(west-1.8,0,.2,0).x).toBeGreaterThan(west-1);
   expect(walk(east+1.8,0,-.2,0).x).toBeGreaterThanOrEqual(east+.74);expect(walk(east+1.8,0,-.2,0).x).toBeLessThan(east+1);
-  // The square north end keeps its straight rails.
+  // The north end keeps its straight rails.
   expect(walk(-51,-20,.2,0).x).toBeLessThanOrEqual(-48.76);expect(walk(-51,-20,.2,0).x).toBeGreaterThan(-48.9);
   expect(walk(0,south+1.8,0,-.2,7.6).z).toBeGreaterThan(south+.7);
   expect(walk(-20.5,33,0,-.2).z).toBeLessThan(25);
@@ -74,7 +76,7 @@ describe('Marina swimming and Merlion islet',()=>{
   hostGo(a,-24,24);expect(actor(a).swimming).toBe(true);expect(validArenaSnapshot(a.snapshot(),environment)).toBe(true);
   const before={...actor(a)};a.step(.05);for(let i=0;i<20;i++)a.setInput('p',{...actor(a),x:100,z:24,y:80,playing:true});expect(Math.hypot(actor(a).x-before.x,actor(a).z-before.z)).toBeLessThanOrEqual(SWIMMING.speed*.05+.001);expect(actor(a).y).toBe(SWIMMING.eyeHeight);
   hostGo(a,-24,2);hostGo(a,0,2);hostGo(a,0,-3.6);expect(actor(a).swimming).toBeUndefined();
-  hostGo(a,0,-7);hostGo(a,2.25,-7);hostGo(a,2.25,-17);hostGo(a,0,-17);hostGo(a,0,-21);hostGo(a,-3.4,-21);hostGo(a,-8,-21);expect(actor(a).swimming).toBe(true);
+  hostGo(a,0,-7);hostGo(a,2.25,-7);hostGo(a,2.25,-17);hostGo(a,0,-17);hostGo(a,0,-19);hostGo(a,-3,-19);hostGo(a,-3.4,-21);hostGo(a,-8,-21);expect(actor(a).swimming).toBe(true);
   // Round the north end of the Merlion terrace, under the bridge.
   hostGo(a,-8,-33);hostGo(a,24,-33);hostGo(a,24,-48);hostGo(a,21.4,-48);expect(actor(a).swimming).toBeUndefined();expect(actor(a).y).toBe(1.75);expect(validArenaSnapshot(a.snapshot(),environment)).toBe(true);
  }finally{world.dispose();}});
