@@ -179,8 +179,15 @@ posted this way before any geometry changes.
   each end).
 - **Tones**: *as built* (blue) describes the level as it is, *problem* (red)
   says something is wrong with it, *proposal* (green) puts a change up for a
-  decision. The chips above the map hide and show each tone; a selected thread
-  stays visible.
+  decision.
+- **The legend above the map** accounts for every thread in the session, so its
+  numbers add up to the Conversations count: so many *not on the map*, so many
+  *pins*, so many drawn in each tone. The pin and tone chips hide and show
+  their threads on the map and in the list; a selected thread stays visible.
+- **Not on the map**: a thread whose level is `Whole district` or begins
+  `Plan view` is about the district or a plan sheet, not a spot. It gets no pin
+  (`threadMark` in `src/game/level-review.ts`), and heads the list under
+  *About the whole map*, with a dashed ring where the others have a number chip.
 - **Draw**: pin a comment as usual, then **＋ Add a point** in the form and
   place the next point; repeat. **Undo last point** removes one. With two or
   more points choose what it is drawn as and what it shows. Points placed in

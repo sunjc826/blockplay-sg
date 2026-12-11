@@ -19661,3 +19661,15 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
   `pnpm build`, and `scripts/debug-workspace-smoke.mjs` (selectors updated, but a Chrome with a debugging port
   raised a macOS prompt here).
 - Suggested, not built: a compact FPS setup card in this shell, equipment as a table, the map hint as a popover.
+
+## 2026-12-11: The review legend accounts for every thread
+
+- Owner was confused by "Proposal · 5" above a list of 10. The pill counted green drawings only; the other five
+  threads (the read-me and the four plan sheets) were pins stacked on one placeholder spot in the bay.
+- Now the row above the map reads as a sum ("10 threads: 5 not on the map, 5 proposals drawn"), threads about the
+  whole district or a plan sheet get no pin, and the list has two groups, *About the whole map* and *Marked on the
+  map*. Each row carries its mark (dashed ring, gold dot, coloured bar) and drops the "DISCUSSION · open" line.
+  `threadMark` in `src/game/level-review.ts` decides, from the anchor's level text (`Whole district`, `Plan view…`).
+- Not changed: thread numbers still count across all sessions (27 to 36 in this one), and a drawing's pin is still
+  gold beside its coloured shape.
+- Checked: `pnpm test`, `pnpm typecheck`, and the Marina Bay board loaded from the cloud copy in headless Chromium.

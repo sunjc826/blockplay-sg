@@ -57,4 +57,4 @@
 .app-shell.debug-shell:not(.debug-focus) .workspace{grid-template-columns:var(--debug-nav,208px) minmax(0,1fr)}
 /* The session picker and the drawing chips sit on one line each, with the label beside the list. */
 .debug-shell .lr-map-column .lr-session{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:11px;white-space:nowrap}.debug-shell .lr-map-column .lr-session select{flex:1;min-width:0;min-height:32px;padding:4px 8px}
-.debug-shell .lr-map-column .lr-tones{margin:0 0 6px}.debug-shell .lr-map-column .lr-tones button{min-height:28px;padding:3px 10px;font-size:11px}
+.debug-shell .lr-map-column .lr-tones{margin:0 0 6px}.debug-shell .lr-map-column .lr-tones button{min-height:26px;padding:2px 10px;font-size:11px}

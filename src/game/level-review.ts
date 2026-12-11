@@ -151,3 +151,12 @@ export function reviewPoint(x: number, z: number, bounds: MapBounds) {
 export function reviewBrief(document: ReviewDocument, target: string) {
   return [`Design review: ${target}`, 'Please reply by thread ID. Explain intent, tradeoffs and how to verify each proposal. Add events; preserve existing IDs and coordinates. Resolve only after the designer reviews the change.', ...document.threads.filter(t => (t.asset ?? t.district) === target).map(t => `\n[${t.id}] ${t.title} (${threadStatus(t)})\n${t.kind} · x=${t.anchor.x}, z=${t.anchor.z}${t.anchor.surface ? ` · y=${t.anchor.surface.y} · mesh path ${t.anchor.surface.meshPath.join("/")} · view ${JSON.stringify(t.anchor.surface.view)}` : ""}${t.anchor.space ? ` · y=${t.anchor.space.y} (placed on the 3D scene) · view ${JSON.stringify(t.anchor.space.view)}` : ""}${t.anchor.shape ? ` · ${t.anchor.shape.tone} ${t.anchor.shape.kind} through ${t.anchor.shape.points.map(p => `(${p.x}, ${p.z}${p.y === undefined ? '' : `, y=${p.y}`})`).join(' ')}` : ""} · ${t.anchor.level} · ${t.mapRevision}\n${sortEvents(t.events).map(e => `${e.author === 'ai' ? 'AI developer' : 'Designer'} · ${e.at}${e.status ? ` · ${e.status}` : ''}${e.verdict ? ` · verdict: ${e.verdict}` : ''}\n${e.body}`).join('\n\n')}`)].join('\n');
 }
+
+/**
+ * How a thread is marked on the map: a drawing of one of three tones, a pin, or nothing. A thread about the whole
+ * district or about a plan sheet carries a placeholder anchor, and a pin drawn there would only stack on its
+ * neighbours and suggest a place nobody meant.
+ */
+export type ReviewMark = ReviewShapeTone | 'pin' | 'general';
+export const threadMark = (thread: ReviewThread): ReviewMark =>
+  thread.anchor.shape ? thread.anchor.shape.tone : !thread.asset && !thread.anchor.space && /^(whole district|plan view)\b/i.test(thread.anchor.level) ? 'general' : 'pin';

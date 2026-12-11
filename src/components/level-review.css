@@ -47,3 +47,11 @@
 .lr-plan-marker{r:calc(var(--lr-u,1) * 6px);stroke:#fff;stroke-width:calc(var(--lr-u,1) * 2px);pointer-events:auto}
 .lr-built-key i.plan-new{background:#9a9ea6;border-color:#5d6168}.lr-built-key i.plan-kept{background:#6f7c8f;border-color:#3f4958}.lr-built-key i.plan-today{background:none;border:1.5px dashed #c2571a}
 .lr-show-switch{display:inline-flex;gap:3px;margin-left:10px;padding-left:10px;border-left:1px solid var(--lr-border)}
+/* One mark per thread, drawn the same in the legend, on the map and in the list: a gold dot is a pin, a coloured bar is a drawing, a dashed ring has no place. The legend's counts add up to the thread count. */
+.lr-mark{display:inline-block;flex:none;width:14px;height:6px;border-radius:3px;vertical-align:middle}.lr-mark.proposal{background:#1f9d57}.lr-mark.problem{background:#cf3f2c}.lr-mark.existing{background:#2c6fbb}
+.lr-mark.pin{width:10px;height:10px;border-radius:50%;background:#ffce74;border:1.5px solid #65491f}.lr-mark.general{width:10px;height:10px;border-radius:50%;border:1.5px dashed #7d8f83}
+.lr-tones{align-items:center}.lr-tones-label{font-size:11px;font-weight:700;margin-right:2px;white-space:nowrap}.lr-tones button,.lr-tone-off{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.lr-tone-off{font-size:11px;color:var(--lr-muted);padding:3px 4px;cursor:help}
+.lr-list-group{display:flex;align-items:baseline;gap:6px;margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.2px;color:#3f5a4c}.lr-list-group span{font-weight:500;color:var(--lr-muted)}.lr-filters+.lr-list-group{margin-top:4px}
+.lr-number.general{background:none;border:1.5px dashed #7d8f83;color:#4d6a5c}
+.lr-thread-list small.lr-thread-tags{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;font-size:10px}.lr-tag{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
