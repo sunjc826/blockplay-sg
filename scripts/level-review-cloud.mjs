@@ -1,5 +1,5 @@
 // Private development client. Never logs or places the access key in command arguments.
-// node --experimental-strip-types scripts/level-review-cloud.mjs init|pull|push|reply|link|grant
+// node --experimental-strip-types scripts/level-review-cloud.mjs init|pull|push|reply|link|grant|revision
 import fs from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { register } from 'node:module';
@@ -22,6 +22,28 @@ async function call(document) {
   if (!response.ok) throw new Error(`Cloud review ${response.status}: ${result.error || 'Request failed'}`);
   return { ...result, document: parseReview(JSON.stringify(result.document)) };
 }
+/** Today's flat map of a district and the key that names this version of the level; see src/game/level-snapshot.ts. */
+async function today(district) {
+  const [{ getRegion }, { builtMapFeatures }, { encodeLevel, snapshotKey }, { mapRevision }] = await Promise.all([import('../src/game/regions.ts'), import('../src/game/built-map.ts'), import('../src/game/level-snapshot.ts'), import('../src/game/level-review.ts')]);
+  const region = getRegion(district), world = region.build(), features = builtMapFeatures(world.obstacles); world.dispose?.();
+  const snapshot = encodeLevel(region, features, mapRevision(region), new Date().toISOString());
+  return { key: snapshotKey(snapshot), snapshot };
+}
+/** New level threads are stamped with today's level, and the board is given that level's map if it has none.
+ * A thread already on the board is left as it is: its header cannot change. */
+async function stamped(document) {
+  if (process.argv.includes('--assets') || !document.threads.length) return document;
+  const board = (await call()).document, known = new Set(board.threads.map(t => t.id)), maps = { ...document.maps };
+  const threads = [...document.threads];
+  for (const district of new Set(threads.map(t => t.district))) {
+    const fresh = threads.filter(t => t.district === district && !known.has(t.id)); if (!fresh.length) continue;
+    const { key, snapshot } = await today(district); let count = 0;
+    for (const thread of fresh) if (thread.mapRevision === snapshot.schematic) { threads[threads.indexOf(thread)] = { ...thread, mapRevision: key }; count++; }
+    if (!board.maps?.[key] && fresh.some(t => t.mapRevision === key || t.mapRevision === snapshot.schematic)) maps[key] = snapshot;
+    console.log(`${district}: ${count} new ${count === 1 ? 'thread' : 'threads'} stamped ${key}${maps[key] ? ', map kept' : ''}.`);
+  }
+  return parseReview(JSON.stringify({ ...document, threads, ...(Object.keys(maps).length ? { maps } : {}) }));
+}
 async function write(path, text) { await fs.mkdir(new URL('.cache/', root), { recursive: true }); await fs.writeFile(path, text, { mode: 0o600 }); }
 try {
   if (command === 'init') {
@@ -32,7 +54,10 @@ try {
     await write(path, JSON.stringify(result.document, null, 2)); console.log(`Fetched ${result.document.threads.length} threads at revision ${result.revision}.`);
   } else if (command === 'push') {
     if (!flag('file')) throw new Error('Use push --file review.json');
-    const result = await call(parseReview(await fs.readFile(flag('file'), 'utf8'))); console.log(`Merged review at revision ${result.revision}.`);
+    const result = await call(await stamped(parseReview(await fs.readFile(flag('file'), 'utf8')))); console.log(`Merged review at revision ${result.revision}.`);
+  } else if (command === 'revision') {
+    if (!flag('district')) throw new Error('Use revision --district marina-bay');
+    const level = await today(flag('district')); console.log(`${level.key} (${level.snapshot.features.length} footprints; older fingerprint ${level.snapshot.schematic})`);
   } else if (command === 'reply') {
     if (!flag('thread') || !flag('body-file')) throw new Error('Use reply --thread ID --body-file text.txt [--id unique-receipt-id]');
     const result = await call(), thread = result.document.threads.find(t => t.id === flag('thread'));

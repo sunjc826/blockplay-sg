@@ -221,6 +221,43 @@ history is lost.
 
 ## Review sessions
 
+### When the level changes
+
+A thread's coordinates are fixed, so after a rebuild an old pin can sit in water
+or inside a new building. The board deals with that in three ways.
+
+- **Each thread names the version of the level it was written on.** A new
+  thread's `mapRevision` is a `level-…` key: a fingerprint of the district's
+  bounds, roads and every collision footprint the flat map draws, to the
+  decimetre (`src/game/level-snapshot.ts`). Moving one building changes it.
+- **The board keeps that version's flat map.** `maps` in the review document
+  holds one top-down snapshot per version that has threads: 5 to 15 KB each
+  (Queenstown 63 KB) against the 2 MB limit, at most 60, and the least useful
+  give way before a thread would be refused. Only the flat map is kept, never
+  the 3D scene, and not the hand-drawn decor.
+- **An older session says so.** Its entry in the session list ends "earlier
+  level", an amber strip above the map says how many of its threads have a
+  change within 25 m, the changes are ringed, and its pins are faded on today's
+  map. **Map then / Map now** on the strip swaps the ground under the review for
+  the one it was written on. A thread's row says *Level changed here* or
+  *Earlier level*. The 3D layout always shows today.
+
+Threads from before this (their `mapRevision` begins `schematic-`) carry the
+older fingerprint of bounds, roads, decor and stamps only. The first time such
+a district is opened the board keeps today's map for them, on the assumption
+that it is still the map they describe; that cannot be checked. If the older
+fingerprint has already changed, they are marked as an earlier level with no
+map from then.
+
+`docs/level-reviews/level-maps.json` ships maps with the app for levels that
+were rebuilt before the board kept its own. It holds Marina Bay as it stood on
+10 December 2026, before the basin rebuild, taken from the last commit without
+it; the 34 threads written on that level read over it.
+
+Posting from a script: `push` stamps each new level thread with today's key and
+adds the map if the board lacks it. `revision --district marina-bay` prints the
+key. Both build the district in Node, about a second.
+
 A district that has been reviewed more than once shows a **Review session**
 list above the map (and above the thread list on a small screen). One session
 is shown at a time, on the schematic, in the 3D layout and in the thread list;
@@ -315,9 +352,8 @@ The same schema powers local storage, imports, the API and the CLI.
   decisions remain in history if reviewers disagree; append a new decision to
   reconcile. Client event timestamps are preserved for offline/idempotent merging;
   server `updatedAt` records acceptance, not event authorship. Device clocks matter.
-- `mapRevision` fingerprints schematic bounds, roads, decor and landmarks. A
-  mismatch requests verification; it does not detect all collision, props,
-  vertical geometry or gameplay changes. Pins never move automatically.
+- Pins never move automatically. What the board does when the level changes
+  is described under "When the level changes" below.
 - Malformed saved browser data is not overwritten. Download its raw saved backup
   before repairing it. Export still saves the loaded, valid state.
 

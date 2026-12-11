@@ -19673,3 +19673,27 @@ Owner: every pass on a district was drawn on one map (Marina Bay had the 11 Nov 
 - Not changed: thread numbers still count across all sessions (27 to 36 in this one), and a drawing's pin is still
   gold beside its coloured shape.
 - Checked: `pnpm test`, `pnpm typecheck`, and the Marina Bay board loaded from the cloud copy in headless Chromium.
+
+## 2026-12-11: The review board knows when the level has changed
+
+- Owner asked what happens to a review set when the level changes, and agreed to: a fingerprint that covers the
+  buildings, staleness shown per session, and the flat map kept with the review. Detail in `docs/LEVEL-REVIEW.md`,
+  "When the level changes".
+- `src/game/level-snapshot.ts`: a district's flat map as integers (bounds, roads, footprints), its `level-…` key,
+  a tolerant comparison that returns where two versions differ. The review document gained an optional `maps`
+  (key to snapshot); `parseReview` validates it, `mergeReviews` unions it and sheds snapshots before threads if the
+  board nears 2 MB. Measured 5 to 15 KB per district, Queenstown 63 KB.
+- `LevelReview.tsx`: new threads carry the key; a district's first open keeps today's map for its older threads;
+  a session written on an earlier level gets a tag in the picker, an amber strip with **Map now / Map then**, rings
+  where the level differs, faded pins, and a tag on each row. `useBuiltMap` now runs for the 3D layout too.
+- `scripts/level-review-cloud.mjs`: `push` stamps new threads and adds the map; `revision --district` prints the key.
+- Node and headless Chromium give the same key for Marina Bay. Not checked on Safari; the comparison allows 2 dm so
+  a rounding difference there should not read as a change.
+- Another session began the Marina Bay basin rebuild in this checkout while this was being built, so the feature
+  fired for real. `docs/level-reviews/level-maps.json` now ships Marina Bay's map from the last commit before the
+  rebuild (`level-4d1f58d`), so the existing Marina threads keep a "then". Add a district there the same way if a
+  rebuild is about to land before anyone has opened its board on this build.
+- Not done: the 3D layout has no "then"; the hand-drawn decor is not kept; nothing has been written to the real
+  board from a script, so each district's map is kept the first time someone opens it on the new build.
+- Checked: `pnpm test`, `pnpm typecheck`, and Marina Bay in headless Chromium against a board doctored to hold an
+  earlier version of the level.

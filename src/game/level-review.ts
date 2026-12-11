@@ -1,4 +1,5 @@
 import { isRegionId, type RegionId } from './region-ids';
+import { isSnapshotKey, MAX_SNAPSHOTS, parseSnapshot, snapshotKey, type ReviewMapSnapshot } from './level-snapshot';
 import type { MapBounds } from './minimap';
 
 export const REVIEW_STORAGE_KEY = 'blockplay.level-review.v1';
@@ -36,7 +37,8 @@ export interface ReviewThread {
   mapRevision: string;
   events: ReviewEvent[];
 }
-export interface ReviewDocument { format: 'blockplay-level-review' | 'blockplay-asset-review'; version: 1; threads: ReviewThread[] }
+/** `maps` holds the flat map of each version of a district that threads were written on, keyed by its fingerprint. */
+export interface ReviewDocument { format: 'blockplay-level-review' | 'blockplay-asset-review'; version: 1; threads: ReviewThread[]; maps?: Record<string, ReviewMapSnapshot> }
 export const emptyReview = (collection: ReviewCollection = 'level'): ReviewDocument => ({ format: collection === 'asset' ? 'blockplay-asset-review' : 'blockplay-level-review', version: 1, threads: [] });
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const string = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
@@ -82,7 +84,16 @@ export function parseReview(raw: string): ReviewDocument {
     });
     return { id: t.id, ...(assets ? { asset: t.asset as string } : { district: t.district as RegionId }), title: t.title, kind: t.kind as ReviewThread['kind'], mapRevision: t.mapRevision, anchor: { x: t.anchor.x, z: t.anchor.z, level: t.anchor.level, ...(surface ? { surface } : {}), ...(space ? { space } : {}), ...(shape ? { shape } : {}) }, events: sortEvents(events) };
   });
-  return { format: assets ? 'blockplay-asset-review' : 'blockplay-level-review', version: 1, threads };
+  const maps: Record<string, ReviewMapSnapshot> = {};
+  if (data.maps !== undefined) {
+    if (assets || !record(data.maps) || Object.keys(data.maps).length > MAX_SNAPSHOTS) throw new Error('Invalid level snapshots in the review file.');
+    for (const [key, value] of Object.entries(data.maps)) {
+      const snapshot = parseSnapshot(value);
+      if (!snapshot || !isSnapshotKey(key) || snapshotKey(snapshot) !== key) throw new Error('Invalid level snapshot in the review file.');
+      maps[key] = snapshot;
+    }
+  }
+  return { format: assets ? 'blockplay-asset-review' : 'blockplay-level-review', version: 1, threads, ...(Object.keys(maps).length ? { maps } : {}) };
 }
 export const sortEvents = (events: readonly ReviewEvent[]) => [...events].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
 /** The designer's latest decision on a thread, if they have given one. */
@@ -135,10 +146,28 @@ export function mergeReviews(...documents: ReviewDocument[]): ReviewDocument {
     }
     threads.set(thread.id, { ...previous, events: sortEvents([...combined.values()]) });
   }
-  return parseReview(JSON.stringify({ format, version: 1, threads: [...threads.values()] }));
+  // A snapshot is never edited, so the first copy of a key stands. Over the limit, the ones no thread points at go first.
+  const maps = new Map<string, ReviewMapSnapshot>();
+  for (const document of documents) for (const [key, snapshot] of Object.entries(document.maps ?? {})) if (!maps.has(key)) maps.set(key, snapshot);
+  const all = [...threads.values()], used = (key: string, snapshot: ReviewMapSnapshot) => all.some(t => t.mapRevision === key || (t.district === snapshot.district && t.mapRevision === snapshot.schematic));
+  const kept = [...maps].sort((a, b) => Number(used(...b)) - Number(used(...a)) || b[1].seen.localeCompare(a[1].seen)).slice(0, MAX_SNAPSHOTS);
+  // Threads matter more than old maps: if the board is nearly full, the least useful snapshots give way.
+  const pack = () => JSON.stringify({ format, version: 1, threads: all, ...(kept.length ? { maps: Object.fromEntries(kept) } : {}) });
+  let packed = pack();
+  while (kept.length && packed.length > MAX_REVIEW_BYTES * .9) { kept.pop(); packed = pack(); }
+  return parseReview(packed);
+}
+/** The snapshot a thread was written on, if the board kept one. A thread from before snapshots carries the older
+ * fingerprint, and takes the earliest snapshot of its district that was taken while that fingerprint still held. */
+export function threadSnapshot(thread: ReviewThread, maps: ReviewDocument['maps']): { key: string; snapshot: ReviewMapSnapshot } | undefined {
+  if (!maps || !thread.district) return undefined;
+  if (maps[thread.mapRevision]) return { key: thread.mapRevision, snapshot: maps[thread.mapRevision] };
+  let best: { key: string; snapshot: ReviewMapSnapshot } | undefined;
+  for (const [key, snapshot] of Object.entries(maps)) if (snapshot.district === thread.district && snapshot.schematic === thread.mapRevision && (!best || snapshot.seen < best.snapshot.seen)) best = { key, snapshot };
+  return best;
 }
 
-/** Revision describes the schematic, not all geometry or gameplay in the level. */
+/** The older fingerprint: the schematic only, not the buildings. Threads from before level snapshots carry it; see level-snapshot.ts for the one that covers what the map draws. */
 export function mapRevision(map: { bounds: MapBounds; mapRoads: unknown; decor: unknown; stamps: unknown }) {
   const source = JSON.stringify([map.bounds, map.mapRoads, map.decor, map.stamps]);
   let hash = 2166136261;

@@ -1,11 +1,12 @@
-import { Fragment, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { Fragment, memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { clampSize, dragResize, storeSize, storedSize } from '../lib/drag-resize';
 import { getRegion, type RegionMapShape } from '../game/regions';
 import type { RegionId } from '../game/region-ids';
 import { minimapProjection } from '../game/minimap';
 import { minimapLabels } from '../game/minimap-presentation';
-import { emptyReview, mapRevision, MAX_REVIEW_BYTES, mergeReviews, parseReview, reviewBrief, reviewPoint, reviewSessions, shapeLength, sortEvents, threadMark, threadStatus, threadVerdict, MAX_SHAPE_POINTS, type ReviewMark, type ReviewAnchor, type ReviewShape, type ReviewShapeKind, type ReviewShapePoint, type ReviewShapeTone, type ReviewVerdict, type ReviewCollection, type ReviewDocument, type ReviewEvent, type ReviewSession, type ReviewThread } from '../game/level-review';
+import { emptyReview, mapRevision, MAX_REVIEW_BYTES, mergeReviews, parseReview, reviewBrief, reviewPoint, reviewSessions, shapeLength, sortEvents, threadMark, threadSnapshot, threadStatus, threadVerdict, MAX_SHAPE_POINTS, type ReviewMark, type ReviewAnchor, type ReviewShape, type ReviewShapeKind, type ReviewShapePoint, type ReviewShapeTone, type ReviewVerdict, type ReviewCollection, type ReviewDocument, type ReviewEvent, type ReviewSession, type ReviewThread } from '../game/level-review';
 import developerNotes from '../../docs/level-reviews/developer-notes.json';
+import levelMaps from '../../docs/level-reviews/level-maps.json';
 import modelNotes from '../../docs/level-reviews/asset-notes.json';
 import './level-review.css';
 import { reviewCacheKey } from '../lib/level-review-cloud';
@@ -23,13 +24,15 @@ import { useBuiltMap } from './use-built-map';
 import { useMapCamera } from './use-map-camera';
 import { MAP_ZOOM_MAX, clampZoom, gridStep, scaleBar, type MapCamera } from '../lib/map-camera';
 import type { BuiltMapFeature } from '../game/built-map';
+import { changedNear, decodeFeatures, decodeRoads, encodeLevel, levelChanges, snapshotKey, type LevelChange, type ReviewMapSnapshot } from '../game/level-snapshot';
 import { planCentre, svgPlanPath } from '../game/level-plan';
 import { DISTRICT_PIN_REACH, REVIEW_SHAPE_COLORS } from '../game/district-review';
 import ReviewPointer from './ReviewPointer';
 import { useReviewGestures } from './use-review-gestures';
 import { requestLeave, useNavigationGuard } from '../lib/navigation-guard';
 
-const seeds = parseReview(JSON.stringify(developerNotes)), assetSeeds = parseReview(JSON.stringify(modelNotes));
+// Maps of levels as they stood before a rebuild, for reviews written before the board kept its own.
+const seeds = parseReview(JSON.stringify({ ...developerNotes, maps: levelMaps })), assetSeeds = parseReview(JSON.stringify(modelNotes));
 function loadReview(collection: ReviewCollection): { document: ReviewDocument; error: string } {
   try { const raw = localStorage.getItem(reviewCacheKey(collection)); return { document: mergeReviews(collection === 'asset' ? assetSeeds : seeds, raw ? parseReview(raw) : emptyReview(collection)), error: '' }; }
   catch { return { document: collection === 'asset' ? assetSeeds : seeds, error: 'Saved review could not be loaded. Export the saved backup before repairing browser storage; writing is blocked to protect it.' }; }
@@ -53,20 +56,26 @@ const MARKS = ['general', 'pin', 'proposal', 'problem', 'existing'] as const sat
 const MARK_NAMES: Record<Exclude<ReviewMark, 'general'>, (count: number) => string> = {
   pin: n => n === 1 ? 'pin' : 'pins', proposal: n => n === 1 ? 'proposal drawn' : 'proposals drawn', problem: n => n === 1 ? 'problem drawn' : 'problems drawn', existing: () => 'drawn as built',
 };
+/** A change to the level counts against a thread when it lies within this many metres of the thread's mark. */
+const NEAR_METRES = 25;
+/** Past this many changes the rings would cover the map, so the strip says so in words. */
+const MAX_RINGS = 120;
+interface Standing { then?: ReviewMapSnapshot; changes: LevelChange[]; near: boolean }
 const shapeSummary = (shape: ReviewShape) => `${TONE_NAMES[shape.tone]} · ${SHAPE_NAMES[shape.kind].toLowerCase()} · ${shape.points.length} points · ${Math.round(shapeLength(shape))} m${shape.kind === 'zone' ? ' round' : ''}`;
 const SIDE_KEY = 'blockplay.review.discussion-width';
 type GroundRegion = ReturnType<typeof getRegion>;
 /** Everything of the map that does not change while the camera moves. Memoised, so a frame of motion only rewrites the transform around it. */
-const MapGround = memo(function MapGround({ region, features, plan, outline }: { region: GroundRegion; features: BuiltMapFeature[] | null; plan?: LevelPlan; outline: boolean }) {
-  const bounds = region.bounds;
+const MapGround = memo(function MapGround({ region, features: built, plan, outline, then, decor = true }: { region: GroundRegion; features: BuiltMapFeature[] | null; plan?: LevelPlan; outline: boolean; /** Draw this kept map in place of today's. */ then?: ReviewMapSnapshot; decor?: boolean }) {
+  const old = useMemo(() => then ? { features: decodeFeatures(then), roads: decodeRoads(then), bounds: { minX: then.bounds[0] / 10, minZ: then.bounds[1] / 10, maxX: then.bounds[2] / 10, maxZ: then.bounds[3] / 10 } } : null, [then]);
+  const bounds = old?.bounds ?? region.bounds, features = old ? old.features : built, roads = old ? old.roads : region.mapRoads.map(road => road.points), roadWidth = then?.roadWidth ?? region.roadWidth;
   if (plan) return <><rect data-review-bounds x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} fill="#b9b4a8" stroke="#7b8b7e" strokeWidth={1} vectorEffect="non-scaling-stroke" /><PlanGroundLayer plan={plan} today={features} outline={outline} /></>;
-  const line = (road: GroundRegion['mapRoads'][number]) => road.points.map(p => `${p.x},${p.z}`).join(' ');
+  const line = (road: readonly { x: number; z: number }[]) => road.map(p => `${p.x},${p.z}`).join(' ');
   return <>
     <rect data-review-bounds x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} fill={region.mapPaper} stroke="#7b8b7e" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-    <Shapes shapes={region.decor.filter(s => s.layer === 'under')} />
-    {region.mapRoads.map((road, i) => <polyline key={`kerb${i}`} points={line(road)} fill="none" stroke="#d6d2c8" strokeWidth={region.roadWidth + 5} strokeLinejoin="round" />)}
-    {region.mapRoads.map((road, i) => <polyline key={i} points={line(road)} fill="none" stroke="#565a60" strokeWidth={region.roadWidth} strokeLinejoin="round" />)}
-    <Shapes shapes={region.decor.filter(s => s.layer !== 'under')} />
+    {decor && <Shapes shapes={region.decor.filter(s => s.layer === 'under')} />}
+    {roads.map((road, i) => <polyline key={`kerb${i}`} points={line(road)} fill="none" stroke="#d6d2c8" strokeWidth={roadWidth + 5} strokeLinejoin="round" />)}
+    {roads.map((road, i) => <polyline key={i} points={line(road)} fill="none" stroke="#565a60" strokeWidth={roadWidth} strokeLinejoin="round" />)}
+    {decor && <Shapes shapes={region.decor.filter(s => s.layer !== 'under')} />}
     {features && <g data-built-map={features.length} pointerEvents="none">{features.map((f, i) => <path key={i} className={`lr-built ${f.kind}${f.area < 2 ? ' tiny' : ''}`} d={svgPlanPath(f.outline, true)} />)}{features.filter(f => f.kind !== 'water' && f.top !== undefined && f.area >= 40).map((f, i) => { const c = planCentre(f.outline); return <text key={`h${i}`} className="lr-built-height" x={c[0]} y={c[1] + 1} textAnchor="middle">{f.top! < 10 ? f.top!.toFixed(1) : f.top!.toFixed(0)} m</text>; })}</g>}
   </>;
 });
@@ -128,6 +137,8 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const panned = useRef(false);
   // Seventeen drawings at once are unreadable; each kind of claim can be put away while reading another.
   const [hiddenTones, setHiddenTones] = useState<readonly ReviewMark[]>([]);
+  /** Which ground an older review is read over: today's, or the map kept from when it was written. */
+  const [ground, setGround] = useState<'now' | 'then'>('now');
   useNavigationGuard(!!((anchor && (title.trim() || body.trim())) || reply.trim()), { title: 'Leave this draft?', detail: 'This comment has not been posted. Stay to finish it, or leave and discard the draft. Saved threads are unaffected.', confirmLabel: 'Discard draft & leave' });
   // The schematic is the light default; the built district only loads when the 3D layout is asked for.
   // What is on screen is two choices: the view (flat map, 3D layout, or one of a plan's own sheets) and what it
@@ -159,7 +170,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   }, [assetId, layout, show, planLevel, activePlan]);
   const scene = !assetId && layout === 'scene';
   // Today's footprints are read from the built district, so they are only asked for when the flat map is showing.
-  const built = useBuiltMap(district, !assetId && layout === 'map');
+  const built = useBuiltMap(district, !assetId);
   const plan = !assetId && layout === 'plan' && !!activePlan;
   const [zoom, setZoom] = useState(1), [center, setCenter] = useState<{ x: number; z: number } | null>(null);
   const more = useRef<HTMLDetailsElement>(null);
@@ -170,7 +181,35 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const { width: WIDTH, height: HEIGHT } = size;
   const file = useRef<HTMLInputElement>(null), titleInput = useRef<HTMLInputElement>(null), svg = useRef<SVGSVGElement>(null);
   const clip = useId();
-  const region = getRegion(district), bounds = region.bounds, revision = assetId ? assetRevision : mapRevision(region);
+  const region = getRegion(district), bounds = region.bounds, schematic = mapRevision(region);
+  // Today's level as a snapshot. Its key names this version; threads written now carry it.
+  const today = useMemo(() => assetId || !built.features ? null : encodeLevel(region, built.features, schematic, new Date().toISOString()), [assetId, built.features, region, schematic]);
+  const todayKey = useMemo(() => today ? snapshotKey(today) : null, [today]);
+  const revision = assetId ? assetRevision : todayKey ?? schematic;
+  /** Whether the level has changed since a thread was written, whether that is near the thread, and the map from then if the board kept it. */
+  const standings = useMemo(() => {
+    const result = new Map<string, Standing>(), compared = new Map<string, LevelChange[]>();
+    if (assetId) return result;
+    for (const thread of document.threads) {
+      if (thread.district !== district) continue;
+      const kept = threadSnapshot(thread, document.maps);
+      if (kept && kept.key === todayKey) continue;
+      if (kept && today) {
+        let changes = compared.get(kept.key); if (!changes) compared.set(kept.key, changes = levelChanges(kept.snapshot, today));
+        if (!changes.length) continue;
+        const points = threadMark(thread) === 'general' ? [] : [thread.anchor, ...(thread.anchor.shape?.points ?? [])];
+        result.set(thread.id, { then: kept.snapshot, changes, near: changedNear(changes, points, NEAR_METRES) });
+      } else if (!kept && (thread.mapRevision.startsWith('level-') ? todayKey !== null && thread.mapRevision !== todayKey : thread.mapRevision !== schematic)) result.set(thread.id, { changes: [], near: false });
+    }
+    return result;
+  }, [assetId, district, document, today, todayKey, schematic]);
+  // Threads from before snapshots: keep today's map for them once, while it is still the map they describe.
+  const backfilled = useRef('');
+  useEffect(() => {
+    if (!today || !todayKey || backfilled.current === todayKey) return;
+    const owed = document.threads.some(t => t.district === district && t.mapRevision === schematic) && !Object.values(document.maps ?? {}).some(m => m.district === district && m.schematic === schematic);
+    if (owed) { backfilled.current = todayKey; save({ ...emptyReview(collection), maps: { [todayKey]: today } }, true); }
+  }, [today, todayKey, document, district, schematic]); // eslint-disable-line react-hooks/exhaustive-deps
   const middle = { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 };
   const focus = center ?? middle, spanX = (bounds.maxX - bounds.minX) / zoom, spanZ = (bounds.maxZ - bounds.minZ) / zoom;
   const view = { minX: focus.x - spanX / 2, maxX: focus.x + spanX / 2, minZ: focus.z - spanZ / 2, maxZ: focus.z + spanZ / 2 };
@@ -198,6 +237,11 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   // Each pass over a district is read on its own: three sets of drawings on one map cannot be told apart.
   const sessions = reviewSessions(threads), session = sessionId === 'all' ? undefined : sessions.find(s => s.id === sessionId) ?? sessions[sessions.length - 1];
   const scoped = session ? threads.filter(t => session.threads.includes(t)) : threads;
+  // A session written before the level changed says so, and can be read over the map it was written on.
+  const earlier = scoped.filter(t => standings.has(t.id)), thenStanding = earlier.map(t => standings.get(t.id)!).find(standing => standing.then);
+  const nearCount = earlier.filter(t => standings.get(t.id)!.near).length, showThen = ground === 'then' && !!thenStanding;
+  const scope = `${district}:${session?.id ?? 'all'}`;
+  useEffect(() => { setGround('now'); }, [scope]);
   const visible = scoped.filter(t => !(hiddenTones.includes(threadMark(t)) && t.id !== selected) && (filter === 'all' || (filter === 'design-note' ? t.kind === filter : threadStatus(t) === filter)) && `${t.title} ${t.anchor.level} ${t.events.map(e => e.body).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
   // Threads about the whole district or a plan sheet have no place, so nothing is drawn for them on the map or in 3D.
   const placed = visible.filter(t => threadMark(t) !== 'general'), general = visible.filter(t => threadMark(t) === 'general');
@@ -206,7 +250,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const activeSession = active && session && !session.threads.includes(active) ? sessions.find(s => s.threads.includes(active))?.id : undefined;
   useEffect(() => { if (activeSession) showSession(activeSession); }, [activeSession]);
   const chooseSession = (next: string) => { const kept = next === 'all' || !active || sessions.find(s => s.id === next)?.threads.includes(active); if (kept) showSession(next); else requestLeave(() => { showSession(next); setSelected(''); setReply(''); }); };
-  const sessionPicker = sessions.length > 1 && <label className="lr-session">Review session<select value={session?.id ?? 'all'} onChange={e => chooseSession(e.target.value)}>{[...sessions].reverse().map(s => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}<option value="all">All sessions together · {threads.length} threads</option></select></label>;
+  const sessionPicker = sessions.length > 1 && <label className="lr-session">Review session<select value={session?.id ?? 'all'} onChange={e => chooseSession(e.target.value)}>{[...sessions].reverse().map(s => <option key={s.id} value={s.id}>{sessionLabel(s)}{s.threads.some(t => standings.has(t.id)) ? ' · earlier level' : ''}</option>)}<option value="all">All sessions together · {threads.length} threads</option></select></label>;
   useEffect(() => { if (active && panel === 'discussion') { discussion.current?.scrollTo(0, 0); discussion.current?.focus({ preventScroll: true }); } }, [active?.id, panel]);
   const select = (thread: ReviewThread) => requestLeave(() => { setPanel('discussion'); setSelected(thread.id); setAnchor(null); setPlacing(false); setReply(''); if (!assetId) mapCamera.fly({ center: reviewPoint(thread.anchor.x, thread.anchor.z, bounds) }); });
   // Refreshes and other tabs merge their append-only histories before any write.
@@ -220,13 +264,13 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   }, []);
   useEffect(() => { if (anchor) setPanel('discussion'); else { setPoints([]); setExtending(false); } }, [anchor]);
   useEffect(() => { if (anchor && panel === 'discussion') titleInput.current?.focus({ preventScroll: true }); }, [anchor, panel]);
-  function save(next: ReviewDocument) {
+  function save(next: ReviewDocument, quiet = false) {
     try {
       if (initial.error) throw new Error(initial.error);
       const raw = localStorage.getItem(reviewCacheKey(collection));
       const merged = mergeReviews(document, next, raw ? parseReview(raw) : emptyReview(collection));
       localStorage.setItem(reviewCacheKey(collection), JSON.stringify(merged));
-      current.current = merged; setDocument(merged); cloud.changed(); setError(''); setNotice(cloud.token ? 'Saved in this browser. Cloud sync follows automatically.' : 'Saved in this browser. Connect cloud sync or export to share.'); return true;
+      current.current = merged; setDocument(merged); cloud.changed(); if (quiet) return true; setError(''); setNotice(cloud.token ? 'Saved in this browser. Cloud sync follows automatically.' : 'Saved in this browser. Connect cloud sync or export to share.'); return true;
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save. Your draft is still here.'); return false; }
   }
   const event = (text: string, status?: 'open' | 'resolved', verdict?: ReviewVerdict): ReviewEvent => ({ id: crypto.randomUUID(), at: new Date().toISOString(), author: 'designer', body: text.trim(), ...(status ? { status } : {}), ...(verdict ? { verdict } : {}) });
@@ -311,6 +355,10 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
             ? <span key={mark} className="lr-tone-off" title="About the whole district or a plan sheet, so there is no mark for them on the map. They head the list."><span className="lr-mark general" />{count} not on the map</span>
             : <button key={mark} aria-pressed={shown} data-tone={mark} title={`${shown ? 'Hide' : 'Show'} these on the map and in the list`} onClick={() => setHiddenTones(current => current.includes(mark) ? current.filter(t => t !== mark) : [...current, mark])}><span className={`lr-mark ${mark}`} />{count} {MARK_NAMES[mark](count)}</button>); })}
         </div>}
+        {!assetId && earlier.length > 0 && <div className="lr-level-note" role="status">
+          <span><strong>Written on an earlier version of this level.</strong> {!thenStanding ? 'The map from then was not kept, so check each mark against today.' : nearCount ? `${nearCount} of its ${earlier.length} ${earlier.length === 1 ? 'thread' : 'threads'} ${nearCount === 1 ? 'has' : 'have'} a change within ${NEAR_METRES} m.${thenStanding.changes.length <= MAX_RINGS ? ' Changes are ringed on the map.' : ' Much of the level has changed.'}` : 'Nothing has changed close to its marks.'}</span>
+          {thenStanding && layout === 'map' && <span className="lr-ground-switch" role="group" aria-label="Which map to read this review over"><button aria-pressed={!showThen} onClick={() => setGround('now')}>Map now</button><button aria-pressed={showThen} onClick={() => setGround('then')}>Map then</button></span>}
+        </div>}
         {assetId ? <><ModelReviewViewer assetId={assetId} placing={placing} draft={anchor} threads={placed} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onRevision={setAssetRevision} />
           {asset && <details className="lr-method"><summary>Developer context · {asset.name}</summary><p>{asset.description}</p><p>{asset.rationale}</p><p>Source: {asset.source.startsWith('https://') ? <a href={asset.source} target="_blank" rel="noreferrer">Species reference ↗</a> : <code>{asset.source}</code>} · <a href={asset.gallery}>Original gallery ↗</a></p><button onClick={() => requestLeave(() => { setReply(''); setPlacing(false); setAnchor({ x: 0, z: 0, level: 'Whole model' }); setLevel('Whole model'); setTitle(`Design intent: ${asset.name}`.slice(0, 160)); setBody(''); setKind('design-note'); setSelected(''); })}>Discuss the design intent</button></details>}</> : scene ? <DistrictReviewViewer district={district} plan={activePlan} planShow={show} placing={placing} draft={anchor} draftShape={draftShape} threads={placed} numbers={Object.fromEntries(threads.map((thread, i) => [thread.id, i + 1]))} selected={active} onPick={confirmPin} onCancel={() => setPlacing(false)} onSelect={select} onDetached={setDetached} /> : plan ? <PlanSheet plan={activePlan!} level={planLevel} district={district} /> : <>
         <div ref={frame} className={`lr-map ${placing ? 'is-placing' : ''}`}>
@@ -327,13 +375,14 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
             <defs><clipPath id={clip}><rect width={WIDTH} height={HEIGHT} /></clipPath>{(['existing', 'problem', 'proposal'] as const).map(tone => <marker key={tone} id={`${clip}-${tone}`} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill={REVIEW_SHAPE_COLORS[tone]} /></marker>)}</defs>
             <g clipPath={`url(#${clip})`}>
               <g transform={map.transform} data-detail={map.scale > 2.6 ? 'fine' : 'coarse'} style={{ '--lr-u': 1 / map.scale } as CSSProperties}>
-                <MapGround region={region} features={built.features} plan={activePlan?.ground ? activePlan : undefined} outline={show === 'both'} />
+                <MapGround region={region} features={built.features} plan={activePlan?.ground ? activePlan : undefined} outline={show === 'both'} then={showThen && !activePlan?.ground ? thenStanding!.then : undefined} decor={!showThen || thenStanding!.then!.schematic === schematic} />
+                {thenStanding && !activePlan?.ground && thenStanding.changes.length <= MAX_RINGS && <g className="lr-level-changes" pointerEvents="none">{thenStanding.changes.map((c, i) => <circle key={i} cx={c.x} cy={c.z} r={Math.max(c.radius, 3) + 2} vectorEffect="non-scaling-stroke" />)}</g>}
                 <MapGrid bounds={bounds} step={gridStep(map.scale)} />
               </g>
               {!activePlan && region.stamps.map((stamp, i) => <g key={i} className="lr-landmark" pointerEvents="none"><circle cx={map.x(stamp.x)} cy={map.y(stamp.z)} r="3" />{labels.has(String(i)) && <text x={labels.get(String(i))!.x} y={labels.get(String(i))!.y} textAnchor="middle">{stamp.name}</text>}</g>)}
               {placed.map(thread => thread.anchor.shape && drawing(thread.anchor.shape, thread.id, selected === thread.id, thread))}
               {draftShape && drawing(draftShape, 'draft', true)}
-              {placed.map((thread) => <g key={thread.id} className={`lr-pin ${threadStatus(thread)} ${thread.kind}`} data-review-pin={thread.id} transform={`translate(${map.x(thread.anchor.x)},${map.y(thread.anchor.z)})`} role="button" tabIndex={placing ? -1 : 0} pointerEvents={placing ? "none" : undefined} aria-label={`${thread.title}, ${threadStatus(thread)}`} aria-pressed={selected === thread.id} onClick={e => { e.stopPropagation(); if (!panned.current) select(thread); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); select(thread); } }}>
+              {placed.map((thread) => <g key={thread.id} className={`lr-pin ${threadStatus(thread)} ${thread.kind}${standings.has(thread.id) && !showThen ? ' earlier' : ''}`} data-review-pin={thread.id} transform={`translate(${map.x(thread.anchor.x)},${map.y(thread.anchor.z)})`} role="button" tabIndex={placing ? -1 : 0} pointerEvents={placing ? "none" : undefined} aria-label={`${thread.title}, ${threadStatus(thread)}`} aria-pressed={selected === thread.id} onClick={e => { e.stopPropagation(); if (!panned.current) select(thread); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); select(thread); } }}>
                 <title>{thread.title} · {thread.anchor.level}</title><circle className="lr-pin-ring" r="20" /><circle r="14" /><text textAnchor="middle" dy="5">{threadStatus(thread) === 'resolved' ? '✓' : threads.indexOf(thread) + 1}</text>
               </g>)}
               {anchor && <g transform={`translate(${map.x(anchor.x)},${map.y(anchor.z)})`} className="lr-draft-pin"><circle r="17" /><text textAnchor="middle" dy="5">＋</text></g>}
@@ -351,7 +400,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
         <details className="lr-method"><summary>How we collaborate</summary><ol><li><strong>You point and explain.</strong> Pin a place on the schematic or on the 3D layout, name it, describe the problem or desired experience.</li><li><strong>Sync the discussion.</strong> Connect your private cloud workspace. The AI can fetch its threads and reply to the same IDs with intent, alternatives, tradeoffs and a test plan.</li><li><strong>Read replies here.</strong> Connected boards refresh automatically. Export/import is still available for backups and offline handoffs.</li><li><strong>Review in game, then resolve.</strong> Record what changed and how it played. Reopen with a comment if the result misses the intent.</li></ol><p>Connected threads are stored on Cloudflare. This board does not call an AI automatically. Author labels describe contributors, not verified identities. Schematic pins use world X/Z plus a floor label you type. 3D layout pins sit on a surface of the built district and save world X/Y/Z with the view they were placed from. Model pins store a mesh-local surface point and viewing angle in the frozen study pose; changed geometry asks for re-verification.</p></details>
       </div>
       <aside ref={discussion} className="lr-discussion" aria-label="Review threads" tabIndex={-1}>
-        {anchor ? <form className="lr-compose" onSubmit={e => { e.preventDefault(); if (!title.trim() || !body.trim() || !level.trim()) return; const thread: ReviewThread = { id: crypto.randomUUID(), ...(assetId ? { asset: assetId } : { district }), title: title.trim(), kind, anchor: { ...anchor, level: level.trim(), ...(draftShape ? { shape: draftShape } : {}) }, mapRevision: revision, events: [event(body)] }; if (save({ ...emptyReview(collection), threads: [thread] })) { setSelected(thread.id); setAnchor(null); setFilter('all'); setSearch(''); } }}>
+        {anchor ? <form className="lr-compose" onSubmit={e => { e.preventDefault(); if (!title.trim() || !body.trim() || !level.trim()) return; const thread: ReviewThread = { id: crypto.randomUUID(), ...(assetId ? { asset: assetId } : { district }), title: title.trim(), kind, anchor: { ...anchor, level: level.trim(), ...(draftShape ? { shape: draftShape } : {}) }, mapRevision: revision, events: [event(body)] }; if (save({ ...emptyReview(collection), threads: [thread], ...(today && todayKey && !document.maps?.[todayKey] ? { maps: { [todayKey]: today } } : {}) })) { setSelected(thread.id); setAnchor(null); setFilter('all'); setSearch(''); } }}>
           <span className="lr-eyebrow">NEW THREAD · {assetId && !anchor.surface ? "WHOLE MODEL" : `${anchor.x.toFixed(2)}, ${anchor.z.toFixed(2)}${anchor.surface ? ` · Y ${anchor.surface.y.toFixed(2)}` : ""}${anchor.space ? ` · HEIGHT ${anchor.space.y.toFixed(2)} M` : ""}`}</span><h3>{assetId ? "What should we refine?" : "What should happen here?"}</h3>
           <label>Title<input ref={titleInput} required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} placeholder={assetId ? "e.g. This edge needs a softer profile" : "e.g. This crossing feels too exposed"} /></label>
           <label>{assetId ? "Part / detail" : anchor.space ? "Surface / height (from the 3D scene; edit to name the place)" : "Floor / height (the schematic records none; pin in 3D layout to capture it)"}<input required maxLength={100} value={level} onChange={e => setLevel(e.target.value)} /></label>
@@ -367,7 +416,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
         </form> : active ? <div className="lr-thread">
           <button className="lr-back" onClick={() => requestLeave(() => { setReply(''); setSelected(''); })}>← All threads</button><div className="lr-thread-meta">{active.kind === 'design-note' ? 'DESIGN NOTE' : 'DISCUSSION'} · {threadStatus(active).toUpperCase()}</div><h3>{active.title}</h3>
           <p className="lr-coordinate">{assetId ? active.anchor.surface ? `Surface · X ${active.anchor.x.toFixed(3)} · Y ${active.anchor.surface.y.toFixed(3)} · Z ${active.anchor.z.toFixed(3)}` : "Whole model" : active.anchor.space ? `X ${active.anchor.x} · Y ${active.anchor.space.y} · Z ${active.anchor.z} · placed in 3D` : `X ${active.anchor.x} · Z ${active.anchor.z} · schematic pin, no height recorded`}<br />{active.anchor.level}{active.anchor.shape && <><br /><span className="lr-shape-key" style={{ background: REVIEW_SHAPE_COLORS[active.anchor.shape.tone] }} />{shapeSummary(active.anchor.shape)}</>}</p>
-          {active.mapRevision !== revision && <p className="lr-warning">{assetId ? "The model changed or this note predates a verified model revision. Verify the part before acting; stale surface pins are hidden." : "The schematic has changed or this pin has not been checked against it. Verify the location in game before acting."}</p>}
+          {(assetId ? active.mapRevision !== revision : standings.has(active.id)) && <p className="lr-warning">{assetId ? "The model changed or this note predates a verified model revision. Verify the part before acting; stale surface pins are hidden." : standings.get(active.id)?.near ? `The level has changed within ${NEAR_METRES} m of this since it was written. Read it over the map from then, and check the place in game before acting.` : standings.get(active.id)?.then ? "The level has changed since this was written, though not close to it." : "The level has changed since this was written and the map from then was not kept. Check the place in game before acting."}</p>}
           {scene && detached?.includes(active.id) && <p className="lr-warning" data-pin-detached>No surface lies within {DISTRICT_PIN_REACH} m of this pin in the district as it is built now, so the geometry here has changed since the comment. The pin is kept where it was; check the place before acting.</p>}
           {!assetId && !scene && active.anchor.space && <button onClick={() => showLayout('scene')}>View in 3D</button>}
           <button onClick={() => void copy(`${window.location.origin}/debug?${targetQuery}${testQuery}${active.anchor.space ? '&view=3d' : ''}&thread=${encodeURIComponent(active.id)}`, 'Thread link copied. Other devices need cloud access or the exported review file.', 'review-link.txt')}>Copy thread link</button>
@@ -380,7 +429,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
           <div className="lr-filters" role="group" aria-label="Filter threads">{(['all', 'open', 'resolved', 'design-note'] as const).map(value => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'design-note' ? 'Design notes' : value[0].toUpperCase() + value.slice(1)}</button>)}</div>
           {([['general', general, 'About the whole map'], ['placed', placed, 'Marked on the map']] as const).map(([group, list, heading]) => list.length > 0 && <Fragment key={group}>
             {!assetId && general.length > 0 && <h4 className="lr-list-group">{heading} <span>{list.length}</span></h4>}
-            <div className="lr-thread-list">{list.map(thread => { const mark = threadMark(thread), status = threadStatus(thread); return <button key={thread.id} onClick={() => select(thread)}><span className={`lr-number ${thread.kind} ${status} ${mark === 'general' ? 'general' : ''}`}>{status === 'resolved' ? '✓' : threads.indexOf(thread) + 1}</span><span><small className="lr-thread-tags">{!assetId && <span className="lr-tag"><span className={`lr-mark ${mark}`} />{mark === 'general' ? 'Not on the map' : mark === 'pin' ? 'Pin' : `${TONE_NAMES[mark]} ${SHAPE_NAMES[thread.anchor.shape!.kind].toLowerCase()}`}</span>}{thread.kind === 'design-note' && <span className="lr-tag">Design note</span>}{status === 'resolved' && <span className="lr-tag">Resolved</span>}{threadVerdict(thread) && <em className={`lr-verdict ${threadVerdict(thread)}`}>{VERDICT_NAMES[threadVerdict(thread)!]}</em>}</small><strong>{thread.title}</strong><p>{thread.events[0].body}</p><small>{thread.events.length} {thread.events.length === 1 ? 'comment' : 'comments'} · {thread.anchor.level}</small></span></button>; })}</div>
+            <div className="lr-thread-list">{list.map(thread => { const mark = threadMark(thread), status = threadStatus(thread); return <button key={thread.id} onClick={() => select(thread)}><span className={`lr-number ${thread.kind} ${status} ${mark === 'general' ? 'general' : ''}`}>{status === 'resolved' ? '✓' : threads.indexOf(thread) + 1}</span><span><small className="lr-thread-tags">{!assetId && <span className="lr-tag"><span className={`lr-mark ${mark}`} />{mark === 'general' ? 'Not on the map' : mark === 'pin' ? 'Pin' : `${TONE_NAMES[mark]} ${SHAPE_NAMES[thread.anchor.shape!.kind].toLowerCase()}`}</span>}{standings.has(thread.id) && <span className={`lr-tag earlier${standings.get(thread.id)!.near ? ' near' : ''}`}>{standings.get(thread.id)!.near ? 'Level changed here' : 'Earlier level'}</span>}{thread.kind === 'design-note' && <span className="lr-tag">Design note</span>}{status === 'resolved' && <span className="lr-tag">Resolved</span>}{threadVerdict(thread) && <em className={`lr-verdict ${threadVerdict(thread)}`}>{VERDICT_NAMES[threadVerdict(thread)!]}</em>}</small><strong>{thread.title}</strong><p>{thread.events[0].body}</p><small>{thread.events.length} {thread.events.length === 1 ? 'comment' : 'comments'} · {thread.anchor.level}</small></span></button>; })}</div>
           </Fragment>)}
           {!visible.length && <div className="lr-empty"><span>＋</span><h3>{threads.length ? 'No matching threads' : assetId ? 'Start with a detail' : 'Start with a place'}</h3><p>{threads.length ? 'Try another filter or search.' : assetId ? 'Pin a surface detail, or comment on the whole model. We can discuss shape, materials and visual clarity in context.' : 'Pin a confusing route, a strong viewpoint, or an idea worth testing. We can discuss it in context.'}</p></div>}
         </>}
