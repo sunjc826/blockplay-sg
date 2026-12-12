@@ -70,7 +70,7 @@ export const MARINA_ESPLANADE_PLAN: LevelPlan = {
 export const MARINA_GLASSHOUSE_PLAN: LevelPlan = {
   id: 'glasshouses', district: 'marina-bay', drawn: '2026-12-12',
   title: 'Conservatories that look like glasshouses',
-  summary: 'The two conservatories stop being round domes. The Flower Dome becomes long and low, the Cloud Forest short and tall, and each leans so one side stands high over the boulevard. Both stay on the ground they stand on today.',
+  summary: 'The two conservatories stop being round domes. The Flower Dome becomes long and low, the Cloud Forest short and tall, and each leans so one side stands high over the boulevard. Both stay on the ground they stand on today, and both can be walked into, with a door at each end.',
   threads: { sketch: 'marina-glasshouses', ground: 'marina-glasshouses', massing: 'marina-glasshouses', corner: 'marina-glasshouses' },
   sketch: {
     places: [
@@ -86,7 +86,7 @@ export const MARINA_GLASSHOUSE_PLAN: LevelPlan = {
   },
   corner: {
     name: 'The two conservatories from the walk', at: [172, -80], span: 96,
-    note: 'Orange rings mark today’s two domes. The small red figures are people.',
+    note: 'The glass is drawn see-through so the inside shows. The Flower Dome has a path between flower beds and three planted terraces; the Cloud Forest has a mountain with a ramp up to a ring walk. Orange rings mark today’s two domes. The small red figures are people.',
     build: () => import('./marina-esplanade-corner').then(m => m.buildGlasshouseCorner()),
   },
 };

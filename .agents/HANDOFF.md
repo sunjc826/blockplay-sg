@@ -19790,6 +19790,8 @@ The owner found the Esplanade small and the conservatories "also Esplanade shape
   west, on today's ground). Registered after the basin plan, which stays the default.
 - `src/plans/marina-esplanade-corner.ts`: the modelled pieces for each plan's corner view. Review only; the game
   does not load it.
+- The conservatory corner shows interiors through see-through glass: a path, beds and three terraces in the Flower
+  Dome; a mountain, a winding ramp and a ring walk in the Cloud Forest; a door at each end of both.
 - Drawn from general knowledge of the buildings. No reference image was captured, and `referenceFeatures` is untouched.
 - Board threads `marina-esplanade-shells` and `marina-glasshouses` are named in the plans but not posted: the
   wording was shown to the owner first. Nothing is to be built before a verdict.
