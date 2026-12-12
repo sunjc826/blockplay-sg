@@ -65,6 +65,10 @@ Board threads for a plan follow the writing rule in
 [LEVEL-REVIEW.md](LEVEL-REVIEW.md#writing-a-thread): the drawing carries the
 detail, the thread is a few plain sentences.
 
+How a proposal should read when the owner opens it is in
+[LEVEL-DESIGN.md](LEVEL-DESIGN.md), "How a proposal is shown": check a plan
+against it before posting.
+
 ## What has been built
 
 The owner agreed the Marina Bay basin plan on 2026-12-11 and it is being built

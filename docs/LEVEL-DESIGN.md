@@ -78,6 +78,40 @@ Before that, all four shells were the same half-dome with different trim.
     Esplanade was drawn against the boulevard without its 2.4 m concourse in
     mind, and the built shells had to shrink to leave room for a stair.
 
+## How a proposal is shown
+
+Added after the arcade and tower plan was posted (December 2026). The owner
+opened its thread and found text beside a map of the whole district that showed
+nothing of the proposal, and had to go to the massing to work out what was
+being asked.
+
+19. **The drawing carries the proposal; the thread only asks the question.** The
+    owner should understand what is proposed from the first picture, before
+    reading a word. If the thread has to explain where to look or what to
+    click, the drawing has failed.
+20. **A thread and its drawing travel together.** Opening a thread shows the
+    plan and the level it is about. Nobody is told to pick a plan from a list.
+21. **Frame the change.** A proposal for one corner is shown at the size of that
+    corner, with enough around it to place it. At district scale a small change
+    is a few grey boxes among many.
+22. **New, kept and going are told apart at a glance.** What is proposed has its
+    own colour and its name on it. The setting is quieter. What would be
+    removed is marked, not left for the reader to notice is missing.
+23. **Every place the words lean on is on the drawing, with its name.** If the
+    summary says "between the Esplanade and the Flyer", both are drawn and
+    labelled. A landmark the level does not draw by itself is added by hand.
+24. **Each level answers its own question without the others.** The sketch and
+    the ground plan have to make sense alone. Needing the massing to follow the
+    sketch means the sketch is not finished.
+25. **One proposal, one review session.** A new proposal gets its own session,
+    so its threads are not read among those of an earlier one.
+26. **Look at it the way the owner will before posting.** Open the thread's
+    link fresh and judge the first screen. The drawings being correct in their
+    own views is not the same as the page making sense on arrival.
+
+How this is done in a plan file (`change`, `overview`) is in
+[LEVEL-PLANS.md](LEVEL-PLANS.md), "Smaller plans".
+
 ## Where Marina Bay stands against these
 
 Written honestly, so the list above is not read as a claim.
@@ -95,3 +129,7 @@ Written honestly, so the list above is not read as a claim.
   shapes nobody enters, and the roofed lane between the Esplanade shells is the
   only new thing a player can use, so principle 5 is still open for them too.
 - Principle 18 was learned the hard way and has not been applied to a drawing yet.
+- Principles 19 to 24 were applied to the arcade and tower plan after the owner
+  objected to how it was first posted. The basin plan and the two earlier small
+  plans (the Esplanade, the conservatories) are still shown the old way.
+- Principle 26 was checked at desktop size only, not on a phone-sized page.
