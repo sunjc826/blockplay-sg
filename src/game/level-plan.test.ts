@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { PLAN_LEVELS, planArea, planAreasInOrder, planLength, planLevelDrawn, planLevelVerdict, planLinkLine, planOutline, planProblems, planRibbon, smoothPlanLine, type LevelPlan } from './level-plan';
+import { PLAN_LEVELS, planArea, planAreasInOrder, planLength, planLevelDrawn, planForThread, planLevelVerdict, planLinkLine, planOutline, planProblems, planRibbon, smoothPlanLine, type LevelPlan } from './level-plan';
 import { buildPlanMassing, disposePlanGroup, planFloor } from './level-plan-scene';
 import { getRegion } from './regions';
 import { LEVEL_PLANS, plansFor } from '../plans';
@@ -71,5 +71,23 @@ describe('level plans', () => {
     expect(planFloor(group, 0, 0)).toBeCloseTo(3); expect(planFloor(group, 0, 40)).toBeCloseTo(.2); expect(planFloor(group, 45, -30)).toBe(0);
     disposePlanGroup(group);
     expect(buildPlanMassing({ ...small, ground: undefined, walk: undefined }, bounds).children).toHaveLength(1);
+  });
+});
+
+describe('a plan that changes one part of a district', () => {
+  const change: LevelPlan = { ...small, threads: { sketch: 'layout', ground: 'layout', massing: 'layout' }, overview: 'start', change: { frame: { minX: 0, maxX: 80, minZ: -60, maxZ: 0 }, adds: ['hall', 'b'] } };
+  it('is sound when what it adds is in the plan', () => { expect(planProblems(change, bounds)).toEqual([]); });
+  it('reports an added id that is not drawn, and a frame too small to read', () => {
+    expect(planProblems({ ...change, change: { frame: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 }, adds: ['nowhere'] } }, bounds)).toEqual(['the change frame must be at least 40 m each way', 'change adds "nowhere", which is not in the plan']);
+  });
+  it('opens with its threads: the overview on the ground plan, a level thread on the level that is open', () => {
+    expect(planForThread([small, change], 'start', 'walk')).toEqual({ plan: change, level: 'ground' });
+    expect(planForThread([change], 'layout', 'massing')?.level).toBe('massing');
+    expect(planForThread([change], 'layout', 'corner')?.level).toBe('ground');
+    expect(planForThread([change], 'elsewhere', 'ground')).toBeUndefined();
+  });
+  it('gives every posted Marina Bay plan thread a plan to open', () => {
+    for (const id of ['marina-mall-0-start', 'marina-mall-1-layout', 'marina-mall-2-look']) expect(planForThread(LEVEL_PLANS, id, 'ground')?.plan.id).toBe('mall');
+    expect(planForThread(LEVEL_PLANS, 'marina-mall-2-look', 'ground')?.level).toBe('corner');
   });
 });

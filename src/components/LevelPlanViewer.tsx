@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { useReviewGestures } from './use-review-gestures';
 import { getRegion } from '../game/regions';
@@ -8,6 +8,7 @@ import { clampDistrictView, districtOverview, DISTRICT_REVIEW_FOV, panDistrictVi
 import type { ReviewSceneView, ReviewThread } from '../game/level-review';
 import { PLAN_LEVELS, PLAN_LEVEL_NAMES, PLAN_LEVEL_QUESTIONS, planLevelDrawn, planLevelVerdict, planLinkLine, planOutline, svgPlanPath, type LevelPlan, type PlanLevel, type PlanPoint, type PlanStop } from '../game/level-plan';
 import { buildPlanMassing, disposePlanGroup, planFloor, planLights } from '../game/level-plan-scene';
+import PlanGroundLayer from './PlanGroundLayer';
 import './level-plan.css';
 
 const EYE = 1.6, WALK_FOV = 70;
@@ -42,7 +43,7 @@ export function PlanSheet({ plan, level, district }: { plan: LevelPlan; level: P
   const region = getRegion(district), [today, setToday] = useState(false);
   if (!planLevelDrawn(plan, level)) return <div className="lp-empty" data-level={level}><strong>The {PLAN_LEVEL_NAMES[level].toLowerCase()} is not drawn yet.</strong><p>{level === 'corner' ? 'One corner gets built properly once the massing is agreed, so the finish can be judged before the whole district gets it.' : 'It is drawn once the level before it is agreed.'}</p></div>;
   return <div className="level-plan" data-level={level}>
-    {level === 'sketch' ? <><label className="lp-toggle"><input type="checkbox" checked={today} onChange={e => setToday(e.target.checked)} /> Show today’s roads</label><Sketch plan={plan} bounds={region.bounds} roads={today ? region.mapRoads : []} /></>
+    {level === 'sketch' ? <>{!plan.change && <label className="lp-toggle"><input type="checkbox" checked={today} onChange={e => setToday(e.target.checked)} /> Show today’s roads</label>}<Sketch plan={plan} bounds={region.bounds} roads={today ? region.mapRoads : []} /></>
       : level === 'walk' ? <Walk key={plan.id} plan={plan} district={district} />
       : <Orbit key={`${plan.id}-corner`} bounds={region.bounds} focus={plan.corner} build={() => plan.corner!.build()} label={plan.corner!.name} note={plan.corner!.note} />}
   </div>;
@@ -53,23 +54,27 @@ const frame = (bounds: RegionBounds) => `${bounds.minX} ${bounds.minZ} ${bounds.
 function TodayRoads({ roads }: { roads: Roads }) {
   return <g className="lp-today">{roads.map((road, i) => <polyline key={i} points={road.points.map(p => `${p.x},${p.z}`).join(' ')} />)}</g>;
 }
-function Furniture({ bounds }: { bounds: RegionBounds }) {
-  const x = bounds.minX + 14, z = bounds.maxZ - 14;
-  return <g className="lp-furniture"><line x1={x} y1={z} x2={x + 50} y2={z} /><line x1={x} y1={z - 3} x2={x} y2={z + 3} /><line x1={x + 50} y1={z - 3} x2={x + 50} y2={z + 3} /><text x={x + 25} y={z - 5} textAnchor="middle">50 m</text>
-    <path d={`M${bounds.maxX - 20} ${bounds.minZ + 34}l6 -22l6 22l-6 -5z`} /><text x={bounds.maxX - 14} y={bounds.minZ + 46} textAnchor="middle">N</text></g>;
+function Furniture({ bounds, k = 1 }: { bounds: RegionBounds; k?: number }) {
+  const x = bounds.minX + 14 * k, z = bounds.maxZ - 14 * k;
+  return <g className="lp-furniture"><line x1={x} y1={z} x2={x + 50} y2={z} /><line x1={x} y1={z - 3 * k} x2={x} y2={z + 3 * k} /><line x1={x + 50} y1={z - 3 * k} x2={x + 50} y2={z + 3 * k} /><text x={x + 25} y={z - 5 * k} textAnchor="middle">50 m</text>
+    <path d={`M${bounds.maxX - 20 * k} ${bounds.minZ + 34 * k}l${6 * k} ${-22 * k}l${6 * k} ${22 * k}l${-6 * k} ${-5 * k}z`} /><text x={bounds.maxX - 14 * k} y={bounds.minZ + 46 * k} textAnchor="middle">N</text></g>;
 }
 
+/** A plan that changes one part of the district is sketched over its own ground, framed on that part, so the
+ * circles sit on streets and buildings that can be recognised. What it adds is ringed and marked New. */
 function Sketch({ plan, bounds, roads }: { plan: LevelPlan; bounds: RegionBounds; roads: Roads }) {
-  const { places, links } = plan.sketch;
-  return <div className="lp-sheet"><svg viewBox={frame(bounds)} role="img" aria-label={`Sketch of ${plan.title}: ${places.length} places and how they connect`}>
+  const { places, links } = plan.sketch, box = plan.change?.frame ?? bounds, adds = new Set(plan.change?.adds);
+  const k = (box.maxX - box.minX) / (bounds.maxX - bounds.minX), vars = { '--lp-k': k, '--lr-u': (box.maxX - box.minX) / 900 } as CSSProperties;
+  return <div className="lp-sheet"><svg viewBox={frame(box)} style={vars} data-sketch-frame={plan.change ? 'change' : 'district'} role="img" aria-label={`Sketch of ${plan.title}: ${places.length} places and how they connect`}>
     <rect className="lp-land" x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} />
-    {plan.ground?.areas.filter(a => a.kind === 'water').map(a => <path key={a.id} className="lp-sketch-water" d={svgPlanPath(planOutline(a), true)} />)}
+    {plan.change ? <g className="lp-sketch-ground"><PlanGroundLayer plan={plan} today={null} outline={false} bare /></g>
+      : plan.ground?.areas.filter(a => a.kind === 'water').map(a => <path key={a.id} className="lp-sketch-water" d={svgPlanPath(planOutline(a), true)} />)}
     <TodayRoads roads={roads} />
     {links.map((link, i) => <path key={i} className={`lp-link ${link.kind}`} d={svgPlanPath(planLinkLine(link, places), false)} />)}
-    {places.map(place => <g key={place.id} className={`lp-place ${place.role}`}><circle cx={place.at[0]} cy={place.at[1]} r={place.radius} fill={ROLE_COLORS[place.role]} stroke={ROLE_COLORS[place.role]} /><text x={place.at[0]} y={place.at[1] + (place.radius > 20 ? 3 : place.radius + 9)} textAnchor="middle">{place.name}</text></g>)}
-    <Furniture bounds={bounds} />
+    {places.map(place => <g key={place.id} className={`lp-place ${place.role}${adds.has(place.id) ? ' new' : ''}`}><circle cx={place.at[0]} cy={place.at[1]} r={place.radius} fill={ROLE_COLORS[place.role]} stroke={ROLE_COLORS[place.role]} /><text x={place.at[0]} y={place.at[1] + (place.radius > 20 ? 3 : place.radius + 9) * k} textAnchor="middle">{adds.has(place.id) ? `New: ${place.name}` : place.name}</text></g>)}
+    <Furniture bounds={box} k={k} />
   </svg>
-  <div className="lp-legend"><span><i style={{ background: ROLE_COLORS.spawn }} />Team start</span><span><i style={{ background: ROLE_COLORS.objective }} />Flag</span><span><i style={{ background: ROLE_COLORS.quarter }} />Quarter</span><span><i style={{ background: ROLE_COLORS.landmark }} />Landmark</span><span><i className="line main" />Main way</span><span><i className="line side" />Side way</span><span><i className="line water" />Over the water</span></div>
+  <div className="lp-legend">{plan.change && <span><i className="new" />New in this plan</span>}<span><i style={{ background: ROLE_COLORS.spawn }} />Team start</span><span><i style={{ background: ROLE_COLORS.objective }} />Flag</span><span><i style={{ background: ROLE_COLORS.quarter }} />Quarter</span><span><i style={{ background: ROLE_COLORS.landmark }} />Landmark</span><span><i className="line main" />Main way</span><span><i className="line side" />Side way</span><span><i className="line water" />Over the water</span></div>
   <ul className="lp-notes">{places.filter(p => p.note).map(p => <li key={p.id}><strong>{p.name}.</strong> {p.note}</li>)}</ul></div>;
 }
 

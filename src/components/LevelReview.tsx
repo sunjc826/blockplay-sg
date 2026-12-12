@@ -19,7 +19,7 @@ import DistrictReviewViewer from './DistrictReviewViewer';
 import { PlanBar, PlanSheet, type PlanShow } from './LevelPlanViewer';
 import PlanGroundLayer from './PlanGroundLayer';
 import { plansFor } from '../plans';
-import { PLAN_LEVELS, type LevelPlan, type PlanLevel } from '../game/level-plan';
+import { PLAN_LEVELS, planForThread, type LevelPlan, type PlanLevel } from '../game/level-plan';
 import { useBuiltMap } from './use-built-map';
 import { useMapCamera } from './use-map-camera';
 import { MAP_ZOOM_MAX, clampZoom, gridStep, scaleBar, type MapCamera } from '../lib/map-camera';
@@ -161,6 +161,8 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const showLayout = (next: 'map' | 'scene' | 'plan') => { setLayout(next); setPlacing(false); if (next !== 'scene') setDetached(null); if (next === 'map') setPlanLevel('ground'); if (next === 'scene') setPlanLevel('massing'); };
   const showLevel = (level: PlanLevel) => { if (show === 'today') setShow('plan'); setPlanLevel(level); setPlacing(false); setLayout(level === 'ground' ? 'map' : level === 'massing' ? 'scene' : 'plan'); if (level !== 'massing') setDetached(null); };
   const showWhat = (next: PlanShow) => { setShow(next); if (next === 'today' && layout === 'plan') showLayout('map'); };
+  // A thread that belongs to a plan opens that plan with it, at the level the thread is about.
+  useEffect(() => { const owner = planForThread(plans, selected, planLevel); if (owner) { setPlanId(owner.plan.id); showLevel(owner.level); } }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (assetId) return;
     const query = new URLSearchParams(window.location.search);
@@ -222,6 +224,13 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const mapCamera = useMapCamera({ surface: mapSurface, bounds, size, camera: { zoom, center: focus }, apply: applyCamera, mount: layout, panned,
     onPointer: world => { if (readout.current) readout.current.textContent = world ? `x ${world.x.toFixed(0)} · z ${world.z.toFixed(0)}` : ''; } });
   const mapGesture = useRef(mapCamera.nudge); mapGesture.current = mapCamera.nudge;
+  // A plan that changes one part of the district opens the map on that part.
+  const changeFrame = layout === 'map' ? activePlan?.change?.frame : undefined, framed = changeFrame && `${activePlan!.id}:${WIDTH > 800}`;
+  useEffect(() => {
+    if (!changeFrame) return;
+    const zoom = Math.max(1, Math.min((bounds.maxX - bounds.minX) / (changeFrame.maxX - changeFrame.minX), (bounds.maxZ - bounds.minZ) / (changeFrame.maxZ - changeFrame.minZ)));
+    mapCamera.fly({ zoom, center: reviewPoint((changeFrame.minX + changeFrame.maxX) / 2, (changeFrame.minZ + changeFrame.maxZ) / 2, bounds) });
+  }, [framed]); // eslint-disable-line react-hooks/exhaustive-deps
   const map = minimapProjection(view, WIDTH, HEIGHT, 24), bar = scaleBar(map.scale);
   const labels = minimapLabels(region.stamps.map((stamp, i) => ({ id: String(i), name: stamp.name, x: map.x(stamp.x), y: map.y(stamp.z) - 8, priority: 1 })).filter(p => p.x > 0 && p.x < WIDTH && p.y > 0 && p.y < HEIGHT), WIDTH, HEIGHT);
   useEffect(() => {
@@ -405,7 +414,7 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
             <output ref={readout} className="lr-map-readout" aria-hidden="true" /><input type="range" aria-label="Zoom" min={0} max={Math.log2(MAP_ZOOM_MAX)} step={.01} value={Math.log2(zoom)} onChange={e => { mapCamera.stop(); applyCamera({ zoom: clampZoom(2 ** Number(e.target.value)), center: focus }); }} /><output>{zoom < 10 ? zoom.toFixed(1) : zoom.toFixed(0)}×</output><button disabled={zoom === 1 && Math.hypot(focus.x - middle.x, focus.z - middle.z) < .5} onClick={() => mapCamera.fly({ zoom: 1, center: middle })}>Fit</button>
           </div>
         </div>
-        {activePlan ? <p className="lr-built-key" data-built-state={built.failed ? 'failed' : built.features ? 'ready' : 'loading'}><span><i className="plan-new" />Proposed building</span><span><i className="plan-kept" />Stands today, kept</span>{show === 'both' && <span><i className="plan-today" />Stands today, not in the plan</span>}<em>{built.features ? 'Kept landmarks are drawn from the real level.' : 'Kept landmarks are stand-in boxes until today’s level is read.'} A pin made here is marked as on the plan.</em></p> :
+        {activePlan ? <p className="lr-built-key" data-built-state={built.failed ? 'failed' : built.features ? 'ready' : 'loading'}>{activePlan.change ? <><span><i className="plan-added" />New in this plan</span><span><i className="plan-going" />Goes</span></> : <span><i className="plan-new" />Proposed building</span>}<span><i className="plan-kept" />Stands today, kept</span>{show === 'both' && <span><i className="plan-today" />Stands today, not in the plan</span>}<em>{built.features ? 'Kept landmarks are drawn from the real level.' : 'Kept landmarks are stand-in boxes until today’s level is read.'} A pin made here is marked as on the plan.</em></p> :
           <p className="lr-built-key" data-built-state={built.failed ? 'failed' : built.features ? 'ready' : 'loading'}>{built.failed ? 'Today’s buildings could not be drawn here; the map shows roads only.' : !built.features ? 'Drawing today’s buildings…' : <><span><i className="solid" />Solid</span><span><i className="low" />Low cover</span><span><i className="overhead" />Deck or roof overhead</span><span><i className="water" />Water</span><em>Generated from what the level collides with, as it is built now.</em></>}</p>}
         <p className="lr-map-hint">{placing ? 'Drag the pointer, release, then choose Pin here. Arrow keys move the pointer; Enter offers Pin here. Two fingers pan and pinch to zoom.' : 'Scroll or pinch to zoom on the cursor, drag to slide, double-click to step in. With the map focused: arrows, + − and 0 to fit. Select a pin or a drawing to read its thread. Gold: discussion · Teal: design note · ✓: resolved. Drawings: blue as built · red problem · green proposal · dashed sightline.'}</p>
         </>}

@@ -36,6 +36,22 @@ export interface LevelPlan {
   corner?: PlanCorner;
   /** The review-board thread that carries each level's discussion and verdict. */
   threads?: Partial<Record<PlanLevel, string>>;
+  /** The thread that introduces the plan, when it has one. Opening it opens the plan. */
+  overview?: string;
+  /** For a plan that changes one part of a district and is drawn over a wider ground. The views open on `frame`,
+   * the places, areas, streets and blocks named in `adds` are drawn as the proposal, and the rest is drawn faded
+   * as the setting. What stands today under a new block is marked as going. */
+  change?: PlanChange;
+}
+export interface PlanChange { frame: { minX: number; maxX: number; minZ: number; maxZ: number }; adds: readonly string[] }
+/** The plan a thread belongs to, and the level to show for it: the open one if the thread covers it, else the ground plan, else its first. */
+export function planForThread(plans: readonly LevelPlan[], thread: string, current: PlanLevel): { plan: LevelPlan; level: PlanLevel } | undefined {
+  for (const plan of plans) {
+    const levels = PLAN_LEVELS.filter(l => plan.threads?.[l] === thread && planLevelDrawn(plan, l));
+    if (plan.overview === thread) return { plan, level: plan.ground ? 'ground' : 'sketch' };
+    if (levels.length) return { plan, level: levels.includes(current) ? current : levels.includes('ground') ? 'ground' : levels[0] };
+  }
+  return undefined;
 }
 
 /** Massing is the ground plan stood up, so it is drawn whenever the ground plan is. */
@@ -134,6 +150,14 @@ export function planProblems(plan: LevelPlan, bounds: { minX: number; maxX: numb
   }
   if (plan.walk?.length && !plan.ground) problems.push('a walk needs a ground plan to walk through');
   if (plan.corner) { point(plan.corner.at, 'corner'); if (!(plan.corner.span >= 6 && plan.corner.span <= 160)) problems.push('corner span must be 6 to 160 m'); }
+  if (plan.change) {
+    const f = plan.change.frame;
+    if (!(f.maxX - f.minX >= 40 && f.maxZ - f.minZ >= 40)) problems.push('the change frame must be at least 40 m each way');
+    point([f.minX, f.minZ], 'change frame'); point([f.maxX, f.maxZ], 'change frame');
+    if (!plan.change.adds.length) problems.push('a change must add something');
+    for (const added of plan.change.adds) if (!ids.has(added)) problems.push(`change adds "${added}", which is not in the plan`);
+  }
+  if (plan.overview !== undefined && !/^[A-Za-z0-9_-]{1,100}$/.test(plan.overview)) problems.push('the overview thread id is not a board id');
   for (const [level, thread] of Object.entries(plan.threads ?? {})) {
     if (!(PLAN_LEVELS as readonly string[]).includes(level)) problems.push(`thread is filed under an unknown level "${level}"`);
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(thread)) problems.push(`thread id for ${level} is not a board id`);

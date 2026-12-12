@@ -30,13 +30,19 @@ export const MARINA_MALL_PLAN: LevelPlan = {
   title: 'An arcade and a tower north-east of the bay',
   summary: 'The two lawns between the Esplanade and the Flyer get buildings. A shopping arcade stands beside the Esplanade with a passage through it in line with the east stair, and a tower with a pointed crown stands across Bayfront Road with a lobby you can walk through, set off the line of the passage so the way bends at the road. The two small towers that flank the road today go.',
   threads: { sketch: 'marina-mall-1-layout', ground: 'marina-mall-1-layout', massing: 'marina-mall-1-layout', walk: 'marina-mall-1-layout', corner: 'marina-mall-2-look' },
+  overview: 'marina-mall-0-start',
+  change: {
+    frame: { minX: -62, maxX: 196, minZ: -190, maxZ: -40 },
+    adds: ['arcade', 'lobby', 'arcade-court', 'tower-court', 'arcade-passage', 'lobby-walk', 'arcade-north', 'arcade-south', 'tower-podium-north', 'tower-podium-south', 'tower-shaft'],
+  },
   sketch: {
     places: [
       { id: 'steps', name: 'Esplanade steps', at: [-24, -78], radius: 14, role: 'objective' },
       { id: 'forecourt', name: 'Flyer forecourt', at: [126, -108], radius: 16, role: 'spawn', note: 'Flyer team starts here.' },
       { id: 'arcade', name: 'Arcade', at: [44, -100], radius: 16, role: 'quarter', note: 'New. A covered walk on each long side, a passage through the middle, and an open gallery upstairs that looks over the Esplanade concourse.' },
       { id: 'lobby', name: 'Tower lobby', at: [89, -96], radius: 16, role: 'quarter', note: 'New. A lobby cut through the podium from Bayfront Road to the forecourt side. The tower above is solid.' },
-      { id: 'shell', name: 'Theatre', at: [5.5, -112], radius: 12, role: 'landmark' },
+      { id: 'shell', name: 'Esplanade', at: [-15, -112], radius: 30, role: 'landmark' },
+      { id: 'wheel', name: 'Singapore Flyer', at: [155, -160], radius: 18, role: 'landmark' },
       { id: 'lotus', name: 'ArtScience Museum', at: [81, -62], radius: 12, role: 'landmark' },
     ],
     links: [
@@ -53,11 +59,13 @@ export const MARINA_MALL_PLAN: LevelPlan = {
     streets: [...base.streets,
       { id: 'arcade-passage', name: 'Passage', kind: 'walk', width: 6, smooth: false, path: [[28.4, -108], [56, -108]] },
       { id: 'lobby-walk', name: 'Lobby', kind: 'walk', width: 8, smooth: false, path: [[67, -96], [112, -96]] }],
-    blocks: [...base.blocks.filter(b => b.id !== 'esplanade-mall' && b.id !== 'centre-tower'),
-      { id: 'arcade-north', name: 'Arcade, north', smooth: false, height: mall.height, outline: box(mall.minX, mall.minZ, mall.maxX, mall.passage.minZ) },
-      { id: 'arcade-south', name: 'Arcade, south', smooth: false, height: mall.height, outline: box(mall.minX, mall.passage.maxZ, mall.maxX, mall.maxZ) },
-      { id: 'tower-podium-north', name: 'Tower podium', smooth: false, height: tower.podium.height, outline: box(tower.podium.minX, tower.podium.minZ, tower.podium.maxX, tower.lobby.minZ) },
-      { id: 'tower-podium-south', name: 'Tower podium, south', smooth: false, height: tower.podium.height, outline: box(tower.podium.minX, tower.lobby.maxZ, tower.podium.maxX, tower.podium.maxZ) },
+    blocks: [...base.blocks.filter(b => b.id !== 'esplanade-mall' && b.id !== 'centre-tower' && b.id !== 'flyer-terminal'),
+      // The wheel as it stands: thin, edge-on to the boulevard. It has no footprint in the level, so it is drawn here.
+      { id: 'flyer-wheel', keep: true, smooth: false, height: 34, outline: box(139, -162, 171, -158) },
+      { id: 'arcade-north', name: 'Arcade', smooth: false, height: mall.height, outline: box(mall.minX, mall.minZ, mall.maxX, mall.passage.minZ) },
+      { id: 'arcade-south', name: 'Arcade', smooth: false, height: mall.height, outline: box(mall.minX, mall.passage.maxZ, mall.maxX, mall.maxZ) },
+      { id: 'tower-podium-north', name: 'Tower', smooth: false, height: tower.podium.height, outline: box(tower.podium.minX, tower.podium.minZ, tower.podium.maxX, tower.lobby.minZ) },
+      { id: 'tower-podium-south', name: 'Tower', smooth: false, height: tower.podium.height, outline: box(tower.podium.minX, tower.lobby.maxZ, tower.podium.maxX, tower.podium.maxZ) },
       { id: 'tower-shaft', name: 'Tower', smooth: false, base: tower.lobby.clear, height: tower.shaft.top + tower.crown - tower.lobby.clear, outline: box(tower.shaft.x - half, tower.shaft.z - half, tower.shaft.x + half, tower.shaft.z + half) }],
   },
   walk: [

@@ -19853,3 +19853,13 @@ The owner asked for the thread list to stay in view while a thread is read.
 - The two review smokes that pressed "← All threads" press **Close thread**. `level-review-smoke` passes;
   the district and asset smokes were not rerun.
 
+
+## 2026-12-13: small plans show what they change
+
+The owner found the arcade and tower plan unreadable: opening its thread left the basin plan on screen, and the
+sketch and ground plan did not show what was proposed or where (the Flyer was not on the map). A plan can now carry
+`change` (a frame and the ids it adds) and `overview` (its introducing thread). The map and sketch open on the frame,
+new things are green and named, the setting is faded, landmarks are named, what stands today under a new block is
+red, and opening a plan's thread opens the plan. `src/plans/marina-mall.ts` uses it and draws the Flyer wheel.
+Checked in headless Chrome at desktop size only; not checked on a phone-sized page. No verdict yet on the two
+`marina-mall-*` question threads, so nothing of the arcade or tower is built.

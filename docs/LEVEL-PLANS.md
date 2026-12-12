@@ -114,6 +114,15 @@ Both were drawn from general knowledge of the buildings, with no reference image
 captured. Both have since been built, on the owner's word in conversation. Pick a plan from the list in the plan bar, or
 open `/debug?review=marina-bay&show=plan&plan=esplanade&view=plan&level=corner`.
 
+A plan like this says so with `change`: a `frame`, the part of the district
+it is about, and `adds`, the ids of what is new. The map and the sketch then
+open on that frame instead of the whole district. What is new is green and
+named, the rest of the ground is faded as the setting, landmarks in the sketch
+are named on the map too, and whatever stands today under a new building is
+marked in red as going. The sketch is drawn over the plan's own ground, so its
+circles sit on streets that can be recognised. Opening one of the plan's
+threads, or the thread named in `overview`, opens the plan with it.
+
 **An arcade and a tower north-east of the bay** (`src/plans/marina-mall.ts`,
 drawn 2026-12-12) is the next piece of the basin plan, redrawn on today's roads
 and levels before it is built: the basin plan's two grey blocks would have stood
@@ -141,6 +150,8 @@ Points are world metres, `[x, z]`, north is −z.
 - `walk` is a list of stops: a name, where to stand, where to look.
 - `corner` names a spot and a `build()` that returns the finished piece.
 - `threads` names the review thread for each level.
+- `overview` names the thread that introduces the plan, and `change` marks a
+  plan that alters one part of a district ("Smaller plans" above).
 
 `planProblems` reports what would make a plan draw wrongly (repeated ids,
 points outside the district, a link to a missing place); `level-plan.test.ts`

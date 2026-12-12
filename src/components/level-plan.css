@@ -5,11 +5,11 @@
 .lp-street{fill:none;stroke-linejoin:round;stroke-linecap:butt}.lp-bridge{stroke-linecap:butt;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .lp-block{fill:#9a9ea6;stroke:#5d6168;stroke-width:.8}.lp-block.kept{fill:#6f7c8f;stroke:#3f4958}
 .lp-today polyline{fill:none;stroke:#c2571a;stroke-width:1.6;stroke-dasharray:6 4;opacity:.9}
-.lp-names text,.lp-marker text,.lp-place text,.lp-furniture text{font-size:7px;font-weight:600;fill:#1d2b27;paint-order:stroke;stroke:#fffdf7;stroke-width:2.2px;stroke-linejoin:round}
+.lp-names text,.lp-marker text,.lp-place text,.lp-furniture text{font-size:calc(var(--lp-k,1) * 7px);font-weight:600;fill:#1d2b27;paint-order:stroke;stroke:#fffdf7;stroke-width:calc(var(--lp-k,1) * 2.2px);stroke-linejoin:round}
 .lp-names text.block{font-size:6px;font-weight:500;fill:#20252b;stroke:#c9ccd1}.lp-marker circle{stroke:#fff;stroke-width:1.5}
-.lp-furniture line{stroke:#1d2b27;stroke-width:1.2}.lp-furniture path{fill:#1d2b27}
-.lp-place circle{fill-opacity:.2;stroke-width:1.6}.lp-place.spawn circle,.lp-place.objective circle{fill-opacity:.5}.lp-place.landmark circle{stroke-dasharray:4 3}.lp-place text{font-size:8px}
-.lp-link{fill:none;stroke:#1d2b27;stroke-linecap:round}.lp-link.main{stroke-width:4}.lp-link.side{stroke-width:1.8}.lp-link.water{stroke-width:1.8;stroke-dasharray:2 5;stroke:#17586a}
+.lp-furniture line{stroke:#1d2b27;stroke-width:calc(var(--lp-k,1) * 1.2px)}.lp-furniture path{fill:#1d2b27}
+.lp-place circle{fill-opacity:.2;stroke-width:calc(var(--lp-k,1) * 1.6px)}.lp-place.spawn circle,.lp-place.objective circle{fill-opacity:.5}.lp-place.landmark circle{stroke-dasharray:calc(var(--lp-k,1) * 4px) calc(var(--lp-k,1) * 3px)}.lp-place text{font-size:calc(var(--lp-k,1) * 8px)}
+.lp-link{fill:none;stroke:#1d2b27;stroke-linecap:round}.lp-link.main{stroke-width:calc(var(--lp-k,1) * 4px)}.lp-link.side{stroke-width:calc(var(--lp-k,1) * 1.8px)}.lp-link.water{stroke-width:calc(var(--lp-k,1) * 1.8px);stroke-dasharray:2 5;stroke:#17586a}
 .lp-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--lr-muted)}.lp-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .lp-legend i.line{height:0;width:22px;border-radius:0;border-top:4px solid #1d2b27;vertical-align:3px}.lp-legend i.line.side{border-top-width:2px}.lp-legend i.line.water{border-top:2px dashed #17586a}
 .lp-notes{margin:0;padding-left:18px;display:grid;gap:4px;line-height:1.5}
@@ -35,3 +35,12 @@
 .level-review .lp-toggle{display:inline-flex;flex-direction:row;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;font-weight:400;color:var(--lr-ink)}.level-review .lp-toggle input{width:auto;min-height:0;margin:0}
 .debug-shell .lr-map-column>.level-plan,.debug-shell .lr-map-column>.lp-empty{flex:none}
 
+/* A plan that changes one part of a district (PlanChange): the setting is faded, what is new is green, what goes is red. */
+.lr-plan-setting{opacity:.5}.lp-sketch-ground{opacity:.8}
+.lr-plan-new-ground{fill:#f3ecd6;stroke:#1f7a5c;stroke-width:calc(var(--lr-u,1) * 1.5px);stroke-dasharray:calc(var(--lr-u,1) * 5px) calc(var(--lr-u,1) * 4px)}
+.lr-plan-block.new{fill:#2f9b78;stroke:#0f4d3a;stroke-width:calc(var(--lr-u,1) * 2px)}
+.lr-plan-going{fill:rgba(207,63,44,.28);stroke:#cf3f2c;stroke-width:calc(var(--lr-u,1) * 1.6px);stroke-dasharray:calc(var(--lr-u,1) * 4px) calc(var(--lr-u,1) * 3px)}[data-detail=coarse] .lr-plan-going.tiny{display:none}
+.lr-plan-names text.new{font-size:calc(var(--lr-u,1) * 14px);font-weight:700;fill:#0b3d2e}.lr-plan-names text.new-way{font-size:calc(var(--lr-u,1) * 10px);fill:#0b3d2e}
+.lr-plan-names text.landmark{font-size:calc(var(--lr-u,1) * 12px);font-style:italic}
+.lr-built-key i.plan-added{background:#2f9b78;border-color:#0f4d3a}.lr-built-key i.plan-going{background:rgba(207,63,44,.28);border:1.5px dashed #cf3f2c}
+.lp-place.new circle{stroke:#0f4d3a;fill:#2f9b78;fill-opacity:.1;stroke-width:calc(var(--lp-k,1) * 2.5px)}.lp-place.new text{fill:#0b3d2e;font-size:calc(var(--lp-k,1) * 9.5px)}.lp-legend i.new{background:#2f9b78;border:2px solid #0f4d3a}
