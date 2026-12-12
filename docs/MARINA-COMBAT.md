@@ -721,3 +721,20 @@ The Flower Dome and the Cloud Forest are leaning glass shells with white arches 
 in: each shell is one solid oval as tall as its glass, plus a closed lobby at its south end. A walker can now pass
 the corners that the old box collider filled. The tall side of each shell leans out over its oval by up to a few
 metres near the top; nothing collides with that overhang.
+
+## Esplanade shells (December 2026)
+
+The two theatres are long pointed shells (`src/game/marina-esplanade-shells.ts`), about 35 by 25 m and 15 m high
+against the 25 by 16 m, 7 m domes they replaced. Each is solid and collides as its own outline. The concourse now
+runs back to z -130 (it stopped at -118.2), and the north stair moved with its edge. A slab on four posts roofs the
+lane between the shells. The Esplanade sector's first ground anchor moved north of the grown concourse.
+
+Where the build departs from the drawing:
+
+- The shells are about three metres shorter and a metre lower than drawn. As drawn, the concourse would have met
+  the boulevard pavement with no room for a stair down.
+- The foyer blocks and canopies at the bay end were left out. They stood over the top of the steps.
+- The lane ends in a stair, not a level walk to the boulevard: the concourse is 2.4 m up.
+
+Not checked: how much of the Padang and the boulevard the shells now hide from the steps, and whether the walk
+round the outside of each shell (two to four metres wide) is comfortable under fire.

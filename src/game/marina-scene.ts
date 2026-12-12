@@ -28,6 +28,7 @@ import { createStageKit, stageTree } from './stage-props';
 import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
+import { buildMarinaShells, shellObstacles } from './marina-esplanade-shells';
 import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
@@ -444,49 +445,9 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // Their radial roof fins are a stylized architectural motif, not a measured
   // reconstruction of the Esplanade shells.
   box(-25, 0.01, -190, 137, 0.12, 32, sand);
-  const pavilionGeo = geo(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2));
-  // Folded triangular plates read as sunshades, with a visible glazed shell
-  // between them, instead of rows of freestanding cone spikes.
-  const sunshadeGeo = geo(new THREE.BufferGeometry());
-  sunshadeGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-    -1, 0, -0.75, 0, 0.38, 0, 1, 0, -0.75,
-    1, 0, -0.75, 0, 0.38, 0, 0, 0, 1,
-    0, 0, 1, 0, 0.38, 0, -1, 0, -0.75,
-  ], 3));
-  sunshadeGeo.computeVertexNormals();
-  const sunshade = mat('#b8b9a6', { roughness: 0.65, metalness: 0.15, side: THREE.DoubleSide });
-  // Both shells stand on the theatre concourse (marina-routes), not on the lawn.
-  const lift = MARINA_ESPLANADE.concourse.y / S;
-  for (const x of [-60, 10]) {
-    const dome = new THREE.Mesh(pavilionGeo, mat('#899996', { roughness: 0.5, metalness: 0.18 }));
-    dome.position.set(x, 1 + lift, -183); dome.scale.set(21, 12, 13); scene.add(dome); collider(x, -183, 42, 26, 14 + lift);
-    for (let i = 0; i < 18; i++) {
-      const angle = i / 18 * Math.PI * 2;
-      beam(new THREE.Vector3(x + Math.cos(angle) * 21, 1 + lift, -183 + Math.sin(angle) * 13), new THREE.Vector3(x + Math.cos(angle) * 10, 11.5 + lift, -183 + Math.sin(angle) * 6), 0.45, cream);
-    }
-    // Reviewed esplanade-distant/shell images: a glazed lower drum under each
-    // segmented roof. All additions sit inside its existing collision footprint.
-    box(x, 1.4 + lift, -183, 38, 2.8, 24, dark);
-    for (const side of [-1, 1]) {
-      box(x, 1.35 + lift, -183 + side * 12.1, 37.5, 2.4, 0.15, glass);
-      box(x, 2.85 + lift, -183 + side * 12.3, 39, 0.3, 0.5, pale);
-      for(let dx=-18;dx<=18;dx+=3)box(x+dx,1.4+lift,-183+side*12.35,0.14,2.6,0.18,steel);
-    }
-    // Dense triangular sunshades, rather than a smooth pumpkin-like dome.
-    for (let row = 0; row < 8; row++) {
-      const polar = (row + 0.6) / 8.6 * Math.PI / 2, count = 12 + row * 5;
-      for (let i = 0; i < count; i++) {
-        const azimuth = (i + (row % 2) * 0.5) / count * Math.PI * 2;
-        const dx = Math.sin(polar) * Math.cos(azimuth), dy = Math.cos(polar), dz = Math.sin(polar) * Math.sin(azimuth);
-        const facet = new THREE.Mesh(sunshadeGeo, sunshade);
-        facet.position.set(x + dx * 21.1, 1 + lift + dy * 12.1, -183 + dz * 13.1);
-        facet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / 21, dy / 12, dz / 13).normalize());
-        facet.scale.set(1.35, 1, 1.15); scene.add(facet); qualityDetails.esplanadeSunshades++;
-      }
-    }
-  }
-  // The middle palm made way for the stair that drops from the concourse between the shells.
-  for (const x of [-88, 43]) { palm(x, -202, 9); box(x, 0.5, -202, 6, 1, 3, hedge); collider(x, -202, 6, 3); }
+  // The two shells are built after compaction, in world metres (marina-esplanade-shells).
+  // The middle palm made way for the stair that drops from the concourse between the shells; the west one stands clear of the grown concourse.
+  for (const x of [-98, 43]) { palm(x, -202, 9); box(x, 0.5, -202, 6, 1, 3, hedge); collider(x, -202, 6, 3); }
   // Additional city blocks put an inhabited edge around the expanded route.
   // The city blocks west and north of the bay are built by marina-west-bank; one tower stays north-east.
   tower(-150 + 4 * 74, -245, 26, 32 + 4 % 3 * 14, 18, 4);
@@ -684,6 +645,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const marinaWaterObstacleSet = marinaWaterObstacles(), campCover = MARINA_CAMP_COVER.map(c=>({...c}));
   obstacles.splice(0,1,...marinaWaterObstacleSet);
   obstacles.push(...campCover);
+  { const built = buildMarinaShells(MARINA_ESPLANADE.concourse.y); scene.add(built.group); obstacles.push(...shellObstacles(MARINA_ESPLANADE.concourse.y)); qualityDetails.esplanadeSunshades = built.shades;
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   for (const house of MARINA_GLASSHOUSES) {
     const built = buildMarinaGlasshouse(house); scene.add(built.group); obstacles.push(...glasshouseObstacles(house)); qualityDetails.conservatoryGlazingSegments += built.bars;
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } });

@@ -94,6 +94,11 @@ stands; **Both** shows what is still to come.
   inside that is seen through the glass. Nobody goes in; each is one solid oval.
   The builder is `src/game/marina-glasshouses.ts`. The owner asked for
   "only seen into first" on 2026-12-12, in conversation, not on the board.
+- **Built: the bigger Esplanade.** Two long pointed shells covered in folded
+  sunshades, splayed open towards the bay, on a concourse that runs back almost
+  to the boulevard, with a roofed lane between them and a stair down at its
+  north end. The builder is `src/game/marina-esplanade-shells.ts`. Built a
+  little smaller than first drawn (`docs/MARINA-COMBAT.md`, "Esplanade shells").
 - **Not built yet:** the Esplanade Mall and the centre tower, Marina Centre's
   east block, the gardens without their road, and the two team squares as
   spawns.
@@ -106,7 +111,7 @@ and are drawn over the agreed basin plan's ground (`src/plans/marina-esplanade.t
 glasshouses**. Each has one thread for all its levels, and its corner is the
 landmark itself, modelled properly in `src/plans/marina-esplanade-corner.ts`.
 Both were drawn from general knowledge of the buildings, with no reference image
-captured. The conservatories have been built; the Esplanade has not. Pick a plan from the list in the plan bar, or
+captured. Both have since been built, on the owner's word in conversation. Pick a plan from the list in the plan bar, or
 open `/debug?review=marina-bay&show=plan&plan=esplanade&view=plan&level=corner`.
 
 ## Drawing a plan

@@ -19812,3 +19812,20 @@ The owner said "Let's do only seen into first": glass you can see through, real 
 - Not done: the high side of each shell overhangs its oval a little and shots pass under the overhang. The
   Esplanade proposal is still only a drawing. The board threads are not posted.
 - Checked with headless renders (SwiftShader); not played on a real GPU, and not looked at by night.
+
+## 2026-12-12: Bigger Esplanade built
+
+The owner said "Yes, build it".
+
+- `src/game/marina-esplanade-shells.ts` (new): `MARINA_SHELLS`, `MARINA_SHELL_LANE`, `shellOutline`,
+  `shellObstacles`, `buildMarinaShells`. Three draws: glass, sunshades, lane roof. Added after compaction.
+- `marina-routes.ts`: `MARINA_ESPLANADE.concourse.maxZ` is -130 (was -118.2); the north stair follows it.
+- `marina-scene.ts`: the two domes and their folded-plate sunshades are gone; `esplanadeSunshades` is 528. The
+  west palm behind the concourse moved out of its way.
+- `region-sectors.ts`: the Esplanade sector's first anchor moved from under the grown concourse to the grass north of it.
+- The plan's corner view reuses the game builder. Departures from the drawing are in `docs/MARINA-COMBAT.md`,
+  "Esplanade shells".
+- `esplanade-road-03-180` stays in `referenceFeatures` (folded shades, glazed band at the foot). The pointed
+  outline, sizes and splay are from general knowledge.
+- The board threads `marina-esplanade-shells` and `marina-glasshouses` were never posted; both were agreed in conversation.
+- Checked with headless renders (SwiftShader); not played on a real GPU.

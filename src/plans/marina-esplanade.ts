@@ -4,32 +4,19 @@
 import type { LevelPlan, PlanBlock, PlanPoint } from '../game/level-plan';
 import { MARINA_BASIN_PLAN } from './marina-bay-basin';
 import { MARINA_GLASSHOUSES } from '../game/marina-glasshouses';
+import { MARINA_SHELLS, shellOutline } from '../game/marina-esplanade-shells';
 
 const basin = MARINA_BASIN_PLAN.ground!;
 const without = (...ids: string[]) => basin.blocks.filter(block => !ids.includes(block.id));
 const place = (id: string) => MARINA_BASIN_PLAN.sketch.places.find(p => p.id === id)!;
 
-/** A theatre shell: a long oval with pointed ends. `z` is the centre of its long axis, `yaw` swings the bay end east (+) or west (−). */
-export interface EsplanadeShell { id: string; name: string; x: number; z: number; length: number; width: number; height: number; yaw: number }
-/** The concourse the shells stand on, grown back from today's to the boulevard pavement. */
-export const ESPLANADE_LOT = { minX: -56, maxX: 24, minZ: -134, maxZ: -94.2, y: 2.4 };
-export const ESPLANADE_SHELLS: readonly EsplanadeShell[] = [
-  { id: 'concert-hall', name: 'Concert hall', x: -37, z: -114, length: 38, width: 27, height: 16, yaw: -.26 },
-  { id: 'theatre', name: 'Theatre', x: 5, z: -113, length: 34, width: 24, height: 14, yaw: .26 },
-];
-/** Where today's two shells stand, for comparison: centre and half sizes. */
+/** The shells as drawn. They have since been built from these numbers (src/game/marina-esplanade-shells.ts), a
+ * little smaller than first drawn so the concourse could stop short of the boulevard pavement. */
+export const ESPLANADE_SHELLS = MARINA_SHELLS;
+/** The concourse the shells stand on, grown back from the old one towards the boulevard. */
+export const ESPLANADE_LOT = { minX: -52, maxX: 22, minZ: -130, maxZ: -94.2, y: 2.4 };
+/** Where the two domes they replaced stood, for comparison: centre and half sizes. */
 export const ESPLANADE_TODAY = [{ x: -36, z: -109.8, rx: 12.6, rz: 7.8, height: 7.2 }, { x: 6, z: -109.8, rx: 12.6, rz: 7.8, height: 7.2 }];
-/** Half the shell's width at `s`, from −1 (the landward end) to 1 (the bay end). Both ends come to a point. */
-export const shellHalfWidth = (shell: EsplanadeShell, s: number) => shell.width / 2 * Math.pow(Math.max(0, 1 - s * s), .95);
-/** A point given along and across a shell, turned and moved to where the shell stands. */
-export function shellPoint(shell: EsplanadeShell, along: number, across: number): PlanPoint {
-  const c = Math.cos(shell.yaw), n = Math.sin(shell.yaw);
-  return [shell.x + across * c + along * n, shell.z - across * n + along * c];
-}
-function shellOutline(shell: EsplanadeShell, steps = 14): PlanPoint[] {
-  const side = (sign: number) => Array.from({ length: steps + 1 }, (_, i) => { const s = (i / steps * 2 - 1) * sign; return shellPoint(shell, s * shell.length / 2, sign * shellHalfWidth(shell, s)); });
-  return [...side(1), ...side(-1).slice(1, -1)];
-}
 
 /** The conservatories as drawn. They have since been built from these numbers (src/game/marina-glasshouses.ts). */
 export const GLASSHOUSES = MARINA_GLASSHOUSES;
@@ -41,14 +28,14 @@ const shellBlocks: PlanBlock[] = ESPLANADE_SHELLS.map(shell => ({ id: shell.id, 
 export const MARINA_ESPLANADE_PLAN: LevelPlan = {
   id: 'esplanade', district: 'marina-bay', drawn: '2026-12-12',
   title: 'A bigger Esplanade with its own shape',
-  summary: 'The two theatre shells grow to about twice their length and height and become long pointed ovals covered in sunshades, splayed open towards the bay. A lane runs between them from the steps to the boulevard.',
+  summary: 'The two theatre shells grow to about half as long again and twice the height, and become long pointed ovals covered in sunshades, splayed open towards the bay. A roofed lane runs between them from the steps to a stair down to the boulevard.',
   threads: { sketch: 'marina-esplanade-shells', ground: 'marina-esplanade-shells', massing: 'marina-esplanade-shells', corner: 'marina-esplanade-shells' },
   sketch: {
     places: [
       { ...place('steps') },
       { ...place('centre') },
-      { id: 'hall', name: 'Concert hall', at: [-37, -114], radius: 15, role: 'landmark', note: 'The larger shell, on the city side.' },
-      { id: 'stage', name: 'Theatre', at: [5, -113], radius: 13, role: 'landmark', note: 'The smaller shell, on the museum side.' },
+      { id: 'hall', name: 'Concert hall', at: [-35, -112], radius: 15, role: 'landmark', note: 'The larger shell, on the city side.' },
+      { id: 'stage', name: 'Theatre', at: [5.5, -112], radius: 13, role: 'landmark', note: 'The smaller shell, on the museum side.' },
     ],
     links: [{ from: 'steps', to: 'centre', kind: 'side', via: [[-18, -98], [-15, -128], [8, -146]] }],
   },
@@ -59,7 +46,7 @@ export const MARINA_ESPLANADE_PLAN: LevelPlan = {
   },
   corner: {
     name: 'The two shells from the bay', at: [-16, -110], span: 92,
-    note: 'Orange rings mark where today’s two shells stand and how big they are. The small red figures are people. Grey is the concourse and the steps.',
+    note: 'These are the pieces the game now builds. Orange rings mark the two domes they replaced. The small red figures are people. Grey is the concourse and the steps.',
     build: () => import('./marina-esplanade-corner').then(m => m.buildEsplanadeCorner()),
   },
 };

@@ -94,10 +94,12 @@ const helixBridge: VerticalPlace = {
 
 /**
  * The theatres stand on a concourse 2.4 m above the waterfront road, reached by
- * two tiers of steps broken by planted blocks, with side and rear stairs.
+ * two tiers of steps broken by planted blocks, with side and rear stairs. The
+ * concourse runs back almost to Marina Boulevard, deep enough for the two shells
+ * (marina-esplanade-shells) and the lane between them.
  */
 export const MARINA_ESPLANADE = {
-  minX: -52, maxX: 22, plazaZ: -72.2, foot: -82, terrace: { y: 1.2, minZ: -85.2, maxZ: -91 }, concourse: { y: 2.4, minZ: -94.2, maxZ: -118.2 },
+  minX: -52, maxX: 22, plazaZ: -72.2, foot: -82, terrace: { y: 1.2, minZ: -85.2, maxZ: -91 }, concourse: { y: 2.4, minZ: -94.2, maxZ: -130 },
   lowerFlights: [[-52, -32], [-26, -4], [2, 22]], lowerBlocks: [[-32, -26], [-4, 2]],
   upperFlights: [[-50, -40], [-25, -5], [10, 20]], upperBlocks: [[-52, -50], [-40, -25], [-5, 10], [20, 22]],
   seatWalls: [-33, 2.5],
