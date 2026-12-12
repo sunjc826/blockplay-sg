@@ -19842,3 +19842,14 @@ The owner said "draw the plan first" and asked for a new review session to keep 
 - Threads `marina-mall-0-start`, `marina-mall-1-layout`, `marina-mall-2-look` are named for a new board session.
   Not posted until the owner has seen the wording.
 - Nothing is to be built before a verdict.
+
+## 2026-12-12: Review threads open in place
+
+The owner asked for the thread list to stay in view while a thread is read.
+
+- `LevelReview.tsx`: the open thread renders inside its row (`.lr-thread-item[data-open]`) instead of replacing
+  the list. The row is the toggle (`aria-expanded`); **Close thread** replaces "← All threads". The open thread
+  is kept in the list through filter and search.
+- The two review smokes that pressed "← All threads" press **Close thread**. `level-review-smoke` passes;
+  the district and asset smokes were not rerun.
+

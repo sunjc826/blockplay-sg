@@ -77,7 +77,7 @@ try {
   await clickText('→'); await viewWhen(`Math.hypot(v.x-(${zoomed.x}),v.z-(${zoomed.z}))>1`);
   await clickText('Restore pin view'); await viewIs(first.anchor.space.view);
   // A raised pin: seen from above, the pixel over the schematic SkyPark pin is the SkyPark roof.
-  await clickText('← All threads'); await clickText('Top'); await viewWhen('v.pitch===1.5&&v.yaw===0');
+  await clickText('Close thread'); await clickText('Top'); await viewWhen('v.pitch===1.5&&v.yaw===0');
   await delay(1500); const tower = await pinPoint('marina-skypark-arrival');
   await clickText('＋ Pin a comment'); await press(tower); await clickText('Pin here');
   const roof = await post('SkyPark arrival');
@@ -96,7 +96,7 @@ try {
   // A pin whose geometry is gone is kept in place and flagged.
   const response = await saved();
   response.threads.push({ ...structuredClone(roof), id: 'smoke-midair', title: 'Removed walkway', anchor: { ...roof.anchor, space: { ...roof.anchor.space, y: 300 } }, events: [{ id: 'smoke-midair-1', at: new Date().toISOString(), author: 'designer', body: 'This was on a walkway.' }] });
-  await upload(response); await clickText('← All threads');
+  await upload(response); await clickText('Close thread');
   await evaluate(`[...document.querySelectorAll('.lr-thread-list button')].find(e=>e.textContent.includes('Removed walkway')).click()`);
   await wait(`!!document.querySelector('[data-pin-detached]')`);
   // The schematic lists the same threads and offers the way back to 3D.

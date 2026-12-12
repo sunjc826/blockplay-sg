@@ -34,6 +34,11 @@ A district with a plan also has a **Today / Plan / Both** switch: the map and
 the 3D layout can show a proposal in place of, or together with, what is built.
 See [LEVEL-PLANS.md](LEVEL-PLANS.md).
 
+**Reading a thread.** A thread opens inside its own row of the list, and the
+other rows stay where they were above and below it. Choosing another row moves
+the open thread there; the open row, or **Close thread**, folds it away. The
+open thread stays listed whatever the filter or search says.
+
 ## Levolution timeline
 
 A district whose arenas have [Levolution](LEVOLUTION.md) events (Tuas today) shows a

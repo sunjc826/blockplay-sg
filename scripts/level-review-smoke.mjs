@@ -77,7 +77,7 @@ try {
   await delay(250);
   assert(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), 'Mobile has no horizontal overflow');
   await shot('mobile');
-  await clickText('← All threads'); await clickText('＋ Pin a comment');
+  await clickText('Close thread'); await clickText('＋ Pin a comment');
   const tap = await evaluate(`(()=>{const svg=document.querySelector('.lr-map svg');svg.scrollIntoView({block:'center',behavior:'instant'});const p=new DOMPoint(svg.viewBox.baseVal.width*.62,svg.viewBox.baseVal.height*.57).matrixTransform(svg.getScreenCTM());return {x:p.x,y:p.y}})()`);
   await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...tap, id: 1 }] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await clickText('Pin here'); await wait(`!!document.querySelector('.lr-compose')`);
