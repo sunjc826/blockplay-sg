@@ -713,3 +713,11 @@ What to know when changing it:
   down each lane; that is why the rail is set back.
 - The schematic map still draws the north end of the bay as a rectangle.
 
+
+## Conservatories (December 2026)
+
+The Flower Dome and the Cloud Forest are leaning glass shells with white arches outside the glass
+(`src/game/marina-glasshouses.ts`). The glass is see-through and a garden is modelled inside each, but nobody goes
+in: each shell is one solid oval as tall as its glass, plus a closed lobby at its south end. A walker can now pass
+the corners that the old box collider filled. The tall side of each shell leans out over its oval by up to a few
+metres near the top; nothing collides with that overhang.

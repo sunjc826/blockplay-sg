@@ -19796,3 +19796,19 @@ The owner found the Esplanade small and the conservatories "also Esplanade shape
 - Board threads `marina-esplanade-shells` and `marina-glasshouses` are named in the plans but not posted: the
   wording was shown to the owner first. Nothing is to be built before a verdict.
 - Checked with headless renders (SwiftShader) and by opening both plans in the review page.
+
+## 2026-12-12: Conservatories built as see-through glasshouses
+
+The owner said "Let's do only seen into first": glass you can see through, real geometry inside, no way in.
+
+- `src/game/marina-glasshouses.ts` (new): `MARINA_GLASSHOUSES`, `buildMarinaGlasshouse`, `glasshouseObstacles`.
+  Each shell is three draws: one merged vertex-coloured mesh (arches, lobby, garden), one set of lines (glazing
+  bars) and one see-through glass mesh. World metres, added after the scene is compacted.
+- `marina-scene.ts`: the two ribbed half-domes are gone. Collision is now each shell's oval footprint and its
+  lobby, not a box, so the box corners are open ground. `conservatoryGlazingSegments` is 1,080.
+- The plan's corner view reuses the game builder, so the drawing and the level cannot drift.
+- `conservatory-road-03-90` stays in `referenceFeatures`: the white outside arches and grey-green glazing follow
+  it. The lean, the proportions and the insides are from general knowledge, not from a reviewed image.
+- Not done: the high side of each shell overhangs its oval a little and shots pass under the overhang. The
+  Esplanade proposal is still only a drawing. The board threads are not posted.
+- Checked with headless renders (SwiftShader); not played on a real GPU, and not looked at by night.

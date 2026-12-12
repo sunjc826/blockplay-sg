@@ -75,7 +75,7 @@ it('models the reviewed facade and landmark details without expanding the play f
     expect(MARINA_BOUNDS.maxX-MARINA_BOUNDS.minX).toBeCloseTo(726*MARINA_LAYOUT_SCALE);
     expect(MARINA_BOUNDS.maxZ-MARINA_BOUNDS.minZ).toBeCloseTo(616*MARINA_LAYOUT_SCALE);
     expect(MARINA_STAMPS).toHaveLength(14);
-    expect(world.scene.userData.qualityDetails).toEqual({ esplanadeSunshades: 472, wheelCapsules: 16, conservatoryGlazingSegments: 224, sandsMullions: 2040 });
+    expect(world.scene.userData.qualityDetails).toEqual({ esplanadeSunshades: 472, wheelCapsules: 16, conservatoryGlazingSegments: 1080, sandsMullions: 2040 });
     const instances = world.scene.children.filter((child): child is InstancedMesh => child instanceof InstancedMesh);
     // South of the bowl's apron the promenade is 864 one-metre module slabs (1,728 before the bay was rounded,
     // and 4,320 jointed pavers before that), so the instanced total sits lower than before the module. A palm is

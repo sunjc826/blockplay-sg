@@ -89,6 +89,11 @@ stands; **Both** shows what is still to come.
   museum side; the bay's north-east corner is a quarter circle. The line is
   `src/game/marina-helix.ts`; `docs/MARINA-COMBAT.md`, "Bowed bridge", lists the
   departures, the main one being that the rest of the north end stays straight.
+- **Built: the conservatories as glasshouses.** The Flower Dome is long and low,
+  the Cloud Forest short and tall, both lean, and each has a garden modelled
+  inside that is seen through the glass. Nobody goes in; each is one solid oval.
+  The builder is `src/game/marina-glasshouses.ts`. The owner asked for
+  "only seen into first" on 2026-12-12, in conversation, not on the board.
 - **Not built yet:** the Esplanade Mall and the centre tower, Marina Centre's
   east block, the gardens without their road, and the two team squares as
   spawns.
@@ -101,7 +106,7 @@ and are drawn over the agreed basin plan's ground (`src/plans/marina-esplanade.t
 glasshouses**. Each has one thread for all its levels, and its corner is the
 landmark itself, modelled properly in `src/plans/marina-esplanade-corner.ts`.
 Both were drawn from general knowledge of the buildings, with no reference image
-captured, and neither is built. Pick a plan from the list in the plan bar, or
+captured. The conservatories have been built; the Esplanade has not. Pick a plan from the list in the plan bar, or
 open `/debug?review=marina-bay&show=plan&plan=esplanade&view=plan&level=corner`.
 
 ## Drawing a plan

@@ -28,6 +28,7 @@ import { createStageKit, stageTree } from './stage-props';
 import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
+import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
 // Authoring scale 0.54: SkyPark 340 × 38m, elevation 200m (Arup/MBS).
@@ -530,34 +531,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     box(x, 1.1, 92, 0.08, 0.08, 24, yellow);
     for (let z = 80; z <= 104; z += 3) box(x, 0.55, z, 0.08, 1.1, 0.08, yellow);
   }
-  // Ribbed conservatory-inspired shells, kept to the side of the public path.
-  const conservatoryGlass = mat('#718e89', { roughness: 0.35, metalness: 0.08 });
-  for (const [x, z, width, height, depth] of [[287, -168, 22, 20, 32], [289, -95, 25, 15, 26]]) {
-    const shell = new THREE.Mesh(pavilionGeo, conservatoryGlass); shell.position.set(x, 0.4, z); shell.scale.set(width, height, depth); scene.add(shell); collider(x, z, width * 2, depth * 2, height + 1);
-    for (let rib = -4; rib <= 4; rib++) {
-      const fraction = rib / 5, ringRadius = Math.sqrt(1 - fraction * fraction);
-      const curve: THREE.Vector3[] = [];
-      for (let i = 0; i <= 16; i++) {
-        const angle = i / 16 * Math.PI;
-        curve.push(new THREE.Vector3(x + Math.cos(angle) * width * ringRadius, 0.7 + Math.sin(angle) * height * ringRadius, z + depth * fraction));
-      }
-      curvedMembers(pale).push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve), 20, 0.4, 4, false));
-    }
-    // Fine dark longitudinal mullions subdivide the glass between white ribs.
-    // Box beams join the shared instance batch instead of adding draw calls.
-    for (let row = 1; row < 8; row++) {
-      const angle = row / 8 * Math.PI;
-      let previous: THREE.Vector3 | undefined;
-      for (let i = 0; i <= 16; i++) {
-        const latitude = -Math.PI / 2 + i / 16 * Math.PI, radius = Math.cos(latitude);
-        const point = new THREE.Vector3(x + Math.cos(angle) * width * radius * 1.003, 0.55 + Math.sin(angle) * height * radius, z + Math.sin(latitude) * depth * 1.003);
-        if (previous) { beam(previous, point, 0.075, dark); qualityDetails.conservatoryGlazingSegments++; }
-        previous = point;
-      }
-    }
-    box(x, 1.8, z + depth + 0.5, 12, 3.6, 1, dark); collider(x, z + depth + 0.55, 12, 1.2, 3.8);
-    for (const dx of [-4, 0, 4]) box(x + dx, 1.8, z + depth + 1.05, 3.5, 3.2, 0.1, glass);
-  }
+  // The two conservatories are built after compaction, in world metres (marina-glasshouses).
   for (let z = -190; z <= -70; z += 15) { box(317, 0.65, z, 0.25, 1.3, 0.25, canopyFrame); collider(317, z, 0.3, 0.3); }
   // Promenade-road references show planted flyover supports and coach bays.
   // This is scenery above the ground route, not a second driveable level.
@@ -710,6 +684,10 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const marinaWaterObstacleSet = marinaWaterObstacles(), campCover = MARINA_CAMP_COVER.map(c=>({...c}));
   obstacles.splice(0,1,...marinaWaterObstacleSet);
   obstacles.push(...campCover);
+  for (const house of MARINA_GLASSHOUSES) {
+    const built = buildMarinaGlasshouse(house); scene.add(built.group); obstacles.push(...glasshouseObstacles(house)); qualityDetails.conservatoryGlazingSegments += built.bars;
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } });
+  }
   const camp=buildMarinaCamp();scene.add(camp.root);
 
   scene.userData.marinaCamp={center:{x:0,z:-12},radius:MARINA_ISLET.radius,landings:3,landmark:'Merlion',authoredGameplayLocation:true};

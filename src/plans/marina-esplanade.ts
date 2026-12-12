@@ -3,6 +3,7 @@
  * The shapes were drawn from general knowledge of the buildings; no reference image was captured or reviewed for them. */
 import type { LevelPlan, PlanBlock, PlanPoint } from '../game/level-plan';
 import { MARINA_BASIN_PLAN } from './marina-bay-basin';
+import { MARINA_GLASSHOUSES } from '../game/marina-glasshouses';
 
 const basin = MARINA_BASIN_PLAN.ground!;
 const without = (...ids: string[]) => basin.blocks.filter(block => !ids.includes(block.id));
@@ -30,12 +31,8 @@ function shellOutline(shell: EsplanadeShell, steps = 14): PlanPoint[] {
   return [...side(1), ...side(-1).slice(1, -1)];
 }
 
-/** A conservatory: an oval glass shell that leans, low on one side and standing tall over the other. */
-export interface Glasshouse { id: string; name: string; x: number; z: number; rx: number; rz: number; height: number; lean: number }
-export const GLASSHOUSES: readonly Glasshouse[] = [
-  { id: 'flower-dome', name: 'Flower Dome', x: 172, z: -100, rx: 14, rz: 21, height: 13, lean: -6 },
-  { id: 'cloud-forest', name: 'Cloud Forest', x: 173, z: -57, rx: 13, rz: 14, height: 22, lean: -7 },
-];
+/** The conservatories as drawn. They have since been built from these numbers (src/game/marina-glasshouses.ts). */
+export const GLASSHOUSES = MARINA_GLASSHOUSES;
 const oval = (x: number, z: number, rx: number, rz: number): PlanPoint[] => Array.from({ length: 12 }, (_, i) => [x + Math.cos(i * Math.PI / 6) * rx, z + Math.sin(i * Math.PI / 6) * rz] as const);
 
 const lot = ESPLANADE_LOT;
@@ -70,7 +67,7 @@ export const MARINA_ESPLANADE_PLAN: LevelPlan = {
 export const MARINA_GLASSHOUSE_PLAN: LevelPlan = {
   id: 'glasshouses', district: 'marina-bay', drawn: '2026-12-12',
   title: 'Conservatories that look like glasshouses',
-  summary: 'The two conservatories stop being round domes. The Flower Dome becomes long and low, the Cloud Forest short and tall, and each leans so one side stands high over the boulevard. Both stay on the ground they stand on today, and both can be walked into, with a door at each end.',
+  summary: 'The two conservatories stop being round domes. The Flower Dome becomes long and low, the Cloud Forest short and tall, and each leans so one side stands high over the boulevard. Both stay on the ground they stand on today. The glass is see-through and a garden is modelled inside each; nobody goes in.',
   threads: { sketch: 'marina-glasshouses', ground: 'marina-glasshouses', massing: 'marina-glasshouses', corner: 'marina-glasshouses' },
   sketch: {
     places: [
@@ -86,7 +83,7 @@ export const MARINA_GLASSHOUSE_PLAN: LevelPlan = {
   },
   corner: {
     name: 'The two conservatories from the walk', at: [172, -80], span: 96,
-    note: 'The glass is drawn see-through so the inside shows. The Flower Dome has a path between flower beds and three planted terraces; the Cloud Forest has a mountain with a ramp up to a ring walk. Orange rings mark today’s two domes. The small red figures are people.',
+    note: 'These are the pieces the game now builds. The Flower Dome has a path between flower beds and a planted bank with trees; the Cloud Forest has a mountain with a ramp up to a ring walk. Both are seen into, not entered. Orange rings mark the two domes they replaced. The small red figures are people.',
     build: () => import('./marina-esplanade-corner').then(m => m.buildGlasshouseCorner()),
   },
 };

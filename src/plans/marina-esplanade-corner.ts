@@ -1,7 +1,8 @@
 /** The finished pieces for the Esplanade and conservatory proposals (marina-esplanade.ts), for the review's orbit
  * view only. The game does not load this file. Everything is in world metres, where the pieces would stand. */
 import * as THREE from 'three';
-import { ESPLANADE_LOT, ESPLANADE_SHELLS, ESPLANADE_TODAY, GLASSHOUSES, shellHalfWidth, shellPoint, type EsplanadeShell, type Glasshouse } from './marina-esplanade';
+import { ESPLANADE_LOT, ESPLANADE_SHELLS, ESPLANADE_TODAY, GLASSHOUSES, shellHalfWidth, shellPoint, type EsplanadeShell } from './marina-esplanade';
+import { buildMarinaGlasshouse } from '../game/marina-glasshouses';
 
 const lambert = (color: string, more: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...more });
 function block(parent: THREE.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: string, name = '') {
@@ -69,85 +70,14 @@ export async function buildEsplanadeCorner(): Promise<THREE.Object3D> {
   return group;
 }
 
-/** Whether a spot inside a shell has `clear` metres of room under the glass. Local metres. */
-function under(house: Glasshouse, x: number, y: number, z: number, clear = .6) {
-  const up = (y + clear) / house.height, across = (x - house.lean * up) / house.rx, along = z / house.rz;
-  return across * across + up * up + along * along < .92;
-}
-const tube = (parent: THREE.Object3D, x: number, y: number, z: number, low: number, high: number, tall: number, color: string, name = '') => {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(high, low, tall, 14), lambert(color, { flatShading: true })); mesh.position.set(x, y + tall / 2, z); mesh.name = name; parent.add(mesh); return mesh;
-};
-/** Inside the Flower Dome: one path down the middle from door to door, flower beds either side of it, and three
- * planted terraces stepping up under the tall side, each reached by its own short stair. */
-function flowerDome(group: THREE.Object3D, house: Glasshouse) {
-  const name = house.name, colours = ['#c9567a', '#e0a13c', '#8a5fb0', '#d9d26a', '#cf4f3f'];
-  block(group, 0, 0, 0, 3.2, .08, house.rz * 2 - 1, '#e2d9c3', `${name} path`);
-  // Beds on the low side: knee-high boxes with gaps between them, cover without closing the view.
-  for (let i = -3; i <= 3; i++) for (const x of [4.2, 8]) { const z = i * 5.2; if (under(house, x + 1.4, .9, z)) { block(group, x, 0, z, 2.8, .7, 3.6, '#8a7d68', `${name} bed`); block(group, x, .7, z, 2.4, .35, 3.2, colours[(i + 7 + Math.round(x)) % 5]); } }
-  // Terraces on the tall side: each is a walkable step 1.2 m above the last, faced in stone.
-  for (let step = 1; step <= 3; step++) {
-    const x = -2.4 - step * 3.1, length = (house.rz - 3.5 - step * 2.6) * 2;
-    block(group, x, 0, 0, 3.1, step * 1.2, length, '#b3a78f', `${name} terrace ${step}`); block(group, x, step * 1.2, 0, 3.1, .08, length, '#7f9f6a');
-    for (const end of [-1, 1]) block(group, x + 1.55 + .7, (step - 1) * 1.2, end * (length / 2 - 1.6), 1.4, .6, 2.4, '#c6c2b5', `${name} stair`);
-  }
-  // Fat-trunked trees on the terraces, standing up into the high part of the shell.
-  for (const [x, z, tall] of [[-6, -9, 5], [-8.6, 3, 6.5], [-6, 11, 4.5], [-11.6, -3, 5]] as const) {
-    const base = Math.round((-2.4 - x) / 3.1 + .49) * 1.2; if (!under(house, x, base + tall + 1.5, z)) continue;
-    tube(group, x, base, z, .9, .55, tall, '#8b6f52', `${name} tree`); const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 0), lambert('#5f8a4e', { flatShading: true })); crown.position.set(x, base + tall + .9, z); group.add(crown);
-  }
-}
-/** Inside the Cloud Forest: a planted mountain under the high point of the shell, a ramp winding once and a half
- * round it to a ring walk near the top, and a waterfall down the side that faces the door. */
-function cloudForest(group: THREE.Object3D, house: Glasshouse) {
-  const name = house.name, cx = house.lean * .45, top = 12;
-  block(group, 0, 0, 0, house.rx * 1.5, .08, house.rz * 1.7, '#cfc8b4', `${name} floor`);
-  ([[5.4, 4.6, 5, '#5f7f58'], [4.4, 3.4, 5, '#55744f'], [3.2, 2, 5, '#4b6947']] as const).forEach(([low, high, tall, color], i) => tube(group, cx, i * 5, 0, low, high, tall, color, `${name} mountain`));
-  // The ramp: short flat decks, each a little higher and further round than the last.
-  const turns = 1.5, decks = 30, radius = 7.2;
-  for (let i = 0; i < decks; i++) {
-    const t = (i + .5) / decks, angle = Math.PI / 2 + t * turns * Math.PI * 2, y = t * top, x = cx + Math.cos(angle) * radius, z = Math.sin(angle) * radius;
-    if (!under(house, x + Math.cos(angle), y + 2.2, z + Math.sin(angle))) continue;
-    const deck = block(group, x, y, z, 2, .25, radius * turns * Math.PI * 2 / decks + .5, '#d8d2c2', `${name} ramp`); deck.rotation.y = -angle;
-    if (i % 3 === 0) tube(group, cx + Math.cos(angle) * (radius - .6), 0, Math.sin(angle) * (radius - .6), .14, .14, y, '#8d9094');
-  }
-  // The ring walk at the top of the ramp, with a rail, looking down on both doors.
-  const ring = new THREE.Mesh(new THREE.RingGeometry(radius - 1.1, radius + 1.1, 36).rotateX(-Math.PI / 2), lambert('#d8d2c2', { side: THREE.DoubleSide })); ring.position.set(cx, top, 0); ring.name = `${name} ring walk`; group.add(ring);
-  const rail = new THREE.Mesh(new THREE.TorusGeometry(radius + 1.05, .06, 5, 40).rotateX(Math.PI / 2), lambert('#8d9094')); rail.position.set(cx, top + 1.05, 0); group.add(rail);
-  block(group, cx, 0, 5.2, 2.2, 14, .3, '#bfe3ea', `${name} waterfall`); block(group, cx, 0, 7, 5, .3, 3.4, '#6fb3c2', `${name} pool`);
-}
-
-/** A leaning glass shell: half an oval dome pushed over, so its top stands towards one side and that side rises steeply. */
-function glasshouse(house: Glasshouse) {
-  const group = new THREE.Group(); group.name = house.name; group.position.set(house.x, 0, house.z);
-  const at = (x: number, y: number, z: number, swell = 1) => new THREE.Vector3((house.rx * x + house.lean * y) * swell, house.height * y * swell, house.rz * z * swell);
-  const dome = new THREE.SphereGeometry(1, 30, 9, 0, Math.PI * 2, 0, Math.PI / 2), position = dome.getAttribute('position');
-  for (let i = 0; i < position.count; i++) { const p = at(position.getX(i), position.getY(i), position.getZ(i)); position.setXYZ(i, p.x, p.y, p.z); }
-  // The glass is drawn see-through, so the inside can be read from outside. It goes in last, over what stands inside.
-  const glass = new THREE.Mesh(dome.toNonIndexed(), lambert('#a7ccd2', { flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .3, depthWrite: false })); glass.geometry.computeVertexNormals(); glass.name = `${house.name} glass`; glass.renderOrder = 2; dome.dispose();
-  (house.id === 'cloud-forest' ? cloudForest : flowerDome)(group, house);
-  group.add(glass);
-  // White arches standing outside the glass, one after another down the length of the shell.
-  const ribs = Math.round(house.rz / 2.4);
-  for (let r = -ribs + 1; r < ribs; r++) {
-    const f = r / ribs, radius = Math.sqrt(1 - f * f), curve: THREE.Vector3[] = [];
-    for (let i = 0; i <= 18; i++) { const angle = i / 18 * Math.PI; curve.push(at(Math.cos(angle) * radius, Math.sin(angle) * radius, f, 1.035)); }
-    const rib = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve), 28, .22, 5), lambert('#f1efe8')); rib.name = `${house.name} arch`; group.add(rib);
-  }
-  // A door at each end, so nobody inside is shut in: an open frame under a flat canopy.
-  for (const end of [-1, 1]) {
-    for (const side of [-1, 1]) block(group, side * 3, 0, end * (house.rz + .4), .5, 3.4, 2.4, '#3d4f58', `${house.name} door`);
-    block(group, 0, 3.4, end * (house.rz + 1), 9, .35, 5, '#e4e0d4');
-  }
-  return group;
-}
-/** Today's domes, as the game builds them: centre and half sizes. */
+/** The domes these replaced: centre and half sizes. */
 const DOMES_TODAY = [{ x: 172.2, z: -100.8, rx: 13.2, rz: 19.2 }, { x: 173.4, z: -57, rx: 15, rz: 15.6 }];
 
 export async function buildGlasshouseCorner(): Promise<THREE.Object3D> {
   const group = new THREE.Group(); group.name = 'Conservatory corner';
   block(group, 174, -.2, -80, 80, .2, 120, '#7f9f6a', 'Garden'); block(group, 194.4, 0, -80, 6, .06, 120, '#e2d9c3', 'Conservatory Avenue'); block(group, 150, 0, -80, 10, .06, 120, '#4a4d52', 'Marina Boulevard');
-  for (const house of GLASSHOUSES) group.add(glasshouse(house));
+  for (const house of GLASSHOUSES) group.add(buildMarinaGlasshouse(house).group);
   for (const today of DOMES_TODAY) ring(group, today.x, .1, today.z, today.rx, today.rz);
-  figures(group, [[194, 0, -70], [195, 0, -71], [158, 0, -78], [172, 0, -92], [172.8, 0, -106], [162.5, 3.6, -100], [176.5, 0, -50.5], [173, 12, -49.6], [194, 0, -108]]);
+  figures(group, [[194, 0, -70], [195, 0, -71], [158, 0, -78], [171, 0, -75.5], [194, 0, -108]]);
   return group;
 }
