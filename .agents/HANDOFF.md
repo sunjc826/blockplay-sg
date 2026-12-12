@@ -19829,3 +19829,16 @@ The owner said "Yes, build it".
   outline, sizes and splay are from general knowledge.
 - The board threads `marina-esplanade-shells` and `marina-glasshouses` were never posted; both were agreed in conversation.
 - Checked with headless renders (SwiftShader); not played on a real GPU.
+
+## 2026-12-12: Arcade and tower drawn (not built)
+
+The owner said "draw the plan first" and asked for a new review session to keep it apart.
+
+- `src/plans/marina-mall.ts` and `marina-mall-corner.ts`: plan `mall`. An arcade at x 34..54 beside the Esplanade,
+  passage in line with the east stair, open gallery upstairs on the west with two stairs. A tower across Bayfront
+  Road: podium, a through-lobby set 12 m south of the passage line so the route bends, shaft and pointed crown.
+  The two small towers that flank Bayfront Road today would go.
+- Departs from the basin plan: the mall moved 4 m east (it stood on the stair) and both blocks got a use.
+- Threads `marina-mall-0-start`, `marina-mall-1-layout`, `marina-mall-2-look` are named for a new board session.
+  Not posted until the owner has seen the wording.
+- Nothing is to be built before a verdict.

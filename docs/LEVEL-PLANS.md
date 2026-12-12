@@ -114,6 +114,12 @@ Both were drawn from general knowledge of the buildings, with no reference image
 captured. Both have since been built, on the owner's word in conversation. Pick a plan from the list in the plan bar, or
 open `/debug?review=marina-bay&show=plan&plan=esplanade&view=plan&level=corner`.
 
+**An arcade and a tower north-east of the bay** (`src/plans/marina-mall.ts`,
+drawn 2026-12-12) is the next piece of the basin plan, redrawn on today's roads
+and levels before it is built: the basin plan's two grey blocks would have stood
+on the Esplanade's east stair and had no use in play. Not built. Open
+`/debug?review=marina-bay&show=plan&plan=mall&view=plan&level=corner`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in

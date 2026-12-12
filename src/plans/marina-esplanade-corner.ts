@@ -5,12 +5,12 @@ import { ESPLANADE_LOT, ESPLANADE_TODAY, GLASSHOUSES } from './marina-esplanade'
 import { buildMarinaShells } from '../game/marina-esplanade-shells';
 import { buildMarinaGlasshouse } from '../game/marina-glasshouses';
 
-const lambert = (color: string, more: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...more });
-function block(parent: THREE.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: string, name = '') {
+export const lambert = (color: string, more: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...more });
+export function block(parent: THREE.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: string, name = '') {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(color)); mesh.position.set(x, y + h / 2, z); mesh.name = name; parent.add(mesh); return mesh;
 }
 /** People, for scale. */
-function figures(parent: THREE.Object3D, spots: readonly (readonly [number, number, number])[]) {
+export function figures(parent: THREE.Object3D, spots: readonly (readonly [number, number, number])[]) {
   for (const [x, y, z] of spots) { block(parent, x, y, z, .5, 1.45, .35, '#a8322a', 'Person'); block(parent, x, y + 1.45, z, .3, .3, .3, '#d9b08c'); }
 }
 /** A flat ring on the ground: what stands there today. */
