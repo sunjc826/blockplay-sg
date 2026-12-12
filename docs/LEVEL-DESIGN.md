@@ -2,7 +2,7 @@
 
 What a district is held to when it is redrawn or rebuilt. These were written
 down after the Marina Bay basin plan (December 2026), from what the owner asked
-for and what the three built stages taught. They are a bar to design against,
+for and what the built stages taught. They are a bar to design against,
 not a checklist that proves a level is good: only playing it does that.
 
 How a proposal is drawn and reviewed is in [LEVEL-PLANS.md](LEVEL-PLANS.md) and
@@ -53,6 +53,31 @@ How a proposal is drawn and reviewed is in [LEVEL-PLANS.md](LEVEL-PLANS.md) and
 13. **The game reads built data, never the plan.** A plan stays a proposal even
     after it is agreed.
 
+## What makes a landmark
+
+Added after the Esplanade and the conservatories were rebuilt (December 2026).
+Before that, all four shells were the same half-dome with different trim.
+
+14. **No two landmarks share a silhouette.** The test is the outline alone: in
+    plain black against the sky, each one can be named.
+15. **Each landmark has its own visual language, taken from one or two traits of
+    the real building.** The Esplanade is opaque, pointed and spiky. The
+    conservatories are clear glass that leans, with white arches outside it.
+    Shape, material and detail all differ. A detail kit shared between landmarks
+    is what makes them blur.
+16. **A landmark gets an interior when its real character depends on one.** A
+    glasshouse with opaque glass is not a glasshouse, so it needs a real inside,
+    modelled, not painted on. A theatre shell does not. Seeing in comes before
+    walking in: it fixes the look without changing how the level plays, and
+    walking in is its own decision.
+17. **Size follows the landmark's place in the level, and pairs keep their real
+    proportions.** The building at the head of a space is the biggest thing
+    there. Absolute sizes get compressed; who is bigger than whom does not.
+18. **Draw on the real ground, levels included.** A landmark's drawing carries
+    the heights of the ground it stands on and what is around the lot. The
+    Esplanade was drawn against the boulevard without its 2.4 m concourse in
+    mind, and the built shells had to shrink to leave room for a stair.
+
 ## Where Marina Bay stands against these
 
 Written honestly, so the list above is not read as a claim.
@@ -65,3 +90,8 @@ Written honestly, so the list above is not read as a claim.
   straight (`docs/MARINA-COMBAT.md`, "Bowed bridge").
 - Principle 5 has not been applied yet. Every landmark was kept where it was,
   including the ArtScience Museum.
+- Principles 14 to 17 were applied to the Esplanade and the conservatories, and
+  judged from renders only. That was a pass on looks. All four are still solid
+  shapes nobody enters, and the roofed lane between the Esplanade shells is the
+  only new thing a player can use, so principle 5 is still open for them too.
+- Principle 18 was learned the hard way and has not been applied to a drawing yet.
