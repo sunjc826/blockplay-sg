@@ -246,6 +246,23 @@ with no reference image captured; nothing is built. Its thread id is
 `orchard-bends-1-sketch`; check the board before assuming it is posted. Open
 `/debug?review=orchard&show=plan&plan=bends&view=plan&level=sketch`.
 
+**Chinatown: lanes between two big roads, and a hill on the east**
+(`src/plans/chinatown-lanes.ts`, drawn 2026-12-14). Chinatown as built is a
+grid of equal blocks inside a ring road: shophouses only down the middle
+column, People's Park Complex and both temples as single blocks on lawns, and
+empty blocks along every edge. The plan takes the ring road away. New Bridge
+Road bows down the west side and South Bridge Road down the east, the lanes
+fill the ground between them, and each lane ends at a gate: a new Jamae
+Mosque, Sri Mariamman and the Buddha Tooth temple, the last two each moved one
+block south. East of South Bridge Road the lawn becomes Ann Siang Hill with
+Club Street curving over it; Keong Saik Road bends through the south-west.
+Pagoda Street, Smith Street (its arena, open shops and falling roof),
+Chinatown Complex and Kreta Ayer square stay. Drawn at the sketch only, from
+general knowledge with no reference image captured, and nothing is built. Its
+thread id is `chinatown-lanes-1-sketch`; check the board before assuming it is
+posted. Open
+`/debug?review=chinatown&show=plan&plan=lanes&view=plan&level=sketch`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in

@@ -20033,3 +20033,22 @@ entrance. The built map has the mall side and the TANGS side swapped north for s
 sketch leaves that alone and the owner has not been asked. Thread id `orchard-bends-1-sketch`, drafted in
 `.cache/orchard-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general knowledge, no
 reference capture. Checked in the browser at desktop size only.
+
+## 2026-12-14: Chinatown sketch drawn
+
+One of the per-district sessions after Raffles Place. Chinatown as built is a five-by-five grid of equal blocks inside a
+ring road: shophouse rows only in the middle column, People's Park Complex and both temples as single blocks on lawns,
+and about ten blocks round the edge with nothing or next to nothing in them. Plan `lanes`
+(`src/plans/chinatown-lanes.ts`) draws the sketch only: the ring road goes, New Bridge Road bows down the west side and
+South Bridge Road down the east, the lanes fill the ground between, and each lane ends at a gate (a new Jamae Mosque,
+Sri Mariamman, the Buddha Tooth temple). The east lawn becomes Ann Siang Hill with Club Street curving over it, Keong
+Saik Road bends through the south-west, and the corners get Hong Lim Park and a Maxwell hawker centre. Meant to stay:
+Pagoda Street and Smith Street with their rows (the `smith-street` arena, `SMITH_CONTROL_SITES`, the two open shops,
+the `street-canopy` stage, the three `referenceFeatures`), Chinatown Complex with its `complex-market` interior, and
+Kreta Ayer square with the FPS range. A build would have to move both temples one block south, People's Park Complex
+across New Bridge Road, the Club Street terraces onto the hill, and the station entrance to the head of Pagoda Street,
+and with them the map roads, the stamps and sectors for those places, the `Bukit Pasoh lane` and `Telok Ayer green`
+stamps, and the three ring-road checkpoints in `world-zones.ts`. Moving the temples is the plan's one real cost and the
+owner has not been asked. Thread id `chinatown-lanes-1-sketch`, drafted in `.cache/chinatown-sketch-thread.json` and
+not pushed to the board. Nothing is built. Drawn from general knowledge, no reference capture. Checked in the browser at
+desktop size only.
