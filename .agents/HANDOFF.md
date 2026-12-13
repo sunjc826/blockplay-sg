@@ -19863,3 +19863,14 @@ new things are green and named, the setting is faded, landmarks are named, what 
 red, and opening a plan's thread opens the plan. `src/plans/marina-mall.ts` uses it and draws the Flyer wheel.
 Checked in headless Chrome at desktop size only; not checked on a phone-sized page. No verdict yet on the two
 `marina-mall-*` question threads, so nothing of the arcade or tower is built.
+
+## 2026-12-13: Marina Centre reference capture
+
+The owner authorised a capture for the arcade and tower proposal. Five previews
+are in `reconstruction/marina-bay/references/` (`*-04-*`, `*-05-*`), reviewed in
+`district-review.md`, "Marina Centre addition": two Esplanade Mall views
+accepted, two Millenia Tower views limited, one rejected miss. Nothing is
+modelled from them yet; `src/plans/marina-mall.ts` has not been redrawn.
+`capture-workflow.test.ts` no longer assumes the Marina plan is fully cached.
+The owner also sent three photos of the Marina Bay Sands model and asked for a
+bigger Shoppes to be considered. Not drawn yet; the photos are not committed.

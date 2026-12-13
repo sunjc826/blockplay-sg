@@ -6,7 +6,7 @@
     "lng": 103.86253944986078
   },
   "description": "Singapore",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "date": "2026-03",
   "requested": {
     "lat": 1.2893,
@@ -19,5 +19,10 @@
       "OUTDOOR"
     ],
     "radiusMeters": 100
+  },
+  "visualReview": {
+    "status": "accepted",
+    "notes": "limited: Millenia Tower seen over trees from near the Flyer. Confirms a steep four-sided pyramid crown above a few banded top storeys; too small and too hidden for proportions or the shaft.",
+    "reviewed": "2026-12-13"
   }
 }

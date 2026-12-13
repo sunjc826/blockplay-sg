@@ -2,7 +2,7 @@
   "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
   "credential": "GOOGLE_MAPS_DEMO_API_KEY",
   "sourceMetadata": "millenia-skyline-05.json",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "sourceDate": "2026-03",
   "pano_id": "gJwe0pNSD8Gds6fA9gU3pw",
   "position": {
@@ -27,5 +27,5 @@
   "staticApiRequests": 0,
   "attribution": "Retained in screenshot",
   "readinessCheck": "foreground-pov-repaint-v2",
-  "visualReview": "pending"
+  "visualReview": "limited: Millenia Tower seen over trees from near the Flyer. Confirms a steep four-sided pyramid crown above a few banded top storeys; too small and too hidden for proportions or the shaft."
 }

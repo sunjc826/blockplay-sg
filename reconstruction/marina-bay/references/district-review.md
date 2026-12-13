@@ -28,3 +28,17 @@ All 40 full-size images were visually inspected. **30 are accepted and 10 have l
 ## Accuracy boundary
 
 The enlarged 726 × 616 scene is an authored, compressed game interpretation. Screenshots inform visible materials, structural motifs, street furniture and relative massing. They are not photogrammetry, a geographic survey, current traffic evidence or an exact source of distances. The game makes no Maps requests and does not serve these reference images at runtime.
+
+## Marina Centre addition — 13 December 2026
+
+Plan: `reconstruction/marina-browser-plan.json` (`marina-centre-arcade-tower-05`). The owner authorised this capture on 2026-12-13 for the arcade and tower proposal (`src/plans/marina-mall.ts`). Five browser screenshots from five new panorama positions, previews only, zero Static API calls. All five were inspected at full size.
+
+| Image | Image date | Review | What it shows |
+| --- | --- | --- | --- |
+| `esplanade-mall-road-04-225` | 2026-03 | accepted | Esplanade Mall on Raffles Avenue: two low storeys of pink-brown granite, a sloped grey metal roof on round white columns over the drop-off, square windows above, the theatre shell behind. |
+| `esplanade-mall-bay-04-330` | 2026-03 | accepted | The mall from the bay side: three storeys of pink granite bent round a lawn court, shops at ground level, a slanted buttress, a white fabric canopy on branching columns in front. |
+| `millenia-base-04-300` | 2024-06 | limited | Foot of Millenia Tower: pale stone with a grid of small square windows, glass-block drums at the base. No crown. |
+| `millenia-crown-04-355` | 2018-07 | rejected | Missed. Foliage and a fence; the tower is not in view. Kept. |
+| `millenia-skyline-05-320` | 2026-03 | limited | The one replacement for the miss. The pyramid crown shows over trees, small. Confirms the shape, not its proportions. |
+
+Nothing has been modelled from these yet. The arcade and tower plan still says its shapes are from general knowledge until it is redrawn. The owner also supplied three photographs of the Marina Bay Sands architectural model on 2026-12-13, in conversation; they are not in the repository.
