@@ -565,6 +565,128 @@ Flyer's rim and capsules are a non-colliding set piece (`district-set-pieces.ts`
 turning on the world clock, while its service core, terminal and gantries are
 solid; `wheel-drop` needs the rim as a stage part with an authored fallen state.
 
+### Marina Bay: Cannonball
+
+Status: **a design, asked for by the owner on 2026-12-14. Nothing is built.** It
+takes the place of `pool-burst` above: the same waterfall and flood, with a
+different cause and with water that slows by how deep it is. Figures are in
+gameplay metres, read from the built scene on that day.
+
+**What happens.** A very, very large man in swimming trunks, cap and goggles
+climbs the springboard by the SkyPark pool, bounces twice and cannonballs in.
+Most of the pool leaves over the infinity edge. It comes down the bay face of
+the hotel as a waterfall, bursts on the Shoppes' roofs, pours into the two
+squares and floods the ground between the hotel and the bay for the rest of the
+match. He is played for a laugh and nobody is hurt by him: he is not a target,
+shots pass through him, and afterwards he sits in the empty pool looking pleased.
+
+**Rules it bends.** Landmark rule 2 says nobody is imagined inside. Here one
+person is on the roof, by the owner's choice, and he comes to no harm. The
+other three hold: it is an accident, the building stands, and the fight changes.
+
+#### What has to exist first
+
+| Piece | Today | Needed |
+| --- | --- | --- |
+| The pool | The SkyPark is a stone deck with planters and benches, no water | A pool down the bay-side rim between the two lift lobbies, about 46 m by 4 m and 1.2 m deep, with the glass rail on that side replaced by an infinity edge. The three benches on that line move to the garden side |
+| An arena under it | Events run only in arena matches. The one Marina arena, Garden pavilions, is sixty metres south-west of the towers | A second arena, **Sands forecourt**: the promenade, the shopfront row, the covered street, both squares and the hotel's ground floor, about x 44 to 104, z -44 to 48. One team starts at the museum end, the other under the entrance canopy, so the flood lies the same for both. This is a level change and goes on the review board on its own |
+| Depth | A flood is one sheet 0.3 m deep and one pace | Zones that carry a depth; see [Depth](#depth) |
+
+From Garden pavilions the event would only be something on the skyline, so it
+is not bound there.
+
+#### Timeline
+
+Seconds from the trigger. The trigger is the clock alone, at half time.
+
+| At | Seen and heard | Rules |
+| --- | --- | --- |
+| -8 to 0 | A lifeguard's whistle. He climbs the board, a round silhouette on the roofline from anywhere west of the hotel. The board creaks twice. Banner: `CANNONBALL · GET OFF THE LOW GROUND`, with the countdown | Ring on the map over everything that will flood. Bots leave the squares |
+| 0 | He jumps, tucked, and hangs for a second and a half | |
+| 1.5 | **The splash.** A white crown 25 m high over the roof, a ring of drops thrown wider than the deck, a deep thump that arrives late the further away you stand | Players on the SkyPark are drenched: screen wet, pushed 2 m from the pool, no damage |
+| 1.5 to 5 | **The fall.** A curtain of white water 46 m wide goes over the edge and its front runs down 66 m of glass in about three and a half seconds, trailing mist | Nothing on the ground yet |
+| 5 | It bursts on the hall roofs in a cloud of spray and comes off them as two cascades, one into each square. Water pushes out through both hotel doors | The squares flood. Whoever is in one takes 40 and is thrown 3 m towards the bay. Nobody is killed, as with the shutters |
+| 5 to 13 | **The surge.** A foam front crosses the squares, runs both ways down the covered street, out across the promenade and over the quay into the bay, at about 5 m a second | Each zone floods as the front reaches it, one band deeper than it will settle |
+| 13 on | Settled. The curtain thins to a steady fall a third as wide that stays until the match ends; the mist at its foot stays with it | Depths as below, for good |
+
+The pool on the roof is left an empty tiled trench, 1.2 m deep, with the man
+sitting in the middle of it as a lump of cover two metres high.
+
+#### Depth
+
+Marina's ground is flat, so the depths are authored, and each change of depth
+is put where a wall line makes it believable: water held between the halls is
+deep, water that has got out onto the open promenade is not. A foam line is
+drawn where one band spills into the next.
+
+| Band | Depth | Where, once settled | Pace | On foot |
+| --- | --- | --- | --- | --- |
+| Ankle | 0.2 m | The promenade, the hotel's ground floor, the mouth of the entrance canopy | 85% | Everything allowed. Footsteps splash and carry |
+| Knee | 0.5 m | The covered street, all three lengths | 58% (today's flood pace) | Wading: no sprint, no slide. Going prone only gets as far as a crouch |
+| Waist | 0.9 m | Both squares | 40% | No sprint, no slide, no crouch, no jump. Climbing out onto something still works |
+| Over the head | above 1.3 m | The squares for the eight seconds of the surge, and the pool before the event | swimming | The bay's swimming rules, unchanged |
+
+- **The water is cover as well as a cost.** Shots into a sheet already splash
+  and stop, so whoever stands waist-deep cannot be hit below the waist. Slow,
+  and half hidden.
+- **Dry ground gains.** The planters in the street (1.2 m) and the kiosk roofs
+  are islands. The garden side of the hotel stays dry and becomes the fast way
+  round. The Helix Bridge and the museum gallery look down on people who cannot
+  run.
+- **The fall is a screen.** The mist where it lands hides each square from the
+  other and from the street, as collapse dust does, for as long as it falls.
+- **Hardpoint.** No ring goes in a square. Proposed stations: the hotel's
+  ground floor, the middle of the street, the promenade.
+
+#### Making it visible
+
+The point of the event is that the whole district sees it.
+
+- **Splash.** One expanding crown mesh and about two hundred drops on arcs,
+  white against the sky, three seconds long. It stands above a 66 m building,
+  so nothing hides it from the bay, the Esplanade or the gardens.
+- **Fall.** A curtain hung off the infinity edge: a strip of quads with a
+  streaked texture scrolling down, brighter than the glass behind, its lower
+  edge animated so the front is seen descending. Bright by day; after dark it
+  takes the hotel's own window light. On a clear morning the mist carries a
+  faint rainbow for anyone looking east.
+- **Roof burst and cascades.** Spray sprites at the hall roofs, then two
+  narrower curtains from roof to square.
+- **Surge.** The flood sheets rise as they do now, but each is led by a foam
+  strip that travels with the front, and the surface scrolls towards the bay.
+- **Run-off.** Small falls over the quay edge into the bay for as long as it
+  flows.
+- **Sound.** Whistle, creak, thump, a roar that grows as the front comes down,
+  and a steady rush near the foot afterwards.
+- On the lowest graphics preset the drops and the rainbow go; the curtain, the
+  crown and the foam stay, because they are the event.
+
+#### What it asks of the engine
+
+| Piece | Change |
+| --- | --- |
+| `StageZone` | gains `depth`, and `peak` for the surge |
+| `wade` step | pace comes from depth through one function, used by the client and the host. A `stageDepth(x, z, t)` beside `stagePace` lets the client refuse sprint, slide and stances, and pick the footstep |
+| Staging | no new step: each zone is a part state set at its own second, as the Tuas stacks are, with a `crush` of 40 on the squares |
+| `stage-props.ts` | `stageWaterfall` (curtain, mist, the thinned settled state), `stageSplash`, `stageJumper`, and bands for `stageFlood` |
+| Archetype | `cannonball`: roles `jumper`, `pool`, `fall`, `water` |
+| Bots | slowed already. New: flooded ground costs more in route planning, by depth, so they take the dry side when it is close |
+| Checks | `levolution.test.ts` as it stands, plus: no spawn in or beside water, every station dry or ankle-deep, the flood the same for both teams about the arena's middle |
+
+#### Not decided, not checked
+
+- The arena does not exist, and its sightlines have not been measured.
+- Where the water meets the roofs is described, not modelled: the hall roofs
+  are humped and the street between them is covered, so how the cascades reach
+  the squares needs drawing.
+- Whether the hotel's ground floor should flood at all. Dry, it would be the
+  one fast route and everyone would use it.
+- Cost of the curtain and mist on a phone has not been measured.
+- Baked sky light and lamp light are not redone after an event, here as
+  elsewhere.
+- Vehicles: arena matches have none. If this ever runs district-wide, a car in
+  waist-deep water should stall.
+
 ## Event list by district
 
 One headline event per district, agreed as the working list on 2026-11-21.
@@ -574,7 +696,7 @@ Features come from the scene notes; exact placement on each map is still open.
 | District | Event | Archetype | What changes in the fight |
 | --- | --- | --- | --- |
 | Marina Bay | **Wheel drop**: the empty Flyer's rim settles into the bay | `wheel-drop` | A walkable arc over the water, capsules as cover |
-| Marina Bay | Pool burst: the SkyPark pool fails down the tower face | `pool-burst` | Flooded promenade, a waterfall as a sight screen |
+| Marina Bay | Cannonball: a very large man empties the SkyPark pool down the tower face ([design](#marina-bay-cannonball)) | `cannonball` | Ground under Sands floods ankle to waist deep; a waterfall as a sight screen |
 | Tuas | **Stack topple**: a wall of containers falls | `stack-topple` | An alley opens; the fallen boxes are cover and a climb |
 | Tuas | Crane drop: the gantry crane drops its load | `overhead-drop` | A long apron lane is cut by new climbable cover |
 | HarbourFront | Quay crane drop | `overhead-drop` | The gateway court's central crossing is blocked |

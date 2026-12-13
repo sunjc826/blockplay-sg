@@ -20008,3 +20008,13 @@ corners, the square, station and Market Street arcades kept. `LevelPlan.sketch.w
 ground plan can still show its water. Thread id `raffles-streets-1-sketch`; it was shown to the owner in conversation
 and not pushed to the board. Nothing is built, and no ground plan is drawn until the sketch has a verdict. Drawn from
 general knowledge, no reference capture. Checked in the browser at desktop size only.
+
+## 2026-12-14: Marina Bay Levolution design, "Cannonball"
+
+A design only, asked for by the owner; nothing is built. `docs/LEVOLUTION.md`, "Marina Bay: Cannonball", replaces the
+listed `pool-burst`: a very large man cannonballs into a SkyPark pool, the water comes down the hotel's bay face as a
+waterfall, bursts on the Shoppes' roofs and floods the two squares waist deep, the covered street knee deep, and the
+promenade and hotel ground floor ankle deep, with a pace and stance limits for each depth. Three things have to exist
+first and none does: the pool on the SkyPark, an arena under the hotel (events only run in arena matches and Garden
+pavilions is sixty metres away), and depth on `StageZone`. The arena is a level change and needs its own review-board
+thread. Open with the owner: whether to build, whether the hotel's ground floor floods, and the arena.
