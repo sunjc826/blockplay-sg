@@ -43,7 +43,7 @@ import { createMerlionVisuals } from './merlion-visuals';
 import { createMerlionController, nearMerlion, merlionMouth, merlionDirection, MERLION, type MerlionAction, type MerlionState, type WaterActor } from './merlion-gameplay';
 import { createSwimmingMovement, SWIMMING, swimmingCanFire, swimmingSidearm } from './swimming';
 import { isDragonBoat, DRAGON_BOAT_SPAWNS, MARINA_SWIM_EXITS } from './marina-water';
-import { VEHICLE_KINDS, vehicleName, type VehicleSpawns } from './vehicle-rules';
+import { VEHICLE_KINDS, vehicleName, vehicleSpeed, type VehicleSpawns } from './vehicle-rules';
 import { createWeaponShoulderMotion } from './weapon-shoulder-motion';
 import { createFirearmCameraShake } from './firearm-camera-shake';
 import { bailoutRoll, BAILOUT_ROLL_SECONDS } from './bailout-roll';
@@ -175,7 +175,7 @@ import { gpuCaughtUp, yieldToPaint, type PlayLoadScreen } from './play-load-stag
 import { getFpsDistrict } from './fps-districts';
 import { createExpeditionMarkers } from './expedition-visuals';
 import { createLootGround } from './expedition-ground';
-import { worldGatewayAction, findWorldGateway, resolveWorldTransition, resolveWorldBorderCrossing, getWorldZone, WORLD_GATEWAYS, type WorldZoneId, type WorldTransition, type ZoneSpawn } from './world-zones';
+import { worldGatewayAction, findWorldGateway, resolveWorldTransition, resolveWorldBorderCrossing, getWorldZone, WORLD_GATEWAYS, type WorldZoneId, type WorldTransition, type ZoneSpawn, type ZonePosition } from './world-zones';
 import { createFpsSurface, fpsPixelRatio, type FpsSurface } from './fps-surface';
 import { beginProfiledFrame, endProfiledFrame, reportSimulationThread } from './perf-overlay';
 import { createFrameLimiter, getGraphicsSettings, SHADOW_MAP_SIZE, subscribeGraphics } from './graphics-settings';
@@ -222,6 +222,9 @@ import { bannerOf, threatens } from './combat-event-catalog';
 import { factionIdOf, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
 import { characterBounds, characterPoints, createIffTracker, projectIffFrame, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
 import { createRangeFigures } from './range-figures';
+import { nearbyRangeSlots, rangeFieldPlan, reclaimRangeHull, RANGE_FIELD } from './range-field';
+import { createRangeMotorPools } from './range-motor-pools';
+import { clearVehicleSpawn } from './world-vehicles';
 import { HEAT_CALLS } from './faction-heat';
 import { createCombatAudio, distanceGain } from './combat-event-audio';
 import { createAmbientSky } from './ambient-sky-visuals';
@@ -455,7 +458,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const boundedMatch=teamMatch || !!ffa;
   const freeForAll = !expedition && (!!options.arena || sparring) && !teamMatch;
   const region = expedition?.zone ?? (hardpoint?hardpoint.area.region:tdm ? tdmArea(tdm.area)!.region : ffa?.region ?? options.region) ?? 'marina-bay';
-  const district = options.tutorial ? TUTORIAL_DISTRICT : getFpsDistrict(region), spawn = rangeTravel?.spawn ?? district.spawn, targetPositions = district.targets;
+  const district = options.tutorial ? TUTORIAL_DISTRICT : getFpsDistrict(region), spawn = rangeTravel?.spawn ?? district.spawn, laneTargets = district.targets;
+  /** The lane at the firing point, then, on a practice range, the field targets out in the district. */
+  let targetPositions: readonly ZonePosition[] = laneTargets;
   const practiceRange = !expedition && !options.arena && !options.tutorial && !sparring;
   const usage = meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
@@ -532,7 +537,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const rangeStock = rangeEquipmentStock(equipment.supplies, equipment.stowedSupplies);
   const supplyPoint = practiceRange ? rangeResupplyPoint(district.spawn, world.bounds, [...world.obstacles,
     ...district.props.map(([, x, z, w, d]) => ({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 })),
-    ...targetPositions.map(p => ({ minX: p.x - .5, maxX: p.x + .5, minZ: p.z - .5, maxZ: p.z + .5 }))], Object.values(fleetSpawns)) : null;
+    ...laneTargets.map(p => ({ minX: p.x - .5, maxX: p.x + .5, minZ: p.z - .5, maxZ: p.z + .5 }))], Object.values(fleetSpawns)) : null;
   const rangeStation = supplyPoint ? createRangeResupply(world.scene, supplyPoint) : null;
   if (rangeStation) {
     const floor = footMovement.supportHeight(supplyPoint!.x, supplyPoint!.z, MAX_STEP_HEIGHT, .4, 1.8) ?? 0;
@@ -546,7 +551,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const armoryTable = armoryProfile ? rangeTableWeapons(armoryProfile()) : [], armoryPlan = rangeArmoryPlan(armoryTable.length);
   const armoryPlot = armoryProfile ? findRangeArmoryPlot(armoryPlan, { spawn: district.spawn, bounds: world.bounds,
     blocks: [...world.obstacles, ...district.props.map(([, x, z, w, d]) => ({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }))],
-    vehicles: Object.values(fleetSpawns), targets: targetPositions,
+    vehicles: Object.values(fleetSpawns), targets: laneTargets,
     floor: (x, z) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x, z) ?? 0) + MAX_STEP_HEIGHT, .4, 1.8),
     canStand: (x, y, z) => footMovement.canOccupy(x, y, z, .5, 1.8) }) : null;
   const armoryFloor = armoryPlot ? footMovement.supportHeight(armoryPlot.x, armoryPlot.z, (world.bounds.groundHeight?.(armoryPlot.x, armoryPlot.z) ?? 0) + MAX_STEP_HEIGHT, .4, 1.8) ?? 0 : 0;
@@ -565,6 +570,41 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   if (options.arena?.environment && (options.arena.environment.paratroopers || options.arena.environment.proxies)) options.arena.environment.dropColumnClear = createDropColumnCheck(facilityCover);
   const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const vehicles = createFpsVehicles(world.scene, world.obstacles, equipment.vehicleSkins, { enabled: !boundedMatch, spawns: fleetSpawns, bounds: world.bounds, deriveFlightObstacles: region !== 'marina-bay', reducedMotion: () => !!motionPreference?.matches, exitFloor: (x, z) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x,z)??0)+MAX_STEP_HEIGHT, .38, 1.8) });
+  // Targets and parking for the two hulls out in the rest of the district: see range-field.
+  const rangeField = practiceRange ? (() => {
+    const ground = (x: number, z: number) => world.bounds.groundHeight?.(x, z) ?? 0, flight = vehicles.flightObstacles(), solid = [...world.obstacles, ...vehicles.drivingObstacles];
+    return rangeFieldPlan({ sectors: zoneSectors(region), spawn: district.spawn, lane: laneTargets, motorPool: [district.vehicles.car, district.vehicles.helicopter],
+      keepOut: [{ ...spawn, radius: 12 }, ...WORLD_GATEWAYS.filter(g => g.from === region).map(g => ({ ...g.position, radius: g.radius + 6 })),
+        ...(supplyPoint ? [{ ...supplyPoint, radius: 4 }] : []), ...(armoryPlot ? [{ x: armoryPlot.x, z: armoryPlot.z, radius: 12 }] : [])],
+      canStand: (x, z) => footMovement.canOccupy(x, ground(x, z), z, .6, 2) && Math.abs((footMovement.supportHeight(x, z, ground(x, z) + .1, .5, 2) ?? 100) - ground(x, z)) < .05,
+      canPark: (kind, spot) => clearVehicleSpawn(kind, spot, solid, flight, world.bounds) && Math.abs(ground(spot.x + 2, spot.z + 2) - ground(spot.x - 2, spot.z - 2)) < .5 });
+  })() : null;
+  if (rangeField) {
+    targetPositions = [...laneTargets, ...rangeField.targets];
+    rangeDirector = createRangeDirector(drillMode, targetPositions.length, Math.floor(Math.random() * 0xffffffff), laneTargets.length);
+  }
+  const rangeMotorPools = rangeField ? createRangeMotorPools(world.scene, rangeField.pools, (x, z) => world.bounds.groundHeight?.(x, z) ?? 0) : null;
+  /** Hulls that left this district with the player stay gone. */
+  const departedHulls: readonly VehicleKind[] = checkpoint?.vehicleDepartures?.[region]?.kinds ?? [];
+  let motorPoolClock = 0;
+  /** Brings a hull left far behind to the parking place nearest the player, and reissues one that was lost. */
+  function tendMotorPools(dt: number) {
+    if (!rangeField?.pools.length || (motorPoolClock += dt) < 1) return;
+    motorPoolClock = 0;
+    const moved: string[] = [];
+    for (const kind of ['car', 'helicopter'] as const) {
+      const hull = vehicles.states[kind];
+      if (vehicles.active === kind || departedHulls.includes(kind) || !hull.despawned && (hull.health <= 0 || vehicleSpeed(hull) > .5 || hull.y > (world.bounds.groundHeight?.(hull.x, hull.z) ?? 0) + 1)) continue;
+      const places = [{ name: 'the firing point', spot: district.vehicles[kind] }, ...rangeField.pools.flatMap(pool => pool[kind] ? [{ name: pool.name, spot: pool[kind]! }] : [])].map(p => ({ ...p, x: p.spot.x, z: p.spot.z }));
+      const place = reclaimRangeHull(position, hull.despawned ? null : hull, places);
+      // Not onto the other hull, wherever that has been left.
+      const other = vehicles.states[kind === 'car' ? 'helicopter' : 'car'];
+      if (!place || !other.despawned && Math.hypot(other.x - place.x, other.z - place.z) < 10) continue;
+      vehicles.station(kind, place.spot);
+      moved.push(`${vehicleName(kind)} is parked at ${place.name}`);
+    }
+    if (moved.length) vehicles.setNotice(`${moved.join(' · ')}.`);
+  }
   const deploymentPoints = expedition && !expedition.checkpoint && !expedition.spawn ? districtDeploymentPoints(expedition.zone, (x, z) =>
     footMovement.canOccupy(x, 0, z, .5, 1.8) && Math.abs(footMovement.supportHeight(x, z, .1, .4, 1.8) ?? 100) < .05 &&
     npcs.every(n => Math.hypot(n.x - x, n.z - z) > 3) && Object.values(fleetSpawns).every(v => Math.hypot(v.x - x, v.z - z) > 8) &&
@@ -677,7 +717,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const bloom = specs.map(() => createWeaponBloom());
   let spreadAngle = .005;
   const shotRight = new THREE.Vector3(), shotUp = new THREE.Vector3();
-  const targets: { tier: RangeArmorTier; armor: number; meter: RangeDamageMeter; label?: ReturnType<typeof createRangeDamageLabel>; root: THREE.Group; hinge: THREE.Group; /** The mannequin, where the target is one: its arms and legs are limbs. */ dummy?: THREE.Object3D; hitZone: THREE.Mesh; headZone: THREE.Mesh; alive: boolean; activation: number; collider: { minX: number; maxX: number; minZ: number; maxZ: number; maxY: number }; health: number; maxHealth: number; bar: THREE.Mesh }[] = [];
+  const targets: { tier: RangeArmorTier; armor: number; meter: RangeDamageMeter; label?: ReturnType<typeof createRangeDamageLabel>; root: THREE.Group; hinge: THREE.Group; /** The mannequin, where the target is one: its arms and legs are limbs. */ dummy?: THREE.Object3D; hitZone: THREE.Mesh; headZone: THREE.Mesh; alive: boolean; activation: number; /** Height of the ground it stands on. */ floor: number; collider: { minX: number; maxX: number; minZ: number; maxZ: number; minY?: number; maxY: number }; health: number; maxHealth: number; bar: THREE.Mesh }[] = [];
   const decorations = new THREE.Group(); world.scene.add(decorations);
   const propBoxes: Obstacle[] = [];
   /** Your section and some onlookers at a practice range: friendlies and neutrals for an IFF reader. */
@@ -1242,6 +1282,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         ...(rangeTravel ? WORLD_GATEWAYS.filter(g => g.from === region && g.border).map(g => ({ id: g.id, ...g.position, kind: 'checkpoint' as const, label: g.name })) : []),
         ...(!options.arena ? targetPositions : []).flatMap((point, index): MinimapMarker[] => targets[index]?.alive ? [{ ...point, id: `target-${index}-${targets[index].activation}`, kind: 'target', label: `Target ${index + 1}` }] : []),
         ...(rangeArmory ? [{ id: 'range-armory', x: rangeArmory.plot.x, z: rangeArmory.plot.z, kind: 'loot' as const, lootType: 'weapon' as const, label: 'Gallery wall · try issued, captured and bought weapons' }] : []),
+        ...(rangeField?.pools ?? []).map((pool): MinimapMarker => ({ id: `motor-pool-${pool.id}`, x: pool.x, z: pool.z, kind: 'landmark', label: `${pool.name} · vehicle parking` })),
         ...(rangeStation ? [{ id: 'range-resupply', x: rangeStation.point.x, z: rangeStation.point.z, kind: 'loot' as const, lootType: 'resupply' as const, label: 'Range resupply · ammo, grenades & utilities' }] : []),
         ...(merlion?[{id:'merlion-islet',kind:'landmark' as const,label:'Merlion controls · south side',...MERLION.console},...MARINA_SWIM_EXITS.map((p,i)=>({id:`swim-exit-${i}`,kind:'checkpoint' as const,label:'Swim ladder',x:p.x,z:p.z}))]:[]),
         ...VEHICLE_KINDS.filter(kind => kind !== vehicles.active && !vehicles.states[kind].despawned && vehicles.states[kind].health > 0).map((kind): MinimapMarker => ({ id: kind, kind: isDragonBoat(kind) ? 'boat' : kind, label: vehicleName(kind), x: vehicles.states[kind].x, z: vehicles.states[kind].z })),
@@ -3644,7 +3685,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (target.health > 0) return;
     if (rangeDirector && !rangeDirector.eliminate(index, target.activation, hud.elapsed)) return;
     target.alive = false; target.root.visible = practiceRange; target.bar.visible = false;
-    target.root.userData.fpsEffect = true; target.collider.maxY = 0; hud.hits++;
+    target.root.userData.fpsEffect = true; target.collider.maxY = target.floor; hud.hits++;
     if (pendingAttack?.target === index) { pendingAttack = null; hud.incoming = false; }
     const chain = registerElimination(killChain, hud.elapsed); killChain = chain; hud.chain = chain.count; if (chain.count >= 2 && !hud.muted) playTake('world-streak', .7);
     hud.callout = chain.label; calloutTime = hud.callout ? 2.4 : 0; hud.earnedXp += ELIMINATION_XP; hud.earned += ELIMINATION_CREDITS;
@@ -3941,22 +3982,30 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function updateRangeTargets(now = hud.elapsed) {
     const director = rangeDirector;
     if (!director) return;
-    if (hud.phase === 'playing') director.step(hud.elapsed, targetPositions.flatMap((p, i) => Math.hypot(p.x - position.x, p.z - position.z) >= 4 ? [i] : []));
+    // With a field, the drills that keep raising targets raise them around wherever you have got to.
+    if (hud.phase === 'playing' && rangeField && drillMode !== 'classic') {
+      // A target left standing far behind would hold one of the three places that the next, nearer one needs.
+      const kept = new Set(nearbyRangeSlots(targetPositions, position, RANGE_FIELD.nearby + 4));
+      targetPositions.forEach((p, i) => { if (!kept.has(i) && Math.hypot(p.x - position.x, p.z - position.z) >= 4) director.retire(i, hud.elapsed); });
+    }
+    if (hud.phase === 'playing') director.step(hud.elapsed, rangeField && drillMode !== 'classic' ? nearbyRangeSlots(targetPositions, position)
+      : targetPositions.flatMap((p, i) => Math.hypot(p.x - position.x, p.z - position.z) >= 4 ? [i] : []));
     targets.forEach((target, i) => {
       expireRangeDamage(target.meter, hud.elapsed);
       const slot = director.slots[i];
       if (target.activation !== slot.activation) {
         target.activation = slot.activation; target.health = target.maxHealth; target.armor = target.tier.armor; target.bar.scale.x = 1;
-        if (drillMode !== 'classic') target.root.rotation.y = Math.atan2(position.x - target.root.position.x, position.z - target.root.position.z);
+        if (drillMode !== 'classic' || i >= laneTargets.length) target.root.rotation.y = Math.atan2(position.x - target.root.position.x, position.z - target.root.position.z);
       }
       target.alive = slot.phase === 'active' && !director.finished;
       const rise = rangeTargetRise(slot, now), drop = practiceRange ? rangeTargetDrop(slot, now) : null;
-      target.root.visible = rise > 0 || drop !== null;
-      target.root.position.y = drop !== null ? .13 : .13 - (1 - rise) * 2.3;
+      // A field target a long way off is not drawn: there are dozens, and each is several draws.
+      target.root.visible = (rise > 0 || drop !== null) && (i < laneTargets.length || Math.hypot(target.root.position.x - camera.position.x, target.root.position.z - camera.position.z) < 260);
+      target.root.position.y = target.floor + (drop !== null ? .13 : .13 - (1 - rise) * 2.3);
       target.hinge.rotation.x = drop === null ? 0 : -Math.PI / 2 * (motionPreference?.matches ? 1 : drop);
       target.root.userData.fpsEffect = drop !== null;
       target.bar.visible = drop === null;
-      target.collider.maxY = rangeTargetHeight(slot, hud.elapsed);
+      target.collider.maxY = target.floor + rangeTargetHeight(slot, hud.elapsed);
     });
   }
   function finishRange(early: boolean) {
@@ -3964,7 +4013,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     rangeEndedEarly = early; rangeDirector!.finish();
     hud.phase = 'complete'; hud.incoming = false; pendingAttack = null; clearInput(); endSupply(); radioCall('complete'); if (!hud.muted) playTake('world-objective', .8);
     if (drillMode === 'classic' || drillMode === 'timed' && !early && hud.hits > 0) {
-      const reward: ExerciseReward = { id: roundId, hits: hud.hits, shots: hud.shots, landed: Math.min(hud.landed, hud.shots), elapsed: hud.elapsed, combat: !!options.combat, drill: drillMode, targetCount: targetPositions.length };
+      // A classic drill is the lane: field targets cleared along the way are paid as they fall, and are not part of its count.
+      const reward: ExerciseReward = { id: roundId, hits: drillMode === 'classic' ? laneTargets.length : hud.hits, shots: hud.shots, landed: Math.min(hud.landed, hud.shots), elapsed: hud.elapsed, combat: !!options.combat, drill: drillMode, targetCount: laneTargets.length };
       hud.earned += rewardAmount(reward); hud.earnedXp += completionXp(reward); options.onComplete?.(reward);
     }
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -3972,12 +4022,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   function setRangeDrill(mode: RangeDrillId) {
     if (!practiceRange || !validRangeDrill(mode) || mode === drillMode || !['ready', 'complete', 'defeated'].includes(hud.phase)) return;
-    drillMode = mode; rangeDirector = createRangeDirector(mode, targetPositions.length, Math.floor(Math.random() * 0xffffffff)); reset();
+    drillMode = mode; rangeDirector = createRangeDirector(mode, targetPositions.length, Math.floor(Math.random() * 0xffffffff), laneTargets.length); reset();
   }
   function endDrill() { if (drillMode !== 'classic') finishRange(true); }
   function checkCompletion() {
     if (!practiceRange || hud.phase !== 'playing' || hud.health <= 0) return;
-    if (drillMode === 'classic' && hud.hits === targetPositions.length) finishRange(false);
+    if (drillMode === 'classic' && rangeDirector!.laneCleared) finishRange(false);
     else if (drillMode === 'timed' && hud.elapsed >= RANGE_DURATION) { hud.elapsed = RANGE_DURATION; finishRange(false); }
   }
   function canResupply() {
@@ -5313,7 +5363,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if(!arenaRuntime)for(const l of buildingLifts){const threshold=liftDeparture(l,liftBefore,hud.elapsed,{...position,y:vertical});if(threshold)position={x:threshold.x,z:threshold.z};}
       const passenger=arenaRuntime?buildingLifts.find(l=>l.id===hud.arenaSelf?.lift):liftPassenger(buildingLifts,{...position,y:vertical},liftBefore);
       if(passenger && !arenaRuntime)vertical+=liftSample(passenger,hud.elapsed).y-liftSample(passenger,liftBefore).y;
-      updateRangeTargets(); checkCompletion();
+      updateRangeTargets(); checkCompletion(); tendMotorPools(realDt);
       if (!options.arena) loadout.forEach((state, i) => advanceWeapon(state, i, realDt, specs, gunRates()));
       if(merlionOperating()) {
         carry.set(0,0,0);velocityY=0;bodyMotion.x=bodyMotion.z=0;
@@ -5856,7 +5906,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id));
     effects.setStyles(weaponStyles, hud.weapon);
     if (!options.arena) targetPositions.forEach((p, i) => {
-      const root = new THREE.Group(); root.position.set(p.x, 0.13, p.z);
+      // The lane stands on its levelled lawn; a field target stands on whatever is under it.
+      const ground = world.bounds.groundHeight?.(p.x, p.z) ?? 0;
+      const floor = i < laneTargets.length ? 0 : footMovement.supportHeight(p.x, p.z, ground + .1, .5, 2) ?? ground;
+      const root = new THREE.Group(); root.position.set(p.x, floor + 0.13, p.z);
       // Heated, as a thermal-sight range's targets are.
       root.userData.heat = 'target';
       const facing = options.tutorial ? tutorialCheckpoint(7) : spawn;
@@ -5880,14 +5933,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const label = practiceRange ? createRangeDamageLabel(i + 1, tier) : undefined;
       if (label) { label.sprite.position.y = 2; root.add(label.sprite); }
       const bar = new THREE.Mesh(healthGeometry, healthMaterial); bar.position.set(0, 1.91, .04); root.add(bar);
-      const collider = { minX: p.x - .42, maxX: p.x + .42, minZ: p.z - .42, maxZ: p.z + .42, maxY: 2.08 };
-      world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: dummy?.model, hitZone, headZone, alive: true, activation: 0, health: maxHealth, maxHealth, bar, collider });
+      const collider = { minX: p.x - .42, maxX: p.x + .42, minZ: p.z - .42, maxZ: p.z + .42, ...(floor ? { minY: floor } : {}), maxY: floor + 2.08 };
+      world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: dummy?.model, hitZone, headZone, alive: true, activation: 0, floor, health: maxHealth, maxHealth, bar, collider });
       world.obstacles.push(collider);
     });
     updateRangeTargets();
     if (practiceRange) {
       const floorAt = (x: number, z: number) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x, z) ?? 0) + 1.5, .1, .1) ?? world.bounds.groundHeight?.(x, z) ?? 0;
-      rangeFigures = createRangeFigures(world.scene, { spawn, targets: targetPositions, ground: floorAt,
+      rangeFigures = createRangeFigures(world.scene, { spawn, targets: laneTargets, ground: floorAt,
         canStand: (x, z) => footMovement.canOccupy(x, floorAt(x, z), z, .35, 1.8) && !world.obstacles.some(o => x > o.minX - .35 && x < o.maxX + .35 && z > o.minZ - .35 && z < o.maxZ + .35) });
       world.obstacles.push(...rangeFigures.obstacles);
     }
@@ -6103,7 +6156,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
       targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose();
-      rangeStation?.dispose(); rangeArmory?.dispose();
+      rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose();
       scopeRenderer.dispose(); opticReflections.dispose(); viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(); occlusion.dispose();
       swimHands.dispose();
       renderer.setRenderTarget(null); renderer.renderLists.dispose();

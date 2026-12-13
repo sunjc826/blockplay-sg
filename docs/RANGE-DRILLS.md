@@ -5,9 +5,44 @@ or after finishing/resetting; Practice and Counter-fire are independent choices.
 
 | Drill | Targets | Finish |
 | --- | --- | --- |
-| Classic | All eight authored targets, once each | Clear all eight |
-| Continuous | Up to three active/appearing targets, replaced indefinitely | Pause, then End drill & view summary |
-| 90-second challenge | Up to three active/appearing targets | Ninety seconds of active play, or end early from pause |
+| Classic | The eight lane targets at the firing point, once each; field targets stand all over the district as free practice | Clear the lane's eight |
+| Continuous | Up to three active/appearing targets near you, replaced indefinitely | Pause, then End drill & view summary |
+| 90-second challenge | Up to three active/appearing targets near you | Ninety seconds of active play, or end early from pause |
+
+## The field: targets and parking across the district
+
+A district is some five hundred metres across and the lane at the spawn fills
+thirty of them. `range-field.ts` plans the rest when a practice range loads:
+
+- **Field targets.** Up to 32 more dummies stand at the sectors' curated
+  anchors (`zone-sectors.ts`), one anchor from each sector in turn, clear of the
+  lane, the gateways, the resupply box, the gallery wall and the parking places.
+  They follow the lane's eight in the director's slots, so a range holds at most
+  forty. One further than 260 m from the camera is not drawn.
+- **Classic** still counts only the lane (`createRangeDirector`'s `core`): its
+  goal, its completion and its reward are the eight, exactly as before. A field
+  target pays the usual per-target credits and XP, falls, and stands up again
+  eight seconds later, facing you.
+- **Continuous and the 90-second challenge** raise their three targets among
+  the eight positions nearest the player (`nearbyRangeSlots`), so the drill
+  follows you through the map. A live target you have left behind is stood down
+  without being counted (`retire`). A drill always opens on the lane.
+- **Parking.** A district keeps one Humvee and one helicopter
+  (`world-vehicles.ts`); that is unchanged. Up to five sectors far from the
+  firing point and from each other get a painted Humvee bay and a ringed
+  helipad ten to twelve metres apart, checked with `clearVehicleSpawn`, and marked
+  on the map. Once a second the engine looks at each parked, empty hull: if it
+  is more than 70 m from the player and a parking place is clearly nearer them,
+  the hull is stood there, repaired and rearmed (`reclaimRangeHull`,
+  `vehicles.station`), with a notice saying where. A hull that was destroyed
+  and has despawned comes back the same way. A hull you are in, one that is
+  moving or airborne, and one that left the district with you are left alone.
+  The firing point is one of the parking places, and a reset returns both
+  hulls to it.
+
+`range-field.test.ts` builds every district and requires at least sixteen field
+targets, some more than 200 m from the spawn, and two places each for the
+Humvee and the helicopter.
 
 ## Passive bots
 
@@ -24,7 +59,7 @@ reproduce those (`data-passive-bots` and `data-arena-kills` on `.fps-game`).
 
 Human-shaped dummies have five armor tiers. Hits use the visible head and
 body, and the range marks headshots separately. Dynamic drills
-reuse the eight target positions. A target rises over .45 seconds,
+reuse the target positions, the lane's and the field's. A target rises over .45 seconds,
 becomes hittable when fully raised, then flips backward when cleared and
 disappears 1.8 seconds after the final hit. Its position
 cannot be reused for 2–5 seconds, and the director prefers fresh/older positions.

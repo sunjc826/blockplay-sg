@@ -19937,3 +19937,17 @@ except four café tables in each square (`shoppesTables`, low cover). The fins a
 the street mouth. The plan stays as a record and shows what stands; its corner no longer uses `replaces`, which is
 still there for the next look-only proposal. Checked by tests and headless daytime renders of the real scene with the
 window rooms on; not played, and not looked at by night. Still open by the Shoppes: the bay steps and the pavilion.
+
+## 2026-12-13: the range reaches the whole district
+
+The owner said the live-fire range kept its targets and both vehicles at the spawn on maps hundreds of metres wide.
+`src/game/range-field.ts` plans up to 32 more dummies at the sectors' anchors and up to five parking places (a Humvee
+bay and a helipad each); `range-motor-pools.ts` paints them. Classic still counts and pays only the lane's eight
+(`createRangeDirector` takes a `core`); field targets stand back up. Continuous and timed raise targets among the eight
+nearest the player. There is still one Humvee and one helicopter: an empty hull left over 70 m behind is stood at the
+parking place nearest the player (`tendMotorPools` in the engine, `vehicles.station`). Details in
+`docs/RANGE-DRILLS.md`, "The field". Checked by tests in all 24 districts and a headless run of the Marina range
+(SwiftShader): 40 targets, the Humvee brought to Gardens by the Bay, continuous targets rising near the player. Not
+played by hand; the range browser smokes (`pnpm test:range-drills`, `test:vehicles`) were not run. Other districts
+were not looked at in a browser. Two Marina tests were red in the shared checkout from another session's unfinished
+Esplanade Mall and Helix Bridge work, not from this.

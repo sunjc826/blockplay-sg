@@ -18,7 +18,7 @@ import { disposeModel } from './armory-visuals';
 import { buildVehicleModel, vehiclePaint } from './vehicle-models';
 import { updateHumveeInstruments } from './humvee-cabin';
 import { updateHelicopterDashboard } from './helicopter-dashboard';
-import { VEHICLE_KINDS, vehicleName, paddleVehicle, createVehicle, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, wreckAtRest, vehicleBounds, vehicleExit, VEHICLE_SPAWNS, type FlightObstacle, type VehicleKind, type VehicleSpawns, type MotorVehicleKind, type VehicleState, type VehicleWorldBounds, type VehicleExitFloor } from './vehicle-rules';
+import { VEHICLE_KINDS, vehicleName, paddleVehicle, createVehicle, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, wreckAtRest, vehicleBounds, vehicleExit, VEHICLE_SPAWNS, type FlightObstacle, type VehicleKind, type VehicleSpawns, type VehicleSpawn, type MotorVehicleKind, type VehicleState, type VehicleWorldBounds, type VehicleExitFloor } from './vehicle-rules';
 import { MARINA_BOUNDS, type Obstacle } from './marina-collision';
 import { sceneFlightObstacles } from './flight-obstacles';
 
@@ -231,7 +231,13 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
   }
   sync(0);
   return {
-    root, models, states, footObstacles, interact, step, damage, hitKind, aim, fire, nearest,
+    root, models, states, footObstacles, interact, step, damage, hitKind, aim, fire, nearest, drivingObstacles,
+    /** Stands an unoccupied hull, whole and rearmed, at a parking place. */
+    station(kind: MotorVehicleKind, spawn: VehicleSpawn) {
+      if (active === kind) return;
+      states[kind] = { ...createVehicle(kind, spawn), y: (bounds.groundHeight?.(spawn.x, spawn.z) ?? 0) + .13 };
+      impacts[kind].reset(); lean[kind].reset(); wrecks[kind].reset(); wreckTime[kind] = flashTime[kind] = 0; sync(0);
+    },
     setSkins(next: Record<MotorVehicleKind, string>) {
       for (const kind of ['car', 'helicopter'] as const) {
         if (next[kind] === currentSkins[kind]) continue;
