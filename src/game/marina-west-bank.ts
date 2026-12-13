@@ -9,7 +9,7 @@ import type { Obstacle } from './region-collision';
 import { treePart } from './tree-wind';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaBayEdge } from './marina-bay-edge';
-import { MARINA_CIVIC_SQUARE, MARINA_PADANG, MARINA_RIVER, MARINA_WEST_BLOCKS, MARINA_WEST_LANES, MARINA_WEST_STREETS, blockCorners, marinaRiverObstacles, type MarinaBlock } from './marina-river';
+import { MARINA_CIVIC_LAWN, MARINA_VERGE_WIDTH, MARINA_WEST_LAWNS, marinaWestVerges, MARINA_CIVIC_SQUARE, MARINA_PADANG, MARINA_RIVER, MARINA_WEST_BLOCKS, MARINA_WEST_LANES, MARINA_WEST_STREETS, blockCorners, marinaRiverObstacles, type MarinaBlock } from './marina-river';
 
 type Mat = THREE.Material;
 export interface WestBankKit {
@@ -278,6 +278,11 @@ export function buildMarinaWestBank(k: WestBankKit) {
   // Civic square: a paved oval ringed by trees, the middle left clear.
   const sq = MARINA_CIVIC_SQUARE, ring = (radius: number, count: number, turn = 0) => Array.from({ length: count }, (_, i) => { const a = i / count * Math.PI * 2 + turn; return { x: sq.x + Math.cos(a) * sq.radiusX * radius, z: sq.z + Math.sin(a) * sq.radiusZ * radius, a }; });
   area(m.slab, ring(1, 40).map(p => [p.x, p.z] as const), .016); area(m.sett, ring(.42, 28).map(p => [p.x, p.z] as const), .022);
+  // A ring of lawn between the setts and the benches.
+  area(m.grass, [...ring(MARINA_CIVIC_LAWN.outer, 36), ...ring(MARINA_CIVIC_LAWN.outer, 1), ...ring(MARINA_CIVIC_LAWN.inner + .02, 1), ...ring(MARINA_CIVIC_LAWN.inner + .02, 36).reverse()].map(p => [p.x, p.z] as const), .019);
+  // Grass put back where the rebuild left paving: lawns, and a verge under the street trees.
+  for (const lawn of MARINA_WEST_LAWNS) area(m.grass, lawn.outline, .019);
+  for (const verge of marinaWestVerges()) band(m.grass, verge.line, MARINA_VERGE_WIDTH, .024);
   // Trees and benches keep to the rim: the command post camps in the middle.
   ring(1.04, 9, .2).forEach(p => tree(p.x, p.z, 5.6)); ring(.9, 5, .55).forEach(p => bench(p.x, p.z, -p.a + Math.PI / 2)); ring(1.12, 4, .6).forEach(p => lamp(p.x, p.z, -p.a - Math.PI / 2));
 

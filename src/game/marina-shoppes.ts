@@ -35,6 +35,8 @@ export function shoppesLengths(): ShoppesLength[] {
 }
 /** How much of a hall's height is its humped roof. */
 const hump = (l: ShoppesLength) => Math.min(6, (l.hall.maxX - l.hall.minX) * .45);
+/** A clump of sealing-wax palm grows in each planter (palm-models); the scene plants it on the soil. */
+export const shoppesPlanterPalms = () => shoppesPlanters().map(p => ({ x: (p.minX + p.maxX) / 2, z: (p.minZ + p.maxZ) / 2, base: 1.1, height: 3.4 }));
 /** Low planters in the street, two to a length, on alternate sides, each flush with a wall so there is no slot behind it. */
 export function shoppesPlanters() {
   return shoppesLengths().flatMap(l => [.3, .7].map((t, k) => {
@@ -139,13 +141,11 @@ export function buildMarinaShoppes() {
     box(parts.dark, mid - .05, s.frontHeight + radius - .05, l.minZ, mid + .05, s.frontHeight + radius + .05, l.maxZ);
     for (let z = l.minZ + 1.5; z < l.maxZ; z += 3) box(parts.band, l.street.minX, .03, z - .12, l.street.maxX, .036, z + .12);
   }
-  // Planters: a stone box with a timber seat on the street side, a hedge and a small tree.
+  // Planters: a stone box with a timber seat on the street side and a hedge; the scene plants a palm clump in each.
   for (const p of shoppesPlanters()) {
-    const x = (p.minX + p.maxX) / 2, z = (p.minZ + p.maxZ) / 2, side = lengths.some(l => l.street.minX === p.minX) ? 1 : -1;
+    const side = lengths.some(l => l.street.minX === p.minX) ? 1 : -1;
     box(parts.stone, p.minX, 0, p.minZ, p.maxX, .8, p.maxZ); box(parts.leaf, p.minX + .12, .8, p.minZ + .12, p.maxX - .12, 1.15, p.maxZ - .12);
     box(parts.wood, side > 0 ? p.maxX : p.minX - .4, .42, p.minZ + .2, side > 0 ? p.maxX + .4 : p.minX, .5, p.maxZ - .2);
-    parts.wood.push(plain(new THREE.CylinderGeometry(.08, .11, 2.6, 6).translate(x, 2.1, z)));
-    for (const [dx, dy, dz, r] of [[0, 3.9, 0, .85], [.3, 3.45, .45, .6], [-.25, 3.5, -.5, .62]]) parts.leaf.push(plain(new THREE.IcosahedronGeometry(r, 1).translate(x + dx, dy, z + dz)));
   }
   // Each square: a kiosk with a counter and a striped roof, round paving, and tables under parasols.
   for (const c of s.crossings) {

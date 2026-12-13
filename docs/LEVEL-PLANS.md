@@ -122,9 +122,17 @@ stands; **Both** shows what is still to come.
   reached by two stairs. The builder is `src/game/marina-arcade.ts`;
   `docs/MARINA-COMBAT.md`, "The Esplanade Mall", lists the departures. The
   owner agreed it in conversation on 2026-12-13, not on the board.
+- **Built: the gardens without their road.** The east road and the straight
+  avenue are gone. One walk winds past both conservatories, along a lake and
+  through the Supertrees; a boardwalk crosses the lake; the lawn is planted
+  with trees, shrubs and flower beds. The builder is
+  `src/game/marina-gardens.ts`; `docs/MARINA-COMBAT.md`, "The gardens", lists
+  the departures. Agreed on the review board on 2026-12-13.
+- **Built: grass on the west bank.** Verges under the street trees, a river
+  green and lawns (`src/game/marina-river.ts`). Agreed on the board the same
+  day.
 - **Not built yet:** the steps into the bay and the pavilion by the Shoppes,
-  Marina Centre's east block, the gardens without their road (drawn in
-  detail as the `gardens` plan), and the two team squares as spawns. The centre tower is not planned:
+  Marina Centre's east block, and the two team squares as spawns. The centre tower is not planned:
   the museum was built to do its job.
 
 ## Smaller plans
@@ -185,7 +193,8 @@ today. Open
 2026-12-13) is the basin plan's gardens in detail: the east road and the
 straight path go, the lawn runs to the edge of the district, one walk winds
 past both domes, round a new lake and through the Supertrees, and a boardwalk
-crosses the lake as the short, open way. Not built. Open
+crosses the lake as the short, open way. The owner agreed it on the board
+and asked for more planting; it is built, and the plan draws what stands. Open
 `/debug?review=marina-bay&show=plan&plan=gardens`. A new area that is water
 or planting is drawn in its own colour under the dashed outline, with its
 name.
@@ -195,8 +204,8 @@ name.
 the street trees of Marina Boulevard and Raffles Quay, a green along the
 river, a lawn behind the Shenton row and smaller lawns by Boat Quay and in
 Civic square. It adds only planting and moves nothing. It is drawn at the
-sketch and the ground plan only, since grass has no massing; the lawns are
-placed from an overhead render and are schematic. Not built. Open
+sketch and the ground plan only, since grass has no massing. The owner agreed
+it on the board and it is built; the plan draws the built grass. Open
 `/debug?review=marina-bay&show=plan&plan=west-grass`.
 
 A plan that changes the look of something built says what its corner stands in

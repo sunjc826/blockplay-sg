@@ -31,7 +31,8 @@ export function arcadeColumns() {
   return blocks().flatMap(([z0, z1]) => { const count = Math.round((z1 - z0 - 1) / a.bay); return Array.from({ length: count + 1 }, (_, n) => z0 + .5 + (z1 - z0 - 1) * n / count); })
     .flatMap(z => [a.minX + .4, a.maxX - .4].map(x => ({ x, z })));
 }
-const trees = () => [...a.verge.trees.map(z => ({ x: (a.verge.minX + a.verge.maxX) / 2, z })), ...a.lawn.trees.map(x => ({ x, z: (a.lawn.minZ + a.lawn.maxZ) / 2 }))];
+/** Where the verge's and the lawn's trees stand. The scene plants them (yellow rain trees, plant-models). */
+export const arcadeTrees = () => [...a.verge.trees.map(z => ({ x: (a.verge.minX + a.verge.maxX) / 2, z })), ...a.lawn.trees.map(x => ({ x, z: (a.lawn.minZ + a.lawn.maxZ) / 2 }))];
 const top = a.eave + a.ridge;
 
 /** What stops a walker and a shot on the ground and from the gallery. The stairs and the gallery are `arcadePlace`. */
@@ -41,7 +42,7 @@ export function arcadeObstacles(): Obstacle[] {
     // Upstairs comes out over the east walk; that part is a fixture of `arcadePlace`, since a walker passes under it.
     ...blocks().map(([minZ, maxZ]) => ({ minX: gallery, maxX: shopEast, minZ, maxZ, maxY: top })),
     ...arcadeColumns().map(c => ({ minX: c.x - h, maxX: c.x + h, minZ: c.z - h, maxZ: c.z + h, maxY: a.storey - a.slab })),
-    ...trees().map(t => ({ minX: t.x - .22, maxX: t.x + .22, minZ: t.z - .22, maxZ: t.z + .22, maxY: 3 })),
+    ...arcadeTrees().map(t => ({ minX: t.x - .4, maxX: t.x + .4, minZ: t.z - .4, maxZ: t.z + .4, maxY: 4 })),
   ];
 }
 
@@ -88,12 +89,12 @@ export function arcadePlace(): VerticalPlace {
   };
 }
 
-type Part = 'wall' | 'stone' | 'post' | 'tile' | 'dark' | 'paving' | 'grass' | 'vault' | 'wood' | 'leaf' | 'brass';
+type Part = 'wall' | 'stone' | 'post' | 'tile' | 'dark' | 'paving' | 'grass' | 'vault' | 'brass';
 const SHOPS = ['bookshop', 'cafe', 'bakery', 'florist', 'toys', 'electronics', 'fashion', 'beauty'];
 /** The arcade as a handful of draws: one for each material and one for each floor of shop glass. */
 export function buildMarinaArcade() {
   const parts = {} as Record<Part, THREE.BufferGeometry[]>;
-  for (const key of ['wall', 'stone', 'post', 'tile', 'dark', 'paving', 'grass', 'vault', 'wood', 'leaf', 'brass'] as Part[]) parts[key] = [];
+  for (const key of ['wall', 'stone', 'post', 'tile', 'dark', 'paving', 'grass', 'vault', 'brass'] as Part[]) parts[key] = [];
   const glass: THREE.BufferGeometry[][] = [[], []];
   const plain = (g: THREE.BufferGeometry) => { const flat = g.index ? g.toNonIndexed() : g; if (flat !== g) g.dispose(); flat.deleteAttribute('uv'); flat.deleteAttribute('normal'); return flat; };
   const box = (list: THREE.BufferGeometry[], x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
@@ -148,17 +149,11 @@ export function buildMarinaArcade() {
   for (const [x0, z0, x1, z1] of [[v.minX, a.minZ, v.maxX, p.minZ - .6], [v.minX, p.maxZ + .6, v.maxX, a.maxZ], [a.minX, l.minZ, a.maxX, l.maxZ]]) {
     box(parts.stone, x0 - .12, 0, z0 - .12, x1 + .12, .13, z0); box(parts.stone, x0 - .12, 0, z1, x1 + .12, .13, z1 + .12); box(parts.stone, x0 - .12, 0, z0, x0, .13, z1); box(parts.stone, x1, 0, z0, x1 + .12, .13, z1);
   }
-  for (const t of trees()) {
-    parts.wood.push(plain(new THREE.CylinderGeometry(.1, .16, 3.2, 6).translate(t.x, 1.6, t.z)));
-    for (const [dx, dy, dz, r] of [[0, 4.4, 0, 1.25], [.5, 3.8, .6, .9], [-.45, 3.9, -.6, .95], [.2, 5.1, -.3, .8]]) parts.leaf.push(plain(new THREE.IcosahedronGeometry(r, 1).translate(t.x + dx, dy, t.z + dz)));
-  }
-
   const group = new THREE.Group(); group.name = 'Esplanade Mall';
   const standard = (color: string, more: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...more });
   const materials: Record<Part, THREE.Material> = {
     wall: standard('#e6dccb'), stone: standard('#c9c5b8'), post: standard('#f1ede2'), tile: standard('#b5553c', { roughness: .7 }), dark: standard('#2f3b40', { roughness: .6, metalness: .2 }),
-    paving: standard('#d2ccbc', { roughness: .95 }), grass: standard('#687d4e', { roughness: 1 }), vault: standard('#a9cdd2', { roughness: .15, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }),
-    wood: standard('#6d563f'), leaf: standard('#4a7a3a', { roughness: .9 }), brass: standard('#b8964a', { roughness: .4, metalness: .6 }),
+    paving: standard('#d2ccbc', { roughness: .95 }), grass: standard('#687d4e', { roughness: 1 }), vault: standard('#a9cdd2', { roughness: .15, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }), brass: standard('#b8964a', { roughness: .4, metalness: .6 }),
   };
   const merged = (list: THREE.BufferGeometry[]) => { const geometry = mergeGeometries(list.map(plain))!; list.forEach(g => g.dispose()); geometry.computeVertexNormals(); return geometry; };
   for (const key of Object.keys(parts) as Part[]) {

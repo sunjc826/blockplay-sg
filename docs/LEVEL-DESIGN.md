@@ -118,6 +118,31 @@ being asked.
 How this is done in a plan file (`change`, `overview`) is in
 [LEVEL-PLANS.md](LEVEL-PLANS.md), "Smaller plans".
 
+## What the December rebuild added
+
+Added on 2026-12-13, after the Shoppes, the mall, the gardens and the west bank's grass. The owner confirmed each.
+
+28. **Grass stays in built-up places.** Singapore keeps a verge under its street
+    trees and a lawn in front of its blocks. A rebuild that paves from wall to
+    wall is wrong even when the streets and buildings are right. The west bank
+    went from mostly grass to almost none before this was caught.
+29. **New planting uses the species kits.** Greenery is one of the island's
+    species from `plant-models` and `palm-models`, as in the Botanic Gardens.
+    The box-and-blob trees are legacy and are not copied into new work.
+30. **A place has the things you expect to find in it.** A garden is thick with
+    plants, a shopping street has shops, signs and tables, a quay has bollards
+    and benches. If the props a visitor would expect are missing, the place does
+    not read as itself, however good its layout.
+31. **Paths trade off against each other.** Where two ways lead to the same
+    place, each costs something the other does not. The short way is the open
+    one: the Helix Bridge has a little cover and no more, and the boardwalk
+    across the garden lake has none, while the walk round the shore is longer
+    and sheltered.
+32. **Pick the views a proposal needs by what it changes.** There is no fixed
+    set. Grass was judged from the ground plan alone; the Shoppes' faces needed
+    eye level and the piece standing in the level; a change of look that also
+    moves things may need both.
+
 ## Where Marina Bay stands against these
 
 Written honestly, so the list above is not read as a claim.
@@ -141,3 +166,6 @@ Written honestly, so the list above is not read as a claim.
   objected to how it was first posted. The basin plan and the two earlier small
   plans (the Esplanade, the conservatories) are still shown the old way.
 - Principle 27 was checked at desktop size only, not on a phone-sized page.
+- Principle 29 is met in the gardens, at the mall and in the Shoppes street. The west bank's street trees are still
+  the legacy kind, standing in the new verges.
+- Principle 28 was applied to the west bank and the mall. The east side's lawns were never paved.

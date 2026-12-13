@@ -19977,3 +19977,22 @@ The owner chose to see the grass put-back as a drawing first. Plan `west-grass` 
 thread id `marina-west-grass-1-layout`; check the board before assuming it is posted): verges computed from the built
 street lines, a river green from the built south bank, and lawns placed by eye from an overhead render. Sketch and
 ground plan only. Nothing is built. The gardens thread `marina-gardens-1-layout` was posted the same day.
+
+## 2026-12-13: west bank grass and the gardens built
+
+The owner agreed both threads on the board (`marina-west-grass-1-layout`, `marina-gardens-1-layout`; the gardens
+with a note asking for more plants).
+
+- **Grass**: `MARINA_WEST_LAWNS`, `MARINA_CIVIC_LAWN`, `marinaWestVerges` in `src/game/marina-river.ts`, laid by
+  `marina-west-bank.ts` on the paving sheets. Civic square got a ring, not a whole lawn.
+- **Gardens**: `src/game/marina-gardens.ts`. The outer ring road's east side is cut out of `AUTHORED_ROADS`
+  (marina-scene.ts), so the north road dead-ends at its corner. The avenue, its hedges, posts and rails are deleted
+  from the scene. The lake is two `water` footprints either side of the boardwalk. Planting is a seeded scatter
+  (`gardenTrees`, `gardenBeds`, `gardenBedPlants`). The owner asked mid-build that greenery match the Botanic
+  Gardens' level of detail and called the low-poly sort legacy, so the scene plants real species from
+  `createPlantKit` and the palm kit at those positions (also the mall's trees and the Shoppes' planters). Use those
+  kits for any new planting. The merged garden meshes carry `userData.flightBounds`, or one box would roof the
+  gardens for helicopters and for the range's pads. The west bank's street trees are still the old box-and-blob kind. The district's east bound is x 232.8, which the
+  drawing overran, so the lake is narrower than drawn. Departures are in `docs/MARINA-COMBAT.md`, "The gardens".
+
+Checked by tests and headless daytime renders. Not played; vehicles not driven round the shortened ring.

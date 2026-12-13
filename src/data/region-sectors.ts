@@ -102,7 +102,7 @@ const MARINA_BAY_SECTORS: readonly ZoneSector[] = [
     bounds: { minX: -100, maxX: 50, minZ: -240, maxZ: -150 },
     // Ground-level anchors round the raised theatre concourse, not on it.
     anchors: [{ x: -50, z: -224 }, { x: -92, z: -231 }, { x: 42, z: -231 }, { x: 46, z: -157 }, { x: -91, z: -167 }] },
-  { id: 'gardens-bay', name: 'Gardens by the Bay', cover: 'open', lootWeight: 2.5, tierBias: 1, botWeight: 1.5,
+  { id: 'gardens-bay', name: 'Gardens by the Bay', cover: 'dense', lootWeight: 2.5, tierBias: 1, botWeight: 1.5,
     bounds: { minX: 240, maxX: 386, minZ: -190, maxZ: 190 },
     anchors: [{ x: 327, z: 140 }, { x: 326, z: -130 }, { x: 248, z: 1 }, { x: 378, z: 17 }, { x: 248, z: -181 }] },
   { id: 'marina-barrage', name: 'Barrage approach and roof gardens', cover: 'open', lootWeight: 1.5, botWeight: 1,

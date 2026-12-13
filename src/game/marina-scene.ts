@@ -29,8 +29,10 @@ import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
 import { buildMarinaShells, shellObstacles } from './marina-esplanade-shells';
-import { buildMarinaShoppes, shoppesObstacles } from './marina-shoppes';
-import { buildMarinaArcade, arcadeObstacles } from './marina-arcade';
+import { buildMarinaShoppes, shoppesObstacles, shoppesPlanterPalms } from './marina-shoppes';
+import { createPlantKit } from './plant-models';
+import { buildMarinaArcade, arcadeObstacles, arcadeTrees } from './marina-arcade';
+import { MARINA_GARDENS, buildMarinaGardens, gardenInLake, gardenObstacles, gardenPlants } from './marina-gardens';
 import { buildMarinaMuseum, museumHeight, museumObstacles } from './marina-museum';
 import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
 
@@ -55,7 +57,10 @@ const AUTHORED_ROADS = [
   { points: [{ x: -103, z: 94 }, { x: -103, z: 164 }] },
   { points: [{ x: 103, z: 94 }, { x: 103, z: 164 }] },
   { points: [{ x: 103, z: -112 }, { x: 103, z: -218 }] },
-  { points: [{ x: 103, z: -295 }, { x: 350, z: -295 }, { x: 350, z: 252 }, { x: -310, z: 252 }, { x: -310, z: 164 }] },
+  // The outer ring's east side went with the gardens' road (marina-gardens): the north road now ends at its
+  // corner, and the south-east corner is reached by the link from the boulevard.
+  { points: [{ x: 103, z: -295 }, { x: 350, z: -295 }] },
+  { points: [{ x: 350, z: 164 }, { x: 350, z: 252 }, { x: -310, z: 252 }, { x: -310, z: 164 }] },
   { points: [{ x: 238, z: 164 }, { x: 350, z: 164 }] },
   { points: [{ x: 103, z: -218 }, { x: 103, z: -295 }] },
   { points: [{ x: 0, z: 164 }, { x: 0, z: 252 }] },
@@ -396,8 +401,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // inhabited southern/western edges. This is a compressed authored layout.
   // New source captures refine materials, not an assertion of surveyed placement.
   const canopyFrame = mat('#703b5d'); // gardens-grove-03: wine-purple steel, not timber.
-  box(324, 0.025, -25, 10, 0.16, 355, sand);
-  for (const z of [-130, 80, 135]) box(291, 0.035, z, 67, 0.17, 7, sand);
+  // The straight avenue and its three cross paths made way for the winding walks of marina-gardens.
   for (const [x, z, radius] of [[291, 15, 11], [304, 65, 14], [289, 116, 10]]) {
     const stem = new THREE.Mesh(geo(new THREE.CylinderGeometry(1.4, 2.5, 21, 9)), sand);
     stem.position.set(x, 10.5, z); scene.add(stem); collider(x, z, 5, 5, 28);
@@ -418,12 +422,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   // Golden rails and grey decking echo the skywalk palette at ground level;
   // elevated walkability is deliberately not implied by this flat controller.
-  for (const x of [319, 329]) {
-    box(x, 1.1, 92, 0.08, 0.08, 24, yellow);
-    for (let z = 80; z <= 104; z += 3) box(x, 0.55, z, 0.08, 1.1, 0.08, yellow);
-  }
   // The two conservatories are built after compaction, in world metres (marina-glasshouses).
-  for (let z = -190; z <= -70; z += 15) { box(317, 0.65, z, 0.25, 1.3, 0.25, canopyFrame); collider(317, z, 0.3, 0.3); }
   // Promenade-road references show planted flyover supports and coach bays.
   // This is scenery above the ground route, not a second driveable level.
   box(257, 16, -227, 150, 1.7, 14, cream);
@@ -506,19 +505,19 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   for (let z = -260; z <= 235; z += 33) for (const x of [-325, 368]) {
     if (x < 0 && z > -240 && z < -180) continue; // the river
+    if (x > 0 && (gardenInLake(x * S, z * S, 3) || Math.abs(z * S - MARINA_GARDENS.boardwalk.z) < 6)) continue; // the garden lake and its boardwalk
     palm(x, z, 9 + Math.abs(z % 3));
     box(x, 0.25, z, 4, 0.5, 4, cream); collider(x, z, 4, 4);
   }
-  for (let z = -235; z <= 110; z += 27) { box(320, 0.45, z, 3.5, 0.9, 8, hedge); collider(320, z, 3.5, 8); }
   // Black/white kerb blocks, paired yellow edge lines and gullies observed in
   // the 2024 Marina Gardens Drive and 2018 Esplanade exterior references.
-  for (let z = -270; z < 240; z += 3) {
-    if (z > 151 && z < 177) continue; // Open the connector junction.
+  // They keep to the stretch of that road that still stands, south of the gardens (marina-gardens).
+  for (let z = 177; z < 240; z += 3) {
     box(340, 0.16, z, 0.4, 0.32, 2.85, Math.abs(z / 3) % 2 ? white : dark); // 0.1 m module joints
   }
-  for (const x of [341.1, 341.5]) box(x, 0.085, -15, 0.12, 0.025, 510, yellow);
+  for (const x of [341.1, 341.5]) box(x, 0.085, 208.5, 0.12, 0.025, 63, yellow);
   // Gullies are dark paint on the module: their 2.4 cm grate bars were below the detail floor.
-  for (let z = -260; z < 230; z += 30) box(338.8, 0.1, z, 0.65, 0.05, 1.1, dark);
+  for (let z = 190; z < 230; z += 30) box(338.8, 0.1, z, 0.65, 0.05, 1.1, dark);
   // Bicycle racks, litter bins and sheltered seating add human-scale detail.
   for (const [x, z] of [[313, 134], [315, -130], [95, 230]]) {
     box(x, 0.65, z, 0.8, 1.3, 0.8, dark); collider(x, z, 0.8, 0.8);
@@ -575,6 +574,14 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   { const built = buildMarinaArcade(); scene.add(built.group); obstacles.push(...arcadeObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+  { const built = buildMarinaGardens({ water }); scene.add(built.group); obstacles.push(...gardenObstacles());
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+  // What grows in the new places is the island's own species, modelled as the Botanic Gardens' are (plant-models,
+  // palm-models), in world metres: the gardens' trees and beds, the mall's rain trees and the Shoppes' palm clumps.
+  { const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
+    for (const p of gardenPlants()) { if (p.kit === 'plant') plants.place(p.species as Parameters<typeof plants.place>[0], scene, p.x, -.08, p.z, p.height); else palms.place(p.species as Parameters<typeof palms.place>[0], scene, p.x, -.08, p.z, p.height); }
+    for (const t of arcadeTrees()) plants.place('yellow-rain-tree', scene, t.x, 0, t.z, 8.5);
+    for (const p of shoppesPlanterPalms()) palms.place('sealing-wax', scene, p.x, p.base, p.z, p.height); }
   { const built = buildMarinaMuseum({ water }); scene.add(built.group); obstacles.push(...museumObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   for (const house of MARINA_GLASSHOUSES) {

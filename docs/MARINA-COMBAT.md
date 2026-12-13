@@ -835,6 +835,52 @@ An audit on 2026-12-13, from overhead renders before and after the rework: grass
 now about a third. West of the bay it went from nearly two thirds to under a tenth; the west bank is paved from the
 quay to the edge of the district, with trees standing in paving. East of the bay it is unchanged, a little over half.
 The owner's point is that Singapore keeps grass in built-up places: verges with trees between road and pavement,
-lawns in front of blocks. The Esplanade Mall was built with a verge and a lawn for that reason. Putting grass back on
-the west bank is not done.
+lawns in front of blocks. The Esplanade Mall was built with a verge and a lawn for that reason.
+
+Grass went back on the west bank the same day, after the owner agreed the `west-grass` plan on the board
+(`MARINA_WEST_LAWNS` and `marinaWestVerges` in `src/game/marina-river.ts`): the street trees on Marina Boulevard and
+on the landward side of Raffles Quay stand in a grass verge, a green runs from the river's south bank back to the
+Shenton row, a lawn lies behind the row with a strip in each gap between its blocks, and there is a lawn beside the
+Boat Quay shophouses. Civic square has a ring of lawn round the setts in the middle; the drawing showed a whole
+lawn, but the command post camps on the setts. It is all walked on as before and adds no cover. The share of grass
+was not measured again after this.
+
+## The gardens (December 2026)
+
+The gardens east of the boulevard lost their road (`src/game/marina-gardens.ts`). The outer ring's east side is gone
+from the Flyer corner down to the link from the boulevard, and so are the straight avenue, its three cross paths,
+its hedges, posts and rails. The lawn runs out to the edge of the district. One walk winds from the Flyer forecourt
+round the back of the Flower Dome, past the Cloud Forest, along a lake and through the Supertrees to the south. A
+second comes over from the Sands garden into the Supertrees, a third runs between the two conservatories, and a
+fourth goes round the lake. A boardwalk crosses the lake: it is the short way and has nothing on it to hide behind.
+The lake is water that stops a walker. Two shelters with a solid back wall, four hedges and two smaller Supertrees
+give the walks cover.
+
+The owner asked on the board for more plants than were drawn, since the real gardens are thick with greenery, and
+then that the greenery be as detailed as the Botanic Gardens': the very low-poly sort is legacy. So everything that
+grows here is one of the island's species from the plant and palm kits (`plant-models`, `palm-models`), placed by
+the scene from `gardenPlants()`. About forty trees stand in groups and along the walks: rain trees, yellow rain
+trees and tembusu, with kapur at the far edge, grown to about half their full height. About forty
+round beds lie beside the walks and round the lake, each with one kind of plant: heliconia, torch ginger, cycads
+with a tree fern, or a clump of sealing-wax palm. Trunks, cycads, tree ferns and palm clumps stop a walker. The
+heliconia and torch ginger stop nobody; torch ginger is tall enough to hide a standing figure. One meadow at the
+south end is left without trees, wide enough to set a helicopter down. The mall's verge and lawn have yellow rain
+trees and each planter in the Shoppes street has a sealing-wax palm, from the same kits. The street trees on the
+west bank are still the older kind. The species add about forty instanced batches to the district.
+
+Where the build departs from the drawing:
+
+- The lake is about half as wide as drawn and the walk round it is closer in. The district ends at x 232.8, which the
+  drawing overran.
+- The walk between the conservatories is 3 m further south, clear of the Flower Dome's lobby.
+- The garden walk passes east of the Supertrees' raised walkway instead of under it, and the two new Supertrees and
+  one hedge moved to suit.
+- The lake's shelter stands south of the lake walk, not on the shore.
+- The road went from the Flyer corner, not from the flyover: a stub would have led nowhere. The north road now ends
+  at its corner. The black and white kerb and yellow lines from the Marina Gardens Drive reference keep to the
+  stretch of that road that still stands, south of the gardens.
+- The boardwalk is level with the lawn, not raised.
+
+Not checked: nobody has played it, bots were not watched in the gardens, and vehicles were not driven round the
+shortened ring.
 

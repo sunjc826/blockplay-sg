@@ -46,6 +46,6 @@ it('glazes both floors with shop windows the engine knows how to draw, in a hand
     for (const shop of (mesh.material as THREE.Material).userData.nightShopWindow as string[]) expect(Object.keys(SHOP_LAYOUTS)).toContain(shop);
     mesh.geometry.computeBoundingBox(); const size = mesh.geometry.boundingBox!; expect(size.max.y - size.min.y).toBeCloseTo(3, 5);
   }
-  expect(group.children.length).toBeLessThanOrEqual(13);
+  expect(group.children.length).toBeLessThanOrEqual(11);
   group.traverse(node => (node as THREE.Mesh).geometry?.dispose());
 });

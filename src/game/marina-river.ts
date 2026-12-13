@@ -137,3 +137,39 @@ export function blockCorners(b: Pick<MarinaBlock, 'x' | 'z' | 'width' | 'depth' 
 export const MARINA_PADANG: PlanPoint[] = [[-196, -153], [-120, -155], [-62, -165], [-60, -174], [-196, -174]];
 /** Civic square, where the western team starts. */
 export const MARINA_CIVIC_SQUARE = { x: -117, z: 63, radiusX: 16, radiusZ: 14 };
+
+/** Grass on the west bank, agreed on the review board on 2026-12-13 (src/plans/marina-west-grass.ts): lawns where
+ * the rebuild left bare paving. The river green runs back from the south bank to the Shenton row; the Shenton lawn
+ * lies behind the row out to the edge of the district, with a strip in each gap between its blocks. */
+export const MARINA_WEST_LAWNS: readonly { id: string; name?: string; outline: PlanPoint[] }[] = [
+  { id: 'river-green', name: 'River green', outline: [...south.filter(p => p[0] > -214 && p[0] < -158).map(([x, z]): PlanPoint => [x + 1.5, z + 4]), [-152, -88], [-154, -48], [-214, -48]] },
+  { id: 'shenton-lawn', name: 'Shenton lawn', outline: [[-214, -42], [-195, -42], [-193, 88], [-214, 88]] },
+  { id: 'shenton-court-north', outline: [[-187, -4.5], [-159, -4.5], [-159, 1.5], [-187, 1.5]] },
+  { id: 'shenton-court-south', outline: [[-186, 43.5], [-158, 43.5], [-158, 48.5], [-186, 48.5]] },
+  { id: 'boat-quay-lawn', name: 'Boat Quay lawn', outline: [[-92, -125], [-72, -135], [-60, -134], [-60, -90], [-72, -86], [-80, -102]] },
+];
+/** The ring of lawn in Civic square, as shares of the square's radii: outside the setts in the middle, where the
+ * command post camps, and inside the benches. */
+export const MARINA_CIVIC_LAWN = { inner: .42, outer: .7 };
+/** The grass verges the street trees stand in: the outer strip of each pavement, as centre lines, stopping for the
+ * river, the lanes and the street's two ends. Raffles Quay has the promenade on its bay side, so only its landward
+ * pavement gets one. */
+export const MARINA_VERGE_WIDTH = 1.8;
+export function marinaWestVerges(): { id: string; line: PlanPoint[] }[] {
+  const out: { id: string; line: PlanPoint[] }[] = [], lanes = MARINA_WEST_LANES.flatMap(l => [l.path[0], l.path[l.path.length - 1]]);
+  const near = (p: PlanPoint, line: readonly PlanPoint[], within: number) => line.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < within);
+  for (const s of MARINA_WEST_STREETS) {
+    const by = s.width / 2 + s.pavement - .8, path = s.path;
+    for (const side of s.id === 'raffles-quay' ? [1] : [-1, 1]) {
+      let run: PlanPoint[] = [];
+      const close = () => { if (run.length > 3) out.push({ id: `verge-${s.id}-${side < 0 ? 'a' : 'b'}-${out.length}`, line: run }); run = []; };
+      path.forEach((p, i) => {
+        const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const at: PlanPoint = [p[0] - (b[1] - a[1]) / length * side * by, p[1] + (b[0] - a[0]) / length * side * by];
+        if (i > 4 && i < path.length - 5 && !near(at, centre, HALF + 7) && !near(at, lanes, 7)) run.push(at); else close();
+      });
+      close();
+    }
+  }
+  return out;
+}
