@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Obstacle } from './region-collision';
+import { accelerateTriangleRaycast } from './triangle-raycast';
 
 export const MARINA_SHOPPES = {
   minZ: -40, maxZ: 44, west: 58, east: 80, frontHeight: 9, streetWidth: 6,
@@ -181,12 +182,12 @@ export function buildMarinaShoppes() {
   };
   const merged = (list: THREE.BufferGeometry[]) => { const geometry = mergeGeometries(list.map(plain))!; list.forEach(g => g.dispose()); geometry.computeVertexNormals(); return geometry; };
   for (const key of Object.keys(parts) as Part[]) {
-    const mesh = new THREE.Mesh(merged(parts[key]), materials[key]); mesh.name = `Shoppes ${key}`; mesh.castShadow = !['paving', 'band', 'vault', 'lamp'].includes(key); mesh.receiveShadow = key !== 'lamp';
+    const mesh = new THREE.Mesh(merged(parts[key]), materials[key]); mesh.name = `Shoppes ${key}`; accelerateTriangleRaycast(mesh); mesh.castShadow = !['paving', 'band', 'vault', 'lamp'].includes(key); mesh.receiveShadow = key !== 'lamp';
     if (key === 'vault') mesh.renderOrder = 2;
     group.add(mesh);
   }
   // Shop glass: one mesh for each floor, since the engine measures a shop window from the foot of its mesh.
   const shopGlass = standard('#5f8798', { roughness: .18, metalness: .42 }); shopGlass.userData.nightShopWindow = SHOPS;
-  glass.forEach((list, f) => { if (!list.length) return; const mesh = new THREE.Mesh(merged(list), shopGlass); mesh.name = `Shop windows, floor ${f + 1}`; mesh.receiveShadow = true; group.add(mesh); });
+  glass.forEach((list, f) => { if (!list.length) return; const mesh = new THREE.Mesh(merged(list), shopGlass); mesh.name = `Shop windows, floor ${f + 1}`; accelerateTriangleRaycast(mesh); mesh.receiveShadow = true; group.add(mesh); });
   return { group };
 }

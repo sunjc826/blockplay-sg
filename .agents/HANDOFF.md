@@ -20107,7 +20107,9 @@ district with two arenas; `expanded-arenas.test.ts` names the exception. Engine:
 objects that move by their state's age, and stance limits by depth in `fps-engine.ts`. The SkyPark benches moved to
 the planters' line to make room for the pool. `docs/LEVOLUTION.md`, "As built", lists every departure from the design;
 the ones that matter: the arena stops at the hotel's garden wall (bot routes outside it were unreliable), nobody gets
-into the pool, the spray blocks no sight, no new sounds, bots do not route round water. Bots on this arena cost about
-5 ms a tick, four or five times the garden arena, so `team-deathmatch.test.ts` has a 40 s limit. Checked by tests and
+into the pool, the spray blocks no sight, no new sounds, bots do not route round water. The first push failed its deploy: three bot tests on the new arena timed out on CI, because every sight ray tested
+all ten thousand triangles of the Shoppes' merged meshes. `src/game/triangle-raycast.ts` now sorts such a mesh's
+triangles into a tree (used on the Shoppes only), which made those tests about three times quicker;
+`team-deathmatch.test.ts` keeps a 40 s limit as headroom. Checked by tests and
 by stills of `scripts/fixtures/levolution.html?area=sands-forecourt` on SwiftShader; not played by hand, so the stance
 limits and the moving water in a real match are unseen. `src/data/cast-map-index.json` was regenerated for the arena.

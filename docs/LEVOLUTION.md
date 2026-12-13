@@ -621,6 +621,10 @@ Where the build differs from the design:
   waded through it in a match, so the stance limits and how the moving water
   looks in play are unseen.
 
+The arena also showed that bots' sight checks were slow against the Shoppes'
+merged meshes, one object of ten thousand triangles. `triangle-raycast.ts` sorts
+such a mesh's triangles into a tree and is used on the Shoppes.
+
 **What happens.** A very, very large man in swimming trunks, cap and goggles
 climbs the springboard by the SkyPark pool, bounces twice and cannonballs in.
 Most of the pool leaves over the infinity edge. It comes down the bay face of
