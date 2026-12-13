@@ -141,6 +141,14 @@ the water. Drawn from the owner's photographs of the Marina Bay Sands model. It
 has no corner yet. Not built. Open
 `/debug?review=marina-bay&show=plan&plan=shoppes`.
 
+**A museum you can walk through, in place of the tower**
+(`src/plans/marina-museum.ts`, drawn 2026-12-13) answers the owner's doubt about
+the tower: the ArtScience Museum stays where it is, grows, closes to the ground
+and gets a hall behind three doors with a gallery upstairs, and the tower is not
+drawn. It is drawn over the bigger Shoppes, from general knowledge of the
+building. Its corner is `src/plans/marina-museum-corner.ts`. Not built. Open
+`/debug?review=marina-bay&show=plan&plan=museum`.
+
 A street that stands today and is not in the plan is listed in
 `change.removes`; the map draws it in red with its name and "goes".
 

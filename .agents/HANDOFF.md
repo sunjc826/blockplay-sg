@@ -19883,3 +19883,13 @@ keeping the road, in conversation. Sketch, ground plan, massing and walk are
 drawn; no corner. Its thread id is `marina-shoppes-1-layout`; check the board
 before assuming it is posted. `PlanChange.removes` is new: streets that go are
 drawn in red by name. Nothing is built.
+
+## 2026-12-13: the museum drawn in place of the tower
+
+The owner agreed the Shoppes plan in conversation ("looks good for now", may ask for more later) and was not
+convinced by the tower: "if you improve the ArtScience museum, you may not even need the tower".
+`src/plans/marina-museum.ts` (plan `museum`) and `marina-museum-corner.ts` draw that: the museum in place, wider
+and half as tall again, ten fingers closed to the ground round a hall with three doors, none facing another, rain
+falling into the middle, a gallery with two stairs. Bayfront Road bends into Esplanade Drive short of the pond.
+Thread id `marina-museum-1-layout` for every level; check the board before assuming it is posted. The arcade is
+left as its own open proposal; the tower in `marina-mall.ts` is not withdrawn there yet. Nothing is built.
