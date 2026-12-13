@@ -13,9 +13,16 @@ import { createSceneCover } from './scene-cover';
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { ARENA_TEAMS, TDM_AREAS, validArenaMatch } from './arena-match';
 
-it('covers every Singapore region exactly once in both modes and the room catalog',()=>{
-  expect(TDM_AREAS.map(a=>a.region).sort()).toEqual([...REGION_IDS].sort());
-  expect(HARDPOINT_ARENAS.map(a=>a.area.region).sort()).toEqual([...REGION_IDS].sort());
+/** Districts with more than one arena, and the ids they must be. Anything else is still one arena to a district. */
+const SECOND_ARENAS:Record<string,string[]>={'marina-bay':['marina-gardens','sands-forecourt']};
+it('covers every Singapore region in both modes and the room catalog, once unless a second arena is listed',()=>{
+  expect([...new Set(TDM_AREAS.map(a=>a.region))].sort()).toEqual([...REGION_IDS].sort());
+  expect([...new Set(HARDPOINT_ARENAS.map(a=>a.area.region))].sort()).toEqual([...REGION_IDS].sort());
+  for(const region of REGION_IDS){
+    const ids=TDM_AREAS.filter(a=>a.region===region).map(a=>a.id).sort();
+    if(SECOND_ARENAS[region])expect(ids).toEqual(SECOND_ARENAS[region]);else expect(ids,region).toHaveLength(1);
+    expect(HARDPOINT_ARENAS.filter(a=>a.area.region===region).map(a=>a.area.id).sort()).toEqual(ids);
+  }
   expect(TDM_AREAS.map(a=>a.id).sort()).toEqual(Object.keys(ARENA_CATALOG).sort());
   for(const a of TDM_AREAS)expect(ARENA_CATALOG[a.id]).toEqual({name:a.name,region:a.region,hardpoint:true});
 });

@@ -25,7 +25,7 @@ it('supports the entire rendered roof outline and both ends, with real empty lif
  expect(ray.intersectObject(roof)[0]?.point.y).toBeCloseTo(SKYPARK_FLOOR);
 });
 it('lands on every rooftop planter and steps off onto the deck without dropping through it',()=>{
- for(const [x,z,top] of [...[-40,-24,-8,8,31].map(z=>[94,z,.6]),...[-30,0,16].map(z=>[87.2,z,.59])]){
+ for(const [x,z,top] of [...[-40,-24,-8,8,31].map(z=>[94,z,.6]),...[-16,0,16].map(z=>[94,z,.59])]){
   let p={x,z,y:SKYPARK_FLOOR+top+1,velocityY:0};
   for(let i=0;i<100;i++)p=movement.move(p,0,0,.02);
   expect(p.y).toBeCloseTo(SKYPARK_FLOOR+top);

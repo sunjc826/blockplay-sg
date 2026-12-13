@@ -1,4 +1,5 @@
-import { registerLevolution, stageReach } from './levolution';
+import { FLOOD_DEPTH, registerLevolution, stageReach, wadePace, type StageStep } from './levolution';
+import type { StageZone } from './stage-parts';
 import { STAGE_FLOOD_SECONDS, STAGE_GIVE_WAY_SECONDS, STAGE_SHUTTER_SECONDS } from './stage-props';
 
 /**
@@ -126,4 +127,45 @@ registerLevolution({
     // It slows once it is over the ankles, about halfway up.
     { type: 'wade', at: STAGE_FLOOD_SECONDS * .5, zones: water.zones ?? [], pace: FLOOD_PACE },
   ],
+});
+
+/**
+ * When things happen in a `cannonball`, in seconds. `warning` is how long the jumper is seen getting ready;
+ * the rest count from the jump: he hits the water at `splash`, the wave reaches the ground at `ground`, and
+ * each shallower band of the flood fills `spread` seconds after the one before it.
+ */
+export const CANNONBALL = { warning: 8, splash: 1.5, ground: 5, spread: 2, thin: 13, damage: 40, push: 3 } as const;
+/** A flood's zones grouped by depth, deepest first: the order the water reaches them in. */
+export function floodBands(zones: readonly StageZone[]) {
+  const depths = [...new Set(zones.map(z => z.depth ?? FLOOD_DEPTH))].sort((a, b) => b - a);
+  return depths.map((depth, band) => ({ depth, band, zones: zones.filter(z => (z.depth ?? FLOOD_DEPTH) === depth) }));
+}
+/**
+ * Somebody very large jumps into a rooftop pool and most of it leaves. The `jumper` is seen getting ready for the
+ * whole warning; when he lands the `pool` is emptied and the `fall` begins to pour down the building; when that
+ * reaches the ground the `water` part's zones flood, deepest first, each to its own depth. Whoever is standing in
+ * the deepest band when the wave arrives is hurt and thrown clear, away from the pool; nobody is killed by it
+ * unless they were nearly dead already.
+ */
+registerLevolution({
+  id: 'cannonball', name: 'Cannonball', warning: CANNONBALL.warning, settle: CANNONBALL.thin + 3,
+  banner: 'CANNONBALL · GET OFF THE LOW GROUND', cause: 'Cannonball wave',
+  roles: { jumper: { states: ['jumped'] }, pool: { states: ['empty'] }, fall: { states: ['pouring'] }, water: { states: ['flooded'] } },
+  steps: ({ jumper, pool, fall, water }) => {
+    const bands = floodBands(water.zones ?? []), deep = bands[0]?.zones ?? [], source = stageReach(pool)!.center;
+    const minX = Math.min(...deep.map(z => z.minX)), maxX = Math.max(...deep.map(z => z.maxX)), minZ = Math.min(...deep.map(z => z.minZ)), maxZ = Math.max(...deep.map(z => z.maxZ));
+    const steps: StageStep[] = [
+      // He is drawn from the start of the warning and jumps as it ends.
+      { type: 'set', at: 0, lead: CANNONBALL.warning, part: jumper.id, state: 'jumped' },
+      { type: 'set', at: CANNONBALL.splash, part: pool.id, state: 'empty' },
+      { type: 'set', at: CANNONBALL.splash, part: fall.id, state: 'pouring' },
+      { type: 'set', at: CANNONBALL.ground, part: water.id, state: 'flooded' },
+    ];
+    if (!deep.length) return steps;
+    steps.push({ type: 'marker', from: 0, until: CANNONBALL.ground + 2, center: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 }, radius: Math.hypot(maxX - minX, maxZ - minZ) / 2 + 2 },
+      { type: 'surge', at: CANNONBALL.ground, zones: deep, damage: CANNONBALL.damage, from: source, push: CANNONBALL.push });
+    // Each band slows once its water is most of the way up.
+    for (const { depth, band, zones } of bands) steps.push({ type: 'wade', at: CANNONBALL.ground + band * CANNONBALL.spread + 1, zones, pace: wadePace(depth), depth });
+    return steps;
+  },
 });

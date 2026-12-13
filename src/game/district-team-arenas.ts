@@ -15,6 +15,20 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":0,"z":82,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4},{"x":-26,"z":96,"y":0,"id":"west-pavilion","name":"West pavilion","radius":4},{"x":34,"z":84,"y":0,"id":"east-pavilion","name":"East pavilion","radius":4}],
   },
   {
+    // Under Marina Bay Sands: the promenade, the Shoppes' street and squares, and the hotel's ground floor. It stops at the
+    // hotel's garden wall: bots could not be relied on to find their way round outside it.
+    // The two teams start at the ends, the same distance from everything, because the pool on the roof floods the middle
+    // (marina-cannonball): no start and no Hardpoint ring stands where the water goes over the knee.
+    id:"sands-forecourt",
+    region:"marina-bay",
+    name:"Marina Bay · Sands forecourt",
+    description:"A covered shopping street, two open squares and the hotel's long ground floor, side by side. Watch the pool on the roof.",
+    bounds:{"minX":44,"maxX":103,"minZ":-61,"maxZ":63},
+    spawns:{"alpha":[{"x":46,"z":-58},{"x":50,"z":-58},{"x":54,"z":-58},{"x":58,"z":-58},{"x":62,"z":-58},{"x":66,"z":-58}],"bravo":[{"x":46,"z":60},{"x":50,"z":60},{"x":54,"z":60},{"x":58,"z":60},{"x":62,"z":60},{"x":66,"z":60}]},
+    patrols:[{"x":72,"z":-49},{"x":92,"z":4},{"x":72,"z":53},{"x":53,"z":-24},{"x":53,"z":28},{"x":65,"z":-28},{"x":65,"z":32},{"x":92,"z":-22},{"x":97,"z":28},{"x":92,"z":-44}],
+    sites:[{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":72,"z":-49,"y":0,"id":"museum-end","name":"Museum end","radius":4},{"x":72,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4}],
+  },
+  {
     id:"raffles-square",
     region:"raffles-place",
     name:"Raffles Place · Exchange square",

@@ -2,7 +2,7 @@ import { withMarinaAtrium } from './marina-atrium';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { RegionWorld } from './regions';
-import { MARINA_LIFTS, SKYPARK_FLOOR } from './marina-landmarks';
+import { MARINA_LIFTS, SKYPARK_BENCHES, SKYPARK_BENCH_X, SKYPARK_FLOOR } from './marina-landmarks';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 
 /** Same outline as the landmark shell, in compacted gameplay metres. */
@@ -60,10 +60,11 @@ export function withMarinaInteriors<T extends RegionWorld>(world:T):T {
     soft(94,SKYPARK_FLOOR+.28,z,1.3,.56,3,stone);box(94,SKYPARK_FLOOR+.57,z,1.1,.06,2.8,soil);
     for(let n=0;n<15;n++)add(leafGeo,leaves[n%3],94+Math.sin(n*2.4)*.22,SKYPARK_FLOOR+.92+Math.sin(n)*.08,z-1.15+n%5*.56,.43,.4,.44,n);
   }
-  for(const z of [-30,0,16]){
-    soft(87.2,SKYPARK_FLOOR+.5,z,1.6,.18,2.4,wood);soft(86.5,SKYPARK_FLOOR+.8,z,.2,.6,2.4,wood);
-    for(const dz of [-.9,.9])box(87.2,SKYPARK_FLOOR+.2,z+dz,1.2,.4,.15,stone);
-    for(let n=0;n<12;n++)box(87.2,SKYPARK_FLOOR+.595,z-1.1+n*.2,1.4,.01,.014,darkStone);
+  // The benches stand on the garden side, between the planters, facing the pool (marina-cannonball) and the bay.
+  for(const z of SKYPARK_BENCHES){
+    soft(SKYPARK_BENCH_X,SKYPARK_FLOOR+.5,z,1.6,.18,2.4,wood);soft(SKYPARK_BENCH_X+.7,SKYPARK_FLOOR+.8,z,.2,.6,2.4,wood);
+    for(const dz of [-.9,.9])box(SKYPARK_BENCH_X,SKYPARK_FLOOR+.2,z+dz,1.2,.4,.15,stone);
+    for(let n=0;n<12;n++)box(SKYPARK_BENCH_X,SKYPARK_FLOOR+.595,z-1.1+n*.2,1.4,.01,.014,darkStone);
   }
   for(const {geometry,material,matrices} of pending.values()){
     const batch=new THREE.InstancedMesh(geometry,material,matrices.length);matrices.forEach((m,i)=>batch.setMatrixAt(i,m));batch.castShadow=material!==glass;batch.receiveShadow=true;batch.computeBoundingBox();batch.computeBoundingSphere();root.add(batch);batches.push(batch);

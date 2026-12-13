@@ -29,7 +29,8 @@ export interface StagePart extends StagePartData {
   readonly object: THREE.Group;
   readonly states: Readonly<Record<string, { readonly obstacles: readonly Obstacle[]; readonly object: THREE.Group }>>;
 }
-export interface StageZone { minX: number; maxX: number; minZ: number; maxZ: number }
+/** `depth` is how deep the water stands there, in metres; a flood that gives none stands 0.3 m deep. */
+export interface StageZone { minX: number; maxX: number; minZ: number; maxZ: number; depth?: number }
 /** The state a part is built in. */
 export const STAGE_BASE = 'base';
 export type StageState = string | null;
@@ -94,6 +95,14 @@ export interface StageTip { tip: number; yaw: number; seconds: number }
 export function stageTip<T extends THREE.Object3D>(object: T, tip: StageTip): T { object.userData.stageTip = tip; return object; }
 /** Tag an object as landing hard when its state is set: `size` scales the dust, the thump and the shake. */
 export function stageImpact<T extends THREE.Object3D>(object: T, size: number): T { object.userData.stageImpact = size; return object; }
+
+/**
+ * Tag an object of an alternative state to be posed every frame while its state is shown: `animate` is handed the
+ * seconds since the state was first drawn. It must be a pure function of that age, so a scrubbed timeline, a late
+ * joiner and a guest all see the same thing; an age past the end of the motion is the settled pose.
+ */
+export type StageAnimate = (age: number) => void;
+export function stageAnimate<T extends THREE.Object3D>(object: T, animate: StageAnimate): T { object.userData.stageAnimate = animate; return object; }
 
 /** The colliders `part` contributes in `state`. */
 export const stageObstacles = (part: StagePartData, state: StageState): readonly Obstacle[] =>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Obstacle } from './region-collision';
 import { stageStates, stagedParts, type LevolutionDescriptor, type ResolvedLevolution } from './levolution';
-import { STAGE_BASE, applyStageObstacles, getStageParts, type StageFrom, type StagePart, type StageState, type StageTip } from './stage-parts';
+import { STAGE_BASE, applyStageObstacles, getStageParts, type StageAnimate, type StageFrom, type StagePart, type StageState, type StageTip } from './stage-parts';
 
 /** Seconds a tagged mesh takes to fall into place once its state is set. */
 export const STAGE_FALL_SECONDS = 1.4;
@@ -33,6 +33,8 @@ export function createStageView(world: { scene: THREE.Scene; obstacles: Obstacle
   interface Tip { object: THREE.Object3D; spec: StageTip; at: number }
   let tips: Tip[] = [];
   let impacts: { at: THREE.Vector3; size: number }[] = [];
+  /** Objects of a shown state that pose themselves by its age (`stageAnimate`), for as long as the state is shown. */
+  let animated: { object: THREE.Object3D; root: THREE.Object3D; animate: StageAnimate; at: number }[] = [];
   const settle = (fall: Fall) => { fall.object.position.copy(fall.to); fall.object.rotation.y = fall.toYaw; };
 
   /** When each part's current state was set, in match seconds. */
@@ -67,6 +69,7 @@ export function createStageView(world: { scene: THREE.Scene; obstacles: Obstacle
       // What was falling into the old state is put down where it belongs before it is taken away.
       falls = falls.filter(fall => { let o: THREE.Object3D | null = fall.object; while (o && o !== from) o = o.parent; if (o) settle(fall); return !o; });
       tips = tips.filter(tip => { let o: THREE.Object3D | null = tip.object; while (o && o !== from) o = o.parent; return !o; });
+      animated = animated.filter(entry => entry.root !== from);
       if (from && from !== to) from.removeFromParent();
       if (to && to.parent !== world.scene) world.scene.add(to);
       shown.set(part.id, want); changed = true;
@@ -75,6 +78,8 @@ export function createStageView(world: { scene: THREE.Scene; obstacles: Obstacle
       const at = times.get(part.id);
       const fresh = at !== undefined && elapsed - at < FRESH;
       if (to && to !== part.object) to.traverse(object => {
+        // A state set at a time nobody knows any more is shown as it ends up.
+        if (typeof object.userData.stageAnimate === 'function') animated.push({ object, root: to, animate: object.userData.stageAnimate as StageAnimate, at: at ?? -1e6 });
         const tip = object.userData.stageTip as StageTip | undefined;
         // Something that goes over as one piece: upright when its state is set, down `seconds` later.
         if (tip) { if (fresh) { tips.push({ object, spec: tip, at: at! }); object.rotation.set(0, 0, 0); } else object.rotation.set(tip.tip, tip.yaw, 0); }
@@ -91,6 +96,7 @@ export function createStageView(world: { scene: THREE.Scene; obstacles: Obstacle
   /** Move what is falling. Returns where something came down this frame and how hard, for dust, sound and shake. */
   function update(elapsed: number) {
     const landings = impacts; impacts = [];
+    for (const entry of animated) entry.animate(Math.max(0, elapsed - entry.at));
     tips = tips.filter(tip => {
       // Slow to start and fast at the end, as something toppling is.
       const t = Math.min(1, Math.max(0, (elapsed - tip.at) / tip.spec.seconds)), k = Math.pow(t, 2.4);
@@ -115,6 +121,6 @@ export function createStageView(world: { scene: THREE.Scene; obstacles: Obstacle
     /** Parts currently in something other than the state they were built in. */
     get staged() { return [...shown].filter(([, state]) => state !== STAGE_BASE).length; },
     /** Back to the map as built; the scene's own dispose then frees everything. */
-    dispose() { falls.forEach(settle); falls = []; tips = []; impacts = []; sync([], 0); for (const part of parts) for (const state of Object.values(part.states)) state.object.removeFromParent(); },
+    dispose() { falls.forEach(settle); falls = []; tips = []; impacts = []; animated = []; sync([], 0); for (const part of parts) for (const state of Object.values(part.states)) state.object.removeFromParent(); },
   };
 }

@@ -1731,7 +1731,21 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
     }
   }
-  const levolution = environment?.levolution?.events.length ? createLevolutionHost({ events: environment.levolution.events, obstacles: obstacles as Obstacle[], duration, restage, announce: text => announce(text),
+  /** A wave over flooded ground (Levolution): whoever is on foot in it is hurt and thrown clear of where it came from, as far as there is room. */
+  function surge(wave: { zones: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[]; damage: number; from: { x: number; z: number }; push: number; cause: string }) {
+    for (const entry of members.values()) {
+      const a = entry.actor; if (!a.alive || entry.reserve || a.vehicle || a.transport) continue;
+      if (a.y - 1.75 > patrolGround(a.x, a.z) + 1.2 || !wave.zones.some(zone => a.x >= zone.minX && a.x <= zone.maxX && a.z >= zone.minZ && a.z <= zone.maxZ)) continue;
+      hurtActor(entry, wave.damage, undefined, wave.cause, undefined, false, true);
+      if (!a.alive) continue;
+      const dx = a.x - wave.from.x, dz = a.z - wave.from.z, d = Math.hypot(dx, dz) || 1;
+      for (let reach = wave.push; reach >= .5; reach -= .5) {
+        const p = { x: a.x + dx / d * reach, z: a.z + dz / d * reach };
+        if (clearSpawn(p)) { a.x = p.x; a.z = p.z; a.y = patrolGround(p.x, p.z) + 1.75; entry.navigation = undefined; break; }
+      }
+    }
+  }
+  const levolution = environment?.levolution?.events.length ? createLevolutionHost({ events: environment.levolution.events, obstacles: obstacles as Obstacle[], duration, restage, surge, announce: text => announce(text),
     // The combat frame's `forward` runs against its heading, so turn it round: forward is then the way the thing fell.
     dust: (center, heading, reach) => { startEvent({ kind: 'collapse-dust', seed: Math.floor(random() * 0xffffffff) >>> 0, target: center, heading: heading + Math.PI, intensity: 1, reach }); } }) : null;
   const score = streaks ? createMatchScore(streaks.mode, { actors: () => [...members.values()].filter(m => !m.reserve).map(m => m.actor), enemy: streaks.enemy, 
@@ -3791,7 +3805,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const conditions = arenaConditionModifiers(actor.conditions);
     if (conditions.frozen) { entry.target = ''; entry.burst = 0; entry.aimFocus = undefined; return; }
     // Flood water slows a bot as it slows a player (Levolution).
-    const wading = levolution?.pace(elapsed, entry.actor.x, entry.actor.z) ?? 1, role = wading < 1 ? { ...entry.role!, speed: entry.role!.speed * wading } : entry.role!;
+    const wading = levolution?.pace(elapsed, entry.actor.x, entry.actor.z, entry.actor.y - 1.75) ?? 1, role = wading < 1 ? { ...entry.role!, speed: entry.role!.speed * wading } : entry.role!;
     // Patching up: kneeling still, weapon down, until it is done or a hit interrupts it.
     if (entry.heal) {
       const heal = entry.heal;

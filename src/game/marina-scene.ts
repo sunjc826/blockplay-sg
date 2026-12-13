@@ -25,6 +25,7 @@ import { MARINA_LOOK } from './district-look';
 import { captureFoliageDrift, registerFoliageDrift } from './ambient-drift';
 import { BAND, BAY, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
 import { createStageKit, stageTree } from './stage-props';
+import { buildMarinaCannonball } from './marina-cannonball';
 import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
@@ -794,14 +795,16 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     batch.forEach((item, i) => { item.updateMatrix(); mesh.setMatrixAt(i, item.matrix); scene.remove(item); });
     mesh.computeBoundingSphere(); scene.add(mesh); instances.push(mesh);
   }
-  // Levolution (docs/LEVOLUTION.md): a rain tree north of the garden road comes down south across it, clear of the carriageway until it falls. The Flyer and
-  // SkyPark events are a different matter and stand outside this arena.
-  stageTree(createStageKit({ scene, obstacles, geometries, materials }), 'garden-tree', 24, 88, 0, 13);
+  // Levolution (docs/LEVOLUTION.md): a rain tree north of the garden road comes down south across it, clear of the carriageway until it falls.
+  const stageKit = createStageKit({ scene, obstacles, geometries, materials });
+  stageTree(stageKit, 'garden-tree', 24, 88, 0, 13);
+  // The Sands forecourt arena's event: the SkyPark pool, emptied down the hotel's bay face (marina-cannonball).
+  const cannonball = buildMarinaCannonball(stageKit, { sun: sun.position, background: '#a8cde8', geometries, materials });
   return withMarinaInteriors(withBuildingLifts(withVerticalPlaces({
     scene, obstacles, car, stamps,
-    animate(time: number) { animateTrees(scene, time); water.userData.setTime(time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.5; stamp.position.y = 3 + Math.sin(time * 1.7 + i) * 0.35; });
+    animate(time: number) { animateTrees(scene, time); water.userData.setTime(time); cannonball.animate(time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.5; stamp.position.y = 3 + Math.sin(time * 1.7 + i) * 0.35; });
       walkers.forEach(({ group, x, z, axis, phase }) => { const offset = Math.sin(time * 0.09 + phase) * 10; group.position.set((x + (axis === 'x' ? offset : 0))*S, Math.abs(Math.sin(time * 4 + phase))*0.04*S, (z + (axis === 'z' ? offset : 0))*S); group.rotation.y = (axis === 'x' ? Math.PI / 2 : 0) + (Math.cos(time * 0.09 + phase) > 0 ? Math.PI : 0); });
     },
-    dispose() { merlion.dispose(); camp.dispose(); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); sun.shadow.map?.dispose(); },
+    dispose() { merlion.dispose(); camp.dispose(); cannonball.dispose(); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); sun.shadow.map?.dispose(); },
   }, [...MARINA_VERTICAL_PLACES,...MARINA_LANDMARK_PLACES]),MARINA_LIFTS));
 }

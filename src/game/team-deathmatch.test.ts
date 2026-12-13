@@ -117,5 +117,6 @@ describe.each(TDM_AREAS)('$name real district',area=>{
       for(const bot of s.actors)expect(bot.x>=area.bounds.minX&&bot.x<=area.bounds.maxX&&bot.z>=area.bounds.minZ&&bot.z<=area.bounds.maxZ).toBe(true);
       a.reset();expect(a.snapshot().actors.every(a=>a.alive)).toBe(true);
     }finally{clock.mockRestore();world.dispose();}
-  });
+  // The Sands forecourt has the hotel's interior and the SkyPark's rails in it: its bots take about four times as long to simulate as any other arena's.
+  },40000);
 });

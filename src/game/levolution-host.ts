@@ -1,5 +1,5 @@
 import type { Obstacle } from './region-collision';
-import { applyStageObstacles } from './stage-parts';
+import { applyStageObstacles, type StageZone } from './stage-parts';
 import { levolutionMarkers, stagePace, stageReach, stageStates, stagedParts, type LevolutionDescriptor, type LevolutionSnapshot, type ResolvedLevolution } from './levolution';
 
 /**
@@ -19,6 +19,8 @@ export interface LevolutionHostOptions {
    */
   restage(change: { added: readonly Obstacle[]; removed: readonly Obstacle[]; crush?: { damage: number; cause: string } }): void;
   announce?(text: string): void;
+  /** A wave arrives over `zones`: hurt whoever is on foot in them and throw them `push` metres away from `from`. */
+  surge?(wave: { zones: readonly StageZone[]; damage: number; from: { x: number; z: number }; push: number; cause: string }): void;
   /** Raise a sight-blocking dust cloud. */
   dust?(center: { x: number; z: number }, heading: number, reach: number): void;
 }
@@ -43,7 +45,11 @@ export function createLevolutionHost(options: LevolutionHostOptions) {
   /** Bring the obstacle list to what the running events say it is at `elapsed`. */
   function sync(elapsed: number, previous: number) {
     for (const descriptor of running) for (const step of events.find(e => e.binding.id === descriptor.binding)?.steps ?? [])
-      if (step.type === 'dust' && elapsed - descriptor.start >= step.at && previous - descriptor.start < step.at) options.dust?.(step.center, step.heading, step.reach);
+    {
+      if (step.type !== 'dust' && step.type !== 'surge' || !(elapsed - descriptor.start >= step.at && previous - descriptor.start < step.at)) continue;
+      if (step.type === 'dust') options.dust?.(step.center, step.heading, step.reach);
+      else options.surge?.({ zones: step.zones, damage: step.damage, from: step.from, push: step.push, cause: events.find(e => e.binding.id === descriptor.binding)!.cause });
+    }
     const { added, removed } = applyStageObstacles(obstacles, parts, stageStates(events, running, elapsed));
     if (!added.length && !removed.length) return;
     // The crush belongs to whichever event's step just came due.
@@ -88,7 +94,7 @@ export function createLevolutionHost(options: LevolutionHostOptions) {
     setEnabled(value: boolean) { enabled = value; },
     markers: (elapsed: number) => levolutionMarkers(events, running, elapsed),
     /** Share of their speed someone on foot at (x, z) moves at: under 1 in flood water. */
-    pace: (elapsed: number, x: number, z: number) => running.length ? stagePace(events, running, elapsed, x, z) : 1,
+    pace: (elapsed: number, x: number, z: number, y = 0) => running.length ? stagePace(events, running, elapsed, x, z, y) : 1,
     snapshot: (): LevolutionSnapshot | undefined => running.length ? { events: running.map(d => ({ ...d })) } : undefined,
     reset() {
       running = []; serial = 0; last = 0; arm();

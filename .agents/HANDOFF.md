@@ -20096,3 +20096,18 @@ drive a loop, where the Woodlands checkpoints sit against the new east side, and
 park and stadium, which are placed from memory to fill the map and not surveyed. Thread id `yishun-town-1-sketch`,
 drafted in `.cache/yishun-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general
 knowledge, no reference capture. Checked in the browser at desktop size only.
+
+## 2026-12-14: Marina Bay "Cannonball" built, with a second Marina arena
+
+The owner agreed the design in conversation (hotel floor ankle-deep, the wave 40 damage and a shove). Built:
+`src/game/marina-cannonball.ts` (pool on the SkyPark, the jumper, the waterfall, the flood by depth), the `cannonball`
+archetype, the binding `sands-cannonball`, and a new arena `sands-forecourt` under the hotel. Marina Bay is now the one
+district with two arenas; `expanded-arenas.test.ts` names the exception. Engine: `StageZone.depth`, `wadePace`,
+`stageWade` (speed and depth, and only for someone standing in the water), a `surge` step, `stageAnimate` for staged
+objects that move by their state's age, and stance limits by depth in `fps-engine.ts`. The SkyPark benches moved to
+the planters' line to make room for the pool. `docs/LEVOLUTION.md`, "As built", lists every departure from the design;
+the ones that matter: the arena stops at the hotel's garden wall (bot routes outside it were unreliable), nobody gets
+into the pool, the spray blocks no sight, no new sounds, bots do not route round water. Bots on this arena cost about
+5 ms a tick, four or five times the garden arena, so `team-deathmatch.test.ts` has a 40 s limit. Checked by tests and
+by stills of `scripts/fixtures/levolution.html?area=sands-forecourt` on SwiftShader; not played by hand, so the stance
+limits and the moving water in a real match are unseen. `src/data/cast-map-index.json` was regenerated for the arena.

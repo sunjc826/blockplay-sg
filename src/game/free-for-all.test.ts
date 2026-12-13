@@ -14,7 +14,8 @@ import { createRegionMovement } from './region-collision';
 import { shootAndLand } from './arena-test-shots';
 
 it('covers all regions, validates explicit map identities and preserves area-less legacy matches',()=>{
-  expect(FFA_AREAS.map(a=>a.region).sort()).toEqual([...REGION_IDS].sort());
+  // Every district has an arena; Marina Bay has two (expanded-arenas.test.ts holds which).
+  expect([...new Set(FFA_AREAS.map(a=>a.region))].sort()).toEqual([...REGION_IDS].sort());
   for(const area of FFA_AREAS)expect(validArenaMatch({mode:'free-for-all',area:area.id})).toBe(true);
   for(const area of ['invalid','__proto__','constructor',null,42])expect(validArenaMatch({mode:'free-for-all',area})).toBe(false);
   expect(validArenaMatch({mode:'free-for-all'})).toBe(true);

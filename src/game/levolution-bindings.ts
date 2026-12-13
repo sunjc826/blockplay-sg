@@ -33,4 +33,7 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     ['dragon-courtyard', 'courtyard-flood', 'Water main', .5], ['katong-court', 'street-flood', 'Water main', .5], ['sentosa-palms', 'beach-tide', 'Tide', .45]] as const).map(([arena, part, name, at]): LevolutionBinding => ({
     id: `${arena}-flood`, arena, archetype: 'flash-flood', name, ...(name === 'Tide' ? { banner: 'TIDE COMING IN · THE BEACH SIDE FLOODS' } : name === 'Water main' ? { banner: 'WATER MAIN BURST · LOW GROUND FLOODS' } : {}),
     parts: { water: part }, triggers: [{ kind: 'clock', at }] })),
+  // The clock only: nobody shoots a man off a springboard.
+  { id: 'sands-cannonball', arena: 'sands-forecourt', archetype: 'cannonball', name: 'SkyPark pool',
+    parts: { jumper: 'skypark-jumper', pool: 'skypark-pool', fall: 'sands-fall', water: 'sands-flood' }, triggers: [{ kind: 'clock', at: .5 }] },
 ];

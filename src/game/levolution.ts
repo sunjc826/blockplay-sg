@@ -23,8 +23,10 @@ export type StageStep =
    * lethal, only when it lands.
    */
   | { type: 'set'; at: number; part: string; state: StageState; lead?: number }
-  /** The part's `zones` go under water: everyone on foot in them moves at `pace` of their speed from then on. */
-  | { type: 'wade'; at: number; zones: readonly StageZone[]; pace: number }
+  /** The part's `zones` go under water `depth` deep (0.3 m when absent): everyone on foot in them moves at `pace` of their speed from then on. */
+  | { type: 'wade'; at: number; zones: readonly StageZone[]; pace: number; depth?: number }
+  /** A wave arrives: whoever is on foot in `zones` takes `damage`, through armour, and is thrown `push` metres straight away from `from`. */
+  | { type: 'surge'; at: number; zones: readonly StageZone[]; damage: number; from: { x: number; z: number }; push: number }
   /** The district's lamps and windows go to `level` dark (1 is out) and stay there. */
   | { type: 'light'; at: number; level: number }
   /** Whoever stands inside colliders this event adds at `at` takes `damage`, through armour. */
@@ -168,13 +170,28 @@ export function stageStates(events: readonly ResolvedLevolution[], running: read
   }
   return states;
 }
-/** How fast someone on foot at (x, z) moves at `elapsed`, as a share of their speed: under 1 in flood water. */
-export function stagePace(events: readonly ResolvedLevolution[], running: readonly Readonly<LevolutionDescriptor>[], elapsed: number, x: number, z: number) {
-  let pace = 1;
+/** How deep a flood stands when its zones do not say. */
+export const FLOOD_DEPTH = .3;
+/**
+ * What standing water does to someone on foot, by its depth in metres. Ankle-deep costs a little speed; from the
+ * knee it is wading (no sprint, no slide, no lying down); from the waist there is no crouching or jumping either.
+ */
+export const WADE = { knee: .25, waist: .6, noSprint: .4, noCrouch: .75, pace: { ankle: .85, knee: .58, waist: .4 } } as const;
+export const wadePace = (depth: number) => depth <= 0 ? 1 : depth < WADE.knee ? WADE.pace.ankle : depth < WADE.waist ? WADE.pace.knee : WADE.pace.waist;
+/** Flood water lies on the ground: someone this far above it (a roof deck, an upper floor) is not in it. */
+const WADE_HEADROOM = 1.2;
+/**
+ * The flood water at (x, z) at `elapsed`: the share of their speed someone on foot there keeps, and how deep it
+ * stands. `y` is the height of their feet; leave it out for someone known to be on the ground.
+ */
+export function stageWade(events: readonly ResolvedLevolution[], running: readonly Readonly<LevolutionDescriptor>[], elapsed: number, x: number, z: number, y = 0) {
+  let pace = 1, depth = 0;
   for (const descriptor of running) for (const step of events.find(e => e.binding.id === descriptor.binding)?.steps ?? [])
-    if (step.type === 'wade' && elapsed - descriptor.start >= step.at && step.zones.some(zone => x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ)) pace = Math.min(pace, step.pace);
-  return pace;
+    if (step.type === 'wade' && elapsed - descriptor.start >= step.at && y < (step.depth ?? FLOOD_DEPTH) + WADE_HEADROOM && step.zones.some(zone => x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ)) { pace = Math.min(pace, step.pace); depth = Math.max(depth, step.depth ?? FLOOD_DEPTH); }
+  return { pace, depth };
 }
+/** How fast someone on foot at (x, z) moves at `elapsed`, as a share of their speed: under 1 in flood water. */
+export const stagePace = (events: readonly ResolvedLevolution[], running: readonly Readonly<LevolutionDescriptor>[], elapsed: number, x: number, z: number, y = 0) => stageWade(events, running, elapsed, x, z, y).pace;
 /** How dark the running events have made the district at `elapsed`, 0 to 1. */
 export function stageDarkness(events: readonly ResolvedLevolution[], running: readonly Readonly<LevolutionDescriptor>[], elapsed: number) {
   let level = 0;

@@ -217,7 +217,7 @@ import { advanceBloom, createWeaponBloom, recordBloomShot, sampleShotSpread, wea
 import { combatCues, combatPhase, combatTimeline, cratePose, flyerPose, getCombatEvent, transportPose, WHISTLE_LEAD, type CombatEventDescriptor } from './combat-events';
 import { createCombatEventVisuals } from './combat-event-visuals';
 import { createStageView } from './levolution-stage';
-import { levolutionMarkers, stageDarkness, stagePace } from './levolution';
+import { WADE, levolutionMarkers, stageDarkness, stageWade } from './levolution';
 import { bannerOf, threatens } from './combat-event-catalog';
 import { factionIdOf, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
 import { characterBounds, characterPoints, createIffTracker, projectIffFrame, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
@@ -1083,6 +1083,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const ray = new THREE.Raycaster(); ray.far = 250;
   const center = new THREE.Vector2(), muzzlePoint = new THREE.Vector3();
   let prone = false;
+  /** Metres of flood water round the player's legs (Levolution); it decides what the body can do, as well as how fast. */
+  let wadeDepth = 0;
   // The combat slide (see fps-slide): `slideWeight` eases the view and the gun in and out of it.
   const slide = createSlide();
   let slideWeight = 0;
@@ -1193,7 +1195,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const eyeHeight = () => {
     if (mountedHorse()) return RIDER_EYE;
     if(swimming()) return SWIMMING.eyeHeight;
-    const requested = prone ? PRONE_EYE_HEIGHT : slide.active ? SLIDE_EYE_HEIGHT : crouchRequested() ? 1.15 : 1.75;
+    // Nobody lies down in water over the knee, or crouches in water to the waist.
+    const requested = wadeDepth >= WADE.noCrouch ? 1.75 : prone ? (wadeDepth >= WADE.noSprint ? 1.15 : PRONE_EYE_HEIGHT) : slide.active ? SLIDE_EYE_HEIGHT : crouchRequested() ? 1.15 : 1.75;
     for (const height of [requested, 1.15, PRONE_EYE_HEIGHT]) {
       if (height <= requested && footMovement.canOccupy(position.x, vertical, position.z, .38, height + .05,liftCollision())) return height;
     }
@@ -5392,7 +5395,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         // The thumb entering the sprint zone is touch's fresh sprint key: it asks a crouch or a prone body to stand.
         if (inputMode === 'touch' && stickRunning !== stickRan) sprintStands = stickRunning && moveStick?.sprint === true && (crouchRequested() || prone);
         const forward = move.forward, side = move.side;
-        const onGround = grounded(), burden = movement(), footScale = footSpeedScale(foodEffects) * (stageEvents.length && hud.arena?.levolution ? stagePace(stageEvents, hud.arena.levolution.events, eventClock, position.x, position.z) : 1);
+        const onGround = grounded(), burden = movement(), wade = stageEvents.length && hud.arena?.levolution ? stageWade(stageEvents, hud.arena.levolution.events, eventClock, position.x, position.z, vertical - (world.bounds.groundHeight?.(position.x, position.z) ?? 0)) : null, footScale = footSpeedScale(foodEffects) * (wade?.pace ?? 1);
+        wadeDepth = wade?.depth ?? 0;
         coolSlide(slide, dt);
         if (onGround) { lastGroundY = vertical; diving = false; }
         if (mantle.active) {
@@ -5420,10 +5424,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         // Sprint out of a crouch or from prone: stand as soon as there is headroom, and the run follows.
         if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, diving || prone && !onGround, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; prone = false; keyboardCrouch.clear(); keys.delete('c'); }
         // Crouch mid-sprint is a slide. Sprinting needs a standing body, so last frame's run is the proof.
-        if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming()) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
-        if (slide.active && (prone || swimming())) endSlide(slide);
+        if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming() && wadeDepth < WADE.noSprint) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
+        if (slide.active && (prone || swimming() || wadeDepth >= WADE.noSprint)) endSlide(slide);
         const poseStance = stance();
-        const wantsSprint = !swimming() && move.sprint && forward > .5 && poseStance === 'stand', pulled = trigger || burstLeft > 0 || pullBuffer > 0;
+        const wantsSprint = !swimming() && wadeDepth < WADE.noSprint && move.sprint && forward > .5 && poseStance === 'stand', pulled = trigger || burstLeft > 0 || pullBuffer > 0;
         sprintIntent = wantsSprint && keys.has('shift');
         // Fire beats sprint: a held trigger drops the run to a jog, and it picks back up on its own.
         // Aim beats it too, and the sights wait out the same raise. A toggled aim gives way to a fresh sprint key.
@@ -5457,7 +5461,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           const plan = forward > .3 && !swimming() ? planMantle(footMovement, { x: position.x, y: vertical, z: position.z }, facing.x, facing.z,
             { minLift: MANTLE_GROUND_MIN, reach: MANTLE_REACH, vault: true, extra: dynamicCover() }) : null;
           if (plan) { beginMantle(plan); continue; }
-          velocityY = INFANTRY_JUMP_SPEED * burden.jumpVelocity;
+          // Waist-deep, there is no jumping: only the climb out, above.
+          velocityY = wadeDepth >= WADE.noCrouch ? 0 : INFANTRY_JUMP_SPEED * burden.jumpVelocity;
           // Jumping out of a slide stands up and keeps what the slide was carrying.
           if (slide.active) { endSlide(slide); keyboardCrouch.clear(); keys.delete('c'); }
         } else if (!riding && !onGround && !swimming() && !prone && !slide.active && velocityY < 1 && forward > .5) {

@@ -18,7 +18,7 @@ was. The map after the event must play differently, or it is only an effect.
 ```
 stage-parts.ts          parts and their named states; the one function that swaps colliders (pure but for capture)
 levolution.ts           steps, archetype registry, bindings, resolve, stage-at-time, snapshot validation (pure)
-levolution-catalog.ts   archetypes, registered on import: stack-topple, gantry-collapse, give-way, lockdown, substation, flash-flood
+levolution-catalog.ts   archetypes, registered on import: stack-topple, gantry-collapse, give-way, lockdown, substation, flash-flood, cannonball
 stage-props.ts          pieces a scene stands with one line: tree, canopy, shutters, substation, flood
 levolution-bindings.ts  which arena runs which archetype on which parts: container-yard
 levolution-host.ts      host: triggers, the obstacle list, what changed
@@ -126,8 +126,8 @@ moves at 58% of their speed. Nobody is hurt. Each starts on the clock only.
 - Not built: deep water to swim in, the water changing what a boat can reach, and
   a ring or marker for a flood (it warns by banner only).
 
-**The last four maps (2026-11-22).** A rain tree each, so that every one of the
-twenty-three arenas has an event; a test holds that. They stand in for the events
+**The last four maps (2026-11-22).** A rain tree each, so that every
+arena has an event; a test holds that. They stand in for the events
 the list names, which are still to build:
 
 | Map | Built | Listed, not built |
@@ -135,7 +135,7 @@ the list names, which are still to build:
 | HarbourFront | Rain tree falls east across the gateway court, (165, 64) | quay crane drop |
 | Raffles Place | Rain tree falls east across the central spine, (-12, -45) | scaffold fall |
 | Queenstown | Rain tree falls east across the estate green, (-180, 58) | stalled train on the viaduct |
-| Marina Bay | Rain tree falls south across the garden road, (24, 88) | Flyer wheel drop, SkyPark pool burst (both outside this arena) |
+| Marina Bay | Rain tree falls south across the garden road, (24, 88). The pool event is built in its own arena: see [Cannonball](#marina-bay-cannonball) | Flyer wheel drop |
 
 Queenstown, Raffles Place and Marina Bay are built without the scene kit, so
 `createStageKit` in `stage-props.ts` gives the shared pieces what they need from
@@ -567,10 +567,59 @@ solid; `wheel-drop` needs the rim as a stage part with an authored fallen state.
 
 ### Marina Bay: Cannonball
 
-Status: **a design, asked for by the owner on 2026-12-14. Nothing is built.** It
-takes the place of `pool-burst` above: the same waterfall and flood, with a
-different cause and with water that slows by how deep it is. Figures are in
-gameplay metres, read from the built scene on that day.
+Status: **built on 2026-12-14**, the day the owner asked for it and agreed the
+design below, with the hotel's ground floor ankle-deep and the wave doing 40
+damage and a shove. It takes the place of `pool-burst` above: the same waterfall
+and flood, with a different cause and with water that slows by how deep it is.
+The design is kept as written; [As built](#as-built) says where the build differs
+from it. Figures are in gameplay metres.
+
+#### As built
+
+`src/game/marina-cannonball.ts` builds four stage parts in the Marina Bay scene
+(`skypark-pool`, `skypark-jumper`, `sands-fall`, `sands-flood`); the `cannonball`
+archetype in `levolution-catalog.ts` runs them; the binding `sands-cannonball`
+starts it on the clock at half time in a new arena, **Sands forecourt**
+(`sands-forecourt`, x 44 to 103, z -61 to 63). See it without playing a match at
+`scripts/fixtures/levolution.html?area=sands-forecourt&t=12` (seconds since the
+warning began), or on the level review's Levolution strip for Marina Bay.
+
+New in the engine, for any map to use:
+
+- A flood zone carries a `depth`, and a `wade` step slows by it through
+  `wadePace`: 85% to the ankle, 58% from 0.25 m, 40% from 0.6 m. The six older
+  floods give no depth and are unchanged.
+- From 0.4 m the player cannot sprint, slide or lie down; from 0.75 m cannot
+  crouch or jump, though the climb out still works. Water only counts for someone
+  standing in it: the SkyPark above the hotel's wet floor is dry.
+- A `surge` step hurts whoever is on foot in its zones and throws them away from
+  a point, as far as there is room.
+- `stageAnimate` lets a staged object pose itself by the seconds since its state
+  was drawn, so the jumper, the splash and the curtain scrub on the review
+  timeline and settle for a late joiner.
+
+Where the build differs from the design:
+
+- **The arena stops at the hotel's garden wall.** The garden side is outside it,
+  because bots could not be relied on to find a way round there. The fast dry-ish
+  way is the hotel's ground floor.
+- **Marina Bay now has two arenas**, the only district that does. The tests that
+  held one arena to a district name this one exception.
+- **Nobody gets into the pool.** Its rim is solid before and after: no swimming
+  in it, no fighting in the emptied trench. The man sitting in it is cover.
+- **No deeper surge.** Each band rises straight to its settled depth; nothing is
+  ever over the head.
+- **The spray hides nothing.** It is drawn where the fall meets the glass and in
+  each square, but shots and bots' eyes go through it.
+- **No new sounds.** The existing thump plays at the splash and when the water
+  reaches each square. No whistle, creak or roar.
+- **Bots are slowed but do not avoid the water** when choosing a route.
+- **Not drawn:** a foam front leading the flood, the run-off over the quay, the
+  rainbow. People on the SkyPark are not pushed or wetted by the splash.
+- **Not played by hand.** Tests cover the match rules and the staging, and it was
+  looked at as stills from the fixture on a software renderer. Nobody has yet
+  waded through it in a match, so the stance limits and how the moving water
+  looks in play are unseen.
 
 **What happens.** A very, very large man in swimming trunks, cap and goggles
 climbs the springboard by the SkyPark pool, bounces twice and cannonballs in.
@@ -588,7 +637,7 @@ other three hold: it is an accident, the building stands, and the fight changes.
 
 | Piece | Today | Needed |
 | --- | --- | --- |
-| The pool | The SkyPark is a stone deck with planters and benches, no water | A pool down the bay-side rim between the two lift lobbies, about 46 m by 4 m and 1.2 m deep, with the glass rail on that side replaced by an infinity edge. The three benches on that line move to the garden side |
+| The pool | (When designed) The SkyPark is a stone deck with planters and benches, no water | A pool down the bay-side rim between the two lift lobbies, about 46 m by 4 m and 1.2 m deep, with the glass rail on that side replaced by an infinity edge. The three benches on that line move to the garden side |
 | An arena under it | Events run only in arena matches. The one Marina arena, Garden pavilions, is sixty metres south-west of the towers | A second arena, **Sands forecourt**: the promenade, the shopfront row, the covered street, both squares and the hotel's ground floor, about x 44 to 104, z -44 to 48. One team starts at the museum end, the other under the entrance canopy, so the flood lies the same for both. This is a level change and goes on the review board on its own |
 | Depth | A flood is one sheet 0.3 m deep and one pace | Zones that carry a depth; see [Depth](#depth) |
 
