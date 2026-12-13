@@ -282,6 +282,25 @@ is built. Its thread id is `queenstown-courts-1-sketch`; check the board before
 assuming it is posted. Open
 `/debug?review=queenstown&show=plan&plan=courts&view=plan&level=sketch`.
 
+**Yishun: a town round its centre, with the reservoir and the dam**
+(`src/plans/yishun-town.ts`, drawn 2026-12-14). Yishun is the most exposed of
+the built-up districts, and the map shows why: twelve lawns inside a square
+ring road, and every block of flats standing on six posts in the middle of
+one, so at eye level a block hides nothing. Only Northpoint and the market
+stalls stop a view. The south edge and the east field are empty. The plan
+turns the flats to stand round courts with a coffee shop, a lift lobby and a
+hedge at their feet, bends the ring road as the real Yishun Ring Road bends,
+puts a bus interchange beside the station, rounds the pond and gives it a
+lookout, and brings Lower Seletar reservoir into the south-east with the dam
+across it as the short, open way. Northpoint and its terrace, the station,
+the straight viaduct and its train, Chong Pang market, the pond's place and
+the courts arena with its substation stay. The practice range and the
+pavilion would move off the east field, which the bay takes. The grass stays
+(principle 28). Sketch only, from general knowledge with no reference image
+captured; nothing is built. Its thread id is `yishun-town-1-sketch`; check
+the board before assuming it is posted. Open
+`/debug?review=yishun&show=plan&plan=town&view=plan&level=sketch`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in

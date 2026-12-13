@@ -20073,3 +20073,26 @@ corridor passes. Not checked: whether a cutting fits the tested hillside, whethe
 sightlines, which need a massing. Thread id `queenstown-courts-1-sketch`, drafted in
 `.cache/queenstown-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general knowledge, no
 reference capture. Checked in the browser at desktop size only.
+
+## 2026-12-14: Yishun sketch drawn
+
+One of the per-district sessions after Raffles Place. Yishun as built is twelve lawns inside a square ring road
+(`pnpm analyse:layout`: 3.1% built, 68% open, 80% in the middle third). The reason is on the map: all nine slab blocks
+are six posts with the body starting at 6.4 m, so at eye level they hide nothing; only the two Northpoint wings and the
+market stalls are solid. The pond is a square, the strip south of the last road is empty and the east field holds only
+the range and a pavilion. Plan `town` (`src/plans/yishun-town.ts`) draws the sketch only: flats round courts with a
+coffee shop, lift lobby and hedge at their feet (Chong Pang, Yishun Central, Nee Soon East, Khatib), a ring road that
+curves, a bus interchange beside the station, a rounded pond with a lookout, a hospital by the pond, Yishun Park as a
+wooded rise in the north-east, a stadium on the south edge, and Lower Seletar reservoir in the south-east with the dam
+straight across the bay as the short open way (the long sheltered way goes round by the hospital). Team starts are
+Chong Pang market and a new Rower's Bay; flags are Northpoint forecourt, the courts and the pond. Meant to stay:
+Northpoint with its terrace and stairs (`yishun-retail-terrace`), the station, the straight viaduct and train
+(`RAIL_ROUTES.yishun` only runs along an axis), Chong Pang market, the pond's position (the points `yishun.test.ts`
+checks still hold), the `yishun-courts` arena with the substation stage and the welcome sign, and both Upper Thomson
+checkpoints. Grass stays (principle 28). A build would have to move the FPS range (`fps-districts.ts`, spawn at
+190,115), the pavilion with its stamp and encounter spawn, the `east-field` sector, the map roads, the street-prop
+strips and the vehicle spawns on the east field. Not checked: sightlines (needs a massing), whether cars can still
+drive a loop, where the Woodlands checkpoints sit against the new east side, and the real positions of the hospital,
+park and stadium, which are placed from memory to fill the map and not surveyed. Thread id `yishun-town-1-sketch`,
+drafted in `.cache/yishun-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general
+knowledge, no reference capture. Checked in the browser at desktop size only.
