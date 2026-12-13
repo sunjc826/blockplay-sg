@@ -865,8 +865,9 @@ round beds lie beside the walks and round the lake, each with one kind of plant:
 with a tree fern, or a clump of sealing-wax palm. Trunks, cycads, tree ferns and palm clumps stop a walker. The
 heliconia and torch ginger stop nobody; torch ginger is tall enough to hide a standing figure. One meadow at the
 south end is left without trees, wide enough to set a helicopter down. The mall's verge and lawn have yellow rain
-trees and each planter in the Shoppes street has a sealing-wax palm, from the same kits. The street trees on the
-west bank are still the older kind. The species add about forty instanced batches to the district.
+trees and each planter in the Shoppes street has a sealing-wax palm, from the same kits. The west bank's
+trees were replanted from the same kits the next day: rain trees on Marina Boulevard and by the Padang, yellow
+rain trees on Raffles Quay and round Civic square, tembusu along Boat Quay. The species add about forty instanced batches to the district.
 
 Where the build departs from the drawing:
 

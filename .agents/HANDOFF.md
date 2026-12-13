@@ -19992,7 +19992,8 @@ with a note asking for more plants).
   Gardens' level of detail and called the low-poly sort legacy, so the scene plants real species from
   `createPlantKit` and the palm kit at those positions (also the mall's trees and the Shoppes' planters). Use those
   kits for any new planting. The merged garden meshes carry `userData.flightBounds`, or one box would roof the
-  gardens for helicopters and for the range's pads. The west bank's street trees are still the old box-and-blob kind. The district's east bound is x 232.8, which the
+  gardens for helicopters and for the range's pads. The west bank's trees were replanted from the kit on 2026-12-14
+  (`WestBankKit.plant`): rain trees, yellow rain trees and tembusu, each about twice the old trunk height. The district's east bound is x 232.8, which the
   drawing overran, so the lake is narrower than drawn. Departures are in `docs/MARINA-COMBAT.md`, "The gardens".
 
 Checked by tests and headless daytime renders. Not played; vehicles not driven round the shortened ring.

@@ -6,12 +6,13 @@ import * as THREE from 'three';
 import { BAND, BAY, STOREY } from './block-module';
 import type { PlanPoint } from './level-plan';
 import type { Obstacle } from './region-collision';
-import { treePart } from './tree-wind';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaBayEdge } from './marina-bay-edge';
 import { MARINA_CIVIC_LAWN, MARINA_VERGE_WIDTH, MARINA_WEST_LAWNS, marinaWestVerges, MARINA_CIVIC_SQUARE, MARINA_PADANG, MARINA_RIVER, MARINA_WEST_BLOCKS, MARINA_WEST_LANES, MARINA_WEST_STREETS, blockCorners, marinaRiverObstacles, type MarinaBlock } from './marina-river';
 
 type Mat = THREE.Material;
+/** The street trees the west bank is planted with. */
+export type TreeKind = 'rain-tree' | 'yellow-rain-tree' | 'tembusu';
 export interface WestBankKit {
   scene: THREE.Scene; obstacles: Obstacle[];
   box(x: number, y: number, z: number, w: number, h: number, d: number, material: Mat, parent?: THREE.Object3D, shadow?: boolean): THREE.Mesh;
@@ -20,6 +21,8 @@ export interface WestBankKit {
   /** Hands a material to the scene to dispose of. */
   own(material: Mat): void;
   crownGeo: THREE.BufferGeometry; water: Mat;
+  /** Plants a broadleaf tree of the scene's plant kit, `height` metres tall. It adds no collider. */
+  plant(species: TreeKind, x: number, z: number, height: number): void;
   /** Plants a royal palm of the scene's own kit. */
   palm(x: number, z: number, height: number): void;
   m: Record<'cream' | 'pale' | 'glass' | 'dark' | 'steel' | 'stone' | 'wood' | 'hedge' | 'leaf' | 'trunk' | 'road' | 'white' | 'quay' | 'paving' | 'slab' | 'sett' | 'grass', Mat>;
@@ -101,14 +104,8 @@ export function buildMarinaWestBank(k: WestBankKit) {
     }
     return out;
   };
-  const tree = (x: number, z: number, height = 5.2) => {
-    treePart(k.box(x, height * .42, z, .45, height * .84, .45, m.trunk, k.scene, true), x, 0, z, height); post(x, z, .8, height + 2);
-    k.box(x, .06, z, 1.6, .12, 1.6, m.dark);
-    for (let j = 0; j < 4; j++) {
-      const crown = new THREE.Mesh(k.crownGeo, j % 2 ? m.leaf : m.hedge); crown.position.set(x + Math.cos(j * 2.4 + x) * 1.1, height + (j % 2) * .6, z + Math.sin(j * 2.4 + x) * 1.1);
-      crown.scale.set(2.3, 1.5, 2.1); crown.castShadow = true; k.scene.add(crown); treePart(crown, x, 0, z, height, 1);
-    }
-  };
+  /** A street or square tree of a named species (plant-models), about twice as tall as the clear trunk asked for. */
+  const tree = (x: number, z: number, height = 5.2, species: TreeKind = 'rain-tree') => { k.plant(species, x, z, height * 2); post(x, z, .8, height + 2); };
   const lamp = (x: number, z: number, yaw = 0) => {
     k.box(x, 3, z, .14, 6, .14, m.steel, k.scene, true); turned(x + Math.sin(yaw) * .5, 6, z + Math.cos(yaw) * .5, .4, .14, 1.3, yaw, m.dark); post(x, z, .35, 6.2);
   };
@@ -166,7 +163,7 @@ export function buildMarinaWestBank(k: WestBankKit) {
     along(street.path, 15).forEach((p, i) => {
       const side = i % 2 ? 1 : -1, by = side * (edge + street.pavement - .9), x = p.x - p.dz * by, z = p.z + p.dx * by;
       if (riverGap(x, z) < river.half + 6 || ends.some(e => Math.hypot(e[0] - x, e[1] - z) < 16) || lanes.some(e => Math.hypot(e[0] - x, e[1] - z) < 6)) return;
-      if (i % 4 === 3) lamp(x, z, Math.atan2(-p.dz * side, p.dx * side) + Math.PI); else tree(x, z, 4.8 + (i % 3) * .5);
+      if (i % 4 === 3) lamp(x, z, Math.atan2(-p.dz * side, p.dx * side) + Math.PI); else tree(x, z, 4.8 + (i % 3) * .5, street.id === 'boulevard' ? 'rain-tree' : 'yellow-rain-tree');
     });
   }
   for (const lane of MARINA_WEST_LANES) { band(m.sett, lane.path, lane.width, .017); for (const side of [-1, 1]) band(m.dark, offset(lane.path, side * (lane.width / 2 + .1)), .2, .017); }
@@ -174,7 +171,7 @@ export function buildMarinaWestBank(k: WestBankKit) {
   const quayWalk = MARINA_WEST_LANES.find(l => l.id === 'boat-quay')!;
   along(quayWalk.path, 11).forEach((p, i) => {
     const boulevard = MARINA_WEST_STREETS[0].path.reduce((least, q) => Math.min(least, Math.hypot(q[0] - p.x, q[1] - p.z)), Infinity); if (boulevard < 13) return;
-    if (i % 3 === 1) lamp(p.x + p.dz * 3.1, p.z - p.dx * 3.1, Math.atan2(p.dx, p.dz) + Math.PI / 2); else tree(p.x - p.dz * 3, p.z + p.dx * 3, 4.4);
+    if (i % 3 === 1) lamp(p.x + p.dz * 3.1, p.z - p.dx * 3.1, Math.atan2(p.dx, p.dz) + Math.PI / 2); else tree(p.x - p.dz * 3, p.z + p.dx * 3, 4.4, 'tembusu');
   });
 
   // Buildings.
@@ -284,7 +281,7 @@ export function buildMarinaWestBank(k: WestBankKit) {
   for (const lawn of MARINA_WEST_LAWNS) area(m.grass, lawn.outline, .019);
   for (const verge of marinaWestVerges()) band(m.grass, verge.line, MARINA_VERGE_WIDTH, .024);
   // Trees and benches keep to the rim: the command post camps in the middle.
-  ring(1.04, 9, .2).forEach(p => tree(p.x, p.z, 5.6)); ring(.9, 5, .55).forEach(p => bench(p.x, p.z, -p.a + Math.PI / 2)); ring(1.12, 4, .6).forEach(p => lamp(p.x, p.z, -p.a - Math.PI / 2));
+  ring(1.04, 9, .2).forEach(p => tree(p.x, p.z, 5.2, 'yellow-rain-tree')); ring(.9, 5, .55).forEach(p => bench(p.x, p.z, -p.a + Math.PI / 2)); ring(1.12, 4, .6).forEach(p => lamp(p.x, p.z, -p.a - Math.PI / 2));
 
   // The bay promenade between Raffles Quay and the water faces the whole bay, so it carries staggered cover:
   // planted beds on the street side here, and planter seats nearer the water (marina-bay-edge).

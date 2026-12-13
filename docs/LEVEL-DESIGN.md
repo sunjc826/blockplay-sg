@@ -166,6 +166,6 @@ Written honestly, so the list above is not read as a claim.
   objected to how it was first posted. The basin plan and the two earlier small
   plans (the Esplanade, the conservatories) are still shown the old way.
 - Principle 27 was checked at desktop size only, not on a phone-sized page.
-- Principle 29 is met in the gardens, at the mall and in the Shoppes street. The west bank's street trees are still
-  the legacy kind, standing in the new verges.
+- Principle 29 is met in the gardens, at the mall, in the Shoppes street and on the west bank. Legacy trees still
+  stand elsewhere in Marina Bay: the rain trees by the boulevard east of the hotel, and the southern courts.
 - Principle 28 was applied to the west bank and the mall. The east side's lawns were never paved.

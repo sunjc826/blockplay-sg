@@ -578,8 +578,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   // What grows in the new places is the island's own species, modelled as the Botanic Gardens' are (plant-models,
   // palm-models), in world metres: the gardens' trees and beds, the mall's rain trees and the Shoppes' palm clumps.
-  { const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
-    for (const p of gardenPlants()) { if (p.kit === 'plant') plants.place(p.species as Parameters<typeof plants.place>[0], scene, p.x, -.08, p.z, p.height); else palms.place(p.species as Parameters<typeof palms.place>[0], scene, p.x, -.08, p.z, p.height); }
+  const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
+  { for (const p of gardenPlants()) { if (p.kit === 'plant') plants.place(p.species as Parameters<typeof plants.place>[0], scene, p.x, -.08, p.z, p.height); else palms.place(p.species as Parameters<typeof palms.place>[0], scene, p.x, -.08, p.z, p.height); }
     for (const t of arcadeTrees()) plants.place('yellow-rain-tree', scene, t.x, 0, t.z, 8.5);
     for (const p of shoppesPlanterPalms()) palms.place('sealing-wax', scene, p.x, p.base, p.z, p.height); }
   { const built = buildMarinaMuseum({ water }); scene.add(built.group); obstacles.push(...museumObstacles());
@@ -754,6 +754,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
 
   // The west bank: paved ground, the river, the curved streets and the city blocks (marina-river.ts).
   buildMarinaWestBank({ scene, obstacles, box, geo, mat, crownGeo: shrubGeo, water,
+    plant: (species, x, z, height) => { plants.place(species, scene, x, 0, z, height); },
     palm: (x, z, height) => { palms.place('royal', scene, x, 0, z, height); obstacles.push({ minX: x - .3, maxX: x + .3, minZ: z - .3, maxZ: z + .3, maxY: height + .6 }); },
     own: material => { materials.push(material); },
     m: { cream, pale, glass, dark, steel, stone, wood, hedge, leaf, trunk, road, white, quay, paving: forecourt, slab: slabTones[0], sett: bandSlab, grass } });
