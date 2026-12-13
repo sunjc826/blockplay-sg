@@ -32,7 +32,9 @@ export interface PlanStop { name: string; at: PlanPoint; look: PlanPoint; note?:
 export interface PlanCorner { name: string; at: PlanPoint; span: number; note?: string; replaces?: string; /** Where the orbit view first looks from, in radians, when the default shows the piece's back. */ yaw?: number; build(): Promise<import('three').Object3D> }
 export interface LevelPlan {
   id: string; district: RegionId; title: string; summary: string; drawn: string;
-  sketch: { places: readonly PlanPlace[]; links: readonly PlanLink[] };
+  /** `water` is for a plan drawn at the sketch only: the shape of its river or bay, so the circles sit on something.
+   * Once there is a ground plan the sketch takes its water from that. */
+  sketch: { places: readonly PlanPlace[]; links: readonly PlanLink[]; water?: readonly { id: string; outline: readonly PlanPoint[]; smooth?: boolean }[] };
   ground?: { areas: readonly PlanArea[]; streets: readonly PlanStreet[]; blocks: readonly PlanBlock[] };
   walk?: readonly PlanStop[];
   corner?: PlanCorner;
@@ -125,6 +127,7 @@ export function planProblems(plan: LevelPlan, bounds: { minX: number; maxX: numb
   if (!plan.title.trim() || !plan.summary.trim()) problems.push('a plan needs a title and a summary');
   if (!plan.sketch.places.length) problems.push('the sketch has no places');
   for (const place of plan.sketch.places) { id(place.id, 'place'); point(place.at, `place ${place.id}`); if (!(place.radius > 0)) problems.push(`place ${place.id} needs a radius`); if (!place.name.trim()) problems.push(`place ${place.id} needs a name`); }
+  for (const water of plan.sketch.water ?? []) { id(water.id, 'sketch water'); if (water.outline.length < 3) problems.push(`sketch water ${water.id} needs three points`); water.outline.forEach(p => point(p, `sketch water ${water.id}`)); }
   const places = new Set(plan.sketch.places.map(p => p.id));
   for (const link of plan.sketch.links) {
     if (!places.has(link.from) || !places.has(link.to)) problems.push(`link ${link.from} to ${link.to} names a place that is not in the sketch`);

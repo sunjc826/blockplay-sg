@@ -217,6 +217,20 @@ corner's orbit view, are drawn with the rooms the game puts behind windows.
 A street that stands today and is not in the plan is listed in
 `change.removes`; the map draws it in red with its name and "goes".
 
+## Other districts
+
+**Raffles Place: a river, a bay and streets that bend**
+(`src/plans/raffles-place-streets.ts`, drawn 2026-12-14) is the first plan
+outside Marina Bay. Raffles Place was chosen because it is the plainest
+diagram of the districts: a grid of straight streets, one tower alone in the
+middle of each lawn, an empty south-east corner, and a river that is a strip
+behind a wall. It also sits beside Marina Bay in the real city, so the river,
+the quay blocks and the shophouse rows built there carry over. The plan is
+drawn at the sketch only, from general knowledge of the area with no reference
+image captured, and nothing is built. Its thread id is
+`raffles-streets-1-sketch`; check the board before assuming it is posted. Open
+`/debug?review=raffles-place&show=plan&plan=streets&view=plan&level=sketch`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in
@@ -226,6 +240,9 @@ Points are world metres, `[x, z]`, north is −z.
 - `sketch.places` are circles with a role (`spawn`, `objective`, `landmark`,
   `quarter`) and an optional note; `sketch.links` join two places as a `main`,
   `side` or `water` way, bending through `via` points.
+- `sketch.water` is optional, for a plan that has no ground plan yet: outlines
+  of its river or bay, drawn under the circles. Once the plan has a ground
+  plan the sketch takes its water from that.
 - `ground.areas` are outlines of `water`, `pavement`, `plaza` or `planting`.
   Water is drawn over paving, so a quay is one outline around the water.
 - `ground.streets` are centre lines with a carriageway `width`. A `road` gets a

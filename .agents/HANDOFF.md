@@ -19997,3 +19997,14 @@ with a note asking for more plants).
   drawing overran, so the lake is narrower than drawn. Departures are in `docs/MARINA-COMBAT.md`, "The gardens".
 
 Checked by tests and headless daytime renders. Not played; vehicles not driven round the shortened ring.
+
+## 2026-12-14: Raffles Place chosen as the next district, sketch drawn
+
+The owner asked for the Marina Bay principles to be applied to another map, one first. Raffles Place was picked: its
+built map is a grid of straight streets with one tower alone in each lawn, the south-east corner is empty, and the
+river is a strip behind a wall at the north edge. Plan `streets` (`src/plans/raffles-place-streets.ts`) draws the
+sketch only: the river with a bent Boat Quay, the bay down the east side, Telok Ayer and Shenton Way in the south
+corners, the square, station and Market Street arcades kept. `LevelPlan.sketch.water` is new, so a plan without a
+ground plan can still show its water. Thread id `raffles-streets-1-sketch`; it was shown to the owner in conversation
+and not pushed to the board. Nothing is built, and no ground plan is drawn until the sketch has a verdict. Drawn from
+general knowledge, no reference capture. Checked in the browser at desktop size only.

@@ -71,7 +71,7 @@ function Sketch({ plan, bounds, roads }: { plan: LevelPlan; bounds: RegionBounds
   return <div className="lp-sheet"><svg viewBox={frame(box)} style={vars} data-sketch-frame={plan.change ? 'change' : 'district'} role="img" aria-label={`Sketch of ${plan.title}: ${places.length} places and how they connect`}>
     <rect className="lp-land" x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} />
     {plan.change ? <g className="lp-sketch-ground"><PlanGroundLayer plan={plan} today={null} outline={false} bare /></g>
-      : plan.ground?.areas.filter(a => a.kind === 'water').map(a => <path key={a.id} className="lp-sketch-water" d={svgPlanPath(planOutline(a), true)} />)}
+      : (plan.ground?.areas.filter(a => a.kind === 'water') ?? plan.sketch.water ?? []).map(a => <path key={a.id} className="lp-sketch-water" d={svgPlanPath(planOutline(a), true)} />)}
     <TodayRoads roads={roads} />
     {links.map((link, i) => <path key={i} className={`lp-link ${link.kind}`} d={svgPlanPath(planLinkLine(link, places), false)} />)}
     {places.map(place => <g key={place.id} className={`lp-place ${place.role}${adds.has(place.id) ? ' new' : ''}`}><circle cx={place.at[0]} cy={place.at[1]} r={place.radius} fill={ROLE_COLORS[place.role]} stroke={ROLE_COLORS[place.role]} /><text x={place.at[0]} y={place.at[1] + (place.radius > 20 ? 3 : place.radius + 9) * k} textAnchor="middle">{adds.has(place.id) ? `New: ${place.name}` : place.name}</text></g>)}
