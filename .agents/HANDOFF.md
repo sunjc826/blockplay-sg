@@ -20052,3 +20052,24 @@ stamps, and the three ring-road checkpoints in `world-zones.ts`. Moving the temp
 owner has not been asked. Thread id `chinatown-lanes-1-sketch`, drafted in `.cache/chinatown-sketch-thread.json` and
 not pushed to the board. Nothing is built. Drawn from general knowledge, no reference capture. Checked in the browser at
 desktop size only.
+
+## 2026-12-14: Queenstown sketch drawn
+
+One of the per-district sessions after Raffles Place. Queenstown as built is two square ring roads, an inner loop and
+one block alone in each lawn; `pnpm analyse:layout` gives 2.7% built and 56% open, because the six slab blocks are
+void decks on columns. The east strip and the north-east corner hold a tower each. Plan `courts`
+(`src/plans/queenstown-courts.ts`) draws the sketch only: blocks grouped round courts (Stirling Road, Tanglin Halt,
+Strathmore with a multi-storey car park), a town centre north of the station, Margaret Drive and Commonwealth Crescent
+curving up the hill, a stadium and pool in the north-east, a linear park down the east side, a church below the west
+tower, and the rail corridor as a trail in a cutting on the slant from the west edge to the south edge. Team starts are
+Commonwealth Crescent and Dawson; flags are the station, the town centre and Tanglin Halt market. Meant to stay: the
+viaduct, station and train (`RAIL_ROUTES.queenstown`, the `derailment` stage), the six blocks with
+`QUEENSTOWN_HOUSING_PLACES` and the void-deck furniture, the terraces in `queenstown-terrain.ts`, the library, market
+row and court, the four towers, all eight stamps, the `queenstown-green` arena and its falling rain tree, and the FPS
+start lane south of the station. Grass stays (principle 28); the plan adds buildings, not paving. A build would have to
+move the map roads and the terrain's `roadSegments`, the four checkpoints in `world-zones.ts` that sit on the ring
+road, the straight paths, tree rows and shrub beds in `queenstown-landscape.ts`, and the arena's west edge where the
+corridor passes. Not checked: whether a cutting fits the tested hillside, whether cars can still drive a loop, and
+sightlines, which need a massing. Thread id `queenstown-courts-1-sketch`, drafted in
+`.cache/queenstown-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general knowledge, no
+reference capture. Checked in the browser at desktop size only.

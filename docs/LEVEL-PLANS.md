@@ -263,6 +263,25 @@ thread id is `chinatown-lanes-1-sketch`; check the board before assuming it is
 posted. Open
 `/debug?review=chinatown&show=plan&plan=lanes&view=plan&level=sketch`.
 
+**Queenstown: courts, a town centre and the rail corridor**
+(`src/plans/queenstown-courts.ts`, drawn 2026-12-14). Queenstown as built is
+two square ring roads with one block alone in each lawn. Under 3% of the land
+is solid building, and the six slab blocks stand on void-deck columns, so on
+foot the estate is an open field with posts; the east strip and the north-east
+corner hold a tower each and little else. The plan groups the blocks round
+courts closed by short blocks, shops under the decks and a multi-storey car
+park, makes a town centre of the market row, the ball court and a new hawker
+centre, curves Margaret Drive and Commonwealth Crescent up the hill, and turns
+the straight green strip into the rail corridor, a trail in a cutting that
+crosses the map on the slant. It paves nothing new: the lawns and the estate
+green stay grass. The viaduct, the station and its train, the six blocks with
+their decks, stairs and furniture, the hillside terraces, the library, the four
+towers, the `queenstown-green` team arena and every stamp stay where they are.
+Sketch only, from general knowledge with no reference image captured; nothing
+is built. Its thread id is `queenstown-courts-1-sketch`; check the board before
+assuming it is posted. Open
+`/debug?review=queenstown&show=plan&plan=courts&view=plan&level=sketch`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in
