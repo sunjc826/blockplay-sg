@@ -1,16 +1,124 @@
 {
-  "name": "marina-detail-batch-01",
+  "name": "marina-centre-arcade-tower-04",
+  "region": "marina-bay",
   "width": 1280,
   "height": 900,
-  "maxNewImages": 8,
+  "maxNewImages": 4,
+  "captureMode": "preview",
+  "sources": {
+    "esplanade-mall-road-04.json": {
+      "lat": 1.2903,
+      "lng": 103.8566
+    },
+    "esplanade-mall-bay-04.json": {
+      "lat": 1.2889,
+      "lng": 103.8562
+    },
+    "millenia-base-04.json": {
+      "lat": 1.2925,
+      "lng": 103.861
+    },
+    "millenia-crown-04.json": {
+      "lat": 1.2899,
+      "lng": 103.8605
+    }
+  },
   "views": [
-    { "id": "museum-shell", "source": "north-bay.json", "heading": 75, "pitch": 18, "zoom": 1, "purpose": "Museum shell, support columns and pond edge" },
-    { "id": "bay-skyline", "source": "north-bay.json", "heading": 270, "pitch": 10, "zoom": 1, "purpose": "CBD silhouettes and waterfront pergola" },
-    { "id": "fullerton-materials", "source": "west-bay.json", "heading": 90, "pitch": 0, "zoom": 1, "purpose": "Granite paving and stone/glass material contrast" },
-    { "id": "fullerton-glazing", "source": "west-bay.json", "heading": 270, "pitch": 12, "zoom": 1, "purpose": "Glazing, columns, trees and planting at pedestrian scale" },
-    { "id": "sands-canopy", "source": "museum-promenade.json", "heading": 0, "pitch": 15, "zoom": 1, "purpose": "Entrance canopy, glazing and vertical fins" },
-    { "id": "sands-streetscape", "source": "museum-promenade.json", "heading": 160, "pitch": -5, "zoom": 1, "purpose": "Road, curb planting and drop-off markings" },
-    { "id": "south-waterfront", "source": "original-waterfront", "heading": 0, "pitch": 5, "zoom": 1, "purpose": "Promenade railings, paving and distant skyline" },
-    { "id": "south-palms", "source": "original-waterfront", "heading": 90, "pitch": 10, "zoom": 1, "purpose": "Palm spacing, tree pits and overhead shade framework" }
+    {
+      "id": "museum-shell",
+      "source": "north-bay.json",
+      "heading": 75,
+      "pitch": 18,
+      "zoom": 1,
+      "purpose": "Museum shell, support columns and pond edge"
+    },
+    {
+      "id": "bay-skyline",
+      "source": "north-bay.json",
+      "heading": 270,
+      "pitch": 10,
+      "zoom": 1,
+      "purpose": "CBD silhouettes and waterfront pergola"
+    },
+    {
+      "id": "fullerton-materials",
+      "source": "west-bay.json",
+      "heading": 90,
+      "pitch": 0,
+      "zoom": 1,
+      "purpose": "Granite paving and stone/glass material contrast"
+    },
+    {
+      "id": "fullerton-glazing",
+      "source": "west-bay.json",
+      "heading": 270,
+      "pitch": 12,
+      "zoom": 1,
+      "purpose": "Glazing, columns, trees and planting at pedestrian scale"
+    },
+    {
+      "id": "sands-canopy",
+      "source": "museum-promenade.json",
+      "heading": 0,
+      "pitch": 15,
+      "zoom": 1,
+      "purpose": "Entrance canopy, glazing and vertical fins"
+    },
+    {
+      "id": "sands-streetscape",
+      "source": "museum-promenade.json",
+      "heading": 160,
+      "pitch": -5,
+      "zoom": 1,
+      "purpose": "Road, curb planting and drop-off markings"
+    },
+    {
+      "id": "south-waterfront",
+      "source": "original-waterfront",
+      "heading": 0,
+      "pitch": 5,
+      "zoom": 1,
+      "purpose": "Promenade railings, paving and distant skyline"
+    },
+    {
+      "id": "south-palms",
+      "source": "original-waterfront",
+      "heading": 90,
+      "pitch": 10,
+      "zoom": 1,
+      "purpose": "Palm spacing, tree pits and overhead shade framework"
+    },
+    {
+      "id": "esplanade-mall-road-04-225",
+      "source": "esplanade-mall-road-04.json",
+      "heading": 225,
+      "pitch": 8,
+      "zoom": 1,
+      "purpose": "Esplanade Mall frontage on Raffles Avenue: height, entrances, cladding"
+    },
+    {
+      "id": "esplanade-mall-bay-04-330",
+      "source": "esplanade-mall-bay-04.json",
+      "heading": 330,
+      "pitch": 5,
+      "zoom": 1,
+      "purpose": "Esplanade Mall from the bay side: colonnade, terraces and how it meets the theatres"
+    },
+    {
+      "id": "millenia-base-04-300",
+      "source": "millenia-base-04.json",
+      "heading": 300,
+      "pitch": 20,
+      "zoom": 1,
+      "purpose": "Millenia Tower base from Temasek Avenue: podium, entrance and shaft cladding"
+    },
+    {
+      "id": "millenia-crown-04-355",
+      "source": "millenia-crown-04.json",
+      "heading": 355,
+      "pitch": 25,
+      "zoom": 1,
+      "purpose": "Millenia Tower from a distance: shaft proportions and pyramid crown"
+    }
   ]
 }
