@@ -163,6 +163,21 @@ building. Its corner is `src/plans/marina-museum-corner.ts`. Built; the plan
 now takes its sizes from the built museum. Open
 `/debug?review=marina-bay&show=plan&plan=museum`.
 
+**Shop windows and faces for the Shoppes** (`src/plans/marina-shoppes-look.ts`,
+drawn 2026-12-13) changes how the built Shoppes looks and nothing else: the
+owner called it ugly, a bunch of solid blocks. Every wall of glass becomes a
+row of the engine's designed shop windows (`nightShopWindow`, as in Orchard)
+between piers and under signs, with awnings, lanterns, trees and tables. Its
+corner is the whole Shoppes, `src/plans/marina-shoppes-corner.ts`, and its walk
+shows that corner standing in today's level. Not built. Open
+`/debug?review=marina-bay&show=plan&plan=shoppes-look&view=plan&level=walk`.
+
+A plan that changes the look of something built says what its corner stands in
+for with `corner.replaces`, the name of a scene object. The walk then draws
+each stop twice in the level as it stands, once with that object swapped for
+the corner, and there is no grey massing picture. Both pictures, and the
+corner's orbit view, are drawn with the rooms the game puts behind windows.
+
 A street that stands today and is not in the plan is listed in
 `change.removes`; the map draws it in red with its name and "goes".
 
@@ -186,6 +201,7 @@ Points are world metres, `[x, z]`, north is −z.
 - Outlines and lines are rounded through their points unless `smooth: false`.
 - `walk` is a list of stops: a name, where to stand, where to look.
 - `corner` names a spot and a `build()` that returns the finished piece.
+  `replaces` and `yaw` are optional: see "Smaller plans".
 - `threads` names the review thread for each level.
 - `overview` names the thread that introduces the plan, and `change` marks a
   plan that alters one part of a district ("Smaller plans" above).

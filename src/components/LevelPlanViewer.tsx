@@ -8,6 +8,9 @@ import { clampDistrictView, districtOverview, DISTRICT_REVIEW_FOV, panDistrictVi
 import type { ReviewSceneView, ReviewThread } from '../game/level-review';
 import { PLAN_LEVELS, PLAN_LEVEL_NAMES, PLAN_LEVEL_QUESTIONS, planLevelDrawn, planLevelVerdict, planLinkLine, planOutline, svgPlanPath, type LevelPlan, type PlanLevel, type PlanPoint, type PlanStop } from '../game/level-plan';
 import { buildPlanMassing, disposePlanGroup, planFloor, planLights } from '../game/level-plan-scene';
+import { createNightLights } from '../game/world-night-lights';
+import { DISTRICT_INTERIORS } from '../game/district-interiors';
+import { separateInstancedMaterials } from '../game/instanced-materials';
 import PlanGroundLayer from './PlanGroundLayer';
 import './level-plan.css';
 
@@ -45,7 +48,7 @@ export function PlanSheet({ plan, level, district }: { plan: LevelPlan; level: P
   return <div className="level-plan" data-level={level}>
     {level === 'sketch' ? <>{!plan.change && <label className="lp-toggle"><input type="checkbox" checked={today} onChange={e => setToday(e.target.checked)} /> Show today’s roads</label>}<Sketch plan={plan} bounds={region.bounds} roads={today ? region.mapRoads : []} /></>
       : level === 'walk' ? <Walk key={plan.id} plan={plan} district={district} />
-      : <Orbit key={`${plan.id}-corner`} bounds={region.bounds} focus={plan.corner} build={() => plan.corner!.build()} label={plan.corner!.name} note={plan.corner!.note} />}
+      : <Orbit key={`${plan.id}-corner`} district={district} bounds={region.bounds} focus={plan.corner} build={() => plan.corner!.build()} label={plan.corner!.name} note={plan.corner!.note} />}
   </div>;
 }
 
@@ -83,10 +86,25 @@ function createRenderer(canvas?: HTMLCanvasElement) {
   try { const renderer = new THREE.WebGLRenderer({ antialias: true, canvas, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor('#dfe7ea'); return renderer; }
   catch { return null; }
 }
+/** Whether anything in a piece is glass the engine draws rooms behind. */
+function hasRooms(object: THREE.Object3D) {
+  let found = false;
+  object.traverse(node => { const material = (node as THREE.Mesh).material as THREE.Material | undefined; if (material && !Array.isArray(material) && (material.userData.nightShopWindow || material.userData.nightWindow || material.userData.nightRooms)) found = true; });
+  return found;
+}
+/** The engine's window rooms and shop windows for a review scene, by day. `draw` is called before each picture. */
+function windowRooms(scene: THREE.Scene, district: RegionId, bounds: RegionBounds, obstacles: Parameters<typeof createNightLights>[1]['obstacles'], streets: boolean) {
+  const region = getRegion(district), lights = createNightLights(scene, { roads: streets ? region.mapRoads : [], roadWidth: region.roadWidth, bounds, obstacles, interiors: DISTRICT_INTERIORS[district] });
+  // A piece on its own has no streets: no lamps.
+  if (!streets) lights.root.visible = false;
+  let sun: THREE.Object3D | undefined; scene.traverse(node => { if (!sun && (node as THREE.DirectionalLight).isDirectionalLight) sun = node; });
+  const key = (sun ? sun.position.clone() : new THREE.Vector3(-.4, .8, .5)).normalize(), elevation = Math.max(20, THREE.MathUtils.radToDeg(Math.asin(key.y)));
+  return { draw: (camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer) => lights.update({ elevation, key }, 0, 0, camera, renderer), dispose: () => lights.dispose() };
+}
 const NO_WEBGL = 'This view needs WebGL, which this browser is not providing.';
-function Orbit({ bounds, build, focus, label, note }: { bounds: RegionBounds; build(): Promise<THREE.Object3D>; focus?: { at: PlanPoint; span: number }; label: string; note?: string }) {
+function Orbit({ bounds, build, focus, label, note, district }: { bounds: RegionBounds; build(): Promise<THREE.Object3D>; focus?: { at: PlanPoint; span: number; yaw?: number }; label: string; note?: string; district?: RegionId }) {
   const stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), redraw = useRef(() => {});
-  const home = (): ReviewSceneView => focus ? { x: focus.at[0], y: 2, z: focus.at[1], yaw: .6, pitch: .45, distance: focus.span * 1.6 } : districtOverview(bounds);
+  const home = (): ReviewSceneView => focus ? { x: focus.at[0], y: 2, z: focus.at[1], yaw: focus.yaw ?? .6, pitch: .45, distance: focus.span * 1.6 } : districtOverview(bounds);
   const view = useRef<ReviewSceneView>(home());
   const [state, setState] = useState<'building' | 'ready' | 'error'>('building'), [error, setError] = useState('');
   const change = (next: ReviewSceneView) => { view.current = clampDistrictView(next, bounds); redraw.current(); };
@@ -94,15 +112,16 @@ function Orbit({ bounds, build, focus, label, note }: { bounds: RegionBounds; bu
   useEffect(() => {
     const node = canvas.current!, host = stage.current!, renderer = createRenderer(node);
     if (!renderer) { setError(NO_WEBGL); setState('error'); return; }
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(DISTRICT_REVIEW_FOV, 1.5, .5, 6000); let content: THREE.Object3D | null = null, gone = false, queued = 0;
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(DISTRICT_REVIEW_FOV, 1.5, .5, 6000); let content: THREE.Object3D | null = null, gone = false, queued = 0, rooms: ReturnType<typeof windowRooms> | null = null;
     scene.add(planLights());
     const draw = () => {
       queued = 0; const rect = host.getBoundingClientRect(); if (!rect.width || !rect.height) return;
       renderer.setSize(rect.width, rect.height, false); camera.aspect = rect.width / rect.height; camera.updateProjectionMatrix(); placeDistrictCamera(camera, view.current);
+      camera.updateMatrixWorld(true); rooms?.draw(camera, renderer);
       renderer.render(scene, camera);
     };
     redraw.current = () => { if (!queued) queued = requestAnimationFrame(draw); };
-    build().then(object => { if (gone) { disposePlanGroup(object); return; } content = object; scene.add(object); setState('ready'); redraw.current(); }, cause => { if (!gone) { setError(cause instanceof Error ? cause.message : 'The view could not be built.'); setState('error'); } });
+    build().then(object => { if (gone) { disposePlanGroup(object); return; } content = object; scene.add(object); if (district && hasRooms(object)) rooms = windowRooms(scene, district, bounds, [], false); setState('ready'); redraw.current(); }, cause => { if (!gone) { setError(cause instanceof Error ? cause.message : 'The view could not be built.'); setState('error'); } });
     let drag: { x: number; y: number; slide: boolean } | null = null;
     const down = (e: PointerEvent) => { if (e.pointerType === 'touch' && !e.isPrimary) return; drag = { x: e.clientX, y: e.clientY, slide: e.shiftKey || e.button === 2 }; node.setPointerCapture(e.pointerId); };
     const move = (e: PointerEvent) => {
@@ -123,7 +142,7 @@ function Orbit({ bounds, build, focus, label, note }: { bounds: RegionBounds; bu
     return () => {
       gone = true; resize.disconnect(); cancelAnimationFrame(queued); redraw.current = () => {};
       node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); node.removeEventListener('contextmenu', menu); node.removeEventListener('keydown', key); host.removeEventListener('wheel', wheel);
-      if (content) disposePlanGroup(content); renderer.dispose();
+      rooms?.dispose(); if (content) disposePlanGroup(content); renderer.dispose();
     };
     // The plan and corner are fixed for the life of this component: the parent remounts it by key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,7 +157,7 @@ function Orbit({ bounds, build, focus, label, note }: { bounds: RegionBounds; bu
   </div>;
 }
 
-type Still = { plan: string; today?: string; covered?: boolean };
+type Still = { plan?: string; today?: string; covered?: boolean };
 /** The same spot and heading twice: in the grey massing, and in the level as it stands. */
 function Walk({ plan, district }: { plan: LevelPlan; district: RegionId }) {
   const stops = plan.walk!, region = getRegion(district);
@@ -150,22 +169,39 @@ function Walk({ plan, district }: { plan: LevelPlan; district: RegionId }) {
     const shoot = (scene: THREE.Scene, stop: PlanStop, base: number) => {
       camera.position.set(stop.at[0], base + EYE, stop.at[1]); camera.lookAt(stop.look[0], base + EYE, stop.look[1]); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', .82);
     };
-    const massing = new THREE.Scene(), group = buildPlanMassing(plan, region.bounds); massing.background = new THREE.Color('#dfe7ea'); massing.add(planLights(), group);
-    massing.updateMatrixWorld(true);
-    const first: Still[] = stops.map(stop => ({ plan: shoot(massing, stop, planFloor(group, stop.at[0], stop.at[1])) })); disposePlanGroup(group);
+    // A plan whose corner stands in for part of today's level is walked in that level, with the corner in place.
+    const swap = plan.corner?.replaces ? plan.corner : null;
+    let first: Still[] = stops.map(() => ({}));
+    if (!swap) {
+      const massing = new THREE.Scene(), group = buildPlanMassing(plan, region.bounds); massing.background = new THREE.Color('#dfe7ea'); massing.add(planLights(), group);
+      massing.updateMatrixWorld(true);
+      first = stops.map(stop => ({ plan: shoot(massing, stop, planFloor(group, stop.at[0], stop.at[1])) })); disposePlanGroup(group);
+    }
     setStills(first); setState('today');
     let gone = false, world: ReturnType<typeof region.build> | null = null;
-    const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(async () => {
+      let rooms: ReturnType<typeof windowRooms> | null = null, piece: THREE.Object3D | null = null;
       try {
         world = region.build(); world.scene.fog = null; world.animate(0); world.scene.updateMatrixWorld(true);
-        const down = new THREE.Raycaster(), from = new THREE.Vector3(), straight = new THREE.Vector3(0, -1, 0);
-        const next = stops.map((stop, i) => {
+        const scene = world.scene, down = new THREE.Raycaster(), from = new THREE.Vector3(), straight = new THREE.Vector3(0, -1, 0);
+        if (swap) { separateInstancedMaterials(scene); rooms = windowRooms(scene, district, region.bounds, world.obstacles, true); }
+        const picture = (stop: PlanStop, base: number) => { if (rooms) { camera.position.set(stop.at[0], base + EYE, stop.at[1]); camera.lookAt(stop.look[0], base + EYE, stop.look[1]); camera.updateMatrixWorld(true); rooms.draw(camera, renderer); } return shoot(scene, stop, base); };
+        let next = stops.map((stop, i) => {
           const base = ground(stop.at); from.set(stop.at[0], base + 300, stop.at[1]); down.set(from, straight);
-          const top = down.intersectObject(world!.scene, true).find(hit => (hit.object as THREE.Mesh).isMesh && hit.object.visible);
-          return { ...first[i], today: shoot(world!.scene, stop, base), covered: !!top && top.point.y > base + 2.5 };
+          const top = down.intersectObject(scene, true).find(hit => (hit.object as THREE.Mesh).isMesh && hit.object.visible);
+          return { ...first[i], today: picture(stop, base), covered: !!top && top.point.y > base + 2.5 };
         });
+        if (swap) {
+          if (!gone) setStills(next);
+          piece = await swap.build(); const old = scene.getObjectByName(swap.replaces!);
+          if (!old) throw new Error(`Today’s level has no “${swap.replaces}” to stand the proposal in for.`);
+          // Windows are found when the rooms are set up, so they are set up again with the piece in place.
+          old.visible = false; scene.add(piece); scene.updateMatrixWorld(true); rooms!.dispose(); rooms = windowRooms(scene, district, region.bounds, world.obstacles, true);
+          next = next.map((still, i) => ({ ...still, plan: picture(stops[i], ground(stops[i].at)) }));
+        }
         if (!gone) { setStills(next); setState('done'); }
       } catch (cause) { if (!gone) { setError(cause instanceof Error ? cause.message : 'Today’s level could not be built.'); setState('error'); } }
+      rooms?.dispose(); if (piece) { piece.removeFromParent(); disposePlanGroup(piece); }
       world?.dispose?.(); renderer.dispose();
     }, 60);
     return () => { gone = true; window.clearTimeout(timer); };
@@ -175,7 +211,7 @@ function Walk({ plan, district }: { plan: LevelPlan; district: RegionId }) {
     <ol>{stops.map((stop, i) => <li key={i}>
       <div className="lp-stop-head"><b>{i + 1}</b><strong>{stop.name}</strong>{stop.note && <span>{stop.note}</span>}</div>
       <div className="lp-pair">
-        <figure>{stills[i] ? <img src={stills[i].plan} alt={`Proposed: ${stop.name}`} /> : <div className="lp-pending">Drawing…</div>}<figcaption>Proposed</figcaption></figure>
+        <figure>{stills[i]?.plan ? <img src={stills[i].plan} alt={`Proposed: ${stop.name}`} /> : <div className="lp-pending">{state === 'error' ? 'Not available' : 'Drawing…'}</div>}<figcaption>{plan.corner?.replaces ? 'Proposed · the finished piece in place' : 'Proposed'}</figcaption></figure>
         <figure>{stills[i]?.today ? <img src={stills[i].today} alt={`Today: ${stop.name}`} /> : <div className="lp-pending">{state === 'error' ? 'Not available' : 'Building today’s level…'}</div>}<figcaption>Today{stills[i]?.covered ? ' · something stands on this spot now' : ''}</figcaption></figure>
       </div></li>)}</ol>
   </div>;

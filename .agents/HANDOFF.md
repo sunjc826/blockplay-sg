@@ -19915,3 +19915,14 @@ clear the corner tower, so the road was not bent; the gallery is a part ring. Th
 the game data. Checked with tests and headless renders (SwiftShader); not played, browser smokes not run.
 The board has no verdict on `marina-museum-1-layout`; only the owner posts those. The tower in `marina-mall.ts` is
 still drawn there; the arcade is still its own open proposal.
+
+## 2026-12-13: a finish for the Shoppes drawn
+
+The owner called the built Shoppes ugly ("just a bunch of solid blocks", while ordinary buildings have interiors) and
+asked for the suggestion at the walk and corner. Plan `shoppes-look` (`src/plans/marina-shoppes-look.ts`) and
+`marina-shoppes-corner.ts` draw it: the same footprint with the engine's shop windows (`nightShopWindow`) on every
+glass wall, piers, signs, awnings, lanterns, trees, tables. `PlanCorner.replaces` is new: the walk stands the corner in
+today's level in place of the named object, and the walk and corner sheets now run the window-room shader
+(`createNightLights`). Thread id `marina-shoppes-2-look`; check the board before assuming it is posted. Nothing is
+built. Building it is mostly moving the corner's builder into `src/game/marina-shoppes.ts`; the tables would need
+collision.

@@ -27,7 +27,9 @@ export interface PlanStreet { id: string; name?: string; kind: 'road' | 'walk' |
 /** `keep` marks a structure that stands today and is not being changed; it is drawn so the plan reads whole. */
 export interface PlanBlock { id: string; name?: string; outline: readonly PlanPoint[]; smooth?: boolean; height: number; base?: number; keep?: boolean }
 export interface PlanStop { name: string; at: PlanPoint; look: PlanPoint; note?: string }
-export interface PlanCorner { name: string; at: PlanPoint; span: number; note?: string; build(): Promise<import('three').Object3D> }
+/** `replaces` names the part of today's level the corner stands in for (a scene object's name). The walk then
+ * shows the corner in its place in the level as it stands, at eye height, in place of the grey massing. */
+export interface PlanCorner { name: string; at: PlanPoint; span: number; note?: string; replaces?: string; /** Where the orbit view first looks from, in radians, when the default shows the piece's back. */ yaw?: number; build(): Promise<import('three').Object3D> }
 export interface LevelPlan {
   id: string; district: RegionId; title: string; summary: string; drawn: string;
   sketch: { places: readonly PlanPlace[]; links: readonly PlanLink[] };
