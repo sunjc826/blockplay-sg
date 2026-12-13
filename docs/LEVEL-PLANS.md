@@ -108,7 +108,8 @@ stands; **Both** shows what is still to come.
   where Bayfront Road ran. Two squares cross it at the hotel's doors. The
   builder is `src/game/marina-shoppes.ts`; `docs/MARINA-COMBAT.md`,
   "The Shoppes", lists the departures. The owner agreed it in conversation on
-  2026-12-13, not on the board.
+  2026-12-13, not on the board. Its faces, shop windows, lanterns, trees and
+  tables came the same day from the `shoppes-look` plan.
 - **Built: the museum you can walk through.** Ten fingers closed to the
   ground in a moat, three doors into a round hall with a pool the rain falls
   into, and two stairs up to a gallery. The builder is
@@ -164,12 +165,14 @@ now takes its sizes from the built museum. Open
 `/debug?review=marina-bay&show=plan&plan=museum`.
 
 **Shop windows and faces for the Shoppes** (`src/plans/marina-shoppes-look.ts`,
-drawn 2026-12-13) changes how the built Shoppes looks and nothing else: the
-owner called it ugly, a bunch of solid blocks. Every wall of glass becomes a
-row of the engine's designed shop windows (`nightShopWindow`, as in Orchard)
-between piers and under signs, with awnings, lanterns, trees and tables. Its
-corner is the whole Shoppes, `src/plans/marina-shoppes-corner.ts`, and its walk
-shows that corner standing in today's level. Not built. Open
+drawn 2026-12-13) changed how the built Shoppes looks and nothing else: the
+owner called it ugly, a bunch of solid blocks. Every wall of glass is a row of
+the engine's designed shop windows (`nightShopWindow`, as in Orchard) between
+piers and under signs, with awnings, lanterns, trees and tables. The owner
+agreed it in conversation the same day and it is built
+(`src/game/marina-shoppes.ts`), so the plan now shows what stands. While it was
+a proposal its walk showed the finished piece standing in the level beside
+today. Open
 `/debug?review=marina-bay&show=plan&plan=shoppes-look&view=plan&level=walk`.
 
 A plan that changes the look of something built says what its corner stands in

@@ -764,8 +764,16 @@ Where the build departs from the drawing:
 - The dead-end length of road north of the Shoppes, as far as Esplanade Drive, went too. It led nowhere.
 - The steps into the bay and the glass pavilion are not built. Both change the water's edge and the boat limit.
 
-Not checked: nobody has played it. The halls and shopfronts are plain glass boxes with frames, with no shop
-interiors. The alley between the halls and the hotel is as narrow as it was. Bots were not watched using the street.
+The finish (the `shoppes-look` plan, agreed by the owner on 2026-12-13): every wall of glass is a row of shop
+windows with a shop drawn behind each one, the engine's designed shop windows as on Orchard Road, between stone
+piers and under a sign for each shop. The row on the water has two floors of shops and awnings; the halls have two
+or three floors under their roofs. The street has lanterns under the vault, hanging signs, and a seat and a tree at
+each planter. Each square has a kiosk with a counter and four café tables. The shops are pictures behind glass, not
+rooms: nobody goes in. The tables are the only new things that stop a walker; they are low cover and their parasols
+stop nothing. The fins at the south end are now a short row over the mouth of the street, not the height of the wall.
+The owner's word on it: it works, though it is not quite like the real Shoppes.
+
+Not checked: nobody has played it. The alley between the halls and the hotel is as narrow as it was. Bots were not watched using the street.
 
 ## The museum (December 2026)
 

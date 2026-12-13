@@ -19926,3 +19926,14 @@ today's level in place of the named object, and the walk and corner sheets now r
 (`createNightLights`). Thread id `marina-shoppes-2-look`; check the board before assuming it is posted. Nothing is
 built. Building it is mostly moving the corner's builder into `src/game/marina-shoppes.ts`; the tables would need
 collision.
+
+## 2026-12-13: the Shoppes finish built
+
+The owner agreed the `shoppes-look` drawing ("Looks good! Not quite like the actual shoppes, but this works"), and the
+thread `marina-shoppes-2-look` is on the board. The finish builder moved from the plan's corner file into
+`buildMarinaShoppes` (`src/game/marina-shoppes.ts`): stone faces, three meshes of shop glass marked
+`nightShopWindow`, awnings, lanterns, trees, kiosks and tables, in 16 draws. Footprint and collision are as before
+except four café tables in each square (`shoppesTables`, low cover). The fins at the south end are now a short row over
+the street mouth. The plan stays as a record and shows what stands; its corner no longer uses `replaces`, which is
+still there for the next look-only proposal. Checked by tests and headless daytime renders of the real scene with the
+window rooms on; not played, and not looked at by night. Still open by the Shoppes: the bay steps and the pavilion.
