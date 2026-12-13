@@ -37,6 +37,7 @@ export default memo(function PlanGroundLayer({ plan, today, outline, bare }: { p
     {fresh.areas.map(area => <path key={area.id} className="lr-plan-new-ground" d={svgPlanPath(planOutline(area), true)} />)}
     {fresh.streets.map(({ street, line }) => <path key={street.id} className="lr-plan-street" d={svgPlanPath(line, false)} stroke={PLAN_COLORS[street.kind]} strokeWidth={street.width} />)}
     {fresh.blocks.map(block => <path key={block.id} className="lr-plan-block new" data-plan-new={block.id} d={svgPlanPath(planOutline(block), true)} />)}
+    {!bare && plan.change?.removes?.map(street => <path key={street.id} className="lr-plan-street lr-plan-going-way" data-plan-removed={street.id} d={svgPlanPath(planPath(street), false)} strokeWidth={street.width} />)}
     {!bare && going.length > 0 && <g data-plan-going={going.length}>{going.map((f, i) => <path key={i} className={`lr-plan-going${f.area < 2 ? ' tiny' : ''}`} d={svgPlanPath(f.outline, true)} />)}</g>}
     {outline && split && <g data-plan-today={split.outside.length}>{split.outside.filter(f => f.kind !== 'water').map((f, i) => <path key={i} className={`lr-plan-today${f.area < 2 ? ' tiny' : ''}`} d={svgPlanPath(f.outline, true)} />)}</g>}
     <g className="lr-plan-names">
@@ -46,6 +47,7 @@ export default memo(function PlanGroundLayer({ plan, today, outline, bare }: { p
 
       {ground.blocks.filter(b => b.name && !b.base && planArea(b.outline) > 500).map(b => { const c = planCentre(b.outline); return <text key={b.id} className="block" x={c[0]} y={c[1]} textAnchor="middle" dominantBaseline="central">{b.name}</text>; })}
       {plan.change && plan.sketch.places.filter(p => p.role === 'landmark').map(p => <text key={p.id} className="landmark" x={p.at[0]} y={p.at[1] - 8} textAnchor="middle" dominantBaseline="central">{p.name}</text>)}
+      {plan.change?.removes?.filter(street => street.name).map(street => { const at = planPath(street)[Math.floor(planPath(street).length * .15)]; return <text key={street.id} className="going-way" x={at[0]} y={at[1]} textAnchor="middle" dominantBaseline="central">{street.name} goes</text>; })}
       {fresh.streets.filter(s => s.street.name).map(({ street, line }) => <text key={street.id} className="new-way" x={(line[0][0] + line[line.length - 1][0]) / 2} y={(line[0][1] + line[line.length - 1][1]) / 2} textAnchor="middle" dominantBaseline="central">{street.name}</text>)}
       {[...named].map(([name, at]) => <text key={name} className="new" x={at.x / at.n} y={at.z / at.n - (fresh.streets.length ? 9 : 0)} textAnchor="middle" dominantBaseline="central">{name}</text>)}
     </g>

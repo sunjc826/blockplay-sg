@@ -40,6 +40,7 @@
 .lr-plan-new-ground{fill:#f3ecd6;stroke:#1f7a5c;stroke-width:calc(var(--lr-u,1) * 1.5px);stroke-dasharray:calc(var(--lr-u,1) * 5px) calc(var(--lr-u,1) * 4px)}
 .lr-plan-block.new{fill:#2f9b78;stroke:#0f4d3a;stroke-width:calc(var(--lr-u,1) * 2px)}
 .lr-plan-going{fill:rgba(207,63,44,.28);stroke:#cf3f2c;stroke-width:calc(var(--lr-u,1) * 1.6px);stroke-dasharray:calc(var(--lr-u,1) * 4px) calc(var(--lr-u,1) * 3px)}[data-detail=coarse] .lr-plan-going.tiny{display:none}
+.lr-plan-going-way{stroke:rgba(207,63,44,.38);stroke-dasharray:calc(var(--lr-u,1) * 4px) calc(var(--lr-u,1) * 3px)}.lr-plan-names text.going-way{font-size:calc(var(--lr-u,1) * 11px);font-weight:700;fill:#8f2416}
 .lr-plan-names text.new{font-size:calc(var(--lr-u,1) * 14px);font-weight:700;fill:#0b3d2e}.lr-plan-names text.new-way{font-size:calc(var(--lr-u,1) * 10px);fill:#0b3d2e}
 .lr-plan-names text.landmark{font-size:calc(var(--lr-u,1) * 12px);font-style:italic}
 .lr-built-key i.plan-added{background:#2f9b78;border-color:#0f4d3a}.lr-built-key i.plan-going{background:rgba(207,63,44,.28);border:1.5px dashed #cf3f2c}

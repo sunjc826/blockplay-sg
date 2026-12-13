@@ -43,7 +43,8 @@ export interface LevelPlan {
    * as the setting. What stands today under a new block is marked as going. */
   change?: PlanChange;
 }
-export interface PlanChange { frame: { minX: number; maxX: number; minZ: number; maxZ: number }; adds: readonly string[] }
+/** `removes` are streets that stand today and are not in the plan: they are drawn marked as going, by name. */
+export interface PlanChange { frame: { minX: number; maxX: number; minZ: number; maxZ: number }; adds: readonly string[]; removes?: readonly PlanStreet[] }
 /** The plan a thread belongs to, and the level to show for it: the open one if the thread covers it, else the ground plan, else its first. */
 export function planForThread(plans: readonly LevelPlan[], thread: string, current: PlanLevel): { plan: LevelPlan; level: PlanLevel } | undefined {
   for (const plan of plans) {
@@ -155,6 +156,7 @@ export function planProblems(plan: LevelPlan, bounds: { minX: number; maxX: numb
     if (!(f.maxX - f.minX >= 40 && f.maxZ - f.minZ >= 40)) problems.push('the change frame must be at least 40 m each way');
     point([f.minX, f.minZ], 'change frame'); point([f.maxX, f.maxZ], 'change frame');
     if (!plan.change.adds.length) problems.push('a change must add something');
+    for (const gone of plan.change.removes ?? []) { if (ids.has(gone.id)) problems.push(`change removes "${gone.id}", which is still in the plan`); if (gone.path.length < 2) problems.push(`removed street "${gone.id}" needs a path`); }
     for (const added of plan.change.adds) if (!ids.has(added)) problems.push(`change adds "${added}", which is not in the plan`);
   }
   if (plan.overview !== undefined && !/^[A-Za-z0-9_-]{1,100}$/.test(plan.overview)) problems.push('the overview thread id is not a board id');

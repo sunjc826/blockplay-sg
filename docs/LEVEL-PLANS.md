@@ -133,6 +133,17 @@ and levels before it is built: the basin plan's two grey blocks would have stood
 on the Esplanade's east stair and had no use in play. Not built. Open
 `/debug?review=marina-bay&show=plan&plan=mall&view=plan&level=corner`.
 
+**A deeper Shoppes on the water, with a street through it**
+(`src/plans/marina-shoppes.ts`, drawn 2026-12-13) brings the Shoppes forward
+onto Bayfront Road so it fronts the promenade, with a covered street through it,
+two ways across to the hotel doors, steps into the bay and a glass pavilion in
+the water. Drawn from the owner's photographs of the Marina Bay Sands model. It
+has no corner yet. Not built. Open
+`/debug?review=marina-bay&show=plan&plan=shoppes`.
+
+A street that stands today and is not in the plan is listed in
+`change.removes`; the map draws it in red with its name and "goes".
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in

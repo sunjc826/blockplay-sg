@@ -19874,3 +19874,12 @@ modelled from them yet; `src/plans/marina-mall.ts` has not been redrawn.
 `capture-workflow.test.ts` no longer assumes the Marina plan is fully cached.
 The owner also sent three photos of the Marina Bay Sands model and asked for a
 bigger Shoppes to be considered. Not drawn yet; the photos are not committed.
+
+## 2026-12-13: a bigger Shoppes, drawn
+
+`src/plans/marina-shoppes.ts` (plan `shoppes`) draws the Shoppes brought forward
+onto Bayfront Road, with a covered street through it. The owner chose this over
+keeping the road, in conversation. Sketch, ground plan, massing and walk are
+drawn; no corner. Its thread id is `marina-shoppes-1-layout`; check the board
+before assuming it is posted. `PlanChange.removes` is new: streets that go are
+drawn in red by name. Nothing is built.
