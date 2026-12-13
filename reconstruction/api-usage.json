@@ -4355,6 +4355,27 @@
       "kind": "maps-javascript-panorama-load",
       "location": "marina-bay",
       "result": "HTTP 200"
+    },
+    {
+      "id": "ca6ec70a-bf8d-4891-bf27-9a86133071ed",
+      "date": "2026-12-13T01:02:32.004Z",
+      "kind": "maps-javascript-reference-selection",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "4d269121-92ed-4118-9b02-8a4c5063895a",
+      "date": "2026-12-13T01:02:32.937Z",
+      "kind": "browser-screenshot-millenia-skyline-05-320",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "0eaa92b2-0b88-4e56-a577-68601768b0c9",
+      "date": "2026-12-13T01:02:32.943Z",
+      "kind": "maps-javascript-panorama-load",
+      "location": "marina-bay",
+      "result": "HTTP 200"
     }
   ]
 }

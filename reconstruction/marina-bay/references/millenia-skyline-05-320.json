@@ -1,0 +1,31 @@
+{
+  "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
+  "credential": "GOOGLE_MAPS_DEMO_API_KEY",
+  "sourceMetadata": "millenia-skyline-05.json",
+  "copyright": "© 2026 Google",
+  "sourceDate": "2026-03",
+  "pano_id": "gJwe0pNSD8Gds6fA9gU3pw",
+  "position": {
+    "lat": 1.2891411786180174,
+    "lng": 103.86253944986078
+  },
+  "pov": {
+    "heading": 320,
+    "pitch": 18,
+    "zoom": 0.9999999999999997
+  },
+  "zoom": 0.9999999999999997,
+  "description": "Singapore",
+  "width": 1280,
+  "height": 900,
+  "capturedAt": "2026-12-13T01:02:37.467Z",
+  "file": "reconstruction/marina-bay/references/millenia-skyline-05-320.png",
+  "fingerprint": "195c9a673dfe391148226d5755d8c2800dc355c84ef74fd82f146728809f3b72",
+  "sha256": "59ff8ebbabd9cfa0bcdb518fa3508040cdf6e92d1f841b30721925a9650354c8",
+  "bytes": 1701101,
+  "durationMs": 4531,
+  "staticApiRequests": 0,
+  "attribution": "Retained in screenshot",
+  "readinessCheck": "foreground-pov-repaint-v2",
+  "visualReview": "pending"
+}

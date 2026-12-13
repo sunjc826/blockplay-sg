@@ -1,0 +1,59 @@
+{
+  "plan": "marina-centre-arcade-tower-05",
+  "startedAt": "2026-12-13T01:02:32.765Z",
+  "cached": 8,
+  "captured": 1,
+  "failed": 0,
+  "panoramaLoads": 1,
+  "staticApiRequests": 0,
+  "totalMs": 4741,
+  "bytes": 1701101,
+  "views": [
+    {
+      "id": "museum-shell",
+      "status": "cached",
+      "bytes": 1332443
+    },
+    {
+      "id": "fullerton-materials",
+      "status": "cached",
+      "bytes": 1332414
+    },
+    {
+      "id": "sands-canopy",
+      "status": "cached",
+      "bytes": 1570360
+    },
+    {
+      "id": "south-waterfront",
+      "status": "cached",
+      "bytes": 1254082
+    },
+    {
+      "id": "esplanade-mall-road-04-225",
+      "status": "cached",
+      "bytes": 2176411
+    },
+    {
+      "id": "esplanade-mall-bay-04-330",
+      "status": "cached",
+      "bytes": 1444528
+    },
+    {
+      "id": "millenia-base-04-300",
+      "status": "cached",
+      "bytes": 2216409
+    },
+    {
+      "id": "millenia-crown-04-355",
+      "status": "cached",
+      "bytes": 1695507
+    },
+    {
+      "id": "millenia-skyline-05-320",
+      "status": "captured",
+      "durationMs": 4531,
+      "bytes": 1701101
+    }
+  ]
+}
