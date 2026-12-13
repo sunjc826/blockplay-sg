@@ -1,3 +1,4 @@
+import { museumPlace } from './marina-museum';
 import type { VerticalPlace, PlaceFloor, PlaceConnection, PlaceFixture } from './vertical-places';
 import { MARINA_ROUTE_PLACES } from './marina-routes';
 import type { FacilitySite } from './facilities';
@@ -106,6 +107,7 @@ export const MARINA_LANDMARK_PLACES: readonly VerticalPlace[] = [
     connections:treeStairs.map((p,i)=>({id:`crown-link-${i}`,from:{x:p.floors[1].x+1.5,z:p.floors[1].z,y:7.2},to:{x:185,z:p.floors[1].z,y:7.2},width:2.6,color:'#ad9a75'})),
     fixtures:[...[-3,22,53,76].filter(z=>z>10&&z<68).map(z=>({x:186.6,z,y:7.75,width:1,depth:2.8,height:1.1,color:'#75865c'}))]},
   ...MARINA_ROUTE_PLACES,
+  museumPlace(),
 ];
 export const MARINA_LANDMARK_OBJECTIVES: readonly FacilitySite[] = [
   {id:'marina-bay-skypark',name:'MBS SkyPark relay',x:90.6,y:SKYPARK_FLOOR,z:-18},

@@ -767,3 +767,29 @@ Where the build departs from the drawing:
 Not checked: nobody has played it. The halls and shopfronts are plain glass boxes with frames, with no shop
 interiors. The alley between the halls and the hotel is as narrow as it was. Bots were not watched using the street.
 
+## The museum (December 2026)
+
+The ArtScience Museum is rebuilt (`src/game/marina-museum.ts`). Ten tall fingers stand in a ring in a moat, closed
+to the ground, so the museum is cover from every side and nothing is shot through it. Three doors, each over a
+bridge, lead into a round hall: one towards the Shoppes street, one towards the Esplanade, one towards the Flyer
+forecourt. No door faces another. Rain falls from the roof into a pool in the middle. Two stairs start either side
+of the east door and climb to a gallery over the south and west doors. A paved path runs from the east door across
+the lawn to the Flyer forecourt.
+
+The fingers are solid for their whole height and the moat and the pool rim are low, so shots pass over those two.
+The gallery, the stairs and what guards them are a place in `MARINA_LANDMARK_PLACES`, like the Helix Bridge.
+
+Where the build departs from the drawing:
+
+- The museum stands 2 m east and 2 m south of where it was drawn and is a little smaller. As drawn, its pond ran
+  into the tower that stands north-west of it. Moved, it clears the tower and the road, so Bayfront Road was not
+  bent into Esplanade Drive: the roads are as they were.
+- The gallery is over the south and west doors only, not all the way round. A stair needs the gallery's width, so a
+  full ring would have had no headroom over the flights. Both stairs lead to the same gallery, so it is not a dead end.
+- The gallery is lower than drawn and so are the doors, so the gallery can pass behind two of them.
+- The gallery does not look out between the fingers. Dark glass fills the gaps and stops sight as well as shots.
+- The pond is a moat outside the fingers; the drawing had water under them too.
+- The lilies and the dark outer struts of the old museum are gone.
+
+Not checked: nobody has played it. Bots were not watched using the hall or the stairs. The inside was looked at in
+headless renders by day only.

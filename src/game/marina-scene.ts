@@ -30,12 +30,13 @@ import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
 import { buildMarinaShells, shellObstacles } from './marina-esplanade-shells';
 import { buildMarinaShoppes, shoppesObstacles } from './marina-shoppes';
+import { buildMarinaMuseum, museumHeight, museumObstacles } from './marina-museum';
 import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
 // Authoring scale 0.54: SkyPark 340 × 38m, elevation 200m (Arup/MBS).
 // The compact district applies a further uniform scale to the authored scene.
-const AUTHORED_LANDMARKS = { towerHeight: 108, skyParkLength: 183.6, skyParkWidth: 20.52, museumHeight: 32.4 };
+const AUTHORED_LANDMARKS = { towerHeight: 108, skyParkLength: 183.6, skyParkWidth: 20.52 };
 /**
  * The bay is a basin, not a painted floor: quay walls drop from the promenade
  * to a bed three metres down, and the water stands a little below the quay
@@ -58,7 +59,7 @@ const AUTHORED_ROADS = [
   { points: [{ x: 103, z: -218 }, { x: 103, z: -295 }] },
   { points: [{ x: 0, z: 164 }, { x: 0, z: 252 }] },
 ];
-export const MARINA_LANDMARKS = { towerHeight:108*S, skyParkLength:183.6*S, skyParkWidth:20.52*S, museumHeight:32.4*S };
+export const MARINA_LANDMARKS = { towerHeight:108*S, skyParkLength:183.6*S, skyParkWidth:20.52*S, museumHeight:museumHeight() };
 export const MARINA_BAY = { ...marinaBounds(AUTHORED_BAY), surface:AUTHORED_BAY.surface*S, bed:AUTHORED_BAY.bed*S };
 export const MARINA_MAP_ROADS = [...AUTHORED_ROADS.map(r => ({ points:r.points.map(marinaPoint) })), ...MARINA_WEST_ROADS];
 export { MARINA_STAMPS } from '../data/region-stamps.ts';
@@ -291,44 +292,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const deckGeo = geo(new THREE.ExtrudeGeometry(boat, { depth: 2.6, bevelEnabled: false, steps: 1, curveSegments: 12 }));
   const deck = new THREE.Mesh(deckGeo, cream); deck.name = 'marina-skypark'; deck.rotation.x = -Math.PI / 2; deck.position.set(151, h, -15); deck.castShadow = true; scene.add(deck);
   // Human-scale rooftop cover and walking surfaces are added after compaction.
-  // Lotus-like ArtScience Museum, fully modeled petals.
-  const baseGeo = geo(new THREE.CylinderGeometry(8, 5, 7, 10));
-  const museumBase = new THREE.Mesh(baseGeo, pale); museumBase.position.set(135, 9, -110); scene.add(museumBase); collider(135, -110, 44, 44, 34);
-  const pondBed = new THREE.Mesh(geo(new THREE.CircleGeometry(22, 40)), silt); pondBed.rotation.x = -Math.PI / 2; pondBed.position.set(135, 0.03, -110); scene.add(pondBed);
-  const pond = new THREE.Mesh(geo(new THREE.CircleGeometry(22, 40)), water); pond.rotation.x = -Math.PI / 2; pond.position.set(135, 0.19, -110);
-  pond.name = 'marina-pond-water'; pond.userData.fpsWater = true; pond.userData.rainContact = 'water'; pond.renderOrder = 1; pond.receiveShadow = true; scene.add(pond);
-  for (let i = 0; i < 8; i++) {
-    const a = i / 8 * Math.PI * 2;
-    const support = box(135 + Math.cos(a) * 5, 4, -110 + Math.sin(a) * 5, 0.8, 8, 0.8, pale); support.rotation.z = Math.cos(a) * 0.2;
-  }
-  // Broad tapering shells, not rounded flower blobs: reference museum-shell.png.
-  for (let i = 0; i < 10; i++) {
-    const angle = i / 10 * Math.PI * 2;
-    const vertices: number[] = [], indices: number[] = [];
-    const tip = AUTHORED_LANDMARKS.museumHeight - (i % 4) * 3;
-    for (let j = 0; j < 5; j++) {
-      const t = j / 4, radius = 5 + t * 15, y = 10 + (tip - 10) * t * t, width = [2.4, 4.2, 5.1, 4.6, 3.5][j];
-      vertices.push(radius, y, -width, radius, y, width, radius, y - 2.2, -width, radius, y - 2.2, width);
-      if (j < 4) { const a = j * 4, b = a + 4; indices.push(a,b,a+1,a+1,b,b+1,a+2,a+3,b+2,a+3,b+3,b+2,a,a+2,b,a+2,b+2,b,a+1,b+1,a+3,a+3,b+1,b+3); }
-    }
-    indices.push(16,18,17,17,18,19);
-    for (let k = 0; k < indices.length; k += 3) [indices[k + 1], indices[k + 2]] = [indices[k + 2], indices[k + 1]];
-    const geometry = geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.setIndex(indices); geometry.computeVertexNormals();
-    const petal = new THREE.Mesh(geometry, pale); petal.position.set(135, 0, -110); petal.rotation.y = angle; petal.castShadow = true; scene.add(petal);
-    const tipWindow = box(135 + Math.cos(angle) * 20.06, tip - 1.1, -110 - Math.sin(angle) * 20.06, 0.12, 1.4, 5.5, glass); tipWindow.rotation.y = angle;
-    beam(new THREE.Vector3(135 + Math.cos(angle) * 8, 0.2, -110 - Math.sin(angle) * 8), new THREE.Vector3(135 + Math.cos(angle) * 4, 12, -110 - Math.sin(angle) * 4), 0.6, pale);
-  }
-  const pondRim = new THREE.Mesh(geo(new THREE.TorusGeometry(22.5, 0.5, 4, 64)), cream); pondRim.rotation.x = Math.PI / 2; pondRim.position.set(135, 0.3, -110); scene.add(pondRim);
-  // Static close-ups distinguish dark outer struts from the white inner legs.
-  for (let i = 0; i < 8; i++) {
-    const angle = i / 8 * Math.PI * 2;
-    beam(new THREE.Vector3(135 + Math.cos(angle) * 17, 0.2, -110 + Math.sin(angle) * 17), new THREE.Vector3(135 + Math.cos(angle) * 14, 13.8, -110 + Math.sin(angle) * 14), 0.65, dark);
-  }
-  const lilyGeo = geo(new THREE.CircleGeometry(0.45, 7));
-  for (let i = 0; i < 36; i++) {
-    const a = i * 2.4, r = 13 + i % 8;
-    const lily = new THREE.Mesh(lilyGeo, hedge); lily.rotation.x = -Math.PI / 2; lily.position.set(135 + Math.cos(a) * r, 0.22, -110 + Math.sin(a) * r); scene.add(lily);
-  }
+  // The ArtScience Museum is built after compaction, in world metres (marina-museum).
   // City-side skyline uses the same colored solid façades as Joyride.
   const towerColors = ['#557c96', '#81969f', '#607c94', '#98a1a4'];
   function tower(x: number, z: number, w: number, h: number, d: number, index: number) {
@@ -607,6 +571,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   { const built = buildMarinaShells(MARINA_ESPLANADE.concourse.y); scene.add(built.group); obstacles.push(...shellObstacles(MARINA_ESPLANADE.concourse.y)); qualityDetails.esplanadeSunshades = built.shades;
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   { const built = buildMarinaShoppes(); scene.add(built.group); obstacles.push(...shoppesObstacles());
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+  { const built = buildMarinaMuseum({ water }); scene.add(built.group); obstacles.push(...museumObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   for (const house of MARINA_GLASSHOUSES) {
     const built = buildMarinaGlasshouse(house); scene.add(built.group); obstacles.push(...glasshouseObstacles(house)); qualityDetails.conservatoryGlazingSegments += built.bars;

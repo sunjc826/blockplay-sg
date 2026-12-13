@@ -24,7 +24,7 @@ describe('Marina rain contacts',()=>{
       expect(hit(rail.x,rail.z).kind).toBe('rail');
       expect(hit(rail.x+out.x*.25,rail.z+out.z*.25).height).toBeLessThan(.03); // gap beside rail, not a wide invisible roof
       expect(hit(-20.5,marinaRimZ(-20.5)+.36).kind).not.toBe('rail'); // open jetty gate
-      expect(receivers.water(81,-66)).toBeCloseTo(.114,5); // circular garden pond
+      expect(receivers.water(91.5,-55)).toBeCloseTo(.114,5); // the museum's moat
       expect(receivers.water(94,-53)).toBeNull(); // outside circle but inside its bounds
     }finally{world.dispose();}
   },30000);

@@ -109,10 +109,16 @@ stands; **Both** shows what is still to come.
   builder is `src/game/marina-shoppes.ts`; `docs/MARINA-COMBAT.md`,
   "The Shoppes", lists the departures. The owner agreed it in conversation on
   2026-12-13, not on the board.
+- **Built: the museum you can walk through.** Ten fingers closed to the
+  ground in a moat, three doors into a round hall with a pool the rain falls
+  into, and two stairs up to a gallery. The builder is
+  `src/game/marina-museum.ts`; `docs/MARINA-COMBAT.md`, "The museum", lists the
+  departures. The owner agreed it in conversation on 2026-12-13, not on the
+  board.
 - **Not built yet:** the steps into the bay and the pavilion by the Shoppes,
   the Esplanade Mall, Marina Centre's east block, the gardens without their
-  road, and the two team squares as spawns. The centre tower is in doubt: the
-  owner would rather see the museum improved (the `museum` plan below).
+  road, and the two team squares as spawns. The centre tower is not planned:
+  the museum was built to do its job.
 
 ## Smaller plans
 
@@ -153,7 +159,8 @@ into the bay and the glass pavilion are still proposed. It has no corner. Open
 the tower: the ArtScience Museum stays where it is, grows, closes to the ground
 and gets a hall behind three doors with a gallery upstairs, and the tower is not
 drawn. It is drawn over the bigger Shoppes, from general knowledge of the
-building. Its corner is `src/plans/marina-museum-corner.ts`. Not built. Open
+building. Its corner is `src/plans/marina-museum-corner.ts`. Built; the plan
+now takes its sizes from the built museum. Open
 `/debug?review=marina-bay&show=plan&plan=museum`.
 
 A street that stands today and is not in the plan is listed in

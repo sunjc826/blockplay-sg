@@ -19905,3 +19905,13 @@ the bay steps and the pavilion. Moved: the SkyPark stamp, one bayfront sector an
 Checked with tests and headless renders (SwiftShader); not played, and the browser smokes were not run.
 The board has no verdict on `marina-shoppes-1-layout`; only the owner posts those.
 
+## 2026-12-13: the museum built
+
+On the owner's word in conversation ("Museum proposal looks good"). `src/game/marina-museum.ts` builds it and the
+old drum and petals are gone from `marina-scene.ts`: ten fingers closed to the ground in a moat, three doors, a hall
+with a pool, two curved stairs to a gallery. The upstairs is a place in `MARINA_LANDMARK_PLACES` (arc connections,
+like the supertree spirals). Departures are in `docs/MARINA-COMBAT.md`, "The museum": it moved 2 m and shrank to
+clear the corner tower, so the road was not bent; the gallery is a part ring. The plan file now takes its sizes from
+the game data. Checked with tests and headless renders (SwiftShader); not played, browser smokes not run.
+The board has no verdict on `marina-museum-1-layout`; only the owner posts those. The tower in `marina-mall.ts` is
+still drawn there; the arcade is still its own open proposal.

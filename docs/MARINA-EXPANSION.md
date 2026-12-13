@@ -16,7 +16,7 @@ The 726 × 616 playable bounds, all 14 stamps, road graph and 389 colliders rema
 - The observation wheel gained 16 rounded glazed capsules, window divisions and a central axle.
 - Sands gained 3,240 mullion segments that follow both splayed faces; the old floating straight west-side grille was removed.
 - The Esplanade-inspired pods gained 472 triangular sunshades. Their placement is an authored motif, not an exact reconstruction of partially tree-obscured imagery.
-- Museum dark outer struts, Merlion blue/grey tile bands and grout, flyover underside beams and layered southern canopy louvers improve close-up material contrast.
+- Merlion blue/grey tile bands and grout, flyover underside beams and layered southern canopy louvers improve close-up material contrast.
 
 Static Merlion details now join the scene's instance batches. The final quality scene has **14,310 instances in 42 batches**, 211 direct scene children and the same 389 colliders. The eight Marina tests cover unchanged bounds/stamps, route and collectible reachability, quality-detail counts and batching. Targeted offline renders were inspected at `/tmp/marina-quality-esplanade.png`, `/tmp/marina-quality-conservatory.png`, `/tmp/marina-expansion-wheel.png` and `/tmp/marina-expansion-greenway.png`. The diagnostic wide render reports 236 draw calls / 194,969 triangles with shadows disabled; it is not a gameplay FPS measurement.
 

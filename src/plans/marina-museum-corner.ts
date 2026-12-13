@@ -2,6 +2,7 @@
  * The game does not load this file. World metres. */
 import * as THREE from 'three';
 import { MUSEUM, fingerAngle, fingerHeight, museumPoint } from './marina-museum';
+import { MARINA_MUSEUM } from '../game/marina-museum';
 import { block, figures, lambert } from './marina-esplanade-corner';
 
 const SHELL = '#ece8df', GLASS = '#4f7285', STONE = '#d8d2c2', WATER = '#4d8a96', STEEL = '#8d9094';
@@ -43,8 +44,7 @@ function stair(group: THREE.Object3D, from: number, sweep: number, name: string)
 
 export async function buildMuseumCorner(): Promise<THREE.Object3D> {
   const group = new THREE.Group(); group.name = 'Museum corner';
-  block(group, 80, -.2, -74, 64, .2, 60, '#8ea272', 'Lawn');
-  block(group, 58.4, 0, -89, 9.5, .06, 30, '#4a4d52', 'Bayfront Road');
+  block(group, m.x, -.2, m.z, 64, .2, 60, '#8ea272', 'Lawn');
   group.add(flatDisc(0, m.pond, .08, WATER, 'Lily pond'), flatDisc(m.pond, m.pond + .6, .3, STONE, 'Pond rim'), flatDisc(0, m.hall + .3, .5, '#ece6d8', 'Hall floor'));
   for (let i = 0; i < 10; i++) finger(group, i);
   // A bridge over the pond to each door.
@@ -60,10 +60,14 @@ export async function buildMuseumCorner(): Promise<THREE.Object3D> {
   const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, .5, 24), lambert(STONE)); pool.position.set(m.x, .75, m.z); pool.name = 'Rain pool'; group.add(pool);
   group.add(flatDisc(0, 2.3, 1.02, WATER, 'Pool water'));
   // The gallery: a ring upstairs against the wall, with a rail on its open side and two stairs up to it.
-  group.add(flatDisc(m.hall - 3, m.hall + .3, m.gallery, STONE, 'Gallery'), flatDisc(m.hall - 3.05, m.hall - 2.95, m.gallery + 1, STEEL, 'Gallery rail'));
-  for (let a = 0; a < 360; a += 12) { const post = block(group, 0, 0, 0, .08, 1, .08, STEEL); post.position.copy(at(m.hall - 3, a, m.gallery + .5)); }
-  stair(group, fingerAngle(9) + 20, 99, 'East stair'); stair(group, fingerAngle(5) + 20, 99, 'West stair');
+  // The gallery is over the south and west doors, between the heads of the two stairs.
+  const from = MARINA_MUSEUM.gallery.from, to = MARINA_MUSEUM.gallery.to, piece = (inner: number, outer: number, y: number, color: string, name: string) => {
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 32, 1, -to * RAD, (to - from) * RAD).rotateX(-Math.PI / 2), lambert(color, { side: THREE.DoubleSide })); mesh.position.set(m.x, y, m.z); mesh.name = name; return mesh;
+  };
+  group.add(piece(m.hall - 3, m.hall + .3, m.gallery, STONE, 'Gallery'), piece(m.hall - 3.05, m.hall - 2.95, m.gallery + 1, STEEL, 'Gallery rail'));
+  for (let a = from; a <= to; a += 12) { const post = block(group, 0, 0, 0, .08, 1, .08, STEEL); post.position.copy(at(m.hall - 3, a, m.gallery + .5)); }
+  MARINA_MUSEUM.stairs.forEach((flight, n) => stair(group, flight.foot, flight.top - flight.foot, n ? 'West stair' : 'East stair'));
   figures(group, [museumPoint(m.pond + 3, fingerAngle(3)), museumPoint(m.body - 2, fingerAngle(3)), museumPoint(4.5, 60), museumPoint(5, 250), museumPoint(m.pond + 4, fingerAngle(5)), museumPoint(m.pond + 6, fingerAngle(9))].map(([x, z]) => [x, .5, z] as const));
-  figures(group, [museumPoint(m.hall - 1.5, 160), museumPoint(m.hall - 1.5, 20), museumPoint(m.hall - 1.6, 262)].map(([x, z]) => [x, m.gallery, z] as const));
+  figures(group, [museumPoint(m.hall - 1.5, 160), museumPoint(m.hall - 1.5, 110), museumPoint(m.hall - 1.6, 215)].map(([x, z]) => [x, m.gallery, z] as const));
   return group;
 }
