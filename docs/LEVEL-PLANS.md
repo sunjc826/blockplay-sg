@@ -190,6 +190,15 @@ crosses the lake as the short, open way. Not built. Open
 or planting is drawn in its own colour under the dashed outline, with its
 name.
 
+**Grass back on the west bank** (`src/plans/marina-west-grass.ts`, drawn
+2026-12-13) follows the grass audit in `docs/MARINA-COMBAT.md`: a verge under
+the street trees of Marina Boulevard and Raffles Quay, a green along the
+river, a lawn behind the Shenton row and smaller lawns by Boat Quay and in
+Civic square. It adds only planting and moves nothing. It is drawn at the
+sketch and the ground plan only, since grass has no massing; the lawns are
+placed from an overhead render and are schematic. Not built. Open
+`/debug?review=marina-bay&show=plan&plan=west-grass`.
+
 A plan that changes the look of something built says what its corner stands in
 for with `corner.replaces`, the name of a scene object. The walk then draws
 each stop twice in the level as it stands, once with that object swapped for

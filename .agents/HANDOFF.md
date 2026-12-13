@@ -19970,3 +19970,10 @@ parking place nearest the player (`tendMotorPools` in the engine, `vehicles.stat
 played by hand; the range browser smokes (`pnpm test:range-drills`, `test:vehicles`) were not run. Other districts
 were not looked at in a browser. Two Marina tests were red in the shared checkout from another session's unfinished
 Esplanade Mall and Helix Bridge work, not from this.
+
+## 2026-12-13: grass plan for the west bank drawn
+
+The owner chose to see the grass put-back as a drawing first. Plan `west-grass` (`src/plans/marina-west-grass.ts`,
+thread id `marina-west-grass-1-layout`; check the board before assuming it is posted): verges computed from the built
+street lines, a river green from the built south bank, and lawns placed by eye from an overhead render. Sketch and
+ground plan only. Nothing is built. The gardens thread `marina-gardens-1-layout` was posted the same day.
