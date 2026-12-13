@@ -2,7 +2,7 @@
   "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
   "credential": "GOOGLE_MAPS_DEMO_API_KEY",
   "sourceMetadata": "esplanade-mall-bay-04.json",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "sourceDate": "2026-03",
   "pano_id": "zdueo4zqfkfeTdersmzhBQ",
   "position": {
@@ -27,5 +27,5 @@
   "staticApiRequests": 0,
   "attribution": "Retained in screenshot",
   "readinessCheck": "foreground-pov-repaint-v2",
-  "visualReview": "pending"
+  "visualReview": "accepted: Esplanade Mall from the bay side. Three storeys of pink granite with large square windows, bent round a lawn court, shops at ground level, one slanted buttress, and a white fabric canopy on branching white columns in front. Massing and materials only."
 }

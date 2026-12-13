@@ -1,9 +1,9 @@
 {
-  "name": "marina-centre-arcade-tower-04",
+  "name": "marina-centre-arcade-tower-05",
   "region": "marina-bay",
   "width": 1280,
   "height": 900,
-  "maxNewImages": 4,
+  "maxNewImages": 1,
   "captureMode": "preview",
   "sources": {
     "esplanade-mall-road-04.json": {
@@ -21,6 +21,10 @@
     "millenia-crown-04.json": {
       "lat": 1.2899,
       "lng": 103.8605
+    },
+    "millenia-skyline-05.json": {
+      "lat": 1.2893,
+      "lng": 103.8625
     }
   },
   "views": [
@@ -119,6 +123,14 @@
       "pitch": 25,
       "zoom": 1,
       "purpose": "Millenia Tower from a distance: shaft proportions and pyramid crown"
+    },
+    {
+      "id": "millenia-skyline-05-320",
+      "source": "millenia-skyline-05.json",
+      "heading": 320,
+      "pitch": 18,
+      "zoom": 1,
+      "purpose": "Replacement for the missed crown view: Millenia Tower from near the Flyer, shaft proportions and pyramid crown"
     }
   ]
 }

@@ -2,7 +2,7 @@
   "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
   "credential": "GOOGLE_MAPS_DEMO_API_KEY",
   "sourceMetadata": "esplanade-mall-road-04.json",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "sourceDate": "2026-03",
   "pano_id": "Yc3sQQYU3_kPmybYNt7IKw",
   "position": {
@@ -27,5 +27,5 @@
   "staticApiRequests": 0,
   "attribution": "Retained in screenshot",
   "readinessCheck": "foreground-pov-repaint-v2",
-  "visualReview": "pending"
+  "visualReview": "accepted: Esplanade Mall on Raffles Avenue. Low, two storeys, pink-brown granite; a sloped grey metal roof on round white columns shelters the drop-off, with a band of square windows above it. The theatre shell rises behind. Massing and materials only, no measured sizes."
 }

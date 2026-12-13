@@ -2,7 +2,7 @@
   "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
   "credential": "GOOGLE_MAPS_DEMO_API_KEY",
   "sourceMetadata": "millenia-crown-04.json",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "sourceDate": "2018-07",
   "pano_id": "sUQMK_fEudhgVBNl48xD1A",
   "position": {
@@ -27,5 +27,5 @@
   "staticApiRequests": 0,
   "attribution": "Retained in screenshot",
   "readinessCheck": "foreground-pov-repaint-v2",
-  "visualReview": "pending"
+  "visualReview": "rejected: missed the target. Roadside foliage and a fence fill the frame and Millenia Tower is not in view. Kept for the record; not for any exterior use."
 }

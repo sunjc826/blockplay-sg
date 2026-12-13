@@ -6,7 +6,7 @@
     "lng": 103.86088583615337
   },
   "description": "Temasek Ave, Singapore",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "date": "2024-06",
   "requested": {
     "lat": 1.2925,
@@ -19,5 +19,10 @@
       "OUTDOOR"
     ],
     "radiusMeters": 100
+  },
+  "visualReview": {
+    "status": "accepted",
+    "notes": "limited: foot of Millenia Tower from Temasek Avenue. Pale stone shaft with a regular grid of small square windows, glass-block drums and a white drum at the base. The crown is out of frame; do not infer it from this image.",
+    "reviewed": "2026-12-13"
   }
 }

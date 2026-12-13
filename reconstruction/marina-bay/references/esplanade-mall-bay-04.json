@@ -6,7 +6,7 @@
     "lng": 103.85619025250647
   },
   "description": "Singapore",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "date": "2026-03",
   "requested": {
     "lat": 1.2889,
@@ -19,5 +19,10 @@
       "OUTDOOR"
     ],
     "radiusMeters": 100
+  },
+  "visualReview": {
+    "status": "accepted",
+    "notes": "accepted: Esplanade Mall from the bay side. Three storeys of pink granite with large square windows, bent round a lawn court, shops at ground level, one slanted buttress, and a white fabric canopy on branching white columns in front. Massing and materials only.",
+    "reviewed": "2026-12-13"
   }
 }

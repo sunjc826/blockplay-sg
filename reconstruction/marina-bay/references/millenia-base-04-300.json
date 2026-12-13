@@ -2,7 +2,7 @@
   "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
   "credential": "GOOGLE_MAPS_DEMO_API_KEY",
   "sourceMetadata": "millenia-base-04.json",
-  "copyright": "© 2026 Google",
+  "copyright": "\u00a9 2026 Google",
   "sourceDate": "2024-06",
   "pano_id": "40gs3CfrEkno_L84ij1w8w",
   "position": {
@@ -27,5 +27,5 @@
   "staticApiRequests": 0,
   "attribution": "Retained in screenshot",
   "readinessCheck": "foreground-pov-repaint-v2",
-  "visualReview": "pending"
+  "visualReview": "limited: foot of Millenia Tower from Temasek Avenue. Pale stone shaft with a regular grid of small square windows, glass-block drums and a white drum at the base. The crown is out of frame; do not infer it from this image."
 }
