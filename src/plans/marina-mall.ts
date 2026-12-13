@@ -1,5 +1,8 @@
-/** The next piece of the Marina Bay basin plan, drawn before it is built: a shopping arcade beside the Esplanade and
- * a tower across Bayfront Road, on the two lawns north-east of the bay. A proposal; nothing here is built.
+/** A piece of the Marina Bay basin plan, drawn before it was built: a shopping arcade beside the Esplanade and
+ * a tower across Bayfront Road, on the two lawns north-east of the bay. The arcade is built as the Esplanade Mall
+ * (src/game/marina-arcade.ts) after the owner agreed the mall on 2026-12-13: a metre narrower, to leave a grass verge
+ * by the road, and with its second stair outside the south-west instead of at the north end. The tower is not
+ * planned: the museum was rebuilt to do its job. This file is the drawing as it was proposed.
  * Drawn on today's roads and levels. The shapes are from general knowledge of Marina Centre, not a reviewed image. */
 import type { LevelPlan, PlanPoint } from '../game/level-plan';
 import { MARINA_ESPLANADE_PLAN } from './marina-esplanade';
@@ -28,7 +31,7 @@ const mall = MALL, tower = TOWER, half = tower.shaft.side / 2;
 export const MARINA_MALL_PLAN: LevelPlan = {
   id: 'mall', district: 'marina-bay', drawn: '2026-12-12',
   title: 'An arcade and a tower north-east of the bay',
-  summary: 'The two lawns between the Esplanade and the Flyer get buildings. A shopping arcade stands beside the Esplanade with a passage through it in line with the east stair, and a tower with a pointed crown stands across Bayfront Road with a lobby you can walk through, set off the line of the passage so the way bends at the road. The two small towers that flank the road today go.',
+  summary: 'The arcade is built, as the Esplanade Mall; the tower is not planned, since the museum was rebuilt to do its job. What follows is the drawing as it was proposed. The two lawns between the Esplanade and the Flyer get buildings. A shopping arcade stands beside the Esplanade with a passage through it in line with the east stair, and a tower with a pointed crown stands across Bayfront Road with a lobby you can walk through, set off the line of the passage so the way bends at the road. The two small towers that flank the road today go.',
   threads: { sketch: 'marina-mall-1-layout', ground: 'marina-mall-1-layout', massing: 'marina-mall-1-layout', walk: 'marina-mall-1-layout', corner: 'marina-mall-2-look' },
   overview: 'marina-mall-0-start',
   change: {

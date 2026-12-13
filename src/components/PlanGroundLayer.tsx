@@ -34,7 +34,7 @@ export default memo(function PlanGroundLayer({ plan, today, outline, bare }: { p
   </>;
   return <g className="lr-plan-layer" data-plan-layer={plan.id} pointerEvents="none">
     {plan.change ? <g className="lr-plan-setting">{setting}</g> : setting}
-    {fresh.areas.map(area => <path key={area.id} className="lr-plan-new-ground" d={svgPlanPath(planOutline(area), true)} />)}
+    {fresh.areas.map(area => <path key={area.id} className="lr-plan-new-ground" style={area.kind === 'water' || area.kind === 'planting' ? { fill: PLAN_COLORS[area.kind] } : undefined} d={svgPlanPath(planOutline(area), true)} />)}
     {fresh.streets.map(({ street, line }) => <path key={street.id} className="lr-plan-street" d={svgPlanPath(line, false)} stroke={PLAN_COLORS[street.kind]} strokeWidth={street.width} />)}
     {fresh.blocks.map(block => <path key={block.id} className="lr-plan-block new" data-plan-new={block.id} d={svgPlanPath(planOutline(block), true)} />)}
     {!bare && plan.change?.removes?.map(street => <path key={street.id} className="lr-plan-street lr-plan-going-way" data-plan-removed={street.id} d={svgPlanPath(planPath(street), false)} strokeWidth={street.width} />)}
@@ -49,6 +49,7 @@ export default memo(function PlanGroundLayer({ plan, today, outline, bare }: { p
       {plan.change && plan.sketch.places.filter(p => p.role === 'landmark').map(p => <text key={p.id} className="landmark" x={p.at[0]} y={p.at[1] - 8} textAnchor="middle" dominantBaseline="central">{p.name}</text>)}
       {plan.change?.removes?.filter(street => street.name).map(street => { const at = planPath(street)[Math.floor(planPath(street).length * .15)]; return <text key={street.id} className="going-way" x={at[0]} y={at[1]} textAnchor="middle" dominantBaseline="central">{street.name} goes</text>; })}
       {fresh.streets.filter(s => s.street.name).map(({ street, line }) => <text key={street.id} className="new-way" x={(line[0][0] + line[line.length - 1][0]) / 2} y={(line[0][1] + line[line.length - 1][1]) / 2} textAnchor="middle" dominantBaseline="central">{street.name}</text>)}
+      {fresh.areas.filter(area => area.name).map(area => { const c = planCentre(area.outline); return <text key={area.id} className="new" x={c[0]} y={c[1] + 9} textAnchor="middle" dominantBaseline="central">{area.name}</text>; })}
       {[...named].map(([name, at]) => <text key={name} className="new" x={at.x / at.n} y={at.z / at.n - (fresh.streets.length ? 9 : 0)} textAnchor="middle" dominantBaseline="central">{name}</text>)}
     </g>
     {plan.sketch.places.filter(p => p.role === 'spawn' || p.role === 'objective').map(p => <circle key={p.id} className="lr-plan-marker" cx={p.at[0]} cy={p.at[1]} fill={ROLE_COLORS[p.role as 'spawn' | 'objective']}><title>{p.name}</title></circle>)}</>}

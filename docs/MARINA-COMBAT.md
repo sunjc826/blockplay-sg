@@ -801,3 +801,40 @@ Where the build departs from the drawing:
 
 Not checked: nobody has played it. Bots were not watched using the hall or the stairs. The inside was looked at in
 headless renders by day only.
+
+## The Esplanade Mall (December 2026)
+
+A shopping arcade stands on the lawn between the Esplanade's east stair and Bayfront Road
+(`src/game/marina-arcade.ts`). Two blocks of shops stand either side of a passage that is in line with the stair, so
+the way off the concourse runs straight through to the road. The ground floor stands back behind columns on both long
+sides, which makes a covered walk on each. Upstairs stands back on the west and leaves an open gallery that looks
+across to the concourse, with a bridge over the passage. One stair climbs to the gallery inside the passage and
+another outside the west walk at the south end. The shops are the engine's designed shop windows on both floors;
+nobody goes into them. A grass verge with trees runs between the east walk and the road and a lawn lies at the south
+end. The small tower that stood on this ground, west of Bayfront Road, is gone; its twin east of the road stays.
+
+Where the build departs from the drawing (`src/plans/marina-mall.ts`):
+
+- The mall is a metre narrower, to leave room for the verge by the road.
+- The second stair is outside the south-west, not across the north end, where it would have shut the east walk.
+- The tower across the road is not built and not planned. The museum was rebuilt to do its job.
+- The passage is not aimed at anything across the road yet. It comes out on the road and the lawn beyond.
+
+Not checked: nobody has played it, and bots were not watched using the gallery or the stairs.
+
+## Cover on the Helix Bridge (December 2026)
+
+Four low planters stand on the swing of the deck, hard against the rail on alternate sides (`HELIX_COVER` in
+`src/game/marina-routes.ts`). Each hides someone crouching and nobody standing, and they are a long run apart. The
+owner asked for a little cover and no more: the bridge is the short way across the bay and should cost something to
+use.
+
+## Grass (December 2026)
+
+An audit on 2026-12-13, from overhead renders before and after the rework: grass was about half of the ground and is
+now about a third. West of the bay it went from nearly two thirds to under a tenth; the west bank is paved from the
+quay to the edge of the district, with trees standing in paving. East of the bay it is unchanged, a little over half.
+The owner's point is that Singapore keeps grass in built-up places: verges with trees between road and pavement,
+lawns in front of blocks. The Esplanade Mall was built with a verge and a lawn for that reason. Putting grass back on
+the west bank is not done.
+

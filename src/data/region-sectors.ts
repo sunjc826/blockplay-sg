@@ -95,7 +95,7 @@ const MARINA_BAY_SECTORS: readonly ZoneSector[] = [
   { id: 'bay-crossing', name: 'Bay crossing', cover: 'open', lootWeight: 1, tierBias: -1, botWeight: 1,
     bounds: { minX: -90, maxX: 40, minZ: -160, maxZ: -70 },
     anchors: [{ x: -20, z: -112 }, { x: -80, z: -130 }, { x: -70, z: -105 }, { x: 32, z: -130 }, { x: 32, z: -93 }] },
-  { id: 'artscience', name: 'ArtScience forecourt', cover: 'broken', lootWeight: 1.5, tierBias: 1, botWeight: 1,
+  { id: 'artscience', name: 'ArtScience forecourt', cover: 'dense', lootWeight: 1.5, tierBias: 1, botWeight: 1,
     bounds: { minX: 50, maxX: 170, minZ: -130, maxZ: -30 },
     anchors: [{ x: 103, z: -77 }, { x: 162, z: -121 }, { x: 162, z: -39 }, { x: 58, z: -121 }, { x: 110, z: -121 }] },
   { id: 'esplanade', name: 'Esplanade gardens', cover: 'broken', lootWeight: 1.5, botWeight: 1,

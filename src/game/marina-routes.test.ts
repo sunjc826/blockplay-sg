@@ -162,3 +162,14 @@ it('walks the bridge deck at full speed in the player movement that knows about 
   for (let i = 0; i < 120 && !wet; i++) { const next = swim.move(fall, 0, .02, 1 / 60); wet = next.swimming; fall = next; }
   expect(wet).toBe(true);
 });
+
+it('gives the Helix Bridge a little cover and leaves most of the deck open', async () => {
+  const { HELIX_COVER } = await import('./marina-routes');
+  // Low planters only, on alternate sides, with a long open run between any two.
+  expect(HELIX_COVER.length).toBeLessThanOrEqual(4);
+  const xs = HELIX_COVER.map(c => c.x).sort((a, b) => a - b);
+  for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(12);
+  expect(new Set(HELIX_COVER.map(c => c.side)).size).toBe(2);
+  // Clear of the middle, where the terrace stair and the pods leave the deck, and of the landings.
+  for (const x of xs) { expect(Math.abs(x)).toBeGreaterThan(MARINA_HELIX.flat + 4); expect(Math.abs(x)).toBeLessThan(MARINA_HELIX.landing - 4); }
+});

@@ -116,9 +116,15 @@ stands; **Both** shows what is still to come.
   `src/game/marina-museum.ts`; `docs/MARINA-COMBAT.md`, "The museum", lists the
   departures. The owner agreed it in conversation on 2026-12-13, not on the
   board.
+- **Built: the Esplanade Mall.** A shopping arcade between the Esplanade's
+  east stair and Bayfront Road: two blocks of shops with a passage in line
+  with the stair, a covered walk on each long side, and a gallery upstairs
+  reached by two stairs. The builder is `src/game/marina-arcade.ts`;
+  `docs/MARINA-COMBAT.md`, "The Esplanade Mall", lists the departures. The
+  owner agreed it in conversation on 2026-12-13, not on the board.
 - **Not built yet:** the steps into the bay and the pavilion by the Shoppes,
-  the Esplanade Mall, Marina Centre's east block, the gardens without their
-  road, and the two team squares as spawns. The centre tower is not planned:
+  Marina Centre's east block, the gardens without their road (drawn in
+  detail as the `gardens` plan), and the two team squares as spawns. The centre tower is not planned:
   the museum was built to do its job.
 
 ## Smaller plans
@@ -174,6 +180,15 @@ agreed it in conversation the same day and it is built
 a proposal its walk showed the finished piece standing in the level beside
 today. Open
 `/debug?review=marina-bay&show=plan&plan=shoppes-look&view=plan&level=walk`.
+
+**The gardens without their road** (`src/plans/marina-gardens.ts`, drawn
+2026-12-13) is the basin plan's gardens in detail: the east road and the
+straight path go, the lawn runs to the edge of the district, one walk winds
+past both domes, round a new lake and through the Supertrees, and a boardwalk
+crosses the lake as the short, open way. Not built. Open
+`/debug?review=marina-bay&show=plan&plan=gardens`. A new area that is water
+or planting is drawn in its own colour under the dashed outline, with its
+name.
 
 A plan that changes the look of something built says what its corner stands in
 for with `corner.replaces`, the name of a scene object. The walk then draws

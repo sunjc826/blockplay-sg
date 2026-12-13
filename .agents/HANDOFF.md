@@ -19938,6 +19938,25 @@ the street mouth. The plan stays as a record and shows what stands; its corner n
 still there for the next look-only proposal. Checked by tests and headless daytime renders of the real scene with the
 window rooms on; not played, and not looked at by night. Still open by the Shoppes: the bay steps and the pavilion.
 
+## 2026-12-13: Esplanade Mall built, bridge cover, gardens plan drawn, grass audit
+
+The owner said yes to the Esplanade Mall, a little cover on the Helix Bridge, and a plan for the gardens without
+their road, and asked for an audit of how much grass the rework removed.
+
+- **Esplanade Mall** (`src/game/marina-arcade.ts`): the arcade from the `mall` plan, built without the tower. Two shop
+  blocks, a passage in line with the Esplanade's east stair, covered walks, a gallery upstairs as a vertical place
+  (`arcadePlace`, id `esplanade-mall`) with a stair in the passage and one outside the south-west. The part of the
+  upper floor over the east walk is a place fixture, not an obstacle: the 2D walker ignores `minY`, so an overhead
+  obstacle blocks the walk under it. Tower i=6 of the old northern row was removed for it.
+- **Helix Bridge**: `HELIX_COVER`, four low planters on the swing. Deliberately sparse.
+- **Gardens plan** (`src/plans/marina-gardens.ts`, id `gardens`, thread id `marina-gardens-1-layout`): a proposal.
+  Check the board before assuming the thread is posted. `PlanGroundLayer` now draws new water and planting in their
+  own colour, with the area's name.
+- **Grass audit**: figures and the finding are in `docs/MARINA-COMBAT.md`, "Grass". The west bank is the problem.
+  Nothing was put back there.
+
+Checked by tests and headless daytime renders. Not played. `pnpm test:plans:browser` not run.
+
 ## 2026-12-13: the range reaches the whole district
 
 The owner said the live-fire range kept its targets and both vehicles at the spawn on maps hundreds of metres wide.

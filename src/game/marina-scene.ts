@@ -30,6 +30,7 @@ import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
 import { buildMarinaShells, shellObstacles } from './marina-esplanade-shells';
 import { buildMarinaShoppes, shoppesObstacles } from './marina-shoppes';
+import { buildMarinaArcade, arcadeObstacles } from './marina-arcade';
 import { buildMarinaMuseum, museumHeight, museumObstacles } from './marina-museum';
 import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
 
@@ -316,8 +317,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   // The row keeps its ends only: the five towers that stood between the bay and
   // the theatres are gone, so the Esplanade faces the water across its steps.
-  // The western one made way for the river.
-  for (const i of [6, 7]) tower(-130 + i * 36, -153, 19 + i % 3 * 3, 30 + (i * 17) % 48, 20, i);
+  // The western one made way for the river, and the one west of Bayfront Road for the Esplanade Mall (marina-arcade).
+  for (const i of [7]) tower(-130 + i * 36, -153, 19 + i % 3 * 3, 30 + (i * 17) % 48, 20, i);
 
   // New connected district circuit: original bay retained, with a longer route
   // behind the skyline and Sands. Distances remain compressed for game pacing.
@@ -571,6 +572,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   { const built = buildMarinaShells(MARINA_ESPLANADE.concourse.y); scene.add(built.group); obstacles.push(...shellObstacles(MARINA_ESPLANADE.concourse.y)); qualityDetails.esplanadeSunshades = built.shades;
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   { const built = buildMarinaShoppes(); scene.add(built.group); obstacles.push(...shoppesObstacles());
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+  { const built = buildMarinaArcade(); scene.add(built.group); obstacles.push(...arcadeObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   { const built = buildMarinaMuseum({ water }); scene.add(built.group); obstacles.push(...museumObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }

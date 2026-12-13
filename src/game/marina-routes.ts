@@ -57,6 +57,19 @@ function helixRails(): PlaceFixture[] {
   for (const side of [-1, 1]) { const x = side * (helix.halfSpan + .06), z = landingZ(side); length({ x, z: z - off }, { x, z: z + off }, true); }
   return out;
 }
+/** A little cover on the deck: four low planters on the swing, hard against the rail on alternate sides. Each hides
+ * someone crouching and nobody standing, and they are a long run apart, so crossing by the bridge is still the
+ * exposed way round the bay. */
+export const HELIX_COVER = [-36, -22, 22, 36].map((x, i) => ({ x, side: i % 2 ? -1 : 1 }));
+function helixCover(): PlaceFixture[] {
+  // Thin, and outside the walking width: the deck stays its full width for a wide walker.
+  const width = .36, off = helix.width / 2 + .33 - width / 2;
+  return HELIX_COVER.flatMap(({ x, side }) => {
+    const p = marinaHelixAt(x), yaw = Math.atan2(p.dx, p.dz), at = { x: x - p.dz * side * off, z: p.z + p.dx * side * off };
+    return [{ ...at, y: helix.deck + .4, width, height: .8, depth: 2, yaw, color: '#a9a69b' },
+      { ...at, y: helix.deck + .92, width: width - .12, height: .24, depth: 1.85, yaw, color: '#4f7d3d' }];
+  });
+}
 const helixBridge: VerticalPlace = {
   id: 'helix-bridge', name: 'Helix Bridge',
   note: 'Raised crossing that bows south over the bay, with two viewing pods; stairs climb to it from the quay on both shores, and one drops from the middle of the span to the Merlion terrace. The west landing has one stair, to the south: the river comes out north of it, and Mouth Bridge crosses that.',
@@ -88,7 +101,7 @@ const helixBridge: VerticalPlace = {
       width: p.maxX - p.minX, height: helix.deck - .26 + 1.9, depth: p.maxZ - p.minZ, color: '#a9a69b' })),
     // Pod benches: low cover facing the bay.
     ...[-podX, podX].map((x): PlaceFixture => ({ x, y: helix.deck + .25, z: helix.mid + helix.width / 2 + 2.2, width: 4, height: .5, depth: .6, color: '#766257' })),
-    ...helixRails(),
+    ...helixRails(), ...helixCover(),
   ],
 };
 
