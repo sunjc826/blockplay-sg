@@ -231,6 +231,21 @@ image captured, and nothing is built. Its thread id is
 `raffles-streets-1-sketch`; check the board before assuming it is posted. Open
 `/debug?review=raffles-place&show=plan&plan=streets&view=plan&level=sketch`.
 
+**Orchard: a boulevard that turns, and a street behind each side**
+(`src/plans/orchard-bends.ts`, drawn 2026-12-14). Orchard as built is one
+straight boulevard crossed by a grid inside a ring road, with every stamp on
+the boulevard and little in the four corners. The plan turns the boulevard at
+Scotts junction and again past Ngee Ann City, bows a back street behind the
+malls (Orchard Turn), runs a road up behind TANGS to the top of Emerald Hill
+(Cairnhill), and lets the terraces follow a bent lane up from a new Peranakan
+Place. The three opened malls and their galleries, TANGS, Somerset plaza and
+the middle of the boulevard with its team arena and flood stay where they are.
+The mall side and the TANGS side are swapped north for south against the real
+street, and the plan leaves that as built. Sketch only, from general knowledge
+with no reference image captured; nothing is built. Its thread id is
+`orchard-bends-1-sketch`; check the board before assuming it is posted. Open
+`/debug?review=orchard&show=plan&plan=bends&view=plan&level=sketch`.
+
 ## Drawing a plan
 
 A plan is a TypeScript module in `src/plans/`, registered in

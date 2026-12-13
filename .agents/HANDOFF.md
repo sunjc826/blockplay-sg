@@ -20018,3 +20018,18 @@ promenade and hotel ground floor ankle deep, with a pace and stance limits for e
 first and none does: the pool on the SkyPark, an arena under the hotel (events only run in arena matches and Garden
 pavilions is sixty metres away), and depth on `StageZone`. The arena is a level change and needs its own review-board
 thread. Open with the owner: whether to build, whether the hotel's ground floor floods, and the arena.
+
+## 2026-12-14: Orchard sketch drawn
+
+One of the per-district sessions after Raffles Place. Orchard as built is a straight boulevard from edge to edge, seven
+more straight roads in a grid inside a ring, every stamp on the boulevard and little in the corners. Plan `bends`
+(`src/plans/orchard-bends.ts`) draws the sketch only: the boulevard turns at Scotts junction and past Ngee Ann City,
+Orchard Turn bows behind the malls, Cairnhill climbs behind TANGS, Emerald Hill follows a bent lane from a new
+Peranakan Place, and the corners get Paterson Road, Scotts Road and a Dhoby Ghaut plaza. Meant to stay: the three
+opened malls and `ORCHARD_VERTICAL_PLACES`, TANGS, Somerset plaza, the middle of the boulevard with the
+`orchard-boulevard` team arena and the `boulevard-flood` stage. A build would have to move the map roads, the sectors
+east of Ngee Ann, the ring-road checkpoints in `world-zones.ts`, the Emerald Hill prop strips and the Somerset station
+entrance. The built map has the mall side and the TANGS side swapped north for south against the real street; the
+sketch leaves that alone and the owner has not been asked. Thread id `orchard-bends-1-sketch`, drafted in
+`.cache/orchard-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general knowledge, no
+reference capture. Checked in the browser at desktop size only.
