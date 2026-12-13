@@ -5,7 +5,7 @@ export const MARINA_STAMPS = [
   { name: 'City skyline', x: -103, z: 15 },
   { name: 'Bay crossing', x: -20, z: -112 },
   { name: 'Lotus museum', x: 103, z: -77 },
-  { name: 'SkyPark', x: 126, z: 65 },
+  { name: 'SkyPark', x: 124, z: 79 },
   { name: 'Waterfront terraces', x: -191, z: 95 },
   // On the plaza at the foot of the Esplanade steps: stamps are collected at ground level.
   { name: 'Esplanade gardens', x: -25, z: -130 },

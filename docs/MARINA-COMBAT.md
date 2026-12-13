@@ -738,3 +738,32 @@ Where the build departs from the drawing:
 
 Not checked: how much of the Padang and the boulevard the shells now hide from the steps, and whether the walk
 round the outside of each shell (two to four metres wide) is comfortable under fire.
+
+## The Shoppes (December 2026)
+
+The Shoppes stands on the east promenade where Bayfront Road ran (`src/game/marina-shoppes.ts`). Three humped
+halls stand against the hotel, a lower row of shopfronts faces the water, and a covered street runs between the
+two. Two open squares cross it, each on a ground door of the hotel atrium. The halls and the shopfront row are
+solid; the street and the squares are where you walk. A kiosk stands in each square and two low planters in each
+length of the street. The entrance canopy, its fins and the bollards moved from the old podium's south door to the
+south end of the street.
+
+What moved with it: the east side of the inner ring road is gone, so a car rounds the bay on three sides and leaves
+by the link to the boulevard. The SkyPark stamp, the bayfront sector's anchor and the east patrol spawn moved to the
+south entrance. The three promenade palms moved clear of the squares.
+
+Where the build departs from the drawing:
+
+- The squares are in line with the hotel's doors. The drawing had them 7 to 13 m north of the doors, which was a
+  mistake in the drawing. The three halls are now nearly equal in length.
+- The squares are 8 m across, not 6, to leave room round the kiosk.
+- The street is straight in each length and steps 3 m sideways at each square. The drawing showed a gentle bend
+  between straight walls, which would have left a clear line from end to end.
+- The Shoppes ends 2 m short of the drawing at the south, to leave a forecourt before the road.
+- The halls stop a metre short of the hotel, where the old podium's wall was.
+- The dead-end length of road north of the Shoppes, as far as Esplanade Drive, went too. It led nowhere.
+- The steps into the bay and the glass pavilion are not built. Both change the water's edge and the boat limit.
+
+Not checked: nobody has played it. The halls and shopfronts are plain glass boxes with frames, with no shop
+interiors. The alley between the halls and the hotel is as narrow as it was. Bots were not watched using the street.
+

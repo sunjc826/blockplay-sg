@@ -19893,3 +19893,15 @@ and half as tall again, ten fingers closed to the ground round a hall with three
 falling into the middle, a gallery with two stairs. Bayfront Road bends into Esplanade Drive short of the pond.
 Thread id `marina-museum-1-layout` for every level; check the board before assuming it is posted. The arcade is
 left as its own open proposal; the tower in `marina-mall.ts` is not withdrawn there yet. Nothing is built.
+
+## 2026-12-13: the Shoppes built
+
+On the owner's word in conversation ("looks good for now ... let's see what your output looks like"; they may ask
+for more later). `src/game/marina-shoppes.ts` builds three halls, a shopfront row, a covered street and two squares
+where Bayfront Road ran; the old podium and the east side of the inner ring road are gone from `marina-scene.ts`.
+Departures are in `docs/MARINA-COMBAT.md`, "The Shoppes"; the main one is that the squares moved to the hotel's real
+door positions, which the drawing had wrong. The plan file now draws the built part from the game data. Not built:
+the bay steps and the pavilion. Moved: the SkyPark stamp, one bayfront sector anchor, one patrol spawn, three palms.
+Checked with tests and headless renders (SwiftShader); not played, and the browser smokes were not run.
+The board has no verdict on `marina-shoppes-1-layout`; only the owner posts those.
+

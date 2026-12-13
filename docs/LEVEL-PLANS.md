@@ -103,9 +103,16 @@ stands; **Both** shows what is still to come.
   to the boulevard, with a roofed lane between them and a stair down at its
   north end. The builder is `src/game/marina-esplanade-shells.ts`. Built a
   little smaller than first drawn (`docs/MARINA-COMBAT.md`, "Esplanade shells").
-- **Not built yet:** the Esplanade Mall and the centre tower, Marina Centre's
-  east block, the gardens without their road, and the two team squares as
-  spawns.
+- **Built: the Shoppes on the promenade.** Three humped halls against the
+  hotel, a row of shopfronts on the water and a covered street between them,
+  where Bayfront Road ran. Two squares cross it at the hotel's doors. The
+  builder is `src/game/marina-shoppes.ts`; `docs/MARINA-COMBAT.md`,
+  "The Shoppes", lists the departures. The owner agreed it in conversation on
+  2026-12-13, not on the board.
+- **Not built yet:** the steps into the bay and the pavilion by the Shoppes,
+  the Esplanade Mall, Marina Centre's east block, the gardens without their
+  road, and the two team squares as spawns. The centre tower is in doubt: the
+  owner would rather see the museum improved (the `museum` plan below).
 
 ## Smaller plans
 
@@ -134,11 +141,11 @@ on the Esplanade's east stair and had no use in play. Not built. Open
 `/debug?review=marina-bay&show=plan&plan=mall&view=plan&level=corner`.
 
 **A deeper Shoppes on the water, with a street through it**
-(`src/plans/marina-shoppes.ts`, drawn 2026-12-13) brings the Shoppes forward
-onto Bayfront Road so it fronts the promenade, with a covered street through it,
-two ways across to the hotel doors, steps into the bay and a glass pavilion in
-the water. Drawn from the owner's photographs of the Marina Bay Sands model. It
-has no corner yet. Not built. Open
+(`src/plans/marina-shoppes.ts`, drawn 2026-12-13) brought the Shoppes forward
+onto Bayfront Road so it fronts the promenade. Drawn from the owner's
+photographs of the Marina Bay Sands model. The halls, shopfronts, street and
+squares are built and the plan now draws them from the built data; the steps
+into the bay and the glass pavilion are still proposed. It has no corner. Open
 `/debug?review=marina-bay&show=plan&plan=shoppes`.
 
 **A museum you can walk through, in place of the tower**

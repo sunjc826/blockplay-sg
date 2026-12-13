@@ -44,12 +44,11 @@ const drive = base.streets.find(street => street.id === 'esplanade-drive')!, roa
 export const MARINA_MUSEUM_PLAN: LevelPlan = {
   id: 'museum', district: 'marina-bay', drawn: '2026-12-13',
   title: 'A museum you can walk through, in place of the tower',
-  summary: 'The ArtScience Museum stays where it is and does the job the tower was drawn for. It grows wider and half as tall again, so it shows over the Shoppes from the Esplanade steps and the Flyer forecourt. Its ten fingers come down to the ground and close into a ring, so nothing can be shot through it. Three doors lead into a round hall: one towards the Shoppes street, one towards the Esplanade, one towards the Flyer forecourt. No door faces another. Rain falls from the roof into the middle of the hall, and a gallery upstairs looks out between the fingers. Bayfront Road bends into Esplanade Drive instead of running on past the museum. The lawn north of it stays a lawn, with a path across it.',
+  summary: 'The ArtScience Museum stays where it is and does the job the tower was drawn for. It grows wider and half as tall again, so it shows over the Shoppes from the Esplanade steps and the Flyer forecourt. Its ten fingers come down to the ground and close into a ring, so nothing can be shot through it. Three doors lead into a round hall: one towards the Shoppes street, one towards the Esplanade, one towards the Flyer forecourt. No door faces another. Rain falls from the roof into the middle of the hall, and a gallery upstairs looks out between the fingers. Bayfront Road bends into Esplanade Drive short of the pond. The lawn north of it stays a lawn, with a path across it.',
   threads: { sketch: 'marina-museum-1-layout', ground: 'marina-museum-1-layout', massing: 'marina-museum-1-layout', walk: 'marina-museum-1-layout', corner: 'marina-museum-1-layout' },
   change: {
     frame: { minX: -45, maxX: 140, minZ: -130, maxZ: -22 },
     adds: ['museum-place', 'museum-hall', 'museum-rain', 'door-south', 'door-west', 'door-east', 'museum-south-walk', 'museum-east-walk', ...fingers.map(f => f.id)],
-    removes: [{ id: 'bayfront-road-end', name: 'Road end', kind: 'road', width: 8, smooth: false, path: [[60, -52], [60, -64]] }],
   },
   sketch: {
     places: [

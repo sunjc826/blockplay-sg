@@ -29,6 +29,7 @@ import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
 import { buildMarinaShells, shellObstacles } from './marina-esplanade-shells';
+import { buildMarinaShoppes, shoppesObstacles } from './marina-shoppes';
 import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
@@ -45,7 +46,9 @@ const AUTHORED_BAY = { minX: -80, maxX: 80, minZ: -90, maxZ: 50, surface: -0.4, 
 /** The straight roads, in authored units. West of the bay the rings gave way to the two curved streets in
  * marina-river.ts, so the inner ring is three sides and the outer ring stops at the south-west and north-east. */
 const AUTHORED_ROADS = [
-  { points: [{ x: -97, z: -112 }, { x: 103, z: -112 }, { x: 103, z: 94 }, { x: -103, z: 94 }] },
+  { points: [{ x: -97, z: -112 }, { x: 103, z: -112 }] },
+  // The east side of the ring made way for the Shoppes (marina-shoppes).
+  { points: [{ x: 103, z: 94 }, { x: -103, z: 94 }] },
   { points: [{ x: 103, z: -218 }, { x: 238, z: -218 }, { x: 238, z: 164 }, { x: -310, z: 164 }] },
   { points: [{ x: -103, z: 94 }, { x: -103, z: 164 }] },
   { points: [{ x: 103, z: 94 }, { x: 103, z: 164 }] },
@@ -140,10 +143,6 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     const mesh = box(middle.x, middle.y, middle.z, width, from.distanceTo(to), width, material, parent, true);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); return mesh;
   }
-  // Unique curved members (Shoppes roof arches, conservatory ribs) share one
-  // merged draw per material instead of one draw per tube.
-  const curved = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  const curvedMembers = (material: THREE.Material) => { const list = curved.get(material) ?? []; curved.set(material, list); return list; };
   // Curved steel authored after compaction, already in world metres.
   const curvedMembersWorld: THREE.BufferGeometry[] = [], forecourt = mat('#9c9d97');
   // Ground and the sand apron are laid round the basin rather than across it,
@@ -189,8 +188,6 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     box((from + 110) / 2, 0, z, 110 - from, 0.08, 15, road);
     for (let x = -100; x <= 100; x += 12) if (x > from) box(x, 0.06, z, 5, 0.03, 0.15, white);
   }
-  box(103, 0, -9, 15, 0.08, 206, road);
-  for (let z = -100; z < 90; z += 12) box(103, 0.06, z, 0.15, 0.03, 5, white);
   box(0, 0, (apron.z + 80) / 2, 185, 0.15, 80 - apron.z, sand);
   box(121, 0, 62, 32, 0.15, 24, sand);
   // Promenade paving, boardwalk and bay rails are laid after compaction, in
@@ -217,7 +214,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   // The two northern pairs made way for the Helix Bridge stairs on each shore.
   // The east row stands back from the bowl; the west row and the south benches follow its rim (marina-bay-edge).
-  for (let z = -28; z < 50; z += 26) palm(92, z);
+  // Three palms on the east promenade, clear of the two squares that open onto it.
+  for (const z of [-47, 3, 53]) palm(92, z);
   // Curved steel frames in south-palms.png replace the generic box pergola.
   for (const x of [-55, -40, -25]) {
     box(x, 3.2, 70, 0.24, 6.4, 0.24, pale, scene, true);
@@ -244,41 +242,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     }
   }
 
-  // Shoppes podium: low glazed frontage and a segmented barrel roof.
-  box(123, 4, -12, 20, 8, 134, glass, scene, true); collider(123, -12, 20, 134, 12);
-  for (let z = -76; z <= 52; z += 8) {
-    box(112.8, 4, z, 0.45, 8, 0.45, steel);
-    const archPoints: THREE.Vector3[] = [];
-    for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI; archPoints.push(new THREE.Vector3(123 + Math.cos(a) * 11, 8 + Math.sin(a) * 4, z)); }
-    curvedMembers(steel).push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPoints), 16, 0.18, 4, false));
-  }
-  const roofShape = new THREE.Shape(); roofShape.moveTo(-11, 0); roofShape.quadraticCurveTo(0, 8, 11, 0); roofShape.lineTo(-11, 0);
-  const roof = new THREE.Mesh(geo(new THREE.ExtrudeGeometry(roofShape, { depth: 134, bevelEnabled: false, curveSegments: 12 })), mat('#597887', { roughness: 0.4, metalness: 0.25 }));
-  roof.position.set(123, 8, -79); scene.add(roof);
-  // Bronze roof louvers, sail masts and suspension stays seen across the pond.
-  const bronze = mat('#a49a7d', { roughness: 0.5, metalness: 0.2 });
-  for (let a = 0.15; a < Math.PI; a += 0.22) box(123 + Math.cos(a) * 11, 8 + Math.sin(a) * 4 + 0.2, -12, 0.25, 0.18, 134, bronze);
-  for (const z of [-58, -20, 18]) {
-    const top = new THREE.Vector3(123, 23, z);
-    beam(new THREE.Vector3(123, 9, z), top, 0.3, pale);
-    for (const dx of [-10, 10]) for (const dz of [-12, 12]) beam(top, new THREE.Vector3(123 + dx, 10, z + dz), 0.08, pale);
-  }
-  for (let z = -73; z < 52; z += 5) {
-    box(112.6, 2.9, z, 0.14, 5.6, 0.15, pale);
-    box(112.55, 5.8, z, 0.18, 0.25, 4.9, bronze);
-  }
-  // Entrance canopy / blue fins / black-yellow bollards, on the plaza side.
-  box(122, 6.8, 62, 25, 0.35, 12, steel, scene, true);
-  for (const x of [112, 132]) { box(x, 3.4, 66, 0.6, 6.8, 0.6, pale, scene, true); collider(x, 66, 0.7, 0.7); }
-  for (let x = 112; x <= 132; x += 2) box(x, 6.95, 62, 0.16, 0.25, 12, pale);
-  const blueFin = mat('#385f9a');
-  for (let x = 114; x <= 132; x += 1.5) { box(x, 3.2, 55.25, 0.35, 6.4, 0.5, x % 3 === 0 ? pale : blueFin); }
+  // The Shoppes is built after compaction, in world metres (marina-shoppes).
   const bollardGeo = geo(new THREE.CylinderGeometry(0.2, 0.2, 1, 8));
-  for (const x of [113, 116, 130, 133]) {
-    const bollard = new THREE.Mesh(bollardGeo, steel); bollard.position.set(x, 0.5, 70); scene.add(bollard); collider(x, 70, 0.4, 0.4, 1);
-    box(x, 0.74, 70.21, 0.35, 0.25, 0.025, orange);
-    const stripe = box(x, 0.74, 70.23, 0.07, 0.29, 0.025, dark); stripe.rotation.z = -0.5;
-  }
   for (const x of [-70, -14, 42, 70]) { box(x, 0.35, 81, 11, 0.7, 2.6, cream); box(x, 0.9, 81, 10.5, 0.6, 2.1, hedge); collider(x, 81, 11, 2.6, 1.6); }
 
   // Three slender blue-glass towers. Curved/splayed lower legs are approximated
@@ -624,12 +589,6 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     box(fx + 12.8, 3, z - 2.3, 0.6, 6, 0.5, pale);
     box(fx + 16, 0.35, z, 1.5, 0.7, 4.5, cream); box(fx + 16, 1, z, 1.2, 0.9, 4.2, hedge); collider(fx + 16, z, 1.5, 4.5, 1.5);
   }
-  for (const [material, list] of curved) {
-    // Each member keeps its own flight and cover bounds (flight-obstacles.ts).
-    const bounds = list.map(g => { g.computeBoundingBox(); return g.boundingBox!.clone(); });
-    const merged = mergeGeometries(list); list.forEach(g => g.dispose());
-    if (merged) { const mesh = new THREE.Mesh(geo(merged), material); mesh.userData.flightBounds = bounds; scene.add(mesh); }
-  }
   // Compact the authored district before adding human-scale tactical cover and
   // dynamic actors. Scaling all three axes preserves the landmark silhouettes.
   // No parent transform is left on the scene: subsequently spawned actors, cars,
@@ -646,6 +605,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   obstacles.splice(0,1,...marinaWaterObstacleSet);
   obstacles.push(...campCover);
   { const built = buildMarinaShells(MARINA_ESPLANADE.concourse.y); scene.add(built.group); obstacles.push(...shellObstacles(MARINA_ESPLANADE.concourse.y)); qualityDetails.esplanadeSunshades = built.shades;
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+  { const built = buildMarinaShoppes(); scene.add(built.group); obstacles.push(...shoppesObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
   for (const house of MARINA_GLASSHOUSES) {
     const built = buildMarinaGlasshouse(house); scene.add(built.group); obstacles.push(...glasshouseObstacles(house)); qualityDetails.conservatoryGlazingSegments += built.bars;

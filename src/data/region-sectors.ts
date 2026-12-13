@@ -88,7 +88,7 @@ const HARBOURFRONT_SECTORS: readonly ZoneSector[] = [
 const MARINA_BAY_SECTORS: readonly ZoneSector[] = [
   { id: 'bayfront', name: 'Bayfront podium', cover: 'broken', lootWeight: 2.5, botWeight: 2,
     bounds: { minX: 20, maxX: 180, minZ: 20, maxZ: 110 },
-    anchors: [{ x: 45, z: 65 }, { x: 126, z: 65 }, { x: 172, z: 101 }, { x: 172, z: 29 }, { x: 86, z: 101 }] },
+    anchors: [{ x: 45, z: 65 }, { x: 124, z: 79 }, { x: 172, z: 101 }, { x: 172, z: 29 }, { x: 86, z: 101 }] },
   { id: 'city-skyline', name: 'Skyline frontage', cover: 'broken', lootWeight: 2, botWeight: 2,
     bounds: { minX: -180, maxX: -40, minZ: -40, maxZ: 70 },
     anchors: [{ x: -103, z: 15 }, { x: -70, z: 65 }, { x: -172, z: 61 }, { x: -172, z: -31 }, { x: -86, z: -31 }] },

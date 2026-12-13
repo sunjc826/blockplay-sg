@@ -97,7 +97,7 @@ export const SHAPE_FREEFORM_ZONES: Record<string, readonly FreeformZone[]> = {
   // Marina Bay, world metres after the district's compaction.
   'marina-bay': [
     { name: 'Marina Bay Sands towers and SkyPark', minX: 81, maxX: 106, minZ: -50, maxZ: 31 },
-    { name: 'Shoppes podium, barrel roof and fins', minX: 66, maxX: 81, minZ: -48, maxZ: 34 },
+    { name: 'Shoppes halls, shopfronts, street and canopy', minX: 57, maxX: 81, minZ: -41, maxZ: 52 },
     { name: 'ArtScience Museum', minX: 66, maxX: 96, minZ: -81, maxZ: -51 },
     { name: 'Helix Bridge', minX: -56, maxX: 56, minZ: -41, maxZ: -31 },
     { name: 'Esplanade shells', minX: -50, maxX: 20, minZ: -131, maxZ: -94 },

@@ -5,18 +5,20 @@ import { buildMarinaScene, MARINA_LANDMARKS, MARINA_MAP_ROADS, MARINA_SPAWN, MAR
 import { canOccupy, MARINA_BOUNDS, moveInMarina } from './marina-collision';
 import { MARINA_WEST_STREETS } from './marina-river';
 
-it('keeps spawn, collectibles and the full road loop clear for the car', () => {
+it('keeps spawn, collectibles and the roads round three sides of the bay clear for the car', () => {
   const world = buildMarinaScene();
   try {
     for (const point of [MARINA_SPAWN, ...MARINA_STAMPS]) expect(canOccupy(point.x, point.z, 1.35, world.obstacles), JSON.stringify(point)).toBe(true);
-    // Round the bay: the three straight sides, then back down Raffles Quay over Mouth Bridge.
+    // Round the bay on three sides: west along the north road, down Raffles Quay over Mouth Bridge, east along the
+    // south road and out by the link to the boulevard. The east side is the Shoppes, and no road.
     const quay = MARINA_WEST_STREETS.find(street => street.id === 'raffles-quay')!.path.map(([x, z]) => ({ x, z }));
-    let position = marinaPoint({ x: -103, z: 94 });
-    for (const next of [...[{ x: 103, z: 94 }, { x: 103, z: -112 }].map(marinaPoint), ...quay]) {
+    let position = marinaPoint({ x: 103, z: -112 });
+    for (const next of [marinaPoint({ x: -97, z: -112 }), ...quay, ...[{ x: 103, z: 94 }, { x: 103, z: 164 }].map(marinaPoint)]) {
       position = moveInMarina(position, next.x - position.x, next.z - position.z, 1.35, world.obstacles);
       expect(position.x).toBeCloseTo(next.x); expect(position.z).toBeCloseTo(next.z);
     }
-    expect(position.x).toBeCloseTo(marinaPoint({ x: -103, z: 94 }).x); expect(position.z).toBeCloseTo(marinaPoint({ x: -103, z: 94 }).z);
+    const blocked = moveInMarina(marinaPoint({ x: 103, z: 94 }), 0, -60, 1.35, world.obstacles);
+    expect(blocked.z).toBeGreaterThan(40);
   } finally { world.dispose(); }
 });
 

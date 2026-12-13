@@ -57,7 +57,7 @@ This remains an authored, compressed low-poly interpretation, not a surveyed rep
 ## Validation
 
 - Automated tests cover both road loops, every connector, car clearance at all nine stamps, map boundaries, expanded area, landmark proportions and geometry batching.
-- The original bay's road loop and spawn remain intact.
+- The original bay's spawn remains. Its road loop has since lost its west side to Raffles Quay and its east side to the Shoppes (`docs/MARINA-COMBAT.md`).
 - A collision-aware breadth-first traversal confirms all nine stamps are reachable from the spawn at car radius, not just clear at their endpoints.
 - Separate offline aerial and Bayfront-greenway camera renders were visually reviewed. The greenway has a clear walk/cycle corridor alongside its lamps, palms, benches, road markings and new road. The aerial confirms the old bay and outer circuit remain connected. Diagnostic images: `/tmp/marina-expansion-aerial.png` and `/tmp/marina-expansion-greenway.png` (local-only QA, not portable references). The direct aerial render reported 249 draw calls / 110,805 triangles with shadows disabled; this is not a production FPS benchmark.
 
