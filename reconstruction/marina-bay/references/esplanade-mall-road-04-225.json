@@ -1,0 +1,31 @@
+{
+  "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
+  "credential": "GOOGLE_MAPS_DEMO_API_KEY",
+  "sourceMetadata": "esplanade-mall-road-04.json",
+  "copyright": "© 2026 Google",
+  "sourceDate": "2026-03",
+  "pano_id": "Yc3sQQYU3_kPmybYNt7IKw",
+  "position": {
+    "lat": 1.2903398315143981,
+    "lng": 103.8565558892994
+  },
+  "pov": {
+    "heading": 225,
+    "pitch": 8,
+    "zoom": 0.9999999999999997
+  },
+  "zoom": 0.9999999999999997,
+  "description": "Singapore",
+  "width": 1280,
+  "height": 900,
+  "capturedAt": "2026-12-13T00:59:29.330Z",
+  "file": "reconstruction/marina-bay/references/esplanade-mall-road-04-225.png",
+  "fingerprint": "d9b2a65043b1d6ad79b63e37949ab528613913773a15b4073604df10448a049f",
+  "sha256": "9a5291b48b999307d665930409be9f04434a0c33ae63d2166b9506872f1f9122",
+  "bytes": 2176411,
+  "durationMs": 4311,
+  "staticApiRequests": 0,
+  "attribution": "Retained in screenshot",
+  "readinessCheck": "foreground-pov-repaint-v2",
+  "visualReview": "pending"
+}

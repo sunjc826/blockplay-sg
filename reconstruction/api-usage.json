@@ -4271,6 +4271,90 @@
       "kind": "maps-javascript-panorama-load",
       "location": "woodlands",
       "result": "HTTP 200"
+    },
+    {
+      "id": "61596f0a-7ce5-424a-9118-0020171815fa",
+      "date": "2026-12-13T00:59:23.648Z",
+      "kind": "maps-javascript-reference-selection",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "7eb9c5b2-5e17-452a-a1c1-cb06dbc4e296",
+      "date": "2026-12-13T00:59:24.247Z",
+      "kind": "maps-javascript-reference-selection",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "7cffd2db-3750-423f-9e6e-24afcbfae0cb",
+      "date": "2026-12-13T00:59:24.380Z",
+      "kind": "maps-javascript-reference-selection",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "22c2ddeb-0805-4d7c-b1fe-41d15b92496d",
+      "date": "2026-12-13T00:59:24.552Z",
+      "kind": "maps-javascript-reference-selection",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "cd7ce02a-a115-4479-8d8b-6554b455a751",
+      "date": "2026-12-13T00:59:25.020Z",
+      "kind": "browser-screenshot-esplanade-mall-road-04-225",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "ce070eb5-561c-4277-9c2d-9a80d19ea101",
+      "date": "2026-12-13T00:59:25.028Z",
+      "kind": "maps-javascript-panorama-load",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "3c876b20-626d-4d8e-9d30-ce5b7fd93667",
+      "date": "2026-12-13T00:59:29.333Z",
+      "kind": "browser-screenshot-esplanade-mall-bay-04-330",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "9ffa1f89-dfc5-4f2f-8bb5-4b828bd04ea3",
+      "date": "2026-12-13T00:59:29.335Z",
+      "kind": "maps-javascript-panorama-load",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "42c336c2-a905-4a55-a06e-b44e2d195b60",
+      "date": "2026-12-13T00:59:32.713Z",
+      "kind": "browser-screenshot-millenia-base-04-300",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "f9902763-3129-4237-a781-963bbe5200a0",
+      "date": "2026-12-13T00:59:32.715Z",
+      "kind": "maps-javascript-panorama-load",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "7c6eb4a7-233b-46d3-9bd3-f8590a3606b7",
+      "date": "2026-12-13T00:59:36.289Z",
+      "kind": "browser-screenshot-millenia-crown-04-355",
+      "location": "marina-bay",
+      "result": "HTTP 200"
+    },
+    {
+      "id": "d1dcd98a-7ce8-452b-b00c-3ebcc61536df",
+      "date": "2026-12-13T00:59:36.292Z",
+      "kind": "maps-javascript-panorama-load",
+      "location": "marina-bay",
+      "result": "HTTP 200"
     }
   ]
 }

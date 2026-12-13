@@ -1,0 +1,31 @@
+{
+  "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
+  "credential": "GOOGLE_MAPS_DEMO_API_KEY",
+  "sourceMetadata": "millenia-crown-04.json",
+  "copyright": "© 2026 Google",
+  "sourceDate": "2018-07",
+  "pano_id": "sUQMK_fEudhgVBNl48xD1A",
+  "position": {
+    "lat": 1.2898892337316241,
+    "lng": 103.86079373830779
+  },
+  "pov": {
+    "heading": 355,
+    "pitch": 25,
+    "zoom": 0.9999999999999997
+  },
+  "zoom": 0.9999999999999997,
+  "description": "Singapore",
+  "width": 1280,
+  "height": 900,
+  "capturedAt": "2026-12-13T00:59:39.782Z",
+  "file": "reconstruction/marina-bay/references/millenia-crown-04-355.png",
+  "fingerprint": "0e54efcef4bedc71efae53c6a19f7c6b4ff83625b820ab76c7e71a35982e7243",
+  "sha256": "9b172d4adb981ccf009443646389c6c112bc85d10a71d2ff773ec3593cac3de5",
+  "bytes": 1695507,
+  "durationMs": 3493,
+  "staticApiRequests": 0,
+  "attribution": "Retained in screenshot",
+  "readinessCheck": "foreground-pov-repaint-v2",
+  "visualReview": "pending"
+}

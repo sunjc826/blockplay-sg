@@ -1,0 +1,23 @@
+{
+  "status": "OK",
+  "pano_id": "40gs3CfrEkno_L84ij1w8w",
+  "location": {
+    "lat": 1.2925190571749365,
+    "lng": 103.86088583615337
+  },
+  "description": "Temasek Ave, Singapore",
+  "copyright": "© 2026 Google",
+  "date": "2024-06",
+  "requested": {
+    "lat": 1.2925,
+    "lng": 103.861
+  },
+  "selectedGoogle": true,
+  "selectionPolicy": {
+    "sources": [
+      "GOOGLE",
+      "OUTDOOR"
+    ],
+    "radiusMeters": 100
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "source": "Google Maps JavaScript Street View; owner-authorized browser reference",
+  "credential": "GOOGLE_MAPS_DEMO_API_KEY",
+  "sourceMetadata": "millenia-base-04.json",
+  "copyright": "© 2026 Google",
+  "sourceDate": "2024-06",
+  "pano_id": "40gs3CfrEkno_L84ij1w8w",
+  "position": {
+    "lat": 1.2925190571749365,
+    "lng": 103.86088583615337
+  },
+  "pov": {
+    "heading": 300,
+    "pitch": 20,
+    "zoom": 0.9999999999999997
+  },
+  "zoom": 0.9999999999999997,
+  "description": "Temasek Ave, Singapore",
+  "width": 1280,
+  "height": 900,
+  "capturedAt": "2026-12-13T00:59:36.281Z",
+  "file": "reconstruction/marina-bay/references/millenia-base-04-300.png",
+  "fingerprint": "7f83ecb407aff2fba5630bb0fc97ed9dce755975075d24e04fd75c4dbbdc83fb",
+  "sha256": "1b81adf41a836f2d59b601547b155105b45d36fe39dae6bba818b6209f5d59e9",
+  "bytes": 2216409,
+  "durationMs": 3568,
+  "staticApiRequests": 0,
+  "attribution": "Retained in screenshot",
+  "readinessCheck": "foreground-pov-repaint-v2",
+  "visualReview": "pending"
+}

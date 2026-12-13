@@ -1,0 +1,23 @@
+{
+  "status": "OK",
+  "pano_id": "Yc3sQQYU3_kPmybYNt7IKw",
+  "location": {
+    "lat": 1.2903398315143981,
+    "lng": 103.8565558892994
+  },
+  "description": "Singapore",
+  "copyright": "© 2026 Google",
+  "date": "2026-03",
+  "requested": {
+    "lat": 1.2903,
+    "lng": 103.8566
+  },
+  "selectedGoogle": true,
+  "selectionPolicy": {
+    "sources": [
+      "GOOGLE",
+      "OUTDOOR"
+    ],
+    "radiusMeters": 100
+  }
+}
