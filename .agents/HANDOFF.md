@@ -20236,3 +20236,19 @@ wall beds, the roof troughs and the SkyPark's planters, and lean out of all five
 four blob trees are tembusu. Each site hands the scene its positions (`gardenTrunkPlanting`, `flowerDomeTrees`,
 `skyparkPlanterPlants`) and `marina-scene.ts` plants them, so everything shares one kit and one batch. Wall-bed plants
 stay under head height. Still the old kind: `stageTree`. Checked by tests and daytime headless renders.
+
+## 2026-12-14: Marina Bay frame rate at the range, measured; a first trim
+
+The owner reported drops and hitches on the south side, even in training. Measured in real training mode on the
+VM's GPU with `scripts/profile-training-draws.mjs` (headless Chrome on Metal, standing at the range spawn, four
+headings): 1,000 to 1,500 draw calls and about 2 million triangles a frame, 45 to 49 fps at the two worst headings.
+What the experiments showed: triangles are not the cost here (dropping every draw over 20,000 triangles changed
+nothing); the number of small draws is (dropping about 250 of them, of any kind, holds 60); the sun's shadow pass
+is about 500 of the draws, and with shadows off the view holds 60. Landed: loose parts under 20 cm no longer cast
+a sun shadow (`fps-sun-shadows.ts`, every district), and Marina's small planting casts none. That is about 95 fewer
+draws and 18 per cent fewer triangles a frame, and it did not lift the worst headings here. Splitting plant batches
+by area was tried and backed out: it halves triangles but adds draws and breaks the batch-count guards. What is
+left, by size at the spawn: the range's parked vehicles (about 195 loose meshes, 72 casting), the practice dummies
+(7 meshes each, 5 casting, some two dozen across the district), the player's body (67 shadow casters), and about
+170 district-wide instanced batches that the shadow pass draws whole wherever the player stands. Frame rates on
+this VM are relative; nothing was measured on the owner's device.

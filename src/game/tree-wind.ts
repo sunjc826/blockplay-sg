@@ -108,7 +108,7 @@ const isCrownShape = (part: THREE.Mesh) => (part.userData.treePart as TreePart).
  *
  * A rounded crown shape is drawn as a mass of leaf sprays (leaf-cards.ts) the size of the shape. The shape
  * itself stays in the scene, undrawn, as what a line of sight or a round meets, so cover is as it was built;
- * the sprays are marked `coverApart`.
+ * the sprays are marked `coverApart`. A part marked `userData.noShadowCast` joins a batch that throws no shadow.
  */
 export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGeometry) => unknown, trackMaterial: (m: THREE.Material) => unknown) {
   const groups = new Map<string, THREE.Mesh[]>(), batches: THREE.InstancedMesh[] = [];
@@ -119,7 +119,7 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     if (!object.userData.treePart && isRounded(object) && (object.userData.leafShape || object.userData.driftGround !== undefined))
       treePart(object, object.position.x, object.position.y - object.scale.y, object.position.z, object.scale.y * 2, object.userData.leafShape ? .7 : 1);
     if (!object.userData.treePart) return;
-    const key = [object.parent!.id, object.geometry.id, object.material.id, object.castShadow, object.receiveShadow].join(':');
+    const key = [object.parent!.id, object.geometry.id, object.material.id, object.castShadow, object.receiveShadow, !!object.userData.noShadowCast].join(':');
     const group = groups.get(key) ?? []; group.push(object); groups.set(key, group);
   });
   const materials = new Map<THREE.Material, THREE.Material>(), leafy = new Map<THREE.Material, THREE.Material>(), hidden = new Map<THREE.Material, THREE.Material>(), uniforms = state(scene);
@@ -148,6 +148,7 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     for (const shadow of [mesh.customDepthMaterial, mesh.customDistanceMaterial]) { if (hasLeafCards(material)) cutLeafCards(shadow); patch(shadow, uniforms); trackMaterial(shadow); }
     mesh.computeBoundingBox(); mesh.computeBoundingSphere();
     mesh.boundingBox!.expandByScalar(padding); mesh.boundingSphere!.radius += padding;
+    if (first.userData.noShadowCast) { mesh.userData.noShadowCast = true; mesh.castShadow = false; }
     return mesh;
   };
   const inherit = (source: THREE.Material) => { const copy = source.clone(); copy.onBeforeCompile = source.onBeforeCompile; copy.customProgramCacheKey = source.customProgramCacheKey; return copy; };

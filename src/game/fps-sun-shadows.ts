@@ -18,6 +18,19 @@ const MAX_MAP = 4096;
 /** Smallest and largest shadow texture size the detail setting may ask for. */
 const MIN_MAP = 512;
 const RESCAN_SECONDS = 1;
+/**
+ * A loose part smaller than this (metres, radius) throws no sun shadow. The map has a texel every six
+ * centimetres at best, so a bolt, a finger or a mirror stalk leaves a speck at most, and each one is a draw
+ * of its own in the shadow pass; near a parked vehicle pool they were a quarter of that pass.
+ */
+const SMALLEST_CASTER = .2;
+const scale = new THREE.Vector3();
+function tiny(object: THREE.Mesh) {
+  if (object instanceof THREE.InstancedMesh || object instanceof THREE.SkinnedMesh) return false;
+  if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
+  object.updateWorldMatrix(true, false); scale.setFromMatrixScale(object.matrixWorld);
+  return object.geometry.boundingSphere!.radius * Math.max(scale.x, scale.y, scale.z) < SMALLEST_CASTER;
+}
 
 export function softwareRenderer(renderer: THREE.WebGLRenderer) {
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -60,6 +73,7 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
       flagged.add(object);
       if (object.userData.noShadowCast) { object.castShadow = false; return; }
       if (!shadowed(object)) return;
+      if (tiny(object as THREE.Mesh)) { object.castShadow = false; object.receiveShadow = true; return; }
       object.castShadow = true; object.receiveShadow = true; casters++;
       if (object instanceof THREE.InstancedMesh && !object.customDepthMaterial) object.customDepthMaterial = instancedDepth[object.instanceColor ? 1 : 0];
     });

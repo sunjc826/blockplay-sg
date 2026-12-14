@@ -785,6 +785,9 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // Capture actual foliage surfaces after compaction, before batching removes
   // the individual crowns/fronds. Trunks never emit leaves.
   captureFoliageDrift(scene, ['#5d8a3c', '#7e9c40', '#b19a45', '#8b6b3c', '#4f7d3d']);
+  // Small planting (gingers, heliconia, cycads) throws no sun shadow: several hundred plants a metre high were
+  // each drawn a second time into the shadow map for a shadow nobody reads.
+  scene.traverse(node => { const part = node.userData.treePart as { height: number } | undefined; if (part && part.height < 3) { node.userData.noShadowCast = true; node.castShadow = false; } });
   instances.push(...batchTrees(scene, geo, m => materials.push(m)));
   const batches = new Map<string, THREE.Mesh[]>();
   for (const child of [...scene.children]) {
