@@ -129,8 +129,44 @@ Departures from the drawing:
 - The old straight footpaths and the tan strip down the west side still
   stand, cut where a road crosses them. They go when the places they lead to
   are built.
-- Nothing else in the plan is built yet: no new blocks, no market, no
-  corridor. The small team fight is still the rectangle on the lawn.
+
+### Tanglin Halt market and the corridor
+
+The lawn west of Tanglin Halt Road is now a market. The old shop row is its
+north side, a market hall its east side and a second, two-storey row its west
+side, round a paved square. The hall is a tiled roof with a raised lantern on
+columns, open down both long sides, with a wide door in each gable: an open
+eating floor in its north third, then two rows of stalls with a counter to
+crouch behind, a tall partition between every pair and three aisles. The west
+row has a five-foot way under its upper floor. The rail corridor
+(`src/game/queenstown-corridor.ts`) runs on the slant from the west edge to
+the south edge as a gravel trail between two earth banks, with an old roofed
+railway halt on its east bank by the garden.
+
+The small team fight (`queenstown-green` in `district-team-arenas.ts`) is
+played here. It has no cover blocks of its own: the stalls, columns, walls and
+banks are the cover. One team starts on the lawn south of the west row, the
+other south of the hall; the three points are the hall's eating floor, the
+lane between the two rows, and the square. The rain tree that falls now stands
+in the square. The Green corridor stamp moved onto the trail by the halt.
+
+Departures from the drawing:
+
+- The corridor is not a cutting. The game's ground cannot go below zero: a
+  match snapshot with a soldier under zero is rejected. So the trail runs at
+  lawn level and the banks are raised beside it, which gives the same low,
+  sheltered way. The banks are left open at the square and at the halt.
+- The banks are gentle and a little lumpy, because the hillside is a four
+  metre grid and the corridor crosses it on the slant.
+- There are no steps from the square to the trail; the bank is open there.
+- The walk on to Dawson along the south side became Strathmore Avenue (see
+  "Bent roads").
+- The estate green south of the corridor is still plain lawn with a few
+  trees. Nothing was planted from the species kits.
+- Not built yet: the Crescent blocks and market, the Stirling short block
+  and shops, the church, the two short blocks by the playground, the town
+  centre, the stadium and pool, the linear park, the car park and the second
+  Dawson tower. The old straight footpaths still stand.
 
 ## Verification
 

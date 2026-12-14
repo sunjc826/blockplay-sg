@@ -5,7 +5,8 @@ import type { VerticalPlace } from './vertical-places';
 export const QUEENSTOWN_PATHS = [
   // Links from the outer sidewalks to the estate: deliberate junctions, not a
   // uniform paved grid. Existing roads supply the pedestrian crossings.
-  ...[-104, -4, 84].map(z => ({ x: -188, z, width: 75, depth: 3.2 })),
+  // The third of these ran where the market square's south side is now.
+  ...[-104, -4].map(z => ({ x: -188, z, width: 75, depth: 3.2 })),
   ...[-102, -6, 94].map(z => ({ x: 188, z, width: 75, depth: 3.2 })),
   { x: -139, z: -137, width: 80, depth: 3.2 },
   { x: -164, z: 145, width: 60, depth: 3.2 },

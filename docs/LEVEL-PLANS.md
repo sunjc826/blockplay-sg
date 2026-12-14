@@ -143,7 +143,13 @@ courts plan, as built", lists each stage and its departures.
 
 - **Built: the bent roads.** The two ring roads are gone; Commonwealth Avenue,
   Mei Ling Street and six roads that bend are in (`src/game/queenstown-roads.ts`).
-- **Not built yet:** everything else.
+- **Built: Tanglin Halt market and the rail corridor.** A market hall, a
+  second shop row and a square beside the old row, and the corridor as a
+  trail between two banks with an old halt. The small team fight is played
+  there, with the market as its cover.
+- **Not built yet:** the Crescent, Stirling and playground blocks, the church,
+  the town centre, the stadium and pool, the linear park, the car park and the
+  second Dawson tower.
 
 ## Smaller plans
 

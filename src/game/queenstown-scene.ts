@@ -17,6 +17,17 @@ import { QUEENSTOWN_HDB_BLOCKS, QUEENSTOWN_HOUSING_PLACES, HDB_CORE_OFFSET } fro
 import { QUEENSTOWN_HILLSIDE_PATHS, QUEENSTOWN_LANDSCAPE_PLACES, QUEENSTOWN_PATHS, QUEENSTOWN_SHADE_TREES, QUEENSTOWN_SHRUB_BEDS, queenstownTerrainHeight } from './queenstown-landscape';
 import { districtLook } from './district-look';
 import { QUEENSTOWN_ROADS, QUEENSTOWN_ROAD_MAP, onQueenstownRoad } from './queenstown-roads';
+import { QUEENSTOWN_CORRIDOR, queenstownCorridorAt } from './queenstown-corridor';
+
+/** The Tanglin Halt market, as built: where the small team fight is played (district-team-arenas.ts). */
+export const TANGLIN_HALT_MARKET = {
+  hall: { minX: -172, maxX: -152, minZ: 50, maxZ: 88 },
+  row: { minX: -246, maxX: -231.5, minZ: 40, maxZ: 66 },
+  square: { minX: -222, maxX: -176, minZ: 52, maxZ: 82 },
+} as const;
+/** Ground that planting keeps off: the market's buildings and the corridor's cutting. */
+const builtOver = (x: number, z: number, margin = 0) => onQueenstownRoad(x, z, margin + 2.4) || queenstownCorridorAt(x, z).distance < 11 + margin
+  || [TANGLIN_HALT_MARKET.hall, TANGLIN_HALT_MARKET.row].some(r => x > r.minX - 1.5 - margin && x < r.maxX + 1.5 + margin && z > r.minZ - 1.5 - margin && z < r.maxZ + 1.5 + margin);
 import { createStageKit, stageTree } from './stage-props';
 
 export const QUEENSTOWN_SPAWN = { x: -18, z: 83, yaw: -0.35 };
@@ -153,11 +164,11 @@ export function buildQueenstownScene() {
     if (road.pavement) for (const side of [-1, 1]) ribbon(road.line, side * (road.width / 2 + .4 + road.pavement / 2), road.pavement, .17, concrete, (x, z) => !onQueenstownRoad(x, z, road.pavement / 2 + .3, road.id), 2);
     ribbon(road.line, 0, .18, .1, white, (x, z, along) => along % 12 > 6 && along % 12 < 11 && !onQueenstownRoad(x, z, 0, road.id), 1);
   }
+  // The rail corridor's trail, between its two banks.
+  ribbon(QUEENSTOWN_CORRIDOR, 0, 4, .06, mat('#b9a98c'), undefined, 2);
   // Crosswalks under the viaduct, and the old straight footpaths, cut where a road now crosses them.
   for (const x of [-123, 118]) for (let z = 12; z <= 32; z += 3) box(x, 0.1, z, 5, 0.02, 1.5, white);
   for (const z of [-98, -10, 86]) for (let x = -131; x < 133; x += 2) if (!onQueenstownRoad(x, z, 3)) box(x, 0.05, z, 2, 0.12, 5, concrete);
-  const strip = mat('#c1ac8b');
-  for (let z = -132; z < 133; z += 2) if (!onQueenstownRoad(-157, z, 3)) box(-157, 0.06, z, 5, 0.13, 2, strip);
   // Cut the pedestrian links at carriageways; leave their asphalt visible.
   // Slightly raised edges read as pavement, not a second grass-coloured strip.
   for (const path of QUEENSTOWN_PATHS) {
@@ -165,7 +176,7 @@ export function buildQueenstownScene() {
     const count = Math.ceil(length / 2), run = length / count;
     for (let i = 0; i < count; i++) {
       const along = -length/2 + (i+.5)*run, x = path.x + (alongX ? along : 0), z = path.z + (alongX ? 0 : along);
-      if (onQueenstownRoad(x,z,1)) continue;
+      if (onQueenstownRoad(x,z,1) || queenstownCorridorAt(x,z).distance < 11) continue;
       box(x,.025,z,alongX ? run : path.width,.22,alongX ? path.depth : run,paving);
       for (const side of [-1,1]) box(x + (alongX ? 0 : side*(path.width/2-.08)),.12,z + (alongX ? side*(path.depth/2-.08) : 0),alongX ? run : .16,.08,alongX ? .16 : run,concrete);
     }
@@ -380,7 +391,7 @@ export function buildQueenstownScene() {
   let treeCount = 0;
   function tree(x: number, z: number, height = 7, mature = false, base = 0) {
     // Nothing is planted on a carriageway or its pavement.
-    if (onQueenstownRoad(x, z, 3.4)) return;
+    if (builtOver(x, z, 1)) return;
     treeCount++;
     const thickness = mature ? 1.6 : 1;
     const trunk=new THREE.Mesh(trunkGeo,wood);trunk.position.set(x,base+height/2,z);trunk.scale.set(thickness,height,thickness);trunk.castShadow=true;scene.add(trunk);treePart(trunk,x,base,z,height);solid(x,z,.8*thickness,.8*thickness,base+height);
@@ -405,7 +416,7 @@ export function buildQueenstownScene() {
   // green boxes. No movement collider: these beds conceal, but rounds pass.
   const shrubGeo = geo(new THREE.IcosahedronGeometry(1,1));
   for (const bed of QUEENSTOWN_SHRUB_BEDS) {
-    if (onQueenstownRoad(bed.x,bed.z,5.5)) continue;
+    if (builtOver(bed.x,bed.z,3.1)) continue;
     const horizontal = bed.width > bed.depth;
     for (let i = 0; i < 5; i++) {
       const offset = (i-2)*1.3;
@@ -421,7 +432,7 @@ export function buildQueenstownScene() {
   for (const [x,z,alongX] of [[-207,-9,1],[-180,-9,1],[-207,89,1],[-180,89,1],
     [168,-107,1],[204,-107,1],[168,-11,1],[204,-11,1],[166,99,1],[204,99,1],
     [-128,-98,0],[-128,-26,0],[-128,48,0],[-128,102,0],[129,-80,0],[129,-18,0],[129,48,0],[129,138,0]] as const) {
-    if (onQueenstownRoad(x,z,5.5)) continue;
+    if (builtOver(x,z,3.1)) continue;
     structure(x,.66,z,alongX ? 6 : .65,1.32,alongX ? .65 : 6,concrete);
     box(x,1.35,z,alongX ? 6.2 : .8,.08,alongX ? .8 : 6.2,cream);
   }
@@ -517,7 +528,60 @@ export function buildQueenstownScene() {
     box(x,1.6,51.6,4.6,3.2,0.15,rowFront);
   }
   sign('NEIGHBOURHOOD SHOPS',-197,3.9,51.85,33,1.1);
-  box(-197,0.09,69,44,0.15,21,paving);bench(-210,67);bench(-184,67);
+  // The market square: the old row on its north side, the hall on the east, a second row on the west, and the
+  // corridor's cutting along the south. The small team fight is played here.
+  const { hall, row, square } = TANGLIN_HALT_MARKET;
+  box((square.minX+square.maxX)/2,0.09,(square.minZ+square.maxZ)/2,square.maxX-square.minX,0.15,square.maxZ-square.minZ,paving);bench(-210,67);bench(-184,67);
+  // Market hall: a tiled roof with a raised lantern on two rows of columns, open down both long sides, a gable
+  // wall with a wide door at each end. The north third is an open eating floor; the rest is stalls.
+  const hallX=(hall.minX+hall.maxX)/2,hallZ=(hall.minZ+hall.maxZ)/2,hallLong=hall.maxZ-hall.minZ;
+  box(hallX,0.1,hallZ,hall.maxX-hall.minX+3,0.18,hallLong+3,concrete);
+  for (let z=hall.minZ+1;z<=hall.maxZ-.9;z+=6) for (const x of [hall.minX+.5,hall.maxX-.5]) { box(x,3.1,z,0.55,6.2,0.55,cream,scene,true); solid(x,z,0.65,0.65,6.2); }
+  for (const side of [-1,1]) { const roof=box(hallX+side*5.6,6.75,hallZ,11.8,0.3,hallLong+2.4,red,scene,true); roof.rotation.z=-side*0.15; }
+  // A pale boarded ceiling under the tiles, so the hall is not a dark cave from inside.
+  for (const side of [-1,1]) { const ceiling=box(hallX+side*5.6,6.52,hallZ,11.4,0.1,hallLong,cream); ceiling.rotation.z=-side*0.15; }
+  for (const side of [-1,1]) for (let z=hall.minZ+4;z<hall.maxZ-3;z+=6) box(hallX+side*2.8,8,z,0.25,1.4,0.25,cream);
+  for (const side of [-1,1]) { const top=box(hallX+side*1.7,8.9,hallZ,3.8,0.22,hallLong-4,red,scene,true); top.rotation.z=-side*0.2; }
+  for (const side of [-1,1]) for (const y of [7.7,8.0,8.3]) box(hallX+side*2.8,y,hallZ,0.08,0.14,hallLong-6,wood);
+  for (const z of [hall.minZ+.3,hall.maxZ-.3]) {
+    for (const side of [-1,1]) structure(hallX+side*6.75,3.1,z,6.5,6.2,0.4,cream);
+    box(hallX,5.3,z,7,1.8,0.4,cream,scene,true);
+  }
+  sign('TANGLIN HALT MARKET',hallX,5.3,hall.maxZ-.06,6.6,1.1);
+  sign('TANGLIN HALT MARKET',hallX,5.3,hall.minZ+.06,6.6,1.1).rotation.y=Math.PI;
+  // Stalls in two rows, back to the outer aisles: a counter to crouch behind, a tall partition between every pair,
+  // and a board over each. The middle aisle and both side aisles run the length of the hall.
+  const stallBoard = teal.clone(); stallBoard.userData.nightShopWindow = ['driedGoods', 'provisionShop', 'kopitiam', 'bakery']; materials.push(stallBoard);
+  for (const side of [-1,1]) for (let n=0;n<4;n++) {
+    const z=hall.minZ+16.5+n*5.8,x=hallX+side*5.2;
+    structure(x,0.53,z,2.4,1.06,4.2,n%2?teal:coral); box(x,1.1,z,2.6,0.08,4.4,white);
+    if (n%2===0) structure(x+side*.2,1.3,z+2.9,2.8,2.6,0.22,cream);
+    for (const dz of [-1.9,1.9]) box(x+side*1.1,2.2,z+dz,0.1,2.3,0.1,dark);
+    box(x+side*1.1,3.5,z,0.12,0.7,4.2,stallBoard);
+    for (const dz of [-1,0.3,1.3]) box(x,1.3,z+dz,0.7,0.34,0.7,n%2?orange:yellow);
+  }
+  // Round tables on the eating floor, kept to the corners so the middle is clear.
+  const tableGeo=geo(new THREE.CylinderGeometry(0.75,0.75,0.08,12));
+  for (const [x,z] of [[hall.minX+3,hall.minZ+3],[hall.maxX-3,hall.minZ+3],[hall.minX+3,hall.minZ+11.2],[hall.maxX-3,hall.minZ+11.2]] as const) {
+    const top=new THREE.Mesh(tableGeo,white);top.position.set(x,0.8,z);top.castShadow=true;scene.add(top);box(x,0.4,z,0.14,0.8,0.14,dark);solid(x,z,1.4,1.4,0.85);
+    for (const [dx,dz] of [[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]]) box(x+dx,0.24,z+dz,0.4,0.48,0.4,orange);
+  }
+  // West row: two storeys of shops behind a five-foot way.
+  const rowZ=(row.minZ+row.maxZ)/2,rowLong=row.maxZ-row.minZ;
+  structure(row.minX+5,3.7,rowZ,10,7.4,rowLong,cream);
+  for (const side of [-1,1]) { const roof=box(row.minX+5+side*2.7,7.75,rowZ,5.8,0.24,rowLong+1.2,red,scene,true); roof.rotation.z=-side*0.16; }
+  box(row.maxX-2.2,3.45,rowZ,4.6,0.22,rowLong,cream,scene,true); box(row.maxX-2.2,0.1,rowZ,4.6,0.16,rowLong,paving);
+  const westFront = teal.clone(); westFront.userData.nightShopWindow = ['clinic', 'salon', 'tuition', 'provisionShop', 'kopitiam']; materials.push(westFront);
+  for (let z=row.minZ+0.4;z<=row.maxZ;z+=5.04) { box(row.maxX-.3,1.7,z,0.4,3.4,0.4,cream,scene,true); solid(row.maxX-.3,z,0.5,0.5,3.4); }
+  for (let z=row.minZ+2.9;z<row.maxZ;z+=5.04) {
+    box(row.minX+10.08,1.6,z,0.15,3.2,4.2,westFront); box(row.minX+10.08,5.5,z,0.15,1.8,3.2,glass);
+    for (const dz of [-1.1,0,1.1]) box(row.minX+10.2,5.5,z+dz,0.12,1.9,0.12,white);
+  }
+  // The old halt: a roofed platform on the cutting's east bank, where the trains once stopped.
+  box(-124.5,0.1,134,4,0.18,16,paving);
+  for (const z of [127.5,134,140.5]) for (const x of [-126,-123]) { box(x,1.5,z,0.2,3,0.2,dark); solid(x,z,0.3,0.3,3); }
+  for (const side of [-1,1]) { const roof=box(-124.5+side*1.25,3.25,134,2.9,0.16,16.6,red,scene,true); roof.rotation.z=-side*0.2; }
+  sign('TANGLIN HALT',-124.5,2.5,142.4,3.4,0.8); bench(-123.7,131); bench(-123.7,137);
   // Southern garden loop, community exercise posts and shaded outdoor seating.
   box(-93,0.08,149,60,0.15,37,paving); shelter(-96,137,48);
   for (const x of [-115,-95,-75]) { bench(x,145); tree(x,164,7); }
@@ -626,8 +690,8 @@ export function buildQueenstownScene() {
     batch.forEach((item, i) => { item.updateMatrix(); mesh.setMatrixAt(i, item.matrix); scene.remove(item); });
     mesh.computeBoundingSphere(); scene.add(mesh); instances.push(mesh);
   }
-  // Levolution (docs/LEVOLUTION.md): a rain tree on the estate green comes down east across the middle, between the two teams.
-  stageTree(createStageKit({ scene, obstacles, geometries, materials }), 'green-tree', -180, 58, Math.PI / 2, 13);
+  // Levolution (docs/LEVOLUTION.md): a rain tree in the market square comes down east across it, between the shop row and the cutting.
+  stageTree(createStageKit({ scene, obstacles, geometries, materials }), 'green-tree', -212, 78, Math.PI / 2, 13);
   const world = withVerticalPlaces({ scene, obstacles, car, stamps,
     animate(time: number) { animateTrees(scene, time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.7; stamp.position.y = queenstownTerrainHeight(stamp.position.x,stamp.position.z) + 2.2 + Math.sin(time * 2 + i) * 0.2; }); },
     dispose() { raycastDisposers.forEach(dispose=>dispose()); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose()); sun.shadow.dispose(); terrain.dispose(); },

@@ -20291,3 +20291,16 @@ quiet change. Not done: the sky's own light is not bounced, glass and foliage bo
 adds its own ground bounce to walls, and no other district has it. Checked by unit tests and by renders with it on
 and off on the VM's GPU (headless Chrome on Metal, morning and afternoon); its cost per frame was not measured, and
 nothing was looked at on a phone. `docs/PROJECT-GUIDE.md`, "Baked bounce light".
+
+## 2026-12-14: Queenstown build, stage 2: Tanglin Halt market, the corridor and the team fight
+
+Built in `queenstown-scene.ts` (`TANGLIN_HALT_MARKET`): the market hall, the west row, the square, the old halt, and
+the rail corridor (`queenstown-corridor.ts`) as a trail between two raised banks. It is not dug: arena snapshots reject
+a soldier below y 0, so nothing in a district can go under zero. The `queenstown-green` arena keeps its id (levolution
+binds to it) and is now "Tanglin Halt market" with `cover: []`; its sites are `market-hall`, `west-row` and
+`market-square`. The `green-tree` stage tree, the Green corridor stamp and the `green-corridor` sector's anchors moved.
+A control site needs a 4.5 m clear circle and a clear point 7 m either side in x, and must sit about 15 m from the
+banks, because the 4 m terrain grid carries a bank's height one cell past its foot. Departures are in
+`docs/QUEENSTOWN-LANDSCAPE.md`. Still to build: the Crescent and Stirling blocks, the church, the town centre, and the
+east side. Looked at in headless Chrome on a software renderer; the fight was run by the bot test, not played.
+

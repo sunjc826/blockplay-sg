@@ -56,13 +56,14 @@ export const DISTRICT_TEAM_ARENAS = [
   {
     id:"queenstown-green",
     region:"queenstown",
-    name:"Queenstown · Estate green",
-    description:"Low estate walls break up the lawn. Use the tower-side flank to turn a defended crossing.",
-    bounds:{"minX":-225,"maxX":-145,"minZ":-5,"maxZ":102},
-    spawns:{"alpha":[{"x":-218,"z":27},{"x":-184,"z":11},{"x":-178,"z":11},{"x":-172,"z":11},{"x":-166,"z":11},{"x":-154,"z":11}],"bravo":[{"x":-218,"z":95},{"x":-204,"z":95},{"x":-192,"z":95},{"x":-178,"z":95},{"x":-166,"z":95},{"x":-154,"z":95}]},
-    patrols:[{"x":-186,"z":33},{"x":-202,"z":17},{"x":-168,"z":77},{"x":-193,"z":33},{"x":-179,"z":33},{"x":-209,"z":17},{"x":-195,"z":17},{"x":-175,"z":77},{"x":-161,"z":77}],
-    cover:[{"x":-156,"z":84,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":-186,"z":33,"y":0,"id":"estate-crossing","name":"Estate crossing","radius":4},{"x":-202,"z":17,"y":0,"id":"north-wall","name":"North wall","radius":4},{"x":-168,"z":77,"y":0,"id":"south-green","name":"South green","radius":4}],
+    name:"Queenstown · Tanglin Halt market",
+    description:"A market hall, two shop rows and the old railway line between its banks. Hold the stalls, or go round by the low way.",
+    bounds:{"minX":-250,"maxX":-146,"minZ":36,"maxZ":122},
+    spawns:{"alpha":[{"x":-248,"z":69.5},{"x":-243,"z":70.5},{"x":-238,"z":69.5},{"x":-233,"z":70.5},{"x":-236,"z":73.5},{"x":-240,"z":73}],"bravo":[{"x":-170,"z":92},{"x":-164,"z":92},{"x":-158,"z":93},{"x":-152,"z":93},{"x":-168,"z":95.5},{"x":-156,"z":95.5}]},
+    patrols:[{"x":-192,"z":74},{"x":-162,"z":57},{"x":-225,"z":58},{"x":-214,"z":110},{"x":-196,"z":72},{"x":-210,"z":80},{"x":-162,"z":69},{"x":-162,"z":84},{"x":-228,"z":72},{"x":-190,"z":96}],
+    // Its cover is the market itself (queenstown-scene.ts): stalls, columns, the rows' walls and the cutting's banks.
+    cover:[],
+    sites:[{"x":-162,"z":56,"y":0,"id":"market-hall","name":"Market hall","radius":4},{"x":-192,"z":74,"y":0,"id":"market-square","name":"Market square","radius":4},{"x":-225,"z":58,"y":0,"id":"west-row","name":"West row","radius":4}],
   },
   {
     id:"kampong-courts",

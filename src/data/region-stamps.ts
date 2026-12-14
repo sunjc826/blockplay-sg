@@ -24,7 +24,7 @@ export const QUEENSTOWN_STAMPS = [
   { name: 'Void deck', x: -73, z: -44 },
   { name: 'Community court', x: 85, z: -40 },
   { name: 'Library garden', x: 34, z: -88 },
-  { name: 'Green corridor', x: -157, z: 65 },
+  { name: 'Green corridor', x: -138, z: 134 },
   { name: 'Commonwealth gardens', x: -193, z: -135 },
   { name: 'Dawson courtyard', x: 182, z: 139 },
   { name: 'Neighbourhood gateway', x: 0, z: -162 },

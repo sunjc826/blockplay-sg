@@ -1,6 +1,7 @@
 import { QUEENSTOWN_DECK_FOOTPRINTS, onQueenstownDeck } from './queenstown-housing-layout';
 import * as THREE from 'three';
 import { queenstownRoadEdge } from './queenstown-roads';
+import { queenstownCuttingBank } from './queenstown-corridor';
 import { accelerateTerrainRaycast } from './terrain-raycast';
 
 /** Relative game levels informed by Queenstown's hillside estates, not surveyed RLs. */
@@ -44,6 +45,8 @@ function authoredHeight(x: number, z: number) {
   const contained=QUEENSTOWN_TERRACES.find(p=>Math.abs(x-p.x)<=p.width/2 && Math.abs(z-p.z)<=p.depth/2);
   if(contained) return contained.y;
   if(queenstownRoadEdge(x,z)<=QUEENSTOWN_ROAD_GRADE)return street;
+  // The rail corridor's banks, on the flat south-west lawn clear of every pad.
+  const bank=queenstownCuttingBank(x,z);if(bank>0)return street+bank;
   for (const pad of QUEENSTOWN_TERRACES) {
     const distance = Math.max(0, Math.abs(x-pad.x)-pad.width/2, Math.abs(z-pad.z)-pad.depth/2);
     if (distance >= 10) continue;

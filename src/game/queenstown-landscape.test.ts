@@ -77,7 +77,7 @@ it('keeps roads continuous with drivable gradients and grounds the car uphill an
 });
 
 it('keeps foliage as visual cover above the local terrain datum',()=>{
-  const cover=createSceneCover(world.scene),x=-196,z=79.5,base=queenstownTerrainHeight(x,z),direction={x:0,y:0,z:1};
+  const cover=createSceneCover(world.scene),x=68,z=54,base=queenstownTerrainHeight(x,z),direction={x:0,y:0,z:1};
   expect(cover.sightDistance({x,y:base+1.15,z},direction,10)).toBeLessThan(10);
   expect(cover.distance({x,y:base+1.15,z},direction,10)).toBe(10);
 });
