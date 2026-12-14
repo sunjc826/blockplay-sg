@@ -272,7 +272,12 @@ from the sketch: the mosque and Sri Mariamman sit either side of Pagoda
 Street where it meets South Bridge Road, the tooth temple is at the south end
 past Sago Street, and Hong Lim Park is between the two big roads with a new
 China Square in the north-east corner. Its ground thread is
-`chinatown-lanes-2-ground`. Its sketch
+`chinatown-lanes-2-ground`. The owner agreed the ground plan in conversation
+on 2026-12-14, not on the board. The massing is the ground plan stood up: the
+rows are three storeys, and the tall things are People's Park Complex on the
+west, a slab of flats over Hong Lim market on the north, the tooth temple at
+the south end and Sri Mariamman's gate tower in the middle. It has been looked
+at from above only; its thread is `chinatown-lanes-3-massing`. Its sketch
 thread `chinatown-lanes-1-sketch` was posted to the board on 2026-12-14 with a
 badly formed map key, so it shows a false "level has changed" warning. Open
 `/debug?review=chinatown&show=plan&plan=lanes&level=ground`.

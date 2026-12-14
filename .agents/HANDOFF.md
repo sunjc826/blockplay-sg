@@ -20195,3 +20195,10 @@ centre, Tanglin Halt market, corridor). Limits: the cutting cannot be drawn (no 
 heights are ignored, the shops under the Stirling decks have not been checked against the void-deck furniture, nothing
 was measured for sightlines, and the massing has not been looked at. Thread `queenstown-courts-2-ground` posted. Nothing
 is built. Checked on the review map at desktop size only.
+
+## Chinatown ground plan agreed, massing posted (2026-12-14)
+
+- The owner agreed the `lanes` ground plan in conversation ("ground plan looks good"), not on the board, so the plan view still says the later levels are drawn ahead of a verdict.
+- Massing thread `chinatown-lanes-3-massing` is on the board. One block added for it: a slab of flats over Hong Lim market, so the north side has a tall marker. Seen from above only.
+- Asked about room for more fights: Smith Street has one Levolution event of the two allowed (the second belongs on its west side); a second small arena and an 8 v 8 box (Pagoda Street to Sago Street, Trengganu Street to short of South Bridge Road, about 175 by 150 m) fit once the plan is built. Nothing of that is drawn or built.
+- Next is the walk level, once the massing has a verdict.

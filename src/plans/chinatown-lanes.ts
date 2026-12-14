@@ -1,6 +1,7 @@
 /** Chinatown redrawn from the real city: the lanes run from New Bridge Road to South Bridge Road, each lane ends at
  * its own temple or mosque, and a hill stands on the east side with Club Street curving over it. A proposal drawn
- * at the sketch and the ground plan; nothing here is built. The owner asked for the ground plan on 2026-12-14. Drawn from general
+ * at the sketch, the ground plan and the massing; nothing here is built. The owner asked for the ground plan on 2026-12-14
+ * and agreed it in conversation the same day ("ground plan looks good"), not on the board. Drawn from general
  * knowledge of the area, with no reference image captured. Pagoda Street, Smith Street, Chinatown Complex and
  * Kreta Ayer square are meant to stay as they stand. */
 import type { LevelPlan, PlanPoint } from '../game/level-plan';
@@ -11,7 +12,7 @@ export const CHINATOWN_LANES_PLAN: LevelPlan = {
   id: 'lanes', district: 'chinatown', drawn: '2026-12-14',
   title: 'Lanes between two big roads, and a hill on the east',
   summary: 'Today Chinatown is a grid of equal blocks inside a ring road, with shophouses only down the middle, three big buildings alone on lawns and empty blocks round the edge. This takes the ring road away and makes the two real roads the frame: New Bridge Road bows down the west side and South Bridge Road down the east. The lanes fill the ground between them and each one ends at its own temple. East of South Bridge Road the ground climbs to Ann Siang Hill, with Club Street curving over it. Pagoda Street, Smith Street, Chinatown Complex and Kreta Ayer square stay as they are.',
-  threads: { sketch: 'chinatown-lanes-1-sketch', ground: 'chinatown-lanes-2-ground' },
+  threads: { sketch: 'chinatown-lanes-1-sketch', ground: 'chinatown-lanes-2-ground', massing: 'chinatown-lanes-3-massing' },
   sketch: {
     places: [
       { id: 'peoples-park', name: 'People’s Park', at: [-214, -112], radius: 15, role: 'spawn', note: 'One team starts here. The yellow slab moves across New Bridge Road onto a podium of shops, and a footbridge crosses the road from the podium to the corner by Chinatown Complex, where the station entrance moves to.' },
@@ -118,6 +119,8 @@ export const CHINATOWN_LANES_PLAN: LevelPlan = {
       { id: 'station', name: 'Station', smooth: false, height: 4, outline: box(-158, -56, -144, -50) },
       // The north edge.
       { id: 'north-market', name: 'Hong Lim market', smooth: false, height: 12, outline: box(-140, -204, -74, -184) },
+      // The flats over the market: the one tall thing on the north side, so north does not read like west.
+      { id: 'north-slab', name: 'Hong Lim flats', smooth: false, base: 12, height: 52, outline: box(-136, -202, -84, -188) },
       { id: 'north-row', smooth: false, height: 11, outline: box(-58, -204, 9, -186) },
       { id: 'park-stage', name: 'Stage', smooth: false, height: 5, outline: box(64, -197, 90, -187) },
       { id: 'china-row-north', name: 'China Square', smooth: false, height: 11, outline: box(160, -204, 246, -186) },
