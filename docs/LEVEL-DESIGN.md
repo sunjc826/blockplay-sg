@@ -143,6 +143,20 @@ Added on 2026-12-13, after the Shoppes, the mall, the gardens and the west bank'
     eye level and the piece standing in the level; a change of look that also
     moves things may need both.
 
+## Small team fights
+
+Added on 2026-12-14. The owner said most of the small team fight maps are
+uninspired and look the same: a rectangle with walls the height of a person.
+Every arena in `district-team-arenas.ts` is built from the same slab of cover,
+head height, in three colours.
+
+33. **A small team fight is a piece of the place, not a rectangle with walls on
+    it.** It is fought through things that district has and no other does: a
+    market hall, a void deck, a cutting, a quay. Its cover is those buildings
+    and their furniture, at more than one height, and its edge follows them. An
+    existing arena is not a reason to leave a district's ground as it is; when
+    the ground is redrawn, the fight is redrawn with it.
+
 ## Where Marina Bay stands against these
 
 Written honestly, so the list above is not read as a claim.
@@ -169,3 +183,5 @@ Written honestly, so the list above is not read as a claim.
 - Principle 29 is met in the gardens, at the mall, in the Shoppes street and on the west bank. Legacy trees still
   stand elsewhere in Marina Bay: the rain trees by the boulevard east of the hotel, and the southern courts.
 - Principle 28 was applied to the west bank and the mall. The east side's lawns were never paved.
+- Principle 33 has not been applied anywhere. The Queenstown sketch is the first plan to draw a fight from its
+  place, and it is a sketch.

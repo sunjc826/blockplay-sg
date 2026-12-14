@@ -288,7 +288,10 @@ the straight green strip into the rail corridor, a trail in a cutting that
 crosses the map on the slant. It paves nothing new: the lawns and the estate
 green stay grass. The viaduct, the station and its train, the six blocks with
 their decks, stairs and furniture, the hillside terraces, the library, the four
-towers, the `queenstown-green` team arena and every stamp stay where they are.
+towers and every stamp stay where they are. The `queenstown-green` team arena
+does not: the owner said on 2026-12-14 that it is not worth keeping as it is,
+so the small team fight is redrawn in the Tanglin Halt market hall, the shop
+row and the cutting (LEVEL-DESIGN.md, principle 33).
 Sketch only, from general knowledge with no reference image captured; nothing
 is built. Its thread, `queenstown-courts-1-sketch`, was posted to the board on
 2026-12-14. Open

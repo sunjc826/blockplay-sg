@@ -20067,11 +20067,13 @@ tower, and the rail corridor as a trail in a cutting on the slant from the west 
 Commonwealth Crescent and Dawson; flags are the station, the town centre and Tanglin Halt market. Meant to stay: the
 viaduct, station and train (`RAIL_ROUTES.queenstown`, the `derailment` stage), the six blocks with
 `QUEENSTOWN_HOUSING_PLACES` and the void-deck furniture, the terraces in `queenstown-terrain.ts`, the library, market
-row and court, the four towers, all eight stamps, the `queenstown-green` arena and its falling rain tree, and the FPS
-start lane south of the station. Grass stays (principle 28); the plan adds buildings, not paving. A build would have to
+row and court, the four towers, all eight stamps, and the FPS
+start lane south of the station. The `queenstown-green` arena is not kept: the owner said on 2026-12-14 that most small
+team fight maps are samey rectangles with head-height walls and Queenstown's is not worth keeping, so the plan moves
+that fight into the Tanglin Halt market hall, shop row and the cutting (new principle 33 in `docs/LEVEL-DESIGN.md`).
+A build would redraw the arena's bounds, spawns, patrols, sites and the falling rain tree with it. Grass stays (principle 28); the plan adds buildings, not paving. A build would have to
 move the map roads and the terrain's `roadSegments`, the four checkpoints in `world-zones.ts` that sit on the ring
-road, the straight paths, tree rows and shrub beds in `queenstown-landscape.ts`, and the arena's west edge where the
-corridor passes. Not checked: whether a cutting fits the tested hillside, whether cars can still drive a loop, and
+road, the straight paths, tree rows and shrub beds in `queenstown-landscape.ts`, and the arena. Not checked: whether a cutting fits the tested hillside, whether cars can still drive a loop, and
 sightlines, which need a massing. Thread `queenstown-courts-1-sketch` was posted to the board on
 2026-12-14, after the owner said to post review threads without asking first (now the rule in `CLAUDE.md` and
 `docs/LEVEL-REVIEW.md`, "Writing a thread"). A hand-written thread file needs a `mapRevision` or `push` rejects it. Nothing is built. Drawn from general knowledge, no
