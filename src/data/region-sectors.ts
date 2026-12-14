@@ -165,7 +165,7 @@ const QUEENSTOWN_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: 0, z: 41 }, { x: -52, z: 81 }, { x: 52, z: 79 }, { x: -52, z: 9 }, { x: 52, z: 9 }] },
   { id: 'void-decks', name: 'Void decks', cover: 'open', lootWeight: 2, botWeight: 1.5,
     bounds: { minX: -130, maxX: -20, minZ: -90, maxZ: 0 },
-    anchors: [{ x: -73, z: -44 }, { x: -122, z: -81 }, { x: -122, z: -9 }, { x: -28, z: -81 }, { x: -28, z: -9 }] },
+    anchors: [{ x: -73, z: -44 }, { x: -119.5, z: -64 }, { x: -122, z: -9 }, { x: -28, z: -81 }, { x: -28, z: -9 }] },
   { id: 'community-court', name: 'Community court', cover: 'open', lootWeight: 1.5, botWeight: 1.5,
     bounds: { minX: 40, maxX: 150, minZ: -70, maxZ: 20 },
     anchors: [{ x: 85, z: -40 }, { x: 142, z: 11 }, { x: 48, z: 11 }, { x: 142, z: -61 }, { x: 96, z: 5 }] },
@@ -184,7 +184,7 @@ const QUEENSTOWN_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: 182, z: 139 }, { x: 140, z: 116 }, { x: 242, z: 191 }, { x: 242, z: 89 }, { x: 128, z: 191 }] },
   { id: 'gateway', name: 'Neighbourhood gateway', cover: 'open', lootWeight: 1, tierBias: -1, botWeight: 1,
     bounds: { minX: -70, maxX: 70, minZ: -205, maxZ: -120 },
-    anchors: [{ x: 0, z: -162 }, { x: -62, z: -197 }, { x: 62, z: -197 }, { x: -60, z: -129 }, { x: 60, z: -129 }] },
+    anchors: [{ x: 0, z: -162 }, { x: -54, z: -198 }, { x: 62, z: -197 }, { x: -60, z: -129 }, { x: 60, z: -129 }] },
 ];
 
 /**

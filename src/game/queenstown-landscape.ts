@@ -31,6 +31,38 @@ export const QUEENSTOWN_HILLSIDE_PATHS = [
   { id: 'library-garden', width: 3.2, points: [[-4,-88],[-4,-81],[0,-76],[23,-76],[48,-85],[56,-104]] },
 ] as const;
 
+/** Strathmore car park: two open decks and a roof garden between the two Strathmore blocks, with a stair stack on
+ * each end so that nothing up there is a dead end. Authored, not a surveyed building. */
+const carParkStairs = (side: -1 | 1, x: number) => {
+  const id = side < 0 ? 'west' : 'east', inner = x + side * 1.9, outer = x + side * 5.5, face = x;
+  return {
+    floors: [
+      { id: `${id}-landing-1`, x: face + side * 3.7, z: 114.5, y: 3.2, width: 7.6, depth: 3, rails: false, supports: true },
+      { id: `${id}-landing-2`, x: face + side * 1.9, z: 101.5, y: 6.4, width: 4, depth: 3, rails: false, supports: true },
+      { id: `${id}-landing-2-turn`, x: face + side * 5.5, z: 101.5, y: 6.4, width: 3.6, depth: 3, rails: false, supports: true },
+      { id: `${id}-landing-3`, x: face + side * 3.7, z: 116.5, y: 9.6, width: 7.6, depth: 3, rails: false, supports: true },
+    ],
+    connections: [
+      { id: `${id}-flight-1`, from: { x: outer, y: 0, z: 126 }, to: { x: outer, y: 3.2, z: 116 }, width: 3, stairs: true, rails: true, color: '#b9b5a6' },
+      { id: `${id}-flight-2`, from: { x: inner, y: 3.2, z: 113 }, to: { x: inner, y: 6.4, z: 103 }, width: 3, stairs: true, rails: true, color: '#b9b5a6' },
+      { id: `${id}-flight-3`, from: { x: outer, y: 6.4, z: 103 }, to: { x: outer, y: 9.6, z: 115 }, width: 3, stairs: true, rails: true, color: '#b9b5a6' },
+    ],
+  };
+};
+export const QUEENSTOWN_CAR_PARK: VerticalPlace = {
+  id: 'queenstown-strathmore-car-park', name: 'Strathmore car park',
+  note: 'Authored multi-storey car park with a roof garden; relative game levels.',
+  floors: [
+    ...[3.2, 6.4, 9.6].map((y, i) => ({ id: i === 2 ? 'roof-garden' : `deck-${i + 1}`, x: 80, z: 114, y, width: 52, depth: 26, rails: false, supports: true, color: i === 2 ? '#8fa67a' : '#b6b5a7' })),
+    ...carParkStairs(-1, 54).floors, ...carParkStairs(1, 106).floors,
+  ],
+  connections: [...carParkStairs(-1, 54).connections, ...carParkStairs(1, 106).connections],
+  // Concrete barriers on the two decks and planters on the roof: staggered, so every one has a way round it.
+  fixtures: [3.2, 6.4, 9.6].flatMap((y, level) => [[64, 109], [80, 119], [96, 109], [72, 119], [88, 109]].map(([x, z], i) => level === 2
+    ? { x, y: y + .45, z: z + (i % 2 ? -1 : 1), width: 5, height: .9, depth: 2, color: '#6f8f5c', solid: true, supportsTop: true }
+    : { x, y: y + .55, z, width: i % 2 ? .5 : 7, height: 1.1, depth: i % 2 ? 7 : .5, color: '#a6a79f', solid: true, supportsTop: true })),
+};
+
 /** A direct stair shortcut connects the two residential forecourts. */
 export const QUEENSTOWN_LANDSCAPE_PLACES: VerticalPlace[] = [{
   id: 'queenstown-stirling-terrace-stairs', name: 'Stirling forecourt steps',

@@ -20304,3 +20304,13 @@ banks, because the 4 m terrain grid carries a bank's height one cell past its fo
 `docs/QUEENSTOWN-LANDSCAPE.md`. Still to build: the Crescent and Stirling blocks, the church, the town centre, and the
 east side. Looked at in headless Chrome on a software renderer; the fight was run by the bot test, not played.
 
+## 2026-12-14: Queenstown build, stage 3: the blocks, church, town centre and east side
+
+Everything else on the `courts` ground plan is built in `queenstown-scene.ts` (the block after "The courts plan"),
+with footprints in `QUEENSTOWN_COURT_BUILDINGS`, eight new pads at the end of `QUEENSTOWN_TERRACES`, and the car park
+as a vertical place (`QUEENSTOWN_CAR_PARK` in `queenstown-landscape.ts`). New trees use `createPlantKit`, rain trees
+only: a second species pushed the scene to 100 top-level draws and the tests cap it under 100. Two sector anchors
+moved out of new blocks. Departures are in `docs/QUEENSTOWN-LANDSCAPE.md`. Open: no shops under the Stirling decks, the
+old straight footpaths still stand, the grandstand tiers and the car park stairs have not been walked, and nobody has
+played any of it. All three stages were looked at in headless Chrome on a software renderer with shadows off.
+

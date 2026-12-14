@@ -14,8 +14,9 @@ import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { QUEENSTOWN_STAMPS } from '../data/region-stamps.ts';
 import type { Obstacle } from './queenstown-collision';
 import { QUEENSTOWN_HDB_BLOCKS, QUEENSTOWN_HOUSING_PLACES, HDB_CORE_OFFSET } from './queenstown-housing';
-import { QUEENSTOWN_HILLSIDE_PATHS, QUEENSTOWN_LANDSCAPE_PLACES, QUEENSTOWN_PATHS, QUEENSTOWN_SHADE_TREES, QUEENSTOWN_SHRUB_BEDS, queenstownTerrainHeight } from './queenstown-landscape';
+import { QUEENSTOWN_CAR_PARK, QUEENSTOWN_HILLSIDE_PATHS, QUEENSTOWN_LANDSCAPE_PLACES, QUEENSTOWN_PATHS, QUEENSTOWN_SHADE_TREES, QUEENSTOWN_SHRUB_BEDS, queenstownTerrainHeight } from './queenstown-landscape';
 import { districtLook } from './district-look';
+import { createPlantKit } from './plant-models';
 import { QUEENSTOWN_ROADS, QUEENSTOWN_ROAD_MAP, onQueenstownRoad } from './queenstown-roads';
 import { QUEENSTOWN_CORRIDOR, queenstownCorridorAt } from './queenstown-corridor';
 
@@ -25,9 +26,18 @@ export const TANGLIN_HALT_MARKET = {
   row: { minX: -246, maxX: -231.5, minZ: 40, maxZ: 66 },
   square: { minX: -222, maxX: -176, minZ: 52, maxZ: 82 },
 } as const;
-/** Ground that planting keeps off: the market's buildings and the corridor's cutting. */
+/** What the courts plan added besides the market, by footprint: `[minX, minZ, maxX, maxZ]`. */
+export const QUEENSTOWN_COURT_BUILDINGS = {
+  crescentNorth: [-138, -207, -62, -195], crescentWest: [-216, -114, -176, -100], crescentMarket: [-147, -166, -135, -140],
+  stirlingUpper: [-136, -92, -122, -70], stirlingLower: [-136, -58, -122, -36], church: [-208, -40, -184, -16],
+  shortWest: [-106, 42, -70, 56], shortEast: [-34, 44, -24, 68], hawker: [34, -82, 60, -56], cinema: [110, -76, 131, -34],
+  grandstand: [150, -186, 204, -172], pool: [216, -152, 248, -112], poolRooms: [216, -108, 248, -100],
+  carPark: [46, 100, 114, 128], secondTower: [151.5, 61, 176.5, 83],
+} as const;
+/** Ground that planting keeps off: the new buildings and the corridor's banks. */
 const builtOver = (x: number, z: number, margin = 0) => onQueenstownRoad(x, z, margin + 2.4) || queenstownCorridorAt(x, z).distance < 11 + margin
-  || [TANGLIN_HALT_MARKET.hall, TANGLIN_HALT_MARKET.row].some(r => x > r.minX - 1.5 - margin && x < r.maxX + 1.5 + margin && z > r.minZ - 1.5 - margin && z < r.maxZ + 1.5 + margin);
+  || [TANGLIN_HALT_MARKET.hall, TANGLIN_HALT_MARKET.row].some(r => x > r.minX - 1.5 - margin && x < r.maxX + 1.5 + margin && z > r.minZ - 1.5 - margin && z < r.maxZ + 1.5 + margin)
+  || Object.values(QUEENSTOWN_COURT_BUILDINGS).some(([x0, z0, x1, z1]) => x > x0 - 1.5 - margin && x < x1 + 1.5 + margin && z > z0 - 1.5 - margin && z < z1 + 1.5 + margin);
 import { createStageKit, stageTree } from './stage-props';
 
 export const QUEENSTOWN_SPAWN = { x: -18, z: 83, yaw: -0.35 };
@@ -36,7 +46,7 @@ export { QUEENSTOWN_STAMPS } from '../data/region-stamps.ts';
 
 /** Compressed heritage-inspired estate, not a surveyed model or exact present-day streets. */
 export const QUEENSTOWN_VERTICAL_ROUTES: VerticalRoute[] = [];
-export const QUEENSTOWN_VERTICAL_PLACES: VerticalPlace[] = [...QUEENSTOWN_HOUSING_PLACES, ...QUEENSTOWN_LANDSCAPE_PLACES];
+export const QUEENSTOWN_VERTICAL_PLACES: VerticalPlace[] = [...QUEENSTOWN_HOUSING_PLACES, QUEENSTOWN_CAR_PARK, ...QUEENSTOWN_LANDSCAPE_PLACES];
 
 export function buildQueenstownScene() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#bcd9e7');
@@ -442,6 +452,7 @@ export function buildQueenstownScene() {
   }
   for (const [x,z] of [[-112,-13],[-43,-13],[55,58],[110,58],[52,-87],[-160,92],[-160,-55]]) bench(x,z);
   for (const [x,z] of [[-120,42],[-100,42],[-78,42],[-57,42],[60,42],[80,42],[100,42],[120,42],[9,-88],[22,-88]]) {
+    if (builtOver(x,z,3)) continue;
     box(x, 0.3, z, 8, 0.6, 1.8, concrete); box(x, 0.8, z, 7.6, 0.7, 1.5, shrub); solid(x,z,8,1.8);
   }
   // Small estate playground and sheltered community pavilion in the western pocket.
@@ -471,7 +482,7 @@ export function buildQueenstownScene() {
   box(-3,1.2,92,0.18,2.4,0.18,dark); solid(-3,92,0.25,0.25);
   // Newer Dawson towers form solid buildings in the expanded district.
   // margaret-0/90 and library-270 inform white fins, gray recesses, planted podiums.
-  for (const [x,z,height] of [[-210,-75,90],[208,-75,105],[208,72,84],[95,-155,100]]) {
+  for (const [x,z,height] of [[-210,-75,90],[208,-75,105],[208,72,84],[95,-155,100],[164,72,84]]) {
     structure(x,height/2,z,25,height,22,white);
     for (let dx=-9;dx<=9;dx+=6) {
       box(x+dx,height/2,z+11.1,3.8,height-4,0.15,glass);
@@ -589,6 +600,95 @@ export function buildQueenstownScene() {
     box(x,1.3,155,0.16,2.6,0.16,blue); box(x+1.5,1.3,155,0.16,2.6,0.16,blue);
     box(x+0.75,2.6,155,1.7,0.12,0.12,yellow); solid(x+0.75,155,1.9,0.4);
   }
+  // ---- The courts plan (docs/QUEENSTOWN-LANDSCAPE.md): the blocks, halls and grounds it added. ----
+  const B = QUEENSTOWN_COURT_BUILDINGS;
+  const mid = (r: readonly number[]) => [(r[0]+r[2])/2, (r[1]+r[3])/2, r[2]-r[0], r[3]-r[1]] as const;
+  // A walk-up block of flats: a solid body, a band of windows to every floor on its two long faces, a parapet.
+  function flats(r: readonly number[], height: number, paint: THREE.Material) {
+    const [x,z,w,d] = mid(r), alongX = w >= d;
+    structure(x,height/2,z,w,height,d,paint); box(x,height+.2,z,w+.5,.4,d+.5,white,scene,true);
+    for (let y = 2.1; y < height - 1; y += 2.9) for (const side of [-1,1]) {
+      if (alongX) { box(x,y,z+side*(d/2+.06),w-2.4,1.3,.12,apartmentGlass); box(x,y-1,z+side*(d/2+.2),w,.16,.4,white); }
+      else { box(x+side*(w/2+.06),y,z,.12,1.3,d-2.4,apartmentGlass); box(x+side*(w/2+.2),y-1,z,.4,.16,d,white); }
+    }
+  }
+  flats(B.crescentNorth, 23, teal); flats(B.crescentWest, 20, coral);
+  flats(B.stirlingUpper, 12, teal); flats(B.stirlingLower, 12, coral);
+  flats(B.shortWest, 12, teal); flats(B.shortEast, 12, coral);
+  // Crescent market: a low open shed in the bend of the road.
+  { const [x,z,w,d] = mid(B.crescentMarket);
+    box(x,.1,z,w+2,.18,d+2,paving); structure(x-w/2+.4,1.6,z,.5,3.2,d,cream);
+    for (const dz of [-d/2+1,-d/6,d/6,d/2-1]) { box(x+w/2-.5,1.6,z+dz,.3,3.2,.3,dark); solid(x+w/2-.5,z+dz,.4,.4,3.2); }
+    const roof = box(x,3.6,z,w+1.6,.24,d+1.6,red,scene,true); roof.rotation.z = -.1;
+    for (const dz of [-8,-2.7,2.7,8]) structure(x-2.2,.53,z+dz,3,1.06,3.4,teal);
+    sign('CRESCENT MARKET',x+w/2+.9,4.2,z,9,.9).rotation.y = Math.PI/2; }
+  // The church: a walled yard, a hall, and one folded roof rising to the road like a tent.
+  { const [x,z] = mid(B.church);
+    box(-198,.1,-27,36,.16,38,paving);
+    structure(x,2.3,z,24,4.6,24,cream);
+    // Six pleats across the hall, their ridges running out over the road side, so the zigzag shows from the street.
+    for (let i = 0; i < 6; i++) for (const side of [-1,1]) {
+      const fold = box(x+1.5,5.5+i*.12,z-10+i*4+side*.95,29,.22,2.7,white,scene,true); fold.rotation.x = -side*.78;
+    }
+    box(x+12.1,1.7,z,.2,3.4,3,dark); for (const dz of [-8,-5,5,8]) box(x+12.1,2.5,z+dz,.2,3,.6,glass);
+    box(x+15,8.5,z-9,.4,17,.4,white,scene,true); box(x+15,14.5,z-9,.4,.4,4,white,scene,true); solid(x+15,z-9,.5,.5,17);
+    // The yard wall is low and broken: a gate on the road side, a gap at each back corner.
+    for (const [wx,wz,ww,wd] of [[-198,-45.6,24,.5],[-198,-8.4,24,.5],[-215.6,-27,.5,26],[-180.4,-38,.5,12],[-180.4,-16,.5,12]] as const) structure(wx,.7,wz,ww,1.4,wd,cream);
+    sign('CHURCH OF THE FOLDED ROOF',-180.1,2.3,-38,10,.8).rotation.y = Math.PI/2; }
+  // Hawker centre: a butterfly roof on columns, a wall of stalls along the back, fixed tables in rows.
+  { const [x,z,w,d] = mid(B.hawker);
+    box(x,.1,z,w+2,.18,d+2,concrete); structure(x,2,z-d/2+.5,w,4,1,cream);
+    for (const side of [-1,1]) { const roof = box(x,5.1+.6,z+side*(d/4),w+2,.28,d/2+1.2,stationBlue,scene,true); roof.rotation.x = side*.16; }
+    for (const dx of [-w/2+1,-w/6,w/6,w/2-1]) for (const dz of [-d/2+6,d/2-1]) { box(x+dx,2.6,z+dz,.5,5.2,.5,cream,scene,true); solid(x+dx,z+dz,.6,.6,5.2); }
+    for (let n = 0; n < 5; n++) { structure(x-w/2+3.2+n*5.1,.55,z-d/2+3,4.2,1.1,2,n%2?teal:coral); box(x-w/2+3.2+n*5.1,3,z-d/2+1.1,4.2,.8,.12,n%2?orange:yellow); }
+    for (const dx of [-8,0,8]) for (const dz of [1,6.5]) { structure(x+dx,.4,z+dz,3.2,.8,1.1,white); for (const side of [-1,1]) box(x+dx,.24,z+dz+side*1.1,3.2,.48,.5,orange); }
+    sign('QUEENSTOWN HAWKER CENTRE',x,4.3,z+d/2+.3,16,1); }
+  // Town square: paving between the hawker centre, the ball court and the market row.
+  box(50,.09,-37,32,.15,30,paving); bench(42,-30); bench(58,-30);
+  // The old cinema: a tall blank hall with a stepped front, a canopy on columns along the road and a fin sign.
+  { const [x,z,w,d] = mid(B.cinema);
+    structure(x,7,z,w,14,d,cream); structure(x,15,z+4,w-4,2,d-14,cream); box(x,16.1,z+4,w-3.4,.3,d-13.4,red,scene,true);
+    box(x+w/2+2.2,4,z,4.4,.3,d-6,coral,scene,true);
+    for (let dz = -d/2+5; dz <= d/2-5; dz += 6) { box(x+w/2+4,2,z+dz,.4,4,.4,dark); solid(x+w/2+4,z+dz,.5,.5,4); }
+    for (const dz of [-12,-4,4,12]) box(x+w/2+.08,2.1,z+dz,.12,2.6,3.4,dz%8?orange:teal);
+    structure(x+w/2+.6,11,z-d/2+3,1.2,12,1,red); sign('CINEMA',x+w/2+1.25,9,z-d/2+3,.9,8).rotation.y = Math.PI/2;
+    box(x-w/2-.08,6,z,.12,5,d-8,glass); }
+  // Stadium: a running track round the pitch, a grandstand of climbable tiers under a roof, four light masts.
+  { const [x,z,w] = mid(B.grandstand);
+    const track = Array.from({ length: 41 }, (_, i) => { const a = i/40*Math.PI*2; return [177+Math.cos(a)*27, -136+Math.sin(a)*21] as const; });
+    ribbon(track,0,5,.06,red,undefined,2); ribbon(track,0,.14,.14,white,undefined,2);
+    for (let tier = 0; tier < 6; tier++) structure(x,.3+tier*.3,z-tier*1.8+3.6,w,.6+tier*.6,1.8,tier%2?concrete:cream);
+    structure(x,3,z-7.6,w,6,1,cream);
+    for (let dx = -w/2+1; dx <= w/2; dx += (w-2)/6) { box(x+dx,3.4,z+5.6,.3,6.8,.3,dark); solid(x+dx,z+5.6,.4,.4,6.8); }
+    const roof = box(x,7,z-.6,w+2,.3,15,stationBlue,scene,true); roof.rotation.x = -.09;
+    sign('QUEENSTOWN STADIUM',x,5,z-8.14,22,1.4).rotation.y = Math.PI;
+    for (const [mx,mz] of [[146,-160],[208,-160],[146,-112],[208,-112]]) { box(mx,8,mz,.35,16,.35,dark); box(mx,16,mz,3,1.4,.4,white); solid(mx,mz,.5,.5,16); } }
+  // Swimming pool: a walled deck with the water in it, and a low changing block along the south side.
+  { const [x,z,w,d] = mid(B.pool), wall = 2.2;
+    box(x,.1,z,w,.18,d,paving); box(x,.3,z,w-12,.06,d-12,blue);
+    for (let lane = -2; lane <= 2; lane++) box(x+lane*3.4,.42,z,.14,.02,d-12,white);
+    for (const [wx,wz,ww,wd] of [[x,z-d/2,w,.5],[x+w/2,z,.5,d],[x-w/2,z-8,.5,d-16],[x-10,z+d/2,w-20,.5]] as const) structure(wx,wall/2,wz,ww,wall,wd,white);
+    const [rx,rz,rw,rd] = mid(B.poolRooms); structure(rx,2,rz,rw,4,rd,cream); box(rx,4.2,rz,rw+1,.3,rd+1,stationBlue,scene,true);
+    sign('SWIMMING COMPLEX',rx,2.8,rz+rd/2+.06,14,.9); }
+  // The car park's ground floor (its decks and stairs are QUEENSTOWN_CAR_PARK).
+  box(80,.08,114,52,.14,26,paving);
+  // The sky bridge between the two Dawson towers.
+  box(186,48,72,20,3.2,5,white,scene,true); box(186,48,72,19,1.6,5.2,glass);
+  // Linear park: one walk that winds between the east towers under big trees (species kit), with seats in its bends.
+  const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
+  const parkWalk = [[224,-110],[228,-96],[206,-58],[222,-36],[198,-8],[218,8]] as const, parkWalkSouth = [[206,38],[196,48],[188,58],[184,100]] as const;
+  for (const line of [parkWalk, parkWalkSouth]) ribbon(line.flatMap((p, i) => i ? [[(line[i-1][0]+p[0])/2,(line[i-1][1]+p[1])/2] as const, p] : [p]),0,3.4,.05,paving,undefined,3);
+  for (const [x,z,species,height] of [[236,-92,'rain-tree',13],[214,-48,'rain-tree',11],[232,-40,'rain-tree',14],[188,-22,'rain-tree',13],[226,-14,'rain-tree',11],[190,2,'rain-tree',10],[232,4,'rain-tree',13],
+    [192,40,'rain-tree',13],[224,44,'rain-tree',11],[182,70,'rain-tree',10],[176,-44,'rain-tree',12],[240,-66,'rain-tree',10]] as const) {
+    if (builtOver(x,z,1)) continue;
+    plants.place(species,scene,x,0,z,height); solid(x,z,.9,.9,height*.5);
+  }
+  for (const [x,z] of [[212,-50],[204,-10],[214,12],[192,52]]) bench(x,z);
+  // Big trees for the estate green and the stadium's edge, from the same kit.
+  for (const [x,z,species,height] of [[-232,128,'rain-tree',14],[-196,150,'rain-tree',11],[-170,176,'rain-tree',13],[-226,180,'rain-tree',11],[-186,124,'rain-tree',12],[140,-150,'rain-tree',10],[214,-170,'rain-tree',12]] as const) {
+    if (builtOver(x,z,1)) continue;
+    plants.place(species,scene,x,0,z,height); solid(x,z,.9,.9,height*.5);
+  }
   // Boundary planting and lamps preserve the full 14-unit outer road clearance.
   for (let x=-215;x<=215;x+=24) for (const z of [-202,202]) tree(x,z,7);
   for (let z=-166;z<=166;z+=24) for (const x of [-252,252]) tree(x,z,7.5);
@@ -696,6 +796,7 @@ export function buildQueenstownScene() {
     animate(time: number) { animateTrees(scene, time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.7; stamp.position.y = queenstownTerrainHeight(stamp.position.x,stamp.position.z) + 2.2 + Math.sin(time * 2 + i) * 0.2; }); },
     dispose() { raycastDisposers.forEach(dispose=>dispose()); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose()); sun.shadow.dispose(); terrain.dispose(); },
   }, QUEENSTOWN_HOUSING_PLACES);
+  withVerticalPlaces(world, [QUEENSTOWN_CAR_PARK]);
   withVerticalPlaces(world, QUEENSTOWN_LANDSCAPE_PLACES);
   // Terrain proximity uses the shared walk planes, never a hill's enclosing box.
   const landscapeRoot = scene.children.at(-1)!;

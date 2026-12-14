@@ -1,3 +1,4 @@
+import { QUEENSTOWN_COURT_BUILDINGS } from './queenstown-scene';
 import { MARINA_LAYOUT_SCALE } from './marina-layout';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -112,8 +113,9 @@ describe('street lamps', () => {
       for (let i = 0; i < object.count; i++) {
         object.getMatrixAt(i, matrix); matrix.premultiply(object.matrixWorld); center.setFromMatrixPosition(matrix);
         const block = QUEENSTOWN_HDB_BLOCKS.findIndex(b => Math.abs(center.x - b.x) < 40 && Math.abs(center.z - b.z) < 12);
-        expect(block).toBeGreaterThanOrEqual(0);
         expect(span.getX(i)).toBeLessThan(center.y); expect(span.getY(i)).toBeGreaterThan(center.y);
+        // A pane is on one of the six slab blocks, or on a walk-up block the courts plan added.
+        if (block < 0) { expect(Object.values(QUEENSTOWN_COURT_BUILDINGS).some(([x0, z0, x1, z1]) => center.x > x0 - 1 && center.x < x1 + 1 && center.z > z0 - 1 && center.z < z1 + 1), `pane at ${center.x},${center.z}`).toBe(true); continue; }
         counts[block]++;
       }
     });

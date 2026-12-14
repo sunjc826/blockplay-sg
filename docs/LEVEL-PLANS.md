@@ -147,9 +147,12 @@ courts plan, as built", lists each stage and its departures.
   second shop row and a square beside the old row, and the corridor as a
   trail between two banks with an old halt. The small team fight is played
   there, with the market as its cover.
-- **Not built yet:** the Crescent, Stirling and playground blocks, the church,
-  the town centre, the stadium and pool, the linear park, the car park and the
-  second Dawson tower.
+- **Built: the blocks, the church, the town centre and the east side.** The
+  Crescent, Stirling and playground blocks, the church with its folded roof,
+  the hawker centre, square and cinema, the stadium and pool, the linear park,
+  the car park and the second Dawson tower with its sky bridge.
+- **Not built:** shops under the Stirling decks. The old straight footpaths
+  have not been taken out.
 
 ## Smaller plans
 

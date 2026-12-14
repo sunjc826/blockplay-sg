@@ -22,6 +22,16 @@ export const QUEENSTOWN_TERRACES = [
   { id: 'home', x: -76, z: 77, width: 88, depth: 32, y: 0 },
   { id: 'hdb', x: 78, z: 76, width: 88, depth: 32, y: 0 },
   { id: 'dawson', x: 78, z: 151, width: 88, depth: 32, y: 0 },
+  // Level ground for what the courts plan added on the hill (docs/QUEENSTOWN-LANDSCAPE.md). Kept after the
+  // older pads: the first three are still the Stirling and Commonwealth terraces.
+  { id: 'crescent-west', x: -196, z: -107, width: 44, depth: 18, y: 7.9 },
+  { id: 'stirling-short-upper', x: -129, z: -81, width: 18, depth: 26, y: 6.4 },
+  { id: 'stirling-short-lower', x: -129, z: -47, width: 18, depth: 26, y: 3.6 },
+  { id: 'church-yard', x: -198, z: -27, width: 38, depth: 40, y: 2.2 },
+  { id: 'hawker-centre', x: 47, z: -69, width: 30, depth: 30, y: 3.1 },
+  { id: 'cinema', x: 120.5, z: -55, width: 25, depth: 46, y: 2.6 },
+  { id: 'grandstand', x: 177, z: -178, width: 60, depth: 18, y: 6.8 },
+  { id: 'pool', x: 232, z: -127, width: 36, depth: 58, y: 6.2 },
 ] as const;
 const profile = (n: number, points: readonly (readonly [number, number])[]) => {
   if (n <= points[0][0]) return points[0][1];

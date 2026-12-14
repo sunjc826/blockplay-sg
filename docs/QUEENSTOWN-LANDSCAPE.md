@@ -163,10 +163,47 @@ Departures from the drawing:
   "Bent roads").
 - The estate green south of the corridor is still plain lawn with a few
   trees. Nothing was planted from the species kits.
-- Not built yet: the Crescent blocks and market, the Stirling short block
-  and shops, the church, the two short blocks by the playground, the town
-  centre, the stadium and pool, the linear park, the car park and the second
-  Dawson tower. The old straight footpaths still stand.
+
+### The blocks, the church, the town centre and the east side
+
+The rest of the plan's buildings stand (`QUEENSTOWN_COURT_BUILDINGS` in
+`queenstown-scene.ts`), each hillside one on a level pad added to
+`QUEENSTOWN_TERRACES`:
+
+- Two blocks of flats and a small market shed round Commonwealth Crescent.
+- Two short blocks across the west end of the Stirling terraces.
+- The church: a walled yard, a hall, and a folded roof of six pleats whose
+  ends face the road.
+- Two short blocks closing the playground at Tanglin Halt.
+- The town centre: a hawker centre under a butterfly roof with a wall of
+  stalls and fixed tables, a paved square between it, the ball court and the
+  market row, and the old cinema east of the court with a canopy on columns
+  along Queen's Crescent.
+- The stadium: a running track, a grandstand of six tiers under a roof and
+  four light masts. The swimming pool: a walled deck with the water in it and
+  a changing block.
+- The linear park: a walk that winds between the two east towers under rain
+  trees from the species kit, with seats in its bends. More rain trees stand
+  on the estate green.
+- Strathmore car park (`QUEENSTOWN_CAR_PARK`): two open decks and a roof
+  garden with barriers and planters, and a stair stack at each end.
+- A second Dawson tower beside the first, joined by a sky bridge.
+
+Departures from the drawing:
+
+- The Stirling short block is two, one on each terrace, because the hill
+  drops three metres along its length.
+- There are no shops under the Stirling decks. The void-deck furniture stands
+  where they would go and was left alone.
+- The grandstand is straight, not curved, and its tiers are steps of solid
+  blocks: they have not been walked.
+- The pool is a blue surface on a deck, not water that can be swum in.
+- The cinema and the blocks of flats are solid. Nobody goes inside them.
+- The sky bridge is a look only: there is no way up to it.
+- Every new tree is a rain tree, to stay inside the district's draw budget.
+- The old straight footpaths still stand between the new places.
+- The car park has no cars in it, and its stairs and decks were checked by
+  the builder's own rules, not walked.
 
 ## Verification
 
