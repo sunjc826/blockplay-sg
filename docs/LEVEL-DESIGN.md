@@ -180,8 +180,10 @@ Written honestly, so the list above is not read as a claim.
   objected to how it was first posted. The basin plan and the two earlier small
   plans (the Esplanade, the conservatories) are still shown the old way.
 - Principle 27 was checked at desktop size only, not on a phone-sized page.
-- Principle 29 is met in the gardens, at the mall, in the Shoppes street and on the west bank. Legacy trees still
-  stand elsewhere in Marina Bay: the rain trees by the boulevard east of the hotel, and the southern courts.
+- Principle 29 is met for every standing tree in Marina Bay: the last two legacy rows, the rain trees east of the
+  hotel and the shade trees on the south road, were replanted from the kit on 2026-12-14, with the south road's
+  kerb planters. What is still the old kind: the tree that falls across the garden road (`stageTree`, one prop
+  shared by nine districts), and the small blob shrubs in the garden wall beds, on the Supertree trunks and on roofs.
 - Principle 28 was applied to the west bank and the mall. The east side's lawns were never paved.
 - Principle 33 has not been applied anywhere. The Queenstown sketch is the first plan to draw a fight from its
   place, and it is a sketch.

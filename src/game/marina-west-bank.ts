@@ -20,7 +20,7 @@ export interface WestBankKit {
   mat(color: string, extra?: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial;
   /** Hands a material to the scene to dispose of. */
   own(material: Mat): void;
-  crownGeo: THREE.BufferGeometry; water: Mat;
+  water: Mat;
   /** Plants a broadleaf tree of the scene's plant kit, `height` metres tall. It adds no collider. */
   plant(species: TreeKind, x: number, z: number, height: number): void;
   /** Plants a royal palm of the scene's own kit. */

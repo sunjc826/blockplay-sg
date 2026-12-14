@@ -1,5 +1,5 @@
 import { roundMetalBars } from './metal-bar';
-import { treePart, batchTrees, animateTrees } from './tree-wind';
+import { batchTrees, animateTrees } from './tree-wind';
 import { createPalmKit } from './palm-models';
 import { withMarinaInteriors } from './marina-interiors';
 import { filterThinDetail } from './thin-detail';
@@ -49,6 +49,8 @@ const AUTHORED_LANDMARKS = { towerHeight: 108, skyParkLength: 183.6, skyParkWidt
  * meet; the bed is what you see through it when looking down.
  */
 const AUTHORED_BAY = { minX: -80, maxX: 80, minZ: -90, maxZ: 50, surface: -0.4, bed: -3 };
+/** Shade trees on the south road's kerb, authored x at z 83.5. */
+const SOUTH_SHADE_TREES = [-77, -7, 63];
 /** The straight roads, in authored units. West of the bay the rings gave way to the two curved streets in
  * marina-river.ts, so the inner ring is three sides and the outer ring stops at the south-west and north-east. */
 const AUTHORED_ROADS = [
@@ -237,19 +239,12 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     const mesh = new THREE.Mesh(geo(new THREE.TubeGeometry(curve, 18, 0.13, 5, false)), steel); mesh.castShadow = true; scene.add(mesh);
   }
   // Dense red/green curb planting and broad shade trees from the entrance shots.
-  const redLeaf = mat('#8e4545'), limeLeaf = mat('#78994e');
   const shrubGeo = geo(new THREE.IcosahedronGeometry(1, 0));
   for (let x = -84; x <= 84; x += 7) {
-    const shrub = new THREE.Mesh(shrubGeo, x % 2 ? redLeaf : limeLeaf);
-    box(x,.2,82.5,5.6,.4,1.5,cream); collider(x,82.5,5.6,1.5,1.25);
-    shrub.position.set(x, 0.55, 82.5); shrub.scale.set(2.8, 0.7, 0.75); scene.add(shrub);
+    box(x,.2,82.5,5.6,.4,1.5,cream); collider(x,82.5,5.6,1.5,1.25); // planted after compaction
   }
-  for (const x of [-77, -7, 63]) {
-    treePart(box(x, 2.8, 83.5, 0.65, 5.6, 0.65, trunk, scene, true),x,0,83.5,6.3); collider(x, 83.5, 1, 1, 10);
-    for (let j = 0; j < 5; j++) {
-      const crown = new THREE.Mesh(shrubGeo, j % 2 ? leaf : hedge); crown.position.set(x + Math.cos(j * 2.4) * 1.8, 6.3 + j % 2, 83.5 + Math.sin(j * 2.4)); crown.scale.set(3.3, 2.3, 2.8); crown.castShadow = true; scene.add(crown); treePart(crown,x,0,83.5,6.3,1);
-    }
-  }
+  // The shade trees themselves are planted from the species kit after compaction; only their trunks collide.
+  for (const x of SOUTH_SHADE_TREES) collider(x, 83.5, 1, 1, 10);
 
   // The Shoppes is built after compaction, in world metres (marina-shoppes).
   const bollardGeo = geo(new THREE.CylinderGeometry(0.2, 0.2, 1, 8));
@@ -359,10 +354,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   for (const x of [230.2, 230.6]) box(x, 0.09, -14, 0.12, 0.025, 311, yellow);
   for (let z = -158; z <= 122; z += 28) {
     box(201, 0.35, z, 3, 0.7, 15, hedge);
-    for (let i = 0; i < 3; i++) {
-      const tree = new THREE.Mesh(shrubGeo, leaf); tree.position.set(258 + i * 2.4, 9 + i % 2 * 2, z + i * 1.6); tree.scale.set(7, 3.5, 6); tree.castShadow = true; scene.add(tree); treePart(tree,260,0,z,9,1);
-    }
-    treePart(box(260, 4.5, z, 0.8, 9, 0.8, trunk),260,0,z,9); collider(260, z, 1, 1);
+    collider(260, z, 1, 1); // a rain tree, planted from the species kit after compaction
   }
   box(221, 3, 42, 0.15, 6, 0.15, steel); collider(221, 42, 0.4, 0.4);
   box(221, 5.5, 42, 0.18, 2.5, 5, mat('#246d55'));
@@ -583,6 +575,13 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
   { for (const p of gardenPlants()) { if (p.kit === 'plant') plants.place(p.species as Parameters<typeof plants.place>[0], scene, p.x, -.08, p.z, p.height); else palms.place(p.species as Parameters<typeof palms.place>[0], scene, p.x, -.08, p.z, p.height); }
     for (const t of arcadeTrees()) plants.place('yellow-rain-tree', scene, t.x, 0, t.z, 8.5);
+    // The older rows, once box trunks under blobs: shade trees along the south road and the rain trees east of the hotel.
+    for (const x of SOUTH_SHADE_TREES) plants.place('tembusu', scene, x * S, 0, 83.5 * S, 8 + Math.abs(x % 3) * .5);
+    // Smaller beside the glasshouses, so no crown grows into their arches.
+    for (let z = -158; z <= 122; z += 28) plants.place('rain-tree', scene, 260 * S, 0, z * S, (z < -60 ? 8.5 : 10.5) + Math.abs(z % 3) * .5);
+    // The south road's kerb planters: heliconia and torch ginger by turns, where red and lime blobs lay.
+    for (let x = -84; x <= 84; x += 7) for (const dx of [-1.4, 1.4])
+      plants.place(x % 2 ? 'heliconia' : 'torch-ginger', scene, (x + dx) * S, .4 * S, 82.5 * S, 1.3 + Math.abs((x + dx) % 2) * .2);
     for (const p of shoppesPlanterPalms()) palms.place('sealing-wax', scene, p.x, p.base, p.z, p.height); }
   { const built = buildMarinaMuseum({ water }); scene.add(built.group); obstacles.push(...museumObstacles());
     built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
@@ -755,7 +754,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   });
 
   // The west bank: paved ground, the river, the curved streets and the city blocks (marina-river.ts).
-  buildMarinaWestBank({ scene, obstacles, box, geo, mat, crownGeo: shrubGeo, water,
+  buildMarinaWestBank({ scene, obstacles, box, geo, mat, water,
     plant: (species, x, z, height) => { plants.place(species, scene, x, 0, z, height); },
     palm: (x, z, height) => { palms.place('royal', scene, x, 0, z, height); obstacles.push({ minX: x - .3, maxX: x + .3, minZ: z - .3, maxZ: z + .3, maxY: height + .6 }); },
     own: material => { materials.push(material); },

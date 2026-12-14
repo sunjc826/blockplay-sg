@@ -86,7 +86,7 @@ const HARBOURFRONT_SECTORS: readonly ZoneSector[] = [
  * weight, the bay crossing and the promenades are what you cross to reach them.
  */
 const MARINA_BAY_SECTORS: readonly ZoneSector[] = [
-  { id: 'bayfront', name: 'Bayfront podium', cover: 'broken', lootWeight: 2.5, botWeight: 2,
+  { id: 'bayfront', name: 'Bayfront podium', cover: 'dense', lootWeight: 2.5, botWeight: 2,
     bounds: { minX: 20, maxX: 180, minZ: 20, maxZ: 110 },
     anchors: [{ x: 45, z: 65 }, { x: 124, z: 79 }, { x: 172, z: 101 }, { x: 172, z: 29 }, { x: 86, z: 101 }] },
   { id: 'city-skyline', name: 'Skyline frontage', cover: 'dense', lootWeight: 2, botWeight: 2,

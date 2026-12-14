@@ -20214,3 +20214,11 @@ a deploy. The game never reads a board plan. `docs/LEVEL-PLANS.md`, "Pushing a p
 not started: a walkable grey-box of a pushed plan in the review and debug pages only. Checked by unit tests of the
 data, the server and the page's fetch; the first live push was made after the change deployed (see the commit after
 this one if it says otherwise).
+
+## 2026-12-14: Marina Bay's last legacy trees replanted
+
+The owner asked for the remaining box-and-blob trees in Marina Bay to go. The rain trees east of the hotel and the
+shade trees on the south road are now kit species (`rain-tree`, `tembusu`), planted after compaction in
+`marina-scene.ts`; the south road's kerb planters hold heliconia and torch ginger where blobs lay. Trunk colliders
+are unchanged. Not touched: the falling tree on the garden road (`stageTree`, shared by nine districts) and the blob
+shrubs in the garden wall beds, on the Supertree trunks and on roofs. Checked by tests and daytime headless renders.
