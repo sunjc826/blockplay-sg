@@ -30,7 +30,8 @@ export const VIEW_SHADE = {
 /** Whether a mesh the ray struck is one the sun-shadow pass draws (see fps-sun-shadows and shadow-proxy). */
 export function throwsSunShadow(object: THREE.Object3D) {
   for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
-  if ((object as THREE.Mesh).castShadow) return true;
+  // A fixed batch casts through its map square's merged mesh (shadow-cells).
+  if ((object as THREE.Mesh).castShadow || object.userData.shadowCell) return true;
   if (!object.userData.noShadowCast || object.userData.fpsEffect) return false;
   // A vehicle's parts cast through a merged stand-in that raycasts ignore; the parts themselves answer for it.
   for (let node = object.parent; node; node = node.parent) if (node.children.some(child => child.userData.shadowProxy)) return true;

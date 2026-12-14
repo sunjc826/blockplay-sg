@@ -20349,3 +20349,29 @@ teal surface inside the red border again. `scripts/fixtures/district-layout.html
 planes and takes `eye:[x,z,towardX,towardZ]` for a standing view. Seen in software-rendered captures only; not played.
 Also worth knowing: on this VM four all-district tests (regions, street-props, world-night-lights, world-zones) run past
 the 5 s default timeout with or without this change; they pass in CI and pass here with a longer timeout.
+
+## 2026-12-15: shadow pass, elevated places and the water's reflection drawn in fewer calls; Ultra measured
+
+Carried on from the range trim, and measured Ultra for the first time at the owner's request. On this VM frame time
+follows the number of draw calls and almost nothing else: halving the resolution changes nothing, and a CPU profile
+shows the script waiting on the GPU process. About 950 draws is where 60 fps is lost here. Three changes, all districts:
+- `shadow-cells.ts`: instanced batches that stand still are folded into one shadow-only mesh per 48 m square, so the sun
+  shadow pass draws the squares it touches, not every batch. A batch joins after two looks unchanged and is taken back
+  out, for good, if it later moves, hides or changes its instances. Batches with their own depth material (trees) are
+  left alone. The squares are kept out of every other pass's draw list by two empty LODs either side of them; the
+  comment at the top of the file explains the order three works in. Marina Bay's shadow pass went from about 340 draws
+  to about 230.
+- `vertical-places.ts`: each elevated place is one batch with a colour per piece, not one batch per colour.
+- `water-reflections.ts`: things under 1.2 m thick (rails, posts, loose vehicle parts) and shadow stand-ins are left out
+  of the water's picture, and the shadow map is no longer drawn inside the reflection's render. That last one matters:
+  three draws a pending shadow map with whichever render comes first, so anything hidden for the reflection would also
+  have lost its shadow.
+Range spawn, 1600x900, draws and fps at the four headings. High: 1,149/1,018/831/859 at 50/50/60/60 before,
+976/897/748/734 at 56/50/60/60 now. Ultra: 1,923/1,732/1,356/1,372 at 32/32/36/39 before, 1,348/1,268/1,046/1,004 at
+36/35/40/42 now. Ultra is still far from 60 on this machine. What it adds over High: the water's reflection (about 250
+draws), the sight's reflection (about 100), and Ultra water (a second pass over the scene, two full-size copies, four
+caustic tiles). The gun and hands are about 50 draws and are drawn twice a frame in every district. Scene-kit's own
+batches are still split by colour; folding them as the elevated places were is the next lever, but window lights and
+roof detail read those materials. `scripts/profile-training-draws.mjs` grew `GFX=ultra|high|balanced`, `GFXX`, `DPR`,
+`PASSES=1` (draws per render target), `UNIFORMS=1`, `PROFILE=1` and `PROBE=casters`. Seen in headless captures in the
+afternoon only; not played, not seen at night, nothing measured on the owner's device, other districts not looked at.

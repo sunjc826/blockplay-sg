@@ -192,32 +192,30 @@ export function withVerticalPlaces<T extends RegionWorld>(world: T, places: read
     }
   }
   // Repeat rails, stair treads and room fixtures share one box geometry. Batch
-  // them per place/material so a usable building does not cost thousands of
-  // draw calls. Instance transforms also remain available to projectile rays.
+  // them per place so a usable building does not cost thousands of draw calls.
+  // Their materials differ only in colour, so a place is one batch with a colour
+  // on each piece, not one batch per colour: a place in view is one draw, in the
+  // main picture and in every reflection of it. Instance transforms also remain
+  // available to projectile rays.
+  const tinted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82, flatShading: true });
   for (const group of root.children) {
-    const batches = new Map<THREE.Material, THREE.Mesh[]>();
-    for (const child of [...group.children]) {
-      if (!(child instanceof THREE.Mesh) || child.geometry !== unit) continue;
-      const material = child.material as THREE.Material;
-      const batch = batches.get(material) ?? [];
-      batch.push(child); batches.set(material, batch);
-    }
-    for (const [material, meshes] of batches) {
-      const instances = new THREE.InstancedMesh(unit, material, meshes.length);
-      instances.name = `${group.name} repeated structure`;
-      instances.castShadow = instances.receiveShadow = true;
-      meshes.forEach((mesh, index) => {
-        mesh.updateMatrix(); instances.setMatrixAt(index, mesh.matrix);
-        group.remove(mesh);
-      });
-      instances.instanceMatrix.needsUpdate = true;
-      instances.computeBoundingBox(); instances.computeBoundingSphere();
-      group.add(instances); instanceBatches.push(instances);
-    }
+    const meshes = group.children.filter((child): child is THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> =>
+      child instanceof THREE.Mesh && child.geometry === unit && [...materials.values()].includes(child.material));
+    if (!meshes.length) continue;
+    const instances = new THREE.InstancedMesh(unit, tinted, meshes.length);
+    instances.name = `${group.name} repeated structure`;
+    instances.castShadow = instances.receiveShadow = true;
+    meshes.forEach((mesh, index) => {
+      mesh.updateMatrix(); instances.setMatrixAt(index, mesh.matrix); instances.setColorAt(index, mesh.material.color);
+      group.remove(mesh);
+    });
+    instances.instanceMatrix.needsUpdate = true; instances.instanceColor!.needsUpdate = true;
+    instances.computeBoundingBox(); instances.computeBoundingSphere();
+    group.add(instances); instanceBatches.push(instances);
   }
   world.scene.add(root);world.scene.userData.walkSurfaces=surfaces;world.scene.userData.traversalObstacles=obstacles;
   world.scene.userData.verticalPlaces=[...getVerticalPlaces(world.scene),...places];
   const previous=world.dispose;let disposed=false;
-  world.dispose=()=>{if(disposed)return;disposed=true;root.removeFromParent();instanceBatches.forEach(batch=>batch.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());previous();};
+  world.dispose=()=>{if(disposed)return;disposed=true;root.removeFromParent();instanceBatches.forEach(batch=>batch.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());tinted.dispose();previous();};
   return world;
 }

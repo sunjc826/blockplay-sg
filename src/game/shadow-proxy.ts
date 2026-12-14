@@ -30,7 +30,7 @@ function casts(mesh: THREE.Mesh) {
 }
 
 /** The face three's shadow pass draws for this material. */
-function shadowSideOf(material: THREE.Material): THREE.Side {
+export function shadowSideOf(material: THREE.Material): THREE.Side {
   if (material.shadowSide !== null && material.shadowSide !== undefined) return material.shadowSide;
   return material.side === THREE.FrontSide ? THREE.BackSide : material.side === THREE.BackSide ? THREE.FrontSide : THREE.DoubleSide;
 }

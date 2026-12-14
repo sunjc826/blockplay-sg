@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isWaterObject } from './water';
+import { createShadowCells } from './shadow-cells';
 
 /**
  * Sun shadows for the first-person view. A district's sun was authored with a
@@ -64,6 +65,10 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
   // instanced and plain casters rebuilds its shader key several times a frame.
   // Instanced casters get their own, split by whether they carry colours.
   const instancedDepth = [false, true].map(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+  // The batches that stand still are drawn into the map as a few merged squares instead of one by one. A batch with
+  // a depth material of its own (trees, which sway) keeps casting for itself.
+  const cells = createShadowCells(scene, () => renderer.shadowMap.enabled && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate),
+    mesh => !mesh.customDepthMaterial || instancedDepth.includes(mesh.customDepthMaterial as THREE.MeshDepthMaterial));
   let enabled = false, rescan = 0, casters = 0, mapSize = SHADOW_MAP;
   const forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), toward = new THREE.Vector3(), center = new THREE.Vector3();
   const worldUp = new THREE.Vector3(0, 1, 0);
@@ -82,6 +87,8 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     get enabled() { return enabled; },
     /** Meshes flagged to throw and take shadows so far. */
     get casters() { return casters; },
+    /** Instanced batches whose shadows are drawn by merged squares, and how many squares there are. */
+    get cells() { return { merged: cells.merged, squares: cells.squares }; },
     /** Flags casters added since the last periodic rescan, for a caller about to draw them. */
     scan() { if (enabled) scan(); },
     /**
@@ -105,7 +112,7 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
         scene.traverse(object => { if (object instanceof THREE.Mesh) (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => { m.needsUpdate = true; }); });
       }
       if (!on || !light) return;
-      if ((rescan -= dt) <= 0) { rescan = RESCAN_SECONDS; scan(); }
+      if ((rescan -= dt) <= 0) { rescan = RESCAN_SECONDS; scan(); cells.update(); }
       toward.set(direction.x, direction.y, direction.z).normalize();
       // The light's frame: looking down -toward, with right and up across it.
       forward.copy(toward).negate();
@@ -123,6 +130,7 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     dispose() {
       renderer.shadowMap.enabled = false;
       if (light) { light.castShadow = false; light.shadow.map?.dispose(); light.shadow.map = null; }
+      cells.dispose();
       instancedDepth.forEach(m => m.dispose());
     },
   };
