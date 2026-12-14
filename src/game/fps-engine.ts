@@ -3988,7 +3988,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // With a field, the drills that keep raising targets raise them around wherever you have got to.
     if (hud.phase === 'playing' && rangeField && drillMode !== 'classic') {
       // A target left standing far behind would hold one of the three places that the next, nearer one needs.
-      const kept = new Set(nearbyRangeSlots(targetPositions, position, RANGE_FIELD.nearby + 4));
+      const kept = new Set(nearbyRangeSlots(targetPositions, position, RANGE_FIELD.reach + 40, RANGE_FIELD.nearby + 4));
       targetPositions.forEach((p, i) => { if (!kept.has(i) && Math.hypot(p.x - position.x, p.z - position.z) >= 4) director.retire(i, hud.elapsed); });
     }
     if (hud.phase === 'playing') director.step(hud.elapsed, rangeField && drillMode !== 'classic' ? nearbyRangeSlots(targetPositions, position)

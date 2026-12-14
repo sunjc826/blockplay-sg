@@ -38,8 +38,13 @@ export const RANGE_FIELD = {
   clearOfSpawn: 45, targetSpacing: 12, poolSpacing: 110,
   /** A hull left further than this from you is brought to the pool you are nearer. */
   reclaimDistance: 70,
-  /** The drills that keep raising targets draw them from this many nearest you. */
-  nearby: 8,
+  /**
+   * The drills that keep raising targets draw them from every position within
+   * `reach` of you, near or far, and from the `nearby` nearest where a part of
+   * the map has fewer than that in reach. Drawing only from the nearest made
+   * every target a short shot in the same few places.
+   */
+  reach: 180, nearby: 8,
 } as const;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -91,10 +96,10 @@ export function rangeFieldPlan(setup: RangeFieldSetup): { targets: RangeFieldTar
   return { targets, pools };
 }
 
-/** The slots a drill may raise next: the nearest few that are not underfoot. */
-export function nearbyRangeSlots(targets: readonly Point[], player: Point, count: number = RANGE_FIELD.nearby) {
+/** The slots a drill may raise next: every one within reach that is not underfoot, and never fewer than the nearest few. */
+export function nearbyRangeSlots(targets: readonly Point[], player: Point, reach: number = RANGE_FIELD.reach, least: number = RANGE_FIELD.nearby) {
   return targets.map((p, i) => ({ i, distance: apart(p, player) })).filter(t => t.distance >= 4)
-    .sort((a, b) => a.distance - b.distance).slice(0, count).map(t => t.i);
+    .sort((a, b) => a.distance - b.distance).filter((t, order) => order < least || t.distance <= reach).map(t => t.i);
 }
 
 /**

@@ -20222,3 +20222,9 @@ shade trees on the south road are now kit species (`rain-tree`, `tembusu`), plan
 `marina-scene.ts`; the south road's kerb planters hold heliconia and torch ginger where blobs lay. Trunk colliders
 are unchanged. Not touched: the falling tree on the garden road (`stageTree`, shared by nine districts) and the blob
 shrubs in the garden wall beds, on the Supertree trunks and on roofs. Checked by tests and daytime headless renders.
+
+## 2026-12-14: range drills draw targets from further out
+
+The owner found continuous and timed drills dull because targets only rose at the eight positions nearest them.
+They now rise at any position within 180 m (`RANGE_FIELD.reach` in `range-field.ts`), with the nearest eight as the
+floor where a corner of the map is sparse; a live target is stood down only past 220 m. Checked by tests, not played.

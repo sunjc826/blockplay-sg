@@ -7,8 +7,8 @@
  */
 export const RANGE_DRILLS = {
   classic: { name: 'Classic', description: 'Clear the eight targets at the firing point. Targets out in the district are free practice and stand back up.' },
-  continuous: { name: 'Continuous', description: 'Targets keep appearing near you, wherever in the district you go. End the drill whenever you like.' },
-  timed: { name: '90-second challenge', description: 'Clear as many targets as you can in 90 seconds. They rise near you, wherever you are.' },
+  continuous: { name: 'Continuous', description: 'Targets keep appearing around you, near and far, wherever in the district you go. End the drill whenever you like.' },
+  timed: { name: '90-second challenge', description: 'Clear as many targets as you can in 90 seconds. They rise around you, near and far, wherever you are.' },
 } as const;
 export type RangeDrillId = keyof typeof RANGE_DRILLS;
 export const RANGE_DURATION = 90;

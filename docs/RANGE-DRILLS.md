@@ -6,8 +6,8 @@ or after finishing/resetting; Practice and Counter-fire are independent choices.
 | Drill | Targets | Finish |
 | --- | --- | --- |
 | Classic | The eight lane targets at the firing point, once each; field targets stand all over the district as free practice | Clear the lane's eight |
-| Continuous | Up to three active/appearing targets near you, replaced indefinitely | Pause, then End drill & view summary |
-| 90-second challenge | Up to three active/appearing targets near you | Ninety seconds of active play, or end early from pause |
+| Continuous | Up to three active/appearing targets within 180 m of you, replaced indefinitely | Pause, then End drill & view summary |
+| 90-second challenge | Up to three active/appearing targets within 180 m of you | Ninety seconds of active play, or end early from pause |
 
 ## The field: targets and parking across the district
 
@@ -24,8 +24,12 @@ thirty of them. `range-field.ts` plans the rest when a practice range loads:
   target pays the usual per-target credits and XP, falls, and stands up again
   eight seconds later, facing you.
 - **Continuous and the 90-second challenge** raise their three targets among
-  the eight positions nearest the player (`nearbyRangeSlots`), so the drill
-  follows you through the map. A live target you have left behind is stood down
+  every position within 180 m of the player (`nearbyRangeSlots`, `RANGE_FIELD.reach`;
+  the shortest weapon's rounds travel that far), so the drill follows you through
+  the map with short and long shots mixed. Where fewer than eight positions are
+  in reach, the eight nearest are used. It first drew only from the eight
+  nearest, which the owner found dull: every target was close and in the same
+  few places. A live target more than 220 m behind you is stood down
   without being counted (`retire`). A drill always opens on the lane.
 - **Parking.** A district keeps one Humvee and one helicopter
   (`world-vehicles.ts`); that is unchanged. Up to five sectors far from the

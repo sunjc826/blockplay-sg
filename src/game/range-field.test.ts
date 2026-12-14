@@ -39,8 +39,13 @@ describe('range field plan', () => {
   });
   it('draws the next targets from those nearest the player', () => {
     const targets = [{ x: 0, z: 2 }, { x: 0, z: 10 }, { x: 0, z: 400 }, { x: 0, z: 30 }];
-    expect(nearbyRangeSlots(targets, { x: 0, z: 0 }, 2)).toEqual([1, 3]);
-    expect(nearbyRangeSlots(targets, { x: 0, z: 390 }, 1)).toEqual([2]);
+    expect(nearbyRangeSlots(targets, { x: 0, z: 0 }, 0, 2)).toEqual([1, 3]);
+    expect(nearbyRangeSlots(targets, { x: 0, z: 390 }, 0, 1)).toEqual([2]);
+  });
+  it('draws from every target within reach, not only the closest', () => {
+    const targets = [{ x: 0, z: 2 }, { x: 0, z: 10 }, { x: 0, z: 400 }, { x: 0, z: 30 }, { x: 0, z: 170 }, { x: 0, z: 181 }];
+    expect(nearbyRangeSlots(targets, { x: 0, z: 0 }, 180, 1)).toEqual([1, 3, 4]);
+    expect(nearbyRangeSlots(targets, { x: 0, z: 0 }).length).toBe(5);
   });
   it('brings a hull left behind to the parking place nearest the player', () => {
     const home = { x: 0, z: 0 }, east = { x: 300, z: 0 }, places = [home, east];
