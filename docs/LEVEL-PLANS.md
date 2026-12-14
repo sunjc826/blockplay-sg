@@ -278,8 +278,8 @@ green stay grass. The viaduct, the station and its train, the six blocks with
 their decks, stairs and furniture, the hillside terraces, the library, the four
 towers, the `queenstown-green` team arena and every stamp stay where they are.
 Sketch only, from general knowledge with no reference image captured; nothing
-is built. Its thread id is `queenstown-courts-1-sketch`; check the board before
-assuming it is posted. Open
+is built. Its thread, `queenstown-courts-1-sketch`, was posted to the board on
+2026-12-14. Open
 `/debug?review=queenstown&show=plan&plan=courts&view=plan&level=sketch`.
 
 **Yishun: a town round its centre, with the reservoir and the dam**

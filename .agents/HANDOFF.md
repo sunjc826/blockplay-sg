@@ -20070,8 +20070,9 @@ start lane south of the station. Grass stays (principle 28); the plan adds build
 move the map roads and the terrain's `roadSegments`, the four checkpoints in `world-zones.ts` that sit on the ring
 road, the straight paths, tree rows and shrub beds in `queenstown-landscape.ts`, and the arena's west edge where the
 corridor passes. Not checked: whether a cutting fits the tested hillside, whether cars can still drive a loop, and
-sightlines, which need a massing. Thread id `queenstown-courts-1-sketch`, drafted in
-`.cache/queenstown-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general knowledge, no
+sightlines, which need a massing. Thread `queenstown-courts-1-sketch` was posted to the board on
+2026-12-14, after the owner said to post review threads without asking first (now the rule in `CLAUDE.md` and
+`docs/LEVEL-REVIEW.md`, "Writing a thread"). A hand-written thread file needs a `mapRevision` or `push` rejects it. Nothing is built. Drawn from general knowledge, no
 reference capture. Checked in the browser at desktop size only.
 
 ## 2026-12-14: Yishun sketch drawn

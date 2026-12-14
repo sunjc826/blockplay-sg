@@ -158,9 +158,13 @@ Write it the way a person would say it to a colleague standing at the map:
   shelter at the Flyer approach command post".
 - **Say what you did not check** in one plain sentence, not a caveat list.
 
-Show the owner one sample thread in the conversation before pushing a batch: the
-board cannot erase what is posted. Claims still need a measurement behind them;
-the measurement just does not go in the thread.
+Push a thread to the board as soon as it follows this rule, without showing a
+sample in the conversation or asking first. The owner asked for this on
+2026-12-14, replacing the earlier sample-first step: the board is where the
+threads get read. The board still cannot erase what is posted, so check the
+text against the list above before pushing, and say afterwards what was
+posted. Claims still need a measurement behind them; the measurement just does
+not go in the thread.
 
 Good:
 
@@ -261,7 +265,9 @@ it; the 34 threads written on that level read over it.
 
 Posting from a script: `push` stamps each new level thread with today's key and
 adds the map if the board lacks it. `revision --district marina-bay` prints the
-key. Both build the district in Node, about a second.
+key. Both build the district in Node, about a second. A thread file written by
+hand needs a `mapRevision` or `push` rejects it as invalid: give it the older
+`schematic-…` fingerprint that `revision` prints, and `push` swaps in today's key.
 
 A district that has been reviewed more than once shows a **Review session**
 list above the map (and above the thread list on a small screen). One session

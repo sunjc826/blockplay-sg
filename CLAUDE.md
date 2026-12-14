@@ -80,8 +80,12 @@ Anything posted to the Level review or model review board is written in plain
 words, a few sentences, the way a person would say it: no section labels, no
 coordinates, hardly any numbers, nothing about how the analysis was run. The
 owner will not accept generated-sounding threads. The full rule and an example
-are in `docs/LEVEL-REVIEW.md`, "Writing a thread"; read it before posting, and
-show one sample in the conversation before pushing a batch.
+are in `docs/LEVEL-REVIEW.md`, "Writing a thread"; read it before posting.
+
+**Post without asking.** Once a thread follows that rule, push it to the board
+straight away and say in the summary what was posted. Do not show a sample
+first or ask for a yes: the owner said so on 2026-12-14, and reads the threads
+on the board itself.
 
 ## Orientation
 
