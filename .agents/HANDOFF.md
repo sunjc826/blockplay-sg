@@ -20030,8 +20030,8 @@ opened malls and `ORCHARD_VERTICAL_PLACES`, TANGS, Somerset plaza, the middle of
 `orchard-boulevard` team arena and the `boulevard-flood` stage. A build would have to move the map roads, the sectors
 east of Ngee Ann, the ring-road checkpoints in `world-zones.ts`, the Emerald Hill prop strips and the Somerset station
 entrance. The built map has the mall side and the TANGS side swapped north for south against the real street; the
-sketch leaves that alone and the owner has not been asked. Thread id `orchard-bends-1-sketch`, drafted in
-`.cache/orchard-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general knowledge, no
+sketch leaves that alone and the owner has not been asked. Thread id `orchard-bends-1-sketch`, posted to the board on 2026-12-14
+(the pushed file is `.cache/orchard-sketch-thread.json`). Nothing is built. Drawn from general knowledge, no
 reference capture. Checked in the browser at desktop size only.
 
 ## 2026-12-14: Chinatown sketch drawn

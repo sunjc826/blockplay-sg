@@ -242,8 +242,8 @@ Place. The three opened malls and their galleries, TANGS, Somerset plaza and
 the middle of the boulevard with its team arena and flood stay where they are.
 The mall side and the TANGS side are swapped north for south against the real
 street, and the plan leaves that as built. Sketch only, from general knowledge
-with no reference image captured; nothing is built. Its thread id is
-`orchard-bends-1-sketch`; check the board before assuming it is posted. Open
+with no reference image captured; nothing is built. Its thread
+`orchard-bends-1-sketch` was posted to the board on 2026-12-14. Open
 `/debug?review=orchard&show=plan&plan=bends&view=plan&level=sketch`.
 
 **Chinatown: lanes between two big roads, and a hill on the east**
