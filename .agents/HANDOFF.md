@@ -20049,8 +20049,10 @@ Kreta Ayer square with the FPS range. A build would have to move both temples on
 across New Bridge Road, the Club Street terraces onto the hill, and the station entrance to the head of Pagoda Street,
 and with them the map roads, the stamps and sectors for those places, the `Bukit Pasoh lane` and `Telok Ayer green`
 stamps, and the three ring-road checkpoints in `world-zones.ts`. Moving the temples is the plan's one real cost and the
-owner has not been asked. Thread id `chinatown-lanes-1-sketch`, drafted in `.cache/chinatown-sketch-thread.json` and
-not pushed to the board. Nothing is built. Drawn from general knowledge, no reference capture. Checked in the browser at
+owner has been asked on the board. Thread `chinatown-lanes-1-sketch` was posted on 2026-12-14 after the owner's yes in
+conversation. Its `mapRevision` was filled with the whole line `revision --district` prints instead of the key alone,
+and a posted header cannot change, so the thread shows a false "level has changed" warning and no Chinatown map was
+stored with it. Nothing is built. Drawn from general knowledge, no reference capture. Checked in the browser at
 desktop size only.
 
 ## 2026-12-14: Queenstown sketch drawn

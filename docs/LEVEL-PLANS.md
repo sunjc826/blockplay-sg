@@ -259,8 +259,8 @@ Club Street curving over it; Keong Saik Road bends through the south-west.
 Pagoda Street, Smith Street (its arena, open shops and falling roof),
 Chinatown Complex and Kreta Ayer square stay. Drawn at the sketch only, from
 general knowledge with no reference image captured, and nothing is built. Its
-thread id is `chinatown-lanes-1-sketch`; check the board before assuming it is
-posted. Open
+thread `chinatown-lanes-1-sketch` was posted to the board on 2026-12-14 with a
+badly formed map key, so it shows a false "level has changed" warning. Open
 `/debug?review=chinatown&show=plan&plan=lanes&view=plan&level=sketch`.
 
 **Queenstown: courts, a town centre and the rail corridor**
