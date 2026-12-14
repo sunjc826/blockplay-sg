@@ -20228,3 +20228,11 @@ shrubs in the garden wall beds, on the Supertree trunks and on roofs. Checked by
 The owner found continuous and timed drills dull because targets only rose at the eight positions nearest them.
 They now rise at any position within 180 m (`RANGE_FIELD.reach` in `range-field.ts`), with the nearest eight as the
 floor where a corner of the map is sparse; a live target is stood down only past 220 m. Checked by tests, not played.
+
+## 2026-12-14: Marina Bay's blob shrubs replanted
+
+The owner asked for the blob shrubs to go too. Heliconia and torch ginger from the plant kit now fill the garden
+wall beds, the roof troughs and the SkyPark's planters, and lean out of all five Supertree trunks; the Flower Dome's
+four blob trees are tembusu. Each site hands the scene its positions (`gardenTrunkPlanting`, `flowerDomeTrees`,
+`skyparkPlanterPlants`) and `marina-scene.ts` plants them, so everything shares one kit and one batch. Wall-bed plants
+stay under head height. Still the old kind: `stageTree`. Checked by tests and daytime headless renders.

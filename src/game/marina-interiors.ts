@@ -12,15 +12,19 @@ export function skyparkOutline() {
   s.lineTo(w,l-22);s.quadraticCurveTo(w,l-4,0,l);s.quadraticCurveTo(-w,l-4,-w,l-22);s.closePath();
   const p=s.getPoints(12);p.pop();return p.map(p=>({x:90.6+p.x*.6,z:-9-p.y*.6}));
 }
+const SKYPARK_PLANTERS=[-40,-24,-8,8,31];
+/** What grows in the SkyPark's stone planters. The scene plants it from the species kit. */
+export function skyparkPlanterPlants(){
+  return SKYPARK_PLANTERS.flatMap(z=>[-1.1,-.55,0,.55,1.1].map((dz,n)=>({x:94,z:z+dz,base:SKYPARK_FLOOR+.6,n})));
+}
 /** Architectural finish, furniture and roof geometry. All repeated details are instanced. */
 export function withMarinaInteriors<T extends RegionWorld>(world:T):T {
   withMarinaAtrium(world);
   const root=new THREE.Group();root.name='SkyPark gardens';world.scene.add(root);
-  const boxGeo=new THREE.BoxGeometry(1,1,1),softGeo=new RoundedBoxGeometry(1,1,1,2,.08),leafGeo=new THREE.IcosahedronGeometry(1,1),potGeo=new THREE.CylinderGeometry(.5,.4,1,16);
-  const geometries:THREE.BufferGeometry[]=[boxGeo,softGeo,leafGeo,potGeo],materials:THREE.Material[]=[],textures:THREE.Texture[]=[],batches:THREE.InstancedMesh[]=[];
+  const boxGeo=new THREE.BoxGeometry(1,1,1),softGeo=new RoundedBoxGeometry(1,1,1,2,.08),potGeo=new THREE.CylinderGeometry(.5,.4,1,16);
+  const geometries:THREE.BufferGeometry[]=[boxGeo,softGeo,potGeo],materials:THREE.Material[]=[],textures:THREE.Texture[]=[],batches:THREE.InstancedMesh[]=[];
   const material=(color:string,roughness=.65,metalness=0)=>{const m=new THREE.MeshStandardMaterial({color,roughness,metalness});materials.push(m);return m;};
-  const stone=material('#d8d1bc'),darkStone=material('#53564f'),wood=material('#70543e'),bronze=material('#b79a61',.3,.65),soil=material('#3c352a'),leaves=[material('#3b6039'),material('#547749'),material('#6e8651')];
-  leaves.forEach(m=>m.userData.visualCover=true);
+  const stone=material('#d8d1bc'),darkStone=material('#53564f'),wood=material('#70543e'),bronze=material('#b79a61',.3,.65),soil=material('#3c352a');
   const glass=material('#c0dae0',.16,.1);glass.transparent=true;glass.opacity=.17;glass.depthWrite=false;glass.side=THREE.DoubleSide;glass.userData.bulletGlass=true;
   const glow=material('#fff0cf');glow.emissive.set('#ffe4b0');glow.emissiveIntensity=.75;
   // One repeatable stone tile texture supplies joints and fine grain without extra draw calls.
@@ -56,9 +60,8 @@ export function withMarinaInteriors<T extends RegionWorld>(world:T):T {
     const nx=(b.z-a.z)/length*.06,nz=-(b.x-a.x)/length*.06,footprint=[{x:a.x+nx,z:a.z+nz},{x:b.x+nx,z:b.z+nz},{x:b.x-nx,z:b.z-nz},{x:a.x-nx,z:a.z-nz}];
     guards.push({minX:Math.min(...footprint.map(p=>p.x)),maxX:Math.max(...footprint.map(p=>p.x)),minZ:Math.min(...footprint.map(p=>p.z)),maxZ:Math.max(...footprint.map(p=>p.z)),minY:SKYPARK_FLOOR,maxY:SKYPARK_FLOOR+1.25,footprint});
   }
-  for(const z of [-40,-24,-8,8,31]){
+  for(const z of SKYPARK_PLANTERS){
     soft(94,SKYPARK_FLOOR+.28,z,1.3,.56,3,stone);box(94,SKYPARK_FLOOR+.57,z,1.1,.06,2.8,soil);
-    for(let n=0;n<15;n++)add(leafGeo,leaves[n%3],94+Math.sin(n*2.4)*.22,SKYPARK_FLOOR+.92+Math.sin(n)*.08,z-1.15+n%5*.56,.43,.4,.44,n);
   }
   // The benches stand on the garden side, between the planters, facing the pool (marina-cannonball) and the bay.
   for(const z of SKYPARK_BENCHES){

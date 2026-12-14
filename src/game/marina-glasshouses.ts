@@ -53,17 +53,24 @@ class Parts {
 
 /** Inside the Flower Dome: one path down the middle, flower beds on the low side, and a planted bank under
  * the tall side with fat-trunked trees on it. */
+/** Heights of the Flower Dome's planted bank, step by step from the path. */
+const FLOWER_BANK = [1.2, 2.4, 1.2];
 function flowerDome(parts: Parts, house: MarinaGlasshouse) {
   const colours = ['#c9567a', '#e0a13c', '#8a5fb0', '#d9d26a', '#cf4f3f'];
   parts.box(0, .04, 0, 3.2, .06, house.rz * 2 - 3, '#e2d9c3');
   for (let i = -3; i <= 3; i++) for (const x of [4.2, 8]) { const z = i * 5.2; if (under(house, x + 1.4, .9, z)) { parts.box(x, 0, z, 2.8, .7, 3.6, '#8a7d68'); parts.box(x, .7, z, 2.4, .35, 3.2, colours[(i + 7 + Math.round(x)) % 5]); } }
   // A planted bank along the tall side: it rises to a ridge and falls again, so neither side looks at a blank wall.
-  const bank = [1.2, 2.4, 1.2];
+  const bank = FLOWER_BANK;
   bank.forEach((top, i) => { const x = -5.5 - i * 3.1, length = (house.rz - 6 - i * 2.6) * 2; parts.box(x, 0, 0, 3.1, top, length, '#b3a78f'); parts.box(x, top, 0, 3.1, .08, length, '#6f9160'); });
+}
+/** The trees on the Flower Dome's bank, in world metres. The scene plants them from the species kit. */
+export function flowerDomeTrees() {
+  const house = MARINA_GLASSHOUSES[0], out: { x: number; z: number; base: number; height: number }[] = [];
   for (const [x, z, tall] of [[-5.5, -9, 5], [-8.6, 3, 6.5], [-5.5, 11, 4.5], [-11.7, -3, 4.5]] as const) {
-    const base = bank[Math.round((-5.5 - x) / 3.1)]; if (!under(house, x, base + tall + 1.5, z)) continue;
-    parts.post(x, base, z, .9, .55, tall, '#8b6f52'); parts.add(new THREE.IcosahedronGeometry(1.9, 0).translate(x, base + tall + .9, z), '#5f8a4e');
+    const base = FLOWER_BANK[Math.round((-5.5 - x) / 3.1)]; if (!under(house, x, base + tall + 1.5, z)) continue;
+    out.push({ x: house.x + x, z: house.z + z, base, height: tall + 2.2 });
   }
+  return out;
 }
 /** Inside the Cloud Forest: a planted mountain under the high point of the shell, a ramp winding once and a half
  * round it to a ring walk near the top, and a waterfall down the south face. */

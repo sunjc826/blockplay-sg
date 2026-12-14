@@ -108,6 +108,13 @@ export function gardenBedPlants(): GardenPlant[] {
   return out;
 }
 /** Everything the scene plants in the gardens. */
+/** Planting on the two new Supertrees' trunks: where on the trunk and which way out. The scene plants it. */
+export function gardenTrunkPlanting() {
+  const out: { x: number; z: number; y: number; angle: number; r: number; n: number }[] = [];
+  for (const s of MARINA_GARDENS.supertrees) for (let i = 0; i < 12; i++) for (const y of [2, 4, 6, 8]) if (y < s.height * .64)
+    out.push({ x: s.x, z: s.z, y: y + (i % 3) * .3, angle: i * Math.PI / 6, r: 1.3 - .55 * y / (s.height - 1.8), n: i });
+  return out;
+}
 export const gardenPlants = (): GardenPlant[] => [...gardenTrees(), ...gardenBedPlants()];
 
 /** What stops a walker and a shot: the water, the hedges, each shelter's back wall and posts, the new Supertrees,
@@ -177,7 +184,6 @@ export function buildMarinaGardens(options: { water?: THREE.Material } = {}) {
       const angle = i * Math.PI / 6, c = Math.cos(angle), n = Math.sin(angle);
       const rib = (r0: number, y0: number, r1: number, y1: number, thick: number) => { const from = new THREE.Vector3(s.x + c * r0, y0, s.z + n * r0), to = new THREE.Vector3(s.x + c * r1, y1, s.z + n * r1), length = from.distanceTo(to), geometry = new THREE.CylinderGeometry(thick, thick, length, 4); geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize())); parts.steel.push(plain(geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2))); };
       rib(1.25, .6, 1.1, s.height * .66, .09); rib(1.1, s.height * .66, s.radius * .6, s.height - 1.6, .09); rib(s.radius * .6, s.height - 1.6, s.radius, s.height, .07);
-      for (const y of [2, 4, 6, 8]) if (y < s.height * .64) parts[i % 3 ? 'shrub' : 'leafLight'].push(plain(new THREE.IcosahedronGeometry(.5, 0).scale(1, 1.6, 1).translate(s.x + c * 1.25, y + (i % 3) * .3, s.z + n * 1.25)));
     }
   }
   // Each bed is a low round of ground cover inside a stone edge; what grows on it is planted by the scene.

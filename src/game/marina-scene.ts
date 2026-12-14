@@ -1,7 +1,7 @@
 import { roundMetalBars } from './metal-bar';
 import { batchTrees, animateTrees } from './tree-wind';
 import { createPalmKit } from './palm-models';
-import { withMarinaInteriors } from './marina-interiors';
+import { withMarinaInteriors, skyparkPlanterPlants } from './marina-interiors';
 import { filterThinDetail } from './thin-detail';
 import { buildMerlionModel } from './merlion-model';
 import { withBuildingLifts } from './building-lift-scene';
@@ -22,7 +22,7 @@ import { marinaWaterObstacles, MARINA_CAMP_COVER, MARINA_ISLET } from './marina-
 import { MARINA_HELIX, MARINA_ESPLANADE, MARINA_LAWN } from './marina-routes';
 import { marinaHelixAt } from './marina-helix';
 import { MARINA_LOOK } from './district-look';
-import { captureFoliageDrift, registerFoliageDrift } from './ambient-drift';
+import { captureFoliageDrift } from './ambient-drift';
 import { BAND, BAY, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
 import { createStageKit, stageTree } from './stage-props';
 import { buildMarinaCannonball } from './marina-cannonball';
@@ -34,9 +34,9 @@ import { buildMarinaShells, shellObstacles } from './marina-esplanade-shells';
 import { buildMarinaShoppes, shoppesObstacles, shoppesPlanterPalms } from './marina-shoppes';
 import { createPlantKit } from './plant-models';
 import { buildMarinaArcade, arcadeObstacles, arcadeTrees } from './marina-arcade';
-import { MARINA_GARDENS, buildMarinaGardens, gardenInLake, gardenObstacles, gardenPlants } from './marina-gardens';
+import { MARINA_GARDENS, buildMarinaGardens, gardenInLake, gardenObstacles, gardenPlants, gardenTrunkPlanting } from './marina-gardens';
 import { buildMarinaMuseum, museumHeight, museumObstacles } from './marina-museum';
-import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles } from './marina-glasshouses';
+import { MARINA_GLASSHOUSES, buildMarinaGlasshouse, glasshouseObstacles, flowerDomeTrees } from './marina-glasshouses';
 
 export const MARINA_SPAWN = marinaPoint({ x: -44, z: 67, yaw: -0.82 });
 // Authoring scale 0.54: SkyPark 340 × 38m, elevation 200m (Arup/MBS).
@@ -239,7 +239,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     const mesh = new THREE.Mesh(geo(new THREE.TubeGeometry(curve, 18, 0.13, 5, false)), steel); mesh.castShadow = true; scene.add(mesh);
   }
   // Dense red/green curb planting and broad shade trees from the entrance shots.
-  const shrubGeo = geo(new THREE.IcosahedronGeometry(1, 0));
+  /** Planting on the Supertree trunks, in world metres: where on the trunk, and which way out. */
+  const trunkPlanting: { x: number; z: number; y: number; angle: number; r: number; n: number }[] = [];
   for (let x = -84; x <= 84; x += 7) {
     box(x,.2,82.5,5.6,.4,1.5,cream); collider(x,82.5,5.6,1.5,1.25); // planted after compaction
   }
@@ -409,9 +410,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
       beam(trunkPoint, shoulder, 0.3, canopyFrame);
       beam(shoulder, new THREE.Vector3(x + Math.cos(angle) * radius, 25, z + Math.sin(angle) * radius), 0.23, canopyFrame);
       for (const fork of [-0.16, 0.16]) beam(new THREE.Vector3(x + Math.cos(angle) * radius * 0.7, 22, z + Math.sin(angle) * radius * 0.7), new THREE.Vector3(x + Math.cos(angle + fork) * (radius + 2), 26, z + Math.sin(angle + fork) * (radius + 2)), 0.15, canopyFrame);
-      for (const y of [3, 6, 9, 12, 15]) {
-        const planting = new THREE.Mesh(shrubGeo, i % 3 ? hedge : leaf); planting.position.set(x + Math.cos(angle) * 2.2, y + (i % 3) * 0.35, z + Math.sin(angle) * 2.2); planting.scale.set(0.75, 1.8, 0.75); scene.add(planting);
-      }
+      // The trunk's planting is set after compaction, from the species kit.
+      for (const y of [3, 6, 9, 12, 15]) trunkPlanting.push({ x: x * S, z: z * S, y: (y + (i % 3) * .35) * S, angle, r: (2.5 - 1.1 * y / 21) * S, n: i });
     }
   }
   // Golden rails and grey decking echo the skywalk palette at ground level;
@@ -476,17 +476,13 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   }
   // Roof-garden furniture stays inside the existing planter footprints.
   // A planted rear trough and slatted front bench distinguish it from a box.
-  const roofPlantGeo = geo(new THREE.IcosahedronGeometry(1, 1));
+  const roofPlanting: { x: number; z: number; n: number }[] = [];
   for (const x of [-185, -133, -81, 67, 119, 171]) for (const side of [-1, 1]) {
     const px = x + side * 11;
     box(px, 12.02, 200, 6.7, .05, 1.7, gardenSoil);
     for (const dz of [201.25, 201.6, 201.95, 202.3, 202.65]) box(px, 11.38, dz, 6.6, .12, .25, wood);
     for (const dx of [-2.4, -1.2, 0, 1.2, 2.4]) {
-      const shrub = new THREE.Mesh(roofPlantGeo, dx % 2 ? leaf : hedge);
-      shrub.position.set(px + dx, 12.38 + (dx === 0 ? .15 : 0), 200);
-      registerFoliageDrift(shrub, 12.02 * S);
-      shrub.scale.set(.83, .55, .65); shrub.castShadow = true; scene.add(shrub);
-      for (const dz of [-.35, .35]) box(px + dx, 12.03, 200 + dz, .08, .48, .08, trunk);
+      roofPlanting.push({ x: (px + dx) * S, z: 200 * S, n: Math.round(dx / 1.2) });
     }
     // Paving seams mark a clear route around the planted seating island.
     if (side === -1) for (const z of [190, 194, 208, 212]) box(x, 10.812, z, 38, .014, .06, sand);
@@ -579,6 +575,15 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     for (const x of SOUTH_SHADE_TREES) plants.place('tembusu', scene, x * S, 0, 83.5 * S, 8 + Math.abs(x % 3) * .5);
     // Smaller beside the glasshouses, so no crown grows into their arches.
     for (let z = -158; z <= 122; z += 28) plants.place('rain-tree', scene, 260 * S, 0, z * S, (z < -60 ? 8.5 : 10.5) + Math.abs(z % 3) * .5);
+    // Roof-garden troughs, the SkyPark's planters and the Flower Dome's trees.
+    for (const p of roofPlanting) plants.place(p.n % 2 ? 'heliconia' : 'torch-ginger', scene, p.x, 12.04 * S, p.z, .8);
+    for (const p of skyparkPlanterPlants()) plants.place(p.n % 2 ? 'torch-ginger' : 'heliconia', scene, p.x, p.base, p.z, .85);
+    for (const t of flowerDomeTrees()) plants.place('tembusu', scene, t.x, t.base, t.z, t.height);
+    // Supertree trunks: tufts of ginger and heliconia leaning out of the trunk, as a planted column does.
+    for (const p of [...trunkPlanting, ...gardenTrunkPlanting()]) {
+      const placed = plants.place(p.n % 3 ? 'heliconia' : 'torch-ginger', scene, p.x + Math.cos(p.angle) * p.r, p.y, p.z + Math.sin(p.angle) * p.r, 1.5);
+      for (const mesh of [placed.wood, placed.leaf]) if (mesh) { mesh.rotation.order = 'YXZ'; mesh.rotation.y = Math.atan2(Math.cos(p.angle), Math.sin(p.angle)); mesh.rotation.x = .85; }
+    }
     // The south road's kerb planters: heliconia and torch ginger by turns, where red and lime blobs lay.
     for (let x = -84; x <= 84; x += 7) for (const dx of [-1.4, 1.4])
       plants.place(x % 2 ? 'heliconia' : 'torch-ginger', scene, (x + dx) * S, .4 * S, 82.5 * S, 1.3 + Math.abs((x + dx) % 2) * .2);
@@ -614,10 +619,9 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     const length=alongZ?depth:width;
     if(height>2) for(let offset=-length/2+.4;offset<length/2;offset+=1.5)
       box(x+(alongZ?-.63:offset),height/2,z+(alongZ?offset:-.73),alongZ?.08:.14,height-.25,alongZ?.14:.08,wood);
-    for(let offset=-length/2+1;offset<length/2;offset+=2){
-      const plant=new THREE.Mesh(shrubGeo,offset%3?leaf:hedge);
-      registerFoliageDrift(plant, .62);
-      plant.position.set(px+(alongZ?0:offset),1.05,pz+(alongZ?offset:0));plant.scale.set(1.1,.65,1.1);plant.castShadow=true;scene.add(plant);
+    for(let offset=-length/2+.8;offset<length/2-.4;offset+=1){
+      // Kept under head height, so a low wall's bed never hides who stands behind it.
+      plants.place(Math.round(offset)%3?'heliconia':'torch-ginger',scene,px+(alongZ?0:offset),.64,pz+(alongZ?offset:0),.95);
     }
   }
   for (const {x,z} of MARINA_GARDEN_PAVILIONS) {

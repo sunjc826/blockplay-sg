@@ -182,8 +182,9 @@ Written honestly, so the list above is not read as a claim.
 - Principle 27 was checked at desktop size only, not on a phone-sized page.
 - Principle 29 is met for every standing tree in Marina Bay: the last two legacy rows, the rain trees east of the
   hotel and the shade trees on the south road, were replanted from the kit on 2026-12-14, with the south road's
-  kerb planters. What is still the old kind: the tree that falls across the garden road (`stageTree`, one prop
-  shared by nine districts), and the small blob shrubs in the garden wall beds, on the Supertree trunks and on roofs.
+  kerb planters. The blob shrubs followed the same day: the garden wall beds, the roof troughs, the SkyPark's
+  planters, the planting on all five Supertree trunks and the trees inside the Flower Dome. What is still the old
+  kind: the tree that falls across the garden road (`stageTree`, one prop shared by nine districts).
 - Principle 28 was applied to the west bank and the mall. The east side's lawns were never paved.
 - Principle 33 has not been applied anywhere. The Queenstown sketch is the first plan to draw a fight from its
   place, and it is a sketch.
