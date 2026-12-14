@@ -376,6 +376,36 @@ points outside the district, a link to a missing place); `level-plan.test.ts`
 runs it over every registered plan. It says nothing about whether a plan is
 good.
 
+## Pushing a plan to the board
+
+A drawing does not have to wait for a deploy. The plan file in `src/plans/` is
+still where a plan is written and what git keeps, but its sketch, ground plan
+and walk can be sent to the review board as data and show on the live review
+page within a minute:
+
+```sh
+node --experimental-strip-types scripts/level-review-cloud.mjs push-plan --district orchard --plan bends
+node --experimental-strip-types scripts/level-review-cloud.mjs plans
+node --experimental-strip-types scripts/level-review-cloud.mjs remove-plan --district orchard --plan bends
+```
+
+`push-plan` reads the plan from `src/plans/index.ts`, checks it with
+`planProblems` and uploads it. A push replaces the board's copy of the same
+district and id; `remove-plan` drops it, and the site's built-in drawing shows
+again. The review page reads the board's plans with the same private key as
+the threads, when it opens, every minute and when the window gets focus, and
+lays them over the built-in ones: a board plan replaces the built-in plan of
+the same id, and a plan the deployed site has never had is added, so a link
+to it opens once the drawing arrives. A browser that is not connected to the
+board sees only the built-in plans.
+
+What travels is data only (`src/game/level-plan-data.ts`). The **corner** is
+built by code and still needs a deploy, and nothing loaded from the board is
+ever run. The game does not read plans from the board either: this is for the
+review page. The board holds up to 60 plans of 400 KB each. Commit and push
+the plan file as usual so the two do not drift; pushing to the board only lets
+the drawing be seen sooner. Served by `/api/level-plans` (`server/level-reviews.ts`).
+
 ## Checking sightlines on a plan
 
 ```sh

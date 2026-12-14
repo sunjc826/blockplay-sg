@@ -305,6 +305,10 @@ build variables, API URLs or outgoing referrers. Explicit cross-origin requests
 are rejected and responses are not cached. Authentication gates the entire board;
 author labels are supplied metadata, not verified identities.
 
+`GET /api/level-plans` and `POST /api/level-plans` read and replace plan
+drawings pushed ahead of a deploy, with the same key
+([LEVEL-PLANS.md](LEVEL-PLANS.md), "Pushing a plan to the board").
+
 The Worker bounds streamed request bodies to 2 MB. The Durable Object validates
 all records and merges within a synchronous SQL transaction. Concurrent posts
 preserve both histories; identical retries do not increment the revision.

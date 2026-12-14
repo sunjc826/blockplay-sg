@@ -1,4 +1,5 @@
 import { emptyReview, MAX_REVIEW_BYTES, mergeReviews, parseReview, type ReviewDocument } from '../src/game/level-review';
+import { MAX_BOARD_PLANS, MAX_PLAN_BYTES, parsePlanData, planKey, type PlanData } from '../src/game/level-plan-data';
 import notes from '../docs/level-reviews/developer-notes.json';
 import modelNotes from '../docs/level-reviews/asset-notes.json';
 
@@ -36,7 +37,7 @@ const authorized = (request: Request, secret: string) => reviewKeyMatches(reques
 /** One private project. Authorization happens before touching storage or reading bodies. */
 export async function handleLevelReviews(request: Request, env: ReviewEnvironment): Promise<Response> {
   const path = new URL(request.url).pathname;
-  if (!['/api/level-review', '/api/level-review/verification', '/api/asset-review', '/api/asset-review/verification'].includes(path)) return json({ error: 'Not found.' }, 404);
+  if (!['/api/level-review', '/api/level-review/verification', '/api/asset-review', '/api/asset-review/verification', '/api/level-plans', '/api/level-plans/verification'].includes(path)) return json({ error: 'Not found.' }, 404);
   if (!['GET', 'POST'].includes(request.method)) return json({ error: 'Use GET to read or POST to append.' }, 405);
   if (!env.LEVEL_REVIEWS || !env.LEVEL_REVIEW_TOKEN) return json({ error: 'Cloud review is not configured. Your browser copy is still available.' }, 503);
   const origin = request.headers.get('Origin');
@@ -61,6 +62,7 @@ export async function handleLevelReviews(request: Request, env: ReviewEnvironmen
 export class LevelReviews {
   constructor(private ctx: ReviewContext) {
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS review_state (id INTEGER PRIMARY KEY CHECK (id = 1), document TEXT NOT NULL, revision INTEGER NOT NULL, updated_at TEXT NOT NULL)');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS plans (key TEXT PRIMARY KEY, plan TEXT NOT NULL, updated_at TEXT NOT NULL)');
   }
   private merge(incoming: ReviewDocument, assets: boolean): ReviewSnapshot {
     return this.ctx.storage.transactionSync(() => {
@@ -73,7 +75,29 @@ export class LevelReviews {
       return { document, revision, updatedAt };
     });
   }
+  /** Plan drawings pushed ahead of a deploy (docs/LEVEL-PLANS.md). A push replaces the drawing of the same district and id. */
+  private async plans(request: Request) {
+    const sql = this.ctx.storage.sql;
+    const all = () => json({ plans: sql.exec<{ plan: string; updated_at: string }>('SELECT plan, updated_at FROM plans ORDER BY key').toArray().map(row => ({ plan: JSON.parse(row.plan) as PlanData, updatedAt: row.updated_at })) });
+    if (request.method === 'GET') return all();
+    let body: unknown;
+    try { body = JSON.parse(await readReviewBody(request)); } catch { return json({ error: 'Invalid plan request.' }, 400); }
+    const data = body && typeof body === 'object' ? body as { plan?: unknown; remove?: { district?: unknown; id?: unknown } } : {};
+    if (data.remove && typeof data.remove.district === 'string' && typeof data.remove.id === 'string') {
+      sql.exec('DELETE FROM plans WHERE key = ?', `${data.remove.district}/${data.remove.id}`);
+      return all();
+    }
+    let plan: PlanData;
+    try { plan = parsePlanData(data.plan); } catch (error) { return json({ error: error instanceof Error ? error.message : 'Invalid plan.' }, 400); }
+    const raw = JSON.stringify(plan), key = planKey(plan);
+    if (raw.length > MAX_PLAN_BYTES) return json({ error: 'Plan is too large for the board.' }, 413);
+    const known = sql.exec<{ key: string }>('SELECT key FROM plans').toArray().map(row => row.key);
+    if (!known.includes(key) && known.length >= MAX_BOARD_PLANS) return json({ error: `The board holds at most ${MAX_BOARD_PLANS} plans. Remove one first.` }, 409);
+    sql.exec('INSERT INTO plans (key, plan, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET plan=excluded.plan, updated_at=excluded.updated_at', key, raw, new Date().toISOString());
+    return all();
+  }
   async fetch(request: Request) {
+    if (new URL(request.url).pathname.startsWith('/api/level-plans')) return request.method === 'GET' || request.method === 'POST' ? this.plans(request) : json({ error: 'Method not allowed.' }, 405);
     const assets = new URL(request.url).pathname.startsWith('/api/asset-review');
     let incoming = emptyReview(assets ? 'asset' : 'level');
     if (request.method === 'POST') {

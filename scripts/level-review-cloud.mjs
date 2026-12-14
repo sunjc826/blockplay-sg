@@ -1,5 +1,5 @@
 // Private development client. Never logs or places the access key in command arguments.
-// node --experimental-strip-types scripts/level-review-cloud.mjs init|pull|push|reply|link|grant|revision
+// node --experimental-strip-types scripts/level-review-cloud.mjs init|pull|push|reply|link|grant|revision|plans|push-plan|remove-plan
 import fs from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { register } from 'node:module';
@@ -21,6 +21,14 @@ async function call(document) {
   const result = await response.json();
   if (!response.ok) throw new Error(`Cloud review ${response.status}: ${result.error || 'Request failed'}`);
   return { ...result, document: parseReview(JSON.stringify(result.document)) };
+}
+/** Plan drawings on the board (docs/LEVEL-PLANS.md, "Pushing a plan to the board"). */
+async function planCall(body) {
+  const url = new URL('/api/level-plans' + (process.argv.includes('--verification') ? '/verification' : ''), origin);
+  const response = await fetch(url, { method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${await token()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`Board plans ${response.status}: ${result.error || 'Request failed'}`);
+  return result.plans;
 }
 /** Today's flat map of a district and the key that names this version of the level; see src/game/level-snapshot.ts. */
 async function today(district) {
@@ -58,6 +66,20 @@ try {
   } else if (command === 'revision') {
     if (!flag('district')) throw new Error('Use revision --district marina-bay');
     const level = await today(flag('district')); console.log(`${level.key} (${level.snapshot.features.length} footprints; older fingerprint ${level.snapshot.schematic})`);
+  } else if (command === 'plans') {
+    const plans = await planCall();
+    console.log(plans.length ? plans.map(p => `${p.plan.district}/${p.plan.id}  pushed ${p.updatedAt}  ${p.plan.title}`).join('\n') : 'No plans on the board.');
+  } else if (command === 'push-plan' || command === 'remove-plan') {
+    if (!flag('district') || !flag('plan')) throw new Error(`Use ${command} --district orchard --plan bends`);
+    if (command === 'remove-plan') { await planCall({ remove: { district: flag('district'), id: flag('plan') } }); console.log(`Removed ${flag('district')}/${flag('plan')} from the board. The site's built-in drawing, if any, shows again.`); }
+    else {
+      const [{ LEVEL_PLANS }, { planData }, { planProblems }, { getRegion }] = await Promise.all([import('../src/plans/index.ts'), import('../src/game/level-plan-data.ts'), import('../src/game/level-plan.ts'), import('../src/game/regions.ts')]);
+      const plan = LEVEL_PLANS.find(p => p.district === flag('district') && p.id === flag('plan'));
+      if (!plan) throw new Error('No such plan in src/plans/index.ts.');
+      const problems = planProblems(plan, getRegion(plan.district).bounds); if (problems.length) throw new Error(`The plan has problems:\n${problems.join('\n')}`);
+      const data = planData(plan); await planCall({ plan: data });
+      console.log(`Pushed ${plan.district}/${plan.id} to the board (${Math.round(JSON.stringify(data).length / 1024)} KB). It shows on the review page within a minute${plan.corner ? '; its corner still needs a deploy' : ''}.`);
+    }
   } else if (command === 'reply') {
     if (!flag('thread') || !flag('body-file')) throw new Error('Use reply --thread ID --body-file text.txt [--id unique-receipt-id]');
     const result = await call(), thread = result.document.threads.find(t => t.id === flag('thread'));
@@ -87,5 +109,5 @@ try {
     const result = await response.json();
     if (!response.ok) throw new Error(`Account ${response.status}: ${result.error || 'Request failed'}`);
     console.log(`Review access saved on account ${result.name}. Signing in connects a browser to the board.`);
-  } else throw new Error('Use init, pull [--out file], push --file file, reply --thread ID --body-file file, link, or grant --user NAME. Add --assets for model discussions; --verification selects the isolated test board.');
+  } else throw new Error('Use init, pull [--out file], push --file file, reply --thread ID --body-file file, plans, push-plan or remove-plan --district ID --plan ID, link, or grant --user NAME. Add --assets for model discussions; --verification selects the isolated test board.');
 } catch (error) { console.error(error.message); process.exitCode = 1; }

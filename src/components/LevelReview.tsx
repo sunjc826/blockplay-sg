@@ -19,7 +19,9 @@ import DistrictReviewViewer from './DistrictReviewViewer';
 import { PlanBar, PlanSheet, type PlanShow } from './LevelPlanViewer';
 import PlanGroundLayer from './PlanGroundLayer';
 import { plansFor } from '../plans';
-import { PLAN_LEVELS, planForThread, type LevelPlan, type PlanLevel } from '../game/level-plan';
+import { PLAN_LEVELS, planForThread, planProblems, type LevelPlan, type PlanLevel } from '../game/level-plan';
+import { mergePlans, type PlanData } from '../game/level-plan-data';
+import { fetchBoardPlans, planEndpoint } from '../lib/level-plan-cloud';
 import { useBuiltMap } from './use-built-map';
 import { useMapCamera } from './use-map-camera';
 import { MAP_ZOOM_MAX, clampZoom, gridStep, scaleBar, type MapCamera } from '../lib/map-camera';
@@ -143,14 +145,23 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   // The schematic is the light default; the built district only loads when the 3D layout is asked for.
   // What is on screen is two choices: the view (flat map, 3D layout, or one of a plan's own sheets) and what it
   // shows (today's level, a plan, or both). A plan's ground plan is the map showing it; its massing is the 3D layout.
-  const plans = assetId ? [] : plansFor(district);
+  // Drawings pushed to the board show without a deploy: one replaces the built-in plan of the same id.
+  const [boardPlans, setBoardPlans] = useState<readonly PlanData[]>([]);
+  useEffect(() => {
+    if (assetId || !cloud.token) { setBoardPlans([]); return; }
+    const controller = new AbortController();
+    const load = () => { void fetchBoardPlans({ token: cloud.token, endpoint: planEndpoint(), signal: controller.signal }).then(next => setBoardPlans(current => JSON.stringify(current) === JSON.stringify(next) ? current : next), () => { /* The built-in plans still show. */ }); };
+    load(); const timer = window.setInterval(load, 60000); window.addEventListener('focus', load);
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', load); };
+  }, [assetId, cloud.token]);
+  const plans = useMemo(() => assetId ? [] : mergePlans(plansFor(district), boardPlans.filter(plan => plan.district === district && !planProblems(plan, getRegion(district).bounds).length)), [assetId, district, boardPlans]);
   const [start] = useState(() => {
     const query = new URLSearchParams(window.location.search), view = assetId ? null : query.get('view'), asked = PLAN_LEVELS.find(l => l === query.get('level'));
     const show: PlanShow = !plans.length ? 'today' : query.get('show') === 'both' ? 'both' : query.get('show') === 'plan' || view === 'plan' ? 'plan' : 'today';
     // Links from before the plan moved onto the map: view=plan with a level.
     const level: PlanLevel = asked ?? (view === 'plan' ? 'sketch' : view === '3d' ? 'massing' : 'ground');
     const layout: 'map' | 'scene' | 'plan' = view === '3d' || (view === 'plan' && level === 'massing') ? 'scene' : view === 'plan' && plans.length && level !== 'ground' ? 'plan' : 'map';
-    return { show, level, layout, plan: plans.find(p => p.id === query.get('plan'))?.id ?? plans[0]?.id ?? '' };
+    return { show, level, layout, plan: plans.find(p => p.id === query.get('plan'))?.id ?? plans[0]?.id ?? '', asked: { show: query.get('show') === 'both' ? 'both' as const : 'plan' as const, plan: query.get('plan'), level, wanted: query.get('show') === 'both' || query.get('show') === 'plan' || view === 'plan' } };
   });
   const [layout, setLayout] = useState(start.layout), [show, setShow] = useState<PlanShow>(start.show), [planLevel, setPlanLevel] = useState<PlanLevel>(start.level), [planId, setPlanId] = useState(start.plan);
   const activePlan: LevelPlan | undefined = show === 'today' ? undefined : plans.find(p => p.id === planId) ?? plans[0];
@@ -161,8 +172,20 @@ export default function LevelReview({ district, assetId, onAssetChange, onWorksp
   const showLayout = (next: 'map' | 'scene' | 'plan') => { setLayout(next); setPlacing(false); if (next !== 'scene') setDetached(null); if (next === 'map') setPlanLevel('ground'); if (next === 'scene') setPlanLevel('massing'); };
   const showLevel = (level: PlanLevel) => { if (show === 'today') setShow('plan'); setPlanLevel(level); setPlacing(false); setLayout(level === 'ground' ? 'map' : level === 'massing' ? 'scene' : 'plan'); if (level !== 'massing') setDetached(null); };
   const showWhat = (next: PlanShow) => { setShow(next); if (next === 'today' && layout === 'plan') showLayout('map'); };
+  // A link to a plan the site has not been deployed with yet: it opens once the board's drawing has arrived.
+  const awaited = useRef(start.asked.wanted && !plans.some(p => p.id === start.asked.plan) ? start.asked : null);
+  useEffect(() => {
+    const asked = awaited.current, found = asked && plans.find(p => p.id === asked.plan); if (!asked || !found) return;
+    awaited.current = null; setPlanId(found.id); setShow(asked.show); setPlanLevel(asked.level); setLayout(asked.level === 'ground' ? 'map' : asked.level === 'massing' ? 'scene' : 'plan');
+  }, [plans]);
   // A thread that belongs to a plan opens that plan with it, at the level the thread is about.
-  useEffect(() => { const owner = planForThread(plans, selected, planLevel); if (owner) { setPlanId(owner.plan.id); showLevel(owner.level); } }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openedFor = useRef('');
+  useEffect(() => {
+    // Once per selected thread, so a drawing that arrives from the board later still opens with its thread.
+    if (openedFor.current === selected) return;
+    const owner = planForThread(plans, selected, planLevel); if (!selected) openedFor.current = '';
+    if (owner) { openedFor.current = selected; setPlanId(owner.plan.id); showLevel(owner.level); }
+  }, [selected, plans]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (assetId) return;
     const query = new URLSearchParams(window.location.search);

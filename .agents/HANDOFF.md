@@ -20202,3 +20202,15 @@ is built. Checked on the review map at desktop size only.
 - Massing thread `chinatown-lanes-3-massing` is on the board. One block added for it: a slab of flats over Hong Lim market, so the north side has a tall marker. Seen from above only.
 - Asked about room for more fights: Smith Street has one Levolution event of the two allowed (the second belongs on its west side); a second small arena and an 8 v 8 box (Pagoda Street to Sago Street, Trengganu Street to short of South Bridge Road, about 175 by 150 m) fit once the plan is built. Nothing of that is drawn or built.
 - Next is the walk level, once the massing has a verdict.
+
+## 2026-12-14: plan drawings can be pushed to the board without a deploy
+
+The owner could not see the Orchard ground plan on the live site: every deploy that day had been cancelled by a newer
+push from another session. They asked for a way to push plans without a redeploy, data only, kept simple.
+`scripts/level-review-cloud.mjs push-plan --district ID --plan ID` uploads a plan's sketch, ground plan and walk as
+JSON (`src/game/level-plan-data.ts`); the `LevelReviews` durable object keeps them in a `plans` table behind the
+board key (`/api/level-plans`); `LevelReview.tsx` lays board plans over the built-in ones. Corners stay code and need
+a deploy. The game never reads a board plan. `docs/LEVEL-PLANS.md`, "Pushing a plan to the board". Agreed next step,
+not started: a walkable grey-box of a pushed plan in the review and debug pages only. Checked by unit tests of the
+data, the server and the page's fetch; the first live push was made after the change deployed (see the commit after
+this one if it says otherwise).
