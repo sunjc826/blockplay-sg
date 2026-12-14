@@ -234,17 +234,24 @@ image captured, and nothing is built. Its thread id is
 **Orchard: a boulevard that turns, and a street behind each side**
 (`src/plans/orchard-bends.ts`, drawn 2026-12-14). Orchard as built is one
 straight boulevard crossed by a grid inside a ring road, with every stamp on
-the boulevard and little in the four corners. The plan turns the boulevard at
-Scotts junction and again past Ngee Ann City, bows a back street behind the
-malls (Orchard Turn), runs a road up behind TANGS to the top of Emerald Hill
-(Cairnhill), and lets the terraces follow a bent lane up from a new Peranakan
-Place. The three opened malls and their galleries, TANGS, Somerset plaza and
-the middle of the boulevard with its team arena and flood stay where they are.
-The mall side and the TANGS side are swapped north for south against the real
-street, and the plan leaves that as built. Sketch only, from general knowledge
-with no reference image captured; nothing is built. Its thread
-`orchard-bends-1-sketch` was posted to the board on 2026-12-14. Open
-`/debug?review=orchard&show=plan&plan=bends&view=plan&level=sketch`.
+the boulevard and little in the four corners. It is also mirrored across the
+boulevard: the malls stand on the north side and TANGS on the south. The owner
+asked on 2026-12-14 for that to be put right, so the plan draws ION, Wisma
+Atria and Ngee Ann City on the south side and TANGS, Somerset plaza and
+Emerald Hill on the north, each at the same place along the road as today.
+Nothing in it is marked `keep` for that reason. The boulevard turns at Scotts
+junction and again past Ngee Ann City; Paterson Road runs into Orchard Turn,
+which bows behind the malls between their docks and a shophouse row; Scotts
+Road has hotels fronting it; Cairnhill Road runs behind TANGS to the top of
+Emerald Hill; the terraces follow a bent lane up from a new Peranakan Place.
+From the crossing the view along the boulevard is closed by a corner block to
+the west and by the bandstand and Plaza Singapura to the east, a little over
+200 m each way. Drawn to the ground plan, which also gives the massing, from
+general knowledge with no reference image captured; nothing is built and the
+hill is drawn flat. `strip` and `row` in the plan file draw a building line
+that follows a street's curve. Threads, all posted to the board on 2026-12-14:
+`orchard-bends-1-sketch`, `orchard-bends-2-ground`, `orchard-bends-3-massing`.
+Open `/debug?review=orchard&show=plan&plan=bends&level=ground`.
 
 **Chinatown: lanes between two big roads, and a hill on the east**
 (`src/plans/chinatown-lanes.ts`, drawn 2026-12-14). Chinatown as built is a

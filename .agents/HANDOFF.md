@@ -20167,3 +20167,16 @@ Looked at in daytime stills on the software renderer only; not seen at night, no
 Not built, and meant for the ground plan's build: a bak kwa shop with a grill and queue rail on New Bridge Road, an
 opera stage on Kreta Ayer square, clan association houses on Club Street, and a medical hall and tea merchant to walk
 into. Sources for the list are in the session, not the repo.
+
+## 2026-12-14: Orchard flipped to its real sides; ground plan and massing drawn
+
+The owner agreed the Orchard sketch in conversation and noticed ION sits on the wrong side of Wisma Atria as seen from
+the road. The built district is mirrored across the boulevard, and the owner chose to put it right in the plan. Plan
+`bends` (`src/plans/orchard-bends.ts`) now has the malls on the south side and TANGS, Somerset plaza and Emerald Hill
+on the north; the sketch was flipped to match and a ground plan drawn, which gives the massing. Nothing is `keep`.
+A build therefore mirrors the three opened malls and `ORCHARD_VERTICAL_PLACES`, the sectors, the stamps, the prop
+strips and the `orchard-boulevard` arena's cover (the arena and the flood sit on the boulevard's middle and stay put),
+as well as moving the roads and ring-road checkpoints. Threads `orchard-bends-2-ground` and `orchard-bends-3-massing`
+posted to the board with a reply on the sketch thread saying it was flipped. Nothing is built. The hill is drawn flat.
+Ground plan checked in the browser pane at desktop size; massing from one headless overview render (SwiftShader), not
+from street level; boulevard sightlines measured with `scripts/level-plan-sight.mjs`. No walk drawn yet.
