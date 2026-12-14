@@ -299,10 +299,25 @@ towers and every stamp stay where they are. The `queenstown-green` team arena
 does not: the owner said on 2026-12-14 that it is not worth keeping as it is,
 so the small team fight is redrawn in the Tanglin Halt market hall, the shop
 row and the cutting (LEVEL-DESIGN.md, principle 33).
-Sketch only, from general knowledge with no reference image captured; nothing
-is built. Its thread, `queenstown-courts-1-sketch`, was posted to the board on
+Drawn at the sketch and the ground plan, from general knowledge with no
+reference image captured; nothing is built. The owner asked for the ground
+plan in conversation on 2026-12-14, before any verdict on the sketch. On the
+ground the two ring roads go. Commonwealth Avenue stays straight under the
+viaduct, and the rest bend: Margaret Drive down past the library, Commonwealth
+Crescent round the top block and down the west side past the church, Stirling
+Road across the hill, Queen's Crescent round the town centre, Strathmore Avenue
+down the east side, Tanglin Halt Road round the market. The whole estate is
+drawn as grass with the roads, yards and blocks on it. Drawing it moved a few
+things from the sketch: the town square is west of the ball court, with the
+hawker centre on its north side and the cinema east of the court; the main
+road passes east of the church, not west; and the corridor leaves by the south
+edge, with a plain walk carrying on to Dawson. The cutting is not drawn as a
+cutting: the format has no ground levels, so it shows as a walk on grass. The
+kept slab blocks show as their columns, because that is what stands; the paved
+pad under each is drawn so the block can be found. Its threads are
+`queenstown-courts-1-sketch` and `queenstown-courts-2-ground`, both posted on
 2026-12-14. Open
-`/debug?review=queenstown&show=plan&plan=courts&view=plan&level=sketch`.
+`/debug?review=queenstown&show=plan&plan=courts&level=ground`.
 
 **Yishun: a town round its centre, with the reservoir and the dam**
 (`src/plans/yishun-town.ts`, drawn 2026-12-14). Yishun is the most exposed of

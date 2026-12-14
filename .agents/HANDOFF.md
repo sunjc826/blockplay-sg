@@ -20180,3 +20180,18 @@ as well as moving the roads and ring-road checkpoints. Threads `orchard-bends-2-
 posted to the board with a reply on the sketch thread saying it was flipped. Nothing is built. The hill is drawn flat.
 Ground plan checked in the browser pane at desktop size; massing from one headless overview render (SwiftShader), not
 from street level; boulevard sightlines measured with `scripts/level-plan-sight.mjs`. No walk drawn yet.
+
+## 2026-12-14: Queenstown ground plan drawn
+
+The owner asked for it in conversation, before a verdict on the sketch. `src/plans/queenstown-courts.ts` now has
+`ground`: the estate as one lawn, eight bent roads in place of the two rings (Commonwealth Avenue under the viaduct is
+the only straight one, with Mei Ling Street, the FPS start lane, kept as it is), the six slab blocks on their paved pads,
+the four towers, station, library, market row, shop row and gateway marked as kept, and the new blocks: two Crescent
+blocks and a market, a short block and shops under the decks at Stirling, the church, the Tanglin Halt market hall and
+west row, two short blocks by the playground, the hawker centre and cinema, the grandstand and pool, the Strathmore car
+park, a second Dawson tower with a sky bridge, and an old railway halt on the corridor. The small team fight is the
+market square: old shop row north, hall east, row west, the corridor along the south. Sketch places moved to match (town
+centre, Tanglin Halt market, corridor). Limits: the cutting cannot be drawn (no ground levels in the format), hillside
+heights are ignored, the shops under the Stirling decks have not been checked against the void-deck furniture, nothing
+was measured for sightlines, and the massing has not been looked at. Thread `queenstown-courts-2-ground` posted. Nothing
+is built. Checked on the review map at desktop size only.
