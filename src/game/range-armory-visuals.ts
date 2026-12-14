@@ -25,6 +25,11 @@ function spacedAlong(lengths: readonly number[], width: number) {
  * One gun as a few merged meshes, by surface. Models are built to be animated in
  * the hands, up to seventy meshes each, and nothing on a rack moves; a wall of
  * them drawn as built would cost several thousand draws.
+ *
+ * Plain painted surfaces (opaque, untextured, unlit) differ only in colour and finish, and a mesh per
+ * colour was still seven or eight draws a gun, some 430 for the bay. They are folded into two meshes a
+ * gun, metal and matt, with the colour carried on the vertices. Textured, see-through and glowing
+ * surfaces keep a mesh each.
  */
 function bakeWeapon(model: THREE.Object3D, surfaces: Map<string, THREE.Material>, owned: { dispose(): void }[]) {
   model.updateMatrixWorld(true);
@@ -35,17 +40,29 @@ function bakeWeapon(model: THREE.Object3D, surfaces: Map<string, THREE.Material>
     // Live scope glass reads the engine's reflection capture, which a rack gun has no part in.
     if (!source || (source as unknown as THREE.ShaderMaterial).isShaderMaterial) return;
     const uv = !!source.map && !!node.geometry.getAttribute('uv');
-    const key = [source.type, source.color?.getHexString(), source.roughness, source.metalness, source.transparent, source.opacity, source.side, uv ? source.map!.uuid : '', source.emissive?.getHexString(), source.emissiveIntensity].join('|');
+    const glows = !!source.emissive && source.emissiveIntensity > 0 && source.emissive.getHex() !== 0;
+    const painted = source.type === 'MeshStandardMaterial' && !!source.color && !uv && !source.transparent && source.opacity === 1 && !glows && !source.vertexColors;
+    const finish = source.metalness >= .5 ? 'metal' : 'matt';
+    const key = painted ? ['painted', finish, source.side].join('|')
+      : [source.type, source.color?.getHexString(), source.roughness, source.metalness, source.transparent, source.opacity, source.side, uv ? source.map!.uuid : '', source.emissive?.getHexString(), source.emissiveIntensity].join('|');
     let group = groups.get(key);
     if (!group) {
       let material = surfaces.get(key);
-      if (!material) { material = source.clone(); surfaces.set(key, material); owned.push(material); }
+      if (!material) {
+        material = painted ? new THREE.MeshStandardMaterial({ vertexColors: true, side: source.side, roughness: finish === 'metal' ? .4 : .8, metalness: finish === 'metal' ? .75 : .1 }) : source.clone();
+        surfaces.set(key, material); owned.push(material);
+      }
       group = { material, pieces: [], uv }; groups.set(key, group);
     }
     const flat = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
     if (!flat.getAttribute('normal')) flat.computeVertexNormals();
     for (const name of Object.keys(flat.attributes)) if (name !== 'position' && name !== 'normal' && !(group.uv && name === 'uv')) flat.deleteAttribute(name);
     flat.clearGroups(); flat.morphAttributes = {};
+    if (painted) {
+      const count = flat.getAttribute('position').count, colours = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) source.color.toArray(colours, i * 3);
+      flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    }
     flat.applyMatrix4(node.matrixWorld); group.pieces.push(flat);
   });
   const baked = new THREE.Group();

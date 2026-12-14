@@ -3,6 +3,7 @@
 //   --use-angle=metal --enable-gpu --ignore-gpu-blocklist --disable-gpu-shader-disk-cache, fresh --user-data-dir.
 // PROBE=1 lists what is drawn and what casts shadows by group; PROBE=groups and PROBE=sizes break that down.
 // SKIP=small|plain-small|inst-small|tiny|large drops a class of draw at the GL level, to see what the frame is spent on.
+// SHOTS=1 saves a screenshot at each heading.
 // ENVX='{"shadows":false}' overrides environment settings. Results land beside this script's label in .cache/profile-draws/.
 import fs from 'node:fs/promises';
 const [label = 'run', ...points] = process.argv.slice(2); if (!points.length) points.push('spawn:0,0');
@@ -69,6 +70,13 @@ try {
           if(o.castShadow&&Math.hypot(s.center.x-eye.x,s.center.z-eye.z)-s.radius<64*1.6)h.set(c,(h.get(c)||0)+1);
           if(fr.intersectsSphere(s)){const d=s.center.distanceTo(eye),px=s.radius/Math.max(d,.1)*900,k=(o.isInstancedMesh?'inst':'mesh')+' px<'+[1,2,4,8,16,1e9].find(x=>px<x);hm.set(k,(hm.get(k)||0)+1)}});
         return 'SHADOW by radius\\n'+[...h].sort().map(([k,v])=>v+' '+k).join('\\n')+'\\nMAIN by on-screen radius px\\n'+[...hm].sort().map(([k,v])=>v+' '+k).join('\\n')}
+      if(${JSON.stringify(process.env.PROBE)}==='detail'){const vis=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true};const out=[];
+        const describe=(g,label)=>{let n=0,cast=0;const names=new Map();g.traverse(o=>{if(!o.isMesh||!vis(o))return;n++;if(o.castShadow)cast++;const k=(o.name||'-')+(o.castShadow?'*':'');names.set(k,(names.get(k)||0)+1)});
+          out.push(label+': '+n+' drawn, '+cast+' cast | '+[...names].sort((a,b)=>b[1]-a[1]).slice(0,14).map(([k,v])=>v+' '+k).join(', '))};
+        for(const g of scene.children){if(g.userData.coverApart&&!g.name&&g.children.length>3){out.push('FLEET children '+g.children.length);for(const c of g.children)describe(c,'  '+(c.name||c.type)+' @'+c.position.x.toFixed(0)+','+c.position.z.toFixed(0))}}
+        scene.traverse(o=>{if(o.name==='fps-body'||o.name==='range-motor-pools'||o.name==='range-resupply'||o.name==='range-armory')describe(o,o.name)});
+        let d=0,first=null;scene.traverse(o=>{if(o.name==='dummy-base'){d++;first=first||o.parent}});out.push('dummies '+d);if(first){let top=first;while(top.parent&&top.parent!==scene)top=top.parent;describe(top,'one dummy')}
+        return out.join('\\n')}
       const top=m=>[...m].sort((a,b)=>b[1]-a[1]).slice(0,22).map(([k,v])=>v+' '+k).join('\\n');
       return 'MAIN '+nm+'\\n'+top(main)+'\\nSHADOW '+ns+'\\n'+top(shadow)})()`);
     console.log(res);
@@ -80,6 +88,7 @@ try {
     for (let turn = 0; turn < 4; turn++) {
       await delay(1500); await evaluate('audit.frames=[];audit.links=[];true'); await delay(4000);
       const r = await evaluate(`(()=>{const f=audit.frames,gaps=f.slice(1).map((v,i)=>v.at-f[i].at).sort((a,b)=>a-b),ms=f.map(v=>v.ms).sort((a,b)=>a-b),q=(a,p)=>a[Math.min(a.length-1,Math.floor(a.length*p))]||0;const c=JSON.parse(${canvas}.dataset.deploymentCamera||'{}');return{fps:+(1000/(gaps.reduce((s,v)=>s+v,0)/gaps.length)).toFixed(1),gap50:+q(gaps,.5).toFixed(1),gap99:+q(gaps,.99).toFixed(1),gapMax:+(gaps[gaps.length-1]||0).toFixed(0),cb50:+q(ms,.5).toFixed(1),calls:f[f.length-1].calls,ktris:Math.round(f[f.length-1].tris/1000),links:audit.links.length,x:+(c.x||0).toFixed(0),z:+(c.z||0).toFixed(0),yaw:+((c.yaw||0)*180/Math.PI).toFixed(0)}})()`);
+      if (process.env.SHOTS) { const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); await fs.writeFile(new URL(`../.cache/profile-draws/${label}-${name}-${turn}.jpg`, import.meta.url), Buffer.from(shot.data, 'base64')); }
       out.push({ name, turn, ...r }); console.log(name, turn, JSON.stringify(r), turn ? '' : said);
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 1100, y: 300, id: 1 }] });
       for (let s = 1; s <= 8; s++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 1100 + s * 40, y: 300, id: 1 }] }); await delay(30); }

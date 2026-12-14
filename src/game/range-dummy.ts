@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { batchRigidMeshes } from './rigid-batches';
+import { addShadowProxies } from './shadow-proxy';
+
+const NOTHING_MOVES: ReadonlySet<string> = new Set();
 
 export const RANGE_DUMMY_BASE_DEPTH = .58;
 
@@ -70,5 +73,7 @@ export function cloneRangeDummy(template: THREE.Object3D, target: number) {
     if (node.name === 'dummy-mark') node.raycast = () => {};
     else node.userData.fpsTarget = target;
   });
+  // One sun-shadow caster a mannequin instead of four: forty stand on a range, and each part was a draw of its own.
+  addShadowProxies(model, NOTHING_MOVES);
   return { model, chest, head };
 }

@@ -20264,3 +20264,15 @@ is a new plan and perspective view for any district (`?district=&top=x,z,span` o
 Tanglin Halt market, corridor and the team fight; the town centre, church and Crescent; the east side. Looked at in
 headless Chrome on a software renderer from above and along three roads; not played.
 
+## 2026-12-14: the range's own draws trimmed
+
+Follow-up to the frame-rate entry above, on the owner's go-ahead. A probe of the live scene found the range bay's
+weapon wall was 430 meshes (a mesh per colour per racked gun), the two dragon boats skipped the vehicle shadow
+stand-ins (28 casters each), and each of the 40 practice dummies cast four shadows. Now: a racked gun's plain
+painted surfaces fold into two meshes, metal and matt, with colour on the vertices (`range-armory-visuals.ts`,
+430 to 174); dragon boats get `addShadowProxies` and the part merge (`vehicle-models.ts`); a dummy gets one shadow
+stand-in (`range-dummy.ts`). Same four headings at the spawn, draws before the day's work and now: 1,312 to 1,146,
+1,175 to 1,020, 1,224 to 831, 1,028 to 857. The heading that faces the weapon wall now holds 60 on the VM; the two
+that look across the bay still sit near 45. Note a shadow stand-in is still one empty draw in the main pass. Left,
+across the bay: about 110 instanced batches of the elevated places, 50 draws of the Flyer wheel, the vehicles'
+loose parts, and dummies at eight draws each.

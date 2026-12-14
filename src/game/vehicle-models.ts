@@ -21,9 +21,17 @@ export function vehiclePaint(id: string) {
   return new THREE.MeshStandardMaterial({ name: 'Vehicle paint', map: texture, roughness: .64, metalness: .25 });
 }
 export { VEHICLE_MOVING_PARTS };
+/** What moves or hides by name on a dragon boat (dragon-boat-model.ts, fps-vehicles.ts). */
+const DRAGON_BOAT_MOVING_PARTS: ReadonlySet<string> = new Set([...VEHICLE_MOVING_PARTS, 'dragon-paddle', 'dragon-wake']);
 /** Original utility vehicle silhouettes; no copied game logos or liveries. Forward is local -Z. */
 export function buildVehicleModel(kind: VehicleKind, skin = 'paint-issued', options: { batchParts?: boolean } = {}) {
-  if (isDragonBoat(kind)) return buildDragonBoatModel(kind === 'dragon-boat-gold');
+  if (isDragonBoat(kind)) {
+    // The same diet as the other vehicles: one shadow caster per rigid piece, and fixed parts merged by material.
+    const boat = buildDragonBoatModel(kind === 'dragon-boat-gold');
+    addShadowProxies(boat, DRAGON_BOAT_MOVING_PARTS);
+    if (options.batchParts !== false) batchVehicleParts(boat, DRAGON_BOAT_MOVING_PARTS);
+    return boat;
+  }
   const root = new THREE.Group(), paint = vehiclePaint(skin);
   // A running engine reads warm through thermal sights (fps-vision).
   root.userData.heat = 'engine';
