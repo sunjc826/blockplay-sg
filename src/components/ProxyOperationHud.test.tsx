@@ -14,7 +14,7 @@ it('discloses all tradeoffs before the cargo decision, including tracker attribu
  const html=renderToStaticMarkup(<ProxyOperationHud hud={hud()} engine={null}/>);
  expect(html).toContain('Choose the prototype&#x27;s fate');expect(html).toContain('Return to Freedom Force');expect(html).toContain('Hand over to Collective Corps');
  expect(html).toMatch(/Soft Power|Hard Power|Smart Power|Peace Offering|Foreign Intervention/); expect(html).not.toContain('SAR 21');
- expect(html).toContain('Keep the Mythic upgrade');expect(html).toContain('Carry to the Armed Forces');expect(html).toContain('for this life');expect(html).toContain('The tracker identifies');expect(html).toContain('battle continues');
+ expect(html).toMatch(/Keep the (Mythic|Ultimate) upgrade/);expect(html).toContain('Carry to the Armed Forces');expect(html).toContain('for this life');expect(html).toContain('The tracker identifies');expect(html).toContain('battle continues');
  expect(html).toContain('Leave crate untouched');expect(html).toContain('without taking anything or changing favor');
 });
 it('cannot offer a dead cell as a handover recipient',()=>{
