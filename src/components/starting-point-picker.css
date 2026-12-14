@@ -37,6 +37,27 @@
 .starting-region.is-unavailable > path { fill:#303636; stroke:#626b68; }
 .starting-region.is-unavailable text { fill:#8c9591; }
 .starting-region.is-unavailable circle { fill:#737e78; }
+.starting-district-viewport { animation:starting-district-in 260ms cubic-bezier(.2,.7,.2,1); }
+@keyframes starting-district-in { from { opacity:0; transform:scale(.72); } }
+@media(prefers-reduced-motion:reduce) { .starting-district-viewport { animation:none; } }
+.starting-district { width:100%; height:100%; display:block; }
+.starting-district-ground { fill:#22352a; stroke:#aec5a1; }
+.starting-sector rect { fill:#ffffff07; stroke:#a9bd9c44; }
+.starting-sector text,.starting-district-north { fill:#9fb094; font-family:ui-monospace,monospace; letter-spacing:.04em; pointer-events:none; }
+.starting-arena { cursor:pointer; outline:none; }
+.starting-arena rect { fill:#4d6549f2; stroke:#cfe0c0; }
+.starting-arena:hover rect { fill:#64805ef2; }
+.starting-arena text { fill:#eef4e6; font-family:'Manrope',sans-serif; font-weight:700; pointer-events:none; }
+.starting-arena.is-selected rect { fill:#e0bb72; stroke:#f8e1a4; }
+.starting-arena.is-selected text { fill:#22392b; font-weight:800; }
+.starting-arena:focus-visible rect { stroke:#fff; }
+.starting-island { display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border:1px solid var(--menu-line); border-radius:4px; background:#ffffff0a; color:var(--menu-ink); font:9px ui-monospace,monospace; letter-spacing:1px; cursor:pointer; }
+.starting-island:hover { background:#ffffff1c; }
+.starting-island:focus-visible { outline:2px solid white; outline-offset:2px; }
+.starting-arena-choice { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; }
+.starting-arena-choice button { padding:7px 10px; border:1px solid var(--menu-line); border-radius:4px; background:#ffffff06; color:var(--menu-ink); font:600 11px 'Manrope',sans-serif; cursor:pointer; }
+.starting-arena-choice button[aria-pressed="true"] { background:#e0bb72; border-color:#f8e1a4; color:#22392b; }
+.starting-arena-choice button:focus-visible { outline:2px solid white; outline-offset:2px; }
 .starting-map-footer { font-size:8px; letter-spacing:1px; }
 .starting-map-footer > span:not(:last-child) { display:flex; align-items:center; gap:7px; }
 .starting-map-footer i { width:7px; height:7px; background:var(--menu-gold); border-radius:2px; }

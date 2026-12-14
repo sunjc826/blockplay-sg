@@ -16,7 +16,7 @@ try {
  for(const id of process.env.ARENA_SKIP_LAYOUTS?[]:Object.keys(ARENA_CATALOG)){await send('Page.navigate',{url:base+'/scripts/fixtures/team-arenas.html?area='+id});await wait('window.reviewReady');await shot(id+'-layout');}
  for(const region of ['pulau-ubin','toa-payoh'])for(const mode of ['team-deathmatch','hardpoint']){
   await send('Page.navigate',{url:base+'/play/'+mode});await wait('document.querySelector(".starting-picker")');
-  assert.equal(await ev('document.querySelectorAll("[data-start-region]:not([aria-disabled])").length'),Object.keys(ARENA_CATALOG).length);
+  assert.equal(await ev('document.querySelectorAll("[data-start-region]:not([aria-disabled])").length'),new Set(Object.values(ARENA_CATALOG).map(a=>a.region)).size);
   await click(`[data-start-region="${region}"]`);await wait(`document.querySelector('[data-start-region="${region}"]')?.getAttribute('aria-pressed')==='true'`);await shot(region+'-'+mode+'-picker');await click('.starting-deploy');
   await wait('document.querySelector(".fps-game")?.dataset.phase==="ready" && !document.querySelector(".play-loading")');
   assert.equal(await ev('document.querySelector(".fps-game").dataset.mapZone'),region);assert.equal(await ev('document.querySelector(".fps-game").dataset.matchMode'),mode);

@@ -220,9 +220,9 @@ function MatchDistrictPicker({ online, mode }: { online: boolean; mode:ArenaMatc
   const areas = mode === 'hardpoint' ? HARDPOINT_ARENAS.map(config=>config.area) : mode === 'free-for-all' ? FFA_AREAS : TDM_AREAS;
   const districts = locations.filter(place=>areas.some(area=>area.region===place.id));
   const initial = preferred?.mode === mode ? areas.find(area => area.id === preferred.area)?.region : undefined;
-  return <StartingPointPicker mode={mode} initial={initial ?? (mode==='free-for-all' ? TDM_AREAS.find(a=>a.id===DEFAULT_FFA_AREA)!.region : areas[0].region)} options={districts} back={<BackLink to={online ? 'multiplayer-menu' : 'single-player'} />}
-    onDeploy={id => {
-      const area = areas.find(area => area.region === id);
+  return <StartingPointPicker mode={mode} initial={initial ?? (mode==='free-for-all' ? TDM_AREAS.find(a=>a.id===DEFAULT_FFA_AREA)!.region : areas[0].region)} initialArea={preferred?.mode === mode ? preferred.area : undefined} options={districts} back={<BackLink to={online ? 'multiplayer-menu' : 'single-player'} />}
+    onDeploy={(id, chosen) => {
+      const area = areas.find(area => chosen ? area.id === chosen : area.region === id);
       if (!area) return;
       const match: ArenaMatch = mode === 'hardpoint' ? {mode,area:area.id as import('../game/arena-match').HardpointAreaId} : mode === 'free-for-all' ? {mode,area:area.id} : {mode,area:area.id};
       if (!sandbox) saveMatchPreference(match);

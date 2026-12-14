@@ -1069,6 +1069,11 @@ To serve companions and LAN from one origin, route `/api/adventure/*` to the com
   The map fits the viewport with a fixed deployment dock on phones; compact
   maps use numbered regions with previous/next district buttons. Hover,
   selection and deployment reuse the published ElevenLabs glass menu cues.
+  The arena modes choose in two steps on the same screen: a district on the
+  island, then that district on its own map with each of its arenas drawn where
+  it lies (most have one; Marina Bay has two). The named sectors behind come
+  from `src/data/region-sectors.ts`, fetched when the picker opens. The arena
+  buttons in the side panel do the same job where the map is not shown.
 - `src/components/*Game.tsx`: game views and HUDs; `SingaporeMap.tsx`: island locator.
 - `src/game/street-props.ts`: twenty-five reusable street decorations (thirty-five with the plants from `vegetation-props.ts`), with fixed fixtures and cosmetic break/tip reactions. Catalogue sizes are the measured geometry and a unit test holds them there. `/prop-designs` previews them; `street-prop-sites.ts` records named furnishing areas and `district-street-props.ts` validates complete arrangements. Counts follow use, with a 240-object ceiling. [Singapore research](SINGAPORE-PROP-RESEARCH.md) records sources and design inferences. See [street props](STREET-PROPS.md).
 - `src/game/*-scene.ts` and `*-collision.ts`: authored worlds and deterministic collisions.
