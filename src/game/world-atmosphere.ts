@@ -21,6 +21,7 @@ import { createRainReceivers } from './rain-receivers';
 import { createVehicleRain } from './vehicle-rain';
 import { blendGrade, createDistrictLook, type ColorGrade, type DistrictLook } from './district-look';
 import { softwareRenderer } from './fps-sun-shadows';
+import { createBounceVolume } from './bounce-volume';
 
 /** Milliseconds a frame may spend laying grass out again as the viewer moves (see `createGrass`'s `update`). */
 const GRASS_LAYOUT_BUDGET = 1.2;
@@ -55,7 +56,9 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
   const lookOptions = scene.userData.districtLook as DistrictLook | undefined;
   const look = lookOptions ? createDistrictLook(lookOptions, { software: !!renderer && softwareRenderer(renderer) }) : null;
   const gtaoCapable = !!renderer && !softwareRenderer(renderer) && renderer.capabilities.isWebGL2;
-  const exposure = createNightExposure(scene, look?.extension, groundHeight);
+  // Baked bounced sunlight, where the district asks for it and the look lights indirectly at all.
+  const bounce = look?.extension && scene.userData.bounceLight ? createBounceVolume() : null;
+  const exposure = createNightExposure(scene, bounce && look?.extension ? bounce.extend(look.extension) : look?.extension, groundHeight);
   const sunIrradiance = new THREE.Color(), keyColor = new THREE.Color(), groundColor = new THREE.Color(), lensSky = new THREE.Color();
   let lookDay = 0;
   // The sky light replaces the hemisphere's lighting; the hemisphere keeps being driven so its colours and intensity feed the sky.
@@ -86,6 +89,8 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
   const columns = createRainSurface(obstacles, (x,z) => waterAt(x,z) ?? rainGround(x,z));
   const staticHit = { height: 0, normal: new THREE.Vector3(0,1,0) };
   const rainSurface = (x:number,z:number) => { staticHit.height=columns(x,z);return receivers.sample(x,z,staticHit).height; };
+  bounce?.attach({ blockers: exposure.blockers, bounds: exposure.bounds, width: exposure.field.width, depth: exposure.field.depth, ground: groundHeight, water: receivers.water });
+  if (bounce) root.userData.bounce = bounce.stats;
   const vehicleRain = createVehicleRain(scene, groundHeight ?? (() => 0));
   const rainEffects = createRainEffects(root, columns, (x,z,hit) => {
     const waterY=waterAt(x,z);hit.kind=waterY!==null&&Math.abs(hit.height-waterY)<.001?'water':'solid';
@@ -151,6 +156,8 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
     get exposure() { return exposure; },
     /** The district look, when the scene has one. */
     get look() { return look; },
+    /** Baked bounced sunlight, in districts that have it (`bounce-volume`). */
+    get bounce() { return bounce; },
     /**
      * For the lens flare: the colour clear sky round the sun reaches the canvas as,
      * when this district draws a gradient sky; null otherwise (the plain clear colour applies).
@@ -210,6 +217,7 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
         sunIrradiance.copy(sunLight?.color ?? keyColor.setRGB(1, 1, 1)).multiplyScalar(sunLight?.intensity ?? 0);
         lookDay = look.update({ background, keyColor: keyColor.set(lighting.keyColor), keyDirection: lighting.key, elevation: lighting.elevation, shift: lighting.shift,
           night, sun: sunlight, rain: wetness, haze, wind, exposure: lighting.exposure, sunIrradiance, groundColor: groundColor.set(lighting.groundFill), dt: step, reduced, lowDetail: active.reducedEffects, gtao: active.occlusion && gtaoCapable });
+        bounce?.update(lighting.key, sunIrradiance, 1 - night, step, !active.reducedEffects);
         // Materials that keep three's fog (water, grass, glows) fade to the haze's average horizon.
         fog.color.copy(look.horizon);
         scene.userData.colorGrade = blendGrade(lookOptions.grade, lighting.shift, night, Math.max(0, Math.min(1, (.6 - sunlight) / .45)));
@@ -263,7 +271,7 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
       bulbs.forEach(mesh => mesh.dispose());
       bolts.dispose(); rainEffects.dispose(); ripples.dispose(); vehicleRain.dispose(); wetSurfaces.dispose(); leafWetness.value = 0; delete scene.userData.wetGround;
       skyLight?.dispose(); if (skyFill) skyFill.visible = true;
-      look?.dispose(); delete scene.userData.colorGrade;
+      look?.dispose(); bounce?.dispose(); delete scene.userData.colorGrade;
       exposure.dispose();
       for (const material of water) material.userData.resetLighting();
       scene.remove(root); scene.background = originalBackground; scene.fog = originalFog;

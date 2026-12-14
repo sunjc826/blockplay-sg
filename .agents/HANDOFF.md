@@ -20264,6 +20264,7 @@ is a new plan and perspective view for any district (`?district=&top=x,z,span` o
 Tanglin Halt market, corridor and the team fight; the town centre, church and Crescent; the east side. Looked at in
 headless Chrome on a software renderer from above and along three roads; not played.
 
+
 ## 2026-12-14: the range's own draws trimmed
 
 Follow-up to the frame-rate entry above, on the owner's go-ahead. A probe of the live scene found the range bay's
@@ -20276,3 +20277,17 @@ stand-in (`range-dummy.ts`). Same four headings at the spawn, draws before the d
 that look across the bay still sit near 45. Note a shadow stand-in is still one empty draw in the main pass. Left,
 across the bay: about 110 instanced batches of the elevated places, 50 draws of the Flyer wheel, the vehicles'
 loose parts, and dummies at eight draws each.
+
+## 2026-12-14: baked bounce light, a prototype on Marina Bay
+
+The owner saw a browser demo with baked multi-bounce lighting and asked for a prototype on Marina Bay. Sunlight is
+now followed off walls and ground for four bounces into probes on the night exposure field's grid and read by every
+lit material, replacing the look's flat ground-coloured bounce there (`bounce-bake.ts`, `bounce-volume.ts`,
+`scene.userData.bounceLight` in `marina-scene.ts`). It bakes in a worker in about 2.5 s and again each time the sun
+has moved 4 degrees. `r_gi 0` in the console turns it off for comparison. What it looks like: sheltered places (the
+undercroft by the downtown towers) get a lit soffit and columns shaded from the open side where they were flat and
+near black; sunlit fronts and open ground look the same as before, so in a district as open as Marina Bay it is a
+quiet change. Not done: the sky's own light is not bounced, glass and foliage bounce nothing, the sky light still
+adds its own ground bounce to walls, and no other district has it. Checked by unit tests and by renders with it on
+and off on the VM's GPU (headless Chrome on Metal, morning and afternoon); its cost per frame was not measured, and
+nothing was looked at on a phone. `docs/PROJECT-GUIDE.md`, "Baked bounce light".

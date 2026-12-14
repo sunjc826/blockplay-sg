@@ -117,6 +117,8 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#a8cde8');
   // The trial district for the deliberate look: gradient sky, haze, baked indirect light and grade.
   scene.userData.districtLook = MARINA_LOOK;
+  // Prototype: sunlight bounced off walls and ground, baked into probes (`bounce-volume.ts`; `r_gi 0` in the console turns it off).
+  scene.userData.bounceLight = true;
   scene.fog = new THREE.Fog('#b8cfdf', 290, 850);
   scene.add(new THREE.HemisphereLight('#e4efff', '#71746e', 1.65));
   const sun = new THREE.DirectionalLight('#fff5e7', 2.1);

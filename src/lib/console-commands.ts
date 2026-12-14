@@ -10,6 +10,7 @@ import type { FpsEngine, FpsHud } from '../game/fps-engine';
 import { getAimAssist, setAimAssist } from '../game/aim-assist-setting';
 import { AMBIENT_KINDS, type AmbientKind } from '../game/ambient-sky';
 import { getBotDifficulty, setBotDifficulty } from '../game/bot-difficulty-setting';
+import { bounceLightEnabled, setBounceLight } from '../game/bounce-volume';
 import { compassBearing } from '../game/compass';
 import { getEnvironmentSettings, setEnvironmentSettings } from '../game/environment-settings';
 import { DEBUG_EVENTS, DEFAULT_FPS_DEBUG, readFpsDebug, saveFpsDebug, type FpsDebugSettings } from '../game/fps-debug';
@@ -272,6 +273,7 @@ function buildCommands(): ConsoleCommand[] {
     }),
     variable({ name: 'r_godrays', summary: 'Sunlight shafts.', group: 'Video', values: ['off', 'low', 'high'], get: () => getGraphicsSettings().godRays, set: value => setGraphicsSettings({ godRays: value as GraphicsSettings['godRays'] }) }),
     toggle('r_ao', 'Ambient occlusion.', 'Video', () => getEnvironmentSettings().occlusion, on => setEnvironmentSettings({ occlusion: on })),
+    toggle('r_gi', 'Baked bounce light (Marina Bay prototype).', 'Video', bounceLightEnabled, setBounceLight, 'Not saved: back on at the next load.'),
     graphicsToggle('r_bloom', 'bloom', 'Glow around bright lights.'),
     graphicsToggle('r_dof', 'depthOfField', 'Depth of field while aiming.'),
     graphicsToggle('r_lens', 'lensEffects', 'Sun flare, haze dust and rain on the lens.'),

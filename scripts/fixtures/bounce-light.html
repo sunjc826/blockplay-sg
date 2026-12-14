@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Baked bounce light (bounce-volume.ts), for judging it against the flat bounce it replaces. Needs a real GPU: a software renderer has no indirect light at all.
+     ?region=marina-bay  &cam=x,y,z  &look=x,y,z  &fov=65  &time=afternoon (dawn, morning, noon, dusk)  &weather=sunny  &shadows=1  &sync=1 (bake on the page, not in the worker)
+     window.gi.set(false) shows the flat bounce, gi.set(true) the baked one;
+     gi.at(cam, look) moves the camera; gi.step(seconds, frames) advances and renders; gi.stats is the last bake (ms, rays, whether a worker ran it). -->
+<html><body style="margin:0;background:#000"><script type="module">
+const params=new URLSearchParams(location.search),vec=(s,d)=>s?s.split(',').map(Number):d;
+localStorage.setItem('blockplay-sg-environment-v1', JSON.stringify({weather:params.get('weather')??'sunny',celebration:'none',timeOfDay:params.get('time')??'afternoon',reducedEffects:false,shadows:params.get('shadows')!=='0',occlusion:true}));
+const {getRegion}=await import('/src/game/regions.ts');
+// The same copy of three the game's modules were given, so their instanceof checks hold.
+const THREE=await import(performance.getEntriesByType('resource').map(e=>e.name).find(n=>/deps\/three\.js/.test(n)));
+const {separateInstancedMaterials}=await import('/src/game/instanced-materials.ts');
+const {createWorldAtmosphere}=await import('/src/game/world-atmosphere.ts');
+const {createWorldOcclusion}=await import('/src/game/world-occlusion.ts');
+const {setBounceLight}=await import('/src/game/bounce-volume.ts');
+const W=innerWidth,H=innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W,H);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.autoClear=false;if(params.get('shadows')!=='0')renderer.shadowMap.enabled=true;document.body.append(renderer.domElement);
+const region=getRegion(params.get('region')??'marina-bay'),world=region.build();separateInstancedMaterials(world.scene);
+if(params.get('shadows')!=='0')world.scene.traverse(o=>{if(o.isMesh&&!o.userData.fpsEffect&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
+const atmosphere=createWorldAtmosphere(world.scene,region.stamps,world.obstacles,false,renderer);
+const camera=new THREE.PerspectiveCamera(Number(params.get('fov')??65),W/H,.08,800);
+const occlusion=createWorldOcclusion(renderer,world.scene,camera);
+// The fixture has no following shadow frustum: one fixed map round the camera's first position.
+const sun=world.scene.children.find(o=>o.isDirectionalLight);
+function shadowAt(x,z){if(!sun||params.get('shadows')==='0')return;sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);const c=sun.shadow.camera;c.left=c.bottom=-90;c.right=c.top=90;c.near=1;c.far=600;c.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.target.position.set(x,0,z);sun.target.updateMatrixWorld();}
+let clock=40,wall=Date.now();
+function at(cam=[0,1.7,0],look=[0,1.5,-30]){camera.position.set(...cam);camera.lookAt(...look);camera.updateMatrixWorld(true);shadowAt(cam[0],cam[2]);}
+function step(seconds=0,frames=1){
+  for(let i=0;i<frames;i++){const dt=seconds/frames;clock+=dt;wall+=dt*1000;atmosphere.update(dt,camera,wall);world.animate(clock);}
+  renderer.toneMappingExposure=atmosphere.light.lighting.exposure;occlusion.render(true);
+  return {calls:renderer.info.render.calls,amount:atmosphere.bounce?.uniforms.bounceAmount.value??null,stats:atmosphere.bounce?.stats??null};
+}
+at(vec(params.get('cam')),vec(params.get('look')));
+step(20,100);atmosphere.exposure.finishDay();
+const bounce=atmosphere.bounce;
+if(bounce){
+  if(params.get('sync')==='1')bounce.bakeNow(atmosphere.light.lighting.key);
+  else{const from=performance.now();while(!bounce.stats.ready&&performance.now()-from<60000){step(.05);await new Promise(r=>setTimeout(r,100));}}
+}
+step(4,40);
+window.gi={world,camera,renderer,atmosphere,at,step,THREE,get stats(){return bounce?.stats??null},
+  set(on){setBounceLight(on);return step(4,40);},ready:true};
+</script></body></html>

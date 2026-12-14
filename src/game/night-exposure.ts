@@ -10,7 +10,28 @@ export const GROUND_RANGE = 64;
 /** Daytime ambient occlusion radius: farther buildings bounce sunlight back and do not read as shade. */
 const DAY_REACH = 70;
 const SKY_RAYS = [[0, 1, 0], [.707, .707, 0], [-.707, .707, 0], [0, .707, .707], [0, .707, -.707]].map(([x, y, z]) => ({ x, y, z }));
-export interface NightBlocker { box: THREE.Box3; local: THREE.Box3; inverse: THREE.Matrix4; transmission: number }
+export interface NightBlocker {
+  box: THREE.Box3; local: THREE.Box3; inverse: THREE.Matrix4; transmission: number;
+  /** The surface's colour, linear RGB, for the light it bounces (`bounce-volume`). */
+  albedo?: readonly [number, number, number];
+}
+const vertexTints = new WeakMap<THREE.BufferGeometry, readonly [number, number, number]>();
+/** A mesh's colour as light meets it: its first opaque material's, times the mean vertex colour where it uses them, times an instance's own. */
+function surfaceAlbedo(object: THREE.Mesh, material: THREE.Material, instance = -1): readonly [number, number, number] {
+  const c = (material as THREE.MeshStandardMaterial).color, out: [number, number, number] = [c.r, c.g, c.b];
+  const colors = material.vertexColors ? object.geometry.getAttribute('color') : null;
+  if (colors) {
+    let tint = vertexTints.get(object.geometry);
+    if (!tint) {
+      const sum = [0, 0, 0], step = Math.max(1, Math.floor(colors.count / 512)); let n = 0;
+      for (let i = 0; i < colors.count; i += step) { sum[0] += colors.getX(i); sum[1] += colors.getY(i); sum[2] += colors.getZ(i); n++; }
+      tint = [sum[0] / n, sum[1] / n, sum[2] / n]; vertexTints.set(object.geometry, tint);
+    }
+    out[0] *= tint[0]; out[1] *= tint[1]; out[2] *= tint[2];
+  }
+  if (instance >= 0 && object instanceof THREE.InstancedMesh && object.instanceColor) for (let a = 0; a < 3; a++) out[a] *= object.instanceColor.array[instance * 3 + a];
+  return out;
+}
 
 /**
  * Share of a mesh's surface area facing up (world normal y above 0.5). A closed solid faces up with at most
@@ -97,7 +118,7 @@ export function collectNightBlockers(scene: THREE.Object3D) {
           for (const part of parts) {
             const box = part.clone().applyMatrix4(object.matrixWorld), size = box.getSize(new THREE.Vector3());
             if (size.x < 1 || size.z < 1 || (size.y < .12 && Math.min(size.x, size.z) < 3)) continue;
-            blockers.push({ box, local: part, inverse, transmission: green ? .35 : 0 });
+            blockers.push({ box, local: part, inverse, transmission: green ? .35 : 0, albedo: surfaceAlbedo(object, opaque[0]) });
           }
           for (const child of object.children) visit(child);
           return;
@@ -124,7 +145,7 @@ export function collectNightBlockers(scene: THREE.Object3D) {
           if (size.x < 1 || size.z < 1 || (size.y < .12 && Math.min(size.x, size.z) < 3)) continue;
           const green = opaque.every(m => { const c = (m as THREE.MeshStandardMaterial).color; return c.g > c.r * 1.15 && c.g > c.b * 1.08; });
           const inverse = transform.clone().invert(); if (shear) inverse.premultiply(shear);
-          blockers.push({ box, local: clipLocal.clone(), inverse, transmission: green ? .35 : 0 });
+          blockers.push({ box, local: clipLocal.clone(), inverse, transmission: green ? .35 : 0, albedo: surfaceAlbedo(object, opaque[0], object instanceof THREE.InstancedMesh ? i : -1) });
         }
       }
     }
@@ -427,7 +448,7 @@ export function createNightExposure(scene: THREE.Scene, extension?: ExposureExte
   }
   scan();
   return {
-    field, blockerCount: blockers.length, scanMaterials: scan,
+    field, blockers, bounds, blockerCount: blockers.length, scanMaterials: scan,
     /** Whether the daytime channel is baked, and the main-thread time its steps took in all. */
     get dayReady() { return dayReady; }, get dayBakeMs() { return dayBakeMs; },
     /** Completes the daytime bake at once (review pages and tests), with no fade. */
