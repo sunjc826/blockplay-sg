@@ -20113,3 +20113,15 @@ triangles into a tree (used on the Shoppes only), which made those tests about t
 `team-deathmatch.test.ts` keeps a 40 s limit as headroom. Checked by tests and
 by stills of `scripts/fixtures/levolution.html?area=sands-forecourt` on SwiftShader; not played by hand, so the stance
 limits and the moving water in a real match are unseen. `src/data/cast-map-index.json` was regenerated for the arena.
+
+## 2026-12-14: arena picker in two steps; 10 v 10 design
+
+The island map could only reach a district's first arena, so Sands forecourt was unreachable from the menu.
+`StartingPointPicker.tsx` now chooses in two steps in the arena modes: a district on the island, then that district on
+its own map with each arena drawn where it lies (sectors behind, from `region-sectors.ts`, fetched lazily); the side
+panel has arena buttons too. `onDeploy` passes the arena id. Checked by clicking through at desktop and phone size in
+headless Chrome; the browser smokes were not run (`team-arenas-smoke.mjs` now counts districts, not arenas).
+
+`docs/LARGE-MATCHES.md` is a design only, asked for by the owner: 10 v 10 Team Deathmatch and Hardpoint and a
+twenty-player Free for All on arenas of 20,000 to 30,000 m², piloted on Geylang as it is, a Marina "Bayfront" joining
+both Marina arenas, and Tuas. Nothing is built; bot cost at twenty and the human player cap are unmeasured.

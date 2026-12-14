@@ -1,0 +1,104 @@
+# Large matches: 10 v 10
+
+Status: **a design, asked for by the owner on 2026-12-14. Nothing is built.**
+
+[Back to README](../README.md) · related: [arenas](TEAM-ARENAS.md),
+[Team Deathmatch](TEAM-DEATHMATCH.md), [Hardpoint](HARDPOINT.md),
+[Levolution](LEVOLUTION.md), [district battles](BATTLEFIELD.md)
+
+Team Deathmatch and Hardpoint are 4 v 4 and Free for All is six alone, on
+arenas of about a hundred metres a side. This adds a large size of each: ten a
+side, or twenty alone, on arenas about twice as long each way. It is a second
+size of the same three modes, not a fourth mode: same weapons, same rewards,
+same screens.
+
+## How big a large arena is
+
+Today's arenas run from 6,800 m² (Garden pavilions) to 20,000 m² (Geylang),
+most near 10,000 m², for eight players. That is roughly 1,250 m² a head. Twenty
+players at the same room want about 25,000 m²; a little tighter is better,
+because a large match should feel busier, not emptier. The target is **20,000 to
+30,000 m², with no side under 120 m**. A district is about 160,000 m², so a
+large arena is a sixth of one: a quarter, not a slice.
+
+A large arena is drawn round the district's existing arena, so the small one is
+its middle or one end, and whatever has been checked there (starts, cover, the
+event) still stands.
+
+| Pilot | Large arena | Roughly | Why this one |
+| --- | --- | --- | --- |
+| Marina Bay | **Bayfront**: Sands forecourt and Garden pavilions joined by the promenade between them | 160 × 178 m, 28,000 m² | Both small arenas and both events sit inside it already; the cannonball floods one end and the tree falls at the other |
+| Geylang | **Lorongs**, as it is | 182 × 110 m, 20,000 m² | Already the right size, so the mode can be tried before any arena is drawn |
+| Tuas | **Container yard and the quay** beyond its north apron | about 144 × 170 m | Long lanes and tall stacks suit ten a side; both gantries are already in it |
+
+The other districts follow one at a time, each drawn on the review board first.
+Five of today's arenas are over 12,000 m² and may only need their edges moved.
+
+## What changes in each mode
+
+| | Today | Large |
+| --- | --- | --- |
+| **Team Deathmatch** | 4 v 4, first to 30, 5 minutes | 10 v 10, first to 75, 8 minutes |
+| **Hardpoint** | 4 v 4, one station, moves every 60 s, first to 200, 6 minutes | 10 v 10, five stations, **two live at once**, first to 300, 8 minutes |
+| **Free for All** | 6 players, first to 15, 3 minutes | 20 players, first to 25, 5 minutes |
+
+- **Team Deathmatch.** The limit keeps the same number of kills a head each
+  minute. Nothing else changes.
+- **Hardpoint.** One ring for twenty people is a scrum. Two live rings split
+  each team, and a team holding both scores double. Each ring moves on its own
+  minute, half a minute apart, so something is always about to move.
+- **Free for All.** Twenty alone needs more places to appear than a team game:
+  about forty spawn points, spread so nobody appears in anyone's sight.
+
+## What ten a side needs that four did not
+
+- **Squads.** Each team is two squads of five. Bots move as squads, and a
+  squad is what the scoreboard and the map group by. Nothing is locked: it is a
+  way of reading twenty names.
+- **Where people come back.** Six fixed starts a team are not enough and are
+  easy to camp. Each team gets three start areas along its edge and one forward
+  area that opens while the team holds the middle; a player returns at the area
+  furthest from enemy eyes. Respawn stays 3 s.
+- **Finding the fight.** On a 170 m map eight people can lose each other; the
+  map marks where the last shots were, as the district battles' map does.
+- **Events.** A large arena that contains two small ones contains their events.
+  Levolution allows two a map, which is what Bayfront has. Both run on the
+  clock, one at 40% and one at 60%.
+- **Rewards.** Streaks cost the same. With twenty players more of them are in
+  the air at once; the cap on live streak effects a team may need lowering.
+  Not known until played.
+
+## What it asks of the code
+
+| Piece | Today | Change |
+| --- | --- | --- |
+| Match | `ArenaMatch` is a mode and an arena | add `size: 'large'`; routes and the saved preference carry it |
+| Team size | `TDM_RULES.teamSize` is 4, and the snapshot check requires exactly eight actors | rules per size; the check reads the size from the environment |
+| Arenas | `TeamDeathmatchArea` has six starts a team | a large arena has start areas, forty neutral points for Free for All and five stations |
+| Hardpoint | `controlAt` gives one live station | a second rotation, offset; the snapshot carries two |
+| Catalogue | one entry an arena | large arenas are entries of their own, marked `large`, so the menu and rooms can tell |
+| Menu | district, then arena | the arena step already draws each arena on the district's map; a large arena is one more, larger, rectangle there, labelled `10 v 10` |
+| Bots | eight in a match | twenty. The district battles already run thirty-two, so the count itself is proven; the arena bots are costlier each and have not been measured at twenty |
+| Network | host sends every actor to every guest | twenty actors instead of eight in each snapshot. How many of the twenty can be people has not been measured; the first build should cap people at eight and fill with bots |
+
+## Order of work
+
+1. **Rules by size, on Geylang.** 10 v 10 Team Deathmatch against bots on the
+   arena that is already big enough. This is the cheap test of whether the size
+   is fun and what it costs to simulate.
+2. Free for All at twenty there.
+3. Hardpoint with two live stations.
+4. Bayfront drawn on the board, then built; then Tuas.
+5. More than eight people in one match, once the snapshot cost is measured.
+6. The other districts, one at a time.
+
+## Not decided, not measured
+
+- Whether ten is the right number. Eight a side would need less of everything
+  and still be double today's.
+- Simulation cost of twenty arena bots, and frame rate with twenty rigs on
+  screen on a phone.
+- How many human players a hosted match can carry.
+- Whether a team holding both stations should score double or only deny.
+- Whether large arenas should allow vehicles. This design says no: with
+  vehicles it becomes the district battle.
