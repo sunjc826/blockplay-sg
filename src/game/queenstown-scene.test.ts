@@ -95,3 +95,19 @@ it('lays every road strip just clear of the graded hillside, and maps the same l
     expect(checked).toBeGreaterThan(5000);
   } finally { world.dispose(); }
 });
+
+it('stacks ground surfaces by depth offset, since ground cover presses them all onto the terrain', () => {
+  const world = buildQueenstownScene();
+  try {
+    const layers = (world.scene.children.filter(child => child.name === 'Queenstown graded paving') as THREE.Mesh[]).map(mesh => mesh.material as THREE.MeshStandardMaterial);
+    expect(layers.length).toBeGreaterThan(5);
+    // Every surface has its own place in the stack, so no two can flicker through each other or the grass.
+    expect(layers.every(material => material.polygonOffset && material.polygonOffsetUnits < 0)).toBe(true);
+    expect(new Set(layers.map(material => material.polygonOffsetUnits)).size).toBe(layers.length);
+    const units = (colour: string) => layers.find(material => material.color.getHexString() === colour)!.polygonOffsetUnits;
+    // Paths under the road, the road under its pavement, line paint over everything.
+    expect(units('d6c7b2')).toBeGreaterThan(units('555957'));
+    expect(units('555957')).toBeGreaterThan(units('b6b5a7'));
+    expect(Math.min(...layers.map(material => material.polygonOffsetUnits))).toBe(units('f4f1df'));
+  } finally { world.dispose(); }
+});

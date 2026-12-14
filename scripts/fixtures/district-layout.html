@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {getRegion} from '/src/game/regions.ts';
 const params=new URLSearchParams(location.search), numbers=key=>params.get(key)?.split(',').map(Number);
-const world=getRegion(params.get('district')??'queenstown').build(),renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+const region=getRegion(params.get('district')??'queenstown'),world=region.build(),renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=params.get('shadows')!=='0';
 document.querySelector('#world').append(renderer.domElement);
 world.scene.fog=null;
@@ -13,13 +13,15 @@ const pose=(top,cam,at,fov=55)=>{
     const [x,z,span]=top,aspect=innerWidth/innerHeight,camera=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,1,900);
     camera.position.set(x,400,z);camera.up.set(0,0,-1);camera.lookAt(x,0,z);return camera;
   }
-  const camera=new THREE.PerspectiveCamera(fov,innerWidth/innerHeight,.05,1500);
+  const camera=new THREE.PerspectiveCamera(fov,innerWidth/innerHeight,.08,800);
   camera.position.set(...(cam??[0,120,160]));camera.lookAt(...(at??[0,0,0]));return camera;
 };
 let camera=pose(numbers('top'),numbers('cam'),numbers('at'),Number(params.get('fov')??55));
 window.world=world;window.renderer=renderer;window.THREE=THREE;
 // The frame is copied to an image too: some embedded browsers screenshot a WebGL canvas as black.
 const still=new Image();still.style.cssText='position:absolute;inset:0;width:100%;height:100%';document.body.append(still);
-window.show=(view)=>{if(view)camera=pose(view.top,view.cam,view.at,view.fov);world.animate(0);renderer.render(world.scene,camera);still.src=renderer.domElement.toDataURL('image/jpeg',.9);return renderer.info.render;};
+const groundAt=(x,z)=>(world.bounds??region.bounds)?.groundHeight?.(x,z)??0;
+// eye:[x,z,towardX,towardZ] stands a player's eye on the ground and looks level at the far point.
+window.show=(view)=>{if(view?.eye){const [x,z,tx,tz]=view.eye,y=groundAt(x,z)+1.65;view={cam:[x,y,z],at:[tx,groundAt(tx,tz)+1.2,tz],fov:65};}if(view)camera=pose(view.top,view.cam,view.at,view.fov);world.animate(0);renderer.render(world.scene,camera);still.src=renderer.domElement.toDataURL('image/jpeg',.9);return renderer.info.render;};
 window.show();window.ready=true;
 </script></body></html>

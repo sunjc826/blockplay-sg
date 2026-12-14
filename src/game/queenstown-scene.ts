@@ -75,16 +75,43 @@ export function buildQueenstownScene() {
   stationBlue.roughness = 0.55; walkwayBlue.roughness = 0.55;
   const foliageLight = mat('#6a9050'), foliageDeep = mat('#3e693e');
   for (const foliage of [leaf, foliageLight, foliageDeep, shrub]) foliage.userData.visualCover = true;
-  // Paving and markings use the exact terrain triangulation, including junctions.
+  // Paving and markings are cut to the terrain's own triangles, so they lie on a warped slope as exactly as on a
+  // level pad. Nothing is laid under a housing deck.
+  type Flat = readonly [number, number];
+  const clip = (poly: Flat[], a: number, b: number, c: number) => {
+    const out: Flat[] = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], dp = a * p[0] + b * p[1] + c, dq = a * q[0] + b * q[1] + c;
+      if (dp >= 0) out.push(p);
+      if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    });
+    return out;
+  };
+  const cellOf = (axis: readonly number[], n: number) => { let low = 0, high = axis.length - 1; while (high - low > 1) { const mid = (low + high) >> 1; if (n < axis[mid]) high = mid; else low = mid; } return low; };
+  /** A flat outline cut into the terrain's own triangles, so whatever is laid on it lies on the ground exactly. */
+  const onTerrain = (outline: Flat[]) => {
+    const X = QUEENSTOWN_TERRAIN_X, Z = QUEENSTOWN_TERRAIN_Z, xs = outline.map(p => p[0]), zs = outline.map(p => p[1]), triangles: Flat[][] = [];
+    for (let cx = cellOf(X, Math.min(...xs)); cx <= Math.min(X.length - 2, cellOf(X, Math.max(...xs))); cx++) for (let cz = cellOf(Z, Math.min(...zs)); cz <= Math.min(Z.length - 2, cellOf(Z, Math.max(...zs))); cz++) {
+      const x0 = X[cx], x1 = X[cx + 1], z0 = Z[cz], z1 = Z[cz + 1];
+      const inCell = clip(clip(clip(clip(outline, 1, 0, -x0), -1, 0, x1), 0, 1, -z0), 0, -1, z1);
+      if (inCell.length < 3) continue;
+      // The cell's two triangles meet on its diagonal: u + v = 1.
+      const a = 1 / (x1 - x0), b = 1 / (z1 - z0), c = -x0 * a - z0 * b - 1;
+      for (const part of [clip(inCell, -a, -b, -c), clip(inCell, a, b, c)]) for (let n = 1; n < part.length - 1; n++) {
+        const tri = [part[0], part[n], part[n + 1]];
+        const up = (tri[1][1] - tri[0][1]) * (tri[2][0] - tri[0][0]) - (tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]);
+        if (Math.abs(up) > 1e-6) triangles.push(up > 0 ? tri : [tri[0], tri[2], tri[1]]);
+      }
+    }
+    return triangles;
+  };
   function drape(x:number,y:number,z:number,w:number,h:number,d:number,material:THREE.Material) {
-    const xs=[x-w/2,...QUEENSTOWN_TERRAIN_X.filter(n=>n>x-w/2&&n<x+w/2),x+w/2];
-    const zs=[z-d/2,...QUEENSTOWN_TERRAIN_Z.filter(n=>n>z-d/2&&n<z+d/2),z+d/2];
-    const vertices:number[]=[],indices:number[]=[];
-    zs.forEach((pz,j)=>xs.forEach((px,i)=>{
-      vertices.push(px-x,queenstownTerrainHeight(px,pz)+h/2,pz-z);
-      if(i<xs.length-1&&j<zs.length-1 && !onQueenstownDeck((px+xs[i+1])/2,(pz+zs[j+1])/2) && (material!==paving || !onQueenstownRoad((px+xs[i+1])/2,(pz+zs[j+1])/2))){const n=j*xs.length+i;indices.push(n,n+xs.length,n+1,n+xs.length+1,n+1,n+xs.length);}
-    }));
-    const geometry=geo(new THREE.BufferGeometry());geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+    const vertices:number[]=[];
+    for(const tri of onTerrain([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]])) {
+      if(onQueenstownDeck((tri[0][0]+tri[1][0]+tri[2][0])/3,(tri[0][1]+tri[1][1]+tri[2][1])/3)) continue;
+      for(const [px,pz] of tri) vertices.push(px-x,queenstownTerrainHeight(px,pz)+h/2,pz-z);
+    }
+    const geometry=geo(new THREE.BufferGeometry());geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
     const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.userData.grounded=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
   }
   function box(x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material, parent: THREE.Object3D = scene, shadow = false) {
@@ -122,17 +149,6 @@ export function buildQueenstownScene() {
   const terrain=buildQueenstownTerrain();scene.add(terrain.mesh);
   // Roads (queenstown-roads.ts): strips laid along each line and cut to the terrain's own triangles, so a strip that
   // runs on the slant across the hillside lies on it exactly, as the square paving does.
-  type Flat = readonly [number, number];
-  const clip = (poly: Flat[], a: number, b: number, c: number) => {
-    const out: Flat[] = [];
-    poly.forEach((p, i) => {
-      const q = poly[(i + 1) % poly.length], dp = a * p[0] + b * p[1] + c, dq = a * q[0] + b * q[1] + c;
-      if (dp >= 0) out.push(p);
-      if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
-    });
-    return out;
-  };
-  const cellOf = (axis: readonly number[], n: number) => { let low = 0, high = axis.length - 1; while (high - low > 1) { const mid = (low + high) >> 1; if (n < axis[mid]) high = mid; else low = mid; } return low; };
   function ribbon(line: readonly (readonly [number, number])[], offset: number, width: number, lift: number, material: THREE.Material, keep?: (x: number, z: number, along: number) => boolean, piece = 6) {
     const samples: { x: number; z: number; along: number }[] = []; let along = 0;
     line.slice(1).forEach((b, i) => {
@@ -145,24 +161,10 @@ export function buildQueenstownScene() {
       return { nx: -(b.z - a.z) / length, nz: (b.x - a.x) / length };
     });
     const at = (i: number, side: number): Flat => [samples[i].x + edge[i].nx * side, samples[i].z + edge[i].nz * side];
-    const vertices: number[] = [], X = QUEENSTOWN_TERRAIN_X, Z = QUEENSTOWN_TERRAIN_Z;
+    const vertices: number[] = [];
     for (let i = 0; i < samples.length - 1; i++) {
       if (keep && !keep((samples[i].x + samples[i + 1].x) / 2 + edge[i].nx * offset, (samples[i].z + samples[i + 1].z) / 2 + edge[i].nz * offset, (samples[i].along + samples[i + 1].along) / 2)) continue;
-      const quad = [at(i, offset - width / 2), at(i, offset + width / 2), at(i + 1, offset + width / 2), at(i + 1, offset - width / 2)];
-      const xs = quad.map(p => p[0]), zs = quad.map(p => p[1]);
-      for (let cx = cellOf(X, Math.min(...xs)); cx <= Math.min(X.length - 2, cellOf(X, Math.max(...xs))); cx++) for (let cz = cellOf(Z, Math.min(...zs)); cz <= Math.min(Z.length - 2, cellOf(Z, Math.max(...zs))); cz++) {
-        const x0 = X[cx], x1 = X[cx + 1], z0 = Z[cz], z1 = Z[cz + 1];
-        const inCell = clip(clip(clip(clip(quad, 1, 0, -x0), -1, 0, x1), 0, 1, -z0), 0, -1, z1);
-        if (inCell.length < 3) continue;
-        // The cell's two triangles meet on its diagonal: u + v = 1.
-        const a = 1 / (x1 - x0), b = 1 / (z1 - z0), c = -x0 * a - z0 * b - 1;
-        for (const part of [clip(inCell, -a, -b, -c), clip(inCell, a, b, c)]) for (let n = 1; n < part.length - 1; n++) {
-          const tri = [part[0], part[n], part[n + 1]];
-          const up = (tri[1][1] - tri[0][1]) * (tri[2][0] - tri[0][0]) - (tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]);
-          if (Math.abs(up) < 1e-6) continue;
-          for (const [x, z] of up > 0 ? tri : [tri[0], tri[2], tri[1]]) vertices.push(x, queenstownTerrainHeight(x, z) + lift, z);
-        }
-      }
+      for (const tri of onTerrain([at(i, offset - width / 2), at(i, offset + width / 2), at(i + 1, offset + width / 2), at(i + 1, offset - width / 2)])) for (const [x, z] of tri) vertices.push(x, queenstownTerrainHeight(x, z) + lift, z);
     }
     if (!vertices.length) return;
     const geometry = geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.computeVertexNormals();
@@ -769,19 +771,28 @@ export function buildQueenstownScene() {
   for(const child of [...scene.children]) if(child instanceof THREE.Mesh && child.userData.grounded && !Array.isArray(child.material)) {
     const list=draped.get(child.material)??[];list.push(child);draped.set(child.material,list);
   }
-  for(const [material,meshes] of draped) {
-    const vertices:number[]=[];
+  // Ground cover presses every one of these onto the terrain, a few millimetres up, so the authored lifts no longer
+  // keep road, pavement and paint apart: from a roof or the air they flickered through the grass and each other.
+  // Each keeps its place in the stack with a depth offset instead: paths and plazas at the bottom, so a road crosses
+  // them cleanly, then lowest lift first, and line paint last.
+  const layers=[...draped].map(([material,meshes])=>{
+    const vertices:number[]=[];let lift=0;
     for(const mesh of meshes) {
       mesh.updateMatrix();const g=mesh.geometry,index=g.index,position=g.getAttribute('position');
       for(let i=0;i<(index?.count??position.count);i++) {
         const p=new THREE.Vector3().fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mesh.matrix);vertices.push(p.x,p.y,p.z);
+        lift+=p.y-queenstownTerrainHeight(p.x,p.z);
       }
       scene.remove(mesh);
     }
+    return {material,vertices,lift:material===white?Infinity:material===paving?-Infinity:lift/(vertices.length/3)};
+  }).sort((a,b)=>a.lift-b.lift);
+  layers.forEach(({material,vertices},order)=>{
     const geometry=geo(new THREE.BufferGeometry());geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
-    const mesh=new THREE.Mesh(geometry,material);mesh.name='Queenstown graded paving';mesh.userData.groundSurface=true;mesh.receiveShadow=true;scene.add(mesh);
+    const surface=material.clone();surface.polygonOffset=true;surface.polygonOffsetFactor=-1;surface.polygonOffsetUnits=-8*(order+1);materials.push(surface);
+    const mesh=new THREE.Mesh(geometry,surface);mesh.name='Queenstown graded paving';mesh.userData.groundSurface=true;mesh.userData.pavingLayer=order;mesh.receiveShadow=true;scene.add(mesh);
     raycastDisposers.push(accelerateMeshRaycast(mesh));
-  }
+  });
   for (const batch of batches.values()) {
     if (batch.length < 2) continue;
     const mesh = new THREE.InstancedMesh(batch[0].geometry, batch[0].material, batch.length);

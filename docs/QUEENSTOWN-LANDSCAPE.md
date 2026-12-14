@@ -117,6 +117,13 @@ the terrain's own triangles, so a road on the slant lies on the slope exactly.
 Trees, shrub beds and masonry seats that would stand on a road or its
 pavement are left out.
 
+Ground cover presses every ground surface to within millimetres of the
+terrain, so the authored lifts do not keep road, pavement, plaza and paint
+apart: seen from a roof or the air they flickered through the grass and each
+other. Each surface now has a depth offset for its place in the stack (paths
+and plazas lowest, so a road crosses them cleanly; line paint on top), and the
+square paving is cut to the terrain's triangles as the road strips are.
+
 Departures from the drawing:
 
 - Strathmore Avenue does not leave by the south edge. It bends west along the

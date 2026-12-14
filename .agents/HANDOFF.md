@@ -20336,3 +20336,16 @@ and tiles are deep boxes sunk into the ground instead. Two faces of different ma
 way (stall posts standing on a stall's edge did this). And blocks must not be merged across the district: cover and
 flight checks read a mesh's bounding box as one solid. Road and paving patches are merged by material; lawns are not,
 because ground cover reads each green mesh's extent.
+
+## 2026-12-15: Queenstown's ground flickered from above; fixed with a depth offset per surface
+
+The owner reported Queenstown "very broken". Captures showed every road, pavement and plaza flickering through the grass
+and through each other from any height (a roof, a helicopter, the descent). Ground cover presses all of Queenstown's
+draped paving to 5 or 12 mm above the terrain, so the authored lifts never separated anything; the bent roads and their
+pavements made it obvious because they cross the old paths everywhere. Each merged ground surface now carries a polygon
+offset for its place in the stack (paths and plazas lowest, line paint on top), and the square paving is cut to the
+terrain's triangles as the road strips are, so it no longer drifts off a warped slope. The basketball court shows its
+teal surface inside the red border again. `scripts/fixtures/district-layout.html` now uses the game's near and far
+planes and takes `eye:[x,z,towardX,towardZ]` for a standing view. Seen in software-rendered captures only; not played.
+Also worth knowing: on this VM four all-district tests (regions, street-props, world-night-lights, world-zones) run past
+the 5 s default timeout with or without this change; they pass in CI and pass here with a longer timeout.
