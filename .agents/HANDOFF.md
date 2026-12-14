@@ -20252,3 +20252,15 @@ left, by size at the spawn: the range's parked vehicles (about 195 loose meshes,
 (7 meshes each, 5 casting, some two dozen across the district), the player's body (67 shadow casters), and about
 170 district-wide instanced batches that the shadow pass draws whole wherever the player stands. Frame rates on
 this VM are relative; nothing was measured on the owner's device.
+
+## 2026-12-14: Queenstown build, stage 1: the bent roads
+
+The owner agreed the `courts` plan on its ground plan ("looks good, now build it"). Stage 1 replaces the two ring roads
+with `src/game/queenstown-roads.ts`: the avenue, Mei Ling Street and six bent roads, one list feeding the terrain
+(`QUEENSTOWN_ROAD_GRADE`), the paving (`ribbon` in `queenstown-scene.ts`, cut to the terrain's triangles) and the map.
+Departures are in `docs/QUEENSTOWN-LANDSCAPE.md`, "The courts plan, as built"; the main one is that Strathmore Avenue
+bends round to Mei Ling Street so cars have a loop. Checkpoints did not move. `scripts/fixtures/district-layout.html`
+is a new plan and perspective view for any district (`?district=&top=x,z,span` or `&cam=&at=`). Next stages: the
+Tanglin Halt market, corridor and the team fight; the town centre, church and Crescent; the east side. Looked at in
+headless Chrome on a software renderer from above and along three roads; not played.
+

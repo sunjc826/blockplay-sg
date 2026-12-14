@@ -1,5 +1,6 @@
 import { QUEENSTOWN_DECK_FOOTPRINTS, onQueenstownDeck } from './queenstown-housing-layout';
 import * as THREE from 'three';
+import { queenstownRoadEdge } from './queenstown-roads';
 import { accelerateTerrainRaycast } from './terrain-raycast';
 
 /** Relative game levels informed by Queenstown's hillside estates, not surveyed RLs. */
@@ -28,7 +29,9 @@ const profile = (n: number, points: readonly (readonly [number, number])[]) => {
   }
   return points.at(-1)![1];
 };
-const roadSegments=[[-235,-185,235,-185],[-235,185,235,185],[-235,-185,-235,185],[235,-185,235,185],[-140,-122,140,-122],[-140,116,140,116],[-140,-122,-140,116],[140,-122,140,116],[-150,22,235,22],[-15,32,-15,185],[0,-185,0,-122],[-235,-122,-140,-122]];
+/** Ground this close to a carriageway keeps the street's own gradient: the road, its pavement, and a cell of the
+ * terrain grid beyond, so a paved strip laid on the slope never has a bank rising through it. */
+export const QUEENSTOWN_ROAD_GRADE = 9;
 function authoredHeight(x: number, z: number) {
   // One long west shoulder and a gentler eastern slope share the low station edge.
   const rise = profile(z, [[-224, 11], [-165, 10.6], [-110, 8.5], [-70, 5.6], [-30, 2.5], [10, 0], [224, 0]]);
@@ -37,11 +40,10 @@ function authoredHeight(x: number, z: number) {
   let y=street;
   // Roads keep gradual profiles through the hillside instead of inheriting
   // local cuts for buildings. All crossings sample the same continuous datum.
-  const roadDistance=Math.min(...roadSegments.map(([ax,az,bx,bz])=>Math.hypot(x-Math.max(Math.min(ax,bx),Math.min(Math.max(ax,bx),x)),z-Math.max(Math.min(az,bz),Math.min(Math.max(az,bz),z)))));
   if (Math.abs(x+65)<=2.1 && z>=-68 && z<=-59) return 3.6+(-59-z)*2.8/9;
   const contained=QUEENSTOWN_TERRACES.find(p=>Math.abs(x-p.x)<=p.width/2 && Math.abs(z-p.z)<=p.depth/2);
   if(contained) return contained.y;
-  if(roadDistance<=7)return street;
+  if(queenstownRoadEdge(x,z)<=QUEENSTOWN_ROAD_GRADE)return street;
   for (const pad of QUEENSTOWN_TERRACES) {
     const distance = Math.max(0, Math.abs(x-pad.x)-pad.width/2, Math.abs(z-pad.z)-pad.depth/2);
     if (distance >= 10) continue;
@@ -64,8 +66,8 @@ function authoredHeight(x: number, z: number) {
 const axis = (min:number,max:number,extra:number[]) => [...new Set([
   ...Array.from({length:(max-min)/4+1},(_,i)=>min+i*4),...extra.filter(n=>n>min&&n<max),
 ])].sort((a,b)=>a-b);
-export const QUEENSTOWN_TERRAIN_X = axis(-272,272,QUEENSTOWN_TERRACES.flatMap(p=>[p.x-p.width/2-10,p.x-p.width/2,p.x+p.width/2,p.x+p.width/2+10]).concat(QUEENSTOWN_DECK_FOOTPRINTS.flatMap(f=>[f.minX,f.maxX]),QUEENSTOWN_TERRACES.slice(0,3).flatMap(p=>[p.x+p.width/2+.3,p.x+p.width/2+10]),[-67.1,-62.9,-150,-65,-5,100,240,...[-235,-140,-15,0,140,235].flatMap(x=>[x-7,x,x+7])]));
-export const QUEENSTOWN_TERRAIN_Z = axis(-224,224,QUEENSTOWN_TERRACES.flatMap(p=>[p.z-p.depth/2-10,p.z-p.depth/2,p.z+p.depth/2,p.z+p.depth/2+10]).concat(QUEENSTOWN_DECK_FOOTPRINTS.flatMap(f=>[f.minZ,f.maxZ]),QUEENSTOWN_TERRACES.slice(0,3).flatMap(p=>[p.z-12,p.z-10,p.z+10,p.z+12]),[-68,-59,-165,-110,-70,-30,10,...[-185,-122,22,116,185].flatMap(z=>[z-7,z,z+7])]));
+export const QUEENSTOWN_TERRAIN_X = axis(-272,272,QUEENSTOWN_TERRACES.flatMap(p=>[p.x-p.width/2-10,p.x-p.width/2,p.x+p.width/2,p.x+p.width/2+10]).concat(QUEENSTOWN_DECK_FOOTPRINTS.flatMap(f=>[f.minX,f.maxX]),QUEENSTOWN_TERRACES.slice(0,3).flatMap(p=>[p.x+p.width/2+.3,p.x+p.width/2+10]),[-67.1,-62.9,-150,-65,-5,100,240]));
+export const QUEENSTOWN_TERRAIN_Z = axis(-224,224,QUEENSTOWN_TERRACES.flatMap(p=>[p.z-p.depth/2-10,p.z-p.depth/2,p.z+p.depth/2,p.z+p.depth/2+10]).concat(QUEENSTOWN_DECK_FOOTPRINTS.flatMap(f=>[f.minZ,f.maxZ]),QUEENSTOWN_TERRACES.slice(0,3).flatMap(p=>[p.z-12,p.z-10,p.z+10,p.z+12]),[-68,-59,-165,-110,-70,-30,10]));
 const heights=QUEENSTOWN_TERRAIN_Z.map(z=>QUEENSTOWN_TERRAIN_X.map(x=>authoredHeight(x,z)));
 const cell=(axis:readonly number[],n:number) => {
   let low=0,high=axis.length-1;

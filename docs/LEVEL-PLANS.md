@@ -135,6 +135,16 @@ stands; **Both** shows what is still to come.
   Marina Centre's east block, and the two team squares as spawns. The centre tower is not planned:
   the museum was built to do its job.
 
+### Queenstown
+
+The owner agreed the `courts` plan in conversation on 2026-12-14, on the
+ground plan. It is being built in stages; `docs/QUEENSTOWN-LANDSCAPE.md`, "The
+courts plan, as built", lists each stage and its departures.
+
+- **Built: the bent roads.** The two ring roads are gone; Commonwealth Avenue,
+  Mei Ling Street and six roads that bend are in (`src/game/queenstown-roads.ts`).
+- **Not built yet:** everything else.
+
 ## Smaller plans
 
 A plan need not redraw a district. Two Marina Bay plans change only landmarks

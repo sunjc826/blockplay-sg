@@ -253,7 +253,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
     subtitle: 'Low-poly game map · authored heritage-inspired neighborhood', mapTitle: 'ESTATE & DISTRICTS',
     stampNoun: 'estate stamps', exploreNoun: 'the estate', cameraFar: 1400,
     spawn: QUEENSTOWN_SPAWN, stamps: QUEENSTOWN_STAMPS, bounds: QUEENSTOWN_BOUNDS, mapRoads: QUEENSTOWN_MAP_ROADS,
-    mapPaper: '#d7dfc8', roadStroke: '#929f8d', roadWidth: 14,
+    mapPaper: '#d7dfc8', roadStroke: '#929f8d', roadWidth: 10,
     decor: [
       { kind: 'line', from: { x: -180, z: 22 }, to: { x: 180, z: 22 }, stroke: '#ddd5c5', width: 5, layer: 'over' },
       { kind: 'rect', x: -44, z: 12, width: 88, depth: 20, fill: '#498877', layer: 'over' },

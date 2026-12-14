@@ -95,6 +95,43 @@ Static imagery records or claims about the current furniture at particular
 Queenstown addresses. `scene.userData.voidDeckFurniture` records their scope
 separately from the district's existing accepted reference features.
 
+## The courts plan, as built
+
+The owner agreed the `courts` plan (`src/plans/queenstown-courts.ts`) in
+conversation on 2026-12-14 and it is being built in stages, each one playable.
+This section records what each stage built and where it departs from the
+drawing.
+
+### Bent roads
+
+The two square ring roads and the short connectors are gone. The streets are
+now `src/game/queenstown-roads.ts`: Commonwealth Avenue straight under the
+viaduct and running to both edges, Mei Ling Street (the estate lane south of
+the station, kept as it was), and six roads that bend: Margaret Drive,
+Commonwealth Crescent, Stirling Road, Queen's Crescent, Strathmore Avenue and
+Tanglin Halt Road. One list of lines feeds the terrain, the paving and the map.
+
+The hillside keeps the street's own gradient within nine metres of a
+carriageway, and each strip of asphalt, pavement and lane marking is cut to
+the terrain's own triangles, so a road on the slant lies on the slope exactly.
+Trees, shrub beds and masonry seats that would stand on a road or its
+pavement are left out.
+
+Departures from the drawing:
+
+- Strathmore Avenue does not leave by the south edge. It bends west along the
+  south side and joins Mei Ling Street, so cars have a loop. The drawing has a
+  footpath on that line.
+- Margaret Drive, Stirling Road and Tanglin Halt Road sit a few metres off
+  their drawn lines, to clear the library garden, the Stirling terrace and the
+  parking apron.
+- Mei Ling Street is twelve metres wide, as it was, not the eight drawn.
+- The old straight footpaths and the tan strip down the west side still
+  stand, cut where a road crosses them. They go when the places they lead to
+  are built.
+- Nothing else in the plan is built yet: no new blocks, no market, no
+  corridor. The small team fight is still the rectangle on the lawn.
+
 ## Verification
 
 - `queenstown-landscape.test.ts` checks sustained relief and level site interiors,

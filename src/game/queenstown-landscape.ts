@@ -3,8 +3,6 @@ import type { VerticalPlace } from './vertical-places';
 
 /** Authored residential landscape, not surveyed present-day terrain. */
 export const QUEENSTOWN_PATHS = [
-  // Pavements on both sides of the inner estate road were missing entirely.
-  ...[-149, -131, 131, 149].map(x => ({ x, z: -3, width: 3, depth: 238 })),
   // Links from the outer sidewalks to the estate: deliberate junctions, not a
   // uniform paved grid. Existing roads supply the pedestrian crossings.
   ...[-104, -4, 84].map(z => ({ x: -188, z, width: 75, depth: 3.2 })),

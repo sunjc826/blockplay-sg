@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
 import { Mesh } from 'three';
 import { buildQueenstownScene, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN, QUEENSTOWN_STAMPS } from './queenstown-scene';
+import { QUEENSTOWN_ROADS, queenstownRoadEdge } from './queenstown-roads';
+import { queenstownTerrainHeight } from './queenstown-terrain';
+import * as THREE from 'three';
 import { canOccupy, moveInQueenstown, QUEENSTOWN_BOUNDS } from './queenstown-collision';
 
 it('creates a distinct estate with safe spawn and reachable driving collectibles', () => {
@@ -28,20 +31,20 @@ it('creates a distinct estate with safe spawn and reachable driving collectibles
   } finally { world.dispose(); }
 });
 
-it('keeps the road loop and sheltered waiting areas open while furniture is solid', () => {
+it('keeps every road and the sheltered waiting areas open while furniture is solid', () => {
   const world = buildQueenstownScene();
   try {
-    for (let x = -132; x <= 132; x += 4) for (const z of [-122, 116, 17, 28]) expect(canOccupy(x,z,1.35,world.obstacles), `road ${x},${z}`).toBe(true);
-    for (let z = -114; z <= 108; z += 4) for (const x of [-140,140]) expect(canOccupy(x,z,1.35,world.obstacles), `loop ${x},${z}`).toBe(true);
+    // The avenue has the viaduct's piers down its middle, so its two carriageways are checked; every other road by its centre line.
+    for (let x = -250; x <= 250; x += 4) for (const z of [17, 28]) expect(canOccupy(x,z,1.35,world.obstacles), `avenue ${x},${z}`).toBe(true);
+    for (const road of QUEENSTOWN_ROADS.slice(1)) for (const [x,z] of road.line) {
+      expect(canOccupy(x,z,1.35,world.obstacles), `${road.id} ${x},${z}`).toBe(true);
+      expect(queenstownRoadEdge(x,z), road.id).toBeLessThan(0);
+    }
     expect(canOccupy(-88,4.5,0.65,world.obstacles)).toBe(true);
-    for (let x=-232;x<=232;x+=4) for (const z of [-185,185]) expect(canOccupy(x,z,1.35,world.obstacles), `outer ${x},${z}`).toBe(true);
-    for (let z=-180;z<=180;z+=4) for (const x of [-235,235]) expect(canOccupy(x,z,1.35,world.obstacles), `outer ${x},${z}`).toBe(true);
     expect(canOccupy(-99,97,0.65,world.obstacles)).toBe(false);
     expect(world.scene.userData.detailFeatures).toContain('bus-shelters');
-    for (const road of QUEENSTOWN_MAP_ROADS.slice(3)) for (let i=1;i<road.points.length;i++) {
-      const a=road.points[i-1],b=road.points[i],distance=Math.hypot(b.x-a.x,b.z-a.z);
-      for (let d=0;d<=distance;d+=3) {const x=a.x+(b.x-a.x)*d/distance,z=a.z+(b.z-a.z)*d/distance;expect(canOccupy(x,z,1.35,world.obstacles),`connector ${x},${z}`).toBe(true);}
-    }
+    // The two ring roads are gone: nothing is paved where their corners were.
+    for (const [x,z] of [[-235,-185],[235,185],[60,116],[-140,-60]]) expect(queenstownRoadEdge(x,z), `old ring ${x},${z}`).toBeGreaterThan(10);
   } finally { world.dispose(); }
 });
 
@@ -67,4 +70,28 @@ it('retains Static-reference model depth and differentiated materials within the
     expect(world.scene.userData.materialRoughness.glass).toBeLessThan(world.scene.userData.materialRoughness.plaster);
     expect(world.scene.userData.materialRoughness.paintedMetal).toBeLessThan(world.scene.userData.materialRoughness.plaster);
   } finally {world.dispose();}
+});
+
+it('lays every road strip just clear of the graded hillside, and maps the same lines', () => {
+  const world = buildQueenstownScene();
+  try {
+    expect(QUEENSTOWN_MAP_ROADS).toHaveLength(QUEENSTOWN_ROADS.length);
+    // Only the avenue and the estate lane are straight.
+    const bends = QUEENSTOWN_ROADS.filter(road => { const [a, b] = [road.line[0], road.line.at(-1)!]; return road.line.some(p => Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]) > 4); });
+    expect(bends.map(road => road.id)).toEqual(QUEENSTOWN_ROADS.slice(2).map(road => road.id));
+    const paving = world.scene.children.filter(child => child.name === 'Queenstown graded paving') as THREE.Mesh[];
+    let checked = 0;
+    for (const mesh of paving) {
+      const position = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i += 3) {
+        // The middle of each paved triangle against the ground under it: never sunk, never floating.
+        const x = (position.getX(i)+position.getX(i+1)+position.getX(i+2))/3, y = (position.getY(i)+position.getY(i+1)+position.getY(i+2))/3, z = (position.getZ(i)+position.getZ(i+1)+position.getZ(i+2))/3;
+        if (queenstownRoadEdge(x,z) > 3) continue;
+        const clear = y - queenstownTerrainHeight(x,z); checked++;
+        expect(clear, `paving at ${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(.005);
+        expect(clear, `paving at ${x.toFixed(1)},${z.toFixed(1)}`).toBeLessThan(.25);
+      }
+    }
+    expect(checked).toBeGreaterThan(5000);
+  } finally { world.dispose(); }
 });

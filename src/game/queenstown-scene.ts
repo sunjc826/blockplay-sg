@@ -16,19 +16,11 @@ import type { Obstacle } from './queenstown-collision';
 import { QUEENSTOWN_HDB_BLOCKS, QUEENSTOWN_HOUSING_PLACES, HDB_CORE_OFFSET } from './queenstown-housing';
 import { QUEENSTOWN_HILLSIDE_PATHS, QUEENSTOWN_LANDSCAPE_PLACES, QUEENSTOWN_PATHS, QUEENSTOWN_SHADE_TREES, QUEENSTOWN_SHRUB_BEDS, queenstownTerrainHeight } from './queenstown-landscape';
 import { districtLook } from './district-look';
+import { QUEENSTOWN_ROADS, QUEENSTOWN_ROAD_MAP, onQueenstownRoad } from './queenstown-roads';
 import { createStageKit, stageTree } from './stage-props';
 
 export const QUEENSTOWN_SPAWN = { x: -18, z: 83, yaw: -0.35 };
-export const QUEENSTOWN_MAP_ROADS = [
-  { points: [{x:-140,z:-122},{x:140,z:-122},{x:140,z:116},{x:-140,z:116},{x:-140,z:-122}] },
-  { points: [{x:-150,z:22},{x:150,z:22}] },
-  { points: [{x:-15,z:32},{x:-15,z:116}] },
-  { points: [{x:-235,z:-185},{x:235,z:-185},{x:235,z:185},{x:-235,z:185},{x:-235,z:-185}] },
-  { points: [{x:0,z:-122},{x:0,z:-185}] },
-  { points: [{x:-15,z:116},{x:-15,z:185}] },
-  { points: [{x:150,z:22},{x:235,z:22}] },
-  { points: [{x:-235,z:-122},{x:-140,z:-122}] },
-];
+export const QUEENSTOWN_MAP_ROADS = QUEENSTOWN_ROAD_MAP;
 export { QUEENSTOWN_STAMPS } from '../data/region-stamps.ts';
 
 /** Compressed heritage-inspired estate, not a surveyed model or exact present-day streets. */
@@ -69,7 +61,7 @@ export function buildQueenstownScene() {
     const vertices:number[]=[],indices:number[]=[];
     zs.forEach((pz,j)=>xs.forEach((px,i)=>{
       vertices.push(px-x,queenstownTerrainHeight(px,pz)+h/2,pz-z);
-      if(i<xs.length-1&&j<zs.length-1 && !onQueenstownDeck((px+xs[i+1])/2,(pz+zs[j+1])/2) && (material!==paving || !onStreet((px+xs[i+1])/2,(pz+zs[j+1])/2))){const n=j*xs.length+i;indices.push(n,n+xs.length,n+1,n+xs.length+1,n+1,n+xs.length);}
+      if(i<xs.length-1&&j<zs.length-1 && !onQueenstownDeck((px+xs[i+1])/2,(pz+zs[j+1])/2) && (material!==paving || !onQueenstownRoad((px+xs[i+1])/2,(pz+zs[j+1])/2))){const n=j*xs.length+i;indices.push(n,n+xs.length,n+1,n+xs.length+1,n+1,n+xs.length);}
     }));
     const geometry=geo(new THREE.BufferGeometry());geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
     const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.userData.grounded=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
@@ -107,33 +99,65 @@ export function buildQueenstownScene() {
     const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material); panel.position.set(x, y, z); signs.add(panel); return panel;
   }
   const terrain=buildQueenstownTerrain();scene.add(terrain.mesh);
-  // Connected outer district circuit doubles explorable area, not just backdrop size.
-  for (const road of QUEENSTOWN_MAP_ROADS.slice(3)) for (let i=1;i<road.points.length;i++) {
-    const a=road.points[i-1],b=road.points[i],horizontal=a.z===b.z,length=Math.hypot(a.x-b.x,a.z-b.z);
-    box((a.x+b.x)/2,0,(a.z+b.z)/2,horizontal?length:14,0.12,horizontal?14:length,asphalt);
-    for (const side of [-1,1]) box((a.x+b.x)/2+(horizontal?0:side*9),0.1,(a.z+b.z)/2+(horizontal?side*9:0),horizontal?length:3,0.2,horizontal?3:length,concrete);
-    for (let d=6;d<length-4;d+=12) box(a.x+(b.x-a.x)*d/length,0.09,a.z+(b.z-a.z)*d/length,horizontal?5:0.18,0.02,horizontal?0.18:5,white);
+  // Roads (queenstown-roads.ts): strips laid along each line and cut to the terrain's own triangles, so a strip that
+  // runs on the slant across the hillside lies on it exactly, as the square paving does.
+  type Flat = readonly [number, number];
+  const clip = (poly: Flat[], a: number, b: number, c: number) => {
+    const out: Flat[] = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], dp = a * p[0] + b * p[1] + c, dq = a * q[0] + b * q[1] + c;
+      if (dp >= 0) out.push(p);
+      if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    });
+    return out;
+  };
+  const cellOf = (axis: readonly number[], n: number) => { let low = 0, high = axis.length - 1; while (high - low > 1) { const mid = (low + high) >> 1; if (n < axis[mid]) high = mid; else low = mid; } return low; };
+  function ribbon(line: readonly (readonly [number, number])[], offset: number, width: number, lift: number, material: THREE.Material, keep?: (x: number, z: number, along: number) => boolean, piece = 6) {
+    const samples: { x: number; z: number; along: number }[] = []; let along = 0;
+    line.slice(1).forEach((b, i) => {
+      const a = line[i], length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.max(1, Math.ceil(length / piece));
+      for (let n = i ? 1 : 0; n <= count; n++) samples.push({ x: a[0] + (b[0] - a[0]) * n / count, z: a[1] + (b[1] - a[1]) * n / count, along: along + length * n / count });
+      along += length;
+    });
+    const edge = samples.map((_, i) => {
+      const a = samples[Math.max(0, i - 1)], b = samples[Math.min(samples.length - 1, i + 1)], length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      return { nx: -(b.z - a.z) / length, nz: (b.x - a.x) / length };
+    });
+    const at = (i: number, side: number): Flat => [samples[i].x + edge[i].nx * side, samples[i].z + edge[i].nz * side];
+    const vertices: number[] = [], X = QUEENSTOWN_TERRAIN_X, Z = QUEENSTOWN_TERRAIN_Z;
+    for (let i = 0; i < samples.length - 1; i++) {
+      if (keep && !keep((samples[i].x + samples[i + 1].x) / 2 + edge[i].nx * offset, (samples[i].z + samples[i + 1].z) / 2 + edge[i].nz * offset, (samples[i].along + samples[i + 1].along) / 2)) continue;
+      const quad = [at(i, offset - width / 2), at(i, offset + width / 2), at(i + 1, offset + width / 2), at(i + 1, offset - width / 2)];
+      const xs = quad.map(p => p[0]), zs = quad.map(p => p[1]);
+      for (let cx = cellOf(X, Math.min(...xs)); cx <= Math.min(X.length - 2, cellOf(X, Math.max(...xs))); cx++) for (let cz = cellOf(Z, Math.min(...zs)); cz <= Math.min(Z.length - 2, cellOf(Z, Math.max(...zs))); cz++) {
+        const x0 = X[cx], x1 = X[cx + 1], z0 = Z[cz], z1 = Z[cz + 1];
+        const inCell = clip(clip(clip(clip(quad, 1, 0, -x0), -1, 0, x1), 0, 1, -z0), 0, -1, z1);
+        if (inCell.length < 3) continue;
+        // The cell's two triangles meet on its diagonal: u + v = 1.
+        const a = 1 / (x1 - x0), b = 1 / (z1 - z0), c = -x0 * a - z0 * b - 1;
+        for (const part of [clip(inCell, -a, -b, -c), clip(inCell, a, b, c)]) for (let n = 1; n < part.length - 1; n++) {
+          const tri = [part[0], part[n], part[n + 1]];
+          const up = (tri[1][1] - tri[0][1]) * (tri[2][0] - tri[0][0]) - (tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]);
+          if (Math.abs(up) < 1e-6) continue;
+          for (const [x, z] of up > 0 ? tri : [tri[0], tri[2], tri[1]]) vertices.push(x, queenstownTerrainHeight(x, z) + lift, z);
+        }
+      }
+    }
+    if (!vertices.length) return;
+    const geometry = geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, material); mesh.userData.grounded = true; mesh.receiveShadow = true; scene.add(mesh);
   }
-  // Continuous estate loop and Commonwealth Avenue-inspired central arterial.
-  for (const z of [-122, 116, 22]) {
-    box(0, 0, z, 300, 0.12, z === 22 ? 24 : 14, asphalt);
-    for (let x = -142; x < 145; x += 12) box(x, 0.08, z, 5, 0.025, 0.18, white);
-    for (const side of [-1, 1]) box(0, 0.1, z + side * (z === 22 ? 14 : 9), 300, 0.2, 3, concrete);
+  for (const road of QUEENSTOWN_ROADS) {
+    ribbon(road.line, 0, road.width, .07, asphalt);
+    // A kerbed pavement each side, broken where another road's asphalt crosses it.
+    if (road.pavement) for (const side of [-1, 1]) ribbon(road.line, side * (road.width / 2 + .4 + road.pavement / 2), road.pavement, .17, concrete, (x, z) => !onQueenstownRoad(x, z, road.pavement / 2 + .3, road.id), 2);
+    ribbon(road.line, 0, .18, .1, white, (x, z, along) => along % 12 > 6 && along % 12 < 11 && !onQueenstownRoad(x, z, 0, road.id), 1);
   }
-  for (const x of [-140, 140]) {
-    box(x, 0, -3, 14, 0.12, 238, asphalt);
-    for (let z = -110; z < 110; z += 12) box(x, 0.08, z, 0.18, 0.025, 5, white);
-  }
-  // Crosswalks and an estate access lane; road widths remain navigable in drive mode.
-  box(-15, 0.02, 74, 12, 0.12, 84, asphalt);
+  // Crosswalks under the viaduct, and the old straight footpaths, cut where a road now crosses them.
   for (const x of [-123, 118]) for (let z = 12; z <= 32; z += 3) box(x, 0.1, z, 5, 0.02, 1.5, white);
-  for (const z of [-98, -10, 86]) box(0, 0.05, z, 266, 0.12, 5, concrete);
-  box(-157, 0.06, 0, 5, 0.13, 266, mat('#c1ac8b'));
-  const onStreet = (x: number, z: number, margin = 0) => QUEENSTOWN_MAP_ROADS.some((road, index) => road.points.slice(1).some((b, i) => {
-    const a = road.points[i], half = index === 1 ? 12 : index === 2 ? 6 : 7;
-    return x >= Math.min(a.x,b.x) - (a.x === b.x ? half + margin : margin) && x <= Math.max(a.x,b.x) + (a.x === b.x ? half + margin : margin) &&
-      z >= Math.min(a.z,b.z) - (a.z === b.z ? half + margin : margin) && z <= Math.max(a.z,b.z) + (a.z === b.z ? half + margin : margin);
-  }));
+  for (const z of [-98, -10, 86]) for (let x = -131; x < 133; x += 2) if (!onQueenstownRoad(x, z, 3)) box(x, 0.05, z, 2, 0.12, 5, concrete);
+  const strip = mat('#c1ac8b');
+  for (let z = -132; z < 133; z += 2) if (!onQueenstownRoad(-157, z, 3)) box(-157, 0.06, z, 5, 0.13, 2, strip);
   // Cut the pedestrian links at carriageways; leave their asphalt visible.
   // Slightly raised edges read as pavement, not a second grass-coloured strip.
   for (const path of QUEENSTOWN_PATHS) {
@@ -141,7 +165,7 @@ export function buildQueenstownScene() {
     const count = Math.ceil(length / 2), run = length / count;
     for (let i = 0; i < count; i++) {
       const along = -length/2 + (i+.5)*run, x = path.x + (alongX ? along : 0), z = path.z + (alongX ? 0 : along);
-      if (onStreet(x,z,1)) continue;
+      if (onQueenstownRoad(x,z,1)) continue;
       box(x,.025,z,alongX ? run : path.width,.22,alongX ? path.depth : run,paving);
       for (const side of [-1,1]) box(x + (alongX ? 0 : side*(path.width/2-.08)),.12,z + (alongX ? side*(path.depth/2-.08) : 0),alongX ? run : .16,.08,alongX ? .16 : run,concrete);
     }
@@ -152,7 +176,7 @@ export function buildQueenstownScene() {
     const count=Math.ceil(length/.75),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
     for(let n=0;n<count;n++) {
       const run=length/count,t=(n+.5)/count,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
-      if(onStreet(x,z,1))continue;
+      if(onQueenstownRoad(x,z,1))continue;
       const vertices:number[]=[];
       for(const [along,side] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
         const px=x+dx*along*(run+.04)/2-dz*side*path.width/2,pz=z+dz*along*(run+.04)/2+dx*side*path.width/2;
@@ -355,6 +379,8 @@ export function buildQueenstownScene() {
   const trunkGeo = geo(new THREE.CylinderGeometry(0.24,0.4,1,7));
   let treeCount = 0;
   function tree(x: number, z: number, height = 7, mature = false, base = 0) {
+    // Nothing is planted on a carriageway or its pavement.
+    if (onQueenstownRoad(x, z, 3.4)) return;
     treeCount++;
     const thickness = mature ? 1.6 : 1;
     const trunk=new THREE.Mesh(trunkGeo,wood);trunk.position.set(x,base+height/2,z);trunk.scale.set(thickness,height,thickness);trunk.castShadow=true;scene.add(trunk);treePart(trunk,x,base,z,height);solid(x,z,.8*thickness,.8*thickness,base+height);
@@ -374,12 +400,12 @@ export function buildQueenstownScene() {
   for (const x of [-122, -100, -77, -54, 58, 82, 108, 123]) tree(x, -111, 6.5);
   for (const x of [-115, -91, -65, 61, 88, 117]) tree(x, 48, 6);
   for (const x of [-124, 124]) for (const z of [-83, -44, 63, 91]) tree(x, z, 7.5);
-  for (const [x,z] of QUEENSTOWN_SHADE_TREES) if (!onStreet(x,z,1)) tree(x,z,7.5,true);
+  for (const [x,z] of QUEENSTOWN_SHADE_TREES) tree(x,z,7.5,true);
   // Loose ellipsoid clusters have an irregular silhouette rather than solid
   // green boxes. No movement collider: these beds conceal, but rounds pass.
   const shrubGeo = geo(new THREE.IcosahedronGeometry(1,1));
   for (const bed of QUEENSTOWN_SHRUB_BEDS) {
-    if (onStreet(bed.x,bed.z,2)) continue;
+    if (onQueenstownRoad(bed.x,bed.z,5.5)) continue;
     const horizontal = bed.width > bed.depth;
     for (let i = 0; i < 5; i++) {
       const offset = (i-2)*1.3;
@@ -395,6 +421,7 @@ export function buildQueenstownScene() {
   for (const [x,z,alongX] of [[-207,-9,1],[-180,-9,1],[-207,89,1],[-180,89,1],
     [168,-107,1],[204,-107,1],[168,-11,1],[204,-11,1],[166,99,1],[204,99,1],
     [-128,-98,0],[-128,-26,0],[-128,48,0],[-128,102,0],[129,-80,0],[129,-18,0],[129,48,0],[129,138,0]] as const) {
+    if (onQueenstownRoad(x,z,5.5)) continue;
     structure(x,.66,z,alongX ? 6 : .65,1.32,alongX ? .65 : 6,concrete);
     box(x,1.35,z,alongX ? 6.2 : .8,.08,alongX ? .8 : 6.2,cream);
   }
@@ -501,10 +528,6 @@ export function buildQueenstownScene() {
   // Boundary planting and lamps preserve the full 14-unit outer road clearance.
   for (let x=-215;x<=215;x+=24) for (const z of [-202,202]) tree(x,z,7);
   for (let z=-166;z<=166;z+=24) for (const x of [-252,252]) tree(x,z,7.5);
-  for (let x=-210;x<=210;x+=42) for (const z of [-175,175]) {
-    if (x===0 && z===-175) continue; // northern gateway road connector
-    box(x,3.5,z,0.15,7,0.15,dark);box(x,7,z,1,0.15,0.6,white);solid(x,z,0.25,0.25);
-  }
   // Bus waiting areas and street furniture: playable open shelters rather than solid boxes.
   for (const x of [-88, 85]) {
     box(x, 0.12, 4, 19, 0.24, 5, paving);
@@ -532,7 +555,7 @@ export function buildQueenstownScene() {
     solid(x,97,2.4,4.6);
   }
   for (const [x,z] of [[-115,90],[114,55],[-40,-16],[52,-90]]) { box(x,0.6,z,0.7,1.2,0.7,teal); box(x,1.22,z,0.8,0.1,0.8,dark); solid(x,z,0.8,0.8); }
-  sign('QUEENSTOWN · ESTATE LOOP', -53, 3.2, 101, 34, 2);
+  sign('TANGLIN HALT ROAD', -53, 3.2, 101, 34, 2);
   const car = new THREE.Group(); scene.add(car);
   box(0, 0.7, 0, 1.8, 0.65, 3.4, coral, car, true); box(0, 1.18, 0.1, 1.5, 0.62, 1.65, glass, car); box(0, 1.51, 0.1, 1.6, 0.13, 1.85, cream, car);
   box(0, 0.65, -1.74, 1.55, 0.2, 0.08, white, car);
