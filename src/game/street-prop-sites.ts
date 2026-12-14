@@ -34,7 +34,7 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('complex-return-east','Complex dining aisle end','tray-return',-106,4,pi),
     strip('smith-dining','Smith Street food terrace edge','kopitiam',[-42,77],[18,77],8,0),
     strip('pagoda-front','Pagoda shopfront edge outside through lane','shopfront',[-44,-4],[16,-4],12,pi),
-    strip('complex-deliveries','Trengganu rear service edge','loading',[-44,-127],[18,-127],14,pi),
+    strip('complex-deliveries','Hokien Street rear service edge','loading',[-44,-75],[18,-75],14,pi),
   ],
   'raffles-place': [
     strip('quay-dining-west','Quay café frontage','outdoor-dining',[-143,-70],[-105,-70],9),

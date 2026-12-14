@@ -9,7 +9,7 @@ navigation tool. Real place names label stylised counterparts.
 | Marina Bay | Downtown | 14 | Reviewed Street View and hotel-atrium architectural photographs |
 | Raffles Place | City core | 11 | Street View references, reviewed |
 | Queenstown | Southwest | 8 | Street View references, reviewed |
-| Chinatown | Central | 11 | Reviewed details; schematic layout |
+| Chinatown | Central | 11 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image |
 | Kampong Glam | Rochor | 11 | Reviewed details; schematic layout |
 | Jurong Lake | West | 11 | Reviewed details; schematic layout |
 | Changi | East | 11 | Reviewed details; schematic layout |

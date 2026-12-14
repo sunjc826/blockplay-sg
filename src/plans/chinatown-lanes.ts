@@ -1,6 +1,7 @@
 /** Chinatown redrawn from the real city: the lanes run from New Bridge Road to South Bridge Road, each lane ends at
  * its own temple or mosque, and a hill stands on the east side with Club Street curving over it. A proposal drawn
- * at the sketch, the ground plan and the massing; nothing here is built. The owner asked for the ground plan on 2026-12-14
+ * at the sketch, the ground plan and the massing, and built on 2026-12-14 (src/game/chinatown-layout.ts) with the
+ * hill left flat and no footbridge. The owner asked for the ground plan on 2026-12-14
  * and agreed it in conversation the same day ("ground plan looks good"), not on the board. Drawn from general
  * knowledge of the area, with no reference image captured. Pagoda Street, Smith Street, Chinatown Complex and
  * Kreta Ayer square are meant to stay as they stand. */

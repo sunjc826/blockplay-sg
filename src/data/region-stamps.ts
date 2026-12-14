@@ -46,15 +46,15 @@ export const RAFFLES_STAMPS = [
 export const CHINATOWN_STAMPS = [
   { name: 'Smith Street food street', x: 0, z: 80 },
   { name: 'Pagoda Street market', x: -15, z: -15 },
-  { name: 'Buddha Tooth temple', x: 95, z: 20 },
-  { name: 'Sri Mariamman gopuram', x: 134, z: -92 },
-  { name: 'People’s Park Complex', x: -120, z: -70 },
+  { name: 'Buddha Tooth temple', x: 58, z: 146 },
+  { name: 'Sri Mariamman gopuram', x: 134, z: 12.5 },
+  { name: 'People’s Park Complex', x: -188, z: -112 },
   { name: 'Chinatown Complex', x: -120, z: 14 },
   { name: 'Kreta Ayer square', x: -124, z: 78 },
-  { name: 'Club Street terraces', x: 134, z: 74 },
-  { name: 'Chinatown station', x: -90, z: 88 },
-  { name: 'Telok Ayer green', x: 192, z: 0 },
-  { name: 'Bukit Pasoh lane', x: -196, z: -104 },
+  { name: 'Club Street terraces', x: 188, z: 66 },
+  { name: 'Chinatown station', x: -149, z: -45 },
+  { name: 'Ann Siang Hill', x: 220, z: -40 },
+  { name: 'Bukit Pasoh lane', x: -215, z: 156 },
 ];
 
 export const KAMPONG_GLAM_STAMPS = [

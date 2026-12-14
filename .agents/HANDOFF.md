@@ -20314,3 +20314,25 @@ moved out of new blocks. Departures are in `docs/QUEENSTOWN-LANDSCAPE.md`. Open:
 old straight footpaths still stand, the grandstand tiers and the car park stairs have not been walked, and nobody has
 played any of it. All three stages were looked at in headless Chrome on a software renderer with shadows off.
 
+
+## 2026-12-14: Chinatown `lanes` plan built
+
+The owner agreed the massing in conversation ("looks good, you can go straight to building"). The plan's ground is
+copied into `src/game/chinatown-layout.ts` (areas, streets, `CHINATOWN_MAP_ROADS`) and `chinatown-scene.ts` builds from
+it: the ring road and grid are gone, New Bridge Road and South Bridge Road bow down the two sides, and ground is drawn
+as flat patches with polygon offset per layer (lawn, square, pavement, lane, tarmac) so they do not fight. New helpers
+in the scene: `frame`, `mass`, `terrace` (a row along a bent frontage), `stalls`, `arcade`. Kept as they stood: the
+Hokien, Pagoda, Smith and Sago rows, Chinatown Complex, Kreta Ayer square and its range, the gateway, the murals, the
+Smith Street arena and its falling roof. Moved: both temples, People's Park Complex (now west of New Bridge Road), the
+station entrance. New: a mosque, covered-walk blocks, Club Street and Ann Siang rows, Keong Saik and Bukit Pasoh rows,
+Hong Lim park and flats, China Square rows, a hawker shed at Maxwell. Stamps, sector bounds and anchors, encounter
+spawns, the three checkpoints and one loading strip moved with them. Not built: the footbridge, and any height on the
+hill. Looked at in headless Chrome on a software renderer in the afternoon; not played, not seen at night, frame cost
+not measured.
+Draws: the district sits at about 283 scene children against the test's cap of 292, so there is little room. Three
+things cost draws and are worth knowing before adding to it. A box whose top is under 0.6 m is taken for a ground
+overlay, pressed flat and cut against whatever shares its plane, one draw per different cut, so the five-foot-way floors
+and tiles are deep boxes sunk into the ground instead. Two faces of different materials in one plane are cut the same
+way (stall posts standing on a stall's edge did this). And blocks must not be merged across the district: cover and
+flight checks read a mesh's bounding box as one solid. Road and paving patches are merged by material; lawns are not,
+because ground cover reads each green mesh's extent.

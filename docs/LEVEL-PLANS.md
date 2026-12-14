@@ -273,7 +273,7 @@ that follows a street's curve. Threads, all posted to the board on 2026-12-14:
 Open `/debug?review=orchard&show=plan&plan=bends&level=ground`.
 
 **Chinatown: lanes between two big roads, and a hill on the east**
-(`src/plans/chinatown-lanes.ts`, drawn 2026-12-14). Chinatown as built is a
+(`src/plans/chinatown-lanes.ts`, drawn 2026-12-14). Chinatown before this plan was a
 grid of equal blocks inside a ring road: shophouses only down the middle
 column, People's Park Complex and both temples as single blocks on lawns, and
 empty blocks along every edge. The plan takes the ring road away. New Bridge
@@ -284,8 +284,7 @@ block south. East of South Bridge Road the lawn becomes Ann Siang Hill with
 Club Street curving over it; Keong Saik Road bends through the south-west.
 Pagoda Street, Smith Street (its arena, open shops and falling roof),
 Chinatown Complex and Kreta Ayer square stay. Drawn at the sketch and the
-ground plan, from general knowledge with no reference image captured, and
-nothing is built. The owner asked for the ground plan in conversation on
+ground plan, from general knowledge with no reference image captured. The owner asked for the ground plan in conversation on
 2026-12-14, before any verdict on the sketch. Drawing it moved a few things
 from the sketch: the mosque and Sri Mariamman sit either side of Pagoda
 Street where it meets South Bridge Road, the tooth temple is at the south end
@@ -300,6 +299,16 @@ at from above only; its thread is `chinatown-lanes-3-massing`. Its sketch
 thread `chinatown-lanes-1-sketch` was posted to the board on 2026-12-14 with a
 badly formed map key, so it shows a false "level has changed" warning. Open
 `/debug?review=chinatown&show=plan&plan=lanes&level=ground`.
+
+**Built on 2026-12-14**, after the owner looked at the massing and said to go
+straight to building. The roads, areas and lanes are copied from the plan's
+ground into `src/game/chinatown-layout.ts`, and `chinatown-scene.ts` builds
+from that. What departs from the drawing: Ann Siang Hill is flat (the rows on
+it bend with Club Street but nothing climbs), the footbridge over New Bridge
+Road is not built, the rows are the same simple shophouse the district already
+had, and the wide lanes got stalls the plan did not draw. The three checkpoints
+to other districts moved off the old ring road onto the ends of the new roads.
+Every thread on the plan now shows "level has changed", which is true.
 
 A whole-district plan now names its landmark places on the ground map, in
 italics, as a plan with `change` already did: block names are hidden until the
