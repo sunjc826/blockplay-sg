@@ -20150,3 +20150,18 @@ Sago Street (further than the "one block" the sketch thread says), Hong Lim Park
 China Square is a new place in the north-east corner. `PlanGroundLayer` now draws landmark place names on every plan's
 ground map, not only on `change` plans; this also puts three italic names on the Marina Bay basin plan. Thread
 `chinatown-lanes-2-ground` posted. Nothing is built. Checked in the browser at desktop size only.
+
+## 2026-12-14: Chinatown shophouse finish and murals
+
+The owner asked what scenery would make Chinatown more authentic, was given a short list from a web search, and said it
+sounded good. Built the three items that sit on what stands today, in `shophouseRow` (`src/game/chinatown-scene.ts`),
+so every row has them: a pair of half-height swing doors (pintu pagar) at each front door, a two-colour tiled floor in
+each five-foot way that differs from house to house, and a bilingual trade name board over the walkway (twelve generic
+trades, no real shop names; boards of one trade share a panel). Four row ends on Pagoda and Smith Streets carry a
+mural painted on a canvas: an opera stage, a letter writer, Samsui women, a coffee shop. They are original scenes on
+themes the real district paints, not copies (`src/game/chinatown-murals.ts`). `kit.painting` is new in
+`scene-kit.ts`: a canvas panel like `sign`, flat colour when headless. Nothing collides and no obstacle changed.
+Looked at in daytime stills on the software renderer only; not seen at night, not played, frame cost not measured.
+Not built, and meant for the ground plan's build: a bak kwa shop with a grill and queue rail on New Bridge Road, an
+opera stage on Kreta Ayer square, clan association houses on Club Street, and a medical hall and tea merchant to walk
+into. Sources for the list are in the session, not the repo.

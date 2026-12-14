@@ -3,6 +3,7 @@ import { CHINATOWN_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { stageCanopy } from './stage-props';
+import { CHINATOWN_MURALS } from './chinatown-murals';
 
 export const CHINATOWN_SPAWN = { x: -55, z: 80, yaw: -Math.PI / 2 };
 export const CHINATOWN_BOUNDS = { minX: -250, maxX: 250, minZ: -210, maxZ: 210 };
@@ -30,7 +31,7 @@ export function buildChinatownScene() {
     sun: { x: 120, y: 200, z: -90 }, shadow: { extent: 250, far: 600 },
     hemisphere: { sky: '#f6f4ec', ground: '#7b7263', intensity: 1.75 },
   });
-  const { scene, box, cylinder, beam, blob, solid, sign, tree, walker, stampRings, mat, geo } = kit;
+  const { scene, box, cylinder, beam, blob, solid, sign, painting, tree, walker, stampRings, mat, geo } = kit;
 
   const asphalt = mat('#575d60'), white = mat('#e9e7d8'), paving = mat('#b9b2a4'), kerb = mat('#cfc9bb');
   const plaster = mat('#e8e0cf'), stone = mat('#b8b9b5'), dark = mat('#38474b'), wood = mat('#80654d');
@@ -44,6 +45,20 @@ export function buildChinatownScene() {
   // Ground, streets and lane markings. Footpaths stay clear of every centreline.
   box(0, -0.6, 0, 560, 1, 480, paving);
   kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+
+  // Five-foot-way floors: each house lays its own two colours. Half-doors (pintu pagar) take one of three paints.
+  const tilePairs = [['#b4654a', '#e8e0cf'], ['#2f6b52', '#e3d39a'], ['#38474b', '#cfc9bb'], ['#8c2f26', '#d9b98a'], ['#2b4f6e', '#e8e0cf']].map(pair => pair.map(color => mat(color)));
+  const halfDoor = ['#2f6b52', '#8c2f26', '#c9992f', '#2b4f6e'].map(color => mat(color));
+  // Trades a visitor expects on these streets, named in both languages on a board over the five-foot way.
+  const TRADES: readonly (readonly [string, string])[] = [['茶庄 TEA MERCHANT', '#2f4a3c'], ['藥行 MEDICAL HALL', '#5a2a22'], ['金铺 GOLDSMITH', '#7a1f1a'], ['肉干 BAK KWA', '#8c2f26'], ['饼家 PASTRY', '#6b4a2e'], ['海味 DRIED GOODS', '#3a4a55'], ['裁缝 TAILOR', '#2b4f6e'], ['香庄 INCENSE', '#5a2a22'], ['咖啡店 KOPITIAM', '#2f4a3c'], ['印章 SEAL CARVER', '#38474b'], ['会馆 CLAN ASSOCIATION', '#7a1f1a'], ['书局 BOOKSHOP', '#6b4a2e']];
+  const boards = new Map<string, THREE.Mesh>();
+  /** Boards of one trade and facing share a panel, so a street of names costs a dozen textures, not eighty. */
+  function nameBoard(index: number, x: number, z: number, facing: 1 | -1) {
+    const [text, color] = TRADES[index % TRADES.length], key = `${text}:${facing}`, first = boards.get(key);
+    if (first) { const copy = first.clone(); copy.position.set(x, 5.05, z); scene.add(copy); return; }
+    const board = sign(text, x, 5.05, z, 8.4, 0.95, color, '#f0d27a'); if (facing === -1) board.rotation.y = Math.PI;
+    boards.set(key, board);
+  }
 
   const shopInteriors: VerticalPlace[] = [];
 
@@ -117,7 +132,18 @@ export function buildChinatownScene() {
         for (let y = 6.2; y < 9; y += 0.42) box(x + dx, y, front + facing * 0.24, 2.1, 0.13, 0.16, plaster);
         box(x + dx, 9.5, front + facing * 0.3, 2.9, 0.26, 0.4, plaster);
       }
-      if (!enterable) box(x, 2.1, front + facing * 0.12, 3.4, 4.2, 0.2, wood);
+      if (!enterable) {
+        box(x, 2.1, front + facing * 0.12, 3.4, 4.2, 0.2, wood);
+        // Half-height swing doors in front of the main door, with a carved gilt rail.
+        for (const dx of [-0.82, 0.82]) {
+          box(x + dx, 1.3, front + facing * 0.34, 1.56, 1.5, 0.1, halfDoor[(i + (z > 0 ? 1 : 0)) % halfDoor.length]);
+          box(x + dx, 2.1, front + facing * 0.34, 1.56, 0.14, 0.14, gold); box(x + dx, 1.3, front + facing * 0.4, 0.9, 0.8, 0.04, plaster);
+        }
+        nameBoard(i + Math.abs(Math.round(z / 9)), x, front + facing * 4.06, facing);
+      }
+      const [tileA, tileB] = tilePairs[(i * 2 + Math.abs(Math.round(z / 11))) % tilePairs.length];
+      box(x, 0.37, front + facing * 2, width - 0.5, 0.04, 3.7, tileA);
+      for (let tx = -width / 2 + 0.95; tx < width / 2 - 0.4; tx += 1.2) for (let tz = 0; tz < 3; tz++) if ((Math.round(tx / 1.2) + tz) % 2 === 0) box(x + tx, 0.4, front + facing * (0.8 + tz * 1.2), 0.8, 0.04, 0.8, tileB);
       box(x + width / 2 - 1.4, 6.2, front + facing * 0.5, 0.9, 5.4, 0.3, i % 2 ? lacquer : jade);
       for (const dy of [-1.6, 0, 1.6]) box(x + width / 2 - 1.4, 6.2 + dy, front + facing * 0.68, 0.55, 0.55, 0.1, gold);
       // Red lantern pair at the walkway edge.
@@ -306,6 +332,13 @@ export function buildChinatownScene() {
   for (const x of [-EDGE_X - 12, EDGE_X + 12]) for (let z = -170; z < 180; z += 26) tree(x, z, 8, wood, leaf);
   for (const z of [-EDGE_Z - 12, EDGE_Z + 12]) for (let x = -200; x < 210; x += 30) tree(x, z, 7, wood, leaf);
 
+  // Murals on four blank row ends, one to a corner of the two lanes: original scenes on the district's own themes.
+  ([[0, -58.06, 8, -1], [1, -58.06, 57, -1], [2, 26.06, 103, 1], [3, 26.06, -38, 1]] as const).forEach(([index, x, z, side]) => {
+    const mural = CHINATOWN_MURALS[index];
+    box(x - side * 0.02, 5, z, 0.1, 7.6, 12.6, plaster);
+    painting(x + side * 0.06, 5, z, 12, 7, side * Math.PI / 2, mural.ground, mural.draw).name = `mural:${mural.id}`;
+  });
+
   // Gateway arch over the market lane approach; read from the main streets.
   for (const sx of [-1, 1]) { cylinder(-15 + sx * 14, 5.4, 22, 1.1, 10.8, lacquer); solid(-15 + sx * 14, 22, 2.4, 2.4); }
   box(-15, 11.4, 22, 34, 1.2, 3.4, tileDark, scene, true);
@@ -317,7 +350,7 @@ export function buildChinatownScene() {
     .flatMap((shirt, index) => [walker(-40 + index * 22, -15, shirt, skin, dark), walker(-34 + index * 20, 80, shirt, skin, dark)]);
   const car = kit.car(mat('#6f8f9c'), glass, mat('#dad6c8'), dark);
   const stamps = stampRings(CHINATOWN_STAMPS, orange);
-  scene.userData.districtFeatures = ['shophouse-five-foot-way', 'pitched-tile-courses', 'market-canopy-lane', 'lantern-string', 'stacked-hipped-roofs', 'tiered-gopuram', 'slab-panel-grid', 'vented-hawker-roof', 'street-gateway-arch', 'terraced-slope'];
+  scene.userData.districtFeatures = ['shophouse-five-foot-way', 'pitched-tile-courses', 'market-canopy-lane', 'lantern-string', 'stacked-hipped-roofs', 'tiered-gopuram', 'slab-panel-grid', 'vented-hawker-roof', 'street-gateway-arch', 'terraced-slope', 'pintu-pagar-half-doors', 'tiled-five-foot-way', 'trade-name-boards', 'row-end-murals'];
   scene.userData.referenceFeatures = ['south-bridge-stepped-parapets', 'pagoda-pale-colonnades', 'pagoda-brick-pedestrian-lane'];
 
   // Levolution (docs/LEVOLUTION.md): A roof over the east end of the food street, east of the market crossing.

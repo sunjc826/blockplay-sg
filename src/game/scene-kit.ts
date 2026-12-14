@@ -127,6 +127,19 @@ export function createSceneKit(options: SceneKitOptions) {
     const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material);
     panel.position.set(x, y, z); scene.add(panel); return panel;
   }
+  /** A painted wall panel facing `yaw` (0 faces +z). `draw` paints a canvas 512 pixels wide in the panel's
+   * proportions over `color`; a headless copy of the district keeps the flat colour, as a sign does. */
+  function painting(x: number, y: number, z: number, w: number, h: number, yaw: number, color: string, draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void) {
+    const material = new THREE.MeshBasicMaterial(); materials.push(material);
+    const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), ctx = canvas?.getContext('2d');
+    if (canvas && ctx) {
+      canvas.width = 512; canvas.height = Math.max(64, Math.round(512 * h / w));
+      ctx.fillStyle = color; ctx.fillRect(0, 0, canvas.width, canvas.height); draw(ctx, canvas.width, canvas.height);
+      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture); material.map = texture;
+    } else material.color.set(color);
+    const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material);
+    panel.position.set(x, y, z); panel.rotation.y = yaw; scene.add(panel); return panel;
+  }
   function tree(x: number, z: number, h: number, trunk: THREE.Material, leaf: THREE.Material) {
     treePart(box(x, h / 2, z, 0.6, h, 0.6, trunk, scene, true), x, 0, z, h); solid(x, z, 0.8, 0.8);
     for (let i = 0; i < 3; i++) treePart(blob(x + (i - 1) * 1.7, h + i % 2, z, 3.6, 2.5, 3.5, leaf), x, 0, z, h, 1);
@@ -317,6 +330,6 @@ export function createSceneKit(options: SceneKitOptions) {
     };
   }
 
-  return { scene, obstacles, geo, mat, water, box, cylinder, beam, blob, solid, standOn, sign, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
+  return { scene, obstacles, geo, mat, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
 }
 export type SceneKit = ReturnType<typeof createSceneKit>;
