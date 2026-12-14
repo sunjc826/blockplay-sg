@@ -12,7 +12,7 @@ import { BARRAGE, GUNSHIP, barrageDamage, barragePoints, createMatchStreaks, isS
 import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
-import { ARENA_TEAMS, FFA_RULES, TDM_RULES, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { ARENA_TEAMS, FFA_RULES, TDM_RULES, matchRules, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { BULLET_OVERKILL, OVERKILL_TAGS, overkillTier, publishedOverkill } from './overkill';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
@@ -544,7 +544,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const teamArea = environment?.teamDeathmatch ?? environment?.hardpoint?.area;
   const hardpoint = environment?.hardpoint ? createHardpoint(environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : undefined;
   const teamScores: Record<ArenaTeam, number> = {alpha:0,bravo:0};
-  const duration = hardpoint ? HARDPOINT_RULES.duration : teamArea ? TDM_RULES.duration : ARENA_DURATION;
+  const sized = matchRules(teamArea ?? environment?.freeForAll), killLimit = environment?.freeForAll ? sized.ffaKillLimit : ARENA_KILL_LIMIT;
+  const duration = hardpoint ? HARDPOINT_RULES.duration : teamArea ? sized.duration : environment?.freeForAll ? sized.ffaDuration : ARENA_DURATION;
   const bounds: RegionBounds = environment?.bounds ?? MARINA_BOUNDS;
   let swimmer = traversalWorld?.obstacles.some(o=>o.water) ? createSwimmingMovement(traversalWorld) : null;
   let traversal = traversalWorld ? createVerticalMovement({...traversalWorld,surfaces:traversalWorld.surfaces.filter(s=>!s.lift)}) : null;
@@ -1318,9 +1319,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       warm(victim.actor, 4);
       if (environment?.teamDeathmatch && attacker && attacker!==victim && attacker.actor.team && hostile(attacker.actor,victim.actor)) {
         teamScores[attacker.actor.team]++;
-        if(teamScores[attacker.actor.team]>=TDM_RULES.scoreLimit) {finished=true;winner=teamWinner(teamScores);announce(`${winner} wins · score limit`);}
+        if(teamScores[attacker.actor.team]>=sized.scoreLimit) {finished=true;winner=teamWinner(teamScores);announce(`${winner} wins · score limit`);}
       }
-      if (!teamArea && attacker && !environment?.endless && !environment?.passive && attacker.actor.kills >= ARENA_KILL_LIMIT) { finished = true; winner = attacker.actor.name; }
+      if (!teamArea && attacker && !environment?.endless && !environment?.passive && attacker.actor.kills >= killLimit) { finished = true; winner = attacker.actor.name; }
     } else if (!killed && factionHeat && isSquad(victim.actor.faction) && attacker !== victim && damage > 0) {
       // Taking fire heats a side a little before anyone falls.
       factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker) * HEAT_TUNING.contact * Math.min(1, damage / 100));
@@ -4264,8 +4265,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     stepRounds(dt);
     factionHeat?.step(dt);
     stepEvents(dt);
-    if (levolution) levolution.step(elapsed, hardpoint ? Math.max(hardpoint.scores().alpha, hardpoint.scores().bravo) / HARDPOINT_RULES.scoreLimit : teamArea ? Math.max(teamScores.alpha, teamScores.bravo) / TDM_RULES.scoreLimit
-      : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / ARENA_KILL_LIMIT);
+    if (levolution) levolution.step(elapsed, hardpoint ? Math.max(hardpoint.scores().alpha, hardpoint.scores().bravo) / HARDPOINT_RULES.scoreLimit : teamArea ? Math.max(teamScores.alpha, teamScores.bravo) / sized.scoreLimit
+      : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / killLimit);
     stepProxies(dt);
     if (streaks) {
       for (let i = grenadeSystem.live.length - 1; i >= 0; i--) {
@@ -4564,7 +4565,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function fillTeams() {
     if(!teamArea) return;
-    for(const team of ARENA_TEAMS) while([...members.values()].filter(m=>m.actor.team===team).length<TDM_RULES.teamSize) enlist(false,teamFaction(team),team);
+    for(const team of ARENA_TEAMS) while([...members.values()].filter(m=>m.actor.team===team).length<sized.teamSize) enlist(false,teamFaction(team),team);
   }
   fillTeams();
   for (let i = 0; i < count; i++) enlist();

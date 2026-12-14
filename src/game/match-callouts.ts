@@ -7,7 +7,7 @@
  * Wording lives in match-callout-lines.ts, which is recorded.
  */
 import { ARENA_DURATION, ARENA_KILL_LIMIT, type ArenaActor, type ArenaSnapshot } from './arena-rules';
-import { TDM_RULES, TEAM_NAMES, type ArenaTeam } from './arena-match';
+import { TDM_RULES, TEAM_NAMES, matchRules, tdmArea, type ArenaTeam } from './arena-match';
 import { HARDPOINT_RULES, SMITH_CONTROL_SITES } from './hardpoint';
 import { STREAKS, type StreakId } from './match-streaks';
 import { MATCH_LINES, type MatchCallEvent } from './match-callout-lines';
@@ -106,10 +106,11 @@ export function createMatchAnnouncer() {
         else if (now === 'them' && (mode !== 'ffa' || lead === 'us')) say(mode === 'ffa' ? 'ffa-lead-lost' : 'team-behind');
         lead = now;
       }
-      const limit = MATCH_LIMIT[mode];
+      const sized = matchRules(tdmArea(snapshot.teamDeathmatch?.area ?? snapshot.freeForAll?.area ?? ''));
+      const limit = mode === 'tdm' ? sized.scoreLimit : mode === 'ffa' && snapshot.freeForAll ? sized.ffaKillLimit : MATCH_LIMIT[mode];
       if (!nearWin && ours >= limit - NEAR[mode]) { nearWin = true; say('near-win'); }
       if (!nearLoss && theirs >= limit - NEAR[mode] && theirs > ours) { nearLoss = true; say('near-loss'); }
-      if (!oneMinute && MATCH_DURATION[mode] - snapshot.elapsed <= 60) { oneMinute = true; say('one-minute'); }
+      if (!oneMinute && (mode === 'tdm' ? sized.duration : mode === 'ffa' && snapshot.freeForAll ? sized.ffaDuration : MATCH_DURATION[mode]) - snapshot.elapsed <= 60) { oneMinute = true; say('one-minute'); }
 
       const hp = snapshot.hardpoint;
       if (hp && self.team) {

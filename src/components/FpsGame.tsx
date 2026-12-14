@@ -12,7 +12,7 @@ import Scoreboard, { holdTime } from './ArenaScoreboard';
 import MatchScoreFeed from './MatchScoreFeed';
 import PostMatch from './PostMatch';
 import { hardpointArena, HARDPOINT_RULES } from '../game/hardpoint';
-import { TDM_RULES, TEAM_NAMES, tdmArea, type ArenaMatch } from '../game/arena-match';
+import { TEAM_NAMES, matchRules, tdmArea, type ArenaMatch } from '../game/arena-match';
 import { RANGE_DAMAGE_IDLE_SECONDS } from '../game/range-damage';
 import { confirmAction, requestLeave, useNavigationGuard } from '../lib/navigation-guard';
 import MerlionHud from './MerlionHud';
@@ -189,6 +189,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   useEffect(() => { if (disconnected) engine.current?.pause(); }, [disconnected]);
   const tdm = arenaOptions?.match?.mode === 'team-deathmatch';
   const hp=arenaOptions?.match?.mode==='hardpoint',teamMode=tdm||hp;
+  const sized=matchRules(arenaOptions?.match?.area?tdmArea(arenaOptions.match.area):undefined),ffaLimit=arenaOptions?.match?.area?sized.ffaKillLimit:ARENA_KILL_LIMIT,ffaDuration=arenaOptions?.match?.area?sized.ffaDuration:ARENA_DURATION;
   const streakMode = hp ? 'hardpoint' as const : tdm ? 'team-deathmatch' as const : 'free-for-all' as const;
   const streakProgress = hud.arenaSelf ? hud.arena?.streaks?.players[hud.arenaSelf.id] : undefined, streaksLocked = !hud.arenaSelf || (hud.arena?.elapsed ?? 0) > 0;
   const streakField = hud.arena?.actors.flatMap(a => { const drawn = a.bot && hud.arena?.streaks?.players[a.id]?.loadout; return drawn ? [{ id: a.id, name: a.name, loadout: drawn, side: teamMode && a.team === hud.arenaSelf?.team ? 'ally' as const : 'enemy' as const }] : []; });
@@ -196,8 +197,8 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   const control=hud.arena?.hardpoint,teamScore=control??hud.arena?.teamDeathmatch;
   const hpArena=control ? hardpointArena(control.area) : undefined;
   const activeSite=hpArena?.sites.find(s=>s.id===control?.active),nextSite=hpArena?.sites.find(s=>s.id===control?.next);
-  const matchObjective=hp ? 'HARDPOINT · First team to 200' : tdm ? `TEAM DEATHMATCH · First team to ${TDM_RULES.scoreLimit}` : `FREE FOR ALL · First to ${ARENA_KILL_LIMIT} eliminations`;
-  const remaining = Math.max(0, Math.ceil((hp ? HARDPOINT_RULES.duration : tdm ? TDM_RULES.duration : ARENA_DURATION) - (hud.arena?.elapsed || 0)));
+  const matchObjective=hp ? 'HARDPOINT · First team to 200' : tdm ? `TEAM DEATHMATCH · First team to ${sized.scoreLimit}` : `FREE FOR ALL · First to ${ffaLimit} eliminations`;
+  const remaining = Math.max(0, Math.ceil((hp ? HARDPOINT_RULES.duration : tdm ? sized.duration : ffaDuration) - (hud.arena?.elapsed || 0)));
   const arenaClock = `${Math.floor(remaining / 60)}:${(remaining % 60).toString().padStart(2, '0')}`;
   const accuracy = hud.shots ? Math.min(100, Math.round(hud.landed / hud.shots * 100)) : 0;
   const rangeClock = drill === 'timed' ? `${Math.max(0, Math.ceil(RANGE_DURATION - hud.elapsed))}s left` : `${hud.elapsed.toFixed(1)}s`;
@@ -298,7 +299,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         {!['loading', 'error', 'complete'].includes(hud.phase) && !disconnected && <>
           <FpsPlayerTools showCast={!debug} hud={hud} engine={engine.current} immersive={fullscreen.immersive} onFullscreen={() => { void fullscreen.toggle(); }} />
           {hud.phase === 'ready' && <details className="play-panel-fold"><summary>Match briefing</summary>
-            <p>{hp ? '4 vs 4. Hold the active station uncontested for one point per second. It rotates every 60 seconds, with a 10-second preview. First to 200 or most points after six minutes wins.' : tdm ? '4 vs 4. First team to 30 or most eliminations after five minutes wins. Friendly fire is off.' : `First to ${ARENA_KILL_LIMIT} eliminations wins. Three minutes. Unlimited respawns.`}</p>
+            <p>{hp ? `${sized.teamSize} vs ${sized.teamSize}. Hold the active station uncontested for one point per second. It rotates every 60 seconds, with a 10-second preview. First to 200 or most points after six minutes wins.` : tdm ? `${sized.teamSize} vs ${sized.teamSize}. First team to ${sized.scoreLimit} or most eliminations after ${sized.duration/60} minutes wins. Friendly fire is off.` : `First to ${ffaLimit} eliminations wins. ${ffaDuration/60} minutes. Unlimited respawns.`}</p>
             <p>Pick up any fallen player's or bot’s weapon with {touch ? 'the pickup button' : 'E'}: a full magazine and spare ammo come with it. Respawning restores your chosen loadout.</p>
             {teamMode && <p>Three-second respawns. Protection ends when firing{hp ? ' or entering the active zone' : ''}.</p>}
           </details>}

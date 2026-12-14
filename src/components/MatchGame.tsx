@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import PublicLobby from './PublicLobby';
 import ArenaMatchGame from './ArenaMatchGame';
-import type { ArenaMatch } from '../game/arena-match';
+import { matchRules, tdmArea, type ArenaMatch } from '../game/arena-match';
 import type { ArmoryStore } from '../game/use-armory';
 import { createSoloSession, type LanSession } from '../game/lan-peer';
 import { transitionTo } from '../lib/route-transition';
@@ -37,7 +37,7 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
     if (kind !== 'solo' || !match) return;
     const session = createSoloSession('Operator');
     const carry = soloCarry, carried = carry && carry.area === match.area ? { botCount: carry.botCount, composition: carry.composition } : undefined;
-    setArena({ session, botCount: 3, composition: 'mixed', ...carried, match });
+    setArena({ session, botCount: match.mode === 'free-for-all' && match.area ? matchRules(tdmArea(match.area)).ffaBots : 3, composition: 'mixed', ...carried, match });
     setInMatch(true);
     return () => session.close();
   }, [kind, match]);

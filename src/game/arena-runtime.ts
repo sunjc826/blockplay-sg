@@ -9,7 +9,7 @@ import { validScoreSnapshot } from './match-score';
 import { isStreakId, validStreakSnapshot, type StreakId } from './match-streaks';
 import { isCentralWeapon, MAX_MATCH_DROPS, validMatchDrop, validMatchPickup } from './match-weapon-drops';
 import { HARDPOINT_RULES, validHardpointSnapshot } from './hardpoint';
-import { TDM_RULES, teamFaction, type HardpointAreaId } from './arena-match';
+import { TDM_RULES, matchRules, teamFaction, type HardpointAreaId } from './arena-match';
 import { looksLikeSlide } from './fps-slide';
 import { getBuildingLifts } from './building-lifts';
 import { validMerlionState, validMerlionAction, type MerlionAction } from './merlion-gameplay';
@@ -113,20 +113,20 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (object(value) && value.merlion !== undefined && !validMerlionState(value.merlion)) return false;
   if (object(value) && value.levolution !== undefined && (!environment?.levolution || !finite(value.elapsed) || !validLevolutionSnapshot(value.levolution, environment.levolution.events, value.elapsed))) return false;
   if (object(value) && value.facilities !== undefined && !validFacilitySnapshot(value.facilities)) return false;
-  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.teamDeathmatch ? TDM_RULES.duration : 181) ||
+  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
     typeof value.finished !== 'boolean' || typeof value.winner !== 'string' || value.winner.length > 80 || !Array.isArray(value.actors) || value.actors.length > MAX_ARENA_ACTORS || !Array.isArray(value.feed) || value.feed.length > 8) return false;
   const tdm=environment?.teamDeathmatch, teamArea=tdm??environment?.hardpoint?.area;
   if (environment?.freeForAll ? !object(value.freeForAll) || value.freeForAll.area!==environment.freeForAll.id : value.freeForAll!==undefined) return false;
   if(environment?.freeForAll && (value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)) return false;
   if(tdm) {
     const state=value.teamDeathmatch;
-    if(!object(state)||state.area!==tdm.id||!object(state.scores)||!['alpha','bravo'].every(t=>Number.isInteger((state.scores as Record<string,unknown>)[t]) && Number((state.scores as Record<string,unknown>)[t])>=0 && Number((state.scores as Record<string,unknown>)[t])<=TDM_RULES.scoreLimit))return false;
+    if(!object(state)||state.area!==tdm.id||!object(state.scores)||!['alpha','bravo'].every(t=>Number.isInteger((state.scores as Record<string,unknown>)[t]) && Number((state.scores as Record<string,unknown>)[t])>=0 && Number((state.scores as Record<string,unknown>)[t])<=matchRules(tdm).scoreLimit))return false;
   } else if(value.teamDeathmatch!==undefined)return false;
   if(teamArea) {
-    if(value.actors.length!==TDM_RULES.teamSize*2 || value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)return false;
-    for(const team of ['alpha','bravo'])if(value.actors.filter(a=>object(a)&&a.team===team).length!==TDM_RULES.teamSize)return false;
+    if(value.actors.length!==matchRules(teamArea).teamSize*2 || value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)return false;
+    for(const team of ['alpha','bravo'])if(value.actors.filter(a=>object(a)&&a.team===team).length!==matchRules(teamArea).teamSize)return false;
   }
-  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : tdm ? TDM_RULES.duration : ARENA_DURATION;
+  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : tdm ? matchRules(tdm).duration : environment?.freeForAll ? matchRules(environment.freeForAll).ffaDuration : ARENA_DURATION;
   if (value.weaponDrops !== undefined && (environment?.endless || !Array.isArray(value.weaponDrops) || value.weaponDrops.length > MAX_MATCH_DROPS
     || !value.weaponDrops.every(d => validMatchDrop(d, value.elapsed as number, matchDuration)
       && d.x >= (environment?.bounds.minX ?? -500) && d.x <= (environment?.bounds.maxX ?? 500)

@@ -36,4 +36,9 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
   // The clock only: nobody shoots a man off a springboard.
   { id: 'sands-cannonball', arena: 'sands-forecourt', archetype: 'cannonball', name: 'SkyPark pool',
     parts: { jumper: 'skypark-jumper', pool: 'skypark-pool', fall: 'sands-fall', water: 'sands-flood' }, triggers: [{ kind: 'clock', at: .5 }] },
+  // The large Marina arena holds both of the district's events: the tree at one end first, the pool at the other after.
+  { id: 'marina-bayfront-tree', arena: 'marina-bayfront', archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
+    parts: { piece: 'garden-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
+  { id: 'marina-bayfront-cannonball', arena: 'marina-bayfront', archetype: 'cannonball', name: 'SkyPark pool',
+    parts: { jumper: 'skypark-jumper', pool: 'skypark-pool', fall: 'sands-fall', water: 'sands-flood' }, triggers: [{ kind: 'clock', at: .6 }] },
 ];

@@ -10,6 +10,20 @@ export const ARENA_TEAMS = ['alpha', 'bravo'] as const;
 export const TEAM_NAMES = { alpha: 'Alpha', bravo: 'Bravo' } as const;
 export const TDM_RULES = { teamSize: 4, scoreLimit: 30, duration: 300, respawnSeconds: 3, shieldSeconds: 3 } as const;
 export const FFA_RULES = { killLimit: 15, duration: 180 } as const;
+/**
+ * A large arena (docs/LARGE-MATCHES.md) plays the same three modes with twice the people: eight a side, or sixteen
+ * alone. Team Deathmatch's limit asks a little less of each player a minute than the small game, since there is
+ * further to walk; Hardpoint keeps its own rules for now.
+ */
+export const LARGE_RULES = { teamSize: 8, scoreLimit: 75, duration: 480, ffaPlayers: 16, ffaKillLimit: 25, ffaDuration: 300 } as const;
+/** The rules an arena plays by, from its size. Every place that used a fixed team size, limit or length asks this. */
+export function matchRules(area?: { size?: 'large' } | null) {
+  const large = area?.size === 'large';
+  return { large, teamSize: large ? LARGE_RULES.teamSize : TDM_RULES.teamSize, scoreLimit: large ? LARGE_RULES.scoreLimit : TDM_RULES.scoreLimit, duration: large ? LARGE_RULES.duration : TDM_RULES.duration,
+    ffaKillLimit: large ? LARGE_RULES.ffaKillLimit : FFA_RULES.killLimit, ffaDuration: large ? LARGE_RULES.ffaDuration : FFA_RULES.duration,
+    /** Bots a solo Free for All starts with, beside the player. */
+    ffaBots: large ? LARGE_RULES.ffaPlayers - 1 : 3 };
+}
 export type ArenaAreaId = keyof typeof ARENA_CATALOG;
 export const ARENA_AREA_IDS = Object.keys(ARENA_CATALOG) as ArenaAreaId[];
 export type HardpointAreaId = ArenaAreaId;
@@ -20,6 +34,8 @@ export const DEFAULT_ARENA_MATCH: ArenaMatch = { mode: 'free-for-all' };
 export interface TeamDeathmatchArea {
   id: Extract<ArenaMatch, {mode:'team-deathmatch'}>['area']; name: string; region: WorldZoneId;
   description?: string; layout?: StructureLayout; cover?:readonly TeamArenaCover[];
+  /** A large arena plays eight a side (`matchRules`). */
+  size?: 'large';
   bounds: RegionBounds; spawns: Record<ArenaTeam, readonly Position2D[]>; patrols: readonly Position2D[];
 }
 const points = (pairs: number[][]): Position2D[] => pairs.map(([x,z]) => ({x,z}));

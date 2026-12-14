@@ -20125,3 +20125,12 @@ headless Chrome; the browser smokes were not run (`team-arenas-smoke.mjs` now co
 `docs/LARGE-MATCHES.md` is a design only, asked for by the owner: 10 v 10 Team Deathmatch and Hardpoint and a
 twenty-player Free for All on arenas of 20,000 to 30,000 m², piloted on Geylang as it is, a Marina "Bayfront" joining
 both Marina arenas, and Tuas. Nothing is built; bot cost at twenty and the human player cap are unmeasured.
+
+## 2026-12-14: large matches, first arena (Marina Bay · Bayfront, 8 v 8)
+
+The owner chose eight a side and asked for the Marina arena first. `matchRules(area)` in `arena-match.ts` gives team
+size, limits and lengths by `area.size`; `arena-rules.ts`, `arena-runtime.ts` (snapshot check), `match-callouts.ts`,
+`match-menu.ts`, `FpsGame.tsx` and `MatchGame.tsx` ask it. `marina-bayfront` joins both Marina arenas and binds both
+events. The picker draws a large arena as a dashed outline behind the small ones. Hardpoint is 8 v 8 with its old
+rules; squads, start areas and two live stations are not built. Rooms still stop at four people. Bots played full
+matches of all three modes in tests; nobody has played it. `docs/LARGE-MATCHES.md`, "What is built".

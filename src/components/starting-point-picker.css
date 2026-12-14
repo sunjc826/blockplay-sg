@@ -51,6 +51,11 @@
 .starting-arena.is-selected rect { fill:#e0bb72; stroke:#f8e1a4; }
 .starting-arena.is-selected text { fill:#22392b; font-weight:800; }
 .starting-arena:focus-visible rect { stroke:#fff; }
+.starting-arena.is-large rect { fill:#4d654955; stroke-dasharray:6 4; }
+.starting-arena.is-large:hover rect { fill:#64805e77; }
+.starting-arena.is-large.is-selected rect { fill:#e0bb7255; }
+.starting-arena.is-large.is-selected text { fill:#f8e1a4; }
+.starting-arena-choice small { opacity:.75; font-weight:500; }
 .starting-island { display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border:1px solid var(--menu-line); border-radius:4px; background:#ffffff0a; color:var(--menu-ink); font:9px ui-monospace,monospace; letter-spacing:1px; cursor:pointer; }
 .starting-island:hover { background:#ffffff1c; }
 .starting-island:focus-visible { outline:2px solid white; outline-offset:2px; }

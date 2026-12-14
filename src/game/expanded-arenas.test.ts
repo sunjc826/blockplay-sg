@@ -14,7 +14,7 @@ import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { ARENA_TEAMS, TDM_AREAS, validArenaMatch } from './arena-match';
 
 /** Districts with more than one arena, and the ids they must be. Anything else is still one arena to a district. */
-const SECOND_ARENAS:Record<string,string[]>={'marina-bay':['marina-gardens','sands-forecourt']};
+const SECOND_ARENAS:Record<string,string[]>={'marina-bay':['marina-bayfront','marina-gardens','sands-forecourt']};
 it('covers every Singapore region in both modes and the room catalog, once unless a second arena is listed',()=>{
   expect([...new Set(TDM_AREAS.map(a=>a.region))].sort()).toEqual([...REGION_IDS].sort());
   expect([...new Set(HARDPOINT_ARENAS.map(a=>a.area.region))].sort()).toEqual([...REGION_IDS].sort());
@@ -91,4 +91,4 @@ it.each(HARDPOINT_ARENAS.slice(1))('$area.name bots contest every rotation and r
     expect(validArenaSnapshot({...snapshot,hardpoint:{...snapshot.hardpoint!,area:other.area.id}},w.environment)).toBe(false);
     arena.reset();expect(arena.snapshot().hardpoint).toMatchObject({area:area.id,active:sites[0].id,scores:{alpha:0,bravo:0}});
   }finally{clock.mockRestore();w.dispose();}
-},60000);
+},150000);

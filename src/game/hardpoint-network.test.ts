@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createArenaRuntime } from './arena-runtime';
 import { connectArenaMatch } from './arena-match-session';
-import { DEFAULT_ARENA_MATCH, type ArenaMatch } from './arena-match';
+import { DEFAULT_ARENA_MATCH, type ArenaMatch, matchRules } from './arena-match';
 import { createRegionMovement } from './region-collision';
 import type { LanSession } from './lan-peer';
 import type { ArenaInput } from './arena-rules';
@@ -45,7 +45,7 @@ it.each(HARDPOINT_ARENAS)('synchronizes $area.id teams, late join, respawn, rese
   }};
   try {
     step(1);expect(h.self?.team).toBe('alpha');expect(g.self?.team).toBe('bravo');
-    expect(g.snapshot?.actors).toHaveLength(8);expect(g.snapshot?.hardpoint?.area).toBe(area.id);
+    expect(g.snapshot?.actors).toHaveLength(matchRules(area).teamSize*2);expect(g.snapshot?.hardpoint?.area).toBe(area.id);
     n.deliver(0,'guest',{type:'arena-input',input:{...input,team:'alpha'}});step(.2);expect(g.self?.team).toBe('bravo');
     host.setVitals({health:0});step(.1);expect(h.self?.alive).toBe(true); // Shared matches refuse local health edits.
     step(65);expect(h.snapshot?.actors.some(a=>a.deaths>0&&a.alive)).toBe(true);
@@ -54,8 +54,8 @@ it.each(HARDPOINT_ARENAS)('synchronizes $area.id teams, late join, respawn, rese
     n.deliver(0,'guest',{type:'arena-state',snapshot:{...saved,hardpoint:{...saved!.hardpoint,scores:{alpha:200,bravo:0}}}});step(.1);expect(h.snapshot?.hardpoint?.scores.alpha).toBeLessThan(200);
     host.reset();step(.1);g=guest.update(0,input);expect(h.snapshot?.hardpoint?.scores).toEqual({alpha:0,bravo:0});expect(g.snapshot?.hardpoint).toEqual((n.packets.filter((p:any)=>p.type==='arena-state').at(-1) as any).snapshot.hardpoint);
     expect(g.self?.team).toBe('bravo');
-    n.disconnect();h=host.update(.05,{...input,playing:false});expect(h.snapshot?.actors).toHaveLength(8);
-    expect(h.snapshot?.actors.filter(a=>!a.bot)).toHaveLength(1);expect(h.snapshot?.actors.filter(a=>a.team==='bravo')).toHaveLength(4);
+    n.disconnect();h=host.update(.05,{...input,playing:false});expect(h.snapshot?.actors).toHaveLength(matchRules(area).teamSize*2);
+    expect(h.snapshot?.actors.filter(a=>!a.bot)).toHaveLength(1);expect(h.snapshot?.actors.filter(a=>a.team==='bravo')).toHaveLength(matchRules(area).teamSize);
   }finally{host.dispose();guest.dispose();}
 });
 

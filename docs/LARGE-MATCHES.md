@@ -1,6 +1,49 @@
-# Large matches: 10 v 10
+# Large matches: 8 v 8
 
-Status: **a design, asked for by the owner on 2026-12-14. Nothing is built.**
+Status: **the first arena is built** (2026-12-14). The owner chose eight a side
+over the ten this design first proposed, asked for the Marina Bay arena first so
+it could be played, and agreed to cap people and fill with bots. The design
+below is kept as first written, with ten a side; [What is built](#what-is-built)
+is what the game does today.
+
+## What is built
+
+**Marina Bay · Bayfront** (`marina-bayfront`): Sands forecourt and Garden
+pavilions joined by the promenade between them, x -57 to 103, z -61 to 117. The
+bay lies in its north-west quarter and nobody walks there. One team starts at
+the museum end, the other at the gardens' west edge. Choose it in the menu under
+Marina Bay, on the district's map, where it is the dashed outline round the two
+small arenas.
+
+| | Small | Large, as built |
+| --- | --- | --- |
+| Team Deathmatch | 4 v 4, first to 30, 5 minutes | 8 v 8, first to 75, 8 minutes |
+| Free for All | first to 15, 3 minutes | 16 players, first to 25, 5 minutes |
+| Hardpoint | 4 v 4, one station, first to 200, 6 minutes | 8 v 8, **otherwise unchanged**: one station live, three in the rotation |
+
+- An arena marked `size: 'large'` gets these from `matchRules` in
+  `arena-match.ts`; the simulation, the snapshot check, the announcer, the HUD
+  and the menu all ask it. Every other arena plays as before.
+- Both of the district's events run here: the rain tree at 40% of the match and
+  the cannonball at 60%.
+- Bots fill every seat a person does not take. Nothing new limits people: the
+  rooms' existing limit of four still applies, which is under the agreed eight.
+
+Not built from the design: two live Hardpoint stations, squads, start areas
+and a forward start (each team has eight fixed starts), the map marking recent
+shots, and any other district's large arena.
+
+Known and unsettled:
+
+- **The two ends are not alike.** The cannonball floods the end one team starts
+  nearer to, and the tree falls at the other. Not judged for fairness.
+- **The bay.** Bots treat it as a wall. A player can swim it; nothing was done
+  for or against that.
+- **Cost.** A full Hardpoint match of sixteen bots simulates in about 18 s on
+  the development Mac, so it runs well ahead of real time, but frame rate with
+  sixteen soldiers on screen has not been measured.
+- **Not played by hand.** Bots have played full matches of all three modes on
+  it in tests. Nobody has yet.
 
 [Back to README](../README.md) · related: [arenas](TEAM-ARENAS.md),
 [Team Deathmatch](TEAM-DEATHMATCH.md), [Hardpoint](HARDPOINT.md),
@@ -42,8 +85,7 @@ Five of today's arenas are over 12,000 m² and may only need their edges moved.
 | **Hardpoint** | 4 v 4, one station, moves every 60 s, first to 200, 6 minutes | 10 v 10, five stations, **two live at once**, first to 300, 8 minutes |
 | **Free for All** | 6 players, first to 15, 3 minutes | 20 players, first to 25, 5 minutes |
 
-- **Team Deathmatch.** The limit keeps the same number of kills a head each
-  minute. Nothing else changes.
+- **Team Deathmatch.** A longer match to a higher limit. Nothing else changes.
 - **Hardpoint.** One ring for twenty people is a scrum. Two live rings split
   each team, and a team holding both scores double. Each ring moves on its own
   minute, half a minute apart, so something is always about to move.

@@ -26,6 +26,7 @@ import { captureFoliageDrift, registerFoliageDrift } from './ambient-drift';
 import { BAND, BAY, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
 import { createStageKit, stageTree } from './stage-props';
 import { buildMarinaCannonball } from './marina-cannonball';
+import { accelerateTriangleRaycast } from './triangle-raycast';
 import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaWestBank } from './marina-west-bank';
@@ -661,7 +662,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     curvedMembersWorld.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 336, thickness, 5, false));
   }
   const helixTubes = mergeGeometries(curvedMembersWorld); curvedMembersWorld.forEach(g => g.dispose());
-  if (helixTubes) { const mesh = new THREE.Mesh(geo(helixTubes), helixSteel); mesh.name = 'marina-helix-bridge'; mesh.castShadow = true; scene.add(mesh); }
+  if (helixTubes) { const mesh = new THREE.Mesh(geo(helixTubes), helixSteel); mesh.name = 'marina-helix-bridge'; mesh.castShadow = true; accelerateTriangleRaycast(mesh); scene.add(mesh); }
   // Hoops tie the tubes to the deck edge every 5.5 m and light the walk at night.
   for (let x = -hx.halfSpan + 2.75; x < hx.halfSpan; x += 5.5) for (const side of [-1, 1]) {
     const at = marinaHelixAt(x), out = side * (hx.width / 2 + .55);

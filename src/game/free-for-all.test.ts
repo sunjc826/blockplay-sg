@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { REGION_IDS } from './region-ids';
-import { FFA_AREAS, validArenaMatch, sameArenaMatch } from './arena-match';
+import { matchRules, FFA_AREAS, validArenaMatch, sameArenaMatch } from './arena-match';
 import { buildFreeForAllWorld } from './free-for-all-world';
-import { createArena, ARENA_DURATION, ARENA_KILL_LIMIT } from './arena-rules';
+import { createArena, ARENA_KILL_LIMIT } from './arena-rules';
 import { hostile } from './arena-factions';
 import { validArenaSnapshot } from './arena-runtime';
 import { createVerticalMovement } from './vertical-movement';
@@ -42,12 +42,14 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
       for(const other of snapshot.actors)if(actor.id!==other.id){expect(hostile(actor,other)).toBe(true);expect(Math.hypot(actor.x-other.x,actor.z-other.z)).toBeGreaterThan(12);}
     }
     let respawned=false;const dead=new Set<string>();
-    for(let i=0;i<3600&&!snapshot.finished;i++){
+    // A large arena's match is longer (matchRules).
+    const length=matchRules(area).ffaDuration;
+    for(let i=0;i<length*20&&!snapshot.finished;i++){
       a.step(.05);snapshot=a.snapshot();
       for(const actor of snapshot.actors){if(!actor.alive)dead.add(actor.id);else if(dead.has(actor.id))respawned=true;}
       if(i%200===0)expect(validArenaSnapshot(snapshot,w.environment)).toBe(true);
     }
-    expect(snapshot.finished).toBe(true);expect(snapshot.elapsed<=ARENA_DURATION).toBe(true);
+    expect(snapshot.finished).toBe(true);expect(snapshot.elapsed<=length).toBe(true);
     expect(snapshot.actors.every(a=>a.shots>0)).toBe(true);
     expect(snapshot.actors.filter(a=>a.kills>0).length).toBeGreaterThanOrEqual(2);
     expect(respawned).toBe(true);

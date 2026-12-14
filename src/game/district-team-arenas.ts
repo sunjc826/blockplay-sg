@@ -29,6 +29,20 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":72,"z":-49,"y":0,"id":"museum-end","name":"Museum end","radius":4},{"x":72,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4}],
   },
   {
+    // The large Marina arena (docs/LARGE-MATCHES.md): Sands forecourt and Garden pavilions joined by the promenade
+    // between them, eight a side. The bay lies in its north-west quarter: nobody walks there, and the fight goes round it.
+    // One team starts at the museum end, the other at the gardens' west edge, a diagonal apart.
+    id:"marina-bayfront",
+    region:"marina-bay",
+    name:"Marina Bay · Bayfront",
+    size:"large",
+    description:"Eight a side round the bay: the hotel's street and squares at one end, the garden pavilions at the other, the promenade between.",
+    bounds:{"minX":-57,"maxX":103,"minZ":-61,"maxZ":117},
+    spawns:{"alpha":[{"x":42,"z":-58},{"x":46,"z":-58},{"x":50,"z":-58},{"x":54,"z":-58},{"x":58,"z":-58},{"x":62,"z":-58},{"x":66,"z":-58},{"x":60,"z":-53}],"bravo":[{"x":-50,"z":66},{"x":-50,"z":74},{"x":-50,"z":84},{"x":-50,"z":92},{"x":-50,"z":100},{"x":-50,"z":108},{"x":-50,"z":114},{"x":-44,"z":97}]},
+    patrols:[{"x":72,"z":53},{"x":92,"z":4},{"x":0,"z":82},{"x":72,"z":-49},{"x":53,"z":-24},{"x":53,"z":28},{"x":65,"z":-28},{"x":65,"z":32},{"x":92,"z":-22},{"x":97,"z":28},{"x":92,"z":-44},{"x":50,"z":55},{"x":20,"z":55},{"x":-20,"z":55},{"x":80,"z":95},{"x":80,"z":75},{"x":-26,"z":96},{"x":34,"z":84},{"x":41,"z":98},{"x":-19,"z":110},{"x":20,"z":110}],
+    sites:[{"x":72,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4},{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":0,"z":82,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4}],
+  },
+  {
     id:"raffles-square",
     region:"raffles-place",
     name:"Raffles Place · Exchange square",

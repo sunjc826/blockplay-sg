@@ -39,6 +39,11 @@
     "region": "marina-bay",
     "hardpoint": true
   },
+  "marina-bayfront": {
+    "name": "Marina Bay \u00b7 Bayfront",
+    "region": "marina-bay",
+    "hardpoint": true
+  },
   "raffles-square": {
     "name": "Raffles Place \u00b7 Exchange square",
     "region": "raffles-place",

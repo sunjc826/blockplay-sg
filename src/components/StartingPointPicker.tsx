@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crosshair, MapPin } from 'lucide-react';
 import { locations, type Location } from '../data/locations';
 import { hardpointArena } from '../game/hardpoint';
-import { TDM_AREAS, type TeamDeathmatchArea } from '../game/arena-match';
+import { TDM_AREAS, matchRules, type TeamDeathmatchArea } from '../game/arena-match';
 import type { ZoneSector } from '../game/zone-sectors';
 import { getWorldZone, type WorldZoneId } from '../game/world-zones';
 import { playMenuSound, prepareMenuAudio, stopMenuHover } from '../lib/menu-audio';
@@ -97,13 +97,14 @@ function DistrictArenas({ district, areas, sectors, chosen, onChoose }: { distri
       <rect x={s.bounds.minX} y={s.bounds.minZ} width={s.bounds.maxX - s.bounds.minX} height={s.bounds.maxZ - s.bounds.minZ} strokeWidth={unit * .15} />
       {named.has(s.id) && s.name.length * unit * 1.2 <= (s.bounds.maxX - s.bounds.minX) * 1.3 && <text x={(s.bounds.minX + s.bounds.maxX) / 2} y={s.bounds.minZ + unit * 3} textAnchor="middle" fontSize={unit * 1.9}>{s.name}</text>}
     </g>)}
-    {areas.map(area => {
-      const b = area.bounds, active = area.id === chosen, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-      return <g key={area.id} role="button" tabIndex={0} aria-pressed={active} aria-label={`${short(area)}, arena`} data-start-arena={area.id} className={`starting-arena${active ? ' is-selected' : ''}`}
+    {/* Largest first, so an arena inside a larger one stays on top and can be picked. A large arena is named in its corner, clear of the ones inside it. */}
+    {[...areas].sort((a, b) => size(b.bounds) - size(a.bounds)).map(area => {
+      const b = area.bounds, active = area.id === chosen, large = area.size === 'large', cx = large ? b.minX + unit * 11 : (b.minX + b.maxX) / 2, cz = large ? b.minZ + unit * 7 : (b.minZ + b.maxZ) / 2;
+      return <g key={area.id} role="button" tabIndex={0} aria-pressed={active} aria-label={`${short(area)}, ${large ? 'large arena, 8 against 8' : 'arena'}`} data-start-arena={area.id} className={`starting-arena${active ? ' is-selected' : ''}${large ? ' is-large' : ''}`}
         onClick={() => onChoose(area.id)} onKeyDown={event => keyboard(event, area.id)}>
         <title>{short(area)}</title>
         <rect x={b.minX} y={b.minZ} width={b.maxX - b.minX} height={b.maxZ - b.minZ} rx={unit} strokeWidth={unit * (active ? .7 : .4)} />
-        <text x={cx} y={cz} textAnchor="middle" dominantBaseline="middle" fontSize={unit * 2.6}>{short(area).split(' ').map((word, i, all) => <tspan key={i} x={cx} dy={i ? unit * 3.2 : -(all.length - 1) * unit * 1.6}>{word}</tspan>)}</text>
+        <text x={cx} y={cz} textAnchor="middle" dominantBaseline="middle" fontSize={unit * 2.6}>{[...short(area).split(' '), ...(large ? ['8 v 8'] : [])].map((word, i, all) => <tspan key={i} x={cx} dy={i ? unit * 3.2 : -(all.length - 1) * unit * 1.6}>{word}</tspan>)}</text>
       </g>;
     })}
     <text x={maxX} y={minZ - pad * .3} textAnchor="end" fontSize={unit * 1.7} className="starting-district-north">NORTH ↑</text>
@@ -238,8 +239,8 @@ export default function StartingPointPicker({ mode, initial, initialArea, option
         <aside className="starting-details" aria-label={arenas ? 'Selected arena' : 'Selected starting point'}>
           <div className="starting-detail-top"><span className="starting-detail-label"><MapPin size={16} />{arenas ? 'ARENA' : 'STARTING POINT'}</span><nav className="starting-browse" aria-label={arenas ? "Browse available arenas" : "Browse starting districts"}><button data-ai-action="previous-district" data-ai-kind="select" aria-label={arenas ? "Previous arena" : "Previous district"} onClick={() => step(-1)}><ChevronLeft size={18} /></button><span>{stage === 'district' && arena ? `${String(districtArenas.indexOf(arena) + 1).padStart(2, '0')} / ${String(districtArenas.length).padStart(2, '0')}` : `${String(index + 1).padStart(2, '0')} / ${String(options.length).padStart(2, '0')}`}</span><button data-ai-action="next-district" data-ai-kind="select" aria-label={arenas ? "Next arena" : "Next district"} onClick={() => step(1)}><ChevronRight size={18} /></button></nav></div>
           <div className="starting-place" aria-live="polite" aria-atomic="true"><span className="starting-eyebrow">{arenas ? place.name : place.district}</span><h2>{arenas ? ready && arena ? short(arena) : `${districtArenas.length} arenas` : place.name}</h2>{!arenas && <p className="starting-subtitle">{place.subtitle}</p>}</div>
-          {districtArenas.length > 1 && <div className="starting-arena-choice" role="group" aria-label={`Arenas in ${place.name}`}>{districtArenas.map(area => <button key={area.id} data-ai-action={"arena-"+area.id} data-ai-kind="select" aria-pressed={ready && area.id === arena?.id} onClick={() => setArenaId(area.id)}>{short(area)}</button>)}</div>}
-          {arena && <div className="starting-brief"><span><Crosshair size={16} />{mode === 'free-for-all' ? 'EVERY OPERATOR FOR THEMSELVES' : `4 VS 4 · ${mode === 'hardpoint' ? 'ROTATING OBJECTIVES' : 'TEAM ELIMINATIONS'}`}</span><p>{arena.description}</p>{mode === 'free-for-all' && <p>Individual eliminations · 3 minutes · Shared spawn pockets</p>}{controls && <p>Rotation: {controls.map((site,i)=>`${i+1}. ${site.name}`).join(' → ')}</p>}</div>}
+          {districtArenas.length > 1 && <div className="starting-arena-choice" role="group" aria-label={`Arenas in ${place.name}`}>{districtArenas.map(area => <button key={area.id} data-ai-action={"arena-"+area.id} data-ai-kind="select" aria-pressed={ready && area.id === arena?.id} onClick={() => setArenaId(area.id)}>{short(area)}{area.size === 'large' && <small> 8 v 8</small>}</button>)}</div>}
+          {arena && <div className="starting-brief"><span><Crosshair size={16} />{mode === 'free-for-all' ? 'EVERY OPERATOR FOR THEMSELVES' : `${matchRules(arena).teamSize} VS ${matchRules(arena).teamSize} · ${mode === 'hardpoint' ? 'ROTATING OBJECTIVES' : 'TEAM ELIMINATIONS'}`}</span><p>{arena.description}</p>{mode === 'free-for-all' && <p>{arena.size === 'large' ? `${matchRules(arena).ffaBots + 1} players · ` : ''}Individual eliminations · {matchRules(arena).ffaDuration / 60} minutes · Shared spawn pockets</p>}{controls && <p>Rotation: {controls.map((site,i)=>`${i+1}. ${site.name}`).join(' → ')}</p>}</div>}
           {!arenas && <>
             <div className="starting-tags">{place.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
             <div className="starting-brief"><span>{training ? <Crosshair size={16} /> : <MapPin size={16} />}{training ? 'LIVE-FIRE RANGE' : `${zone.risk.toUpperCase()} THREAT`}</span><p>{training ? 'Practice with your equipped loadout. Targets, drills and vehicles will be ready when you arrive.' : zone.description}</p></div>
