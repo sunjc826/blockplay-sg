@@ -20137,3 +20137,16 @@ size, limits and lengths by `area.size`; `arena-rules.ts`, `arena-runtime.ts` (s
 events. The picker draws a large arena as a dashed outline behind the small ones. Hardpoint is 8 v 8 with its old
 rules; squads, start areas and two live stations are not built. Rooms still stop at four people. Bots played full
 matches of all three modes in tests; nobody has played it. `docs/LARGE-MATCHES.md`, "What is built".
+
+## 2026-12-14: Chinatown ground plan drawn
+
+The owner asked for it in conversation, with no verdict yet on the sketch. `src/plans/chinatown-lanes.ts` now has
+`ground`: New Bridge Road and South Bridge Road as bowed roads, Upper Cross Street, Mosque Street, Kreta Ayer Road,
+Keong Saik Road with its fork, Club Street and Ann Siang Road as a loop over the hill, the lanes as walks, about forty
+new blocks and the kept rows, Chinatown Complex and the stage wall as `keep`. The massing level comes with it and has
+not been looked at. Drawing true widths moved things from the sketch, and the sketch was changed to match: the mosque
+and Sri Mariamman stand either side of Pagoda Street at South Bridge Road, the tooth temple is at the south end past
+Sago Street (further than the "one block" the sketch thread says), Hong Lim Park is between the two big roads, and
+China Square is a new place in the north-east corner. `PlanGroundLayer` now draws landmark place names on every plan's
+ground map, not only on `change` plans; this also puts three italic names on the Marina Bay basin plan. Thread
+`chinatown-lanes-2-ground` posted. Nothing is built. Checked in the browser at desktop size only.

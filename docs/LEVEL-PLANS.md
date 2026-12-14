@@ -257,11 +257,23 @@ Mosque, Sri Mariamman and the Buddha Tooth temple, the last two each moved one
 block south. East of South Bridge Road the lawn becomes Ann Siang Hill with
 Club Street curving over it; Keong Saik Road bends through the south-west.
 Pagoda Street, Smith Street (its arena, open shops and falling roof),
-Chinatown Complex and Kreta Ayer square stay. Drawn at the sketch only, from
-general knowledge with no reference image captured, and nothing is built. Its
+Chinatown Complex and Kreta Ayer square stay. Drawn at the sketch and the
+ground plan, from general knowledge with no reference image captured, and
+nothing is built. The owner asked for the ground plan in conversation on
+2026-12-14, before any verdict on the sketch. Drawing it moved a few things
+from the sketch: the mosque and Sri Mariamman sit either side of Pagoda
+Street where it meets South Bridge Road, the tooth temple is at the south end
+past Sago Street, and Hong Lim Park is between the two big roads with a new
+China Square in the north-east corner. Its ground thread is
+`chinatown-lanes-2-ground`. Its sketch
 thread `chinatown-lanes-1-sketch` was posted to the board on 2026-12-14 with a
 badly formed map key, so it shows a false "level has changed" warning. Open
-`/debug?review=chinatown&show=plan&plan=lanes&view=plan&level=sketch`.
+`/debug?review=chinatown&show=plan&plan=lanes&level=ground`.
+
+A whole-district plan now names its landmark places on the ground map, in
+italics, as a plan with `change` already did: block names are hidden until the
+map is zoomed in, and a temple with no name on the first screen reads as one
+more grey box.
 
 **Queenstown: courts, a town centre and the rail corridor**
 (`src/plans/queenstown-courts.ts`, drawn 2026-12-14). Queenstown as built is

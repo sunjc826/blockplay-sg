@@ -46,7 +46,7 @@ export default memo(function PlanGroundLayer({ plan, today, outline, bare }: { p
     {!bare && <><g className="lr-plan-names">
 
       {ground.blocks.filter(b => b.name && !b.base && planArea(b.outline) > 500).map(b => { const c = planCentre(b.outline); return <text key={b.id} className="block" x={c[0]} y={c[1]} textAnchor="middle" dominantBaseline="central">{b.name}</text>; })}
-      {plan.change && plan.sketch.places.filter(p => p.role === 'landmark').map(p => <text key={p.id} className="landmark" x={p.at[0]} y={p.at[1] - 8} textAnchor="middle" dominantBaseline="central">{p.name}</text>)}
+      {plan.sketch.places.filter(p => p.role === 'landmark').map(p => <text key={p.id} className="landmark" x={p.at[0]} y={p.at[1] - 8} textAnchor="middle" dominantBaseline="central">{p.name}</text>)}
       {plan.change?.removes?.filter(street => street.name).map(street => { const at = planPath(street)[Math.floor(planPath(street).length * .15)]; return <text key={street.id} className="going-way" x={at[0]} y={at[1]} textAnchor="middle" dominantBaseline="central">{street.name} goes</text>; })}
       {fresh.streets.filter(s => s.street.name).map(({ street, line }) => <text key={street.id} className="new-way" x={(line[0][0] + line[line.length - 1][0]) / 2} y={(line[0][1] + line[line.length - 1][1]) / 2} textAnchor="middle" dominantBaseline="central">{street.name}</text>)}
       {fresh.areas.filter(area => area.name).map(area => { const c = planCentre(area.outline); return <text key={area.id} className="new" x={c[0]} y={c[1] + 9} textAnchor="middle" dominantBaseline="central">{area.name}</text>; })}
