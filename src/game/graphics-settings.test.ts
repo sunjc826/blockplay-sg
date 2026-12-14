@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFrameLimiter, DEFAULT_GRAPHICS, GRAPHICS_PRESETS, matchingPreset, renderPixelRatio, sanitizeGraphics, SHADOW_MAP_SIZE } from './graphics-settings';
+import { createFrameLimiter, DEFAULT_GRAPHICS, GRAPHICS_PRESETS, loadSavedGraphics, matchingPreset, renderPixelRatio, sanitizeGraphics, SHADOW_MAP_SIZE } from './graphics-settings';
 import { fpsPixelRatio } from './fps-surface';
 import { DEFAULT_ENVIRONMENT } from './world-events';
 
@@ -37,6 +37,18 @@ describe('graphics settings', () => {
     expect(GRAPHICS_PRESETS.filter(p=>p.values.waterReflections).map(p=>p.id)).toEqual(['ultra']);
     expect(sanitizeGraphics({shadowDetail:'ultra',waterReflections:false}).waterReflections).toBe(false);
     expect(GRAPHICS_PRESETS.filter(p=>p.values.rainReflections).map(p=>p.id)).toEqual(['ultra']);
+  });
+
+  it('turns depth of field on for High and Ultra, including settings saved while it was opt-in', () => {
+    expect(GRAPHICS_PRESETS.filter(p => p.values.depthOfField).map(p => p.id)).toEqual(['ultra', 'high']);
+    expect(sanitizeGraphics({ shadowDetail: 'high' }).depthOfField).toBe(true);
+    expect(sanitizeGraphics({ scale: .85, shadowDetail: 'low' }).depthOfField).toBe(false);
+    // Saved before revision 2: `false` was just the old default.
+    expect(matchingPreset(loadSavedGraphics({ ...DEFAULT_GRAPHICS, depthOfField: false }), DEFAULT_ENVIRONMENT)).toBe('high');
+    expect(loadSavedGraphics({ ...GRAPHICS_PRESETS[3].values, depthOfField: false }).depthOfField).toBe(false);
+    expect(loadSavedGraphics({ ...GRAPHICS_PRESETS[3].values, depthOfField: true }).depthOfField).toBe(true);
+    // Saved since: a choice to turn it off stays off.
+    expect(loadSavedGraphics({ ...DEFAULT_GRAPHICS, depthOfField: false, revision: 2 }).depthOfField).toBe(false);
   });
 
   it('migrates density and smoothing by preset while preserving explicit choices', () => {
@@ -103,5 +115,12 @@ describe('graphics storage', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     vi.resetModules();
     expect((await import('./graphics-settings')).getGraphicsSettings()).toMatchObject({ scale: .7, frameCap: 30, lensEffects: true, pixelDensity: 2, smaa: true, depthOfField: true });
+  });
+
+  it('keeps depth of field off after reloading once a player turns it off', async () => {
+    const settings = await import('./graphics-settings');
+    settings.setGraphicsSettings({ depthOfField: false });
+    vi.resetModules();
+    expect((await import('./graphics-settings')).getGraphicsSettings().depthOfField).toBe(false);
   });
 });

@@ -77,7 +77,7 @@ try{
   await wait("document.querySelector('#world canvas').dataset.shadowMapSize==='2048'&&document.querySelector('#world canvas').dataset.bloom==='true'");
   const toggleFocus = "[...document.querySelectorAll('#graphics-review-settings label')].find(l=>l.textContent.includes('Depth of field')).querySelector('input').click()";
   const focusActive = "document.querySelector('#world canvas').dataset.depthOfField";
-  await evaluate(toggleFocus);
+  // High and Ultra focus by default.
   await wait(`window.hud.aiming && ${focusActive}==='true'`);
   await evaluate('window.engine.toggleAim()');
   await wait(`window.hud.aimProgress<.01 && ${focusActive}==='false'`);

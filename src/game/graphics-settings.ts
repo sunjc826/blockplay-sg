@@ -55,7 +55,7 @@ export const PIXEL_DENSITIES: readonly PixelDensity[] = [1, 1.35, 1.5, 2];
 export const FRAME_CAPS: readonly { value: FrameCap; name: string }[] = [
   { value: 0, name: 'Match display' }, { value: 60, name: '60 fps' }, { value: 30, name: '30 fps · Saves battery' },
 ];
-export const DEFAULT_GRAPHICS: Readonly<GraphicsSettings> = { scale: 1, pixelDensity: 1.5, smaa: false, frameCap: 0, shadowDetail: 'high', rainDetail: 'high', grassDetail: 'high', waterDetail: 'high', rainReflections: false, waterReflections: false, lensEffects: true, bloom: true, depthOfField: false, godRays: 'low', sightReflections: false, antialias: true };
+export const DEFAULT_GRAPHICS: Readonly<GraphicsSettings> = { scale: 1, pixelDensity: 1.5, smaa: false, frameCap: 0, shadowDetail: 'high', rainDetail: 'high', grassDetail: 'high', waterDetail: 'high', rainReflections: false, waterReflections: false, lensEffects: true, bloom: true, depthOfField: true, godRays: 'low', sightReflections: false, antialias: true };
 /** Shadow texture size for each detail level. */
 export const SHADOW_MAP_SIZE: Readonly<Record<ShadowDetail, number>> = { ultra: 4096, high: 2048, low: 1024 };
 
@@ -77,7 +77,7 @@ export function sanitizeGraphics(value: unknown): GraphicsSettings {
     frameCap: FRAME_CAPS.some(c => c.value === v.frameCap) ? v.frameCap! : DEFAULT_GRAPHICS.frameCap,
     shadowDetail: v.shadowDetail === 'ultra' || legacyUltra ? 'ultra' : v.shadowDetail === 'low' ? 'low' : 'high',
     godRays: v.godRays === 'off' || v.godRays === 'low' || v.godRays === 'high' ? v.godRays : detail === 'ultra' ? 'high' : fullDetail ? 'low' : 'off',
-    depthOfField: v.depthOfField === true,
+    depthOfField: typeof v.depthOfField === 'boolean' ? v.depthOfField : fullDetail,
     bloom: typeof v.bloom === 'boolean' ? v.bloom : fullDetail,
     // A setting saved as `reflections` (on by default) is dropped, so live capture is off until chosen again.
     lensEffects: v.lensEffects !== false, sightReflections: v.sightReflections === true, antialias: v.antialias !== false,
@@ -122,18 +122,35 @@ export function createFrameLimiter() {
 }
 
 const KEY = 'blockplay-sg-graphics-v1';
+/**
+ * Bumped when a default changes in a way saved choices cannot express.
+ * 2: depth of field became part of High and Ultra. Before that it was opt-in,
+ * so a saved `false` was only the old default and is dropped once.
+ */
+const SAVE_REVISION = 2;
+/** Reads stored settings, upgrading ones saved under an older revision. */
+export function loadSavedGraphics(raw: unknown): GraphicsSettings {
+  if (raw && typeof raw === 'object') {
+    const saved = { ...raw } as Record<string, unknown>;
+    if (typeof saved.revision !== 'number' || saved.revision < 2) {
+      if (saved.depthOfField === false) delete saved.depthOfField;
+    }
+    return sanitizeGraphics(saved);
+  }
+  return sanitizeGraphics(raw);
+}
 let current: GraphicsSettings | undefined;
 const listeners = new Set<() => void>();
 export function getGraphicsSettings(): GraphicsSettings {
   if (!current) {
-    try { current = sanitizeGraphics(JSON.parse(localStorage.getItem(KEY) ?? 'null')); }
+    try { current = loadSavedGraphics(JSON.parse(localStorage.getItem(KEY) ?? 'null')); }
     catch { current = { ...DEFAULT_GRAPHICS }; }
   }
   return current;
 }
 export function setGraphicsSettings(patch: Partial<GraphicsSettings>) {
   current = sanitizeGraphics({ ...getGraphicsSettings(), ...patch });
-  try { localStorage.setItem(KEY, JSON.stringify(current)); } catch { /* Play works without storage. */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...current, revision: SAVE_REVISION })); } catch { /* Play works without storage. */ }
   listeners.forEach(listener => listener());
 }
 export function subscribeGraphics(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
