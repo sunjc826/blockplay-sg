@@ -20529,3 +20529,13 @@ Street tower are built (`docs/RAFFLES-PLACE.md`, "Stage 3"). The straight street
 gone. The whole district sits at the shared draw-call guard in `regions.test.ts` (under 292 top-level pieces), so new
 work has to join an existing batch: same geometry, material and shadow flag. The walks and all pavements are one
 merged piece for that reason.
+
+## 2026-12-15: Raffles Place stage 4 built, the corners; the old grid is gone
+
+Telok Ayer Street with two shophouse rows, a temple court and a green; Robinson Road and Shenton Way on the slant
+with four turned towers on columns; Cecil Street and Battery Road carried south to Cross Street; parks in the
+south-west and south-east corners; Far East Square's third row; a satay street by the market
+(`docs/RAFFLES-PLACE.md`, "Stage 4"). `RAFFLES_MAP_ROADS` is now just `RAFFLES_ROADS`. The market hall was kept as it
+stands, which departs from the plan's eight-sided market. Read "What the build taught" in that file before adding
+geometry here: pieces that end flush against each other are cut out of their batches by `surface-ownership` and
+each becomes its own draw.

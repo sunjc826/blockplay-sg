@@ -15,7 +15,7 @@ Nothing here was drawn from a new reference image: the layout is from general kn
 | 1 | The river and Boat Quay | Built 2026-12-15 |
 | 2 | The bay side: Fullerton, Collyer Quay, Clifford Pier | Built 2026-12-15 |
 | 3 | The bent streets and the street blocks | Built 2026-12-15 |
-| 4 | The corners: Telok Ayer, Shenton Way, the market | Not built |
+| 4 | The corners: Telok Ayer, Shenton Way, the market | Built 2026-12-15 |
 | 5 | Two 4 v 4 arenas and one 8 v 8 arena drawn from the place | Not built |
 
 ## Stage 1: the river and Boat Quay
@@ -104,3 +104,41 @@ north of the gate.
 
 Rendered from above and at eye level in a software renderer, by day. Not played. Cars and bots have not been
 watched on the new streets; the tests only check that every street's centre line is clear.
+
+## Stage 4: the corners
+
+Nothing of the old grid is left. Telok Ayer Street bends down the west side along the old shore, with a row of
+shophouses on each side, a temple in a walled court on a lane off it, and a green beside it. Robinson Road and
+Shenton Way run on the slant across the south-east from the quay to Cross Street, with four towers turned to stand
+on the blocks between them; each tower's ground floor is set back behind columns, so there is a covered walk under
+it on every side. Cecil Street and Battery Road carry on south past the market to Cross Street. The south-west and
+south-east corners, which were a tower on a lawn and bare paving, are parks with trees and benches. Far East Square
+has its third row, and a lane runs between it and the old arcade. A satay street runs down the market's east side.
+
+What went: the west and south loop roads, the old cross street and the four straight streets south of it, the Cross
+Street and Robinson Road towers, and the lawn that Telok Ayer Street now crosses.
+
+### Where the build departs from the drawing
+
+- **The market keeps its hall.** The plan draws Lau Pa Sat as an eight-sided market with four arms. The hall that
+  stands has a tiled roof, a clock tower and ironwork that were drawn from reviewed references, so it was left, and
+  only the satay street beside it is new.
+- **The temple is a compressed stand-in**: one hall under two roofs in a court, not the real temple's sequence of
+  halls. It was drawn from general knowledge, with no reference image.
+- **The towers' ground floors are plain**: a dark core behind the columns with a glass front, no lobby inside.
+- **Trees in the Shenton lanes are few**, placed where they clear both streets.
+
+### Not checked
+
+Rendered from above and at eye level in a software renderer, by day. Not played, not seen at night. The piece count
+of the whole district build is about 250 against the shared guard of 292.
+
+## What the build taught
+
+- **Do not let two pieces end flush.** A build pass (`surface-ownership`) gives every coinciding surface one owner
+  by cutting pieces out of their batch. Shophouse units that met face to face, a party wall whose foot was level
+  with the wall beside it, and a trim whose underside was level with a floor each cost one draw per unit, and took
+  the district sixty pieces over the guard. Units now stop short of each other behind a party wall that overlaps
+  them, trims and roofs run the length of a row, and anything that stands on another piece sinks a little into it.
+- **A street prop needs something under it within a few centimetres.** The cut ground is a hair below the old slab,
+  so walks, aprons and pavements are laid where props stand.

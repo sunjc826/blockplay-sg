@@ -36,7 +36,7 @@ export const RAFFLES_STAMPS = [
   { name: 'Market arcade', x: 104, z: 30 }, { name: 'Cecil street', x: -75, z: 96 },
   { name: 'River lookout', x: -28, z: -110 },
   { name: 'Cross Street arcade', x: -242, z: 85 },
-  { name: 'Telok market garden', x: -112, z: 214 },
+  { name: 'Telok market garden', x: -112, z: 207 },
   { name: 'Robinson colonnade', x: 100, z: 222 },
   { name: 'Collyer boulevard', x: 250, z: 16 },
 ];

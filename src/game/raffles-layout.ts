@@ -79,7 +79,33 @@ export const RAFFLES_ROWS: readonly ShophouseRow[] = [
   { id: 'alley-n1', x: 123, z: 13, long: 62, deep: 18, turn: 0, front: 1, name: 'CHANGE ALLEY' },
   { id: 'alley-s1', x: 123, z: 48, long: 62, deep: 20, turn: 0, front: -1 },
   { id: 'alley-n2', x: 198, z: 16, long: 56, deep: 12, turn: 0, front: 1 },
+  { id: 'fe-west', x: -266, z: 88, long: 50, deep: 12, turn: 90, front: -1 },
+  // Telok Ayer Street: a row down each side, turned as the street turns along the old shore.
+  { id: 'ta-w1', x: -199, z: 134, long: 30, deep: 14, turn: 103, front: -1, name: 'TELOK AYER' },
+  { id: 'ta-w2', x: -193, z: 182, long: 30, deep: 14, turn: 68, front: -1 },
+  { id: 'ta-s', x: -156, z: 225, long: 36, deep: 14, turn: 29, front: -1 },
+  { id: 'ta-e1', x: -164, z: 139, long: 28, deep: 13, turn: 103, front: 1 },
+  { id: 'ta-e2', x: -163, z: 172, long: 22, deep: 12, turn: 68, front: 1 },
 ];
+/** Towers turned to stand on the blocks between Robinson Road and Shenton Way. Framed like a row. */
+export interface SlantTower { id: string; name: string; x: number; z: number; long: number; deep: number; turn: number; height: number }
+export const RAFFLES_SLANT_TOWERS: readonly SlantTower[] = [
+  { id: 'shenton-1', name: 'SHENTON WAY', x: 206, z: 128, long: 30, deep: 26, turn: -52, height: 110 },
+  { id: 'shenton-2', name: 'OCEAN FINANCIAL', x: 182, z: 160, long: 34, deep: 28, turn: -54, height: 95 },
+  { id: 'shenton-3', name: 'SGX CENTRE', x: 154, z: 196, long: 34, deep: 28, turn: -47, height: 120 },
+  { id: 'robinson-tower', name: 'ROBINSON ROAD', x: 114, z: 152, long: 30, deep: 28, turn: -50, height: 104 },
+];
+/** Grass, as outlines, each with the trees that stand on it: [x, z, species, height]. */
+export interface RafflesGreen { id: string; name?: string; outline: readonly PlanPoint[]; trees: readonly (readonly [number, number, 'rain-tree' | 'yellow-rain-tree' | 'tembusu' | 'jelutong-young', number])[] }
+export const RAFFLES_GREENS: readonly RafflesGreen[] = [
+  { id: 'green', name: 'Telok Ayer Green', outline: [[-146, 152], [-92, 150], [-86, 200], [-140, 204]], trees: [[-126, 184, 'tembusu', 9], [-104, 168, 'yellow-rain-tree', 9]] },
+  { id: 'telok-park', name: 'Telok Ayer Park', outline: [[-288, 182], [-240, 176], [-216, 204], [-192, 240], [-202, 263], [-288, 263]], trees: [[-270, 196, 'rain-tree', 11], [-248, 206, 'tembusu', 9], [-272, 228, 'rain-tree', 11], [-244, 246, 'jelutong-young', 10], [-222, 228, 'tembusu', 9], [-262, 254, 'yellow-rain-tree', 9], [-214, 252, 'rain-tree', 10]] },
+  { id: 'corner-park', name: 'Shenton park', outline: [[238, 152], [262, 146], [287, 166], [287, 252], [200, 254], [178, 236], [206, 198]], trees: [[252, 166, 'rain-tree', 11], [272, 190, 'tembusu', 9], [236, 196, 'yellow-rain-tree', 9], [262, 222, 'rain-tree', 11], [226, 222, 'tembusu', 9], [206, 240, 'jelutong-young', 10], [276, 244, 'yellow-rain-tree', 9]] },
+  { id: 'river-verge', outline: [[86, -108], [140, -108], [140, -104.5], [86, -104.5]], trees: [] },
+];
+/** The temple on Telok Ayer Street: a hall in a walled court, with a gate on the lane to the street and a gap in the
+ * court's north wall. */
+export const RAFFLES_TEMPLE = { hall: { minX: -238, maxX: -218, minZ: 141, maxZ: 157 }, court: { minX: -246, maxX: -208, minZ: 134, maxZ: 170 }, gateZ: 164, gapX: -214 };
 /** The roofed stretch of Change Alley, between its two western rows. */
 export const RAFFLES_ALLEY_ROOF = { minX: 92, maxX: 154, minZ: 22, maxZ: 38, height: 8.6 };
 export const RAFFLES_FAR_EAST_COURT = { minX: -274, maxX: -230, minZ: -6, maxZ: 30 };
@@ -103,6 +129,12 @@ export const RAFFLES_WALKS: readonly RafflesWalk[] = [
   { id: 'steps-walk', width: 5, path: [[-22, -66], [-26, -84], [-28, -100]] },
   { id: 'change-alley', name: 'Change Alley', width: 10, path: [[86, 30], [120, 29], [160, 31], [200, 29], [234, 32]] },
   { id: 'flint-street', width: 5, path: [[160, -58], [158, -20], [161, 28]] },
+  { id: 'satay-street', name: 'Satay street', width: 7, path: [[62, 154], [61, 190], [62, 216]] },
+  { id: 'temple-lane', width: 4, path: [[-186, 162], [-200, 164], [-208, 164]] },
+  { id: 'green-walk', width: 4, path: [[-150, 178], [-120, 172], [-94, 178], [-80, 172]] },
+  { id: 'far-east-lane', width: 4, path: [[-250, 52], [-252, 76], [-249, 116], [-236, 124], [-208, 122]] },
+  { id: 'shenton-lane-1', width: 4, path: [[166, 130], [190, 144], [218, 168]] },
+  { id: 'shenton-lane-2', width: 4, path: [[136, 172], [166, 178], [190, 208]] },
 ];
 
 /** The river landing: a timber stage out over the water where the quay meets the square's north side. The plan draws
@@ -125,14 +157,19 @@ export const onRafflesDeck = (x: number, z: number, margin = 0) => RAFFLES_DECKS
 /** Streets laid as bent ribbons, as the plan draws them. The straight streets of the old grid are not in this list. */
 export interface RafflesRoad { id: string; name: string; width: number; path: readonly PlanPoint[] }
 export const RAFFLES_ROADS: readonly RafflesRoad[] = [
-  { id: 'raffles-quay', name: 'Raffles Quay', width: 11, path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110], [250, 170], [254, 229]] },
+  { id: 'raffles-quay', name: 'Raffles Quay', width: 11, path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110]] },
   { id: 'fullerton-road', name: 'Fullerton Road', width: 10, path: [[170, -57], [200, -56], [230, -58]] },
-  // The streets round the square. Cecil Street and Battery Road stop at the old cross street until the south is redrawn.
+  // The streets round the square, and on south past the market to Cross Street.
   { id: 'chulia', name: 'Chulia Street', width: 11, path: [[-290, 45], [-246, 45], [-205, 38], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
-  { id: 'cecil', name: 'Cecil Street', width: 11, path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-74, 134]] },
-  { id: 'battery', name: 'Battery Road', width: 11, path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [79, 134]] },
+  { id: 'cecil', name: 'Cecil Street', width: 11, path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-73, 134], [-71, 170], [-64, 226]] },
+  { id: 'battery', name: 'Battery Road', width: 11, path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [76, 134], [78, 170], [66, 226]] },
   { id: 'market-street', name: 'Market Street', width: 11, path: [[-72, 46], [0, 50], [78, 46]] },
   { id: 'river-road', name: 'River road', width: 10, path: [[76, -92], [112, -95], [146, -93]] },
+  // The south. Telok Ayer Street follows the old shore; Robinson Road and Shenton Way run on the slant.
+  { id: 'telok-ayer', name: 'Telok Ayer Street', width: 10, path: [[-164, 26], [-168, 66], [-176, 112], [-186, 156], [-170, 196], [-126, 220], [-64, 226]] },
+  { id: 'cross-street', name: 'Cross Street', width: 11, path: [[-64, 226], [0, 232], [66, 226]] },
+  { id: 'robinson-road', name: 'Robinson Road', width: 11, path: [[238, 84], [212, 92], [184, 110], [156, 144], [122, 184], [94, 214], [66, 226]] },
+  { id: 'shenton-way', name: 'Shenton Way', width: 11, path: [[244, 110], [228, 146], [200, 188], [168, 222], [124, 238], [66, 226]] },
 ];
 export const rafflesRoadLine = (road: RafflesRoad, steps = 6) => smoothPlanLine(road.path, false, steps);
 

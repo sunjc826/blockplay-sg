@@ -42,6 +42,7 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     // Tables stand just outside the five-foot way of each Boat Quay row, on the river side, clear of the lane by the rail.
     ...RAFFLES_ROWS.filter(row=>row.id.startsWith('bq')&&row.long>20).map(row=>strip(`quay-dining-${row.id}`,'Boat Quay café frontage','outdoor-dining',rowPoint(row,-row.long/2+3,row.front*(row.deep/2+2.2)) as [number,number],rowPoint(row,row.long/2-3,row.front*(row.deep/2+2.2)) as [number,number],4)),
     strip('river-rest','Paved quay promenade facing river','rest',[24,-102.6],[142,-102.8],12,0),
+    strip('satay-street','Satay street beside the market','hawker',[62,160],[62,212],9),
     strip('market-front','Lau Pa Sat-inspired market edge','kopitiam',[-38,219],[38,219],7,pi),
   ],
   'marina-bay': [
