@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { buildRafflesScene, RAFFLES_MAP_ROADS, RAFFLES_SPAWN, RAFFLES_STAMPS } from './raffles-scene';
 import { canOccupy, moveInRaffles, RAFFLES_BOUNDS } from './raffles-collision';
+import { RAFFLES_ROWS, rowPoint } from './raffles-layout';
 
 it('builds detailed, batched expanded Raffles Place with eleven drive-reachable stamps', () => {
   const world=buildRafflesScene();
@@ -28,7 +29,17 @@ it('blocks tower footprints, water edge and large movement tunnelling',()=>{
     expect(canOccupy(-120,-48,0.65,world.obstacles)).toBe(false);
     expect(canOccupy(0,-136,0.65,world.obstacles)).toBe(false);
     expect(canOccupy(RAFFLES_BOUNDS.maxX,0,1,[])).toBe(false);
-    expect(moveInRaffles({x:0,z:-125},0,-40,1,world.obstacles).z).toBeGreaterThanOrEqual(-133);
+    // The river comes up to the quay: the old riverside road is water now, and the rail stops a run at it.
+    expect(canOccupy(0,-120,0.65,world.obstacles)).toBe(false);
+    expect(canOccupy(-200,-100,0.65,world.obstacles)).toBe(false);
+    expect(moveInRaffles({x:0,z:-100},0,-40,1,world.obstacles).z).toBeGreaterThanOrEqual(-109);
+    // The landing is the one place to stand out over the water, and its rail holds too.
+    expect(canOccupy(-28,-111,0.65,world.obstacles)).toBe(true);
+    expect(moveInRaffles({x:-28,z:-111},0,-20,0.65,world.obstacles).z).toBeGreaterThanOrEqual(-115);
+    // A Boat Quay row is solid behind its five-foot way, and the way under the upper floor is open.
+    const row=RAFFLES_ROWS[1],[bx,bz]=rowPoint(row,0,1),[wx,wz]=rowPoint(row,0.5,row.front*(row.deep/2-1.2));
+    expect(canOccupy(bx,bz,0.65,world.obstacles)).toBe(false);
+    expect(canOccupy(wx,wz,0.65,world.obstacles)).toBe(true);
   }finally{world.dispose();}
 });
 

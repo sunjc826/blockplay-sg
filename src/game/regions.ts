@@ -27,6 +27,7 @@ import { buildMarinaScene, MARINA_MAP_ROADS, MARINA_SPAWN } from './marina-scene
 import { MARINA_RIVER } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildRafflesScene, RAFFLES_MAP_ROADS, RAFFLES_SPAWN } from './raffles-scene';
+import { rafflesWaterRows } from './raffles-layout';
 import { buildQueenstownScene, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN } from './queenstown-scene';
 import { buildChinatownScene, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_SPAWN } from './chinatown-scene';
 import { buildKampongGlamScene, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAMPONG_GLAM_SPAWN } from './kampong-glam-scene';
@@ -242,7 +243,8 @@ const definitions: Record<RegionId, RegionDefinition> = {
     spawn: RAFFLES_SPAWN, stamps: RAFFLES_STAMPS, bounds: RAFFLES_BOUNDS, mapRoads: RAFFLES_MAP_ROADS,
     mapPaper: '#dedbcf', roadStroke: '#8b938e', roadWidth: 16,
     decor: [
-      { kind: 'rect', x: -290, z: -168, width: 580, depth: 32, fill: '#76a8b1', layer: 'under' },
+      // The river as the map can draw it: bands that follow the shore the ground is cut to.
+      ...rafflesWaterRows({ minX: -290, maxX: 290, minZ: -168, maxZ: -80 }, 4).map((row): RegionMapShape => ({ kind: 'rect', x: row.minX, z: row.minZ, width: row.maxX - row.minX, depth: 4.2, fill: '#76a8b1', layer: 'under' })),
       { kind: 'rect', x: -42, z: -65, width: 92, depth: 78, fill: '#98ab78', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
     ],
     hasGuide: true, build: buildRafflesScene, move: moveInRaffles, canOccupy: canOccupyRaffles,

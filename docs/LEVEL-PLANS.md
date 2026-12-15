@@ -248,10 +248,13 @@ diagram of the districts: a grid of straight streets, one tower alone in the
 middle of each lawn, an empty south-east corner, and a river that is a strip
 behind a wall. It also sits beside Marina Bay in the real city, so the river,
 the quay blocks and the shophouse rows built there carry over. The plan is
-drawn at the sketch only, from general knowledge of the area with no reference
-image captured, and nothing is built. Its thread id is
-`raffles-streets-1-sketch`; check the board before assuming it is posted. Open
-`/debug?review=raffles-place&show=plan&plan=streets&view=plan&level=sketch`.
+drawn at the sketch and the ground plan, from general knowledge of the area
+with no reference image captured. Its threads are `raffles-streets-1-sketch`
+(posted 2026-12-14) and `raffles-streets-2-ground` (posted 2026-12-15). On
+2026-12-15 the owner said to build it end to end without waiting for a verdict
+on each level, so the build follows the ground plan as posted; what is built,
+stage by stage, is in `docs/RAFFLES-PLACE.md`. Open
+`/debug?review=raffles-place&show=plan&plan=streets&view=plan&level=ground`.
 
 **Orchard: a boulevard that turns, and a street behind each side**
 (`src/plans/orchard-bends.ts`, drawn 2026-12-14, **built 2026-12-15**: the

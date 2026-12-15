@@ -32,9 +32,9 @@ export const QUEENSTOWN_STAMPS = [
 
 export const RAFFLES_STAMPS = [
   { name: 'Raffles square', x: 0, z: -20 }, { name: 'MRT entrance', x: 34, z: 12 },
-  { name: 'Battery promenade', x: 145, z: -117 }, { name: 'Boat Quay lane', x: -140, z: -113 },
+  { name: 'Battery promenade', x: 120, z: -102 }, { name: 'Boat Quay lane', x: -200.5, z: -79 },
   { name: 'Market arcade', x: 107, z: 45 }, { name: 'Cecil street', x: -75, z: 96 },
-  { name: 'River lookout', x: 0, z: -122 },
+  { name: 'River lookout', x: -28, z: -110 },
   { name: 'Cross Street arcade', x: -242, z: 85 },
   { name: 'Telok market garden', x: -112, z: 214 },
   { name: 'Robinson colonnade', x: 100, z: 222 },
