@@ -20438,3 +20438,13 @@ The build is done in a worktree (`.claude/worktrees/raffles`, branch `raffles-st
 are being built in the shared checkout at the same time; each stage is rebased onto `origin/main` and pushed as a
 fast-forward. Stages: the river and Boat Quay, the bay side, the bent streets and blocks, the corners, then two
 4 v 4 arenas and one 8 v 8 arena drawn from the place. Looked at on the review page at desktop size only.
+
+## 2026-12-15: Raffles Place stage 1 built, the river and Boat Quay
+
+First built stage of the `streets` plan; the record is `docs/RAFFLES-PLACE.md`. `src/game/raffles-layout.ts` is the
+built data (shore, shophouse rows, walks, the landing) and `raffles-scene.ts` cuts the ground to that shore. The
+straight riverside road, river wall, seven quay houses and the Church Street tower are gone; six shophouse rows with
+five-foot ways, a railed quay and a timber landing replace them. Three stamps, three sectors, one patrol spawn and
+the quay's furnishing strips moved with the shore. Four streets of the old grid are still standing, cut short; they
+go in stage 3. Do not run `pnpm` scripts inside the worktree: its `node_modules` is a link to the main checkout's,
+and pnpm tries to reinstall. Use `npx tsc --noEmit` and `npx vitest run --testTimeout=60000` there.
