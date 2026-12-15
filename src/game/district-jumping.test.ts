@@ -33,7 +33,7 @@ it('jumps from the central walkway onto either Raffles grass bed and can take of
 it('lands on the rotated Somerset rim without gaining support in an empty corner', () => {
   inDistrict('orchard', move => {
     const angle = 2 * Math.PI / 7;
-    const x = -10 + Math.cos(angle) * 20, z = 92 + Math.sin(angle) * 14;
+    const x = -10 + Math.cos(angle) * 20, z = -92 + Math.sin(angle) * 14;
     expect(move.move({ x, z, y: 1.8, velocityY: -1 }, 0, 0, .6).y).toBeCloseTo(1.2);
     expect(move.supportHeight(x - 2.4, z + 2.4, 1.3, .05)).toBe(0);
   });
@@ -60,7 +60,7 @@ it('grounds a standing player on delivery pallets and on the seat of an estate b
     expect(landing.y).toBeCloseTo(.4375);
   });
   inDistrict('orchard', move => {
-    const landing = move.move({ x: -144.36, z: -22.24, y: 1.2, velocityY: -1 }, 0, 0, .8);
+    const landing = move.move({ x: -98, z: -17.2, y: 1.2, velocityY: -1 }, 0, 0, .8);
     expect(landing.grounded).toBe(true);
     expect(landing.y).toBeCloseTo(.5775);
   });

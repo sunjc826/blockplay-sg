@@ -165,15 +165,49 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":65,"z":42,"y":0,"id":"rail-crossing","name":"Rail crossing","radius":4},{"x":43,"z":22,"y":0,"id":"north-path","name":"North path","radius":4},{"x":115,"z":82,"y":0,"id":"station-approach","name":"Station approach","radius":4}],
   },
   {
+    // Across the boulevard and into Wisma Atria: the road that floods, the station entrance, the mall's open atrium with
+    // its two gallery floors and the bookshop at the back, and Orchard Link down its west side with kiosks and planters.
+    // Its cover is the place itself (orchard-scene.ts): there are no match-only slabs.
     id:"orchard-boulevard",
     region:"orchard",
-    name:"Orchard · Boulevard crossing",
-    description:"A compact boulevard arena with sheltered edges, staggered barriers and short mall-side flanks.",
-    bounds:{"minX":-76,"maxX":78,"minZ":-24,"maxZ":34},
-    spawns:{"alpha":[{"x":-69,"z":-16},{"x":-69,"z":-8},{"x":-69,"z":0},{"x":-69,"z":10},{"x":-69,"z":18},{"x":-69,"z":26}],"bravo":[{"x":71,"z":-16},{"x":71,"z":-8},{"x":71,"z":0},{"x":71,"z":10},{"x":71,"z":18},{"x":71,"z":26}]},
-    patrols:[{"x":-1,"z":4},{"x":-43,"z":8},{"x":43,"z":-4},{"x":-8,"z":4},{"x":6,"z":4},{"x":-50,"z":8},{"x":-36,"z":8},{"x":36,"z":-4},{"x":50,"z":-4}],
-    cover:[{"x":-13,"z":-3,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":11,"z":11,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-55,"z":1,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-31,"z":15,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":31,"z":-11,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":55,"z":3,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":-1,"z":4,"y":0,"id":"boulevard","name":"Boulevard","radius":4},{"x":-43,"z":8,"y":0,"id":"west-canopy","name":"West canopy","radius":4},{"x":43,"z":-4,"y":0,"id":"east-canopy","name":"East canopy","radius":4}],
+    name:"Orchard · Wisma crossing",
+    description:"From the boulevard into Wisma Atria. Cross the road before it floods, take the atrium and its galleries, or go round by Orchard Link.",
+    bounds:{"minX":-78,"maxX":40,"minZ":-30,"maxZ":108},
+    spawns:{"alpha":[{"x":-52,"z":-25},{"x":-44,"z":-25},{"x":-36,"z":-25},{"x":-28,"z":-25},{"x":-20,"z":-25},{"x":-12,"z":-25}],"bravo":[{"x":-58,"z":106},{"x":-50,"z":106},{"x":-42,"z":106},{"x":14,"z":106},{"x":22,"z":106},{"x":30,"z":106}]},
+    patrols:[{"x":-1,"z":-4},{"x":0,"z":70},{"x":-58,"z":40},{"x":-30,"z":8},{"x":20,"z":8},{"x":-58,"z":80},{"x":0,"z":30},{"x":-58,"z":20},{"x":36,"z":20},{"x":-20,"z":104},{"x":-58,"z":100},{"x":0,"z":44}],
+    cover:[],
+    sites:[{"x":-1,"z":-4,"y":0,"id":"boulevard","name":"Boulevard","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4}],
+  },
+  {
+    // The foot of Emerald Hill: Peranakan Place, the bent lane between the terrace porches as far as the hill steps, the
+    // alley behind the east row and the gardens it opens into. One team starts on the boulevard's footway, the other on
+    // the far side of the gardens. Its cover is the terraces, their porch columns, the bar tables and the trees.
+    // Starts keep clear of the whole box round a slanted building, not only its walls: that is how a start is judged.
+    id:"orchard-emerald",
+    region:"orchard",
+    name:"Orchard · Emerald Hill",
+    description:"A bent lane between terrace porches, an alley behind them and gardens up the side. Take the court at the foot, the garden gate or the gardens.",
+    bounds:{"minX":92,"maxX":184,"minZ":-126,"maxZ":-8},
+    spawns:{"alpha":[{"x":98,"z":-22},{"x":104,"z":-20},{"x":110,"z":-22},{"x":140,"z":-20},{"x":144,"z":-23},{"x":143,"z":-15}],"bravo":[{"x":180,"z":-90},{"x":176,"z":-94},{"x":180,"z":-98},{"x":172,"z":-88},{"x":168,"z":-92},{"x":176,"z":-86}]},
+    patrols:[{"x":128,"z":-31},{"x":150,"z":-86},{"x":168,"z":-112},{"x":142,"z":-66},{"x":116,"z":-64},{"x":114,"z":-92},{"x":160,"z":-100},{"x":166,"z":-100},{"x":138,"z":-40}],
+    cover:[],
+    sites:[{"x":128,"z":-31,"y":0,"id":"peranakan-court","name":"Peranakan Place","radius":4},{"x":150,"z":-86,"y":0,"id":"garden-gate","name":"Garden gate","radius":4},{"x":168,"z":-112,"y":0,"id":"hill-gardens","name":"Hill gardens","radius":4}],
+  },
+  {
+    // The large Orchard arena (docs/LARGE-MATCHES.md): ION Orchard and Wisma Atria with Orchard Link between them, the
+    // boulevard along their fronts and the yards behind, eight a side. Both malls are open on the ground with two
+    // gallery floors each, joined by a bridge over the lane. One team starts on Paterson Road, the other in the
+    // service lane east of Wisma. The Wisma crossing arena is its east end.
+    id:"orchard-belt",
+    region:"orchard",
+    name:"Orchard · Mall belt",
+    size:"large",
+    description:"Eight a side through two malls: ION at one end, Wisma Atria at the other, a lane and a gallery bridge between them, the boulevard down one side.",
+    bounds:{"minX":-162,"maxX":62,"minZ":-30,"maxZ":108},
+    spawns:{"alpha":[{"x":-158,"z":16},{"x":-158,"z":28},{"x":-158,"z":40},{"x":-158,"z":52},{"x":-158,"z":64},{"x":-158,"z":76},{"x":-158,"z":88},{"x":-158,"z":100}],"bravo":[{"x":58,"z":16},{"x":58,"z":28},{"x":58,"z":40},{"x":58,"z":52},{"x":58,"z":64},{"x":58,"z":76},{"x":58,"z":88},{"x":58,"z":100}]},
+    patrols:[{"x":-115,"z":65},{"x":-58,"z":80},{"x":0,"z":70},{"x":-115,"z":44},{"x":-30,"z":8},{"x":20,"z":8},{"x":-100,"z":8},{"x":-140,"z":10},{"x":-58,"z":20},{"x":-58,"z":100},{"x":0,"z":30},{"x":36,"z":20},{"x":-20,"z":104},{"x":-100,"z":-20},{"x":-115,"z":104},{"x":0,"z":44},{"x":-58,"z":40}],
+    cover:[],
+    sites:[{"x":-115,"z":65,"y":0,"id":"ion-atrium","name":"ION atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4}],
   },
   {
     id:"yishun-courts",

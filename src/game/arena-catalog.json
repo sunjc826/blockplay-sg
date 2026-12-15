@@ -100,7 +100,17 @@
     "hardpoint": true
   },
   "orchard-boulevard": {
-    "name": "Orchard \u00b7 Boulevard crossing",
+    "name": "Orchard \u00b7 Wisma crossing",
+    "region": "orchard",
+    "hardpoint": true
+  },
+  "orchard-emerald": {
+    "name": "Orchard \u00b7 Emerald Hill",
+    "region": "orchard",
+    "hardpoint": true
+  },
+  "orchard-belt": {
+    "name": "Orchard \u00b7 Mall belt",
     "region": "orchard",
     "hardpoint": true
   },

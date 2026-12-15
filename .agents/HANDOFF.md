@@ -20449,3 +20449,41 @@ Worth knowing before touching it again:
 Looked at in headless Chrome on a software renderer with shadows off: from above, over the dam, along the dam at eye
 height, a court from above and at eye height, the town centre, the pond. Not played, not seen at night, frame cost not
 measured, range facing not checked in play. The sketch's team starts are not wired up and the arena is unchanged.
+
+## 2026-12-15: Orchard `bends` plan built, with three arenas
+
+The owner let Orchard run from the sketch and ground plan to a build without waiting on the massing (relayed by the
+"remaining maps" session: "they are sufficient for an end to end improvement without my intervention", and the arena's
+ground may be redrawn). The plan's ground is copied into `src/game/orchard-layout.ts` (areas, streets, the street rows
+as `ORCHARD_ROWS`, `ORCHARD_MAP_ROADS`) and `orchard-scene.ts` builds from it. The grid and ring road are gone. The
+boulevard turns at Scotts junction and past Ngee Ann City; ION, Wisma and Ngee Ann City are on the south side with
+their interiors turned over with them, TANGS, Cuppage Terrace, Somerset plaza, Centrepoint and Orchard Point on the
+north; Orchard Turn, Scotts Road, Cairnhill Road and Emerald Hill Road run behind with docks, a car park, shophouses,
+hotels, flats and terraces; there is a Tanglin forecourt and a Dhoby Ghaut plaza with Plaza Singapura and the station.
+Moved with it: every stamp (now fifteen), the sectors (two new), encounter spawns, all five checkpoints (the ring road
+they stood on is gone, so each is where a street leaves), the practice range (to the east side of the green), the map
+decor, the street-prop strips, the flood (turned over with the malls and shortened to fit the arena), and the tests
+and review poses that named old positions. Departures are in `docs/ORCHARD.md`.
+Worth knowing before touching it again:
+- A row in `ORCHARD_ROWS` is a front line with the buildings on the left of travel; `terrace` and `slab` in the scene
+  build one straight piece a stretch, run on past a corner that opens so the backs meet (`past`).
+- The scene's `sign` shares one panel between boards with the same words. Without that the malls' shop names alone
+  put the district over the draw-count guard in `regions.test.ts` (it sits near 280 of 292).
+- Planting is two `ShapeGeometry` meshes (verges, gardens) so grass keeps to each outline; paving is merged and marked
+  `groundPaving`, as in Yishun.
+- `clear(x, z, r)` in the scene keeps trees, shelters and banner poles off streets and out of buildings; anything
+  placed with it must come after the buildings it should avoid.
+- Arenas (`docs/ORCHARD.md`, "Arenas"): the boulevard strip with slabs is gone. `orchard-boulevard` is now Wisma
+  crossing, `orchard-emerald` is the foot of Emerald Hill with a tree that falls across the hill steps (`hill-tree`),
+  and `orchard-belt` is the large one through ION and Wisma. None has match-only cover. An arena start is judged
+  against the whole box round a slanted building, not its walls (`clearSpawn` in `arena-rules.ts`), so starts beside
+  Orchard Point or a turned row have to stand outside that box. Emerald Hill was first drawn up to Cairnhill Road;
+  bots took over a minute to meet and two never fired, so it was cut back to the court, lane, alley and gardens.
+- Painted road lines get pressed to 12 mm by ground cover, so the tarmac lies at 8 mm. With tarmac at 20 mm, as first
+  built, the lines showed on the review page and would have been under the road in the game.
+Looked at in headless Chrome on a software renderer (the district review page, which has no grass): from above, down
+the boulevard from the crossing, the west leg into Scotts junction, Orchard Turn, the Emerald Hill lane and its roofs,
+Orchard Link. Not played, not seen at night or in the game's own lighting, frame cost not measured. `pnpm test` here
+was run with other sessions loading the machine: every Orchard and arena check passed, and the only failures left
+were five-second timeouts that also hit unchanged Marina tests. Threads `orchard-bends-4-built` and
+`orchard-arenas-1` are on the board.

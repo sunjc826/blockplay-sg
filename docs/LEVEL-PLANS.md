@@ -254,10 +254,12 @@ image captured, and nothing is built. Its thread id is
 `/debug?review=raffles-place&show=plan&plan=streets&view=plan&level=sketch`.
 
 **Orchard: a boulevard that turns, and a street behind each side**
-(`src/plans/orchard-bends.ts`, drawn 2026-12-14). Orchard as built is one
+(`src/plans/orchard-bends.ts`, drawn 2026-12-14, **built 2026-12-15**: the
+ground is copied into `src/game/orchard-layout.ts`, and what the build does
+differently is in [ORCHARD.md](ORCHARD.md)). Orchard before the build was one
 straight boulevard crossed by a grid inside a ring road, with every stamp on
-the boulevard and little in the four corners. It is also mirrored across the
-boulevard: the malls stand on the north side and TANGS on the south. The owner
+the boulevard and little in the four corners. It was also mirrored across the
+boulevard: the malls stood on the north side and TANGS on the south. The owner
 asked on 2026-12-14 for that to be put right, so the plan draws ION, Wisma
 Atria and Ngee Ann City on the south side and TANGS, Somerset plaza and
 Emerald Hill on the north, each at the same place along the road as today.
@@ -269,8 +271,7 @@ Emerald Hill; the terraces follow a bent lane up from a new Peranakan Place.
 From the crossing the view along the boulevard is closed by a corner block to
 the west and by the bandstand and Plaza Singapura to the east, a little over
 200 m each way. Drawn to the ground plan, which also gives the massing, from
-general knowledge with no reference image captured; nothing is built and the
-hill is drawn flat. `strip` and `row` in the plan file draw a building line
+general knowledge with no reference image captured; the hill is drawn flat. `strip` and `row` in the plan file draw a building line
 that follows a street's curve. Threads, all posted to the board on 2026-12-14:
 `orchard-bends-1-sketch`, `orchard-bends-2-ground`, `orchard-bends-3-massing`.
 Open `/debug?review=orchard&show=plan&plan=bends&level=ground`.

@@ -152,10 +152,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('housing-collection','Housing exterior collection apron','estate-collection',-82,133),
   ],
   'orchard': [
-    strip('north-retail','Northern retail promenade edge','rest',[-172,-22],[132,-22],26,0),
-    strip('south-retail','Southern retail promenade edge','rest',[-167,24],[45,24],26,pi),
-    strip('emerald-front','Emerald Hill-inspired terrace frontage','shopfront',[90,38],[140,38],11,pi),
-    strip('emerald-dining','Southern shophouse café frontage','outdoor-dining',[90,112],[140,112],9),
+    strip('north-retail','Northern promenade behind the rain-tree verge','rest',[-150,-17],[136,-17],26,0),
+    strip('south-retail','Southern promenade behind the rain-tree verge','rest',[-150,17],[136,17],26,pi),
+    strip('cuppage-dining','Cuppage Terrace front','outdoor-dining',[-60,-98],[-60,-40],9,-pi/2),
+    strip('peranakan-dining','Peranakan Place court','outdoor-dining',[120,-36],[136,-36],8,0),
   ],
   'yishun': [
     ...[-152,-138].map((z,i)=>strip(`chong-pang-${i}`,'Chong Pang market dining bays','hawker',[-213,z],[-173,z],6,0)),

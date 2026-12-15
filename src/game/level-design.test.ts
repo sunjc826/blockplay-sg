@@ -48,21 +48,21 @@ describe('level design routes',()=>{
     }
   }));
   it('lets the player cross the reading room via offset doors and take either upper stair',()=>inDistrict('orchard',(world,movement)=>{
-    for(const y of [0,5,10]) walk(movement,[{x:-6,y,z:-85},{x:-6,y,z:-98},{x:6,y,z:-98},{x:6,y,z:-103}]);
+    for(const y of [0,5,10]) walk(movement,[{x:-6,y,z:85},{x:-6,y,z:98},{x:6,y,z:98},{x:6,y,z:103}]);
     for(const x of [-115,0,117]) {
-      walk(movement,[{x:x-15,y:5,z:-65},{x:x+15,y:10,z:-65}]);
-      walk(movement,[{x:x+15,y:5,z:-81},{x:x-15,y:10,z:-81}]);
+      walk(movement,[{x:x-15,y:5,z:65},{x:x+15,y:10,z:65}]);
+      walk(movement,[{x:x+15,y:5,z:81},{x:x-15,y:10,z:81}]);
     }
     const diagonal=getTraversalObstacles(world.scene).find(o=>o.footprint && o.minY===5)!;
     expect(diagonal).toBeDefined();
-    expect(overlapsObstacle(diagonal,0, -94,.38)).toBe(true);
+    expect(overlapsObstacle(diagonal,0, 94,.38)).toBe(true);
     // The empty corner of the rotated shelf's bounding box remains walkable.
     expect(overlapsObstacle(diagonal,diagonal.minX+.1,diagonal.minZ+.1,.05)).toBe(false);
   }));
   it('routes bots through the reading room doors and around its diagonal shelf on every level',()=>inDistrict('orchard',(world,movement)=>{
     const navigator=createVerticalNavigator({bounds:getRegion('orchard').bounds,obstacles:world.obstacles,surfaces:getWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene)});
     for(const y of [0,5,10]) {
-      const a={x:-6,y,z:-85},b={x:6,y,z:-103};
+      const a={x:-6,y,z:85},b={x:6,y,z:103};
       for(const [from,to] of [[a,b],[b,a]]) {
         const path=navigator.route(from,to);
         expect(path.length).toBeGreaterThan(1);

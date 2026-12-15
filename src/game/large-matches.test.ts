@@ -13,7 +13,7 @@ describe('large matches', () => {
     // A longer match to a higher limit, asking no more of each player a minute than the small game does.
     expect(LARGE_RULES.duration).toBeGreaterThan(TDM_RULES.duration); expect(LARGE_RULES.scoreLimit).toBeGreaterThan(TDM_RULES.scoreLimit);
     expect(LARGE_RULES.scoreLimit / LARGE_RULES.teamSize / LARGE_RULES.duration).toBeLessThanOrEqual(TDM_RULES.scoreLimit / TDM_RULES.teamSize / TDM_RULES.duration);
-    expect(TDM_AREAS.filter(a => a.size === 'large').map(a => a.id)).toEqual(['marina-bayfront']);
+    expect(TDM_AREAS.filter(a => a.size === 'large').map(a => a.id)).toEqual(['marina-bayfront', 'orchard-belt']);
     expect(matchSummary({ mode: 'team-deathmatch', area: 'marina-bayfront' }).capacity).toContain('8 vs 8');
     expect(matchSummary({ mode: 'team-deathmatch', area: 'marina-gardens' }).capacity).toContain('4 vs 4');
   });

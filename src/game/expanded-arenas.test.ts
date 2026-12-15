@@ -14,7 +14,7 @@ import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { ARENA_TEAMS, TDM_AREAS, validArenaMatch } from './arena-match';
 
 /** Districts with more than one arena, and the ids they must be. Anything else is still one arena to a district. */
-const SECOND_ARENAS:Record<string,string[]>={'marina-bay':['marina-bayfront','marina-gardens','sands-forecourt']};
+const SECOND_ARENAS:Record<string,string[]>={'marina-bay':['marina-bayfront','marina-gardens','sands-forecourt'],orchard:['orchard-belt','orchard-boulevard','orchard-emerald']};
 it('covers every Singapore region in both modes and the room catalog, once unless a second arena is listed',()=>{
   expect([...new Set(TDM_AREAS.map(a=>a.region))].sort()).toEqual([...REGION_IDS].sort());
   expect([...new Set(HARDPOINT_ARENAS.map(a=>a.area.region))].sort()).toEqual([...REGION_IDS].sort());

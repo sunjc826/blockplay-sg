@@ -107,7 +107,7 @@ moves at 58% of their speed. Nobody is hurt. Each starts on the clock only.
 | Map | Event | Ground that floods |
 | --- | --- | --- |
 | Bishan | The river park floods | the lawn between the north approach and the shade court, x -98 to -22, z -166 to -150 |
-| Orchard | The boulevard floods | the middle strip, x -62 to 64, z -2 to 12 |
+| Orchard | The boulevard floods | the middle strip, x -62 to 38, z -12 to 2 |
 | Punggol | The waterway comes over its banks | a strip down the middle, x 124 to 160, the arena's whole depth |
 | Toa Payoh | A water main bursts | both sides of the playground alike, z -80 to -72 and z -28 to -20 |
 | Katong | A water main bursts | a strip down the middle, x -58 to -34, the arena's whole depth |

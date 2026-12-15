@@ -1,8 +1,9 @@
 /** Orchard redrawn so the boulevard turns twice and each side has a bent street behind it, in place of the grid
- * inside a ring road. A proposal: nothing here is built. Drawn from general knowledge of the area, with no
- * reference image captured.
+ * inside a ring road. Drawn from general knowledge of the area, with no reference image captured. Built on
+ * 2026-12-15 from the sketch and ground plan: the built streets are a copy in src/game/orchard-layout.ts, which the
+ * game reads, and docs/ORCHARD.md lists where the build departs from this drawing. This file stays the proposal.
  *
- * The district as built is mirrored across the boulevard: the malls stand on the north side and TANGS on the south.
+ * The district as it stood was mirrored across the boulevard: the malls stood on the north side and TANGS on the south.
  * The owner asked on 2026-12-14 for that to be put right, so this plan draws ION, Wisma Atria and Ngee Ann City on
  * the south side and TANGS, Somerset plaza and Emerald Hill on the north, each at the same place along the road as
  * today. Nothing is marked `keep` for that reason: every building is drawn where it would stand, not where it does. */

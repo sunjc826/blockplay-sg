@@ -5,7 +5,7 @@ import {getWalkSurfaces,getTraversalObstacles} from './vertical-routes';
 it('navigates the Orchard retail levels',()=>{
  const world=buildOrchardScene();try{
  const nav=createVerticalNavigator({...world,bounds:ORCHARD_BOUNDS,surfaces:getWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene)});
- const stair=ORCHARD_VERTICAL_PLACES[0].connections[0];const path=nav.route(stair.from,{x:-115,y:10,z:-94});
+ const stair=ORCHARD_VERTICAL_PLACES[0].connections[0];const path=nav.route(stair.from,{x:-115,y:10,z:94});
  expect(path.length).toBeGreaterThan(2);
  }finally{world.dispose();}
 },20000);

@@ -21,9 +21,9 @@ const detailViews = {
     { view: 'modern-podium-clearance', pose: { position: [-195.5,1.65,-69], target: [-195.5,1.6,-79] } },
   ],
   orchard: [
-    { view: 'place:orchard-retail-circuit:bookshop-entry', pose: { position: [-6,6.65,-84.8], target: [-6,6.4,-94] } },
-    { view: 'place:orchard-retail-circuit:bookshop-interior', pose: { position: [-7,6.65,-97], target: [4,6.4,-91] } },
-    { view: 'place:orchard-retail-circuit:upper-return-stair', pose: { position: [16,6.65,-81], target: [-15,11.5,-81] } },
+    { view: 'place:orchard-retail-circuit:bookshop-entry', pose: { position: [-6,6.65,84.8], target: [-6,6.4,94] } },
+    { view: 'place:orchard-retail-circuit:bookshop-interior', pose: { position: [-7,6.65,97], target: [4,6.4,91] } },
+    { view: 'place:orchard-retail-circuit:upper-return-stair', pose: { position: [16,6.65,81], target: [-15,11.5,81] } },
   ],
   chinatown: [
     { view: 'place:smith-shop-2:shop-entry', pose: { position: [-30,1.65,67], target: [-28,1.5,56] } },

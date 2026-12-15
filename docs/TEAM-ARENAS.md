@@ -1,7 +1,7 @@
 # Singapore arenas
 
-Free for All, Team Deathmatch and Hardpoint each offer 23 arenas, one in every Singapore
-region. Both solo and hosted matches start with the island arena picker; select
+Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
+region, with more than one in Marina Bay and Orchard. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -31,7 +31,9 @@ No new reference imagery or audio was generated for this expansion.
 | Sentosa / Palm court | Push between the palms or flank along the resort edge, with cover breaking the open lawn. | Palm court → West walk → Beach approach |
 | Geylang / Lorong crossings | Shophouse blocks create tight parallel lanes. Side crossings reward early rotations. | Central lorong → South lane → North lane |
 | Bukit Timah / Rail approach | Follow the rail corridor or cross its side courts, with cover at the approaches. | Rail crossing → North path → Station approach |
-| Orchard / Boulevard crossing | A compact boulevard arena with sheltered edges, staggered barriers and short mall-side flanks. | Boulevard → West canopy → East canopy |
+| Orchard / Wisma crossing | From the boulevard into Wisma Atria: the road that floods, the station entrance, the open atrium with its galleries and bookshop, and Orchard Link beside it. No match-only cover. Orchard has three arenas ([ORCHARD.md](ORCHARD.md#arenas)). | Boulevard → Wisma atrium → Orchard Link |
+| Orchard / Emerald Hill | The foot of Emerald Hill: Peranakan Place, a bent lane between terrace porches, the alley behind the east row and the gardens it opens into. An old tree comes down across the hill steps. No match-only cover. | Peranakan Place → Garden gate → Hill gardens |
+| Orchard / Mall belt | The large arena: eight a side through ION Orchard and Wisma Atria, with Orchard Link and a gallery bridge between them ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | ION atrium → Orchard Link → Wisma atrium |
 | Yishun / Neighbourhood courts | Neighbourhood corners divide an open crossing into three capture approaches. | Court crossing → North forecourt → South walk |
 | Little India / Campbell crossing | Cross the colourful arcade frontage or weave through the quieter side passages. | Campbell crossing → West arcade → East walk |
 | Katong / Pavilion court | The pavilion frontage anchors a courtyard fight with veranda and street-side rotations. | Pavilion court → West arrival → East veranda |

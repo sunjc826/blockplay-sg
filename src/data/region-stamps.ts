@@ -240,17 +240,21 @@ export const BISHAN_STAMPS = [
 ];
 
 export const ORCHARD_STAMPS = [
-  { name: 'Orchard crossing', x: -8, z: 5 },
-  { name: 'ION frontage', x: -115, z: -18 },
-  { name: 'Wisma Atria', x: 0, z: -19 },
-  { name: 'TANGS frontage', x: -107, z: 22 },
-  { name: 'Ngee Ann forecourt', x: 117, z: -12 },
-  { name: 'Somerset plaza', x: 0, z: 22 },
-  { name: 'Emerald Hill terrace', x: 117, z: 36 },
-  { name: 'Orchard station', x: -33, z: -24 },
-  { name: 'Scotts junction', x: -170, z: 5 },
-  { name: 'Orchard underpass', x: 60, z: -40 },
-  { name: 'Dhoby Ghaut green', x: 205, z: 60 },
+  { name: 'Orchard crossing', x: -8, z: -5 },
+  { name: 'ION frontage', x: -115, z: 18 },
+  { name: 'Wisma Atria', x: 0, z: 19 },
+  { name: 'TANGS frontage', x: -107, z: -22 },
+  { name: 'Ngee Ann forecourt', x: 117, z: 12 },
+  { name: 'Somerset plaza', x: 0, z: -22 },
+  { name: 'Peranakan Place', x: 128, z: -30 },
+  { name: 'Orchard station', x: -33, z: 24 },
+  { name: 'Scotts junction', x: -168, z: -4 },
+  { name: 'Service lane', x: 56, z: 60 },
+  { name: 'Dhoby Ghaut green', x: 206, z: -60 },
+  { name: 'Orchard Turn', x: 20, z: 164 },
+  { name: 'Cairnhill Road', x: 20, z: -144 },
+  { name: 'Tanglin forecourt', x: -236, z: -88 },
+  { name: 'Dhoby Ghaut plaza', x: 240, z: 124 },
 ];
 
 export const CHANGI_STAMPS = [

@@ -24,7 +24,7 @@ navigation tool. Real place names label stylised counterparts.
 | Toa Payoh | Central-north | 11 | Reviewed details; schematic layout |
 | Bukit Timah | North-west | 11 | Reviewed details; schematic layout |
 | Bishan | Central-north | 11 | Reviewed details; schematic layout |
-| Orchard Road | Central | 11 | Reviewed details; schematic layout |
+| Orchard Road | Central | 15 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([ORCHARD.md](ORCHARD.md)) |
 | Yishun | North | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
 | Little India | Rochor | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
 | Katong / Joo Chiat | East coast | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |

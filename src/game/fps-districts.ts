@@ -150,10 +150,10 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 183, 136, .77, .52], [4, 189, 133, 1.87, .41], [5, 184, 137, .37, .37], [5, 186, 137, .37, .37]],
   },
   orchard: {
-    label: 'Orchard FPS', setting: 'park lawn', spawn: { x: 205, z: 150, yaw: 0, pitch: -.03 },
-    targets: [{ x: 205, z: 120 }, { x: 199, z: 121 }, { x: 211, z: 121 }, { x: 193, z: 126 }, { x: 217, z: 126 }, { x: 191, z: 134 }, { x: 219, z: 134 }, { x: 205, z: 110 }],
-    vehicles: { car: { x: 196, z: 154, yaw: -Math.PI / 2 }, helicopter: { x: 214, z: 162, yaw: 0 } },
-    props: [[3, 203, 156, .77, .52], [4, 209, 153, 1.87, .41], [5, 204, 157, .37, .37], [5, 206, 157, .37, .37]],
+    label: 'Orchard FPS', setting: 'park lawn', spawn: { x: 236, z: -36, yaw: 0, pitch: -.03 },
+    targets: [{ x: 236, z: -66 }, { x: 230, z: -65 }, { x: 242, z: -65 }, { x: 224, z: -60 }, { x: 248, z: -60 }, { x: 222, z: -52 }, { x: 250, z: -52 }, { x: 236, z: -76 }],
+    vehicles: { car: { x: 227, z: -32, yaw: -Math.PI / 2 }, helicopter: { x: 245, z: -24, yaw: 0 } },
+    props: [[3, 234, -30, .77, .52], [4, 240, -33, 1.87, .41], [5, 235, -29, .37, .37], [5, 237, -29, .37, .37]],
   },
 };
 export const getFpsDistrict = (region: WorldZoneId): FpsDistrict => districts[region];

@@ -31,7 +31,16 @@ small arenas.
 
 Not built from the design: two live Hardpoint stations, squads, start areas
 and a forward start (each team has eight fixed starts), the map marking recent
-shots, and any other district's large arena.
+shots, and a large arena in any district but Marina Bay and Orchard.
+
+**Orchard · Mall belt** (`orchard-belt`, 2026-12-15): ION Orchard and Wisma
+Atria with Orchard Link between them, the boulevard along their fronts and the
+yards behind, x -162 to 62, z -30 to 108. Both malls are open on the ground
+with two gallery floors each, and a bridge joins the galleries over the lane.
+One team starts on Paterson Road, the other in the service lane east of Wisma.
+The Wisma crossing arena is its east end, and the boulevard floods at half
+time as it does there. Bots have played it in tests; nobody has by hand, and
+its ends have not been judged for fairness.
 
 Known and unsettled:
 
