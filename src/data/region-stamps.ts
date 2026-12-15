@@ -286,17 +286,19 @@ export const YISHUN_STAMPS = [
 ];
 
 export const LITTLE_INDIA_STAMPS = [
-  { name: 'Serangoon approach', x: 20, z: 60 },
+  { name: 'Serangoon approach', x: -101, z: 60 },
   { name: 'Tekka market aisle', x: -170, z: 96 },
   { name: 'Tekka south apron', x: -170, z: 148 },
-  { name: 'Painted villa veranda', x: -65, z: 120 },
-  { name: 'Campbell Lane', x: -65, z: 8 },
-  { name: 'Temple forecourt', x: -70, z: -99 },
-  { name: 'Temple gateway passage', x: -70, z: -115 },
-  { name: 'Serangoon shop row', x: -170, z: -118 },
-  { name: 'Textile arcade', x: 78, z: -8 },
-  { name: 'Little India Arcade', x: 78, z: 124 },
-  { name: 'East neighbourhood green', x: 180, z: 55 },
+  { name: 'Painted villa veranda', x: -141, z: -7 },
+  { name: 'Campbell Lane', x: -44, z: 55 },
+  { name: 'Temple forecourt', x: -22, z: -124 },
+  { name: 'Temple gateway passage', x: -36, z: -124 },
+  { name: 'Race Course Road', x: -177, z: -66 },
+  { name: 'Dunlop Street mosque', x: 82, z: 10 },
+  { name: 'Little India Arcade', x: -53, z: 94 },
+  { name: 'Kampong Kapor green', x: 150, z: 112 },
+  { name: 'Mustafa passage', x: 110, z: -131 },
+  { name: 'Farrer Park field', x: -214, z: -112 },
 ];
 
 export const KATONG_JOO_CHIAT_STAMPS = [

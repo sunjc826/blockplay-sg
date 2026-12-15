@@ -221,7 +221,7 @@ export const locations = [
   },
   {
     id: 'little-india', name: 'Little India', subtitle: 'Market mornings and painted lanes', district: 'ROCHOR',
-    description: 'Tekka-inspired market, a colourful villa, Campbell Lane and a tiered temple gateway. Authored, compressed heritage streets with sheltered arcades.',
+    description: 'Shophouse rows down a bent Serangoon Road: a Tekka-inspired market, Campbell Lane, a colourful villa and a temple court behind a tiered gateway. Authored and compressed for play.',
     lat: 1.3065, lng: 103.8518, heading: 0, color: '#c79a60', block: 1,
     tags: ['Heritage streets', 'Market quarter'],
     viewpoints: [{ label: 'Neighbourhood streets', lat: 1.3065, lng: 103.8518, heading: 0 }],

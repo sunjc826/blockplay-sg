@@ -52,9 +52,12 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
   ].map(s=>({...s,from:s.from.map(v=>v*MARINA_LAYOUT_SCALE) as [number,number],to:s.to.map(v=>v*MARINA_LAYOUT_SCALE) as [number,number]})),
   'little-india': [
     ...[-178,-162].map(x=>strip(`tekka-${x}`,'Tekka market interior dining bays','hawker',[x,73],[x,121],6,0)),
-    point('tekka-return','Tekka dining aisle south end','tray-return',-170,128,pi),
-    strip('arcade-pots','Textile and flower shopfront edge','shopfront',[48,-12],[108,-12],10),
-    strip('serangoon-deliveries','Serangoon retail rear edge','loading',[-193,-158],[-149,-158],14,pi),
+    point('tekka-return','Tekka dining aisle south end','tray-return',-184,129,pi),
+    strip('arcade-pots','Arcade front on Hastings Road','shopfront',[-82,125.2],[-60,125.2],10),
+    strip('mustafa-deliveries','Mustafa covered walk','loading',[52,-131],[100,-131],14,pi),
+    strip('green-rest','Kampong Kapor green edge','rest',[112,118],[160,118],20,pi),
+    strip('race-course-dining','Race Course Road restaurant fronts','kopitiam',[-136.8,-126.7],[-148.1,-106.8],8),
+    strip('campbell-pots','Campbell Lane shop fronts','shopfront',[-88,47],[-66,45.5],11,pi),
   ],
   'katong-joo-chiat': [
     strip('east-coast-eats','East Coast food-shop frontage','outdoor-dining',[62,140],[108,140],8),

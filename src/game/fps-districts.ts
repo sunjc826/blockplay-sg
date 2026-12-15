@@ -29,10 +29,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 193, 121, .77, .52], [4, 199, 118, 1.87, .41], [5, 194, 122, .37, .37], [5, 196, 122, .37, .37]],
   },
   'little-india': {
-    label: 'Little India FPS', setting: 'neighbourhood green', spawn: { x: 180, z: 105, yaw: 0, pitch: -.03 },
-    targets: [{ x: 180, z: 75 }, { x: 174, z: 76 }, { x: 186, z: 76 }, { x: 168, z: 81 }, { x: 192, z: 81 }, { x: 166, z: 89 }, { x: 194, z: 89 }, { x: 180, z: 65 }],
-    vehicles: { car: { x: 170, z: 109, yaw: -Math.PI / 2 }, helicopter: { x: 200, z: 105, yaw: 0 } },
-    props: [[3, 178, 111, .77, .52], [4, 184, 108, 1.87, .41], [5, 179, 112, .37, .37], [5, 181, 112, .37, .37]],
+    // On Kampong Kapor green, shooting north towards the church.
+    label: 'Little India FPS', setting: 'neighbourhood green', spawn: { x: 135, z: 105, yaw: 0, pitch: -.03 },
+    targets: [{ x: 135, z: 75 }, { x: 129, z: 76 }, { x: 141, z: 76 }, { x: 123, z: 81 }, { x: 147, z: 81 }, { x: 121, z: 89 }, { x: 149, z: 89 }, { x: 135, z: 65 }],
+    vehicles: { car: { x: 125, z: 109, yaw: -Math.PI / 2 }, helicopter: { x: 155, z: 105, yaw: 0 } },
+    props: [[3, 133, 111, .77, .52], [4, 139, 108, 1.87, .41], [5, 134, 112, .37, .37], [5, 136, 112, .37, .37]],
   },
   yishun: {
     // The range is on the stadium pitch, shooting west from its east end.

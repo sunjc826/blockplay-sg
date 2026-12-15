@@ -451,15 +451,17 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4},{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4}],
   },
   {
+    // Campbell Lane and the Little India Arcade (docs/LITTLE-INDIA.md). One team starts on Serangoon Road, the other on
+    // Clive Street. Its cover is the place itself (little-india-scene.ts): there are no match-only slabs.
     id:"little-india-lanes",
     region:"little-india",
-    name:"Little India · Campbell crossing",
-    description:"Cross the colourful arcade frontage or weave through the quieter side passages.",
-    bounds:{"minX":-120,"maxX":12,"minZ":-5,"maxZ":78},
-    spawns:{"alpha":[{"x":-113,"z":3},{"x":-113,"z":17},{"x":-113,"z":29},{"x":-113,"z":43},{"x":-113,"z":57},{"x":-113,"z":69}],"bravo":[{"x":5,"z":3},{"x":5,"z":17},{"x":5,"z":29},{"x":5,"z":43},{"x":5,"z":57},{"x":5,"z":69}]},
-    patrols:[{"x":-63,"z":37},{"x":-93,"z":13},{"x":-17,"z":59},{"x":-70,"z":37},{"x":-56,"z":37},{"x":-100,"z":13},{"x":-86,"z":13},{"x":-24,"z":59},{"x":-10,"z":59}],
-    cover:[{"x":-75,"z":30,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-51,"z":44,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-105,"z":6,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-81,"z":20,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-29,"z":52,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-5,"z":66,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":-63,"z":37,"y":0,"id":"campbell-crossing","name":"Campbell crossing","radius":4},{"x":-93,"z":13,"y":0,"id":"west-arcade","name":"West arcade","radius":4},{"x":-17,"z":59,"y":0,"id":"east-walk","name":"East walk","radius":4}],
+    name:"Little India · Campbell Lane and the arcade",
+    description:"Three ways across: a lane of flower stalls, the arcade's roofed passage and Hastings Road, with a cross passage joining them.",
+    bounds:{"minX":-100,"maxX":12,"minZ":40.2,"maxZ":142},
+    spawns:{"alpha":[{"x":-95,"z":68},{"x":-95,"z":78},{"x":-95,"z":88},{"x":-95,"z":100},{"x":-95,"z":110},{"x":-95,"z":120}],"bravo":[{"x":-12,"z":68},{"x":-12,"z":78},{"x":-12,"z":88},{"x":-12,"z":100},{"x":-12,"z":110},{"x":-12,"z":120}]},
+    patrols:[{"x":-53,"z":94},{"x":-50,"z":57},{"x":-60,"z":132},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-80,"z":94},{"x":-28,"z":94},{"x":-53,"z":76},{"x":-53,"z":112},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-92,"z":94},{"x":-14,"z":94}],
+    cover:[],
+    sites:[{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4},{"x":-50,"z":57,"y":0,"id":"campbell-lane","name":"Campbell Lane","radius":4},{"x":-60,"z":132,"y":0,"id":"hastings-road","name":"Hastings Road","radius":4}],
   },
   {
     id:"katong-court",
