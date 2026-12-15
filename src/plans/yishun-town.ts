@@ -1,40 +1,45 @@
 /** Yishun redrawn as a town: a centre at the station, blocks standing round courts, a ring road that curves the way
  * the real Yishun Ring Road does, a pond with a bent bank and the reservoir with its dam in the south-east. A
- * proposal at the sketch only; nothing here is built and no ground plan is drawn until the sketch is agreed. Drawn
+ * proposal at the sketch and the ground plan, drawn together (LEVEL-DESIGN principle 34); nothing here is built. Drawn
  * from general knowledge of the town, with no reference image captured. Northpoint and its terrace, the station, the
  * viaduct and its train, Chong Pang market, the pond's place and the courts arena are meant to stay. The viaduct
  * stays straight because the train runs on a straight route (`RAIL_ROUTES.yishun`). The grass stays (principle 28):
  * what hides a soldier is the foot of a block, a hedge, a covered walk and the trees of the park, not paving. */
-import type { LevelPlan } from '../game/level-plan';
+import type { LevelPlan, PlanPoint } from '../game/level-plan';
+
+const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+/** A slab block by its middle, length along x, depth, and a turn in degrees, so blocks need not sit square. */
+const slab = (x: number, z: number, length: number, depth: number, turn = 0): PlanPoint[] => {
+  const c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180);
+  return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => { const dx = a * length / 2, dz = b * depth / 2; return [Math.round((x + dx * c - dz * s) * 10) / 10, Math.round((z + dx * s + dz * c) * 10) / 10] as const; });
+};
+const RESERVOIR: PlanPoint[] = [[40, 220], [70, 210], [110, 207], [144, 209], [152, 186], [148, 160], [146, 132], [148, 108], [160, 94], [178, 82], [204, 70], [236, 60], [252, 66], [260, 66], [260, 220]];
+const POND: PlanPoint[] = [[52, 92], [66, 78], [90, 76], [110, 86], [116, 106], [108, 126], [96, 140], [74, 142], [56, 132], [48, 112]];
 
 export const YISHUN_TOWN_PLAN: LevelPlan = {
   id: 'town', district: 'yishun', drawn: '2026-12-14',
   title: 'A town round its centre, with the reservoir and the dam',
-  summary: 'Today Yishun is twelve lawns in a square ring road. Every block of flats stands on six posts in the middle of a lawn, so at eye level it hides nothing, and the south edge and the east field are empty. This turns the flats to stand round courts with shops and lift lobbies at their feet, bends the ring road the way the real one bends, puts a bus interchange beside the station, rounds the pond, and brings the reservoir into the south-east with the dam across it. Northpoint, the station and viaduct, Chong Pang market and the courts in the middle stay. The grass stays too.',
-  threads: { sketch: 'yishun-town-1-sketch' },
+  summary: 'Today Yishun is twelve lawns in a square ring road. Every block of flats stands on six posts in the middle of a lawn, so at eye level it hides nothing, and the south edge and the east field are empty. This turns the flats to stand round courts with shops and lift lobbies at their feet, bends the ring road the way the real one bends, puts a bus interchange beside the station, rounds the pond, and brings the reservoir into the south-east with the dam across it. Northpoint, the station and viaduct, Chong Pang market and the courts in the middle stay. The grass stays too. On the ground plan the flats are slabs set a little off square round four courts, and what it cannot show is the shops at their feet.',
+  threads: { sketch: 'yishun-town-1-sketch', ground: 'yishun-town-2-ground' },
   sketch: {
-    water: [
-      { id: 'reservoir', outline: [[40, 220], [70, 210], [110, 207], [146, 209], [153, 178], [150, 146], [158, 112], [178, 84], [206, 70], [236, 62], [252, 68], [260, 68], [260, 220]] },
-      { id: 'pond-water', outline: [[52, 92], [66, 78], [90, 76], [110, 86], [116, 106], [108, 126], [96, 140], [74, 142], [56, 132], [48, 112]] },
-    ],
     places: [
       { id: 'chong-pang', name: 'Chong Pang market', at: [-194, -145], radius: 16, role: 'spawn', note: 'One team starts here. The market hall stays, and gets a row of shops and a hawker square in front of it, so it is a neighbourhood centre and not a shed on a lawn.' },
       { id: 'rowers-bay', name: 'Rower’s Bay', at: [126, 186], radius: 13, role: 'spawn', note: 'New. The other team starts here, at a boathouse on the reservoir’s south bank, where the dam sets off.' },
       { id: 'northpoint', name: 'Northpoint forecourt', at: [-70, -84], radius: 17, role: 'objective', note: 'Stays as it is: the two wings, the terrace upstairs and its two stairs.' },
       { id: 'courts', name: 'Neighbourhood courts', at: [-8, 70], radius: 17, role: 'objective', note: 'Stays: the courts arena, the welcome sign and the substation. Blocks close in on its west and south so it reads as a court between flats, not a road crossing.' },
-      { id: 'pond', name: 'Yishun Pond', at: [84, 60], radius: 14, role: 'objective', note: 'The pond stays where it is and loses its square corners. A lookout tower to climb stands on the north bank. Paths still go all the way round.' },
+      { id: 'pond', name: 'Yishun Pond', at: [84, 60], radius: 14, role: 'objective', note: 'The pond stays where it is and loses its square corners. A lookout deck to climb stands on the west bank. Paths still go all the way round.' },
       { id: 'station', name: 'Yishun station', at: [23, -145], radius: 13, role: 'landmark', note: 'Stays, with the viaduct and the train running straight south from it.' },
       { id: 'interchange', name: 'Bus interchange', at: [58, -82], radius: 16, role: 'landmark', note: 'New. A roofed hall of bus bays beside the viaduct, to run and fight through between Northpoint and the east side. Today this is a bare crossroads.' },
       { id: 'hospital', name: 'Hospital', at: [146, 62], radius: 15, role: 'landmark', note: 'New. A hospital block looking over the pond, with a garden court through its foot. It is on the sheltered way round the bay, the long way that the dam cuts short.' },
-      { id: 'dam', name: 'Yishun Dam', at: [176, 112], radius: 11, role: 'landmark', note: 'New. A straight road over the water with nothing on it but lamp posts and a kerb. It is the short way between the two sides of the bay and the open one.' },
+      { id: 'dam', name: 'Yishun Dam', at: [186, 118], radius: 11, role: 'landmark', note: 'New. A straight road over the water with nothing on it but lamp posts and a kerb. It is the short way between the two sides of the bay and the open one.' },
       { id: 'south-platform', name: 'South platform', at: [23, 150], radius: 11, role: 'landmark', note: 'Stays: the train’s south stop. The way out of the district passes under it.' },
-      { id: 'stadium', name: 'Stadium', at: [-118, 184], radius: 18, role: 'landmark', note: 'New. A grandstand to climb with a covered concourse under it, beside a grass pitch. Today the south edge is an empty strip.' },
+      { id: 'stadium', name: 'Stadium', at: [-118, 184], radius: 18, role: 'landmark', note: 'New. A grandstand to climb with a covered concourse under it, beside a grass pitch, which takes the practice range. Today the south edge is an empty strip.' },
       { id: 'chong-pang-blocks', name: 'Chong Pang blocks', at: [-192, -28], radius: 26, role: 'quarter', note: 'Flats turned to stand round a court with a playground. Each block keeps a way through its void deck, but a coffee shop, a lift lobby and a hedge fill the rest, so the foot of a block hides you.' },
       { id: 'central', name: 'Yishun Central', at: [-76, -8], radius: 24, role: 'quarter', note: 'Blocks with shops under them along a street that bends from Northpoint down to the courts, with a covered walk on one side.' },
       { id: 'nee-soon-east', name: 'Nee Soon East blocks', at: [130, -22], radius: 26, role: 'quarter', note: 'Flats round a second court between the interchange, the park and the reservoir.' },
       { id: 'khatib', name: 'Khatib blocks', at: [-172, 112], radius: 32, role: 'quarter', note: 'The three southern blocks drawn together round a court and a covered linkway, with lawns and trees between them.' },
       { id: 'yishun-park', name: 'Yishun Park', at: [196, -128], radius: 30, role: 'quarter', note: 'A wooded rise with winding tracks. The trees are thick enough to break a long view. Today this corner is one block alone on a lawn.' },
-      { id: 'reservoir-park', name: 'Reservoir park', at: [224, 36], radius: 18, role: 'quarter', note: 'A lawn with trees on the bay’s north shore. The practice range and the pavilion move here from the field the bay takes.' },
+      { id: 'reservoir-park', name: 'Reservoir park', at: [224, 36], radius: 18, role: 'quarter', note: 'A lawn with trees on the bay’s north shore. The pavilion moves here from the field the bay takes; the practice range goes to the stadium pitch.' },
     ],
     links: [
       { from: 'chong-pang', to: 'northpoint', kind: 'main', via: [[-140, -108]] },
@@ -63,6 +68,82 @@ export const YISHUN_TOWN_PLAN: LevelPlan = {
       { from: 'station', to: 'northpoint', kind: 'side', via: [[-6, -118]] },
       { from: 'stadium', to: 'khatib', kind: 'side' },
       { from: 'courts', to: 'south-platform', kind: 'side', via: [[10, 116]] },
+    ],
+  },
+  ground: {
+    areas: [
+      // The estate is grass from edge to edge and stays so (principle 28): roads, courts and blocks sit on it.
+      { id: 'lawns', kind: 'planting', smooth: false, outline: box(-260, -220, 260, 220) },
+      { id: 'park', kind: 'planting', name: 'Yishun Park', outline: [[156, -176], [200, -190], [240, -170], [246, -120], [226, -100], [190, -102], [162, -112], [150, -140]] },
+      { id: 'reservoir-lawn', kind: 'planting', name: 'Reservoir park', outline: [[196, 24], [230, 24], [232, 50], [214, 60], [196, 58], [186, 40]] },
+      { id: 'pitch', kind: 'planting', name: 'Stadium', outline: [[-152, 196], [-142, 184], [-118, 181], [-94, 184], [-84, 196], [-94, 208], [-118, 211], [-142, 208]] },
+      { id: 'forecourt', kind: 'plaza', name: 'Northpoint forecourt', smooth: false, outline: box(-126, -112, -18, -52) },
+      { id: 'hawker-square', kind: 'plaza', name: 'Hawker square', smooth: false, outline: box(-226, -110, -140, -98) },
+      { id: 'courts-paving', kind: 'plaza', name: 'Neighbourhood courts', smooth: false, outline: [[-52, 34], [10, 30], [14, 100], [-48, 106]] },
+      { id: 'station-yard', kind: 'plaza', smooth: false, outline: box(6, -106, 40, -70) },
+      { id: 'hospital-court', kind: 'plaza', smooth: false, outline: box(140, 58, 154, 80) },
+      { id: 'bay-landing', kind: 'plaza', name: 'Rower’s Bay', outline: [[104, 193], [138, 186], [145, 198], [118, 204]] },
+      { id: 'pool-deck', kind: 'plaza', name: 'Swimming pool', smooth: false, outline: box(-226, 172, -170, 206) },
+      { id: 'play-chong-pang', kind: 'plaza', smooth: false, outline: box(-198, -36, -174, -16) },
+      { id: 'play-nee-soon', kind: 'plaza', smooth: false, outline: box(120, -38, 144, -18) },
+      { id: 'play-khatib', kind: 'plaza', smooth: false, outline: box(-184, 98, -160, 118) },
+      { id: 'reservoir', kind: 'water', name: 'Lower Seletar', outline: RESERVOIR },
+      { id: 'pond-water', kind: 'water', name: 'Yishun Pond', outline: POND },
+      { id: 'pool', kind: 'water', smooth: false, outline: box(-218, 180, -178, 198) },
+    ],
+    streets: [
+      { id: 'ring-north', name: 'Yishun Ring Road', kind: 'road', width: 10, path: [[-240, -30], [-232, -66], [-204, -86], [-160, -92], [-134, -70], [-110, -44], [-60, -40], [-14, -46], [26, -56], [70, -58], [104, -72], [140, -86], [180, -88], [216, -82], [238, -58], [244, -16], [238, 20], [236, 46], [226, 64]] },
+      { id: 'dam-road', name: 'Yishun Dam', kind: 'road', width: 9, smooth: false, path: [[226, 64], [150, 170]] },
+      { id: 'ring-south', name: 'Yishun Ring Road', kind: 'road', width: 10, path: [[150, 170], [142, 180], [114, 187], [70, 188], [24, 186], [-10, 180], [-60, 162], [-110, 156], [-170, 156], [-212, 146], [-234, 112], [-240, 60], [-242, 10], [-240, -30]] },
+      { id: 'avenue-2', name: 'Yishun Avenue 2', kind: 'road', width: 10, path: [[-4, -220], [-4, -170], [-6, -120], [-8, -80], [-12, -48]] },
+      { id: 'khatib-road', kind: 'road', width: 10, path: [[0, 220], [-2, 200], [-8, 182]] },
+      { id: 'avenue-1', name: 'Yishun Avenue 1', kind: 'road', width: 8, path: [[260, 10], [240, 10], [200, 14], [160, 22], [120, 30], [80, 24], [48, 6], [23, -4], [0, -2], [-36, 6], [-58, 6]] },
+      { id: 'central-street', name: 'Yishun Central', kind: 'road', width: 8, path: [[-56, -40], [-46, -18], [-58, 6], [-50, 28]] },
+      { id: 'viaduct', name: 'MRT viaduct', kind: 'bridge', width: 12, deck: 10, smooth: false, path: [[23, -195], [23, 195]] },
+      { id: 'pond-walk', kind: 'walk', width: 4, path: [[44, 90], [60, 70], [90, 66], [118, 78], [126, 106], [116, 132], [98, 148], [72, 150], [50, 140], [40, 112], [44, 90]] },
+      { id: 'park-track', kind: 'walk', width: 3, path: [[168, -100], [184, -120], [176, -146], [200, -162], [222, -142], [210, -114], [228, -96]] },
+      { id: 'bay-walk', kind: 'walk', width: 3, path: [[146, 82], [134, 124], [136, 160], [128, 184]] },
+      { id: 'shore-walk', kind: 'walk', width: 3, path: [[160, 52], [184, 56], [200, 50]] },
+      { id: 'station-walk', kind: 'walk', width: 4, path: [[8, -108], [-8, -98], [-18, -80]] },
+      { id: 'market-linkway', kind: 'walk', width: 3, path: [[-194, -98], [-186, -74], [-190, -56]] },
+      { id: 'khatib-linkway', kind: 'walk', width: 3, path: [[-130, 104], [-106, 86], [-78, 78], [-52, 72]] },
+      { id: 'courts-south-walk', kind: 'walk', width: 3, path: [[-4, 104], [8, 122], [6, 150], [2, 184]] },
+      { id: 'courts-pond', kind: 'walk', width: 3, path: [[14, 62], [32, 66], [44, 84]] },
+      { id: 'central-walk', kind: 'walk', width: 3, path: [[-140, -30], [-116, -36], [-104, -38]] },
+    ],
+    blocks: [
+      { id: 'northpoint-west', name: 'Northpoint', keep: true, smooth: false, height: 23, outline: box(-118, -177, -72, -113) },
+      { id: 'northpoint-east', keep: true, smooth: false, height: 29, outline: box(-67, -177, -21, -113) },
+      { id: 'station-roof', keep: true, smooth: false, height: 17, outline: box(6, -183, 40, -107) },
+      { id: 'south-stop', keep: true, smooth: false, height: 14, outline: box(13, 128, 33, 162) },
+      { id: 'market', keep: true, smooth: false, height: 9, outline: box(-229, -178, -159, -112) },
+      { id: 'market-shops', name: 'Shop row', smooth: false, height: 10, outline: box(-152, -176, -138, -116) },
+      { id: 'interchange-hall', smooth: false, height: 9, outline: box(40, -102, 88, -70) },
+      { id: 'town-a', smooth: false, height: 42, outline: slab(84, -150, 50, 14) },
+      { id: 'town-b', smooth: false, height: 36, outline: slab(120, -136, 13, 44) },
+      { id: 'hospital-block', smooth: false, height: 30, outline: [[128, 46], [166, 46], [166, 80], [154, 80], [154, 58], [140, 58], [140, 80], [128, 80]] },
+      { id: 'lookout', name: 'Lookout', smooth: false, height: 6, outline: box(33, 79, 43, 89) },
+      { id: 'grandstand', name: 'Grandstand', smooth: false, height: 12, outline: box(-152, 166, -84, 176) },
+      { id: 'boathouse', name: 'Boathouse', smooth: false, height: 6, outline: box(112, 192, 128, 200) },
+      { id: 'pavilion', name: 'Pavilion', smooth: false, height: 6, outline: box(196, 39, 216, 49) },
+      { id: 'cp-north', name: 'Chong Pang blocks', smooth: false, height: 40, outline: slab(-190, -56, 58, 13, 4) },
+      { id: 'cp-west', smooth: false, height: 44, outline: slab(-216, -24, 13, 46) },
+      { id: 'cp-south', smooth: false, height: 37, outline: slab(-182, 4, 56, 13, -6) },
+      { id: 'cp-east', smooth: false, height: 44, outline: slab(-154, -28, 13, 34, 8) },
+      { id: 'yc-north', name: 'Yishun Central', smooth: false, height: 37, outline: slab(-84, -22, 50, 14, -8) },
+      { id: 'yc-south', smooth: false, height: 44, outline: slab(-96, 12, 44, 14, 6) },
+      { id: 'yc-east', smooth: false, height: 40, outline: slab(-22, -22, 14, 22, 8) },
+      { id: 'yc-west', smooth: false, height: 51, outline: slab(-128, -8, 13, 40, -4) },
+      { id: 'ne-north', name: 'Nee Soon East blocks', smooth: false, height: 44, outline: slab(130, -56, 60, 13, -5) },
+      { id: 'ne-east', smooth: false, height: 37, outline: slab(166, -26, 13, 46, 4) },
+      { id: 'ne-south', smooth: false, height: 51, outline: slab(134, -2, 56, 13, 6) },
+      { id: 'ne-west', smooth: false, height: 40, outline: slab(98, -28, 13, 36, -6) },
+      { id: 'kh-north', name: 'Khatib blocks', smooth: false, height: 44, outline: slab(-176, 80, 60, 13, 5) },
+      { id: 'kh-west', smooth: false, height: 37, outline: slab(-208, 112, 13, 44, -4) },
+      { id: 'kh-south', smooth: false, height: 40, outline: slab(-166, 134, 56, 13, -6) },
+      { id: 'kh-east', smooth: false, height: 51, outline: slab(-136, 106, 13, 36, 6) },
+      { id: 'courts-west', smooth: false, height: 44, outline: slab(-84, 66, 13, 56) },
+      { id: 'courts-south-block', smooth: false, height: 37, outline: slab(-30, 138, 60, 13, -4) },
     ],
   },
 };

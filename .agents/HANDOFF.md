@@ -20412,3 +20412,14 @@ the browser uses one card for everything; the same holds for WebGL. So:
   card is fitted, so it says "if this PC also has". `?gpu-notice=<renderer name>` shows it on any machine.
 
 Not seen on a real Windows machine: the notice was looked at with the forced name only.
+
+## 2026-12-15: Yishun ground plan drawn and agreed
+
+The owner asked for sketch and ground plan in one shot (now LEVEL-DESIGN principle 34) and then for Yishun's ground
+plan. `src/plans/yishun-town.ts` now has `ground`: the flats as slabs set a little off square round four courts, the
+ring road in two halves joined by the dam, Yishun Avenue 2 from the north edge, Yishun Avenue 1 from the east, a pool
+by the stadium. The bay is wider and the dam longer than the first sketch, because a dam with real width left the bay
+a sliver. The owner asked whether Northpoint is next to the bus interchange (it is not; the interchange is across the
+avenue and viaduct, unlike the real one) and said to keep it that way, asked why there is a dam, then said "looks
+good then, build it". Threads `yishun-town-1-sketch` and `yishun-town-2-ground` are on the board. The lookout is a
+deck on the pond's west bank and the practice range is meant for the stadium pitch, not the reservoir park.

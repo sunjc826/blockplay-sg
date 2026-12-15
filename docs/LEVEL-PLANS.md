@@ -369,10 +369,17 @@ across it as the short, open way. Northpoint and its terrace, the station,
 the straight viaduct and its train, Chong Pang market, the pond's place and
 the courts arena with its substation stay. The practice range and the
 pavilion would move off the east field, which the bay takes. The grass stays
-(principle 28). Sketch only, from general knowledge with no reference image
-captured; nothing is built. Its thread, `yishun-town-1-sketch`, was posted to
-the board on 2026-12-15. Open
-`/debug?review=yishun&show=plan&plan=town&view=plan&level=sketch`.
+(principle 28). Drawn at the sketch and the ground plan, from general
+knowledge with no reference image captured; nothing is built. The ground plan
+(2026-12-15) stands the flats as slabs set a little off square round four
+courts, each with a playground, closes the courts arena on its west and south,
+runs Yishun Avenue 2 down from the north edge to the ring beside the station
+and Yishun Avenue 1 in from the east past the hospital, and puts a swimming
+pool beside the stadium. What it cannot show: the shops and lift lobbies at
+the foot of each block, and the trees of the park, which is drawn as lawn
+with a track. Its threads are `yishun-town-1-sketch` and
+`yishun-town-2-ground`, both posted on 2026-12-15. Open
+`/debug?review=yishun&show=plan&plan=town&level=ground`.
 
 ## Drawing a plan
 
