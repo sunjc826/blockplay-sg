@@ -35,14 +35,18 @@ describe.each([
         const { axis, direction, fixed, min, max } = boundaryFrame(world.bounds, side);
         const heading = { x: axis === 'x' ? direction : 0, y: 0, z: axis === 'z' ? direction : 0 };
         for (let along = min + .25; along < max; along += .5) {
-          const start = { x: axis === 'x' ? fixed - direction : along, y: 1.7, z: axis === 'z' ? fixed - direction : along };
+          // At eye height over the footing of the panel there: on a hillside (Queenstown) each six-metre panel
+          // stands on the ground at its own middle, as addPerimeterBarricades places it.
+          const count = Math.ceil((max - min) / 6), length = (max - min) / count, middle = min + (Math.floor((along - min) / length) + .5) * length;
+          const footing = axis === 'x' ? world.bounds.groundHeight?.(fixed, middle) : world.bounds.groundHeight?.(middle, fixed);
+          const start = { x: axis === 'x' ? fixed - direction : along, y: (footing ?? 0) + 1.7, z: axis === 'z' ? fixed - direction : along };
           const distance = cover.distance(start, heading, 2);
           expect(distance).toBeGreaterThanOrEqual(1);
           expect(distance).toBeLessThan(1.25);
         }
         const mid = (min + max) / 2;
         const start = { x: axis === 'x' ? fixed - direction : mid, z: axis === 'z' ? fixed - direction : mid };
-        backdropRay.ray.origin.set(start.x, 1.7, start.z);
+        backdropRay.ray.origin.set(start.x, (world.bounds.groundHeight?.(start.x, start.z) ?? 0) + 1.7, start.z);
         backdropRay.ray.direction.set(heading.x, 0, heading.z);
         expect(backdropRay.intersectObject(backdrop)).toHaveLength(0);
         const end = world.move(start, heading.x * 2, heading.z * 2, .4, []);

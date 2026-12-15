@@ -39,8 +39,19 @@ const builtOver = (x: number, z: number, margin = 0) => onQueenstownRoad(x, z, m
   || [TANGLIN_HALT_MARKET.hall, TANGLIN_HALT_MARKET.row].some(r => x > r.minX - 1.5 - margin && x < r.maxX + 1.5 + margin && z > r.minZ - 1.5 - margin && z < r.maxZ + 1.5 + margin)
   || Object.values(QUEENSTOWN_COURT_BUILDINGS).some(([x0, z0, x1, z1]) => x > x0 - 1.5 - margin && x < x1 + 1.5 + margin && z > z0 - 1.5 - margin && z < z1 + 1.5 + margin);
 import { createStageKit, stageTree } from './stage-props';
+import { getStageParts } from './stage-parts';
 
-export const QUEENSTOWN_SPAWN = { x: -18, z: 83, yaw: -0.35 };
+/** Raise a stage part, every state of it and their colliders by `dy`: stage parts are authored on y = 0. */
+function liftStagePart(scene: THREE.Scene, id: string, dy: number) {
+  const part = getStageParts(scene).find(p => p.id === id);
+  if (!part) throw new Error(`Unknown stage part "${id}"`);
+  for (const { object, obstacles } of [part, ...Object.values(part.states)]) {
+    object.position.y += dy;
+    for (const o of obstacles as Obstacle[]) { o.minY = (o.minY ?? 0) + dy; if (o.maxY !== undefined) o.maxY += dy; }
+  }
+}
+
+export const QUEENSTOWN_SPAWN ={ x: -18, z: 83, yaw: -0.35 };
 export const QUEENSTOWN_MAP_ROADS = QUEENSTOWN_ROAD_MAP;
 export { QUEENSTOWN_STAMPS } from '../data/region-stamps.ts';
 
@@ -727,6 +738,13 @@ export function buildQueenstownScene() {
     for (const dx of [-1.1,1.1]) for (const dz of [-1.4,1.4]) box(x+dx,0.38,97+dz,0.25,0.6,0.65,dark);
     solid(x,97,2.4,4.6);
   }
+  // Cars parked on Strathmore car park's ground floor, nose in, in two staggered rows: they break the long view under
+  // the decks, and keep clear of the Strathmore arena's ring in the middle of the floor (district-team-arenas.ts).
+  for (const [x,z,paint] of [[64,104,white],[70,104,teal],[90,104,blue],[96,104,white],[60,124,blue],[74,124,white],[86,124,teal],[100,124,blue]] as const) {
+    box(x,0.65,z,2.2,0.9,4.6,paint,scene,true); box(x,1.28,z,1.9,0.75,2.5,glass); box(x,1.68,z,2,0.12,2.6,paint);
+    for (const dx of [-1.1,1.1]) for (const dz of [-1.4,1.4]) box(x+dx,0.38,z+dz,0.25,0.6,0.65,dark);
+    solid(x,z,2.4,4.6,1.74);
+  }
   for (const [x,z] of [[-115,90],[114,55],[-40,-16],[52,-90]]) { box(x,0.6,z,0.7,1.2,0.7,teal); box(x,1.22,z,0.8,0.1,0.8,dark); solid(x,z,0.8,0.8); }
   sign('TANGLIN HALT ROAD', -53, 3.2, 101, 34, 2);
   const car = new THREE.Group(); scene.add(car);
@@ -809,7 +827,15 @@ export function buildQueenstownScene() {
     mesh.computeBoundingSphere(); scene.add(mesh); instances.push(mesh);
   }
   // Levolution (docs/LEVOLUTION.md): a rain tree in the market square comes down east across it, between the shop row and the cutting.
-  stageTree(createStageKit({ scene, obstacles, geometries, materials }), 'green-tree', -212, 78, Math.PI / 2, 13);
+  const stageKit = createStageKit({ scene, obstacles, geometries, materials });
+  stageTree(stageKit, 'green-tree', -212, 78, Math.PI / 2, 13);
+  // And one at the south-west corner of the ball court comes down east across the court's south end (the town centre
+  // arenas). Stage parts are built on y = 0; this one stands on the court's pad, so it is lifted onto it.
+  stageTree(stageKit, 'court-tree', 64.5, -40, Math.PI / 2, 13);
+  liftStagePart(scene, 'court-tree', queenstownTerrainHeight(64.5, -40));
+  // At Strathmore one stands at the east end of the lane between the car park and the Dawson block and comes down
+  // west along it (the Strathmore arena). The ground there is level at 0.
+  stageTree(stageKit, 'lane-tree', 104, 135, -Math.PI / 2, 13);
   const world = withVerticalPlaces({ scene, obstacles, car, stamps,
     animate(time: number) { animateTrees(scene, time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.7; stamp.position.y = queenstownTerrainHeight(stamp.position.x,stamp.position.z) + 2.2 + Math.sin(time * 2 + i) * 0.2; }); },
     dispose() { raycastDisposers.forEach(dispose=>dispose()); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose()); sun.shadow.dispose(); terrain.dispose(); },

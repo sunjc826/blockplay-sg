@@ -111,35 +111,57 @@ export const DISTRICT_TEAM_ARENAS = [
   },
   {
     // The town centre on the hill north of the station: the hawker centre, the ball court, the square between them and
-    // the market row, with the old cinema's colonnade down the east side. Each stands on its own level, so the fight
-    // goes up and down between them. Its cover is the place (queenstown-scene.ts): stall counters, fixed tables, the
-    // hawker centre's back wall, the court's posts, the shops and the cinema. No match-only slabs.
-    // One team starts on the lawn north of the court and the cinema, the other at the west end of the market row and
-    // among the kopitiam tables in front of it.
+    // the back of the market row, with the old cinema's colonnade down the east side. Each stands on its own level, so
+    // the fight goes up and down between them. Its cover is the place (queenstown-scene.ts): stall counters, fixed
+    // tables, the hawker centre's back wall, the court's posts, the square's planters, the shops and the cinema. No
+    // match-only slabs. A rain tree at the court's corner comes down across its south end at half time.
+    // One team starts on the lawn behind the hawker centre and the court, the other behind the market row. The arena
+    // stops at the back of the row: bots that went round to its front camped in the colonnade. Starts on the low
+    // corner by the cinema, or west of the hawker centre, lost nearly every bots' Hardpoint match; these two split them.
     // The town square was levelled for its ring (queenstown-terrain.ts).
     id:"queenstown-town-centre",
     region:"queenstown",
     name:"Queenstown · Town centre",
-    description:"A hawker centre, a ball court and the square between them, the shops along the bottom and the old cinema up the side. Hold the aisle between the tables, or go round by the shops.",
-    bounds:{"minX":26,"maxX":137,"minZ":-90,"maxZ":5},
-    spawns:{"alpha":[{"x":96,"z":-86},{"x":102,"z":-86},{"x":108,"z":-86},{"x":114,"z":-84},{"x":120,"z":-84},{"x":126,"z":-88}],"bravo":[{"x":29,"z":-24},{"x":29,"z":-14},{"x":30,"z":-4},{"x":40,"z":2.5},{"x":48,"z":2.5},{"x":56,"z":2.5}]},
-    patrols:[{"x":47,"z":-65.25},{"x":85,"z":-53},{"x":48,"z":-38},{"x":72,"z":-2},{"x":134,"z":-55},{"x":120,"z":-27},{"x":120,"z":-82},{"x":47,"z":-87},{"x":30,"z":-60},{"x":107,"z":-55},{"x":72,"z":-24},{"x":64,"z":-80}],
+    description:"A hawker centre, a ball court and the square between them, the back of the shops along the bottom and the old cinema up the side. Hold the aisle between the tables, or go round by the cinema.",
+    bounds:{"minX":26,"maxX":137,"minZ":-90,"maxZ":-7},
+    spawns:{"alpha":[{"x":46,"z":-22},{"x":56,"z":-22},{"x":66,"z":-22},{"x":76,"z":-22},{"x":86,"z":-22},{"x":96,"z":-22}],"bravo":[{"x":66,"z":-86},{"x":72,"z":-86},{"x":78,"z":-87},{"x":84,"z":-87},{"x":90,"z":-87},{"x":60,"z":-87}]},
+    patrols:[{"x":47,"z":-65.25},{"x":85,"z":-53},{"x":48,"z":-38},{"x":134,"z":-55},{"x":120,"z":-27},{"x":120,"z":-82},{"x":47,"z":-87},{"x":30,"z":-60},{"x":107,"z":-55},{"x":72,"z":-24},{"x":64,"z":-80}],
     cover:[],
-    sites:[{"x":47,"z":-65.25,"y":3.1,"id":"hawker-centre","name":"Hawker centre","radius":4},{"x":85,"z":-53,"y":2.4,"id":"ball-court","name":"Ball court","radius":4},{"x":48,"z":-38,"y":1.8,"id":"town-square","name":"Town square","radius":4}],
+    sites:[{"x":85,"z":-53,"y":2.4,"id":"ball-court","name":"Ball court","radius":4},{"x":48,"z":-38,"y":1.8,"id":"town-square","name":"Town square","radius":4},{"x":47,"z":-65.25,"y":3.1,"id":"hawker-centre","name":"Hawker centre","radius":4}],
+  },
+  {
+    // Strathmore, east of Mei Ling Street: the HDB block and the Dawson block, slab blocks on columns with their void
+    // decks open underneath, and the multi-storey car park between them, two open decks and a roof garden over a ground
+    // floor of columns, with a stair stack at each end. One team starts under the covered walkway along the north,
+    // the other on the lawn south of Dawson. The rings are in the lane in front of the HDB block, on the car park's
+    // ground floor and in the lane in front of Dawson. A rain tree at the east end of the Dawson lane comes down along it.
+    // Cars are parked on the car park's ground floor to break the long view under the decks; even so, bots trade shots
+    // down it more than they close in.
+    // Its cover is the place (queenstown-scene.ts): piers, lobbies, deck tables, barriers and the car park's stairs.
+    id:"queenstown-strathmore",
+    region:"queenstown",
+    name:"Queenstown · Strathmore car park",
+    description:"Two slab blocks on columns and the car park between them: three floors and a roof garden, stairs at both ends. Hold the floor under the decks, or go round by the void decks.",
+    bounds:{"minX":36,"maxX":124,"minZ":46,"maxZ":176},
+    spawns:{"alpha":[{"x":50,"z":57},{"x":60,"z":57},{"x":70,"z":57},{"x":80,"z":57},{"x":90,"z":57},{"x":100,"z":57}],"bravo":[{"x":50,"z":170},{"x":60,"z":170},{"x":70,"z":170},{"x":80,"z":170},{"x":90,"z":170},{"x":100,"z":170}]},
+    patrols:[{"x":78,"z":93},{"x":80,"z":114},{"x":80,"z":135},{"x":52,"z":88},{"x":104,"z":88},{"x":52,"z":163},{"x":104,"z":163},{"x":60,"z":114},{"x":100,"z":114},{"x":71.5,"z":79},{"x":71.5,"z":154},{"x":115,"z":114},{"x":45,"z":114}],
+    cover:[],
+    sites:[{"x":80,"z":114,"y":0,"id":"car-park-floor","name":"Car park floor","radius":4},{"x":78,"z":93,"y":0,"id":"block-lane","name":"HDB block lane","radius":4},{"x":80,"z":135,"y":0,"id":"dawson-lane","name":"Dawson lane","radius":4}],
   },
   {
     // The large Queenstown arena (docs/LARGE-MATCHES.md): from the two Stirling slab blocks on their terraces, across
     // Margaret Drive and the community garden, to the town centre, eight a side. The blocks' void decks and their two
     // access galleries are open, with stairs at each end. One team starts at the west end of the terraces, the other
-    // under the cinema's colonnade on Queen's Crescent. The town centre arena is its east end.
+    // under the cinema's colonnade on Queen's Crescent. The town centre arena is its east end, and the court's rain tree
+    // comes down at half time as it does there.
     id:"queenstown-stirling",
     region:"queenstown",
     name:"Queenstown · Stirling and town centre",
     size:"large",
     description:"Eight a side from two slab blocks on the hill to the town centre: void decks and galleries at one end, the hawker centre and the ball court at the other, Margaret Drive between.",
     bounds:{"minX":-116,"maxX":137,"minZ":-116,"maxZ":5},
-    spawns:{"alpha":[{"x":-113,"z":-95},{"x":-113,"z":-86},{"x":-113,"z":-76},{"x":-113,"z":-66},{"x":-113,"z":-56},{"x":-113,"z":-46},{"x":-113,"z":-34},{"x":-113,"z":-26}],"bravo":[{"x":133,"z":-70},{"x":133,"z":-64},{"x":133,"z":-58},{"x":133,"z":-52},{"x":133,"z":-46},{"x":133,"z":-40},{"x":120,"z":-86},{"x":120,"z":-28}]},
-    patrols:[{"x":15,"z":-58},{"x":-79.5,"z":-44},{"x":85,"z":-53},{"x":-79.5,"z":-83},{"x":-65,"z":-63},{"x":-73,"z":-26},{"x":-73,"z":-96},{"x":-40,"z":-15},{"x":-12,"z":-60},{"x":-4,"z":-95},{"x":23,"z":-89},{"x":47,"z":-65.25},{"x":48,"z":-38},{"x":72,"z":-2},{"x":134,"z":-55},{"x":115,"z":-84},{"x":107,"z":-55},{"x":0,"z":-30}],
+    spawns:{"alpha":[{"x":-113,"z":-95},{"x":-113,"z":-86},{"x":-113,"z":-76},{"x":-113,"z":-66},{"x":-113,"z":-58},{"x":-113,"z":-52},{"x":-113,"z":-30},{"x":-113,"z":-24}],"bravo":[{"x":133,"z":-70},{"x":133,"z":-64},{"x":133,"z":-58},{"x":133,"z":-52},{"x":133,"z":-46},{"x":133,"z":-40},{"x":120,"z":-86},{"x":120,"z":-28}]},
+    patrols:[{"x":15,"z":-58},{"x":-79.5,"z":-44},{"x":85,"z":-53},{"x":-65,"z":-63},{"x":-73,"z":-26},{"x":-73,"z":-96},{"x":-55,"z":-12},{"x":-12,"z":-60},{"x":-4,"z":-95},{"x":15.5,"z":-89},{"x":47,"z":-65.25},{"x":48,"z":-38},{"x":72,"z":-2},{"x":134,"z":-55},{"x":115,"z":-84},{"x":107,"z":-55},{"x":0,"z":-30}],
     cover:[],
     sites:[{"x":-79.5,"z":-44,"y":3.6,"id":"estate-void-deck","name":"Estate void deck","radius":4},{"x":15,"z":-58,"y":2.8,"id":"community-garden","name":"Community garden","radius":4},{"x":85,"z":-53,"y":2.4,"id":"ball-court","name":"Ball court","radius":4}],
   },

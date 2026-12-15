@@ -214,24 +214,37 @@ Departures from the drawing:
 
 ## Arenas
 
-Three, added on 2026-12-15 (`district-team-arenas.ts`), all fought through the
-place with no match-only cover (principle 33 in
+Four, three of them added on 2026-12-15 (`district-team-arenas.ts`), all fought
+through the place with no match-only cover (principle 33 in
 [LEVEL-DESIGN.md](LEVEL-DESIGN.md)).
 
 - **Tanglin Halt market** (`queenstown-green`, 4 v 4), as built in stage 2
   (see "Tanglin Halt market and the corridor"). Its rain tree still comes down
   across the square at half time.
 - **Town centre** (`queenstown-town-centre`, 4 v 4). The hawker centre, the
-  ball court, the town square, the front of the market row with its kopitiam
-  tables, and the cinema with its colonnade along Queen's Crescent. Each stands
-  on its own level, so the fight goes up and down between them. One team starts
-  on the lawn north of the court and the cinema, the other at the west end of
-  the market row and among the tables in front of it. Stations: the aisle down
-  the middle of the hawker centre, the ball court, the town square.
+  ball court, the town square, the back of the market row, and the cinema with
+  its colonnade along Queen's Crescent. Each stands on its own level, so the
+  fight goes up and down between them. One team starts on the lawn behind the
+  hawker centre and the court, the other behind the market row. Stations: the
+  ball court, the town square, the aisle down the middle of the hawker centre.
+  A rain tree at the court's south-west corner comes down east across the
+  court's south end at half time (`court-tree`). The arena stops at the back
+  of the market row: bots that went round to its front camped among the
+  kopitiam tables and never fired.
+- **Strathmore car park** (`queenstown-strathmore`, 4 v 4). East of Mei Ling
+  Street: the HDB block and the Dawson block, slab blocks on columns with their
+  void decks open underneath, and the multi-storey car park between them with
+  its two decks, roof garden and a stair stack at each end. One team starts
+  under the covered walkway along the north, the other on the lawn south of
+  Dawson. Stations: the car park's ground floor, the lane in front of the HDB
+  block, the lane in front of Dawson. A rain tree at the east end of the Dawson
+  lane comes down along it (`lane-tree`). Bots here trade shots down the long
+  view under the decks more than they close in, even with cars parked on the
+  car park's floor; their kills come about half as fast as in the town centre.
 - **Stirling and town centre** (`queenstown-stirling`, 8 v 8). From the two
   Stirling slab blocks, with their void decks and access galleries, across
-  Margaret Drive and the community garden to the town centre. See
-  [LARGE-MATCHES.md](LARGE-MATCHES.md).
+  Margaret Drive and the community garden to the town centre, with the court's
+  tree. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
 
 What the arenas changed in the district, for everyone:
 
@@ -244,12 +257,18 @@ What the arenas changed in the district, for everyone:
   than the paving, so the paving runs down to the lawn at its edges.
 - Four waist-high planters stand round the square's middle, as the station's
   do, so the open square has something to crouch behind.
+- Eight cars are parked nose in on Strathmore car park's ground floor, in two
+  staggered rows, built as the cars on the Tanglin Halt parking apron are.
 
-Not judged: whether the town centre's two starts are fair. In the bots' test
-match each team holds the station nearest its own start most. Bots on the
-square and at the hawker centre's east side tend to trade shots across the
-square from range rather than close in. Nobody has played either new arena by
-hand.
+- The court's tree is a stage part built on the ground at y = 0 and then lifted
+  onto the court's pad with everything it collides with (`liftStagePart` in
+  the scene). Stage parts anywhere else on the hill need the same.
+
+The town centre's starts were picked by running bots' Hardpoint matches from
+slightly shifted starts: starting on the low corner by the cinema or on the
+lawn west of the hawker centre lost almost every match, and these two split six
+matches three each. That is bots, not people. Nobody has played either new
+arena by hand.
 
 ## Verification
 

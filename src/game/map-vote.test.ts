@@ -83,7 +83,11 @@ describe('next-arena vote', () => {
     vi.advanceTimersByTime(MAP_VOTE.seconds * 1000 + 250);
     const last = states.at(-1)!;
     expect(Object.keys(last.bots)).toHaveLength(7);
-    expect(last.winner).toBe(mapVoteWinner(last));
+    // The winner is one of the options the bots backed most. mapVoteWinner breaks a tie at random, so asking it again
+    // only agrees when there is no tie (which depends on how many arenas are in the pool).
+    const backing = (option: string) => Object.values(last.bots).filter(vote => vote === option).length;
+    expect(backing(last.winner!)).toBe(Math.max(...last.options.map(backing)));
+    expect([...Array(40)].map(() => mapVoteWinner(last))).toContain(last.winner);
     vi.advanceTimersByTime(MAP_VOTE.revealSeconds * 1000); expect(resolved).toHaveBeenCalledWith(last.winner);
     vote.dispose();
   });

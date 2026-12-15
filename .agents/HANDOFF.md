@@ -20549,3 +20549,42 @@ None has match-only cover. `raffles-square` is unchanged. The checks in `expande
 `levolution.test.ts` pass, and bots play a whole Free for All match on each; no team match was simulated and nobody
 has played them. `free-for-all.test.ts` now holds a large arena to its own kill count. That ends the
 `streets` plan's build: what is still open is listed under each stage's "Not checked" in `docs/RAFFLES-PLACE.md`.
+
+## 2026-12-15: Queenstown has four arenas: the market, the town centre, Strathmore, and Stirling for eight a side
+
+`queenstown-green` (Tanglin Halt market) is kept as stage 2 built it. New in `district-team-arenas.ts`, the catalog,
+the event bindings and the arena tables: `queenstown-town-centre` (4 v 4: the hawker centre, the ball court, the town
+square, the back of the market row and the cinema's colonnade, each on its own level), `queenstown-strathmore` (4 v 4:
+the HDB and Dawson slab blocks with their void decks, and the multi-storey car park between them) and
+`queenstown-stirling` (8 v 8, `size: 'large'`: the two Stirling slab blocks with their void decks and galleries,
+Margaret Drive, the community garden and the town centre, which is its east end). None has match-only cover.
+Events: a rain tree by the ball court (`court-tree`, both town centre arenas) and one in the Dawson lane
+(`lane-tree`). `docs/QUEENSTOWN-LANDSCAPE.md`, "Arenas", has the detail.
+Worth knowing before touching it again:
+- Every arena needs an event (`levolution.test.ts`), so a new arena needs a stage part in its bounds.
+- Stage parts are authored on y = 0. On the hill they are built there and lifted with `liftStagePart` in
+  `queenstown-scene.ts`, which moves the part, its states and their colliders.
+- A Hardpoint ring must stand on level ground: its station stands 5.5 m north of the ring at the ring's height and
+  the check wants the ground there within 5 mm, and bots path to goals at that height. The town square sloped about
+  a metre, so it is now a pad in `QUEENSTOWN_TERRACES` (`town-square`). Elsewhere on the hill a ring needs a pad too.
+- The hawker centre's six tables now stand either side of a middle aisle (the ring). Four waist-high planters stand
+  round the square and eight cars on Strathmore car park's ground floor; both use existing recipes and add no draws.
+- `arena-barricades.test.ts` cast at a fixed 1.7 m, which only works on flat arenas. It now casts at eye height over
+  each panel's own footing, which is where `addPerimeterBarricades` stands it.
+- None of the void decks on the upper Stirling block has room for a ring: piers, a lift lobby and three tables fill
+  every bay. That is why there is no Stirling 4 v 4.
+- Starts were chosen by running bots' Hardpoint matches from slightly shifted starts (six each). In the town centre,
+  starting on the low corner by the cinema or west of the hawker centre lost nearly every match; the lawn behind the
+  hawker centre against the back of the market row split them three each. Strathmore split three each once the tree
+  moved to the Dawson lane. Bots that went round to the front of the market row camped in its colonnade and never
+  fired, so the town centre stops at the back of the row.
+- Bots-only Team Deathmatch, first two minutes: the town centre about 24 kills, the large arena about 10, Strathmore
+  about 9 (a long view under the decks; bots trade shots down it). Bayfront and Mall belt are in the same range as the
+  large one. The `team-deathmatch-network` test can fail on a kill landing in its last fifth of a second; moving
+  starts a metre fixed it for Strathmore.
+- `map-vote.test.ts` compared the vote's winner with a fresh `mapVoteWinner`, which breaks ties at random; with
+  four more arenas in the pool its seeded bots tie, and it failed five runs in six. It now checks the winner is among
+  the most-backed options.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: from above,
+across the square, from the starts and down the hawker centre's aisle; Strathmore only from above, before its cars.
+Not played, not seen at night, frame cost not measured. Thread `queenstown-arenas-1` is on the board.

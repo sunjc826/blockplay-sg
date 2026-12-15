@@ -74,6 +74,11 @@
     "region": "queenstown",
     "hardpoint": true
   },
+  "queenstown-strathmore": {
+    "name": "Queenstown \u00b7 Strathmore car park",
+    "region": "queenstown",
+    "hardpoint": true
+  },
   "queenstown-stirling": {
     "name": "Queenstown \u00b7 Stirling and town centre",
     "region": "queenstown",

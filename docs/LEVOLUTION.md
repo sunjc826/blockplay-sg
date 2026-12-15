@@ -134,7 +134,7 @@ the list names, which are still to build:
 | --- | --- | --- |
 | HarbourFront | Rain tree falls east across the gateway court, (165, 64) | quay crane drop |
 | Raffles Place | Rain tree falls east across the central spine, (-12, -45) | scaffold fall |
-| Queenstown | Rain tree falls east across the estate green, (-180, 58) | stalled train on the viaduct |
+| Queenstown | Rain tree falls east across the market square, (-212, 78); a second, for the town centre arenas, falls east across the ball court's south end, (64.5, -40), lifted onto the court's level; a third, for Strathmore, falls west along the lane in front of the Dawson block, (104, 135) | stalled train on the viaduct |
 | Marina Bay | Rain tree falls south across the garden road, (24, 88). The pool event is built in its own arena: see [Cannonball](#marina-bay-cannonball) | Flyer wheel drop |
 
 Queenstown, Raffles Place and Marina Bay are built without the scene kit, so

@@ -58,8 +58,8 @@ garden and the town centre, x -116 to 137, z -116 to 5. The blocks' void decks
 and their two access galleries are open, with stairs at each end, and the
 terraces stand three and six metres up the hill. One team starts at the west
 end of the terraces, the other under the cinema's colonnade on Queen's
-Crescent. The Town centre arena is its east end. It has no event: neither the
-market's tree nor anything else stands inside it. Bots have played it in
+Crescent. The Town centre arena is its east end, and the rain tree by the
+ball court comes down at half time as it does there. Bots have played it in
 tests; nobody has by hand. Each team's nearest station is the one it holds
 most (the void deck for the west, the ball court for the east), as on the
 other large arenas.
