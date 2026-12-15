@@ -275,10 +275,207 @@ export function buildLittleIndiaScene() {
     fixtures: [{ x: -170, z: 139, y: 5.4, width: 6, height: 1.2, depth: 1.4, color: '#a9b882' }],
   }]);
 
-  /** What stands on the ground of each place. The new landmarks, the stalls, the arches and the planting follow in the next stage. */
+  /** What stands on the ground of each place: the new landmarks, the stalls, the arches and the planting. */
   function furnish() {
-    // Levolution (docs/LEVOLUTION.md): the substation in the arcade passage's east mouth.
-    stageSubstation(k, 'substation', LITTLE_INDIA_ARCADE.maxX - 5, LITTLE_INDIA_ARCADE.minZ + LITTLE_INDIA_ARCADE.rowDepth + 1.3);
-    void stageCanopy; void shade; void stall; void littleIndiaStreet; void LITTLE_INDIA_CHURCH; void LITTLE_INDIA_MOSQUE; void LITTLE_INDIA_MUSTAFA; void gold; void magenta; void wood; void layer; void lawn; void marigold; void jasmine;
+    /** Points along a street's centre line every `step` metres, each with the way the street runs there. */
+    const stationsOf = (id: string, step: number) => {
+      const line = planPath(littleIndiaStreet(id)), out: { x: number; z: number; dx: number; dz: number }[] = []; let walked = 0, next = 0;
+      for (let i = 1; i < line.length; i++) {
+        const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az);
+        while (next <= walked + length) { const t = (next - walked) / length; out.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, dx: (bx - ax) / length, dz: (bz - az) / length }); next += step; }
+        walked += length;
+      }
+      return out;
+    };
+    /** The yaw of a frame whose front faces the direction (fx, fz). */
+    const facing = (fx: number, fz: number) => Math.atan2(fx, fz);
+    const produce = [mat('#6f9a4a'), marigold, mat('#b8452f')];
+
+    // Tekka's forecourt on Serangoon Road: a line of garland sellers either side of the way in, and a row of
+    // vegetable stalls along Buffalo Road.
+    [66, 73, 80, 87, 105, 112, 119, 126].forEach((z, i) => stall(-128.6, z, Math.PI / 2, i));
+    [-198, -186, -160, -148, -140].forEach((x, i) => stall(x, 53.4, Math.PI, i + 3, produce));
+
+    // Campbell Lane: flower stalls down its north side, bunting overhead, and more stalls where it opens in front of
+    // the heritage centre. The middle of the lane stays clear.
+    stationsOf('campbell', 8).forEach((p, i) => {
+      // Most stand on the north side; two stand across the lane, so it is walked as a weave and not seen down. The
+      // stretch opposite the arcade's cross passage is left open.
+      if ([2, 3, 5, 8, 10, 11].includes(i)) stall(p.x + p.dz * 3.7, p.z - p.dx * 3.7, facing(-p.dz, p.dx), i);
+      if (i === 4 || i === 9) stall(p.x - p.dz * 2.3, p.z + p.dx * 2.3, facing(p.dz, -p.dx), i);
+      if (i % 2) { const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx) + Math.PI / 2); f.b(-.3, 7.6, 0, 18.4, .08, .08, dark); for (const u of [-6, -3, 0, 3, 6]) f.b(u, 7.15, 0, .5, .8, .06, awnings[(i + u + 12) % awnings.length]); }
+    });
+    stall(8, 44, Math.PI / 2, 5); stall(8, 66, Math.PI / 2, 6);
+
+    // Kerbau Road: two stalls on the walk beside the villa, and benches in its square.
+    stall(-122, -10.5, 0, 9); stall(-176, -9.5, 0, 10);
+    for (const x of [-126, -174]) { box(x, .45, -24, .8, .9, 5, stone); k.obstacles.push({ minX: x - .4, maxX: x + .4, minZ: -26.5, maxZ: -21.5, minY: 0, maxY: .9 }); }
+
+    // Garland sellers along the temple's wall on Serangoon Road, and the old tree in the corner of its forecourt.
+    const t = LITTLE_INDIA_TEMPLE;
+    [t.maxZ - 5, t.minZ + 12, t.minZ + 5].forEach((z, i) => stall(t.maxX + 2.3, z, Math.PI / 2, i + 1));
+    shade('rain-tree', -12, -149, 13);
+    // The chariot house at the forecourt's north end: a tall shed with a painted door, where the festival chariot is kept.
+    box(-24, 3.2, -143, 6, 6.4, 9, white, scene, true); solid(-24, -143, 6, 9); box(-24, 6.7, -143, 7, .6, 10, terra); box(-20.9, 2.6, -143, .3, 5, 5, painted[3]);
+    // Levolution (docs/LEVOLUTION.md): the garland sellers' shelter at the forecourt's south end comes down.
+    stageCanopy(k, 'garland-shelter', -22, -106, 6, 10);
+    for (const z of [-109, -103]) { box(-22, .55, z, 3.4, 1.1, 1.6, wood); box(-22, 1.3, z, 3, .4, 1.2, z < -105 ? marigold : jasmine); k.obstacles.push({ minX: -23.7, maxX: -20.3, minZ: z - .8, maxZ: z + .8, minY: 0, maxY: 1.5 }); }
+    // The lane behind the temple: stacks of crates and a bin store either side of the back door.
+    for (const [x, z, h] of [[-106.5, -139, 2.6], [-99.2, -143, 1.2], [-107, -109, 2.6], [-99.2, -106, 1.2]] as const) { box(x, h / 2, z, 2.6, h, 3.4, h > 2 ? stone : wood); k.obstacles.push({ minX: x - 1.3, maxX: x + 1.3, minZ: z - 1.7, maxZ: z + 1.7, ...(h > 2 ? {} : { minY: 0, maxY: h }) }); }
+    // Tekka's south apron: a taxi shelter that comes down (Levolution), and two lorries unloading on Serangoon Road.
+    stageCanopy(k, 'tekka-shelter', -150, 150, 12, 6);
+    const truck = (x: number, z: number, yaw: number, n: number) => {
+      const f = frame(x, z, yaw);
+      f.b(-.6, 2.15, 0, 5.4, 2.7, 2.4, painted[n % painted.length], true); f.b(3.1, 1.55, 0, 1.8, 2.3, 2.3, white, true); f.b(.2, .7, 0, 7.4, .5, 2.2, dark);
+      for (const u of [-2.2, 2.6]) for (const v of [-1.15, 1.15]) f.b(u, .45, v, .9, .9, .3, dark);
+      f.s(.2, 0, 7.6, 2.5);
+    };
+    // Each lorry is backed across half the road, one from each kerb, so a car still gets by and nobody sees the
+    // length of the road between Tekka and the arcade.
+    const lorry = (z: number, lane: number, n: number) => {
+      const p = stationsOf('serangoon', 1).reduce((best, q) => Math.abs(q.z - z) < Math.abs(best.z - z) ? q : best);
+      truck(p.x - p.dz * lane, p.z + p.dx * lane, Math.atan2(-p.dz, p.dx) + (lane > 0 ? -1 : 1) * Math.PI / 2, n);
+    };
+    lorry(110, -2.4, 2); lorry(82, 2.4, 5);
+    truck(-186, 150, Math.PI / 2, 4); truck(-154, 150, -Math.PI / 2, 1);
+    // Two lock-up shops under the gallery, so the ground beneath it is a room open to the hall and to the apron.
+    for (const x of [-185, -155]) { box(x, 2.2, 138, 4, 4.4, 6.6, painted[Math.abs(x) % 5], scene, true); solid(x, 138, 4, 6.6); box(x + (x < -170 ? 2.1 : -2.1), 1.6, 138, .2, 2.6, 4, shopfront); }
+    // Inside Tekka: a drinks kiosk closes the middle gap in each line of stalls, and two cooked-food islands stand in
+    // the aisle, so the hall is crossed by its corners and not seen through from door to door.
+    for (const x of [-192, -148]) { box(x, 1.5, 96, 7, 3, 3.6, painted[Math.abs(x) % 5], scene, true); solid(x, 96, 7, 3.6); box(x, 3.25, 96, 8.4, .3, 5, awnings[Math.abs(x) % 4]); }
+    for (const [x, z] of [[-182, 104], [-158, 88]] as const) { box(x, 1.5, z, 5, 3, 3.4, painted[(Math.abs(x) + 2) % 5], scene, true); solid(x, z, 5, 3.4); box(x, 3.25, z, 6.2, .3, 4.6, awnings[Math.abs(x) % 4]); }
+    for (const z of [80, 112]) { box(-170, 1.5, z, 10, 3, 5, white, scene, true); solid(-170, z, 10, 5); box(-170, 3.3, z, 11.6, .3, 6.6, awnings[z % 4]); for (const dx of [-3.2, 0, 3.2]) for (const side of [-1, 1]) box(-170 + dx, 2.2, z + side * 2.55, 2.6, 1, .2, dark); }
+
+    // The arcade's passage: a glazed roof between the two rows, shop windows in their back walls, stalls along both
+    // sides and low tables down the middle. The crossing in the middle stays clear.
+    {
+      const a = LITTLE_INDIA_ARCADE, north = a.minZ + a.rowDepth, south = a.maxZ - a.rowDepth, mid = (north + south) / 2;
+      const roofGlass = mat('#9fc3c4', .3, .1); roofGlass.transparent = true; roofGlass.opacity = .55;
+      box((a.minX + a.maxX) / 2, 9.1, mid, a.maxX - a.minX - 1, .2, south - north + 1, roofGlass);
+      for (let x = a.minX + 3; x < a.maxX; x += 6) box(x, 8.85, mid, .3, .3, south - north + .6, dark);
+      for (const [x0, x1] of [[a.minX, a.crossX - a.crossWidth / 2], [a.crossX + a.crossWidth / 2, a.maxX]] as const) {
+        for (let x = x0 + 4.5; x < x1 - 2; x += 7) { box(x, 1.8, north + .1, 5.4, 3.3, .24, shopfront); box(x, 1.8, south - .1, 5.4, 3.3, .24, shopfront); box(x, 3.9, north + .5, 6, .5, .9, awnings[Math.abs(Math.round(x)) % 4]); box(x, 3.9, south - .5, 6, .5, .9, awnings[(Math.abs(Math.round(x)) + 2) % 4]); }
+      }
+      [-79, -71, -37, -29].forEach((x, i) => { stall(x, north + 1.4, 0, i + 2, [magenta, saffron, teal]); stall(x + 3.5, south - 1.4, Math.PI, i + 5, [magenta, saffron, teal]); });
+      // Two kiosks stand in the middle of the passage, one each side of the crossing, so the passage is walked round
+      // them and not seen down from end to end; a low table of bolts of cloth stands beyond each.
+      for (const x of [-64, -42]) { box(x, 1.5, mid, 3.2, 3, 6, painted[Math.abs(x) % 5], scene, true); solid(x, mid, 3.2, 6); box(x, 3.2, mid, 4.4, .3, 7.4, awnings[Math.abs(x) % 4]); box(x, 2.2, mid + 3.1, 2.2, 1, .2, dark); box(x, 2.2, mid - 3.1, 2.2, 1, .2, dark); }
+      for (const x of [-74, -32]) { box(x, .55, mid, 2, 1.1, 4.4, wood); box(x, 1.3, mid, 1.5, .4, 3.8, painted[Math.abs(x) % 5]); k.obstacles.push({ minX: x - 1, maxX: x + 1, minZ: mid - 2.2, maxZ: mid + 2.2, minY: 0, maxY: 1.5 }); }
+      sign('LITTLE INDIA ARCADE', a.minX - .2, 7.4, mid, 18, 1.6, '#8a3d4e').rotation.y = -Math.PI / 2;
+      sign('LITTLE INDIA ARCADE', a.maxX + .2, 7.4, mid, 18, 1.6, '#8a3d4e').rotation.y = Math.PI / 2;
+      for (const x of [a.minX - .1, a.maxX + .1]) box(x, 7.4, mid, .3, 2.2, south - north + .4, cream);
+      // Levolution (docs/LEVOLUTION.md): the substation in the passage's east mouth.
+      stageSubstation(k, 'substation', a.maxX - 5, north + 1.3);
+    }
+
+    // Arches over Serangoon Road, as it is dressed for the festival of lights: two posts on the pavements and a
+    // stepped head across the carriageway.
+    [160, 22, -92].map(z => stationsOf('serangoon', 1).reduce((best, q) => Math.abs(q.z - z) < Math.abs(best.z - z) ? q : best)).forEach((p, n) => {
+      const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx) + Math.PI / 2);
+      for (const u of [-8, 8]) { f.b(u, 4.4, 0, .6, 8.8, .6, magenta, true); f.s(u, 0, .7, .7); }
+      [[17.4, saffron], [13, magenta], [8.6, teal], [4.4, saffron]].forEach(([w, m], step) => f.b(0, 8.9 + step * .62, 0, w as number, .6, .5 - step * .04, m as THREE.Material, true));
+      const [mx, mz] = f.at(0, 0); blob(mx, 11.9, mz, 1.1, 1.1, .4, gold).rotation.y = f.yaw;
+      for (const u of [-6, -4, -2, 2, 4, 6]) f.b(u, 8.2, 0, .3, .7, .3, n % 2 ? jasmine : marigold);
+    });
+
+    // Mustafa: two blocks of a department store on Syed Alwi Road with a covered walk along the street, a passage
+    // between them and a bridge over it.
+    {
+      const m = LITTLE_INDIA_MUSTAFA, store = mat('#d9d3c4'), band = mat('#2f4f7a'), fascia = mat('#3a6ea5');
+      const storeGlass = mat('#5f7f8a', .28, .25); storeGlass.userData.nightShopWindow = ['textiles', 'jeweller', 'spices', 'garlands'];
+      ([[m.minX, m.passage[0], 22], [m.passage[1], m.maxX, 26]] as const).forEach(([x0, x1, height], n) => {
+        const cx = (x0 + x1) / 2, cz = (m.minZ + m.maxZ) / 2, w = x1 - x0, d = m.maxZ - m.minZ;
+        box(cx, height / 2, cz, w, height, d, store, scene, true); solid(cx, cz, w, d);
+        // The covered walk: a slab on columns, shop windows behind and a blue fascia above.
+        box(cx, 4.7, m.maxZ + 2, w, .5, 4.4, stone, scene, true);
+        for (let x = x0 + .6; x <= x1; x += (w - 1.2) / Math.round(w / 8)) { cylinder(x, 2.25, m.maxZ + 3.7, .4, 4.5, store); solid(x, m.maxZ + 3.7, .9, .9); }
+        for (let x = x0 + 4.5; x < x1 - 2; x += 8) box(x, 1.95, m.maxZ + .12, 6.4, 3.5, .24, storeGlass);
+        box(cx, 5.75, m.maxZ + 4.1, w - .6, 1.5, .5, fascia);
+        for (let y = 9; y < height - 2; y += 4.2) { box(cx, y, m.maxZ + .1, w - 3, 1.6, .3, band); box(n ? x1 + .1 : x0 - .1, y, cz, .3, 1.6, d - 4, band); }
+        box(cx, height + .5, cz, w - 6, 1, d - 6, stone);
+      });
+      const px = (m.passage[0] + m.passage[1]) / 2;
+      box(px, 11.5, (m.minZ + m.maxZ) / 2, m.passage[1] - m.passage[0] + .6, 6, 12, glass, scene, true);
+      sign('MUSTAFA CENTRE', (m.minX + m.passage[0]) / 2, 15.5, m.maxZ + .3, 40, 4, '#2f4f7a', '#f6dd9a');
+      sign('OPEN 24 HOURS', (m.passage[1] + m.maxX) / 2, 5.75, m.maxZ + 4.4, 20, 1.1, '#3a6ea5');
+      // Trolleys of cartons outside the doors, and the loading bay's crates in the passage.
+      for (const [x, z] of [[62, -131.2], [96, -131.4], [128, -131.2], [160, -131.4]] as const) { box(x, .75, z, 2.2, 1.5, 1.4, wood); k.obstacles.push({ minX: x - 1.1, maxX: x + 1.1, minZ: z - .7, maxZ: z + .7, minY: 0, maxY: 1.5 }); }
+      for (const z of [-150, -172, -190]) { box(px + (z === -172 ? 1.8 : -1.8), 1.1, z, 2.4, 2.2, 3, wood); solid(px + (z === -172 ? 1.8 : -1.8), z, 2.4, 3); }
+    }
+
+    // The mosque on Dunlop Street: a hall in a walled court, a gate between two small towers on the street and a
+    // door to the back lane.
+    {
+      const q = LITTLE_INDIA_MOSQUE, yellow = mat('#e3c76a'), green = mat('#2f7d5a'), cx = (q.minX + q.maxX) / 2;
+      const wall = (x: number, z: number, w: number, d: number, h = 3.2) => { box(x, h / 2, z, w, h, d, yellow); solid(x, z, w, d); };
+      wall((q.minX + q.gateX - 4) / 2, q.maxZ, q.gateX - 4 - q.minX + .5, .8); wall((q.gateX + 4 + q.maxX) / 2, q.maxZ, q.maxX - q.gateX - 4 + .5, .8);
+      wall((q.minX + q.gateX - 2.5) / 2, q.minZ, q.gateX - 2.5 - q.minX + .5, .8); wall((q.gateX + 2.5 + q.maxX) / 2, q.minZ, q.maxX - q.gateX - 2.5 + .5, .8);
+      wall(q.minX, (q.minZ + q.maxZ) / 2, .8, q.maxZ - q.minZ, 3); wall(q.maxX, (q.minZ + q.maxZ) / 2, .8, q.maxZ - q.minZ, 3);
+      for (const dx of [-4.9, 4.9]) {
+        for (let tier = 0; tier < 4; tier++) { const w = 2.6 - tier * .4; box(q.gateX + dx, 1.7 + tier * 3.2, q.maxZ, w, 3.4, w, tier % 2 ? white : yellow, scene, true); box(q.gateX + dx, 3.3 + tier * 3.2, q.maxZ, w + .5, .3, w + .5, green); }
+        blob(q.gateX + dx, 14.4, q.maxZ, .9, 1.1, .9, green); solid(q.gateX + dx, q.maxZ, 2.6, 2.6);
+      }
+      box(q.gateX, 5.6, q.maxZ, 8, 1.4, 1.2, yellow, scene, true); box(q.gateX, 6.5, q.maxZ, 8.6, .4, 1.6, green);
+      // The prayer hall, with a veranda of columns along its front and a dome over the middle.
+      box(cx + 1, 4, -16, 34, 8, 16, yellow, scene, true); solid(cx + 1, -16, 34, 16);
+      box(cx + 1, 8.3, -16, 35.4, .6, 17.4, white); box(cx + 1, 8.9, -16, 32, .6, 14, green);
+      blob(cx + 1, 10.6, -16, 4.2, 3.2, 4.2, green); cylinder(cx + 1, 14.4, -16, .12, 1.6, gold);
+      for (const dx of [-16, 16]) for (const dz of [-7, 7]) { box(cx + 1 + dx, 10, -16 + dz, 1.4, 2.4, 1.4, white); blob(cx + 1 + dx, 11.7, -16 + dz, .8, .9, .8, green); }
+      box(cx + 1, 4.4, -5.6, 34, .4, 5, white, scene, true);
+      for (let x = cx - 15; x <= cx + 17; x += 6.4) { cylinder(x, 2.1, -3.6, .32, 4.2, white); solid(x, -3.6, .8, .8); box(x + 3.2, 3.5, -3.6, 3.6, .9, .3, green); }
+      for (let x = cx - 12; x <= cx + 14; x += 6.4) box(x, 2.4, -7.9, 2.2, 3.6, .25, green);
+      // A washing place in the court's west end.
+      box(60, 3.2, -12, 6, .4, 8, green, scene, true); for (const dz of [-3.4, 3.4]) for (const dx of [-2.4, 2.4]) { cylinder(60 + dx, 1.5, -12 + dz, .2, 3, white); solid(60 + dx, -12 + dz, .5, .5); }
+      box(60, .5, -12, 2.4, 1, 4.4, stone); k.obstacles.push({ minX: 58.8, maxX: 61.2, minZ: -14.2, maxZ: -9.8, minY: 0, maxY: 1 });
+      sign('DUNLOP STREET MOSQUE', q.gateX, 5.6, q.maxZ + .7, 7.4, .9, '#2f7d5a');
+    }
+
+    // Kampong Kapor church at the top of the green: a hall under a steep roof, and a square tower at its west end.
+    {
+      const c = LITTLE_INDIA_CHURCH, cx = (c.minX + c.maxX) / 2 + 3, cz = (c.minZ + c.maxZ) / 2, pale = mat('#ece6d6'), slate = mat('#5d6f6b');
+      box(cx, 4.5, cz, 28, 9, 16, pale, scene, true); solid(cx, cz, 28, 16);
+      for (const side of [-1, 1]) { const roof = box(cx, 11.2, cz + side * 4.4, 29, .4, 10.6, slate, scene, true); roof.rotation.x = side * .62; }
+      for (let x = cx - 10; x <= cx + 10; x += 5) for (const side of [-1, 1]) box(x, 4.6, cz + side * 8.05, 1.6, 5, .25, dark);
+      box(c.minX + 3, 9, cz, 6.4, 18, 6.4, pale, scene, true); solid(c.minX + 3, cz, 6.4, 6.4);
+      for (let tier = 0; tier < 3; tier++) box(c.minX + 3, 18.6 + tier * 1.5, cz, 5 - tier * 1.6, 1.6, 5 - tier * 1.6, slate, scene, true);
+      box(c.minX + 3, 21.8, cz, .2, 2.4, .2, gold); box(c.minX + 3, 22.3, cz, 1.2, .2, .2, gold);
+      box(c.minX - .35, 2, cz, .3, 4, 2.6, wood);
+      sign('KAMPONG KAPOR CHURCH', cx, 2.6, c.minZ - 1.2, 16, 1.1, '#5d6f6b').rotation.y = Math.PI;
+    }
+
+    // Farrer Park field: a football pitch, a pavilion to shelter in, floodlights and rain trees round the edge.
+    {
+      // The pitch is mown shorter than the field round it: a patch of its own green on the same ground.
+      const turf = layer('#86a268', 2), pitch = new THREE.Mesh(geo(new THREE.ShapeGeometry(shapeOf([[-236, -182], [-196, -182], [-196, -122], [-236, -122]])).rotateX(-Math.PI / 2).translate(0, -.06, 0)), turf);
+      pitch.receiveShadow = true; scene.add(pitch);
+      for (const z of [-181, -123]) { box(-216, 2.44, z, 7.4, .14, .14, white); for (const dx of [-3.7, 3.7]) { box(-216 + dx, 1.22, z, .14, 2.44, .14, white); solid(-216 + dx, z, .2, .2); } }
+      box(-223, 3.4, -100, 19, .4, 11, terra, scene, true);
+      for (const dx of [-8.6, 0, 8.6]) for (const dz of [-4.6, 4.6]) { box(-223 + dx, 1.6, -100 + dz, .4, 3.2, .4, white); solid(-223 + dx, -100 + dz, .5, .5); }
+      box(-223, 1.5, -105, 17, 3, .4, white); solid(-223, -105, 17, .4);
+      for (const dx of [-5, 5]) { box(-223 + dx, .45, -99, 6, .9, 1.2, wood); k.obstacles.push({ minX: -226 + dx, maxX: -220 + dx, minZ: -99.6, maxZ: -98.4, minY: 0, maxY: .9 }); }
+      for (const [x, z] of [[-240, -186], [-240, -118], [-192, -118], [-190, -186]] as const) { cylinder(x, 7, z, .22, 14, dark); solid(x, z, .5, .5); box(x, 14.2, z, 2.4, 1, .4, white); }
+      sign('FARRER PARK FIELD', -223, 2.2, -104.7, 12, 1, '#2f5a3c');
+      for (const [x, z, h] of [[-216, -56, 12], [-236, -70, 11], [-198, -84, 12], [-178, -118, 11], [-164, -150, 12], [-152, -186, 11], [-240, -150, 12], [-226, -198, 11], [-184, -198, 12]] as const) shade('rain-tree', x, z, h);
+    }
+
+    // The green: trees round its edge, clear of the practice range in the middle. The verges: rain trees along the
+    // canal and down the west edge, with a low wall where the canal's bank would be.
+    for (const [x, z] of [[80, 58], [84, 80], [100, 114], [170, 54], [172, 86], [168, 116], [108, 52]] as const) shade('yellow-rain-tree', x, z, 9);
+    for (const x of [-196, -150, -70, -30, 30, 80, 130, 214]) shade('rain-tree', x, 196, 12);
+    for (const z of [60, 104, 146]) shade('rain-tree', -241, z, 11);
+    box(0, .5, 203.6, 486, 1, .5, stone); solid(0, 203.6, 486, .5);
+    for (const x of [-170, -50, 55, 105, 150]) { box(x, .45, 192, 5, .9, 1, wood); k.obstacles.push({ minX: x - 2.5, maxX: x + 2.5, minZ: 191.5, maxZ: 192.5, minY: 0, maxY: .9 }); }
+    // A verge of grass under street trees where a pavement has room for one: Sungei Road's north side, Jalan Besar
+    // beside the green and Race Course Road beside Tekka.
+    const verge = (id: string, side: 1 | -1, keep: (p: { x: number; z: number }) => boolean, species: PlantSpecies, every: number) => {
+      const street = littleIndiaStreet(id), off = side * (street.width / 2 + 1.5), line = stationsOf(id, 2).filter(keep).map(p => ({ x: p.x - p.dz * off, z: p.z + p.dx * off }));
+      if (line.length < 3) return;
+      flat(planRibbon(line.map(p => [p.x, p.z] as const), 1.8), lawn, -.07);
+      line.forEach((p, i) => { if (i % every === Math.floor(every / 2)) shade(species, p.x, p.z, 10); });
+    };
+    verge('sungei', -1, p => p.x > -96 && p.x < -26, 'rain-tree', 12); verge('sungei', -1, p => p.x > 0 && p.x < 160, 'rain-tree', 13);
+    verge('jalan-besar', -1, p => p.z > 52 && p.z < 116, 'tembusu', 11); verge('race-course', 1, p => p.z > 60 && p.z < 150, 'rain-tree', 12);
+    // Two trees in front of the heritage centre and one by the church's door.
+    shade('tembusu', 10, 34, 9); shade('tembusu', 10, 76, 9); shade('tembusu', 152, 24, 9);
   }
 }
