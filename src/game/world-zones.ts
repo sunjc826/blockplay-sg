@@ -54,7 +54,7 @@ export const WORLD_ZONES: readonly WorldZone[] = [
   { id: 'chinatown', name: 'Chinatown', description: 'Tight market lanes and temple forecourts; mid-tier supplies, close quarters.', spawn: { x: -55, z: 80, yaw: -Math.PI / 2, pitch: 0 },
     risk: 'medium', lootTier: 2, botCount: 4, composition: 'mixed', encounterSpawns: [{ x: 0, z: 80 }, { x: -15, z: -15 }, { x: -120, z: 14 }, { x: 58, z: 146 }, { x: -124, z: 78 }, { x: 188, z: 66 }] },
   { id: 'kampong-glam', name: 'Kampong Glam', description: 'A palm mall up to the mosque, with shophouse streets and narrow painted lanes either side of it.', spawn: { x: 10, z: -85, yaw: Math.PI, pitch: 0 },
-    risk: 'low', lootTier: 1, botCount: 3, composition: 'assault', encounterSpawns: [{ x: 10, z: -14 }, { x: 10, z: -75 }, { x: 120.6, z: -62 }, { x: 78, z: -66 }, { x: -126, z: -33 }, { x: 120, z: 150 }, { x: -56.4, z: -52 }, { x: 156, z: -96 }] },
+    risk: 'low', lootTier: 1, botCount: 3, composition: 'assault', encounterSpawns: [{ x: 10, z: -14 }, { x: 10, z: -75 }, { x: 120.6, z: -62 }, { x: 78, z: -66 }, { x: -126, z: -33 }, { x: 120, z: 150 }, { x: -56.4, z: -52 }, { x: 154, z: -89 }] },
   { id: 'jurong-lake', name: 'Jurong Lake', description: 'Open shoreline and a single causeway; the island is a hard place to leave.', spawn: { x: -20, z: 20, yaw: Math.PI / 2, pitch: 0 },
     risk: 'medium', lootTier: 2, botCount: 4, composition: 'mixed', encounterSpawns: [{ x: -142, z: 50 }, { x: -70, z: 20 }, { x: -18, z: 60 }, { x: 65, z: -10 }, { x: 170, z: -20 }, { x: -60, z: -160 }] },
   { id: 'changi', name: 'Changi', description: 'Long apron sightlines outside; tight terraces and walkways under the dome.', spawn: { x: 16, z: -11, yaw: 1.31, pitch: 0 },
