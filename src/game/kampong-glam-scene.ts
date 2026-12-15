@@ -1,26 +1,26 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy } from './stage-props';
+import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import type { PlantSpecies } from './plant-species';
+import { KAMPONG_GLAM_AREAS, KAMPONG_GLAM_BUGIS_JUNCTION, KAMPONG_GLAM_GEDUNG_KUNING, KAMPONG_GLAM_GOLDEN_LANDMARK, KAMPONG_GLAM_HAJJAH_FATIMAH, KAMPONG_GLAM_ISTANA, KAMPONG_GLAM_MALABAR, KAMPONG_GLAM_MALL, KAMPONG_GLAM_MOSQUE, KAMPONG_GLAM_PARKVIEW, KAMPONG_GLAM_ROWS, KAMPONG_GLAM_STREETS, type KampongGlamRow } from './kampong-glam-layout';
 
+export { KAMPONG_GLAM_MAP_ROADS } from './kampong-glam-layout';
+/** On the Bussorah Street mall, looking down it to the mosque. */
 export const KAMPONG_GLAM_SPAWN = { x: 10, z: -85, yaw: Math.PI };
 export const KAMPONG_GLAM_BOUNDS = { minX: -230, maxX: 230, minZ: -200, maxZ: 200 };
 export { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
 
-const EW_ROADS = [-120, -30, 60, 160], NS_ROADS = [-140, -40, 60, 160];
-const EDGE_X = 205, EDGE_Z = 175;
-export const KAMPONG_GLAM_MAP_ROADS = [
-  ...EW_ROADS.map(z => ({ points: [{ x: -EDGE_X, z }, { x: EDGE_X, z }] })),
-  ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: EDGE_Z }] })),
-  { points: [{ x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }] },
-];
-
 /**
- * An authored, compressed interpretation of the Kampong Glam quarter: a domed
- * mosque closing a palm-lined pedestrian mall, painted lanes, textile terraces
- * and a heritage villa. Two outdoor previews were reviewed in September 2026;
- * Bussorah frontages are informed by that view. The outer grid is compressed.
+ * An authored, compressed Kampong Glam, built to the `quarter` plan (docs/KAMPONG-GLAM.md): the domed mosque closes a
+ * palm-lined mall, with Arab Street, Haji Lane and Bali Lane on one side of it, Kandahar Street and the Istana in its
+ * walled grounds on the other, Beach Road and North Bridge Road across the ends and the malls on Victoria Street.
+ * Two outdoor previews were reviewed in September 2026; the mosque's domes and entrance, the Bussorah frontages and
+ * the palace railing are informed by them. Everything else, the street layout included, is drawn from general
+ * knowledge and compressed; the map is turned from the compass so the mosque keeps its place.
  */
 export function buildKampongGlamScene() {
   const kit = createSceneKit({ look: 'heritage',
@@ -28,35 +28,160 @@ export function buildKampongGlamScene() {
     sun: { x: -90, y: 200, z: -120 }, shadow: { extent: 240, far: 600 },
     hemisphere: { sky: '#f8f5ec', ground: '#7d7566', intensity: 1.8 },
   });
-  const { scene, box, cylinder, solid, sign, tree, walker, stampRings, mat, geo } = kit;
+  const { scene, box, cylinder, solid, sign, blob, walker, stampRings, mat, geo } = kit;
 
-  const asphalt = mat('#5b6164'), white = mat('#eae7d9'), paving = mat('#c3bba9'), kerb = mat('#d3ccbc');
-  const plaster = mat('#efe7d6'), cream = mat('#e6dcc2'), dark = mat('#3a4448'), wood = mat('#7d6146');
+  const white = mat('#eae7d9'), paving = mat('#c3bba9'), plaster = mat('#efe7d6'), cream = mat('#e6dcc2'), dark = mat('#3a4448'), wood = mat('#7d6146');
   const gold = mat('#c6a13c', 0.4, 0.6), domeGold = mat('#cfa73f', 0.35, 0.62), teal = mat('#2c7a74');
-  const terra = mat('#b2694c'), leaf = mat('#4f7546'), grass = mat('#8ca071'), orange = mat('#f0a044');
+  const terra = mat('#b2694c'), tileDark = mat('#8d4b38'), orange = mat('#f0a044'), leaf = mat('#5f8a4e');
   const glass = mat('#61818d', 0.28, 0.25), stone = mat('#bcbcb4'), skin = mat('#b18c71');
   const lane = ['#d96a8f', '#57a6c4', '#e0b13f', '#6fae72', '#c9705a', '#8d78bb'].map(color => mat(color));
   const fabric = ['#b23a48', '#2f6b9c', '#d6a12d', '#3f8f6b', '#8b4f9e'].map(color => mat(color));
+  const painted = ['#ead9b8', '#cfe0d2', '#e7c9a4', '#d6dfe6', '#e9d28f', '#dcc3c0', '#c8d6b4', '#f0e2c8'].map(color => mat(color));
+  const shutters = ['#2c7a74', '#7c2a38', '#31557a', '#6b5a2e'].map(color => mat(color));
+  /** Every row's shopfront is a run of shop windows after dark (world-night-lights SHOP_LAYOUTS). */
+  const shopfront = mat('#39464a'); shopfront.userData.nightShopWindow = ['carpets', 'textiles', 'perfumery', 'cafe', 'lighting'];
 
-  box(0, -0.6, 0, 520, 1, 460, paving);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+  // Ground. One paved base, then every patch and street of the layout laid flat on it: planting, squares, pavements,
+  // then the carriageways and lanes. Nothing here collides.
+  box(0, -.6, 0, 520, 1, 460, paving);
+  // Flat layers a few centimetres apart flicker from across the district, so each is also pulled towards the camera.
+  const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
+  const lawn = layer('#8ca071', 1), square = layer('#cbbfa6', 2), pavement = layer('#c9c0ae', 3), laneGround = layer('#b5a892', 4), tarmac = layer('#5b6164', 5);
+  const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
+  // Flat patches are gathered by material and added as one piece each, so the district's draws do not grow with the
+  // number of streets.
+  const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
+    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
+    // Planting stays one mesh a patch: ground cover grows grass by reading each green mesh's own extent.
+    if (material === lawn) { const mesh = new THREE.Mesh(geo(part), material); mesh.receiveShadow = true; scene.add(mesh); }
+    else pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
+  }
+  function joinPieces() {
+    for (const [material, parts] of pieces) {
+      const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
+      // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone. Without the
+      // mark a merged piece's bounding box would stop grass across the whole district.
+      mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
+    }
+    pieces.clear();
+  }
+  // Paving sits just above the base, which ground cover settles a little below zero; lawns are lifted to zero by it.
+  for (const area of KAMPONG_GLAM_AREAS) flat(planOutline(area), area.kind === 'planting' ? lawn : square, area.kind === 'planting' ? -.07 : .004);
+  for (const street of KAMPONG_GLAM_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
+  for (const street of KAMPONG_GLAM_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : laneGround, street.kind === 'road' ? .02 : .012);
+  // A broken centre line down each road wide enough for two lanes.
+  for (const street of KAMPONG_GLAM_STREETS) if (street.kind === 'road' && street.width >= 8) {
+    const line = planPath(street); let carry = 0;
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
+      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
+      carry = (carry - length) % 9; if (carry < 0) carry += 9;
+    }
+  }
 
-  /** Two-storey terrace with a five-foot way; `palette` drives the facade. */
-  function terrace(startX: number, z: number, count: number, facing: 1 | -1, palette: THREE.Material[], width = 11, height = 10) {
-    for (let i = 0; i < count; i++) {
-      const x = startX + i * width, body = palette[i % palette.length], front = z + facing * 7;
-      box(x, height / 2, z, width - 0.4, height, 14, body, scene, true); solid(x, z, width, 14);
-      for (const side of [-1, 1]) { const roof = box(x, height + 0.7, z + side * 3.9, width, 0.4, 8.8, terra, scene, true); roof.rotation.x = side * 0.19; }
-      box(x, height + 1.5, z, width + 0.6, 0.5, 15, cream);
-      box(x, height * 0.42, front + facing * 1.8, width, 0.4, 4, plaster, scene, true);
-      for (const dx of [-width / 2 + 1.1, width / 2 - 1.1]) { cylinder(x + dx, height * 0.21, front + facing * 3.2, 0.32, height * 0.42, plaster); solid(x + dx, front + facing * 3.2, 0.8, 0.8); }
-      for (const dx of [-3, 0, 3]) {
-        box(x + dx, height * 0.74, front + facing * 0.1, 2.2, 3.2, 0.22, dark);
-        for (let y = height * 0.74 - 1.4; y < height * 0.74 + 1.5; y += 0.4) box(x + dx, y, front + facing * 0.26, 2, 0.12, 0.16, cream);
-        box(x + dx, height * 0.9, front + facing * 0.34, 2.8, 0.24, 0.42, cream);
+  /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
+   * top-level meshes, so `finish` batches them with every other box. */
+  function frame(ox: number, oz: number, yaw: number) {
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const at = (px: number, pz: number) => [ox + px * cos + pz * sin, oz - px * sin + pz * cos] as const;
+    return {
+      at, yaw,
+      b(px: number, y: number, pz: number, w: number, h: number, d: number, material: THREE.Material, shadow = false, tilt = 0) {
+        const [x, z] = at(px, pz), mesh = box(x, y, z, w, h, d, material, scene, shadow);
+        mesh.rotation.order = 'YXZ'; mesh.rotation.y = yaw; mesh.rotation.x = tilt; return mesh;
+      },
+      c(px: number, y: number, pz: number, r: number, h: number, material: THREE.Material) { const [x, z] = at(px, pz); return cylinder(x, y, z, r, h, material); },
+      s(px: number, pz: number, w: number, d: number, maxY?: number) {
+        const footprint = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([dx, dz]) => { const [x, z] = at(px + dx, pz + dz); return { x, z }; });
+        kit.obstacles.push({ minX: Math.min(...footprint.map(q => q.x)), maxX: Math.max(...footprint.map(q => q.x)), minZ: Math.min(...footprint.map(q => q.z)), maxZ: Math.max(...footprint.map(q => q.z)), footprint, ...(maxY === undefined ? {} : { minY: 0, maxY }) });
+      },
+    };
+  }
+  /** The frame whose front runs from `a` to `b`: the front faces the right of travel on the map. */
+  const along = (a: PlanPoint, b: PlanPoint) => ({ ...frame(a[0], a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0])), length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
+  /** A tree of the island's own species, with a trunk that stops a bullet and a view. */
+  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { kit.plant(species, x, z, height); solid(x, z, .9, .9); };
+  /** A low thing to crouch behind: it stops a walker and a low shot, and is seen and shot over. */
+  const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
+
+  // Trades a visitor expects on these streets, on a board over the five-foot way.
+  const TRADES: readonly (readonly [string, string])[] = [['PERSIAN CARPETS', '#7c2a38'], ['TEXTILES & SILK', '#2f5a7a'], ['PERFUMES', '#6b4a8a'], ['BATIK HOUSE', '#8a5a1f'], ['NASI PADANG', '#2f5a3c'], ['TEH TARIK', '#a5532a'], ['LAMPS & LANTERNS', '#3a4a55'], ['RATTAN & BASKETS', '#6b5a2e'], ['KEBAB HOUSE', '#7a1f1a'], ['SONGKOK MAKER', '#2f4a3c'], ['CAFE', '#4a3a6e'], ['MURTABAK', '#9c4a2f']];
+  const boards = new Map<number, THREE.Mesh>();
+  /** Boards of one trade share a panel, so a district of names costs a dozen textures. */
+  function board(index: number, x: number, z: number, yaw: number, y = 4.95) {
+    const key = ((index % TRADES.length) + TRADES.length) % TRADES.length, [text, color] = TRADES[key], first = boards.get(key);
+    const panel = first ? first.clone() : sign(text, x, y, z, 5, .8, color, '#f6e7b8');
+    if (first) scene.add(panel); else boards.set(key, panel);
+    panel.position.set(x, y, z); panel.rotation.y = yaw;
+  }
+
+  /**
+   * A row of two-storey shophouses along a frontage that may bend. Each house is a painted front between party walls
+   * under a tiled roof; the ground floor is set back behind piers, so the front of the row is a covered five-foot
+   * way. A `lane` row has no covered walk: its fronts stand straight on the lane, brightly painted, with a mural
+   * across the upper floor and an awning over the door. Where two stretches meet, a turned box closes the gap behind
+   * the corner. A stretch may have a plain rear block.
+   */
+  function terrace(row: KampongGlamRow) {
+    const depth = row.depth, tall = row.lane ? 8.6 : 10.7, fronts = row.lane ? lane : painted;
+    let house = Math.abs(Math.round(row.points[0][0] / 7 + row.points[0][1] / 5));
+    for (let i = 1; i < row.points.length; i++) {
+      const f = along(row.points[i - 1], row.points[i]), count = Math.max(1, Math.round(f.length / (row.lane ? 5.4 : 7))), width = f.length / count, back = row.backs[i - 1] ?? 0;
+      f.s(f.length / 2, -depth / 2, f.length, depth);
+      // The rear block runs into the houses, so no two faces meet flush. Heights step a few centimetres from piece to
+      // piece so that where two overlap at a bend no two faces of different paint lie in one plane
+      // (surface-ownership would cut each into a draw of its own).
+      if (back) { f.b(f.length / 2, 4.2, -depth - back / 2 + .3, f.length - .8, 8.4 + (i % 4) * .12, back + .6, plaster, true); f.s(f.length / 2, -depth - back / 2, f.length - .8, back); }
+      // The back of the stretch, on the lane: a door and a window to a house, an air-conditioner here and there.
+      const rear = -depth - back - .04;
+      for (let u = 2.2, n = 0; u < f.length - 2; u += 4.6, n++) {
+        f.b(u, 1.1, rear, 1.1, 2.2, .2, shutters[(house + n) % shutters.length]); f.b(u + 1.9, tall * .55, rear, 1.3, 1.5, .2, dark);
+        if (n % 2) f.b(u + 1.9, tall * .42, rear - .25, .9, .6, .5, stone);
       }
-      box(x, 2, front + facing * 0.12, 3.2, 4, 0.2, wood);
-      box(x, 4.6, front + facing * 0.55, width - 1.6, 1.2, 0.25, cream);
+      // Where the row stops at a side street, its end wall has two shuttered windows and a painted dado.
+      for (const [end, out] of [[0, -1], [f.length, 1]] as const) if (end ? i === row.points.length - 1 : i === 1) {
+        for (const v of [-depth * .3, -depth * .7]) f.b(end + out * .32, tall * .69, v, .2, 2.4, 1.5, shutters[(house + (v < -depth / 2 ? 1 : 0)) % shutters.length]);
+        f.b(end + out * .3, 1.3, -depth / 2, .14, 2.6, depth - 1.4, (row.lane ? lane : fabric)[(house + (end ? 3 : 0)) % 5]);
+      }
+      if (!row.lane) {
+        // One slab over the five-foot way and one floor under it for the whole stretch. The floor is a deep box sunk
+        // into the ground: a thin slab would be taken for a ground overlay and cut against its neighbours.
+        f.b(f.length / 2, 4.3, 1.95, f.length, .45, 4.3, cream, true);
+        f.b(f.length / 2, -.63, 2, f.length, 1.3, 4.1, stone);
+      }
+      f.b(f.length / 2, tall + 1.05, -depth / 2, f.length - .5, .14, 1.1, tileDark);
+      for (let n = 0; n <= count; n++) {
+        // Party walls stand proud of the fronts and above the eaves; a pier carries the floor over the walk.
+        f.b(n * width, tall / 2 + .15, -depth / 2 + .2, .5, tall + .7, depth + .5, cream, true);
+        if (!row.lane && (n || i === 1)) { f.b(n * width, 2.05, 3.7, .5, 4.1, .5, cream); f.s(n * width, 3.7, .6, .6); }
+      }
+      for (let n = 0; n < count; n++, house++) {
+        const x = (n + .5) * width, body = fronts[house % fronts.length];
+        f.b(x, tall / 2 - .3, -depth / 2, width - .3, tall + (house % 5) * .14, depth - .1, body, true);
+        for (const side of [-1, 1]) f.b(x, tall + .3, -depth / 2 + side * depth * .28, width - .2, .4, depth * .63, terra, true, side * .2);
+        f.b(x, 1.75, .14, width - 1.6, 3.3, .24, shopfront);
+        if (row.lane) {
+          // A mural across the upper floor in two blocks of colour, one window, and a canvas awning over the door.
+          f.b(x - width * .18, 6.1, .12, width * .5, 3.3, .2, lane[(house + 2) % lane.length]); f.b(x + width * .24, 5.5, .14, width * .3, 2.1, .2, lane[(house + 4) % lane.length]);
+          f.b(x + width * .2, 6.6, .2, 1.3, 1.6, .2, shutters[house % shutters.length]);
+          f.b(x, 3.6, .95, width - .8, .1, 1.6, fabric[house % fabric.length], true, .34);
+          if (house % 2) f.b(x, 7.95, .5, width - 1.4, .5, .7, leaf);
+        } else {
+          for (const dx of [-width * .22, width * .22]) f.b(x + dx, 7.4, .1, width * .26, 3, .22, shutters[(house + (dx > 0 ? 1 : 0)) % shutters.length]);
+          f.b(x, 9.3, .28, width - 1, .26, .46, cream); f.b(x, 5.5, .26, width - 1, .22, .4, cream);
+          const [bx, bz] = f.at(x, 4.16); board(house, bx, bz, f.yaw);
+          // A canvas awning out over the pavement on some fronts, and lengths of cloth hung out on others.
+          if (house % 3 === 0) f.b(x, 3.55, 5.1, width - 1.2, .12, 2.3, fabric[house % fabric.length], true, .3);
+          else if (house % 3 === 1) for (const dx of [-1.2, 0, 1.2]) f.b(x + dx, 3.2, 3.95, .7, 1.7 + (dx ? 0 : .3), .08, fabric[(house + Math.round(dx) + 5) % fabric.length]);
+        }
+      }
+      if (i < row.points.length - 1) {
+        // The gap behind the corner, from this stretch's back to the next one's.
+        const next = along(row.points[i], row.points[i + 1]), [px, pz] = row.points[i], a = f.at(f.length, -depth), b = next.at(0, -depth), gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const turn = Math.atan2(Math.sin(next.yaw - f.yaw), Math.cos(next.yaw - f.yaw));
+        if (gap > .6 && Math.hypot((a[0] + b[0]) / 2 - px, (a[1] + b[1]) / 2 - pz) > depth * .9) { const g = frame(px, pz, f.yaw + turn / 2); g.b(0, tall / 2 + .15, -depth / 2 - .1, gap + .8, tall + .5, depth - .4, cream, true); g.s(0, -depth / 2, gap + .6, depth - .4); }
+      }
     }
   }
 
@@ -107,6 +232,15 @@ export function buildKampongGlamScene() {
     }
     const mosqueSign = sign('SULTAN MOSQUE', x, 15.8, z - 24.2, 30, 2.2, '#1f5b57');
     if (mosqueSign) mosqueSign.rotation.y = Math.PI;
+    // The court's wall: waist high, so the mosque is seen over it from every street, with a gate on each side. The
+    // north side is open across the mall's width, which keeps the view of the dome down Bussorah Street.
+    const wall = (wx: number, wz: number, w: number, d: number) => { box(wx, .9, wz, w, 1, d, cream); box(wx, 1.45, wz, w + .2, .14, d + .2, teal); low(wx, wz, w, d, 1.5); };
+    const pier = (px: number, pz: number) => { box(px, 1.6, pz, 1, 2.4, 1, plaster); box(px, 2.95, pz, 1.3, .3, 1.3, teal); blob(px, 3.4, pz, .45, .5, .45, gold); solid(px, pz, 1, 1); };
+    const west = x - 47.4, east = x + 47.4, north = z - 39.4, south = z + 39.4;
+    wall((west + x - 16) / 2, north, x - 16 - west, .6); wall((x + 16 + east) / 2, north, east - x - 16, .6);
+    wall((west + x - 4) / 2, south, x - 4 - west, .6); wall((x + 4 + east) / 2, south, east - x - 4, .6);
+    for (const wx of [west, east]) { wall(wx, (north + z - 6) / 2, .6, z - 6 - north - .7); wall(wx, (z + 2 + south) / 2, .6, south - z - 2 - .7); }
+    for (const [px, pz] of [[x - 16, north], [x + 16, north], [x - 4, south], [x + 4, south], [west, z - 6], [west, z + 2], [east, z - 6], [east, z + 2]] as const) pier(px, pz);
   }
 
   /** Pedestrian mall: banded paving, palms, cafe seating and a view corridor. */
@@ -122,43 +256,9 @@ export function buildKampongGlamScene() {
     }
   }
 
-  /** Narrow painted lane: mural panels, awnings and first-floor planter boxes. */
-  function paintedLane(fromX: number, toX: number, z: number, label: string) {
-    box((fromX + toX) / 2, 0.16, z, toX - fromX + 14, 0.3, 22, paving);
-    for (const side of [-1, 1]) {
-      terrace(fromX, z + side * 15, Math.round((toX - fromX) / 9) + 1, side === 1 ? -1 : 1, lane, 9, 8.4);
-      for (let x = fromX; x <= toX; x += 9) {
-        // Mural band and a canvas awning over each shopfront.
-        box(x, 5.4, z + side * 8.2, 8, 3.2, 0.2, lane[(Math.abs(Math.round(x / 9)) + 2) % lane.length]);
-        for (let dy = -1.2; dy < 1.3; dy += 0.6) box(x + (dy > 0 ? 1 : -1), 5.4 + dy, z + side * 8.05, 4.4, 0.35, 0.18, cream);
-        const awning = box(x, 3.6, z + side * 6.6, 8, 0.15, 3.4, lane[Math.abs(Math.round(x / 9)) % lane.length], scene, true);
-        awning.rotation.x = -side * 0.3;
-        box(x, 8.2, z + side * 7.6, 7, 0.9, 1.1, grass);
-      }
-    }
-    sign(label, (fromX + toX) / 2, 9.6, z - 11.4, 24, 2, '#3a4448');
-  }
-
-  /** Textile terrace: bolts of cloth stacked under deep shop awnings. */
-  function textileStreet(fromX: number, toX: number, z: number) {
-    terrace(fromX, z + 16, Math.round((toX - fromX) / 11) + 1, -1, [cream, plaster, lane[1], lane[4]], 11, 11);
-    for (let x = fromX; x <= toX; x += 11) {
-      const awning = box(x, 4, z + 5.4, 10, 0.16, 5, fabric[Math.abs(Math.round(x / 11)) % fabric.length], scene, true);
-      awning.rotation.x = 0.26;
-      for (const dx of [-4.4, 4.4]) cylinder(x + dx, 2, z + 7.6, 0.1, 4, dark);
-      for (let i = 0; i < 5; i++) {
-        const bolt = cylinder(x - 3.6 + i * 1.8, 1.4, z + 6.4, 0.4, 2.8, fabric[(i + Math.abs(Math.round(x / 11))) % fabric.length]);
-        bolt.rotation.z = 0.12;
-      }
-      // One footprint for the counter and the row of bolts standing in front of it.
-      box(x, 0.7, z + 8.6, 8, 1.4, 1.6, wood); solid(x, z + 7.6, 8, 3.6);
-    }
-    sign('ARAB STREET', (fromX + toX) / 2, 6.6, z + 9.6, 26, 2, '#7c2a38');
-  }
-
-  /** Two-storey heritage villa with a hipped roof, verandah and walled grounds. */
-  function heritageVilla(x: number, z: number) {
-    box(x, 0.2, z, 96, 0.4, 84, grass);
+  /** Two-storey heritage villa with a hipped roof and verandah, in grounds behind a railing and a wall. */
+  function heritageVilla() {
+    const g = KAMPONG_GLAM_ISTANA, { x, z } = g;
     box(x, 8, z, 52, 16, 34, cream, scene, true); solid(x, z, 54, 36);
     for (const side of [-1, 1]) { const roof = box(x, 17, z + side * 9.6, 56, 0.6, 21, terra, scene, true); roof.rotation.x = side * 0.28; }
     // Broad hipped Malay limas roof, without the previously invented cupola.
@@ -171,11 +271,19 @@ export function buildKampongGlamScene() {
     }
     box(x, 5.4, z - 19.4, 56, 0.4, 5, cream, scene, true);
     for (let dx = -24; dx <= 24; dx += 8) { cylinder(x + dx, 2.7, z - 21.4, 0.34, 5.4, cream); solid(x + dx, z - 21.4, 0.8, 0.8); }
-    for (let dx = -44; dx <= 44; dx += 4) box(x + dx, 1.1, z - 41, 0.4, 2.2, 0.4, teal);
-    box(x, 2.3, z - 41, 90, 0.35, 0.5, teal);
-    for (const dx of [-30, 30]) for (const dz of [-30, 6]) tree(x + dx, z + dz, 9, wood, leaf);
     const heritageSign = sign('MALAY HERITAGE CENTRE', x, 7.4, z - 20.1, 32, 2.1, '#1f5b57');
     if (heritageSign) heritageSign.rotation.y = Math.PI;
+    // The palace railing along the front of the grounds, parted for the gate at the end of Sultan Gate.
+    const gate = -121, front = g.minZ + 3;
+    for (let px = g.minX + 2; px <= g.maxX - 2; px += 4) if (Math.abs(px - gate) > 5) box(px, 1.1, front, 0.4, 2.2, 0.4, teal);
+    for (const [a, b] of [[g.minX, gate - 5], [gate + 5, g.maxX]] as const) { box((a + b) / 2, 2.3, front, b - a, 0.35, 0.5, teal); box((a + b) / 2, .35, front, b - a, 0.7, 0.6, cream); solid((a + b) / 2, front, b - a, .6); }
+    for (const side of [-1, 1]) { box(gate + side * 5, 2, front, 1.4, 4, 1.4, cream, scene, true); box(gate + side * 5, 4.2, front, 1.8, .4, 1.8, teal); solid(gate + side * 5, front, 1.4, 1.4); }
+    // A plastered wall round the other three sides, with a door in each.
+    const wallH = 2.6, wall = (wx: number, wz: number, w: number, d: number) => { box(wx, wallH / 2, wz, w, wallH, d, plaster); box(wx, wallH + .1, wz, w + .3, .2, d + .3, terra); solid(wx, wz, w, d); };
+    for (const wx of [g.minX, g.maxX]) { wall(wx, (front + 15) / 2, .7, 15 - front + .7); wall(wx, (21 + g.maxZ) / 2, .7, g.maxZ - 21 + .7); }
+    wall((g.minX + x - 3) / 2, g.maxZ, x - 3 - g.minX, .7 - .02); wall((x + 3 + g.maxX) / 2, g.maxZ, g.maxX - x - 3, .7 - .02);
+    // Old trees in the corners of the grounds.
+    for (const [dx, dz, h] of [[-34, -30, 12], [34, -32, 11], [-36, 32, 12], [32, 34, 11]] as const) shade('tembusu', x + dx, z + dz, h);
   }
 
   /** Glass retail block over a podium, with a street-level station entrance. */
@@ -199,11 +307,12 @@ export function buildKampongGlamScene() {
     box(x - 30, 2.4, z + 34, 16, 4.8, 8, dark); solid(x - 30, z + 34, 16, 8);
     box(x - 30, 5.2, z + 34, 18, 0.4, 10, glass, scene, true);
     sign('DT14  BUGIS', x - 30, 6.2, z + 38.4, 14, 1.4, '#1c4f8a');
-    sign('BEACH ROAD SHOPS', x, 15.6, z + 32.4, 40, 2.3, '#3a4448');
+    sign('GOLDEN LANDMARK', x, 15.6, z + 32.4, 40, 2.3, '#3a4448');
+    const north = sign('GOLDEN LANDMARK', x, 15.6, z - 32.4, 40, 2.3, '#3a4448'); if (north) north.rotation.y = Math.PI;
   }
 
-  mosque(10, 20);
-  palmMall(10, -118, -34);
+  mosque(KAMPONG_GLAM_MOSQUE.x, KAMPONG_GLAM_MOSQUE.z);
+  palmMall(KAMPONG_GLAM_MALL.x, KAMPONG_GLAM_MALL.fromZ, KAMPONG_GLAM_MALL.toZ);
   // Bussorah's reviewed view is a close, shop-lined pedestrian corridor.
   // Low cream terraces frame the mosque rather than leaving an empty lawn.
   for (const side of [-1, 1]) for (let z = -108; z <= -48; z += 12) {
@@ -219,382 +328,136 @@ export function buildKampongGlamScene() {
       box(front, 7.7, z + dz, 0.25, 3.3, 2.2, wood);
       box(front - side * 0.2, 9.5, z + dz, 0.4, 0.25, 2.8, cream);
     }
-    const shade = box(front - side * 1.4, 3.6, z, 3.6, 0.2, 10.4, side === -1 ? teal : lane[1]);
-    shade.rotation.z = side * 0.18;
+    const awning = box(front - side * 1.4, 3.6, z, 3.6, 0.2, 10.4, side === -1 ? teal : lane[1]);
+    awning.rotation.z = side * 0.18;
   }
+  heritageVilla();
+  mallBlock(KAMPONG_GLAM_GOLDEN_LANDMARK.x, KAMPONG_GLAM_GOLDEN_LANDMARK.z);
+  landmarks();
+  for (const row of KAMPONG_GLAM_ROWS) terrace(row);
 
-  paintedLane(-124, -56, -75, 'HAJI LANE');
-  textileStreet(72, 138, -86);
-  heritageVilla(-90, 10);
-  mallBlock(110, 15);
-
-  // Northern blocks: cafe terraces, a pocket park and a surfaced car park.
-  terrace(-128, 88, 8, 1, [cream, lane[2], plaster, lane[3]], 11, 9);
-  terrace(-128, 132, 8, -1, [lane[0], cream, lane[5], plaster], 11, 9);
-  box(-90, 0.18, 110, 96, 0.35, 28, paving);
-  for (const x of [-120, -90, -60]) { box(x, 0.8, 110, 9, 0.22, 3.2, wood); solid(x, 110, 9, 3.2); tree(x + 14, 110, 8, wood, leaf); }
-  terrace(-30, 88, 8, 1, [lane[1], cream, lane[4], plaster], 11, 9);
-  terrace(-30, 132, 8, -1, [cream, lane[2], plaster, lane[0]], 11, 9);
-  box(10, 0.18, 110, 88, 0.35, 26, paving);
-  for (let x = -28; x < 52; x += 16) { cylinder(x, 1.5, 104, 0.09, 3, dark); box(x, 3.1, 104, 3.6, 0.14, 3, lane[Math.abs(Math.round(x / 16)) % lane.length], scene, true); box(x, 0.7, 104, 2.4, 0.16, 2.4, wood); solid(x, 104, 2.6, 2.6); }
-  box(110, 0.18, 110, 92, 0.35, 76, asphalt);
-  for (let x = 74; x < 148; x += 12) for (const z of [86, 110, 134]) { box(x, 0.7, z, 4.4, 1.4, 2, lane[Math.abs(Math.round(x / 12 + z / 24)) % lane.length]); solid(x, z, 4.6, 2.2); }
-  for (const x of [70, 150]) for (const z of [86, 110, 134]) tree(x, z, 7, wood, leaf);
-
-  // Southern strip, canal walk and outer verges.
-  terrace(-128, -158, 8, 1, [plaster, lane[3], cream, lane[5]], 11, 9);
-  terrace(74, -158, 7, 1, [cream, lane[4], plaster, lane[1]], 11, 9);
-  // The mosque quarter is inland: replace the invented waterside canal with
-  // an ordinary paved Beach Road edge. Keep this verge as a usable route.
-  box(186, 0.14, -6, 24, 0.3, 308, paving);
-  for (let z = -150; z < 160; z += 30) { box(172, 3.4, z, 0.18, 6.8, 0.18, dark); box(172, 6.6, z + 1, 0.24, 0.3, 2.2, white); solid(172, z, 0.4, 0.4); }
-  for (let z = -140; z < 160; z += 24) tree(175, z, 8, wood, leaf);
-  box(-180, 0.18, 0, 44, 0.35, 300, grass);
-  for (let z = -140; z < 150; z += 26) tree(-180 + (z % 52 ? 10 : -10), z, 8, wood, leaf);
-  for (const z of [-60, 0, 60]) { box(-180, 0.8, z, 9, 0.22, 3.2, wood); solid(-180, z, 9, 3.2); }
-  for (const x of [-EDGE_X - 14, EDGE_X + 14]) for (let z = -160; z < 170; z += 28) tree(x, z, 7, wood, leaf);
-  for (const z of [-EDGE_Z - 14, EDGE_Z + 14]) for (let x = -190; x < 200; x += 30) tree(x, z, 7, wood, leaf);
+  // Levolution (docs/LEVOLUTION.md): a steel awning over the cafe tables on Bali Lane's lawn.
+  stageCanopy(kit, 'court-awning', 158.5, 24, 7, 12);
 
   const pedestrians = ['#eae7d9', '#57a6c4', '#d96a8f', '#6fae72'].map(color => mat(color))
-    .flatMap((shirt, index) => [walker(10 + (index - 1.5) * 7, -90, shirt, skin, dark), walker(-90 + (index - 1.5) * 8, -75, shirt, skin, dark)]);
+    .flatMap((shirt, index) => [walker(10 + (index - 1.5) * 7, -90, shirt, skin, dark), walker(-40 + index * 8, -27, shirt, skin, dark)]);
   const car = kit.car(mat('#8a9ba6'), glass, mat('#ded9c9'), dark);
   const stamps = stampRings(KAMPONG_GLAM_STAMPS, orange);
-  scene.userData.districtFeatures = ['ribbed-onion-dome', 'corner-minarets', 'horseshoe-arcade', 'palm-lined-mall', 'painted-lane-murals', 'textile-awnings', 'limas-hipped-roof', 'louvred-shutters', 'beach-road-edge', 'banded-paving'];
+  scene.userData.districtFeatures = ['ribbed-onion-dome', 'corner-minarets', 'horseshoe-arcade', 'palm-lined-mall', 'walled-mosque-court', 'bent-streets', 'shophouse-five-foot-ways', 'party-wall-rows', 'back-lanes', 'painted-lane-murals', 'limas-hipped-roof', 'louvred-shutters', 'walled-palace-grounds', 'yellow-mansion', 'leaning-minaret', 'blue-tiled-mosque', 'glass-roofed-mall-street', 'stepped-stone-tower', 'banded-paving'];
   scene.userData.referenceFeatures = ['bussorah-axial-gold-dome', 'bussorah-close-cream-frontages', 'bussorah-palms-and-awnings'];
+  joinPieces();
 
-  // Levolution (docs/LEVOLUTION.md): A steel awning over the east cafe court.
-  stageCanopy(kit, 'court-awning', 120, 122, 12, 6);
+  const atrium = KAMPONG_GLAM_GOLDEN_LANDMARK, floorColor = '#c8bdaa';
   return withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
-        if (index % 2) { person.position.x = -124 + ((time * 1.1 + index * 15) % 70); person.rotation.y = -Math.PI / 2; }
+        if (index % 2) { person.position.x = -46 + ((time * 1.1 + index * 15) % 104); person.rotation.y = -Math.PI / 2; }
         else { person.position.z = -118 + ((time * 1.3 + index * 19) % 84); person.rotation.y = Math.PI; }
       });
     },
-  }), [
-  {
-    "id": "beach-retail-atrium",
-    "name": "Beach Road retail atrium and upper shops",
-    "note": "Authored connected playable interior in the existing compressed landmark footprint; not a surveyed interior or newly reference-verified layout.",
-    "floors": [
-      {
-        "id": "shops-west",
-        "x": 77.0,
-        "z": 15,
-        "y": 4.8,
-        "width": 18.0,
-        "depth": 62,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "shops-east",
-        "x": 143.0,
-        "z": 15,
-        "y": 4.8,
-        "width": 18.0,
-        "depth": 62,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "shops-north",
-        "x": 110,
-        "z": -8.5,
-        "y": 4.8,
-        "width": 48,
-        "depth": 15.0,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "shops-south",
-        "x": 110,
-        "z": 38.5,
-        "y": 4.8,
-        "width": 48,
-        "depth": 15.0,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "studios-west",
-        "x": 77.0,
-        "z": 15,
-        "y": 9.6,
-        "width": 18.0,
-        "depth": 62,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "studios-east",
-        "x": 143.0,
-        "z": 15,
-        "y": 9.6,
-        "width": 18.0,
-        "depth": 62,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "studios-north",
-        "x": 110,
-        "z": -8.5,
-        "y": 9.6,
-        "width": 48,
-        "depth": 15.0,
-        "color": "#c8bdaa"
-      },
-      {
-        "id": "studios-south",
-        "x": 110,
-        "z": 38.5,
-        "y": 9.6,
-        "width": 48,
-        "depth": 15.0,
-        "color": "#c8bdaa"
-      }
+  }), [{
+    id: 'beach-retail-atrium', name: 'Golden Landmark atrium and upper shops',
+    note: 'Authored connected playable interior in a compressed landmark footprint; not a surveyed interior or a reference-verified layout.',
+    floors: ([['shops', 4.8], ['studios', 9.6]] as const).flatMap(([name, y]) => [
+      { id: `${name}-west`, x: atrium.x - 33, z: atrium.z, y, width: 18, depth: 62, color: floorColor },
+      { id: `${name}-east`, x: atrium.x + 33, z: atrium.z, y, width: 18, depth: 62, color: floorColor },
+      { id: `${name}-north`, x: atrium.x, z: atrium.z - 23.5, y, width: 48, depth: 15, color: floorColor },
+      { id: `${name}-south`, x: atrium.x, z: atrium.z + 23.5, y, width: 48, depth: 15, color: floorColor },
+    ]),
+    connections: [
+      { id: 'west-entry', from: { x: atrium.x - 6, z: atrium.z - 12, y: 0 }, to: { x: atrium.x - 24, z: atrium.z - 12, y: 4.8 }, width: 4, stairs: true },
+      { id: 'east-entry', from: { x: atrium.x + 6, z: atrium.z + 12, y: 0 }, to: { x: atrium.x + 24, z: atrium.z + 12, y: 4.8 }, width: 4, stairs: true },
+      { id: 'north-rise', from: { x: atrium.x - 24, z: atrium.z - 4, y: 4.8 }, to: { x: atrium.x + 24, z: atrium.z - 4, y: 9.6 }, width: 4, stairs: true },
+      { id: 'south-rise', from: { x: atrium.x + 24, z: atrium.z + 4, y: 4.8 }, to: { x: atrium.x - 24, z: atrium.z + 4, y: 9.6 }, width: 4, stairs: true },
     ],
-    "connections": [
-      {
-        "id": "west-entry",
-        "from": {
-          "x": 104,
-          "z": 3,
-          "y": 0
-        },
-        "to": {
-          "x": 86,
-          "z": 3,
-          "y": 4.8
-        },
-        "width": 4,
-        "stairs": true
-      },
-      {
-        "id": "east-entry",
-        "from": {
-          "x": 116,
-          "z": 27,
-          "y": 0
-        },
-        "to": {
-          "x": 134,
-          "z": 27,
-          "y": 4.8
-        },
-        "width": 4,
-        "stairs": true
-      },
-      {
-        "id": "north-rise",
-        "from": {
-          "x": 86,
-          "z": 11,
-          "y": 4.8
-        },
-        "to": {
-          "x": 134,
-          "z": 11,
-          "y": 9.6
-        },
-        "width": 4,
-        "stairs": true
-      },
-      {
-        "id": "south-rise",
-        "from": {
-          "x": 134,
-          "z": 19,
-          "y": 4.8
-        },
-        "to": {
-          "x": 86,
-          "z": 19,
-          "y": 9.6
-        },
-        "width": 4,
-        "stairs": true
-      }
-    ],
-    "fixtures": [
-      {
-        "x": 76,
-        "z": -7,
-        "y": 0.65,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": 15,
-        "y": 0.65,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": 37,
-        "y": 0.65,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": -7,
-        "y": 0.65,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": 15,
-        "y": 0.65,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": 37,
-        "y": 0.65,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": -7,
-        "y": 5.45,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": 15,
-        "y": 5.45,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": 37,
-        "y": 5.45,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": -7,
-        "y": 5.45,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": 15,
-        "y": 5.45,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": 37,
-        "y": 5.45,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": -7,
-        "y": 10.25,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": 15,
-        "y": 10.25,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 76,
-        "z": 37,
-        "y": 10.25,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": -7,
-        "y": 10.25,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": 15,
-        "y": 10.25,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      },
-      {
-        "x": 144,
-        "z": 37,
-        "y": 10.25,
-        "width": 5,
-        "height": 1.3,
-        "depth": 2,
-        "color": "#2c7a74",
-        "solid": true
-      }
-    ]
+    fixtures: [.65, 5.45, 10.25].flatMap(y => [-34, 34].flatMap(dx => [-22, 0, 22].map(dz => ({ x: atrium.x + dx, z: atrium.z + dz, y, width: 5, height: 1.3, depth: 2, color: '#2c7a74', solid: true })))),
+  }]);
+
+  /** The landmarks the plan added: the yellow mansion, the two small mosques, Bugis Junction and Parkview Square. */
+  function landmarks() {
+    // The yellow mansion beside the Istana's gate: two storeys under a hipped roof, with a porch on Sultan Gate.
+    {
+      const g = KAMPONG_GLAM_GEDUNG_KUNING, cx = (g.minX + g.maxX) / 2, cz = (g.minZ + g.maxZ) / 2, w = g.maxX - g.minX, d = g.maxZ - g.minZ, yellow = mat('#e2bd3f');
+      box(cx, 5, cz, w, 10, d, yellow, scene, true); solid(cx, cz, w, d);
+      box(cx, 10.2, cz, w + 1.6, .5, d + 1.6, white);
+      const hip = new THREE.Mesh(geo(new THREE.ConeGeometry(1, 1, 4)), terra); hip.position.set(cx, 12.4, cz); hip.scale.set(w * .78, 4, d * .78); hip.rotation.y = Math.PI / 4; scene.add(hip);
+      for (const level of [2.6, 7.2]) for (let dz = -5; dz <= 5; dz += 5) { box(g.minX - .1, level, cz + dz, .25, 3, 2, shutters[0]); box(g.minX - .2, level + 1.7, cz + dz, .4, .25, 2.6, white); }
+      for (const level of [2.6, 7.2]) for (let dx = -6; dx <= 6; dx += 6) { box(cx + dx, level, g.maxZ + .1, 2, 3, .25, shutters[0]); box(cx + dx, level, g.minZ - .1, 2, 3, .25, shutters[0]); }
+      box(g.minX - 2.4, 4.6, cz, 4.8, .4, 7, white, scene, true);
+      for (const dz of [-3, 3]) { cylinder(g.minX - 4.3, 2.2, cz + dz, .3, 4.4, white); solid(g.minX - 4.3, cz + dz, .7, .7); }
+      const name = sign('GEDUNG KUNING', g.minX - 4.85, 5.4, cz, 6.6, .9, '#7c5a12'); if (name) name.rotation.y = -Math.PI / 2;
+    }
+
+    // Hajjah Fatimah Mosque: a low hall in a walled court, and a tower in stepped tiers that leans a little.
+    {
+      const h = KAMPONG_GLAM_HAJJAH_FATIMAH, cx = h.minX + 11, green = mat('#3f7d5a'), pale = mat('#f1ecdc'), ochre = mat('#d9b76a');
+      box(cx, 4, -116, 18, 8, 32, pale, scene, true); solid(cx, -116, 18, 32);
+      box(cx, 8.3, -116, 19.4, .6, 33.4, ochre); box(cx, 9, -116, 12, .9, 22, pale);
+      blob(cx, 10.6, -116, 3.4, 2.6, 3.4, green); cylinder(cx, 13.6, -116, .1, 1.4, gold);
+      for (let dz = -12; dz <= 12; dz += 6) { box(cx + 9.1, 3.2, -116 + dz, .25, 4.2, 2.4, green); box(cx + 9.2, 5.6, -116 + dz, .4, .3, 3, ochre); }
+      const tx = h.maxX - 6, tz = h.minZ + 6;
+      for (let tier = 0; tier < 5; tier++) { const w = 5.6 - tier * .9; box(tx + tier * .28, 2.4 + tier * 4.6, tz, w, 4.8, w, tier % 2 ? ochre : pale, scene, true); box(tx + tier * .28, 4.7 + tier * 4.6, tz, w + .6, .3, w + .6, green); }
+      const spire = new THREE.Mesh(geo(new THREE.ConeGeometry(1.4, 5.4, 8)), green); spire.position.set(tx + 1.5, 26.4, tz); spire.rotation.z = -.06; scene.add(spire);
+      solid(tx, tz, 5.6, 5.6);
+      const wall = (wx: number, wz: number, w: number, d: number) => { box(wx, 1.15, wz, w, 2.3, d, pale); box(wx, 2.4, wz, w + .2, .2, d + .2, green); solid(wx, wz, w, d); };
+      // The tower stands in the north-east corner; the gate is on Jalan Sultan and the south-east corner is left open.
+      wall((h.minX + h.maxX) / 2 - 4.2, h.minZ, h.maxX - h.minX - 8.2, .6); wall(h.minX, (h.minZ + h.maxZ) / 2, .6, h.maxZ - h.minZ);
+      wall((h.minX + h.maxX) / 2 - 2.5, h.maxZ, h.maxX - h.minX - 5, .55); wall(h.maxX, h.minZ + 18.5, .6, 19); wall(h.maxX, h.maxZ - 10, .6, 20);
+      const name = sign('HAJJAH FATIMAH MOSQUE', h.maxX + .4, 1.6, h.minZ + 24, 14, 1, '#3f7d5a'); if (name) name.rotation.y = Math.PI / 2;
+    }
+
+    // Malabar Mosque: a hall faced in blue tile, a gold dome over it and an eight-sided tower at the street corner.
+    {
+      const m = KAMPONG_GLAM_MALABAR, cx = m.minX + 13, cz = (m.minZ + m.maxZ) / 2 - 2, blue = mat('#3f6fae', .5, .1), paleBlue = mat('#c9d9ea'), white2 = mat('#f3f1e8');
+      box(cx, 5.5, cz, 22, 11, 30, blue, scene, true); solid(cx, cz, 22, 30);
+      for (const y of [3.6, 7.4]) box(cx, y, cz, 22.3, .5, 30.3, paleBlue);
+      box(cx, 11.3, cz, 23.4, .6, 31.4, white2);
+      cylinder(cx, 12.6, cz, 4.4, 2, white2); blob(cx, 15.6, cz, 4.6, 3.6, 4.6, domeGold); cylinder(cx, 19.8, cz, .12, 1.8, gold);
+      for (const dz of [-13, 13]) for (const dx of [-9, 9]) { box(cx + dx, 12.4, cz + dz, 1.6, 2.2, 1.6, white2); blob(cx + dx, 14, cz + dz, .9, .9, .9, domeGold); }
+      for (let dz = -11; dz <= 11; dz += 5.5) { box(cx + 11.1, 2.6, cz + dz, .25, 3.8, 2.6, white2); box(cx + 11.2, 2.4, cz + dz, .3, 3.2, 1.8, dark); }
+      const tx = m.maxX - 4.5, tz = m.minZ + 4.5;
+      cylinder(tx, 9, tz, 2.3, 18, blue); for (const y of [6, 12, 17.6]) cylinder(tx, y, tz, 2.9, .5, white2);
+      cylinder(tx, 19.6, tz, 1.7, 3, white2); blob(tx, 22, tz, 1.9, 1.7, 1.9, domeGold); cylinder(tx, 24.2, tz, .1, 1.4, gold); solid(tx, tz, 4.8, 4.8);
+      const name = sign('MALABAR MOSQUE', cx + 11.4, 9.2, cz, 16, 1.4, '#274c7d'); if (name) name.rotation.y = Math.PI / 2;
+    }
+
+    // Bugis Junction: two blocks of shops in the old shophouse manner with a street between them under a glass roof.
+    {
+      const b = KAMPONG_GLAM_BUGIS_JUNCTION, cx = (b.minX + b.maxX) / 2, w = b.maxX - b.minX, half = b.streetWidth / 2, pale = mat('#ece4d2'), trim = mat('#b9482f');
+      const shop = mat('#3a4448'); shop.userData.nightShopWindow = ['fashion', 'bags', 'beauty', 'bakery', 'bookshop'];
+      const roofGlass = mat('#a5c6cc', .3, .1); roofGlass.transparent = true; roofGlass.opacity = .5;
+      // Four quarters: the street runs in from Ophir Road, and a passage crosses it from North Bridge Road to
+      // Victoria Street, so nobody is shut in at the street's far end.
+      const cross = [cx - 3.5, cx + 3.5] as const;
+      ([[b.minZ, b.streetZ - half, 1], [b.streetZ + half, b.maxZ, -1]] as const).forEach(([z0, z1, face], n) => ([[b.minX, cross[0]], [cross[1], b.maxX]] as const).forEach(([x0, x1], q) => {
+        const qx = (x0 + x1) / 2, qw = x1 - x0, cz = (z0 + z1) / 2, d = z1 - z0, inner = face > 0 ? z1 : z0, step = (n * 2 + q) * .07;
+        box(qx, 8 + step, cz, qw, 16 + step * 2, d, pale, scene, true); solid(qx, cz, qw, d);
+        box(qx, 16.5 + step * 2, cz, qw + .8, .5, d + .8, stone); box(qx, 15.4, cz, qw + .5, .5, d + .5, trim);
+        for (let x = x0 + 3.4; x < x1 - 2; x += 6.6) {
+          box(x, 1.9, inner + face * .1, 5, 3.4, .24, shop); box(x, 4.3, inner + face * .5, 5.6, .5, 1, trim);
+          for (const dx of [-1.3, 1.3]) box(x + dx, 9.4, inner + face * .1, 1.4, 3.4, .22, shutters[(Math.round(x) + (dx > 0 ? 1 : 0)) % shutters.length]);
+          box(x, 12.2, inner + face * .2, 5.2, .3, .4, white);
+        }
+        if (!q) for (let z = z0 + 4; z < z1 - 1; z += 6.6) for (const y of [5, 10.5]) box(b.minX - .1, y, z, .25, 3, 3.4, glass);
+      }));
+      box(b.maxX - .6, 7, b.streetZ, 1.2, 14, b.streetWidth - .2, glass, scene, true); solid(b.maxX - .6, b.streetZ, 1.2, b.streetWidth);
+      box(cx, 14.6, b.streetZ, w - 1, .2, b.streetWidth + 1.2, roofGlass);
+      for (let x = b.minX + 3; x < b.maxX; x += 6) box(x, 14.3, b.streetZ, .3, .3, b.streetWidth + .8, dark);
+      box(b.minX - .3, 12.6, b.streetZ, .5, 2.6, b.streetWidth + 2, trim);
+      const name = sign('BUGIS JUNCTION', b.minX - .65, 12.6, b.streetZ, b.streetWidth, 1.5, '#b9482f'); if (name) name.rotation.y = -Math.PI / 2;
+    }
+
+    // Parkview Square: a brown stone tower that steps in as it rises, on a low plinth.
+    {
+      const p = KAMPONG_GLAM_PARKVIEW, cx = (p.minX + p.maxX) / 2, cz = (p.minZ + p.maxZ) / 2, w = p.maxX - p.minX, d = p.maxZ - p.minZ, brown = mat('#6e5a47', .7, .1), bronze = mat('#9a7b3f', .4, .6);
+      box(cx, 3, cz, w, 6, d, brown, scene, true); solid(cx, cz, w, d);
+      ([[w - 4, d - 8, 6, 34], [w - 9, d - 18, 34, 42], [w - 15, d - 30, 42, 47]] as const).forEach(([tw, td, y0, y1]) => { box(cx, (y0 + y1) / 2, cz, tw, y1 - y0, td, brown, scene, true); box(cx, y1 + .2, cz, tw + .8, .4, td + .8, bronze); });
+      for (let dz = -d / 2 + 7; dz <= d / 2 - 7; dz += 4.4) box(p.minX + 1.9, 20, cz + dz, .3, 28, .8, bronze);
+      for (let dx = -w / 2 + 5; dx <= w / 2 - 5; dx += 4.4) for (const side of [-1, 1]) box(cx + dx, 20, cz + side * (d / 2 - 3.9), .8, 28, .3, bronze);
+      box(cx, 49, cz, 3, 4, 3, bronze); blob(cx, 51.8, cz, 1, 1.4, 1, gold);
+      box(p.minX - .1, 2.6, cz, .3, 4.4, 7, dark); box(p.minX - .5, 5.4, cz, 1.4, .4, 9, bronze);
+      const name = sign('PARKVIEW SQUARE', p.minX - .3, 7.4, cz, 20, 1.6, '#4a3a2a', '#e8cf8a'); if (name) name.rotation.y = -Math.PI / 2;
+    }
   }
-]);
 }

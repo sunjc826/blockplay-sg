@@ -45,7 +45,7 @@ export const locations = [
   },
   {
     id: 'kampong-glam', name: 'Kampong Glam', subtitle: 'A dome above the shophouses', district: 'ROCHOR',
-    description: 'A domed mosque closing a palm-lined mall, painted lanes and textile streets, as an authored low-poly quarter. Compressed for play, not surveyed.',
+    description: 'A domed mosque at the head of a palm-lined mall, with Arab Street, Haji Lane and Kandahar Street as bent shophouse streets round it and the Istana in walled grounds. Authored and compressed for play.',
     lat: 1.3020, lng: 103.8590, heading: 350, color: '#d5b45e', block: 3,
     tags: ['Heritage quarter', 'Painted lanes'],
     viewpoints: [

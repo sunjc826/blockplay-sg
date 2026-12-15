@@ -222,15 +222,18 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":22,"z":30,"y":0,"id":"temple-street","name":"Temple Street","radius":4},{"x":89,"z":-16,"y":0,"id":"pagoda-street","name":"Pagoda Street","radius":4},{"x":-20,"z":80,"y":0,"id":"market-crossing","name":"Market crossing","radius":4}],
   },
   {
+    // Haji Lane and Bali Lane (docs/KAMPONG-GLAM.md): three lanes side by side between Arab Street and the lawn on
+    // Ophir Road, joined by a passage at the north end, a cut through the middle and the pavement of North Bridge
+    // Road. Its cover is the place itself (kampong-glam-scene.ts): there are no match-only slabs.
     id:"kampong-courts",
     region:"kampong-glam",
-    name:"Kampong Glam · Cafe courts",
-    description:"Parked cars form short cover lanes beside the cafe courtyards, with a faster exposed outer route.",
-    bounds:{"minX":42,"maxX":165,"minZ":60,"maxZ":156},
-    spawns:{"alpha":[{"x":49,"z":68},{"x":49,"z":80},{"x":49,"z":100},{"x":49,"z":116},{"x":55,"z":132},{"x":49,"z":148}],"bravo":[{"x":157,"z":68},{"x":157,"z":84},{"x":157,"z":100},{"x":157,"z":116},{"x":157,"z":132},{"x":157,"z":148}]},
-    patrols:[{"x":103,"z":100},{"x":75,"z":128},{"x":133,"z":80},{"x":96,"z":100},{"x":110,"z":100},{"x":68,"z":128},{"x":82,"z":128},{"x":126,"z":80},{"x":140,"z":80}],
-    cover:[{"x":91,"z":93,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":63,"z":121,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":121,"z":73,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":103,"z":100,"y":0,"id":"parking-crossing","name":"Parking crossing","radius":4},{"x":75,"z":128,"y":0,"id":"cafe-approach","name":"Cafe approach","radius":4},{"x":133,"z":80,"y":0,"id":"east-arrival","name":"East arrival","radius":4}],
+    name:"Kampong Glam · Haji Lane and Bali Lane",
+    description:"Three narrow lanes side by side between Arab Street and a cafe lawn, with a painted court where a cut crosses the middle one.",
+    bounds:{"minX":62,"maxX":166,"minZ":-25.2,"maxZ":68},
+    spawns:{"alpha":[{"x":71,"z":-22},{"x":75,"z":-22},{"x":71,"z":-16},{"x":75,"z":-16},{"x":71,"z":-10},{"x":75,"z":-10}],"bravo":[{"x":157,"z":44},{"x":161,"z":44},{"x":157,"z":50},{"x":161,"z":50},{"x":157,"z":56},{"x":161,"z":56}]},
+    patrols:[{"x":117.4,"z":26},{"x":150,"z":-20},{"x":77,"z":44},{"x":116,"z":-12},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":8},{"x":101,"z":0},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10}],
+    cover:[],
+    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":150,"z":-20,"y":0,"id":"bali-corner","name":"Bali Lane corner","radius":4},{"x":77,"z":44,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
   },
   {
     id:"jurong-gardens",

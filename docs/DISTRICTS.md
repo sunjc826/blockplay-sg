@@ -10,7 +10,7 @@ navigation tool. Real place names label stylised counterparts.
 | Raffles Place | City core | 11 | Street View references, reviewed |
 | Queenstown | Southwest | 8 | Street View references, reviewed |
 | Chinatown | Central | 11 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image |
-| Kampong Glam | Rochor | 11 | Reviewed details; schematic layout |
+| Kampong Glam | Rochor | 17 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([KAMPONG-GLAM.md](KAMPONG-GLAM.md)) |
 | Jurong Lake | West | 11 | Reviewed details; schematic layout |
 | Changi | East | 11 | Reviewed details; schematic layout |
 | Upper Thomson | North-central | 11 | Reviewed details; schematic layout |

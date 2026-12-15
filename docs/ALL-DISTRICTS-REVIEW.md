@@ -13,7 +13,7 @@ as equivalent in reference depth to the original three districts.
 | Queenstown | Station entrances, screens and hanging greenery | Existing footprints retained |
 | Orchard | ION scalloped frontage, TANGS green eaves and tower, red-granite Ngee Ann plaza | ION–Wisma–Ngee Ann on one side; TANGS opposite; Emerald Hill east; median removed; sectors and stamps moved |
 | Chinatown | Broader temple massing, pale Pagoda arcades, brick paving and parapets | Temple/complex positions corrected; market and temple sector bounds/anchors updated |
-| Kampong Glam | Mosque domes/entrance and closer Bussorah shop rows; palace wall | Fictional canal removed; sector cover recalculated; helicopter moved to clear ground |
+| Kampong Glam | Mosque domes/entrance and closer Bussorah shop rows; palace wall | Fictional canal removed in September 2026. The district was rebuilt from the `quarter` plan on 2026-12-16 ([KAMPONG-GLAM.md](KAMPONG-GLAM.md)) from general knowledge, with no new reference: the mosque, the Bussorah mall and its shop rows keep the reviewed work where it stood, the palace keeps its railing and moves a short way west, and the streets, lanes and other landmarks round them are new and unreviewed |
 | Jurong Lake | Octagonal Cloud Pagoda, iron Lone Tree, garden paths | Jurong East naming replaces misleading Lakeside cluster; sector labels corrected |
 | Tuas | Workshop shutters, facade fins, station concourse and green louvers | Sector labels describe accessible ground |
 | Bukit Timah | Reviewed restored station, green Rail Corridor, retained heritage tracks | Continuous railway removed; station/corridor sector and minimap corrected |

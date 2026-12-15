@@ -303,6 +303,25 @@ both threads were posted and the build followed at once. Threads:
 `little-india-serangoon-3-built` and `little-india-arenas-1`. Open
 `/debug?review=little-india&show=plan&plan=serangoon&level=ground`.
 
+**Kampong Glam: the mosque at the head of Bussorah Street, with its lanes round it**
+(`src/plans/kampong-glam-quarter.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
+`src/game/kampong-glam-layout.ts`, and what the build does differently is in [KAMPONG-GLAM.md](KAMPONG-GLAM.md)).
+Kampong Glam before the build was a grid of straight roads in a ring road. The mosque and the palm mall were right,
+but Haji Lane was on the wrong side of them, a mall stood where the lanes belong, and the north was terraces alone
+on paving. The plan keeps the mosque, the mall and its cream shop rows exactly where they stand (all three are
+`keep`), and for that reason is turned from the compass: the mall runs up the map from the mosque to Beach Road.
+Arab Street, Haji Lane and Bali Lane run side by side east of the mall, with a field on Ophir Road for the bazaar.
+Kandahar Street and Sultan Gate are west of it, and the Istana moves a short way west into walled grounds at the end
+of Sultan Gate, with the yellow mansion beside its gate. Beach Road crosses the top and North Bridge Road passes
+behind the mosque on a slant; the mall with its upper floors moves down to Victoria Street beside a new Bugis
+Junction; Hajjah Fatimah Mosque and Malabar Mosque close the two west corners and Parkview Square stands across Ophir
+Road. The rows were set out by walking each street and keeping whatever frontage was clear of the other streets and
+the landmarks, as in Little India. Drawn at the sketch and the ground plan together, from general knowledge with no
+reference image captured. The owner approved the build in advance on 2026-12-16, so both threads were posted and the
+build followed at once. Threads: `kampong-glam-quarter-1-sketch`, `kampong-glam-quarter-2-ground`,
+`kampong-glam-quarter-3-built` and `kampong-glam-arenas-1`. Open
+`/debug?review=kampong-glam&show=plan&plan=quarter&level=ground`.
+
 **Chinatown: lanes between two big roads, and a hill on the east**
 (`src/plans/chinatown-lanes.ts`, drawn 2026-12-14). Chinatown before this plan was a
 grid of equal blocks inside a ring road: shophouses only down the middle

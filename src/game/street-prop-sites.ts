@@ -66,10 +66,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('pavilion-rest','Neighbourhood pavilion courtyard edge','rest',[-77,132],[-21,132],20,pi),
   ],
   'kampong-glam': [
-    strip('haji-dining','Haji Lane shop edge','kopitiam',[-120,-72],[-62,-72],9,0),
+    strip('haji-dining','Bali Lane cafe lawn','outdoor-dining',[158,38],[158.6,54],8,pi/2),
     strip('bussorah-west','Bussorah café frontage outside central palm walk','outdoor-dining',[-5,-108],[-5,-46],9,pi/2),
     strip('bussorah-east','Bussorah café frontage outside central palm walk','outdoor-dining',[25,-108],[25,-46],9,-pi/2),
-    strip('textile-pots','Arab Street textile frontage','shopfront',[78,-99],[132,-99],11,pi),
+    strip('textile-pots','Arab Street textile frontage','shopfront',[83.6,-90],[84.4,-42],11,-pi/2),
   ],
   'tuas': [
     strip('workshop-apron','Workshop shutter-side staging strip; truck aisle left clear','workshop',[101,-173],[173,-173],18,pi),

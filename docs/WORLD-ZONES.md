@@ -191,12 +191,12 @@ on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 | Queenstown → Raffles | 235, 22 | -246, 45 |
 | Raffles → Chinatown | 0, 238 | 100, -168 |
 | Chinatown → Raffles | 100, -180 | 0, 226 |
-| Chinatown → Kampong Glam | 0, 180 | 0, -163 |
-| Kampong Glam → Chinatown | 0, -175 | 0, 168 |
+| Chinatown → Kampong Glam | 155, 200 | 11, -166 |
+| Kampong Glam → Chinatown | 9, -187 | 150, 188 |
 | Queenstown → Jurong Lake | -235, 22 | 233, 20 |
 | Jurong Lake → Queenstown | 245, 20 | -223, 22 |
-| Kampong Glam → Changi | 0, 175 | -243, -30 |
-| Changi → Kampong Glam | -255, -30 | 0, 163 |
+| Kampong Glam → Changi | 8, 178.5 | -243, -30 |
+| Changi → Kampong Glam | -255, -30 | 9.5, 158 |
 
 These positions lie on the authored Marina inner road, Raffles Market road and Queenstown Commonwealth road. Each trigger has a four-metre radius. Arrival is twelve metres inside the destination's reverse checkpoint and faces into the district, preventing immediate return travel. Marina's checkpoint is roughly 65 metres from its default spawn; crossing the CBD between checkpoints is a longer exposed journey.
 
