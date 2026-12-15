@@ -20539,3 +20539,13 @@ south-west and south-east corners; Far East Square's third row; a satay street b
 stands, which departs from the plan's eight-sided market. Read "What the build taught" in that file before adding
 geometry here: pieces that end flush against each other are cut out of their batches by `surface-ownership` and
 each becomes its own draw.
+
+## 2026-12-15: Raffles Place stage 5, three arenas drawn from the place
+
+`raffles-boat-quay` and `raffles-change-alley` (4 v 4) and `raffles-riverfront` (8 v 8, `size: 'large'`) are in
+`district-team-arenas.ts`, the catalog, the event bindings (`quay-tree`, `alley-tree`, and the square's tree for the
+large one) and the arena tables (`docs/TEAM-ARENAS.md`, `docs/LARGE-MATCHES.md`, `docs/RAFFLES-PLACE.md` "Stage 5").
+None has match-only cover. `raffles-square` is unchanged. The checks in `expanded-arenas.test.ts` and
+`levolution.test.ts` pass, and bots play a whole Free for All match on each; no team match was simulated and nobody
+has played them. `free-for-all.test.ts` now holds a large arena to its own kill count. That ends the
+`streets` plan's build: what is still open is listed under each stage's "Not checked" in `docs/RAFFLES-PLACE.md`.

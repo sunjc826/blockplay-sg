@@ -16,7 +16,7 @@ Nothing here was drawn from a new reference image: the layout is from general kn
 | 2 | The bay side: Fullerton, Collyer Quay, Clifford Pier | Built 2026-12-15 |
 | 3 | The bent streets and the street blocks | Built 2026-12-15 |
 | 4 | The corners: Telok Ayer, Shenton Way, the market | Built 2026-12-15 |
-| 5 | Two 4 v 4 arenas and one 8 v 8 arena drawn from the place | Not built |
+| 5 | Two 4 v 4 arenas and one 8 v 8 arena drawn from the place | Built 2026-12-15 |
 
 ## Stage 1: the river and Boat Quay
 
@@ -132,6 +132,42 @@ Street and Robinson Road towers, and the lawn that Telok Ayer Street now crosses
 
 Rendered from above and at eye level in a software renderer, by day. Not played, not seen at night. The piece count
 of the whole district build is about 250 against the shared guard of 292.
+
+## Stage 5: the arenas
+
+Three arenas are drawn from the built place, with no match-only cover in any of them (LEVEL-DESIGN principle 33).
+
+- **Boat Quay** (`raffles-boat-quay`, 4 v 4): the curved quay, the bent lanes through its rows and Circular Road
+  behind. One team starts at the quay's west end, the other by the bank tower. A tree behind the quay's row comes
+  down across Circular Road at half time.
+- **Change Alley** (`raffles-change-alley`, 4 v 4): the roofed passage, the back lane each side of its rows, Flint
+  Street and the open stretch by the Ocean tower. One team starts on Battery Road, the other on the quay road. A
+  tree comes down along the open stretch at half time.
+- **Riverfront** (`raffles-riverfront`, 8 v 8): from the river landing through the square to Market Street. One team
+  starts on the quay, the other on Market Street; the square's tree falls at half time.
+
+The Exchange square arena (`raffles-square`) is unchanged, so the district has three small arenas and one large.
+
+### Where this departs from what was asked or drawn
+
+- **Boat Quay's rings are not on the quay.** A Hardpoint ring needs about nine clear metres across and the quay is
+  eight between the rail and the house fronts, so all three rings stand on Circular Road and the court by the bank
+  tower. The quay is a route in that arena, not an objective.
+- **The sketch's two starts, Far East Square and Clifford Pier, are not arena starts.** They are nearly five
+  hundred metres apart, twice the length of a large arena. The large arena is drawn round the square instead, as
+  LARGE-MATCHES.md asks.
+- **The old square arena still has its two match-only slabs.** It was left alone so nothing that names it breaks.
+- **The falling trees are the old blob tree**, the one staged prop nine districts share, not a species tree.
+
+### Not checked
+
+The automated checks pass for all three: every ring is clear, every start is clear and can reach every ring, each
+event resolves against the scene, and bots play a whole Free for All match on each in `free-for-all.test.ts`. No
+Team Deathmatch or Hardpoint match has been simulated on them, and nobody has played them. Whether the two ends of
+each are fair has not been judged. They have not been rendered with their stations in place.
+
+The large arena's bot match was the first where a bot passed fifteen kills, the small arenas' count; the test now
+holds each arena to the count it plays to.
 
 ## What the build taught
 

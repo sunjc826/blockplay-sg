@@ -49,6 +49,21 @@
     "region": "raffles-place",
     "hardpoint": true
   },
+  "raffles-boat-quay": {
+    "name": "Raffles Place \u00b7 Boat Quay",
+    "region": "raffles-place",
+    "hardpoint": true
+  },
+  "raffles-change-alley": {
+    "name": "Raffles Place \u00b7 Change Alley",
+    "region": "raffles-place",
+    "hardpoint": true
+  },
+  "raffles-riverfront": {
+    "name": "Raffles Place \u00b7 Riverfront",
+    "region": "raffles-place",
+    "hardpoint": true
+  },
   "queenstown-green": {
     "name": "Queenstown \u00b7 Tanglin Halt market",
     "region": "queenstown",

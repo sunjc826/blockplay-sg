@@ -54,7 +54,8 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
     expect(snapshot.actors.filter(a=>a.kills>0).length).toBeGreaterThanOrEqual(2);
     expect(respawned).toBe(true);
     expect(snapshot.freeForAll?.area).toBe(area.id);
-    expect(snapshot.actors.every(a=>a.kills<=ARENA_KILL_LIMIT)).toBe(true);
+    // A large arena plays to a higher count (matchRules); nobody may pass the count their arena plays to.
+    expect(snapshot.actors.every(a=>a.kills<=Math.max(ARENA_KILL_LIMIT,matchRules(area).ffaKillLimit))).toBe(true);
     for(const key of ['teamDeathmatch','hardpoint','facilities','vehicles','transports','heat','reinforcementClocks','proxies'])expect(snapshot).not.toHaveProperty(key);
     expect(validArenaSnapshot({...snapshot,freeForAll:{area:'invalid'}},w.environment)).toBe(false);
     expect(validArenaSnapshot({...snapshot,actors:snapshot.actors.map(a=>({...a,freeForAll:undefined}))},w.environment)).toBe(false);

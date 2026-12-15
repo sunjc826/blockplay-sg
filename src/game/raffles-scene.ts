@@ -384,7 +384,7 @@ export function buildRafflesScene() {
     box(cx,R.height,cz,R.maxX-R.minX,0.2,R.maxZ-R.minZ+1,glazingLight);for(let x=R.minX+1;x<=R.maxX;x+=5)box(x,R.height+0.25,cz,0.3,0.5,R.maxZ-R.minZ+1.4,pale);
     for(const z of [R.minZ,R.maxZ])box(cx,R.height-0.3,z,R.maxX-R.minX,0.5,0.4,pale);
     (scene.userData.traversalObstacles??=[]).push({minX:R.minX,maxX:R.maxX,minZ:R.minZ,maxZ:R.maxZ,minY:R.height-0.2,maxY:R.height+0.5});
-    for(const x of [R.minX+24,cx+4,R.maxX-14]){obstacles.push(walkableBox(box(x,0.5,cz,3.2,0.16,0.9,wood)));for(const e of [-1.3,1.3])box(x+e,0.21,cz,0.18,0.42,0.8,dark);box(x+4,0.6,cz,1.5,1.2,1.5,pale);box(x+4,1.4,cz,1.4,0.7,1.4,leaf);solid(x+4,cz,1.5,1.5);}
+    for(const x of [R.minX+22,R.maxX-16]){obstacles.push(walkableBox(box(x,0.5,cz,3.2,0.16,0.9,wood)));for(const e of [-1.3,1.3])box(x+e,0.21,cz,0.18,0.42,0.8,dark);box(x+4,0.6,cz,1.5,1.2,1.5,pale);box(x+4,1.4,cz,1.4,0.7,1.4,leaf);solid(x+4,cz,1.5,1.5);}
   }
   // Far East Square's court: paving between the two rows, a tree at each end and planters for cover.
   {
@@ -465,6 +465,10 @@ export function buildRafflesScene() {
   for(const c of [...scene.children]){if(!(c instanceof THREE.Mesh)||c instanceof THREE.InstancedMesh||Array.isArray(c.material)||stamps.includes(c))continue;const key=`${c.geometry.uuid}:${c.material.uuid}:${c.castShadow}:${c.receiveShadow}`;const batch=batches.get(key)??[];batch.push(c);batches.set(key,batch);}
   for(const batch of batches.values()){if(batch.length<2)continue;const m=new THREE.InstancedMesh(batch[0].geometry,batch[0].material,batch.length);m.castShadow=batch[0].castShadow;m.receiveShadow=batch[0].receiveShadow;batch.forEach((b,i)=>{b.updateMatrix();m.setMatrixAt(i,b.matrix);scene.remove(b);});m.computeBoundingSphere();scene.add(m);instances.push(m);}
   // Levolution (docs/LEVOLUTION.md): a rain tree at the west edge of the central spine comes down east across it, north of the square's ring.
-  stageTree(createStageKit({scene,obstacles,geometries,materials}),'square-tree',-12,-45,Math.PI/2,14);
+  const stageKit=createStageKit({scene,obstacles,geometries,materials});
+  stageTree(stageKit,'square-tree',-12,-45,Math.PI/2,14);
+  // Boat Quay: a tree behind the quay's row comes down south across Circular Road. Change Alley: one in the open
+  // stretch by the Ocean tower comes down west along the passage.
+  stageTree(stageKit,'quay-tree',-232,-70,0,12);stageTree(stageKit,'alley-tree',186,27,-Math.PI/2,12);
   return withVerticalPlaces({scene,obstacles,car,stamps,animate(time:number){animateTrees(scene,time);water.userData.setTime(time);stamps.forEach((s,i)=>{s.rotation.y=time*0.7;s.position.y=2.2+Math.sin(time*2+i)*0.2;});pedestrians.forEach((p,i)=>{p.position.z=-90+((time*1.1+i*19)%112);p.rotation.y=i%2?0:Math.PI;});},dispose(){instances.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());sun.shadow.dispose();}}, RAFFLES_VERTICAL_PLACES);
 }

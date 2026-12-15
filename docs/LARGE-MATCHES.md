@@ -31,7 +31,7 @@ small arenas.
 
 Not built from the design: two live Hardpoint stations, squads, start areas
 and a forward start (each team has eight fixed starts), the map marking recent
-shots, and a large arena in any district but Marina Bay and Orchard.
+shots, and a large arena in any district but Marina Bay, Orchard and Raffles Place.
 
 **Orchard · Mall belt** (`orchard-belt`, 2026-12-15): ION Orchard and Wisma
 Atria with Orchard Link between them, the boulevard along their fronts and the
@@ -41,6 +41,16 @@ One team starts on Paterson Road, the other in the service lane east of Wisma.
 The Wisma crossing arena is its east end, and the boulevard floods at half
 time as it does there. Bots have played it in tests; nobody has by hand, and
 its ends have not been judged for fairness.
+
+**Raffles Place · Riverfront** (`raffles-riverfront`, 2026-12-15): from the river
+landing and the quay, through the square and its lawns, to Market Street and
+the station, between Cecil Street's kerb and Battery Road, x -64 to 96, z -104
+to 64. One team starts on the quay, the other on Market Street. The Exchange
+square arena is its middle, and the square's rain tree falls at half time as
+it does there. The automated checks pass (clear rings, safe connected starts,
+the event) and bots play a whole Free for All match on it in tests; no team
+match has been run on it by bots or by hand, and its ends have not been judged
+for fairness.
 
 Known and unsettled:
 

@@ -54,6 +54,50 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-1,"z":-31,"y":0,"id":"square-spine","name":"Square spine","radius":4},{"x":-49,"z":-1,"y":0,"id":"west-arcade","name":"West arcade","radius":4},{"x":47,"z":-55,"y":0,"id":"quay-approach","name":"Quay approach","radius":4}],
   },
   {
+    // Boat Quay (docs/RAFFLES-PLACE.md): the curved quay, the bent lanes through its shophouse rows, and Circular Road
+    // behind them. One team starts at the quay's west end, the other by the bank tower at its east end. The quay is
+    // the covered way round, under the five-foot ways; the rings stand on the back street, where there is room for one.
+    // Its cover is the place itself (raffles-scene.ts): there are no match-only slabs.
+    id:"raffles-boat-quay",
+    region:"raffles-place",
+    name:"Raffles Place · Boat Quay",
+    description:"A curved quay of shophouses with bent lanes through them and a back street behind. Hold Circular Road, or go round by the river under the five-foot ways.",
+    bounds:{"minX":-278,"maxX":-150,"minZ":-106,"maxZ":-28},
+    spawns:{"alpha":[{"x":-276,"z":-96},{"x":-276,"z":-90},{"x":-274,"z":-66},{"x":-274,"z":-62},{"x":-270,"z":-60},{"x":-270,"z":-66}],"bravo":[{"x":-153,"z":-32},{"x":-153,"z":-38},{"x":-153,"z":-44},{"x":-153,"z":-56},{"x":-152,"z":-85},{"x":-156,"z":-85}]},
+    patrols:[{"x":-252,"z":-72},{"x":-212,"z":-62},{"x":-176,"z":-52},{"x":-270,"z":-72},{"x":-201,"z":-80},{"x":-171,"z":-70},{"x":-262,"z":-100},{"x":-210,"z":-88},{"x":-186,"z":-84},{"x":-166,"z":-36},{"x":-190,"z":-58},{"x":-238,"z":-67}],
+    cover:[],
+    sites:[{"x":-252,"z":-72,"y":0,"id":"circular-west","name":"Circular Road west","radius":4},{"x":-212,"z":-62,"y":0,"id":"circular-road","name":"Circular Road","radius":4},{"x":-176,"z":-52,"y":0,"id":"bank-court","name":"Bank court","radius":4}],
+  },
+  {
+    // Change Alley: the roofed passage between two shop rows, the back lane on each side of them, Flint Street across
+    // the middle and the open stretch by the Ocean tower. One team starts on Battery Road, the other on the quay
+    // road, looking at each other down the passage. Its cover is the rows' posts, the benches and the planters.
+    id:"raffles-change-alley",
+    region:"raffles-place",
+    name:"Raffles Place · Change Alley",
+    description:"A roofed passage of shops from Battery Road to the quay, with a back lane down each side. Push the passage, or take a lane and come in through Flint Street.",
+    bounds:{"minX":82,"maxX":246,"minZ":-8,"maxZ":66},
+    spawns:{"alpha":[{"x":86,"z":10},{"x":86,"z":18},{"x":86,"z":26},{"x":86,"z":34},{"x":86,"z":42},{"x":86,"z":50}],"bravo":[{"x":242,"z":14},{"x":242,"z":20},{"x":242,"z":26},{"x":242,"z":34},{"x":242,"z":40},{"x":242,"z":46}]},
+    patrols:[{"x":129,"z":30},{"x":162,"z":1},{"x":204,"z":30},{"x":100,"z":30},{"x":150,"z":30},{"x":123,"z":1},{"x":123,"z":62},{"x":161,"z":48},{"x":180,"z":30},{"x":198,"z":6},{"x":228,"z":30},{"x":161,"z":30}],
+    cover:[],
+    sites:[{"x":129,"z":30,"y":0,"id":"roofed-passage","name":"Roofed passage","radius":4},{"x":162,"z":1,"y":0,"id":"flint-street","name":"Flint Street","radius":4},{"x":204,"z":30,"y":0,"id":"ocean-court","name":"Ocean court","radius":4}],
+  },
+  {
+    // The large Raffles arena (docs/LARGE-MATCHES.md): from the river landing and the quay, through the square, to
+    // Market Street and the station, with Cecil Street's kerb on one side and Battery Road on the other, eight a side.
+    // One team starts on the quay, the other on Market Street. The Exchange square arena is its middle.
+    id:"raffles-riverfront",
+    region:"raffles-place",
+    name:"Raffles Place · Riverfront",
+    size:"large",
+    description:"Eight a side from the river to Market Street: the quay and its landing at one end, the station at the other, the square and its lawns between.",
+    bounds:{"minX":-64,"maxX":96,"minZ":-104,"maxZ":64},
+    spawns:{"alpha":[{"x":-50,"z":-99},{"x":-36,"z":-99},{"x":-8,"z":-99},{"x":6,"z":-99},{"x":20,"z":-99},{"x":34,"z":-99},{"x":48,"z":-99},{"x":60,"z":-99}],"bravo":[{"x":-56,"z":60},{"x":-40,"z":60},{"x":-24,"z":60},{"x":-8,"z":60},{"x":8,"z":60},{"x":24,"z":60},{"x":40,"z":60},{"x":56,"z":60}]},
+    patrols:[{"x":0,"z":-66},{"x":-1,"z":-31},{"x":0,"z":22},{"x":-49,"z":-1},{"x":47,"z":-55},{"x":-8,"z":-31},{"x":6,"z":-31},{"x":-56,"z":-1},{"x":-42,"z":-1},{"x":40,"z":-55},{"x":54,"z":-55},{"x":-56,"z":-84},{"x":56,"z":-84},{"x":86,"z":-40},{"x":86,"z":10},{"x":70,"z":46},{"x":-28,"z":-84},{"x":0,"z":44}],
+    cover:[],
+    sites:[{"x":0,"z":-66,"y":0,"id":"north-plaza","name":"North plaza","radius":4},{"x":-1,"z":-31,"y":0,"id":"square-spine","name":"Square spine","radius":4},{"x":0,"z":22,"y":0,"id":"station-forecourt","name":"Station forecourt","radius":4}],
+  },
+  {
     id:"queenstown-green",
     region:"queenstown",
     name:"Queenstown · Tanglin Halt market",
