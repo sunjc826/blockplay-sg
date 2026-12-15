@@ -20677,4 +20677,4 @@ The district is at 155 scene children of the guard's 292.
 Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: the courts from
 above and from both starts, the pavilion from its corner, the night market from above and down its lane, the station
 yard from Avenue 2, the interchange from above, the market from the square. Not played, not seen at night, frame cost
-not measured; the buses in their bays and the delivery yard were not looked at from eye height.
+not measured; the delivery yard was only seen from above. Thread `yishun-arenas-1` is on the board.
