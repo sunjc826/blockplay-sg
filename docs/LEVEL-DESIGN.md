@@ -46,7 +46,8 @@ How a proposal is drawn and reviewed is in [LEVEL-PLANS.md](LEVEL-PLANS.md) and
 
 10. **Draw first, build after a verdict.** A proposal goes sketch, ground plan,
     massing, walk, corner, and each level is cheap to reject before the next is
-    drawn.
+    drawn. The sketch and the ground plan are the exception: they are drawn and
+    posted together (principle 34).
 11. **Build in stages that each play.** Every stage ships as a working level.
 12. **Where the build cannot follow the drawing, say so.** Each stage records
     its departures and the reason for each, in the district's own document.
@@ -156,6 +157,16 @@ head height, in three colours.
     and their furniture, at more than one height, and its edge follows them. An
     existing arena is not a reason to leave a district's ground as it is; when
     the ground is redrawn, the fight is redrawn with it.
+
+Added on 2026-12-15. The owner asked for it, so that a review takes one
+sitting and not two.
+
+34. **The sketch and the ground plan are drawn and posted in one shot.** A new
+    proposal arrives with both, each with its own thread, so the owner can
+    judge the set of places and the streets under them at the same visit. Each
+    still answers its own question alone (principle 25), and a no to the sketch
+    still throws the ground plan away with it. Massing, walk and corner wait
+    for a verdict as before.
 
 ## Where Marina Bay stands against these
 

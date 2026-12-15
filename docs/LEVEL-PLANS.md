@@ -56,9 +56,12 @@ WebGL and are slow on a software renderer.
 
 ## Order of work
 
-A level is drawn after the one before it is agreed. The view says so when a
-level has been drawn ahead of a verdict. A rejected sketch means no ground plan
-is drawn for it; a new plan is started instead. The corner is the last thing
+The sketch and the ground plan are drawn and posted together, in one shot,
+each with its own thread: the owner asked for this on 2026-12-15 so a review
+takes one sitting ([LEVEL-DESIGN.md](LEVEL-DESIGN.md), principle 34). From
+the massing on, a level is drawn after the one before it is agreed. The view
+says so when a level has been drawn ahead of a verdict. A rejected sketch
+takes its ground plan with it; a new plan is started instead. The corner is the last thing
 drawn and the first thing built with real materials.
 
 Board threads for a plan follow the writing rule in
