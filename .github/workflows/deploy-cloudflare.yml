@@ -32,7 +32,9 @@ jobs:
     # A fork's own main has no credentials and no business deploying this Worker.
     if: github.repository == 'sunjc826/blockplay-sg'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The tests alone take about 22 minutes on this runner, and more with every arena added: each one is
+    # built and played by bots in several suites. At 30 a slow runner ran out of time inside `pnpm test`.
+    timeout-minutes: 45
     steps:
       # Before the four minutes of install, build and tests, so a missing
       # credential fails with the instruction instead of a Wrangler auth dump.

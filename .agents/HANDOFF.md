@@ -20671,6 +20671,10 @@ Worth knowing before touching it again:
 - `pnpm test -- --exclude '.claude/**'` does not exclude anything: pnpm hands `--exclude` to vitest as a file filter,
   and the other session's worktree is run too. `node_modules/.bin/vitest run --testTimeout=60000 --exclude '.claude/**'`
   does what was meant.
+- The deploy job's limit is 45 minutes now, not 30. `pnpm test` took 22 minutes on the runner with these arenas in
+  (each arena is built and played by bots in several suites), and the rerun after a vitest RPC flake was cancelled at
+  30 minutes while still in the tests. Every arena added costs the deploy about half a minute; with sixteen districts
+  to go the suite wants splitting across jobs before it wants a longer limit again.
 - Vitest will not load a test file from outside the repository. The harness sat in an untracked `src/` folder while
   it was in use and is gone again.
 The district is at 155 scene children of the guard's 292.
