@@ -367,8 +367,8 @@ the straight viaduct and its train, Chong Pang market, the pond's place and
 the courts arena with its substation stay. The practice range and the
 pavilion would move off the east field, which the bay takes. The grass stays
 (principle 28). Sketch only, from general knowledge with no reference image
-captured; nothing is built. Its thread id is `yishun-town-1-sketch`; check
-the board before assuming it is posted. Open
+captured; nothing is built. Its thread, `yishun-town-1-sketch`, was posted to
+the board on 2026-12-15. Open
 `/debug?review=yishun&show=plan&plan=town&view=plan&level=sketch`.
 
 ## Drawing a plan

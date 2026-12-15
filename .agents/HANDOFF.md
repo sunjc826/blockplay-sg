@@ -20098,8 +20098,8 @@ checkpoints. Grass stays (principle 28). A build would have to move the FPS rang
 190,115), the pavilion with its stamp and encounter spawn, the `east-field` sector, the map roads, the street-prop
 strips and the vehicle spawns on the east field. Not checked: sightlines (needs a massing), whether cars can still
 drive a loop, where the Woodlands checkpoints sit against the new east side, and the real positions of the hospital,
-park and stadium, which are placed from memory to fill the map and not surveyed. Thread id `yishun-town-1-sketch`,
-drafted in `.cache/yishun-sketch-thread.json` and not pushed to the board. Nothing is built. Drawn from general
+park and stadium, which are placed from memory to fill the map and not surveyed. Thread `yishun-town-1-sketch`
+was posted to the board on 2026-12-15 on the owner's word; no verdict yet. Nothing is built. Drawn from general
 knowledge, no reference capture. Checked in the browser at desktop size only.
 
 ## 2026-12-14: Marina Bay "Cannonball" built, with a second Marina arena
