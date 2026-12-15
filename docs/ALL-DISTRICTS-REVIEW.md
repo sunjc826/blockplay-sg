@@ -9,7 +9,7 @@ as equivalent in reference depth to the original three districts.
 | District | Main corrections | Sector or spatial changes |
 | --- | --- | --- |
 | Marina Bay | Esplanade folded shades and glazed lower drums | Esplanade cover recalculated |
-| Raffles Place | Market roof trim alignment and ventilated ridge | Existing reachable footprints retained |
+| Raffles Place | Market roof trim alignment and ventilated ridge | Footprints were retained in September 2026. The district was rebuilt from the `streets` plan on 2026-12-15 ([RAFFLES-PLACE.md](RAFFLES-PLACE.md)) from general knowledge, with no new reference: the market hall and the square keep the reviewed work, the quay house front is reused on the new rows, and the footbridge and bus shelter drawn from the Collyer references are gone |
 | Queenstown | Station entrances, screens and hanging greenery | Existing footprints retained |
 | Orchard | ION scalloped frontage, TANGS green eaves and tower, red-granite Ngee Ann plaza | ION–Wisma–Ngee Ann on one side; TANGS opposite; Emerald Hill east; median removed; sectors and stamps moved |
 | Chinatown | Broader temple massing, pale Pagoda arcades, brick paving and parapets | Temple/complex positions corrected; market and temple sector bounds/anchors updated |
