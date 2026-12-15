@@ -212,6 +212,45 @@ Departures from the drawing:
 - The car park has no cars in it, and its stairs and decks were checked by
   the builder's own rules, not walked.
 
+## Arenas
+
+Three, added on 2026-12-15 (`district-team-arenas.ts`), all fought through the
+place with no match-only cover (principle 33 in
+[LEVEL-DESIGN.md](LEVEL-DESIGN.md)).
+
+- **Tanglin Halt market** (`queenstown-green`, 4 v 4), as built in stage 2
+  (see "Tanglin Halt market and the corridor"). Its rain tree still comes down
+  across the square at half time.
+- **Town centre** (`queenstown-town-centre`, 4 v 4). The hawker centre, the
+  ball court, the town square, the front of the market row with its kopitiam
+  tables, and the cinema with its colonnade along Queen's Crescent. Each stands
+  on its own level, so the fight goes up and down between them. One team starts
+  on the lawn north of the court and the cinema, the other at the west end of
+  the market row and among the tables in front of it. Stations: the aisle down
+  the middle of the hawker centre, the ball court, the town square.
+- **Stirling and town centre** (`queenstown-stirling`, 8 v 8). From the two
+  Stirling slab blocks, with their void decks and access galleries, across
+  Margaret Drive and the community garden to the town centre. See
+  [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+What the arenas changed in the district, for everyone:
+
+- The hawker centre's tables stand in two rows of three either side of a middle
+  aisle, where there were two rows of three across the whole floor. The aisle
+  is the Hardpoint ring.
+- The town square is level. It sloped about a metre from the hawker centre
+  down to the market row, and a ring needs level ground (its station must stand
+  at the ring's height). It is a pad in `QUEENSTOWN_TERRACES`, a little smaller
+  than the paving, so the paving runs down to the lawn at its edges.
+- Four waist-high planters stand round the square's middle, as the station's
+  do, so the open square has something to crouch behind.
+
+Not judged: whether the town centre's two starts are fair. In the bots' test
+match each team holds the station nearest its own start most. Bots on the
+square and at the hawker centre's east side tend to trade shots across the
+square from range rather than close in. Nobody has played either new arena by
+hand.
+
 ## Verification
 
 - `queenstown-landscape.test.ts` checks sustained relief and level site interiors,

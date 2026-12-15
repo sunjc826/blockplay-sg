@@ -637,16 +637,23 @@ export function buildQueenstownScene() {
     // The yard wall is low and broken: a gate on the road side, a gap at each back corner.
     for (const [wx,wz,ww,wd] of [[-198,-45.6,24,.5],[-198,-8.4,24,.5],[-215.6,-27,.5,26],[-180.4,-38,.5,12],[-180.4,-16,.5,12]] as const) structure(wx,.7,wz,ww,1.4,wd,cream);
     sign('CHURCH OF THE FOLDED ROOF',-180.1,2.3,-38,10,.8).rotation.y = Math.PI/2; }
-  // Hawker centre: a butterfly roof on columns, a wall of stalls along the back, fixed tables in rows.
+  // Hawker centre: a butterfly roof on columns, a wall of stalls along the back, fixed tables in rows either side of a
+  // middle aisle. The aisle is the town centre arena's Hardpoint ring (district-team-arenas.ts), so keep it clear.
   { const [x,z,w,d] = mid(B.hawker);
     box(x,.1,z,w+2,.18,d+2,concrete); structure(x,2,z-d/2+.5,w,4,1,cream);
     for (const side of [-1,1]) { const roof = box(x,5.1+.6,z+side*(d/4),w+2,.28,d/2+1.2,stationBlue,scene,true); roof.rotation.x = side*.16; }
     for (const dx of [-w/2+1,-w/6,w/6,w/2-1]) for (const dz of [-d/2+6,d/2-1]) { box(x+dx,2.6,z+dz,.5,5.2,.5,cream,scene,true); solid(x+dx,z+dz,.6,.6,5.2); }
     for (let n = 0; n < 5; n++) { structure(x-w/2+3.2+n*5.1,.55,z-d/2+3,4.2,1.1,2,n%2?teal:coral); box(x-w/2+3.2+n*5.1,3,z-d/2+1.1,4.2,.8,.12,n%2?orange:yellow); }
-    for (const dx of [-8,0,8]) for (const dz of [1,6.5]) { structure(x+dx,.4,z+dz,3.2,.8,1.1,white); for (const side of [-1,1]) box(x+dx,.24,z+dz+side*1.1,3.2,.48,.5,orange); }
+    for (const dx of [-9,9]) for (const dz of [-4.5,1,6.5]) { structure(x+dx,.4,z+dz,3.2,.8,1.1,white); for (const side of [-1,1]) box(x+dx,.24,z+dz+side*1.1,3.2,.48,.5,orange); }
     sign('QUEENSTOWN HAWKER CENTRE',x,4.3,z+d/2+.3,16,1); }
   // Town square: paving between the hawker centre, the ball court and the market row.
   box(50,.09,-37,32,.15,30,paving); bench(42,-30); bench(58,-30);
+  // Raised planters round its middle, as the station's are: waist-high, so the open square has something to crouch
+  // behind. They keep clear of the town centre arena's Hardpoint ring in the middle (district-team-arenas.ts).
+  for (const [x,z,alongX] of [[48,-48,1],[48,-27.5,1],[37.5,-38,0],[58.5,-38,0]] as const) {
+    const w = alongX ? 8 : 1.8, d = alongX ? 1.8 : 8;
+    box(x,0.3,z,w,0.6,d,concrete); box(x,0.8,z,w-.4,0.7,d-.3,shrub); solid(x,z,w,d,1.15);
+  }
   // The old cinema: a tall blank hall with a stepped front, a canopy on columns along the road and a fin sign.
   { const [x,z,w,d] = mid(B.cinema);
     structure(x,7,z,w,14,d,cream); structure(x,15,z+4,w-4,2,d-14,cream); box(x,16.1,z+4,w-3.4,.3,d-13.4,red,scene,true);

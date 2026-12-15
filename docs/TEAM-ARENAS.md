@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay and Orchard. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place and Queenstown. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -24,7 +24,9 @@ No new reference imagery or audio was generated for this expansion.
 | Raffles Place / Boat Quay | A curved quay of shophouses with bent lanes through them and Circular Road behind. The rings stand on the back street; the quay is the covered way round, under the five-foot ways. A tree comes down across Circular Road. No match-only slabs. | Circular Road west → Circular Road → Bank court |
 | Raffles Place / Change Alley | A roofed passage of shops from Battery Road to the quay road, with a back lane down each side and Flint Street across the middle. A tree comes down along the open stretch by the Ocean tower. No match-only slabs. | Roofed passage → Flint Street → Ocean court |
 | Raffles Place / Riverfront | The large arena: eight a side from the river landing through the square to Market Street ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | North plaza → Square spine → Station forecourt |
-| Queenstown / Estate green | Low estate walls break up the lawn. Use the tower-side flank to turn a defended crossing. | Estate crossing → North wall → South green |
+| Queenstown / Tanglin Halt market | A market hall, two shop rows and the old railway line between its banks. The stalls, columns, walls and banks are the cover; a rain tree in the square comes down at half time. Queenstown has three arenas ([QUEENSTOWN-LANDSCAPE.md](QUEENSTOWN-LANDSCAPE.md#arenas)). | Market hall → Market square → West row |
+| Queenstown / Town centre | The town centre on the hill: the hawker centre with its stalls and tables, the ball court, a levelled square with planters, the market row's kopitiam tables and the cinema's colonnade. Each stands on its own level. No match-only cover. | Hawker centre → Ball court → Town square |
+| Queenstown / Stirling and town centre | The large arena: eight a side from the two Stirling slab blocks, with their void decks and galleries, across Margaret Drive to the town centre ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Estate void deck → Community garden → Ball court |
 | Kampong Glam / Cafe courts | Parked cars form short cover lanes beside the cafe courtyards, with a faster exposed outer route. | Parking crossing → Cafe approach → East arrival |
 | Jurong Lake / Southern gardens | A broad garden circuit with staggered cover and long approaches around the grove. | Garden crossing → Tree grove → East path |
 | Changi / Arrival garden | Fight between the arrival planting and terminal edge, using compact cover to cross the long garden walk. | Garden walk → Arrival walk → Terminal edge |

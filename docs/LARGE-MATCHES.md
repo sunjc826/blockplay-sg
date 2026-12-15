@@ -31,7 +31,7 @@ small arenas.
 
 Not built from the design: two live Hardpoint stations, squads, start areas
 and a forward start (each team has eight fixed starts), the map marking recent
-shots, and a large arena in any district but Marina Bay, Orchard and Raffles Place.
+shots, and a large arena in any district but Marina Bay, Orchard, Raffles Place and Queenstown.
 
 **Orchard · Mall belt** (`orchard-belt`, 2026-12-15): ION Orchard and Wisma
 Atria with Orchard Link between them, the boulevard along their fronts and the
@@ -51,6 +51,18 @@ it does there. The automated checks pass (clear rings, safe connected starts,
 the event) and bots play a whole Free for All match on it in tests; no team
 match has been run on it by bots or by hand, and its ends have not been judged
 for fairness.
+
+**Queenstown · Stirling and town centre** (`queenstown-stirling`, 2026-12-15):
+the two Stirling slab blocks on their terraces, Margaret Drive, the community
+garden and the town centre, x -116 to 137, z -116 to 5. The blocks' void decks
+and their two access galleries are open, with stairs at each end, and the
+terraces stand three and six metres up the hill. One team starts at the west
+end of the terraces, the other under the cinema's colonnade on Queen's
+Crescent. The Town centre arena is its east end. It has no event: neither the
+market's tree nor anything else stands inside it. Bots have played it in
+tests; nobody has by hand. Each team's nearest station is the one it holds
+most (the void deck for the west, the ball court for the east), as on the
+other large arenas.
 
 Known and unsettled:
 

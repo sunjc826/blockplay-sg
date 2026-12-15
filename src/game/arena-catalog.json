@@ -69,6 +69,16 @@
     "region": "queenstown",
     "hardpoint": true
   },
+  "queenstown-town-centre": {
+    "name": "Queenstown \u00b7 Town centre",
+    "region": "queenstown",
+    "hardpoint": true
+  },
+  "queenstown-stirling": {
+    "name": "Queenstown \u00b7 Stirling and town centre",
+    "region": "queenstown",
+    "hardpoint": true
+  },
   "kampong-courts": {
     "name": "Kampong Glam \u00b7 Cafe courts",
     "region": "kampong-glam",

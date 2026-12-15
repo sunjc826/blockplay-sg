@@ -32,6 +32,9 @@ export const QUEENSTOWN_TERRACES = [
   { id: 'cinema', x: 120.5, z: -55, width: 25, depth: 46, y: 2.6 },
   { id: 'grandstand', x: 177, z: -178, width: 60, depth: 18, y: 6.8 },
   { id: 'pool', x: 232, z: -127, width: 36, depth: 58, y: 6.2 },
+  // The town square, levelled so a Hardpoint ring can stand on it (the town centre arena, district-team-arenas.ts).
+  // At the height the slope had at its middle; it stops short of the hawker, court and market pads round it.
+  { id: 'town-square', x: 48, z: -38, width: 24, depth: 24, y: 1.8 },
 ] as const;
 const profile = (n: number, points: readonly (readonly [number, number])[]) => {
   if (n <= points[0][0]) return points[0][1];
