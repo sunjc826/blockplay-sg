@@ -17,6 +17,7 @@ import { createGradeUniforms, GRADE_GLSL, type ColorGrade, type SkyDome } from '
 import { stabilizeGtao } from './gtao-stability';
 import { createAoTemporal } from './ao-temporal';
 import { createDepthOfField } from './depth-of-field';
+import { SCENE_SAMPLES } from './scene-target';
 
 /**
  * Ambient occlusion for the world view: corners, gaps under ledges and the
@@ -67,7 +68,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
   function build() {
     renderer.getDrawingBufferSize(size);
     const width = Math.max(1, size.x), height = Math.max(1, size.y);
-    sceneTarget = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(width, height) });
+    sceneTarget = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: SCENE_SAMPLES, depthTexture: new THREE.DepthTexture(width, height) });
     output = new OutputPass(); output.renderToScreen = true;
     Object.assign(output.material.uniforms, grade.uniforms);
     output.material.fragmentShader = output.material.fragmentShader.replace('varying vec2 vUv;', `varying vec2 vUv;\n${GRADE_GLSL}`)
@@ -97,6 +98,15 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     // The pass halves this again: its largest blur target is quarter resolution.
     bloom = new UnrealBloomPass(new THREE.Vector2(Math.max(32, Math.ceil(sceneTarget!.width / 2)), Math.max(32, Math.ceil(sceneTarget!.height / 2))), .12, 0, 1.4);
     bloom.materialHighPassFilter.uniforms.smoothWidth.value = .3;
+    // three compiles one blur shader per level, differing only in how many taps it loops over. All five now loop over
+    // the widest level's taps, with the narrower levels' extra weights at zero: the same picture from one program
+    // instead of five (docs/PIPELINE-BUDGET.md).
+    const widest = Math.max(...bloom.separableBlurMaterials.map(m => m.defines.KERNEL_RADIUS as number));
+    for (const blur of bloom.separableBlurMaterials) {
+      const weights = blur.uniforms.gaussianCoefficients.value as number[];
+      while (weights.length < widest) weights.push(0);
+      blur.defines.KERNEL_RADIUS = widest; blur.needsUpdate = true;
+    }
     // A sun highlight on polished metal or glass is hundreds of times brighter than the threshold and often one
     // pixel wide. Unbounded and point-sampled, such a line became a string of blocky blobs in the quarter-resolution
     // blur; cap what one pixel can add and average a wider footprint on the way down.

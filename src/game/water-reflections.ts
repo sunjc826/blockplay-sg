@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { SCENE_SAMPLES } from './scene-target';
 import { isWaterObject, primaryWaterSurface, waterSurfaceLevel, waterSurfaceMaterials } from './water';
 
 /** One bounded planar capture for the district's primary water surface, shown by
@@ -49,7 +50,9 @@ export function createWaterReflections(renderer: THREE.WebGLRenderer, scene: THR
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       if (!enabled || eye.y <= level + .05 || !frustum.intersectsObject(bay)) return false;
       if (!reflector) {
-        reflector = new Reflector(new THREE.PlaneGeometry(1,1), { textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: .003 });
+        // The same sample count as the main scene target (world-occlusion), so the mirrored scenery reuses its
+        // pipelines; see docs/PIPELINE-BUDGET.md.
+        reflector = new Reflector(new THREE.PlaneGeometry(1,1), { textureWidth: 512, textureHeight: 512, multisample: SCENE_SAMPLES, clipBias: .003 });
         reflector.rotation.x = -Math.PI/2; reflector.position.y = level; reflector.updateMatrixWorld(true);
       }
       renderer.getDrawingBufferSize(size);

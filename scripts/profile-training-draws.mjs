@@ -4,6 +4,9 @@
 // PROBE=1 lists what is drawn and what casts shadows by group; PROBE=groups and PROBE=sizes break that down.
 // SKIP=small|plain-small|inst-small|tiny|large drops a class of draw at the GL level, to see what the frame is spent on.
 // SHOTS=1 saves a screenshot at each heading.
+// PIPELINES=1 estimates the Metal pipelines each frame needs (PIPELINES=targets splits them by kind of target); the
+// counting slows the frame, so read frame times from a run without it.
+// Frame times only mean something with Chrome's frame-rate limit off: add --disable-frame-rate-limit --disable-gpu-vsync.
 // ENVX='{"shadows":false}' overrides environment settings. Results land beside this script's label in .cache/profile-draws/.
 import fs from 'node:fs/promises';
 // GFX=ultra|high|balanced|low picks a graphics preset (default: the game's own default, High); DPR=2 sets the device pixel ratio.
@@ -103,6 +106,8 @@ try {
     const frames = await evaluate('audit.frames.length');
     console.log('PROFILE self ms per second of wall time'); for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 28)) console.log((v / total * 1000).toFixed(1).padStart(7), k);
   }
+  if (process.env.EVAL) console.log('eval', await evaluate(process.env.EVAL)); // EVAL='js' runs in the page once the range is up; AFTER='js' at each heading.
+  if (process.env.PIPELINES) await evaluate(await fs.readFile(new URL('./pipeline-count.page.js', import.meta.url), 'utf8'));
   for (const point of points) {
     const [name, xz] = point.split(':'), [x, z] = xz.split(',').map(Number);
     const said = await run(`echo ${x} ${z} > /player/position`);
@@ -112,6 +117,8 @@ try {
       if (process.env.SHOTS) { const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); await fs.writeFile(new URL(`../.cache/profile-draws/${label}-${name}-${turn}.jpg`, import.meta.url), Buffer.from(shot.data, 'base64')); }
       if (process.env.PASSES) console.log('  passes', await evaluate('audit.last'));
       if (process.env.UNIFORMS) console.log('  uniforms/frame', await evaluate(`(()=>{const f=audit.frames.length;const r=Object.entries(um).map(([k,v])=>k+':'+Math.round(v/f)).join(' ');window.um={};return r})()`));
+      if (process.env.AFTER) console.log('  after', await evaluate(process.env.AFTER));
+      if (process.env.PIPELINES) console.log('  pipelines', await evaluate('__pipes()'), process.env.PIPELINES === 'targets' ? await evaluate('__pipeTargets()') : '');
       out.push({ name, turn, ...r }); console.log(name, turn, JSON.stringify(r), turn ? '' : said);
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 1100, y: 300, id: 1 }] });
       for (let s = 1; s <= 8; s++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 1100 + s * 40, y: 300, id: 1 }] }); await delay(30); }

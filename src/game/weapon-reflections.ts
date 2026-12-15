@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SCENE_SAMPLES } from './scene-target';
 import type { OpticGlass } from './weapon-glass';
 
 // Slack around the reflected cone, so the capture's edge fade stays off the glass.
@@ -27,7 +28,8 @@ export interface OpticReflectionOptions {
  * lens shows the skyline behind the player, not the bollards and passers-by.
  */
 export function createOpticReflectionRenderer(renderer: THREE.WebGLRenderer, { far = 150, minSize = 2, minTarget = 256 }: OpticReflectionOptions = {}) {
-  const target = new THREE.WebGLRenderTarget(minTarget, minTarget, { type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false });
+  // Sampled like the main scene target, so scenery drawn here reuses the main view's pipelines (docs/PIPELINE-BUDGET.md).
+  const target = new THREE.WebGLRenderTarget(minTarget, minTarget, { type: THREE.HalfFloatType, samples: SCENE_SAMPLES, depthBuffer: true, stencilBuffer: false });
   const camera = new THREE.PerspectiveCamera(110, 1, .06, far);
   camera.layers.set(REFLECTED_LAYER);
   const lens = new THREE.Vector3(), normal = new THREE.Vector3(), reflected = new THREE.Vector3(), projected = new THREE.Vector3();

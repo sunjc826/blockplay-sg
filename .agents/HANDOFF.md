@@ -20375,3 +20375,22 @@ batches are still split by colour; folding them as the elevated places were is t
 roof detail read those materials. `scripts/profile-training-draws.mjs` grew `GFX=ultra|high|balanced`, `GFXX`, `DPR`,
 `PASSES=1` (draws per render target), `UNIFORMS=1`, `PROFILE=1` and `PROBE=casters`. Seen in headless captures in the
 afternoon only; not played, not seen at night, nothing measured on the owner's device, other districts not looked at.
+
+## 2026-12-15: the frame-rate cliff is a pipeline limit, not draw calls
+
+Correcting the entry above: Marina Bay's 50 fps across the bay was not draw calls. Chrome's Metal layer (ANGLE)
+keeps a cache of render pipelines that it cuts to 64 when it reaches 96, and a frame needing more rebuilds thirty
+or more every frame, 7 to 10 ms on this VM. A pipeline is a shader program on one kind of target with one vertex
+layout and blend state. Read `docs/PIPELINE-BUDGET.md` before adding a shader patch or a render target.
+- `scene-target.ts`: `SCENE_SAMPLES`, shared by the scene target, the water's mirror (`water-reflections.ts`) and
+  the sight's reflection (`weapon-reflections.ts`), so reflected scenery reuses the main view's pipelines.
+- `world-occlusion.ts`: bloom's five blur levels share one shader.
+- `thin-detail.ts`: trim width and backing colour are uniforms, not shader text.
+- `scripts/profile-training-draws.mjs`: `PIPELINES=1|targets` (with `scripts/pipeline-count.page.js`), `EVAL`, `AFTER`.
+  `scripts/fixtures/webgpu-compare.html` draws a district's bare scenery with three's WebGL and WebGPU renderers.
+Chrome with the frame-rate limit off, range spawn, ms per frame at the four headings. High: 14/14/6/6 before,
+6.7/7.0/6.1/5.9 now. Ultra: 15.5/17.7/18.2/10.3 now (not measured this way before). Estimated pipelines facing
+the bay: High 92 to 88, Ultra 137 to about 97. High is under the limit with little room; Ultra is still over it in
+three headings of four. three's WebGPU renderer was no faster than WebGL on the bare scenery (1.6 against 3.6 ms on
+the heaviest heading), so no case for moving. Seen in afternoon captures only; not played, not at night, other
+districts not counted, nothing measured on a real Mac or phone.
