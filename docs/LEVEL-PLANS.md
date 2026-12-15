@@ -378,7 +378,10 @@ and Yishun Avenue 1 in from the east past the hospital, and puts a swimming
 pool beside the stadium. What it cannot show: the shops and lift lobbies at
 the foot of each block, and the trees of the park, which is drawn as lawn
 with a track. Its threads are `yishun-town-1-sketch` and
-`yishun-town-2-ground`, both posted on 2026-12-15. Open
+`yishun-town-2-ground`, both posted on 2026-12-15. The owner agreed it in
+conversation the same day ("looks good then, build it") and it is built:
+the data is `src/game/yishun-layout.ts`, the builder `yishun-scene.ts`, and
+`docs/YISHUN.md`, "The town plan, as built", lists the departures. Open
 `/debug?review=yishun&show=plan&plan=town&level=ground`.
 
 ## Drawing a plan

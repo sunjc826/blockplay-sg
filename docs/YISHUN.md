@@ -7,22 +7,49 @@ fictional combat factions supply the chaos.
 
 ## Playable layout
 
-The compressed map has Northpoint-inspired twin retail wings and a public
-terrace with two working stair approaches, a north-south elevated MRT and
-moving train, a Chong Pang-inspired market with an open central aisle, nine
-housing slabs with passable void decks, sheltered linkways, a pond-side path
-loop and a neighbourhood pavilion. Eleven stamps connect these places.
+The compressed map is a town round its centre, rebuilt in December 2026 from
+the `town` level plan (`src/plans/yishun-town.ts`). Yishun Ring Road curves
+round it in two halves joined by the dam. Northpoint-inspired twin retail
+wings and their terrace face the elevated station across Yishun Avenue 2, with
+a bus interchange hall on the far side of the viaduct. Chong Pang market has a
+shop row and a hawker square. Twenty blocks of flats stand round four courts
+and along Yishun Central; each keeps a void deck to walk through, with a lift
+lobby and a shop filling part of its foot. Yishun Pond is rounded, with a path
+round it and a lookout deck on its south bank, and a hospital beside it.
+Yishun Park is a wood in the north-east. Lower Seletar reservoir takes the
+south-east, with Rower's Bay on its south bank, a park and the pavilion on
+its north shore, and the dam straight across. A stadium stand and a pool
+stand on the south edge. Eleven stamps connect these places.
 
-All road loops, collectible positions, ground anchors and checkpoint arrivals
-are authored for gameplay. They do not represent surveyed distances or access
-plans. The pond is impassable water; paths run around all four banks. The
-separate east field holds the eight-target FPS range and vehicle spawns.
+All roads, collectible positions, ground anchors and checkpoint arrivals are
+authored for gameplay. They do not represent surveyed distances or access
+plans. The pond and the reservoir are impassable water. The eight-target FPS
+range and its vehicle spawns are on the stadium pitch.
 
-Yishun connects reversibly to Woodlands and Upper Thomson. It participates in
-the existing walking/driving, FPS practice, supplies, NPC/vendor, capture-site,
-minimap, route planning and open-world systems. The market vendor sells the
-existing kaya-toast item; the local guide delivers the tongue-in-cheek briefing.
-No new voice or sound generation is required.
+### The town plan, as built
+
+The streets, paving, water and blocks are data in `src/game/yishun-layout.ts`
+and `yishun-scene.ts` builds from it. Where the build departs from the
+drawing, or stops short of it:
+
+- The bus interchange is across the avenue from Northpoint, not part of it as
+  in the real town. The owner was asked and chose to keep it there.
+- The reservoir is two sheets of water with a strip of ground between them;
+  that strip is the dam. It is short for a dam and close to the pond.
+- Water cannot be swum or boated. Its collision is rows of low rectangles, so
+  the review map draws it in the colour of low cover, as it did the old pond.
+- Yishun Park is flat. The plan calls it a rise; the district has no terrain.
+- The shop at the foot of a block is a plain box with glass. It has no
+  interior and no night shop window.
+- Only three of the four groups of flats have a playground and hedges;
+  Yishun Central is a street, not a court.
+- The practice range is on the stadium pitch, not in the reservoir park, which
+  is too small for the helicopter.
+- The sketch's two team starts (Chong Pang market, Rower's Bay) are not wired
+  to anything. The district spawn and the `yishun-courts` team fight are as
+  they were, cover slabs included.
+- The interchange has no buses, the dam no traffic, the pool no swimmers.
+- New trees are rain trees from the species kit, with a trunk that collides.
 
 ## Fictional combat tuning
 
@@ -40,8 +67,8 @@ No new voice or sound generation is required.
 - Thirteen tactical supplies: five weapon, four ammunition, two medical and
   two armour crates. Base weapon probabilities are 55% elite, 35% field and
   10% issued, with normal sector bias. Food is handled separately.
-- Chong Pang has measured `broken` cover; the remaining sectors measure `open`
-  under the existing crouching cover metric. Market stalls shelter players;
+- Chong Pang has measured `broken` cover; the remaining sectors were measured
+  `open` before the December 2026 rebuild and have not been measured since. Market stalls shelter players;
   water and planted crowns do not become bulletproof walls.
 
 The picker says “Final boss of the heartlands”; the road sign says “WELCOME TO

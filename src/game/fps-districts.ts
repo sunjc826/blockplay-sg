@@ -35,10 +35,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 178, 111, .77, .52], [4, 184, 108, 1.87, .41], [5, 179, 112, .37, .37], [5, 181, 112, .37, .37]],
   },
   yishun: {
-    label: 'Yishun FPS', setting: 'neighbourhood field', spawn: { x: 190, z: 115, yaw: 0, pitch: -.03 },
-    targets: [{ x: 190, z: 85 }, { x: 184, z: 86 }, { x: 196, z: 86 }, { x: 178, z: 91 }, { x: 202, z: 91 }, { x: 176, z: 99 }, { x: 204, z: 99 }, { x: 190, z: 75 }],
-    vehicles: { car: { x: 180, z: 119, yaw: -Math.PI / 2 }, helicopter: { x: 210, z: 115, yaw: 0 } },
-    props: [[3, 188, 121, .77, .52], [4, 194, 118, 1.87, .41], [5, 189, 122, .37, .37], [5, 191, 122, .37, .37]],
+    // The range is on the stadium pitch, shooting west from its east end.
+    label: 'Yishun FPS', setting: 'stadium pitch', spawn: { x: -76, z: 196, yaw: Math.PI / 2, pitch: -.03 },
+    targets: [{ x: -106, z: 196 }, { x: -105, z: 202 }, { x: -105, z: 190 }, { x: -100, z: 208 }, { x: -100, z: 184 }, { x: -92, z: 210 }, { x: -92, z: 182 }, { x: -116, z: 196 }],
+    vehicles: { car: { x: -72, z: 184, yaw: -Math.PI / 2 }, helicopter: { x: -56, z: 202, yaw: 0 } },
+    props: [[3, -70, 198, .77, .52], [4, -73, 202, 1.87, .41], [5, -69, 197, .37, .37], [5, -69, 199, .37, .37]],
   },
   'marina-bay': {
     label: 'Marina FPS', setting: 'promenade', spawn: marinaPoint(FPS_SPAWN), targets: MARINA_RANGE_TARGETS,

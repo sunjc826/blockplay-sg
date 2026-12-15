@@ -19,7 +19,7 @@ export const BOUNDARY_PROFILES: Record<RegionId, BoundaryProfile> = {
   geylang: { style: 'heritage' }, tuas: { style: 'industrial', open: ['west'] },
   woodlands: { style: 'estate', open: ['north'] }, tampines: { style: 'estate' }, 'toa-payoh': { style: 'estate' },
   'bukit-timah': { style: 'forest' }, bishan: { style: 'estate' }, orchard: { style: 'city' },
-  yishun: { style: 'estate' }, 'little-india': { style: 'heritage' }, 'katong-joo-chiat': { style: 'heritage' },
+  yishun: { style: 'estate', coast: { east: [62, 220] } }, 'little-india': { style: 'heritage' }, 'katong-joo-chiat': { style: 'heritage' },
   'pulau-ubin': { style: 'forest', open: ['west', 'east', 'north', 'south'] },
   'botanic-gardens': { style: 'forest' },
 };

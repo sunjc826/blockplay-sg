@@ -20423,3 +20423,29 @@ a sliver. The owner asked whether Northpoint is next to the bus interchange (it 
 avenue and viaduct, unlike the real one) and said to keep it that way, asked why there is a dam, then said "looks
 good then, build it". Threads `yishun-town-1-sketch` and `yishun-town-2-ground` are on the board. The lookout is a
 deck on the pond's west bank and the practice range is meant for the stadium pitch, not the reservoir park.
+
+## 2026-12-15: Yishun `town` plan built
+
+On the owner's "looks good then, build it". The plan's ground is copied into `src/game/yishun-layout.ts` (areas,
+streets, the twenty blocks as `YISHUN_SLABS`, the water outlines, `YISHUN_MAP_ROADS`) and `yishun-scene.ts` builds from
+it: the grid and square ring road are gone, Yishun Ring Road curves round in two halves joined by the dam, flats stand
+round courts with a lobby and a shop at their feet, and there is a bus interchange, a hospital, Yishun Park, a stadium
+stand and pool, Rower's Bay and a pond lookout. Kept as they stood: Northpoint and its terrace, the station, viaduct
+and train, the market, the welcome sign, the substation stage and the `yishun-courts` arena. Moved with it: two stamps,
+one encounter spawn, sector anchors and two sector bounds, five cover labels (measured), the FPS range (now on the
+stadium pitch, shooting west), the housing street-prop sites, Yishun's row of `cast-map-index.json`, and the boundary
+profile (coast on the east and south). `pnpm analyse:layout`: built 3.1% to 6.5%, open 68% to 49%, middle third 80% to
+54%. Departures are in `docs/YISHUN.md`.
+Worth knowing before touching it again:
+- The land is one `ShapeGeometry` with the pond and bay as holes and the sea cut from its edge, not a box. Water beds
+  only lay themselves where nothing lies under the water, and ground cover only cuts ground under a box.
+- Flat paving is merged by material and marked `userData.groundPaving`, so grass keeps off exactly where it lies and its
+  height is left alone; it must sit above the ground sheet, which ground cover moves to y -0.018. Without the mark a
+  merged piece's bounding box stops grass across the whole district.
+- Water is not flagged `water: true` on its obstacles: that flag turns on swimming, boat anchors and the Merlion
+  controller. It is rows of low rectangles, as the old pond was one.
+- A stair in a vertical place has to end exactly on its floor's edge or the floor is not reachable from the spawn.
+- The pool has its own water material so it cannot turn the pond and reservoir solid.
+Looked at in headless Chrome on a software renderer with shadows off: from above, over the dam, along the dam at eye
+height, a court from above and at eye height, the town centre, the pond. Not played, not seen at night, frame cost not
+measured, range facing not checked in play. The sketch's team starts are not wired up and the arena is unchanged.

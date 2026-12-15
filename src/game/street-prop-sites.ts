@@ -2,6 +2,7 @@ import { VEGETATION_SITES } from './vegetation-sites';
 import type { RegionId } from './region-ids';
 import { MARINA_LAYOUT_SCALE } from './marina-layout';
 import { QUEENSTOWN_HDB_BLOCKS } from './queenstown-housing-layout';
+import { slabPoint, YISHUN_SLABS } from './yishun-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -159,11 +160,15 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
   'yishun': [
     ...[-152,-138].map((z,i)=>strip(`chong-pang-${i}`,'Chong Pang market dining bays','hawker',[-213,z],[-173,z],6,0)),
     point('chong-pang-return','Chong Pang centre-aisle end','tray-return',-166,-145,pi/2),
-    ...[[-194,-30],[-70,-25],[77,-145],[195,-145],[77,-25],[195,-25],[-194,95],[-70,95]].flatMap(([x,z],i)=>[
-      strip(`housing-${i}`,`Housing ${600+i} sheltered bay`,'chess',[x-18,z],[x-6,z],12),
-      point(`mail-${i}`,`Housing ${600+i} lobby side`,'mail',x+12,z-4),
-      point(`collection-${i}`,`Housing ${600+i} exterior collection point`,'estate-collection',x+14,z+16),
-    ]),
+    // Eight of the long blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end.
+    ...['cp-north','cp-south','yc-north','yc-south','ne-north','ne-south','kh-north','kh-south'].map(id=>YISHUN_SLABS.find(slab=>slab.id===id)!).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-4,-2),[cx,cz]=at(-slab.long/2-4,0);
+      return [
+        strip(`housing-${i}`,`Housing ${slab.number} sheltered bay`,'chess',at(-slab.long/2+4,0),at(-slab.long/2+16,0),12,yaw),
+        point(`mail-${i}`,`Housing ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Housing ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+      ];
+    }),
     strip('pond-rest','Yishun Pond north path edge','rest',[52,60],[108,60],20,pi),
   ],
 };
