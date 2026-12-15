@@ -67,10 +67,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, -126, 106, .77, .52], [4, -120, 103, 1.87, .41], [5, -125, 107, .37, .37], [5, -123, 107, .37, .37]],
   },
   'kampong-glam': {
-    label: 'Kampong Glam FPS', setting: 'palm mall', spawn: { x: 10, z: -112, yaw: Math.PI, pitch: -.03 },
-    targets: [{ x: 10, z: -72 }, { x: 4, z: -71 }, { x: 16, z: -71 }, { x: -1, z: -76 }, { x: 21, z: -76 }, { x: -1, z: -84 }, { x: 21, z: -84 }, { x: 10, z: -62 }],
-    vehicles: { car: { x: 0, z: -114, yaw: -Math.PI / 2 }, helicopter: { x: 10, z: -145, yaw: 0 } },
-    props: [[3, 8, -116, .77, .52], [4, 14, -113, 1.87, .41], [5, 9, -117, .37, .37], [5, 11, -117, .37, .37]],
+    // On Jalan Kubor green, shooting north towards North Bridge Road.
+    label: 'Kampong Glam FPS', setting: 'neighbourhood green', spawn: { x: -45, z: 150, yaw: 0, pitch: -.03 },
+    targets: [{ x: -45, z: 120 }, { x: -51, z: 121 }, { x: -39, z: 121 }, { x: -57, z: 126 }, { x: -33, z: 126 }, { x: -59, z: 134 }, { x: -31, z: 134 }, { x: -45, z: 110 }],
+    vehicles: { car: { x: -55, z: 154, yaw: -Math.PI / 2 }, helicopter: { x: -45, z: 166, yaw: 0 } },
+    props: [[3, -47, 156, .77, .52], [4, -41, 153, 1.87, .41], [5, -46, 157, .37, .37], [5, -44, 157, .37, .37]],
   },
   'jurong-lake': {
     label: 'Jurong FPS', setting: 'lakeside park', spawn: { x: -60, z: -185, yaw: Math.PI, pitch: -.03 },

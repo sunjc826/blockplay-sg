@@ -104,6 +104,27 @@ Serangoon Road, between two lorries backed across it, is held about a quarter
 of its two minutes; the rings in Tekka's aisle and at the arcade's crossing
 are held well over half.
 
+**Kampong Glam · Sultan Mosque** (`kampong-mosque`, 2026-12-16): the mosque
+in its walled court, the Bussorah Street mall and Muscat Street, from Kandahar
+Street to Arab Street and from Baghdad Street to North Bridge Road, x -64 to
+82, z -132 to 72. The teams start along its two long sides, one on Kandahar
+Street and the other on Arab Street, as in Little India. The three rings lie
+down the middle, the same distance from both: among the stalls on the mall, in
+front of the mosque's door and behind the mosque. It has two events of its
+own: the awning by Muscat Street's east arch comes down at 40% of the match
+and a tree behind the mosque at 60%. Bots have played it in tests; nobody has
+by hand. In twelve bots' Hardpoint matches, six with the starts swapped, the
+bots' Bravo team won five of six as drawn and three of six swapped; that is
+eight of twelve for Bravo and eight of twelve for the team on Arab Street, so
+the numbers do not separate the roster's lean from the ground's
+([KAMPONG-GLAM.md](KAMPONG-GLAM.md), "What the bots' matches showed"). The ring
+on the mall is held under a fifth of its two minutes, the one in front of the
+mosque about a third and the one behind it about a quarter: the mall is long
+and open, and bots trade shots down it from its two ends more than they stand
+in the ring. Its patrol points keep to the mall, Muscat Street and Baghdad
+Street: a bot wandering between points behind the mosque stood there for a
+whole Free for All match.
+
 Known and unsettled:
 
 - **The two ends are not alike.** The cannonball floods the end one team starts

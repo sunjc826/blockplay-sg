@@ -277,7 +277,7 @@ const KAMPONG_GLAM_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: 212, z: -44 }, { x: 194.5, z: -70 }, { x: 212, z: -106 }] },
   { id: 'jalan-pisang', name: 'Jalan Kubor green', cover: 'dense', lootWeight: 1, botWeight: 1,
     bounds: { minX: -74, maxX: -16, minZ: 94, maxZ: 164 },
-    anchors: [{ x: -46, z: 128 }, { x: -50, z: 112 }, { x: -40, z: 148 }, { x: -30, z: 120 }] },
+    anchors: [{ x: -46, z: 128 }, { x: -50, z: 112 }, { x: -40, z: 144 }, { x: -32, z: 114 }] },
   { id: 'baghdad-rows', name: 'Jalan Pisang', cover: 'dense', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -15.9, maxX: 58, minZ: 84, maxZ: 166 },
     anchors: [{ x: 12.6, z: 124 }, { x: 9.6, z: 100 }, { x: 10.2, z: 150 }] },

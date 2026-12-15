@@ -20,6 +20,7 @@ export const KAMPONG_GLAM_AREAS: readonly PlanArea[] = [
   { id: 'pisang-green', kind: 'planting', name: 'Jalan Kubor green', outline: [[-70, 104], [-22, 96], [-18, 154], [-72, 162]] },
   { id: 'mosque-court', kind: 'plaza', smooth: false, outline: box(-40, -22, 60, 64) },
   { id: 'gedung-yard', kind: 'plaza', smooth: false, outline: box(-114, -74, -88, -48) },
+  { id: 'gate-square', kind: 'plaza', name: 'Sultan Gate square', smooth: false, outline: box(-156, -60, -127.4, -46) },
   { id: 'hajjah-court', kind: 'plaza', name: 'Hajjah Fatimah Mosque', smooth: false, outline: box(-229, -148, -199, -90) },
   { id: 'malabar-court', kind: 'plaza', name: 'Malabar Mosque', smooth: false, outline: box(-229, 124, -195, 174) },
   { id: 'golden-floor', kind: 'plaza', name: 'Golden Landmark', smooth: false, outline: box(77.5, 82.5, 162.5, 155.5) },
@@ -49,6 +50,7 @@ export const KAMPONG_GLAM_STREETS: readonly PlanStreet[] = [
   { id: 'field-passage', kind: 'walk', width: 4, path: [[80, -98], [98, -101], [116, -98], [140, -100]] },
   { id: 'haji-cut', kind: 'walk', width: 4, path: [[80, 25], [100, 24.4], [117, 24.8], [133, 26], [150, 28.6]] },
   { id: 'istana-passage', kind: 'walk', width: 5, path: [[-84, 18], [-72, 18.6], [-60, 18]] },
+  { id: 'istana-west-passage', kind: 'walk', width: 5, path: [[-190, 14.4], [-178, 14.8], [-168, 14.4]] },
 ];
 export const kampongGlamStreet = (id: string) => KAMPONG_GLAM_STREETS.find(street => street.id === id)!;
 
@@ -85,7 +87,7 @@ export const KAMPONG_GLAM_ROWS: readonly KampongGlamRow[] = [
   { id: 'kandahar-l1', depth: 11, points: [[-67.4, 78.2], [-65.6, 57.4], [-64.3, 36.9], [-64.7, 21.5]], backs: [0, 0, 4] },
   { id: 'kandahar-l2', depth: 11, points: [[-65.1, 15], [-67.1, -3.5], [-68.1, -25.8], [-66.5, -47.5], [-65.2, -67.5], [-66.8, -87], [-67.7, -93.9]], backs: [0, 0, 0, 8, 0, 14] },
   { id: 'kandahar-r1', depth: 11, points: [[-48, -99.7], [-44.8, -70.8], [-45.9, -48.5], [-47.1, -34.7]], backs: [0, 0, 0] },
-  { id: 'sultan-gate-l1', depth: 12, points: [[-131.2, -49.9], [-133.4, -70.9], [-133.9, -93.6]], backs: [10, 14] },
+  { id: 'sultan-gate-l1', depth: 12, points: [[-132.3, -60], [-133.4, -70.9], [-133.9, -93.6]], backs: [10, 14] },
   { id: 'sultan-gate-r2', depth: 12, points: [[-112.5, -100.1], [-113.4, -93.6], [-113.2, -74.5]], backs: [4, 0] },
   { id: 'north-bridge-l1', depth: 13, points: [[39.6, 93.4], [18.4, 94.3]], backs: [0] },
   { id: 'north-bridge-l2', depth: 13, points: [[2.6, 95], [-10.7, 95.9]], backs: [0] },
@@ -99,7 +101,8 @@ export const KAMPONG_GLAM_ROWS: readonly KampongGlamRow[] = [
   { id: 'victoria-r3', depth: 13, points: [[-11.5, 156.6], [2.7, 155.7]], backs: [0] },
   { id: 'victoria-r4', depth: 13, points: [[19, 154.9], [33.3, 154.6]], backs: [4] },
   { id: 'jalan-sultan-l1', depth: 12, points: [[-201, 81.8], [-204.1, 60.9], [-206.8, 39.6], [-209, 18.5], [-210.5, -3], [-210.6, -24.9], [-209.5, -46.4], [-207.6, -67.9], [-205, -89.1]], backs: [8, 0, 0, 0, 0, 0, 0, 0] },
-  { id: 'jalan-sultan-r1', depth: 12, points: [[-179.1, -90.1], [-181.8, -70.1], [-183.8, -49.5], [-185, -29], [-185.2, -8.9], [-184.1, 11.3], [-182.1, 31.9], [-181.4, 38.8]], backs: [0, 8, 0, 0, 0, 0, 0] },
+  { id: 'jalan-sultan-r1', depth: 12, points: [[-179.1, -90.1], [-181.8, -70.1], [-183.8, -49.5], [-185, -29], [-185.2, -8.9], [-184.1, 11.3]], backs: [0, 8, 0, 0, 0] },
+  { id: 'jalan-sultan-r3', depth: 12, points: [[-183.5, 17.5], [-182.1, 31.9], [-181.4, 38.8]], backs: [0, 0] },
   { id: 'jalan-sultan-r2', depth: 12, points: [[-179.9, 50.5], [-177, 71], [-175.9, 77.9]], backs: [0, 0] },
   { id: 'ophir-r1', depth: 13, points: [[201.3, -151.5], [200, -130], [198.6, -115.8]], backs: [8, 0] },
   { id: 'ophir-r2', depth: 13, points: [[190.4, -38.3], [188.5, -17.6], [186.9, 3.3], [185.5, 24], [184.8, 37.7]], backs: [14, 0, 14, 0] },

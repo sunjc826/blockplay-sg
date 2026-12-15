@@ -20742,3 +20742,60 @@ and court; Mustafa; inside Tekka; Buffalo Road, Kerbau Road, Dunlop Street, a ba
 Sungei Road. Not played, not seen at night, frame cost not measured. Threads on the board:
 `little-india-serangoon-1-sketch`, `little-india-serangoon-2-ground`, `little-india-serangoon-3-built`,
 `little-india-arenas-1`.
+
+## 2026-12-16: Kampong Glam rebuilt from the `quarter` plan, with four arenas
+
+The owner approved the remaining districts in advance, one after another ("they are sufficient for an end to end
+improvement without my intervention"), and said the old arena's ground could be overwritten. Plan `quarter`
+(`src/plans/kampong-glam-quarter.ts`) was drawn at the sketch and the ground plan, both threads were posted, and the
+build followed the same day. The ground is copied into `src/game/kampong-glam-layout.ts` (streets, areas, the rows as
+`KAMPONG_GLAM_ROWS`, the landmarks' rectangles, `KAMPONG_GLAM_MAP_ROADS`) and `kampong-glam-scene.ts` builds from it.
+`docs/KAMPONG-GLAM.md` has the stages, the departures and the arenas.
+Kept exactly as it stood: the mosque, the Bussorah Street mall and its cream rows, which are the three reviewed
+features. The map is turned from the compass for that: the mall runs up the map to Beach Road, and Arab Street, Haji
+Lane and Bali Lane are on the right. Moved: the Istana (35 m west, into walled grounds at the end of Sultan Gate) and
+the mall block with its upper floors (to Victoria Street, as Golden Landmark; its vertical place keeps the id
+`beach-retail-atrium`). New: Kandahar Street, Muscat Street and its arches, the field on Ophir Road with the bazaar,
+the yellow mansion, Hajjah Fatimah and Malabar mosques, Bugis Junction, Parkview Square, Jalan Pisang, Jalan Klapa and
+a green. Moved with the ground: the stamps (seventeen now), the sectors (twenty), the encounter spawns, the practice
+range (to the green, shooting north), the street-prop strips, all four checkpoints, the map decor, Kampong Glam's row
+of `cast-map-index.json` and the location card's description.
+Arenas, in `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `kampong-courts` kept its
+id and is redrawn (Haji Lane and Bali Lane), `kampong-istana` (4 v 4), `kampong-bazaar` (4 v 4) and `kampong-mosque`
+(8 v 8, `size: 'large'`). None has match-only cover. Events: `court-awning` (now on Bali Lane's lawn), `istana-tree`,
+`bazaar-tent`, and for the large one `muscat-awning` at 40% then `mosque-tree` at 60%.
+Worth knowing before touching it again:
+- The rows were laid by a scratch script, as Little India's were: it walked each street, kept every stretch of
+  frontage clear of the other streets, the landmarks' lots and the rows already placed, then grew a rear block behind
+  each stretch. Bali Lane's row and the gaps (the court on Haji Lane, the cut, the passages through Kandahar Street's
+  and Jalan Sultan's rows, the square at Sultan Gate) were put in by hand afterwards. The result is frozen as literals
+  in the layout; the plan file has the rows as first laid.
+- A row's front faces the right of travel along its points. A row with `lane: true` (Haji Lane, Bali Lane) has no
+  five-foot way and stands straight on the lane.
+- Party walls are sunk 20 cm. With their feet on the ground they shared a plane with the row ends' dados and the rear
+  doors, `surface-ownership` cut 150 of them out of their batch, and the district stood at 345 scene children.
+- A Hardpoint ring needs fourteen metres clear across it from west to east: `expanded-arenas.test.ts` walks to it
+  from seven metres either side. The mosque court's side strips and Sultan Gate are too narrow for one; that is why
+  the large arena's rings are in front of and behind the mosque and why Sultan Gate has a square.
+- Bots' Bravo team wins most Hardpoint matches on the lanes and the bazaar whichever end it starts from, and most on
+  the large arena as drawn (numbers in `docs/KAMPONG-GLAM.md`). It is not the harness or the ground. `teamFaction` in `arena-match.ts` makes Alpha the
+  armed forces and Bravo the mercenaries, each faction is issued its own weapons, and the issue comes from the
+  simulation's fixed seed: on every small arena Alpha's bots carry weapons 0, 0, 1 and 3 and Bravo's 6, 6, 6 and 7.
+  Which weapon makes the difference was not measured. This is the same lean Little India and Yishun saw.
+- Vitest sets `process.env.MODE` to `test`, so a scratch harness must not read its mode from `MODE`.
+- Bots wandering between patrol points (Free for All) walk straight at the next point and slide along what stops
+  them. Nothing stands against the wall of a five-foot way for that (the carpet and restaurant tables are between
+  the piers), and the large arena has no patrol point behind the mosque or in the court's side strips: a bot stood
+  between the two back minarets for a whole match, and `free-for-all.test.ts` failed on it.
+- `kampong-courts` was first drawn north to Bali Lane's corner. Bots took half a minute or more to meet and one team
+  often had no kill after two minutes, so it is the south half now. A ring may not stand under a `stageCanopy`: the
+  fallen roof lies in it (`levolution.test.ts`).
+- The suite takes nine minutes here (`node_modules/.bin/vitest run --testTimeout=60000 --exclude '.claude/**'`).
+The district is at 242 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off:
+from above; the mall from its north end, with and without its stalls; Arab Street and its five-foot way; Haji Lane and
+its court; Kandahar Street; Sultan Gate and the Istana from above; Muscat Street; the mosque's door; the field and
+its aisle; Bali Lane's corner; North Bridge Road; Bugis Junction's street, Parkview Square and the two small mosques
+from the road. Not played, not seen at night, frame cost not measured. Threads on the board:
+`kampong-glam-quarter-1-sketch`, `kampong-glam-quarter-2-ground`, `kampong-glam-quarter-3-built`,
+`kampong-glam-arenas-1`.

@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Yishun and Little India. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Yishun and Little India. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -31,7 +31,10 @@ No new reference imagery or audio was generated for this expansion.
 | Queenstown / Town centre | The town centre on the hill: the hawker centre with its stalls and tables, the ball court, a levelled square with planters, the back of the market row and the cinema's colonnade. Each stands on its own level. A rain tree at the court's corner comes down across it. No match-only cover. | Ball court → Town square → Hawker centre |
 | Queenstown / Strathmore car park | Two slab blocks on columns with their void decks open underneath, and the multi-storey car park between them: two open decks and a roof garden over a ground floor of columns and parked cars, with stairs at both ends. A rain tree comes down along the lane by the Dawson block. No match-only cover. | Car park floor → HDB block lane → Dawson lane |
 | Queenstown / Stirling and town centre | The large arena: eight a side from the two Stirling slab blocks, with their void decks and galleries, across Margaret Drive to the town centre, where the court's tree comes down too ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Estate void deck → Community garden → Ball court |
-| Kampong Glam / Haji Lane and Bali Lane | Three narrow lanes side by side between Arab Street and a cafe lawn, with a painted court where a cut crosses the middle one. | Haji Lane court → Bali Lane corner → Arab Street |
+| Kampong Glam / Haji Lane and Bali Lane | Redrawn for the quarter plan: three narrow lanes side by side between Arab Street and a cafe lawn, joined by a cut and the pavement of North Bridge Road, with a painted court where the cut crosses Haji Lane. The awning on the lawn comes down. No match-only cover ([KAMPONG-GLAM.md](KAMPONG-GLAM.md)). | Haji Lane court → Cafe lawn → Arab Street |
+| Kampong Glam / Istana grounds | The palace in its walled grounds with a door in every side: the lawns round the house, the square outside its gate and the lanes behind its walls. An old tree by the gate comes down. No match-only cover. | South lawn → West lawn → East lawn |
+| Kampong Glam / Ophir field bazaar | A food bazaar on a field: two lines of stalls with an aisle walked as a weave, a dining tent in the middle that comes down, and Haji Lane down one flank. No match-only cover. | Dining tent → Beach Road end → Bali Lane end |
+| Kampong Glam / Sultan Mosque | The large arena: eight a side round the mosque, from Kandahar Street to Arab Street, with the palm mall, Muscat Street and the walled court ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Bussorah Street → Mosque forecourt → Back of the mosque |
 | Jurong Lake / Southern gardens | A broad garden circuit with staggered cover and long approaches around the grove. | Garden crossing → Tree grove → East path |
 | Changi / Arrival garden | Fight between the arrival planting and terminal edge, using compact cover to cross the long garden walk. | Garden walk → Arrival walk → Terminal edge |
 | Upper Thomson / Terrace crossing | Shopfronts and terrace corners frame a fast cross-street fight with a longer route behind the houses. | Cross street → Shop approach → Terrace turn |

@@ -104,6 +104,21 @@
     "region": "kampong-glam",
     "hardpoint": true
   },
+  "kampong-istana": {
+    "name": "Kampong Glam \u00b7 Istana grounds",
+    "region": "kampong-glam",
+    "hardpoint": true
+  },
+  "kampong-bazaar": {
+    "name": "Kampong Glam \u00b7 Ophir field bazaar",
+    "region": "kampong-glam",
+    "hardpoint": true
+  },
+  "kampong-mosque": {
+    "name": "Kampong Glam \u00b7 Sultan Mosque",
+    "region": "kampong-glam",
+    "hardpoint": true
+  },
   "jurong-gardens": {
     "name": "Jurong Lake \u00b7 Southern gardens",
     "region": "jurong-lake",

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
-import { stageCanopy } from './stage-props';
+import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
 import { kampongGlamStreet, KAMPONG_GLAM_AREAS, KAMPONG_GLAM_BUGIS_JUNCTION, KAMPONG_GLAM_GEDUNG_KUNING, KAMPONG_GLAM_GOLDEN_LANDMARK, KAMPONG_GLAM_HAJJAH_FATIMAH, KAMPONG_GLAM_ISTANA, KAMPONG_GLAM_MALABAR, KAMPONG_GLAM_MALL, KAMPONG_GLAM_MOSQUE, KAMPONG_GLAM_PARKVIEW, KAMPONG_GLAM_ROWS, KAMPONG_GLAM_STREETS, type KampongGlamRow } from './kampong-glam-layout';
@@ -177,15 +177,16 @@ export function buildKampongGlamScene() {
           if (house % 3 === 0) f.b(x, 3.55, 5.1, width - 1.2, .12, 2.3, fabric[house % fabric.length], true, .3);
           else if (house % 3 === 1) for (const dx of [-1.2, 0, 1.2]) f.b(x + dx, 3.2, 3.95, .7, 1.7 + (dx ? 0 : .3), .08, fabric[(house + Math.round(dx) + 5) % fabric.length]);
           if (row.id.startsWith('arab') && house % 2 === 0) {
-            // Arab Street: a table of folded carpets in the five-foot way and three rolled ones stood against the wall.
-            f.b(x - width * .18, .5, 1.05, 2.2, 1, 1.3, wood); f.s(x - width * .18, 1.05, 2.2, 1.3, 1.5);
-            for (let n = 0; n < 3; n++) f.b(x - width * .18, 1.08 + n * .14, 1.05, 2 - n * .2, .14, 1.2 - n * .1, fabric[(house + n) % fabric.length]);
+            // Arab Street: a table of folded carpets at the outer edge of the five-foot way, between the piers, and
+            // three rolled ones stood against the wall. The wall side of the walk stays clear from end to end.
+            f.b(x, .5, 3.05, 2.2, 1, 1.2, wood); f.s(x, 3.05, 2.2, 1.2, 1.5);
+            for (let n = 0; n < 3; n++) f.b(x, 1.08 + n * .14, 3.05, 2 - n * .2, .14, 1.1 - n * .1, fabric[(house + n) % fabric.length]);
             for (let n = 0; n < 3; n++) f.c(x + width * .2 + n * .44, 1.1, .5, .2, 2.2, fabric[(house + n + 2) % fabric.length]);
           }
           if ((row.id.startsWith('kandahar') || row.id.startsWith('baghdad')) && house % 2) {
-            // The restaurant streets: a table and two stools in the five-foot way.
-            f.c(x, .75, 1.05, .6, .08, wood); f.c(x, .38, 1.05, .07, .75, dark); f.s(x, 1.05, 1.2, 1.2, .8);
-            for (const dx of [-1.05, 1.05]) f.b(x + dx, .25, 1.05, .4, .5, .4, fabric[(house + 1) % fabric.length]);
+            // The restaurant streets: a table and two stools at the outer edge of the five-foot way.
+            f.c(x, .75, 2.85, .6, .08, wood); f.c(x, .38, 2.85, .07, .75, dark); f.s(x, 2.85, 1.2, 1.2, .8);
+            for (const dx of [-1.05, 1.05]) f.b(x + dx, .25, 2.85, .4, .5, .4, fabric[(house + 1) % fabric.length]);
           }
         }
       }
@@ -249,7 +250,7 @@ export function buildKampongGlamScene() {
     // north side is open across the mall's width, which keeps the view of the dome down Bussorah Street.
     const wall = (wx: number, wz: number, w: number, d: number) => { box(wx, .9, wz, w, 1, d, cream); box(wx, 1.45, wz, w + .2, .14, d + .2, teal); low(wx, wz, w, d, 1.5); };
     const pier = (px: number, pz: number) => { box(px, 1.6, pz, 1, 2.4, 1, plaster); box(px, 2.95, pz, 1.3, .3, 1.3, teal); blob(px, 3.4, pz, .45, .5, .45, gold); solid(px, pz, 1, 1); };
-    const west = x - 47.4, east = x + 47.4, north = z - 39.4, south = z + 39.4;
+    const west = x - 47.4, east = x + 47.4, north = z - 39.4, south = z + 42;
     wall((west + x - 16) / 2, north, x - 16 - west, .6); wall((x + 16 + east) / 2, north, east - x - 16, .6);
     wall((west + x - 4) / 2, south, x - 4 - west, .6); wall((x + 4 + east) / 2, south, east - x - 4, .6);
     for (const wx of [west, east]) { wall(wx, (north + z - 6) / 2, .6, z - 6 - north - .7); wall(wx, (z + 2 + south) / 2, .6, south - z - 2 - .7); }
@@ -293,7 +294,7 @@ export function buildKampongGlamScene() {
     for (const side of [-1, 1]) { box(gate + side * 5, 2, front, 1.4, 4, 1.4, cream, scene, true); box(gate + side * 5, 4.2, front, 1.8, .4, 1.8, teal); solid(gate + side * 5, front, 1.4, 1.4); }
     // A plastered wall round the other three sides, with a door in each.
     const wallH = 2.6, wall = (wx: number, wz: number, w: number, d: number) => { box(wx, wallH / 2, wz, w, wallH, d, plaster); box(wx, wallH + .1, wz, w + .3, .2, d + .3, terra); solid(wx, wz, w, d); };
-    for (const wx of [g.minX, g.maxX]) { wall(wx, (front + 15) / 2, .7, 15 - front + .7); wall(wx, (21 + g.maxZ) / 2, .7, g.maxZ - 21 + .7); }
+    for (const [wx, door] of [[g.minX, 14.5], [g.maxX, 18]] as const) { wall(wx, (front + door - 3) / 2, .7, door - 3 - front + .7); wall(wx, (door + 3 + g.maxZ) / 2, .7, g.maxZ - door - 3 + .7); }
     wall((g.minX + x - 3) / 2, g.maxZ, x - 3 - g.minX, .7 - .02); wall((x + 3 + g.maxX) / 2, g.maxZ, g.maxX - x - 3, .7 - .02);
     // Old trees in the corners of the grounds.
     for (const [dx, dz, h] of [[-34, -30, 12], [34, -32, 11], [-36, 32, 12], [32, 34, 11]] as const) shade('tembusu', x + dx, z + dz, h);
@@ -354,7 +355,7 @@ export function buildKampongGlamScene() {
   stageCanopy(kit, 'court-awning', 158.5, 24, 7, 12);
 
   const pedestrians = ['#eae7d9', '#57a6c4', '#d96a8f', '#6fae72'].map(color => mat(color))
-    .flatMap((shirt, index) => [walker(10 + (index - 1.5) * 7, -90, shirt, skin, dark), walker(-40 + index * 8, -27, shirt, skin, dark)]);
+    .flatMap((shirt, index) => [walker([-4.4, 9, 10.2, 18.4][index], -90, shirt, skin, dark), walker(-40 + index * 8, -27, shirt, skin, dark)]);
   const car = kit.car(mat('#8a9ba6'), glass, mat('#ded9c9'), dark);
   const stamps = stampRings(KAMPONG_GLAM_STAMPS, orange);
   scene.userData.districtFeatures = ['ribbed-onion-dome', 'corner-minarets', 'horseshoe-arcade', 'palm-lined-mall', 'walled-mosque-court', 'bent-streets', 'shophouse-five-foot-ways', 'party-wall-rows', 'back-lanes', 'painted-lane-murals', 'limas-hipped-roof', 'louvred-shutters', 'walled-palace-grounds', 'yellow-mansion', 'leaning-minaret', 'blue-tiled-mosque', 'glass-roofed-mall-street', 'stepped-stone-tower', 'banded-paving'];
@@ -423,6 +424,12 @@ export function buildKampongGlamScene() {
       const [mx, mz] = f.at(0, 0); blob(mx, 10.5, mz, .7, .7, .3, gold).rotation.y = f.yaw;
     }
 
+    // Two drink stalls on Muscat Street, each across half the walk, so its length is not one view; and a steel awning
+    // over cafe tables by the east arch, which comes down (Levolution).
+    for (const [sx, sz, n] of [[-36, -29.6, 0], [60, -25.4, 3]] as const) { box(sx, 1.35, sz, 4.6, 2.7, 2.2, lane[n], scene, true); solid(sx, sz, 4.8, 2.4); box(sx, 3, sz, 5.6, .2, 3.4, canvas[n + 1]); box(sx, 2.1, sz + (n ? -1.2 : 1.2), 2.6, 1, .2, dark); }
+    stageCanopy(kit, 'muscat-awning', 36, -31.4, 8, 5);
+    for (const dx of [-2, 2]) { cylinder(36 + dx, .75, -31.4, .6, .08, wood); cylinder(36 + dx, .38, -31.4, .07, .75, dark); low(36 + dx, -31.4, 1.2, 1.2, .8); }
+    stageTree(kit, 'mosque-tree', 42, 54, -Math.PI / 2, 12);
     // Haji Lane: strings of flags from wall to wall, and the painted court where the cut crosses it.
     stationsOf('haji', 13).forEach((p, i) => {
       if (p.z > 12 && p.z < 33) return;
@@ -441,9 +448,19 @@ export function buildKampongGlamScene() {
       const name = sign('HAJI LANE', 117.4, 5.2, 13.6, 7, 1.1, '#3a4448'); name.rotation.y = 0;
     }
 
+    // Bali Lane's corner: a van unloading where the passage comes out, and a newspaper kiosk at the top of the lawn.
+    box(141, 1.5, -21.6, 2.5, 3, 5.6, canvas[4], scene, true); box(141, 1.2, -17.6, 2.3, 2.4, 1.8, white, scene, true); solid(141, -20.6, 2.6, 8); box(141, 2, -24.5, 1.6, 1.2, .2, dark);
+    box(158, 1.4, -9.5, 3.2, 2.8, 3.2, lane[4], scene, true); solid(158, -9.5, 3.2, 3.2); box(158, 3, -9.5, 4.2, .25, 4.2, canvas[1]); box(156.3, 2, -9.5, .2, 1.1, 2.2, dark);
+    // The mall: four pushcart stalls stand round its middle, two across it and two along it, so the middle is a
+    // small market walked into by its corners. None is tall enough to hide the dome.
+    for (const [sx, sz, turned, n] of [[5, -88, 0, 2], [14, -68, 0, 5], [-1.5, -76, 1, 0], [21.5, -80, 1, 3]] as const) {
+      const w = turned ? 2.2 : 5, d = turned ? 5 : 2.2;
+      box(sx, 1.25, sz, w, 2.5, d, lane[n], scene, true); solid(sx, sz, w + .2, d + .2); box(sx, 2.8, sz, w + 1.2, .2, d + 1.2, canvas[n % 5]);
+      for (const u of [-1.4, 0, 1.4]) box(sx + (turned ? 0 : u), 2.2, sz + (turned ? u : 0), turned ? 2.3 : 1, .5, turned ? 1 : 2.3, fabric[(n + Math.round(u) + 2) % 5]);
+    }
     // Bali Lane's lawn: a low planter along the lane, and trees.
-    for (const [x, z] of [[159.5, 4], [159, 42], [158.5, 56]] as const) shade('yellow-rain-tree', x, z, 9);
-    for (const z of [8, 36, 50]) { box(154.6, .5, z, 1, 1, 7, stone); low(154.6, z, 1, 7, 1); box(154.6, 1.2, z, .7, .5, 6.4, leaf); }
+    for (const [x, z] of [[162.5, -1.5], [162, 34], [158.5, 62.5]] as const) shade('yellow-rain-tree', x, z, 9);
+    for (const z of [36, 50]) { box(154.6, .5, z, 1, 1, 7, stone); low(154.6, z, 1, 7, 1); box(154.6, 1.2, z, .7, .5, 6.4, leaf); }
 
     // The bazaar on Ophir field: two lines of food stalls under striped awnings with an aisle between them, a dining
     // tent in the middle, and rain trees down the road side. The stalls are out of step, so nobody sees the length
@@ -460,9 +477,13 @@ export function buildKampongGlamScene() {
       [-146, -134, -122, -84, -72, -60, -48].forEach((z, i) => stall(143.4, z, Math.PI / 2, i));
       [-140, -128, -116, -78, -66, -54].forEach((z, i) => stall(164.6 - (z > -100 ? (z + 100) * .09 : 0), z, -Math.PI / 2, i + 3));
       // The dining tent: a canvas roof on six posts over two long tables.
-      box(154, 4, -100, 14, .2, 12, canvas[0], scene, true); box(154, 4.5, -100, 9, .2, 7, canvas[2]);
-      for (const dx of [-6.4, 0, 6.4]) for (const dz of [-5.4, 5.4]) { cylinder(154 + dx, 2, -100 + dz, .12, 4, dark); solid(154 + dx, -100 + dz, .4, .4); }
+      // Levolution (docs/LEVOLUTION.md): the dining tent comes down.
+      stageCanopy(kit, 'bazaar-tent', 154, -100, 14, 12);
       for (const dz of [-2.6, 2.6]) { box(154, .8, -100 + dz, 9, .12, 1.1, wood); low(154, -100 + dz, 9, 1.1, .9); for (const side of [-1, 1]) box(154, .45, -100 + dz + side * 1, 9, .1, .4, wood); }
+      // Two stalls stand across the aisle, one from each side, so it is walked as a weave and not seen down; a
+      // food van is parked at its south end.
+      stall(150.4, -113, 0, 7); stall(157.8, -74, Math.PI, 9);
+      box(149, 1.6, -42, 6.4, 3.2, 2.6, canvas[3], scene, true); box(153, 1.2, -42, 1.8, 2.4, 2.4, white, scene, true); solid(149.8, -42, 8.2, 2.6); box(149, 2.2, -40.6, 3, 1.2, .2, dark);
       for (const [x, z, h] of [[172, -146, 12], [171, -120, 13], [169, -88, 12], [166, -58, 13], [142, -40, 11], [150, -150, 11]] as const) shade('rain-tree', x, z, h);
       for (let z = -150; z <= -44; z += 21) { box(153.5, 5.6, z, 21, .05, .05, dark); for (const dx of [-8, -4, 0, 4, 8]) blob(153.5 + dx, 5.4, z, .22, .22, .22, orange); }
     }
@@ -472,7 +493,9 @@ export function buildKampongGlamScene() {
       const g = KAMPONG_GLAM_ISTANA;
       shade('tembusu', -96, -49.5, 10);
       flat([[-123, g.minZ + 3], [-119, g.minZ + 3], [-124, g.z - 22], [-128, g.z - 22]], square, .004);
-      for (const side of [-1, 1]) for (const dz of [-36, -29]) { box(g.x + side * 9 + 2, .5, g.z + dz, 8, 1, 1.4, leaf); low(g.x + side * 9 + 2, g.z + dz, 8, 1.4, 1); }
+      for (const side of [-1, 1]) for (const dz of [-36, -29]) { box(g.x + side * 11, .5, g.z + dz, 8, 1, 1.4, leaf); low(g.x + side * 11, g.z + dz, 8, 1.4, 1); }
+      // Levolution: an old tree by the gate comes down across the path.
+      stageTree(kit, 'istana-tree', g.x + 18, g.z - 32, -Math.PI / 2, 13);
       box(g.x + 22, 3.6, g.z + 32, 9, .3, 9, terra, scene, true); for (const dx of [-3.8, 3.8]) for (const dz of [-3.8, 3.8]) { box(g.x + 22 + dx, 1.75, g.z + 32 + dz, .4, 3.5, .4, cream); solid(g.x + 22 + dx, g.z + 32 + dz, .5, .5); }
       box(g.x + 22, .45, g.z + 32, 5, .9, 1.2, wood); low(g.x + 22, g.z + 32, 5, 1.2, .9);
       for (const dx of [-20, -8]) { box(g.x + dx, .5, g.z + 30, 6, 1, 1.4, leaf); low(g.x + dx, g.z + 30, 6, 1.4, 1); }
@@ -490,8 +513,9 @@ export function buildKampongGlamScene() {
     }
 
     // The green: old rain trees and two benches, and a low wall on Victoria Street.
-    for (const [x, z, h] of [[-62, 112, 13], [-30, 106, 12], [-28, 138, 13], [-60, 150, 12], [-46, 128, 14]] as const) shade('rain-tree', x + (x === -46 ? 9 : 0), z, h);
-    for (const z of [118, 140]) { box(-46, .45, z, 5, .9, 1.2, wood); low(-46, z, 5, 1.2, .9); }
+    // Its middle is kept clear: the practice range is there, shooting north.
+    for (const [x, z, h] of [[-65, 110, 13], [-26, 103, 12], [-23, 140, 13], [-67, 152, 12], [-24, 121, 14], [-66, 131, 12]] as const) shade('rain-tree', x, z, h);
+    for (const z of [120, 142]) { box(-66.5, .45, z, 1.2, .9, 5, wood); low(-66.5, z, 1.2, 5, .9); }
     // The verges: rain trees along Beach Road's far side and Victoria Street's.
     for (let x = -210; x <= 216; x += 38) if (Math.abs(x - 9) > 16 && Math.abs(x + 172) > 10 && Math.abs(x - 190) > 10) shade('rain-tree', x, x < -120 ? -186 - (x + 120) * -.2 : -196, 12);
     for (let x = -200; x <= 216; x += 44) if (Math.abs(x - 8) > 16 && Math.abs(x + 177) > 10 && Math.abs(x - 172) > 10) shade('rain-tree', x, 195, 12);

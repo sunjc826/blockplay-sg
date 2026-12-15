@@ -82,7 +82,11 @@ the arena's own layout gives them something to change, not existing scenery.
 | Yishun | Rain tree at the corner of Avenue 2 falls west across it (Bus interchange, and the large arena) | `give-way` | `stageTree` | (1.5, -57.5), 13 m |
 | Little India | The garland sellers' shelter in the temple's forecourt comes down (Temple court) | `give-way` | `stageCanopy` | (-22, -106), 6 × 10 m |
 | Little India | The taxi shelter on Tekka's south apron comes down (Tekka Centre, and the large arena) | `give-way` | `stageCanopy` | (-150, 150), 12 × 6 m |
-| Kampong Glam | Court awning comes down | `give-way` | `stageCanopy` | (158.5, 24) |
+| Kampong Glam | The awning over the cafe tables on Bali Lane's lawn comes down (Haji Lane and Bali Lane) | `give-way` | `stageCanopy` | (158.5, 24), 7 × 12 m |
+| Kampong Glam | The bazaar's dining tent comes down (Ophir field bazaar) | `give-way` | `stageCanopy` | (154, -100), 14 × 12 m |
+| Kampong Glam | The awning by Muscat Street's east arch comes down (the large arena) | `give-way` | `stageCanopy` | (36, -31.4), 8 × 5 m |
+| Kampong Glam | An old tree by the Istana's gate falls west across the path (Istana grounds) | `give-way` | `stageTree` | (-108, -34), 13 m |
+| Kampong Glam | A tree behind the mosque falls west along the court (the large arena) | `give-way` | `stageTree` | (42, 54), 12 m |
 | Changi | Arrival garden canopy comes down | `give-way` | `stageCanopy` | (-215, -2) |
 | Tampines | Shutters close the west ground concourse | `lockdown` | `stageShutters` | x 6 to 24.5 at z -35 |
 | Geylang | Substation fails, lights out | `substation` | `stageSubstation` | (0, -77) |

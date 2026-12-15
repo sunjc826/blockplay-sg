@@ -222,18 +222,64 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":22,"z":30,"y":0,"id":"temple-street","name":"Temple Street","radius":4},{"x":89,"z":-16,"y":0,"id":"pagoda-street","name":"Pagoda Street","radius":4},{"x":-20,"z":80,"y":0,"id":"market-crossing","name":"Market crossing","radius":4}],
   },
   {
-    // Haji Lane and Bali Lane (docs/KAMPONG-GLAM.md): three lanes side by side between Arab Street and the lawn on
-    // Ophir Road, joined by a passage at the north end, a cut through the middle and the pavement of North Bridge
-    // Road. Its cover is the place itself (kampong-glam-scene.ts): there are no match-only slabs.
+    // Haji Lane and Bali Lane (docs/KAMPONG-GLAM.md): the south half of three lanes side by side between Arab Street
+    // and the lawn on Ophir Road, joined by a cut through the middle and the pavement of North Bridge Road. One team
+    // starts on Arab Street and the other on the lawn. Its cover is the place itself (kampong-glam-scene.ts): there
+    // are no match-only slabs. It was first drawn north to Bali Lane's corner; bots took too long to meet.
     id:"kampong-courts",
     region:"kampong-glam",
     name:"Kampong Glam · Haji Lane and Bali Lane",
     description:"Three narrow lanes side by side between Arab Street and a cafe lawn, with a painted court where a cut crosses the middle one.",
-    bounds:{"minX":62,"maxX":166,"minZ":-25.2,"maxZ":68},
-    spawns:{"alpha":[{"x":71,"z":-22},{"x":75,"z":-22},{"x":71,"z":-16},{"x":75,"z":-16},{"x":71,"z":-10},{"x":75,"z":-10}],"bravo":[{"x":157,"z":44},{"x":161,"z":44},{"x":157,"z":50},{"x":161,"z":50},{"x":157,"z":56},{"x":161,"z":56}]},
-    patrols:[{"x":117.4,"z":26},{"x":150,"z":-20},{"x":77,"z":44},{"x":116,"z":-12},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":8},{"x":101,"z":0},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10}],
+    bounds:{"minX":62,"maxX":169.8,"minZ":-0.2,"maxZ":68},
+    spawns:{"alpha":[{"x":73.2,"z":3},{"x":73.4,"z":8},{"x":73.7,"z":13},{"x":74,"z":18},{"x":74.3,"z":23},{"x":74.6,"z":28}],"bravo":[{"x":157.5,"z":40},{"x":160.5,"z":44},{"x":157.5,"z":48},{"x":160.5,"z":52},{"x":157.5,"z":56},{"x":160,"z":59}]},
+    patrols:[{"x":117.4,"z":26},{"x":160,"z":9},{"x":74.6,"z":52},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":10},{"x":101,"z":10},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10},{"x":100.6,"z":44},{"x":133.6,"z":10}],
     cover:[],
-    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":150,"z":-20,"y":0,"id":"bali-corner","name":"Bali Lane corner","radius":4},{"x":77,"z":44,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
+    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":160,"z":9,"y":0,"id":"cafe-lawn","name":"Cafe lawn","radius":4},{"x":74.6,"z":52,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
+  },
+  {
+    // The Istana (docs/KAMPONG-GLAM.md): the teams start in the lanes either side of the grounds, each beside a door in
+    // the wall and a passage out to its street. The first ring is on the south lawn, the same distance from both; each
+    // of the others is on the front lawn, nearer one team. The square outside the gate is the way round the north.
+    id:"kampong-istana",
+    region:"kampong-glam",
+    name:"Kampong Glam · Istana grounds",
+    description:"The palace in its walled grounds, with a door in every side: the two lawns round the house, the gate on Sultan Gate and the yellow mansion beside it.",
+    bounds:{"minX":-188.2,"maxX":-60.2,"minZ":-76.2,"maxZ":62.2},
+    spawns:{"alpha":[{"x":-91.6,"z":-6},{"x":-91.6,"z":2},{"x":-91.6,"z":10},{"x":-91.6,"z":18},{"x":-91.6,"z":26},{"x":-91.6,"z":34}],"bravo":[{"x":-160.4,"z":-6},{"x":-160.4,"z":2},{"x":-160.4,"z":10},{"x":-160.4,"z":18},{"x":-160.4,"z":26},{"x":-160.4,"z":34}]},
+    patrols:[{"x":-121,"z":33},{"x":-150,"z":-32},{"x":-102,"z":-32},{"x":-92,"z":18},{"x":-160,"z":14.5},{"x":-128.5,"z":-52},{"x":-126,"z":-34},{"x":-94,"z":36},{"x":-158,"z":36},{"x":-126,"z":54},{"x":-72,"z":18.4},{"x":-178,"z":14.6},{"x":-100,"z":-48.5},{"x":-150,"z":-50}],
+    cover:[],
+    sites:[{"x":-121,"z":33,"y":0,"id":"south-lawn","name":"South lawn","radius":4},{"x":-150,"z":-32,"y":0,"id":"west-lawn","name":"West lawn","radius":4},{"x":-102,"z":-32,"y":0,"id":"east-lawn","name":"East lawn","radius":4}],
+  },
+  {
+    // The bazaar on Ophir field (docs/KAMPONG-GLAM.md): one team starts on Beach Road's pavement and the other at Bali
+    // Lane's corner. The rings lie down the aisle between the two lines of stalls, the middle one beside the dining
+    // tent; Haji Lane is one flank and Ophir Road's pavement the other.
+    id:"kampong-bazaar",
+    region:"kampong-glam",
+    name:"Kampong Glam · Ophir field bazaar",
+    description:"A food bazaar on a field: two lines of stalls with an aisle walked as a weave, a dining tent in the middle, and Haji Lane down one flank.",
+    bounds:{"minX":111.8,"maxX":180.2,"minZ":-173.2,"maxZ":-11.8},
+    spawns:{"alpha":[{"x":128,"z":-170.4},{"x":136,"z":-170.6},{"x":144,"z":-170.8},{"x":152,"z":-171},{"x":160,"z":-171.4},{"x":168,"z":-171.6}],"bravo":[{"x":134,"z":-25},{"x":140,"z":-27},{"x":146,"z":-25},{"x":152,"z":-27},{"x":158,"z":-25},{"x":164,"z":-27}]},
+    patrols:[{"x":154,"z":-88},{"x":154,"z":-134},{"x":152,"z":-58},{"x":120.6,"z":-62},{"x":118,"z":-110},{"x":119.6,"z":-140},{"x":134,"z":-100},{"x":176,"z":-120},{"x":175,"z":-70},{"x":154,"z":-152},{"x":150,"z":-36},{"x":118,"z":-30},{"x":146,"z":-100},{"x":162,"z":-100}],
+    cover:[],
+    sites:[{"x":154,"z":-88,"y":0,"id":"dining-tent","name":"Dining tent","radius":4},{"x":154,"z":-134,"y":0,"id":"north-aisle","name":"Beach Road end","radius":4},{"x":152,"z":-58,"y":0,"id":"south-aisle","name":"Bali Lane end","radius":4}],
+  },
+  {
+    // The large Kampong Glam arena (docs/LARGE-MATCHES.md): the mosque in its court, the Bussorah Street mall and
+    // Muscat Street between them, from Kandahar Street to Arab Street. The teams start along those two streets. The
+    // rings lie down the middle, the same distance from both: on the mall, in front of the mosque's door and behind it.
+    // The patrol points keep to the mall, Muscat Street and Baghdad Street: a bot wandering between points behind the
+    // mosque or in the court's side strips is drawn into the hall's wall and stays there (free-for-all.test.ts).
+    id:"kampong-mosque",
+    region:"kampong-glam",
+    name:"Kampong Glam · Sultan Mosque",
+    size:"large",
+    description:"Eight a side round the mosque: the palm mall, Muscat Street under its arches and the walled court, from Kandahar Street on one side to Arab Street on the other.",
+    bounds:{"minX":-63.8,"maxX":82.2,"minZ":-131.8,"maxZ":72.2},
+    spawns:{"alpha":[{"x":-58.2,"z":-100},{"x":-56.4,"z":-84},{"x":-55,"z":-66},{"x":-56.3,"z":-44},{"x":-57.6,"z":-28},{"x":-57.4,"z":-8},{"x":-55.8,"z":8},{"x":-54.1,"z":28}],"bravo":[{"x":76.4,"z":-100},{"x":77.6,"z":-84},{"x":78,"z":-66},{"x":76.9,"z":-44},{"x":75.4,"z":-28},{"x":73.5,"z":-8},{"x":73,"z":8},{"x":74.2,"z":28}]},
+    patrols:[{"x":10,"z":-78},{"x":10,"z":-13.5},{"x":10,"z":-28},{"x":10,"z":-125},{"x":-30,"z":-27},{"x":50,"z":-27},{"x":10,"z":-104},{"x":10,"z":-50},{"x":-40,"z":-123},{"x":50,"z":-123},{"x":-48,"z":-27.5},{"x":66,"z":-28}],
+    cover:[],
+    sites:[{"x":10,"z":-78,"y":0,"id":"bussorah-mall","name":"Bussorah Street","radius":4},{"x":10,"z":-13.5,"y":0,"id":"mosque-forecourt","name":"Mosque forecourt","radius":4},{"x":10,"z":55,"y":0,"id":"back-court","name":"Back of the mosque","radius":4}],
   },
   {
     id:"jurong-gardens",
