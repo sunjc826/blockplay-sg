@@ -13,7 +13,7 @@ Nothing here was drawn from a new reference image: the layout is from general kn
 | Stage | What it covers | State |
 |---|---|---|
 | 1 | The river and Boat Quay | Built 2026-12-15 |
-| 2 | The bay side: Fullerton, Collyer Quay, Clifford Pier | Not built |
+| 2 | The bay side: Fullerton, Collyer Quay, Clifford Pier | Built 2026-12-15 |
 | 3 | The bent streets and the street blocks | Not built |
 | 4 | The corners: Telok Ayer, Shenton Way, the market | Not built |
 | 5 | Two 4 v 4 arenas and one 8 v 8 arena drawn from the place | Not built |
@@ -47,3 +47,33 @@ that stood on the old riverfront moved onto the quay.
 
 Rendered from the air and at eye level in a software renderer, by day. Not played, not seen at night, and not seen
 on a phone-sized screen. Bots have not been watched walking the quay.
+
+## Stage 2: the bay side
+
+The shore now turns south round a point and runs down the east side, so the east edge of the district is the bay.
+Fullerton stands on the point: one stone block, four storeys over a ground floor set back behind columns on every
+side, so there is a covered walk all the way round it. Raffles Quay is the first street laid as a bent ribbon: it
+runs down the bay with a promenade of trees between it and the rail, and Fullerton Road joins it from the west.
+Clifford Pier is a hall of white arches under a red roof on a deck out over the water, with a kiosk, benches and
+crates inside, and a boardwalk off its south side back to the quay, so the pier is not a dead end. The Marina Bay
+checkpoint moved from the old east road to the head of the pier.
+
+What went: the east loop road, which is water now, the glazed footbridge and bus shelter on it, and the Collyer Quay
+and Ocean towers that stood on it. Both towers are rebuilt on blocks behind the quay road.
+
+### Where the build departs from the drawing
+
+- **Collyer Quay's tower stands square**, not turned a few degrees as drawn: the tower builder only builds square
+  to the map until stage 3 gives it a turn.
+- **The Ocean tower stands alone.** Change Alley, the covered passage it belongs to, is stage 3, and so the street
+  west of it is still the old straight one.
+- **Raffles Quay runs on south to the old south road** past where the plan ends it at Shenton Way, until Shenton Way
+  is built in stage 4.
+- **The quay round the Fullerton point is too narrow for a car.** On foot you go round by the rail or under the
+  colonnade. The plan draws a walk there, not a road.
+- **No lawn in front of Collyer Quay.** The plan's lawn lay where the quay road and its pavement run.
+
+### Not checked
+
+Rendered from the air and at eye level in a software renderer, by day. Not played, and not seen at night. The
+Marina Bay crossing has not been walked from either side.

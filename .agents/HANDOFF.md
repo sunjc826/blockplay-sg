@@ -20511,3 +20511,12 @@ Orchard Link. Not played, not seen at night or in the game's own lighting, frame
 was run with other sessions loading the machine: every Orchard and arena check passed, and the only failures left
 were five-second timeouts that also hit unchanged Marina tests. Threads `orchard-bends-4-built` and
 `orchard-arenas-1` are on the board.
+
+## 2026-12-15: Raffles Place stage 2 built, the bay side
+
+The shore turns south round a point and the east edge is the bay (`docs/RAFFLES-PLACE.md`, "Stage 2"). Fullerton
+with a colonnade round it, Raffles Quay and Fullerton Road as bent ribbons (`RAFFLES_ROADS`), Clifford Pier on a
+deck with a boardwalk back to the quay (`RAFFLES_DECKS`), and the Collyer Quay and Ocean towers rebuilt behind the
+quay road. The east loop road, its footbridge and bus shelter are gone. `raffles-to-marina` now stands at the head of
+the pier and `marina-to-raffles` arrives on it; the district's east boundary is open water. After editing anything a
+street prop, sector or stamp depends on, run `node scripts/cast-map-index.mjs` or `cast-map-brief.test.ts` fails.

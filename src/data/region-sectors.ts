@@ -131,9 +131,9 @@ const RAFFLES_PLACE_SECTORS: readonly ZoneSector[] = [
   { id: 'river-lookout', name: 'River lookout', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1,
     bounds: { minX: -70, maxX: 70, minZ: -116, maxZ: -80 },
     anchors: [{ x: -28, z: -110 }, { x: -28, z: -99 }, { x: 62, z: -88 }, { x: -62, z: -88 }, { x: 42, z: -102 }] },
-  { id: 'battery-road', name: 'Battery promenade', cover: 'broken', lootWeight: 2, tierBias: 1, botWeight: 1.5,
+  { id: 'battery-road', name: 'Battery promenade', cover: 'dense', lootWeight: 2, tierBias: 1, botWeight: 1.5,
     bounds: { minX: 90, maxX: 210, minZ: -108, maxZ: -70 },
-    anchors: [{ x: 120, z: -102 }, { x: 202, z: -84 }, { x: 98, z: -84 }, { x: 190, z: -101 }, { x: 102, z: -101 }] },
+    anchors: [{ x: 120, z: -102 }, { x: 150, z: -97 }, { x: 98, z: -84 }, { x: 190, z: -101 }, { x: 102, z: -101 }] },
   { id: 'market-street', name: 'Market podium arcades', cover: 'open', lootWeight: 2, botWeight: 2,
     bounds: { minX: -15, maxX: 170, minZ: 10, maxZ: 125 },
     foodAnchors: [{ x: 80, z: 45 }, { x: 107, z: 45 }],
@@ -150,9 +150,9 @@ const RAFFLES_PLACE_SECTORS: readonly ZoneSector[] = [
   { id: 'robinson-road', name: 'Robinson colonnade', cover: 'open', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: 40, maxX: 170, minZ: 170, maxZ: 263 },
     anchors: [{ x: 100, z: 222 }, { x: 162, z: 178 }, { x: 162, z: 254 }, { x: 48, z: 178 }, { x: 48, z: 254 }] },
-  { id: 'collyer-quay', name: 'Collyer boulevard', cover: 'open', lootWeight: 1.5, tierBias: -1, botWeight: 1,
+  { id: 'collyer-quay', name: 'Collyer boulevard', cover: 'broken', lootWeight: 1.5, tierBias: -1, botWeight: 1,
     bounds: { minX: 190, maxX: 288, minZ: -40, maxZ: 80 },
-    anchors: [{ x: 247, z: 16 }, { x: 198, z: 62 }, { x: 280, z: 72 }, { x: 280, z: -32 }, { x: 198, z: 2 }] },
+    anchors: [{ x: 250, z: 16 }, { x: 198, z: 66 }, { x: 272, z: 34 }, { x: 246, z: -30 }, { x: 198, z: 6 }] },
 ];
 
 /**

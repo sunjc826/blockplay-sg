@@ -11,7 +11,7 @@ type BoundaryStyle = 'city' | 'estate' | 'heritage' | 'forest' | 'industrial';
 interface BoundaryProfile { style: BoundaryStyle; open?: readonly BoundarySide[]; coast?: Partial<Record<BoundarySide, readonly [number, number]>> }
 /** Authored scenery policy, not a claim about the real district's geographical border. */
 export const BOUNDARY_PROFILES: Record<RegionId, BoundaryProfile> = {
-  'marina-bay': { style: 'city' }, 'raffles-place': { style: 'city', open: ['north'] },
+  'marina-bay': { style: 'city' }, 'raffles-place': { style: 'city', open: ['north', 'east'] },
   queenstown: { style: 'estate' }, chinatown: { style: 'heritage' }, 'kampong-glam': { style: 'heritage' },
   'jurong-lake': { style: 'forest' }, changi: { style: 'industrial' }, 'upper-thomson': { style: 'forest' },
   punggol: { style: 'estate', coast: { south: [185, 255] } },

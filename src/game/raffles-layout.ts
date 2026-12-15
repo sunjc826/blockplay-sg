@@ -5,15 +5,15 @@
  * only. Points are world metres, [x, z], north is -z. */
 import { smoothPlanLine, type PlanPoint } from './level-plan';
 
-/** The shore, west to east: the river's south bank. Past the district's edge at both ends. Built in stages: the bay
- * down the east side joins this line when the bay side is built. */
-const SHORE_POINTS: PlanPoint[] = [[-330, -112], [-290, -112], [-235, -99], [-170, -88], [-110, -92], [-50, -104], [20, -110], [100, -112], [165, -110], [230, -109], [330, -109]];
+/** The shore: the river's south bank from the west, round the Fullerton point, and down the bay's west side. Past
+ * the district's edge at both ends. Land is always on the right hand of someone walking it in this order. */
+const SHORE_POINTS: PlanPoint[] = [[-330, -112], [-290, -112], [-235, -99], [-170, -88], [-110, -92], [-50, -104], [20, -110], [100, -112], [165, -110], [216, -98], [248, -62], [258, 10], [256, 90], [266, 132], [290, 152], [330, 160]];
 export const RAFFLES_SHORE: readonly PlanPoint[] = smoothPlanLine(SHORE_POINTS, false, 6);
 /** How far the ground and the water are drawn past the playable bounds. */
 export const RAFFLES_EXTENT = { minX: -330, maxX: 330, minZ: -190, maxZ: 290 };
-/** Dry land as one outline: the shore, closed round the south. */
+/** Dry land as one outline: the shore, closed round the south and west. */
 export const RAFFLES_LAND: readonly PlanPoint[] = [...RAFFLES_SHORE, [RAFFLES_EXTENT.maxX, RAFFLES_EXTENT.maxZ], [RAFFLES_EXTENT.minX, RAFFLES_EXTENT.maxZ]];
-/** The water as one outline: the shore, closed round the north. */
+/** The water as one outline: the shore, closed round the north and east. */
 export const RAFFLES_WATER: readonly PlanPoint[] = [...RAFFLES_SHORE, [RAFFLES_EXTENT.maxX, RAFFLES_EXTENT.minZ], [RAFFLES_EXTENT.minX, RAFFLES_EXTENT.minZ]];
 
 const inside = (outline: readonly PlanPoint[], x: number, z: number) => {
@@ -85,7 +85,7 @@ export const FIVE_FOOT_WAY = 2.6;
  * behind the quay's row; the lanes between the row's blocks bend, so the river shows only from the quay. */
 export interface RafflesWalk { id: string; name?: string; width: number; path: readonly PlanPoint[] }
 export const RAFFLES_WALKS: readonly RafflesWalk[] = [
-  { id: 'boat-quay', name: 'Boat Quay', width: 6, path: [[-286, -104], [-235, -91], [-170, -80], [-112, -84], [-52, -96], [18, -102], [76, -104], [146, -102], [230, -101], [288, -101]] },
+  { id: 'boat-quay', name: 'Boat Quay', width: 6, path: [[-286, -104], [-235, -91], [-170, -80], [-112, -84], [-52, -96], [18, -102], [76, -104], [146, -102], [166, -106], [207, -97.5], [222, -84], [228, -64]] },
   { id: 'circular-road', name: 'Circular Road', width: 6, path: [[-284, -74], [-240, -66], [-200, -58], [-166, -55], [-156, -40], [-158, -8], [-164, 26]] },
   { id: 'quay-lane-1', width: 4, path: [[-236, -92], [-232, -80], [-238, -67]] },
   { id: 'quay-lane-2', width: 4, path: [[-201, -85], [-204, -72], [-199, -60]] },
@@ -96,3 +96,29 @@ export const RAFFLES_WALKS: readonly RafflesWalk[] = [
 /** The river landing: a timber stage out over the water where the quay meets the square's north side. The plan draws
  * steps down to the river; the district's ground is one level, so it is a landing at quay height. */
 export const RAFFLES_LANDING = { x: -28, z: -110.5, width: 26, depth: 9 };
+
+/** Clifford Pier: a roofed hall on a deck out over the bay, and a boardwalk from its south side back to the quay,
+ * so the pier has a second way off it. */
+export const RAFFLES_PIER = { minX: 250, maxX: 284, minZ: 24, maxZ: 44, eaves: 6.5, ridge: 10 };
+export const RAFFLES_BOARDWALK = { minX: 254, maxX: 266, minZ: 44, maxZ: 58 };
+/** Every place the ground goes out over the water. The shore's rail is left open where one of these meets it, the
+ * water under them can be walked over, and their own edges are railed where they face open water. */
+export interface RafflesDeck { id: string; minX: number; maxX: number; minZ: number; maxZ: number }
+export const RAFFLES_DECKS: readonly RafflesDeck[] = [
+  { id: 'landing', minX: RAFFLES_LANDING.x - RAFFLES_LANDING.width / 2, maxX: RAFFLES_LANDING.x + RAFFLES_LANDING.width / 2, minZ: RAFFLES_LANDING.z - RAFFLES_LANDING.depth / 2, maxZ: RAFFLES_LANDING.z + RAFFLES_LANDING.depth / 2 + 1.5 },
+  { id: 'pier', ...RAFFLES_PIER }, { id: 'boardwalk', ...RAFFLES_BOARDWALK },
+];
+export const onRafflesDeck = (x: number, z: number, margin = 0) => RAFFLES_DECKS.some(deck => x > deck.minX - margin && x < deck.maxX + margin && z > deck.minZ - margin && z < deck.maxZ + margin);
+
+/** Streets laid as bent ribbons, as the plan draws them. The straight streets of the old grid are not in this list. */
+export interface RafflesRoad { id: string; name: string; width: number; path: readonly PlanPoint[] }
+export const RAFFLES_ROADS: readonly RafflesRoad[] = [
+  { id: 'raffles-quay', name: 'Raffles Quay', width: 11, path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110], [250, 170], [254, 229]] },
+  { id: 'fullerton-road', name: 'Fullerton Road', width: 10, path: [[170, -57], [200, -56], [230, -58]] },
+];
+export const rafflesRoadLine = (road: RafflesRoad, steps = 6) => smoothPlanLine(road.path, false, steps);
+
+/** Fullerton: one stone block on the point where the river meets the bay. Its ground floor is set back on every
+ * side behind a row of columns, so there is a covered walk all the way round it. Framed like a shophouse row: a
+ * middle, a length, a depth and a turn. */
+export const RAFFLES_FULLERTON = { x: 184, z: -83.5, long: 42, deep: 30, turn: 10, height: 28, colonnade: 4, storey: 7 };

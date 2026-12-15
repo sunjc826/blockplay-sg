@@ -38,7 +38,7 @@ export const RAFFLES_STAMPS = [
   { name: 'Cross Street arcade', x: -242, z: 85 },
   { name: 'Telok market garden', x: -112, z: 214 },
   { name: 'Robinson colonnade', x: 100, z: 222 },
-  { name: 'Collyer boulevard', x: 247, z: 16 },
+  { name: 'Collyer boulevard', x: 250, z: 16 },
 ];
 
 // Chinatown and the districts below are authored from general knowledge of the
