@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown and Yishun. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Yishun and Little India. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -48,7 +48,10 @@ No new reference imagery or audio was generated for this expansion.
 | Yishun / Bus interchange | The interchange's hall with buses standing in their bays and a railed concourse between them; the station yard under the viaduct with its stair hall, lift block, taxi stand and kiosk; Avenue 2 beyond. A rain tree at the avenue's corner comes down across it. No match-only cover. | Station yard → Bus bays → Avenue 2 |
 | Yishun / Northpoint night market | Northpoint's forecourt with a night market on it: two rows of stalls facing each other across a lane, the mall's terrace overhead with a stair at each end, kiosks, the event stage and the seats. The food tent comes down. No match-only cover. | Night market → Under the terrace → Forecourt seats |
 | Yishun / Town centre | The large arena: eight a side from Northpoint's forecourt to the bus interchange, with the night market at one end, the interchange at the other and Avenue 2 and the station yard between. The tent and the tree both come down ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Avenue 2 → Night market → Station yard |
-| Little India / Campbell crossing | Cross the colourful arcade frontage or weave through the quieter side passages. | Campbell crossing → West arcade → East walk |
+| Little India / Campbell Lane and the arcade | Redrawn for the Serangoon plan: three ways across between Serangoon Road and Clive Street, which are Campbell Lane with its flower stalls, the arcade's roofed passage with stalls and two kiosks, and Hastings Road, joined by the cross passage through the arcade. The substation in the passage fails. No match-only cover. Little India has four arenas ([LITTLE-INDIA.md](LITTLE-INDIA.md#arenas)). | Arcade crossing → Campbell Lane → Hastings Road |
+| Little India / Temple court | The walled temple court with a door in every side, the hall on pillars and the shrine inside it, the forecourt on Serangoon Road and the lane behind. The garland sellers' shelter comes down. No match-only cover. | Temple hall → Temple forecourt → Back lane |
+| Little India / Tekka Centre | Down the market hall from Buffalo Road to the apron under the gallery, round two food islands, with the garland stalls on one flank. The taxi shelter on the apron comes down. No match-only cover. | Market aisle → Buffalo Road end → Gallery end |
+| Little India / Serangoon Road | The large arena: eight a side from Tekka Centre across Serangoon Road to the arcade and Campbell Lane. The lights go and the taxi shelter comes down ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Serangoon Road → Market aisle → Arcade crossing |
 | Katong / Pavilion court | The pavilion frontage anchors a courtyard fight with veranda and street-side rotations. | Pavilion court → West arrival → East veranda |
 | Pulau Ubin / Village lanes | Village houses create four corner pockets around the crossing, with long flanks outside the porches. | Village crossing → Jetty approach → Forest approach |
 

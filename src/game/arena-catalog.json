@@ -189,6 +189,21 @@
     "region": "little-india",
     "hardpoint": true
   },
+  "little-india-temple": {
+    "name": "Little India \u00b7 Temple court",
+    "region": "little-india",
+    "hardpoint": true
+  },
+  "little-india-tekka": {
+    "name": "Little India \u00b7 Tekka Centre",
+    "region": "little-india",
+    "hardpoint": true
+  },
+  "little-india-serangoon": {
+    "name": "Little India \u00b7 Serangoon Road",
+    "region": "little-india",
+    "hardpoint": true
+  },
   "katong-court": {
     "name": "Katong \u00b7 Pavilion court",
     "region": "katong-joo-chiat",

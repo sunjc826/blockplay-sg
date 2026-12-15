@@ -464,6 +464,48 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4},{"x":-50,"z":57,"y":0,"id":"campbell-lane","name":"Campbell Lane","radius":4},{"x":-60,"z":132,"y":0,"id":"hastings-road","name":"Hastings Road","radius":4}],
   },
   {
+    // The temple (docs/LITTLE-INDIA.md): teams start north and south of the walled court, each with a door of its own, and
+    // the three rings lie on the line between the gate and the back door, the same distance from both.
+    id:"little-india-temple",
+    region:"little-india",
+    name:"Little India · Temple court",
+    description:"A walled temple court with a door in every side: the hall on pillars inside, the forecourt on Serangoon Road and the lane behind.",
+    bounds:{"minX":-112,"maxX":12.2,"minZ":-170.2,"maxZ":-78.2},
+    spawns:{"alpha":[{"x":-88,"z":-160},{"x":-78,"z":-160},{"x":-68,"z":-160},{"x":-58,"z":-160},{"x":-48,"z":-160},{"x":-38,"z":-160}],"bravo":[{"x":-88,"z":-82},{"x":-78,"z":-82},{"x":-68,"z":-82},{"x":-58,"z":-82},{"x":-48,"z":-82},{"x":-38,"z":-82}]},
+    patrols:[{"x":-52,"z":-124},{"x":-21,"z":-124},{"x":-104,"z":-124},{"x":-68,"z":-157},{"x":-68,"z":-91},{"x":-100,"z":-124},{"x":-30,"z":-124},{"x":-45,"z":-142},{"x":-45,"z":-106},{"x":-14,"z":-136},{"x":-12,"z":-112},{"x":-102,"z":-150},{"x":-103,"z":-102},{"x":-80,"z":-144},{"x":-80,"z":-104}],
+    cover:[],
+    sites:[{"x":-52,"z":-124,"y":0,"id":"temple-hall","name":"Temple hall","radius":4},{"x":-21,"z":-124,"y":0,"id":"temple-forecourt","name":"Temple forecourt","radius":4},{"x":-104,"z":-124,"y":0,"id":"back-lane","name":"Back lane","radius":4}],
+  },
+  {
+    // Tekka Centre (docs/LITTLE-INDIA.md): one team starts on Buffalo Road, the other on the south apron, and the rings
+    // lie down the hall's aisle. The middle one stands between the two food islands, the same distance from both.
+    id:"little-india-tekka",
+    region:"little-india",
+    name:"Little India · Tekka Centre",
+    description:"Down the market hall from Buffalo Road to the apron under the gallery, round two food islands, with the garland stalls on one flank.",
+    bounds:{"minX":-220,"maxX":-119.8,"minZ":38.2,"maxZ":158},
+    spawns:{"alpha":[{"x":-202,"z":42},{"x":-192,"z":42},{"x":-176,"z":42},{"x":-164,"z":42},{"x":-146,"z":42},{"x":-138,"z":42}],"bravo":[{"x":-202,"z":154.5},{"x":-192,"z":154.5},{"x":-176,"z":154.5},{"x":-164,"z":154.5},{"x":-146,"z":154.5},{"x":-138,"z":154.5}]},
+    patrols:[{"x":-170,"z":96},{"x":-170,"z":70},{"x":-170,"z":126},{"x":-200,"z":96},{"x":-140,"z":96},{"x":-182,"z":84},{"x":-158,"z":108},{"x":-200,"z":60},{"x":-140,"z":60},{"x":-200,"z":132},{"x":-140,"z":132},{"x":-127,"z":96},{"x":-212,"z":96},{"x":-170,"z":141},{"x":-170,"z":50}],
+    cover:[],
+    sites:[{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-170,"z":70,"y":0,"id":"north-hall","name":"Buffalo Road end","radius":4},{"x":-170,"z":126,"y":0,"id":"south-hall","name":"Gallery end","radius":4}],
+  },
+  {
+    // The large Little India arena (docs/LARGE-MATCHES.md): Tekka Centre and the arcade, with Serangoon Road between
+    // them. Both of those arenas' events run here: the lights first, then the taxi shelter. One team starts along its
+    // north side, on Buffalo Road and Campbell Lane, the other along its south, on the apron and Hastings Road: with
+    // the teams at its two ends, bots from Tekka's side had not scored after two minutes and several never fired.
+    id:"little-india-serangoon",
+    region:"little-india",
+    name:"Little India · Serangoon Road",
+    size:"large",
+    description:"Eight a side across Tekka Centre, Serangoon Road and the arcade, from Buffalo Road and Campbell Lane on one side to Hastings Road and the apron on the other.",
+    bounds:{"minX":-220,"maxX":12,"minZ":40.2,"maxZ":150.2},
+    spawns:{"alpha":[{"x":-200,"z":44},{"x":-176,"z":44},{"x":-150,"z":44},{"x":-126,"z":46},{"x":-84,"z":54.5},{"x":-62,"z":50},{"x":-40,"z":54},{"x":-12,"z":57}],"bravo":[{"x":-200,"z":142},{"x":-176,"z":142},{"x":-150,"z":142},{"x":-126,"z":138},{"x":-90,"z":132},{"x":-62,"z":132},{"x":-40,"z":130},{"x":-16,"z":126}]},
+    patrols:[{"x":-112,"z":96},{"x":-170,"z":96},{"x":-53,"z":94},{"x":-50,"z":57},{"x":-60,"z":132},{"x":-173,"z":47},{"x":-200,"z":96},{"x":-140,"z":96},{"x":-170,"z":70},{"x":-170,"z":122},{"x":-127,"z":96},{"x":-92,"z":94},{"x":-14,"z":94},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-108,"z":60},{"x":-112,"z":128},{"x":-53,"z":76},{"x":-53,"z":112}],
+    cover:[],
+    sites:[{"x":-112,"z":96,"y":0,"id":"serangoon-road","name":"Serangoon Road","radius":4},{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4}],
+  },
+  {
     id:"katong-court",
     region:"katong-joo-chiat",
     name:"Katong · Pavilion court",

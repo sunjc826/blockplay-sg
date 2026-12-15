@@ -80,11 +80,13 @@ the arena's own layout gives them something to change, not existing scenery.
 | Yishun | The awning at the shop row's corner of the hawker square comes down (Chong Pang market) | `give-way` | `stageCanopy` | (-149, -104), 12 × 6 m |
 | Yishun | The night market's food tent comes down (Northpoint night market, and the large arena) | `give-way` | `stageCanopy` | (-70, -63), 14 × 6 m |
 | Yishun | Rain tree at the corner of Avenue 2 falls west across it (Bus interchange, and the large arena) | `give-way` | `stageTree` | (1.5, -57.5), 13 m |
+| Little India | The garland sellers' shelter in the temple's forecourt comes down (Temple court) | `give-way` | `stageCanopy` | (-22, -106), 6 × 10 m |
+| Little India | The taxi shelter on Tekka's south apron comes down (Tekka Centre, and the large arena) | `give-way` | `stageCanopy` | (-150, 150), 12 × 6 m |
 | Kampong Glam | Court awning comes down | `give-way` | `stageCanopy` | (120, 122) |
 | Changi | Arrival garden canopy comes down | `give-way` | `stageCanopy` | (-215, -2) |
 | Tampines | Shutters close the west ground concourse | `lockdown` | `stageShutters` | x 6 to 24.5 at z -35 |
 | Geylang | Substation fails, lights out | `substation` | `stageSubstation` | (0, -77) |
-| Little India | Substation fails, lights out | `substation` | `stageSubstation` | (-70, 73) |
+| Little India | Substation in the arcade's passage fails, lights out (Campbell Lane and the arcade, and the large arena) | `substation` | `stageSubstation` | (-25, 85.3) |
 | Yishun | Substation fails, lights out | `substation` | `stageSubstation` | (0, 24) |
 
 - **Tree.** A fallen trunk is 1.05 m high: a player vaults it, a bot goes round.
@@ -774,7 +776,7 @@ Features come from the scene notes; exact placement on each map is still open.
 | Raffles Place | Scaffold fall: hoarding comes down in the square | `canopy-fall` | The central spine is blocked; the arcades are the way round |
 | Kampong Glam | Awning fall: street awnings come down in a squall | `canopy-fall` | Lane cover changes; nothing heritage is touched |
 | Geylang | **Substation blackout** | `substation` | The lorongs go dark for the rest of the match |
-| Little India | Substation blackout | `substation` | The arcade stays lit by shopfronts; side passages go black |
+| Little India | Substation blackout | `substation` | The arcade's passage stays lit by its shop windows; Campbell Lane and Hastings Road go black |
 | Yishun | Substation blackout | `substation` | The courts go dark; the retail wings stay lit |
 | Toa Payoh | Water main burst | `flash-flood` | The courtyard floods ankle-deep and a spray screens the centre |
 | Katong | Water main burst in the street | `flash-flood` | The street-side rotation slows; the veranda route gains value |

@@ -2,27 +2,28 @@
 
 These are the twenty-first and twenty-second playable districts, following
 Yishun. Both are authored, compressed heritage neighbourhoods with researched
-landmark selection and schematic geometry. No new paid imagery, model, sound or
+landmark selection and schematic geometry; Little India's layout was redrawn in
+December 2026 from general knowledge of its streets. No new paid imagery, model, sound or
 voice requests were made. Their empty `referenceFeatures` lists make no claim
 of accepted photographic evidence. Neither has a reviewed learning catalog.
 
 ## Little India
 
-The scene combines a Tekka-inspired market with an open central aisle and a
-public gallery at 4.8 m reached by two stairs; a colourful villa inspired by the
-House of Tan Teng Niah; a Campbell Lane pedestrian apron facing a faceted
-Indian Heritage Centre-inspired building; a tiered, painted temple gateway and
-forecourt; and low retail terraces with flower and textile details. Gateway
-ornament is abstract, not a reproduction of specific religious figures.
+Little India was rebuilt in December 2026 from a level plan; [LITTLE-INDIA.md](LITTLE-INDIA.md) describes it as it
+stands and lists where the build departs from the drawing. Serangoon Road now bends through it on the slant, with
+rows of shophouses and their five-foot ways down every street. Tekka Centre is where it was: the market with an open
+central aisle and a public gallery at 4.8 m reached by two stairs. The painted villa inspired by the House of Tan
+Teng Niah is on Kerbau Road; the temple is a walled court with a tiered, painted gate tower on Serangoon Road; Campbell
+Lane is a walking street of flower stalls ending at a faceted Indian Heritage Centre-inspired building; and the
+arcade, a mosque on Dunlop Street, a church by a green, a field at Farrer Park and Mustafa are new. Gateway ornament
+is abstract, not a reproduction of specific religious figures.
 
-The main road, pedestrian lane, closed building rooms and continuous sheltered
-arcades have separate geometry and collision. Eleven stamps connect the stops.
-Nine sectors distinguish the market, villa, lane, forecourt, shops and green.
-A market vendor sells the existing curry-puff item; a local guide points out
-paths. This is medium-risk game territory with normal medium heat, four mixed
-patrol bots in its preset, tier 2 loot and nine tactical supplies. The shared
-battlefield roster remains authoritative. Routes lead to Kampong Glam and
-Orchard Road, with independently authored return arrivals.
+Roads, walking streets, closed building rooms and sheltered five-foot ways have separate geometry and collision.
+Thirteen stamps connect the stops. Twelve sectors distinguish the market, the roads, the villa, the lane, the temple,
+the arcade, the field, the green and Mustafa. A market vendor sells the existing curry-puff item; a local guide points
+out paths. This is medium-risk game territory with normal medium heat, four mixed patrol bots in its preset, tier 2
+loot and nine tactical supplies. The shared battlefield roster remains authoritative. Routes lead to Kampong Glam,
+from the east end of Sungei Road, and to Orchard Road, from its west end, with independently authored return arrivals.
 
 ## Katong / Joo Chiat
 
@@ -70,8 +71,9 @@ The shared district tests exercise car-width road, spawn, stamp, anchor and
 checkpoint reachability; target sightlines; vehicle departure/exit clearance;
 capture-site placement; measured cover; upper-floor walking support; supply
 placement; geometry batching and disposal. Cover bands are measured from the
-actual scene: the Tekka market, temple forecourt and Katong five-foot-way sector
-are broken cover; the other new sectors measure open.
+actual scene. In Little India, since its rebuild, Buffalo Road, Race Course Road, the field and the green are broken
+cover and the other eight sectors dense; in Katong the five-foot-way sector is broken cover and the others
+measure open.
 
 Real-browser checks and render reviews are recorded locally under
 `.cache/heritage-districts/` and `.cache/verticality-review/`. The browser smokes

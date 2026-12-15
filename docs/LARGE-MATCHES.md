@@ -89,6 +89,21 @@ hand. In six bots' Hardpoint matches the east won four and the west two;
 each team holds the ring at its own end and the one on Avenue 2, an open road,
 stands empty most of its minute.
 
+**Little India · Serangoon Road** (`little-india-serangoon`, 2026-12-16): Tekka
+Centre and the Little India Arcade with Serangoon Road between them, x -220 to
+12, z 40 to 150. The Tekka Centre arena is its west end and the Campbell Lane
+and arcade arena its east. Unlike the others, the teams start along its two
+long sides, one on Buffalo Road and Campbell Lane and the other on the apron
+and Hastings Road: with a team at each end, the bots from Tekka's side had not
+scored after two minutes and several had not fired. Both of the small arenas'
+events run here: the substation in the arcade's passage fails at 40% of the
+match and the taxi shelter on Tekka's apron comes down at 60%. Bots have
+played it in tests; nobody has by hand. In twelve bots' Hardpoint matches, six
+with the starts swapped, the teams won three each both ways. The ring on
+Serangoon Road, between two lorries backed across it, is held about a quarter
+of its two minutes; the rings in Tekka's aisle and at the arcade's crossing
+are held well over half.
+
 Known and unsettled:
 
 - **The two ends are not alike.** The cannonball floods the end one team starts

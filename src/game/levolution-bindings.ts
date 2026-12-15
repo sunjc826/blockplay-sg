@@ -21,7 +21,7 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     id: `${arena}-tree`, arena, archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .5 }] })),
   // Shelters and awnings: the overhead cover goes and what is left is low cover.
-  ...([['smith-street', 'street-canopy', 'Street canopy'], ['woodlands-park', 'lawn-shelter', 'Lawn shelter'], ['kampong-courts', 'court-awning', 'Court awning'], ['changi-arrival', 'arrival-canopy', 'Arrival canopy'], ['yishun-chong-pang', 'hawker-awning', 'Hawker awning'], ['yishun-northpoint', 'market-tent', 'Food tent']] as const).map(([arena, part, name]): LevolutionBinding => ({
+  ...([['smith-street', 'street-canopy', 'Street canopy'], ['woodlands-park', 'lawn-shelter', 'Lawn shelter'], ['kampong-courts', 'court-awning', 'Court awning'], ['changi-arrival', 'arrival-canopy', 'Arrival canopy'], ['yishun-chong-pang', 'hawker-awning', 'Hawker awning'], ['yishun-northpoint', 'market-tent', 'Food tent'], ['little-india-temple', 'garland-shelter', 'Garland shelter'], ['little-india-tekka', 'tekka-shelter', 'Taxi shelter']] as const).map(([arena, part, name]): LevolutionBinding => ({
     id: `${arena}-canopy`, arena, archetype: 'give-way', name, banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .55 }] })),
   { id: 'tampines-hub-lockdown', arena: 'tampines-hub', archetype: 'lockdown', name: 'West concourse', parts: { gate: 'west-concourse-shutters' }, triggers: [{ kind: 'clock', at: .5 }] },
@@ -52,4 +52,8 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     parts: { piece: 'market-tent' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
   { id: 'yishun-town-tree', arena: 'yishun-town', archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
     parts: { piece: 'avenue-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
+  // The large Little India arena holds both of its two small arenas' events: the arcade's substation first, then Tekka's taxi shelter.
+  { id: 'little-india-serangoon-blackout', arena: 'little-india-serangoon', archetype: 'substation', name: 'Substation', parts: { kiosk: 'substation' }, triggers: [{ kind: 'blast', role: 'kiosk', health: 150 }, { kind: 'clock', at: .4 }] },
+  { id: 'little-india-serangoon-canopy', arena: 'little-india-serangoon', archetype: 'give-way', name: 'Taxi shelter', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
+    parts: { piece: 'tekka-shelter' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
 ];

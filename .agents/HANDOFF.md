@@ -20682,3 +20682,63 @@ Looked at in headless Chrome on a software renderer through `scripts/fixtures/di
 above and from both starts, the pavilion from its corner, the night market from above and down its lane, the station
 yard from Avenue 2, the interchange from above, the market from the square. Not played, not seen at night, frame cost
 not measured; the delivery yard was only seen from above. Thread `yishun-arenas-1` is on the board.
+
+## 2026-12-16: Little India rebuilt from the `serangoon` plan, with four arenas
+
+The owner told the session that hands out districts that Little India could be built end to end without a verdict
+("Carry on with Little India"), and that the old arena's ground could be overwritten. Plan `serangoon`
+(`src/plans/little-india-serangoon.ts`) was drawn at the sketch and the ground plan, both threads were posted, and
+the build followed the same day. The ground is copied into `src/game/little-india-layout.ts` (streets, areas, the
+forty-seven rows as `LITTLE_INDIA_ROWS`, the landmarks' rectangles, `LITTLE_INDIA_MAP_ROADS`) and
+`little-india-scene.ts` builds from it. Serangoon Road bends on the slant from the south-west to the north-east; Tekka,
+Buffalo Road, Kerbau Road and the villa, the temple and Race Course Road are west of it and the arcade, Campbell Lane,
+the heritage centre, Dunlop Street, Kampong Kapor and Mustafa east of it. `docs/LITTLE-INDIA.md` has the stages, the
+departures and the arenas.
+Kept as it stood: Tekka Centre and its gallery. Moved: the villa (to Kerbau Road), the temple (turned to face
+Serangoon Road, now a walled court), the heritage centre, Campbell Lane and the arcade (east of the road). New:
+Mustafa, a mosque on Dunlop Street, Kampong Kapor church, Farrer Park field, three arches over Serangoon Road. Moved
+with the ground: the spawn, the stamps (thirteen now), the sectors (twelve), the encounter spawns, the practice range
+(on Kampong Kapor green, shooting north), the street-prop strips, both checkpoints (the two ends of Sungei Road),
+the map decor, Little India's row of `cast-map-index.json` and the location card's description.
+Arenas, in `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `little-india-lanes` kept
+its id and is redrawn (Campbell Lane, the arcade's passage and Hastings Road), `little-india-temple` (4 v 4),
+`little-india-tekka` (4 v 4) and `little-india-serangoon` (8 v 8, `size: 'large'`: Tekka and the arcade with the road
+between). None has match-only cover. Events: the substation, now in the arcade's passage, for the lanes;
+`garland-shelter` for the temple; `tekka-shelter` for Tekka; the substation at 40% then the shelter at 60% for the
+large one.
+Worth knowing before touching it again:
+- The rows were laid by a scratch script, not by hand: it walked each street, kept every stretch of frontage clear of
+  the other streets, the landmarks' lots and the rows already placed, then grew a rear block behind each stretch as
+  deep as the ground allowed. The result is frozen as literals in the layout and the plan. Moving a street means
+  editing the rows near it by hand.
+- A row's front faces the right of travel along its points. `terrace()` takes any `LittleIndiaRow`, so the arcade's
+  four quarters are rows too.
+- Where a row bends, the last house of one stretch runs into the first of the next. Every house the same height meant
+  two tops of different paint in one plane, and `surface-ownership` cut about sixty houses and rear blocks into draws
+  of their own. House heights step 14 cm and rear blocks 12 cm for that. A gap behind a bend is closed with a turned
+  box in the party walls' paint, not an extruded wedge, which is a mesh of its own.
+- Paving is merged by material and marked `userData.groundPaving`, as in Yishun, and sits just above zero. Without
+  the mark the merged pieces' bounding boxes stop grass across the whole district; Chinatown is built that way and
+  has no tufts on its lawns.
+- `regions.test.ts` drives each displayed road at its centre or four or six metres either side, so one thing may stand
+  across half a road if the other half is clear. The two lorries on Serangoon Road and the two stalls across Campbell
+  Lane rely on that.
+- Bots' Bravo team wins most Hardpoint matches on the three small arenas whichever end it starts from (numbers in
+  `docs/LITTLE-INDIA.md`), as on two of Yishun's. Swapping the starts did not move it, so it is not the ground. The
+  large arena split three each both ways.
+- `team-deathmatch.test.ts` wants both teams to have a kill, and every bot to have fired, inside two minutes from the
+  starts as written. The temple's starts moved four metres in for that. The large arena was first drawn with a team
+  at each end, 200 m apart: the team from Tekka's side had no kill and up to six bots had not fired. Its teams start
+  along the two long sides now, which no other large arena does.
+- Tekka was first drawn east to west, with all three rings the same distance from both teams. The rings stood empty
+  most of their two minutes: the teams met in the middle of an open hall and traded shots. It runs north to south now,
+  with the middle ring between two food islands and each team nearer one of the others.
+- The scratch harness for bots' matches is a test file in `src/game` while in use (vitest will not load one from
+  outside the repository) and is deleted again. It mutates an arena's starts before building the world.
+The district is at 181 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off:
+from above; Serangoon Road from the south and from the middle; Campbell Lane; inside the arcade; the temple's gate
+and court; Mustafa; inside Tekka; Buffalo Road, Kerbau Road, Dunlop Street, a back lane, the field, the green and
+Sungei Road. Not played, not seen at night, frame cost not measured. Threads on the board:
+`little-india-serangoon-1-sketch`, `little-india-serangoon-2-ground`, `little-india-serangoon-3-built`,
+`little-india-arenas-1`.

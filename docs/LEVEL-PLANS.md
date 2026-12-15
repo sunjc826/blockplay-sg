@@ -279,6 +279,30 @@ that follows a street's curve. Threads, all posted to the board on 2026-12-14:
 `orchard-bends-1-sketch`, `orchard-bends-2-ground`, `orchard-bends-3-massing`.
 Open `/debug?review=orchard&show=plan&plan=bends&level=ground`.
 
+**Little India: Serangoon Road on the slant, with lanes off both sides**
+(`src/plans/little-india-serangoon.ts`, drawn 2026-12-16, **built the same
+day**: the ground is copied into `src/game/little-india-layout.ts`, and what the
+build does differently is in [LITTLE-INDIA.md](LITTLE-INDIA.md)). Little India
+before the build was a grid of straight roads in a ring road, one building in
+the middle of each lawn, and its places on the wrong sides of each other: the
+heritage centre and Campbell Lane stood beside the villa on Tekka's side, and
+the arcade far to the east. The plan runs Serangoon Road bending from the
+south-west corner to the north-east, as the real road does. Tekka Centre,
+Buffalo Road, Kerbau Road with the villa, the temple and Race Course Road are
+west of it, with Farrer Park field in the north-west corner. The arcade,
+Campbell Lane, the heritage centre, Dunlop Street with a mosque, Kampong Kapor
+church and green, Rowell Road and Mustafa are east of it. Tekka is the only
+block marked `keep`. Every street has a row of shophouses down each side; the
+rows were set out by walking each street and keeping whatever frontage was
+clear of the other streets and the landmarks, and each stretch has a plain rear
+block where the ground behind it was free. Drawn at the sketch and the ground
+plan together, from general knowledge with no reference image captured. The
+owner said on 2026-12-16 that the build could go ahead without a verdict, so
+both threads were posted and the build followed at once. Threads:
+`little-india-serangoon-1-sketch`, `little-india-serangoon-2-ground`,
+`little-india-serangoon-3-built` and `little-india-arenas-1`. Open
+`/debug?review=little-india&show=plan&plan=serangoon&level=ground`.
+
 **Chinatown: lanes between two big roads, and a hill on the east**
 (`src/plans/chinatown-lanes.ts`, drawn 2026-12-14). Chinatown before this plan was a
 grid of equal blocks inside a ring road: shophouses only down the middle
