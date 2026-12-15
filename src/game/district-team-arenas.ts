@@ -166,6 +166,62 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-79.5,"z":-44,"y":3.6,"id":"estate-void-deck","name":"Estate void deck","radius":4},{"x":15,"z":-58,"y":2.8,"id":"community-garden","name":"Community garden","radius":4},{"x":85,"z":-53,"y":2.4,"id":"ball-court","name":"Ball court","radius":4}],
   },
   {
+    // Chinatown Complex and the streets round it (chinatown-scene.ts): the market hall, open on every side, with its
+    // dining floor in a ring overhead and stairs up from the middle; Trengganu Street's stalls on the east, the
+    // covered walk along New Bridge Road on the west, Mosque Street and the station entrance on the north and Temple
+    // Street's stalls on the south. One team starts on New Bridge Road, the other on Trengganu Street, the hall
+    // between them. The market's shutters come down along Temple Street at half time, so the south ring can only be
+    // reached round the sides. Its cover is the place: stall counters, tables, columns, the dining floor's rails, the
+    // stairs and the stalls outside. No match-only slabs. The rings stand a little west of the hall's middle, clear of
+    // the west stair's foot. In bots' Hardpoint matches Bravo won most whichever side it started on, so that lean is
+    // not the starts'.
+    id:"chinatown-complex",
+    region:"chinatown",
+    name:"Chinatown · Complex market",
+    description:"A market hall with its dining floor overhead, stalls down Trengganu Street and along Temple Street, the station on Mosque Street. Hold the floor under the dining ring, or go round before the shutters come down.",
+    bounds:{"minX":-173,"maxX":-57,"minZ":-64,"maxZ":42},
+    spawns:{"alpha":[{"x":-168,"z":-52},{"x":-168,"z":-36},{"x":-168,"z":-14},{"x":-168,"z":-6},{"x":-168,"z":8},{"x":-168,"z":20}],"bravo":[{"x":-69,"z":-52},{"x":-69,"z":-38},{"x":-69,"z":-26},{"x":-69,"z":-16},{"x":-69,"z":0},{"x":-69,"z":16}]},
+    patrols:[{"x":-122,"z":-18},{"x":-122,"z":-54},{"x":-122,"z":26},{"x":-153,"z":-10},{"x":-87,"z":-10},{"x":-140,"z":-54},{"x":-100,"z":-54},{"x":-140,"z":29},{"x":-100,"z":29},{"x":-70,"z":-20},{"x":-167,"z":-30},{"x":-167,"z":12}],
+    cover:[],
+    sites:[{"x":-122,"z":-18,"y":0,"id":"market-hall","name":"Market hall","radius":4},{"x":-122,"z":-54,"y":0,"id":"mosque-street","name":"Mosque Street","radius":4},{"x":-122,"z":26,"y":0,"id":"temple-street","name":"Temple Street","radius":4}],
+  },
+  {
+    // Sri Mariamman and Pagoda Street's east end (chinatown-scene.ts): the temple's walled court, entered under the gate
+    // tower from South Bridge Road, by a side door from Pagoda Street or a back door from the back lane, with the shrine
+    // in the middle and a hall on pillars inside the gate; Pagoda Street between the temple and the mosque, with flower
+    // stalls down both walls; and Temple Street's stalls behind. One team starts in the back lane, the other on South
+    // Bridge Road. A rain tree at the mosque's corner comes down across Pagoda Street at half time. Its cover is the
+    // place: the court's walls and shrines, the pillars, the flagstaff and the stalls. No match-only slabs.
+    id:"chinatown-temple",
+    region:"chinatown",
+    name:"Chinatown · Sri Mariamman",
+    description:"A temple's walled court between Pagoda Street and Temple Street, with the gate tower on the big road. Go through the court, or round it by either street.",
+    bounds:{"minX":30,"maxX":142,"minZ":-31,"maxZ":40.2},
+    spawns:{"alpha":[{"x":40,"z":-24},{"x":40,"z":-14},{"x":40,"z":-4},{"x":40,"z":8},{"x":40,"z":20},{"x":40,"z":32}],"bravo":[{"x":137,"z":-26},{"x":137,"z":-18},{"x":137,"z":-8},{"x":137,"z":0},{"x":137,"z":26},{"x":137,"z":34}]},
+    patrols:[{"x":88,"z":-8},{"x":107,"z":12.5},{"x":64,"z":31},{"x":62,"z":12.5},{"x":83,"z":4},{"x":83,"z":21},{"x":124,"z":12.5},{"x":50,"z":-16},{"x":128,"z":-16},{"x":100,"z":31},{"x":130,"z":30},{"x":46,"z":12.5}],
+    cover:[],
+    sites:[{"x":88,"z":-8,"y":0,"id":"pagoda-street","name":"Pagoda Street","radius":4},{"x":107,"z":12.5,"y":0,"id":"temple-court","name":"Temple court","radius":4},{"x":64,"z":31,"y":0,"id":"temple-street","name":"Temple Street","radius":4}],
+  },
+  {
+    // The large Chinatown arena (docs/LARGE-MATCHES.md): from Pagoda Street to Sago Street, Trengganu Street to South
+    // Bridge Road, eight a side. Smith Street is its south-west quarter and Sri Mariamman its north-east; between them
+    // run Temple Street, the back lane and the east end of the food street, with its tables down the middle. One team
+    // starts on Trengganu Street, the other on South Bridge Road. Both of the arenas' events run here: the food
+    // street's roof comes down first, then the tree across Pagoda Street. The first ring stands on Temple Street a
+    // little west of the back lane: on the back lane itself, the team from South Bridge Road always got there first
+    // and won every bots' Hardpoint match; here six matches split three each.
+    id:"chinatown-lanes",
+    region:"chinatown",
+    name:"Chinatown · Pagoda to Sago",
+    size:"large",
+    description:"Eight a side through the old lanes: the food street and its shophouses at one end, the temple's court at the other, Temple Street and the back lane between.",
+    bounds:{"minX":-66,"maxX":142,"minZ":-31,"maxZ":122},
+    spawns:{"alpha":[{"x":-62,"z":-12},{"x":-62,"z":4},{"x":-62,"z":24},{"x":-62,"z":36},{"x":-61,"z":50},{"x":-61,"z":75},{"x":-61,"z":100},{"x":-61,"z":112}],"bravo":[{"x":139,"z":-24},{"x":139,"z":-12},{"x":139,"z":0},{"x":138,"z":26},{"x":138,"z":34},{"x":131,"z":72},{"x":130,"z":88},{"x":129,"z":110}]},
+    patrols:[{"x":22,"z":30},{"x":89,"z":-16},{"x":-20,"z":80},{"x":107,"z":12.5},{"x":64,"z":31},{"x":84,"z":80},{"x":-20,"z":-15},{"x":-30,"z":30},{"x":38,"z":80},{"x":38,"z":-16},{"x":62,"z":12.5},{"x":30,"z":116},{"x":90,"z":118},{"x":-40,"z":95},{"x":0,"z":65},{"x":124,"z":12.5},{"x":120,"z":80}],
+    cover:[],
+    sites:[{"x":22,"z":30,"y":0,"id":"temple-street","name":"Temple Street","radius":4},{"x":89,"z":-16,"y":0,"id":"pagoda-street","name":"Pagoda Street","radius":4},{"x":-20,"z":80,"y":0,"id":"market-crossing","name":"Market crossing","radius":4}],
+  },
+  {
     id:"kampong-courts",
     region:"kampong-glam",
     name:"Kampong Glam · Cafe courts",

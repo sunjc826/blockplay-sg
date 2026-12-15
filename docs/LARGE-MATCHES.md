@@ -31,7 +31,7 @@ small arenas.
 
 Not built from the design: two live Hardpoint stations, squads, start areas
 and a forward start (each team has eight fixed starts), the map marking recent
-shots, and a large arena in any district but Marina Bay, Orchard, Raffles Place and Queenstown.
+shots, and a large arena in any district but Marina Bay, Orchard, Raffles Place, Queenstown and Chinatown.
 
 **Orchard · Mall belt** (`orchard-belt`, 2026-12-15): ION Orchard and Wisma
 Atria with Orchard Link between them, the boulevard along their fronts and the
@@ -63,6 +63,19 @@ ball court comes down at half time as it does there. Bots have played it in
 tests; nobody has by hand. Each team's nearest station is the one it holds
 most (the void deck for the west, the ball court for the east), as on the
 other large arenas.
+
+**Chinatown · Pagoda to Sago** (`chinatown-lanes`, 2026-12-15): from Pagoda
+Street to Sago Street and from Trengganu Street to South Bridge Road, x -66 to
+142, z -31 to 122, the box the Chinatown ground plan session first suggested.
+Smith Street is its south-west quarter and Sri Mariamman its north-east; Temple
+Street, the back lane and the east end of the food street, now with stalls
+and tables, run between them. One team starts on Trengganu Street, the other
+on South Bridge Road. Both of the district's arena events run here: the food
+street's roof comes down at 40% of the match and the tree across Pagoda Street
+at 60%. Bots have played it in tests; nobody has by hand. Its first ring is on
+Temple Street a little west of the back lane: with it on the back lane itself,
+the team from South Bridge Road won every bots' Hardpoint match; here the two
+teams split six matches three each.
 
 Known and unsettled:
 

@@ -3,7 +3,7 @@ import { CHINATOWN_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { stageCanopy } from './stage-props';
+import { stageCanopy, stageShutters, stageTree } from './stage-props';
 import { CHINATOWN_MURALS } from './chinatown-murals';
 import { CHINATOWN_AREAS, CHINATOWN_STREETS } from './chinatown-layout';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
@@ -304,10 +304,11 @@ export function buildChinatownScene() {
     board.position.set(x, 5.05, z); board.rotation.y = yaw;
   }
 
-  /** One street stall under a striped awning, its counter towards the front of the frame. */
+  /** One street stall under a striped awning, its counter towards the front of the frame. `index` may be negative: a row
+   * west or north of the origin counts from there, and a body without a colour drew white and as a draw of its own. */
   function stall(x: number, z: number, yaw: number, index: number) {
     const f = frame(x, z, yaw), cloth = index % 2 ? canopyRed : canopyYellow;
-    f.b(0, 1.05, 0, 6.4, 2.7, 3.4, shopColors[index % shopColors.length]); f.s(0, 0, 6.6, 3.6);
+    f.b(0, 1.05, 0, 6.4, 2.7, 3.4, shopColors[(index % shopColors.length + shopColors.length) % shopColors.length]); f.s(0, 0, 6.6, 3.6);
     f.b(0, 2.5, 1.9, 6.8, 0.28, 0.7, wood);
     for (const dx of [-2.1, 0, 2.1]) f.b(dx, 2.75, 1.3, 1.6, 0.6, 1, (index + Math.round(dx)) % 3 ? orange : jade);
     for (const panel of [-1, 1]) f.b(0, 3.75, 2.2 + panel * 1.5, 7, 0.16, 3.4, cloth, true, panel * 0.5);
@@ -359,13 +360,34 @@ export function buildChinatownScene() {
     sign('BUDDHA TOOTH RELIC TEMPLE', x, 10.4, z + 24.4, 40, 2.3, '#6d1f19');
   }
 
-  /** Sri Mariamman: a long low hall behind a wall, and the stepped gate tower at its east end on South Bridge Road. */
+  /**
+   * Sri Mariamman: a walled court entered under the stepped gate tower on South Bridge Road, with a side door into
+   * Pagoda Street and a back door to the back lane. Inside, the shrine stands in the middle under its three towers,
+   * a hall on pillars stands between it and the gate, a flagstaff stands in the gate's mouth and two small shrines
+   * stand in the west corners. The walk round the shrine is the court.
+   */
   function gopuramTemple() {
-    box(84, 3.5, 12.5, 56, 7, 19, plaster, scene, true); solid(84, 12.5, 56, 19);
-    box(84, 7.3, 12.5, 58, 0.6, 21, terra);
-    for (const x of [64, 84, 104]) { box(x, 8.6, 12.5, 9, 2, 9, plaster, scene, true); box(x, 10, 12.5, 10.4, 0.8, 10.4, mat('#c8543f')); blob(x, 11.2, 12.5, 2.2, 1.6, 2.2, gold); }
-    for (const z of [1, 24]) { box(88, 2.2, z, 70, 4.4, 1, plaster); solid(88, z, 70, 1); for (let x = 58; x < 122; x += 8) blob(x, 4.9, z, 0.8, 0.6, 0.5, plaster); }
-    const tints = ['#c8543f', '#2f6b52', '#d8a63a', '#2b4f6e'].map(color => mat(color));
+    const red = mat('#c8543f');
+    box(83, 3.5, 12.5, 26, 7, 10, plaster, scene, true); solid(83, 12.5, 26, 10);
+    box(83, 7.3, 12.5, 28, 0.6, 12, terra);
+    for (const x of [74.5, 83, 91.5]) { box(x, 8.6, 12.5, 7, 2, 7, plaster, scene, true); box(x, 10, 12.5, 8, 0.8, 8, red); blob(x, 11.2, 12.5, 1.8, 1.4, 1.8, gold); }
+    // The sanctum's door faces the gate, in a gilt frame.
+    box(96.25, 2.4, 12.5, 0.4, 4.6, 3.6, gold); box(96.35, 2.17, 12.5, 0.3, 4.1, 2.8, lacquer);
+    // The hall on pillars between the shrine and the gate: a roof and six columns, open on every side.
+    box(107, 4.45, 12.5, 17, 0.5, 17, terra, scene, true); box(107, 4.8, 12.5, 15.4, 0.3, 15.4, tileDark);
+    for (const x of [100, 107, 114]) for (const z of [5, 20]) { cylinder(x, 2.15, z, 0.36, 4.3, plaster); solid(x, z, 0.9, 0.9); }
+    // The flagstaff in the gate's mouth, on a stepped stone base.
+    box(115.6, 0.6, 12.5, 1.8, 1.2, 1.8, stone); solid(115.6, 12.5, 1.8, 1.8); cylinder(115.6, 5.6, 12.5, 0.22, 9, gold);
+    // Two small shrines in the west corners of the court.
+    for (const z of [5, 20]) { box(59, 1.5, z, 3.4, 3, 3.4, plaster); solid(59, z, 3.4, 3.4); box(59, 3.2, z, 3.8, 0.5, 3.8, red); blob(59, 3.9, z, 0.9, 0.8, 0.9, gold); }
+    // The walls: a side door in the north wall to Pagoda Street, a back door in the west wall, and short walls
+    // closing the court against the gate tower's sides.
+    // Cross walls stand a little lower and run into the long ones, so no two faces meet flush.
+    const wall = (x: number, z: number, w: number, d: number, h = 4.4) => { box(x, h / 2, z, w, h, d, plaster); solid(x, z, w, d); };
+    wall(57.5, 1, 9, 1); wall(94.75, 1, 57.5, 1); wall(88.25, 24, 70.5, 1);
+    wall(53, 5.7, 1, 8.6, 4.2); wall(53, 19.3, 1, 8.6, 4.2); wall(123.5, 3.75, 1, 4.7, 4.2); wall(123.5, 21.25, 1, 4.7, 4.2);
+    for (let x = 58; x < 122; x += 8) for (const z of [1, 24]) if (z === 24 || x < 61 || x > 67) blob(x, 4.9, z, 0.8, 0.6, 0.5, plaster);
+    const tints = [red, ...['#2f6b52', '#d8a63a', '#2b4f6e'].map(color => mat(color))];
     for (let tier = 0; tier < 6; tier++) {
       const d = 13 - tier * 1.5, w = 11 - tier * 1.2, y = 6.4 + tier * 3.1;
       box(123.5, y, 12.5, w, 2.6, d, tier % 2 ? plaster : tints[tier % 4], scene, true);
@@ -375,10 +397,12 @@ export function buildChinatownScene() {
         blob(123.5 + side * (w / 2 + 0.3), y + 0.9, 12.5 + dz, 0.35, 0.5, 0.45, gold);
       }
     }
-    box(123.5, 3.2, 12.5, 11, 6.4, 13, plaster, scene, true); solid(123.5, 12.5, 11, 13);
+    // The gate tower's foot: two piers and a lintel over a passage into the court, its doors standing open.
+    for (const z of [7.75, 17.25]) { box(123.5, 3.2, z, 11, 6.4, 3.5, plaster, scene, true); solid(123.5, z, 11, 3.5); }
+    box(123.5, 5.2, 12.5, 10.8, 2.2, 6.2, plaster, scene, true);
     box(123.5, 25.2, 12.5, 4, 1.2, 6, gold, scene, true);
     for (const dz of [-2, 0, 2]) { const pot = new THREE.Mesh(geo(new THREE.ConeGeometry(0.8, 2.4, 7)), gold); pot.position.set(123.5, 27, 12.5 + dz); scene.add(pot); }
-    box(129.2, 3, 12.5, 0.5, 6, 5, jade);
+    for (const side of [-1, 1]) box(128.2, 2.1, 12.5 + side * 2.75, 2, 4.2, 0.3, jade);
     sign('SRI MARIAMMAN TEMPLE', 129.6, 7.6, 12.5, 12, 1.3, '#2f6b52').rotation.y = Math.PI / 2;
   }
 
@@ -559,8 +583,23 @@ export function buildChinatownScene() {
   stalls('z', -78, 1, [-124, -112, -88, -76, -44, -32, -8, 4, 40, 56, 68, 92, 104]);
   stalls('z', -62, -1, [-121, -109, -90, -78, -44, -34]);
   stalls('x', 21.5, 1, [-50, -41, 10, 20]); stalls('x', 38.5, -1, [-48, -35, -22, -9, 4, 17]);
-  stalls('x', 36, -1, [58, 71, 84, 97, 110]);
+  stalls('x', 36, -1, [56, 71, 84, 97, 110]);
   stalls('x', 113.5, 1, [56, 69, 82, 95, 108]);
+  // Temple Street carries its stalls west past the market, leaving a gap in each row where the lane from the market
+  // comes out.
+  stalls('x', 21.5, 1, [-152, -140, -100, -88]); stalls('x', 38.5, -1, [-150, -137, -103, -91]);
+  // Flower and garland sellers along the temple's wall and the mosque's, down Pagoda Street to South Bridge Road.
+  stalls('x', -1.6, -1, [57, 76, 100, 114]); stalls('x', -28.1, 1, [66, 86, 106]);
+  // The market floor of Chinatown Complex: two lines of stalls across the hall, their gaps out of step, so the hall
+  // is crossed by its aisles and not seen through end to end. The middle, under the open roof, stays clear.
+  for (const z of [-41, -32, -11, -2, 5]) stall(-133, z, Math.PI / 2, Math.round(z / 9));
+  for (const z of [-43, -34, -25, -4, 5]) stall(-107, z, -Math.PI / 2, Math.round(z / 9) + 1);
+  // Where Temple Street crosses the back lane: a stall on the temple's side and a street altar on the corner opposite.
+  stall(46, 22, -Math.PI / 2, 3);
+  box(31, 0.6, 36, 1.6, 1.2, 1.2, lacquer); solid(31, 36, 1.6, 1.2); box(31, 1.28, 36, 1.9, 0.16, 1.5, gold); cylinder(31, 1.6, 36, 0.3, 0.5, dark);
+  // The food street goes on east of the back lane to South Bridge Road: stalls along both sides and tables down the middle.
+  stalls('x', 71.5, 1, [58, 84, 110]); stalls('x', 88.5, -1, [71, 97, 121]);
+  for (const x of [64, 77, 90, 103, 116]) { box(x, 0.85, 80, 4.4, 0.18, 2.2, stone); cylinder(x, 0.45, 80, 0.3, 0.9, dark); solid(x, 80, 4.6, 2.4); kit.obstacles[kit.obstacles.length - 1].maxY = 1; }
 
   // Trees: the hill, the park, Duxton Plain, the green inside Club Street, and street trees where a road has room.
   for (const [x, z] of [[196, -92], [222, -88], [236, -58], [226, -30], [238, -6], [200, -56], [228, -72], [224, 6], [44, -190], [112, -196], [104, -166], [52, -166], [-150, 196], [-128, 204], [-116, 204], [184, 60], [192, 74], [182, 78]] as const) tree(x, z, 9, wood, leaf);
@@ -590,6 +629,9 @@ export function buildChinatownScene() {
 
   // Levolution (docs/LEVOLUTION.md): A roof over the east end of the food street, east of the market crossing.
   stageCanopy(kit, 'street-canopy', 11, 80, 14, 7);
+  // A rain tree by the mosque's corner that comes down across Pagoda Street, and the market's shutters on Temple Street.
+  stageTree(kit, 'pagoda-tree', 118, -27, 0, 13);
+  stageShutters(kit, 'market-shutters', -155, -85, 9);
   joinPieces();
   return withVerticalPlaces(kit.finish({
     car, stamps,

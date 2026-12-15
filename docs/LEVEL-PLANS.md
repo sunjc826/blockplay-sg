@@ -317,6 +317,34 @@ had, and the wide lanes got stalls the plan did not draw. The three checkpoints
 to other districts moved off the old ring road onto the ends of the new roads.
 Every thread on the plan now shows "level has changed", which is true.
 
+**Arenas, 2026-12-15.** Chinatown has four: Smith Street, kept as it was
+(the `lanes` build left its rows, lane and shops where they stood), Complex
+market and Sri Mariamman for four a side, and Pagoda to Sago for eight a side,
+which holds the other two of them. None has match-only cover. What changed in
+the district for them:
+
+- Sri Mariamman's court is open. The hall that filled it is now a shrine in
+  the middle under its three towers, with a hall on six pillars between it and
+  the gate, a flagstaff in the gate's mouth and two small shrines in the west
+  corners. The gate tower has a passage through its foot, the north wall a
+  side door to Pagoda Street and the west wall a back door to the back lane,
+  as the sketch asked.
+- Pagoda Street's east end has flower stalls down the temple's wall and the
+  mosque's, and a rain tree at the mosque's corner that comes down across it
+  (`pagoda-tree`).
+- Smith Street's food street goes on east of the back lane to South Bridge
+  Road: stalls down both sides and tables down the middle. Before, that
+  stretch was bare paving.
+- Chinatown Complex has two lines of market stalls across its floor, their
+  gaps out of step, so the hall is crossed by its aisles and not seen through
+  from end to end; roller shutters along its south side come down in the
+  Complex market arena (`market-shutters`). Temple Street's stalls carry on
+  west past the hall.
+- A stall and a street altar stand where Temple Street crosses the back lane.
+- Stalls in a row west or north of the origin had no colour (a negative index
+  into the palette), drew white and cost a draw each. They take their colour
+  now, which also took the district from 286 scene children to 273.
+
 A whole-district plan now names its landmark places on the ground map, in
 italics, as a plan with `change` already did: block names are hidden until the
 map is zoomed in, and a temple with no name on the first screen reads as one

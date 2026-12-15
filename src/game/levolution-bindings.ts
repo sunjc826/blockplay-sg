@@ -17,7 +17,7 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     triggers: [{ kind: 'blast', role: 'crane', health: 300 }, { kind: 'clock', at: .6 }] },
   // Trees: a squall is not needed, only time or a blast at the roots.
   ...([['timah-corridor', 'corridor-tree'], ['thomson-crossing', 'street-tree'], ['jurong-gardens', 'garden-tree'], ['ubin-village', 'village-tree'], ['gardens-cool-house', 'lawn-tree'],
-    ['harbour-gateway', 'gateway-tree'], ['raffles-square', 'square-tree'], ['raffles-riverfront', 'square-tree'], ['raffles-boat-quay', 'quay-tree'], ['raffles-change-alley', 'alley-tree'], ['queenstown-green', 'green-tree'], ['queenstown-town-centre', 'court-tree'], ['queenstown-stirling', 'court-tree'], ['queenstown-strathmore', 'lane-tree'], ['marina-gardens', 'garden-tree'], ['orchard-emerald', 'hill-tree']] as const).map(([arena, part]): LevolutionBinding => ({
+    ['harbour-gateway', 'gateway-tree'], ['raffles-square', 'square-tree'], ['raffles-riverfront', 'square-tree'], ['raffles-boat-quay', 'quay-tree'], ['raffles-change-alley', 'alley-tree'], ['queenstown-green', 'green-tree'], ['queenstown-town-centre', 'court-tree'], ['queenstown-stirling', 'court-tree'], ['queenstown-strathmore', 'lane-tree'], ['marina-gardens', 'garden-tree'], ['orchard-emerald', 'hill-tree'], ['chinatown-temple', 'pagoda-tree']] as const).map(([arena, part]): LevolutionBinding => ({
     id: `${arena}-tree`, arena, archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .5 }] })),
   // Shelters and awnings: the overhead cover goes and what is left is low cover.
@@ -25,6 +25,7 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     id: `${arena}-canopy`, arena, archetype: 'give-way', name, banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .55 }] })),
   { id: 'tampines-hub-lockdown', arena: 'tampines-hub', archetype: 'lockdown', name: 'West concourse', parts: { gate: 'west-concourse-shutters' }, triggers: [{ kind: 'clock', at: .5 }] },
+  { id: 'chinatown-complex-lockdown', arena: 'chinatown-complex', archetype: 'lockdown', name: 'Market shutters', parts: { gate: 'market-shutters' }, triggers: [{ kind: 'clock', at: .5 }] },
   // Blackouts only show after dark; by day the kiosk burns out and nothing else changes.
   ...(['geylang-lorongs', 'little-india-lanes', 'yishun-courts'] as const).map((arena): LevolutionBinding => ({
     id: `${arena}-blackout`, arena, archetype: 'substation', name: 'Substation', parts: { kiosk: 'substation' }, triggers: [{ kind: 'blast', role: 'kiosk', health: 150 }, { kind: 'clock', at: .5 }] })),
@@ -41,4 +42,9 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     parts: { piece: 'garden-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
   { id: 'marina-bayfront-cannonball', arena: 'marina-bayfront', archetype: 'cannonball', name: 'SkyPark pool',
     parts: { jumper: 'skypark-jumper', pool: 'skypark-pool', fall: 'sands-fall', water: 'sands-flood' }, triggers: [{ kind: 'clock', at: .6 }] },
+  // The large Chinatown arena holds both of its two small arenas' events: the food street's roof first, then the tree.
+  { id: 'chinatown-lanes-canopy', arena: 'chinatown-lanes', archetype: 'give-way', name: 'Street canopy', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
+    parts: { piece: 'street-canopy' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
+  { id: 'chinatown-lanes-tree', arena: 'chinatown-lanes', archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
+    parts: { piece: 'pagoda-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
 ];

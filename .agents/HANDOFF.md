@@ -20591,3 +20591,42 @@ Worth knowing before touching it again:
 Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: from above,
 across the square, from the starts and down the hawker centre's aisle; Strathmore only from above, before its cars.
 Not played, not seen at night, frame cost not measured. Thread `queenstown-arenas-1` is on the board.
+
+## 2026-12-15: Chinatown has four arenas: Smith Street, the Complex market, Sri Mariamman, and Pagoda to Sago for eight a side
+
+`smith-street` is kept as it was: the `lanes` build left its rows, lane, open shops and falling roof where they stood,
+and its Hardpoint special case in `hardpoint.ts` is untouched. New in `district-team-arenas.ts`, the catalog, the event
+bindings and the arena tables: `chinatown-complex` (4 v 4: Chinatown Complex's hall with its dining ring overhead,
+Trengganu Street, the covered walk on New Bridge Road, Mosque Street and Temple Street), `chinatown-temple` (4 v 4:
+Sri Mariamman's court, Pagoda Street between the temple and the mosque, Temple Street) and `chinatown-lanes` (8 v 8,
+`size: 'large'`: Pagoda Street to Sago Street, Trengganu Street to South Bridge Road, with Smith Street and Sri
+Mariamman inside it). None has match-only cover. Events: `market-shutters` (lockdown, along the hall's south side) for
+the Complex, `pagoda-tree` (a rain tree across Pagoda Street) for the temple, and the street canopy at 40% then the
+tree at 60% for the large one. What changed in the district is listed in `docs/LEVEL-PLANS.md`, Chinatown, "Arenas":
+the temple court opened (shrine, pillared hall, flagstaff, small shrines, a passage through the gate tower, side and
+back doors), flower stalls down Pagoda Street, the food street carried east of the back lane, two lines of stalls
+across the market floor, Temple Street's stalls carried west, a stall and an altar at the back lane crossing.
+Worth knowing before touching it again:
+- `stall()` in `chinatown-scene.ts` took a negative index for any row west or north of the origin, so those stalls'
+  bodies had no material: they drew white, each as a draw of its own. Fixing it took the district from 286 scene
+  children to 273, which is what made room for everything above (the guard in `regions.test.ts` is under 292).
+- Two faces of different materials in one plane are cut by `surface-ownership` and cost draws; the temple's cross
+  walls are a little lower than the long ones and run into them, and the gate's lintel overlaps its piers, for that.
+- A ring's station stands 5.5 m north of it. Temple Street's ring in the temple arena sits so the station clears the
+  court's south wall, and the stall that stood in its way moved two metres.
+- Bots' Hardpoint matches from slightly shifted starts (the scratch harness the Queenstown session used): the temple
+  split three each; the large one split three each once its first ring moved from the back lane a little west onto
+  Temple Street (on the back lane the team from South Bridge Road won all six). The Complex market went to Bravo in
+  nine of eleven, from either side: swapping the teams' starts did not move it, so it is not the starts. Its first
+  version, with the hall's floor open end to end, left the rings empty most of the time while bots traded shots
+  across it; the stall lines fixed that. Bots-only Team Deathmatch, first two minutes: the Complex about 13 kills,
+  the temple about 12, the large one about 13 (first kill near 50 s), Smith Street about 10.
+- The stalls across the market floor moved the `chinatown-complex` sector from `open` to `broken` cover in
+  `region-sectors.ts`; `zone-sectors.test.ts` measures it from the geometry and caught it.
+- `arena-barricades.test.ts` casts every half metre along each edge; if a panel seam lands exactly on a sample the
+  ray slips between two panels. The temple arena's south edge is at 40.2, not 40, for that alone.
+- `vitest` in this checkout also picks up `.claude/worktrees/raffles`, another session's worktree; pass
+  `--exclude '.claude/**'` to run only this tree's tests.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: from above, the
+temple court from inside and from the gate, Pagoda Street, the food street's east end, the market floor from New
+Bridge Road. Not played, not seen at night, frame cost not measured.

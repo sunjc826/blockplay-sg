@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place and Queenstown. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown and Chinatown. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -12,7 +12,10 @@ No new reference imagery or audio was generated for this expansion.
 | Region / arena | Combat layout | Hardpoint rotation |
 | --- | --- | --- |
 | Toa Payoh / Dragon courtyard | Playground centre and outer courtyard loop | West courtyard → East courtyard → Dragon approach |
-| Chinatown / Smith Street | Close market lanes and shophouse passages; existing arena | Market crossing → Eastern opening → Southern passage |
+| Chinatown / Smith Street | The food street between its two shophouse rows, two shops open through to the rear lane, Trengganu Street and the back lane at the ends. Kept from before the `lanes` build, which left its ground as it was. Chinatown has four arenas ([LEVEL-PLANS.md](LEVEL-PLANS.md), Chinatown). | Market crossing → Eastern opening → Southern passage |
+| Chinatown / Complex market | Chinatown Complex's market hall, open on every side, with two lines of stalls across its floor and the dining floor in a ring overhead; Trengganu Street's stalls, the covered walk on New Bridge Road, Mosque Street and Temple Street's stalls round it. The market's shutters come down along Temple Street at half time. No match-only cover. | Market hall → Mosque Street → Temple Street |
+| Chinatown / Sri Mariamman | The temple's walled court, entered under the gate tower, by a side door from Pagoda Street or a back door from the back lane; Pagoda Street between the temple and the mosque, with flower stalls down both walls; Temple Street's stalls behind. A rain tree at the mosque's corner comes down across Pagoda Street. No match-only cover. | Pagoda Street → Temple court → Temple Street |
+| Chinatown / Pagoda to Sago | The large arena: eight a side from Pagoda Street to Sago Street, Trengganu Street to South Bridge Road, with Smith Street and Sri Mariamman inside it and the food street carried on east to the big road. The roof and the tree both come down ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Temple Street → Pagoda Street → Market crossing |
 | Tuas / Container yard | West/east spawns; container alleys join two long aprons, with staggered tall cover breaking the approaches | Gantry crossing → North loading apron → South dispatch apron |
 | Woodlands / Park circuit | West/east spawns; shelters and tall cover divide the lawn into crossing and flanking routes | Central lawn → West grove → East path |
 | Bishan / Shelter court | West/east spawns; shade court with two side lanes and a longer north rotation | Shade court → North court approach → Garden flank |

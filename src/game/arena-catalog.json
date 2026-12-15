@@ -84,6 +84,21 @@
     "region": "queenstown",
     "hardpoint": true
   },
+  "chinatown-complex": {
+    "name": "Chinatown \u00b7 Complex market",
+    "region": "chinatown",
+    "hardpoint": true
+  },
+  "chinatown-temple": {
+    "name": "Chinatown \u00b7 Sri Mariamman",
+    "region": "chinatown",
+    "hardpoint": true
+  },
+  "chinatown-lanes": {
+    "name": "Chinatown \u00b7 Pagoda to Sago",
+    "region": "chinatown",
+    "hardpoint": true
+  },
   "kampong-courts": {
     "name": "Kampong Glam \u00b7 Cafe courts",
     "region": "kampong-glam",

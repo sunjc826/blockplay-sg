@@ -207,7 +207,7 @@ const CHINATOWN_SECTORS: readonly ZoneSector[] = [
   { id: 'peoples-park', name: 'People’s Park Complex', cover: 'dense', lootWeight: 2, botWeight: 1.5,
     bounds: { minX: -248, maxX: -170, minZ: -160, maxZ: -60 },
     anchors: [{ x: -188, z: -112 }, { x: -190, z: -159 }, { x: -179, z: -140 }, { x: -193, z: -64 }, { x: -180, z: -84 }] },
-  { id: 'chinatown-complex', name: 'Chinatown Complex', cover: 'open', lootWeight: 2, botWeight: 1.5,
+  { id: 'chinatown-complex', name: 'Chinatown Complex', cover: 'broken', lootWeight: 2, botWeight: 1.5,
     bounds: { minX: -175, maxX: -70, minZ: -44, maxZ: 40 },
     anchors: [{ x: -120, z: 14 }, { x: -167, z: -22 }, { x: -79, z: -22 }, { x: -167, z: 32 }, { x: -79, z: 32 }] },
   { id: 'kreta-ayer', name: 'Kreta Ayer square', cover: 'open', lootWeight: 1.5, botWeight: 1,

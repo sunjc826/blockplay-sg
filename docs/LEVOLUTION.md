@@ -74,6 +74,8 @@ the arena's own layout gives them something to change, not existing scenery.
 | Jurong Lake | Rain tree falls across the north path | `give-way` | `stageTree` | (-90, -197), 12 m |
 | Pulau Ubin | Rain tree falls north into the village crossing | `give-way` | `stageTree` | (-5, 126), 12 m |
 | Chinatown | Roof over the east food street comes down | `give-way` | `stageCanopy` | (11, 80), 14 × 7 m |
+| Chinatown | Rain tree at the mosque's corner falls south across Pagoda Street (Sri Mariamman, and the large arena) | `give-way` | `stageTree` | (118, -27), 13 m |
+| Chinatown | The market's shutters come down along the south side of Chinatown Complex (Complex market) | `lockdown` | `stageShutters` | x -155 to -85 at z 9 |
 | Woodlands | Lawn shelter comes down | `give-way` | `stageCanopy` | (112, 74) |
 | Kampong Glam | Court awning comes down | `give-way` | `stageCanopy` | (120, 122) |
 | Changi | Arrival garden canopy comes down | `give-way` | `stageCanopy` | (-215, -2) |
