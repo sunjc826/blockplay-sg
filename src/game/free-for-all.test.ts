@@ -65,7 +65,8 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
     const crowded=a.snapshot().actors;expect(crowded).toHaveLength(10);
     for(const actor of crowded){expect(actor.alive).toBe(true);for(const other of crowded)if(actor.id!==other.id)expect(Math.hypot(actor.x-other.x,actor.z-other.z)).toBeGreaterThan(12);}
   }finally{clock.mockRestore();w.dispose();}
-},60000);
+// A large arena's whole match with sixteen bots takes about a minute on the CI runner (Bayfront 60 s, Stirling 63 s).
+},180000);
 
 it('protects respawns, scores individual eliminations and supports the existing bot controls',()=>{
   const bounds={minX:-100,maxX:100,minZ:-100,maxZ:100},area={...FFA_AREAS[0],bounds,spawns:[{x:-60,z:0},{x:60,z:0},{x:0,z:60},{x:0,z:-60}]};

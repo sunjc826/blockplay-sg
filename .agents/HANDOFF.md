@@ -20585,6 +20585,9 @@ Worth knowing before touching it again:
 - `map-vote.test.ts` compared the vote's winner with a fresh `mapVoteWinner`, which breaks ties at random; with
   four more arenas in the pool its seeded bots tie, and it failed five runs in six. It now checks the winner is among
   the most-backed options.
+- On the CI runner the large Queenstown arena is the slowest arena test after Bayfront: its Free for All match took
+  63 s and failed the deploy at the 60 s limit (Bayfront took 60 s in the same run), so that test now allows 180 s;
+  its Hardpoint match took 101 s of 150. Locally they take a quarter of that.
 Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: from above,
 across the square, from the starts and down the hawker centre's aisle; Strathmore only from above, before its cars.
 Not played, not seen at night, frame cost not measured. Thread `queenstown-arenas-1` is on the board.
