@@ -20520,3 +20520,12 @@ deck with a boardwalk back to the quay (`RAFFLES_DECKS`), and the Collyer Quay a
 quay road. The east loop road, its footbridge and bus shelter are gone. `raffles-to-marina` now stands at the head of
 the pier and `marina-to-raffles` arrives on it; the district's east boundary is open water. After editing anything a
 street prop, sector or stamp depends on, run `node scripts/cast-map-index.mjs` or `cast-map-brief.test.ts` fails.
+
+## 2026-12-15: Raffles Place stage 3 built, the bent streets and the street blocks
+
+Chulia Street, Cecil Street, Battery Road, Market Street and a river road are bent ribbons in `RAFFLES_ROADS`;
+Change Alley (three shop rows, roofed for its first stretch), Far East Square (two rows round a court) and a Chulia
+Street tower are built (`docs/RAFFLES-PLACE.md`, "Stage 3"). The straight streets north of the old cross street are
+gone. The whole district sits at the shared draw-call guard in `regions.test.ts` (under 292 top-level pieces), so new
+work has to join an existing batch: same geometry, material and shadow flag. The walks and all pavements are one
+merged piece for that reason.

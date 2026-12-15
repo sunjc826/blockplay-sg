@@ -14,25 +14,19 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { planRibbon, smoothPlanLine, type PlanPoint } from './level-plan';
 import { createPlantKit } from './plant-models';
 import type { PlantSpecies } from './plant-species';
-import { FIVE_FOOT_WAY, insideRafflesWater, onRafflesDeck, RAFFLES_BOARDWALK, RAFFLES_DECKS, RAFFLES_EXTENT, RAFFLES_FULLERTON, RAFFLES_LAND, RAFFLES_LANDING, RAFFLES_PIER, RAFFLES_ROADS, RAFFLES_ROWS, RAFFLES_SHORE, RAFFLES_WALKS, rafflesRoadLine, rafflesWaterRows, rowPoint, shoreDistance, stations, type ShophouseRow } from './raffles-layout';
+import { FIVE_FOOT_WAY, insideRafflesWater, onRafflesDeck, RAFFLES_ALLEY_ROOF, RAFFLES_BOARDWALK, RAFFLES_DECKS, RAFFLES_FAR_EAST_COURT, RAFFLES_EXTENT, RAFFLES_FULLERTON, RAFFLES_LAND, RAFFLES_LANDING, RAFFLES_PIER, RAFFLES_ROADS, RAFFLES_ROWS, RAFFLES_SHORE, RAFFLES_WALKS, rafflesRoadLine, rafflesWaterRows, rowPoint, shoreDistance, stations, type ShophouseRow } from './raffles-layout';
 import { RAFFLES_BOUNDS } from './raffles-collision';
 
 export const RAFFLES_SPAWN = { x: 0, z: 52, yaw: 0 };
 export { RAFFLES_STAMPS } from '../data/region-stamps.ts';
-/** The straight streets left from the old grid, each with where its north end now stops: the river took the road
- * that joined them, and Boat Quay's rows stand across two of them. They go when the streets are redrawn. */
-const GRID_STREETS: readonly (readonly [number, number])[] = [[-170,-48],[-75,-90],[80,-92],[170,-55]];
-const LOOP_NORTH = { west: -30 };
-const roadPoints=(id:string)=>rafflesRoadLine(RAFFLES_ROADS.find(road=>road.id===id)!,3).map(([x,z])=>({x:Math.round(x*10)/10,z:Math.round(z*10)/10}));
+/** The straight streets still left from the old grid, all south of the square. They go when the south is redrawn. */
+const GRID_SOUTH=[-170,-75,80,170],LOOP_NORTH=37;
+const roadPoints=(road:typeof RAFFLES_ROADS[number])=>rafflesRoadLine(road,3).map(([x,z])=>({x:Math.round(Math.max(-286,Math.min(286,x))*10)/10,z:Math.round(z*10)/10}));
 export const RAFFLES_MAP_ROADS = [
-  ...[45,135].map(z=>({points:[{x:-170,z},{x:170,z}]})),
-  ...GRID_STREETS.map(([x,north])=>({points:[{x,z:north+4},{x,z:135}]})),
-  {points:[{x:-258,z:LOOP_NORTH.west+4},{x:-258,z:238},{x:254,z:238}]},
-  ...[45,135].map(z=>({points:[{x:-258,z},{x:-170,z}]})),
-  {points:[{x:170,z:135},{x:244,z:135}]},
-  // The bay side's streets bend: the quay road down the water, and the road between Fullerton and Collyer Quay.
-  {points:[...roadPoints('raffles-quay'),{x:254,z:238}]},{points:[{x:170,z:-52},...roadPoints('fullerton-road')]},
-  ...[-170,-75,80,170].map(x=>({points:[{x,z:135},{x,z:238}]})),
+  ...RAFFLES_ROADS.map(road=>({points:road.id==='raffles-quay'?[...roadPoints(road),{x:254,z:238}]:roadPoints(road)})),
+  {points:[{x:-258,z:135},{x:244,z:135}]},
+  {points:[{x:-258,z:LOOP_NORTH+8},{x:-258,z:238},{x:254,z:238}]},
+  ...GRID_SOUTH.map(x=>({points:[{x,z:135},{x,z:238}]})),
 ];
 
 /** Street-view-informed, compressed playable composition, not a surveyed reconstruction. */
@@ -108,18 +102,16 @@ export function buildRafflesScene() {
   box(-30,-0.6,96.5,540,1,361,paving);
   box(0,-0.95,(RAFFLES_EXTENT.minZ-82)/2,RAFFLES_EXTENT.maxX-RAFFLES_EXTENT.minX,0.15,-82-RAFFLES_EXTENT.minZ,water);box((240+RAFFLES_EXTENT.maxX)/2,-0.95,45,RAFFLES_EXTENT.maxX-240,0.15,254,water);
   // New district loop connects old streets without altering the original walk/drive routes.
-  {const x=-258,north=LOOP_NORTH.west;box(x,0,(north+238)/2,18,0.12,238-north,asphalt);for(let z=north+8;z<239;z+=12)box(x,0.09,z,0.16,0.025,5,white);}
+  {const x=-258,north=LOOP_NORTH;box(x,0,(north+238)/2,18,0.12,238-north,asphalt);for(let z=north+8;z<239;z+=12)box(x,0.09,z,0.16,0.025,5,white);}
   box(0,0,238,534,0.12,18,asphalt);for(let x=-251;x<258;x+=12)box(x,0.09,238,5,0.025,0.16,white);
-  for(const z of [45,135])for(const x of [-214,214]){if(x>0&&z===45)continue;const [cx,w]=x>0?[207,74]:[x,88];box(cx,0,z,w,0.12,16,asphalt);for(let dx=-w/2+8;dx<w/2;dx+=12)box(cx+dx,0.09,z,5,0.025,0.15,white);}
-  for(const x of [-170,-75,80,170]){box(x,0,186.5,16,0.12,103,asphalt);for(let z=143;z<236;z+=12)box(x,0.09,z,0.15,0.025,5,white);}
-  for(const x of [-271,-245]){const north=LOOP_NORTH.west;box(x,0.12,(north+237)/2,3,0.22,237-north,pale);}
+  for(const [cx,w] of [[-214,88],[207,74]]){box(cx,0,135,w,0.12,16,asphalt);for(let dx=-w/2+8;dx<w/2;dx+=12)box(cx+dx,0.09,135,5,0.025,0.15,white);}
+  for(const x of GRID_SOUTH){box(x,0,186.5,16,0.12,103,asphalt);for(let z=143;z<236;z+=12)box(x,0.09,z,0.15,0.025,5,white);}
+  for(const x of [-271,-245])box(x,0.12,(LOOP_NORTH+237)/2,3,0.22,237-LOOP_NORTH,pale);
   for(const z of [225,251])box(0,0.12,z,542,0.22,4,pale);
-  // Continuous outer loop, two north/south streets and central Market street.
-  for(const z of [45,135]) { box(0,0,z,354,0.12,16,asphalt); for(let x=-165;x<172;x+=12)box(x,0.09,z,5,0.025,0.15,white); }
-  for(const [x,north] of GRID_STREETS) {box(x,0,(north+135)/2,16,0.12,135-north,asphalt);for(let z=north+7;z<135;z+=12)box(x,0.09,z,0.15,0.025,5,white);}
-  for(const x of [-75,80]) for(const z of [45,135]) for(let d=-6;d<=6;d+=2)box(x+d,0.12,z+11,1,0.02,5,white);
-  for(const z of [35,55,125])box(0,0.12,z,340,0.22,3,pale);
-  for(const [x,north] of GRID_STREETS)for(const kerb of Math.abs(x)===170?[x-Math.sign(x)*10]:[x-10,x+10])box(kerb,0.12,(north+125)/2,3,0.22,125-north,pale);
+  // The old cross street south of Market Street; the streets round the square are bent ribbons (RAFFLES_ROADS).
+  box(0,0,135,354,0.12,16,asphalt);for(let x=-165;x<172;x+=12)box(x,0.09,135,5,0.025,0.15,white);
+  for(const x of [-75,80])for(let d=-6;d<=6;d+=2)box(x+d,0.12,146,1,0.02,5,white);
+  box(0,0.12,125,340,0.22,3,pale);
   // Plaza tiles, terraced grass beds and broad pedestrian approaches.
   box(4,0.13,-25,115,0.25,137,pale);
   for(let x=-49;x<60;x+=8)box(x,0.28,-25,0.17,0.02,137,stone);
@@ -161,6 +153,8 @@ export function buildRafflesScene() {
   tower(-120,-48,55,64,122,2,'ONE RAFFLES');tower(124,-42,55,72,150,1,'BATTERY ROAD');
   tower(-120,88,53,57,112,0,'CECIL STREET');tower(121,94,51,51,95,2,'MARKET STREET');
   tower(-27,91,54,45,156,2,'CITY TOWER');tower(39,94,28,44,103,1,'THE ARCADE');
+  // The bank tower behind Boat Quay, on its own block between Circular Road and Chulia Street.
+  tower(-196,-6,34,36,88,1,'CHULIA STREET');
   // Human-scale arcade frontages decorate the existing partitions, with
   // clear circulation retained on either side and no additional solid volume.
   const arcadeLight=mat('#eee6cb');arcadeLight.emissive.set('#ded8bd');arcadeLight.emissiveIntensity=.6;
@@ -199,7 +193,8 @@ export function buildRafflesScene() {
   }const awning=box(x,4.5,116,7.3,0.18,5,dark);awning.rotation.x=0.08;obstacles.push(walkableBox(box(x,1,119,2.5,0.15,1.6,wood)));}
   const eaveGeo=geo(new THREE.CylinderGeometry(0.19,0.19,2,8));
   for(let x=-240;x<-192;x+=0.55){const tile=new THREE.Mesh(eaveGeo,iron);tile.position.set(x,4.9,114.9);tile.rotation.x=Math.PI/2;scene.add(tile);}
-  for(let x=-237;x<-194;x+=7.5){cylinder(x,1.8,120.5,0.09,3.6,dark);const umbrella=new THREE.Mesh(geo(new THREE.ConeGeometry(0.42,2.4,6)),blue);umbrella.position.set(x,2.8,120.5);scene.add(umbrella);solid(x,120.5,0.9,0.9);}
+  const umbrellaGeo=geo(new THREE.ConeGeometry(0.42,2.4,6));
+  for(let x=-237;x<-194;x+=7.5){cylinder(x,1.8,120.5,0.09,3.6,dark);const umbrella=new THREE.Mesh(umbrellaGeo,blue);umbrella.position.set(x,2.8,120.5);scene.add(umbrella);solid(x,120.5,0.9,0.9);}
   box(-116,0.18,189,59,0.35,71,grass);
   for(const x of [-139,-94])for(const z of [163,193])tree(x,z,7);
   for(let x=-143;x<-90;x+=9){obstacles.push(walkableBox(box(x,0.7,218,4,0.2,1.1,wood)));}
@@ -243,7 +238,7 @@ export function buildRafflesScene() {
   // Keep the existing connector interior clear of the former overlapping tree.
   for(const x of [-280,280])for(let z=-103;z<247;z+=26)if(shoreDistance(x,z)>3)tree(x,z,7);
   for(let x=-236;x<246;x+=32)tree(x,258,6);
-  for(const x of [-244])for(let z=-94;z<235;z+=36){if(x<0&&z<-25)continue;box(x,4,z,0.18,8,0.18,dark);box(x,8,z+1,0.2,0.25,2,white);solid(x,z,0.3,0.3);}
+  for(const x of [-244])for(let z=-94;z<235;z+=36){if(z<60)continue;box(x,4,z,0.18,8,0.18,dark);box(x,8,z+1,0.2,0.25,2,white);solid(x,z,0.3,0.3);}
   // cecil-south-270: planted recesses and facade foliage, not just empty colored boxes.
   for(let y=16;y<70;y+=12)for(const x of [108,139]){box(x,y,206.5,6,1,0.9,leaf);box(x,y-1,206.7,6,0.5,1,pale);}
   // Red louvered gable motif observed at One Raffles Place entrance.
@@ -263,7 +258,6 @@ export function buildRafflesScene() {
   // Plaza sculpture silhouette and double-yellow curb paint seen in reviewed references.
   const sculptureGeo=geo(new THREE.TorusGeometry(2.2,0.28,6,28));
   for(let i=0;i<3;i++){const m=new THREE.Mesh(sculptureGeo,terra);m.position.set(45,3.8+i*1.2,-71);m.rotation.set(i*0.6,i*0.8,0.3);scene.add(m);}solid(45,-71,4.8,4.8);
-  for(const x of [-163,-162.6,162.6,163]){const north=x<0?-44:-50;box(x,0.12,(north+130)/2,0.14,0.02,130-north,orange);}
   // Things that stand on the slant: a box turned on the spot, and its footprint as a convex outline.
   const turned=(x:number,y:number,z:number,w:number,h:number,d:number,yaw:number,material:THREE.Material,shadow=false)=>{const m=box(x,y,z,w,h,d,material,scene,shadow);m.rotation.y=yaw;return m;};
   const footprint=(corners:readonly PlanPoint[],maxY?:number)=>{const points=corners.map(([x,z])=>({x,z}));obstacles.push({minX:Math.min(...points.map(q=>q.x)),maxX:Math.max(...points.map(q=>q.x)),minZ:Math.min(...points.map(q=>q.z)),maxZ:Math.max(...points.map(q=>q.z)),footprint:points,...(maxY===undefined?{}:{minY:0,maxY})});};
@@ -274,9 +268,12 @@ export function buildRafflesScene() {
   // Walks are laid flat on the paving, gathered into one piece so draws do not grow with them.
   {
     const walkStone=mat('#c9c0ad');walkStone.polygonOffset=true;walkStone.polygonOffsetFactor=-2;walkStone.polygonOffsetUnits=-8;
-    const parts=RAFFLES_WALKS.map(walk=>{const part=new THREE.ShapeGeometry(shapeOf(planRibbon(smoothPlanLine(walk.path,false,6),walk.width))).rotateX(-Math.PI/2).translate(0,-0.01,0);return part.index?part.toNonIndexed():part;});
+    const parts:THREE.BufferGeometry[]=RAFFLES_WALKS.map(walk=>{const part=new THREE.ShapeGeometry(shapeOf(planRibbon(smoothPlanLine(walk.path,false,6),walk.width))).rotateX(-Math.PI/2).translate(0,-0.01,0);return part.index?part.toNonIndexed():part;});
+    {const C=RAFFLES_FAR_EAST_COURT,part=new THREE.ShapeGeometry(shapeOf([[C.minX,C.minZ],[C.maxX,C.minZ],[C.maxX,C.maxZ],[C.minX,C.maxZ]])).rotateX(-Math.PI/2).translate(0,-0.01,0);parts.push(part.index?part.toNonIndexed():part);}
     // Each row stands on an apron of the same stone, out past its five-foot way to where the café tables go.
     for(const row of RAFFLES_ROWS){const F=row.front*row.deep/2,part=new THREE.ShapeGeometry(shapeOf([[-row.long/2,-F],[row.long/2,-F],[row.long/2,F+row.front*4.5],[-row.long/2,F+row.front*4.5]].map(([u,v])=>rowPoint(row,u,v)))).rotateX(-Math.PI/2).translate(0,-0.01,0);parts.push(part.index?part.toNonIndexed():part);}
+    // The streets' pavements are the same stone and join this piece below, so all of it is one draw.
+    for(const road of RAFFLES_ROADS){const part=new THREE.ShapeGeometry(shapeOf(planRibbon(rafflesRoadLine(road),road.width+6))).rotateX(-Math.PI/2).translate(0,0.02,0);parts.push(part.index?part.toNonIndexed():part);}
     const mesh=new THREE.Mesh(geo(mergeGeometries(parts,false)!),walkStone);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());
   }
   // Shophouse rows: two storeys under a pitched tile roof, with the ground floor set back behind posts so the front
@@ -346,16 +343,15 @@ export function buildRafflesScene() {
     if(i%2===0){const [x,z]=at(1.5);cylinder(x,0.35,z,0.28,0.7,dark);cylinder(x,0.74,z,0.36,0.1,dark);obstacles.push({minX:x-0.36,maxX:x+0.36,minZ:z-0.36,maxZ:z+0.36,minY:0,maxY:0.8});}
     if(i%4===1){const [x,z]=at(1.7);const seat=turned(x,0.5,z,3.2,0.16,0.9,p.yaw,wood),back=turned(x+Math.sin(p.yaw)*0.4,0.95,z+Math.cos(p.yaw)*0.4,3.2,0.7,0.12,p.yaw,wood);obstacles.push(walkableBox(seat),walkableBox(back));for(const e of [-1.3,1.3])turned(x+Math.cos(p.yaw)*e,0.21,z-Math.sin(p.yaw)*e,0.18,0.42,0.8,p.yaw,dark);}
     if(i%5===3){const [x,z]=at(1.4);box(x,2.6,z,0.2,5.2,0.2,dark);solid(x,z,0.3,0.3);for(const e of [-0.85,0.85]){turned(x+Math.cos(p.yaw)*e,4.8,z-Math.sin(p.yaw)*e,0.5,0.8,0.5,p.yaw,pale);turned(x+Math.cos(p.yaw)*e,5.3,z-Math.sin(p.yaw)*e,0.65,0.18,0.65,p.yaw,dark);}}
-    if(i%7===5&&p.x>-86&&p.x<150){const [x,z]=at(8.5);if(fits(x,z,3))shade(p.x>60?'yellow-rain-tree':'rain-tree',x,z,9);}
+    if(i%7===5&&p.x>-86&&p.x<150){const [x,z]=at(4.6);if(fits(x,z,3))shade(p.x>60?'yellow-rain-tree':'rain-tree',x,z,9);}
   });
   // Circular Road: a tree where the street turns. The lanes between the rows are left clear.
   for(const [x,z] of [[-262,-64],[-222,-56],[-182,-50],[-150,-30],[-152,4]] as const)if(fits(x,z,2))shade('tembusu',x,z,8);
   // Bent streets: tarmac between two pavements, laid flat as ribbons, with a broken centre line.
   {
     const layer=(color:string,order:number)=>{const m=mat(color);m.polygonOffset=true;m.polygonOffsetFactor=-order;m.polygonOffsetUnits=-order*4;return m;};
-    const footway=layer('#cfcbc0',3),tarmac=layer(`#${asphalt.color.getHexString()}`,5);
+    const tarmac=layer(`#${asphalt.color.getHexString()}`,5);
     const lay=(outlines:PlanPoint[][],material:THREE.Material,y:number)=>{const parts=outlines.map(outline=>{const part=new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI/2).translate(0,y,0);return part.index?part.toNonIndexed():part;});const mesh=new THREE.Mesh(geo(mergeGeometries(parts,false)!),material);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());};
-    lay(RAFFLES_ROADS.map(road=>planRibbon(rafflesRoadLine(road),road.width+6)),footway,0.02);
     lay(RAFFLES_ROADS.map(road=>planRibbon(rafflesRoadLine(road),road.width)),tarmac,0.06);
     for(const road of RAFFLES_ROADS)stations(rafflesRoadLine(road),9,4).forEach(p=>turned(p.x,0.075,p.z,3.4,0.03,0.16,p.yaw,white));
   }
@@ -388,31 +384,45 @@ export function buildRafflesScene() {
     const P=RAFFLES_PIER,cx=(P.minX+P.maxX)/2,cz=(P.minZ+P.maxZ)/2,d=P.maxZ-P.minZ,w=P.maxX-P.minX,half=d/2-0.8,pitch=Math.atan((P.ridge-P.eaves)/(d/2+1));
     const archGeo=geo(new THREE.TorusGeometry(half,0.24,6,22,Math.PI));
     for(let x=P.minX+1.5;x<=P.maxX-1;x+=6.2){
-      for(const side of [-1,1]){box(x,P.eaves/2,cz+side*half,0.7,P.eaves,0.7,quayWhite,scene,true);solid(x,cz+side*half,0.7,0.7);}
+      for(const side of [-1,1]){box(x,P.eaves/2,cz+side*half,0.7,P.eaves,0.7,quayWhite);solid(x,cz+side*half,0.7,0.7);}
       const arch=new THREE.Mesh(archGeo,quayWhite);arch.position.set(x,P.ridge-0.7-half,cz);arch.rotation.y=Math.PI/2;arch.castShadow=true;scene.add(arch);
       box(x,P.eaves+0.1,cz,0.3,0.3,d-1.6,quayWhite);
     }
     for(const side of [-1,1]){const roof=box(cx,(P.eaves+P.ridge)/2+0.25,cz+side*(d/4+0.5),w+2,0.3,(d/2+1)/Math.cos(pitch),terra,scene,true);roof.rotation.x=side*pitch;box(cx,P.eaves+0.2,cz+side*half,w+1,0.5,0.5,quayWhite);}
     box(cx,P.ridge+0.35,cz,w+2,0.5,1.2,tileDark);(scene.userData.traversalObstacles??=[]).push({minX:P.minX-1,maxX:P.maxX+1,minZ:P.minZ-1,maxZ:P.maxZ+1,minY:P.eaves,maxY:P.ridge+0.6});
-    for(const x of [P.minX-0.4,P.maxX+0.4])box(x,P.eaves+0.7,cz,0.4,1.4,d,quayWhite,scene,true);
+    for(const x of [P.minX-0.4,P.maxX+0.4])box(x,P.eaves+0.7,cz,0.4,1.4,d,quayWhite);
     sign('CLIFFORD PIER',P.minX-0.7,P.eaves+0.7,cz,12,1.1,'#7a3a34').rotation.y=-Math.PI/2;
-    box(cx-4,1.4,cz-6,4,2.8,3,quayWhite,scene,true);box(cx-4,3,cz-6,4.6,0.3,3.6,quayRed);box(cx-4,1.7,cz-4.44,2.6,1.2,0.1,dark);solid(cx-4,cz-6,4,3);
+    box(cx-4,1.4,cz-6,4,2.8,3,quayWhite);box(cx-4,3,cz-6,4.6,0.3,3.6,quayRed);box(cx-4,1.7,cz-4.44,2.6,1.2,0.1,dark);solid(cx-4,cz-6,4,3);
     for(const [x,z] of [[cx+6,cz+7.4],[cx-9,cz+7.4],[cx+9,cz-7.4]] as const){obstacles.push(walkableBox(box(x,0.5,z,3.4,0.16,0.9,wood)),walkableBox(box(x,0.95,z+(z>cz?0.4:-0.4),3.4,0.7,0.12,wood)));for(const e of [-1.4,1.4])box(x+e,0.21,z,0.18,0.42,0.8,dark);}
     for(const [x,z] of [[cx+2,cz-7],[cx+3.4,cz-7.2],[cx+2.6,cz-5.7]] as const){box(x,0.55,z,1.2,1.1,1.2,wood,scene,true);obstacles.push({minX:x-0.6,maxX:x+0.6,minZ:z-0.6,maxZ:z+0.6,minY:0,maxY:1.1});}
     const B=RAFFLES_BOARDWALK;for(const x of [B.minX+1,B.maxX-1]){box(x,2.2,B.maxZ-1,0.18,4.4,0.18,dark);box(x,4.5,B.maxZ-1,0.5,0.5,0.5,pale);solid(x,B.maxZ-1,0.3,0.3);}
     scene.userData.landmarks=[...(scene.userData.landmarks??[]),{id:'clifford-pier',name:'Clifford Pier',x:cx,z:cz}];
   }
+  // Change Alley's roofed stretch: a glazed roof on ribs between the two rows, so the passage is covered from end to end.
+  {
+    const R=RAFFLES_ALLEY_ROOF,cx=(R.minX+R.maxX)/2,cz=(R.minZ+R.maxZ)/2;
+    box(cx,R.height,cz,R.maxX-R.minX,0.2,R.maxZ-R.minZ+1,glazingLight);for(let x=R.minX+1;x<=R.maxX;x+=5)box(x,R.height+0.25,cz,0.3,0.5,R.maxZ-R.minZ+1.4,pale);
+    for(const z of [R.minZ,R.maxZ])box(cx,R.height-0.3,z,R.maxX-R.minX,0.5,0.4,pale);
+    (scene.userData.traversalObstacles??=[]).push({minX:R.minX,maxX:R.maxX,minZ:R.minZ,maxZ:R.maxZ,minY:R.height-0.2,maxY:R.height+0.5});
+    for(const x of [R.minX+24,cx+4,R.maxX-14]){obstacles.push(walkableBox(box(x,0.5,cz,3.2,0.16,0.9,wood)));for(const e of [-1.3,1.3])box(x+e,0.21,cz,0.18,0.42,0.8,dark);box(x+4,0.6,cz,1.5,1.2,1.5,pale);box(x+4,1.4,cz,1.4,0.7,1.4,leaf);solid(x+4,cz,1.5,1.5);}
+  }
+  // Far East Square's court: paving between the two rows, a tree at each end and planters for cover.
+  {
+    const C=RAFFLES_FAR_EAST_COURT;
+    for(const [x,z] of [[C.minX+6,C.minZ+8],[C.maxX-8,C.maxZ-8]] as const)if(fits(x,z,2))shade('tembusu',x,z,8);
+    for(const [x,z] of [[C.minX+14,C.maxZ-10],[C.maxX-16,C.minZ+12],[(C.minX+C.maxX)/2,(C.minZ+C.maxZ)/2+2]] as const){box(x,0.55,z,3,1.1,1.4,pale);box(x,1.3,z,2.8,0.5,1.2,leaf);obstacles.push({minX:x-1.5,maxX:x+1.5,minZ:z-0.7,maxZ:z+0.7,minY:0,maxY:1.5});}
+  }
   // The bay promenade: shade trees between the rail's furniture and the quay road.
   stations(RAFFLES_SHORE,15).filter(p=>p.x>236&&p.z>-52&&p.z<126&&!onRafflesDeck(p.x,p.z,7)).forEach(p=>{const x=p.x+Math.sin(p.yaw)*5.5,z=p.z+Math.cos(p.yaw)*5.5;if(fits(x,z,2))shade('yellow-rain-tree',x,z,8);});
-  for(const x of [-190,190])for(let z=-97;z<=130;z+=25)if(x>0?z>60||z===28:z>-25)tree(x,z,8);
+  for(const x of [-190,190])for(let z=-97;z<=130;z+=25)if(z>60)tree(x,z,8);
   for(const x of [-56,61])for(const z of [-75,0,67,121])tree(x,z,6);
   // Benches, waste bins, hydrants, bicycle stands and a few parked delivery vans.
   for(const x of [-51,54])for(const z of [-65,-10,17]){
     obstacles.push(walkableBox(box(x,0.8,z,3.6,0.22,1.1,wood)), walkableBox(box(x,1.25,z-0.5,3.6,0.8,0.12,wood)));
     for(const dx of [-1.3,1.3])box(x+dx,0.4,z,0.2,0.8,0.8,dark);
   }
-  for(const x of [-156,156])for(const z of [-25,65]){box(x,0.7,z,0.9,1.4,0.9,dark);solid(x,z,1,1);box(x-2,0.55,z,0.3,1.1,0.3,red);}
-  for(let i=0;i<5;i++){box(97+i*2,0.55,58,0.12,1.1,1.4,stone);solid(97+i*2,58,0.2,1.4);}
+  for(const x of [-156,156])for(const z of [-25,65]){if(x<0&&z<0)continue;box(x,0.7,z,0.9,1.4,0.9,dark);solid(x,z,1,1);box(x-2,0.55,z,0.3,1.1,0.3,red);}
+  for(let i=0;i<5;i++){box(97+i*2,0.55,61.5,0.12,1.1,1.4,stone);solid(97+i*2,61.5,0.2,1.4);}
   const pedestrians:THREE.Group[]=[];const skin=mat('#b18c71');
   for(let i=0;i<12;i++){const p=new THREE.Group();box(0,1.1,0,0.5,0.7,0.35,i%2?white:blue,p);box(0,1.7,0,0.33,0.35,0.33,skin,p);for(const x of [-0.16,0.16])box(x,0.4,0,0.16,0.8,0.18,dark,p);p.position.set(-58+(i%2)*120,0,-80+Math.floor(i/2)*20);scene.add(p);pedestrians.push(p);}
   const car=new THREE.Group();scene.add(car);box(0,0.7,0,1.8,0.65,3.4,blue,car,true);box(0,1.18,0.1,1.5,0.62,1.65,glass,car);box(0,1.51,0.1,1.6,0.13,1.85,pale,car);box(0,0.65,-1.74,1.55,0.2,0.08,white,car);

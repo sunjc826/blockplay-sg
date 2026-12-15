@@ -72,7 +72,17 @@ export const RAFFLES_ROWS: readonly ShophouseRow[] = [
   { id: 'bq-4', x: -161, z: -73.5, long: 12, deep: 14, turn: -2, front: -1 },
   { id: 'cr-1', x: -246, z: -47, long: 36, deep: 12, turn: 13, front: -1, name: 'CIRCULAR ROAD' },
   { id: 'cr-2', x: -204, z: -40, long: 32, deep: 12, turn: 10, front: -1 },
+  // Far East Square: two low rows round a court on the north side of Chulia Street.
+  { id: 'fe-north', x: -250, z: -14, long: 46, deep: 13, turn: 8, front: 1, name: 'FAR EAST SQUARE' },
+  { id: 'fe-east', x: -224, z: 12, long: 28, deep: 12, turn: 94, front: 1 },
+  // Change Alley: shop rows face each other across a passage from Battery Road to the quay.
+  { id: 'alley-n1', x: 123, z: 13, long: 62, deep: 18, turn: 0, front: 1, name: 'CHANGE ALLEY' },
+  { id: 'alley-s1', x: 123, z: 48, long: 62, deep: 20, turn: 0, front: -1 },
+  { id: 'alley-n2', x: 198, z: 16, long: 56, deep: 12, turn: 0, front: 1 },
 ];
+/** The roofed stretch of Change Alley, between its two western rows. */
+export const RAFFLES_ALLEY_ROOF = { minX: 92, maxX: 154, minZ: 22, maxZ: 38, height: 8.6 };
+export const RAFFLES_FAR_EAST_COURT = { minX: -274, maxX: -230, minZ: -6, maxZ: 30 };
 /** World position of a point given along a row's length (`u`) and across its depth (`v`). */
 export function rowPoint(row: { x: number; z: number; turn: number }, u: number, v: number): PlanPoint {
   const c = Math.cos(row.turn * Math.PI / 180), s = Math.sin(row.turn * Math.PI / 180);
@@ -91,6 +101,8 @@ export const RAFFLES_WALKS: readonly RafflesWalk[] = [
   { id: 'quay-lane-2', width: 4, path: [[-201, -85], [-204, -72], [-199, -60]] },
   { id: 'quay-lane-3', width: 4, path: [[-171, -81], [-168, -68], [-172, -56]] },
   { id: 'steps-walk', width: 5, path: [[-22, -66], [-26, -84], [-28, -100]] },
+  { id: 'change-alley', name: 'Change Alley', width: 10, path: [[86, 30], [120, 29], [160, 31], [200, 29], [234, 32]] },
+  { id: 'flint-street', width: 5, path: [[160, -58], [158, -20], [161, 28]] },
 ];
 
 /** The river landing: a timber stage out over the water where the quay meets the square's north side. The plan draws
@@ -115,6 +127,12 @@ export interface RafflesRoad { id: string; name: string; width: number; path: re
 export const RAFFLES_ROADS: readonly RafflesRoad[] = [
   { id: 'raffles-quay', name: 'Raffles Quay', width: 11, path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110], [250, 170], [254, 229]] },
   { id: 'fullerton-road', name: 'Fullerton Road', width: 10, path: [[170, -57], [200, -56], [230, -58]] },
+  // The streets round the square. Cecil Street and Battery Road stop at the old cross street until the south is redrawn.
+  { id: 'chulia', name: 'Chulia Street', width: 11, path: [[-290, 45], [-246, 45], [-205, 38], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
+  { id: 'cecil', name: 'Cecil Street', width: 11, path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-74, 134]] },
+  { id: 'battery', name: 'Battery Road', width: 11, path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [79, 134]] },
+  { id: 'market-street', name: 'Market Street', width: 11, path: [[-72, 46], [0, 50], [78, 46]] },
+  { id: 'river-road', name: 'River road', width: 10, path: [[76, -92], [112, -95], [146, -93]] },
 ];
 export const rafflesRoadLine = (road: RafflesRoad, steps = 6) => smoothPlanLine(road.path, false, steps);
 

@@ -14,7 +14,7 @@ Nothing here was drawn from a new reference image: the layout is from general kn
 |---|---|---|
 | 1 | The river and Boat Quay | Built 2026-12-15 |
 | 2 | The bay side: Fullerton, Collyer Quay, Clifford Pier | Built 2026-12-15 |
-| 3 | The bent streets and the street blocks | Not built |
+| 3 | The bent streets and the street blocks | Built 2026-12-15 |
 | 4 | The corners: Telok Ayer, Shenton Way, the market | Not built |
 | 5 | Two 4 v 4 arenas and one 8 v 8 arena drawn from the place | Not built |
 
@@ -77,3 +77,30 @@ and Ocean towers that stood on it. Both towers are rebuilt on blocks behind the 
 
 Rendered from the air and at eye level in a software renderer, by day. Not played, and not seen at night. The
 Marina Bay crossing has not been walked from either side.
+
+## Stage 3: the bent streets and the street blocks
+
+The streets round the square are bent ribbons now: Chulia Street comes in from the west gate and curves down to the
+square, Cecil Street and Battery Road bow down its two sides, Market Street closes its south side and a river road
+runs along the quay to Fullerton. Change Alley replaces the straight street east of the square: two rows of shops
+face each other across a passage from Battery Road, roofed for the first stretch, and it comes out by the Ocean tower
+looking straight at Clifford Pier. Far East Square is two low rows round a paved court north of Chulia Street. A
+bank tower stands on its own block between Circular Road and Chulia Street.
+
+What went: the straight streets round the square, the two straight streets on the outer sides, and the west road
+north of the gate.
+
+### Where the build departs from the drawing
+
+- **Change Alley's rows are shophouse rows**, the same kind as Boat Quay's, not a modern arcade. Only the first
+  stretch is roofed; past Flint Street it is open between the third row and the Ocean tower.
+- **Far East Square has two rows, not three.** The west row and the lane beside the old arcade wait for stage 4,
+  because the old west road still runs where they stand.
+- **The Chulia Street tower stands square to the map**, as Collyer Quay's does.
+- **Cecil Street and Battery Road stop at the old cross street** south of Market Street. South of it the grid is
+  still straight until stage 4.
+
+### Not checked
+
+Rendered from above and at eye level in a software renderer, by day. Not played. Cars and bots have not been
+watched on the new streets; the tests only check that every street's centre line is clear.
