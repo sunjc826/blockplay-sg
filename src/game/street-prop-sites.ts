@@ -172,6 +172,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
       ];
     }),
     strip('pond-rest','Yishun Pond north path edge','rest',[52,60],[108,60],20,pi),
+    strip('courts-chess','Neighbourhood courts pavilion','chess',[-14.5,66],[-14.5,73],7,pi/2),
+    strip('viaduct-cycles-north','Under the viaduct by the courts','cycle-parking',[23,70],[23,76],6,pi/2),
+    strip('viaduct-cycles-south','Under the viaduct by the courts','cycle-parking',[23,93],[23,99],6,pi/2),
+    strip('station-cycles','Station yard','cycle-parking',[10,-84],[10,-90],6,pi/2),
   ],
 };
 

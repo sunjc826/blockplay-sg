@@ -366,15 +366,89 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-115,"z":65,"y":0,"id":"ion-atrium","name":"ION atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4}],
   },
   {
+    // The neighbourhood courts (yishun-scene.ts), redrawn for the town plan: the paved court between block 616 and the
+    // viaduct, with the street soccer court and its rebound walls at the north end, the precinct pavilion and its stage
+    // in the middle and the playground behind its hedge at the south. One team starts on the lawn by the welcome sign,
+    // the other on the lawn in front of block 617; each has the ring on its own side and the pavilion is the one in the
+    // middle. Block 616's void deck and the community garden are the way round on the west. Its cover is the place:
+    // boards, rebound walls, planters, the stage and its wall, bicycle sheds, screens of climbers, the residents' corner
+    // and the bin centre, the block's lobby and shop. No match-only slabs. It stops at the paving's east edge: with the
+    // viaduct's lawn in it, bots traded shots across the width and left the rings empty.
     id:"yishun-courts",
     region:"yishun",
     name:"Yishun · Neighbourhood courts",
-    description:"Neighbourhood corners divide an open crossing into three capture approaches.",
-    bounds:{"minX":-68,"maxX":52,"minZ":20,"maxZ":120},
-    spawns:{"alpha":[{"x":-61,"z":28},{"x":-61,"z":44},{"x":-61,"z":62},{"x":-61,"z":78},{"x":-61,"z":96},{"x":-61,"z":112}],"bravo":[{"x":45,"z":28},{"x":45,"z":44},{"x":45,"z":62},{"x":45,"z":78},{"x":45,"z":96},{"x":45,"z":112}]},
-    patrols:[{"x":-9,"z":70},{"x":-41,"z":40},{"x":21,"z":100},{"x":-16,"z":70},{"x":-2,"z":70},{"x":-48,"z":40},{"x":-34,"z":40},{"x":14,"z":100},{"x":28,"z":100}],
-    cover:[{"x":-21,"z":63,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":3,"z":77,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-53,"z":33,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-29,"z":47,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":9,"z":93,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":33,"z":107,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":-9,"z":70,"y":0,"id":"court-crossing","name":"Court crossing","radius":4},{"x":-41,"z":40,"y":0,"id":"north-forecourt","name":"North forecourt","radius":4},{"x":21,"z":100,"y":0,"id":"south-walk","name":"South walk","radius":4}],
+    description:"A soccer court, a pavilion and a playground on the paving between a block of flats and the viaduct. Hold the pavilion, or go round through the void deck.",
+    bounds:{"minX":-94,"maxX":16,"minZ":18,"maxZ":120},
+    spawns:{"alpha":[{"x":-56,"z":22},{"x":-40,"z":22},{"x":-30,"z":22},{"x":-24,"z":22},{"x":-10,"z":22},{"x":8,"z":22}],"bravo":[{"x":-54,"z":116},{"x":-38,"z":116},{"x":-30,"z":116},{"x":-22,"z":116},{"x":-6,"z":116},{"x":8,"z":116}]},
+    patrols:[{"x":-23,"z":69.5},{"x":-34,"z":45},{"x":-30,"z":93},{"x":-84,"z":46.5},{"x":-84,"z":60},{"x":-64,"z":72},{"x":0,"z":60},{"x":-46,"z":72},{"x":6,"z":68},{"x":-84,"z":100},{"x":-2,"z":108},{"x":-6,"z":34}],
+    cover:[],
+    sites:[{"x":-23,"z":69.5,"y":0,"id":"pavilion","name":"Pavilion","radius":4},{"x":-34,"z":45,"y":0,"id":"soccer-court","name":"Soccer court","radius":4},{"x":-30,"z":93,"y":0,"id":"playground","name":"Playground","radius":4}],
+  },
+  {
+    // Chong Pang market (yishun-scene.ts): the hall with its two banks of stalls, tables and two drink stalls down the
+    // middle aisle, the shop row's lane beside it, the delivery yard behind and the hawker square in front, across Ring
+    // Road to the lawn before block 600. Alpha starts on the lawn south of the road, Bravo on the lawn north of the
+    // yard, the hall between them: each has a ring on its own side and the aisle is the one in the middle. The hall's
+    // back wall sends the north team round its ends: without it they reached the aisle first, stood in the open and
+    // lost it. In bots' Hardpoint matches Bravo won five of six from the south and three of six from the north, so
+    // it has the north. The awning at the shop row's corner of the square comes down at half time. No match-only slabs.
+    id:"yishun-chong-pang",
+    region:"yishun",
+    name:"Yishun · Chong Pang market",
+    description:"A market hall between its delivery yard and its hawker square, with Ring Road beyond. Fight through the stalls for the middle aisle.",
+    bounds:{"minX":-236,"maxX":-132,"minZ":-210,"maxZ":-66},
+    spawns:{"alpha":[{"x":-214,"z":-70.5},{"x":-204,"z":-70.5},{"x":-196,"z":-70.5},{"x":-178,"z":-70.5},{"x":-168,"z":-70.5},{"x":-158,"z":-70.5}],"bravo":[{"x":-222,"z":-203},{"x":-210,"z":-203},{"x":-198,"z":-203},{"x":-186,"z":-203},{"x":-174,"z":-203},{"x":-162,"z":-203}]},
+    patrols:[{"x":-194,"z":-145},{"x":-194,"z":-105},{"x":-190,"z":-186},{"x":-226,"z":-145},{"x":-156,"z":-146},{"x":-200,"z":-173},{"x":-200,"z":-116},{"x":-210,"z":-99},{"x":-146,"z":-112},{"x":-176,"z":-88},{"x":-232,"z":-170},{"x":-206,"z":-78}],
+    cover:[],
+    sites:[{"x":-194,"z":-145,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-194,"z":-105,"y":0,"id":"hawker-square","name":"Hawker square","radius":4},{"x":-190,"z":-186,"y":0,"id":"delivery-yard","name":"Delivery yard","radius":4}],
+  },
+  {
+    // The bus interchange and the station yard (yishun-scene.ts): the interchange's hall with two buses in their bays,
+    // the railed concourse between them and the ticket office; the yard under the viaduct with the station's stair hall,
+    // a taxi stand and a kiosk; Avenue 2 and the covered walk across it. One team starts at the foot of Northpoint's
+    // east stair, the other on the apron east of the hall. A rain tree at the corner of Avenue 2 comes down across it at
+    // half time. No match-only slabs.
+    id:"yishun-interchange",
+    region:"yishun",
+    name:"Yishun · Bus interchange",
+    description:"A bus interchange beside the station: buses in their bays, a railed concourse, the yard under the viaduct and the avenue beyond. Take the yard, or work down the bays.",
+    bounds:{"minX":-36,"maxX":99.5,"minZ":-112,"maxZ":-47},
+    spawns:{"alpha":[{"x":-31,"z":-108},{"x":-31,"z":-100},{"x":-31,"z":-90},{"x":-31,"z":-80},{"x":-31,"z":-70},{"x":-31,"z":-60}],"bravo":[{"x":96,"z":-106},{"x":96,"z":-96},{"x":96,"z":-86},{"x":96,"z":-76},{"x":96,"z":-66},{"x":96,"z":-58}]},
+    patrols:[{"x":31,"z":-88},{"x":64,"z":-85.5},{"x":-8,"z":-72},{"x":14,"z":-100},{"x":20,"z":-60},{"x":58,"z":-107},{"x":66,"z":-62},{"x":92,"z":-86},{"x":44,"z":-86},{"x":80,"z":-96},{"x":-20,"z":-104},{"x":-20,"z":-54},{"x":36,"z":-64}],
+    cover:[],
+    sites:[{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4},{"x":64,"z":-85.5,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4}],
+  },
+  {
+    // Northpoint's forecourt (yishun-scene.ts): the night market's two rows of stalls facing each other across a lane,
+    // the mall's terrace overhead along its front with a stair at each end, the seats and the food tent on the south side
+    // and Ring Road beyond. One team starts at the west end, the other on Avenue 2's kerb. The food tent comes down at
+    // half time. Its cover is the stalls' counters and cloth walls, the terrace and its stairs. No match-only slabs.
+    id:"yishun-northpoint",
+    region:"yishun",
+    name:"Yishun · Northpoint night market",
+    description:"A night market on a mall's forecourt: two rows of stalls, a terrace overhead and a stair at each end. Hold the lane between the stalls, or go under the terrace.",
+    bounds:{"minX":-129,"maxX":-13,"minZ":-112,"maxZ":-34},
+    spawns:{"alpha":[{"x":-125.5,"z":-108},{"x":-125.5,"z":-98},{"x":-125.5,"z":-88},{"x":-125.5,"z":-78},{"x":-125.5,"z":-66},{"x":-125.5,"z":-54}],"bravo":[{"x":-17.5,"z":-108},{"x":-17.5,"z":-98},{"x":-17.5,"z":-88},{"x":-17.5,"z":-74},{"x":-17.5,"z":-50},{"x":-17.5,"z":-42}]},
+    patrols:[{"x":-70,"z":-85},{"x":-98,"z":-103},{"x":-40,"z":-64},{"x":-70,"z":-70},{"x":-95,"z":-70},{"x":-45,"z":-70},{"x":-70,"z":-104},{"x":-70,"z":-46},{"x":-108,"z":-46},{"x":-32,"z":-46},{"x":-70,"z":-98},{"x":-116,"z":-84}],
+    cover:[],
+    sites:[{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":-98,"z":-103,"y":0,"id":"mall-terrace","name":"Under the terrace","radius":4},{"x":-40,"z":-64,"y":0,"id":"forecourt-seats","name":"Forecourt seats","radius":4}],
+  },
+  {
+    // The large Yishun arena (docs/LARGE-MATCHES.md): the town centre from Northpoint's forecourt to the bus interchange,
+    // eight a side, with Ring Road down its south side. The night market is its west end and the interchange its east;
+    // Avenue 2 and the station yard lie between. One team starts at the forecourt's west end, the other on the apron east
+    // of the interchange. Both of those arenas' events run here: the food tent comes down first, then the tree across
+    // Avenue 2.
+    id:"yishun-town",
+    region:"yishun",
+    name:"Yishun · Town centre",
+    size:"large",
+    description:"Eight a side through the town centre: a night market under a mall's terrace at one end, the bus interchange at the other, the avenue and the station yard between.",
+    bounds:{"minX":-129,"maxX":99.5,"minZ":-112,"maxZ":-34},
+    spawns:{"alpha":[{"x":-125.5,"z":-108},{"x":-125.5,"z":-100},{"x":-125.5,"z":-92},{"x":-125.5,"z":-84},{"x":-125.5,"z":-76},{"x":-125.5,"z":-68},{"x":-125.5,"z":-60},{"x":-125.5,"z":-52}],"bravo":[{"x":96,"z":-108},{"x":96,"z":-100},{"x":96,"z":-92},{"x":96,"z":-84},{"x":96,"z":-76},{"x":96,"z":-68},{"x":96,"z":-60},{"x":96,"z":-52}]},
+    patrols:[{"x":-8,"z":-72},{"x":-70,"z":-85},{"x":31,"z":-88},{"x":64,"z":-85.5},{"x":-98,"z":-103},{"x":-40,"z":-64},{"x":-70,"z":-70},{"x":-70,"z":-46},{"x":-108,"z":-46},{"x":-32,"z":-46},{"x":14,"z":-100},{"x":20,"z":-60},{"x":58,"z":-107},{"x":66,"z":-62},{"x":44,"z":-86},{"x":-20,"z":-104},{"x":20,"z":-42},{"x":60,"z":-44}],
+    cover:[],
+    sites:[{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4},{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4}],
   },
   {
     id:"little-india-lanes",

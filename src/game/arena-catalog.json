@@ -164,6 +164,26 @@
     "region": "yishun",
     "hardpoint": true
   },
+  "yishun-chong-pang": {
+    "name": "Yishun \u00b7 Chong Pang market",
+    "region": "yishun",
+    "hardpoint": true
+  },
+  "yishun-interchange": {
+    "name": "Yishun \u00b7 Bus interchange",
+    "region": "yishun",
+    "hardpoint": true
+  },
+  "yishun-northpoint": {
+    "name": "Yishun \u00b7 Northpoint night market",
+    "region": "yishun",
+    "hardpoint": true
+  },
+  "yishun-town": {
+    "name": "Yishun \u00b7 Town centre",
+    "region": "yishun",
+    "hardpoint": true
+  },
   "little-india-lanes": {
     "name": "Little India \u00b7 Campbell crossing",
     "region": "little-india",

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { YISHUN_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
-import { stageSubstation } from './stage-props';
+import { stageCanopy, stageSubstation, stageTree } from './stage-props';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { insideYishunWater, slabPoint, SLAB_FOOT, waterRows, YISHUN_AREAS, YISHUN_DAM, YISHUN_GRANDSTAND, YISHUN_INTERCHANGE, YISHUN_LOOKOUT, YISHUN_PAVILION, YISHUN_PITCH, YISHUN_SLABS, YISHUN_BAY, YISHUN_LAND, YISHUN_POND, YISHUN_STREETS, YISHUN_WATERS, type YishunSlab } from './yishun-layout';
@@ -52,6 +52,11 @@ export function buildYishunScene() {
   for (const area of YISHUN_AREAS) flat(planOutline(area), square, .004);
   for (const street of YISHUN_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
   for (const street of YISHUN_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : lane, street.kind === 'road' ? .02 : .012);
+  // The market's delivery yard is paved, behind the hall.
+  flat([[-224, -201], [-162, -201], [-162, -176.5], [-224, -176.5]], square, .004);
+  // Painted ground at the neighbourhood courts: the street soccer court and the playground's rubber.
+  flat([[-41, 34.5], [-27, 34.5], [-27, 56], [-41, 56]], layer('#4c8ca0', 4), .014);
+  flat([[-42, 86], [-18, 86], [-18, 100], [-42, 100]], layer('#b8694c', 4), .014);
   // The pitch is mown shorter than the lawns round it.
   flat(Array.from({ length: 28 }, (_, i) => [YISHUN_PITCH.x + Math.cos(i / 28 * Math.PI * 2) * YISHUN_PITCH.halfX, YISHUN_PITCH.z + Math.sin(i / 28 * Math.PI * 2) * YISHUN_PITCH.halfZ] as const), turf, .002);
   for (const [material, parts] of pieces) {
@@ -302,6 +307,112 @@ export function buildYishunScene() {
     box(-198, 2, 175.5, 30, 4, 4, pale, scene, true); solid(-198, 175.5, 30, 4);
   }
 
+  // What stands on the ground of the four places a team fight is drawn from (district-team-arenas.ts). All of it is
+  // the district's own: it is there in the open world too, and no match adds cover to it.
+  /** Something low to crouch behind: `h` metres tall, and a shot goes over it. */
+  const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
+  /** A planter: a concrete trough with a clipped hedge in it, waist high. */
+  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  /** A small building you cannot enter: a kiosk, a bin centre, a residents' corner. */
+  const hut = (x: number, z: number, w: number, d: number, h: number, wall: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wall, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+
+  // The neighbourhood courts, between block 616 and the viaduct: a street soccer court with boards down its sides and
+  // a rebound wall at each end, the precinct pavilion with its stage, and a playground behind a hedge. A community
+  // garden and a pergola stand on the lawn by the block, and the railway's equipment rooms under the viaduct.
+  {
+    for (const x of [-41, -27]) for (const z of [39, 51.5]) { box(x, .55, z, .3, 1.1, 7, white); low(x, z, .3, 7, 1.1); }
+    for (const z of [34.35, 56.15]) {
+      box(-34, 2.05, z, 9, 1.9, .3, panels[3], scene, true); box(-34, .55, z, 9.2, 1.1, .4, white); box(-34, 3.06, z, 9.4, .12, .5, steel); solid(-34, z, 9.2, .4);
+      for (const x of [-38.6, -29.4]) box(x, 1.6, z, .2, 3.2, .5, steel);
+    }
+    // The pavilion: a roof on six posts, with a low stage and the wall behind it at the playground end, a notice
+    // wall across the court end and a feature wall down each side. The four corners are the ways in.
+    box(-23, 4.3, 71.25, 22, .35, 18.5, red, scene, true); box(-23, 4.05, 71.25, 22.6, .2, 19.1, pale);
+    for (const x of [-33.5, -12.5]) for (const z of [62.5, 71.25, 80]) { box(x, 2.05, z, .5, 4.1, .5, concrete); solid(x, z, .5, .5); }
+    box(-23, .35, 78, 12, .7, 4, concrete); kit.obstacles.push({ minX: -29, maxX: -17, minZ: 76, maxZ: 80, minY: 0, maxY: .7, supportsTop: true });
+    box(-23, 1.8, 80.2, 13, 3.6, .4, panels[1], scene, true); solid(-23, 80.2, 13, .4);
+    box(-23, 1.3, 60, 10, 2.6, .3, panels[0], scene, true); solid(-23, 60, 10, .3); box(-23, 1.5, 60.2, 6, 1.4, .1, white);
+    for (const x of [-34.2, -11.8]) { box(x, 1.3, 69.5, .3, 2.6, 9, panels[2], scene, true); solid(x, 69.5, .3, 9); }
+    planter(-36.4, 66, 1.4, 7); planter(-36.4, 76, 1.4, 6); planter(-9.6, 66, 1.4, 7); planter(-9.6, 76, 1.4, 6);
+    // The playground: a tower with a roof and two things to climb on, and the hedge that keeps a ball out of it.
+    hut(-38, 90, 3, 3, 2.8, ochre, red);
+    for (const [x, z, colour] of [[-22.5, 89, panels[1]], [-22.5, 97, red]] as const) { box(x, .7, z, 2.4, 1.4, 2.4, colour); low(x, z, 2.4, 2.4, 1.4); }
+    box(-32, .6, 102, 24, 1.2, 1.2, leaf); low(-32, 102, 24, 1.2, 1.2);
+    // A residents' corner at the north end of the paving and the bin centre at the south.
+    hut(-19, 46, 7, 5, 3.2, pale, ochre); box(-19, 1.7, 48.6, 4, 1.8, .2, glass);
+    hut(-3, 98, 6, 4, 2.6, concrete, dark);
+    // Two bicycle sheds with a wall at their backs, two screens of climbers and a mural wall. The stone tables are
+    // under the pavilion's roof (street-prop-sites.ts).
+    for (const [x, z] of [[8, 40], [-46, 61]] as const) { box(x, 1.2, z, 10, 2.4, .3, concrete, scene, true); solid(x, z, 10, .3); box(x, 2.6, z + 1.2, 10.6, .2, 2.8, dark); box(x, .5, z + 1.6, 8, .08, .08, steel); }
+    for (const [x, z] of [[8, 58], [-46, 84]] as const) { box(x, 1.2, z, 10, 2.4, .4, leaf, scene, true); solid(x, z, 10, .4); for (const dx of [-5, 0, 5]) box(x + dx, 1.3, z, .25, 2.6, .5, wood); }
+    box(8, 1.3, 85, 10, 2.6, .3, panels[0], scene, true); solid(8, 85, 10, .3);
+    // The community garden: a shed, raised beds and a screen of climbers; and a pergola with its own screen at the far end.
+    hut(-72, 29, 4, 3, 2.5, wood, dark);
+    for (const [x, z] of [[-64, 36], [-64, 110]] as const) { box(x, 1.2, z, 10, 2.4, .4, leaf, scene, true); solid(x, z, 10, .4); for (const dx of [-5, 0, 5]) box(x + dx, 1.3, z, .25, 2.6, .5, wood); }
+    for (const z of [41, 46]) { box(-63, .3, z, 8, .6, 1.6, wood); box(-63, .7, z, 7.6, .3, 1.2, reed); low(-63, z, 8, 1.6, .8); }
+    for (const z of [103, 107]) for (const x of [-68, -60]) box(x, 1.3, z, .25, 2.6, .25, wood);
+    box(-64, 2.7, 106.5, 10, .2, 7, wood);
+    for (const z of [34, 106]) { hut(23, z, 5, 3, 3, concrete, dark); box(23, 1.4, z + (z < 60 ? 1.6 : -1.6), 1.2, 2, .1, dark); }
+    for (const [x, z] of [[-47, 25], [-17, 27], [9, 33], [12, 74], [-58, 60], [-58, 92], [-46, 109], [-14, 109], [32, 46], [33, 96]] as const) shade(x, z, 10);
+  }
+
+  // Chong Pang: two drink stalls in the market's middle aisle, a delivery yard behind the hall, a cart on the square
+  // and a bus stop on Ring Road.
+  {
+    for (const x of [-208, -180]) { hut(x, -145, 3, 3, 2.8, pale, red); box(x, 1.5, -143.4, 2.2, 1, .2, glass); }
+    // The hall's back wall: the yard is reached round its two ends.
+    box(-194, 1.6, -176.6, 44, 3.2, .3, pale, scene, true); solid(-194, -176.6, 44, .3); box(-194, 3.3, -176.6, 44.4, .2, .6, red);
+    // The lorry: a cab and a box body, backed up to the hall.
+    box(-212, 1.9, -186, 6, 2.8, 2.4, white, scene, true); box(-207.9, 1.3, -186, 2, 2, 2.3, panels[3], scene, true); box(-210.8, .45, -186, 8, .5, 2.2, dark); solid(-210.8, -186, 8.4, 2.4);
+    for (const [x, z, n] of [[-200, -181, 2], [-178, -184, 1], [-181, -191, 2]] as const) for (let i = 0; i < n; i++) { box(x + i * 1.3, .6, z, 1.2, 1.2, 1.2, i ? ochre : wood); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
+    hut(-168, -188, 6, 4, 3, concrete, dark);
+    hut(-224, -104, 3, 2, 2.3, wood, red);
+    // The bus stop: a back panel and a roof on Ring Road's south kerb.
+    box(-176, 1.2, -81.5, 8, 2.4, .3, glass); solid(-176, -81.5, 8, .3); box(-176, 2.6, -82.6, 8.6, .2, 2.6, red); box(-176, .45, -82.3, 6, .1, .5, wood);
+    for (const [x, z] of [[-209, -76], [-161, -77], [-230, -190], [-150, -198]] as const) shade(x, z, 10);
+  }
+
+  // The night market on Northpoint's forecourt: two rows of stalls facing each other across a lane. Each stall is a
+  // counter in front, a cloth wall behind and a roof on four poles.
+  for (const [counterZ, backZ] of [[-91.9, -94.4], [-78.1, -75.6]] as const) for (const [i, x] of [-100, -90, -80, -70, -60, -50, -40].entries()) {
+    const cloth = panels[(i + (counterZ < -85 ? 0 : 2)) % panels.length], middle = (counterZ + backZ) / 2;
+    box(x, .5, counterZ, 7, 1, 1, white); low(x, counterZ, 7, 1, 1);
+    box(x, 1.25, backZ, 7, 2.5, .3, cloth); solid(x, backZ, 7, .3);
+    box(x, 2.75, middle, 7.6, .2, 4, cloth, scene, true);
+    for (const dx of [-3.4, 3.4]) box(x + dx, 1.85, counterZ, .12, 1.7, .12, steel);
+  }
+  // Kiosks close the lane's two ends and stand under the terrace and by the seats, so nobody looks down the whole forecourt.
+  for (const [x, z, w, roof] of [[-108, -85, 3, red], [-32, -85, 3, red], [-104, -66, 4, ochre], [-33, -74, 3, ochre], [-84, -106, 3, dark], [-54, -106, 3, dark]] as const) hut(x, z, w, 3, 2.7, pale, roof);
+  // Two stalls stand across the lane, and the mall's event stage with its backdrop by the seats.
+  for (const x of [-85, -55]) { box(x, 1.25, -85, .3, 2.5, 8, panels[x < -70 ? 1 : 0], scene, true); solid(x, -85, .3, 8); const side = x < -70 ? 1 : -1; box(x + side * .9, .5, -85, 1, 1, 6, white); low(x + side * .9, -85, 1, 6, 1); }
+  box(-55.5, .35, -63, 5, .7, 9, concrete); kit.obstacles.push({ minX: -58, maxX: -53, minZ: -67.5, maxZ: -58.5, minY: 0, maxY: .7, supportsTop: true });
+  box(-52.8, 1.9, -63, .4, 3.8, 10, dark, scene, true); solid(-52.8, -63, .4, 10);
+  for (const [x, z] of [[-110, -58], [-34, -56]] as const) shade(x, z, 9);
+
+  // The station yard and the interchange: the station's stair hall and lift block, a taxi stand, a news kiosk, buses
+  // standing in their bays, benches on the concourse and a bus stop on Ring Road and on Avenue 2.
+  {
+    box(34, 3.5, -102, 8, 7, 7, pale, scene, true); solid(34, -102, 8, 7); box(34, 2, -98.4, 6, 3, .2, glass);
+    box(3.5, 1.2, -93, .3, 2.4, 10, glass); solid(3.5, -93, .3, 10); box(4.8, 2.6, -93, 3, .2, 10.6, red); box(4.6, .45, -93, .5, .1, 8, wood);
+    hut(12, -76, 3, 3, 2.8, pale, red); box(12, 1.5, -74.4, 2.2, 1, .2, glass);
+    planter(22, -72, 6, 1.4);
+    // The lift block at the yard's south end, the wall at the end of the concourse, and Avenue 2's bus stop.
+    box(33, 2.6, -72.5, 5, 5.2, 5, pale, scene, true); solid(33, -72.5, 5, 5); box(33, 1.4, -75.1, 2.4, 2.4, .2, steel);
+    box(41, 1.3, -86, .3, 2.6, 12, panels[1], scene, true); solid(41, -86, .3, 12);
+    box(-15.6, 1.2, -62, .3, 2.4, 8, glass); solid(-15.6, -62, .3, 8); box(-14.5, 2.6, -62, 2.6, .2, 8.6, red); box(-14.8, .45, -62, .5, .1, 6, wood);
+    const busGreen = mat('#78b043');
+    for (const [x, z] of [[54, -96], [66, -76]] as const) {
+      box(x, 1.75, z, 11.5, 2.9, 2.55, busGreen, scene, true); box(x, 2.2, z, 11.6, 1, 2.6, dark); box(x, .25, z, 9, .5, 2.4, dark); solid(x, z, 11.5, 2.55);
+    }
+    // A third bus stands across the east apron, and a route board at the hall's corner by the road.
+    box(90, 1.75, -80, 2.55, 2.9, 11.5, busGreen, scene, true); box(90, 2.2, -80, 2.6, 1, 11.6, dark); box(90, .25, -80, 2.4, .5, 9, dark); solid(90, -80, 2.55, 11.5);
+    box(40.5, 1.3, -67, .3, 2.6, 5, panels[3], scene, true); solid(40.5, -67, .3, 5);
+    hut(22, -109.5, 6, 3.6, 3, pale, dark);
+    for (const x of [49, 74]) { box(x, .45, -86, 4, .9, 1, wood); low(x, -86, 4, 1, .9); }
+    box(52, 1.2, -65.5, 8, 2.4, .3, glass); solid(52, -65.5, 8, .3); box(52, 2.6, -64.4, 8.6, .2, 2.6, red); box(52, .45, -64.7, 6, .1, .5, wood);
+    shade(66, -107.5, 9);
+  }
+
   // Shade trees on the verge of the ring road and the two avenues, clear of the carriageway and of the water.
   for (const id of ['ring-north', 'ring-south', 'avenue-1', 'avenue-2']) {
     const street = YISHUN_STREETS.find(item => item.id === id)!, line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 3;
@@ -326,6 +437,11 @@ export function buildYishunScene() {
   scene.userData.referenceFeatures = [];
   // Levolution (docs/LEVOLUTION.md): The courts' substation, by the north edge.
   stageSubstation(kit, 'substation', 0, 24);
+  // The awning over the tables at the shop row's corner of the hawker square, the night market's food tent, and a
+  // rain tree at the corner of Avenue 2 that comes down across it.
+  stageCanopy(kit, 'hawker-awning', -149, -104, 12, 6);
+  stageCanopy(kit, 'market-tent', -70, -63, 14, 6);
+  stageTree(kit, 'avenue-tree', 1.5, -57.5, -Math.PI / 2, 13);
   return withVerticalPlaces(kit.finish({ car, stamps, animate(time) {
     train.position.z = railState(railRoute, time).position;
     train.visible = true;

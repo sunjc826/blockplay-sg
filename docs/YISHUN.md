@@ -21,6 +21,15 @@ south-east, with Rower's Bay on its south bank, a park and the pavilion on
 its north shore, and the dam straight across. A stadium stand and a pool
 stand on the south edge. Eleven stamps connect these places.
 
+Four of these places are furnished to be fought through, in the open world as
+in a match (see [Arenas](#arenas)): the neighbourhood courts have a street
+soccer court, a precinct pavilion with a stage, a playground, a residents'
+corner, a bin centre, bicycle sheds and a community garden; Chong Pang has
+drink stalls in its aisle, a back wall with a delivery yard behind it and a
+bus stop on Ring Road; Northpoint's forecourt holds a night market, kiosks and
+an event stage; and the station yard and the interchange have a stair hall, a
+lift block, a taxi stand, a kiosk and three buses.
+
 All roads, collectible positions, ground anchors and checkpoint arrivals are
 authored for gameplay. They do not represent surveyed distances or access
 plans. The pond and the reservoir are impassable water. The eight-target FPS
@@ -46,9 +55,9 @@ drawing, or stops short of it:
 - The practice range is on the stadium pitch, not in the reservoir park, which
   is too small for the helicopter.
 - The sketch's two team starts (Chong Pang market, Rower's Bay) are not wired
-  to anything. The district spawn and the `yishun-courts` team fight are as
-  they were, cover slabs included.
-- The interchange has no buses, the dam no traffic, the pool no swimmers.
+  to anything. The district spawn is as it was.
+- The interchange's three buses stand still. The dam has no traffic, the pool
+  no swimmers.
 - New trees are rain trees from the species kit, with a trunk that collides.
 
 ## Fictional combat tuning
@@ -67,12 +76,66 @@ drawing, or stops short of it:
 - Thirteen tactical supplies: five weapon, four ammunition, two medical and
   two armour crates. Base weapon probabilities are 55% elite, 35% field and
   10% issued, with normal sector bias. Food is handled separately.
-- Chong Pang has measured `broken` cover; the remaining sectors were measured
-  `open` before the December 2026 rebuild and have not been measured since. Market stalls shelter players;
-  water and planted crowns do not become bulletproof walls.
+- Chong Pang, the Northpoint forecourt, the station approach and the linkways
+  sector (which holds the neighbourhood courts) have measured `broken` cover,
+  the last three since the arenas' furniture went in. Market stalls shelter
+  players; water and planted crowns do not become bulletproof walls.
 
 The picker says “Final boss of the heartlands”; the road sign says “WELCOME TO
 YISHUN — GOOD LUCK”. The briefing explicitly calls this fictional combat.
+
+## Arenas
+
+Five, all fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33). The old courts arena, six slabs on bare paving, is redrawn.
+
+- **Neighbourhood courts** (`yishun-courts`, 4 v 4). The paved court between
+  block 616 and the viaduct. A street soccer court stands at the north end
+  with boards down its sides and a rebound wall at each end; the precinct
+  pavilion in the middle has a stage, a notice wall and a feature wall down
+  each side, so its four corners are the ways in; the playground is at the
+  south behind a hedge. One team starts on the lawn by the welcome sign, the
+  other on the lawn in front of block 617. Block 616's void deck and the
+  community garden are the way round on the west. The substation by the sign
+  fails at half time. Stations: the pavilion, the soccer court, the
+  playground. It stops at the paving's east edge: with the viaduct's lawn in
+  it bots traded shots across the width and the stations stood empty.
+- **Chong Pang market** (`yishun-chong-pang`, 4 v 4). The hall with its two
+  banks of stalls and the tables and drink stalls in its aisle, the lane by
+  the shop row, the delivery yard behind the hall's back wall, the hawker
+  square and Ring Road with its bus stop. Alpha starts on the lawn south of
+  the road, Bravo north of the yard. The awning at the shop row's corner of
+  the square comes down at half time. Stations: the aisle, the square, the
+  yard. The back wall is there for the fight as much as for the market:
+  without it the team from the north reached the aisle first, stood in the
+  open and lost it.
+- **Bus interchange** (`yishun-interchange`, 4 v 4). The interchange's hall
+  with two buses in their bays and a third across the apron, the railed
+  concourse and the ticket office; the station yard under the viaduct with
+  the stair hall, the lift block, a taxi stand and a kiosk; Avenue 2 with its
+  bus stop and the covered walk. One team starts at the foot of Northpoint's
+  east stair, the other on the apron east of the hall. A rain tree at the
+  corner of Avenue 2 comes down across it. Stations: the yard, the bays, the
+  avenue.
+- **Northpoint night market** (`yishun-northpoint`, 4 v 4). The forecourt with
+  two rows of stalls facing each other across a lane, two more stalls across
+  the lane, kiosks, the mall's event stage, the seats, and the terrace
+  overhead with a stair at each end. One team starts at the west end, the
+  other on Avenue 2's kerb. The food tent on the south side comes down.
+  Stations: the lane, under the terrace, the seats.
+- **Town centre** (`yishun-town`, 8 v 8). The forecourt, Avenue 2, the station
+  yard and the interchange in one. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+Bots have played all five in tests; nobody has by hand. In bots' Hardpoint
+matches from slightly shifted starts (six each) the interchange, the night
+market and Chong Pang split three each, and the town centre went four to two
+to the east. Bots' Bravo team wins more than its share on two of them
+whichever end it has: on Chong Pang it won five of six from the south, so it
+was given the north, where it wins three; on the courts it wins four of six
+from the south and all six from the north, so it has the south. In the town
+centre the ring on Avenue 2, an open road, stands empty most of its minute.
+Bots-only Team Deathmatch, first two minutes: seven to fifteen kills, the
+first between twenty and forty-five seconds in.
 
 ## Research and provenance
 

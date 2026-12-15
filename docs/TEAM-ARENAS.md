@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown and Chinatown. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown and Yishun. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -43,7 +43,11 @@ No new reference imagery or audio was generated for this expansion.
 | Orchard / Wisma crossing | From the boulevard into Wisma Atria: the road that floods, the station entrance, the open atrium with its galleries and bookshop, and Orchard Link beside it. No match-only cover. Orchard has three arenas ([ORCHARD.md](ORCHARD.md#arenas)). | Boulevard → Wisma atrium → Orchard Link |
 | Orchard / Emerald Hill | The foot of Emerald Hill: Peranakan Place, a bent lane between terrace porches, the alley behind the east row and the gardens it opens into. An old tree comes down across the hill steps. No match-only cover. | Peranakan Place → Garden gate → Hill gardens |
 | Orchard / Mall belt | The large arena: eight a side through ION Orchard and Wisma Atria, with Orchard Link and a gallery bridge between them ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | ION atrium → Orchard Link → Wisma atrium |
-| Yishun / Neighbourhood courts | Neighbourhood corners divide an open crossing into three capture approaches. | Court crossing → North forecourt → South walk |
+| Yishun / Neighbourhood courts | Redrawn for the town plan: the paved court between block 616 and the viaduct, with a street soccer court between its rebound walls, the precinct pavilion and its stage, and a playground behind its hedge. The block's void deck and the community garden are the way round. The substation still fails at half time. No match-only cover. Yishun has five arenas ([YISHUN.md](YISHUN.md#arenas)). | Pavilion → Soccer court → Playground |
+| Yishun / Chong Pang market | The market hall with its two banks of stalls, tables and two drink stalls down the middle aisle; the walled delivery yard behind it; the hawker square in front and Ring Road beyond. The awning at the shop row's corner of the square comes down. No match-only cover. | Market aisle → Hawker square → Delivery yard |
+| Yishun / Bus interchange | The interchange's hall with buses standing in their bays and a railed concourse between them; the station yard under the viaduct with its stair hall, lift block, taxi stand and kiosk; Avenue 2 beyond. A rain tree at the avenue's corner comes down across it. No match-only cover. | Station yard → Bus bays → Avenue 2 |
+| Yishun / Northpoint night market | Northpoint's forecourt with a night market on it: two rows of stalls facing each other across a lane, the mall's terrace overhead with a stair at each end, kiosks, the event stage and the seats. The food tent comes down. No match-only cover. | Night market → Under the terrace → Forecourt seats |
+| Yishun / Town centre | The large arena: eight a side from Northpoint's forecourt to the bus interchange, with the night market at one end, the interchange at the other and Avenue 2 and the station yard between. The tent and the tree both come down ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Avenue 2 → Night market → Station yard |
 | Little India / Campbell crossing | Cross the colourful arcade frontage or weave through the quieter side passages. | Campbell crossing → West arcade → East walk |
 | Katong / Pavilion court | The pavilion frontage anchors a courtyard fight with veranda and street-side rotations. | Pavilion court → West arrival → East veranda |
 | Pulau Ubin / Village lanes | Village houses create four corner pockets around the crossing, with long flanks outside the porches. | Village crossing → Jetty approach → Forest approach |

@@ -20630,3 +20630,51 @@ Worth knowing before touching it again:
 Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: from above, the
 temple court from inside and from the gate, Pagoda Street, the food street's east end, the market floor from New
 Bridge Road. Not played, not seen at night, frame cost not measured.
+
+## 2026-12-15: Yishun has five arenas: the courts, Chong Pang, the interchange, the night market, and the town centre for eight a side
+
+On the owner's "let's get the arenas for the districts already built done first". `yishun-courts` kept its id and
+name and nothing else: it was six slabs on bare paving, and the `town` build had left the paving bare. New in
+`district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `yishun-chong-pang` (4 v 4: the market
+hall, its delivery yard, the hawker square and Ring Road), `yishun-interchange` (4 v 4: the bus interchange, the
+station yard and Avenue 2), `yishun-northpoint` (4 v 4: a night market on Northpoint's forecourt, under the terrace) and
+`yishun-town` (8 v 8, `size: 'large'`: the forecourt to the interchange, with the last two inside it). None has
+match-only cover. Events: the substation still fails at the courts; `hawker-awning` (a canopy on the hawker square) for
+Chong Pang, `market-tent` (the night market's food tent) for Northpoint, `avenue-tree` (a rain tree across Avenue 2)
+for the interchange, and the tent at 40% then the tree at 60% for the large one. `docs/YISHUN.md`, "Arenas", has the
+detail.
+What changed in the district, all of it standing in the open world too (`yishun-scene.ts`, the block that starts "What
+stands on the ground of the four places"): at the courts a street soccer court with boards and rebound walls, a
+precinct pavilion with a stage and three walls, a playground and its hedge, a residents' corner, a bin centre, two
+bicycle sheds, two screens of climbers, a mural wall, a community garden with a shed, a pergola, and two equipment rooms
+under the viaduct; at Chong Pang two drink stalls in the aisle, a back wall to the hall, a lorry, crates and a bin
+centre in the paved yard, a cart on the square and a bus stop; on the forecourt fourteen market stalls in two rows, two more
+across the lane, six kiosks and an event stage; at the station a stair hall, a lift block, a taxi stand, a kiosk, a
+toilet block, three buses, a wall at the concourse's end, a route board and two bus stops. Stone tables under the
+pavilion and three sets of bicycle racks are street props (`street-prop-sites.ts`). The Northpoint, station and
+linkways sectors now measure `broken` cover.
+Worth knowing before touching it again:
+- The first versions had the furniture but long views: bots stood back and traded shots, and a ring stood empty for
+  100 of its 120 seconds. What fixed each one was making the ring a room, with something full height on the sides the
+  teams come from and the ways in off to the side: the pavilion's notice wall and feature walls, the stalls across the
+  night market's lane, the wall at the end of the interchange's concourse. Low cover round a ring does not do it.
+- The courts were first drawn out to the viaduct, 130 m wide, with teams east and west and a ring in the void deck.
+  It is cut back to the paving's east edge and the teams start north and south.
+- Nothing may stand on a road's centre line (`regions.test.ts` drives every displayed road), so Avenue 2 and Ring
+  Road have only what stands on their kerbs, and the ring on Avenue 2 is in the open.
+- A stone table (`chess`) has to have a roof over it (`street-props.test.ts`); they are under the pavilion for that.
+- Chong Pang's north edge is at -210, not -208: at 142 m long, two barricade seams landed on test samples; at 144 m
+  the panels are six metres and no seam can.
+- Bots' Bravo wins more than half on two arenas whichever end it starts from (numbers in `docs/YISHUN.md`). Chong
+  Pang's teams are the other way round from how they were first drawn for that. The scratch harness for these runs
+  mutates an arena's starts before building the world; its `HP_SWAP` swaps the two teams' starts.
+- `pnpm test -- --exclude '.claude/**'` does not exclude anything: pnpm hands `--exclude` to vitest as a file filter,
+  and the other session's worktree is run too. `node_modules/.bin/vitest run --testTimeout=60000 --exclude '.claude/**'`
+  does what was meant.
+- Vitest will not load a test file from outside the repository. The harness sat in an untracked `src/` folder while
+  it was in use and is gone again.
+The district is at 155 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`: the courts from
+above and from both starts, the pavilion from its corner, the night market from above and down its lane, the station
+yard from Avenue 2, the interchange from above, the market from the square. Not played, not seen at night, frame cost
+not measured; the buses in their bays and the delivery yard were not looked at from eye height.

@@ -31,7 +31,7 @@ small arenas.
 
 Not built from the design: two live Hardpoint stations, squads, start areas
 and a forward start (each team has eight fixed starts), the map marking recent
-shots, and a large arena in any district but Marina Bay, Orchard, Raffles Place, Queenstown and Chinatown.
+shots, and a large arena in any district but Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown and Yishun.
 
 **Orchard · Mall belt** (`orchard-belt`, 2026-12-15): ION Orchard and Wisma
 Atria with Orchard Link between them, the boulevard along their fronts and the
@@ -76,6 +76,18 @@ at 60%. Bots have played it in tests; nobody has by hand. Its first ring is on
 Temple Street a little west of the back lane: with it on the back lane itself,
 the team from South Bridge Road won every bots' Hardpoint match; here the two
 teams split six matches three each.
+
+**Yishun · Town centre** (`yishun-town`, 2026-12-15): from the west end of
+Northpoint's forecourt to the apron east of the bus interchange, with Ring
+Road down its south side, x -129 to 99.5, z -112 to -34. The Northpoint night
+market arena is its west end and the Bus interchange arena its east; Avenue 2,
+the covered walk and the station yard lie between. One team starts at the
+forecourt's west end, the other on the apron. Both of those arenas' events run
+here: the night market's food tent comes down at 40% of the match and the
+rain tree across Avenue 2 at 60%. Bots have played it in tests; nobody has by
+hand. In six bots' Hardpoint matches the east won four and the west two;
+each team holds the ring at its own end and the one on Avenue 2, an open road,
+stands empty most of its minute.
 
 Known and unsettled:
 
