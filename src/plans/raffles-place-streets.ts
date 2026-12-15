@@ -1,16 +1,27 @@
 /** Raffles Place redrawn from the real city: the river with a bent south bank, the bay down the east side, and
- * streets that curve and run on the slant in place of the grid. A proposal at the sketch only; nothing here is
- * built and no ground plan is drawn until the sketch is agreed. Drawn from general knowledge of the area, with no
- * reference image captured. The square, the station entrances and the Market Street arcades are meant to stay. */
-import type { LevelPlan } from '../game/level-plan';
+ * streets that curve and run on the slant in place of the grid. A proposal at the sketch and the ground plan. The
+ * owner agreed on 2026-12-15 to its being built without a verdict on each level; what is built is in
+ * `src/game/raffles-layout.ts` and docs/RAFFLES-PLACE.md, and the game reads that, never this file. Drawn from general
+ * knowledge of the area, with no reference image captured. The square, the station entrances, the Market Street
+ * arcades and the six towers round them stay. The grass stays where the city keeps it (principle 28): the square's
+ * lawns, a green and two parks, and a verge by the river. */
+import type { LevelPlan, PlanPoint } from '../game/level-plan';
+
+const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+/** A block by its middle, length, depth and a turn in degrees, so blocks can follow a street that runs on the slant. */
+const slab = (x: number, z: number, length: number, depth: number, turn = 0): PlanPoint[] => {
+  const c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180);
+  return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => { const dx = a * length / 2, dz = b * depth / 2; return [Math.round((x + dx * c - dz * s) * 10) / 10, Math.round((z + dx * s + dz * c) * 10) / 10] as const; });
+};
+const WATER: PlanPoint[] = [[-330, -112], [-290, -112], [-235, -99], [-170, -88], [-110, -92], [-50, -104], [20, -110], [100, -112], [165, -110], [216, -98], [248, -62], [258, 10], [256, 90], [266, 132], [290, 152], [330, 160], [330, -170], [-330, -170]];
 
 export const RAFFLES_STREETS_PLAN: LevelPlan = {
   id: 'streets', district: 'raffles-place', drawn: '2026-12-14',
   title: 'A river, a bay and streets that bend',
-  summary: 'Today every street is straight, every corner is square and each tower stands alone on a lawn. This brings the river into the map along a bent quay, makes the east side the bay, and lets the streets follow the real ones: Boat Quay curves, Telok Ayer Street follows the old shore, Robinson Road and Shenton Way run on the slant. The square, the station and the Market Street arcades stay where they are.',
-  threads: { sketch: 'raffles-streets-1-sketch' },
+  summary: 'Today every street is straight, every corner is square and each tower stands alone on a lawn. This brings the river into the map along a bent quay, makes the east side the bay, and lets the streets follow the real ones: Boat Quay curves, Telok Ayer Street follows the old shore, Robinson Road and Shenton Way run on the slant. The square, the station and the Market Street arcades stay where they are. On the ground plan the west is low shophouse rows and the towers stand in the middle and the east, and what it cannot show is the covered ways under them.',
+  threads: { sketch: 'raffles-streets-1-sketch', ground: 'raffles-streets-2-ground' },
   sketch: {
-    water: [{ id: 'river-and-bay', outline: [[-330, -112], [-290, -112], [-235, -99], [-170, -88], [-110, -92], [-50, -104], [20, -110], [100, -112], [165, -110], [216, -98], [248, -62], [258, 10], [256, 90], [266, 132], [290, 152], [330, 160], [330, -170], [-330, -170]] }],
+    water: [{ id: 'river-and-bay', outline: WATER }],
     places: [
       { id: 'far-east', name: 'Far East Square', at: [-236, 42], radius: 15, role: 'spawn', note: 'One team starts here, in the courts of the low shophouse blocks on the west side.' },
       { id: 'pier', name: 'Clifford Pier', at: [240, 34], radius: 15, role: 'spawn', note: 'The other team starts here, at a roofed pier hall on the bay. The east road becomes a quay.' },
@@ -48,6 +59,93 @@ export const RAFFLES_STREETS_PLAN: LevelPlan = {
       { from: 'change-alley', to: 'shenton', kind: 'side', via: [[160, 104]] },
       { from: 'fullerton', to: 'change-alley', kind: 'side', via: [[142, -32]] },
       { from: 'steps', to: 'pier', kind: 'water', via: [[60, -124], [200, -122], [272, -60]] },
+    ],
+  },
+  ground: {
+    areas: [
+      // The city is paved from edge to edge, which the map's own ground already shows; lawns, greens and squares sit on it.
+      { id: 'square-paving', kind: 'plaza', name: 'Raffles square', smooth: false, outline: box(-53.5, -93.5, 61.5, 43.5) },
+      { id: 'steps-landing', kind: 'plaza', name: 'River steps', outline: [[-46, -107], [-10, -111], [-10, -93.5], [-46, -93.5]] },
+      { id: 'far-east-court', kind: 'plaza', name: 'Far East Square', smooth: false, outline: box(-274, -4, -226, 34) },
+      { id: 'temple-court', kind: 'plaza', name: 'Temple court', smooth: false, outline: box(-244, 134, -208, 168) },
+      { id: 'market-floor', kind: 'plaza', smooth: false, outline: box(-58, 149, 58, 217) },
+      { id: 'fullerton-square', kind: 'plaza', outline: [[142, -104], [160, -105], [156, -70], [154, -62], [142, -64]] },
+      { id: 'pier-apron', kind: 'plaza', name: 'Clifford Pier', smooth: false, outline: [[230, 16], [258, 14], [258, 54], [230, 52]] },
+      { id: 'lawn-west', kind: 'planting', smooth: false, outline: box(-39, -55, -17, -11) },
+      { id: 'lawn-east', kind: 'planting', smooth: false, outline: box(17, -55, 39, -11) },
+      { id: 'green', kind: 'planting', name: 'Telok Ayer Green', outline: [[-146, 152], [-92, 150], [-86, 200], [-140, 204]] },
+      { id: 'telok-park', kind: 'planting', name: 'Telok Ayer Park', outline: [[-288, 182], [-240, 176], [-216, 204], [-192, 240], [-202, 263], [-288, 263]] },
+      { id: 'corner-park', kind: 'planting', name: 'Shenton park', outline: [[238, 152], [262, 146], [287, 166], [287, 252], [200, 254], [178, 236], [206, 198]] },
+      { id: 'river-verge', kind: 'planting', outline: [[86, -108], [140, -108], [140, -101], [86, -100]] },
+      { id: 'collyer-lawn', kind: 'planting', outline: [[226, -40], [244, -42], [250, -6], [228, -4]] },
+      { id: 'river-and-bay-water', kind: 'water', name: 'Singapore River', outline: WATER },
+    ],
+    streets: [
+      { id: 'chulia-street', name: 'Chulia Street', kind: 'road', width: 11, path: [[-290, 45], [-246, 45], [-205, 38], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
+      { id: 'cecil', name: 'Cecil Street', kind: 'road', width: 11, path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-73, 134], [-71, 170], [-64, 226]] },
+      { id: 'battery', name: 'Battery Road', kind: 'road', width: 11, path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [76, 134], [78, 170], [66, 226]] },
+      { id: 'market-street-road', name: 'Market Street', kind: 'road', width: 11, path: [[-72, 46], [0, 50], [78, 46]] },
+      { id: 'river-road', kind: 'road', width: 10, path: [[76, -92], [112, -95], [148, -92]] },
+      { id: 'fullerton-road', name: 'Fullerton Road', kind: 'road', width: 10, path: [[162, -58], [200, -56], [230, -58]] },
+      { id: 'raffles-quay', name: 'Raffles Quay', kind: 'road', width: 11, path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110]] },
+      { id: 'shenton-way', name: 'Shenton Way', kind: 'road', width: 11, path: [[244, 110], [228, 146], [200, 188], [168, 222], [124, 238], [66, 226]] },
+      { id: 'robinson-road', name: 'Robinson Road', kind: 'road', width: 11, path: [[238, 84], [212, 92], [184, 110], [156, 144], [122, 184], [94, 214], [66, 226]] },
+      { id: 'telok-ayer-street', name: 'Telok Ayer Street', kind: 'road', width: 10, path: [[-164, 26], [-168, 66], [-176, 112], [-186, 156], [-170, 196], [-126, 220], [-64, 226]] },
+      { id: 'south-road', name: 'Cross Street', kind: 'road', width: 11, path: [[-64, 226], [0, 232], [66, 226]] },
+      { id: 'boat-quay-walk', name: 'Boat Quay', kind: 'walk', width: 6, path: [[-286, -104], [-235, -91], [-170, -80], [-112, -84], [-52, -96], [18, -102], [76, -104], [146, -102]] },
+      { id: 'circular-road', name: 'Circular Road', kind: 'walk', width: 6, path: [[-284, -74], [-240, -66], [-200, -58], [-166, -55], [-156, -40], [-158, -8], [-164, 26]] },
+      { id: 'quay-lane-1', kind: 'walk', width: 4, path: [[-236, -92], [-232, -80], [-238, -67]] },
+      { id: 'quay-lane-2', kind: 'walk', width: 4, path: [[-201, -85], [-204, -72], [-199, -60]] },
+      { id: 'quay-lane-3', kind: 'walk', width: 4, path: [[-171, -81], [-168, -68], [-172, -56]] },
+      { id: 'steps-walk', kind: 'walk', width: 5, path: [[-22, -66], [-26, -84], [-28, -100]] },
+      { id: 'change-alley-walk', name: 'Change Alley', kind: 'walk', width: 10, path: [[84, 30], [120, 28], [160, 31], [200, 29], [236, 32]] },
+      { id: 'flint-street', kind: 'walk', width: 5, path: [[160, -58], [158, -20], [161, 28]] },
+      { id: 'point-walk', kind: 'walk', width: 5, path: [[146, -102], [190, -105], [214, -93], [230, -76], [230, -58]] },
+      { id: 'satay-street', name: 'Satay street', kind: 'walk', width: 7, path: [[62, 154], [61, 190], [62, 220]] },
+      { id: 'temple-lane', kind: 'walk', width: 4, path: [[-184, 150], [-206, 146], [-232, 150]] },
+      { id: 'green-walk', kind: 'walk', width: 4, path: [[-150, 178], [-120, 172], [-94, 178], [-76, 172]] },
+      { id: 'far-east-lane', kind: 'walk', width: 4, path: [[-250, 51], [-252, 76], [-248, 112]] },
+      { id: 'shenton-lane-1', kind: 'walk', width: 4, path: [[170, 128], [196, 146], [216, 166]] },
+      { id: 'shenton-lane-2', kind: 'walk', width: 4, path: [[140, 168], [168, 180], [186, 206]] },
+    ],
+    blocks: [
+      { id: 'one-raffles', name: 'One Raffles', keep: true, smooth: false, height: 128, base: 6, outline: box(-147.5, -80, -92.5, -16) },
+      { id: 'battery-tower', name: 'Battery Road', keep: true, smooth: false, height: 156, base: 6, outline: box(96.5, -78, 151.5, -6) },
+      { id: 'cecil-tower', keep: true, smooth: false, height: 118, base: 6, outline: box(-146.5, 59.5, -93.5, 116.5) },
+      { id: 'market-tower', keep: true, smooth: false, height: 101, base: 6, outline: box(95.5, 68.5, 146.5, 119.5) },
+      { id: 'city-tower', name: 'Market Street', keep: true, smooth: false, height: 162, outline: box(-54, 68.5, 0, 113.5) },
+      { id: 'the-arcade', keep: true, smooth: false, height: 109, outline: box(25, 72, 53, 116) },
+      { id: 'station-west', keep: true, smooth: false, height: 4, outline: box(-40, 18.5, -28, 25.5) },
+      { id: 'station-east', keep: true, smooth: false, height: 4, outline: box(28, 18.5, 40, 25.5) },
+      { id: 'far-east-arcade', keep: true, smooth: false, height: 14, outline: box(-239.5, 60.5, -192.5, 113.5) },
+      { id: 'market-hall', name: 'Lau Pa Sat', smooth: false, height: 13, outline: [[-8, 153], [8, 153], [8, 159], [20, 165], [25, 175], [54, 175], [54, 191], [25, 191], [20, 201], [8, 207], [8, 213], [-8, 213], [-8, 207], [-20, 201], [-25, 191], [-54, 191], [-54, 175], [-25, 175], [-20, 165], [-8, 159]] },
+      { id: 'fullerton-block', name: 'Fullerton', smooth: false, height: 28, outline: [[160, -103], [206, -95], [202, -66], [156, -72]] },
+      { id: 'pier-hall', name: 'Clifford Pier', smooth: false, height: 10, outline: box(244, 22, 276, 46) },
+      { id: 'collyer', name: 'Collyer Quay', smooth: false, height: 118, base: 7, outline: slab(200, -20, 46, 36, -4) },
+      { id: 'alley-n1', name: 'Change Alley', smooth: false, height: 14, outline: box(92, 4, 154, 22) },
+      { id: 'alley-n2', smooth: false, height: 14, outline: box(170, 10, 226, 22) },
+      { id: 'alley-s1', smooth: false, height: 14, outline: box(92, 38, 154, 58) },
+      { id: 'alley-s2', name: 'Ocean tower', smooth: false, height: 84, base: 14, outline: box(170, 38, 226, 58) },
+      { id: 'shenton-1', name: 'Shenton Way', smooth: false, height: 110, base: 7, outline: slab(206, 128, 30, 26, -52) },
+      { id: 'shenton-2', smooth: false, height: 95, base: 7, outline: slab(182, 160, 34, 28, -54) },
+      { id: 'shenton-3', smooth: false, height: 120, base: 7, outline: slab(154, 196, 34, 28, -47) },
+      { id: 'robinson-tower', name: 'Robinson Road', smooth: false, height: 104, base: 7, outline: slab(114, 152, 30, 28, -50) },
+      { id: 'chulia-bank', name: 'Chulia Street', smooth: false, height: 88, base: 7, outline: slab(-196, -6, 34, 36, 10) },
+      { id: 'bq-1', name: 'Boat Quay', smooth: false, height: 11, outline: slab(-253, -89, 30, 14, 16) },
+      { id: 'bq-2', smooth: false, height: 11, outline: slab(-218, -80.5, 30, 14, 11) },
+      { id: 'bq-3', smooth: false, height: 11, outline: slab(-185, -75, 26, 14, 7) },
+      { id: 'bq-4', smooth: false, height: 11, outline: slab(-161, -73.5, 12, 14, -2) },
+      { id: 'cr-1', name: 'Circular Road', smooth: false, height: 11, outline: slab(-246, -47, 36, 12, 13) },
+      { id: 'cr-2', smooth: false, height: 11, outline: slab(-204, -40, 32, 12, 10) },
+      { id: 'fe-north', name: 'Far East Square', smooth: false, height: 11, outline: slab(-250, -14, 46, 13, 8) },
+      { id: 'fe-east', smooth: false, height: 11, outline: slab(-222, 12, 12, 30, 4) },
+      { id: 'fe-west', smooth: false, height: 11, outline: slab(-266, 88, 12, 50) },
+      { id: 'ta-w1', name: 'Telok Ayer', smooth: false, height: 11, outline: slab(-199, 134, 30, 14, 103) },
+      { id: 'ta-w2', smooth: false, height: 11, outline: slab(-193, 182, 30, 14, 68) },
+      { id: 'ta-s', smooth: false, height: 11, outline: slab(-156, 225, 36, 14, 29) },
+      { id: 'ta-e1', smooth: false, height: 11, outline: slab(-164, 139, 28, 13, 103) },
+      { id: 'ta-e2', smooth: false, height: 11, outline: slab(-163, 172, 22, 12, 68) },
+      { id: 'temple', name: 'Temple', smooth: false, height: 9, outline: box(-238, 141, -216, 161) },
     ],
   },
 };

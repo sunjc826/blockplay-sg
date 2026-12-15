@@ -3,6 +3,7 @@ import type { RegionId } from './region-ids';
 import { MARINA_LAYOUT_SCALE } from './marina-layout';
 import { QUEENSTOWN_HDB_BLOCKS } from './queenstown-housing-layout';
 import { slabPoint, YISHUN_SLABS } from './yishun-layout';
+import { RAFFLES_ROWS, rowPoint } from './raffles-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -38,9 +39,9 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('complex-deliveries','Hokien Street rear service edge','loading',[-44,-75],[18,-75],14,pi),
   ],
   'raffles-place': [
-    strip('quay-dining-west','Quay café frontage','outdoor-dining',[-143,-70],[-105,-70],9),
-    strip('quay-dining-east','Quay café frontage','outdoor-dining',[-37,-70],[12,-70],9),
-    strip('river-rest','Paved quay promenade facing river','rest',[-142,-130],[142,-130],23,0),
+    // Tables stand just outside the five-foot way of each Boat Quay row, on the river side, clear of the lane by the rail.
+    ...RAFFLES_ROWS.filter(row=>row.id.startsWith('bq')&&row.long>20).map(row=>strip(`quay-dining-${row.id}`,'Boat Quay café frontage','outdoor-dining',rowPoint(row,-row.long/2+3,row.front*(row.deep/2+2.2)) as [number,number],rowPoint(row,row.long/2-3,row.front*(row.deep/2+2.2)) as [number,number],4)),
+    strip('river-rest','Paved quay promenade facing river','rest',[24,-102.6],[142,-102.8],12,0),
     strip('market-front','Lau Pa Sat-inspired market edge','kopitiam',[-38,219],[38,219],7,pi),
   ],
   'marina-bay': [
