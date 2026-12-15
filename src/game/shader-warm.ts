@@ -1,4 +1,4 @@
-import { getGraphicsSettings } from './graphics-settings';
+import { GAME_GPU, getGraphicsSettings } from './graphics-settings';
 import { isShaderManifest, unpackShader, type ShaderManifest } from './shader-manifest';
 
 /**
@@ -79,8 +79,8 @@ async function run(fetchManifest: () => Promise<unknown>) {
   // The browser's cache outlives the page, so one pass per list is enough.
   if (remembered() === manifest.id) { set({ phase: 'done', done: total, total }); return; }
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
-  // Three's own defaults, so nothing about the context separates these programs from the game's.
-  const gl = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: getGraphicsSettings().antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' });
+  // Three's own defaults and the game's choice of card, so nothing about the context separates these programs from the game's.
+  const gl = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: getGraphicsSettings().antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: GAME_GPU });
   if (!gl) { set({ phase: 'off' }); return; }
   let lost = false;
   canvas.addEventListener('webglcontextlost', () => { lost = true; });

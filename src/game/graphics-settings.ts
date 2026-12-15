@@ -155,3 +155,11 @@ export function setGraphicsSettings(patch: Partial<GraphicsSettings>) {
 }
 export function subscribeGraphics(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
 export const useGraphicsSettings = () => useSyncExternalStore(subscribeGraphics, getGraphicsSettings, getGraphicsSettings);
+
+/**
+ * Asks the browser for the fast graphics card on a machine with two. Macs with two cards follow it; Chrome and Edge
+ * on Windows mostly do not yet, and a laptop there stays on its built-in graphics until Windows is told otherwise
+ * (Settings, Display, Graphics). The shader warm-up asks for the same, so its programs are cached for the card the
+ * game draws on.
+ */
+export const GAME_GPU: WebGLPowerPreference = 'high-performance';

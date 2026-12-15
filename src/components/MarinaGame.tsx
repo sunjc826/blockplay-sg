@@ -20,7 +20,7 @@ import { createAdventure, destinationId } from '../game/adventure';
 import AdventureCompanion from './AdventureCompanion';
 import { createObjectiveHighlight } from '../game/objective-highlight';
 import { beginProfiledFrame, endProfiledFrame } from '../game/perf-overlay';
-import { getGraphicsSettings, renderPixelRatio } from '../game/graphics-settings';
+import { GAME_GPU, getGraphicsSettings, renderPixelRatio } from '../game/graphics-settings';
 
 const initialHud = { distance: 0, speed: 0, x: MARINA_SPAWN.x as number, z: MARINA_SPAWN.z as number, collected: [] as number[] };
 const map = minimapProjection(MARINA_BOUNDS);
@@ -45,7 +45,7 @@ export default function MarinaGame() {
   useEffect(() => {
     const container = host.current!;
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: getGraphicsSettings().antialias }); }
+    try { renderer = new THREE.WebGLRenderer({ antialias: getGraphicsSettings().antialias, powerPreference: GAME_GPU }); }
     catch { setError('WebGL could not start. Try a browser with hardware acceleration enabled.'); return; }
     const world = withGroundCover(buildMarinaScene(), MARINA_BOUNDS);
     const atmosphere = createWorldAtmosphere(world.scene, MARINA_STAMPS, world.obstacles, false, renderer);

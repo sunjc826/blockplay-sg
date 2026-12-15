@@ -18,7 +18,7 @@ import { useGamepadWorld } from '../game/use-gamepad-world';
 import WorldTouchControls from './WorldTouchControls';
 import type { GuideRegion } from '../game/adventure';
 import { beginProfiledFrame, endProfiledFrame } from '../game/perf-overlay';
-import { getGraphicsSettings, renderPixelRatio } from '../game/graphics-settings';
+import { GAME_GPU, getGraphicsSettings, renderPixelRatio } from '../game/graphics-settings';
 
 /** Schematic furniture is authored in world metres; the map transform places it. */
 export function RegionMapShapes({ shapes }: { shapes: readonly RegionMapShape[] }) {
@@ -52,7 +52,7 @@ export default function RegionGame({ region: regionId }: { region: Exclude<Regio
   useEffect(() => {
     const container = host.current!;
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: getGraphicsSettings().antialias }); }
+    try { renderer = new THREE.WebGLRenderer({ antialias: getGraphicsSettings().antialias, powerPreference: GAME_GPU }); }
     catch { setError('WebGL could not start. Try a browser with hardware acceleration enabled.'); return; }
     const world = region.build();
     const atmosphere = createWorldAtmosphere(world.scene, region.stamps, world.obstacles, false, renderer, false, region.bounds.groundHeight);

@@ -1,0 +1,7 @@
+/* Above the menus, below the shader bar; the same dark card as the shader bar's label. */
+.gpu-notice { position:fixed; left:calc(env(safe-area-inset-left, 0px) + 14px); bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:2147481900; width:min(340px, calc(100vw - 28px)); padding:13px 15px 12px; border:1px solid #ffffff24; border-left:3px solid #e0bb72; border-radius:3px; background:#16261ef2; color:#dfe8d6; font:400 12.5px/1.45 system-ui,sans-serif; box-shadow:0 8px 28px #0008; }
+.gpu-notice strong { display:block; margin-bottom:6px; color:#f0d3a4; font:600 10px/1 ui-monospace,'SFMono-Regular',monospace; letter-spacing:1.6px; text-transform:uppercase; }
+.gpu-notice p { margin:0 0 8px; }
+.gpu-notice b { color:#fff; font-weight:600; }
+.gpu-notice button { margin-top:2px; padding:6px 12px; border:1px solid #e0bb7280; border-radius:3px; background:#e0bb721f; color:#f0d3a4; font:600 11px/1 system-ui,sans-serif; cursor:pointer; }
+.gpu-notice button:hover, .gpu-notice button:focus-visible { background:#e0bb7240; outline:none; }

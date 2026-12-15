@@ -9,6 +9,7 @@ import { AccountNotice } from './components/AccountPanel';
 import PlayerProfile from './components/PlayerProfile';
 import RouteShift from './components/RouteShift';
 import ShaderWarmBar from './components/ShaderWarmBar';
+import GpuNotice from './components/GpuNotice';
 import { isStreamerRoute, useRoute } from './lib/routes';
 import { lazy, Suspense, useLayoutEffect } from 'react';
 
@@ -26,5 +27,5 @@ function Routes() {
   },[sandbox,solo,streamer]);
   if (route === 'prop-designs') return <><Suspense fallback={<p>Loading street props…</p>}><PropDesigns /></Suspense><PwaUpdateModal /><GameConsole /></>;
   if (route === 'faction-designs') return <><Suspense fallback={<p>Loading faction studies…</p>}><FactionDesigns /></Suspense><PwaUpdateModal /><GameConsole /></>;
-  return <>{route === 'debug' ? <DebugApp /> : <div style={{display:"contents"}} data-ai-solo={solo || undefined}><SoloStreamer.Provider value={solo}><GameMenu screen={route} sandbox={sandbox} /></SoloStreamer.Provider></div>}<NavigationConfirm /><PwaUpdateModal /><RouteShift route={route} /><ShaderWarmBar /><PerfOverlay /><GameConsole /><AccountNotice /><PlayerProfile /></>;
+  return <>{route === 'debug' ? <DebugApp /> : <div style={{display:"contents"}} data-ai-solo={solo || undefined}><SoloStreamer.Provider value={solo}><GameMenu screen={route} sandbox={sandbox} /></SoloStreamer.Provider></div>}<NavigationConfirm /><PwaUpdateModal /><RouteShift route={route} /><ShaderWarmBar /><GpuNotice /><PerfOverlay /><GameConsole /><AccountNotice /><PlayerProfile /></>;
 }

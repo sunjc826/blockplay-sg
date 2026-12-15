@@ -20394,3 +20394,21 @@ the bay: High 92 to 88, Ultra 137 to about 97. High is under the limit with litt
 three headings of four. three's WebGPU renderer was no faster than WebGL on the bare scenery (1.6 against 3.6 ms on
 the heaviest heading), so no case for moving. Seen in afternoon captures only; not played, not at night, other
 districts not counted, nothing measured on a real Mac or phone.
+
+## 2026-12-15: the owner's slow frame rate was the laptop's built-in graphics
+
+The owner plays on a Windows laptop with an RTX 4060 and saw under 20 fps at Marina Bay. `edge://gpu` named Intel
+UHD Graphics: Windows had started Edge on the built-in card. Setting Edge to "High performance" in Windows
+(Settings, System, Display, Graphics) and restarting it made the game smooth. None of the Metal pipeline work above
+applied to that machine.
+
+A page cannot fix this. Chrome's WebGPU troubleshooting page says `powerPreference` has no effect on Windows and
+the browser uses one card for everything; the same holds for WebGL. So:
+
+- `GAME_GPU` (`src/game/graphics-settings.ts`) asks for the fast card in the four game renderers and the shader
+  warm-up. It helps Macs with two cards; do not expect it to help Windows.
+- `src/game/gpu-notice.ts` and `src/components/GpuNotice.tsx` show a notice in the menus, once, when the card's
+  name is a processor's built-in graphics under Direct3D, with the Windows steps. It cannot know whether a faster
+  card is fitted, so it says "if this PC also has". `?gpu-notice=<renderer name>` shows it on any machine.
+
+Not seen on a real Windows machine: the notice was looked at with the forced name only.
