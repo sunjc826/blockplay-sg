@@ -129,4 +129,22 @@ describe('bot tactics in the arena', () => {
     const bot = find(arena, 'bot-1');
     expect(Math.hypot(bot.x - 1000, bot.z - 1000)).toBeLessThan(15);
   });
+
+  it('sprints toward a fight it hears, at a pace a player could keep, and does not fire on the run', () => {
+    const arena = createArena([], 1, 'assault', environment({ x: 1000, z: 1040 }, { x: 1000, z: 1000 }), undefined, undefined, (_p, _ray, range) => Math.min(.1, range));
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    for (let t = 0; t < 2; t += .1) arena.step(.1);
+    let fastest = 0, before = find(arena, 'bot-1');
+    for (let t = 0; t < 4; t += .1) {
+      const you = find(arena, 'you');
+      arena.shoot('you', you, { x: 0, y: 1, z: 0 }, you.weapon);
+      arena.step(.1);
+      const now = find(arena, 'bot-1');
+      fastest = Math.max(fastest, Math.hypot(now.x - before.x, now.z - before.z) / .1); before = now;
+    }
+    // An assault bot fights at 3.1 m/s; faster than a player's walk is a sprint, and no faster than a player's.
+    expect(fastest).toBeGreaterThan(5.5);
+    expect(fastest).toBeLessThanOrEqual(9.2);
+    expect(find(arena, 'bot-1').shots).toBe(0);
+  });
 });

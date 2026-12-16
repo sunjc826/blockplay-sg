@@ -1,3 +1,6 @@
+import { INFANTRY_SPEED } from './fps-movement';
+import { SPRINT_OUT } from './fps-sprint';
+
 /**
  * How a bot moves its feet inside a firefight, a second or so at a time: a
  * sidestep one way, a stop to shoot, a quick back-and-forth, or down on one
@@ -16,8 +19,6 @@ export const BOT_MOVES = {
   close: 12, far: 24,
   /** Share of decisions that are a stop, and the further shares a back-and-forth or a kneel takes when it applies. */
   stops: .22, jiggles: .62, kneels: .4,
-  /** How much faster than its fighting pace a bot runs with nobody in view, and the metres to go below which it does not. */
-  run: 1.25, runBeyond: 6,
   /** Seconds of getting nowhere on a sidestep before another move is chosen. */
   balk: .3,
 } as const;
@@ -72,4 +73,52 @@ export function balkBotFooting(footing: BotFooting, intended: number, actual: nu
   if (footing.balked < BOT_MOVES.balk) return false;
   footing.changeIn = 0; footing.balked = 0;
   return true;
+}
+
+/**
+ * A bot's three paces, as shares of its role's speed. That speed is the pace it fights at, which for a player is
+ * moving with the sights up; the walk and the sprint stand to it as the player's own do, so a heavy gunner is
+ * slower than a rifleman at all three. As for a player, a sprint lowers the gun: no shot while sprinting, nor for
+ * the moment after that it takes to come back up.
+ */
+export const BOT_PACE = {
+  walk: INFANTRY_SPEED.walk / INFANTRY_SPEED.aim,
+  sprint: INFANTRY_SPEED.sprint / INFANTRY_SPEED.aim,
+  /** Seconds after a sprint before the gun is up. */
+  raise: SPRINT_OUT,
+  /** Metres to go below which a bot closing on a lost enemy does not sprint, and one following a trail does not walk on. */
+  sprintBeyond: 6, walkBeyond: 12,
+  /** Metres to its shelter beyond which a bot falling back sprints for it. */
+  shelterBeyond: 3.5,
+  /** A rusher sprints at an enemy in view that is this much further off than it likes to fight. */
+  rushBeyond: 8,
+} as const;
+
+export interface BotPaceContext {
+  tactic: 'patrol' | 'fight' | 'push' | 'fallback' | 'hunt' | 'flank' | 'search';
+  /** An enemy is in view. */
+  engaged: boolean;
+  /** On an objective, a mission or an order: its feet are not its own, and it keeps its fighting pace. */
+  committed: boolean;
+  /** Dashing from fresh fire or out of a marked barrage. */
+  fleeing: boolean;
+  /** With ground of its own to keep (a home sector, a patrol): it walks its beat at the pace it always did. */
+  posted: boolean;
+  /** Metres to what it is making for, and to its shelter if it has one. */
+  distance: number; shelter?: number;
+  /** A rusher, and the nearest it likes to fight. */
+  rusher?: boolean; comfort: number;
+  /** The pace its tactic asks for when nothing here overrides it (a careful hunt, a search). */
+  tacticPace: number;
+}
+/** How fast a bot moves this tick, as a share of its role's speed, and whether that is a sprint. */
+export function botPace(context: Readonly<BotPaceContext>): { pace: number; sprinting: boolean } {
+  const sprint = { pace: BOT_PACE.sprint, sprinting: true }, steady = { pace: context.tacticPace, sprinting: false };
+  if (context.committed) return { pace: 1, sprinting: false };
+  if (context.fleeing) return sprint;
+  if (context.tactic === 'fallback') return context.shelter !== undefined && context.shelter > BOT_PACE.shelterBeyond ? sprint : steady;
+  if (context.engaged) return context.tactic === 'push' && context.rusher && context.distance > context.comfort + BOT_PACE.rushBeyond ? sprint : steady;
+  if (context.tactic === 'flank' || context.tactic === 'push' && context.distance > BOT_PACE.sprintBeyond) return sprint;
+  if (context.tactic === 'hunt' && context.distance > BOT_PACE.walkBeyond || context.tactic === 'patrol' && !context.posted) return { pace: BOT_PACE.walk, sprinting: false };
+  return steady;
 }

@@ -269,6 +269,26 @@ optionally a style. A life's temperament varies a little round its role's.
   given up for another move.
 - **Kneeling.** Lowers the bot's eye height once its shot for the tick is
   aimed, as crouching behind cover does.
+- **Three paces, the player's.** A bot used to have one speed, its role's,
+  which for a player is the pace of moving with the sights up (an assault bot's
+  3.1 m/s against the player's 3.25). It now also walks and sprints, at the
+  player's own ratios to that pace (`BOT_PACE`, from `INFANTRY_SPEED`): 1.68
+  and 2.8 times, so about 5.2 and 8.7 m/s for assault and 2.7 and 4.5 for a
+  heavy gunner. The owner asked for this on 2026-12-16: bots are to have what
+  players have.
+  - **Sprint:** after a lost enemy more than 6 m off, round a flank, to
+    shelter more than 3.5 m away, to cover from fresh fire, out of a marked
+    barrage, and for a rusher at an enemy in view well beyond its range.
+  - **Walk:** a trail more than 12 m long, and a match patrol.
+  - **No shot on the run:** as for a player, nor for 0.12 s after.
+  - **Not for:** bots on a hardpoint, a mission or an order, which keep their
+    old pace in every case; and expedition patrols, whose beat is timed to it.
+
+Still separate from the player: bots do not accelerate, jump, mantle, vault or
+go prone. They are moved by `stepBot`, not by the player's controller
+(`fps-movement.ts`, in the client). Putting arena bots on that controller, as
+the "Watch AI play" pilot is, would give them all of it at once and is the
+obvious next piece of work after step 6.
 
 ## A lean toward one team, found on the way
 

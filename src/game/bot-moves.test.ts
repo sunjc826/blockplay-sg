@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { BOT_PACE, botPace, type BotPaceContext } from './bot-moves';
+import { INFANTRY_SPEED } from './fps-movement';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFootingContext } from './bot-moves';
 
 /** A stream that hands out the given answers in turn, then repeats the last. */
@@ -47,5 +49,45 @@ describe('feet in a firefight', () => {
     const still = createBotFooting();
     chooseBotFightMove(still, open, rolls(.1, .9, 0));
     expect(balkBotFooting(still, .1, 0, 5)).toBe(false);
+  });
+});
+
+describe('a bot’s three paces', () => {
+  const base: BotPaceContext = { tactic: 'fight', engaged: true, committed: false, fleeing: false, posted: false, distance: 20, comfort: 8, tacticPace: 1 };
+  it('stand to its fighting pace as a player’s walk and sprint stand to moving with the sights up', () => {
+    expect(BOT_PACE.walk).toBeCloseTo(INFANTRY_SPEED.walk / INFANTRY_SPEED.aim);
+    expect(BOT_PACE.sprint).toBeCloseTo(INFANTRY_SPEED.sprint / INFANTRY_SPEED.aim);
+    expect(BOT_PACE.sprint).toBeGreaterThan(BOT_PACE.walk);
+    // An assault bot's 3.1 m/s becomes about the player's own sprint.
+    expect(3.1 * BOT_PACE.sprint).toBeCloseTo(8.68, 1);
+  });
+  it('fights at its own pace', () => {
+    expect(botPace(base)).toEqual({ pace: 1, sprinting: false });
+    expect(botPace({ ...base, tactic: 'push' })).toEqual({ pace: 1, sprinting: false });
+  });
+  it('sprints after a lost enemy, round a flank, to cover and out from under fire', () => {
+    expect(botPace({ ...base, engaged: false, tactic: 'push' }).sprinting).toBe(true);
+    expect(botPace({ ...base, engaged: false, tactic: 'push', distance: 4 }).sprinting).toBe(false);
+    expect(botPace({ ...base, engaged: false, tactic: 'flank' }).sprinting).toBe(true);
+    expect(botPace({ ...base, tactic: 'fallback', shelter: 6 }).sprinting).toBe(true);
+    expect(botPace({ ...base, tactic: 'fallback', shelter: 2 }).sprinting).toBe(false);
+    expect(botPace({ ...base, tactic: 'fallback' }).sprinting).toBe(false);
+    expect(botPace({ ...base, fleeing: true })).toEqual({ pace: BOT_PACE.sprint, sprinting: true });
+  });
+  it('walks a trail and a match patrol, and slows for the last of a careful hunt', () => {
+    expect(botPace({ ...base, engaged: false, tactic: 'hunt', distance: 30 })).toEqual({ pace: BOT_PACE.walk, sprinting: false });
+    expect(botPace({ ...base, engaged: false, tactic: 'hunt', distance: 8, tacticPace: .75 })).toEqual({ pace: .75, sprinting: false });
+    expect(botPace({ ...base, engaged: false, tactic: 'patrol' }).pace).toBe(BOT_PACE.walk);
+    expect(botPace({ ...base, engaged: false, tactic: 'search', tacticPace: .75 }).pace).toBe(.75);
+  });
+  it('a rusher sprints at an enemy in view that is well beyond where it likes to fight, and nobody else does', () => {
+    expect(botPace({ ...base, tactic: 'push', rusher: true, distance: 30 }).sprinting).toBe(true);
+    expect(botPace({ ...base, tactic: 'push', rusher: true, distance: 12 }).sprinting).toBe(false);
+    expect(botPace({ ...base, tactic: 'push', distance: 30 }).sprinting).toBe(false);
+  });
+  it('a bot with ground to keep walks its beat as it always did, and one on an objective keeps its fighting pace', () => {
+    expect(botPace({ ...base, engaged: false, tactic: 'patrol', posted: true }).pace).toBe(1);
+    expect(botPace({ ...base, engaged: false, tactic: 'push', committed: true })).toEqual({ pace: 1, sprinting: false });
+    expect(botPace({ ...base, fleeing: true, committed: true })).toEqual({ pace: 1, sprinting: false });
   });
 });

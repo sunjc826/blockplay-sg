@@ -66,6 +66,7 @@ import { ballisticPoint, isInstant, muzzleBallistics, type BallisticSpec } from 
 import type { PublishedRound } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
+import { BOT_PACE, botPace } from './bot-moves';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
@@ -443,6 +444,8 @@ interface InternalActor {
   cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; crouching?: boolean; crouchNext?: boolean;
   /** Bots: how they are moving their feet in the firefight they are in (bot-moves). */
   footing?: BotFooting;
+  /** Bots: until when the gun is still coming up from a sprint. */
+  sprintOut?: number;
   /** Bots: which way the enemy they last had in view was moving, for where to look once it is lost. */
   lostRun?: { x: number; z: number };
   /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
@@ -4111,10 +4114,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     } else entry.footing = undefined;
     // No backing into a wall or off an edge.
     if (engaged && !committed && approach < 0 && botRoom(entry, -direction.x, -direction.z) < BOT_MOVES.room) approach = 0;
-    // A run with nobody in view to shoot at: closing on a lost enemy, going round, or making for cover.
-    const run = committed ? 1 : !engaged && (tactics.tactic === 'push' && horizontal > BOT_MOVES.runBeyond || tactics.tactic === 'flank') ||
-      tactics.tactic === 'fallback' && !!tactics.shelter && Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) > 3.5 ? BOT_MOVES.run : 1;
-    const pace = (threat && elapsed < threat.evadeUntil || dangerExit(actor) ? 1 : bent.pace) * run;
+    // (Fresh fire with nowhere to dash to is answered on its feet, sidestepping and shooting back, as before.)
+    // Three paces, as a player has: the role's own for fighting, a walk for covering ground, a sprint for closing,
+    // going round, making for cover and getting out from under fire. A sprint lowers the gun (bot-moves, BOT_PACE).
+    const gait = botPace({ tactic: tactics.tactic, engaged, committed, fleeing: !!(threat?.cover && elapsed < threat.evadeUntil && Math.hypot(threat.cover.x - actor.x, threat.cover.z - actor.z) > BOT_PACE.shelterBeyond) || !!dangerExit(actor), posted: !!entry.home || !!actor.patrolSector,
+      distance: horizontal, shelter: tactics.shelter ? Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) : undefined,
+      rusher: tactics.style === 'rusher', comfort: botComfortRange(role), tacticPace: bent.pace });
+    const pace = entry.anchor || riding ? 1 : gait.pace, sprinting = gait.sprinting && !entry.anchor && !riding;
+    if (sprinting) { entry.sprintOut = elapsed + BOT_PACE.raise; if (engaged) { approach = 1; strafe = 0; kneel = false; } }
     // Objective movement and danger avoidance take priority over deliberate fire.
     if (visible && entry.aimFocus?.target === focusKey && horizontal >= BOT_AIM.controlledRange && (entry.aimFocus?.exposure ?? 0) >= .6 &&
       !entry.mission && !entry.order && !threat && !wounded && (committed || !engaged || tactics.tactic === 'fight')) { approach = 0; strafe = 0; }
@@ -4168,12 +4175,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Fallen back and out of sight is the time to top up.
     if (ownShelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
     if (shelter) {
-      const d = Math.hypot(destination.x - actor.x, destination.z - actor.z), step = Math.min(Math.max(0, d - .4), role.speed * (evading?.cover ? 1 : pace) * dt);
+      const d = Math.hypot(destination.x - actor.x, destination.z - actor.z), step = Math.min(Math.max(0, d - .4), role.speed * pace * dt);
       dxStep = (destination.x - actor.x) / Math.max(.001, d) * step; dzStep = (destination.z - actor.z) / Math.max(.001, d) * step;
     }
     if (evading && !shelter) {
-      dxStep = -direction.z * entry.strafe * role.speed * dt;
-      dzStep = direction.x * entry.strafe * role.speed * dt;
+      dxStep = -direction.z * entry.strafe * role.speed * pace * dt;
+      dzStep = direction.x * entry.strafe * role.speed * pace * dt;
     }
     if (mission && !evading) {
       const step = objectiveStep(actor, mission, { dx: dxStep, dz: dzStep }, role.speed * dt);
@@ -4223,7 +4230,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     // Bots run from a marked barrage, still firing if they can see someone. An event's crew holds its post.
     const exit = entry.anchor ? null : dangerExit(actor);
-    if (exit) { dxStep = exit.x * role.speed * 1.3 * dt; dzStep = exit.z * role.speed * 1.3 * dt; }
+    if (exit) { dxStep = exit.x * role.speed * Math.max(1.3, pace) * dt; dzStep = exit.z * role.speed * Math.max(1.3, pace) * dt; }
     if (exit && !entry.barkFleeing) bark(entry, 'incoming');
     entry.barkFleeing = !!exit;
     // Stepping out from whatever it is wedged against (see `blocked` below), unless something more pressing has its feet.
@@ -4272,7 +4279,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
     const reaction = Math.max(.1, role.reaction + (entry.rank?.reaction ?? 0));
-    if (environment?.passive || escaping || !visible || !intent.fire || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
+    if (environment?.passive || escaping || !visible || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
     if (entry.target !== targetId) {
