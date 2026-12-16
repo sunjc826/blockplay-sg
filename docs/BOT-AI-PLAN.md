@@ -1,7 +1,7 @@
 # Bot AI plan
 
 A reference comparison of Blockplay's arena bots with those of Riposte:
-Frontline, and a proposed order of work drawn from it. Written 2026-12-16.
+Frontline, and the order of work drawn from it. Written 2026-12-16.
 
 Riposte: Frontline is an MIT-licensed browser shooter whose source is public at
 `github.com/bendbss/riposte-frontline-source` (snapshot 5.6.0). Its bots were
@@ -86,9 +86,10 @@ individual: who goes where, in what vehicle, on whose order. Riposte invested
 in the layer below: what one soldier does in the ten seconds after seeing an
 enemy. That lower layer is the gap.
 
-## Proposed order of work
+## Order of work
 
-A proposal, not yet agreed with the owner. Each step is usable on its own.
+Agreed with the owner on 2026-12-16. Nothing is built yet. Each step is usable
+on its own.
 
 1. **Tactic state per bot.** A persistent tactic re-decided about once a
    second from health, magazine, suppression and local numbers, replacing the

@@ -20909,8 +20909,8 @@ The district is at 245 scene children of the guard's 292.
 ## 2026-12-16: Bot AI compared with Riposte: Frontline, plan written
 
 The owner asked why the bots in Riposte: Frontline (public MIT source) feel better than ours. Both codebases were
-read, not played. `docs/BOT-AI-PLAN.md` holds the two comparison tables and a proposed order of work. Nothing was
-built and the order of work is not yet agreed.
+read, not played. `docs/BOT-AI-PLAN.md` holds the two comparison tables and an order of work, which the owner
+agreed the same day. Nothing is built yet.
 The short version: our bots have the better simulation and the better squad and world layer, and no decision layer
 for the individual soldier. Movement comes from a stateless role function each tick, cover is a four-second reflex,
 and a lost target is simply walked to.
