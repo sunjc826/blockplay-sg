@@ -61,6 +61,18 @@ Wrangler version pinned in the lockfile, and then runs `pnpm test:cloudflare`
 against the live origin, so a deploy that breaks routing, the service worker or
 the API fails the run rather than sitting there green.
 
+**Skipping the tests.** `pnpm test` takes over twenty minutes on the runner and
+has failed a run with every test passing, on the runner's own reporting timeout
+(`Timeout calling "onTaskUpdate"`). A push can therefore say the suite has
+already been run: put `[skip tests]` anywhere in the head commit's message, or
+tick **skip_tests** when starting a run by hand from the Actions tab. The
+typecheck, the build and the live-site check still run, and the run carries a
+warning that the tests were skipped. Use it only when the full suite has passed
+on a clean checkout of that exact commit (`git worktree add` a throwaway copy:
+this checkout is shared, and another session's uncommitted edits would
+otherwise be tested with it), and say in the summary that it was used. The
+owner allowed this on 2026-12-16.
+
 Between the build and the upload it runs `pnpm shaders:capture`, which loads
 the range from `dist` in headless Chrome on the software renderer and writes
 `dist/shader-warm.json`: the shader programs the menu compiles ahead of a range

@@ -39,6 +39,12 @@ pnpm test      # vitest, ~11s
 pnpm typecheck # tsc --noEmit
 ```
 
+The deploy run repeats `pnpm test`, which takes over twenty minutes there and has failed with every test passing on
+the runner's own reporting timeout. Once the full suite has passed on a clean checkout of the exact commit being
+pushed, `[skip tests]` in the head commit's message skips it on the runner (docs/CLOUDFLARE.md, "Skipping the tests").
+Not for a commit that was only tested alongside another session's uncommitted edits, and say in the summary that it
+was used.
+
 `pnpm build` before any change touching the Vite config, entrypoints or
 Cloudflare worker. Browser smokes (`pnpm test:browser`, `pnpm test:fps:districts`,
 `pnpm test:pwa` — that one needs `pnpm build` first, and serves `dist` itself —
