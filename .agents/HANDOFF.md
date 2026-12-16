@@ -21047,3 +21047,15 @@ ears for footsteps and a moment of surprise. `docs/BOT-AI-PLAN.md` has a section
 - A bot does not see behind it. Tests that assumed it notices a player at once now wait for it to look round.
 - Hardpoint bots seldom reach the station (empty 337 of 360 s in Bishan, before and after). Not fixed.
 - Nothing here has been watched in a live match in the browser, only in simulated ones.
+
+## 2026-12-16: Bots get a player's weight, prone and climbing
+
+Three abilities taken from the player's own code and added to `stepBot`, after a shared movement controller was
+weighed and set aside (`docs/BOT-AI-PLAN.md`, step 5). Worth knowing:
+- Weight is the player's `advanceGroundMotion`. Bots no longer stop dead or reverse in a tick.
+- Prone is a long-range firing stance (`actor.prone`). A low bot's shot leaves from its lowered eye, but its own
+  sight is still reckoned from standing height.
+- Climbing is in the navigation graph: climbs, vaults and drops, found with the player's `planMantle`. Bake format 2.
+  Kept to platforms and long walls: linking everything climbable gave Marina 1,240 climbs and stalled route searches.
+- Only an infantry bot's own route may climb (`plan`'s last argument). Every other caller gets walked routes as before.
+- An unreachable goal still makes a bot stand while the whole graph is searched. That is older than this and unfixed.
