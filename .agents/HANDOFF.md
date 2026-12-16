@@ -20862,6 +20862,10 @@ Worth knowing before touching it again:
   will not place it, and `team-deathmatch.test.ts` fails on "every actor alive". The harness does not catch it.
 - `server/cast-map-brief.test.ts` wants a district's brief under 3,000 characters. Twenty-nine sectors came to 3,023;
   Lorong 22's and the green's were dropped.
+- `cast-map-index.json` holds each arena's bounds as well as the facilities. Stage 1 (71e2680e) was pushed after the
+  lorongs arena's south edge moved four metres and only the arena tests were run again; `server/cast-map-brief.test.ts`
+  failed on the runner and that deploy did not go out (the previous build kept serving). Regenerate the index after
+  any change to an arena's bounds, and run the whole suite after the last edit, not before it.
 - Stage 2's commit (344929d9) was pushed together with stage 3's: its own full run failed one test, the range's
   helicopter takeoff, which stage 3's commit fixes.
 - The sketch and ground plan threads ran to about a hundred words each, over the eighty the writing rule asks for.
