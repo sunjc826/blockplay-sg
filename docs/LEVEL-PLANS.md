@@ -322,6 +322,25 @@ approved the build in advance on 2026-12-16, so both threads were posted and the
 `geylang-lorongs-1-sketch`, `geylang-lorongs-2-ground`, `geylang-lorongs-3-built` and `geylang-arenas-1`. Open
 `/debug?review=geylang&show=plan&plan=lorongs&level=ground`.
 
+**Katong / Joo Chiat: Joo Chiat Road down to East Coast Road, with Koon Seng Road and the streets off it**
+(`src/plans/katong-joo-chiat-streets.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
+`src/game/katong-joo-chiat-layout.ts`, and what the build does differently is in
+[KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md)). Katong before the build was two straight roads crossing three inside a
+ring road, with six identical rows of terraces between them, a red block, a pavilion and a lawn. The plan draws the
+streets: Joo Chiat Road from Geylang Serai at the top down to East Coast Road, Koon Seng Road with its two pastel rows
+behind front gardens, Joo Chiat Place and Joo Chiat Terrace parallel to it, Tembeling Road and Everitt Road across
+them, Still Road down the east, Dunman Road across the whole district with the food centre at Onan Road, and East
+Coast Road along the south with the Red House, the temple on Ceylon Road, the laksa corner, the kueh shops, Roxy
+Square, Katong Square, i12 Katong, the antique house, Parkway Parade, the church and Karikal Mahal. A back lane runs
+behind every row. Nothing is `keep`: no building of the old map stands where it stood. Joo Chiat Complex is not drawn,
+because Geylang's build has it; this map starts south of it. The rows were set out by walking each street and keeping
+whatever frontage was clear of the other streets, the lots and the rows already placed, as in Geylang, with East Coast
+Road and Koon Seng Road first. The drawing was pushed a second time the same day with the pocket garden cut into Koon
+Seng Road's north row. Drawn at the sketch and the ground plan together, from general knowledge with no reference
+image captured. The owner approved the build in advance on 2026-12-16, so both threads were posted and the build
+followed at once. Threads: `katong-joo-chiat-streets-1-sketch` and `katong-joo-chiat-streets-2-ground`. Open
+`/debug?review=katong-joo-chiat&show=plan&plan=streets&level=ground`.
+
 **Kampong Glam: the mosque at the head of Bussorah Street, with its lanes round it**
 (`src/plans/kampong-glam-quarter.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/kampong-glam-layout.ts`, and what the build does differently is in [KAMPONG-GLAM.md](KAMPONG-GLAM.md)).

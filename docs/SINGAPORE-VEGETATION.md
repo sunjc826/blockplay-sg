@@ -32,8 +32,8 @@ is redistributed with the game.
   drained snake-plant troughs at bright exterior edges. Lobby routes win over pots.
 - Existing named shopfront strips: replace the generic shrub pot with the
   identifiable snake plant, suitable for bright or semi-shaded maintained edges.
-- Katong: a coir-pole money plant under the Red House frontage shelter and a
-  watered fern bowl at the pavilion eave.
+- Katong: a coir-pole money plant under the Red House verandah and a
+  watered fern bowl under the upper floor of Katong Square's wing.
 - Changi: tended fern bowls at the filtered-light Jewel garden edge, outside its radial
   approaches; sea almonds on the coastal sandy planting strip, inland of the pedestrian strip.
 - Bishan: a wide-crowned rain tree in the west park lawn, away from the path and

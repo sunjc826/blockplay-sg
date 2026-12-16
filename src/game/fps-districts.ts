@@ -23,10 +23,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3,78,6,.77,.52],[4,84,3,1.87,.41],[5,79,7,.37,.37],[5,81,7,.37,.37]],
   },
   'katong-joo-chiat': {
-    label: 'Katong FPS', setting: 'neighbourhood green', spawn: { x: 195, z: 115, yaw: 0, pitch: -.03 },
-    targets: [{ x: 195, z: 85 }, { x: 189, z: 86 }, { x: 201, z: 86 }, { x: 183, z: 91 }, { x: 207, z: 91 }, { x: 181, z: 99 }, { x: 209, z: 99 }, { x: 195, z: 75 }],
-    vehicles: { car: { x: 185, z: 119, yaw: -Math.PI / 2 }, helicopter: { x: 215, z: 115, yaw: 0 } },
-    props: [[3, 193, 121, .77, .52], [4, 199, 118, 1.87, .41], [5, 194, 122, .37, .37], [5, 196, 122, .37, .37]],
+    // On Telok Kurau field, shooting north.
+    label: 'Katong FPS', setting: 'field off Still Road', spawn: { x: 229, z: -64, yaw: 0, pitch: -.03 },
+    targets: [{ x: 229, z: -94 }, { x: 223, z: -93 }, { x: 235, z: -93 }, { x: 217, z: -88 }, { x: 241, z: -88 }, { x: 215, z: -80 }, { x: 243, z: -80 }, { x: 229, z: -104 }],
+    vehicles: { car: { x: 219, z: -60, yaw: -Math.PI / 2 }, helicopter: { x: 249, z: -64, yaw: 0 } },
+    props: [[3, 227, -58, .77, .52], [4, 233, -61, 1.87, .41], [5, 228, -57, .37, .37], [5, 230, -57, .37, .37]],
   },
   'little-india': {
     // On Kampong Kapor green, shooting north towards the church.

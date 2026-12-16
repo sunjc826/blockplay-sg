@@ -228,10 +228,10 @@ export const locations = [
   },
   {
     id: 'katong-joo-chiat', name: 'Katong / Joo Chiat', subtitle: 'Pastel streets and five-foot ways', district: 'EAST COAST',
-    description: 'Pastel Koon Seng-inspired terraces, continuous five-foot ways, raised porches and quiet back lanes. Authored and compressed for play.',
+    description: 'Joo Chiat Road running down to East Coast Road, with Koon Seng Road and its two pastel terraces off it, back lanes behind every row, a food centre on Dunman Road, and the laksa corner, the kueh shops and Katong Square on East Coast Road. Authored and compressed for play.',
     lat: 1.3094, lng: 103.9023, heading: 0, color: '#b6a6be', block: 1,
     tags: ['Heritage streets', 'Peranakan terraces'],
-    viewpoints: [{ label: 'Neighbourhood streets', lat: 1.3094, lng: 103.9023, heading: 0 }],
+    viewpoints: [{ label: 'Koon Seng Road', lat: 1.3094, lng: 103.9023, heading: 0 }],
   },
   {
     id: 'pulau-ubin', name: 'Pulau Ubin', subtitle: 'A bumboat away', district: 'NORTHEAST ISLAND',

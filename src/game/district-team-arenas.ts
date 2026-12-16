@@ -605,15 +605,18 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-112,"z":96,"y":0,"id":"serangoon-road","name":"Serangoon Road","radius":4},{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4}],
   },
   {
+    // Koon Seng Road between Joo Chiat Road and Tembeling Road: the two pastel rows behind their garden walls, the
+    // pocket garden in the north row with the back lane behind it, the passage through the south row and the yard on
+    // the lane behind that. Its cover is the place itself (katong-joo-chiat-scene.ts): there are no match-only slabs.
     id:"katong-court",
     region:"katong-joo-chiat",
-    name:"Katong · Pavilion court",
-    description:"The pavilion frontage anchors a courtyard fight with veranda and street-side rotations.",
-    bounds:{"minX":-100,"maxX":10,"minZ":65,"maxZ":140},
-    spawns:{"alpha":[{"x":-93,"z":73},{"x":-93,"z":85},{"x":-93,"z":97},{"x":-93,"z":109},{"x":-93,"z":121},{"x":-93,"z":131}],"bravo":[{"x":3,"z":73},{"x":3,"z":85},{"x":3,"z":97},{"x":3,"z":109},{"x":3,"z":115},{"x":-3,"z":109}]},
-    patrols:[{"x":-45,"z":109},{"x":-75,"z":79},{"x":-13,"z":125},{"x":-52,"z":109},{"x":-38,"z":109},{"x":-82,"z":79},{"x":-68,"z":79},{"x":-20,"z":125},{"x":-6,"z":125}],
-    cover:[{"x":-57,"z":102,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-33,"z":116,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-63,"z":86,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-25,"z":118,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-1,"z":132,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"}],
-    sites:[{"x":-45,"z":109,"y":0,"id":"pavilion-court","name":"Pavilion court","radius":4},{"x":-75,"z":79,"y":0,"id":"west-arrival","name":"West arrival","radius":4},{"x":-13,"z":125,"y":0,"id":"east-veranda","name":"East veranda","radius":4}],
+    name:"Katong · Koon Seng Road",
+    description:"Two pastel rows behind garden walls, a pocket garden on one side and a yard through a passage on the other.",
+    bounds:{"minX":-50,"maxX":38.2,"minZ":-93,"maxZ":-3},
+    spawns:{"alpha":[{"x":-47,"z":-57.5},{"x":-47,"z":-54.5},{"x":-47,"z":-51.5},{"x":-44,"z":-56},{"x":-44,"z":-53},{"x":-47.5,"z":-48.5}],"bravo":[{"x":35,"z":-54.5},{"x":35,"z":-51.5},{"x":35,"z":-48.5},{"x":32,"z":-53},{"x":32,"z":-50},{"x":35.5,"z":-57}]},
+    patrols:[{"x":-2,"z":-56.8},{"x":-14.6,"z":-71.5},{"x":-2,"z":-17.6},{"x":-30,"z":-55.5},{"x":22,"z":-53},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
+    cover:[],
+    sites:[{"x":-2,"z":-56.8,"y":0,"id":"pastel-rows","name":"Koon Seng Road","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-2,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
   },
   {
     id:"ubin-village",

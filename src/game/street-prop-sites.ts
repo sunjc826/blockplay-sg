@@ -60,10 +60,12 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('campbell-pots','Campbell Lane shop fronts','shopfront',[-88,47],[-66,45.5],11,pi),
   ],
   'katong-joo-chiat': [
-    strip('east-coast-eats','East Coast food-shop frontage','outdoor-dining',[62,140],[108,140],8),
-    strip('red-house-dining','Red House food frontage','kopitiam',[-208,49],[-176,49],7),
-    ...[-190,-45,85].map(x=>strip(`koon-seng-${x}`,'Koon Seng terrace front edge','shopfront',[x-25,-88],[x+25,-88],12)),
-    strip('pavilion-rest','Neighbourhood pavilion courtyard edge','rest',[-77,132],[-21,132],20,pi),
+    strip('dunman-dining-north','Dunman Food Centre tables by the north stalls','hawker',[-207,-11],[-171,-11],7,0),
+    strip('dunman-dining-south','Dunman Food Centre tables by the south stalls','hawker',[-207,15],[-171,15],7,0),
+    point('dunman-return','Dunman Food Centre west end bay','tray-return',-210.5,2,pi/2),
+    strip('red-house-dining','Red House verandah tables','kopitiam',[-239.2,112],[-211.84,112],6.84),
+    strip('square-rest','Katong Square courtyard seats','rest',[-122,170],[-108,170],14),
+    strip('parkway-rest','Parkway Parade forecourt seats','rest',[78,160.4],[92,160.4],14,pi),
   ],
   'kampong-glam': [
     strip('haji-dining','Bali Lane cafe lawn','outdoor-dining',[158,38],[158.6,54],8,pi/2),

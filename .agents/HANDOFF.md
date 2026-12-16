@@ -20876,3 +20876,32 @@ the bazaar with and without its stalls; the durian stalls; the village; the kopi
 yard on Lorong Bachok; the riverside park. Not played, not seen at night, frame cost not measured.
 Threads on the board: `geylang-lorongs-1-sketch`, `geylang-lorongs-2-ground`, `geylang-lorongs-3-built`,
 `geylang-arenas-1`.
+
+## 2026-12-16: Katong / Joo Chiat rebuilt from the `streets` plan, stage 1
+
+Next of the districts the owner approved in advance; the old arena's ground could be overwritten. Plan `streets`
+(`src/plans/katong-joo-chiat-streets.ts`) was drawn at the sketch and the ground plan, both threads were posted
+(`katong-joo-chiat-streets-1-sketch`, `katong-joo-chiat-streets-2-ground`), and the build followed the same day. The
+ground is copied into `src/game/katong-joo-chiat-layout.ts` (streets, areas, the rows as `KATONG_ROWS`, the landmarks'
+rectangles, `KATONG_MAP_ROADS`) and `katong-joo-chiat-scene.ts` builds from it. `docs/KATONG-JOO-CHIAT.md` has the
+place, the stages and the departures.
+North is up. Joo Chiat Road runs from the Geylang checkpoint at the top edge down to East Coast Road, which bows along
+the south to the Changi checkpoint at its east end. Koon Seng Road (pastel rows behind front gardens, a pocket garden
+and a yard), Joo Chiat Place and Joo Chiat Terrace run east to Still Road; Tembeling Road and Everitt Road cross them;
+Dunman Road crosses the whole map; Onan, Crane, Carpmael and Ceylon Roads are west of Joo Chiat Road. Nothing of the
+old map stands. Joo Chiat Complex is not built here: Geylang has it, and this map starts south of it.
+`katong-court` kept its id and is redrawn on Koon Seng Road; the other arenas follow in a later stage.
+Worth knowing before touching it again:
+- The rows were laid by a scratch script, as Geylang's were (East Coast Road and Koon Seng Road first), and frozen as
+  literals in the layout and the plan. The passage through Koon Seng Road's south row and the pocket garden in its
+  north row were cut by hand.
+- A row's `kind` is `shop`, `home` or `ornate`. An ornate row stands back a further `KATONG_GARDEN` behind a garden
+  wall. `named` marks houses that are Kim Choo, Rumah Bebe or the antique house, by their place in the row.
+- Two boxes of different paint whose bottoms share a height and whose footprints overlap are cut apart by
+  `surface-ownership`, one draw each: the garden walls' gate posts took the district to 333 scene children until the
+  posts were lifted three centimetres. Doors set in walls are lifted for the same reason.
+- A stair onto a low floor has to be gentle: the walker steps up 0.35 m at most, so the stair must be within that of
+  the floor's height a walker's radius before the floor's edge. The bungalows' steps are 4.6 m long for 1.7 m.
+- Street props are refused within 10 m of a stamp and 5 m of a sector anchor, and 10.5 m from any road's centre line;
+  `scene.userData.streetPropSiteAudit` says why each one was refused.
+The district is at 245 scene children of the guard's 292.

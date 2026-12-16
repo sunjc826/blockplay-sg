@@ -27,20 +27,21 @@ from the east end of Sungei Road, and to Orchard Road, from its west end, with i
 
 ## Katong / Joo Chiat
 
-Facing Koon Seng-inspired pastel terrace rows have pilasters, arched window
-mouldings, louvred shutters, tiled details and clay-coloured pitched roofs.
-Covered five-foot ways run in front of the closed rooms; separate rear service
-lanes offer alternative routes. A Red House-inspired corner, East Coast food
-row and raised residential porch add different frontage types. An authored
-neighbourhood pavilion has a public veranda at 3.6 m with two stair entries.
-The public pavilion is generic; it does not imply access to real private homes.
+Katong / Joo Chiat was rebuilt in December 2026 from the `streets` plan, and
+[KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md) describes it as it stands: Joo Chiat
+Road running down to East Coast Road, Koon Seng Road's two pastel terraces behind
+front gardens, back lanes behind every row, a food centre on Dunman Road and the
+named places along East Coast Road. What this section said before the rebuild (a
+Red House corner, a neighbourhood pavilion with a veranda, a raised residential
+porch) no longer stands, except that the Red House is now on East Coast Road.
 
-There is no invented waterfront beside the conserved houses. The eastern green
-provides a clear practice range and vehicle departure space. Eleven stamps,
-ten sectors, a food vendor selling existing kaya toast and a local guide use
-the shared systems. This is low-risk territory with normal low heat, three
-assault patrol bots in its preset, tier 1 loot and seven tactical supplies.
-Its reversible routes lead to Geylang and Changi.
+There is still no invented waterfront. Telok Kurau field provides the practice
+range and vehicle departure space. Twenty-three stamps, twenty-six sectors, a
+food vendor selling existing kaya toast and a local guide use the shared systems.
+This is low-risk territory with normal low heat, three assault patrol bots in its
+preset, tier 1 loot and seven tactical supplies. Its reversible routes lead to
+Geylang, from the north end of Joo Chiat Road, and to Changi, from the east end
+of East Coast Road.
 
 ## Shared integration and provenance
 
@@ -72,8 +73,8 @@ checkpoint reachability; target sightlines; vehicle departure/exit clearance;
 capture-site placement; measured cover; upper-floor walking support; supply
 placement; geometry batching and disposal. Cover bands are measured from the
 actual scene. In Little India, since its rebuild, Buffalo Road, Race Course Road, the field and the green are broken
-cover and the other eight sectors dense; in Katong the five-foot-way sector is broken cover and the others
-measure open.
+cover and the other eight sectors dense; in Katong, since its rebuild, the terrace streets measure dense, the
+food centre, the flats, the field, the bungalows and the church broken, and Karikal Mahal's lawn open.
 
 Real-browser checks and render reviews are recorded locally under
 `.cache/heritage-districts/` and `.cache/verticality-review/`. The browser smokes

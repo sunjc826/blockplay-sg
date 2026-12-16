@@ -27,7 +27,7 @@ navigation tool. Real place names label stylised counterparts.
 | Orchard Road | Central | 15 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([ORCHARD.md](ORCHARD.md)) |
 | Yishun | North | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
 | Little India | Rochor | 13 | Researched landmarks; layout redrawn from general knowledge of the streets, no reviewed photograph claims ([LITTLE-INDIA.md](LITTLE-INDIA.md)) |
-| Katong / Joo Chiat | East coast | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
+| Katong / Joo Chiat | East coast | 23 | Researched landmarks; layout redrawn from general knowledge of the streets, no reference image and no reviewed photograph claims ([KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md)) |
 | Pulau Ubin | Northeast island | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
 | Botanic Gardens | Tanglin | 11 | Positions from the official visitor map and NParks pages; authored heights; no reviewed photograph claims |
 
@@ -38,7 +38,7 @@ original three scenes reuse reviewed cached imagery; the other sixteen have
 bounded previews, acceptance/rejection records and feature corrections. The
 [district review](ALL-DISTRICTS-REVIEW.md) records those changes and limits.
 
-[Yishun](YISHUN.md), [Little India](LITTLE-INDIA.md) and [Katong/Joo Chiat](HERITAGE-DISTRICTS.md),
+[Yishun](YISHUN.md), [Little India](LITTLE-INDIA.md) and [Katong/Joo Chiat](KATONG-JOO-CHIAT.md),
 and [Pulau Ubin](PULAU-UBIN.md) were added later with researched landmark selection and schematic geometry.
 The [Botanic Gardens](BOTANIC-GARDENS.md) followed as a first pass built from a level plan, on graded ground.
 These five additions have no accepted photographic-reference features or

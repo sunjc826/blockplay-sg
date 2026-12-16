@@ -58,7 +58,7 @@ No new reference imagery or audio was generated for this expansion.
 | Little India / Temple court | The walled temple court with a door in every side, the hall on pillars and the shrine inside it, the forecourt on Serangoon Road and the lane behind. The garland sellers' shelter comes down. No match-only cover. | Temple hall → Temple forecourt → Back lane |
 | Little India / Tekka Centre | Down the market hall from Buffalo Road to the apron under the gallery, round two food islands, with the garland stalls on one flank. The taxi shelter on the apron comes down. No match-only cover. | Market aisle → Buffalo Road end → Gallery end |
 | Little India / Serangoon Road | The large arena: eight a side from Tekka Centre across Serangoon Road to the arcade and Campbell Lane. The lights go and the taxi shelter comes down ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Serangoon Road → Market aisle → Arcade crossing |
-| Katong / Pavilion court | The pavilion frontage anchors a courtyard fight with veranda and street-side rotations. | Pavilion court → West arrival → East veranda |
+| Katong / Koon Seng Road | Redrawn for the streets plan: Koon Seng Road between its two pastel rows and their garden walls, the pocket garden in the north row with the back lane behind it, and the passage through the south row to the yard. No match-only cover. Katong has more arenas ([KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md#arenas)). | Koon Seng Road → Pocket garden → Back-lane yard |
 | Pulau Ubin / Village lanes | Village houses create four corner pockets around the crossing, with long flanks outside the porches. | Village crossing → Jetty approach → Forest approach |
 
 Free for All uses the same bounded combat layouts with shared spawn pockets around

@@ -125,7 +125,7 @@ moves at 58% of their speed. Nobody is hurt. Each starts on the clock only.
 | Orchard | The boulevard floods | the middle strip, x -62 to 38, z -12 to 2 |
 | Punggol | The waterway comes over its banks | a strip down the middle, x 124 to 160, the arena's whole depth |
 | Toa Payoh | A water main bursts | both sides of the playground alike, z -80 to -72 and z -28 to -20 |
-| Katong | A water main bursts | a strip down the middle, x -58 to -34, the arena's whole depth |
+| Katong | A water main bursts | Koon Seng Road between the two pastel rows, x -30 to 26, z -60 to -49 |
 | Sentosa | The tide comes in | the beach side, x 126 to 206, z 112 to 126 |
 
 - Every flood is either across both teams' way to each other or the same on both
@@ -787,7 +787,7 @@ Features come from the scene notes; exact placement on each map is still open.
 | Little India | Substation blackout | `substation` | The arcade's passage stays lit by its shop windows; Campbell Lane and Hastings Road go black |
 | Yishun | Substation blackout | `substation` | The courts go dark; the retail wings stay lit |
 | Toa Payoh | Water main burst | `flash-flood` | The courtyard floods ankle-deep and a spray screens the centre |
-| Katong | Water main burst in the street | `flash-flood` | The street-side rotation slows; the veranda route gains value |
+| Katong | Water main burst in the street | `flash-flood` | Koon Seng Road slows; the back lane and the yard gain value |
 
 Weakest entries: Raffles Place (assumes scaffolding we would add), Kampong Glam,
 Katong and Toa Payoh, where the obvious features are heritage or homes.

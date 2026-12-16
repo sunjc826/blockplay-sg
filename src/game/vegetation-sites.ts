@@ -11,8 +11,8 @@ export const VEGETATION_SITES: Partial<Record<RegionId,readonly StreetPropSite[]
     site(`${b.id}-dry-trough`,`${b.label} bright exterior edge: drained concrete snake-plant trough`,'dry-trough',b.x-22,b.z+12),
   ]),
   'katong-joo-chiat':[
-    site('red-house-coir','Red House sheltered side of food frontage: tended climbing money plant','climbing-pot',-211,43),
-    site('pavilion-fern-bowls','Neighbourhood pavilion eave: tended moist fern bowl','fern-pot',-80,140),
+    site('red-house-coir','Red House verandah, sheltered end: tended climbing money plant','climbing-pot',-247.6,112.2),
+    site('square-fern-bowls','Katong Square wing, under the upper floor: tended moist fern bowl','fern-pot',-92,146),
   ],
   changi:[
     ...[-67,-43,-19,5].map((z,i)=>site(`jewel-fern-${i}`,'Jewel garden-edge containers: tended fern bowls in humid filtered light, clear of radial approaches','fern-pot',-77,z)),
