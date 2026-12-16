@@ -50,6 +50,8 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
       if(i%200===0)expect(validArenaSnapshot(snapshot,w.environment)).toBe(true);
     }
     expect(snapshot.finished).toBe(true);expect(snapshot.elapsed<=length).toBe(true);
+    // FLAKY BY NATURE (outcome of one seeded match): who fired and who scored is how this match happened to go, not
+    // something the map guarantees. Deterministic, so a rerun cannot change it; any change to bot behaviour can.
     expect(snapshot.actors.every(a=>a.shots>0)).toBe(true);
     expect(snapshot.actors.filter(a=>a.kills>0).length).toBeGreaterThanOrEqual(2);
     expect(respawned).toBe(true);

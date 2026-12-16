@@ -101,7 +101,11 @@ describe.each(TDM_AREAS)('$name real district',area=>{
       for(let i=0;i<area.spawns.alpha.length;i++)expect(nav.route({...area.spawns.alpha[i],y:world.bounds.groundHeight?.(area.spawns.alpha[i].x,area.spawns.alpha[i].z)??0},{...area.spawns.bravo[i],y:world.bounds.groundHeight?.(area.spawns.bravo[i].x,area.spawns.bravo[i].z)??0}).length).toBeGreaterThan(0);
       const a=createArena(world.obstacles,0,'mixed',world.environment,undefined,terrain,cover.distance,undefined,cover.sightDistance);
       expect(a.snapshot().actors.every(a=>a.alive)).toBe(true);
-      const initial=a.snapshot();tick(a,120);const s=a.snapshot();
+      // FLAKY BY NATURE (outcome of one seeded match): the next two checks ask how a fight happened to go, not what
+      // the map guarantees. The match is deterministic, so a rerun cannot change the answer; any change to bot
+      // behaviour, spawns or cover can. Three minutes, since bots that fall back and patch up (docs/BOT-AI-PLAN.md)
+      // can leave one side without a kill for the first two. A failure here means look at the match, not that the map is broken.
+      const initial=a.snapshot();tick(a,180);const s=a.snapshot();
       for(const team of ARENA_TEAMS)expect(s.teamDeathmatch!.scores[team]).toBeGreaterThan(0);
       expect(s.actors.every(a=>a.shots>0)).toBe(true);
       expect(s.actors.some(a=>Math.hypot(a.x-initial.actors.find(p=>p.id===a.id)!.x,a.z-initial.actors.find(p=>p.id===a.id)!.z)>20)).toBe(true);

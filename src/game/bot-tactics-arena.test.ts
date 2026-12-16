@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { createArena, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
+import { BOT_TACTICS } from './bot-tactics';
+import { FPS_WEAPONS } from './fps-rules';
+import { shootAndLand } from './arena-test-shots';
+
+const environment = (bot: { x: number; z: number }, player: { x: number; z: number }): ArenaEnvironment => ({
+  bounds: { minX: 900, maxX: 1100, minZ: 900, maxZ: 1100 }, spawns: [bot],
+  move: (p, dx, dz, radius) => ({ x: Math.max(900 + radius, Math.min(1100 - radius, p.x + dx)), z: Math.max(900 + radius, Math.min(1100 - radius, p.z + dz)) }),
+  endless: true, playerSpawn: { ...player, yaw: 0, pitch: 0 },
+});
+const find = (arena: ArenaSimulation, id: string) => arena.snapshot().actors.find(a => a.id === id)!;
+const tactic = (arena: ArenaSimulation) => arena.tacticStatus().find(t => t.id === 'bot-1')!;
+/** Fires from the player at the bot's chest, or `aside` metres to one side of it. */
+function fireAtBot(arena: ArenaSimulation, aside = 0) {
+  const you = find(arena, 'you'), bot = find(arena, 'bot-1');
+  const x = bot.x + aside - you.x, y = bot.y - .6 - you.y, z = bot.z - you.z, length = Math.hypot(x, y, z);
+  const hit = shootAndLand(arena, 'you', you, { x: x / length, y: y / length, z: z / length }, you.weapon);
+  arena.step(.13);
+  return hit;
+}
+
+describe('bot tactics in the arena', () => {
+  it('rounds passing close build pressure without a wound, and it drains', () => {
+    const arena = createArena([], 1, 'assault', { ...environment({ x: 1000, z: 1030 }, { x: 1000, z: 1000 }), move: p => p });
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    arena.step(.1);
+    for (let i = 0; i < 4; i++) expect(fireAtBot(arena, 1.5).hitId).toBeNull();
+    expect(find(arena, 'bot-1').health).toBe(100);
+    const pressed = tactic(arena).suppression;
+    expect(pressed).toBeGreaterThan(BOT_TACTICS.suppression.round * 2);
+    for (let t = 0; t < 4; t += .1) arena.step(.1);
+    expect(tactic(arena).suppression).toBe(0);
+    expect(tactic(arena).fear).toBe(0);
+  });
+
+  it('a bot with nothing to go on walks toward gunfire it can hear but not see', () => {
+    // Nothing is in anyone's sight here; only the sound of the shots carries.
+    const arena = createArena([], 1, 'assault', environment({ x: 1000, z: 1040 }, { x: 1000, z: 1000 }), undefined, undefined, (_p, _ray, range) => Math.min(.1, range));
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    for (let t = 0; t < 6; t += .1) arena.step(.1);
+    const quiet = find(arena, 'bot-1');
+    expect(Math.hypot(quiet.x - 1000, quiet.z - 1040)).toBeLessThan(3);
+    expect(tactic(arena).tactic).toBe('patrol');
+    for (let t = 0; t < 8; t += .1) {
+      const you = find(arena, 'you');
+      arena.shoot('you', you, { x: 0, y: 1, z: 0 }, you.weapon);
+      arena.step(.1);
+    }
+    const drawn = find(arena, 'bot-1');
+    expect(['hunt', 'push']).toContain(tactic(arena).tactic);
+    expect(Math.hypot(drawn.x - 1000, drawn.z - 1000)).toBeLessThan(30);
+    expect(drawn.health).toBe(100);
+  });
+
+  it('a wounded bot falls back behind a wall, patches up there and comes back out', () => {
+    // A wall to one side of the lane between them: clear sight to start with, and somewhere to go.
+    const wall = { minX: 1002, maxX: 1010, minZ: 1006, maxZ: 1007 };
+    const arena = createArena([wall], 1, 'assault', environment({ x: 1000, z: 1012 }, { x: 1000, z: 1000 }));
+    arena.addPlayer('you', 'You', 0, 0, [{ ...FPS_WEAPONS[0], damage: 24 }], undefined, true);
+    arena.setPlayerHealthMultiplier('you', 10);
+    arena.step(.1);
+    for (let i = 0; i < 8 && find(arena, 'bot-1').health >= 50; i++) fireAtBot(arena);
+    const wounded = find(arena, 'bot-1').health;
+    expect(wounded).toBeLessThan(50);
+    expect(tactic(arena).fear).toBeGreaterThan(0);
+    let fellBack = false, sheltered = false, patching = false, healed = false, cameOut = false;
+    for (let t = 0; t < 25 && !cameOut; t += .05) {
+      arena.step(.05);
+      const bot = find(arena, 'bot-1'), state = tactic(arena);
+      if (!bot.alive) break;
+      if (state.tactic === 'fallback' && state.shelter) {
+        fellBack = true;
+        if (Math.hypot(state.shelter.x - bot.x, state.shelter.z - bot.z) < BOT_TACTICS.sheltered) sheltered = true;
+      }
+      if (bot.healing !== undefined) patching = true;
+      if (patching && bot.healing === undefined && bot.health > wounded) healed = true;
+      if (healed && state.tactic !== 'fallback') cameOut = true;
+    }
+    expect({ fellBack, sheltered, patching, healed, cameOut }).toEqual({ fellBack: true, sheltered: true, patching: true, healed: true, cameOut: true });
+  });
+});

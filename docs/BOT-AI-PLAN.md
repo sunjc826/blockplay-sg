@@ -88,12 +88,13 @@ enemy. That lower layer is the gap.
 
 ## Order of work
 
-Agreed with the owner on 2026-12-16. Nothing is built yet. Each step is usable
-on its own.
+Agreed with the owner on 2026-12-16. Step 1 is built; the rest are not. Each
+step is usable on its own.
 
-1. **Tactic state per bot.** A persistent tactic re-decided about once a
-   second from health, magazine, suppression and local numbers, replacing the
-   per-tick role reflex for movement. Aim, spotting and firing stay as they are.
+1. **Tactic state per bot. Built, see below.** A persistent tactic re-decided
+   about once a second from health, magazine, suppression and local numbers,
+   replacing the per-tick role reflex for movement. Aim, spotting and firing
+   stay as they are.
 2. **Baked cover points.** Generated alongside the navigation bake, tagged low
    or high with a facing, claimable, with a peek and hide cycle and reloading
    behind cover.
@@ -104,9 +105,79 @@ on its own.
    the three steps above, so classes differ in what they choose and not only in
    distance thresholds.
 5. **Movement feel.** Pacing (sprint, walk, stop, crouch), a room probe before
-   free steps, and escalating recovery when blocked outside a path.
-6. **Senses.** A field of view, hearing that gives an approximate position, and
-   a startle delay.
+   free steps, and the rest of the escalating recovery when blocked (step 1
+   brought in the route and the sideways step for a bot out of contact; a bot
+   in a fight still strafes into walls).
+6. **Senses.** A field of view, hearing footsteps, and a startle delay.
+   Hearing gunfire came in with step 1.
+
+## Step 1 as built
+
+`src/game/bot-tactics.ts` is the decision, pure and seeded; `stepBot` in
+`src/game/arena-rules.ts` feeds it and steers from the answer.
+
+- **Tactics.** `patrol` (nothing to go on), `fight` (the role's own reflex at
+  its own range, unchanged), `push` (close to the near edge of that range),
+  `fallback` (break the line and stay out of it), `hunt` (follow a lost
+  contact, slowing over the last twelve metres). A lost contact is followed by
+  `push` at full pace or by `hunt`, and the bot keeps to whichever it chose.
+- **When it decides.** Every 0.6 to 1.2 s, and at once on a fresh sighting or
+  when it is seen at its shelter.
+- **What it decides from.** Wanting a dressing, magazine at a quarter or less,
+  reloading, suppression, fear, friends and enemies within 22 m, and whether
+  the enemy in view is at half health or reloading. Each life draws a
+  temperament from timid to bold that weights the dice. A weak target is
+  pressed by a roll, not always: a side that all charged at every reload ran
+  away with the match.
+- **Suppression and fear.** Every hostile round that passes close or lands
+  adds suppression; wounds add fear by the share of health they took. Both
+  drain. They affect the decision only, not aim.
+- **Falling back.** Always when hurt with a dressing, dry or reloading; by a
+  roll when shaken or outnumbered. The bot goes to the nearest sampled point
+  that is out of the enemy's line and a straight clear walk from where it
+  stands, or backs away when there is none, and holds there out of sight. The
+  straight walk matters: a point merely behind a wall sent one team's bots on
+  Boat Quay face-first into shophouse walls, and the match went 20–0. It tops up its magazine there,
+  stays while the reason holds (eight seconds at most before looking for
+  somewhere new), and does not fall back by choice again for five seconds.
+- **Hearing.** Brought forward from step 6, because bots that fall back and
+  live roam less, and a bot left near its spawn was no longer found. A bot free
+  to wander (not one with a home sector or a patrol to keep, which would draw a
+  whole district to one fight), with nothing better to go on, walks toward
+  hostile gunfire within
+  55 m (less for a quiet muzzle). It guesses the place, further off the further
+  away it was, and keeps to one fight at a time.
+- **Getting unwedged.** Also brought forward, from step 5, for the same
+  reason. A bot walking to a patrol point on level ground takes no route, so a
+  wall or a column in the way used to hold it there. A bot out of contact that
+  gets under a fifth of each step for a second now asks for a route; blocked
+  again within six seconds (hard against a wall there may be no route to
+  start from), it steps out to one side, then the other, then straight back
+  off the wall, and tries again from there.
+- **What outranks it.** A player's order, an objective or mission, a marked
+  barrage and the existing dash from fresh fire all still win. Hardpoint bots
+  and bots on a mission or an order move exactly as they did. A sector patrol
+  with an enemy in view now fights by its tactic while it is on its own ground,
+  where before it walked at the sighting.
+- **Reading it.** `arena.tacticStatus()` lists each bot's tactic, feelings and
+  shelter for tests and diagnostics. It is not part of a snapshot.
+
+Left for later steps: shelter is still sampled on demand and does not know
+low walls from high ones (step 2); every role draws the same temperament
+(step 4); `fight` still moves at one pace (step 5); a field of view, footsteps
+and the startle delay (step 6).
+
+Measured in simulated four-a-side matches on real arenas, two minutes each,
+before and after: kills and shots per match stay about where they were, and a
+bot spends roughly a twentieth of its time fallen back. The arena tests that
+ask every bot to fire and both teams to score inside two minutes are sensitive
+to how a match happens to unfold: without hearing and unwedging, a different
+two or three of them failed after every small change. Those checks are marked
+`FLAKY BY NATURE` in `team-deathmatch.test.ts`, `free-for-all.test.ts` and
+`expanded-arenas.test.ts`. They are deterministic, so a rerun gives the same
+answer, but any change to bot behaviour, spawns or cover can flip one. The
+team deathmatch check now runs three minutes, not two, agreed with the owner
+on 2026-12-16.
 
 ## Cautions
 

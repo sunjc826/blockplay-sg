@@ -82,6 +82,8 @@ it.each(HARDPOINT_ARENAS.slice(1))('$area.name bots contest every rotation and r
       if(hp.owner){scored.add(hp.active);teams.add(hp.owner);}
       if(i%200===0)expect(validArenaSnapshot(snapshot,w.environment)).toBe(true);
     }
+    // FLAKY BY NATURE (outcome of one seeded match): which stations were held, by whom, and who fired is how this
+    // match happened to go. Deterministic, so a rerun cannot change it; any change to bot behaviour can.
     expect([...scored].sort()).toEqual(sites.map(s=>s.id).sort());
     expect(teams.size).toBe(2);
     expect(snapshot.finished).toBe(true);

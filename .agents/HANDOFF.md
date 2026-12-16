@@ -20998,3 +20998,20 @@ a court and a void deck; the fruit playgrounds; Avenue 5. Not played, not seen a
 quarry, the Eco Green, the car park and the station were only seen from above.
 The first deploy run of 02b867f7 failed on the vitest `Timeout calling "onTaskUpdate"` flake with all 5,902 tests
 passing, and was re-run with `gh run rerun --failed`.
+
+## 2026-12-16: Bot tactics, step 1 of the bot AI plan
+
+Bots now hold a tactic for about a second at a time (`src/game/bot-tactics.ts`, steered from `stepBot`): patrol,
+fight, push, fall back, hunt. `docs/BOT-AI-PLAN.md`, "Step 1 as built", says what each does and what outranks it.
+Hearing gunfire and getting unwedged came forward from later steps, because bots that fall back and live roam less
+and a bot stuck near its spawn was no longer found. Worth knowing before touching it again:
+- Hardpoint bots and bots on a mission or a player's order move exactly as before. The tactic steers only the rest.
+- `arena.tacticStatus()` lists what each bot has decided. It is not in a snapshot.
+- A shelter must be a straight clear walk from the bot. One merely behind a wall made Boat Quay a 20–0 match.
+- A bot hard against a wall often has no route, because the navigator cannot connect a start there. So a blocked bot
+  asks for a route, then steps to each side, then backs off, in that order.
+- Hearing is for match bots only. Bots with a home sector or a patrol drawn to every shot heated a whole district.
+- The match tests that ask who fired and who scored are marked `FLAKY BY NATURE`. They are seeded, so a rerun gives
+  the same answer, but any change to bot behaviour can flip one. Replay the arena and look before blaming the map.
+  The team deathmatch one runs three minutes now, agreed with the owner.
+- Not watched in a live match in the browser, only in simulated ones.

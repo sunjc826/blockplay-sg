@@ -66,6 +66,7 @@ import { ballisticPoint, isInstant, muzzleBallistics, type BallisticSpec } from 
 import type { PublishedRound } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
+import { BOT_TACTICS, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
 import type { BotDifficulty } from './bot-difficulty';
 import { BOT_INTEL, createBotSpotting, spottingStance, type BotSpotting, type SpottingCandidate } from './bot-spotting';
 import { objectiveApproach, objectiveStep, spacedObjectiveStep } from './bot-objectives';
@@ -433,6 +434,12 @@ interface InternalActor {
   /** Who last hurt this actor, and until when that is worth turning round for. */
   grudge?: { id: string; until: number };
   threat?: BotThreat;
+  /** Bots: what they have decided to do about the fight they are in (bot-tactics). */
+  tactics?: BotTacticState;
+  /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
+  heard?: { point?: ArenaPoint; until: number; checked: number };
+  /** Bots: seconds the scenery has been taking back a walk they have no route for, and until when they route instead. */
+  blocked?: { time: number; until: number; last: number; tries: number; side: number; dodge: number };
   /** Enlisted by a transport beyond the starting garrison; `reserve` until it first steps off one, and left out of snapshots. */
   recruit?: boolean; reserve?: boolean;
   /** With heat: the sector this bot was dropped into, which it patrols and defends. */
@@ -645,6 +652,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   // Barks draw on a stream of their own, so whether anyone spoke never changes how a fight goes.
   let barkSeed = 70411, barkId = 0, idleIn = BARK_TUNING.idleEvery[0];
   const barkRandom = () => { barkSeed = (Math.imul(barkSeed, 1664525) + 1013904223) >>> 0; return barkSeed / 4294967296; };
+  // So do tactics: a bot's temperament and its choices draw on a stream nothing else reads.
+  let tacticSeed = 21701;
+  const tacticRandom = () => { tacticSeed = (Math.imul(tacticSeed, 1664525) + 1013904223) >>> 0; return tacticSeed / 4294967296; };
+  const tacticsOf = (entry: InternalActor) => entry.tactics ??= createBotTactics(tacticRandom);
   const barker = createBarkDirector(barkRandom), barks: ArenaBark[] = [], replies: { id: string; event: BarkEvent; at: number }[] = [];
   const say = (actor: string, text: string, kind: ArenaBark['kind'], extra: Pick<ArenaBark, 'callout' | 'at'> = {}) => {
     const said: ArenaBark = { id: String(++barkId), actor, text, kind, ...extra }; barks.push(said);
@@ -800,7 +811,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.spotting = undefined; entry.shotFlash = undefined;
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
-    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.grudge = undefined;
+    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; entry.grudge = undefined;
   };
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
@@ -1331,6 +1342,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!killed && victim.actor.bot && attacker !== victim && !piercing) {
       const strength = botFlinchStrength(damage, victim.healthMax, blasted);
       if (strength > 0) { victim.flinch = addBotFlinch(victim.flinch, strength, elapsed); victim.reaction = Math.max(victim.reaction, BOT_FLINCH.delay * strength); }
+      frightenBot(tacticsOf(victim), damage, victim.healthMax);
     }
     return { hitId: victim.actor.id, killed, damage: damage - blocked };
   }
@@ -1366,6 +1378,30 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     return best;
   }
+  let shelterQueries = 0;
+  /**
+   * Somewhere near to fall back to: out of the line from `source`, and a straight clear walk from where the bot
+   * stands, so it is round a corner it can reach and not behind a wall it would press its face against.
+   */
+  function fallbackShelter(entry: InternalActor, source: ArenaPoint): ArenaPoint | undefined {
+    const from = entry.actor;
+    for (const radius of [4, 7]) for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      const point = { x: from.x + Math.cos(angle) * radius, y: from.y, z: from.z + Math.sin(angle) * radius };
+      if (!clearSpawn(point)) continue;
+      // Several bots falling back at once share a small mesh-ray budget; the rest back away this time.
+      if (shelterQueries >= 12) return undefined;
+      point.y = floorAt(point) + 1.75;
+      if (Math.abs(point.y - from.y) > .6) continue;
+      const walk = distance(from, point), length = distance(point, source);
+      if (walk < .01 || length < .01) continue;
+      shelterQueries++;
+      if (worldWallDistance(from, { x: (point.x - from.x) / walk, y: (point.y - from.y) / walk, z: (point.z - from.z) / walk }, walk) < walk) continue;
+      shelterQueries++;
+      if (worldWallDistance(point, { x: (source.x - point.x) / length, y: (source.y - point.y) / length, z: (source.z - point.z) / length }, length) < length - .5) return point;
+    }
+    return undefined;
+  }
   function reportThreat(entry: InternalActor, attacker: InternalActor, source: ArenaPoint, direct: boolean): boolean {
     if (!entry.actor.bot || !entry.actor.alive || entry.reserve || !hostile(entry.actor, attacker.actor)) return false;
     const previous = entry.threat;
@@ -1380,6 +1416,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return true;
   }
   function underFire(victim: InternalActor, attacker: InternalActor, source: ArenaPoint) {
+    // Every round that passes close or lands adds pressure, reported or not.
+    if (victim.actor.bot && victim.actor.alive && !victim.reserve && hostile(victim.actor, attacker.actor)) suppressBot(tacticsOf(victim));
     if (!reportThreat(victim, attacker, source, true)) return;
     const mates = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= BOT_THREAT.squadRadius)
       .sort((a, b) => distance(a.actor, victim.actor) - distance(b.actor, victim.actor)).slice(0, BOT_THREAT.squadmates);
@@ -3867,7 +3905,23 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const ping = recon.sort((a, b) => Math.hypot(a.x - actor.x, a.z - actor.z) - Math.hypot(b.x - actor.x, b.z - actor.z))[0];
     // Recon has no elevation: use terrain at the reported position, never the hidden actor's height.
     const reconPoint = ping ? { x: ping.x, y: floorAt({ ...ping, y: actor.y }) + 1.75, z: ping.z } : undefined;
-    const searching = threat?.point ?? spotting.lastKnown(elapsed, ping?.at) ?? reconPoint;
+    // Ears: a bot free to wander, with nothing better to go on, makes for hostile gunfire it can hear. Not a bot with ground
+    // of its own to hold (a home sector, a patrol): drawing those to every shot would heat a whole district from one fight.
+    if (!environment?.passive && !environment?.hardpoint && !entry.mission && !entry.order && !entry.anchor && !entry.home && !actor.patrolSector && !riding && elapsed - (entry.heard?.checked ?? -Infinity) >= BOT_TACTICS.hearing.every) {
+      const shooter = enemies.filter(m => m.shotFlash && elapsed - m.shotFlash.at <= BOT_TACTICS.hearing.fresh).sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
+      const guess = shooter && botHearsShot(actor, shooter.actor, shooter.shotFlash!.flare, tacticRandom);
+      const allowed = guess && clearSpawn(guess);
+      // One place at a time: more shots from the same fight keep it worth the walk, and shots elsewhere wait until it is forgotten.
+      // Forgotten on arrival; otherwise remembered for as long as the walk there takes, so a slow soldier still gets there.
+      const going = entry.heard?.point && entry.heard.until > elapsed && Math.hypot(entry.heard.point.x - actor.x, entry.heard.point.z - actor.z) > BOT_TACTICS.hearing.arrive ? entry.heard.point : undefined;
+      const same = !!going && !!guess && Math.hypot(guess.x - going.x, guess.z - going.z) <= BOT_TACTICS.hearing.sameFight;
+      const walk = (to: { x: number; z: number }) => elapsed + Math.min(BOT_TACTICS.hearing.longest, BOT_TACTICS.hearing.memory + Math.hypot(to.x - actor.x, to.z - actor.z) / role.speed * 1.3);
+      entry.heard = going ? { point: going, until: same ? Math.max(entry.heard!.until, elapsed + BOT_TACTICS.hearing.memory) : entry.heard!.until, checked: elapsed }
+        : allowed ? { point: { x: guess.x, y: floorAt({ ...guess, y: actor.y }) + 1.75, z: guess.z }, until: walk(guess), checked: elapsed }
+        : { until: 0, checked: elapsed };
+    }
+    const heard = entry.heard?.point && entry.heard.until > elapsed ? entry.heard.point : undefined;
+    const searching = threat?.point ?? spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? heard;
     const target: ArenaPoint = aircraft?.point ?? enemy?.actor ?? (searching ?? { ...(entry.mission ?? entry.patrol), y: 1.75 });
     const dx = target.x - actor.x; const dz = target.z - actor.z; const horizontal = Math.hypot(dx, dz);
     const direction = { x: dx / Math.max(horizontal, 0.01), y: 0, z: dz / Math.max(horizontal, 0.01) };
@@ -3905,9 +3959,38 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Wounded with someone in view: back away to break the line before patching up.
     if (wounded === 'retreat' && visible) { approach = -1; bark(entry, 'retreat'); }
     let strafe = Number.isFinite(intent.strafe) ? clamp(intent.strafe, -1, 1) : 0;
+    // What it has decided to do about this fight, held for a second or so (bot-tactics).
+    // A bot with an objective, a mission or a player's order keeps its feet for that: the tactic steers only the uncommitted.
+    const committed = !!environment?.hardpoint || !!entry.mission || !!entry.order;
+    const tactics = tacticsOf(entry), engaged = visible && !aircraft && !!enemy;
+    advanceBotTactics(tactics, dt);
+    const gun = entry.ammo[actor.weapon], capacity = entry.weapons[actor.weapon]?.capacity ?? 0, reloading = (gun?.reloadRemaining ?? 0) > 0;
+    const targetWeak = engaged && (enemy.actor.health <= enemy.healthMax * BOT_TACTICS.weak || (enemy.ammo[enemy.actor.weapon]?.reloadRemaining ?? 0) > 0);
+    if (engaged) tactics.lostWeak = targetWeak;
+    // Seen where it meant to be hidden: that spot is no shelter.
+    const exposed = engaged && tactics.since > 1 && !!tactics.shelter && Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) < BOT_TACTICS.sheltered;
+    if (exposed) tactics.shelter = undefined;
+    if (!environment?.passive && !riding && (tactics.decideIn <= 0 || exposed || engaged && !tactics.engaged)) {
+      let allies = 0, foes = 0;
+      for (const m of members.values()) if (m !== entry && m.actor.alive && !m.reserve && distance(m.actor, actor) <= BOT_TACTICS.nearby) {
+        if (hostile(actor, m.actor)) foes++; else if (m.actor.faction === actor.faction) allies++;
+      }
+      decideBotTactic(tactics, { visible: engaged, trail: !visible && !!searching, wounded: wounded === 'retreat',
+        magazine: gun && capacity > 0 ? gun.magazine / capacity : 1, reloading, targetWeak, allies, foes }, tacticRandom);
+      // Somewhere near that breaks the line to whoever it is falling back from, when there is one.
+      const from = enemy?.actor ?? searching;
+      if (tactics.tactic === 'fallback' && !tactics.shelter && !entry.anchor && !committed && from) tactics.shelter = fallbackShelter(entry, from);
+    }
+    tactics.engaged = engaged;
+    // Out of sight with nowhere better to go: where it stands is the shelter.
+    if (tactics.tactic === 'fallback' && !tactics.shelter && !engaged && !entry.anchor) tactics.shelter = { x: actor.x, y: actor.y, z: actor.z };
+    const bent = committed ? { approach, strafe, pace: 1 } : botTacticMovement(tactics.tactic, { approach, strafe }, engaged, horizontal, botComfortRange(role));
+    approach = bent.approach; strafe = bent.strafe;
+    // A careful pace is for following a trail, never for getting out of the way.
+    const pace = threat && elapsed < threat.evadeUntil || dangerExit(actor) ? 1 : bent.pace;
     // Objective movement and danger avoidance take priority over deliberate fire.
     if (visible && entry.aimFocus?.target === focusKey && horizontal >= BOT_AIM.controlledRange && (entry.aimFocus?.exposure ?? 0) >= .6 &&
-      !entry.mission && !entry.order && !threat && !wounded) { approach = 0; strafe = 0; }
+      !entry.mission && !entry.order && !threat && !wounded && (committed || !engaged || tactics.tactic === 'fight')) { approach = 0; strafe = 0; }
     // Brace against aircraft instead of trying to navigate to a point in the sky.
     if (aircraft && !wounded) { approach = 0; strafe = 0; }
     // An unseen walk goal (patrol point, last known contact) is somewhere to stand,
@@ -3919,14 +4002,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (!searching && !threat && !entry.mission && entry.patrolTime > BOT_TURN.linger) entry.patrolTime = BOT_TURN.linger;
     }
     const normal = Math.max(1, Math.hypot(approach, strafe));
-    let dxStep = (direction.x * approach - direction.z * strafe) / normal * role.speed * dt;
-    let dzStep = (direction.z * approach + direction.x * strafe) / normal * role.speed * dt;
+    let dxStep = (direction.x * approach - direction.z * strafe) / normal * role.speed * pace * dt;
+    let dzStep = (direction.z * approach + direction.x * strafe) / normal * role.speed * pace * dt;
     const evading = threat && elapsed < threat.evadeUntil ? threat : undefined;
     const assignment = entry.assignment;
     if (assignment?.via && (elapsed >= assignment.until || Math.hypot(actor.x-assignment.via.x,actor.z-assignment.via.z)<5)) {
       assignment.via=undefined; entry.navigation=undefined;
     }
-    const investigation=patrolling&&entry.investigation&&elapsed<entry.investigation.until?entry.investigation.point:undefined;
+    // A patrol with an enemy in view fights it as its tactic says, so long as that keeps it on its own ground.
+    const investigation=patrolling&&entry.investigation&&elapsed<entry.investigation.until&&!(engaged&&sectorPatrols?.contains(actor.patrolSector!,actor,SECTOR_PATROL.pursuitMargin))?entry.investigation.point:undefined;
     const objective = environment?.hardpoint && actor.team ? (()=>{
       const peers=[...members.values()].filter(m=>m.actor.bot&&m.actor.team===actor.team).sort((a,b)=>a.actor.id.localeCompare(b.actor.id));
       const slot=peers.indexOf(entry),{site,next,remaining}=controlAt(elapsed,environment.hardpoint.sites);
@@ -3943,12 +4027,16 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (centralDrop.claim?.by === actor.id) return;
     }
     const mission = objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
-    const destination: ArenaPoint = evading?.cover ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
-    if (evading?.cover) {
+    // Standing orders and objectives outrank a tactic's shelter; a dash from fresh fire outranks both.
+    const shelter = evading?.cover ?? (!mission && !committed && !entry.anchor ? tactics.shelter : undefined);
+    const destination: ArenaPoint = shelter ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
+    // Fallen back and out of sight is the time to top up.
+    if (shelter && shelter === tactics.shelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
+    if (shelter) {
       const d = Math.hypot(destination.x - actor.x, destination.z - actor.z), step = Math.min(Math.max(0, d - .4), role.speed * dt);
       dxStep = (destination.x - actor.x) / Math.max(.001, d) * step; dzStep = (destination.z - actor.z) / Math.max(.001, d) * step;
     }
-    if (evading && !evading.cover) {
+    if (evading && !shelter) {
       dxStep = -direction.z * entry.strafe * role.speed * dt;
       dzStep = direction.x * entry.strafe * role.speed * dt;
     }
@@ -3956,10 +4044,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const step = objectiveStep(actor, mission, { dx: dxStep, dz: dzStep }, role.speed * dt);
       dxStep = step.dx; dzStep = step.dz;
     }
-    if (aircraft && !mission && !evading?.cover) entry.navigation = undefined;
-    const routeNeeded = !!mission || !visible && !!searching || !!evading?.cover || !aircraft && Math.abs(target.y - actor.y) > .6 || !!entry.navigation?.pending || !!entry.navigation?.path.length;
+    if (aircraft && !mission && !shelter) entry.navigation = undefined;
+    // A straight walk the scenery keeps refusing (a patrol point behind a wall) gets a route (BOT_TACTICS.blocked).
+    const rerouting = !visible && elapsed < (entry.blocked?.until ?? 0);
+    const routeNeeded = !!mission || !visible && !!searching || !!shelter || rerouting || !aircraft && Math.abs(target.y - actor.y) > .6 || !!entry.navigation?.pending || !!entry.navigation?.path.length;
     if (!routeNeeded) entry.navigation = undefined;
-    if(!riding && !entry.anchor && (!evading || !!evading.cover) && ((navigator && routeNeeded) || entry.navigation?.path.length)) {
+    if(!riding && !entry.anchor && (!evading || !!shelter) && ((navigator && routeNeeded) || entry.navigation?.path.length)) {
       const feet={x:actor.x,y:Math.max(bounds.groundHeight?.(actor.x,actor.z)??0,actor.y-1.75),z:actor.z};
       const goal={x:destination.x,y:!objective && pursueDrop ? pursueDrop.y : floorAt(destination),z:destination.z};
       if(entry.navigation) entry.navigation.retry-=dt;
@@ -3972,7 +4062,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (entry.navigation?.pending) { dxStep=0; dzStep=0; }
       const path=entry.navigation?.path;
       while(path?.length && distance(feet,path[0])<.12)path.shift();
-      if(path?.length){const p=path[0],d=Math.hypot(p.x-actor.x,p.z-actor.z),step=Math.min(d,role.speed*dt);dxStep=(p.x-actor.x)/Math.max(d,.001)*step;dzStep=(p.z-actor.z)/Math.max(d,.001)*step;}
+      if(path?.length){const p=path[0],d=Math.hypot(p.x-actor.x,p.z-actor.z),step=Math.min(d,role.speed*pace*dt);dxStep=(p.x-actor.x)/Math.max(d,.001)*step;dzStep=(p.z-actor.z)/Math.max(d,.001)*step;}
     }
     // With nobody in sight, a patrol makes for a supply crate on the ground.
     const crate = !visible && !searching && !entry.temporary && !entry.order && !mission ? lureFor(actor) : null;
@@ -4001,6 +4091,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (exit) { dxStep = exit.x * role.speed * 1.3 * dt; dzStep = exit.z * role.speed * 1.3 * dt; }
     if (exit && !entry.barkFleeing) bark(entry, 'incoming');
     entry.barkFleeing = !!exit;
+    // Stepping out from whatever it is wedged against (see `blocked` below), unless something more pressing has its feet.
+    if (!visible && !exit && !escaping && !ordered && entry.blocked && elapsed < entry.blocked.dodge) {
+      const length = Math.hypot(dxStep, dzStep);
+      if (length > 1e-6) { const stride = role.speed * dt / length, side = entry.blocked.side; [dxStep, dzStep] = side ? [-dzStep * stride * side, dxStep * stride * side] : [-dxStep * stride, -dzStep * stride]; }
+    }
     const vehicleSolids = botMovementObstacles();
     const beforeMove={x:actor.x,z:actor.z};
     if (riding) { dxStep=0; dzStep=0; }
@@ -4009,6 +4104,17 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const step = traversal.move({ x: actor.x, y: Math.max(bounds.groundHeight?.(actor.x,actor.z)??0,actor.y-1.75), z: actor.z, velocityY: entry.velocityY ?? 0 }, dxStep, dzStep, dt, .4, 1.8, vehicleSolids);
       Object.assign(actor, { x: step.x, z: step.z, y: step.y + 1.75 }); entry.velocityY = step.velocityY;
     } else Object.assign(actor, move(actor, dxStep, dzStep, .4, [...groundObstacles, ...vehicleSolids]));
+    if (navigator && !visible && !riding && !entry.anchor && !ordered && !committed && !mission && !entry.navigation?.path.length && !entry.navigation?.pending) {
+      const intended=Math.hypot(dxStep,dzStep),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z),blocked=entry.blocked??={time:0,until:0,last:-Infinity,tries:0,side:1,dodge:0};
+      blocked.time=intended>.02 && actual<intended*BOT_TACTICS.blocked.progress ? blocked.time+dt : 0;
+      if (blocked.time>BOT_TACTICS.blocked.after) {
+        // First a route. Blocked again soon after, there was none to be had from here (hard against a wall or a
+        // column): step out to one side, then the other, then straight back off it, and try again from there.
+        blocked.tries=elapsed-blocked.last<BOT_TACTICS.blocked.again ? blocked.tries+1 : 0;
+        blocked.time=0; blocked.last=elapsed; blocked.until=elapsed+BOT_TACTICS.blocked.route;
+        if (blocked.tries>0) { const turn=blocked.tries%3; blocked.side=turn===1?1:turn===2?-1:0; blocked.dodge=elapsed+(turn?BOT_TACTICS.blocked.sidestep:BOT_TACTICS.blocked.backstep); }
+      }
+    }
     if (entry.navigation?.path.length && !ordered) {
       const intended=Math.hypot(dxStep,dzStep),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z);
       entry.navigation.stuck=intended>.02 && actual<intended*.2 ? (entry.navigation.stuck??0)+dt : 0;
@@ -4242,7 +4348,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function step(dt: number) {
     if (finished || !Number.isFinite(dt) || dt <= 0) return;
     navigationDeadline = performance.now() + NAVIGATION_BUDGET;
-    threatCoverQueries = 0;
+    threatCoverQueries = 0; shelterQueries = 0;
     dt = Math.min(dt, 0.25);
     for (const entry of members.values()) if (!entry.actor.bot && entry.actor.alive && entry.playing) {
       entry.actor.rentalTimeMs = (entry.actor.rentalTimeMs ?? 0) + dt * 1000;
@@ -4627,13 +4733,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   const navigationStatus = () => [...members.values()].filter(m=>m.actor.bot && m.actor.alive && m.actor.squad).map(m=>({id:m.actor.id,objective:m.actor.objective,duty:m.actor.duty,sector:m.actor.patrolSector,pending:!!m.navigation?.pending,path:m.navigation?.path.length??0,x:m.actor.x,z:m.actor.z,goal:m.navigation?.target,via:m.assignment?.via,mission:m.mission}));
   const patrolStatus = () => sectorPatrols?.status(elapsed)??[];
+  /** What each living bot has decided, for tests and diagnostics; never part of a snapshot. */
+  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined }));
   const boatStatus=()=>[...boatSorties].map(([kind,s])=>({kind,pilot:s.pilot,phase:s.phase,returning:s.returning,berth:s.route?.berth.id,index:s.index,points:s.route?.points,crew:[...s.crew]}));
   /** A respawn descent spends the spawn shield before the player has control, so it holds until they do. */
   function holdPlayerShield(id: string, seconds: number) {
     const entry = members.get(id);
     if (entry && !entry.actor.bot && entry.actor.alive && Number.isFinite(seconds) && seconds >= 0) entry.shieldUntil = elapsed + seconds;
   }
-  return { triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
+  return { triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
 }
 
 export type ArenaSimulation = ReturnType<typeof createArena>;

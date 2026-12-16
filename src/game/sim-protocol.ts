@@ -19,7 +19,7 @@ export type Arena = ReturnType<typeof createArena>;
 export const SIM_METHODS = {
   snapshot: 'view', takeHits: 'view', playerRespawn: 'view', playerDeployments: 'view', navigationGraphStatus: 'view',
   step: 'clock',
-  boatStatus: 'direct', patrolStatus: 'direct', navigationStatus: 'direct', inFlight: 'direct',
+  boatStatus: 'direct', patrolStatus: 'direct', tacticStatus: 'direct', navigationStatus: 'direct', inFlight: 'direct',
   preparePlayer: 'send', holdPlayerShield: 'send', setPlayerRespawnSeconds: 'send', merlionAction: 'send', facilityAction: 'send',
   addPlayer: 'send', removePlayer: 'send', setInput: 'send', reloadPlayer: 'send', reset: 'send', setPlayerLoadout: 'send',
   setPlayerEquipmentRentals: 'send', setPlayerVitals: 'send', setPlayerSupplies: 'send', setPlayerGrenades: 'send',
