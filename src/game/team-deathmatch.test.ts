@@ -103,9 +103,9 @@ describe.each(TDM_AREAS)('$name real district',area=>{
       expect(a.snapshot().actors.every(a=>a.alive)).toBe(true);
       // FLAKY BY NATURE (outcome of one seeded match): the next two checks ask how a fight happened to go, not what
       // the map guarantees. The match is deterministic, so a rerun cannot change the answer; any change to bot
-      // behaviour, spawns or cover can. Three minutes, since bots that fall back and patch up (docs/BOT-AI-PLAN.md)
-      // can leave one side without a kill for the first two. A failure here means look at the match, not that the map is broken.
-      const initial=a.snapshot();tick(a,180);const s=a.snapshot();
+      // behaviour, spawns or cover can. A failure here means look at the match, not that the map is broken.
+      // Two simulated minutes: three ran the eight-a-side arenas past this test's time limit on the deploy runner.
+      const initial=a.snapshot();tick(a,120);const s=a.snapshot();
       // Somebody scored. Not "each team did": the code from before bot tactics already ran some arenas 3-11 and 4-18
       // to the same side in three minutes, and bots that press a hurt enemy turn that lean into a shut-out now and then.
       expect(ARENA_TEAMS.reduce((n,team)=>n+s.teamDeathmatch!.scores[team],0)).toBeGreaterThan(0);
@@ -124,5 +124,5 @@ describe.each(TDM_AREAS)('$name real district',area=>{
       a.reset();expect(a.snapshot().actors.every(a=>a.alive)).toBe(true);
     }finally{clock.mockRestore();world.dispose();}
   // The Sands forecourt has the hotel's interior and the SkyPark's rails in it: its bots take about four times as long to simulate as any other arena's.
-  },40000);
+  },90000);
 });

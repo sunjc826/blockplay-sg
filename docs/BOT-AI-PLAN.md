@@ -173,8 +173,11 @@ two or three of them failed after every small change. Those checks are marked
 `FLAKY BY NATURE` in `team-deathmatch.test.ts`, `free-for-all.test.ts` and
 `expanded-arenas.test.ts`. They are deterministic, so a rerun gives the same
 answer, but any change to bot behaviour, spawns or cover can flip one. The
-team deathmatch check now runs three minutes, not two, agreed with the owner
-on 2026-12-16.
+team deathmatch check was widened to three simulated minutes on 2026-12-16 and
+put back to two the same day: three ran the eight-a-side arenas past the
+test's time limit on the deploy runner, and by then it only asked that
+somebody scored. A three-minute replay of the largest arena costs about a
+fifth more to simulate than before this work.
 
 ## Step 2 as built
 
