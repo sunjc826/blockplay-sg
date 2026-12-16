@@ -122,9 +122,9 @@ export const locations = [
   },
   {
     id: 'geylang', name: 'Geylang', subtitle: 'Down the numbered lanes', district: 'EAST-CENTRAL',
-    description: 'Ornate shophouse terraces down close-set numbered lorongs, a market hall under a steep gabled roof, a mosque and a temple on the main road, and a canal bridged at every lane. Authored and compressed for play.',
+    description: 'Geylang Road bowing from the Kallang River to Geylang Serai, with numbered lorongs of terrace houses off both sides, a mosque and a temple on the main road, and the market, Wisma Geylang Serai and the bazaar at the east end. Authored and compressed for play.',
     lat: 1.3140, lng: 103.8870, heading: 70, color: '#c2a06a', block: 17,
-    tags: ['Lorong grid', 'Shophouse terraces'],
+    tags: ['Lorongs', 'Shophouse terraces'],
     viewpoints: [
       { label: 'Geylang Road', lat: 1.3140, lng: 103.8870, heading: 70 },
       { label: 'Geylang Serai', lat: 1.3170, lng: 103.8980, heading: 200 },

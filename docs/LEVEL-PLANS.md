@@ -303,6 +303,25 @@ both threads were posted and the build followed at once. Threads:
 `little-india-serangoon-3-built` and `little-india-arenas-1`. Open
 `/debug?review=little-india&show=plan&plan=serangoon&level=ground`.
 
+**Geylang: Geylang Road with its lorongs off both sides, from the river to Geylang Serai**
+(`src/plans/geylang-lorongs.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
+`src/game/geylang-layout.ts`, and what the build does differently is in [GEYLANG.md](GEYLANG.md)). Geylang before
+the build was six straight lanes crossing three straight roads inside a ring road, with the market, the mosque, a
+coffee shop, the temple and a block of flats in one line, the market at the west end and a straight canal along the
+back. The plan draws the comb: Geylang Road bows across the middle from a bridge on the Kallang River to Geylang
+Serai, ten numbered lorongs run off it (odd numbers north to Sims Avenue, even numbers south to Guillemard Road), and
+the three big roads fan out from the bridge. The mosque and the temple are `keep` and stand exactly where they did,
+with Aljunied Road passing between them. The market moves to the east end beside Wisma Geylang Serai and the bazaar
+ground, with Joo Chiat Complex and a Malay village south of them and a tower at Paya Lebar; the flats move north of
+Sims Avenue beside the railway and Aljunied station; the canal becomes the river down the west edge. The rows were
+set out by walking each street and keeping whatever frontage was clear of the other streets, the lots and the rows
+already placed, as in Little India and Kampong Glam, with the main roads first. The drawing was pushed a second time
+the same day with the rows set a little further back from the lorongs (a five-foot way stands in front of its wall).
+Drawn at the sketch and the ground plan together, from general knowledge with no reference image captured. The owner
+approved the build in advance on 2026-12-16, so both threads were posted and the build followed at once. Threads:
+`geylang-lorongs-1-sketch` and `geylang-lorongs-2-ground`. Open
+`/debug?review=geylang&show=plan&plan=lorongs&level=ground`.
+
 **Kampong Glam: the mosque at the head of Bussorah Street, with its lanes round it**
 (`src/plans/kampong-glam-quarter.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/kampong-glam-layout.ts`, and what the build does differently is in [KAMPONG-GLAM.md](KAMPONG-GLAM.md)).

@@ -119,10 +119,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('trail-cycles','Reservoir trail approach','cycle-parking',-168,8),
   ],
   'geylang': [
-    strip('serai-dining','Geylang Serai central market dining strip','hawker',[-112,31],[-112,87],7,0),
-    point('serai-return','Serai market end bay','tray-return',-112,95,pi),
-    strip('kopitiam-front','Kopitiam outdoor frontage','outdoor-dining',[-12,54],[12,54],8),
-    strip('quay-food','Quay food-stall frontage','kopitiam',[-93,-155],[91,-155],10),
+    strip('serai-dining','Geylang Serai market dining aisle','hawker',[166,-5],[234,-5],7,pi/2),
+    point('serai-return','Serai market end bay','tray-return',237.5,-5,-pi/2),
+    strip('kopitiam-front','Kopitiam tables under the zinc roof','outdoor-dining',[-8,27],[8,27],8),
+    strip('quay-food','Riverside food-stall frontage','kopitiam',[-201,78],[-181,124],10,pi/2),
   ],
   'woodlands': [
     strip('precinct-common','Eastern precinct courtyard rest edge','rest',[111,-9],[159,-9],16),

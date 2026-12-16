@@ -41,7 +41,7 @@ No new reference imagery or audio was generated for this expansion.
 | Punggol / Precinct green | Hold the precinct lawn or rotate through its planted edges and short cover lanes. | Precinct lawn → North path → South path |
 | HarbourFront / Gateway court | The gateway lawn has staggered cover, two side routes and a quick central crossing. | Gateway crossing → North approach → South court |
 | Sentosa / Palm court | Push between the palms or flank along the resort edge, with cover breaking the open lawn. | Palm court → West walk → Beach approach |
-| Geylang / Lorong crossings | Shophouse blocks create tight parallel lanes. Side crossings reward early rotations. | Central lorong → South lane → North lane |
+| Geylang / Lorong crossings | Redrawn for the lorongs plan: Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road, the back lanes behind their terraces, and Lorong Bachok crossing all of it. | Lorong 9 crossing → Lorong 15 crossing → Geylang Road |
 | Bukit Timah / Rail approach | Follow the rail corridor or cross its side courts, with cover at the approaches. | Rail crossing → North path → Station approach |
 | Orchard / Wisma crossing | From the boulevard into Wisma Atria: the road that floods, the station entrance, the open atrium with its galleries and bookshop, and Orchard Link beside it. No match-only cover. Orchard has three arenas ([ORCHARD.md](ORCHARD.md#arenas)). | Boulevard → Wisma atrium → Orchard Link |
 | Orchard / Emerald Hill | The foot of Emerald Hill: Peranakan Place, a bent lane between terrace porches, the alley behind the east row and the gardens it opens into. An old tree comes down across the hill steps. No match-only cover. | Peranakan Place → Garden gate → Hill gardens |

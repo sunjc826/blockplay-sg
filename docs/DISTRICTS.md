@@ -17,7 +17,7 @@ navigation tool. Real place names label stylised counterparts.
 | Punggol | North-east | 11 | Reviewed details; schematic layout |
 | HarbourFront | South | 11 | Reviewed details; schematic layout |
 | Sentosa | Island | 11 | Reviewed details; schematic layout |
-| Geylang | East-central | 11 | Reviewed details; schematic layout |
+| Geylang | East-central | 23 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([GEYLANG.md](GEYLANG.md)) |
 | Tuas | Far west | 11 | Reviewed details; schematic layout |
 | Woodlands | North | 11 | Reviewed details; schematic layout |
 | Tampines | East | 11 | Reviewed details; schematic layout |

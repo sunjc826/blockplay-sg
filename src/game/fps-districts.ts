@@ -110,10 +110,10 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 163, 106, .77, .52], [4, 169, 103, 1.87, .41], [5, 164, 107, .37, .37], [5, 166, 107, .37, .37]],
   },
   geylang: {
-    label: 'Geylang FPS', setting: 'lane-end park', spawn: { x: 185, z: 60, yaw: 0, pitch: -.03 },
-    targets: [{ x: 185, z: 30 }, { x: 179, z: 31 }, { x: 191, z: 31 }, { x: 173, z: 36 }, { x: 197, z: 36 }, { x: 171, z: 44 }, { x: 199, z: 44 }, { x: 185, z: 20 }],
-    vehicles: { car: { x: 176, z: 64, yaw: -Math.PI / 2 }, helicopter: { x: 198, z: 68, yaw: 0 } },
-    props: [[3, 183, 66, .77, .52], [4, 189, 63, 1.87, .41], [5, 184, 67, .37, .37], [5, 186, 67, .37, .37]],
+    label: 'Geylang FPS', setting: 'field by the monastery', spawn: { x: 97, z: -134, yaw: 0, pitch: -.03 },
+    targets: [{ x: 97, z: -164 }, { x: 91, z: -163 }, { x: 103, z: -163 }, { x: 85, z: -158 }, { x: 109, z: -158 }, { x: 83, z: -150 }, { x: 111, z: -150 }, { x: 97, z: -174 }],
+    vehicles: { car: { x: 88, z: -130, yaw: -Math.PI / 2 }, helicopter: { x: 110, z: -126, yaw: 0 } },
+    props: [[3, 95, -128, .77, .52], [4, 101, -131, 1.87, .41], [5, 96, -127, .37, .37], [5, 98, -127, .37, .37]],
   },
   tuas: {
     label: 'Tuas FPS', setting: 'laydown yard', spawn: { x: 137, z: 165, yaw: 0, pitch: -.03 },

@@ -348,15 +348,18 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":163,"z":74,"y":0,"id":"palm-court","name":"Palm court","radius":4},{"x":139,"z":48,"y":0,"id":"west-walk","name":"West walk","radius":4},{"x":193,"z":102,"y":0,"id":"beach-approach","name":"Beach approach","radius":4}],
   },
   {
+    // Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road: two lanes of terrace houses under five-foot ways,
+    // the back lanes behind them and Lorong Bachok crossing all of it. Its cover is the place itself
+    // (geylang-scene.ts): there are no match-only slabs.
     id:"geylang-lorongs",
     region:"geylang",
     name:"Geylang · Lorong crossings",
-    description:"Shophouse blocks create tight parallel lanes. Side crossings reward early rotations.",
-    bounds:{"minX":-91,"maxX":91,"minZ":-94,"maxZ":16},
-    spawns:{"alpha":[{"x":-84,"z":-86},{"x":-84,"z":-68},{"x":-84,"z":-48},{"x":-84,"z":-30},{"x":-84,"z":-10},{"x":-84,"z":8}],"bravo":[{"x":84,"z":-86},{"x":84,"z":-68},{"x":84,"z":-48},{"x":84,"z":-30},{"x":84,"z":-10},{"x":84,"z":8}]},
-    patrols:[{"x":0,"z":-44},{"x":-62,"z":-6},{"x":60,"z":-82},{"x":-7,"z":-44},{"x":7,"z":-44},{"x":-69,"z":-6},{"x":-55,"z":-6},{"x":53,"z":-82},{"x":67,"z":-82}],
-    cover:[{"x":-74,"z":-13,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-50,"z":1,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":72,"z":-75,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":0,"z":-44,"y":0,"id":"central-lorong","name":"Central lorong","radius":4},{"x":-62,"z":-6,"y":0,"id":"south-lane","name":"South lane","radius":4},{"x":60,"z":-82,"y":0,"id":"north-lane","name":"North lane","radius":4}],
+    description:"Two lorongs and the back lanes behind them, crossed by Lorong Bachok. Hold the crossings.",
+    bounds:{"minX":-131,"maxX":-43,"minZ":-109,"maxZ":13},
+    spawns:{"alpha":[{"x":-122,"z":-86.5},{"x":-110,"z":-90.5},{"x":-98,"z":-93.5},{"x":-86,"z":-95.5},{"x":-74,"z":-98},{"x":-62,"z":-99.5}],"bravo":[{"x":-122,"z":4.3},{"x":-110,"z":3},{"x":-98,"z":1.6},{"x":-86.5,"z":0},{"x":-74,"z":-0.8},{"x":-62,"z":-1.9}]},
+    patrols:[{"x":-106,"z":-45},{"x":-62,"z":-42},{"x":-108,"z":6.5},{"x":-107,"z":-70},{"x":-107,"z":-20},{"x":-64,"z":-70},{"x":-64,"z":-20},{"x":-86,"z":-42.5},{"x":-129,"z":-42}],
+    cover:[],
+    sites:[{"x":-106,"z":-45,"y":0,"id":"lorong-9","name":"Lorong 9 crossing","radius":4},{"x":-62,"z":-42,"y":0,"id":"lorong-15","name":"Lorong 15 crossing","radius":4},{"x":-108,"z":6.5,"y":0,"id":"geylang-road","name":"Geylang Road","radius":4}],
   },
   {
     id:"timah-corridor",

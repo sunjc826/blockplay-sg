@@ -26,7 +26,7 @@ as equivalent in reference depth to the original three districts.
 | HarbourFront | Low white curved VivoCity frontage, balcony rails and pergola | Misleading frontage labels corrected |
 | Sentosa | Palawan suspension bridge/lookouts, Fort Siloso Skywalk and gun parapets | Bridge collision gap and reachable anchor; minimap crossing; visible lagoon water |
 | Changi | Jewel triangular roof slopes/glazing, fluted tower and spherical radome | Existing footprints retained |
-| Geylang | Pitched clay roofs, varied shop facades, air conditioners and outward signs | Existing lane sectors retained |
+| Geylang | Pitched clay roofs, varied shop facades, air conditioners and outward signs | The district was rebuilt from the `lorongs` plan on 2026-12-16 ([GEYLANG.md](GEYLANG.md)) from general knowledge, with no new reference: every terrace keeps the reviewed roofs, air-conditioners and awnings and the shophouses their varied fronts and hung-out signs, the mosque and the temple stand where they stood, and the street layout, the river and the other landmarks are new and unreviewed |
 
 ## Evidence and limits
 
