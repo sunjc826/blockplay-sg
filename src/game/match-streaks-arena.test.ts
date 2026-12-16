@@ -109,10 +109,12 @@ it('the gunship needs open sky, then hovers above its caller and wears an enemy 
   for (const id of ['one', 'two']) a.addPlayer(id, id, 0, 0, [{ damage: 200, interval: .06, capacity: 100, reload: .4 }]);
   expect(a.configureStreaks('one', ['recon', 'hunter', 'gunship'])).toBe(true);
   tick(a, 3.3);
-  for (let i = 0; i < 9 && !a.snapshot().streaks!.players.one.ready.includes('gunship'); i++) {
+  // The target's own respawn timer can put it behind its spawn shield partway through the run of kills;
+  // a round the shield absorbs earns nothing, so wait the shield out and carry on.
+  for (let i = 0; i < 20 && !a.snapshot().streaks!.players.one.ready.includes('gunship'); i++) {
     a.setPlayerVitals('two', { health: 100 }); const shooter = actor(a, 'one'), target = actor(a, 'two');
     const dx = target.x - shooter.x, dy = target.y - .6 - shooter.y, dz = target.z - shooter.z, d = Math.hypot(dx, dy, dz);
-    shootAndLand(a, 'one', shooter, { x: dx / d, y: dy / d, z: dz / d }, 0); tick(a, .1);
+    const shot = shootAndLand(a, 'one', shooter, { x: dx / d, y: dy / d, z: dz / d }, 0); tick(a, shot.killed ? .1 : 3.1);
   }
   expect(a.snapshot().streaks!.players.one.ready).toContain('gunship');
   expect(a.activateStreak('one', 'gunship')).toBe(false);

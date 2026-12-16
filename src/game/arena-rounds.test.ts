@@ -27,11 +27,11 @@ function duel() {
 }
 
 describe('travelling rounds', () => {
-  it('fly every carried gun at a share of its real muzzle velocity, crossing 100 m in about a fifth of a second', () => {
+  it('fly every carried gun at a share of its real muzzle velocity, crossing 100 m in about a seventh of a second', () => {
     for (const weapon of FPS_WEAPONS) expect(needsFlight(weapon.ballistics)).toBe(true);
     const rifle = FPS_WEAPONS[0].ballistics;
     expect(rifle.velocity).toBe(Math.round(970 * BALLISTIC_SCALE));
-    expect(flightTime(100, rifle)).toBeGreaterThan(.15); expect(flightTime(100, rifle)).toBeLessThan(.25);
+    expect(flightTime(100, rifle)).toBeGreaterThan(.12); expect(flightTime(100, rifle)).toBeLessThan(.16);
   });
   it('land on the host only once the round has flown the distance', () => {
     const { arena, one, direction, range } = duel();

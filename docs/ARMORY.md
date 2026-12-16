@@ -507,11 +507,12 @@ drills and expedition only until the arena resolves shots per tick. See
 
 Every carried gun's rounds travel. A weapon's `ballistics` gives a muzzle
 velocity and a downward acceleration, set by `muzzleBallistics` from the gun's
-real muzzle velocity times `BALLISTIC_SCALE` (.55) under real gravity (9.8). The
+real muzzle velocity times `BALLISTIC_SCALE` (.75) under real gravity (9.8). The
 districts are compressed and most fights happen at short range: at real speed a round
 would read as instant, and scaled by the whole compression it would crawl. At
-.55 a rifle round crosses 100 m in about a fifth of a second, so a long shot on
-a moving target needs a little lead. Longer shots require more holdover.
+.75 a rifle round crosses 100 m in about a seventh of a second, so a long shot on
+a moving target needs a little lead. It was .55 until December 2026; at that
+speed the lead at medium range felt more than a rifle should ask for. Longer shots require more holdover.
 Hitscan (`HITSCAN`, infinite velocity) is still the degenerate case of the same
 code, but no catalog weapon uses it.
 

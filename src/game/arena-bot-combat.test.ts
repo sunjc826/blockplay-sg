@@ -162,7 +162,11 @@ describe('bots in the arena', () => {
     const arena = createArena([], 1, 'assault', { ...environment({ x: 1000, z: 1050 }, { x: 1000, z: 950 }), move: p => p }, undefined, undefined,
       (_p, _ray, range) => hidden ? Math.min(.1, range) : range);
     arena.addPlayer('you', 'You', 0, 0, [{ ...FPS_WEAPONS[0], damage: 24 }], undefined, true);
-    for (let i = 0; i < 4; i++) expect(shootBot(arena).hitId).toBe('bot-1');
+    // A bot under fire at this range may drop prone while a round is in the air, and that round goes over it:
+    // keep firing until four have landed.
+    let landed = 0;
+    for (let i = 0; i < 8 && landed < 4; i++) if (shootBot(arena).hitId === 'bot-1') landed++;
+    expect(landed).toBe(4);
     const wounded = find(arena, 'bot-1');
     expect(wounded.health).toBeLessThan(50);
     expect(wounded.hurtFrom).toMatchObject({ x: 1000, z: 950 });

@@ -14,8 +14,8 @@ export interface BallisticSpec {
   drop: number;
 }
 export const HITSCAN: BallisticSpec = Object.freeze({ velocity: Infinity, drop: 0 });
-/** Share of a real muzzle velocity a round flies at: a rifle crosses 100 m in about a fifth of a second. */
-export const BALLISTIC_SCALE = .55;
+/** Share of a real muzzle velocity a round flies at: a rifle crosses 100 m in about a seventh of a second. */
+export const BALLISTIC_SCALE = .75;
 /** Downward acceleration on every round, in m/s². */
 export const BALLISTIC_GRAVITY = 9.8;
 /** A gun's flight from its real muzzle velocity in m/s. */
