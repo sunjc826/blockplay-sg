@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFootingContext } from './bot-moves';
+
+/** A stream that hands out the given answers in turn, then repeats the last. */
+const rolls = (...values: number[]) => { let i = 0; return () => values[Math.min(i++, values.length - 1)]; };
+const open: BotFootingContext = { distance: 15, left: BOT_MOVES.probe, right: BOT_MOVES.probe, agility: .85 };
+
+describe('feet in a firefight', () => {
+  it('sidesteps the way it fancies when there is room, the other way when there is not, and stops when boxed in', () => {
+    expect(chooseBotFightMove(createBotFooting(), open, rolls(.9, .9, 0))).toBe('strafe');
+    const right = createBotFooting(); chooseBotFightMove(right, open, rolls(.9, .9, 0)); expect(right.side).toBe(1);
+    const turned = createBotFooting(); chooseBotFightMove(turned, { ...open, right: .4 }, rolls(.9, .9, 0)); expect(turned).toMatchObject({ move: 'strafe', side: -1 });
+    const boxed = createBotFooting(); expect(chooseBotFightMove(boxed, { ...open, left: .3, right: .4 }, rolls(.9, .9, 0))).toBe('stop'); expect(boxed.side).toBe(0);
+  });
+  it('sometimes just stops to shoot', () => {
+    const footing = createBotFooting();
+    expect(chooseBotFightMove(footing, open, rolls(.1, .9, 0))).toBe('stop');
+    expect(footing.changeIn).toBeCloseTo(BOT_MOVES.stop[0]);
+  });
+  it('goes back and forth only up close, with room both ways, and if its role moves at all', () => {
+    const close = { ...open, distance: 8 };
+    expect(chooseBotFightMove(createBotFooting(), close, rolls(.4, .9, 0))).toBe('jiggle');
+    expect(chooseBotFightMove(createBotFooting(), open, rolls(.4, .9, 0))).toBe('strafe');
+    expect(chooseBotFightMove(createBotFooting(), { ...close, left: .5 }, rolls(.4, .9, 0))).toBe('strafe');
+    expect(chooseBotFightMove(createBotFooting(), { ...close, agility: .1 }, rolls(.4, .9, 0))).toBe('strafe');
+  });
+  it('kneels at long range now and then, and a marksman always does', () => {
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 40 }, rolls(.3, .9, 0))).toBe('crouch');
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 40 }, rolls(.9, .9, 0))).toBe('strafe');
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 8, marksman: true }, rolls(.9, .9, 0))).toBe('crouch');
+  });
+  it('turns a back-and-forth round every fraction of a second and says when a new move is due', () => {
+    const footing = createBotFooting();
+    chooseBotFightMove(footing, { ...open, distance: 8 }, rolls(.4, .9, 0));
+    const first = footing.side;
+    expect(advanceBotFooting(footing, BOT_MOVES.turn[0] + .01, rolls(0))).toBe(false);
+    expect(footing.side).toBe(-first);
+    expect(advanceBotFooting(footing, 5, rolls(0))).toBe(true);
+  });
+  it('gives up a sidestep that is getting nowhere, but not a stop', () => {
+    const footing = createBotFooting();
+    chooseBotFightMove(footing, open, rolls(.9, .9, 0));
+    expect(balkBotFooting(footing, .1, .1, .2)).toBe(false);
+    expect(balkBotFooting(footing, .1, .01, .2)).toBe(false);
+    expect(balkBotFooting(footing, .1, .01, .2)).toBe(true);
+    expect(footing.changeIn).toBe(0);
+    const still = createBotFooting();
+    chooseBotFightMove(still, open, rolls(.1, .9, 0));
+    expect(balkBotFooting(still, .1, 0, 5)).toBe(false);
+  });
+});

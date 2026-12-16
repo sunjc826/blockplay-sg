@@ -66,6 +66,7 @@ import { ballisticPoint, isInstant, muzzleBallistics, type BallisticSpec } from 
 import type { PublishedRound } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
+import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
 import { BOT_TACTICS, abandonBotPosition, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
@@ -439,7 +440,9 @@ interface InternalActor {
   /** Bots: what they have decided to do about the fight they are in (bot-tactics). */
   tactics?: BotTacticState;
   /** Bots: the cover they have claimed, whether they are out firing from it, and how long they have been back behind it. */
-  cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; crouching?: boolean;
+  cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; crouching?: boolean; crouchNext?: boolean;
+  /** Bots: how they are moving their feet in the firefight they are in (bot-moves). */
+  footing?: BotFooting;
   /** Bots: which way the enemy they last had in view was moving, for where to look once it is lost. */
   lostRun?: { x: number; z: number };
   /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
@@ -817,7 +820,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.spotting = undefined; entry.shotFlash = undefined;
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
-    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.crouching = false; entry.grudge = undefined;
+    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.crouching = false; entry.footing = undefined; entry.grudge = undefined;
   };
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
@@ -1385,6 +1388,23 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return best;
   }
   let shelterQueries = 0;
+  /**
+   * Free metres from where a bot stands along a unit direction, up to `reach`: as far as the walk kernel lets a body
+   * go before something stops it or the ground falls away. For looking before a sidestep or a step back.
+   */
+  function botRoom(entry: InternalActor, ux: number, uz: number, reach: number = BOT_MOVES.probe) {
+    const a = entry.actor, feet = Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75);
+    if (!traversal) { const p = move(a, ux * reach, uz * reach, .4, groundObstacles); return Math.hypot(p.x - a.x, p.z - a.z); }
+    let state = { x: a.x, y: feet, z: a.z, velocityY: 0 }, gone = 0;
+    for (let i = 0; i < 3; i++) {
+      const next = traversal.move(state, ux * reach / 3, uz * reach / 3, .05, .4, 1.8);
+      if (next.y < feet - .7) break;
+      const far = Math.hypot(next.x - a.x, next.z - a.z);
+      if (far < gone + reach / 3 * .3) { gone = far; break; }
+      gone = far; state = { x: next.x, y: next.y, z: next.z, velocityY: 0 };
+    }
+    return gone;
+  }
   const coverField = createBotCoverField(() => coverObstacles, (x, z) => bounds.groundHeight?.(x, z) ?? 0, (x, z) => clearSpawn({ x, z }));
   function releaseCover(entry: InternalActor) {
     if (entry.cover?.spot.owner === entry.actor.id) entry.cover.spot.owner = undefined;
@@ -4079,7 +4099,22 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const bent = committed ? { approach, strafe, pace: 1 } : botTacticMovement(tactics.tactic, { approach, strafe }, engaged, horizontal, botComfortRange(role));
     approach = bent.approach; strafe = bent.strafe;
     // A careful pace is for following a trail, never for getting out of the way.
-    const pace = threat && elapsed < threat.evadeUntil || dangerExit(actor) ? 1 : bent.pace;
+    // Feet in a firefight: a sidestep into room it has, a stop to shoot, a back-and-forth, or down on one knee. The role
+    // still sets how far it sidesteps. Not at cover, where the stance there has its feet.
+    let kneel = false;
+    if (engaged && !committed && !entry.cover && !tactics.shelter && !entry.anchor && (tactics.tactic === 'fight' || tactics.tactic === 'push')) {
+      const footing = entry.footing ??= createBotFooting(), rx = -direction.z, rz = direction.x;
+      if (advanceBotFooting(footing, dt, tacticRandom)) chooseBotFightMove(footing, { distance: horizontal, right: botRoom(entry, rx, rz), left: botRoom(entry, -rx, -rz),
+        marksman: tactics.style === 'marksman', agility: Math.abs(strafe) }, tacticRandom);
+      if (footing.move === 'crouch') { kneel = true; approach = 0; strafe = 0; }
+      else strafe = footing.move === 'stop' ? 0 : Math.abs(strafe) * footing.side;
+    } else entry.footing = undefined;
+    // No backing into a wall or off an edge.
+    if (engaged && !committed && approach < 0 && botRoom(entry, -direction.x, -direction.z) < BOT_MOVES.room) approach = 0;
+    // A run with nobody in view to shoot at: closing on a lost enemy, going round, or making for cover.
+    const run = committed ? 1 : !engaged && (tactics.tactic === 'push' && horizontal > BOT_MOVES.runBeyond || tactics.tactic === 'flank') ||
+      tactics.tactic === 'fallback' && !!tactics.shelter && Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) > 3.5 ? BOT_MOVES.run : 1;
+    const pace = (threat && elapsed < threat.evadeUntil || dangerExit(actor) ? 1 : bent.pace) * run;
     // Objective movement and danger avoidance take priority over deliberate fire.
     if (visible && entry.aimFocus?.target === focusKey && horizontal >= BOT_AIM.controlledRange && (entry.aimFocus?.exposure ?? 0) >= .6 &&
       !entry.mission && !entry.order && !threat && !wounded && (committed || !engaged || tactics.tactic === 'fight')) { approach = 0; strafe = 0; }
@@ -4133,7 +4168,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Fallen back and out of sight is the time to top up.
     if (ownShelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
     if (shelter) {
-      const d = Math.hypot(destination.x - actor.x, destination.z - actor.z), step = Math.min(Math.max(0, d - .4), role.speed * dt);
+      const d = Math.hypot(destination.x - actor.x, destination.z - actor.z), step = Math.min(Math.max(0, d - .4), role.speed * (evading?.cover ? 1 : pace) * dt);
       dxStep = (destination.x - actor.x) / Math.max(.001, d) * step; dzStep = (destination.z - actor.z) / Math.max(.001, d) * step;
     }
     if (evading && !shelter) {
@@ -4215,8 +4250,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if (blocked.tries>0) { const turn=blocked.tries%3; blocked.side=turn===1?1:turn===2?-1:0; blocked.dodge=elapsed+(turn?BOT_TACTICS.blocked.sidestep:BOT_TACTICS.blocked.backstep); }
       }
     }
-    // Down behind low cover once there, whatever the walk surfaces made of this tick's height.
-    if (post?.crouched && ownShelter && Math.hypot(post.x - actor.x, post.z - actor.z) < .8) { actor.y -= 1.75 - BOT_COVER.crouchEye; entry.crouching = true; }
+    // Down behind low cover once there, or on one knee in the open: applied once this step is over, since the shot
+    // below is aimed from standing eye height.
+    if (post?.crouched && ownShelter && Math.hypot(post.x - actor.x, post.z - actor.z) < .8 || kneel && !riding && !entry.anchor) entry.crouchNext = true;
+    if (entry.footing && engaged) balkBotFooting(entry.footing, Math.hypot(dxStep, dzStep), Math.hypot(actor.x - beforeMove.x, actor.z - beforeMove.z), dt);
     if (entry.navigation?.path.length && !ordered) {
       const intended=Math.hypot(dxStep,dzStep),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z);
       entry.navigation.stuck=intended>.02 && actual<intended*.2 ? (entry.navigation.stuck??0)+dt : 0;
@@ -4536,6 +4573,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       entry.ammo.forEach((state, index) => advanceWeapon(state, index, dt, entry.weapons, { reload: food.reloadRate * arenaConditionModifiers(entry.actor.conditions).reload, cycle: food.cycleRate }));
       if (entry.actor.bot && !entry.actor.transport && !seatOf(vehicles, entry.actor.id)) {
         if(!tryBoardDragonBoat(entry,dt)&&!stepMerlionBot(entry,dt))stepBot(entry, dt);
+        if (entry.crouchNext && entry.actor.alive && !entry.crouching && !entry.heal) { entry.actor.y -= 1.75 - BOT_COVER.crouchEye; entry.crouching = true; }
+        entry.crouchNext = false;
         const reloading = (entry.ammo[entry.actor.weapon]?.reloadRemaining ?? 0) > 0;
         if (reloading && !entry.barkReload) bark(entry, 'reloading');
         entry.barkReload = reloading;
@@ -4837,7 +4876,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const navigationStatus = () => [...members.values()].filter(m=>m.actor.bot && m.actor.alive && m.actor.squad).map(m=>({id:m.actor.id,objective:m.actor.objective,duty:m.actor.duty,sector:m.actor.patrolSector,pending:!!m.navigation?.pending,path:m.navigation?.path.length??0,x:m.actor.x,z:m.actor.z,goal:m.navigation?.target,via:m.assignment?.via,mission:m.mission}));
   const patrolStatus = () => sectorPatrols?.status(elapsed)??[];
   /** What each living bot has decided, for tests and diagnostics; never part of a snapshot. */
-  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined, goal: m.tactics!.goal ? { ...m.tactics!.goal } : undefined, sweeping: (m.tactics!.search?.sweep ?? 0) > 0, cover: m.cover ? { low: m.cover.spot.low, peeking: m.cover.stance.peeking, crouching: !!m.crouching } : undefined }));
+  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined, goal: m.tactics!.goal ? { ...m.tactics!.goal } : undefined, footing: m.footing?.move, kneeling: !!m.crouching && !m.cover, sweeping: (m.tactics!.search?.sweep ?? 0) > 0, cover: m.cover ? { low: m.cover.spot.low, peeking: m.cover.stance.peeking, crouching: !!m.crouching } : undefined }));
   const boatStatus=()=>[...boatSorties].map(([kind,s])=>({kind,pilot:s.pilot,phase:s.phase,returning:s.returning,berth:s.route?.berth.id,index:s.index,points:s.route?.points,crew:[...s.crew]}));
   /** A respawn descent spends the spawn shield before the player has control, so it holds until they do. */
   function holdPlayerShield(id: string, seconds: number) {

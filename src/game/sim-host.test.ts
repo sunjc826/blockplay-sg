@@ -219,7 +219,9 @@ describe('a runtime around a hosted simulation', () => {
       expect(frame.snapshot!.elapsed).toBeCloseTo(states * SIM_TICK, 6);
       // A figure that walked was somewhere new on most frames, not only on the frames a state arrived.
       expect(figure().position.distanceTo(start)).toBeGreaterThan(1);
-      expect(seen.size).toBeGreaterThan(states * 1.5);
+      // (More places than states arrived: it was drawn between them. A bot may also stop to shoot or kneel for a
+      // moment now, so not half as many again, as when every bot sidestepped without pause.)
+      expect(seen.size).toBeGreaterThan(states * 1.2);
       runtime.reset(); link.tick(); link.tick();
       expect(runtime.update(1 / 60, { ...playing, playing: false }).snapshot?.elapsed).toBe(0);
     } finally { runtime.dispose(); }

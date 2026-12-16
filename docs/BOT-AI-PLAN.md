@@ -88,8 +88,7 @@ enemy. That lower layer is the gap.
 
 ## Order of work
 
-Agreed with the owner on 2026-12-16. Steps 1 to 4 are built; the rest are
-not. Each step is usable on its own.
+Agreed with the owner on 2026-12-16. Steps 1 to 5 are built; step 6 is not. Each step is usable on its own.
 
 1. **Tactic state per bot. Built, see below.** A persistent tactic re-decided
    about once a second from health, magazine, suppression and local numbers,
@@ -103,7 +102,7 @@ not. Each step is usable on its own.
 4. **Role profiles. Built, see below.** Ideal range, aggression and style flags per role feeding
    the three steps above, so classes differ in what they choose and not only in
    distance thresholds.
-5. **Movement feel.** Pacing (sprint, walk, stop, crouch), a room probe before
+5. **Movement feel. Built, see below.** Pacing (sprint, walk, stop, crouch), a room probe before
    free steps, and the rest of the escalating recovery when blocked (step 1
    brought in the route and the sideways step for a bot out of contact; a bot
    in a fight still strafes into walls).
@@ -250,6 +249,26 @@ optionally a style. A life's temperament varies a little round its role's.
 - **Rusher.** Closes in more readily and prefers cover near the enemy.
 - **Range.** Still read off the role's own `think`, as in step 1; the profile
   does not repeat it.
+
+## Step 5 as built
+
+`src/game/bot-moves.ts` chooses a bot's footwork in a firefight; `botRoom` in
+`src/game/arena-rules.ts` looks before a step.
+
+- **Before.** Every role sidestepped and fired on every tick an enemy was in
+  view. That was the only thing a fighting bot did with its feet.
+- **Footwork.** About once a second a bot standing and fighting picks a
+  sidestep, a stop to shoot, a quick back-and-forth (under 12 m, with room both
+  ways, for roles that move at all), or a kneel (sometimes beyond 24 m; a
+  marksman always). The role still sets how far it sidesteps. In replays that
+  came to roughly 55% sidestep, 35% kneel, 5% stop, 1% back-and-forth.
+- **Looking first.** `botRoom` asks the walk kernel how far a body gets along a
+  direction before something stops it or the ground falls away. A sidestep
+  goes the way there is room; a bot does not back into a wall or off an edge.
+- **Balking.** A sidestep that gets under a fifth of its stride for 0.3 s is
+  given up for another move.
+- **Kneeling.** Lowers the bot's eye height once its shot for the tick is
+  aimed, as crouching behind cover does.
 
 ## A lean toward one team, found on the way
 
