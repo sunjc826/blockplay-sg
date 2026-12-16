@@ -21,7 +21,7 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     id: `${arena}-tree`, arena, archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .5 }] })),
   // Shelters and awnings: the overhead cover goes and what is left is low cover.
-  ...([['smith-street', 'street-canopy', 'Street canopy'], ['woodlands-park', 'lawn-shelter', 'Lawn shelter'], ['kampong-courts', 'court-awning', 'Court awning'], ['changi-arrival', 'arrival-canopy', 'Arrival canopy'], ['yishun-chong-pang', 'hawker-awning', 'Hawker awning'], ['yishun-northpoint', 'market-tent', 'Food tent'], ['little-india-temple', 'garland-shelter', 'Garland shelter'], ['little-india-tekka', 'tekka-shelter', 'Taxi shelter'], ['kampong-bazaar', 'bazaar-tent', 'Dining tent'], ['geylang-serai', 'bazaar-tent', 'Dining tent']] as const).map(([arena, part, name]): LevolutionBinding => ({
+  ...([['smith-street', 'street-canopy', 'Street canopy'], ['woodlands-park', 'lawn-shelter', 'Lawn shelter'], ['kampong-courts', 'court-awning', 'Court awning'], ['changi-arrival', 'arrival-canopy', 'Arrival canopy'], ['yishun-chong-pang', 'hawker-awning', 'Hawker awning'], ['yishun-northpoint', 'market-tent', 'Food tent'], ['little-india-temple', 'garland-shelter', 'Garland shelter'], ['little-india-tekka', 'tekka-shelter', 'Taxi shelter'], ['kampong-bazaar', 'bazaar-tent', 'Dining tent'], ['geylang-serai', 'bazaar-tent', 'Dining tent'], ['katong-food-centre', 'dunman-awning', 'Food centre awning']] as const).map(([arena, part, name]): LevolutionBinding => ({
     id: `${arena}-canopy`, arena, archetype: 'give-way', name, banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .55 }] })),
   { id: 'tampines-hub-lockdown', arena: 'tampines-hub', archetype: 'lockdown', name: 'West concourse', parts: { gate: 'west-concourse-shutters' }, triggers: [{ kind: 'clock', at: .5 }] },
@@ -66,4 +66,9 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     parts: { piece: 'kopitiam-awning' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
   { id: 'geylang-road-tree', arena: 'geylang-road', archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
     parts: { piece: 'road-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
+  // The large Katong arena has two events of its own: the awning in front of the laksa corner first, then a tree on East Coast Road.
+  { id: 'katong-east-coast-canopy', arena: 'katong-east-coast', archetype: 'give-way', name: 'Laksa corner awning', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
+    parts: { piece: 'laksa-awning' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
+  { id: 'katong-east-coast-tree', arena: 'katong-east-coast', archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
+    parts: { piece: 'east-coast-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
 ];

@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun and Little India. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India and Katong / Joo Chiat. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -58,7 +58,9 @@ No new reference imagery or audio was generated for this expansion.
 | Little India / Temple court | The walled temple court with a door in every side, the hall on pillars and the shrine inside it, the forecourt on Serangoon Road and the lane behind. The garland sellers' shelter comes down. No match-only cover. | Temple hall → Temple forecourt → Back lane |
 | Little India / Tekka Centre | Down the market hall from Buffalo Road to the apron under the gallery, round two food islands, with the garland stalls on one flank. The taxi shelter on the apron comes down. No match-only cover. | Market aisle → Buffalo Road end → Gallery end |
 | Little India / Serangoon Road | The large arena: eight a side from Tekka Centre across Serangoon Road to the arcade and Campbell Lane. The lights go and the taxi shelter comes down ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Serangoon Road → Market aisle → Arcade crossing |
-| Katong / Koon Seng Road | Redrawn for the streets plan: Koon Seng Road between its two pastel rows and their garden walls, the pocket garden in the north row with the back lane behind it, and the passage through the south row to the yard. No match-only cover. Katong has more arenas ([KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md#arenas)). | Koon Seng Road → Pocket garden → Back-lane yard |
+| Katong / Koon Seng Road | Redrawn for the streets plan: Koon Seng Road between its two pastel rows and their garden walls, with vans parked at both kerbs, the pocket garden in the north row behind its hedge, the back lane behind that, and the passage through the south row to the yard. The road floods. No match-only cover ([KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md#arenas)). | Koon Seng Road → Pocket garden → Back-lane yard |
+| Katong / Dunman Food Centre | The hawker centre on two floors: two lines of stalls out of step, stalls round the middle of the aisle, a gallery overhead reached by a stair at each end, the car park beside it with a lorry and a van in its aisle, and the corner of Onan Road. The awning over the north way in comes down. No match-only cover. | Hall aisle → Car park → Onan Road corner |
+| Katong / East Coast Road | The large arena: eight a side across East Coast Road at the Joo Chiat junction, from the back lane behind the laksa corner and the kueh shops to Katong Square and the court through i12 Katong ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Joo Chiat junction → Katong Square → i12 court |
 | Pulau Ubin / Village lanes | Village houses create four corner pockets around the crossing, with long flanks outside the porches. | Village crossing → Jetty approach → Forest approach |
 
 Free for All uses the same bounded combat layouts with shared spawn pockets around

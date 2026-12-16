@@ -335,10 +335,11 @@ Square, Katong Square, i12 Katong, the antique house, Parkway Parade, the church
 behind every row. Nothing is `keep`: no building of the old map stands where it stood. Joo Chiat Complex is not drawn,
 because Geylang's build has it; this map starts south of it. The rows were set out by walking each street and keeping
 whatever frontage was clear of the other streets, the lots and the rows already placed, as in Geylang, with East Coast
-Road and Koon Seng Road first. The drawing was pushed a second time the same day with the pocket garden cut into Koon
-Seng Road's north row. Drawn at the sketch and the ground plan together, from general knowledge with no reference
+Road and Koon Seng Road first. The drawing was pushed again the same day with the pocket garden cut into Koon Seng
+Road's north row, the passage beside Rumah Bebe and i12's court widened. Drawn at the sketch and the ground plan together, from general knowledge with no reference
 image captured. The owner approved the build in advance on 2026-12-16, so both threads were posted and the build
-followed at once. Threads: `katong-joo-chiat-streets-1-sketch` and `katong-joo-chiat-streets-2-ground`. Open
+followed at once. Threads: `katong-joo-chiat-streets-1-sketch`, `katong-joo-chiat-streets-2-ground`,
+`katong-joo-chiat-streets-3-built` and `katong-joo-chiat-arenas-1`. Open
 `/debug?review=katong-joo-chiat&show=plan&plan=streets&level=ground`.
 
 **Kampong Glam: the mosque at the head of Bussorah Street, with its lanes round it**

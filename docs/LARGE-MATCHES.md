@@ -121,6 +121,27 @@ the mosque's end won fourteen of sixteen
 held well over half their two minutes, by the team whose end it is, and the
 kopitiam's a third. Its patrol points keep to the road and the forecourts.
 
+**Katong · East Coast Road** (`katong-east-coast`, 2026-12-16): East Coast
+Road at the Joo Chiat junction, x -196 to 30, z 64 to 192: the back lane behind
+the north rows, the laksa corner, Kim Choo and Rumah Bebe with the passage
+beside them, the temple's gate tower on Ceylon Road, and across the road Katong
+Square (the station's forecourt and archway, its courtyard and wing) and i12
+Katong with the court through it. The teams start along the two long sides, as
+on Serangoon Road: one in the back lane, the other on Katong Square's west lawn
+and on Joo Chiat Road behind the mall. The rings are on Joo Chiat Road just
+south of the junction, between four parked vehicles, on the station's
+forecourt, and in i12's court between its two counters. It has two events of
+its own: the awning in front of the laksa corner comes down at 40% of the match
+and a rain tree on the south pavement falls across East Coast Road at 60%. Bots
+have played it in tests; nobody has by hand. In eight bots' Hardpoint matches,
+four with the starts swapped, the bots' Bravo team won seven, from either side
+([KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md), "What the bots' matches showed").
+Each ring is held for a fifth to two fifths of its two minutes; the station's
+forecourt is the weakest. An earlier drawing with the junction's ring on East
+Coast Road itself and the third on i12's pavement went to the team from the
+back lane five times in six, and one with both moved thirty metres south went
+to the other team eight times in eight.
+
 **Kampong Glam · Sultan Mosque** (`kampong-mosque`, 2026-12-16): the mosque
 in its walled court, the Bussorah Street mall and Muscat Street, from Kandahar
 Street to Arab Street and from Baghdad Street to North Bridge Road, x -64 to

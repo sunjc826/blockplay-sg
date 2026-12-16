@@ -239,6 +239,16 @@
     "region": "katong-joo-chiat",
     "hardpoint": true
   },
+  "katong-food-centre": {
+    "name": "Katong \u00b7 Dunman Food Centre",
+    "region": "katong-joo-chiat",
+    "hardpoint": true
+  },
+  "katong-east-coast": {
+    "name": "Katong \u00b7 East Coast Road",
+    "region": "katong-joo-chiat",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",

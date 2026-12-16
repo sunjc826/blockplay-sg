@@ -94,6 +94,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Geylang | The awning on the pavement in front of the kopitiam comes down (the large arena) | `give-way` | `stageCanopy` | (0, 18.8), 12 × 2.6 m |
 | Geylang | An old tree by Joo Chiat Road falls west across the village (Malay village) | `give-way` | `stageTree` | (196, 146), 12 m |
 | Geylang | A rain tree by the temple's wall falls north across Geylang Road (the large arena) | `give-way` | `stageTree` | (30, 19.5), 12 m |
+| Katong | The awning over the food centre's north way in comes down (Dunman Food Centre) | `give-way` | `stageCanopy` | (-196.5, -25.4), 12 × 3.6 m |
+| Katong | The awning on the pavement in front of the laksa corner comes down (the large arena) | `give-way` | `stageCanopy` | (-106, 100.2), 12 × 2.6 m |
+| Katong | A rain tree on East Coast Road's south pavement falls north across the road (the large arena) | `give-way` | `stageTree` | (-68, 114.6), 12 m |
 | Little India | Substation in the arcade's passage fails, lights out (Campbell Lane and the arcade, and the large arena) | `substation` | `stageSubstation` | (-25, 85.3) |
 | Yishun | Substation fails, lights out | `substation` | `stageSubstation` | (0, 24) |
 

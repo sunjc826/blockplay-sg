@@ -20914,3 +20914,36 @@ agreed the same day. Nothing is built yet.
 The short version: our bots have the better simulation and the better squad and world layer, and no decision layer
 for the individual soldier. Movement comes from a stateless role function each tick, cover is a four-second reflex,
 and a lost target is simply walked to.
+
+## 2026-12-16: Katong / Joo Chiat stages 2 and 3: furniture, and three arenas
+
+Stage 2 put vehicles, stalls, kiosks, hedges, fences and lane bins into the places (`furnish()` in
+`katong-joo-chiat-scene.ts`; `docs/KATONG-JOO-CHIAT.md`, "Stage 2"). Stage 3 added `katong-food-centre` (4 v 4: Dunman
+Food Centre, its car park and the Onan Road corner) and `katong-east-coast` (8 v 8, `size: 'large'`: East Coast Road
+at the Joo Chiat junction, from the back lane to Katong Square and i12's court), and tuned `katong-court` (Koon Seng
+Road). None has match-only cover. Events: `street-flood` on Koon Seng Road, `dunman-awning` for the food centre, and
+for the large one `laksa-awning` at 40% then `east-coast-tree` at 60%. They are in `district-team-arenas.ts`, the
+catalog, the event bindings, `expanded-arenas.test.ts`, `large-matches.test.ts` and the arena tables in the docs.
+Worth knowing before touching it again:
+- A Hardpoint ring's approach check walks in from seven metres west and east of it, so i12's way through is a court
+  sixteen metres wide, not the eight-metre passage first built. The layout has `KATONG_I12_COURT`.
+- Parked cars are placed by rule along the four roads eight metres wide or more, `off` from the centre line, and kept
+  fifteen metres from every other street's line and out of a list of circles (the spawn, the rings, three stamps). On
+  the seven-metre streets a car at the kerb leaves 1.6 m to the centre line, and a sector anchor a little off the line
+  then fails its car clearance; Koon Seng Road's four vans are narrow (1.7 m) and placed by hand for that.
+- `regions.test.ts` drives each road on the line `planPath(street, 3)` gives, which is not quite the line the scene
+  lays at eight steps a span; leave 0.4 m more than the car's 1.35 m beside anything at a kerb.
+- The scratch harness for bots' matches (a `zz-*.test.ts` in `src/game`, not committed) mutates an arena's starts
+  before building the world, runs Hardpoint to the end and Team Deathmatch for two minutes, and prints who held each
+  ring. Another session was changing `arena-rules.ts` in this checkout while it ran, so the counts in
+  `docs/KATONG-JOO-CHIAT.md` are of that day's bots.
+- Bots' Bravo team wins nearly every Hardpoint match on all three from either end (the factions' weapons). What moved
+  the result was starts: ten metres on Koon Seng Road, and on the large arena two starts at the back door of i12's
+  court. Rings are held less than on Geylang's arenas, a fifth to two fifths of their time.
+- The food centre's hall was never held while its two ways in faced each other across the ring.
+The district is at 260 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; Koon Seng Road, Joo Chiat Road and East Coast Road at eye level; the yard, the pocket garden, the food centre
+inside and out, Katong Square's front and i12's court. Not played, not seen at night, frame cost not measured.
+Threads on the board: `katong-joo-chiat-streets-1-sketch`, `katong-joo-chiat-streets-2-ground`,
+`katong-joo-chiat-streets-3-built`, `katong-joo-chiat-arenas-1`.

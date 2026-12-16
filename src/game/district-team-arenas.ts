@@ -613,10 +613,40 @@ export const DISTRICT_TEAM_ARENAS = [
     name:"Katong · Koon Seng Road",
     description:"Two pastel rows behind garden walls, a pocket garden on one side and a yard through a passage on the other.",
     bounds:{"minX":-50,"maxX":38.2,"minZ":-93,"maxZ":-3},
-    spawns:{"alpha":[{"x":-47,"z":-57.5},{"x":-47,"z":-54.5},{"x":-47,"z":-51.5},{"x":-44,"z":-56},{"x":-44,"z":-53},{"x":-47.5,"z":-48.5}],"bravo":[{"x":35,"z":-54.5},{"x":35,"z":-51.5},{"x":35,"z":-48.5},{"x":32,"z":-53},{"x":32,"z":-50},{"x":35.5,"z":-57}]},
-    patrols:[{"x":-2,"z":-56.8},{"x":-14.6,"z":-71.5},{"x":-2,"z":-17.6},{"x":-30,"z":-55.5},{"x":22,"z":-53},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
+    spawns:{"alpha":[{"x":-47,"z":-57.5},{"x":-47,"z":-54.5},{"x":-47,"z":-51.5},{"x":-44,"z":-56},{"x":-44,"z":-53},{"x":-47.5,"z":-48.5}],"bravo":[{"x":31,"z":-55},{"x":31,"z":-52},{"x":31,"z":-49.2},{"x":28,"z":-53.6},{"x":28,"z":-50.6},{"x":34.2,"z":-52.4}]},
+    patrols:[{"x":-4,"z":-56.4},{"x":-14.6,"z":-71.5},{"x":-8,"z":-17.6},{"x":-30,"z":-55.5},{"x":31,"z":-52},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
     cover:[],
-    sites:[{"x":-2,"z":-56.8,"y":0,"id":"pastel-rows","name":"Koon Seng Road","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-2,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
+    sites:[{"x":-4,"z":-56.4,"y":0,"id":"pastel-rows","name":"Koon Seng Road","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-8,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
+  },
+  {
+    // Dunman Food Centre: the hall with its two lines of stalls out of step, a drinks stall across each end of the
+    // aisle and the gallery overhead, the car park beside it with a lorry and a van in its aisle, the green behind
+    // and the corner of Onan Road. Its cover is the place itself: there are no match-only slabs.
+    id:"katong-food-centre",
+    region:"katong-joo-chiat",
+    name:"Katong · Dunman Food Centre",
+    description:"A hawker centre on two floors between a car park and Onan Road. Hold the aisle under the gallery.",
+    bounds:{"minX":-260,"maxX":-143.8,"minZ":-44,"maxZ":33.2},
+    spawns:{"alpha":[{"x":-236,"z":-30},{"x":-230,"z":-28},{"x":-218,"z":-28},{"x":-210,"z":-30},{"x":-204,"z":-28.6},{"x":-196,"z":-30.5}],"bravo":[{"x":-236,"z":30},{"x":-230,"z":31},{"x":-218,"z":30.5},{"x":-196,"z":30},{"x":-190,"z":31},{"x":-184,"z":30}]},
+    patrols:[{"x":-189,"z":2},{"x":-240,"z":3},{"x":-158.6,"z":-12},{"x":-200,"z":-13.6},{"x":-178,"z":17.4},{"x":-218.6,"z":3},{"x":-158,"z":12},{"x":-230,"z":-32},{"x":-230,"z":30.6},{"x":-197,"z":-31}],
+    cover:[],
+    sites:[{"x":-189,"z":2,"y":0,"id":"hall-aisle","name":"Hall aisle","radius":4},{"x":-240,"z":3,"y":0,"id":"car-park","name":"Car park","radius":4},{"x":-158.6,"z":-12,"y":0,"id":"onan-corner","name":"Onan Road corner","radius":4}],
+  },
+  {
+    // East Coast Road from Ceylon Road to i12 Katong, with the back lane behind its north rows and Katong Square and
+    // the mall behind its south side. The teams start along the two long sides, one in the back lane and one behind
+    // the station and the mall, and come out onto the road through Ceylon Road, Joo Chiat Road, the passage beside
+    // Rumah Bebe, the station's archway and the mall's passage. Its cover is the place itself.
+    id:"katong-east-coast",
+    region:"katong-joo-chiat",
+    name:"Katong · East Coast Road",
+    size:"large",
+    description:"Eight a side across East Coast Road at the Joo Chiat junction, from the back lane behind the laksa and kueh shops to the courtyard of Katong Square and the back of i12.",
+    bounds:{"minX":-196,"maxX":30.2,"minZ":64.2,"maxZ":192.2},
+    spawns:{"alpha":[{"x":-107,"z":73},{"x":-98,"z":72},{"x":-82,"z":72},{"x":-70,"z":73.4},{"x":-46,"z":74},{"x":-33,"z":73},{"x":-21,"z":72},{"x":-8,"z":71}],"bravo":[{"x":-186,"z":170},{"x":-176,"z":170},{"x":-186,"z":156},{"x":-176,"z":156},{"x":-58.5,"z":186},{"x":-55,"z":182},{"x":-51,"z":182},{"x":-47.5,"z":186}]},
+    patrols:[{"x":-129,"z":128},{"x":-60,"z":113.4},{"x":-7,"z":120},{"x":-106,"z":91},{"x":-123.4,"z":78},{"x":-58,"z":84},{"x":-16.9,"z":88},{"x":-129,"z":146},{"x":-122,"z":160},{"x":-7,"z":148},{"x":-7,"z":187},{"x":-53.6,"z":127},{"x":-84,"z":108.6},{"x":22,"z":110.6},{"x":-40,"z":107.4},{"x":-100,"z":130},{"x":-68,"z":73.6},{"x":-20,"z":72}],
+    cover:[],
+    sites:[{"x":-53.6,"z":127,"y":0,"id":"junction","name":"Joo Chiat junction","radius":4},{"x":-129,"z":128,"y":0,"id":"katong-square","name":"Katong Square","radius":4},{"x":-7,"z":148,"y":0,"id":"i12","name":"i12 court","radius":4}],
   },
   {
     id:"ubin-village",
