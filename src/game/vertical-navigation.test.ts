@@ -47,3 +47,30 @@ it('arena bots follow the stair route to a visibly exposed elevated opponent', a
  }
  expect(highest).toBeGreaterThan(4.6);
 });
+
+it('finds a climb onto a platform and a vault over a low wall where a player could make one, and only when asked',()=>{
+ const yard:VerticalWorld={bounds:{minX:-40,maxX:40,minZ:-40,maxZ:40},surfaces:[],traversalObstacles:[],
+  obstacles:[{minX:10,maxX:16,minZ:-3,maxZ:3,minY:0,maxY:1.2,supportsTop:true},{minX:-10.2,maxX:-9.8,minZ:-30,maxZ:30,minY:0,maxY:1.1}]};
+ const anchors=[{x:0,z:0},{x:-20,z:0},{x:25,z:0}],nav=createVerticalNavigator(yard,anchors);
+ expect(nav.status().climbs).toBeGreaterThan(0);
+ // Up onto the platform: no walked route exists, and the last stretch of the climbing one is the climb.
+ const top={x:13,y:1.2,z:0};
+ expect(nav.route({x:0,y:0,z:0},top)).toEqual([]);
+ const up=nav.route({x:0,y:0,z:0},top,true);
+ expect(up.length).toBeGreaterThan(1);expect(up.filter(p=>p.climb)).toHaveLength(1);expect(up.find(p=>p.climb)!.y).toBeCloseTo(1.2);
+ // Back down is a drop, which any route may take.
+ const down=nav.route(top,{x:0,y:0,z:0});expect(down.length).toBeGreaterThan(0);expect(down.some(p=>p.climb)).toBe(false);
+ // Over the wall saves the thirty metres round its end.
+ const length=(route:{x:number;z:number}[],from:{x:number;z:number})=>route.reduce((sum,p,i)=>sum+Math.hypot(p.x-(i?route[i-1].x:from.x),p.z-(i?route[i-1].z:from.z)),0);
+ const from={x:-20,y:0,z:0},to={x:0,y:0,z:0},round=nav.route(from,to),over=nav.route(from,to,true);
+ expect(over.some(p=>p.climb)).toBe(true);
+ if(round.length)expect(length(over,from)).toBeLessThan(length(round,from));
+});
+it('keeps its climbs through a bake',()=>{
+ const yard:VerticalWorld={bounds:{minX:-40,maxX:40,minZ:-40,maxZ:40},surfaces:[],traversalObstacles:[],obstacles:[{minX:10,maxX:16,minZ:-3,maxZ:3,minY:0,maxY:1.2,supportsTop:true}]};
+ const anchors=[{x:0,z:0},{x:25,z:0}],lazy=createVerticalNavigator(yard,anchors),bake=lazy.bake();
+ expect(bake.version).toBe(2);expect(bake.kinds.filter(k=>k===1).length).toBe(lazy.status().climbs);expect(bake.kinds.some(k=>k===2)).toBe(true);
+ const baked=createVerticalNavigator(yard,anchors,JSON.parse(JSON.stringify(bake)));
+ expect(baked.status()).toMatchObject({source:'baked',climbs:lazy.status().climbs});
+ expect(baked.route({x:0,y:0,z:0},{x:13,y:1.2,z:0},true)).toEqual(lazy.route({x:0,y:0,z:0},{x:13,y:1.2,z:0},true));
+});

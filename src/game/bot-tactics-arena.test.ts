@@ -204,4 +204,31 @@ describe('bot tactics in the arena', () => {
     expect(lay).toBe(true);
     expect(shotsDown).toBeGreaterThan(0);
   });
+
+  it('vaults a low wall to get to where it lost an enemy, where it used to have to walk round the end of it', () => {
+    // Sixty metres of waist-high wall between them: both see over it standing, and its ends are thirty metres off.
+    const wall = { minX: 1009.8, maxX: 1010.2, minZ: 970, maxZ: 1030, minY: 0, maxY: 1.1 };
+    const bounds = { minX: 900, maxX: 1100, minZ: 900, maxZ: 1100 };
+    let hidden = false;
+    const arena = createArena([wall], 1, 'assault', { ...environment({ x: 1000, z: 1000 }, { x: 1020, z: 1000 }), navigationAnchors: [{ x: 1000, z: 1000 }, { x: 1020, z: 1000 }, { x: 1005, z: 1010 }, { x: 1015, z: 990 }] },
+      undefined, { bounds, obstacles: [wall], surfaces: [], traversalObstacles: [] }, (_p, _ray, range) => hidden ? Math.min(.1, range) : range);
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    arena.setPlayerHealthMultiplier('you', 10);
+    expect(arena.navigationGraphStatus()!.climbs).toBeGreaterThan(0);
+    for (let t = 0; t < 25 && !['fight', 'push'].includes(arena.tacticStatus()[0]?.tactic ?? ''); t += .1) arena.step(.1);
+    expect(['fight', 'push', 'fallback']).toContain(tactic(arena).tactic);
+    // Out of sight: the bot goes to look where it last saw them, on the far side.
+    hidden = true;
+    let crossed = false, farthest = 0, lifted = 0;
+    for (let t = 0; t < 30 && !crossed; t += .05) {
+      arena.step(.05);
+      const bot = find(arena, 'bot-1');
+      farthest = Math.max(farthest, Math.abs(bot.z - 1000)); lifted = Math.max(lifted, bot.y - 1.75);
+      if (bot.x > 1011) crossed = true;
+    }
+    expect(crossed).toBe(true);
+    // Over it, not round it: it never went near an end, and its feet left the ground on the way.
+    expect(farthest).toBeLessThan(15);
+    expect(lifted).toBeGreaterThan(.5);
+  });
 });

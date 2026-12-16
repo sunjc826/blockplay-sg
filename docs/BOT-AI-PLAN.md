@@ -298,9 +298,26 @@ optionally a style. A life's temperament varies a little round its role's.
   (0.75 kneeling, 0.5 prone). The bot's own sight is still reckoned from
   standing height, so a low bot sees over things it is hidden behind.
 
-Still separate from the player: bots do not jump, mantle or vault. They are
-moved by `stepBot`, not by the player's controller (`fps-movement.ts`, in the
-client). A shared controller was weighed and set aside on 2026-12-16: the
+- **Climbing.** The navigation graph (`vertical-navigation.ts`) carries three
+  kinds of link beside walks and lifts: a climb onto something, a vault over
+  it, and a drop off it. Climbs and vaults are found with the player's own
+  `planMantle` from a standing start (0.75 to 1.6 m), so a bot can go exactly
+  where a player's mantle can. A bot whose next stretch is one checks it again
+  from where it stands and follows the player's climb path, hands busy. One it
+  cannot make keeps it to walked routes for twelve seconds.
+  - **Kept few.** Platforms of 4 m² or more with a top to stand on, and walls
+    8 m or longer and at most 1.5 m thick. Linking everything climbable gave
+    the Marina district 1,240 climbs and 2,100 extra nodes, tripled the time to
+    build its navigator, and stalled route searches; this gives it 54.
+  - **Walked routes are untouched.** Climb nodes are added to the graph, never
+    swapped into it, and a route that may not climb starts and ends where it
+    always did. Only infantry bots' own routes may climb; drops are open to all.
+  - **Baked.** Bake format 2 carries each connection's kind and how many nodes
+    are walked ones.
+  - **Not into water.** A link whose foot or landing is in water is refused.
+
+Still separate from the player: bots do not jump. They are moved by `stepBot`,
+not by the player's controller (`fps-movement.ts`, in the client). A shared controller was weighed and set aside on 2026-12-16: the
 input layer itself buys only a guarantee, at the cost of a rewrite and harder
 steering, where each missing ability can be added to `stepBot` directly from
 the player's own functions, as the paces, weight and prone were.

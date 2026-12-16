@@ -67,6 +67,7 @@ import type { PublishedRound } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
 import { BOT_PACE, botPace } from './bot-moves';
+import { MANTLE_GROUND_MIN, MANTLE_REACH, advanceMantle, createMantle, planMantle, startMantle, type MantleState } from './fps-mantle';
 import { advanceGroundMotion, createMovementMotion, type MovementMotion } from './fps-movement';
 import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
@@ -446,6 +447,8 @@ interface InternalActor {
   tactics?: BotTacticState;
   /** Bots: the cover they have claimed, whether they are out firing from it, and how long they have been back behind it. */
   cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; lowered?: number; stanceNext?: 'crouch' | 'prone'; stance?: 'crouch' | 'prone';
+  /** Bots: a climb or vault under way (fps-mantle), and until when one that could not be made keeps them to walked routes. */
+  mantle?: MantleState; noClimbUntil?: number;
   /** Bots: the velocity they carry, built up and shed as a player's is (fps-movement). */
   motion?: MovementMotion;
   /** Bots: how they are moving their feet in the firefight they are in (bot-moves). */
@@ -831,7 +834,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.spotting = undefined; entry.shotFlash = undefined;
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
-    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
+    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.mantle = undefined; entry.noClimbUntil = undefined; entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
   };
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
@@ -3914,6 +3917,16 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (conditions.frozen) { entry.target = ''; entry.burst = 0; entry.aimFocus = undefined; return; }
     // Flood water slows a bot as it slows a player (Levolution).
     const wading = levolution?.pace(elapsed, entry.actor.x, entry.actor.z, entry.actor.y - 1.75) ?? 1, role = wading < 1 ? { ...entry.role!, speed: entry.role!.speed * wading } : entry.role!;
+    // Up a ledge or over a wall: the body follows the climb's own path, as a player's does, with both hands busy.
+    if (entry.mantle?.active) {
+      const at = advanceMantle(entry.mantle, dt);
+      Object.assign(actor, { x: at.x, y: at.y + 1.75, z: at.z, yaw: Math.atan2(-entry.mantle.dirX, -entry.mantle.dirZ), pitch: 0 });
+      entry.velocityY = 0; if (entry.motion) entry.motion.x = entry.motion.z = 0;
+      entry.sprintOut = elapsed + BOT_PACE.raise; entry.target = ''; entry.burst = 0; entry.aimFocus = undefined; entry.footing = undefined;
+      const path = entry.navigation?.path;
+      if (!entry.mantle.active && path?.length && Math.hypot(path[0].x - actor.x, path[0].z - actor.z) < 1) path.shift();
+      return;
+    }
     // Patching up: kneeling still, weapon down, until it is done or a hit interrupts it.
     if (entry.heal) {
       const heal = entry.heal;
@@ -4212,11 +4225,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         const traffic=[...members.values()].filter(m=>m!==entry && m.actor.alive && m.actor.faction===actor.faction && m.actor.squad!==actor.squad)
           .flatMap(m=>m.navigation?.path.filter((_,i)=>i%3===0) ?? []);
         const blockers=botVehicleObstacles().navigation;
-        entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan(feet,goal,p=>traffic.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<8)?12:0,blockers)};
+        entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan(feet,goal,p=>traffic.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<8)?12:0,blockers,elapsed>=(entry.noClimbUntil??0))};
       }
       if (entry.navigation?.pending) { dxStep=0; dzStep=0; }
       const path=entry.navigation?.path;
       while(path?.length && distance(feet,path[0])<.12)path.shift();
+      // The next stretch is a climb: check it from where the bot actually stands, by the player's own rules, and go.
+      // One that cannot be made here keeps this bot to walked routes for a while.
+      if (path?.length && path[0].climb && traversal && !entry.mantle?.active) {
+        const p = path[0], reach = Math.hypot(p.x - feet.x, p.z - feet.z), plan = reach > .05 && reach < 4 ? planMantle(traversal, feet, (p.x - feet.x) / reach, (p.z - feet.z) / reach, { minLift: MANTLE_GROUND_MIN, reach: MANTLE_REACH, vault: true }) : null;
+        if (plan) { startMantle(entry.mantle ??= createMantle(), feet, plan); return; }
+        entry.noClimbUntil = elapsed + 12; entry.navigation!.path = []; entry.navigation!.retry = 0;
+      }
       if(path?.length){const p=path[0],d=Math.hypot(p.x-actor.x,p.z-actor.z),step=Math.min(d,role.speed*pace*dt);dxStep=(p.x-actor.x)/Math.max(d,.001)*step;dzStep=(p.z-actor.z)/Math.max(d,.001)*step;}
     }
     // With nobody in sight, a patrol makes for a supply crate on the ground.
@@ -4928,7 +4948,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const navigationStatus = () => [...members.values()].filter(m=>m.actor.bot && m.actor.alive && m.actor.squad).map(m=>({id:m.actor.id,objective:m.actor.objective,duty:m.actor.duty,sector:m.actor.patrolSector,pending:!!m.navigation?.pending,path:m.navigation?.path.length??0,x:m.actor.x,z:m.actor.z,goal:m.navigation?.target,via:m.assignment?.via,mission:m.mission}));
   const patrolStatus = () => sectorPatrols?.status(elapsed)??[];
   /** What each living bot has decided, for tests and diagnostics; never part of a snapshot. */
-  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined, goal: m.tactics!.goal ? { ...m.tactics!.goal } : undefined, footing: m.footing?.move, kneeling: m.stance === 'crouch' && !m.cover, prone: m.stance === 'prone', sweeping: (m.tactics!.search?.sweep ?? 0) > 0, cover: m.cover ? { low: m.cover.spot.low, peeking: m.cover.stance.peeking, crouching: m.stance === 'crouch' } : undefined }));
+  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined, goal: m.tactics!.goal ? { ...m.tactics!.goal } : undefined, footing: m.footing?.move, kneeling: m.stance === 'crouch' && !m.cover, prone: m.stance === 'prone', climbing: !!m.mantle?.active, sweeping: (m.tactics!.search?.sweep ?? 0) > 0, cover: m.cover ? { low: m.cover.spot.low, peeking: m.cover.stance.peeking, crouching: m.stance === 'crouch' } : undefined }));
   const boatStatus=()=>[...boatSorties].map(([kind,s])=>({kind,pilot:s.pilot,phase:s.phase,returning:s.returning,berth:s.route?.berth.id,index:s.index,points:s.route?.points,crew:[...s.crew]}));
   /** A respawn descent spends the spawn shield before the player has control, so it holds until they do. */
   function holdPlayerShield(id: string, seconds: number) {

@@ -2,12 +2,16 @@ import type { VerticalWorld } from './vertical-movement';
 
 /** Lossless JSON arrays: keep JS number precision and directed edge ordering. */
 export interface NavigationBake {
-  version: 1;
+  version: 2;
   key: string;
   positions: number[];
   offsets: number[];
   targets: number[];
   costs: number[];
+  /** Per connection: 0 a walk, 1 a climb or vault, 2 a drop (vertical-navigation). */
+  kinds: number[];
+  /** How many of the nodes, from the first, are walked ones; the rest exist only for climbs. */
+  walked: number;
 }
 
 /** Geometry/anchor guard. Content-hashed build assets also bind terrain and rules
@@ -26,11 +30,11 @@ export function navigationWorldKey(world: VerticalWorld, anchors: readonly { x: 
 export function validNavigationBake(value: unknown): value is NavigationBake {
   if (!value || typeof value !== 'object') return false;
   const b = value as NavigationBake;
-  if (b.version !== 1 || typeof b.key !== 'string' ||
-    ![b.positions, b.offsets, b.targets, b.costs].every(Array.isArray)) return false;
+  if (b.version !== 2 || typeof b.key !== 'string' ||
+    ![b.positions, b.offsets, b.targets, b.costs, b.kinds].every(Array.isArray)) return false;
   const count = b.positions.length / 3;
-  return Number.isInteger(count) && b.positions.every(Number.isFinite) && b.offsets.length === count + 1 &&
-    b.offsets[0] === 0 && b.offsets[count] === b.targets.length && b.costs.length === b.targets.length &&
+  return Number.isInteger(count) && Number.isInteger(b.walked) && b.walked >= 0 && b.walked <= count && b.positions.every(Number.isFinite) && b.offsets.length === count + 1 &&
+    b.offsets[0] === 0 && b.offsets[count] === b.targets.length && b.costs.length === b.targets.length && b.kinds.length === b.targets.length && b.kinds.every(k => k === 0 || k === 1 || k === 2) &&
     b.offsets.every((n, i) => Number.isInteger(n) && n >= 0 && (i === 0 || n >= b.offsets[i - 1])) &&
     b.targets.every(n => Number.isInteger(n) && n >= 0 && n < count) && b.costs.every(n => Number.isFinite(n) && n >= 0);
 }

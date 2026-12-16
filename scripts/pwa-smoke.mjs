@@ -198,7 +198,7 @@ try {
   assert(!shell.some(path => /navigation-.*\.json$/.test(path)), 'district graphs are not installed with the whole shell');
   const navigationPath = '/assets/' + (await readdir(`${dist}assets`)).find(name => /^navigation-queenstown-.*\.json$/.test(name));
   assert(!navigationPath.endsWith('undefined'), 'the build includes Queenstown navigation');
-  assert.equal(await evaluate(`fetch(${JSON.stringify(navigationPath)}).then(r=>r.json()).then(g=>g.version)`), 1);
+  assert.equal(await evaluate(`fetch(${JSON.stringify(navigationPath)}).then(r=>r.json()).then(g=>g.version)`), 2);
   await wait(`caches.open('blockplay-media').then(c=>c.match(${JSON.stringify(navigationPath)})).then(Boolean)`);
 
   const before = served;
@@ -226,7 +226,7 @@ try {
   await send('Page.navigate', { url: `${origin}/play/queenstown` });
   await wait(`document.querySelector('.brand')?.textContent.includes('blockplaySG')`);
   assert.equal(await evaluate(`fetch('/models/field-kit/sar21-inspired.glb').then(r=>r.ok?'cached':'error',()=>'error')`), 'cached');
-  assert.equal(await evaluate(`fetch(${JSON.stringify(navigationPath)}).then(r=>r.json()).then(g=>g.version)`), 1, 'the visited district graph loads offline');
+  assert.equal(await evaluate(`fetch(${JSON.stringify(navigationPath)}).then(r=>r.json()).then(g=>g.version)`), 2, 'the visited district graph loads offline');
   assert.equal(await evaluate(`fetch('/api/health').then(()=>'reached',()=>'offline')`), 'offline', 'the companion API is never answered from cache');
   assert.deepEqual(errors, [], 'no uncaught errors offline');
   assert.equal(served, before, 'nothing was requested from the server after it stopped');
