@@ -62,7 +62,8 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
   'katong-joo-chiat': [
     strip('dunman-dining-north','Dunman Food Centre tables by the north stalls','hawker',[-207,-11],[-171,-11],7,0),
     strip('dunman-dining-south','Dunman Food Centre tables by the south stalls','hawker',[-207,15],[-171,15],7,0),
-    point('dunman-return','Dunman Food Centre west end bay','tray-return',-210.5,2,pi/2),
+    point('dunman-return','Dunman Food Centre south-west corner bay','tray-return',-210.5,19,pi/2),
+    strip('haig-social','Haig Road flats void deck','chess',[-243,-182],[-229,-182],14),
     strip('red-house-dining','Red House verandah tables','kopitiam',[-239.2,112],[-211.84,112],6.84),
     strip('square-rest','Katong Square courtyard seats','rest',[-122,170],[-108,170],14),
     strip('parkway-rest','Parkway Parade forecourt seats','rest',[78,160.4],[92,160.4],14,pi),

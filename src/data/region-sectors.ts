@@ -1004,7 +1004,7 @@ export const KATONG_JOO_CHIAT_SECTORS: readonly ZoneSector[] = [
     bounds: { minX: -258, maxX: -166, minZ: -204, maxZ: -104 },
     anchors: [{ x: -212, z: -156 }, { x: -222, z: -160 }, { x: -206, z: -146 }, { x: -214, z: -166 }],
   },
-  { id: 'food-centre', name: 'Dunman Food Centre', cover: 'broken', lootWeight: 2, tierBias: 1, botWeight: 2,
+  { id: 'food-centre', name: 'Dunman Food Centre', cover: 'dense', lootWeight: 2, tierBias: 1, botWeight: 2,
     bounds: { minX: -260, maxX: -158, minZ: -44, maxZ: 30 },
     anchors: [{ x: -189, z: 2 }, { x: -200, z: 2 }, { x: -178, z: 2 }, { x: -240, z: 3 }],
   },

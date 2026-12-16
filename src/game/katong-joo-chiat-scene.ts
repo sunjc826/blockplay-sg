@@ -4,10 +4,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { KATONG_JOO_CHIAT_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
-import { stageFlood } from './stage-props';
+import { stageCanopy, stageFlood, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
-import { katongStreet, KATONG_AREAS, KATONG_BUNGALOW_HOUSES, KATONG_BUNGALOWS, KATONG_CAR_PARK, KATONG_CHURCH, KATONG_FIELD, KATONG_FLATS, KATONG_FOOD_CENTRE, KATONG_GARDEN, KATONG_HINDU_TEMPLE, KATONG_HOTEL, KATONG_I12, KATONG_KUAN_IM, KATONG_LAKSA, KATONG_LAND, KATONG_MOSQUE, KATONG_PARKWAY, KATONG_POCKET, KATONG_RED_HOUSE, KATONG_ROWS, KATONG_ROXY, KATONG_STATION, KATONG_STREETS, KATONG_VILLA, KATONG_YARD, type KatongHouse, type KatongRow } from './katong-joo-chiat-layout';
+import { katongStreet, KATONG_AREAS, KATONG_BUNGALOW_HOUSES, KATONG_BUNGALOWS, KATONG_CAR_PARK, KATONG_CHURCH, KATONG_FIELD, KATONG_FLATS, KATONG_FOOD_CENTRE, KATONG_GARDEN, KATONG_HINDU_TEMPLE, KATONG_HOTEL, KATONG_I12, KATONG_I12_COURT, KATONG_KUAN_IM, KATONG_LAKSA, KATONG_LAND, KATONG_MOSQUE, KATONG_PARKWAY, KATONG_POCKET, KATONG_RED_HOUSE, KATONG_ROWS, KATONG_ROXY, KATONG_STATION, KATONG_STREETS, KATONG_VILLA, KATONG_YARD, type KatongHouse, type KatongRow } from './katong-joo-chiat-layout';
 
 export { KATONG_MAP_ROADS as KATONG_JOO_CHIAT_MAP_ROADS } from './katong-joo-chiat-layout';
 /** On Koon Seng Road at the Joo Chiat Road end, looking east down the two pastel rows. */
@@ -277,6 +277,8 @@ export function buildKatongJooChiatScene() {
   const stallBox = (x: number, z: number, n: number, face: 1 | -1) => {
     box(x, 1.5, z, 5.6, 3, 3.4, facade[((n % 6) + 6) % 6], scene, true); solid(x, z, 5.8, 3.6);
     box(x, 3.5, z + face * 1.8, 5.8, .9, .3, [lacquer, teal, orange, jade][((n % 4) + 4) % 4]); box(x, 1.9, z + face * 1.75, 4, 1.2, .2, dark);
+    // A counter ledge with two pots on it.
+    box(x, 1.2, z + face * 2, 4.4, .12, .6, stone); for (const dx of [-1.2, .9]) cylinder(x + dx, 1.46, z + face * 2, .26, .4, dx < 0 ? orange : steel);
   };
 
   /** The landmarks, each on its own lot. */
@@ -334,7 +336,12 @@ export function buildKatongJooChiatScene() {
       for (const side of [-1, 1]) { const roof = box(x, 10.6, z + side * d * .26, w + 3, .35, d * .56, zinc, scene, true); roof.rotation.x = side * .16; }
       box(x, 9.4, z, w + 1, .5, d + 1, concrete);
       for (const dx of [-w / 2 + .6, -w / 6, w / 6, w / 2 - .6]) for (const dz of [-d / 2 + .6, -d / 6, d / 6, d / 2 - .6]) if (Math.abs(dx) > w / 4 || Math.abs(dz) > d / 4) { box(x + dx, 4.62, z + dz, .8, 9.56, .8, concrete); solid(x + dx, z + dz, .9, .9); }
-      for (const side of [-1, 1] as const) for (let n = 0; n < 6; n++) if (n !== 2 && n !== 3) stallBox(x - w / 2 + 6.2 + n * 7.5, z + side * (d / 2 - 3.4), n + (side > 0 ? 3 : 0), side > 0 ? -1 : 1);
+      // The way in is two stalls wide on each long side, and the two are out of step, so nobody sees through the hall.
+      for (const side of [-1, 1] as const) for (let n = 0; n < 6; n++) if (side < 0 ? n !== 1 && n !== 2 : n !== 3 && n !== 4) stallBox(x - w / 2 + 6.2 + n * 7.5, z + side * (d / 2 - 3.4), n + (side > 0 ? 3 : 0), side > 0 ? -1 : 1);
+      // Two stalls back to back stand either side of the middle of the aisle, so the middle is a room between them.
+      for (const side of [-1, 1] as const) for (const dx of [-2.9, 2.9]) stallBox(x + dx, z + side * 10.6, dx > 0 ? 2 : 4, side > 0 ? -1 : 1);
+      // A drinks stall stands across each end of the middle aisle, with a way past it on both sides.
+      for (const end of [-1, 1]) { box(x + end * 19.6, 1.5, z, 3.4, 3, 7.4, facade[end > 0 ? 2 : 5], scene, true); solid(x + end * 19.6, z, 3.6, 7.6); box(x + end * 17.8, 3.5, z, .3, .9, 7.6, end > 0 ? teal : lacquer); box(x + end * 17.85, 1.9, z, .2, 1.2, 5.4, dark); }
       // The upstairs floor, a ring round a well over the middle aisle, is a vertical place (below).
       sign('DUNMAN FOOD CENTRE', x, 7.4, r.maxZ + .6, 26, 1.8, '#2f5a3c');
       const east = sign('DUNMAN FOOD CENTRE', r.maxX + .6, 7.4, z, 26, 1.8, '#2f5a3c'); east.rotation.y = Math.PI / 2;
@@ -346,6 +353,14 @@ export function buildKatongJooChiatScene() {
       flat([[r.minX + 2, r.minZ + 2], [r.maxX - 2, r.minZ + 2], [r.maxX - 2, r.maxZ - 2], [r.minX + 2, r.maxZ - 2]], tarmac, .014);
       [-16, -8, 8, 16].forEach((dz, n) => { parked(r.minX + 6, 3 + dz, true, n); parked(r.maxX - 6, 3 + dz + 2, true, n + 3); });
       box(r.minX + 5, 1.4, r.maxZ - 5, 6, 2.8, 5, concrete, scene, true); solid(r.minX + 5, r.maxZ - 5, 6, 5); box(r.minX + 5, 2.95, r.maxZ - 5, 6.6, .2, 5.6, zinc);
+      // A delivery lorry stands in the aisle at the north end and a van at the south, so the aisle is not one view.
+      lorry((r.minX + r.maxX) / 2, r.minZ + 7.5, 0, 3); lorry((r.minX + r.maxX) / 2 + .6, r.maxZ - 9, Math.PI, 1, 4.6);
+      // A tall clipped hedge along its two road ends, open at the aisle.
+      for (const z of [r.minZ + .2, r.maxZ - .2]) for (const [a, b] of [[r.minX + 1, r.minX + 13.6], [r.maxX - 13.6, r.maxX - 1]] as const) { box((a + b) / 2, 1.15, z, b - a, 2.3, 1.2, leaf, scene, true); solid((a + b) / 2, z, b - a, 1.2); }
+      // A sugar-cane juice kiosk on the paving south of it, as tall as a door, so the corner is not seen from Dunman Road.
+      box(-158.4, 1.4, -3.4, 6.4, 2.8, 2.4, facade[3], scene, true); solid(-158.4, -3.4, 6.4, 2.4); box(-158.4, 2.95, -3.4, 7, .2, 3, canvas[3]); box(-158.4, 1.8, -4.65, 4, 1.1, .14, dark);
+      // A bus shelter on Onan Road at the hall's east end, its glass back to the road.
+      { const sx = -152.9, sz = -12; box(sx - .9, 2.7, sz, 2.4, .2, 9, zinc, scene, true); for (const dz of [-4.2, 4.2]) { box(sx, 1.35, sz + dz, .2, 2.7, .2, steel); solid(sx, sz + dz, .3, .3); } box(sx + .1, 1.4, sz, .12, 2.4, 8.2, glass); solid(sx + .1, sz, .3, 8.2); box(sx - .7, .45, sz, .6, .9, 5, wood); low(sx - .7, sz, .6, 5, .9); }
     }
 
     // Haig Road flats: two blocks on a lawn, with a playground court between them.
@@ -453,21 +468,21 @@ export function buildKatongJooChiatScene() {
       const name = sign('ROXY SQUARE', x, 9.4, r.minZ - .2, 22, 2, '#7a2a4a'); name.rotation.y = Math.PI;
     }
 
-    // i12 Katong: the mall at the junction, in two halves with a roofed passage through from East Coast Road to the
+    // i12 Katong: the mall at the junction, in two halves with a roofed court through from East Coast Road to the
     // yard behind, shop windows down both sides of it and a canopy along the road.
     {
       const r = KATONG_I12, z = (r.minZ + r.maxZ) / 2, d = r.maxZ - r.minZ, passage = -7;
-      for (const [a, b] of [[r.minX, passage - 4], [passage + 4, r.maxX]] as const) {
+      for (const [a, b] of [[r.minX, passage - KATONG_I12_COURT / 2], [passage + KATONG_I12_COURT / 2, r.maxX]] as const) {
         const x = (a + b) / 2, w = b - a;
         box(x, 10, z, w, 20, d, cream, scene, true); solid(x, z, w, d);
         for (let dx = -w / 2 + 3.6; dx < w / 2 - 2; dx += 6.2) for (const side of [-1, 1]) { box(x + dx, 2, z + side * (d / 2 + .05), 5, 3.4, .24, mallfront); box(x + dx, 11.5, z + side * (d / 2 + .05), 4.4, 12, .22, glass); }
         for (let dz = -d / 2 + 4; dz < d / 2 - 2; dz += 6.6) { box(a === r.minX ? b + .05 : a - .05, 2, z + dz, .24, 3.4, 5.2, mallfront); box(a === r.minX ? a - .05 : b + .05, 11.5, z + dz, .22, 12, 4.4, glass); if (a === r.minX) box(a - .05, 2, z + dz, .24, 3.4, 5.2, mallfront); }
       }
-      box(passage, 12.6, z, 8.6, 14.6, d - .6, glass, scene, true);
-      (scene.userData.traversalObstacles ??= []).push({ minX: passage - 4.3, maxX: passage + 4.3, minZ: r.minZ, maxZ: r.maxZ, minY: 5.3, maxY: 20 });
+      box(passage, 13.6, z, 16.6, 12.6, d - .6, glass, scene, true);
+      (scene.userData.traversalObstacles ??= []).push({ minX: passage - 8.3, maxX: passage + 8.3, minZ: r.minZ, maxZ: r.maxZ, minY: 7.3, maxY: 20 });
       box(passage, 20.4, z, r.maxX - r.minX + 1.2, .8, d + 1.2, zinc);
       box(passage, 4.6, r.minZ - 2.2, r.maxX - r.minX, .4, 4.4, zinc, scene, true);
-      for (let x = r.minX + 1; x <= r.maxX; x += 8) if (Math.abs(x - passage) > 3) { box(x, 2.3, r.minZ - 4.1, .5, 4.6, .5, steel); solid(x, r.minZ - 4.1, .6, .6); }
+      for (let x = r.minX + 1; x <= r.maxX; x += 8) if (Math.abs(x - passage) > 7) { box(x, 2.3, r.minZ - 4.1, .5, 4.6, .5, steel); solid(x, r.minZ - 4.1, .6, .6); }
       const name = sign('i12 KATONG', passage, 7.4, r.minZ - .3, 16, 2.2, '#b23a48'); name.rotation.y = Math.PI;
       sign('i12 KATONG', passage, 7.4, r.maxZ + .3, 16, 2.2, '#b23a48');
     }
@@ -513,6 +528,11 @@ export function buildKatongJooChiatScene() {
     }
   }
 
+  /** A lorry standing along `yaw` (0 points its cab to +z): a box body taller than a person and a cab. */
+  function lorry(x: number, z: number, yaw: number, n: number, length = 6.6) {
+    const f = frame(x, z, yaw + Math.PI / 2);
+    f.b(.9, 1.75, 0, length - 2, 2.7, 2.4, canvas[n % 5], true); f.b(-length / 2 + .9, 1.3, 0, 1.8, 2, 2.2, white, true); f.b(-length / 2 + .5, 1.75, 0, .9, .8, 2, glass); f.s(0, 0, length, 2.4);
+  }
   /** A parked car: a body and a cabin, as tall as a crouching player. */
   function parked(x: number, z: number, turned: boolean, n: number) {
     const w = turned ? 4.2 : 1.8, d = turned ? 1.8 : 4.2, paint = [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6];
@@ -525,6 +545,11 @@ export function buildKatongJooChiatScene() {
 
   // Levolution (docs/LEVOLUTION.md): a burst main floods Koon Seng Road between the two pastel rows.
   stageFlood(kit, 'street-flood', [{ minX: -30, maxX: 26, minZ: -60, maxZ: -49 }]);
+  // The awning over the food centre's north way in comes down; so does the one on the pavement in front of the
+  // laksa corner; and a rain tree on East Coast Road's south pavement falls across the road.
+  stageCanopy(kit, 'dunman-awning', -196.5, -25.4, 12, 3.6);
+  stageCanopy(kit, 'laksa-awning', -106, 100.2, 12, 2.6);
+  stageTree(kit, 'east-coast-tree', -68, 114.6, Math.PI, 12);
 
   const pedestrians = ['#e9e7d8', '#6d90a0', '#b0644a', '#5b8a4c'].map(color => mat(color))
     .flatMap((shirt, index) => [walker(-30 + index * 16, -49.4, shirt, skin, dark), walker(-20 + index * 22, 101.6, shirt, skin, dark)]);
@@ -606,19 +631,30 @@ export function buildKatongJooChiatScene() {
       box(11, 2.9, -22.6, 10, .05, .05, dark); for (let n = 0; n < 6; n++) box(7.4 + n * 1.5, 2.2, -22.6, 1, 1.3, .06, canvas[n % 5]);
       box(18.4, 1.3, -15.4, 4.4, 2.6, 2.2, facade[1], scene, true); solid(18.4, -15.4, 4.6, 2.4); box(18.4, 2.9, -16.8, 5, .16, 3, canvas[2], scene, true); box(18.4, 1.9, -16.55, 3, 1, .14, dark);
       table(12.6, -15, 1);
-      box(-23.4, .55, -15, 2.2, 1.1, 1.3, wood); low(-23.4, -15, 2.2, 1.3, 1.2); box(-23.4, 1.25, -15, 1.6, .3, 1, orange);
+      // A rag-and-bone lorry stands at the yard's west end and a zinc shed at its east end beside the stall, so the
+      // yard is a room off the lane and not seen from the lane's ends.
+      lorry(-21.6, -16.2, 0, 2); box(19.6, 1.3, -21, 3, 2.6, 6.4, zinc, scene, true); solid(19.6, -21, 3, 6.4); box(18.05, 1.1, -21, .12, 2.2, 1.2, wood);
     }
 
     // The pocket garden in Koon Seng Road's north row: an old rain tree on a lawn, a small shrine against the west
     // house's wall and a bench against the east one's. The paving down its middle runs through to the back lane.
     { const g = KATONG_POCKET;
       shade('rain-tree', g.minX + 2.2, -80.4, 12);
+      // Along the road: the row's garden wall carried across, a tall clipped hedge behind it and a gate at the east end.
+      box(g.minX + 5.5, .45, g.maxZ + .1, 11, 1.1, .3, white); box(g.minX + 5.5, 1.1, g.maxZ - .6, 11, 2.2, .9, leaf, scene, true); solid(g.minX + 5.5, g.maxZ - .4, 11, 1.3);
+      box(g.minX + 11.2, .78, g.maxZ + .1, .44, 1.6, .44, cream);
       box(g.minX + .7, .8, -65.6, 1.2, 1.6, 1.4, lacquer, scene, true); low(g.minX + .7, -65.6, 1.2, 1.4, 1.8); box(g.minX + .7, 1.8, -65.6, 1.6, .2, 1.8, gold);
       bench(g.maxX - .7, -79.6, 1.2, 4);
     }
 
     // The flood's main (docs/LEVOLUTION.md) is under Koon Seng Road; the road's own trees stand in the front gardens.
-    for (const [x, z] of [[-18, -62.4], [14, -59.6], [70, -61.4], [100, -58.6], [140, -60.4]] as const) shade('yellow-rain-tree', x, z, 9);
+    for (const [x, z] of [[-31, -61.8], [22, -58.4], [70, -61.4], [100, -58.6], [140, -60.4]] as const) shade('yellow-rain-tree', x, z, 9);
+    // Vans parked at both kerbs either side of the pocket garden, as on any narrow street of houses: the road is not
+    // one view from end to end, and one lane stays clear down the middle.
+    for (const [x, side, n] of [[-19, -1, 0], [-14, 1, 4], [7.6, 1, 2], [12.4, -1, 3]] as const) {
+      const p = stationsOf('koon-seng', 1).reduce((best, q) => Math.abs(q.x - x) < Math.abs(best.x - x) ? q : best), f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx));
+      f.b(.3, 1.3, side * 2.65, 3.6, 2.1, 1.7, canvas[n], true); f.b(-2, 1, side * 2.65, 1.1, 1.5, 1.6, canvas[n], true); f.b(-2.2, 1.45, side * 2.65, .8, .6, 1.64, glass); f.s(0, side * 2.65, 4.9, 1.7);
+    }
 
     // The field: rain trees along its edges and two goals. The middle is the practice range.
     { const f = KATONG_FIELD;
@@ -649,7 +685,7 @@ export function buildKatongJooChiatScene() {
     // The temple's garden: tembusu and a bench. Dunman's green: rain trees.
     for (const x of [-250, -228, -208]) shade('tembusu', x, 78, 11);
     bench(-238, 84, 5, 1.2);
-    for (const x of [-250, -226, -202, -178]) shade('rain-tree', x, -33, 12);
+    for (const x of [-250, -226, -202]) shade('rain-tree', x, -33, 12);
     // The flats' lawn: tembusu round the blocks.
     for (const [x, z] of [[-250, -150], [-222, -122], [-180, -170], [-200, -196], [-176, -196]] as const) shade('tembusu', x, z, 11);
     // Kuan Im Tng's side garden and the mosque's court: an old tree each.
@@ -657,6 +693,80 @@ export function buildKatongJooChiatScene() {
     // Verges with trees: Dunman Road's south side by the temple garden, and Still Road's east side by the field.
     verge('dunman', 1, 6.6, p => p.x < -202 && p.x > -258, ['rain-tree'], 9);
     verge('still', -1, 7.2, p => p.z > -118 && p.z < -56, ['yellow-rain-tree'], 8);
+    // Cars parked at the kerb of the four wider roads, one side at a time, clear of every crossing and of the rings.
+    {
+      const others = (id: string) => KATONG_STREETS.filter(street => street.id !== id).map(street => planPath(street, 4));
+      const nearLine = (lines: readonly (readonly PlanPoint[])[], x: number, z: number, d: number) => lines.some(line => line.some(q => Math.hypot(q[0] - x, q[1] - z) < d));
+      const keepOut: readonly (readonly [number, number, number])[] = [[-38, -53, 16], [-2, -56.8, 34], [-54, 122, 16], [-7, 119, 12], [-129, 128, 12], [-189, 2, 40], [-30, 105.4, 10], [80, 109.4, 10], [-225.6, 116.2, 10], [-84, 103, 13], [4, 115, 14], [-52, 146, 10]];
+      let n = 0;
+      for (const [id, step, off] of [['joo-chiat', 38, 2.95], ['east-coast', 46, 4.9], ['dunman', 52, 3.4], ['still', 56, 3.9]] as const) {
+        const cross = others(id);
+        stationsOf(id, step).forEach((p, i) => {
+          if (!i || Math.abs(p.x) > 250 || Math.abs(p.z) > 198 || nearLine(cross, p.x, p.z, 15) || keepOut.some(([x, z, d]) => Math.hypot(p.x - x, p.z - z) < d)) return;
+          const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), side = i % 2 ? 1 : -1; n++;
+          f.b(0, .75, side * off, 4.2, 1, 1.8, [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], true); f.b(-.2, 1.5, side * off, 2.3, .6, 1.6, glass); f.s(0, side * off, 4.2, 1.8, 1.8);
+        });
+      }
+    }
+    // East Coast Road: a lorry unloading on the north side west of the junction and a bus at its stop on the south
+    // side east of it, a bus shelter in front of Katong Square, and two trees on the south pavement.
+    lorry(-84, 103.2, Math.PI / 2, 2);
+    // Joo Chiat Road south of the junction: a lorry on one side and a van on the other, out of step.
+    lorry(-51.6, 116.6, 0, 4); lorry(-54, 146.5, Math.PI, 0, 4.6);
+    for (const [x, z, n] of [[-57.2, 119.4, 2], [-48.9, 150, 3]] as const) { box(x, 1.3, z + .3, 1.7, 2.1, 3.6, canvas[n], scene, true); box(x, 1, z - 2, 1.6, 1.5, 1.1, canvas[n], scene, true); box(x, 1.45, z - 2.2, 1.64, .6, .8, glass); solid(x, z, 1.7, 4.9); }
+    { box(4, 1.9, 115, 11.4, 3.1, 2.7, lacquer, scene, true); box(4, 2.5, 115, 10.6, 1.1, 2.8, dark); box(4, 3.55, 115, 10.8, .2, 2.5, white); solid(4, 115, 11.4, 2.7); }
+    { box(-172, 2.7, 124.5, 8, .2, 2.4, zinc, scene, true); for (const dx of [-3.6, 3.6]) { box(-172 + dx, 1.35, 125.5, .2, 2.7, .2, steel); solid(-172 + dx, 125.5, .3, .3); } box(-172, 1.3, 125.65, 7, 1.8, .1, glass); low(-172, 125.65, 7.2, .3, 2.6); bench(-172, 124.9, 4, .6); }
+    for (const [x, z] of [[-160, 122], [-98, 115.4]] as const) shade('yellow-rain-tree', x, z, 9);
+
+    // i12 Katong: a counter across the middle of the court near each end, with a way past on both sides, so nobody
+    // sees down its length; and at the back a taxi shelter, bollards and a bench.
+    { const passage = -7;
+      for (const [z, n] of [[136.5, 1], [174, 3]] as const) { box(passage, 1.2, z, 7, 2.4, 2.4, canvas[n], scene, true); solid(passage, z, 7, 2.4); box(passage, 2.5, z, 7.6, .2, 3, white); box(passage, 1.5, z + (n === 1 ? 1.25 : -1.25), 5, 1, .12, dark); }
+      box(passage, 2.9, 197.4, 12, .2, 3, zinc, scene, true); for (const dx of [-5.6, 5.6]) { box(passage + dx, 1.45, 198.4, .25, 2.9, .25, steel); solid(passage + dx, 198.4, .35, .35); } bench(passage, 198.2, 6, .7);
+      for (const dx of [-26, -23, 23, 26]) { cylinder(passage + dx, .5, 186.6, .16, 1, steel); solid(passage + dx, 186.6, .4, .4); }
+    }
+    // Katong Square: a canopy over the hotel's door, planters that split the courtyard, and palms by the arch.
+    { const h = mid(KATONG_HOTEL);
+      box(h.x, 4.3, KATONG_HOTEL.minZ - 2.6, 12, .3, 5.2, zinc, scene, true); for (const dx of [-5.6, 5.6]) { box(h.x + dx, 2.15, KATONG_HOTEL.minZ - 4.9, .3, 4.3, .3, steel); solid(h.x + dx, KATONG_HOTEL.minZ - 4.9, .4, .4); }
+      for (const [x, z, w, d] of [[-118, 164, 8, 1.4], [-140, 164, 1.4, 7], [-104, 181, 1.4, 8]] as const) { box(x, .55, z, w, 1.1, d, stone); box(x, 1.25, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.5); }
+      for (const dx of [-7, 7]) { kit.palm('royal', -129 + dx, 157.4, 8.6); solid(-129 + dx, 157.4, .9, .9); }
+    }
+    // The temple's court: a gold flagstaff in line with the gate, a small shrine in the corner and two palms.
+    { const r = KATONG_HINDU_TEMPLE, cz = (r.minZ + r.maxZ) / 2;
+      cylinder(-146.6, 4.5, cz - 4.4, .18, 9, gold); solid(-146.6, cz - 4.4, .5, .5); box(-146.6, 9.2, cz - 4.4, 1.2, .16, .16, gold);
+      box(r.maxX - 3.4, 1.4, r.maxZ - 3.4, 3, 2.8, 3, cream, scene, true); solid(r.maxX - 3.4, r.maxZ - 3.4, 3, 3); hip(r.maxX - 3.4, 2.8, r.maxZ - 3.4, 3.6, 1.6, 3.6, gold);
+      for (const dz of [-12.6, 12.6]) { kit.palm('coconut', r.minX + 4, cz + dz, 9); solid(r.minX + 4, cz + dz, .8, .8); }
+    }
+    // The mosque: a shoe rack by the door. Kuan Im Tng: a string of red lanterns over the gate.
+    { box(-69.5, .65, -190.5, .9, 1.3, 4, wood); low(-69.5, -190.5, .9, 4, 1.5); for (let n = 0; n < 4; n++) box(-69.5, 1.45, -192 + n, .5, .22, .7, canvas[(n + 1) % 5]); }
+    for (let dx = -6; dx <= 6; dx += 2) blob(44 + dx, 4.7, -176, .32, .4, .32, lacquer);
+    // Karikal Mahal: a low wall on East Coast Road with a gate, and a fountain on the lawn.
+    { wall(202, 125.4, 226, 125.4, 1.2, white, terra); wall(238, 125.4, 258, 125.4, 1.2, white, terra);
+      for (const x of [226.6, 237.4]) { box(x, 1.2, 125.4, 1.04, 2.8, 1.04, white, scene, true); solid(x, 125.4, 1, 1); }
+      cylinder(232, .4, 146, 2.2, .8, stone); solid(232, 146, 4.4, 4.4); kit.obstacles[kit.obstacles.length - 1].maxY = 1; cylinder(232, 1.1, 146, .3, 1.4, stone); blob(232, 1.9, 146, .7, .3, .7, teal);
+    }
+    // The bungalows: a car on each drive.
+    KATONG_BUNGALOW_HOUSES.forEach(([x, z], n) => parked(x - 19.6, z + 5.6, false, n + 1));
+    // The church: a statue on the lawn. The field: a low fence on the Still Road side with two gates.
+    { box(155, .6, 153.6, 1.4, 1.2, 1.4, stone); low(155, 153.6, 1.4, 1.4, 1.6); box(155, 2, 153.6, .6, 1.6, .5, white); blob(155, 3, 153.6, .3, .3, .3, white); }
+    { const f = KATONG_FIELD; for (const [a, b] of [[f.minZ + 1, f.minZ + 20], [f.minZ + 25, f.maxZ - 22], [f.maxZ - 17, f.maxZ - 1]] as const) { box(f.minX + .4, .8, (a + b) / 2, .12, .1, b - a, steel); box(f.minX + .4, .4, (a + b) / 2, .12, .1, b - a, steel); for (let z = a; z <= b; z += (b - a) / Math.round((b - a) / 3)) box(f.minX + .4, .45, z, .12, .9, .12, steel); low(f.minX + .4, (a + b) / 2, .2, b - a, .9); } }
+    // Dunman's green: a fitness corner of three bars. The Red House: a bread cart at its corner.
+    for (const [x, h] of [[-214, 2.2], [-210, 1.4], [-206, 1.8]] as const) { for (const dz of [-.7, .7]) box(x, h / 2, -36 + dz, .1, h, .1, steel); box(x, h, -36, .1, .1, 1.5, steel); low(x, -36, .3, 1.6, h); }
+    { box(-204.6, .6, 108, 1.4, 1.2, 2.4, wood); low(-204.6, 108, 1.4, 2.4, 1.3); box(-204.6, 1.3, 108, 1.2, .2, 2.2, canvas[1]); box(-204.6, 2.3, 108, 1.8, .12, 2.8, canvas[2], scene, true); for (const dz of [-1.3, 1.3]) box(-204.6, 1.75, 108 + dz, .08, 1.1, .08, dark); }
+    // Bins and crates along the back lanes, at the lane's edge and only where there is clear ground for them.
+    {
+      const free = (x: number, z: number, r: number) => !kit.obstacles.some(o => x + r > o.minX && x - r < o.maxX && z + r > o.minZ && z - r < o.maxZ);
+      let n = 0;
+      for (const id of ['lane-a', 'lane-b', 'lane-c', 'lane-d', 'lane-w1', 'lane-s', 'lane-s2']) stationsOf(id, 23).forEach((p, i) => {
+        const side = (i + id.length) % 2 ? 1 : -1, x = p.x - p.dz * 2.5 * side, z = p.z + p.dx * 2.5 * side;
+        if (!i || !free(x, z, 1.5) || Math.hypot(x + 2, z + 17.6) < 26 || Math.hypot(x + 14.6, z + 71.5) < 22) return;
+        const f = frame(x, z, Math.atan2(-p.dz, p.dx)); n++;
+        if (n % 3 === 0) { for (const dx of [-.5, .5]) { f.b(dx, .55, 0, .8, 1.1, .8, jade); f.b(dx, 1.13, 0, .86, .08, .86, dark); } f.s(0, 0, 1.9, .9, 1.2); }
+        else if (n % 3 === 1) { f.b(0, .4, 0, 1.4, .8, 1, wood); f.b(.2, 1.05, 0, .9, .5, .8, canvas[n % 5]); f.s(0, 0, 1.4, 1, 1.3); }
+        else { pot(f, -.5, 0, true); pot(f, .4, .1); }
+      });
+    }
+
     // A sign over each road out: to Geylang Serai and Joo Chiat Complex at the north end of Joo Chiat Road, and to
     // Changi at the east end of East Coast Road.
     { const a = sign('GEYLANG SERAI · JOO CHIAT COMPLEX', -50.4, 6.2, -206, 14, 1.2, '#2f5a3c'); for (const dx of [-7.4, 7.4]) { box(-50.4 + dx, 3.4, -206, .4, 6.8, .4, steel); solid(-50.4 + dx, -206, .5, .5); } a.position.z = -205.7; }

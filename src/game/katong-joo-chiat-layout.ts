@@ -39,6 +39,8 @@ export const KATONG_STATION: Rect = { minX: -152, maxX: -106, minZ: 138, maxZ: 1
 export const KATONG_HOTEL: Rect = { minX: -166, maxX: -130, minZ: 180, maxZ: 202 };
 export const KATONG_ROXY: Rect = { minX: -256, maxX: -204, minZ: 150, maxZ: 200 };
 export const KATONG_I12: Rect = { minX: -36, maxX: 22, minZ: 128, maxZ: 182 };
+/** i12 Katong is two halves with an open court between them, this wide, from the road to the yard behind. */
+export const KATONG_I12_COURT = 16;
 export const KATONG_PARKWAY: Rect = { minX: 36, maxX: 96, minZ: 164, maxZ: 202 };
 export const KATONG_CHURCH: Rect = { minX: 136, maxX: 178, minZ: 160, maxZ: 198 };
 export const KATONG_VILLA: Rect = { minX: 214, maxX: 250, minZ: 168, maxZ: 190 };
@@ -46,7 +48,7 @@ export const KATONG_VILLA: Rect = { minX: 214, maxX: 250, minZ: 168, maxZ: 190 }
 export const KATONG_AREAS: readonly PlanArea[] = [
   { id: 'field', kind: 'planting', name: 'Telok Kurau field', smooth: false, outline: rect(KATONG_FIELD) },
   { id: 'flats-lawn', kind: 'planting', name: 'Haig Road flats', smooth: false, outline: rect(KATONG_FLATS_LOT) },
-  { id: 'dunman-green', kind: 'planting', smooth: false, outline: box(-258, -42, -164, -24) },
+  { id: 'dunman-green', kind: 'planting', smooth: false, outline: box(-258, -42, -186, -24) },
   { id: 'temple-garden', kind: 'planting', smooth: false, outline: box(-258, 69, -198, 87) },
   { id: 'square-lawn', kind: 'planting', smooth: false, outline: box(-194, 127, -168, 204) },
   { id: 'station-lawn', kind: 'planting', smooth: false, outline: box(-160, 126, -98, 136) },
@@ -115,7 +117,8 @@ export const KATONG_GARDEN = 2.6;
 export const KATONG_ROWS: readonly KatongRow[] = [
   { id: 'east-coast-l1', kind: 'shop', depth: 13, points: [[-196.6, 109.2], [-171.2, 105.4]], backs: [0] },
   { id: 'east-coast-l2', kind: 'shop', depth: 13, points: [[-91.7, 96.6], [-67.3, 95.7]], backs: [4] },
-  { id: 'east-coast-l3', kind: 'shop', depth: 13, points: [[-48.7, 96], [2.2, 101.4], [18.1, 101.5], [32.5, 100.4]], backs: [4, 0, 10], named: { 0: 'kim-choo', 1: 'kim-choo', 2: 'rumah-bebe', 3: 'rumah-bebe' } },
+  { id: 'east-coast-l3', kind: 'shop', depth: 13, points: [[-48.7, 96], [-19.6, 99.1]], backs: [4], named: { 0: 'kim-choo', 1: 'kim-choo', 2: 'rumah-bebe', 3: 'rumah-bebe' } },
+  { id: 'east-coast-l3b', kind: 'shop', depth: 13, points: [[-14.2, 99.65], [2.2, 101.4], [18.1, 101.5], [32.5, 100.4]], backs: [4, 0, 10] },
   { id: 'east-coast-l4', kind: 'shop', depth: 13, points: [[48.3, 98.6], [62.7, 97.3], [80.6, 96.7], [98.4, 98.1], [142.6, 104.3], [158.4, 104.6], [178.6, 103]], backs: [8, 8, 10, 10, 0, 0] },
   { id: 'east-coast-r1', kind: 'shop', depth: 13, points: [[103.8, 119.6], [87.6, 117.7], [71.6, 117.4], [28.4, 121.4]], backs: [4, 0, 0], named: { 2: 'antique-house', 3: 'antique-house' } },
   { id: 'east-coast-r2', kind: 'shop', depth: 13, points: [[178.9, 123.7], [159.2, 125.2], [149.5, 125.3], [131.6, 123.8], [117.4, 121.8]], backs: [0, 0, 0, 0] },

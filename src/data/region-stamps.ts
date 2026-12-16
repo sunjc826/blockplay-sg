@@ -320,7 +320,7 @@ export const LITTLE_INDIA_STAMPS = [
 ];
 
 export const KATONG_JOO_CHIAT_STAMPS = [
-  { name: 'Joo Chiat Road', x: -54, z: -20 },
+  { name: 'Joo Chiat Road', x: -52, z: -20 },
   { name: 'Koon Seng pastel row', x: 8, z: -55.6 },
   { name: 'Back-lane yard', x: 0, z: -17 },
   { name: 'Geylang Serai end', x: -51, z: -192 },
