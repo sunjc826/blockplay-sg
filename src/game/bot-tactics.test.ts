@@ -236,3 +236,33 @@ describe('searching', () => {
     expect(botTacticMovement('search', { approach: 1, strafe: 0 }, false, 5, 8).pace).toBe(BOT_TACTICS.search.pace);
   });
 });
+
+describe('role profiles', () => {
+  it('centre a life’s temperament on its role’s, with a little of its own', () => {
+    expect(createBotTactics(always(.5), { aggression: .8 }).aggression).toBeCloseTo(.8);
+    expect(createBotTactics(always(0), { aggression: .8 }).aggression).toBeCloseTo(.65);
+    expect(createBotTactics(always(.999), { aggression: .15, style: 'marksman' })).toMatchObject({ style: 'marksman' });
+    expect(createBotTactics(always(.999), { aggression: .15 }).aggression).toBeLessThan(.31);
+  });
+  it('a marksman neither closes in nor goes round, and takes to cover at range far more often', () => {
+    const marksman = () => createBotTactics(always(.5), { aggression: .15, style: 'marksman' });
+    expect(decideBotTactic(marksman(), { ...calm, targetWeak: true }, always(0))).toBe('fight');
+    const lost = marksman(); lost.tactic = 'hunt'; lost.lost = 3;
+    expect(decideBotTactic(lost, { ...calm, visible: false, trail: true }, always(0))).toBe('hunt');
+    const fresh = marksman();
+    expect(decideBotTactic(fresh, { ...calm, visible: false, trail: true }, always(0))).toBe('hunt');
+    expect(decideBotTactic(marksman(), { ...calm, distance: 40 }, always(.4))).toBe('fallback');
+    expect(decideBotTactic(createBotTactics(always(.5), { aggression: .15 }), { ...calm, distance: 40 }, always(.4))).toBe('fight');
+  });
+  it('a marksman stays in cover longer', () => {
+    const marksman = createBotTactics(always(.5), { aggression: .5, style: 'marksman' }), other = createBotTactics(always(.5), { aggression: .5 });
+    for (const state of [marksman, other]) { state.tactic = 'fallback'; state.since = 4; }
+    expect(decideBotTactic(marksman, calm, always(.999))).toBe('fallback');
+    expect(decideBotTactic(other, calm, always(.999))).toBe('fight');
+  });
+  it('a rusher closes in more readily', () => {
+    const rusher = createBotTactics(always(.5), { aggression: .5, style: 'rusher' }), other = createBotTactics(always(.5), { aggression: .5 });
+    expect(decideBotTactic(rusher, calm, always(.3))).toBe('push');
+    expect(decideBotTactic(other, calm, always(.3))).toBe('fight');
+  });
+});

@@ -2,6 +2,7 @@ import { FPS_WEAPONS, validWeaponIndex, type WeaponSpec } from './fps-rules';
 import { isEnemyIssue, itemById, type ShopItem } from './armory-catalog';
 import { DEFAULT_BOT_FACTION, getArenaFaction } from './arena-factions';
 import { THREAT_CLASSES, type ThreatClass } from './armor-inserts';
+import type { BotProfile } from './bot-tactics';
 
 export interface ArenaRoleContext { distance: number; visible: boolean; healthFraction: number; strafeDirection: number }
 export interface ArenaRoleIntent { approach: number; strafe: number; fire: boolean; shotDelay: number; spread: number }
@@ -33,6 +34,8 @@ export interface ArenaRolePlugin {
   eventOnly?: boolean;
   /** Whose uniform a squad member wears (see arena-factions). Default mercenaries. Event crews wear their event's faction instead. */
   faction?: string;
+  /** How bold the role is and how it tends to fight (bot-tactics). Without one it is middling and has no style. */
+  profile?: BotProfile;
   think(context: Readonly<ArenaRoleContext>): ArenaRoleIntent;
 }
 export interface ArmamentChoice { variant: string; weight: number }
@@ -63,8 +66,9 @@ export function registerArenaRole(plugin: ArenaRolePlugin) {
     plugin.weapon.capacity < 1 || plugin.weapon.capacity > 200 || plugin.weapon.reload < 0.4 ||
     (plugin.burst && !(Number.isInteger(plugin.burst[0]) && Number.isInteger(plugin.burst[1]) && plugin.burst[0] >= 1 && plugin.burst[1] >= plugin.burst[0] && plugin.burst[1] <= 12)) ||
     (plugin.medkits !== undefined && !(Number.isInteger(plugin.medkits) && plugin.medkits >= 0 && plugin.medkits <= 4)) ||
-    (plugin.stops !== undefined && !THREAT_CLASSES.includes(plugin.stops))) throw new Error('Role stats are outside arcade limits.');
-  registry.set(plugin.id, Object.freeze({ ...plugin, ...(plugin.burst ? { burst: Object.freeze([plugin.burst[0], plugin.burst[1]] as const) } : {}), armament: Object.freeze(plugin.armament.map(choice => Object.freeze({ ...choice }))), weapon: Object.freeze({ ...plugin.weapon }) }));
+    (plugin.stops !== undefined && !THREAT_CLASSES.includes(plugin.stops)) ||
+    (plugin.profile !== undefined && !(Number.isFinite(plugin.profile.aggression) && plugin.profile.aggression >= 0 && plugin.profile.aggression <= 1 && [undefined, 'marksman', 'rusher'].includes(plugin.profile.style)))) throw new Error('Role stats are outside arcade limits.');
+  registry.set(plugin.id, Object.freeze({ ...plugin, ...(plugin.profile ? { profile: Object.freeze({ ...plugin.profile }) } : {}), ...(plugin.burst ? { burst: Object.freeze([plugin.burst[0], plugin.burst[1]] as const) } : {}), armament: Object.freeze(plugin.armament.map(choice => Object.freeze({ ...choice }))), weapon: Object.freeze({ ...plugin.weapon }) }));
 }
 export const getArenaRole = (id: string) => registry.get(id);
 /** Squad roles; event-only roles are left out. */
@@ -74,7 +78,7 @@ registerArenaRole({
   id: 'assault', name: 'Assault squad', description: 'Mobile rifle bots that close distance and strafe around their target.',
   health: 100, armor: 25, absorption: 0.35, speed: 3.1, sightRange: 65, reaction: 0.65,
   armament: [{ variant: 'xm8-carbine', weight: 5 }, { variant: 'g36-rifle', weight: 5 }, { variant: 'xm8-compact', weight: 2 }, { variant: 'g36k', weight: 2 }, { variant: 'g36c', weight: 1.5 }],
-  weapon: { ...FPS_WEAPONS[0] }, burst: [2, 4], medkits: 1,
+  weapon: { ...FPS_WEAPONS[0] }, burst: [2, 4], medkits: 1, profile: { aggression: .6 },
   think: ({ distance, visible, strafeDirection }) => ({
     approach: !visible || distance > 18 ? 1 : distance < 8 ? -0.65 : 0,
     strafe: strafeDirection * (visible ? 0.85 : 0.35), fire: visible,
@@ -86,7 +90,7 @@ registerArenaRole({
   // Heavy infantry wear GPMG-rated plates, so a GPMG meets them as it did before ratings.
   health: 130, armor: 100, absorption: 0.65, stops: 'gpmg', speed: 1.7, sightRange: 60, reaction: 0.85,
   armament: [{ variant: 'mg4-standard', weight: 5 }, { variant: 'mg4ke', weight: 2 }, { variant: 'mg36', weight: 1.5 }, { variant: 'xm8-automatic', weight: 1.5 }, { variant: 'mg4-sustained', weight: 1 }],
-  weapon: { ...FPS_WEAPONS[1], damage: 27, capacity: 75 }, burst: [4, 8], medkits: 2,
+  weapon: { ...FPS_WEAPONS[1], damage: 27, capacity: 75 }, burst: [4, 8], medkits: 2, profile: { aggression: .7, style: 'rusher' },
   think: ({ distance, visible, strafeDirection }) => ({
     approach: !visible || distance > 7 ? 1 : 0, strafe: visible ? strafeDirection * 0.18 : strafeDirection * 0.3,
     fire: visible, shotDelay: 1.35, spread: 0.075,
@@ -96,7 +100,7 @@ registerArenaRole({
   id: 'heavy', name: 'Heavy MG squad', description: 'Armored MG4 gunners that prioritize visible helicopters. Slow movement and long belt changes leave openings.',
   health: 140, armor: 100, absorption: .65, stops: 'gpmg', speed: 1.6, sightRange: 90, reaction: 1,
   armament: [{ variant: 'mg4-standard', weight: 3 }, { variant: 'mg4-sustained', weight: 1 }],
-  weapon: { ...FPS_WEAPONS[7] }, burst: [6, 10], medkits: 1,
+  weapon: { ...FPS_WEAPONS[7] }, burst: [6, 10], medkits: 1, profile: { aggression: .3 },
   think: ({ distance, visible, strafeDirection }) => ({
     approach: !visible || distance > 40 ? 1 : distance < 12 ? -.5 : 0,
     strafe: visible ? strafeDirection * .1 : strafeDirection * .2,
@@ -107,7 +111,7 @@ registerArenaRole({
   id: 'sniper', name: 'Sniper squad', description: 'Long-range marksmen that hold their ground and retreat when crowded.',
   health: 80, armor: 10, absorption: 0.25, speed: 2.3, sightRange: 110, reaction: 1.1,
   armament: [{ variant: 'xm8-sharpshooter', weight: 3 }, { variant: 'g36-rifle', weight: 2 }],
-  weapon: { ...FPS_WEAPONS[0], damage: 68, interval: 1.4, capacity: 6, reload: 2.5 }, burst: [1, 1], medkits: 1,
+  weapon: { ...FPS_WEAPONS[0], damage: 68, interval: 1.4, capacity: 6, reload: 2.5 }, burst: [1, 1], medkits: 1, profile: { aggression: .15, style: 'marksman' },
   think: ({ distance, visible, strafeDirection }) => ({
     approach: !visible || distance > 52 ? 0.8 : distance < 27 ? -1 : 0,
     strafe: !visible ? strafeDirection * 0.25 : distance < 27 ? strafeDirection * 0.2 : 0,
@@ -142,6 +146,7 @@ for (const [id, name, armament, health, armor, speed, spread, delay, burst] of [
   health, armor, absorption: id === 'elite-commander' ? .78 : .72, stops: 'gpmg', speed,
   sightRange: id === 'elite-commander' ? 115 : 95, reaction: id === 'elite-commander' ? .6 : .7,
   eventOnly: true, armament, weapon: { ...FPS_WEAPONS[0] }, burst, medkits: 2,
+  profile: id === 'elite-breacher' ? { aggression: .85, style: 'rusher' } : id === 'elite-gunner' ? { aggression: .35 } : { aggression: .5 },
   think: ({ distance, visible, strafeDirection }) => ({
     approach: !visible || distance > (id === 'elite-breacher' ? 18 : id === 'elite-gunner' ? 35 : 40) ? 1 : distance < 12 ? -.7 : 0,
     strafe: visible ? strafeDirection * (id === 'elite-gunner' ? .12 : .45) : strafeDirection * .2,

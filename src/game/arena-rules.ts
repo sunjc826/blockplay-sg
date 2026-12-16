@@ -661,7 +661,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   // So do tactics: a bot's temperament and its choices draw on a stream nothing else reads.
   let tacticSeed = 21701;
   const tacticRandom = () => { tacticSeed = (Math.imul(tacticSeed, 1664525) + 1013904223) >>> 0; return tacticSeed / 4294967296; };
-  const tacticsOf = (entry: InternalActor) => entry.tactics ??= createBotTactics(tacticRandom);
+  const tacticsOf = (entry: InternalActor) => entry.tactics ??= createBotTactics(tacticRandom, entry.role?.profile);
   const barker = createBarkDirector(barkRandom), barks: ArenaBark[] = [], replies: { id: string; event: BarkEvent; at: number }[] = [];
   const say = (actor: string, text: string, kind: ArenaBark['kind'], extra: Pick<ArenaBark, 'callout' | 'at'> = {}) => {
     const said: ArenaBark = { id: String(++barkId), actor, text, kind, ...extra }; barks.push(said);
@@ -1399,7 +1399,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const spots = coverField.near(a.x, a.z, reach);
     for (const spot of spots) if (spot.owner && !members.get(spot.owner)?.actor.alive) spot.owner = undefined;
     const friends = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && m.actor.faction === a.faction).map(m => m.actor);
-    for (const spot of rankBotCover(spots, { id: a.id, x: a.x, z: a.z, y: feet, prefers: entry.role?.id === 'sniper' ? 'far' : undefined }, source, friends, reach, tacticRandom)) {
+    for (const spot of rankBotCover(spots, { id: a.id, x: a.x, z: a.z, y: feet, prefers: entry.role?.profile?.style === 'marksman' ? 'far' : entry.role?.profile?.style === 'rusher' ? 'near' : undefined }, source, friends, reach, tacticRandom)) {
       if (shelterQueries >= 12) return undefined;
       const body = { x: spot.x, y: spot.y + (spot.low ? BOT_COVER.hidden : 1.13), z: spot.z }, length = distance(body, source);
       const start = { x: a.x, y: feet + .6, z: a.z }, end = { x: spot.x, y: spot.y + .6, z: spot.z }, walk = distance(start, end);

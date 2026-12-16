@@ -88,7 +88,7 @@ enemy. That lower layer is the gap.
 
 ## Order of work
 
-Agreed with the owner on 2026-12-16. Steps 1 to 3 are built; the rest are
+Agreed with the owner on 2026-12-16. Steps 1 to 4 are built; the rest are
 not. Each step is usable on its own.
 
 1. **Tactic state per bot. Built, see below.** A persistent tactic re-decided
@@ -100,7 +100,7 @@ not. Each step is usable on its own.
 3. **Lost-target behaviour. Built, see below.** Flank to a point that sees the hiding place, and
    search nearby hiding spots, instead of everyone walking to the last known
    point.
-4. **Role profiles.** Ideal range, aggression and style flags per role feeding
+4. **Role profiles. Built, see below.** Ideal range, aggression and style flags per role feeding
    the three steps above, so classes differ in what they choose and not only in
    distance thresholds.
 5. **Movement feel.** Pacing (sprint, walk, stop, crouch), a room probe before
@@ -228,6 +228,28 @@ ray checks in `stepBot`.
   Once per lost contact.
 - **Who does not.** Hardpoint bots, bots on a mission or an order, anchored
   crews, and sector patrols, which have their own investigation.
+
+## Step 4 as built
+
+A role may carry a `profile` (`src/game/arena-roles.ts`): how bold it is, and
+optionally a style. A life's temperament varies a little round its role's.
+
+| Role | Boldness | Style |
+| --- | --- | --- |
+| Assault | 0.6 | none |
+| Tank | 0.7 | rusher |
+| Heavy MG | 0.3 | none |
+| Sniper | 0.15 | marksman |
+| Sentinel rifleman, commander | 0.5 | none |
+| Spectre breacher | 0.85 | rusher |
+| Bastion gunner | 0.35 | none |
+
+- **Marksman.** Takes to cover at range nearly half the time it decides,
+  prefers cover well back from the threat, stays in it five seconds longer,
+  and never pushes or flanks. It still hunts a lost contact, at its own range.
+- **Rusher.** Closes in more readily and prefers cover near the enemy.
+- **Range.** Still read off the role's own `think`, as in step 1; the profile
+  does not repeat it.
 
 ## A lean toward one team, found on the way
 
