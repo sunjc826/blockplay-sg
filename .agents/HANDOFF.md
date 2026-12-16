@@ -21059,3 +21059,12 @@ weighed and set aside (`docs/BOT-AI-PLAN.md`, step 5). Worth knowing:
   Kept to platforms and long walls: linking everything climbable gave Marina 1,240 climbs and stalled route searches.
 - Only an infantry bot's own route may climb (`plan`'s last argument). Every other caller gets walked routes as before.
 - An unreachable goal still makes a bot stand while the whole graph is searched. That is older than this and unfixed.
+
+## 2026-12-16: Rounds fly faster
+
+`BALLISTIC_SCALE` is .75, up from .55, at the owner's request: lead at medium range felt more than a rifle should ask
+for. A rifle round crosses 100 m in about a seventh of a second. Worth knowing:
+- In the Queenstown Stirling free-for-all a bot that starts under the cinema colonnade (bravo spawn at x 133) can pace
+  it for most of a match: free-for-all bots pick a new patrol point anywhere on the map every 3 to 6 s and slide along
+  the colonnade wall instead of walking round. It happened at .55 too, for a shorter time. It decided the
+  `free-for-all.test.ts` "every bot fired" check until the climbing commit let it out once. Not fixed.
