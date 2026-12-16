@@ -20996,3 +20996,5 @@ Looked at in headless Chrome on a software renderer through `scripts/fixtures/di
 above; the town centre from the south; the square and the bus bays at eye level; inside the market; the coffee shop;
 a court and a void deck; the fruit playgrounds; Avenue 5. Not played, not seen at night, frame cost not measured; the
 quarry, the Eco Green, the car park and the station were only seen from above.
+The first deploy run of 02b867f7 failed on the vitest `Timeout calling "onTaskUpdate"` flake with all 5,902 tests
+passing, and was re-run with `gh run rerun --failed`.
