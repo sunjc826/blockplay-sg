@@ -7,7 +7,7 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageSubstation } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
-import { geylangBankX, geylangWaterRows, GEYLANG_AREAS, GEYLANG_BADMINTON, GEYLANG_BRIDGE, GEYLANG_COMPLEX, GEYLANG_FLATS, GEYLANG_FOOD_CENTRE, GEYLANG_KOPITIAM, GEYLANG_LAND, GEYLANG_MARKET, GEYLANG_MONASTERY, GEYLANG_MOSQUE, GEYLANG_RIVER_BANK, GEYLANG_ROWS, GEYLANG_STATION, GEYLANG_STREETS, GEYLANG_TEMPLE, GEYLANG_TERMINAL, GEYLANG_TOWER, GEYLANG_VIADUCT, GEYLANG_VILLAGE_HOUSES, GEYLANG_WATERS, GEYLANG_WISMA, type GeylangRow } from './geylang-layout';
+import { geylangBankX, geylangStreet, geylangWaterRows, GEYLANG_AREAS, GEYLANG_BADMINTON, GEYLANG_BRIDGE, GEYLANG_COMPLEX, GEYLANG_FLATS, GEYLANG_FOOD_CENTRE, GEYLANG_KOPITIAM, GEYLANG_LAND, GEYLANG_MARKET, GEYLANG_MONASTERY, GEYLANG_MOSQUE, GEYLANG_RIVER_BANK, GEYLANG_ROWS, GEYLANG_STATION, GEYLANG_STREETS, GEYLANG_TEMPLE, GEYLANG_TERMINAL, GEYLANG_TOWER, GEYLANG_VIADUCT, GEYLANG_VILLAGE_HOUSES, GEYLANG_WATERS, GEYLANG_WISMA, type GeylangRow } from './geylang-layout';
 
 export { GEYLANG_MAP_ROADS } from './geylang-layout';
 /** On Geylang Road's pavement by the mosque's forecourt, looking east down the road to the kopitiam corner. */
@@ -38,7 +38,7 @@ export function buildGeylangScene() {
   const leaf = mat('#48733f'), orange = mat('#f0a044'), skin = mat('#b18c71'), attap = mat('#6f5a3c', .95), timber = mat('#8d6a48');
   const river = kit.water('#4b7f86');
   const facade = ['#e3d6b4', '#a9c4b8', '#dcbfa6', '#9fb4c6', '#cfa79b', '#d6cf9c'].map(color => mat(color));
-  const pastel = ['#f0d9c4', '#cfe3d6', '#f2e3a6', '#d5dff0', '#eec5c0', '#d9ecc9', '#e8d3ea', '#f5e9d2'].map(color => mat(color));
+  const pastel = ['#f0d9c4', '#cfe3d6', '#f2e3a6', '#d5dff0', '#eec5c0', '#d9ecc9'].map(color => mat(color));
   const shutter = ['#2f6b52', '#8c2f26', '#2b4f6e', '#2f7b84'].map(color => mat(color));
   const canvas = ['#f1ecdc', '#d6a12d', '#b23a48', '#3f8f6b', '#2f6b9c'].map(color => mat(color));
   /** Every shophouse's front is a shop window after dark (world-night-lights SHOP_LAYOUTS). */
@@ -109,6 +109,13 @@ export function buildGeylangScene() {
   const shade = (species: PlantSpecies, x: number, z: number, height: number) => { kit.plant(species, x, z, height); solid(x, z, .9, .9); };
   /** A low thing to crouch behind: it stops a walker and a low shot, and is seen and shot over. */
   const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
+  const stoolRed = mat('#c23a2e'), stoolBlue = mat('#2f6b9c'), durian = mat('#8a8f3a');
+  /** A round table with four plastic stools: it stops a walker and a low shot. */
+  const table = (x: number, z: number, n = 0) => {
+    cylinder(x, .74, z, .62, .08, n % 2 ? white : wood); cylinder(x, .37, z, .07, .74, dark);
+    for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2 + n * .6; cylinder(x + Math.cos(a) * 1.05, .23, z + Math.sin(a) * 1.05, .2, .46, s % 2 ? stoolRed : stoolBlue); }
+    low(x, z, 2.5, 2.5, .8);
+  };
   /** A wall between two points on one axis, with a coping. */
   const wall = (x0: number, z0: number, x1: number, z1: number, h: number, body: THREE.Material, cap: THREE.Material) => {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.abs(x1 - x0) + .6, d = Math.abs(z1 - z0) + .6;
@@ -183,6 +190,8 @@ export function buildGeylangScene() {
           f.b(x + (house % 2 ? 1 : -1) * width * .22, 6.2, .5, 1, .6, .7, stone);
           f.b(x - (house % 2 ? 1 : -1) * width * .22, 8.9, .75, 1.9, .14, 1.2, terra, false, .32);
           if (house % 4 === 1) { const [bx, bz] = f.at(x, 4.16); board(house, bx, bz, f.yaw); }
+          // A potted plant at the outer edge of the walk on every third house.
+          if (house % 3 === 0) { f.b(x - width * .3, .4, 3.4, .5, .8, .5, terra); f.b(x - width * .3, 1.15, 3.4, .7, .8, .7, leaf); f.s(x - width * .3, 3.4, .6, .6, 1.5); }
         } else {
           f.b(x, 1.75, .14, width - 1.6, 3.3, .24, shopfront);
           for (const dx of [-width * .22, width * .22]) f.b(x + dx, 7.4, .1, width * .26, 3, .22, shutter[(house + (dx > 0 ? 1 : 0)) % shutter.length]);
@@ -193,6 +202,16 @@ export function buildGeylangScene() {
           f.b(x + width / 2 - 1.1, 7.3, .85, .16, 2.6, 1, [lacquer, jade, teal, gold][house % 4]);
           f.b(x - width * .22, 5.9, .5, 1, .6, .7, stone);
           if (house % 3 === 0) f.b(x, 3.55, 5.1, width - 1.2, .12, 2.3, canvas[house % canvas.length], true, .3);
+          if (row.id.startsWith('geylang-road') && house % 2) {
+            // An eating house: a table and two plastic stools at the outer edge of the five-foot way, between the
+            // piers. The wall side of the walk stays clear from end to end.
+            f.c(x, .74, 2.85, .6, .08, white); f.c(x, .37, 2.85, .07, .74, dark); f.s(x, 2.85, 1.2, 1.2, .8);
+            for (const dx of [-1.05, 1.05]) f.c(x + dx, .23, 2.85, .2, .46, dx > 0 ? stoolRed : stoolBlue);
+          }
+          if (row.id.startsWith('sims') && house % 3 === 1) {
+            // A fruit shop: crates at the outer edge of the walk with fruit on top.
+            f.b(x, .5, 3, 2, 1, 1, wood); f.s(x, 3, 2, 1, 1.3); for (const dx of [-.6, 0, .6]) f.b(x + dx, 1.1, 3, .5, .25, .8, dx ? durian : orange);
+          }
         }
       }
       if (i < row.points.length - 1) {
@@ -322,7 +341,7 @@ export function buildGeylangScene() {
 
   /** The places the plan added, and the ones that moved. */
   function landmarks() {
-    // The river: water out to the district's edge, a low wall along the bank, and the bridge's parapets.
+    // The river: water out to the district's edge, a kerb and a rail along the bank, and the bridge's parapets.
     // Each sheet is laid in even strips from the edge to the bank: the bed under it is cut finer wherever a face is
     // long, and a fan of slivers from one corner would cost tens of thousands of triangles.
     for (const outline of GEYLANG_WATERS) {
@@ -340,7 +359,7 @@ export function buildGeylangScene() {
     for (let i = 1; i < GEYLANG_RIVER_BANK.length; i++) {
       const a = GEYLANG_RIVER_BANK[i - 1], b = GEYLANG_RIVER_BANK[i], mid = (a[1] + b[1]) / 2;
       if (mid > GEYLANG_BRIDGE.minZ - 3 && mid < GEYLANG_BRIDGE.maxZ + 3 || mid < -208 || mid > 208) continue;
-      const f = along(a, b); f.b(f.length / 2, .35, -.5, f.length + .3, 1.5, .7, stone); f.b(f.length / 2, 1.2, -.5, f.length + .4, .14, .9, concrete); f.s(f.length / 2, -.5, f.length + .3, .7, 1.3);
+      const f = along(a, b); f.b(f.length / 2, .05, -.5, f.length + .3, .9, .7, stone); f.b(f.length / 2, 1.12, -.5, f.length + .2, .08, .1, steel); f.c(0, .8, -.5, .06, .7, steel); f.c(f.length / 2, .8, -.5, .06, .7, steel); f.s(f.length / 2, -.5, f.length + .3, .7, 1.2);
     }
     for (const z of [GEYLANG_BRIDGE.minZ, GEYLANG_BRIDGE.maxZ]) {
       const end = geylangBankX(z) + 1, from = GEYLANG_BOUNDS.minX;
@@ -354,7 +373,7 @@ export function buildGeylangScene() {
       box(sx, 4.6, cz, 9, .3, length, zinc, scene, true); box(sx, 4.25, cz, 1, .4, length - 1, dark);
       for (let z = t.minZ + 8; z <= t.maxZ - 8; z += 8.7) { box(sx, 2.3, z, .5, 4.6, .5, steel); solid(sx, z, .6, .6); }
       for (let z = t.minZ + 12; z <= t.maxZ - 12; z += 8.7) { box(sx - 2.4, .5, z, 1, .5, 4, wood); low(sx - 2.4, z, 1, 4, .8); }
-      const liveries = [mat('#b8322c'), mat('#3f8f6b'), mat('#e9e7d8')];
+      const liveries = [lacquer, jade, white];
       [-58, -40, -22].forEach((z, n) => {
         const bx = t.maxX - 6 - (n % 2) * 3;
         box(bx, 1.9, z, 2.7, 3.1, 11.4, liveries[n], scene, true); box(bx, 2.5, z, 2.8, 1.1, 10.6, dark); box(bx, 3.55, z, 2.5, .2, 10.8, white); solid(bx, z, 2.7, 11.4);
@@ -382,7 +401,7 @@ export function buildGeylangScene() {
 
     // The monastery: a hall under a double roof in a walled court, with a roofed gate on Sims Avenue.
     {
-      const m = GEYLANG_MONASTERY, x = (m.minX + m.maxX) / 2, z = (m.minZ + m.maxZ) / 2 - 6, ochre = mat('#d9a441'), red = mat('#9c3526');
+      const m = GEYLANG_MONASTERY, x = (m.minX + m.maxX) / 2, z = (m.minZ + m.maxZ) / 2 - 6, ochre = gold, red = lacquer;
       box(x, 5, z, 34, 10, 28, cream, scene, true); solid(x, z, 34, 28);
       for (const dx of [-13.5, -4.5, 4.5, 13.5]) { cylinder(x + dx, 3.6, z + 16.4, .7, 7.2, red); solid(x + dx, z + 16.4, 1.5, 1.5); }
       box(x, 7.6, z + 15.5, 36, .6, 5, red);
@@ -404,7 +423,7 @@ export function buildGeylangScene() {
 
     // Paya Lebar Quarter: a glass tower on a low podium of shops.
     {
-      const t = GEYLANG_TOWER, x = (t.minX + t.maxX) / 2, z = (t.minZ + t.maxZ) / 2, w = t.maxX - t.minX, d = t.maxZ - t.minZ, blue = mat('#5f8fa8', .2, .5);
+      const t = GEYLANG_TOWER, x = (t.minX + t.maxX) / 2, z = (t.minZ + t.maxZ) / 2, w = t.maxX - t.minX, d = t.maxZ - t.minZ, blue = glass;
       const shop = mat('#3a4448'); shop.userData.nightShopWindow = ['fashion', 'bakery', 'bookshop', 'beauty'];
       box(x, 4, z, w, 8, d, stone, scene, true); solid(x, z, w, d);
       for (let dx = -w / 2 + 4; dx < w / 2 - 2; dx += 6.6) for (const side of [-1, 1]) box(x + dx, 2, z + side * (d / 2 + .05), 5.2, 3.4, .24, shop);
@@ -434,7 +453,7 @@ export function buildGeylangScene() {
 
     // Joo Chiat Complex: a pale block of cloth shops under a hipped roof, with a canopy round its foot.
     {
-      const c = GEYLANG_COMPLEX, x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2, w = c.maxX - c.minX, d = c.maxZ - c.minZ, pale = mat('#ece3cf'), band = mat('#8a3c2c');
+      const c = GEYLANG_COMPLEX, x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2, w = c.maxX - c.minX, d = c.maxZ - c.minZ, pale = cream, band = tileDark;
       const shop = mat('#3a4448'); shop.userData.nightShopWindow = ['textiles', 'carpets', 'fashion', 'bags'];
       box(x, 7.5, z, w, 15, d, pale, scene, true); solid(x, z, w, d);
       box(x, 4.4, z, w + 5, .4, d + 5, band, scene, true);
@@ -500,9 +519,11 @@ export function buildGeylangScene() {
   kopitiam();
   landmarks();
   for (const row of GEYLANG_ROWS) terrace(row);
+  furnish();
 
-  // Levolution (docs/LEVOLUTION.md): the lorongs' substation, in the yard on Lorong 15, against the backs of Aljunied Road's row.
-  stageSubstation(kit, 'substation', -51, -30);
+  // Levolution (docs/LEVOLUTION.md): the lorongs' substation, in the corner of the yard where Lorong Bachok crosses
+  // between Lorong 9 and Lorong 15.
+  stageSubstation(kit, 'substation', -77, -49.4);
 
   const pedestrians = ['#e9e7d8', '#6d90a0', '#b0644a', '#5b8a4c'].map(color => mat(color))
     .flatMap((shirt, index) => [walker(-60 + index * 24, 17, shirt, skin, dark), walker(160 + index * 20, -42, shirt, skin, dark)]);
@@ -536,4 +557,147 @@ export function buildGeylangScene() {
     ],
     fixtures: [-14, 14].flatMap(dz => [-25, -10, 10, 25].map(dx => ({ x: hall.x + dx, z: hall.z + dz, y: 5.45, width: 3, height: 1.3, depth: 2.5, color: '#2f7b84', solid: true }))),
   }]);
+
+  /** What stands on the ground of each place: tables and stools, stalls, the bazaar, the river's furniture, the
+   * village's palms and fences, the cars, courts and trees. */
+  function furnish() {
+    /** Points along a street's centre line every `step` metres, each with the way the street runs there. */
+    const stationsOf = (id: string, step: number) => {
+      const line = planPath(geylangStreet(id)), out: { x: number; z: number; dx: number; dz: number }[] = []; let walked = 0, next = 0;
+      for (let i = 1; i < line.length; i++) {
+        const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az);
+        while (next <= walked + length) { const t = (next - walked) / length; out.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, dx: (bx - ax) / length, dz: (bz - az) / length }); next += step; }
+        walked += length;
+      }
+      return out;
+    };
+    /** A stall under a striped awning, its counter facing +z of its frame. */
+    const stall = (x: number, z: number, yaw: number, index: number, goods: THREE.Material = orange) => {
+      const f = frame(x, z, yaw), i = ((index % 64) + 64) % 64;
+      f.b(0, 1.05, 0, 4.6, 2.7, 2.2, facade[i % facade.length]); f.s(0, 0, 4.8, 2.4);
+      f.b(0, 2.5, 1.3, 5, .28, .7, wood);
+      for (const dx of [-1.5, 0, 1.5]) f.b(dx, 2.75, .8, 1.1, .5, .8, dx ? goods : canvas[(i + 2) % canvas.length]);
+      f.b(0, 3.7, 1.5, 5.2, .16, 3.2, canvas[i % canvas.length], true, .32);
+      for (const dx of [-2.4, 2.4]) f.c(dx, 1.7, 2.9, .07, 3.4, dark);
+    };
+    const bench = (x: number, z: number, w: number, d: number) => { box(x, .45, z, w, .9, d, wood); low(x, z, w, d, .9); };
+    /** A parked car: a body and a cabin, as tall as a crouching player. */
+    const parked = (x: number, z: number, turned: boolean, n: number) => {
+      const w = turned ? 4.2 : 1.8, d = turned ? 1.8 : 4.2, paint = [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6];
+      box(x, .75, z, w, 1, d, paint, scene, true); box(x, 1.5, z, turned ? 2.3 : 1.6, .6, turned ? 1.6 : 2.3, glass); low(x, z, w, d, 1.8);
+    };
+    /** A string of lamps between two points. */
+    const lamps = (x0: number, z0: number, x1: number, z1: number, y = 5.4) => {
+      const f = along([x0, z0], [x1, z1]); f.b(f.length / 2, y, 0, f.length, .05, .05, dark);
+      for (let u = 1.5; u < f.length - 1; u += 3) { const [bx, bz] = f.at(u, 0); blob(bx, y - .2, bz, .2, .2, .2, orange); }
+    };
+    /** A strip of grass along one side of a street with trees on it. */
+    const verge = (id: string, side: 1 | -1, off: number, keep: (p: { x: number; z: number }) => boolean, species: readonly PlantSpecies[], every: number, width = 2.2) => {
+      const line = stationsOf(id, 2).map(p => ({ x: p.x - p.dz * off * side, z: p.z + p.dx * off * side })).filter(keep);
+      if (line.length < 3) return;
+      flat(planRibbon(line.map(p => [p.x, p.z] as const), width), lawn, -.07);
+      line.forEach((p, i) => { if (i % every === Math.floor(every / 2)) shade(species[Math.floor(i / every) % species.length], p.x, p.z, 11); });
+    };
+
+    // The yard on Lorong Bachok, open to Lorong 9 on one side and Lorong 15 on the other: a durian seller's lorry, a
+    // drinks stall, two tables and a rain tree. Its middle is kept clear.
+    box(-95.6, 1.5, -37.4, 2.4, 3, 4.6, canvas[3], scene, true); box(-95.6, 1.2, -34, 2.2, 2.4, 1.8, white, scene, true); solid(-95.6, -36.6, 2.5, 7); for (const [dx, dz] of [[-.5, -1], [.4, 0], [-.3, 1], [.5, -1.6]] as const) blob(-95.6 + dx, 3.2, -38 + dz, .34, .3, .34, durian);
+    stall(-80, -34.6, 0, 6, canvas[1]); table(-80, -40.6, 1); table(-93.4, -51.4, 0); shade('rain-tree', -86.5, -53.6, 11);
+
+    // The kopitiam: four marble tables under the roof, towards the stalls. The street's own tables are along the front.
+    for (const [x, z, n] of [[-4.5, 36.5, 0], [4.5, 36.5, 1], [-4.5, 40.3, 1], [4.5, 40.3, 0]] as const) table(x, z, n);
+
+    // Durian stalls along Sims Avenue, in front of the monastery and the field: a counter of fruit under an awning,
+    // a heap of durians on a low table in front, crates beside, and a string of lamps from stall to stall.
+    [18, 54, 76, 96, 114].forEach((x, i) => {
+      stall(x, -120.6, 0, i * 3 + 1, durian);
+      box(x + (i % 2 ? 3.6 : -3.6), .45, -118.4, 2.2, .9, 1.4, wood); low(x + (i % 2 ? 3.6 : -3.6), -118.4, 2.2, 1.4, 1.2);
+      for (const [dx, dz] of [[-.6, -.3], [0, .3], [.6, -.2], [0, -.3]] as const) blob(x + (i % 2 ? 3.6 : -3.6) + dx, 1.12, -118.4 + dz, .32, .3, .32, durian);
+      for (let c = 0; c < 2; c++) box(x - (i % 2 ? 3.4 : -3.4), .3 + c * .6, -120.6, 1.1, .6, 1, c ? canvas[1] : wood);
+    });
+    lamps(46, -117.4, 122, -117.4, 4.6);
+
+    // The bazaar: a line of stalls down each side of the walk, out of step, with two across it so nobody sees its
+    // length; strings of lamps from side to side; and a dining tent on the market's side.
+    [160, 170, 180, 190, 210, 220, 230, 240].forEach((x, i) => stall(x, -53.2, 0, i + 2, i % 2 ? canvas[2] : orange));
+    [165, 175, 185, 219, 229, 239].forEach((x, i) => stall(x, -34.8, Math.PI, i + 5, i % 2 ? orange : canvas[3]));
+    stall(182, -45.6, Math.PI / 2, 11, canvas[1]); stall(224, -42.4, -Math.PI / 2, 14, canvas[2]);
+    for (let x = 158; x <= 242; x += 14) lamps(x, -51, x, -37, 5.6);
+    for (const dx of [-3, 3]) { box(202 + dx, .8, -35.5, 1.1, .12, 6, wood); low(202 + dx, -35.5, 1.1, 6, .9); for (const side of [-1, 1]) box(202 + dx + side, .45, -35.5, .4, .1, 6, wood); }
+    {
+      const arch = frame(149, -44, Math.PI / 2);
+      for (const u of [-4.4, 4.4]) { arch.b(u, 3, 0, .9, 6, .9, jade, true); arch.s(u, 0, .9, .9); }
+      arch.b(0, 6.4, 0, 10.6, .8, 1, gold, true); arch.b(0, 7.2, 0, 7, .6, .8, jade);
+      const name = sign('SELAMAT HARI RAYA', 148.4, 6.4, -44, 8.6, .7, '#2f6b52', '#f6e7b8'); if (name) name.rotation.y = -Math.PI / 2;
+    }
+    // Wisma Geylang Serai: palms along its Sims Avenue side. Paya Lebar Quarter: two lawns with trees and benches.
+    for (let x = 170; x <= 230; x += 20) { kit.palm('royal', x, -96.6, 9); solid(x, -96.6, .9, .9); }
+    for (const [x, z] of [[163, -164], [178, -156], [163, -136], [178, -128]] as const) shade('yellow-rain-tree', x, z, 9);
+    for (const z of [-146, -120]) bench(170, z, 6, 1.2);
+
+    // The Malay village: coconut palms, clumps of ginger by the steps, a low fence on the road sides with gaps, a
+    // gate on the complex's side, a well and a hen house.
+    for (const [x, z] of [[153, 116], [177, 121], [199, 118], [154, 144], [178, 147], [200, 149], [155, 172], [180, 175], [200, 177], [176, 199], [198, 201]] as const) { kit.palm('coconut', x, z, 9 + (x % 3)); solid(x, z, .8, .8); }
+    GEYLANG_VILLAGE_HOUSES.forEach(([hx, hz]) => kit.plant('heliconia', hx + 2.6, hz - 1.6, 2.2));
+    for (const [z0, z1] of [[114, 140], [146, 170], [176, 202]] as const) { box(151, .55, (z0 + z1) / 2, .25, 1.1, z1 - z0, timber); low(151, (z0 + z1) / 2, .25, z1 - z0, 1.1); }
+    for (const [x0, x1] of [[152, 172], [180, 201]] as const) { box((x0 + x1) / 2, .55, 203.4, x1 - x0, 1.1, .25, timber); low((x0 + x1) / 2, 203.4, x1 - x0, .25, 1.1); }
+    for (const x of [172.6, 179.4]) { box(x, 2.2, 111.6, .6, 4.4, .6, timber, scene, true); solid(x, 111.6, .6, .6); }
+    box(176, 4.7, 111.6, 9.4, .5, .9, attap, scene, true);
+    { const name = sign('KAMPUNG MELAYU', 176, 3.9, 111.2, 6, .8, '#5a3a22', '#f6e7b8'); if (name) name.rotation.y = Math.PI; }
+    cylinder(176, .5, 167, 1.2, 1, stone); solid(176, 167, 2.4, 2.4); box(176, 2.3, 167, 3, .2, 3, attap); for (const dx of [-1.3, 1.3]) box(176 + dx, 1.2, 167, .16, 2.4, .16, timber);
+    box(171, .7, 141, 2.2, 1.4, 1.4, timber); low(171, 141, 2.2, 1.4, 1.4);
+    for (const [x, z] of [[158, 109.2], [170, 109.6], [184, 109.2], [196, 109.6]] as const) shade('rain-tree', x, z, 10);
+
+    // The river: benches on the bank, a verge of grass and trees on the landward side of the walk, and food stalls
+    // with their tables in the park.
+    verge('river-walk', 1, 4.6, p => p.z < -84 && p.z > -200, ['rain-tree', 'tembusu'], 12);
+    verge('river-walk', 1, 4.6, p => p.z > -2 && p.z < 14, ['rain-tree'], 6);
+    stationsOf('river-walk', 44).forEach(p => { if (p.z < 14 || p.z > 50) { const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)); f.b(0, .45, 3.3, 4, .9, 1, wood); f.s(0, 3.3, 4, 1, .9); } });
+    [[-187, 92], [-180, 106], [-170, 120], [-160, 134]].forEach(([x, z], i) => { stall(x, z, -Math.PI / 2, i * 5 + 3); table(x - 6.5, z + 3, i); });
+    // The bus terminal: a ticket kiosk, and bollards along the Sims Avenue side.
+    { const t = GEYLANG_TERMINAL; box(t.maxX - 3.6, 1.5, t.minZ + 3.6, 3.2, 3, 3.2, canvas[4], scene, true); solid(t.maxX - 3.6, t.minZ + 3.6, 3.2, 3.2); box(t.maxX - 3.6, 3.2, t.minZ + 3.6, 4.2, .25, 4.2, white); box(t.maxX - 3.6, 2, t.minZ + 5.3, 1.8, 1, .2, dark); }
+
+    // Sims Drive flats: a ball court between the blocks with a hoop at each end and a low fence down its sides, a
+    // lawn with trees, a coffee-shop pavilion and a playground.
+    flat([[-164, -159], [-142, -159], [-142, -145], [-164, -145]], layer('#4c8ca0', 4), .014);
+    for (const x of [-163.6, -142.4]) { box(x, 1.6, -152, .3, 3.2, .3, steel); solid(x, -152, .4, .4); box(x + (x < -150 ? .7 : -.7), 3.1, -152, 1.2, 1, .1, white); }
+    for (const z of [-159.6, -144.4]) for (const [x0, x1] of [[-164, -156], [-150, -142]] as const) { box((x0 + x1) / 2, .55, z, x1 - x0, 1.1, .2, steel); low((x0 + x1) / 2, z, x1 - x0, .2, 1.1); }
+    for (const [x, z] of [[-161, -170], [-145, -171]] as const) shade('tembusu', x, z, 11);
+    box(-153, 3.6, -134, 15, .3, 8.4, zinc, scene, true); for (const dx of [-6.8, 6.8]) for (const dz of [-3.6, 3.6]) { box(-153 + dx, 1.8, -134 + dz, .4, 3.6, .4, concrete); solid(-153 + dx, -134 + dz, .5, .5); }
+    for (const dx of [-3.6, 3.6]) table(-153 + dx, -134, dx > 0 ? 1 : 0);
+    box(-120, 1.2, -135, 3, 2.4, 3, canvas[1], scene, true); solid(-120, -135, 3, 3); box(-120, 2.7, -135, 3.6, .3, 3.6, canvas[2]); box(-116.6, .8, -135, 3.6, .2, 1, canvas[4]).rotation.z = -.42;
+
+    // The car park north of Sims Avenue, behind the rows: two lines of cars.
+    flat([[-96, -176], [-54, -176], [-54, -143], [-96, -143]], tarmac, .014);
+    [-92, -85, -71, -64].forEach((x, n) => parked(x, -171.5, false, n)); [-92, -78, -71, -57].forEach((x, n) => parked(x, -147.5, false, n + 3));
+    for (let x = -95.5; x <= -54; x += 3.5) for (const z of [-171.5, -147.5]) box(x, .03, z, .12, .02, 4.6, white);
+
+    // The monastery's court: two old trees, two stone lions at the gate.
+    { const m = GEYLANG_MONASTERY; for (const x of [m.minX + 6, m.maxX - 6]) shade('tembusu', x, m.maxZ - 7, 12); for (const dx of [-7.4, 7.4]) { box((m.minX + m.maxX) / 2 + dx, .9, m.maxZ + 2, 1.2, 1.8, 1.6, stone); low((m.minX + m.maxX) / 2 + dx, m.maxZ + 2, 1.2, 1.6, 1.8); } }
+    // The field: rain trees down its two long sides. The middle is the practice range.
+    for (const z of [-176, -152, -128]) for (const x of [74.6, 119.4]) shade('rain-tree', x, z, 12);
+
+    // The mosque: palms at the forecourt's corners, shoe racks either side of the door, a strip of grass with a bench.
+    { const { x, z } = GEYLANG_MOSQUE;
+      for (const dx of [-22, 18]) { kit.palm('royal', x + dx, z - 33.5, 9.4); solid(x + dx, z - 33.5, 1, 1); }
+      for (const side of [-1, 1]) { box(x + side * 7, .65, z - 28.9, 5, 1.3, .9, wood); low(x + side * 7, z - 28.9, 5, .9, 1.5); for (let n = 0; n < 4; n++) box(x + side * 7 - 1.8 + n * 1.2, 1.45, z - 29.2, .7, .22, .3, canvas[(n + 1) % 5]); }
+      bench(x - 22.6, z - 2, 1.2, 6);
+    }
+    // The temple: two stone lions at its gate, and an old tree in the back corner of the court.
+    { const { x, z } = GEYLANG_TEMPLE; for (const dx of [-9.4, 9.4]) { box(x + dx, .9, z - 39.6, 1.2, 1.8, 1.6, stone); low(x + dx, z - 39.6, 1.2, 1.6, 1.8); } shade('tembusu', x + 19.5, z + 31, 12); }
+
+    // The food centre: two lines of tables between the stalls.
+    for (const x of [-121, -112, -103, -93, -84, -75]) for (const z of [172.5, 181.5]) table(x, z, Math.abs(x) % 2);
+    // The green: rain trees round its edge and two benches.
+    for (const [x, z] of [[-42, 169], [-20, 200], [4, 168.5], [30, 198], [-43, 196], [32, 171]] as const) shade('rain-tree', x, z, 12);
+    bench(-6, 201, 5, 1.2); bench(18, 167.5, 5, 1.2);
+
+    // Verges: rain trees on Paya Lebar Road's west side and between the complex and the village, tembusu under the
+    // railway and yellow rain trees along the south edge.
+    for (let z = 30; z <= 130; z += 25) shade('rain-tree', 121.4, z, 12);
+    for (let x = -190; x <= 240; x += 38) if (Math.abs(x + 30) > 14 && Math.abs(x - 139) > 14) shade('tembusu', x, -205, 11);
+    for (let x = -56; x <= 44; x += 25) shade('yellow-rain-tree', x, 203, 9);
+    // The yard on Lorong 15: grass under two rain trees.
+    for (const z of [-64, -44]) shade('rain-tree', -54, z, 11);
+  }
 }

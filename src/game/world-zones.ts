@@ -68,7 +68,7 @@ export const WORLD_ZONES: readonly WorldZone[] = [
   { id: 'sentosa', name: 'Sentosa', description: 'One way on and one way off; open beach and lawn with the battery holding the high ground.', spawn: { x: 108, z: -168, yaw: Math.PI, pitch: 0 },
     risk: 'high', lootTier: 3, botCount: 5, composition: 'mixed', encounterSpawns: [{ x: 108, z: -150 }, { x: 30, z: 8 }, { x: -90, z: 8 }, { x: 165, z: 8 }, { x: 0, z: 192 }, { x: -30, z: 100 }] },
   { id: 'geylang', name: 'Geylang', description: 'Close-set lorongs and five-foot ways off one bowed main road; short sightlines everywhere except along the river and the big roads.', spawn: { x: -52, z: 16.5, yaw: -Math.PI / 2, pitch: 0 },
-    risk: 'medium', lootTier: 2, botCount: 4, composition: 'mixed', encounterSpawns: [{ x: -52, z: 16.5 }, { x: -107, z: -50 }, { x: 200, z: -43 }, { x: 56, z: 28 }, { x: -196, z: 96 }, { x: 97, z: -150 }] },
+    risk: 'medium', lootTier: 2, botCount: 4, composition: 'mixed', encounterSpawns: [{ x: -52, z: 16.5 }, { x: -107, z: -50 }, { x: 200, z: -43 }, { x: 56, z: 28 }, { x: -197, z: 96.5 }, { x: 97, z: -150 }] },
   { id: 'tuas', name: 'Tuas', description: 'Wide hardstanding and long aisles between the tanks; almost no soft cover anywhere.', spawn: { x: -70, z: 18, yaw: Math.PI / 2, pitch: 0 },
     risk: 'high', lootTier: 3, botCount: 5, composition: 'mixed', encounterSpawns: [{ x: -45, z: 18 }, { x: -182, z: 18 }, { x: 137, z: 18 }, { x: -96, z: 60 }, { x: 0, z: -168 }, { x: 137, z: 115 }] },
   { id: 'woodlands', name: 'Woodlands', description: 'The causeway is a single long approach with no cover; the precincts behind it have plenty.', spawn: { x: 0, z: -110, yaw: 0, pitch: 0 },

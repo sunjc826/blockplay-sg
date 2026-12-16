@@ -349,17 +349,18 @@ export const DISTRICT_TEAM_ARENAS = [
   },
   {
     // Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road: two lanes of terrace houses under five-foot ways,
-    // the back lanes behind them and Lorong Bachok crossing all of it. Its cover is the place itself
-    // (geylang-scene.ts): there are no match-only slabs.
+    // the back lane between them, and the yard where Lorong Bachok crosses, with its durian lorry, drinks stall and
+    // substation. One team starts on Sims Avenue by Lorong 15 and the other on Geylang Road by Lorong 9. Its cover
+    // is the place itself (geylang-scene.ts): there are no match-only slabs.
     id:"geylang-lorongs",
     region:"geylang",
     name:"Geylang · Lorong crossings",
-    description:"Two lorongs and the back lanes behind them, crossed by Lorong Bachok. Hold the crossings.",
+    description:"Two lorongs and the back lane between them, with a yard where Lorong Bachok crosses. Hold the yard and the two lane mouths.",
     bounds:{"minX":-131,"maxX":-43,"minZ":-109,"maxZ":13},
-    spawns:{"alpha":[{"x":-122,"z":-86.5},{"x":-110,"z":-90.5},{"x":-98,"z":-93.5},{"x":-86,"z":-95.5},{"x":-74,"z":-98},{"x":-62,"z":-99.5}],"bravo":[{"x":-122,"z":4.3},{"x":-110,"z":3},{"x":-98,"z":1.6},{"x":-86.5,"z":0},{"x":-74,"z":-0.8},{"x":-62,"z":-1.9}]},
-    patrols:[{"x":-106,"z":-45},{"x":-62,"z":-42},{"x":-108,"z":6.5},{"x":-107,"z":-70},{"x":-107,"z":-20},{"x":-64,"z":-70},{"x":-64,"z":-20},{"x":-86,"z":-42.5},{"x":-129,"z":-42}],
+    spawns:{"alpha":[{"x":-90,"z":-97.5},{"x":-82,"z":-96.8},{"x":-74,"z":-98},{"x":-66,"z":-93},{"x":-62,"z":-99.5},{"x":-58,"z":-94}],"bravo":[{"x":-124,"z":6},{"x":-116,"z":3},{"x":-108,"z":6.5},{"x":-100.5,"z":1},{"x":-110,"z":-6},{"x":-91.5,"z":2.5}]},
+    patrols:[{"x":-86.5,"z":-44},{"x":-106,"z":-87},{"x":-65,"z":-2},{"x":-107,"z":-45},{"x":-63,"z":-42},{"x":-107,"z":-22},{"x":-64,"z":-72},{"x":-107,"z":-66},{"x":-64,"z":-22}],
     cover:[],
-    sites:[{"x":-106,"z":-45,"y":0,"id":"lorong-9","name":"Lorong 9 crossing","radius":4},{"x":-62,"z":-42,"y":0,"id":"lorong-15","name":"Lorong 15 crossing","radius":4},{"x":-108,"z":6.5,"y":0,"id":"geylang-road","name":"Geylang Road","radius":4}],
+    sites:[{"x":-86.5,"z":-44,"y":0,"id":"bachok-yard","name":"Lorong Bachok yard","radius":4},{"x":-106,"z":-87,"y":0,"id":"lorong-9","name":"Lorong 9","radius":4},{"x":-65,"z":-2,"y":0,"id":"lorong-15","name":"Lorong 15","radius":4}],
   },
   {
     id:"timah-corridor",

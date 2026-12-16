@@ -47,7 +47,7 @@ curved roof.
 | Stage | What it covers | State |
 |---|---|---|
 | 1 | The river, the streets, the ground, the terrace rows, the landmarks that moved and the new ones | Built 2026-12-16 |
-| 2 | What stands in each place: tables, stalls, the bazaar, trees and grass | Not built |
+| 2 | What stands in each place: tables, stalls, the bazaar, trees and grass | Built 2026-12-16 |
 | 3 | The arenas drawn from the place | Not built |
 
 ### Stage 1: the river, streets, rows and landmarks
@@ -63,6 +63,27 @@ hall are new. The car-park deck and the stalls along the canal are gone. The sta
 street-prop strips, the map and all four checkpoints moved with the ground: the checkpoints are on the bridge (Kampong
 Glam), at the east ends of Geylang Road (Changi) and Sims Avenue (Tampines), and at the south end of Joo Chiat Road
 (Katong / Joo Chiat). The substation is in a yard on Lorong 15.
+
+### Stage 2: what stands in each place
+
+Geylang Road's eating houses have a table and two plastic stools at the edge of the five-foot way of every other
+house, and Sims Avenue's shops have crates of fruit. Every third house down a lorong has a potted plant by its pier.
+The kopitiam has marble tables under its roof. Five durian stalls stand along Sims Avenue in front of the monastery
+and the field, each with a heap of fruit on a table and a string of lamps overhead. The bazaar has fourteen stalls in
+two lines that are out of step, two more across the walk, strings of lamps from side to side, long tables and an
+arch on Paya Lebar Road. The Malay village has coconut palms, ginger by the steps, a fence with gaps on the road
+sides, a gate facing Joo Chiat Complex, a well and a hen house. The river bank has a kerb and a rail in place of the
+wall, so the water is seen from the walk, with benches along it, a verge of trees, and four food stalls with tables
+in the park. The flats have a ball court with two hoops, a lawn, a pavilion with tables and a slide. A car park with
+eight cars is behind the rows north of Sims Avenue. Wisma Geylang Serai has palms on its Sims Avenue side, Paya Lebar
+Quarter two lawns with trees and benches, the mosque palms, shoe racks and a strip of grass, the temple and the
+monastery stone lions and old trees, the food centre twelve tables, and the green rain trees round its edge. Lorong
+Bachok opens into a yard between Lorong 9 and Lorong 15, with a durian lorry, a drinks stall, two tables, a rain tree
+and the substation. All planting is from the species kits, and paving is marked so that grass grows on the lawns and
+nowhere else.
+
+The stamps, the sectors' anchors and cover labels and the arena moved again with the furniture. The old arena,
+three slabs on the lanes, is redrawn round the yard under the same id (see "Arenas").
 
 ### Where the build departs from the drawing
 
@@ -81,6 +102,11 @@ Glam), at the east ends of Geylang Road (Changi) and Sims Avenue (Tampines), and
   stand-ins**: one mass each under its roof. The tower is sixty-five metres tall.
 - **Row ends are plain.** A row that stops at a side street shows a party wall there with two shuttered windows and a
   painted dado, not a shopfront.
+- **Lorong Bachok has a yard half way along** that the drawing does not show. The rows of Lorong 9 and Lorong 15
+  stop for twenty-four metres where the lane crosses, so that a Hardpoint ring has room.
+- **The tables, the crates and the pots are the same on every house they stand at.** They are placed by rule along
+  the rows, not one by one.
+- **The bazaar is two plain lines of stalls.** The drawing only names it.
 - **Sketch team starts are not wired to anything.** The sketch marks the bus terminal and the bazaar as starts; the
   district spawn is on Geylang Road by the mosque, and each arena has its own starts.
 

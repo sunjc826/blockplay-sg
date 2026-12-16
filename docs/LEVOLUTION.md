@@ -89,7 +89,7 @@ the arena's own layout gives them something to change, not existing scenery.
 | Kampong Glam | A tree behind the mosque falls west along the court (the large arena) | `give-way` | `stageTree` | (42, 54), 12 m |
 | Changi | Arrival garden canopy comes down | `give-way` | `stageCanopy` | (-215, -2) |
 | Tampines | Shutters close the west ground concourse | `lockdown` | `stageShutters` | x 6 to 24.5 at z -35 |
-| Geylang | Substation fails, lights out | `substation` | `stageSubstation` | (-51, -30) |
+| Geylang | Substation fails, lights out | `substation` | `stageSubstation` | (-77, -49.4) |
 | Little India | Substation in the arcade's passage fails, lights out (Campbell Lane and the arcade, and the large arena) | `substation` | `stageSubstation` | (-25, 85.3) |
 | Yishun | Substation fails, lights out | `substation` | `stageSubstation` | (0, 24) |
 
