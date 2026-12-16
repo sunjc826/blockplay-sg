@@ -27,6 +27,8 @@ export const BOT_TACTICS = {
   stay: [3.5, 1.6], longest: 8,
   /** Seconds after coming back before a bot falls back again by choice. */
   rest: 5,
+  /** Beyond this many metres a bot may choose to fight from cover, and how often the most timid do. */
+  position: { beyond: 16, chance: .18 },
   /** Share of its pace a careful bot keeps over the last metres to where it lost a contact, and how many metres that is. */
   huntPace: .75, huntNear: 12,
   /** The nearest a push ever closes, whatever the role. */
@@ -64,6 +66,11 @@ export interface BotTacticState {
   lostWeak: boolean;
   /** Where it is falling back to, when somewhere near breaks the line. */
   shelter?: BotTacticPoint;
+  /**
+   * It fell back only to fight from a better place, not because it had to: with no cover to be had it fights
+   * where it stands.
+   */
+  positioning: boolean;
 }
 export interface BotTacticContext {
   /** An enemy on foot is in view. */
@@ -78,6 +85,8 @@ export interface BotTacticContext {
   targetWeak: boolean;
   /** Living friends and enemies within BOT_TACTICS.nearby, not counting itself. */
   allies: number; foes: number;
+  /** Metres to the enemy in view. */
+  distance?: number;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -85,7 +94,7 @@ const finite = (value: number, fallback: number) => Number.isFinite(value) ? val
 
 export function createBotTactics(random: () => number): BotTacticState {
   return { tactic: 'patrol', decideIn: 0, since: 0, rested: BOT_TACTICS.rest, suppression: 0, fear: 0,
-    aggression: clamp(.5 + (random() - .5) * .6, .05, .95), engaged: false, lostWeak: false };
+    aggression: clamp(.5 + (random() - .5) * .6, .05, .95), engaged: false, lostWeak: false, positioning: false };
 }
 
 /** One tick of time: pressure and fear drain, and the clocks run. */
@@ -127,7 +136,7 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
     // Reaching here while already fallen back means that stay ran out: a fresh one, somewhere new.
     if (tactic !== state.tactic || tactic === 'fallback') {
       if (state.tactic === 'fallback') state.rested = 0;
-      state.tactic = tactic; state.since = 0; state.shelter = undefined;
+      state.tactic = tactic; state.since = 0; state.shelter = undefined; state.positioning = false;
     }
     return tactic;
   };
@@ -145,6 +154,10 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
       state.suppression > suppression.pinned && random() < .35 * (1 - bold) ||
       context.foes > context.allies + BOT_TACTICS.outnumbered && random() < .6);
     if (pressed || shaken) return set('fallback');
+    // At range, with no reason to move, the less bold sometimes pick somewhere better to fight from.
+    if (rested && state.tactic !== 'fallback' && (context.distance ?? 0) > BOT_TACTICS.position.beyond && random() < BOT_TACTICS.position.chance * (1 - bold)) {
+      set('fallback'); state.positioning = true; return 'fallback';
+    }
     // A weak target is an invitation the bold take more often than the timid; a side that all charged at every reload ran away with the match.
     return set(context.targetWeak && random() < .4 + bold * .5 || random() < bold * .35 ? 'push' : 'fight');
   }
@@ -188,4 +201,9 @@ export function botComfortRange(role: { id: string; think(context: { distance: n
   }
   ranges.set(role.id, near);
   return near;
+}
+
+/** A bot that only wanted a better place and found none stands and fights. */
+export function abandonBotPosition(state: BotTacticState) {
+  if (state.tactic === 'fallback' && state.positioning && !state.shelter) { state.tactic = 'fight'; state.since = 0; state.positioning = false; }
 }

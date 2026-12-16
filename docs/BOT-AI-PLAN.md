@@ -88,16 +88,15 @@ enemy. That lower layer is the gap.
 
 ## Order of work
 
-Agreed with the owner on 2026-12-16. Step 1 is built; the rest are not. Each
-step is usable on its own.
+Agreed with the owner on 2026-12-16. Steps 1 and 2 are built; the rest are
+not. Each step is usable on its own.
 
 1. **Tactic state per bot. Built, see below.** A persistent tactic re-decided
    about once a second from health, magazine, suppression and local numbers,
    replacing the per-tick role reflex for movement. Aim, spotting and firing
    stay as they are.
-2. **Baked cover points.** Generated alongside the navigation bake, tagged low
-   or high with a facing, claimable, with a peek and hide cycle and reloading
-   behind cover.
+2. **Cover points. Built, see below.** Tagged low or high with a facing,
+   claimable, with a peek and hide cycle and reloading behind cover.
 3. **Lost-target behaviour.** Flank to a point that sees the hiding place, and
    search nearby hiding spots, instead of everyone walking to the last known
    point.
@@ -162,8 +161,7 @@ step is usable on its own.
 - **Reading it.** `arena.tacticStatus()` lists each bot's tactic, feelings and
   shelter for tests and diagnostics. It is not part of a snapshot.
 
-Left for later steps: shelter is still sampled on demand and does not know
-low walls from high ones (step 2); every role draws the same temperament
+Left for later steps: every role draws the same temperament
 (step 4); `fight` still moves at one pace (step 5); a field of view, footsteps
 and the startle delay (step 6).
 
@@ -178,6 +176,37 @@ two or three of them failed after every small change. Those checks are marked
 answer, but any change to bot behaviour, spawns or cover can flip one. The
 team deathmatch check now runs three minutes, not two, agreed with the owner
 on 2026-12-16.
+
+## Step 2 as built
+
+`src/game/bot-cover.ts` finds, ranks and stands at cover; `findCover` in
+`src/game/arena-rules.ts` checks the lines and `stepBot` uses it whenever a bot
+falls back.
+
+- **Where cover is.** A place on a one-metre chequerboard with something solid
+  within 1.3 m to one side, at least 0.85 m tall. The spot is put 0.6 m from
+  its face. Under 1.45 m it is low cover; over that it is a wall.
+- **Not baked.** The plan said to generate these with the navigation bake.
+  They are worked out from the collision boxes a cell at a time, the first time
+  a bot looks there, and kept for the match. That needs no build step and no
+  asset, and follows a levolution change by forgetting everything.
+- **Choosing.** Near, squarely between the bot and the threat, not claimed by
+  a living bot, not crowded by a friend; a marksman prefers one well back. The
+  arena then checks the best six with rays: the threat must not see a body
+  there, and the walk to it must be straight and clear.
+- **At cover.** Low cover: crouched behind it, up to fire over it. A wall:
+  tucked behind it, a step out along it to fire, either way. Out for one to
+  two and a half seconds, back for about one. A bot that is reloading, wants a
+  dressing, is under 45% health or is heavily suppressed stays down.
+- **When.** Whenever a bot falls back, and now also by choice: at over 16 m,
+  with no reason to move, the less bold sometimes pick cover to fight from.
+  With none to be had they fight where they stand.
+- **Seen through.** A bot that has been back behind its cover for half a
+  second and is still in an enemy's view gives the spot up and looks again.
+- **What the maps offer.** In three-minute replays of eight arenas almost all
+  cover used was a wall. Low cover came up in two of them, for seconds. The
+  collision boxes of kerbs, planters and stalls mostly carry no height, so
+  they read as walls. Making low cover common is a map-data job, not a bot one.
 
 ## Cautions
 

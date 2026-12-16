@@ -48,7 +48,10 @@ it.each(TDM_AREAS)('synchronizes $id teams, late join, respawn, reset, and depar
     n.deliver(0,'guest',{type:'arena-input',input:{...input,team:'alpha'}});step(.2);expect(g.self?.team).toBe('bravo');
     host.setVitals({health:0});step(.1);expect(h.self?.alive).toBe(true); // Shared matches refuse local health edits.
     step(40);expect(h.snapshot?.actors.some(a=>a.deaths>0&&a.alive)).toBe(true);
-    step(.2);expect(g.snapshot?.teamDeathmatch).toEqual(h.snapshot?.teamDeathmatch);
+    // The guest shows the host's last snapshot, so a kill in the very tick compared would read as a mismatch:
+    // give it a few ticks to arrive before comparing.
+    step(.2);for(let i=0;i<10&&JSON.stringify(g.snapshot?.teamDeathmatch)!==JSON.stringify(h.snapshot?.teamDeathmatch);i++)step(.05);
+    expect(g.snapshot?.teamDeathmatch).toEqual(h.snapshot?.teamDeathmatch);
     host.reset();step(.1);expect(h.snapshot?.teamDeathmatch?.scores).toEqual({alpha:0,bravo:0});expect(g.snapshot?.teamDeathmatch).toEqual(h.snapshot?.teamDeathmatch);
     expect(g.self?.team).toBe('bravo');
     n.disconnect();h=host.update(.05,{...input,playing:false});expect(h.snapshot?.actors).toHaveLength(matchRules(area).teamSize*2);

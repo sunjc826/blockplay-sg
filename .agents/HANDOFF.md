@@ -21015,3 +21015,14 @@ and a bot stuck near its spawn was no longer found. Worth knowing before touchin
   the same answer, but any change to bot behaviour can flip one. Replay the arena and look before blaming the map.
   The team deathmatch one runs three minutes now, agreed with the owner.
 - Not watched in a live match in the browser, only in simulated ones.
+
+## 2026-12-16: Bot cover, step 2 of the bot AI plan
+
+A bot that falls back now goes to cover it claims (`src/game/bot-cover.ts`): crouched behind something low and up to
+fire over it, or behind a wall and a step out along it. `docs/BOT-AI-PLAN.md`, "Step 2 as built". Worth knowing:
+- Cover is not baked. It is worked out from the collision boxes a cell at a time on first look and kept for the match.
+- Almost every box reads as a wall, because kerbs, planters and stalls carry no `maxY`. Low cover is rare until they do.
+- A crouched bot's `y` is lowered at the end of its step and raised again at the start of the next, since the rest of
+  `stepBot` reckons from standing eye height.
+- `team-deathmatch-network.test.ts` compared the guest's snapshot with the host's in the same tick as a kill; it now
+  gives the guest a few ticks to catch up.
