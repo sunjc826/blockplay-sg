@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
 import { BOT_TACTICS, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticContext } from './bot-tactics';
 import { getArenaRole } from './arena-roles';
 
@@ -146,5 +147,92 @@ describe('hearing gunfire', () => {
     expect(botHearsShot(here, { x: BOT_TACTICS.hearing.range + 1, z: 0 }, 1, always(0))).toBeUndefined();
     expect(botHearsShot(here, { x: 30, z: 0 }, 1, always(0))).toBeDefined();
     expect(botHearsShot(here, { x: 30, z: 0 }, .3, always(0))).toBeUndefined();
+  });
+});
+
+describe('going round', () => {
+  const lostFor = (seconds: number, aggression = .5) => { const state = bot(aggression); state.tactic = 'hunt'; state.lost = seconds; return state; };
+  const trail = { ...calm, visible: false, trail: true };
+  it('is thought about once per lost contact, after a moment, and not while enough friends already are', () => {
+    expect(decideBotTactic(lostFor(.5), trail, always(0))).toBe('hunt');
+    const state = lostFor(2);
+    expect(decideBotTactic(state, trail, always(0))).toBe('flank');
+    expect(decideBotTactic(lostFor(2), { ...trail, flankers: 2 }, always(0))).toBe('hunt');
+    const declined = lostFor(2);
+    expect(decideBotTactic(declined, trail, always(.999))).toBe('hunt');
+    expect(decideBotTactic(declined, trail, always(0))).toBe('hunt');
+    decideBotTactic(declined, calm, always(.999));
+    expect(declined.flankTried).toBe(false);
+  });
+  it('is given up once the chase is cold', () => {
+    expect(decideBotTactic(lostFor(BOT_TACTICS.chase + 1), trail, always(0))).toBe('hunt');
+  });
+  it('offers points to either side of its own bearing, at a flank’s distance', () => {
+    const from = { x: 0, z: 0 }, target = { x: 20, z: 0 };
+    for (const roll of [0, .3, .6, .999]) for (const p of botFlankPoints(from, target, always(roll))) {
+      const reach = Math.hypot(p.x - target.x, p.z - target.z), round = Math.abs(Math.atan2(p.z - target.z, p.x - target.x) - Math.PI);
+      expect(reach).toBeGreaterThanOrEqual(BOT_TACTICS.flank.near - 1e-6); expect(reach).toBeLessThanOrEqual(BOT_TACTICS.flank.far + 1e-6);
+      expect(Math.min(round, Math.PI * 2 - round)).toBeGreaterThanOrEqual(BOT_TACTICS.flank.least - 1e-6);
+    }
+  });
+  it('keeps to its way round while the chase lasts, becomes a hunt on arrival, and is a hunt with nowhere to go', () => {
+    const state = lostFor(2);
+    decideBotTactic(state, trail, always(0));
+    setBotFlank(state, { x: 1, y: 2, z: 3 });
+    expect(decideBotTactic(state, { ...trail, trail: false }, always(.999))).toBe('flank');
+    finishBotFlank(state);
+    expect(state).toMatchObject({ tactic: 'hunt', goal: undefined });
+    const nowhere = lostFor(2);
+    decideBotTactic(nowhere, trail, always(0)); setBotFlank(nowhere, undefined);
+    expect(nowhere.tactic).toBe('hunt');
+  });
+});
+
+describe('searching', () => {
+  const centre = { x: 10, y: 1.75, z: 10 };
+  const searching = () => { const state = bot(); state.tactic = 'hunt'; state.lost = 3; beginBotSearch(state, centre, 0, always(0)); return state; };
+  it('starts with a look round where the contact was lost, swinging each way and ending where it began', () => {
+    const state = searching();
+    expect(state).toMatchObject({ tactic: 'search', searched: true });
+    const sweep = state.search!.sweepFor;
+    expect(sweep).toBeCloseTo(BOT_TACTICS.search.first[0]);
+    const quarter = botSearchGaze(state, sweep / 4)!, half = botSearchGaze(state, sweep / 4)!;
+    expect(Math.abs(quarter)).toBeCloseTo(BOT_TACTICS.search.arc[0]);
+    expect(half).toBeCloseTo(0);
+    botSearchGaze(state, sweep);
+    expect(botSearchGaze(state, .1)).toBeUndefined();
+  });
+  it('offers places near, toward where the contact was running, and none it has looked at', () => {
+    const state = searching(), from = { x: 10, z: 10 };
+    const points = botSearchPoints(state, from, { x: 5, z: 0 }, always(.5));
+    expect(points.length).toBeGreaterThan(4);
+    expect(points[0].x).toBeGreaterThan(centre.x);
+    for (const p of points) { const reach = Math.hypot(p.x - centre.x, p.z - centre.z); expect(reach).toBeGreaterThanOrEqual(BOT_TACTICS.search.near); expect(reach).toBeLessThanOrEqual(BOT_TACTICS.search.far); }
+    continueBotSearch(state, { ...points[0], y: 1.75 });
+    expect(botSearchPoints(state, from, undefined, always(.5)).some(p => Math.hypot(p.x - points[0].x, p.z - points[0].z) < BOT_TACTICS.search.apart)).toBe(false);
+  });
+  it('looks at a few places, with a shorter look round at each, then goes back to patrol', () => {
+    const state = searching();
+    for (let i = 0; i < BOT_TACTICS.search.spots; i++) {
+      continueBotSearch(state, { x: 10 + i * 4, y: 1.75, z: 16 });
+      expect(state.goal).toBeDefined();
+      arriveBotSearch(state, 1, always(0));
+      expect(state.goal).toBeUndefined();
+      expect(state.search!.sweepFor).toBeCloseTo(BOT_TACTICS.search.later[0]);
+    }
+    continueBotSearch(state, { x: 30, y: 1.75, z: 16 });
+    expect(state).toMatchObject({ tactic: 'patrol', search: undefined, goal: undefined });
+  });
+  it('outlasts its trail while the chase lasts, ends when it is cold, and drops everything for an enemy in view', () => {
+    const state = searching(), nothing = { ...calm, visible: false, trail: false };
+    expect(decideBotTactic(state, nothing, always(.999))).toBe('search');
+    state.lost = BOT_TACTICS.chase + 1;
+    expect(decideBotTactic(state, nothing, always(.999))).toBe('patrol');
+    const seen = searching();
+    expect(decideBotTactic(seen, calm, always(.999))).toBe('fight');
+    expect(seen).toMatchObject({ search: undefined, searched: false });
+  });
+  it('walks while it looks', () => {
+    expect(botTacticMovement('search', { approach: 1, strafe: 0 }, false, 5, 8).pace).toBe(BOT_TACTICS.search.pace);
   });
 });

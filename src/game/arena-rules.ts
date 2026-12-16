@@ -67,6 +67,7 @@ import type { PublishedRound } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
+import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
 import { BOT_TACTICS, abandonBotPosition, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
 import type { BotDifficulty } from './bot-difficulty';
 import { BOT_INTEL, createBotSpotting, spottingStance, type BotSpotting, type SpottingCandidate } from './bot-spotting';
@@ -439,6 +440,8 @@ interface InternalActor {
   tactics?: BotTacticState;
   /** Bots: the cover they have claimed, whether they are out firing from it, and how long they have been back behind it. */
   cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; crouching?: boolean;
+  /** Bots: which way the enemy they last had in view was moving, for where to look once it is lost. */
+  lostRun?: { x: number; z: number };
   /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
   heard?: { point?: ArenaPoint; until: number; checked: number };
   /** Bots: seconds the scenery has been taking back a walk they have no route for, and until when they route instead. */
@@ -3953,7 +3956,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         : { until: 0, checked: elapsed };
     }
     const heard = entry.heard?.point && entry.heard.until > elapsed ? entry.heard.point : undefined;
-    const searching = threat?.point ?? spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? heard;
+    // A bot free to chase remembers where it last had an enemy in view for as long as the chase lasts, not only for
+    // the few seconds its eyes do: long enough to get there and look.
+    const chased = entry.lastContact && elapsed - entry.lastContact.time < BOT_TACTICS.chase && Math.abs(entry.lastContact.y - actor.y) < 6 && !environment?.hardpoint && !entry.mission && !entry.order && !entry.anchor && !actor.patrolSector
+      ? { x: entry.lastContact.x, y: entry.lastContact.y, z: entry.lastContact.z } : undefined;
+    const searching = threat?.point ?? spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? chased ?? heard;
     const target: ArenaPoint = aircraft?.point ?? enemy?.actor ?? (searching ?? { ...(entry.mission ?? entry.patrol), y: 1.75 });
     const dx = target.x - actor.x; const dz = target.z - actor.z; const horizontal = Math.hypot(dx, dz);
     const direction = { x: dx / Math.max(horizontal, 0.01), y: 0, z: dz / Math.max(horizontal, 0.01) };
@@ -3998,7 +4005,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     advanceBotTactics(tactics, dt);
     const gun = entry.ammo[actor.weapon], capacity = entry.weapons[actor.weapon]?.capacity ?? 0, reloading = (gun?.reloadRemaining ?? 0) > 0;
     const targetWeak = engaged && (enemy.actor.health <= enemy.healthMax * BOT_TACTICS.weak || (enemy.ammo[enemy.actor.weapon]?.reloadRemaining ?? 0) > 0);
-    if (engaged) tactics.lostWeak = targetWeak;
+    if (engaged) { tactics.lostWeak = targetWeak; tactics.lost = 0; entry.lostRun = enemy.velocity ? { x: enemy.velocity.x, z: enemy.velocity.z } : undefined; }
     // Seen where it meant to be hidden: that spot is no shelter.
     // (Out firing from cover is meant to be seen; only a bot that has been back behind it a moment counts.)
     const exposed = engaged && tactics.since > 1 && !!tactics.shelter && Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) < BOT_TACTICS.sheltered && (!entry.cover || !entry.cover.stance.peeking && entry.cover.hidden > .5);
@@ -4009,7 +4016,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if (hostile(actor, m.actor)) foes++; else if (m.actor.faction === actor.faction) allies++;
       }
       decideBotTactic(tactics, { visible: engaged, trail: !visible && !!searching, wounded: wounded === 'retreat',
-        magazine: gun && capacity > 0 ? gun.magazine / capacity : 1, reloading, targetWeak, allies, foes, distance: horizontal }, tacticRandom);
+        magazine: gun && capacity > 0 ? gun.magazine / capacity : 1, reloading, targetWeak, allies, foes, distance: horizontal,
+        flankers: [...members.values()].filter(m => m !== entry && m.actor.alive && m.actor.faction === actor.faction && m.tactics?.tactic === 'flank').length }, tacticRandom);
       // Somewhere near that breaks the line to whoever it is falling back from, when there is one.
       const from = enemy?.actor ?? searching;
       if (tactics.tactic === 'fallback' && !tactics.shelter && !entry.anchor && !committed && from) {
@@ -4021,6 +4029,40 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         else if (!tactics.positioning) tactics.shelter = fallbackShelter(entry, from);
         abandonBotPosition(tactics);
       }
+    }
+    // Going round: somewhere to one side of where the enemy was that can see the place, or it is a plain hunt.
+    if (tactics.tactic === 'flank' && !tactics.goal) {
+      let goal: ArenaPoint | undefined;
+      if (searching && !committed && !entry.anchor && !actor.patrolSector) for (const p of botFlankPoints(actor, searching, tacticRandom)) {
+        if (shelterQueries >= 12) break;
+        if (!clearSpawn(p)) continue;
+        const point = { x: p.x, y: floorAt({ ...p, y: searching.y }) + 1.75, z: p.z }, length = distance(point, searching);
+        if (Math.abs(point.y - searching.y) > 1.5 || length < .01) continue;
+        shelterQueries++;
+        if (worldWallDistance(point, { x: (searching.x - point.x) / length, y: (searching.y - point.y) / length, z: (searching.z - point.z) / length }, length) < length - .5) continue;
+        goal = point; break;
+      }
+      setBotFlank(tactics, goal);
+    }
+    if (tactics.tactic === 'flank' && tactics.goal && (engaged || Math.hypot(tactics.goal.x - actor.x, tactics.goal.z - actor.z) < BOT_TACTICS.flank.arrive)) finishBotFlank(tactics);
+    // Looking for someone who was not where they were last seen: a look round, then the places near, hidden ones first.
+    let gaze: number | undefined;
+    if (tactics.tactic === 'search' && tactics.search && !engaged) {
+      gaze = botSearchGaze(tactics, dt);
+      if (tactics.since > 25 || committed) continueBotSearch(tactics, undefined);
+      else if (gaze === undefined && !tactics.goal) {
+        let next: ArenaPoint | undefined;
+        for (const p of botSearchPoints(tactics, actor, entry.lostRun, tacticRandom)) {
+          if (!clearSpawn(p)) continue;
+          const point = { x: p.x, y: floorAt({ ...p, y: tactics.search.centre.y }) + 1.75, z: p.z }, length = distance(actor, point);
+          if (Math.abs(point.y - tactics.search.centre.y) > 1.6 || length < .01) continue;
+          next ??= point;
+          if (shelterQueries >= 12) break;
+          shelterQueries++;
+          if (worldWallDistance(actor, { x: (point.x - actor.x) / length, y: (point.y - actor.y) / length, z: (point.z - actor.z) / length }, length) < length - .5) { next = point; break; }
+        }
+        continueBotSearch(tactics, next);
+      } else if (tactics.goal && Math.hypot(tactics.goal.x - actor.x, tactics.goal.z - actor.z) < BOT_TACTICS.search.arrive) arriveBotSearch(tactics, actor.yaw, tacticRandom);
     }
     tactics.engaged = engaged;
     if (entry.cover && (tactics.tactic !== 'fallback' || !tactics.shelter || tactics.shelter.x !== entry.cover.spot.x || tactics.shelter.z !== entry.cover.spot.z)) releaseCover(entry);
@@ -4047,6 +4089,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // not something to circle: full-stride steps used to overshoot it every tick.
     if (!visible && horizontal < BOT_TURN.arrive) {
       approach = 0; strafe = 0;
+      // Got to where the enemy was and nobody is there: while the chase lasts, look for them.
+      if (searching && (tactics.tactic === 'hunt' || tactics.tactic === 'push') && tactics.lost < BOT_TACTICS.chase && !tactics.searched && !committed && !entry.anchor && !actor.patrolSector) {
+        const run = entry.lostRun;
+        beginBotSearch(tactics, { x: target.x, y: target.y, z: target.z }, run && Math.hypot(run.x, run.z) > 1 ? Math.atan2(-run.x, -run.z) : actor.yaw, tacticRandom);
+      }
       // A quiet patrol that has reached its point looks about briefly, then walks on to the
       // next. Not under fire: a new point flips `strafe`, which is also its dodge direction.
       if (!searching && !threat && !entry.mission && entry.patrolTime > BOT_TURN.linger) entry.patrolTime = BOT_TURN.linger;
@@ -4079,7 +4126,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const mission = objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
     // Standing orders and objectives outrank a tactic's shelter; a dash from fresh fire outranks both.
     const ownShelter = !evading?.cover && !mission && !committed && !entry.anchor ? tactics.shelter : undefined;
-    const shelter = evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter);
+    // A flank's far point, a search's next place, or standing still for the look round.
+    const quest = !evading?.cover && !mission && !committed && !entry.anchor && !engaged ? tactics.tactic === 'flank' ? tactics.goal : tactics.tactic === 'search' ? tactics.goal ?? { x: actor.x, y: actor.y, z: actor.z } : undefined : undefined;
+    const shelter = evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest;
     const destination: ArenaPoint = shelter ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
     // Fallen back and out of sight is the time to top up.
     if (ownShelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
@@ -4179,7 +4228,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // is standing on, whose bearing is noise and whose pitch is its own boots.
     const bearing = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(line.y, Math.max(horizontal, .75)) };
     const wanted = escaping && !exit ? { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 }
-      : visible || searching && horizontal >= BOT_TURN.arrive ? bearing
+      : gaze !== undefined && !visible ? { yaw: gaze, pitch: 0 }
+      : visible || searching && horizontal >= BOT_TURN.arrive && tactics.tactic !== 'search' ? bearing
       : { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 };
     Object.assign(actor, botTurn(actor, wanted, dt));
     const aligned = botAligned(actor, bearing);
@@ -4787,7 +4837,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const navigationStatus = () => [...members.values()].filter(m=>m.actor.bot && m.actor.alive && m.actor.squad).map(m=>({id:m.actor.id,objective:m.actor.objective,duty:m.actor.duty,sector:m.actor.patrolSector,pending:!!m.navigation?.pending,path:m.navigation?.path.length??0,x:m.actor.x,z:m.actor.z,goal:m.navigation?.target,via:m.assignment?.via,mission:m.mission}));
   const patrolStatus = () => sectorPatrols?.status(elapsed)??[];
   /** What each living bot has decided, for tests and diagnostics; never part of a snapshot. */
-  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined, cover: m.cover ? { low: m.cover.spot.low, peeking: m.cover.stance.peeking, crouching: !!m.crouching } : undefined }));
+  const tacticStatus = () => [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.tactics).map(m => ({ id: m.actor.id, tactic: m.tactics!.tactic, since: m.tactics!.since, suppression: m.tactics!.suppression, fear: m.tactics!.fear, aggression: m.tactics!.aggression, shelter: m.tactics!.shelter ? { ...m.tactics!.shelter } : undefined, goal: m.tactics!.goal ? { ...m.tactics!.goal } : undefined, sweeping: (m.tactics!.search?.sweep ?? 0) > 0, cover: m.cover ? { low: m.cover.spot.low, peeking: m.cover.stance.peeking, crouching: !!m.crouching } : undefined }));
   const boatStatus=()=>[...boatSorties].map(([kind,s])=>({kind,pilot:s.pilot,phase:s.phase,returning:s.returning,berth:s.route?.berth.id,index:s.index,points:s.route?.points,crew:[...s.crew]}));
   /** A respawn descent spends the spawn shield before the player has control, so it holds until they do. */
   function holdPlayerShield(id: string, seconds: number) {

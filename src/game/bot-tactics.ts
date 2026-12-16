@@ -8,7 +8,7 @@
  * Pure and seeded: the arena hands in what it knows and a random stream, and
  * steers the feet from the answer. See docs/BOT-AI-PLAN.md, step 1.
  */
-export type BotTactic = 'patrol' | 'fight' | 'push' | 'fallback' | 'hunt';
+export type BotTactic = 'patrol' | 'fight' | 'push' | 'fallback' | 'hunt' | 'flank' | 'search';
 
 export const BOT_TACTICS = {
   /** Seconds between decisions, drawn between the two. A fresh sighting decides at once. */
@@ -31,6 +31,19 @@ export const BOT_TACTICS = {
   position: { beyond: 16, chance: .18 },
   /** Share of its pace a careful bot keeps over the last metres to where it lost a contact, and how many metres that is. */
   huntPace: .75, huntNear: 12,
+  /** Seconds after losing sight of an enemy it fought that a bot still goes after them. */
+  chase: 13,
+  /**
+   * Going round: not before `after` seconds out of sight, at most `most` of a side at once, to a point `near` to
+   * `far` metres from where the enemy was and `least` to `widest` radians round from the bot's own bearing.
+   */
+  flank: { after: 1.2, most: 2, near: 7, far: 13, least: 1.1, widest: 1.9, arrive: 1.8, tries: 8 },
+  /**
+   * Looking for someone who was not where they were last seen: up to `spots` places `near` to `far` metres from
+   * there, at least `apart` from one already looked at; a look round first (seconds, and radians each way) and a
+   * shorter one at each place.
+   */
+  search: { spots: 3, near: 2.5, far: 9, apart: 3, arrive: 1.2, pace: .75, first: [1.6, 2.2], later: [1, 1.4], arc: [1.7, 1.2] },
   /** The nearest a push ever closes, whatever the role. */
   closest: 4,
   /** Metres from its shelter within which a bot counts as behind it. */
@@ -66,6 +79,14 @@ export interface BotTacticState {
   lostWeak: boolean;
   /** Where it is falling back to, when somewhere near breaks the line. */
   shelter?: BotTacticPoint;
+  /** Seconds since it last had an enemy in view. */
+  lost: number;
+  /** It has already thought about going round this lost contact, and already looked for it. */
+  flankTried: boolean; searched: boolean;
+  /** Where it is making for on a flank or a search. */
+  goal?: BotTacticPoint;
+  /** A search under way: where the contact was lost, the places looked at, how many are left, and the look round in progress. */
+  search?: { centre: BotTacticPoint; looked: BotTacticPoint[]; left: number; sweep: number; sweepFor: number; yaw: number; arc: number };
   /**
    * It fell back only to fight from a better place, not because it had to: with no cover to be had it fights
    * where it stands.
@@ -87,6 +108,8 @@ export interface BotTacticContext {
   allies: number; foes: number;
   /** Metres to the enemy in view. */
   distance?: number;
+  /** Friends already going round. */
+  flankers?: number;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -94,7 +117,7 @@ const finite = (value: number, fallback: number) => Number.isFinite(value) ? val
 
 export function createBotTactics(random: () => number): BotTacticState {
   return { tactic: 'patrol', decideIn: 0, since: 0, rested: BOT_TACTICS.rest, suppression: 0, fear: 0,
-    aggression: clamp(.5 + (random() - .5) * .6, .05, .95), engaged: false, lostWeak: false, positioning: false };
+    aggression: clamp(.5 + (random() - .5) * .6, .05, .95), engaged: false, lostWeak: false, positioning: false, lost: Infinity, flankTried: false, searched: false };
 }
 
 /** One tick of time: pressure and fear drain, and the clocks run. */
@@ -102,7 +125,7 @@ export function advanceBotTactics(state: BotTacticState, dt: number) {
   const step = Math.max(0, finite(dt, 0));
   state.suppression = Math.max(0, state.suppression - BOT_TACTICS.suppression.decay * step);
   state.fear = Math.max(0, state.fear - BOT_TACTICS.fear.decay * step);
-  state.decideIn -= step; state.since += step; state.rested += step;
+  state.decideIn -= step; state.since += step; state.rested += step; state.lost += step;
 }
 /**
  * Where a bot thinks a shot it heard came from: never the exact place, and further off the further away it was.
@@ -136,12 +159,16 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
     // Reaching here while already fallen back means that stay ran out: a fresh one, somewhere new.
     if (tactic !== state.tactic || tactic === 'fallback') {
       if (state.tactic === 'fallback') state.rested = 0;
-      state.tactic = tactic; state.since = 0; state.shelter = undefined; state.positioning = false;
+      state.tactic = tactic; state.since = 0; state.shelter = undefined; state.positioning = false; state.goal = undefined; state.search = undefined;
     }
     return tactic;
   };
   const { suppression, fear } = BOT_TACTICS, bold = state.aggression;
   const pressed = context.wounded || context.reloading || context.magazine <= BOT_TACTICS.lowMagazine;
+  const chasing = state.lost < BOT_TACTICS.chase;
+  if (context.visible) { state.flankTried = false; state.searched = false; }
+  // A search or a way round outlasts the trail that started it, for as long as the chase does.
+  if (!context.visible && !pressed && chasing && (state.tactic === 'search' && state.search || state.tactic === 'flank' && state.goal)) return state.tactic;
   if (!context.visible && !context.trail) return set('patrol');
   if (state.tactic === 'fallback' && state.since < BOT_TACTICS.longest && !(context.visible && context.targetWeak && !pressed)) {
     const stay = BOT_TACTICS.stay[0] + (BOT_TACTICS.stay[1] - BOT_TACTICS.stay[0]) * bold;
@@ -162,6 +189,11 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
     return set(context.targetWeak && random() < .4 + bold * .5 || random() < bold * .35 ? 'push' : 'fight');
   }
   if (pressed) return set('fallback');
+  // Once per lost contact, some go round to where they can see the place it hid, the bold more often.
+  if (!state.flankTried && chasing && state.lost > BOT_TACTICS.flank.after) {
+    state.flankTried = true;
+    if ((context.flankers ?? 0) < BOT_TACTICS.flank.most && random() < .3 + bold * .35) return set('flank');
+  }
   if (state.tactic === 'push' || state.tactic === 'hunt') return state.tactic;
   return set(random() < bold + (state.lostWeak ? .35 : 0) ? 'push' : 'hunt');
 }
@@ -182,6 +214,7 @@ export function botTacticMovement(tactic: BotTactic, intent: Readonly<BotTacticI
   if (tactic === 'push' && visible) return { approach: distance > near ? 1 : approach, strafe: strafe * .5, pace: 1 };
   if (tactic === 'fallback' && visible) return { approach: -1, strafe, pace: 1 };
   if (tactic === 'hunt' && !visible) return { approach, strafe, pace: distance < BOT_TACTICS.huntNear ? BOT_TACTICS.huntPace : 1 };
+  if (tactic === 'search' && !visible) return { approach, strafe, pace: BOT_TACTICS.search.pace };
   return { approach, strafe, pace: 1 };
 }
 
@@ -206,4 +239,63 @@ export function botComfortRange(role: { id: string; think(context: { distance: n
 /** A bot that only wanted a better place and found none stands and fights. */
 export function abandonBotPosition(state: BotTacticState) {
   if (state.tactic === 'fallback' && state.positioning && !state.shelter) { state.tactic = 'fight'; state.since = 0; state.positioning = false; }
+}
+
+/** Places to go round to, for the arena to try in order: to either side of the bot's own bearing on where the enemy was. */
+export function botFlankPoints(from: { x: number; z: number }, target: { x: number; z: number }, random: () => number): { x: number; z: number }[] {
+  const { flank } = BOT_TACTICS, base = Math.atan2(from.z - target.z, from.x - target.x), points: { x: number; z: number }[] = [];
+  for (let i = 0; i < flank.tries; i++) {
+    const angle = base + (random() < .5 ? 1 : -1) * (flank.least + random() * (flank.widest - flank.least)), reach = flank.near + random() * (flank.far - flank.near);
+    points.push({ x: target.x + Math.cos(angle) * reach, z: target.z + Math.sin(angle) * reach });
+  }
+  return points;
+}
+/** A flank with nowhere to go to is a hunt. */
+export function setBotFlank(state: BotTacticState, goal: BotTacticPoint | undefined) {
+  if (state.tactic !== 'flank') return;
+  if (goal) state.goal = goal; else { state.tactic = 'hunt'; state.since = 0; }
+}
+/** Round at last: from here it goes for where the enemy was. */
+export function finishBotFlank(state: BotTacticState) {
+  if (state.tactic === 'flank') { state.tactic = 'hunt'; state.since = 0; state.goal = undefined; }
+}
+/** Arrived where the contact was lost and nobody there: a look round first, toward `yaw`, then the places near. */
+export function beginBotSearch(state: BotTacticState, centre: BotTacticPoint, yaw: number, random: () => number) {
+  const { search } = BOT_TACTICS, sweep = search.first[0] + random() * (search.first[1] - search.first[0]);
+  state.tactic = 'search'; state.since = 0; state.goal = undefined; state.shelter = undefined; state.searched = true;
+  state.search = { centre: { ...centre }, looked: [{ ...centre }], left: search.spots, sweep, sweepFor: sweep, yaw, arc: search.arc[0] * (random() < .5 ? -1 : 1) };
+}
+/**
+ * Places worth a look near where a contact was lost, best first: near, not looked at already, and toward where
+ * it was running. The arena puts first any it cannot see into from where the bot stands.
+ */
+export function botSearchPoints(state: Readonly<BotTacticState>, from: { x: number; z: number }, running: { x: number; z: number } | undefined, random: () => number): { x: number; z: number }[] {
+  const found = state.search; if (!found) return [];
+  const { search } = BOT_TACTICS, speed = running ? Math.hypot(running.x, running.z) : 0, scored: [number, { x: number; z: number }][] = [];
+  for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 8; i++) {
+    const angle = (i + ring * .5) * Math.PI / 4, reach = ring ? search.far - 2 : search.near + 1.5;
+    const point = { x: found.centre.x + Math.cos(angle) * reach, z: found.centre.z + Math.sin(angle) * reach };
+    if (Math.hypot(point.x - from.x, point.z - from.z) < search.near || found.looked.some(p => Math.hypot(p.x - point.x, p.z - point.z) < search.apart)) continue;
+    const toward = speed > 1 ? (Math.cos(angle) * running!.x + Math.sin(angle) * running!.z) / speed : 0;
+    scored.push([reach * .35 - toward * 2.5 - random() * 1.5, point]);
+  }
+  return scored.sort((a, b) => a[0] - b[0]).map(entry => entry[1]);
+}
+/** The look round is over (or the place reached): on to `next`, or nothing left and back to patrol. */
+export function continueBotSearch(state: BotTacticState, next: BotTacticPoint | undefined) {
+  const found = state.search; if (!found) return;
+  if (next && found.left > 0) { found.left--; found.looked.push({ ...next }); state.goal = { ...next }; }
+  else { state.tactic = 'patrol'; state.since = 0; state.goal = undefined; state.search = undefined; }
+}
+/** At the place it went to look: a shorter look round from here, the way it was facing. */
+export function arriveBotSearch(state: BotTacticState, yaw: number, random: () => number) {
+  const found = state.search; if (!found) return;
+  const { search } = BOT_TACTICS, sweep = search.later[0] + random() * (search.later[1] - search.later[0]);
+  state.goal = undefined; found.sweep = sweep; found.sweepFor = sweep; found.yaw = yaw; found.arc = search.arc[1] * (random() < .5 ? -1 : 1);
+}
+/** Where a searching bot is looking this tick, or nothing when it is walking. Runs the look round's clock. */
+export function botSearchGaze(state: BotTacticState, dt: number): number | undefined {
+  const found = state.search; if (!found || found.sweep <= 0) return undefined;
+  found.sweep = Math.max(0, found.sweep - Math.max(0, dt));
+  return found.yaw + Math.sin((1 - found.sweep / found.sweepFor) * Math.PI * 2) * found.arc;
 }

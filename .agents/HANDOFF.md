@@ -21026,3 +21026,12 @@ fire over it, or behind a wall and a step out along it. `docs/BOT-AI-PLAN.md`, "
   `stepBot` reckons from standing eye height.
 - `team-deathmatch-network.test.ts` compared the guest's snapshot with the host's in the same tick as a kill; it now
   gives the guest a few ticks to catch up.
+
+## 2026-12-16: Bots flank and search, step 3 of the bot AI plan
+
+A bot that loses an enemy may go round to a point overlooking where it was, and one that arrives to find nobody looks
+round and checks up to three places near (`flank` and `search` in `src/game/bot-tactics.ts`). `docs/BOT-AI-PLAN.md`,
+"Step 3 as built". Worth knowing:
+- Bot-only team matches lean hard to `bravo`, and did before any of this (3–11, 4–18 in three minutes on the old
+  code). Stepping order is not the cause; the cause is not found. `docs/BOT-AI-PLAN.md` has a section on it.
+- `team-deathmatch.test.ts` now asks that somebody scored, not that each team did, for that reason.

@@ -103,4 +103,30 @@ describe('bot tactics in the arena', () => {
     }
     expect({ low, down, firedAfter }).toEqual({ low: true, down: true, firedAfter: true });
   });
+
+  it('goes to where it lost an enemy, looks round there, and then checks places near', () => {
+    let hidden = false;
+    const arena = createArena([], 1, 'assault', environment({ x: 1000, z: 1030 }, { x: 1000, z: 1000 }), undefined, undefined, (_p, _ray, range) => hidden ? Math.min(.1, range) : range);
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    arena.setPlayerHealthMultiplier('you', 10);
+    for (let t = 0; t < 4; t += .1) arena.step(.1);
+    expect(['fight', 'push']).toContain(tactic(arena).tactic);
+    // The player is gone from view and from where they stood.
+    hidden = true;
+    const you = find(arena, 'you');
+    arena.setInput('you', { ...you, x: 960, z: 960, weapon: you.weapon, playing: true });
+    let swept = false, walked = false, patrolled = false; const yaws: number[] = [];
+    for (let t = 0; t < 40 && !patrolled; t += .05) {
+      arena.step(.05);
+      const state = tactic(arena);
+      if (state.tactic === 'search' && state.sweeping) { swept = true; yaws.push(find(arena, 'bot-1').yaw); }
+      if (state.tactic === 'search' && state.goal) walked = true;
+      if (swept && state.tactic === 'patrol') patrolled = true;
+    }
+    expect({ swept, walked, patrolled }).toEqual({ swept: true, walked: true, patrolled: true });
+    // The look round turns its head: more than a glance either way.
+    expect(Math.max(...yaws) - Math.min(...yaws)).toBeGreaterThan(1);
+    const bot = find(arena, 'bot-1');
+    expect(Math.hypot(bot.x - 1000, bot.z - 1000)).toBeLessThan(15);
+  });
 });

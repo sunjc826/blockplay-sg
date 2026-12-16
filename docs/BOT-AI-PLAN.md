@@ -88,7 +88,7 @@ enemy. That lower layer is the gap.
 
 ## Order of work
 
-Agreed with the owner on 2026-12-16. Steps 1 and 2 are built; the rest are
+Agreed with the owner on 2026-12-16. Steps 1 to 3 are built; the rest are
 not. Each step is usable on its own.
 
 1. **Tactic state per bot. Built, see below.** A persistent tactic re-decided
@@ -97,7 +97,7 @@ not. Each step is usable on its own.
    stay as they are.
 2. **Cover points. Built, see below.** Tagged low or high with a facing,
    claimable, with a peek and hide cycle and reloading behind cover.
-3. **Lost-target behaviour.** Flank to a point that sees the hiding place, and
+3. **Lost-target behaviour. Built, see below.** Flank to a point that sees the hiding place, and
    search nearby hiding spots, instead of everyone walking to the last known
    point.
 4. **Role profiles.** Ideal range, aggression and style flags per role feeding
@@ -207,6 +207,37 @@ falls back.
   cover used was a wall. Low cover came up in two of them, for seconds. The
   collision boxes of kerbs, planters and stalls mostly carry no height, so
   they read as walls. Making low cover common is a map-data job, not a bot one.
+
+## Step 3 as built
+
+Two more tactics in `src/game/bot-tactics.ts`, `flank` and `search`, with the
+ray checks in `stepBot`.
+
+- **Remembering.** A bot free to chase keeps where it last had an enemy in
+  view for thirteen seconds, where its eyes alone keep it six. Without that it
+  forgot the place before it got there.
+- **Going round.** Once per lost contact, after 1.2 s out of sight, a bot may
+  flank, the bold more often, and no more than two of a side at once. It makes
+  for a point 7 to 13 m from where the enemy was, well round to one side of
+  its own bearing, standable and with a clear line to that place. From there
+  it hunts. With no such point it hunts straight away.
+- **Looking.** A bot that reaches where the enemy was and finds nobody, while
+  the chase lasts, looks round on the spot, first toward where the enemy was
+  running. It then walks to up to three places near, preferring ones it could
+  not see into, with a shorter look round at each, and goes back to patrol.
+  Once per lost contact.
+- **Who does not.** Hardpoint bots, bots on a mission or an order, anchored
+  crews, and sector patrols, which have their own investigation.
+
+## A lean toward one team, found on the way
+
+Not caused by this work, and not fixed by it. In bot-only team matches the
+second team (`bravo`, the mercenaries) wins most arenas, on the code from
+before step 1 as well: three-minute replays there gave 3–11 and 4–18. Reversing
+the order bots are stepped in does not move it. Bots that press a hurt enemy
+turn the lean into an occasional shut-out, which is why the team deathmatch
+test now asks only that somebody scored. Worth its own look: a player on the
+first team may be getting weaker allies than the enemies they face.
 
 ## Cautions
 
