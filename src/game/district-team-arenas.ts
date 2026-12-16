@@ -649,6 +649,53 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-53.6,"z":127,"y":0,"id":"junction","name":"Joo Chiat junction","radius":4},{"x":-129,"z":128,"y":0,"id":"katong-square","name":"Katong Square","radius":4},{"x":-7,"z":148,"y":0,"id":"i12","name":"i12 court","radius":4}],
   },
   {
+    // The Round Market (tampines-scene.ts): the drum of stalls with a way in on each side, the tables in the ring inside
+    // and the drinks stalls under the cap; the shop row on the west with a way through it, the coffee shop on the east
+    // with a way between its stalls, the shop row on the south and the car park on the north. One team starts behind
+    // the west row, the other behind the coffee shop. Its cover is the place itself: there are no match-only slabs.
+    id:"tampines-market",
+    region:"tampines",
+    name:"Tampines · Round Market",
+    description:"A round market under one roof with a way in on each side, shop rows on three sides and a car park on the fourth. Go through the drum or round it.",
+    bounds:{"minX":-146,"maxX":-22,"minZ":-90,"maxZ":20},
+    spawns:{"alpha":[{"x":-140,"z":-46},{"x":-140,"z":-42},{"x":-140,"z":-38},{"x":-140,"z":-34},{"x":-143,"z":-42},{"x":-143,"z":-38}],"bravo":[{"x":-28,"z":-46},{"x":-28,"z":-42},{"x":-28,"z":-38},{"x":-28,"z":-34},{"x":-25,"z":-42},{"x":-25,"z":-38}]},
+    patrols:[{"x":-80,"z":-70},{"x":-80,"z":-10},{"x":-80,"z":-29.5},{"x":-108,"z":-40},{"x":-52,"z":-40},{"x":-80,"z":-51},{"x":-118,"z":-70},{"x":-118,"z":-10},{"x":-46,"z":-70},{"x":-46,"z":-10},{"x":-131,"z":-40},{"x":-39,"z":-40},{"x":-96,"z":-40},{"x":-64,"z":-40}],
+    cover:[],
+    sites:[{"x":-80,"z":-29.5,"y":0,"id":"market-tables","name":"Market tables","radius":4},{"x":-80,"z":-70,"y":0,"id":"car-park-side","name":"Car park side","radius":4},{"x":-80,"z":-10,"y":0,"id":"shop-row-side","name":"Shop row side","radius":4}],
+  },
+  {
+    // The town square (tampines-scene.ts) from Avenue 5 to the walk south of the station: the bus interchange with a
+    // clear bay between two buses, its railed concourse, the square with its hoarding, kiosks, planters and pushcarts, and
+    // the station's concourse under the viaduct between two stair halls. One team starts on the Hub's side of the avenue,
+    // the other on the walk between Tampines 1 and the towers. Its cover is the place itself.
+    id:"tampines-square",
+    region:"tampines",
+    name:"Tampines · Town square",
+    description:"From the bus bays through the town square to the station under the viaduct, with the malls for walls. Each end has a ring and the square between them has the third.",
+    bounds:{"minX":44,"maxX":136,"minZ":10,"maxZ":142},
+    spawns:{"alpha":[{"x":60,"z":12.5},{"x":68,"z":12.5},{"x":76,"z":12.5},{"x":84,"z":12.5},{"x":92,"z":12.5},{"x":100,"z":12.5}],"bravo":[{"x":71,"z":134},{"x":71,"z":138},{"x":74,"z":136},{"x":85,"z":134},{"x":85,"z":138},{"x":88.5,"z":136}]},
+    patrols:[{"x":85,"z":44},{"x":90,"z":73},{"x":80,"z":101},{"x":55,"z":50},{"x":129,"z":50},{"x":55,"z":78},{"x":128,"z":78},{"x":70,"z":60},{"x":106,"z":60},{"x":60,"z":100},{"x":100,"z":104},{"x":80,"z":122},{"x":128,"z":112},{"x":80,"z":26},{"x":118,"z":26}],
+    cover:[],
+    sites:[{"x":90,"z":73,"y":0,"id":"town-square","name":"Town square","radius":4},{"x":85,"z":44,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":80,"z":101,"y":0,"id":"station","name":"Station concourse","radius":4}],
+  },
+  {
+    // The town centre for eight a side: Century Square and the way through it, the interchange, the town square, the
+    // station under the viaduct and Tampines Mall's door, between Avenue 4 and Central 1. The teams start along the two
+    // long sides, one on the Hub's side of Avenue 5 and one on the walk south of the station, and come in through the
+    // bus bays, the gaps beside the malls and under the viaduct. A team started behind a mall stood against its wall.
+    // Its cover is the place itself.
+    id:"tampines-central",
+    region:"tampines",
+    name:"Tampines · Town centre",
+    size:"large",
+    description:"Eight a side across the town centre, from Century Square through the square and the bus interchange to Tampines Mall, with the station under the viaduct along one side.",
+    bounds:{"minX":-12,"maxX":190,"minZ":10,"maxZ":116},
+    spawns:{"alpha":[{"x":12,"z":12.5},{"x":44,"z":12.5},{"x":60,"z":12.5},{"x":76,"z":12.5},{"x":92,"z":12.5},{"x":108,"z":12.5},{"x":124,"z":12.5},{"x":150,"z":12.5}],"bravo":[{"x":12,"z":112.5},{"x":32,"z":112.5},{"x":52,"z":112.5},{"x":74,"z":112.5},{"x":100,"z":112.5},{"x":124,"z":112.5},{"x":146,"z":112.5},{"x":166,"z":112.5}]},
+    patrols:[{"x":90,"z":73},{"x":70,"z":79},{"x":125,"z":75.5},{"x":20,"z":62},{"x":85,"z":44},{"x":80,"z":101},{"x":55,"z":36},{"x":129,"z":36},{"x":55,"z":88},{"x":129,"z":93},{"x":20,"z":36},{"x":20,"z":88},{"x":158,"z":34},{"x":158,"z":94},{"x":106,"z":60},{"x":70,"z":60},{"x":100,"z":104},{"x":60,"z":104}],
+    cover:[],
+    sites:[{"x":90,"z":73,"y":0,"id":"town-square","name":"Town square","radius":4},{"x":125,"z":75.5,"y":0,"id":"mall-door","name":"Tampines Mall door","radius":4},{"x":70,"z":79,"y":0,"id":"century-door","name":"Century Square door","radius":4}],
+  },
+  {
     id:"ubin-village",
     region:"pulau-ubin",
     name:"Pulau Ubin · Village lanes",

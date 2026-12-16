@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India and Katong / Joo Chiat. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat and Tampines. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -20,6 +20,9 @@ No new reference imagery or audio was generated for this expansion.
 | Woodlands / Park circuit | West/east spawns; shelters and tall cover divide the lawn into crossing and flanking routes | Central lawn → West grove → East path |
 | Bishan / Shelter court | West/east spawns; shade court with two side lanes and a longer north rotation | Shade court → North court approach → Garden flank |
 | Tampines / Hub court | North/south arrivals; raised sports court, sheltered ground concourses and existing accessible galleries | Centre court → North concourse → South arrival |
+| Tampines / Round Market | The drum of stalls under its radial roof with a way in on each side, the tables in the ring inside and the drinks stalls under the cap, a shop row with a way through it on the west, the coffee shop with a way between its stalls on the east, crates at the south way in and the car park with a lorry on the north. The awning at the north-east corner comes down. No match-only cover ([TAMPINES.md](TAMPINES.md#arenas)). | Market tables → Car park side → Shop row side |
+| Tampines / Town square | From the bus interchange, with a clear bay between two buses, through the square with its hoarding, kiosks, planters and pushcarts to the station's concourse under the viaduct. The event tent on the square comes down. No match-only cover. | Town square → Bus bays → Station concourse |
+| Tampines / Town centre | The large arena: eight a side across the town centre from Avenue 5 to the walk south of the station, with Century Square, the interchange and Tampines Mall for walls ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Town square → Tampines Mall door → Century Square door |
 | Marina Bay / Garden pavilions | Pavilions and garden walls split the waterfront approach into short duels and wide flanks. | Garden crossing → West pavilion → East pavilion |
 | Marina Bay / Sands forecourt | A covered shopping street, two open squares and the hotel's long ground floor, side by side. The pool on the roof floods the middle ([LEVOLUTION.md](LEVOLUTION.md#marina-bay-cannonball)). Marina Bay is the one district with more than one arena. | Hotel ground floor → Museum end → Entrance canopy |
 | Marina Bay / Bayfront | The large arena: eight a side round the bay, with Sands forecourt at one end and Garden pavilions at the other ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Entrance canopy → Hotel ground floor → Garden crossing |

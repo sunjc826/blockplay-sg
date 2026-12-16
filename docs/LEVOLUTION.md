@@ -97,6 +97,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Katong | The awning over the food centre's north way in comes down (Dunman Food Centre) | `give-way` | `stageCanopy` | (-196.5, -25.4), 12 × 3.6 m |
 | Katong | The awning on the pavement in front of the laksa corner comes down (the large arena) | `give-way` | `stageCanopy` | (-106, 100.2), 12 × 2.6 m |
 | Katong | A rain tree on East Coast Road's south pavement falls north across the road (the large arena) | `give-way` | `stageTree` | (-68, 114.6), 12 m |
+| Tampines | The awning over the tables at the market's north-east corner comes down (Round Market) | `give-way` | `stageCanopy` | (-53, -66), 12 × 6 m |
+| Tampines | The event tent on the town square comes down (Town square, and the large arena) | `give-way` | `stageCanopy` | (111, 79.6), 12 × 6 m |
+| Tampines | A rain tree by Tampines Mall's door falls west across the square (the large arena) | `give-way` | `stageTree` | (128, 68.6), 12 m |
 | Little India | Substation in the arcade's passage fails, lights out (Campbell Lane and the arcade, and the large arena) | `substation` | `stageSubstation` | (-25, 85.3) |
 | Yishun | Substation fails, lights out | `substation` | `stageSubstation` | (0, 24) |
 

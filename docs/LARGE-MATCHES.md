@@ -121,6 +121,24 @@ the mosque's end won fourteen of sixteen
 held well over half their two minutes, by the team whose end it is, and the
 kopitiam's a third. Its patrol points keep to the road and the forecourts.
 
+**Tampines · Town centre** (`tampines-central`, 2026-12-16): the town centre
+between Avenue 4 and Central 1, x -12 to 190, z 10 to 116: Century Square and
+the way through it, the bus interchange, the town square, Tampines Mall and the
+station's concourse under the viaduct. The teams start along the two long
+sides, as on Serangoon Road: one on the Hub's side of Avenue 5, the other on
+the walk south of the station. They come in through the bus bays, the gaps
+beside the malls and under the viaduct. The rings are in the middle of the
+square between the hoarding and the kiosks, at the square's east end by
+Tampines Mall's door, and at its west end by Century Square's glass drum. It
+has two events of its own: the event tent on the square comes down at 40% of
+the match and a rain tree by the mall's door falls across the square at 60%.
+Bots have played it in tests; nobody has by hand. In twelve bots' Hardpoint
+matches, six with the starts swapped, the team from the avenue won eight and
+the bots' Bravo team ten ([TAMPINES.md](TAMPINES.md#arenas)). Each ring is held
+for a third to two thirds of its two minutes. It was first drawn with a team
+at each end, behind the two malls: the team behind Tampines Mall stood against
+its wall, which has no way through, and up to six of its bots never fired.
+
 **Katong · East Coast Road** (`katong-east-coast`, 2026-12-16): East Coast
 Road at the Joo Chiat junction, x -196 to 30, z 64 to 192: the back lane behind
 the north rows, the laksa corner, Kim Choo and Rumah Bebe with the passage

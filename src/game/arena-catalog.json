@@ -249,6 +249,21 @@
     "region": "katong-joo-chiat",
     "hardpoint": true
   },
+  "tampines-market": {
+    "name": "Tampines \u00b7 Round Market",
+    "region": "tampines",
+    "hardpoint": true
+  },
+  "tampines-square": {
+    "name": "Tampines \u00b7 Town square",
+    "region": "tampines",
+    "hardpoint": true
+  },
+  "tampines-central": {
+    "name": "Tampines \u00b7 Town centre",
+    "region": "tampines",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",
