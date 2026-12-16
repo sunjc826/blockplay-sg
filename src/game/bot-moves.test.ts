@@ -91,3 +91,24 @@ describe('a bot’s three paces', () => {
     expect(botPace({ ...base, fleeing: true, committed: true })).toEqual({ pace: 1, sprinting: false });
   });
 });
+
+describe('lying down', () => {
+  it('a marksman lies down at long range and kneels nearer; anyone else lies down only far off, and only sometimes', () => {
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 50, marksman: true }, rolls(.9, .9, 0))).toBe('prone');
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 28, marksman: true }, rolls(.9, .9, 0))).toBe('crouch');
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 60 }, rolls(.1, .9, 0))).toBe('prone');
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 60 }, rolls(.3, .9, 0))).toBe('crouch');
+    expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 40 }, rolls(.1, .9, 0))).toBe('crouch');
+  });
+  it('stays down for seconds at a time, and does not bob up to kneel while the range holds', () => {
+    const footing = createBotFooting();
+    chooseBotFightMove(footing, { ...open, distance: 60 }, rolls(.1, .9, 0));
+    expect(footing.changeIn).toBeGreaterThanOrEqual(BOT_MOVES.prone[0]);
+    expect(chooseBotFightMove(footing, { ...open, distance: 60 }, rolls(.3, .9, 0))).toBe('prone');
+    expect(chooseBotFightMove(footing, { ...open, distance: 20 }, rolls(.3, .9, 0))).not.toBe('prone');
+  });
+  it('crawls at the share of its pace a player’s crawl is of theirs', () => {
+    expect(BOT_PACE.crawl).toBeCloseTo(INFANTRY_SPEED.prone / INFANTRY_SPEED.aim);
+    expect(BOT_PACE.crawl).toBeLessThan(.5);
+  });
+});

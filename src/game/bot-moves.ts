@@ -8,15 +8,20 @@ import { SPRINT_OUT } from './fps-sprint';
  * which way, and only into room it has. Pure and seeded. See
  * docs/BOT-AI-PLAN.md, step 5.
  */
-export type BotFightMove = 'strafe' | 'stop' | 'jiggle' | 'crouch';
+export type BotFightMove = 'strafe' | 'stop' | 'jiggle' | 'crouch' | 'prone';
 
 export const BOT_MOVES = {
   /** Seconds each move lasts, drawn between two bounds, and between turns of a back-and-forth. */
-  strafe: [.45, 1.3], stop: [.35, .8], jiggle: [.8, 1.6], crouch: [1, 2.2], turn: [.2, .5],
+  strafe: [.45, 1.3], stop: [.35, .8], jiggle: [.8, 1.6], crouch: [1, 2.2], prone: [3, 6], turn: [.2, .5],
   /** Metres looked along a side before stepping that way, and how much of it must be free. */
   probe: 1.3, room: 1.2,
   /** Under this range a bot may go back and forth; over the other it may kneel. */
   close: 12, far: 24,
+  /**
+   * Beyond these ranges a kneel may be lying down instead: always for a marksman, half the time for anyone else.
+   * Getting down or up takes the gun off the target for `settle` seconds, and a bot on its belly crawls.
+   */
+  proneBeyond: { marksman: 35, other: 45 }, settle: .5,
   /** Share of decisions that are a stop, and the further shares a back-and-forth or a kneel takes when it applies. */
   stops: .22, jiggles: .62, kneels: .4,
   /** Seconds of getting nowhere on a sidestep before another move is chosen. */
@@ -53,7 +58,11 @@ export function chooseBotFightMove(footing: BotFooting, context: Readonly<BotFoo
   const side = room(prefer) ? prefer : room(-prefer) ? -prefer : 0, both = room(1) && room(-1);
   footing.balked = 0;
   const set = (move: BotFightMove, span: readonly [number, number], way: number) => { footing.move = move; footing.changeIn = between(span, random); footing.side = way; return move; };
-  if (context.marksman || context.distance > BOT_MOVES.far && roll < BOT_MOVES.kneels) return set('crouch', BOT_MOVES.crouch, 0);
+  if (context.marksman || context.distance > BOT_MOVES.far && roll < BOT_MOVES.kneels) {
+    const down = context.marksman ? context.distance > BOT_MOVES.proneBeyond.marksman : context.distance > BOT_MOVES.proneBeyond.other && roll < BOT_MOVES.kneels / 2;
+    // Already down stays down while the range holds: no bobbing up to kneel and back.
+    return down || footing.move === 'prone' && context.distance > BOT_MOVES.far ? set('prone', BOT_MOVES.prone, 0) : set('crouch', BOT_MOVES.crouch, 0);
+  }
   if (roll < BOT_MOVES.stops || !side) return set('stop', BOT_MOVES.stop, 0);
   if (context.distance < BOT_MOVES.close && roll < BOT_MOVES.jiggles && both && context.agility >= .3) { footing.turnIn = between(BOT_MOVES.turn, random); return set('jiggle', BOT_MOVES.jiggle, prefer); }
   return set('strafe', BOT_MOVES.strafe, side);
@@ -84,6 +93,8 @@ export function balkBotFooting(footing: BotFooting, intended: number, actual: nu
 export const BOT_PACE = {
   walk: INFANTRY_SPEED.walk / INFANTRY_SPEED.aim,
   sprint: INFANTRY_SPEED.sprint / INFANTRY_SPEED.aim,
+  /** On its belly, as a player's crawl stands to moving with the sights up. */
+  crawl: INFANTRY_SPEED.prone / INFANTRY_SPEED.aim,
   /** Seconds after a sprint before the gun is up. */
   raise: SPRINT_OUT,
   /** Metres to go below which a bot closing on a lost enemy does not sprint, and one following a trail does not walk on. */

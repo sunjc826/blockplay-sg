@@ -168,4 +168,40 @@ describe('bot tactics in the arena', () => {
     const front = watch(along(20));
     expect(front.has('fight') || front.has('push') || front.has('fallback')).toBe(true);
   });
+
+  it('builds up and sheds its speed as a player does, where it used to start and stop in a tick', () => {
+    const arena = createArena([], 1, 'assault', environment({ x: 1000, z: 1040 }, { x: 1000, z: 1000 }), undefined, undefined, (_p, _ray, range) => Math.min(.1, range));
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    for (let t = 0; t < 2; t += .05) arena.step(.05);
+    const speeds: number[] = []; let before = find(arena, 'bot-1');
+    for (let t = 0; t < 3; t += .05) {
+      const you = find(arena, 'you');
+      arena.shoot('you', you, { x: 0, y: 1, z: 0 }, you.weapon);
+      arena.step(.05);
+      const now = find(arena, 'bot-1');
+      speeds.push(Math.hypot(now.x - before.x, now.z - before.z) / .05); before = now;
+    }
+    const top = Math.max(...speeds), started = speeds.findIndex(v => v > .2);
+    expect(top).toBeGreaterThan(5.5);
+    // The first tick of the run is a fraction of the top speed, and no tick adds more than a player's legs could.
+    expect(speeds[started]).toBeLessThan(top * .6);
+    for (let i = 1; i < speeds.length; i++) expect(speeds[i] - speeds[i - 1]).toBeLessThan(top * .5);
+  });
+
+  it('a marksman lies down to shoot at long range, is a prone target while it does, and fires from down there', () => {
+    const arena = createArena([], 1, 'sniper', { ...environment({ x: 1000, z: 1060 }, { x: 1000, z: 1000 }), move: p => p });
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    arena.setPlayerHealthMultiplier('you', 10);
+    let lay = false, shotsDown = 0, last = 0;
+    for (let t = 0; t < 40 && shotsDown < 2; t += .05) {
+      const you = find(arena, 'you');
+      if (t < 1) arena.shoot('you', you, { x: .03, y: 0, z: 1 }, you.weapon);
+      arena.step(.05);
+      const bot = find(arena, 'bot-1'), state = tactic(arena);
+      if (state?.prone) { lay = true; expect(bot.prone).toBe(true); expect(bot.y).toBeLessThan(.7); if (bot.shots > last) shotsDown++; }
+      last = bot.shots;
+    }
+    expect(lay).toBe(true);
+    expect(shotsDown).toBeGreaterThan(0);
+  });
 });

@@ -15,7 +15,8 @@ const environment = (bot: { x: number; z: number }, player: { x: number; z: numb
 const find = (arena: ArenaSimulation, id: string) => arena.snapshot().actors.find(a => a.id === id)!;
 function shootBot(arena: ArenaSimulation) {
   const you = find(arena, 'you'), bot = find(arena, 'bot-1');
-  const x = bot.x - you.x, y = bot.y - .6 - you.y, z = bot.z - you.z, length = Math.hypot(x, y, z);
+  // (A bot at long range may be lying down, and its chest is then a hand's breadth under its eye.)
+  const x = bot.x - you.x, y = bot.y - (bot.prone ? .2 : .6) - you.y, z = bot.z - you.z, length = Math.hypot(x, y, z);
   const hit = shootAndLand(arena, 'you', you, { x: x / length, y: y / length, z: z / length }, you.weapon);
   arena.step(.13);
   return hit;

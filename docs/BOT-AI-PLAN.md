@@ -284,11 +284,26 @@ optionally a style. A life's temperament varies a little round its role's.
   - **Not for:** bots on a hardpoint, a mission or an order, which keep their
     old pace in every case; and expedition patrols, whose beat is timed to it.
 
-Still separate from the player: bots do not accelerate, jump, mantle, vault or
-go prone. They are moved by `stepBot`, not by the player's controller
-(`fps-movement.ts`, in the client). Putting arena bots on that controller, as
-the "Watch AI play" pilot is, would give them all of it at once and is the
-obvious next piece of work after step 6.
+- **Weight.** A bot builds up and sheds speed through the player's own
+  `advanceGroundMotion` and its constants, with its weapon's mobility. It can
+  no longer stop dead, or reverse a sidestep in one tick, which a player never
+  could.
+- **Prone.** A marksman lies down to shoot beyond 35 m and kneels nearer;
+  anyone else lies down beyond 45 m about one decision in five. A prone bot is
+  a prone target (`actor.prone`, eye at 0.55 m), crawls at the player's crawl
+  ratio, stays down for three to six seconds at a time, and takes half a second
+  to get down or up, during which it cannot fire.
+- **Low stances and the shot.** Kneeling or lying, the round leaves from the
+  lowered eye, and recoil opens the spread by the player's own stance shares
+  (0.75 kneeling, 0.5 prone). The bot's own sight is still reckoned from
+  standing height, so a low bot sees over things it is hidden behind.
+
+Still separate from the player: bots do not jump, mantle or vault. They are
+moved by `stepBot`, not by the player's controller (`fps-movement.ts`, in the
+client). A shared controller was weighed and set aside on 2026-12-16: the
+input layer itself buys only a guarantee, at the cost of a rewrite and harder
+steering, where each missing ability can be added to `stepBot` directly from
+the player's own functions, as the paces, weight and prone were.
 
 ## Step 6 as built
 
