@@ -319,7 +319,7 @@ already placed, as in Little India and Kampong Glam, with the main roads first. 
 the same day with the rows set a little further back from the lorongs (a five-foot way stands in front of its wall).
 Drawn at the sketch and the ground plan together, from general knowledge with no reference image captured. The owner
 approved the build in advance on 2026-12-16, so both threads were posted and the build followed at once. Threads:
-`geylang-lorongs-1-sketch` and `geylang-lorongs-2-ground`. Open
+`geylang-lorongs-1-sketch`, `geylang-lorongs-2-ground`, `geylang-lorongs-3-built` and `geylang-arenas-1`. Open
 `/debug?review=geylang&show=plan&plan=lorongs&level=ground`.
 
 **Kampong Glam: the mosque at the head of Bussorah Street, with its lanes round it**

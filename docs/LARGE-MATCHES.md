@@ -104,6 +104,23 @@ Serangoon Road, between two lorries backed across it, is held about a quarter
 of its two minutes; the rings in Tekka's aisle and at the arcade's crossing
 are held well over half.
 
+**Geylang · Geylang Road** (`geylang-road`, 2026-12-16): Geylang Road from
+Lorong 14 to Lorong 24A with the shophouses' five-foot ways down both sides,
+the mosque's forecourt and court, the kopitiam on the Aljunied Road corner and
+the temple's forecourt and court, x -100 to 97, z -24 to 102. The teams start
+at the two ends of the road. The rings are in the kopitiam, in the temple's
+forecourt and in the mosque's, so each team has one at its own end. It has
+two events of its own: the awning in front of the kopitiam comes down at 40%
+of the match and a rain tree by the temple's wall falls across the road at
+60%. Bots have played it in tests; nobody has by hand. In eight bots'
+Hardpoint matches, four with the starts swapped, the bots' Bravo team won all
+four as drawn and two of four swapped. The team whose own ring comes up
+second in the order wins more: with the mosque's ring second the team at
+the mosque's end won fourteen of sixteen
+([GEYLANG.md](GEYLANG.md), "What the bots' matches showed"). The end rings are
+held well over half their two minutes, by the team whose end it is, and the
+kopitiam's a third. Its patrol points keep to the road and the forecourts.
+
 **Kampong Glam · Sultan Mosque** (`kampong-mosque`, 2026-12-16): the mosque
 in its walled court, the Bussorah Street mall and Muscat Street, from Kandahar
 Street to Arab Street and from Baghdad Street to North Bridge Road, x -64 to
@@ -163,7 +180,7 @@ event) still stands.
 | Pilot | Large arena | Roughly | Why this one |
 | --- | --- | --- | --- |
 | Marina Bay | **Bayfront**: Sands forecourt and Garden pavilions joined by the promenade between them | 160 × 178 m, 28,000 m² | Both small arenas and both events sit inside it already; the cannonball floods one end and the tree falls at the other |
-| Geylang | **Lorongs**, as it is | 182 × 110 m, 20,000 m² | Already the right size, so the mode can be tried before any arena is drawn |
+| Geylang | **Lorongs**, as it is | 182 × 110 m, 20,000 m² | Already the right size, so the mode can be tried before any arena is drawn. (The district was rebuilt on 2026-12-16: the lorongs arena is a small one now and the large one is Geylang Road, above.) |
 | Tuas | **Container yard and the quay** beyond its north apron | about 144 × 170 m | Long lanes and tall stacks suit ten a side; both gantries are already in it |
 
 The other districts follow one at a time, each drawn on the review board first.

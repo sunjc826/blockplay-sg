@@ -48,7 +48,7 @@ curved roof.
 |---|---|---|
 | 1 | The river, the streets, the ground, the terrace rows, the landmarks that moved and the new ones | Built 2026-12-16 |
 | 2 | What stands in each place: tables, stalls, the bazaar, trees and grass | Built 2026-12-16 |
-| 3 | The arenas drawn from the place | Not built |
+| 3 | Three 4 v 4 arenas and one 8 v 8 arena drawn from the place | Built 2026-12-16 |
 
 ### Stage 1: the river, streets, rows and landmarks
 
@@ -59,7 +59,7 @@ Geylang Road; its upstairs floor, stairs and counters moved with it. The coffee 
 The two blocks of flats moved north of Sims Avenue. The river, the bridge, the bus terminal, the viaduct and station,
 the monastery, the tower, Wisma Geylang Serai, Joo Chiat Complex, the Malay village, the food centre and the badminton
 hall are new. The car-park deck and the stalls along the canal are gone. The stamps (twenty-three now), the sectors
-(twenty-nine), the encounter spawns, the practice range (on the field by the monastery, shooting north), the
+(twenty-seven), the encounter spawns, the practice range (on the field by the monastery, shooting north), the
 street-prop strips, the map and all four checkpoints moved with the ground: the checkpoints are on the bridge (Kampong
 Glam), at the east ends of Geylang Road (Changi) and Sims Avenue (Tampines), and at the south end of Joo Chiat Road
 (Katong / Joo Chiat). The substation is in a yard on Lorong 15.
@@ -114,3 +114,107 @@ three slabs on the lanes, is redrawn round the yard under the same id (see "Aren
 
 Rendered from above and at eye level in a software renderer, by day, with shadows off. Not played, not seen at night,
 not seen on a phone-sized screen, and the frame cost was not measured.
+Stage 2 was rendered the same way: the district from above; Geylang Road and a five-foot way; Lorong 9 and Lorong
+24A; the kopitiam; the bazaar; the durian stalls; the village; the riverside park; the yard on Lorong Bachok. Cars and
+bots have not been watched on the new streets; the tests check that every street's centre line can be driven and that
+every stamp, anchor and checkpoint can be reached from the spawn. The practice range was not looked at in play.
+
+## Arenas
+
+Four, all fought through the place with no match-only cover (LEVEL-DESIGN principle 33). The old Lorong crossings
+arena, three slabs on straight lanes, stood where Geylang Road's rows are now; it is redrawn on the new ground under
+the same id.
+
+- **Lorong crossings** (`geylang-lorongs`, 4 v 4). Lorong 9 and Lorong 15 from Sims Avenue to Geylang Road: two lanes
+  of terrace houses under five-foot ways, the back lane between them, and the yard where Lorong Bachok crosses, with a
+  durian lorry, a drinks stall, tables, a rain tree and the substation. One team starts on Sims Avenue by Lorong 15
+  and the other on Geylang Road by Lorong 9. The substation fails. Stations: the yard, the Sims Avenue end of Lorong
+  9, the Geylang Road end of Lorong 15.
+- **Serai market** (`geylang-serai`, 4 v 4). The market hall with its stall blocks, two stairs and the food floor
+  overhead, and the bazaar on its north side as far as Wisma Geylang Serai's verandah: a line of stalls down each
+  edge, two across the walk, two carts and the dining tent. One team starts on the Paya Lebar Road side and the other
+  at the east end. The dining tent comes down. Stations: the bazaar walk, then the two ends of the hall.
+- **Malay village** (`geylang-village`, 4 v 4). The six houses on stilts, walked under between their posts, with
+  their front steps, the palms, the well, a woodshed and a kitchen lean-to, the fence and its gaps, and Joo Chiat
+  Road down the east side. One team starts under Joo Chiat Complex's canopy and the other at the south fence. An old
+  tree by Joo Chiat Road comes down. Stations: the middle yard between the woodshed and the lean-to, the north yard,
+  the south yard.
+- **Geylang Road** (`geylang-road`, 8 v 8). Geylang Road from Lorong 14 to Lorong 24A, with the mosque's forecourt,
+  the kopitiam and the temple's forecourt. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+What was added to the district for them stands in the open world too: the yard on Lorong Bachok and what is in it,
+the two carts and the dining tent on the bazaar, the woodshed and the lean-to in the village, the two drinks stalls
+and the fridges in the kopitiam, the awning on the pavement in front of it and the rain tree by the temple's wall.
+
+### What the bots' matches showed
+
+Bots' Hardpoint matches from slightly shifted starts, as drawn and with the two teams' starts swapped (six each on
+the small arenas, four each on the large one):
+
+| Arena | As drawn | Starts swapped |
+|---|---|---|
+| Lorong crossings | Bravo 6, Alpha 0 | Bravo 6, Alpha 0 |
+| Serai market | 3 each | Bravo 5, Alpha 1 |
+| Malay village | Bravo 6, Alpha 0 | Bravo 6, Alpha 0 |
+| Geylang Road | Bravo 4, Alpha 0 | 2 each |
+
+Bots' Bravo team wins every match on the lorongs and in the village whichever end it starts from, as on several of
+Kampong Glam's, Little India's and Yishun's: the simulation gives the two teams different weapons from a fixed seed
+(docs/KAMPONG-GLAM.md, "What the bots' matches showed"), so those numbers say that neither end is the winning end and
+nothing about whether the ends are fair for people. On the market the team that starts on the Paya Lebar Road side
+won eight of the twelve, and on Geylang Road the team that starts at the east end won six of the eight.
+
+That last lean is the order of the rings, not the ground. On Geylang Road each team has a ring at its own end and
+the kopitiam is between them. With the rings in the order kopitiam, mosque, temple, the team at the mosque's end won
+fourteen matches of sixteen, and took the kopitiam's ring nearly every time; with the order kopitiam, temple, mosque
+it went the other way, less strongly. The order shipped is the second. The market has the same shape, a ring in
+the middle and one at each team's end, and leans the same way for the same reason.
+
+A ring was held for a third to a half of its two minutes on most. The weakest is the bazaar walk, about a third.
+The village's middle yard was held under a sixth of its time until the woodshed and the lean-to went in, and about a
+third after. Bots-only Team Deathmatch, first two minutes: seven to nine kills on the lorongs, twelve or thirteen on
+the market, fourteen to sixteen in the village, twelve to fourteen on the large one, with the first kill between
+sixteen and forty-six seconds in.
+
+What the matches changed:
+
+- **The lorongs arena had its rings on the two lorongs' crossings with Lorong Bachok and on Geylang Road at first.**
+  A crossing in a row of houses is a slot, not a room, and there was no third place with room for a ring. The yard
+  came from that: the rows either side of Lorong Bachok were cut back, and the other two rings went to the lane
+  mouths at opposite corners.
+- **Bots stood behind the temple's stone lions.** The lions stood on the pavement a step in front of the forecourt's
+  low wall, and four bots of the team from the east spent a minute in the gap. They stand against the wall now, and
+  the monastery's against its wall.
+- **The kopitiam's tables stood a step inside its open sides**, and bots coming in from either road slid along them
+  into the stalls. The tables stand hard against the drinks stalls and the back stalls now, with the sides clear.
+- **The market's dining tables were down the middle aisle**, where two of them stood in a ring's approach. They are
+  beside the stairs now.
+- **The east team on Geylang Road started fifteen metres closer than first drawn.** It made no difference: the lean
+  was the order of the rings.
+
+### Not checked
+
+Nobody has played any of them by hand. The automated checks pass for all four: every ring is clear, every start is
+clear and can reach every ring, each event resolves against the scene, and bots play whole matches on each. The yard,
+the kopitiam, the village and the bazaar were rendered from above and at eye level; none was rendered with its
+stations in place. The stairs and the food floor of the market were not looked at as places to hold.
+
+## What the build taught
+
+- **A five-foot way stands in front of the row's wall, on the pavement.** A row laid with its wall at the back of a
+  two-metre pavement puts its piers in the carriageway; two such rows leave a lorong two and a half metres wide.
+  The rows here are set back so that the piers stand at the kerb.
+- **Lay every row before growing any rear block.** Growing a row's rear block as soon as the row is laid takes the
+  ground the next lorong's row needs, and the comb comes out with one side to each lane.
+- **A water sheet out past the district's edge and the boundary's `coast` option do not go together here.** The coast
+  adds its own open water for a kilometre, the two share a bed, and the bed's triangle count went over the limit in
+  `water-beds.test.ts`. The river is the district's own sheet out to the edge and the boundary keeps its wall.
+- **A sheet of water cut as a fan from one corner costs triangles.** The bed is cut finer wherever a face is long. The
+  river is laid in even strips.
+- **The scene-children guard counts paints and species.** Every paint used on a box is a batch and every tree species
+  is several. Sharing paints between landmarks and keeping to five species took the district from 283 to 257.
+- **A thing a step away from a wall is a trap for bots**, on a pavement as much as in a five-foot way: the lions, and
+  the tables inside the kopitiam's open sides.
+- **A ring at each team's end and one between them leans to the team whose own ring comes up second.** Either all
+  three rings are the same distance from both teams, or the lean is there whichever way the ground is drawn.
+

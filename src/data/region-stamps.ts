@@ -162,7 +162,7 @@ export const GEYLANG_STAMPS = [
   { name: 'Wisma Geylang Serai', x: 200, z: -56.5 },
   { name: 'Hari Raya bazaar', x: 200, z: -43 },
   { name: 'Joo Chiat Complex', x: 175, z: 44.5 },
-  { name: 'Malay village', x: 175.5, z: 146.5 },
+  { name: 'Malay village', x: 176, z: 146 },
   { name: 'Aljunied station', x: -36, z: -174 },
   { name: 'Monastery gate', x: 37, z: -120 },
   { name: 'Paya Lebar Quarter', x: 176, z: -150 },

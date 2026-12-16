@@ -89,7 +89,11 @@ the arena's own layout gives them something to change, not existing scenery.
 | Kampong Glam | A tree behind the mosque falls west along the court (the large arena) | `give-way` | `stageTree` | (42, 54), 12 m |
 | Changi | Arrival garden canopy comes down | `give-way` | `stageCanopy` | (-215, -2) |
 | Tampines | Shutters close the west ground concourse | `lockdown` | `stageShutters` | x 6 to 24.5 at z -35 |
-| Geylang | Substation fails, lights out | `substation` | `stageSubstation` | (-77, -49.4) |
+| Geylang | Substation fails, lights out (Lorong crossings) | `substation` | `stageSubstation` | (-77, -49.4) |
+| Geylang | The bazaar's dining tent comes down (Serai market) | `give-way` | `stageCanopy` | (202, -35.5), 10 × 8 m |
+| Geylang | The awning on the pavement in front of the kopitiam comes down (the large arena) | `give-way` | `stageCanopy` | (0, 18.8), 12 × 2.6 m |
+| Geylang | An old tree by Joo Chiat Road falls west across the village (Malay village) | `give-way` | `stageTree` | (196, 146), 12 m |
+| Geylang | A rain tree by the temple's wall falls north across Geylang Road (the large arena) | `give-way` | `stageTree` | (30, 19.5), 12 m |
 | Little India | Substation in the arcade's passage fails, lights out (Campbell Lane and the arcade, and the large arena) | `substation` | `stageSubstation` | (-25, 85.3) |
 | Yishun | Substation fails, lights out | `substation` | `stageSubstation` | (0, 24) |
 

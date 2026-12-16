@@ -154,6 +154,21 @@
     "region": "geylang",
     "hardpoint": true
   },
+  "geylang-serai": {
+    "name": "Geylang \u00b7 Serai market",
+    "region": "geylang",
+    "hardpoint": true
+  },
+  "geylang-village": {
+    "name": "Geylang \u00b7 Malay village",
+    "region": "geylang",
+    "hardpoint": true
+  },
+  "geylang-road": {
+    "name": "Geylang \u00b7 Geylang Road",
+    "region": "geylang",
+    "hardpoint": true
+  },
   "timah-corridor": {
     "name": "Bukit Timah \u00b7 Rail approach",
     "region": "bukit-timah",

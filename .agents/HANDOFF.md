@@ -20799,3 +20799,76 @@ its aisle; Bali Lane's corner; North Bridge Road; Bugis Junction's street, Parkv
 from the road. Not played, not seen at night, frame cost not measured. Threads on the board:
 `kampong-glam-quarter-1-sketch`, `kampong-glam-quarter-2-ground`, `kampong-glam-quarter-3-built`,
 `kampong-glam-arenas-1`.
+
+## 2026-12-16: Geylang rebuilt from the `lorongs` plan, with four arenas
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); the old arena's ground could be overwritten. Plan `lorongs` (`src/plans/geylang-lorongs.ts`) was drawn
+at the sketch and the ground plan, both threads were posted, and the build followed the same day. The ground is copied
+into `src/game/geylang-layout.ts` (streets, areas, the river's bank and water sheets, the rows as `GEYLANG_ROWS`, the
+landmarks' rectangles, `GEYLANG_MAP_ROADS`) and `geylang-scene.ts` builds from it. `docs/GEYLANG.md` has the stages,
+the departures and the arenas.
+North is up. Geylang Road bows across the middle from a bridge on the Kallang River (the district's west edge) to
+Geylang Serai; Sims Avenue and Guillemard Road fan out from the bridge north and south of it; ten lorongs run off
+Geylang Road, odd numbers north and even numbers south, with Lorong Bachok, Talma Road and Westerhout Road crossing
+them. Kept exactly where they stood: the mosque and the temple, each now in a walled court on Geylang Road, with
+Aljunied Road between them. The reviewed features (clay roofs behind a parapet, window air-conditioners and awnings)
+are on every lorong's terrace. Moved: the market with its upper floor (to the east end, turned to lie along the road;
+its vertical place keeps the id `serai-market`), the kopitiam (to the Aljunied corner), the two blocks of flats
+(north of Sims Avenue). New: the river and its walk, the bus terminal, the railway viaduct and Aljunied station, a
+monastery, Paya Lebar Quarter's tower, Wisma Geylang Serai, the bazaar, Joo Chiat Complex, a Malay village of houses
+on stilts, Joo Chiat Road, the Old Airport Road food centre and the badminton hall. Gone: the ring road, the canal,
+the car-park deck. Moved with the ground: the spawn, the stamps (twenty-three now), the sectors (twenty-seven), the
+encounter spawns, the practice range (on the field by the monastery, shooting north), the street-prop strips, all
+four checkpoints (the bridge for Kampong Glam, the east ends of Geylang Road and Sims Avenue for Changi and Tampines,
+the south end of Joo Chiat Road for Katong), the map decor, Geylang's row of `cast-map-index.json` and the location
+card's description.
+Arenas, in `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `geylang-lorongs` kept its
+id and is redrawn (Lorong 9, Lorong 15 and a yard on Lorong Bachok), `geylang-serai` (4 v 4: the market hall and the
+bazaar), `geylang-village` (4 v 4: the houses on stilts) and `geylang-road` (8 v 8, `size: 'large'`: Geylang Road with
+the mosque's forecourt, the kopitiam and the temple's forecourt). None has match-only cover. Events: the substation
+(now in the yard) for the lorongs, `bazaar-tent`, `village-tree`, and for the large one `kopitiam-awning` at 40% then
+`road-tree` at 60%.
+Worth knowing before touching it again:
+- The rows were laid by a scratch script, as Little India's and Kampong Glam's were, main roads first, and the result
+  is frozen as literals in the layout and the plan. Two things the script got wrong at first: a five-foot way stands
+  in front of the row's wall, so a row laid at the back of a two-metre pavement has its piers in the carriageway (the
+  frontage is now the wider of the pavement and 4.3 m from the kerb); and growing a row's rear block as soon as the row
+  is laid takes the ground the next lorong's row needs (all rows are laid first, then the rear blocks). The yard on
+  Lorong Bachok was cut by hand afterwards and is in the layout only.
+- The river is the district's own water out to x = -262, in two sheets with Geylang Road's bridge between them, laid
+  in even strips; the land is one sheet with the two cut out. The boundary's `coast` option was tried for the west
+  side and dropped: it adds a kilometre of open water that shares the river's bed, and `water-beds.test.ts` failed on
+  the bed's triangle count (45,000 against 40,000). The far bank is the boundary's own wall.
+- The district stood at 283 scene children with stage 2's furniture (the guard is under 292). Each paint used on a box
+  is a batch and each tree species several, so the monastery, the tower, the complex and the buses share the
+  district's paints and the planting keeps to rain tree, tembusu, yellow rain tree, heliconia, royal palm and coconut.
+  It is at 264 now.
+- A lawn inside a plaza area is hidden: paving is laid above planting. The courts' plazas are cut back where a lawn
+  lies beside them.
+- Street props stand in the arena worlds too: two market dining tables in the middle aisle failed a ring's approach
+  check (`expanded-arenas.test.ts`), and the strips are beside the stairs now.
+- A rain tree's crown over the helipad fails the range's takeoff check (`fps-districts.test.ts`); the field has no
+  tree in its south-east corner for that.
+- The stone lions stood a step in front of the temple's low wall and four bots of one team spent a minute behind
+  them. Anything on a pavement or a floor stands hard against the wall or well clear of it.
+- Bots' Bravo team wins every Hardpoint match on the lorongs and in the village from either end (the factions'
+  weapons, as Kampong Glam found). On the market and on Geylang Road, where each team has a ring at its own end and
+  one lies between, the team whose own ring comes up second in the order wins more: on Geylang Road the team at the
+  mosque's end won fourteen of sixteen with the order kopitiam, mosque, temple, and the lean reversed, weaker, with
+  kopitiam, temple, mosque, which is what ships. Numbers are in `docs/GEYLANG.md`. The harness now also prints which
+  team held each ring; it is a scratch file and is not committed.
+- Two starts of one team less than two metres apart leave the second bot dead at the first tick: the spawn code
+  will not place it, and `team-deathmatch.test.ts` fails on "every actor alive". The harness does not catch it.
+- `server/cast-map-brief.test.ts` wants a district's brief under 3,000 characters. Twenty-nine sectors came to 3,023;
+  Lorong 22's and the green's were dropped.
+- Stage 2's commit (344929d9) was pushed together with stage 3's: its own full run failed one test, the range's
+  helicopter takeoff, which stage 3's commit fixes.
+- The sketch and ground plan threads ran to about a hundred words each, over the eighty the writing rule asks for.
+The district is at 264 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; Geylang Road from three places and a five-foot way; Lorong 9 and Lorong 24A; the bridge and the river walk;
+the bazaar with and without its stalls; the durian stalls; the village; the kopitiam from the road and inside; the
+yard on Lorong Bachok; the riverside park. Not played, not seen at night, frame cost not measured.
+Threads on the board: `geylang-lorongs-1-sketch`, `geylang-lorongs-2-ground`, `geylang-lorongs-3-built`,
+`geylang-arenas-1`.

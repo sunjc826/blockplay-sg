@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GEYLANG_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
-import { stageSubstation } from './stage-props';
+import { stageCanopy, stageSubstation, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
 import { geylangBankX, geylangStreet, geylangWaterRows, GEYLANG_AREAS, GEYLANG_BADMINTON, GEYLANG_BRIDGE, GEYLANG_COMPLEX, GEYLANG_FLATS, GEYLANG_FOOD_CENTRE, GEYLANG_KOPITIAM, GEYLANG_LAND, GEYLANG_MARKET, GEYLANG_MONASTERY, GEYLANG_MOSQUE, GEYLANG_RIVER_BANK, GEYLANG_ROWS, GEYLANG_STATION, GEYLANG_STREETS, GEYLANG_TEMPLE, GEYLANG_TERMINAL, GEYLANG_TOWER, GEYLANG_VIADUCT, GEYLANG_VILLAGE_HOUSES, GEYLANG_WATERS, GEYLANG_WISMA, type GeylangRow } from './geylang-layout';
@@ -604,8 +604,20 @@ export function buildGeylangScene() {
     box(-95.6, 1.5, -37.4, 2.4, 3, 4.6, canvas[3], scene, true); box(-95.6, 1.2, -34, 2.2, 2.4, 1.8, white, scene, true); solid(-95.6, -36.6, 2.5, 7); for (const [dx, dz] of [[-.5, -1], [.4, 0], [-.3, 1], [.5, -1.6]] as const) blob(-95.6 + dx, 3.2, -38 + dz, .34, .3, .34, durian);
     stall(-80, -34.6, 0, 6, canvas[1]); table(-80, -40.6, 1); table(-93.4, -51.4, 0); shade('rain-tree', -86.5, -53.6, 11);
 
+    // Levolution (docs/LEVOLUTION.md): a steel awning on the pavement in front of the kopitiam comes down, and a rain
+    // tree by the temple's wall falls across Geylang Road.
+    stageCanopy(kit, 'kopitiam-awning', 0, 18.8, 12, 2.6);
+    stageTree(kit, 'road-tree', 30, 19.5, Math.PI, 12);
+
     // The kopitiam: four marble tables under the roof, towards the stalls. The street's own tables are along the front.
-    for (const [x, z, n] of [[-4.5, 36.5, 0], [4.5, 36.5, 1], [-4.5, 40.3, 1], [4.5, 40.3, 0]] as const) table(x, z, n);
+    for (const [x, z, n] of [[-8.5, 26.7, 0], [8.5, 26.7, 1], [-6, 41.5, 1], [6, 41.5, 0]] as const) table(x, z, n);
+    // Two drinks stalls stand inside the front, one each side of the way in, and a tall fridge at each end of the
+    // back stalls, so the middle of the floor is a room and not a view from the road. The tables stand hard against
+    // the stalls: a table a step away from a wall is a corner a bot cannot slide out of.
+    for (const side of [-1, 1]) {
+      box(side * 7.5, 1.35, 24.4, 6, 2.7, 2.2, facade[side > 0 ? 1 : 3], scene, true); solid(side * 7.5, 24.4, 6, 2.2); box(side * 7.5, 2.95, 25.7, 6.2, .5, .3, side > 0 ? teal : lacquer); box(side * 7.5, 1.9, 25.55, 4, 1.2, .2, dark);
+      box(side * 11.7, 1.2, 40.2, 1.5, 2.4, 5, white, scene, true); solid(side * 11.7, 40.2, 1.5, 5.2); box(side * 10.9, 1.3, 40.2, .12, 2, 4.4, glass);
+    }
 
     // Durian stalls along Sims Avenue, in front of the monastery and the field: a counter of fruit under an awning,
     // a heap of durians on a low table in front, crates beside, and a string of lamps from stall to stall.
@@ -623,6 +635,10 @@ export function buildGeylangScene() {
     [165, 175, 185, 219, 229, 239].forEach((x, i) => stall(x, -34.8, Math.PI, i + 5, i % 2 ? orange : canvas[3]));
     stall(182, -45.6, Math.PI / 2, 11, canvas[1]); stall(224, -42.4, -Math.PI / 2, 14, canvas[2]);
     for (let x = 158; x <= 242; x += 14) lamps(x, -51, x, -37, 5.6);
+    // Levolution (docs/LEVOLUTION.md): the dining tent over the long tables comes down.
+    stageCanopy(kit, 'bazaar-tent', 202, -35.5, 10, 8);
+    // Two carts stand off the walk's middle line between the stalls that cross it, so its length is not one view.
+    for (const [x, z, n] of [[195, -40, 1], [213, -47, 3]] as const) { box(x, 1.1, z, 2.2, 2.2, 1.4, canvas[n], scene, true); solid(x, z, 2.2, 1.4); box(x, 2.5, z, 3, .16, 2.2, canvas[(n + 1) % 5]); }
     for (const dx of [-3, 3]) { box(202 + dx, .8, -35.5, 1.1, .12, 6, wood); low(202 + dx, -35.5, 1.1, 6, .9); for (const side of [-1, 1]) box(202 + dx + side, .45, -35.5, .4, .1, 6, wood); }
     {
       const arch = frame(149, -44, Math.PI / 2);
@@ -637,15 +653,21 @@ export function buildGeylangScene() {
 
     // The Malay village: coconut palms, clumps of ginger by the steps, a low fence on the road sides with gaps, a
     // gate on the complex's side, a well and a hen house.
-    for (const [x, z] of [[153, 116], [177, 121], [199, 118], [154, 144], [178, 147], [200, 149], [155, 172], [180, 175], [200, 177], [176, 199], [198, 201]] as const) { kit.palm('coconut', x, z, 9 + (x % 3)); solid(x, z, .8, .8); }
+    for (const [x, z] of [[153, 116], [199, 118], [154, 144], [182, 146], [200, 149], [155, 172], [172, 170], [200, 177], [176, 199], [198, 201]] as const) { kit.palm('coconut', x, z, 9 + (x % 3)); solid(x, z, .8, .8); }
     GEYLANG_VILLAGE_HOUSES.forEach(([hx, hz]) => kit.plant('heliconia', hx + 2.6, hz - 1.6, 2.2));
     for (const [z0, z1] of [[114, 140], [146, 170], [176, 202]] as const) { box(151, .55, (z0 + z1) / 2, .25, 1.1, z1 - z0, timber); low(151, (z0 + z1) / 2, .25, z1 - z0, 1.1); }
     for (const [x0, x1] of [[152, 172], [180, 201]] as const) { box((x0 + x1) / 2, .55, 203.4, x1 - x0, 1.1, .25, timber); low((x0 + x1) / 2, 203.4, x1 - x0, .25, 1.1); }
     for (const x of [172.6, 179.4]) { box(x, 2.2, 111.6, .6, 4.4, .6, timber, scene, true); solid(x, 111.6, .6, .6); }
     box(176, 4.7, 111.6, 9.4, .5, .9, attap, scene, true);
     { const name = sign('KAMPUNG MELAYU', 176, 3.9, 111.2, 6, .8, '#5a3a22', '#f6e7b8'); if (name) name.rotation.y = Math.PI; }
-    cylinder(176, .5, 167, 1.2, 1, stone); solid(176, 167, 2.4, 2.4); box(176, 2.3, 167, 3, .2, 3, attap); for (const dx of [-1.3, 1.3]) box(176 + dx, 1.2, 167, .16, 2.4, .16, timber);
-    box(171, .7, 141, 2.2, 1.4, 1.4, timber); low(171, 141, 2.2, 1.4, 1.4);
+    cylinder(193, .5, 172, 1.2, 1, stone); solid(193, 172, 2.4, 2.4); box(193, 2.3, 172, 3, .2, 3, attap); for (const dx of [-1.3, 1.3]) box(193 + dx, 1.2, 172, .16, 2.4, .16, timber);
+    box(154.6, .7, 160, 1.4, 1.4, 2.2, timber); low(154.6, 160, 1.4, 2.2, 1.4);
+    // A woodshed on the north side of the middle yard and a kitchen lean-to on its south, each as tall as a door, so
+    // the yard between them is a room and not seen from the yards either side.
+    box(177, 1.4, 141.4, 7, 2.8, 2.4, timber, scene, true); solid(177, 141.4, 7, 2.4); box(177, 2.95, 141.4, 7.8, .2, 3.2, attap); for (const dx of [-2, 0, 2]) box(177 + dx, .5, 142.8, 1.2, 1, .5, wood);
+    box(177.5, 1.5, 159.6, 8, 3, 2.6, pastel[2], scene, true); solid(177.5, 159.6, 8, 2.6); box(177.5, 3.15, 159.6, 8.8, .2, 3.4, attap); box(177.5, 1.8, 158.25, 1.4, 1.2, .14, shutter[1]);
+    // Levolution (docs/LEVOLUTION.md): an old tree by Joo Chiat Road comes down across the village's middle yard.
+    stageTree(kit, 'village-tree', 196, 146, -Math.PI / 2, 12);
     for (const [x, z] of [[158, 109.2], [170, 109.6], [184, 109.2], [196, 109.6]] as const) shade('rain-tree', x, z, 10);
 
     // The river: benches on the bank, a verge of grass and trees on the landward side of the walk, and food stalls
@@ -673,9 +695,9 @@ export function buildGeylangScene() {
     for (let x = -95.5; x <= -54; x += 3.5) for (const z of [-171.5, -147.5]) box(x, .03, z, .12, .02, 4.6, white);
 
     // The monastery's court: two old trees, two stone lions at the gate.
-    { const m = GEYLANG_MONASTERY; for (const x of [m.minX + 6, m.maxX - 6]) shade('tembusu', x, m.maxZ - 7, 12); for (const dx of [-7.4, 7.4]) { box((m.minX + m.maxX) / 2 + dx, .9, m.maxZ + 2, 1.2, 1.8, 1.6, stone); low((m.minX + m.maxX) / 2 + dx, m.maxZ + 2, 1.2, 1.6, 1.8); } }
+    { const m = GEYLANG_MONASTERY; for (const x of [m.minX + 6, m.maxX - 6]) shade('tembusu', x, m.maxZ - 7, 12); for (const dx of [-7.4, 7.4]) { box((m.minX + m.maxX) / 2 + dx, .9, m.maxZ + 1, 1.2, 1.8, 1.6, stone); low((m.minX + m.maxX) / 2 + dx, m.maxZ + 1, 1.2, 1.6, 1.8); } }
     // The field: rain trees down its two long sides. The middle is the practice range.
-    for (const z of [-176, -152, -128]) for (const x of [74.6, 119.4]) shade('rain-tree', x, z, 12);
+    for (const z of [-176, -152, -128]) for (const x of [74.6, 119.4]) if (x < 100 || z < -140) shade('rain-tree', x, z, 12);
 
     // The mosque: palms at the forecourt's corners, shoe racks either side of the door, a strip of grass with a bench.
     { const { x, z } = GEYLANG_MOSQUE;
@@ -683,8 +705,8 @@ export function buildGeylangScene() {
       for (const side of [-1, 1]) { box(x + side * 7, .65, z - 28.9, 5, 1.3, .9, wood); low(x + side * 7, z - 28.9, 5, .9, 1.5); for (let n = 0; n < 4; n++) box(x + side * 7 - 1.8 + n * 1.2, 1.45, z - 29.2, .7, .22, .3, canvas[(n + 1) % 5]); }
       bench(x - 22.6, z - 2, 1.2, 6);
     }
-    // The temple: two stone lions at its gate, and an old tree in the back corner of the court.
-    { const { x, z } = GEYLANG_TEMPLE; for (const dx of [-9.4, 9.4]) { box(x + dx, .9, z - 39.6, 1.2, 1.8, 1.6, stone); low(x + dx, z - 39.6, 1.2, 1.6, 1.8); } shade('tembusu', x + 19.5, z + 31, 12); }
+    // The temple: two stone lions at its gate, hard against the low wall so that nobody is caught behind one, and an old tree in the back corner of the court.
+    { const { x, z } = GEYLANG_TEMPLE; for (const dx of [-8.4, 8.4]) { box(x + dx, .9, z - 38.3, 1.2, 1.8, 1.6, stone); low(x + dx, z - 38.3, 1.2, 1.6, 1.8); } shade('tembusu', x + 19.5, z + 31, 12); }
 
     // The food centre: two lines of tables between the stalls.
     for (const x of [-121, -112, -103, -93, -84, -75]) for (const z of [172.5, 181.5]) table(x, z, Math.abs(x) % 2);

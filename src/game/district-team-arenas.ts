@@ -363,6 +363,52 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-86.5,"z":-44,"y":0,"id":"bachok-yard","name":"Lorong Bachok yard","radius":4},{"x":-106,"z":-87,"y":0,"id":"lorong-9","name":"Lorong 9","radius":4},{"x":-65,"z":-2,"y":0,"id":"lorong-15","name":"Lorong 15","radius":4}],
   },
   {
+    // Geylang Serai: the market hall with its stall blocks, its two stairs and the food floor overhead, and the
+    // bazaar ground on its north side with a line of stalls down each edge, two across the walk and two carts, as far
+    // as Wisma Geylang Serai's verandah. One team starts on the Paya Lebar Road side and the other at the east end.
+    // Its cover is the place itself (geylang-scene.ts): there are no match-only slabs.
+    id:"geylang-serai",
+    region:"geylang",
+    name:"Geylang · Serai market",
+    description:"The market hall and the bazaar beside it. Weave between the stalls, cut through the hall or take its stairs to the food floor.",
+    bounds:{"minX":148,"maxX":248,"minZ":-63,"maxZ":20},
+    spawns:{"alpha":[{"x":152,"z":-52},{"x":152,"z":-36},{"x":153,"z":-24},{"x":157,"z":-14},{"x":157,"z":4},{"x":157,"z":14}],"bravo":[{"x":245,"z":-52},{"x":245,"z":-36},{"x":244,"z":-24},{"x":242,"z":-14},{"x":242,"z":4},{"x":242,"z":14}]},
+    patrols:[{"x":204,"z":-44},{"x":172,"z":-5},{"x":228,"z":-5},{"x":165,"z":-44},{"x":236,"z":-44},{"x":160,"z":-26},{"x":240,"z":-26},{"x":214,"z":-41},{"x":172,"z":-49}],
+    cover:[],
+    sites:[{"x":204,"z":-44,"y":0,"id":"bazaar","name":"Bazaar walk","radius":4},{"x":172,"z":-5,"y":0,"id":"market-west","name":"Market, west end","radius":4},{"x":228,"z":-5,"y":0,"id":"market-east","name":"Market, east end","radius":4}],
+  },
+  {
+    // The Malay village: six timber houses on stilts that are walked under between their posts, their front steps,
+    // coconut palms, a well, the fence and its gaps, the gate on the complex's side, and Joo Chiat Road with its
+    // five-foot way down the east. One team starts under Joo Chiat Complex's canopy and the other at the south fence.
+    // Its cover is the place itself (geylang-scene.ts): there are no match-only slabs.
+    id:"geylang-village",
+    region:"geylang",
+    name:"Geylang · Malay village",
+    description:"Houses on stilts under coconut palms. Fight through the yards between them, under their floors, or round by Joo Chiat Road.",
+    bounds:{"minX":148,"maxX":219,"minZ":104,"maxZ":207},
+    spawns:{"alpha":[{"x":152.5,"z":105.4},{"x":161,"z":105.4},{"x":167,"z":105.4},{"x":180,"z":105.4},{"x":191,"z":105.4},{"x":200,"z":105.4}],"bravo":[{"x":156,"z":200.3},{"x":164,"z":200.3},{"x":170,"z":200.3},{"x":184,"z":200.3},{"x":192,"z":200.3},{"x":201,"z":200.3}]},
+    patrols:[{"x":176,"z":126},{"x":177,"z":152},{"x":181,"z":178},{"x":176,"z":113},{"x":204,"z":135},{"x":204,"z":165},{"x":160,"z":142},{"x":178,"z":165},{"x":178,"z":138}],
+    cover:[],
+    sites:[{"x":177,"z":152,"y":0,"id":"middle-yard","name":"Middle yard","radius":4},{"x":176,"z":126,"y":0,"id":"north-yard","name":"North yard","radius":4},{"x":181,"z":178,"y":0,"id":"south-yard","name":"South yard","radius":4}],
+  },
+  {
+    // The large Geylang arena (docs/LARGE-MATCHES.md): Geylang Road from Lorong 14 to Lorong 24A, with the mosque's
+    // forecourt, the kopitiam on the Aljunied Road corner and the temple's forecourt down its south side and the
+    // shophouses' five-foot ways down both. The teams start at the two ends of the road. The patrol points keep to
+    // the road and the forecourts, clear of the courts' side strips.
+    id:"geylang-road",
+    region:"geylang",
+    name:"Geylang · Geylang Road",
+    size:"large",
+    description:"Eight a side down Geylang Road: the mosque's forecourt, the kopitiam corner and the temple's forecourt, with five-foot ways down both sides and the courts behind.",
+    bounds:{"minX":-100,"maxX":97,"minZ":-24,"maxZ":102},
+    spawns:{"alpha":[{"x":-95,"z":0},{"x":-96,"z":4.5},{"x":-96,"z":8},{"x":-96,"z":12},{"x":-97,"z":16},{"x":-97,"z":20},{"x":-92,"z":26},{"x":-92,"z":34}],"bravo":[{"x":88,"z":0},{"x":88,"z":3.5},{"x":88,"z":7},{"x":88,"z":10.5},{"x":88,"z":14},{"x":86,"z":16.5},{"x":84,"z":0},{"x":84,"z":14}]},
+    patrols:[{"x":-56,"z":26},{"x":0,"z":36},{"x":55.5,"z":28.5},{"x":-80,"z":9},{"x":-30,"z":8},{"x":40,"z":7},{"x":78,"z":6},{"x":-70,"z":26},{"x":-42,"z":26},{"x":46,"z":26},{"x":64,"z":25},{"x":-22,"z":44}],
+    cover:[],
+    sites:[{"x":0,"z":36,"y":0,"id":"kopitiam","name":"Kopitiam corner","radius":4},{"x":55.5,"z":28.5,"y":0,"id":"temple","name":"Temple forecourt","radius":4},{"x":-56,"z":26,"y":0,"id":"masjid","name":"Masjid forecourt","radius":4}],
+  },
+  {
     id:"timah-corridor",
     region:"bukit-timah",
     name:"Bukit Timah · Rail approach",

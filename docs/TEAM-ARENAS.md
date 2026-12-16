@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Yishun and Little India. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun and Little India. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -41,7 +41,10 @@ No new reference imagery or audio was generated for this expansion.
 | Punggol / Precinct green | Hold the precinct lawn or rotate through its planted edges and short cover lanes. | Precinct lawn → North path → South path |
 | HarbourFront / Gateway court | The gateway lawn has staggered cover, two side routes and a quick central crossing. | Gateway crossing → North approach → South court |
 | Sentosa / Palm court | Push between the palms or flank along the resort edge, with cover breaking the open lawn. | Palm court → West walk → Beach approach |
-| Geylang / Lorong crossings | Redrawn for the lorongs plan: Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road, the back lane between their terraces, and the yard where Lorong Bachok crosses, with a durian lorry, a drinks stall and the substation. | Lorong Bachok yard → Lorong 9 → Lorong 15 |
+| Geylang / Lorong crossings | Redrawn for the lorongs plan: Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road, the back lane between their terraces, and the yard where Lorong Bachok crosses, with a durian lorry, a drinks stall and the substation, which fails. No match-only cover ([GEYLANG.md](GEYLANG.md)). | Lorong Bachok yard → Lorong 9 → Lorong 15 |
+| Geylang / Serai market | The market hall with its stall blocks, stairs and food floor, and the bazaar beside it: two lines of stalls, two across the walk, two carts and a dining tent that comes down. No match-only cover. | Bazaar walk → Market, west end → Market, east end |
+| Geylang / Malay village | Timber houses on stilts under coconut palms: the yards between them, the ground under their floors, a woodshed, a lean-to, a well and Joo Chiat Road down one side. An old tree comes down. No match-only cover. | Middle yard → North yard → South yard |
+| Geylang / Geylang Road | The large arena: eight a side down Geylang Road from Lorong 14 to Lorong 24A, with the mosque's forecourt, the kopitiam corner and the temple's forecourt ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Kopitiam corner → Temple forecourt → Masjid forecourt |
 | Bukit Timah / Rail approach | Follow the rail corridor or cross its side courts, with cover at the approaches. | Rail crossing → North path → Station approach |
 | Orchard / Wisma crossing | From the boulevard into Wisma Atria: the road that floods, the station entrance, the open atrium with its galleries and bookshop, and Orchard Link beside it. No match-only cover. Orchard has three arenas ([ORCHARD.md](ORCHARD.md#arenas)). | Boulevard → Wisma atrium → Orchard Link |
 | Orchard / Emerald Hill | The foot of Emerald Hill: Peranakan Place, a bent lane between terrace porches, the alley behind the east row and the gardens it opens into. An old tree comes down across the hill steps. No match-only cover. | Peranakan Place → Garden gate → Hill gardens |
