@@ -128,7 +128,8 @@ describe('shootable reinforcement transports', () => {
     expect(transport(ctx.a).x).toBe(stopped.x); expect(transport(ctx.a).z).toBe(stopped.z);
     const survivors = ctx.a.snapshot().actors.filter(a => a.bot && !a.transport && a.alive);
     expect(survivors).toHaveLength(8);
-    for (const soldier of survivors) expect(Math.hypot(soldier.x - stopped.x, soldier.z - stopped.z)).toBeLessThan(18);
+    // Bots cover ground at a walk now, so a few seconds on they have spread out: still by the truck, not at the destination.
+    for (const soldier of survivors) expect(Math.hypot(soldier.x - stopped.x, soldier.z - stopped.z)).toBeLessThan(Math.hypot(soldier.x - ctx.event.target.x, soldier.z - ctx.event.target.z));
   });
   it('keeps a lone passenger aboard on critical damage until the driver is killed', () => {
     const ctx = setup('land', 1); addShooter(ctx, transportPoint(transport(ctx.a), .55, 1.75, -10));

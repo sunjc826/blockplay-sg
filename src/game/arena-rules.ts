@@ -67,6 +67,8 @@ import type { PublishedRound } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
 import { BOT_PACE, botPace } from './bot-moves';
+import { BOT_SENSES, advanceBotGlance, botAttentionOn, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
+import { bearingError } from './arena-bot-combat';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
@@ -444,6 +446,8 @@ interface InternalActor {
   cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; crouching?: boolean; crouchNext?: boolean;
   /** Bots: how they are moving their feet in the firefight they are in (bot-moves). */
   footing?: BotFooting;
+  /** Bots: surprise at a shot from someone unseen, footsteps noticed close by, looks to the side while walking, and the way they face while standing. */
+  startledAt?: number; startleUntil?: number; noticed?: { x: number; z: number; until: number; checked: number }; glance?: BotGlance; rest?: number;
   /** Bots: until when the gun is still coming up from a sprint. */
   sprintOut?: number;
   /** Bots: which way the enemy they last had in view was moving, for where to look once it is lost. */
@@ -823,7 +827,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.spotting = undefined; entry.shotFlash = undefined;
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
-    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.crouching = false; entry.footing = undefined; entry.grudge = undefined;
+    entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.crouching = false; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
   };
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
@@ -1468,6 +1472,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       evadeUntil: entry.mission && previous && previous.until > elapsed ? previous.evadeUntil : elapsed + BOT_THREAT.evade, reportedAt: elapsed, direct,
       cover: previous?.id === attacker.actor.id && previous.until > elapsed ? previous.cover : threatCover(entry, source) };
     entry.lastFight = elapsed;
+    // A shot from someone it has no eyes on takes a moment to sink in before it turns (bot-senses).
+    if (direct && !entry.tactics?.engaged && elapsed - (entry.startledAt ?? -Infinity) > BOT_SENSES.startleAgain) { entry.startledAt = elapsed; entry.startleUntil = elapsed + botStartle(tacticRandom); }
     return true;
   }
   function underFire(victim: InternalActor, attacker: InternalActor, source: ArenaPoint) {
@@ -3926,7 +3932,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const enemies = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && hostile(actor, m.actor) && !(entry.temporary && m.temporary?.event === entry.temporary.event && m.actor.faction === actor.faction) &&
       (m.anchor?.y === undefined || m.actor.id === grudge) && (!entry.home || distance(actor, m.actor) < leash));
     const reported = threat ? members.get(threat.id) : undefined;
-    const confirmed: InternalActor | undefined = reported && hostile(actor, reported.actor) && seesThreat(entry, reported, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), dt) ? reported : undefined;
+    // Eyes: sharp ahead, dim to the sides, nothing behind (bot-senses). The one it is fighting is not lost by a turn of the head.
+    const attentionOn = (m: InternalActor) => { const mx = m.actor.x - actor.x, mz = m.actor.z - actor.z; return botAttentionOn(bearingError(actor.yaw, Math.atan2(-mx, -mz)), Math.hypot(mx, mz), entry.target === m.actor.id); };
+    const confirmed: InternalActor | undefined = reported && elapsed >= (entry.startleUntil ?? 0) && attentionOn(reported) > 0 && hostile(actor, reported.actor) && seesThreat(entry, reported, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), dt) ? reported : undefined;
     const focused = focusTarget(entry);
     const candidates = enemies.sort((a, b) => distance(actor, a.actor) * (a.actor.bot ? 1.1 : 1) - distance(actor, b.actor) * (b.actor.bot ? 1.1 : 1));
     for (const priority of [focused, confirmed]) if (priority && !candidates.includes(priority)) candidates.push(priority);
@@ -3936,10 +3944,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const observations: SpottingCandidate[] = candidates.map(m => ({ id: m.actor.id, life: m.actor.deaths,
       position: m.actor, distance: distance(actor, chestOf(m.actor)), referenceRange: sightRangeAgainst(role.sightRange, m.insert),
       speed: m.speed ?? 0, stance: m.actor.vehicle || m.actor.transport ? 'stand' : spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)),
-      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor) }));
+      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor), attention: attentionOn(m) }));
     const identified = spotting.update(observations, elapsed, dt, c => {
       const target = members.get(c.id);
-      return !!target && seesThreat(entry, target, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK);
+      return !!target && attentionOn(target) > 0 && seesThreat(entry, target, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK);
     }, focused?.actor.id, confirmed?.actor.id);
     const enemy: InternalActor | undefined = identified ? members.get(identified) : undefined;
     const aircraft = heavyAircraftTarget(entry, dt) ?? streakTarget(entry);
@@ -4271,10 +4279,23 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // the way it is going, level, and held still when standing. Never the point it
     // is standing on, whose bearing is noise and whose pitch is its own boots.
     const bearing = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(line.y, Math.max(horizontal, .75)) };
+    // Ears: footsteps close by turn its head, whoever it could not see making them.
+    if (!visible && elapsed - (entry.noticed?.checked ?? -Infinity) >= BOT_SENSES.steps.every) {
+      const stepping = enemies.filter(m => botHearsSteps(distance(actor, m.actor), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
+        .sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
+      entry.noticed = stepping ? { x: stepping.actor.x, z: stepping.actor.z, until: elapsed + BOT_SENSES.steps.look, checked: elapsed } : { x: entry.noticed?.x ?? 0, z: entry.noticed?.z ?? 0, until: entry.noticed?.until ?? 0, checked: elapsed };
+    }
+    const noticed = !visible && entry.noticed && entry.noticed.until > elapsed ? entry.noticed : undefined;
+    // Walking, a look to one side now and then; standing, a slow look about. Otherwise it would only ever see ahead.
+    const walking = stride > .25, ahead = walking ? Math.atan2(-dxStep, -dzStep) : (entry.rest ??= actor.yaw);
+    if (walking) entry.rest = undefined;
+    const idle = walking ? sprinting ? 0 : advanceBotGlance(entry.glance ??= createBotGlance(tacticRandom), dt, tacticRandom) : Math.sin(elapsed * BOT_SENSES.watch.rate + actor.id.length + actor.id.charCodeAt(actor.id.length - 1)) * BOT_SENSES.watch.turn;
     const wanted = escaping && !exit ? { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 }
+      : !visible && elapsed < (entry.startleUntil ?? 0) ? { yaw: actor.yaw, pitch: actor.pitch }
+      : noticed ? { yaw: Math.atan2(-(noticed.x - actor.x), -(noticed.z - actor.z)), pitch: 0 }
       : gaze !== undefined && !visible ? { yaw: gaze, pitch: 0 }
       : visible || searching && horizontal >= BOT_TURN.arrive && tactics.tactic !== 'search' ? bearing
-      : { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 };
+      : { yaw: ahead + idle, pitch: 0 };
     Object.assign(actor, botTurn(actor, wanted, dt));
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
@@ -4297,6 +4318,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const spread = (entry.spec ? botShotSpread(base, entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
       const chest = { x: line.x + actor.x, y: line.y + actor.y, z: line.z + actor.z };
       const aim = aircraft ? leadPoint(entry, actor, chest, aircraft.velocity) : leadRay(entry, actor, enemy!, chest);
+      // Not through a vehicle nobody hostile is in: a soldier waiting by its own helicopter used to shoot it out
+      // from under its crew to get at someone on the far side.
+      // (Its own side's: one it is standing against does not count, nor does a wreck or a stranger's car.)
+      if (!aircraft && vehicles.some(v => { const friendly = v.faction === actor.faction || v.occupants.some(id => !!id && !!members.get(id) && !hostile(actor, members.get(id)!.actor));
+        const hull = friendly ? vehicleRayDistance(v, actor, aim) : Infinity; return hull >= 1 && hull < Math.hypot(line.x, line.y, line.z); })) return;
       shoot(actor.id, actor, { x: aim.x + (random() - 0.5) * spread, y: aim.y + (random() - 0.5) * spread, z: aim.z + (random() - 0.5) * spread }, actor.weapon);
       entry.burst--; entry.burstFired++;
       const pause = (Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + random() * 0.15;

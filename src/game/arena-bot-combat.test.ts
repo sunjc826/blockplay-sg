@@ -192,7 +192,8 @@ function accuracyTrial(difficulty: BotDifficulty, range = 100) {
   arena.setPlayerHealthMultiplier('you', 10);
   const seen = new Set<number>(), samples: { time: number; error: number }[] = [];
   let first = 0;
-  for (let t = 0; t < 18; t += .025) {
+  // (Long enough for its look-about to come round to the player first: a bot no longer sees all ways at once.)
+  for (let t = 0; t < 26; t += .025) {
     arena.step(.025);
     const snapshot = arena.snapshot();
     for (const round of snapshot.rounds ?? []) {

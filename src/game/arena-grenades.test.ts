@@ -133,7 +133,11 @@ it('has an assault bot throw its carried frag at a recently covered contact', ()
  let blocked = false;
  const arena = createArena([], 1, 'assault', { ...environment, spawns: [{ x: 0, z: 0 }, { x: 0, z: 10 }] }, undefined, undefined,
    (_from, direction, distance) => blocked && Math.abs(direction.y) < .3 ? Math.min(1, distance) : distance);
- arena.addPlayer('player', 'Contact'); advance(arena, .5);
+ arena.addPlayer('player', 'Contact');
+ // It has to look their way first: a bot does not see behind it. A round past its ear turns it round.
+ { const p = actor(arena, 'player'), b = actor(arena, 'bot-1'), x = b.x + 1.5 - p.x, z = b.z - p.z, l = Math.hypot(x, z); arena.shoot('player', p, { x: x / l, y: 0, z: z / l }, p.weapon); }
+ for (let i = 0; i < 400 && !['fight', 'push', 'fallback'].includes(arena.tacticStatus()[0]?.tactic ?? ''); i++) advance(arena, .05);
+ advance(arena, .5);
  expect(actor(arena, 'bot-1').grenade).toBe('grenade-frag');
  blocked = true; advance(arena, .3);
  expect(arena.snapshot().grenades?.some(g => g.id === 'grenade-frag' && g.caller === 'bot-1')).toBe(true);

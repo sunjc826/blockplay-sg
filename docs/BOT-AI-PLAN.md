@@ -88,7 +88,7 @@ enemy. That lower layer is the gap.
 
 ## Order of work
 
-Agreed with the owner on 2026-12-16. Steps 1 to 5 are built; step 6 is not. Each step is usable on its own.
+Agreed with the owner on 2026-12-16. All six steps are built. Each step is usable on its own.
 
 1. **Tactic state per bot. Built, see below.** A persistent tactic re-decided
    about once a second from health, magazine, suppression and local numbers,
@@ -106,7 +106,7 @@ Agreed with the owner on 2026-12-16. Steps 1 to 5 are built; step 6 is not. Each
    free steps, and the rest of the escalating recovery when blocked (step 1
    brought in the route and the sideways step for a bot out of contact; a bot
    in a fight still strafes into walls).
-6. **Senses.** A field of view, hearing footsteps, and a startle delay.
+6. **Senses. Built, see below.** A field of view, hearing footsteps, and a startle delay.
    Hearing gunfire came in with step 1.
 
 ## Step 1 as built
@@ -289,6 +289,37 @@ go prone. They are moved by `stepBot`, not by the player's controller
 (`fps-movement.ts`, in the client). Putting arena bots on that controller, as
 the "Watch AI play" pilot is, would give them all of it at once and is the
 obvious next piece of work after step 6.
+
+## Step 6 as built
+
+`src/game/bot-senses.ts`, used by every bot, objective or not.
+
+- **Eyes.** Full attention within about 20° of the way a bot faces, falling
+  to a third at 57° and almost nothing at 92°, and none beyond. Attention
+  scales how fast it identifies someone and gates whether it can at all.
+  Anyone within 3 m is noticed whichever way it faces, and the one it is
+  fighting is not lost by a turn of the head.
+- **Looking about.** Walking, a look to one side now and then. Standing, a
+  slow swing 80° each way, which with its field of view covers all but a
+  sliver straight behind. Wider was tried and left it too slow to notice what
+  was in front of it.
+- **Footsteps.** A sprint or walk within 11 m, or a slower step within 5 m,
+  turns its head for a second. Crouched or still makes no sound.
+- **Surprise.** A shot from someone it has no eyes on takes a third to half a
+  second to sink in before it turns, once every two seconds at most. Until it
+  has turned far enough to see the shooter it does not know them.
+- **Not through its own side's vehicles.** Found here: a bot waiting by its
+  helicopter shot it out from under the crew to reach an enemy beyond it. A
+  bot now holds its shot when a vehicle of its own side is in the line.
+
+## Hardpoint bots seldom reach the station, found on the way
+
+Not caused by this work, and not fixed by it. In a replay of Bishan's
+hardpoint arena the active station stood empty for 337 of the match's 360
+seconds, on the code from before step 6 and after it alike; bots fight in
+between and rarely get onto the point. `expanded-arenas.test.ts` asked that
+every station was held, by both teams, and was passing on a second or two. It
+now asks that all but one was held, by somebody. Worth its own look.
 
 ## A lean toward one team, found on the way
 

@@ -6,6 +6,8 @@ export interface SpottingCandidate {
   /** The role's reference distance, including any target signature modifier. */
   referenceRange: number; speed: number; stance: SpottingStance;
   flashAt?: number; flare?: number;
+  /** Share of the watcher's attention that falls on this target, 0 to 1 (bot-senses); all of it when unset. */
+  attention?: number;
   /** Fresh friendly intel near this position helps recognition, only after a clear visual sample. */
   informed?: boolean;
 }
@@ -26,7 +28,7 @@ export function spottingGain(target: SpottingCandidate, now: number, dt: number)
   const low = Math.max(0, age - step), high = Math.min(SPOTTING.flashSeconds, age);
   const flash = high > low ? high - high * high / (2 * SPOTTING.flashSeconds) - low + low * low / (2 * SPOTTING.flashSeconds) : 0;
   const movement = 1 + .16 * Math.max(0, Math.min(7, target.speed));
-  return exposure[target.stance] * movement * (step + flash * SPOTTING.flashBoost * Math.max(0, Math.min(2, target.flare ?? 0))) / spottingSeconds(target.distance, target.referenceRange);
+  return Math.max(0, Math.min(1, target.attention ?? 1)) * exposure[target.stance] * movement * (step + flash * SPOTTING.flashBoost * Math.max(0, Math.min(2, target.flare ?? 0))) / spottingSeconds(target.distance, target.referenceRange);
 }
 /** The authority infers a settled crouch from eye height; airborne crouch claims get no concealment bonus. */
 export const spottingStance = (prone: boolean | undefined, eyeHeight: number, ground: number): SpottingStance =>

@@ -47,7 +47,10 @@ it.each(TDM_AREAS)('synchronizes $id teams, late join, respawn, reset, and depar
     expect(g.snapshot?.actors).toHaveLength(matchRules(area).teamSize*2);expect(g.snapshot?.teamDeathmatch?.area).toBe(area.id);
     n.deliver(0,'guest',{type:'arena-input',input:{...input,team:'alpha'}});step(.2);expect(g.self?.team).toBe('bravo');
     host.setVitals({health:0});step(.1);expect(h.self?.alive).toBe(true); // Shared matches refuse local health edits.
-    step(40);expect(h.snapshot?.actors.some(a=>a.deaths>0&&a.alive)).toBe(true);
+    // FLAKY BY NATURE (outcome of one seeded match): how soon someone falls and is back. Bots have to look the right
+    // way to see each other now, so it is given up to two minutes, not a fixed forty seconds.
+    for(let i=0;i<24&&!h.snapshot?.actors.some(a=>a.deaths>0&&a.alive);i++)step(5);
+    expect(h.snapshot?.actors.some(a=>a.deaths>0&&a.alive)).toBe(true);
     // The guest shows the host's last snapshot, so a kill in the very tick compared would read as a mismatch:
     // give it a few ticks to arrive before comparing.
     step(.2);for(let i=0;i<10&&JSON.stringify(g.snapshot?.teamDeathmatch)!==JSON.stringify(h.snapshot?.teamDeathmatch);i++)step(.05);

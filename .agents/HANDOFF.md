@@ -21035,3 +21035,15 @@ round and checks up to three places near (`flank` and `search` in `src/game/bot-
 - Bot-only team matches lean hard to `bravo`, and did before any of this (3–11, 4–18 in three minutes on the old
   code). Stepping order is not the cause; the cause is not found. `docs/BOT-AI-PLAN.md` has a section on it.
 - `team-deathmatch.test.ts` now asks that somebody scored, not that each team did, for that reason.
+
+## 2026-12-16: Bot AI plan, steps 4 to 6
+
+Roles have a temperament and a style, fighting bots have footwork and three paces, and every bot has a field of view,
+ears for footsteps and a moment of surprise. `docs/BOT-AI-PLAN.md` has a section for each. Worth knowing:
+- Bots walk and sprint at the player's own ratios to their fighting pace (`BOT_PACE`), and do not fire on the run.
+  The owner asked for bots to have what players have. Objective, mission and ordered bots keep their old pace.
+- Bots are still not on the player's movement controller: no acceleration, jump, mantle, vault or prone. Moving them
+  onto it, as the "Watch AI play" pilot is, is the obvious next piece and would replace much of `bot-moves.ts`.
+- A bot does not see behind it. Tests that assumed it notices a player at once now wait for it to look round.
+- Hardpoint bots seldom reach the station (empty 337 of 360 s in Bishan, before and after). Not fixed.
+- Nothing here has been watched in a live match in the browser, only in simulated ones.
