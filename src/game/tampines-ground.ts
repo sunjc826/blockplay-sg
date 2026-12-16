@@ -17,23 +17,9 @@ const hubHeight = (x: number, z: number) => {
   const outsideCourt = Math.max(26 - x, x - 84, -61.5 - z, z + 18.5, 0);
   return pad + .52 * clamp(1 - outsideCourt / 3);
 };
-const bankProfile = (x: number) => {
-  const points = [[122, 0], [126, .8], [132, .8], [137, .12], [207, .12], [213, 1.6], [219, 1.6], [226, 0]];
-  for (let i = 1; i < points.length; i++) if (x <= points[i][0]) {
-    const [a, h] = points[i - 1], [b, k] = points[i]; return h + (k - h) * (x - a) / (b - a);
-  }
-  return 0;
-};
-const shorelineZ = [47.5, 55, 94, 102.5, 108, 116];
 export const TAMPINES_GROUND_PATCHES: GroundPatch[] = [
   patch('hub-connected-arrival', [4, 7, 23, 26, 29, 81, 84, 87, 99, 102], [-87, -84, -64.5, -61.5, -18.5, -15.5, 4, 10], hubHeight,
     (x, z) => x >= 26 && x <= 84 && z >= -61.5 && z <= -18.5 ? 'turf' : 'paving'),
-  patch('quarry-north-approach', [122, 126, 132, 137, 150, 194, 207, 213, 219, 226], [37, 40, 44, 47.5],
-    (x, z) => bankProfile(x) * (z - 37) / 10.5,
-    (_x, z) => z >= 40 && z <= 44 ? 'trail' : 'bank'),
-  ...([[122, 126, 132, 137], [207, 213, 219, 226]]).map((xs, i) => patch(`quarry-${i ? 'east' : 'west'}-bank`, xs, shorelineZ,
-    (x, z) => bankProfile(x) * clamp((116 - z) / 13.5),
-    (x, z) => z <= 108 && (i ? x >= 213 && x <= 219 : x >= 126 && x <= 132) ? 'trail' : 'bank')),
 ];
 
 /** Interpolate the same diagonal split used by the rendered mesh. */
@@ -69,7 +55,7 @@ export function addTampinesGround(kit: SceneKit) {
       disposers.push(accelerateMeshRaycast(mesh));
     }
   }
-  kit.scene.userData.groundDesign = { type: 'flat-town-with-local-transitions', quarry: 'connected-vegetated-banks', surveyed: false,
+  kit.scene.userData.groundDesign = { type: 'flat-town-with-local-transitions', quarry: 'rounded-lake-on-level-sand', surveyed: false,
     sources: ['docs/TOA-PAYOH-TAMPINES-GROUND-DESIGN.md'] };
   return () => disposers.forEach(dispose => dispose());
 }

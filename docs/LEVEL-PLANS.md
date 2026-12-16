@@ -322,6 +322,19 @@ approved the build in advance on 2026-12-16, so both threads were posted and the
 `geylang-lorongs-1-sketch`, `geylang-lorongs-2-ground`, `geylang-lorongs-3-built` and `geylang-arenas-1`. Open
 `/debug?review=geylang&show=plan&plan=lorongs&level=ground`.
 
+**Tampines: a town round its market, its Hub and its three malls**
+(`src/plans/tampines-town.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
+`src/game/tampines-layout.ts`, and what the build does differently is in [TAMPINES.md](TAMPINES.md)). Tampines before
+the build was a square grid of straight roads with one thing in each square, and its north and south were empty. The
+plan keeps the Round Market and Our Tampines Hub where they stand (both are `keep`), puts shop rows round the market,
+lays Tampines Central Park north of the Hub, and builds a town centre south of Avenue 5: Century Square, the bus
+interchange and Tampines Mall round a square, the station under a viaduct that crosses the whole map, Tampines 1 and
+two office towers. Thirty blocks of flats stand round courts in nine groups, the quarry is a rounded lake in the
+north-east and the Eco Green is in the south-west. Drawn at the sketch and the ground plan together, from general
+knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16, so both threads
+were posted and the build followed at once. Threads: `tampines-town-1-sketch`, `tampines-town-2-ground`, `tampines-town-3-built` and `tampines-arenas-1`. Open
+`/debug?review=tampines&show=plan&plan=town&level=ground`.
+
 **Katong / Joo Chiat: Joo Chiat Road down to East Coast Road, with Koon Seng Road and the streets off it**
 (`src/plans/katong-joo-chiat-streets.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/katong-joo-chiat-layout.ts`, and what the build does differently is in

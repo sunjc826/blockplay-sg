@@ -20947,3 +20947,52 @@ above; Koon Seng Road, Joo Chiat Road and East Coast Road at eye level; the yard
 inside and out, Katong Square's front and i12's court. Not played, not seen at night, frame cost not measured.
 Threads on the board: `katong-joo-chiat-streets-1-sketch`, `katong-joo-chiat-streets-2-ground`,
 `katong-joo-chiat-streets-3-built`, `katong-joo-chiat-arenas-1`.
+
+## 2026-12-16: Tampines rebuilt from the `town` plan, with three new arenas
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); the old arena's ground could be overwritten. Plan `town` (`src/plans/tampines-town.ts`) was drawn at
+the sketch and the ground plan, both threads were posted, and the build followed the same day. The ground is copied
+into `src/game/tampines-layout.ts` (streets, paved areas, the thirty blocks as `TAMPINES_SLABS`, the courts, the lake,
+the landmarks' lots, `TAMPINES_MAP_ROADS`) and `tampines-scene.ts` builds from it. `docs/TAMPINES.md` has the place,
+the departures and the arenas.
+North is up. Avenue 5 crosses the middle and Avenue 4 runs north to south, both bent; Street 82 crosses the north
+between the two checkpoints, which did not move; Street 11, Street 83 and Central 1 loop off them; the viaduct runs
+straight across the south. Kept exactly as it stood: Our Tampines Hub, with its graded floor, its vertical place, its
+shutters and the `tampines-hub` arena, because the two reviewed features are on it. Its court is now marked as a field
+and track. Kept in place and reworked: the Round Market (four ways in, tables and a drinks block inside, shop rows on
+three sides, a car park on the fourth). New: Century Square with a way through it, the bus interchange, Tampines
+Mall, the town square, the station, Tampines 1, two office towers, Central Park with the fruit playgrounds, a
+multi-storey car park, thirty blocks round nine courts with covered walks, bus stops. Moved: the quarry (a rounded
+lake in the north-east now; its graded banks are gone from `tampines-ground.ts`). Gone: the grid and ring road, the
+three grey malls, the cycle path. Moved with the ground: the spawn, the stamps (sixteen), the encounter spawns, the
+sectors (seventeen), the street-prop strips, the map decor, the location card, Tampines's row of
+`cast-map-index.json`, and the Tampines half of `toa-payoh-tampines-ground.test.ts`. The practice range did not move:
+it is on the Eco Green, which is drawn round it.
+Arenas, in `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `tampines-market` (4 v 4),
+`tampines-square` (4 v 4) and `tampines-central` (8 v 8, `size: 'large'`). None has match-only cover. `tampines-hub`
+is unchanged and still has its barricades. Events: `market-awning`, `square-tent`, and for the large one `square-tent`
+at 40% then `square-tree` at 60%.
+Worth knowing before touching it again:
+- A shop or a lift lobby at the foot of a block overlaps the piers. With their bottoms on the ground,
+  `surface-ownership` cut every one out of its batch and the district stood at 263 scene children; they start ten
+  centimetres up and stop short of the deck now. Shop glass set flush in a shop's wall failed the lit-wall check in
+  `world-night-lights.test.ts` on two blocks only, because the check rounds to a decimetre.
+- A court was drawn in the middle of each group of flats and so was its covered walk. Seven courts moved aside.
+- `shade()` refuses a tree on a road, a square, a walk, a stamp, the range, the Hub's floor or within nine metres of
+  another tree, so trees can be asked for by rule along verges and beside blocks.
+- The large arena was first drawn with a team behind each mall. Tampines Mall has no way through, and the bots behind
+  it walked into its wall and stood there. The teams start along the long sides now.
+- A Hardpoint ring will not fit in Century Square's passage (eight metres) or in the lane between the interchange and
+  the mall (ten): the ring's own circle is checked as well as the walk in from seven metres either side.
+- Bots' Bravo team wins most Hardpoint matches on the market and the square from either end (the factions' weapons).
+  On the large one the team from the avenue won eight of twelve. Numbers are in `docs/TAMPINES.md`.
+- The bot AI session had `arena-rules.ts`, `sim-protocol.ts` and `bot-tactics*` uncommitted in this checkout all
+  day. With them in the tree `tampines-hub`'s centre ring was never scored and two Queenstown arena tests and
+  `combat-arena.test.ts` failed; on the committed tree all of those pass. The suite and the bots' matches were run in
+  a detached worktree holding HEAD plus Tampines's files only.
+The district is at 233 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; the town centre from the south; the square and the bus bays at eye level; inside the market; the coffee shop;
+a court and a void deck; the fruit playgrounds; Avenue 5. Not played, not seen at night, frame cost not measured; the
+quarry, the Eco Green, the car park and the station were only seen from above.

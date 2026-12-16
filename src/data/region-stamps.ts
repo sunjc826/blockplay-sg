@@ -202,17 +202,22 @@ export const WOODLANDS_STAMPS = [
 ];
 
 export const TAMPINES_STAMPS = [
-  { name: 'Round Market', x: -80, z: 8 },
+  { name: 'Round Market', x: -80, z: -10 },
   { name: 'Our Tampines Hub forecourt', x: 55, z: 8 },
-  { name: 'Mall concourse', x: 40, z: 44 },
-  { name: 'Bus interchange', x: 40, z: 105 },
-  { name: 'Quarry pond', x: 172, z: 32 },
-  { name: 'Eco green', x: -188, z: 32 },
-  { name: 'Tampines North precinct', x: -188, z: 0 },
-  { name: 'Simei precinct', x: 172, z: 0 },
-  { name: 'Cycle path', x: -52, z: 50 },
-  { name: 'Town green', x: -80, z: 158 },
-  { name: 'Tampines station', x: 110, z: 44 },
+  { name: 'Town square', x: 100, z: 74 },
+  { name: 'Bus interchange', x: 94, z: 60 },
+  { name: 'Tampines station', x: 72, z: 101 },
+  { name: 'Century Square', x: 52, z: 62 },
+  { name: 'Tampines Mall', x: 129, z: 60 },
+  { name: 'Tampines 1', x: 77, z: 130 },
+  { name: 'Fruit playgrounds', x: 40, z: -145 },
+  { name: 'Tampines Quarry', x: 139, z: -148 },
+  { name: 'Tampines Eco Green', x: -232, z: 142 },
+  { name: 'Multi-storey car park', x: -97, z: -170 },
+  { name: 'Tampines North court', x: -188, z: -148 },
+  { name: 'Street 81 court', x: -190, z: -27 },
+  { name: 'Tampines East court', x: 196, z: -27 },
+  { name: 'Park connector', x: -66, z: 109 },
 ];
 
 export const TOA_PAYOH_STAMPS = [

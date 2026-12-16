@@ -65,6 +65,7 @@ Built with React, TypeScript, Vite and Three.js.
 - [Kampong Glam, as rebuilt](docs/KAMPONG-GLAM.md) — the mosque and Bussorah Street kept, the streets and lanes drawn round them, the arenas, and where the build departs from the plan.
 - [Geylang, as rebuilt](docs/GEYLANG.md) — Geylang Road and its lorongs from the river to Geylang Serai, the arenas, and where the build departs from the plan.
 - [Katong / Joo Chiat, as rebuilt](docs/KATONG-JOO-CHIAT.md) — Joo Chiat Road down to East Coast Road, Koon Seng Road's pastel rows, the back lanes, the arenas, and where the build departs from the plan.
+- [Tampines, as rebuilt](docs/TAMPINES.md) — the Round Market, the Hub, the town centre's three malls, flats round courts, the park and the quarry lake, the arenas, and where the build departs from the plan.
 - [Districts](docs/DISTRICTS.md) — what each world is, how they differ in provenance, and how to add one.
 - [Public multiplayer rooms](docs/PUBLIC-ROOMS.md) — global listings, passwords, online relay and test deployment.
 - [Open world](docs/WORLD-ZONES.md), [LAN arena](docs/LAN-ARENA.md) and [Armory](docs/ARMORY.md) — mode-specific details.

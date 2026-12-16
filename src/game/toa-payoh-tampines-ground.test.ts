@@ -70,30 +70,28 @@ describe('Toa Payoh and Tampines local ground design', () => {
     const approach = new THREE.Raycaster(new THREE.Vector3(55, approachY + .1, 9.5), new THREE.Vector3(0, -1, 0), 0, .15).intersectObject(tampines.scene, true);
     expect(approach.filter(hit => hit.face!.normal.y > .8 && hit.point.y >= approachY - 1e-5)).toHaveLength(1);
 
-    expect(tampinesGroundHeight(129, 75)).toBeCloseTo(.8);
-    expect(tampinesGroundHeight(216, 75)).toBeCloseTo(1.6);
+    // The quarry is a lake on level sand now: its graded banks went with the old pond.
+    for (const [x, z] of [[129, 75], [216, 75], [141, -160]]) expect(tampinesGroundHeight(x, z)).toBe(0);
   });
 
-  it('connects the shallow Hub threshold and unequal quarry trails without hidden steps', () => {
+  it('connects the shallow Hub threshold and the quarry track without hidden steps', () => {
     const routes = [[[55, 11], [55, 6], [55, -5], [55, -14], [55, -22]],
-      [[172, 34], [172, 42], [129, 42], [129, 60], [129, 100], [129, 117]],
-      [[172, 34], [172, 42], [216, 42], [216, 60], [216, 100], [216, 117]]];
+      [[144, -170], [143, -150], [154, -128], [182, -113]]];
     for (const points of routes) for (const radius of [.38, .65]) { walk(tampines, TAMPINES_BOUNDS, points, radius); walk(tampines, TAMPINES_BOUNDS, [...points].reverse(), radius); }
   });
 
-  it('grounds cars on the quarry approach in both directions and preserves low open airspace', () => {
-    for (const [from, to] of [[34, 117], [117, 34]]) {
-      let car = createVehicle('car', { x: 216, z: from, yaw: from < to ? Math.PI : 0 });
+  it('grounds cars on Avenue 5 past the Hub in both directions and preserves low open airspace', () => {
+    for (const [from, to] of [[20, 90], [90, 20]]) {
+      let car = createVehicle('car', { x: from, z: 22.6, yaw: from < to ? -Math.PI / 2 : Math.PI / 2 });
       car.y = tampinesGroundHeight(car.x, car.z) + .13;
-      for (let i = 0; i < 900 && Math.abs(car.z - to) > .7; i++) {
+      for (let i = 0; i < 900 && Math.abs(car.x - to) > .7; i++) {
         const next = driveVehicle(car, 1, 0, false, .02, tampines.obstacles, TAMPINES_BOUNDS);
         expect(next.blocked).toBe(false); car = next.state;
         expect(car.y).toBeCloseTo(tampinesGroundHeight(car.x, car.z) + .13, 6);
       }
-      expect(Math.abs(car.z - to)).toBeLessThan(.7);
+      expect(Math.abs(car.x - to)).toBeLessThan(.7);
     }
     const flight = sceneFlightObstacles(tampines.scene);
-    expect(canFly(180, .13, 34, flight, TAMPINES_BOUNDS)).toBe(true);
-    expect(canFly(216, tampinesGroundHeight(216, 70) - .1, 70, flight, TAMPINES_BOUNDS)).toBe(false);
+    expect(canFly(-188, .13, 150, flight, TAMPINES_BOUNDS)).toBe(true);
   });
 });

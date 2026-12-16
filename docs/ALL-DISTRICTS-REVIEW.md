@@ -22,7 +22,7 @@ as equivalent in reference depth to the original three districts.
 | Toa Payoh | Open modernist lookout, shaded park path, visible pond | Misleading flyover/park labels corrected |
 | Punggol | Stepped Waterway Point/Watertown massing and reviewed precinct details | Outdoor forecourt relabelled instead of atrium |
 | Woodlands | Positive causeway geometry, shoreline checkpoint and concrete jetty | Checkpoint moved to shore, jetty east; anchors, encounter spawn, stamp and minimap aligned |
-| Tampines | Community-hub volume, central court, facade screens and entrance details | Hub forecourt tightened; hidden quarry water revealed |
+| Tampines | Community-hub volume, central court, facade screens and entrance details | Hub forecourt tightened; hidden quarry water revealed. The district was rebuilt from the `town` plan on 2026-12-16 ([TAMPINES.md](TAMPINES.md)) from general knowledge, with no new reference: the Hub and its two reviewed features stand untouched, the market keeps its place and roof, and the quarry is now a lake in the north-east |
 | HarbourFront | Low white curved VivoCity frontage, balcony rails and pergola | Misleading frontage labels corrected |
 | Sentosa | Palawan suspension bridge/lookouts, Fort Siloso Skywalk and gun parapets | Bridge collision gap and reachable anchor; minimap crossing; visible lagoon water |
 | Changi | Jewel triangular roof slopes/glazing, fluted tower and spherical radome | Existing footprints retained |

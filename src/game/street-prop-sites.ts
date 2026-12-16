@@ -4,6 +4,7 @@ import { MARINA_LAYOUT_SCALE } from './marina-layout';
 import { QUEENSTOWN_HDB_BLOCKS } from './queenstown-housing-layout';
 import { slabPoint, YISHUN_SLABS } from './yishun-layout';
 import { RAFFLES_ROWS, rowPoint } from './raffles-layout';
+import { TAMPINES_SLABS } from './tampines-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -135,13 +136,27 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('civic-front','Civic centre pedestrian frontage','rest',[-73,25],[-19,25],20),
   ],
   'tampines': [
-    strip('market-west','Round Market west perimeter dining apron','hawker',[-112,-54],[-112,-26],7,0),
-    strip('market-east','Round Market east perimeter dining apron','hawker',[-48,-54],[-48,-26],7,0),
-    point('market-return','Round Market side return point','tray-return',-112,-18,pi/2),
-    strip('west-precinct','Western precinct sheltered common area','chess',[-218,-44.5],[-218,-35.5],9),
-    strip('south-precinct','South-west precinct sheltered common area','chess',[-218,70.5],[-218,79.5],9),
-    point('precinct-collection','Western precinct outdoor collection edge','estate-collection',-222,75),
+    // Tables at the four corners of the market's floor, off the four ways in, and under the coffee shop.
+    ...([[-108,-66],[-108,-14],[-52,-66],[-52,-14]] as const).map(([x,z],i)=>strip(`market-corner-${i}`,'Round Market corner dining apron','hawker',[x-4,z],[x+4,z],7,0)),
+    point('market-return','Round Market side return point','tray-return',-112,-22,pi/2),
+    strip('kopitiam-north','Coffee shop under the flats','kopitiam',[-39.5,-57],[-39.5,-47],5,pi/2),
+    strip('kopitiam-south','Coffee shop under the flats','kopitiam',[-39.5,-33],[-39.5,-23],5,pi/2),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end, bicycles beside it.
+    ...TAMPINES_SLABS.filter(slab=>slab.long>=54).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-4,0),[bx,bz]=at(-slab.long/2+6,slab.deep/2+2.4);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+        point(`cycles-${i}`,`Block ${slab.number} bicycle rack`,'cycle-parking',bx,bz,yaw),
+      ];
+    }),
+    strip('station-cycles','Under the viaduct by the station','cycle-parking',[36,97],[36,103],6,pi/2),
+    strip('interchange-cycles','Bus interchange west end','cycle-parking',[60.5,56],[60.5,62],6,pi/2),
+    strip('park-rest','Central Park path edge','rest',[30,-124],[76,-128],23,pi),
+    strip('quarry-rest','Quarry track west bank','rest',[139.5,-180],[139.5,-172],8,pi/2),
   ],
+
   'toa-payoh': [
     strip('north-void-deck','Older slab sheltered communal bays','chess',[18,-86],[78,-86],15),
     point('north-letterboxes','Older slab ground lobby side','mail',65,-89),

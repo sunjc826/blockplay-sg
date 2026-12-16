@@ -155,7 +155,7 @@ export const locations = [
   },
   {
     id: 'tampines', name: 'Tampines', subtitle: 'A town with a round market', district: 'EAST',
-    description: 'A round market under a radial roof, a stadium bowl beside the town centre, three malls over the interchange, slab precincts on hawker decks, and a filled quarry. Authored and compressed for play.',
+    description: 'A round market in a ring of shop rows, the community hub with its field and track, three malls round the bus interchange and the station, flats round courts with covered walks, Central Park and its fruit playgrounds, and the quarry lake. Authored and compressed for play.',
     lat: 1.3530, lng: 103.9450, heading: 120, color: '#c8a678', block: 1,
     tags: ['Town centre', 'Round market'],
     viewpoints: [
