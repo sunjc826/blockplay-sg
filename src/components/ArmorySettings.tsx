@@ -6,6 +6,7 @@ import { Gamepad2, Monitor, SlidersHorizontal, UserRound, Volume2 } from 'lucide
 import RankBadge from './RankBadge';
 import HudHintsToggle from './HudHintsToggle';
 import BotDifficultySettings from './BotDifficultySettings';
+import BotLobbySettings from './BotLobbySettings';
 import MusicSettings from './MusicSettings';
 import EffectsSettings from './EffectsSettings';
 import VoiceSettings from './VoiceSettings';
@@ -69,6 +70,7 @@ export default function ArmorySettings({ store, tab: initialTab }: { store: Pick
     <div className="settings-panel" role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} data-panel={tab}>
       {tab === 'gameplay' && <>
         <BotDifficultySettings />
+        <BotLobbySettings />
         <ControllerSettings />
         <div className="armory-settings-group">
           <h2>Aim assist</h2><p>On touchscreens and controllers, slows the sights over a visible target and nudges the aim towards it. A mouse plays the same either way.</p>

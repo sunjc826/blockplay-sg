@@ -1,3 +1,4 @@
+import { getBotLobbySettings } from './bot-lobby-setting';
 import { restoreUtility, spendUtility, utilityCapacity, utilityChannel, utilityCharges, utilityNextIn, utilityRecharge, validUtilityTimers, type UtilityTimers } from './utility-recharge';
 import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { besideHorse, horseGait, HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, type HorseLocation } from './horse-mount';
@@ -491,7 +492,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld) : undefined;
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
     : ffa ? buildFreeForAllWorld(ffa.id) : buildDistrictWorld(region, expedition?.spawn, { barricades: freeForAll && !sparring });
-  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:zoneWorld.environment}};
+  // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
+  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings()}}}};
   if (sparring) {
     // The district as the open world patrols it, without its events, transports or factions.
     const { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors } = zoneWorld.environment!;

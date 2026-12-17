@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createArena, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
 import { BOT_TACTICS } from './bot-tactics';
 import { FPS_WEAPONS } from './fps-rules';
+import { BOT_TALENTS, botRating, castBotLobby } from './bot-talent';
+import { DEFAULT_BOT_LOBBY } from './bot-lobby-setting';
 import { shootAndLand } from './arena-test-shots';
 
 const environment = (bot: { x: number; z: number }, player: { x: number; z: number }): ArenaEnvironment => ({
@@ -230,5 +232,19 @@ describe('bot tactics in the arena', () => {
     // Over it, not round it: it never went near an end, and its feet left the ground on the way.
     expect(farthest).toBeLessThan(15);
     expect(lifted).toBeGreaterThan(.5);
+  });
+  it('a match drawn with a star has one bot under a name of its own, a veteran all match; with no draw, nobody', () => {
+    const spot = { x: 1000, z: 1040 }, named = BOT_TALENTS.flatMap(t => t.names);
+    const title = (name: string) => name.split(' ').pop()!;
+    const plain = createArena([], 4, 'assault', environment(spot, { x: 1000, z: 1000 }));
+    expect(plain.snapshot().actors.filter(a => a.bot && (named.includes(title(a.name)) || a.talent !== undefined))).toEqual([]);
+    // Any draw that gives a top star and no dud.
+    const top = BOT_TALENTS[3], settings = { ...DEFAULT_BOT_LOBBY };
+    const roll = Array.from({ length: 4000 }, (_, i) => (i + .5) / 4000).find(roll => { const cast = [...castBotLobby({ ...settings, roll }, 4).values()]; return cast.length === 1 && cast[0].talent === top; })!;
+    const who = [...castBotLobby({ ...settings, roll }, 4)][0];
+    const arena = createArena([], 4, 'assault', { ...environment(spot, { x: 1000, z: 1000 }), lobby: { ...settings, roll } });
+    const odd = arena.snapshot().actors.filter(a => a.bot && named.includes(title(a.name)));
+    expect(odd.map(a => [a.id, title(a.name), a.rank, a.talent])).toEqual([[`bot-${who[0] + 1}`, who[1].name, top.grade, 3]]);
+    expect(botRating(odd[0].rank, odd[0].talent)).toBeGreaterThan(1500);
   });
 });

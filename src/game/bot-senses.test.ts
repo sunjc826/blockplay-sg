@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_SENSES, advanceBotGlance, botAttention, botAttentionOn, botHearsSteps, botStartle, createBotGlance } from './bot-senses';
+import { BOT_SENSES, botCloseReaction, advanceBotGlance, botAttention, botAttentionOn, botHearsSteps, botStartle, createBotGlance } from './bot-senses';
 import { spottingGain, type SpottingCandidate } from './bot-spotting';
 
 const always = (value: number) => () => value;
@@ -54,5 +54,19 @@ describe('surprise and looking about', () => {
     expect(Math.abs(turned)).toBeCloseTo(BOT_SENSES.glance.turn[0]);
     expect(advanceBotGlance(glance, .2, always(0))).toBe(turned);
     expect(advanceBotGlance(glance, .3, always(0))).toBe(0);
+  });
+  it('takes in anyone across a room in front or to the side, but still not from behind', () => {
+    expect(botAttentionOn(1.5, BOT_SENSES.near - 1, false)).toBe(BOT_SENSES.nearAttention);
+    expect(botAttentionOn(1.5, BOT_SENSES.near + 1, false)).toBeLessThan(.2);
+    expect(botAttentionOn(Math.PI, BOT_SENSES.near - 1, false)).toBe(0);
+    expect(botAttentionOn(0, BOT_SENSES.near - 1, false)).toBe(1);
+  });
+  it('waits less before a first shot the nearer the target, and its whole wait at range', () => {
+    const { from, to, share } = BOT_SENSES.quick;
+    expect(botCloseReaction(from + 20)).toBe(1);
+    expect(botCloseReaction(to)).toBeCloseTo(share);
+    expect(botCloseReaction(0)).toBeCloseTo(share);
+    const middle = botCloseReaction((from + to) / 2);
+    expect(middle).toBeGreaterThan(share); expect(middle).toBeLessThan(1);
   });
 });

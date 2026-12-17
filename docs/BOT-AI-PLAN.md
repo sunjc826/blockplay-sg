@@ -347,6 +347,61 @@ the player's own functions, as the paces, weight and prone were.
   helicopter shot it out from under the crew to reach an enemy beyond it. A
   bot now holds its shot when a vehicle of its own side is in the line.
 
+## After the first play test
+
+The owner played a match on 2026-12-17 and raised two things. Both were measured in one-on-one simulated fights, on
+this code and on the code from before step 1.
+
+**Bots looked as if they sidestepped faster than a player.** They do not: the quickest role tops out at 2.6 m/s across
+the line of fire, the same as before the work, against a player's 3.25 with sights up and 5.46 walking. What had
+changed was how often they turned. Step 5's back-and-forth reversed every .2 to .5 s, sixteen to eighteen changes of
+side in eight seconds at 6 m where there used to be one. It now turns every .7 to 1.2 s (`BOT_MOVES.turn`) and lasts
+longer, which measures four to seven changes in eight seconds.
+
+**Bots were slow to react up close.** Head-on the wait was what it had always been, about 1.15 s for an assault bot at
+6 m: .45 s to make the player out, then the role's fixed delay, which did not shrink with range. To the side it was
+new and slower, 2.1 s at 60 degrees, because of step 6's field of view. Two changes in `bot-senses.ts`:
+
+- `BOT_SENSES.quick`: the delay before a first shot shrinks as the range closes, all of it beyond 14 m and under half
+  of it at 4 m.
+- `BOT_SENSES.near`: within 8 m, anyone in front or to either side has a good share of a bot's attention. Behind is
+  still unseen outside 3 m.
+
+An assault bot at 6 m now fires in .85 s head-on and 1.0 s at 60 degrees. Fifteen metres and beyond are unchanged.
+Two older rules can still read as slowness and were left alone: only two bots may fire on one player at a time, and
+nobody fires on a player whose spawn shield is up.
+
+## Talent
+
+The owner's idea: treat bots like players, some simply better or worse than the rest whatever role they hold, in the
+way Quake 3 has its bosses. To keep bots predictable, nearly all of them stay ordinary. A match may have a star or a
+dud among its bots (`src/game/bot-talent.ts`):
+
+- A bounded match (Team Deathmatch, Hardpoint, Free-for-All) is given `environment.lobby` by `fps-engine.ts`: one
+  number drawn for the match and the player's settings. From it the cast is settled before the match starts, by the
+  order bots are signed up in. Without it, as in every test and in the open world, everybody is ordinary. A match with
+  fewer than four bots has no odd ones, and at least half of any match stays ordinary.
+- A star is at one of three levels, the top one rare. Each level reacts sooner, aims tighter, makes a target out
+  faster and leads a mover better than the one below. A dud is worse than ordinary at all four.
+- The odd bot goes by a name of its own in place of the usual callsign (`Kancil` or `Helang`, `Harimau` or `Buaya`,
+  `Garuda` or `Naga`; `Sotong` or `Blur` for a dud). A star at the two upper levels is a veteran, a dud a recruit.
+- It lands on either side, so in a team match it tips that team. That is the point of it.
+- **The bots of a match are the same soldiers all match.** With a lobby, every bot keeps the rank it first drew
+  instead of drawing one each life, so who is good does not change under the player. The open world still sends a
+  fresh soldier each time.
+
+**Settings** (Settings, Gameplay, "Star and dud bots"; `bot-lobby-setting.ts`, saved on the device): the most stars a
+match may have and the chance each of those places is filled, the best level a star can be, and the same two for
+duds. Defaults: one place for each, four chances in ten, any level. The host's settings decide a shared match.
+
+**Rating.** The TAB scoreboard and the post-match table show a number beside every bot (`botRating`): 1000 for a
+regular, a hundred less for a recruit and more for a veteran, 250 less for a dud, and 200, 350 or 500 more for a star,
+which also gets a mark. It is read straight off rank and talent, the two things that make one bot better than another
+whatever its role. It is not earned or kept between matches, and the difficulty setting does not move it.
+
+Not done: nothing announces that a match has a star; the name, the rating and the mark on the scoreboard are how the
+player finds out. The open world has none.
+
 ## Hardpoint bots seldom reach the station, found on the way
 
 Not caused by this work, and not fixed by it. In a replay of Bishan's

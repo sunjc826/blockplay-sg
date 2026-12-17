@@ -139,7 +139,7 @@ it('has an assault bot throw its carried frag at a recently covered contact', ()
  for (let i = 0; i < 400 && !['fight', 'push', 'fallback'].includes(arena.tacticStatus()[0]?.tactic ?? ''); i++) advance(arena, .05);
  advance(arena, .5);
  expect(actor(arena, 'bot-1').grenade).toBe('grenade-frag');
- blocked = true; advance(arena, .3);
+ blocked = true; advance(arena, .5);
  expect(arena.snapshot().grenades?.some(g => g.id === 'grenade-frag' && g.caller === 'bot-1')).toBe(true);
  expect(actor(arena, 'bot-1').grenade).toBeUndefined();
 });

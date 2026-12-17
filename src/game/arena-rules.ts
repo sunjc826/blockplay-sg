@@ -70,8 +70,9 @@ import { BOT_PACE, botPace } from './bot-moves';
 import { MANTLE_GROUND_MIN, MANTLE_REACH, advanceMantle, createMantle, planMantle, startMantle, type MantleState } from './fps-mantle';
 import { advanceGroundMotion, createMovementMotion, type MovementMotion } from './fps-movement';
 import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
-import { BOT_SENSES, advanceBotGlance, botAttentionOn, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
+import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
+import { castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
@@ -140,6 +141,8 @@ export interface ArenaActor {
   ground?: number;
   /** Bots: grade 1 (recruit) to 3 (veteran), drawn at each spawn; see arena-ranks. */
   rank?: number;
+  /** The odd bot in a match: 0 a dud, 1 to 3 a star's level (bot-talent). Unset for everyone else. */
+  talent?: number;
   /** Players: seconds left on the spawn shield, present only while it holds. */
   shield?: number;
   /** What is on the muzzle of the gun they last fired, which is how loud it was. */
@@ -272,6 +275,12 @@ export interface ArenaEnvironment {
   passive?: boolean;
   /** Authority-owned accuracy preference, read live; shared matches use Normal. */
   botDifficulty?: () => BotDifficulty;
+  /**
+   * A bounded match's draw for its odd bots, and the player's settings for it: whether its bots include named stars
+   * or duds, and which (bot-talent). With one, the bots are the same soldiers all match: each keeps the rank it
+   * first drew. Without one every bot is ordinary and draws a rank each life.
+   */
+  lobby?: BotLobby;
   playerSpawn?: { x: number; z: number; yaw?: number; pitch?: number };
   /** This side's permanent district entry, independent of gateway arrivals. */
   defaultPlayerSpawn?: { x: number; z: number; yaw?: number; pitch?: number };
@@ -436,6 +445,8 @@ interface InternalActor {
   turn?: { target: string; until: number };
   /** A bot's rank this life, and the name it goes by after its rank's title. */
   rank?: BotRank; callsign?: string;
+  /** The odd bot that is a star or a dud, all match; everyone else has none (bot-talent). */
+  talent?: BotTalent; matchRank?: BotRank;
   /** Fielded by a combat event: never respawns, holds fire until `from` (the event's warning), and leaves when the event does. */
   temporary?: { event: string; from: number };
   /** Holds this spot. With `y`, at that feet height whatever the walk surfaces say (a roof). */
@@ -782,7 +793,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.role) {
       // A fresh soldier off the transport: rank first, since it decides the kit.
       const strength = factionHeat && isSquad(entry.actor.faction) ? factionHeat.strength(entry.actor.faction, entry.home ?? null) : undefined;
-      entry.rank = isEliteRole(entry.role.id) ? BOT_RANKS[2] : drawRank(strength, armamentRandom); entry.actor.rank = entry.rank.grade;
+      entry.rank = isEliteRole(entry.role.id) ? BOT_RANKS[2] : drawRank(strength, armamentRandom);
+      // A match's bots are the same soldiers throughout: the rank a bot first drew is the rank it keeps.
+      if (environment?.lobby && !isEliteRole(entry.role.id)) entry.rank = entry.matchRank ??= entry.talent ? BOT_RANKS[entry.talent.grade - 1] : entry.rank; entry.actor.rank = entry.rank.grade;
       // Armour follows rank and heat: a hot sector's troops come back with heavier plates.
       entry.armorMax = isEliteRole(entry.role.id) ? entry.role.armor : clamp(entry.role.armor * entry.rank.armor * (strength === undefined ? 1 : .75 + .5 * strength), 0, 150);
       if (entry.callsign) entry.actor.name = `${entry.rank.title[getArenaFaction(entry.actor.faction)?.side ?? 'opposition']} ${entry.callsign}`;
@@ -3962,7 +3975,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const observations: SpottingCandidate[] = candidates.map(m => ({ id: m.actor.id, life: m.actor.deaths,
       position: m.actor, distance: distance(actor, chestOf(m.actor)), referenceRange: sightRangeAgainst(role.sightRange, m.insert),
       speed: m.speed ?? 0, stance: m.actor.vehicle || m.actor.transport ? 'stand' : spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)),
-      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor), attention: attentionOn(m) }));
+      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor), attention: attentionOn(m), keenness: entry.talent?.notice }));
     const identified = spotting.update(observations, elapsed, dt, c => {
       const target = members.get(c.id);
       return !!target && attentionOn(target) > 0 && seesThreat(entry, target, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK);
@@ -4333,13 +4346,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     Object.assign(actor, botTurn(actor, wanted, dt));
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
-    const reaction = Math.max(.1, role.reaction + (entry.rank?.reaction ?? 0));
+    const reaction = Math.max(.1, (role.reaction + (entry.rank?.reaction ?? 0)) * (entry.talent?.reaction ?? 1));
     if (environment?.passive || escaping || !visible || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
     if (entry.target !== targetId) {
       const prepared = !aircraft && enemy && (confirmed?.actor.id === enemy.actor.id || informed(enemy.actor.id, enemy.actor));
-      entry.target = targetId!; entry.reaction = Math.max(.1, (reaction + random() * .3) * (prepared ? BOT_INTEL.reactionScale : 1)); entry.burst = 0;
+      entry.target = targetId!; entry.reaction = Math.max(.1, (reaction + random() * .3) * (prepared ? BOT_INTEL.reactionScale : 1) * (aircraft ? 1 : botCloseReaction(horizontal))); entry.burst = 0;
     }
     entry.reaction -= dt;
     if (entry.reaction <= 0 && aligned) {
@@ -4348,7 +4361,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Bursts at the weapon's own cycle, then a pause the role decides.
       if (entry.burst <= 0) { const [low, high] = role.burst ?? [1, 1]; entry.burst = Math.min(botBurstLimit(role.id, horizontal), low + Math.floor(random() * (high - low + 1))); entry.burstFired = 0; }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
-      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * botAimScale(entry.aimFocus?.exposure ?? 0, botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride, horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
+      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * botAimScale(entry.aimFocus?.exposure ?? 0, botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride, horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
       // Kneeling or lying, the round leaves from where its eye is, and the gun kicks less, by the player's own shares.
       const low = entry.stanceNext, muzzle = low ? { ...actor, y: actor.y - (1.75 - (low === 'prone' ? PRONE_EYE_HEIGHT : BOT_COVER.crouchEye)) } : actor;
       const spread = (entry.spec ? botShotSpread(base, low ? { ...entry.spec, recoil: entry.spec.recoil * STANCE_RECOIL_MULTIPLIERS[low] } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
@@ -4376,7 +4389,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function leadPoint(entry: InternalActor, from: ArenaPoint, chest: ArenaPoint, motion?: { x: number; y?: number; z: number }) {
     const ballistics = entry.spec?.ballistics ?? entry.weapons[entry.actor.weapon]?.ballistics;
     const range = Math.hypot(chest.x - from.x, chest.y - from.y, chest.z - from.z);
-    const flight = ballistics && !isInstant(ballistics) ? range / ballistics.velocity : 0, lead = (entry.rank?.lead ?? .6) * flight, velocity = motion ?? { x: 0, z: 0 };
+    const flight = ballistics && !isInstant(ballistics) ? range / ballistics.velocity : 0, lead = clamp((entry.rank?.lead ?? .6) + (entry.talent?.lead ?? 0), 0, 1) * flight, velocity = motion ?? { x: 0, z: 0 };
     const point = { x: chest.x + velocity.x * lead - from.x, y: chest.y + (velocity.y ?? 0) * lead + .5 * (ballistics?.drop ?? 0) * flight * flight - from.y, z: chest.z + velocity.z * lead - from.z };
     const length = Math.hypot(point.x, point.y, point.z) || 1;
     return { x: point.x / length, y: point.y / length, z: point.z / length };
@@ -4839,6 +4852,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   let count = teamArea ? 0 : environment?.battlefield ? BATTLEFIELD_POPULATIONS[environment.battlefield.size].mercenaries : Number.isFinite(botCount) ? Math.floor(clamp(botCount, 0, 6)) : 0;
   const fixedPopulation = environment?.reinforcements && Number.isFinite(environment.population) ? Math.floor(clamp(environment.population!, count, regularLimit)) : count;
   let enlisted = 0, friendly = 0;
+  const lobbyCast = castBotLobby(environment?.lobby, teamArea ? sized.teamSize * 2 : count);
   /** Armed Forces bots carry issued rifles, Ultimax support weapons or FN MAGs in every mode. */
   const forcesFamily = (role: ArenaRolePlugin) => role.id === 'heavy' ? 3 : role.id === 'tank' ? 1 : 0;
   /** Fill missing roles per team, including when a departing human is replaced. */
@@ -4864,11 +4878,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       : teamArea && team ? teamBotRole(team) : faction === PLAYER_FACTION ? 'assault' : composition === 'mixed' ? ['assault', 'heavy', 'sniper', 'tank'][i % 4] : composition;
     const role = getArenaRole(roleId) ?? getArenaRole('assault')!;
     const armed = faction === PLAYER_FACTION ? [forcesFamily(role)] : armamentFamilies(role), weapons = FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w);
-    // Each spawn puts their rank's title before this.
+    // Each spawn puts their rank's title before this. The match's star or dud, if it has one, goes by its own name.
+    const cast = recruit ? undefined : lobbyCast.get(i);
     const name = faction === PLAYER_FACTION ? FORCES_NAMES[friendly++ % FORCES_NAMES.length] : CALLSIGNS[i % CALLSIGNS.length];
     // Recruits arrive unannounced: the transport's banner is their entrance.
     if (team) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role, team); else if (recruit) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role); else addPlayer(id, name, role.armor, role.absorption, weapons, undefined, false, undefined, role);
-    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = name;
+    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.talent = cast?.talent; if (cast) entry.actor.talent = cast.talent.level;
     Object.assign(entry.actor, { bot: true, role: role.id, faction });
     if (facilities || sectorPatrols?.areas.length) { const sameSide = [...members.values()].filter(m => m !== entry && m.actor.bot && !m.temporary && m.actor.faction === faction).length; entry.actor.squad = `${faction}-${Math.floor(sameSide / 4) + 1}`; }
     spawn(entry);

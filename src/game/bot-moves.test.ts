@@ -31,7 +31,7 @@ describe('feet in a firefight', () => {
     expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 40 }, rolls(.9, .9, 0))).toBe('strafe');
     expect(chooseBotFightMove(createBotFooting(), { ...open, distance: 8, marksman: true }, rolls(.9, .9, 0))).toBe('crouch');
   });
-  it('turns a back-and-forth round every fraction of a second and says when a new move is due', () => {
+  it('turns a back-and-forth round every second or so and says when a new move is due', () => {
     const footing = createBotFooting();
     chooseBotFightMove(footing, { ...open, distance: 8 }, rolls(.4, .9, 0));
     const first = footing.side;

@@ -21068,3 +21068,20 @@ for. A rifle round crosses 100 m in about a seventh of a second. Worth knowing:
   it for most of a match: free-for-all bots pick a new patrol point anywhere on the map every 3 to 6 s and slide along
   the colonnade wall instead of walking round. It happened at .55 too, for a shorter time. It decided the
   `free-for-all.test.ts` "every bot fired" check until the climbing commit let it out once. Not fixed.
+
+
+## 2026-12-17: First play test: calmer feet, quicker up close, and the odd star
+
+The owner played a match. `docs/BOT-AI-PLAN.md`, "After the first play test" and "Talent". Worth knowing:
+- Bots never sidestepped faster than a player (2.6 m/s at most); they reversed twice a second. `BOT_MOVES.turn` is
+  now .7 to 1.2 s.
+- The wait before a first shot shrinks inside 14 m (`BOT_SENSES.quick`), and within 8 m a bot takes in anyone in front
+  or to the side (`BOT_SENSES.near`). Head-on at range is as it always was.
+- A bounded match may have named stars (three levels) and duds among its bots, settled before it starts from
+  `environment.lobby`: a number `fps-engine.ts` draws plus the player's settings (Settings, Gameplay, "Star and dud
+  bots"). No test and no open-world district has a lobby unless it passes one itself.
+- With a lobby, every bot keeps the rank it first drew for the whole match. Without one, a rank is drawn each life.
+- The scoreboard shows a rating beside each bot, read off rank and talent (`botRating`). `actor.talent` carries the
+  star's level, or 0 for a dud, in the snapshot.
+- To time a bot's reactions, hide the player with the arena's sight hook until the spawn shield is gone, then reveal:
+  a bot holds fire on a shielded player, which looks like a three-second reaction.

@@ -12,7 +12,7 @@ export type BotFightMove = 'strafe' | 'stop' | 'jiggle' | 'crouch' | 'prone';
 
 export const BOT_MOVES = {
   /** Seconds each move lasts, drawn between two bounds, and between turns of a back-and-forth. */
-  strafe: [.45, 1.3], stop: [.35, .8], jiggle: [.8, 1.6], crouch: [1, 2.2], prone: [3, 6], turn: [.2, .5],
+  strafe: [.45, 1.3], stop: [.35, .8], jiggle: [1.4, 2.6], crouch: [1, 2.2], prone: [3, 6], turn: [.7, 1.2],
   /** Metres looked along a side before stepping that way, and how much of it must be free. */
   probe: 1.3, room: 1.2,
   /** Under this range a bot may go back and forth; over the other it may kneel. */

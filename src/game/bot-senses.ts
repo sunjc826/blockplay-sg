@@ -13,6 +13,16 @@ export const BOT_SENSES = {
   sharp: .35, side: 1, behind: 1.6, dim: .35, edge: .06,
   /** Anyone within this many metres is noticed whichever way the bot faces, and the one it is fighting is not lost by a turn of the head. */
   close: 3, closeAttention: .6, trackingAttention: .7,
+  /**
+   * Nearer than `near` metres, anyone in front or to either side has a good share of its attention however far
+   * off the way it faces: across a room, somebody at the edge of your eye is not missed. Still nothing from behind.
+   */
+  near: 8, nearAttention: .6,
+  /**
+   * The wait between making a target out and the first shot shrinks as the range closes: all of it beyond `from`
+   * metres, down to `share` of it at `to` and nearer. At arm's length nobody takes a second to decide.
+   */
+  quick: { from: 14, to: 4, share: .45 },
   /** Metres a sprint or walk, and a slower step, carry to a bot's ears; a crouched or still enemy makes no sound. */
   steps: { fast: 11, slow: 5, fastSpeed: 4.6, slowSpeed: 2.4, floors: 3.5, look: 1, every: .5 },
   /** Seconds before a bot turns to a shot from someone it cannot see, drawn between the two, and how long before it can be surprised again. */
@@ -40,7 +50,13 @@ export function botAttention(angle: number): number {
 }
 /** Attention on someone `distance` metres off at `angle`, allowing for arm's reach and for the one already being fought. */
 export function botAttentionOn(angle: number, distance: number, tracking: boolean): number {
-  return Math.max(botAttention(angle), distance < BOT_SENSES.close ? BOT_SENSES.closeAttention : 0, tracking ? BOT_SENSES.trackingAttention : 0);
+  return Math.max(botAttention(angle), distance < BOT_SENSES.close ? BOT_SENSES.closeAttention : 0, tracking ? BOT_SENSES.trackingAttention : 0,
+    distance < BOT_SENSES.near && Math.abs(angle) <= BOT_SENSES.behind ? BOT_SENSES.nearAttention : 0);
+}
+/** The share of its usual wait before a first shot that a bot takes at `distance` metres. */
+export function botCloseReaction(distance: number): number {
+  const { from, to, share } = BOT_SENSES.quick;
+  return share + (1 - share) * Math.max(0, Math.min(1, (distance - to) / (from - to)));
 }
 /** Whether footsteps `distance` metres off, `floors` metres above or below, at `speed` m/s, reach a bot's ears. */
 export function botHearsSteps(distance: number, floors: number, speed: number, crouched: boolean): boolean {
