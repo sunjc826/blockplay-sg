@@ -328,4 +328,28 @@ describe('bot tactics in the arena', () => {
     // The chat never runs away: a line every few seconds at the very most.
     expect(lines.length).toBeLessThan(seconds / 3 + 4);
   });
+  it('the named answer a player who talks back, and shut up when told to until asked to talk again', () => {
+    const bounds = { minX: -60, maxX: 60, minZ: -60, maxZ: 60 }, line = [-40, -20, 0, 20, 40];
+    const area: TeamDeathmatchArea = { ...TDM_AREAS[0], bounds, spawns: { alpha: line.map(z => ({ x: -35, z })), bravo: line.map(z => ({ x: 35, z })) }, patrols: [{ x: 0, z: 0 }] };
+    const side = { star: 1, dud: 1, stars: 2, duds: 1, from: 1, to: 5 };
+    const world: ArenaEnvironment = { bounds, move: createRegionMovement(bounds).move, spawns: [...area.spawns.alpha, ...area.spawns.bravo], teamDeathmatch: area, lobby: { roll: .13, enemy: side, friendly: side } };
+    const arena = createArena([], 0, 'mixed', world); arena.addPlayer('you', 'Mei');
+    const typed = new Map<string, { actor: string; text: string; kind: string; at: number }>(); let seconds = 0;
+    const run = (until: number) => { for (; seconds < until && !arena.snapshot().finished; seconds += 1 / 20) { arena.step(1 / 20); for (const said of arena.snapshot().barks ?? []) if ((said.kind === 'chat' || said.kind === 'team-chat') && !typed.has(said.id)) typed.set(said.id, { ...said, at: seconds }); } };
+    const between = (from: number, to: number) => [...typed.values()].filter(said => said.at >= from && said.at < to);
+    const me = () => arena.snapshot().actors.find(a => a.id === 'you')!, team = (id: string) => arena.snapshot().actors.find(a => a.id === id)!.team;
+    run(20); expect(between(0, 20).length).toBeGreaterThan(0);
+    // An insult is taken up by one of the other side, by name.
+    expect(arena.callout('you', 'your-mother')).not.toBeNull(); run(26);
+    const comeback = between(20, 26).filter(said => said.text.includes('Mei'));
+    expect(comeback.length).toBeGreaterThan(0); expect(comeback.some(said => team(said.actor) !== me().team)).toBe(true);
+    // Told to shut up: a parting shot or two, then nothing, through kills and deaths that would have had them typing.
+    expect(arena.callout('you', 'shut-up')).not.toBeNull(); run(34);
+    const parting = between(26, 34); expect(parting.length).toBeGreaterThan(0); expect(parting.length).toBeLessThanOrEqual(2);
+    for (const said of parting) expect(said.text).toContain('Mei');
+    run(90); expect(between(34, 90)).toEqual([]);
+    // Asked to talk again, they do.
+    expect(arena.callout('you', 'talk-lah')).not.toBeNull(); run(150);
+    expect(between(90, 150).length).toBeGreaterThan(1);
+  });
 });

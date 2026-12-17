@@ -453,6 +453,16 @@ teaches the player to ignore the chat.
   before typing again and the whole chat three, and a bot does not repeat its last line. The fallen type too. Lines
   travel as `ArenaBark`s of kind `chat` or `team-chat`, so they reach guests the way speech does; the screen shows
   them on the chatter strip tagged `[ALL]` or `[TEAM]` whatever the distance, and under "Chat" in the comms log.
+- **Rivalries.** Each name is in one pair that has it in for each other (`BOT_RIVALRIES`: Kancil and Buaya, Harimau
+  and Singa, Garuda and Naga, Badang and Mahaguru, Blur and Sotong, Rajawali and Helang). When one kills the other
+  the killer has a line for exactly that and the fallen an answer, in place of what either says of anybody else.
+- **Talking back.** The callout wheel has a "Lobby" page. "EZ" and "Your mother" are taken up by the proudest named
+  bot of the other side; "Nice shot" is answered by whoever last killed the player, if named, or by a teammate;
+  "Noob team" gets an answer from the player's own side. The older taunts on the other pages still only get the
+  spoken reply from an enemy in earshot.
+- **Shut up lah.** The first slot of that page. The mouthiest one or two get a parting shot, whatever was being typed
+  is dropped, and nobody types for four minutes or until "Talk lah". It is the whole match's chat that goes quiet,
+  for every player in it; the "Bot chat" setting is the one that is per screen.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,
@@ -467,8 +477,7 @@ teaches the player to ignore the chat.
 - Tilt moves a bot within its level. Its rating and its talent do not change.
 
 Not built: remembering a player from one match to the next (deferred by the owner: it needs the stars to be a
-fixed cast with a memory each), written rivalries between pairs of stars, and answers to the player's callouts.
-Players cannot type. `player-callouts.ts` keeps a room to fixed lines on purpose, and free text between
+fixed cast with a memory each). Players cannot type. `player-callouts.ts` keeps a room to fixed lines on purpose, and free text between
 strangers needs muting and limits that are a decision of their own. Nerves
 and team sense, talked about as traits, are not in.
 

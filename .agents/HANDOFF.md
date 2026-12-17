@@ -21115,4 +21115,8 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   because nothing steps after a match finishes). `castBotLobby` no longer gives two bots one name.
 - To read what a match's chat looks like, run a team match with a lobby in a scratch test and print the `chat` and
   `team-chat` barks; two minutes of simulated match give twenty-odd lines.
+- Third round: rivalries (`BOT_RIVALRIES`, one pair per name), a "Lobby" page on the callout wheel whose callouts
+  carry `chat` (the named answer in the match chat), and "Shut up lah", which silences the match's chat for four
+  minutes or until "Talk lah" (`hushedUntil` in `arena-rules.ts`). The owner wants the chat to be trash talk,
+  "your mother" lines included; `isCrudeChat` is what the Clean setting hides.
 

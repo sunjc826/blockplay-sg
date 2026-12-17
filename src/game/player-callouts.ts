@@ -13,7 +13,12 @@ import type { OrderKind } from './squad-orders';
  * `reply: 'taunt'` lets an enemy close enough to hear it take it personally,
  * in words only. `ping` marks the spot the player is looking at, so
  * "Contact!" says where.
+ *
+ * `chat` is what the named bots make of it in the match chat (bot-characters):
+ * an insult or a compliment they answer, blame their own side answers, and
+ * `hush`, which shuts the chat up until `talk` or a few minutes have gone.
  */
+export type CalloutChat = 'taunt' | 'praise' | 'blame' | 'hush' | 'talk';
 export type CalloutReply = 'taunt';
 export interface PlayerCallout {
   id: string;
@@ -25,6 +30,7 @@ export interface PlayerCallout {
   ping?: boolean;
   /** Allies act on it. */
   order?: OrderKind;
+  chat?: CalloutChat;
 }
 export interface CalloutPage { id: string; name: string; callouts: readonly PlayerCallout[] }
 
@@ -66,6 +72,15 @@ export const CALLOUT_PAGES: readonly CalloutPage[] = [
     { id: 'thanks', label: 'Thanks, boss', lines: ['Thank you, boss!', 'Thanks ah, owe you kopi.', 'Steady, thanks!'] },
     { id: 'book-out', label: 'Book out', lines: ['Eh, book out already lah.', 'Can we book out now?', 'Wake me up when ORD.'] },
     { id: 'chope', label: 'Chope', lines: ['Chope! This spot mine.', 'Tissue packet on it. Chope already.', 'Don’t take, I chope already!'] },
+  ] },
+  // Talking back to the named bots in the match chat. The first slot is the one to reach for when they get too much.
+  { id: 'lobby', name: 'Lobby', callouts: [
+    { id: 'shut-up', label: 'Shut up lah', chat: 'hush', lines: ['Eh, all of you shut up lah!', 'Shut up and play lah!', 'Wah, so noisy. Diam!'] },
+    { id: 'nice-shot', label: 'Nice shot', chat: 'praise', lines: ['Nice shot!', 'Wah, nice one!', 'Steady, good shot!'] },
+    { id: 'ez', label: 'EZ', chat: 'taunt', reply: 'taunt', lines: ['EZ!', 'Too easy lah!', 'EZ game, EZ life!'] },
+    { id: 'your-mother', label: 'Your mother', chat: 'taunt', reply: 'taunt', lines: ['Your mother lah!', 'Go home ask your mother!', 'Your mother teach you to play like that?'] },
+    { id: 'talk-lah', label: 'Talk lah', chat: 'talk', lines: ['Okay okay, talk lah.', 'So quiet for what? Talk lah!', 'Eh, say something!'] },
+    { id: 'noob-team', label: 'Noob team', chat: 'blame', lines: ['Wah, my team all noob!', 'Team, can wake up or not?!', 'I carry alone is it?!'] },
   ] },
 ];
 const BY_ID = new Map(CALLOUT_PAGES.flatMap(page => page.callouts.map(callout => [callout.id, callout] as const)));

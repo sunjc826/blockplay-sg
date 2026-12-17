@@ -14,9 +14,10 @@
  */
 /**
  * Moments with one pool of lines. `defend` is stepping in for a teammate being flamed (`{you}` is that teammate);
- * `leading` and `trailing` are about the score; `won` and `lost` are typed as the match ends.
+ * `leading` and `trailing` are about the score; `won` and `lost` are typed as the match ends. `taunted`, `praised`
+ * and `hushed` answer a player's callout: an insult, a compliment, and being told to shut up (`{you}` is the player).
  */
-export const CHAT_EVENTS = ['join', 'kill', 'killPlayer', 'death', 'revenge', 'idle', 'defend', 'leading', 'trailing', 'won', 'lost'] as const;
+export const CHAT_EVENTS = ['join', 'kill', 'killPlayer', 'death', 'revenge', 'idle', 'defend', 'leading', 'trailing', 'won', 'lost', 'taunted', 'praised', 'hushed'] as const;
 /**
  * Moments that build: each has a pool for every step, and past the last step the last pool goes round.
  * `deathAgain`: killed by the same enemy the 2nd, 3rd, 4th, 5th, and 6th time or more running.
@@ -26,7 +27,8 @@ export const CHAT_EVENTS = ['join', 'kill', 'killPlayer', 'death', 'revenge', 'i
  */
 export const CHAT_LADDERS = ['deathAgain', 'dominate', 'streak', 'flame', 'flamed'] as const;
 export type ChatLadder = typeof CHAT_LADDERS[number];
-export type ChatEvent = typeof CHAT_EVENTS[number] | ChatLadder;
+/** `rival` is a line from a rivalry (BOT_RIVALRIES): its pool comes with the offer. */
+export type ChatEvent = typeof CHAT_EVENTS[number] | ChatLadder | 'rival';
 export type ChatChannel = 'all' | 'team';
 type Pool = readonly string[];
 
@@ -55,6 +57,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~is it my fault', '~sorry team, i think it is me', 'they are very good hor'],
     won: ['we won! i helped! a bit', 'gg! what does gg mean'],
     lost: ['gg sorry everyone', 'next time i will try the other buttons'],
+    taunted: ['{you} sorry! what did i do', 'eh {you} dont scold me leh', '{you} ok ok i am bad, i know'],
+    praised: ['{you} thank you!! really?', 'wah {you} said nice shot to ME', '{you} i screenshot this'],
+    hushed: ['ok sorry {you}, i keep quiet', '{you} sorry sorry, shutting up'],
   }, ladders: {
     deathAgain: [
       ['{you} again... ok', 'oh hi {you}'],
@@ -85,6 +90,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~team so useless', 'knn my team all sleeping', '~report all of you', 'i 1v9 here sia'],
     won: ['gg ez', 'too easy, next', 'ez noobs, go cry', 'gg ez, go cry to your mother'],
     lost: ['team diff', 'kns game, i got no team', 'gg my team all bots', 'whatever, trash game'],
+    taunted: ['{you} talk so much, 1v1 lah', 'knn {you} say that to my face', '{you} check scoreboard before you bark', 'fk you {you}, noob also dare to talk', '{you} your mother lah'],
+    praised: ['{you} obviously lah, i am cracked', 'finally {you} got eyes', '{you} watch and learn, noob'],
+    hushed: ['{you} you shut up lah', 'knn {you} who are you to tell me', 'fine. mute me, still trash, {you}', '{you} cannot handle the truth is it'],
   }, ladders: {
     deathAgain: [
       ['walao {you} again', '{you} lucky only lah', 'wtf {you}'],
@@ -120,6 +128,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['ok ok, time to play properly', '~never mind, we sneak back', 'enjoy it while it lasts'],
     won: ['gg, too slow', 'hehe gg, blind people', 'gg, check your corners next time'],
     lost: ['gg, you caught me this time', 'ok lah gg, lucky'],
+    taunted: ['{you} big mouth, slow legs', 'say it again when you can find me, {you}', '{you} barking at the wrong bush'],
+    praised: ['{you} thanks, you never saw it coming', 'hehe {you}, i know'],
+    hushed: ['ok {you}, silent like always. you wont hear me coming', 'shh. fine, {you}'],
   }, ladders: {
     deathAgain: [
       ['{you} ok you learnt my tricks', 'eh {you} not bad, for once'],
@@ -150,6 +161,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~focus.', 'behind.'],
     won: ['gg.'],
     lost: ['gg. well shot.'],
+    taunted: ['{you}. noise.', '{you}. talk less. aim more.'],
+    praised: ['{you}. thanks.', 'noted, {you}.'],
+    hushed: ['{you}. gladly.', '.'],
   }, ladders: {
     deathAgain: [['{you}. noted.'], ['good eye, {you}.'], ['{you}. you see further than me.'], ['{you}. respect.'], ['{you}.']],
     dominate: [['{you}. again.'], ['{you}. move.'], ['{you}. same spot.'], ['{you}. learn.']],
@@ -170,6 +184,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~useless, all of you. follow me', 'this is not over', '~i am surrounded by idiots'],
     won: ['gg. know your place', 'the jungle is mine', 'weak, all of you'],
     lost: ['hmph. my team failed me', 'next time. remember this', 'carried by luck, all of you'],
+    taunted: ['{you} you dare speak to me', '{you} i will make you eat those words', 'big talk from prey, {you}', 'fk your mother {you}, come here and say it'],
+    praised: ['{you} of course it was', 'i know, {you}. kneel anyway'],
+    hushed: ['{you} nobody silences the tiger', 'you will regret that, {you}', 'fine. i let my claws talk, {you}'],
   }, ladders: {
     deathAgain: [
       ['{you} you dare, twice?', 'luck, {you}. nothing more'],
@@ -204,6 +221,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~never mind team, we are still prettier', 'ok ok i stop flirting and play'],
     won: ['gg, drinks on the losers', 'gg, call me', 'gg, i was gentle', 'gg, tell your mothers i said hello'],
     lost: ['gg, you all play so rough', 'lost the game, won some hearts'],
+    taunted: ['{you} so feisty, i like', 'aiyo {you}, flirt properly lah', '{you} your mother said the same thing last night'],
+    praised: ['{you} stop, i am blushing', 'you too, {you}. call me'],
+    hushed: ['{you} playing hard to get again', 'ok {you}, the silent treatment. kinky', 'fine, {you}. you will miss my voice'],
   }, ladders: {
     deathAgain: [
       ['{you} you really like me hor', '{you} playing hard to get'],
@@ -235,6 +255,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['a temporary matter', '~steady. it turns now', '~i cannot do everything myself'],
     won: ['well played. it was never in doubt', 'gg. you were adequate targets'],
     lost: ['well played. you earned it', 'gg. my team did not deserve me'],
+    taunted: ['{you}, how quaint', 'i do not hear things from that far below, {you}', '{you}, is that the best you have'],
+    praised: ['naturally, {you}', '{you}, you have taste at least'],
+    hushed: ['{you}, as you wish. the results will speak', 'very well, {you}. silence suits the defeated'],
   }, ladders: {
     deathAgain: [
       ['{you}, you have my attention', 'twice. well done, {you}'],
@@ -265,6 +288,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['hm.'],
     won: ['gg. ash, all of you.'],
     lost: ['...gg.'],
+    taunted: ['{you}. careful.', '{you}. burn.'],
+    praised: ['{you}. hm.', '.'],
+    hushed: ['{you}. ...', '...'],
   }, ladders: {
     deathAgain: [['{you}. again.'], ['{you}. i will remember.'], ['{you}. four.'], ['{you}. enough.'], ['{you}...', '.']],
     dominate: [['{you}. twice.'], ['{you}. ash again.'], ['{you}. stay away.'], ['{you}. nothing left to burn.']],
@@ -285,6 +311,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~still winnable, heads up', '~gl team, one at a time', 'well played so far, you are ahead'],
     won: ['gg wp all', 'good game, thank you'],
     lost: ['gg wp, deserved', 'well played, good game'],
+    taunted: ['{you} all good, gl', 'haha fair, {you}. good luck'],
+    praised: ['{you} thank you, you too', 'cheers {you}, wp'],
+    hushed: ['{you} sure, sorry for the noise', 'understood {you}, gl hf'],
   }, ladders: {
     deathAgain: [
       ['{you} ns again, you are good', 'respect, {you}'],
@@ -315,6 +344,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['every good show has a comeback', '~ok team, cue the music', '~my supporting cast is trash'],
     won: ['THANK YOU, THANK YOU, YOU HAVE BEEN A WONDERFUL AUDIENCE', 'gg, autographs at the exit', 'gg, losers pay for the afterparty'],
     lost: ['the critics will be kind', 'gg, bad lighting today', 'gg, i was carrying amateurs'],
+    taunted: ['{you} a heckler! security!', '{you} buy a ticket before you talk', 'the audience may not speak to the star, {you}', '{you} your mother wants a refund on you'],
+    praised: ['{you} THANK YOU, I KNOW', 'finally {you} recognises talent', '{you} tell your friends'],
+    hushed: ['{you} YOU CANNOT SILENCE ART', 'fine {you}, the show goes on mute', '{you} everyone is a critic'],
   }, ladders: {
     deathAgain: [
       ['{you} you are ruining my show', 'fine {you}, round three'],
@@ -346,6 +378,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['ok, now i lift properly', '~never mind, i carry'],
     won: ['gg, good exercise', 'haha gg, thank you'],
     lost: ['gg! strong, all of you', 'haha ok gg, tomorrow again'],
+    taunted: ['{you} haha, small one talk big', '{you} come lah, i wait', '{you} so much energy, eat already ah'],
+    praised: ['{you} haha thank you', '{you} you also not bad lah'],
+    hushed: ['{you} ok ok, haha', 'ok {you}, i lift quietly'],
   }, ladders: {
     deathAgain: [
       ['{you} wah, strong ah', 'ok {you}, now i try properly'],
@@ -376,6 +411,9 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
     trailing: ['~revision time. stay together', 'a teachable moment', '~i cannot learn it for you'],
     won: ['class dismissed', 'gg. full marks', 'gg. remedial class for the losers'],
     lost: ['gg. the students have surpassed the teacher', 'well done. class dismissed'],
+    taunted: ['{you}, hands up before you speak', '{you}, interesting theory. wrong', 'detention, {you}', '{you}, i taught your mother. she also failed'],
+    praised: ['{you}, thank you. now take notes', 'correct, {you}. one mark'],
+    hushed: ['{you}, the lesson continues in silence', 'very well, {you}. written exam then'],
   }, ladders: {
     deathAgain: [
       ['{you} is my best student', 'excellent, {you}'],
@@ -402,7 +440,7 @@ export const BOT_CHAT = {
   /** Seconds one bot stays quiet after a line, and the whole chat after any line. */
   again: 12, anyone: 3,
   /** How readily each event is spoken of, times the character's chattiness (a flame: times its temper). */
-  weight: { join: 1, kill: .45, killPlayer: 1.2, streak: 1.4, death: .5, deathAgain: 1.6, dominate: 1.6, revenge: 1.6, idle: 1, flame: 2.5, flamed: 2, defend: 1.5, leading: 1, trailing: 1.2, won: 1.5, lost: 1.5 } as Record<ChatEvent, number>,
+  weight: { join: 1, kill: .45, killPlayer: 1.2, streak: 1.4, death: .5, deathAgain: 1.6, dominate: 1.6, revenge: 1.6, idle: 1, flame: 2.5, flamed: 2, defend: 1.5, leading: 1, trailing: 1.2, won: 1.5, lost: 1.5, taunted: 2, praised: 2, hushed: 2, rival: 2 } as Record<ChatEvent, number>,
   /** Kills in one life at which a run is worth a word, a step of the ladder each. */
   streaks: [3, 5, 8],
   /** Consecutive deaths to one enemy that make it personal (the ladder's first step), and likewise kills of one. */
@@ -419,11 +457,14 @@ export const BOT_CHAT = {
   hello: [2, 9], idle: [40, 90],
   /** At the end of a match, at most this many of them have a last word. */
   lastWords: 3,
+  /** Told to shut up, at most this many answer back, and then nobody types for this many seconds or until asked to. */
+  backchat: 2, hush: 240,
 } as const;
 
 const laddered = (event: ChatEvent): event is ChatLadder => (CHAT_LADDERS as readonly string[]).includes(event);
 /** The pool a character draws from for an event; `step` counts from 0 up a ladder and stays on its last rung. */
 export function chatPool(character: BotCharacter, event: ChatEvent, step = 0): Pool {
+  if (event === 'rival') return [];
   if (!laddered(event)) return character.lines[event] ?? [];
   const rungs = character.ladders[event] ?? [];
   return rungs[Math.max(0, Math.min(rungs.length - 1, Math.floor(step)))] ?? [];
@@ -449,6 +490,8 @@ export interface ChatOffer {
   answer?: boolean;
   /** Typed at once, as the match ends. */
   now?: boolean;
+  /** The lines to draw from, in place of the character's own for the event: a rivalry's. */
+  pool?: Pool;
 }
 /**
  * Decides whether a character speaks and in what words: never the same line
@@ -459,8 +502,8 @@ export function createChatDirector(random: () => number) {
   const quietUntil = new Map<string, number>(), last = new Map<string, string>();
   let anyoneAfter = -Infinity;
   return {
-    offer(id: string, character: BotCharacter, event: ChatEvent, now: number, { you = '', teams = true, step = 0, answer = false, now: atOnce = false }: ChatOffer = {}): ChatLine | undefined {
-      const pool = chatPool(character, event, step);
+    offer(id: string, character: BotCharacter, event: ChatEvent, now: number, { you = '', teams = true, step = 0, answer = false, now: atOnce = false, pool: given }: ChatOffer = {}): ChatLine | undefined {
+      const pool = given ?? chatPool(character, event, step);
       if (!pool.length || !answer && (now < (quietUntil.get(id) ?? -Infinity) || now < anyoneAfter)) return undefined;
       // A flame is as likely as the bot is hot-tempered; anything else as it is talkative, and an answer at least evens.
       if (random() >= (event === 'flame' ? character.temper : Math.max(character.chatty, answer ? .5 : 0)) * BOT_CHAT.weight[event]) return undefined;
@@ -475,6 +518,50 @@ export function createChatDirector(random: () => number) {
     reset() { quietUntil.clear(); last.clear(); anyoneAfter = -Infinity; },
   };
 }
+
+/**
+ * Pairs of the named who have it in for each other. When one kills the other, the killer has a line for exactly
+ * that and the fallen an answer, in place of what either would say of anybody else. Each name is in one pair.
+ */
+export interface BotRivalry { pair: readonly [string, string]; lines: Readonly<Record<string, { kill: Pool; death: Pool }>> }
+export const BOT_RIVALRIES: readonly BotRivalry[] = [
+  // The mousedeer and the crocodile of the old story: one tricks, the other never learns.
+  { pair: ['Kancil', 'Buaya'], lines: {
+    Kancil: { kill: ['Buaya still counting your friends in the river?', 'tricked you again Buaya, every time', 'Buaya big mouth, small brain'], death: ['ok Buaya, even a log gets lucky', 'Buaya bit me?? cannot be'] },
+    Buaya: { kill: ['Kancil, finally. come here, small one', 'who is counting now, Kancil', 'Kancil sayang, crocodiles are patient'], death: ['Kancil you little rat, wait', 'aiyo Kancil, same trick again'] },
+  } },
+  // Two big cats, one stage.
+  { pair: ['Harimau', 'Singa'], lines: {
+    Harimau: { kill: ['Singa, a circus cat. sit', 'there is one king here, Singa', 'roar now, Singa. go on'], death: ['Singa!! clown, that changes nothing', 'knn Singa, you and your stupid show'] },
+    Singa: { kill: ['Harimau, the people have chosen', 'and the tiger goes down! Harimau, smile for the camera', 'Harimau stripes are so last season'], death: ['Harimau you brute, not the face', 'kns Harimau, no sense of theatre'] },
+  } },
+  // Sky and fire.
+  { pair: ['Garuda', 'Naga'], lines: {
+    Garuda: { kill: ['Naga. worms belong in the ground', 'the sky wins again, Naga', 'crawl back, Naga'], death: ['Naga. you were below me a moment ago', 'that fire was luck, Naga'] },
+    Naga: { kill: ['Garuda. feathers burn.', 'Garuda. come down.', 'Garuda. ash falls too.'], death: ['Garuda. next time.', 'Garuda...'] },
+  } },
+  // Strength and brains.
+  { pair: ['Badang', 'Mahaguru'], lines: {
+    Badang: { kill: ['Mahaguru haha, books cannot block', 'Mahaguru teacher, lift this', 'Mahaguru i never do homework, still win'], death: ['wah Mahaguru, ok, one mark for you', 'Mahaguru read that in a book is it'] },
+    Mahaguru: { kill: ['Badang, muscles are not a personality', 'Badang: think first. try it once', 'Badang, strong back, weak mind. textbook'], death: ['crude, Badang. effective, but crude', 'Badang, that was not in the syllabus'] },
+  } },
+  // The two worst players in the lobby, each sure the other is worse.
+  { pair: ['Blur', 'Sotong'], lines: {
+    Blur: { kill: ['Sotong HAHA even you i can kill', 'Sotong free kill, thanks ah', 'Sotong uninstall lah, embarrassing'], death: ['KNN SOTONG?? I DIE TO SOTONG??', 'fk lah Sotong, that one dont count', 'Sotong hacker confirm'] },
+    Sotong: { kill: ['Blur sorry! oh it is you. less sorry', 'Blur i think i am better than you now', 'eh Blur i did it'], death: ['ok Blur, no need to shout', 'Blur why so angry always'] },
+  } },
+  // Two birds of prey: one says thank you, one says nothing.
+  { pair: ['Rajawali', 'Helang'], lines: {
+    Rajawali: { kill: ['Helang gg, always a pleasure', 'good duel Helang', 'Helang, close one, wp'], death: ['Helang ns, as usual', 'you are sharp today, Helang'] },
+    Helang: { kill: ['Rajawali. too polite.', 'Rajawali. seen.', 'Rajawali. less talk.'], death: ['Rajawali. good.', 'Rajawali.'] },
+  } },
+];
+const RIVAL = new Map(BOT_RIVALRIES.flatMap(r => [[r.pair[0], [r.pair[1], r] as const], [r.pair[1], [r.pair[0], r] as const]] as const));
+/** What `name` says of its rival `other` at a kill or a death, or nothing if the two are not rivals. */
+export const rivalLines = (name: string | undefined, other: string | undefined, moment: 'kill' | 'death'): Pool | undefined => {
+  const found = name ? RIVAL.get(name) : undefined;
+  return found && found[0] === other ? found[1].lines[name!]?.[moment] : undefined;
+};
 
 /**
  * How dying to the same enemy again and again goes to a bot's head: `tilt`,

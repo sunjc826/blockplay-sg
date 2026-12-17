@@ -58,7 +58,7 @@ import { createCombatDirector, planTransport, type CombatRisk } from './combat-d
 import { OVERHEAD_SHELTER, resolveBlast, type BlastTarget } from './combat-blast';
 import { DEFAULT_BOT_FACTION, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
 import { BARK_RANGE, BARK_TUNING, createBarkDirector, type BarkEvent } from './npc-barks';
-import { CALLOUT_COOLDOWN, getPlayerCallout } from './player-callouts';
+import { CALLOUT_COOLDOWN, getPlayerCallout, type CalloutChat } from './player-callouts';
 import { ORDER_ACKS, ORDER_TUNING, orderGoal, orderStep, standingOrder, type OrderKind, type StandingOrder } from './squad-orders';
 import { RANK_IDS } from './npc-barks';
 import { TRANSPORT_DROP_RANGE } from './combat-director';
@@ -73,7 +73,7 @@ import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
-import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
+import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
@@ -721,14 +721,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * line that many seconds behind another it answers.
    */
   function chat(entry: InternalActor, event: ChatEvent, other?: InternalActor, offer: ChatOffer = {}, after = 0) {
-    if (!entry.character || !members.has(entry.actor.id)) return undefined;
+    if (!entry.character || !members.has(entry.actor.id) || elapsed < hushedUntil && event !== 'hushed') return undefined;
     const line = chatter.offer(entry.actor.id, entry.character, event, elapsed, { you: other ? other.callsign ?? other.actor.name : '', teams: !!entry.actor.team, ...offer });
     if (!line) return undefined;
     const kind = line.channel === 'team' ? 'team-chat' as const : 'chat' as const;
     if (offer.now) say(entry.actor.id, line.text, kind); else typing.push({ at: elapsed + after + line.delay, id: entry.actor.id, text: line.text, kind });
     return line;
   }
-  const flames = new Map<string, number>(); let flameAfter = -Infinity, lastWordsSaid = false;
+  const flames = new Map<string, number>(); let flameAfter = -Infinity, lastWordsSaid = false, hushedUntil = -Infinity;
   /** What a kill does to the heads of the named bots in it, and what they and their teams type about it. */
   function settleScore(attacker: InternalActor, victim: InternalActor) {
     if (victim.character) {
@@ -736,14 +736,23 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       victim.feud = { id: attacker.actor.id, count, from: { x: attacker.actor.x, y: attacker.actor.y, z: attacker.actor.z } };
       victim.tilt = tiltAfterDeath(victim.tilt ?? 0, victim.character.temper, count); victim.run = 0;
       if (victim.prey?.id === attacker.actor.id) victim.prey = undefined;
-      chat(victim, count >= BOT_CHAT.personal ? 'deathAgain' : 'death', attacker, { step: count - BOT_CHAT.personal });
+      // What it says is settled below, once it is known whether its rival had a word first.
+    }
+    // Rivals have words for each other and nobody else: the killer first, the fallen in answer.
+    const gloat = rivalLines(attacker.callsign, victim.callsign, 'kill'), retort = rivalLines(victim.callsign, attacker.callsign, 'death');
+    const gloated = gloat && attacker.character && victim.character ? chat(attacker, 'rival', victim, { pool: gloat }) : undefined;
+    if (victim.character) {
+      const count = victim.feud!.count;
+      if (gloated && retort) chat(victim, 'rival', attacker, { pool: retort, answer: true }, gloated.delay);
+      else chat(victim, count >= BOT_CHAT.personal ? 'deathAgain' : 'death', attacker, { step: count - BOT_CHAT.personal });
     }
     if (attacker.character) {
       const revenge = attacker.feud?.id === victim.actor.id, run = attacker.run = (attacker.run ?? 0) + 1, rung = (BOT_CHAT.streaks as readonly number[]).indexOf(run);
       const again = attacker.prey?.id === victim.actor.id ? attacker.prey.count + 1 : 1; attacker.prey = { id: victim.actor.id, count: again };
       attacker.tilt = tiltAfterKill(attacker.tilt ?? 0, revenge); if (revenge) attacker.feud = undefined;
       if (attacker.tactics && attacker.boldness !== undefined) attacker.tactics.aggression = temperedAggression(attacker.boldness, attacker.character, attacker.tilt);
-      if (revenge) chat(attacker, 'revenge', victim);
+      if (gloated) { /* Said already. */ }
+      else if (revenge) chat(attacker, 'revenge', victim);
       else if (rung >= 0) chat(attacker, 'streak', victim, { step: rung });
       else if (again >= BOT_CHAT.personal) chat(attacker, 'dominate', victim, { step: again - BOT_CHAT.personal });
       else chat(attacker, victim.actor.bot ? 'kill' : 'killPlayer', victim);
@@ -761,6 +770,30 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (cool) chat(cool, 'defend', victim, { answer: true }, line.delay + (answered?.delay ?? 0));
       break;
     }
+  }
+  /** What the named make of a player's callout, in the chat: see CalloutChat. */
+  function answerCallout(caller: InternalActor, kind: CalloutChat) {
+    const named = [...members.values()].filter(m => m.character && !m.reserve), foes = named.filter(m => hostile(caller.actor, m.actor)), mates = named.filter(m => !hostile(caller.actor, m.actor));
+    if (kind === 'hush') {
+      // A parting shot from the mouthiest couple, and then quiet: what was being typed is never sent.
+      typing.length = 0; hushedUntil = elapsed + BOT_CHAT.hush;
+      let after = 0, said = 0;
+      for (const m of [...named].sort((a, b) => b.character!.chatty * (1 + b.character!.temper) - a.character!.chatty * (1 + a.character!.temper))) {
+        if (said >= BOT_CHAT.backchat) break;
+        const line = chat(m, 'hushed', caller, { answer: true }, after); if (line) { after += line.delay; said++; }
+      }
+    } else if (kind === 'talk') {
+      const quiet = elapsed < hushedUntil; hushedUntil = -Infinity;
+      if (quiet && named.length) chat(named[Math.floor(chatRandom() * named.length)], 'idle', undefined, { answer: true });
+    } else if (kind === 'taunt') {
+      // The proudest of the other side takes it up.
+      const proud = [...foes].sort((a, b) => b.character!.bravado - a.character!.bravado).find(m => chat(m, 'taunted', caller, { answer: true }));
+      void proud;
+    } else if (kind === 'praise') {
+      // Whoever last got the caller, if they are named; else one of the caller's own side.
+      const killer = named.find(m => m.actor.id === caller.grudge?.id);
+      if (!(killer && chat(killer, 'praised', caller, { answer: true }))) mates.find(m => chat(m, 'praised', caller, { answer: true }));
+    } else if (kind === 'blame') [...mates].sort((a, b) => b.character!.temper - a.character!.temper).find(m => chat(m, 'flamed', caller, { answer: true }));
   }
   /** Whether a bot's side is well ahead or well behind, by the score that ends the match. */
   function standing(entry: InternalActor): 'leading' | 'trailing' | undefined {
@@ -4568,6 +4601,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const mark = spoken.ping && entry.actor.alive && at && finitePoint(at) ? { x: clamp(at.x, bounds.minX, bounds.maxX), y: clamp(at.y, 0, 124), z: clamp(at.z, bounds.minZ, bounds.maxZ) } : undefined;
     const outcome = spoken.order ? giveOrder(entry, spoken.order, mark) : undefined;
     const said = say(id, text, 'callout', { callout: spoken.id, ...(mark ? { at: mark } : {}), ...(outcome ? { order: outcome } : {}) });
+    if (spoken.chat) answerCallout(entry, spoken.chat);
     if (spoken.reply) {
       const listener = [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && hostile(entry.actor, m.actor) && distance(m.actor, entry.actor) <= BARK_RANGE.overheard)
         .sort((a, b) => distance(a.actor, entry.actor) - distance(b.actor, entry.actor))[0];
@@ -4958,7 +4992,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     botVehicleGeometry=undefined;
     squadObjectives.clear(); squadApproaches.clear(); sectorPatrols?.reset(); approachSerial = 0; squadThink = 0;
     for (const f of SQUAD_FACTIONS) { reserveAt[f] = FACILITY_RULES.reserveSeconds; navalAt[f] = NAVAL.interval; airborneAt[f] = PARATROOPERS.interval; }
-    tick = 0; elapsed = 0; finished = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
+    tick = 0; elapsed = 0; finished = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; hushedUntil = -Infinity; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
     flying.length = 0; landed.clear(); impacts.length = 0;
     for (const [id, entry] of members) if (entry.temporary) dismiss(id);
     // Back to the starting garrison: recruits were the reinforcements' doing.
