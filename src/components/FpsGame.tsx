@@ -10,6 +10,7 @@ import { DeploymentOverlay } from './DeploymentBriefing';
 import { matchSummary } from '../game/match-menu';
 import Scoreboard, { holdTime, ScoreboardChat, ScoreboardChip } from './ArenaScoreboard';
 import { tapProps } from './touch-tap';
+import { BotLobbyCards } from './BotIntro';
 import MatchScoreFeed from './MatchScoreFeed';
 import PostMatch from './PostMatch';
 import { hardpointArena, HARDPOINT_RULES } from '../game/hardpoint';
@@ -291,6 +292,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       {postMatch && <PostMatch snapshot={hud.arena!} session={arenaOptions.session} match={arenaOptions.match!} accuracy={accuracy} navigation={matchNav}
         earned={{ credits: hud.earned, xp: hud.earnedXp }} promotion={promoted ? `${insignia.promoted ? 'PROMOTED' : 'LEVEL UP'} · LV ${rank.level}` : undefined}
         onRematch={resetExercise} onNextMatch={onNextMatch && !streaming ? match => onNextMatch(match, { botCount: bots, composition: squad }) : undefined} />}
+      {isArena && !postMatch && !deploying && !disconnected && hud.phase === 'ready' && hud.arena && <BotLobbyCards snapshot={hud.arena} selfId={arenaOptions.session.id} />}
       {isArena && !postMatch && !deploying && (!playing || disconnected) && <PlayPanel label={hud.phase === 'paused' ? 'Match menu' : arenaOptions.match ? matchSummary(arenaOptions.match).name : 'Match'}
         paused={hud.phase === 'paused'} className="arena-start-card" aerial={aerial} overlayClassName="arena-overlay" debug={debug}
         navigation={matchNav}

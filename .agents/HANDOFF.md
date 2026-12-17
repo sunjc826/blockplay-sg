@@ -21128,3 +21128,8 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   real stats, local in `localStorage` and global through `/api/bots` on the Telemetry Durable Object (a new `bots`
   table, no migration). Recorded in `fps-engine.ts` beside the match announcer. Not done: a tile on the main menu
   itself, profiles in the scoreboard or post-match screen, syncing the local record to an account.
+- Named bots now look like somebody (`bot-looks.ts`, applied in matches too), have name cards on the ready screen,
+  and a scripted intro each on The Pros (`bot-intro.ts` data, `bot-stage.ts` renderer, `BotIntro.tsx` player).
+  Checked in headless Chrome on SwiftShader: portraits, five bots' intros at held moments, lobby cards on Smith
+  Street. Not done: music or sound on the intros, MP4 export through `promo/` (hold frames with `?intro=&at=`),
+  gestures made for the intros (they reuse the rig's eight), the lobby cards on a phone.

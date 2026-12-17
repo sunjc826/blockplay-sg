@@ -3,8 +3,12 @@ import { BOT_CHARACTERS, BOT_RIVALRIES, isCrudeChat } from '../game/bot-characte
 import { BOT_PROFILES } from '../game/bot-profiles';
 import { BOT_TALENTS, type BotTalent } from '../game/bot-talent';
 import { fetchGlobalBotRecords, getBotRecords, subscribeBotRecords, type BotRecord, type BotRecords } from '../game/bot-records';
+import { Play } from 'lucide-react';
+import BotIntro, { BotFace, useBotCards } from './BotIntro';
+import { BOT_STYLES } from '../game/bot-looks';
 import './bot-roster.css';
 
+const NAMES = BOT_TALENTS.flatMap(talent => talent.names);
 const ratio = (kills: number, deaths: number) => deaths ? (kills / deaths).toFixed(2) : kills ? `${kills}.00` : '0.00';
 const share = (part: number, whole: number) => whole ? `${Math.round(part / whole * 100)}%` : '0%';
 const rivalOf = (name: string) => BOT_RIVALRIES.find(rivalry => rivalry.pair.includes(name))?.pair.find(other => other !== name);
@@ -31,16 +35,18 @@ function Figures({ record, own }: { record: BotRecord | undefined; own?: boolean
   </dl>;
 }
 
-function Card({ name, talent, mine, career, careers }: { name: string; talent: BotTalent; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline' }) {
+function Card({ name, talent, mine, career, careers, picture, onIntro }: { name: string; talent: BotTalent; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline'; picture: string | null | undefined; onIntro: () => void }) {
   const profile = BOT_PROFILES[name], rival = rivalOf(name), quote = BOT_CHARACTERS[name]?.lines.join.find(line => !line.startsWith('~') && !isCrudeChat(line));
   return <article className="roster-card" data-bot={name} data-level={talent.level}>
     <header>
-      <span className="roster-face" aria-hidden="true">{name[0]}</span>
+      <BotFace name={name} picture={picture} className="roster-face" />
       <div><h2>{name}</h2><p>{talent.level ? '★ ' : ''}{talent.title} · {profile.role}</p></div>
       <strong className="roster-rating" title="Rating">{talent.rating}</strong>
     </header>
     <p className="roster-id">{profile.realName} · {/^\d+$/.test(profile.age) ? `${profile.age} years old` : `age ${profile.age.toLowerCase()}`} · {profile.from}</p>
+    <p className="roster-tagline">{BOT_STYLES[name]?.tagline}</p>
     {quote && <p className="roster-quote">“{quote.replace('{you}', 'you')}”</p>}
+    <button type="button" className="roster-intro" data-intro={name} onClick={onIntro}><Play size={14} aria-hidden="true" /> Watch {name}’s intro</button>
     <p className="roster-story">{profile.story}</p>
     <dl className="roster-facts">
       <div><dt>Day job</dt><dd>{profile.dayJob}</dd></div>
@@ -84,6 +90,10 @@ export default function BotRoster({ global }: { global?: BotRecords | null }) {
   const [show, setShow] = useState<'all' | 'stars' | 'duds'>('all');
   const players = useMemo(() => [...BOT_TALENTS].sort((a, b) => b.rating - a.rating).flatMap(talent => talent.names.map(name => ({ name, talent })))
     .filter(player => show === 'all' || (show === 'stars') === player.talent.level > 0), [show]);
+  const pictures = useBotCards(NAMES, 'portrait');
+  // `/roster?intro=Kancil` opens straight on an intro, and `&at=6` holds it on one moment: for a link, a capture or a test.
+  const [intro, setIntro] = useState<string | null>(() => { const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('intro'); return asked && NAMES.includes(asked) ? asked : null; });
+  const held = useMemo(() => { const at = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('at'); return at === null || !Number.isFinite(Number(at)) ? undefined : Number(at); }, []);
   const careers = fetched === undefined ? 'loading' : fetched ? 'ready' : 'offline';
   const met = Object.values(mine).reduce((sum, record) => sum + record.matches, 0);
   return <div className="bot-roster">
@@ -94,7 +104,8 @@ export default function BotRoster({ global }: { global?: BotRecords | null }) {
       </div>
     </div>
     <div className="roster-cards">
-      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} mine={mine[name]} career={fetched?.[name]} careers={careers} />)}
+      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} mine={mine[name]} career={fetched?.[name]} careers={careers} picture={pictures[name]} onIntro={() => setIntro(name)} />)}
     </div>
+    {intro && <BotIntro name={intro} at={held} onClose={() => setIntro(null)} />}
   </div>;
 }

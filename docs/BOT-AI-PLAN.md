@@ -473,6 +473,16 @@ teaches the player to ignore the chat.
   killed whom between it and the player. "Career" is everybody's, from `/api/bots` (docs/CLOUDFLARE.md). Both are
   counted by `createBotRecorder` from the kill feed and the final scoreboard of a finished bounded match; the shared
   one is sent by a solo player or a host only, so a match is counted once.
+- **Looks, name cards and intros.** Each named bot has its own face, hair, headwear, build and a thing or two it
+  carries (`bot-looks.ts`), laid over its side's uniform, camouflage and patches, which it keeps so that friend or
+  enemy still reads; a match dresses it through `namedBotLook` (`arena-runtime.ts`). The same figure is drawn on a
+  stage (`bot-stage.ts`) for the portraits on The Pros, for the name cards over the ready screen of a match with a
+  named bot in it (`BotLobbyCards`: signature pose, title, rating, which side), and for the intro. An intro is a
+  script, not a recording (`bot-intro.ts`): shots with a camera path and what the figure does, and captions with a
+  slot and a time; `botIntroScript` makes the house script from the bot's own card and `BOT_INTRO_EDITS` changes it
+  for the ones that need their own. Because the stage plays it live with the game's rig, a better rig, kit or
+  lighting shows in every intro with no re-render. `/roster?intro=Kancil` opens on one, and `&at=6` holds a moment
+  for a still or a capture.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,

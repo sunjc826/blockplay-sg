@@ -25,3 +25,9 @@ it('sums a head-to-head up in a few words', () => {
   expect(headToHead(record(7, 2))).toBe('This one has your number.');
   expect(headToHead(record(2, 3))).toBe('You are ahead.'); expect(headToHead(record(3, 3))).toBe('Dead even.');
 });
+
+it('offers each of them an intro to watch', () => {
+  const html = renderToStaticMarkup(<BotRoster global={null} />);
+  expect([...html.matchAll(/data-intro="(\w+)"/g)]).toHaveLength(NAMED_BOTS.length);
+  expect(html).toContain('See me after class.');
+});

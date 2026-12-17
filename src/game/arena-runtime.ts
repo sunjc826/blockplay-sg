@@ -1,3 +1,5 @@
+import { namedBotLook } from './bot-looks';
+import { namedBot } from './bot-records';
 import { validSecondWind } from './second-wind';
 import { isUtility, UTILITY_TIMER_LIMIT } from './utility-recharge';
 import { validArenaHorse, RIDER_EYE } from './horse-mount';
@@ -422,7 +424,7 @@ export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<Ar
 let avatarSlot = 0;
 function createAvatar(actor: ArenaActor): Avatar {
   // One skinned mesh per body: a fight puts twenty-odd figures in view, and per-joint meshes made them half the frame's draw calls.
-  const look = arenaCharacterLook(actor), rig = createCharacterRig(look, `arena-${actor.id}`, { skinned: true });
+  const look = namedBotLook(namedBot(actor), arenaCharacterLook(actor)), rig = createCharacterRig(look, `arena-${actor.id}`, { skinned: true });
   const root = rig.root; root.userData.arenaActorId = actor.id;
   // A friendly squad's uniform is plain to see, so the AI pilot may read it off the figure.
   root.userData.arenaFriendly = actor.bot && actor.faction === PLAYER_FACTION;
