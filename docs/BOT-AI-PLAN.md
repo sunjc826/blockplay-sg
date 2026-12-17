@@ -453,8 +453,10 @@ teaches the player to ignore the chat.
   before typing again and the whole chat three, and a bot does not repeat its last line. The fallen type too. Lines
   travel as `ArenaBark`s of kind `chat` or `team-chat`, so they reach guests the way speech does; the screen shows
   them on the chatter strip tagged `[ALL]` or `[TEAM]` whatever the distance, and under "Chat" in the comms log.
-- **Swearing.** The ragers swear the way a local lobby does, in the short typed forms. Nothing is aimed at who
-  somebody is. The owner asked for this on 2026-12-17.
+- **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
+  insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
+  Rajawali stay polite so the rest stands out. Nothing is aimed at who somebody is, and nobody is told to hurt
+  themselves.
 - **Temper.** Killed by the same enemy twice running, a bot with a temper tilts (`BOT_TILT`): bolder by up to .4 of
   aggression, aim error up to 1.6 times, and on its next life it goes straight back to where it was shot from. A kill
   cools it; killing that enemy clears it. This is on top of the grudge every bot already holds for a few seconds.
