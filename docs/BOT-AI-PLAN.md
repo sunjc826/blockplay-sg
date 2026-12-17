@@ -492,8 +492,10 @@ teaches the player to ignore the chat.
   Nobody in it stands at the square low ready: the rig has four carries for a lowered weapon (`drive.carry` in
   `character-rig.ts`: `low` across the body, `port`, `sling` at the hip, `shoulder`) and a hand-on-hip gesture, and
   `lineupStand` gives each soldier one, a turn towards the middle of a shallow arc, and its own place in its
-  breathing. The poses follow the kind a Counter-Strike lineup uses, from memory, not from footage. A match itself
-  does not use the carries yet.
+  breathing. The poses follow the kind a Counter-Strike lineup uses, from memory, not from footage. In a match, a
+  figure that has not fired, been hit or had somebody in its scope for four seconds lowers to a carry of its own
+  (`FIGURE_AT_EASE` in `arena-runtime.ts`), standing only, and the first shot or hit brings it back up. It is looks
+  only: nothing in the rules reads it, and a bot that has seen you but not yet fired still looks at ease.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,

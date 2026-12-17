@@ -338,3 +338,30 @@ describe('arena avatars', () => {
 it('cycles surface swimming arms and restores weapon grips after climbing out',()=>{
  const rig=soldier();try{rig.update(.1,{swimming:true,velocity:{x:0,z:-1}});const first=rig.joints.upperArmL.rotation.x;rig.update(.1,{swimming:true,velocity:{x:0,z:-1}});expect(rig.joints.upperArmL.rotation.x).not.toBe(first);rig.update(0,{aim:1});expect(rig.joints.upperArmL.rotation.x).not.toBe(first);expect(rig.body.rotation.x).toBe(0);}finally{rig.dispose();}
 });
+
+describe('carrying a lowered weapon', () => {
+  const settle = (rig: CharacterRig, drive: CharacterDrive) => { for (let i = 0; i < 90; i++) rig.update(1 / 30, drive); };
+  const muzzleAndHand = (rig: CharacterRig) => {
+    rig.root.updateWorldMatrix(true, true);
+    return { muzzle: rig.muzzle!.getWorldPosition(new THREE.Vector3()), stock: rig.weapon!.getWorldPosition(new THREE.Vector3()), left: rig.joints.handL.getWorldPosition(new THREE.Vector3()) };
+  };
+  it('holds it as it always did unless a carry is asked for, and each carry somewhere of its own', () => {
+    const plain = soldier(), low = soldier(), port = soldier(), sling = soldier(), shoulder = soldier();
+    settle(plain, { aim: 0 }); settle(low, { aim: 0, carry: 'low' }); settle(port, { aim: 0, carry: 'port' }); settle(sling, { aim: 0, carry: 'sling' }); settle(shoulder, { aim: 0, carry: 'shoulder' });
+    const [a, b, c, d, e] = [plain, low, port, sling, shoulder].map(muzzleAndHand);
+    // Low: muzzle down and across. Port and shoulder: muzzle above the weapon. Slung: at the hip, muzzle at the ground.
+    expect(b.muzzle.y).toBeLessThan(a.muzzle.y); expect(b.muzzle.distanceTo(a.muzzle)).toBeGreaterThan(.15);
+    expect(c.muzzle.y).toBeGreaterThan(c.stock.y); expect(e.muzzle.y).toBeGreaterThan(e.stock.y);
+    expect(d.muzzle.y).toBeLessThan(d.stock.y - .2);
+    // Slung or shouldered, the left hand leaves the weapon and hangs at the side.
+    expect(d.left.distanceTo(d.stock)).toBeGreaterThan(a.left.distanceTo(a.stock) + .1); expect(e.left.y).toBeLessThan(e.stock.y);
+    for (const rig of [low, port, sling, shoulder]) expect(rig.root.matrixWorld.elements.every(Number.isFinite)).toBe(true);
+  });
+  it('gives way to the aim and to walking', () => {
+    const aimed = soldier(), carried = soldier(), walking = soldier(), walkingCarried = soldier();
+    settle(aimed, { aim: 1 }); settle(carried, { aim: 1, carry: 'port' });
+    expect(muzzleAndHand(carried).muzzle.distanceTo(muzzleAndHand(aimed).muzzle)).toBeLessThan(.01);
+    settle(walking, { aim: 0, velocity: { x: 0, z: -2 } }); settle(walkingCarried, { aim: 0, carry: 'sling', velocity: { x: 0, z: -2 } });
+    expect(muzzleAndHand(walkingCarried).muzzle.distanceTo(muzzleAndHand(walking).muzzle)).toBeLessThan(.05);
+  });
+});

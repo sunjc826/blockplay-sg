@@ -35,7 +35,7 @@ import { validGrenadeConditions } from './grenade-effects';
 import { MAX_GRENADES, MAX_GRENADE_EVENTS, validLiveGrenade, validGrenadeEvent, validThrowGrenade, type ThrowGrenade } from './grenade-system';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
-import { createCharacterRig, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
+import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
 import { arenaCharacterLook, arenaRoleColor } from './character-looks';
 import { OVERKILL_FROM, OVERKILL_LIMIT, overkillThrow, overkillTier } from './overkill';
 import { createOverkillEffects } from './overkill-effects';
@@ -299,6 +299,12 @@ function validMeals(value: unknown) {
     finite(effect.seconds) && effect.seconds >= 0 && effect.seconds <= 600);
 }
 
+/**
+ * A figure that has not fired, been hit or aimed for `after` seconds lowers its weapon to a carry (character-rig,
+ * `drive.carry`), each soldier its own; the first shot or hit brings it straight back up. Looks only: nothing in the
+ * rules reads it.
+ */
+export const FIGURE_AT_EASE = { after: 4, carries: ['low', 'port', 'low', 'shoulder'] } as const satisfies { after: number; carries: readonly CharacterCarry[] };
 interface Avatar {
   /** What the figure wears, for the blocks it breaks into. */
   look: CharacterLook;
@@ -313,6 +319,8 @@ interface Avatar {
   reveal: THREE.Mesh;
   shots: number; flash: number; maxHealth: number; resources: { dispose(): void }[];
   alive: boolean; lastHealth: number; lastHurt: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
+  /** Seconds since it last fired, was hit or had somebody in its sights, and the carry its weapon comes down to once that is long enough. */
+  calm: number; carry: CharacterCarry;
   previous: THREE.Vector3; velocity: THREE.Vector3;
   /** Seconds since the rig was last posed, and which frames it takes at half rate. */
   unposed: number; poseSlot: number;
@@ -461,7 +469,7 @@ function createAvatar(actor: ArenaActor): Avatar {
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
   return { look, death: null, key: avatarKey(actor), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
-    alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
+    alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /**
  * Stands one figure of each kind at `at`, for building their shaders before the
@@ -794,6 +802,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     }
     avatar.shots = actor.shots; avatar.lastHealth = vitals; avatar.lastHurt = hurt?.serial ?? 0;
     avatar.fireTimer = Math.max(0, avatar.fireTimer - dt); avatar.flash = Math.max(0, avatar.flash - dt);
+    // Nothing fired, nothing taken and nobody in the sights for a while: the weapon comes down to a carry.
+    avatar.calm = avatar.fireTimer > 0 || strength > 0 || actor.aiming || !actor.alive ? 0 : avatar.calm + dt;
     const speed = Math.hypot(local.x, local.z);
     if (avatar.halo) {
       const { mesh, material } = avatar.halo, shield = actor.alive ? actor.shield ?? 0 : 0;
@@ -812,12 +822,15 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     avatar.unposed += dt;
     if (detail === FIGURE_POSE.none || detail === FIGURE_POSE.half && ((frameParity ^ avatar.poseSlot) & 1) === 1 && avatar.unposed < .1) rig.age(dt);
     else {
+      // Prone and crouched it stays on the weapon: somebody down behind cover is not standing about.
+      const atEase = avatar.calm >= FIGURE_AT_EASE.after && !actor.prone && crouch < .3 && !seated && !airborne;
       const drive: CharacterDrive = {
         velocity: actor.transport || actor.vehicle ? { x: 0, z: 0 } : local, turn: actor.transport || actor.vehicle ? 0 : turnStep / Math.max(dt, 1e-3), pitch: avatar.pitch,
         water: actor.bot && (actor.conditions?.['water-eyes']?.remaining??0)>0 ? ((actor.conditions?.['water-eyes']?.strength??0)>.8?'cannon':'mist') : undefined,
         swimming:actor.swimming && !(actor.weapon===2 && speed<.12),
         crouch, prone: !!actor.prone, slide: !actor.bot && !seated && looksLikeSlide(crouch, speed) ? 1 : 0, seated, driving: seated && (actor.seat === 0 || !!actor.transport && !rifleSeat(actor.aircrew)), airborne,
-        aim: actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
+        aim: actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
+        ...(atEase ? { carry: avatar.carry } : {}),
         ...(actor.healing !== undefined ? { healing: actor.healing } : {}),
         bailoutAge: actor.bailoutAt === undefined ? undefined : Math.min(BAILOUT_ROLL_SECONDS, (snapshot?.elapsed ?? 0) - actor.bailoutAt + (performance.now() - snapshotAt) / 1000),
       };
