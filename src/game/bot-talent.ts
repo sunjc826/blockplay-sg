@@ -1,17 +1,24 @@
 /**
  * The odd soldier who is better or worse than the rest, whatever job it is
  * doing. Nearly every bot is ordinary: its role says what it does and its
- * rank, drawn afresh each life, what it was issued, and that is all there is
- * to know about it. Now and then a match has one who goes by a name of its
- * own: a star, at one of three levels, or a dud. The name stays with it all
- * match, so it can be learned and looked out for. A star is a star with a
- * rifle, a machine gun or a scope. See docs/BOT-AI-PLAN.md, "Talent".
+ * rank what it was issued, and that is all there is to know about it. Now and
+ * then a match has one who goes by a name of its own: a star, at one of five
+ * levels from a good shot to a world champion, or a dud. The name stays with
+ * it all match, so it can be learned and looked out for. A star is a star
+ * with a rifle, a machine gun or a scope.
+ *
+ * A star has nothing a player has not. The lower levels are quicker and
+ * steadier; the upper ones are no quicker than a very good human and win by
+ * what they do with it: the head, a held burst, a steady aim on the move, a
+ * cool head under fire, sharp ears. See docs/BOT-AI-PLAN.md, "Talent".
  */
-import { normalizeBotLobby, type BotLobbySettings } from './bot-lobby-setting';
+import { BOT_LOBBY_LIMITS, normalizeBotLobby, type BotLobbySettings } from './bot-lobby-setting';
 
 export interface BotTalent {
-  /** 0 for a dud, 1 to 3 for a star. */
-  level: 0 | 1 | 2 | 3;
+  /** 0 for a dud, 1 to 5 for a star. */
+  level: number;
+  /** What it is called on the scoreboard, and the rating shown beside its name. */
+  title: string; rating: number;
   /** Multiplier on the seconds between first sight of a target and the first shot. */
   reaction: number;
   /** Multiplier on aim error. */
@@ -20,23 +27,36 @@ export interface BotTalent {
   notice: number;
   /** Added to its rank's share of a moving target's travel it aims ahead by. */
   lead: number;
-  /** The rank it holds every life, where the rest draw theirs: 1 recruit to 3 veteran. */
+  /** The rank it holds all match: 1 recruit to 3 veteran. */
   grade: 1 | 2 | 3;
+  /** Chance that a burst is aimed at the head and not the chest. */
+  head: number;
+  /** Share of its weapon's recoil that opens its aim through a burst, and of its own movement that spoils it. */
+  control: number; moving: number;
+  /** Share of the usual suppression and flinch it suffers when shot at and hit. */
+  nerve: number;
+  /** Multiplier on how far off it hears footsteps. */
+  ears: number;
+  /** Shoots at a player without waiting its turn among the others shooting at them. */
+  eager: boolean;
   /** The names soldiers of this sort go by. */
   names: readonly string[];
 }
+const ORDINARY = { head: 0, control: 1, moving: 1, nerve: 1, ears: 1, eager: false } as const;
 export const BOT_TALENTS: readonly BotTalent[] = [
-  { level: 0, reaction: 1.4, aim: 1.5, notice: .7, lead: -.2, grade: 1, names: ['Sotong', 'Blur'] },
-  { level: 1, reaction: .8, aim: .85, notice: 1.25, lead: .1, grade: 2, names: ['Kancil', 'Helang'] },
-  { level: 2, reaction: .65, aim: .7, notice: 1.5, lead: .2, grade: 3, names: ['Harimau', 'Buaya'] },
-  { level: 3, reaction: .5, aim: .55, notice: 2, lead: .3, grade: 3, names: ['Garuda', 'Naga'] },
+  { ...ORDINARY, level: 0, title: 'Dud', rating: 750, reaction: 1.4, aim: 1.5, notice: .7, lead: -.2, grade: 1, nerve: 1.5, names: ['Sotong', 'Blur'] },
+  { ...ORDINARY, level: 1, title: 'Star', rating: 1600, reaction: .7, aim: .7, notice: 1.5, lead: .15, grade: 3, names: ['Kancil', 'Helang'] },
+  { ...ORDINARY, level: 2, title: 'Ace', rating: 1800, reaction: .55, aim: .55, notice: 2, lead: .2, grade: 3, control: .8, moving: .8, names: ['Harimau', 'Buaya'] },
+  { ...ORDINARY, level: 3, title: 'Master', rating: 2000, reaction: .45, aim: .45, notice: 2.3, lead: .25, grade: 3, head: .3, control: .6, moving: .6, nerve: .75, names: ['Garuda', 'Naga'] },
+  { ...ORDINARY, level: 4, title: 'Grandmaster', rating: 2500, reaction: .4, aim: .4, notice: 2.6, lead: .3, grade: 3, head: .5, control: .45, moving: .35, nerve: .45, ears: 1.5, eager: true, names: ['Rajawali', 'Singa'] },
+  { ...ORDINARY, level: 5, title: 'World champion', rating: 3000, reaction: .35, aim: .35, notice: 3, lead: .35, grade: 3, head: .7, control: .3, moving: .15, nerve: .2, ears: 2, eager: true, names: ['Badang', 'Mahaguru'] },
 ];
 export const BOT_LOBBY = {
-  /** Of the stars, the share at each level, first to third, when all three are allowed. */
-  levels: [.5, .33, .17],
+  /** How common each level of star is beside the others, first to fifth, among the levels allowed. */
+  levels: [.4, .27, .18, .1, .05],
   /** A match with fewer bots than this has neither: one in three being a star is not an odd one out. */
   fewest: 4,
-  /** At most this share of a match's bots are out of the ordinary, whatever is asked for. */
+  /** At most this share of a side's bots are out of the ordinary, whatever is asked for. */
   share: .5,
 } as const;
 
@@ -48,47 +68,54 @@ export interface BotLobby extends BotLobbySettings { roll: number }
 
 export interface BotCasting { name: string; talent: BotTalent }
 /**
- * Who in a match of `bots` bots is out of the ordinary, by the order they are
- * signed up in. Each of the `stars` places for a star is filled with chance
- * `star`, at a level no higher than `top`; each of the `duds` places with
- * chance `dud`. The same lobby always gives the same cast, and it is settled
- * before the match starts: the bots a match starts with are the bots it ends
- * with. Without a lobby everybody is ordinary.
+ * Who in a match is out of the ordinary, by the order they are signed up in:
+ * the first `friendly` bots are the host's own side, the next `enemy` the
+ * other. On each side, each of the `stars` places for a star is filled with
+ * chance `star`, at a level between `from` and `to`; each of the `duds`
+ * places with chance `dud`. The same lobby always gives the same cast, and it
+ * is settled before the match starts: the bots a match starts with are the
+ * bots it ends with. Without a lobby everybody is ordinary.
  */
-export function castBotLobby(lobby: Readonly<BotLobby> | undefined, bots: number): Map<number, BotCasting> {
-  const cast = new Map<number, BotCasting>();
-  if (!lobby || !Number.isFinite(lobby.roll) || !Number.isInteger(bots) || bots < BOT_LOBBY.fewest) return cast;
-  const { star, dud, stars, duds, top } = normalizeBotLobby(lobby), room = Math.floor(bots * BOT_LOBBY.share);
+export function castBotLobby(lobby: Readonly<BotLobby> | undefined, bots: { friendly: number; enemy: number }): Map<number, BotCasting> {
+  const cast = new Map<number, BotCasting>(), { friendly, enemy } = bots;
+  if (!lobby || !Number.isFinite(lobby.roll) || !Number.isInteger(friendly) || !Number.isInteger(enemy) || friendly < 0 || enemy < 0 || friendly + enemy < BOT_LOBBY.fewest) return cast;
+  const settings = normalizeBotLobby(lobby);
   let seed = Math.floor(Math.max(0, Math.min(1, lobby.roll)) * 4294967295) >>> 0;
   const next = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   // The low bits of this kind of stream are poor: a few turns before anything is read off it.
   for (let i = 0; i < 4; i++) next();
   const used = new Set<string>();
-  const place = (talent: BotTalent) => {
-    let index = Math.floor(next() * bots);
-    while (cast.has(index)) index = (index + 1) % bots;
-    // Two of a sort in one match go by different names while there are names left.
-    const free = talent.names.filter(name => !used.has(name)), from = free.length ? free : talent.names, name = from[Math.floor(next() * from.length)];
-    used.add(name); cast.set(index, { name, talent });
-  };
-  const levels = BOT_LOBBY.levels.slice(0, top), all = levels.reduce((sum, share) => sum + share, 0);
-  for (let i = 0; i < stars && cast.size < room; i++) {
-    if (next() >= star) continue;
-    let pick = next() * all, level = 0;
-    while (level < levels.length - 1 && (pick -= levels[level]) >= 0) level++;
-    place(BOT_TALENTS[level + 1]);
+  for (const [side, first, size] of [['friendly', 0, friendly], ['enemy', friendly, enemy]] as const) {
+    const { star, dud, stars, duds, from, to } = settings[side], room = Math.floor(size * BOT_LOBBY.share);
+    let placed = 0;
+    const place = (talent: BotTalent) => {
+      let index = first + Math.floor(next() * size);
+      while (cast.has(index)) index = first + (index - first + 1) % size;
+      // Two of a sort in one match go by different names while there are names left.
+      const free = talent.names.filter(name => !used.has(name)), choice = free.length ? free : talent.names, name = choice[Math.floor(next() * choice.length)];
+      used.add(name); cast.set(index, { name, talent }); placed++;
+    };
+    const levels = BOT_LOBBY.levels.slice(from - 1, Math.min(to, BOT_LOBBY_LIMITS.levels)), all = levels.reduce((sum, weight) => sum + weight, 0);
+    for (let i = 0; i < stars && placed < room; i++) {
+      if (next() >= star) continue;
+      let pick = next() * all, level = 0;
+      while (level < levels.length - 1 && (pick -= levels[level]) >= 0) level++;
+      place(BOT_TALENTS[from + level]);
+    }
+    for (let i = 0; i < duds && placed < room; i++) if (next() < dud) place(BOT_TALENTS[0]);
   }
-  for (let i = 0; i < duds && cast.size < room; i++) if (next() < dud) place(BOT_TALENTS[0]);
   return cast;
 }
 
 /**
  * A bot's rating, as a chess player's: a number that says how good it is, to
- * show on the scoreboard. It is not kept or earned; it is read straight off
- * the two things that make one bot better than another whatever its role, its
- * rank (1 recruit to 3 veteran) and whether it is a star or a dud.
+ * show on the scoreboard. It is a label, not kept or earned: an ordinary bot's
+ * is read off its rank (1 recruit to 3 veteran), a star's or a dud's off
+ * what it is.
  */
-export const BOT_RATING = { base: 1000, rank: [-100, 0, 100], talent: [-250, 200, 350, 500] } as const;
+export const BOT_RATING = { base: 1000, rank: [-100, 0, 100] } as const;
 export function botRating(rank: number | undefined, talent: number | undefined): number {
-  return BOT_RATING.base + (BOT_RATING.rank[(rank ?? 2) - 1] ?? 0) + (talent === undefined ? 0 : BOT_RATING.talent[talent] ?? 0);
+  return (talent === undefined ? undefined : BOT_TALENTS[talent]?.rating) ?? BOT_RATING.base + (BOT_RATING.rank[(rank ?? 2) - 1] ?? 0);
 }
+/** What a star or a dud is called, or nothing for an ordinary bot. */
+export const botTitle = (talent: number | undefined) => talent === undefined ? undefined : BOT_TALENTS[talent]?.title;

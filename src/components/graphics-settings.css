@@ -8,3 +8,6 @@
 .graphics-settings .graphics-rows label>span { min-width:0; }
 .graphics-settings select { flex:0 0 auto; max-width:52%; min-height:34px; padding:4px 8px; border:1px solid #ffffff2a; border-radius:6px; background:#0f1718; color:#e9e2cc; font:600 12px 'Manrope',sans-serif; cursor:pointer; }
 .graphics-settings select:focus-visible { outline:2px solid #d5bd85; outline-offset:1px; }
+.bot-lobby-settings .graphics-rows { margin-top:14px; }
+.bot-lobby-settings h3 { margin:0 0 2px; font-size:13px; color:#e9e2cc; }
+.bot-lobby-settings h3 small { font-weight:400; font-size:11px; color:#8fa098; }

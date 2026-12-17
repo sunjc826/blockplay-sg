@@ -239,12 +239,48 @@ describe('bot tactics in the arena', () => {
     const plain = createArena([], 4, 'assault', environment(spot, { x: 1000, z: 1000 }));
     expect(plain.snapshot().actors.filter(a => a.bot && (named.includes(title(a.name)) || a.talent !== undefined))).toEqual([]);
     // Any draw that gives a top star and no dud.
-    const top = BOT_TALENTS[3], settings = { ...DEFAULT_BOT_LOBBY };
-    const roll = Array.from({ length: 4000 }, (_, i) => (i + .5) / 4000).find(roll => { const cast = [...castBotLobby({ ...settings, roll }, 4).values()]; return cast.length === 1 && cast[0].talent === top; })!;
-    const who = [...castBotLobby({ ...settings, roll }, 4)][0];
+    const top = BOT_TALENTS[3], settings = { ...DEFAULT_BOT_LOBBY }, bots = { friendly: 0, enemy: 4 };
+    const roll = Array.from({ length: 4000 }, (_, i) => (i + .5) / 4000).find(roll => { const cast = [...castBotLobby({ ...settings, roll }, bots).values()]; return cast.length === 1 && cast[0].talent === top; })!;
+    const who = [...castBotLobby({ ...settings, roll }, bots)][0];
     const arena = createArena([], 4, 'assault', { ...environment(spot, { x: 1000, z: 1000 }), lobby: { ...settings, roll } });
     const odd = arena.snapshot().actors.filter(a => a.bot && named.includes(title(a.name)));
     expect(odd.map(a => [a.id, title(a.name), a.rank, a.talent])).toEqual([[`bot-${who[0] + 1}`, who[1].name, top.grade, 3]]);
-    expect(botRating(odd[0].rank, odd[0].talent)).toBeGreaterThan(1500);
+    expect(botRating(odd[0].rank, odd[0].talent)).toBe(2000);
+  });
+  /** A still player `metres` from still bots, unseen until its spawn shield has gone; then how the next `seconds` go. */
+  function ambush(metres: number, seconds: number, bots = 1, lobby?: ArenaEnvironment['lobby']) {
+    let hidden = true;
+    const arena = createArena([], bots, 'assault', { ...environment({ x: 1000, z: 1000 }, { x: 1000, z: 1000 - metres }), move: p => p, lobby }, undefined, undefined, (_p, _ray, range) => hidden ? Math.min(.1, range) : range);
+    arena.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    for (let t = 0; t < 6; t += 1 / 60) arena.step(1 / 60);
+    hidden = false;
+    const all = () => arena.snapshot().actors.filter(a => a.bot), before = new Map(all().map(a => [a.id, a.shots])), died = find(arena, 'you').deaths, firsts = new Map<string, number>(), rounds: number[] = [];
+    let killed = -1;
+    for (let s = 0; s < seconds; s += 1 / 60) {
+      arena.step(1 / 60);
+      for (const a of all()) if (a.shots > before.get(a.id)!) { if (!firsts.has(a.id)) firsts.set(a.id, s); for (let n = before.get(a.id)!; n < a.shots; n++) rounds.push(s); before.set(a.id, a.shots); }
+      if (killed < 0 && find(arena, 'you').deaths > died) killed = s;
+    }
+    return { arena, firsts, rounds, killed };
+  }
+  it('holds the trigger down across a room and taps at range', () => {
+    const near = ambush(5, 3), far = ambush(25, 4);
+    const opening = (run: ReturnType<typeof ambush>) => run.rounds.filter(at => at - run.rounds[0] < .75).length;
+    // Up close, round after round at the carbine's own cycle; at range, a pair or so and a pause.
+    expect(opening(near)).toBeGreaterThanOrEqual(6);
+    expect(opening(far)).toBeLessThanOrEqual(4);
+    expect(near.rounds[1] - near.rounds[0]).toBeLessThan(far.rounds[1] - far.rounds[0]);
+  });
+  it('a world champion among four shoots first and sooner than any ordinary bot, and the player is dead sooner for it', () => {
+    const side = (star: number) => ({ star, dud: 0, stars: 1, duds: 0, from: 5, to: 5 });
+    const lobby = (star: number) => ({ roll: .37, enemy: side(star), friendly: side(star) });
+    const plain = ambush(25, 8, 4, lobby(0)), starred = ambush(25, 8, 4, lobby(1));
+    const champion = starred.arena.snapshot().actors.find(a => a.talent === 5)!;
+    expect(plain.arena.snapshot().actors.some(a => a.talent !== undefined)).toBe(false);
+    expect(botRating(champion.rank, champion.talent)).toBe(3000);
+    expect(starred.firsts.get(champion.id)).toBe(Math.min(...starred.firsts.values()));
+    expect(starred.firsts.get(champion.id)!).toBeLessThan(Math.min(...plain.firsts.values()));
+    expect(starred.killed).toBeGreaterThan(0); expect(plain.killed).toBeGreaterThan(0);
+    expect(starred.killed).toBeLessThan(plain.killed);
   });
 });

@@ -21085,3 +21085,19 @@ The owner played a match. `docs/BOT-AI-PLAN.md`, "After the first play test" and
   star's level, or 0 for a dud, in the snapshot.
 - To time a bot's reactions, hide the player with the arena's sight hook until the spawn shield is gone, then reveal:
   a bot holds fire on a shielded player, which looks like a three-second reaction.
+
+## 2026-12-17: Full auto up close, a five-level star ladder, settings per side
+
+Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talent". Worth knowing:
+- Inside 10 m a bot with an automatic weapon holds the trigger: 8 to 12 rounds at the gun's own cycle, a short pause,
+  again (`BOT_HOSE`, `botHoses` in `arena-bot-combat.ts`). An assault bot kills a still player at 4 m in .9 s from its
+  first shot, was 1.4 s. Semi-automatic and bolt weapons are as before.
+- Stars are five levels, 1600 to 3000, labels only. `BotTalent` carries everything that differs: head shots, recoil
+  held, aim on the move, nerve under fire, ears, and not waiting a turn to shoot at a player.
+- The lobby settings are per side (`enemy`, `friendly`), each with a range of star levels. Storage key is v2; the v1
+  settings are dropped, not migrated. `castBotLobby` takes `{ friendly, enemy }` counts: friendly bots are the first
+  signed up, which is the first team, which is the host's.
+- A human joining a team match no longer takes the star's or dud's place.
+- Random numbers for a star's head shots are drawn only by a bot that has the trait, so no seeded test without a
+  lobby moved for that. The held burst does change any seeded fight that comes inside 10 m.
+

@@ -381,23 +381,50 @@ dud among its bots (`src/game/bot-talent.ts`):
   number drawn for the match and the player's settings. From it the cast is settled before the match starts, by the
   order bots are signed up in. Without it, as in every test and in the open world, everybody is ordinary. A match with
   fewer than four bots has no odd ones, and at least half of any match stays ordinary.
-- A star is at one of three levels, the top one rare. Each level reacts sooner, aims tighter, makes a target out
-  faster and leads a mover better than the one below. A dud is worse than ordinary at all four.
-- The odd bot goes by a name of its own in place of the usual callsign (`Kancil` or `Helang`, `Harimau` or `Buaya`,
-  `Garuda` or `Naga`; `Sotong` or `Blur` for a dud). A star at the two upper levels is a veteran, a dud a recruit.
-- It lands on either side, so in a team match it tips that team. That is the point of it.
+- A star is at one of five levels, each rarer than the one below (table further down). A dud is worse than ordinary
+  at everything.
+- The odd bot goes by a name of its own in place of the usual callsign. Every star is a veteran, a dud a recruit.
+- Each side is cast from its own settings. The first team's bots are signed up first and the first human, the host,
+  joins that team, so that side is the "friendly" one; in a free-for-all every bot is an enemy. A human who joins
+  takes an ordinary bot's place, never the star's or the dud's while there is anyone else.
 - **The bots of a match are the same soldiers all match.** With a lobby, every bot keeps the rank it first drew
   instead of drawing one each life, so who is good does not change under the player. The open world still sends a
   fresh soldier each time.
 
-**Settings** (Settings, Gameplay, "Star and dud bots"; `bot-lobby-setting.ts`, saved on the device): the most stars a
-match may have and the chance each of those places is filled, the best level a star can be, and the same two for
-duds. Defaults: one place for each, four chances in ten, any level. The host's settings decide a shared match.
+**The ladder.** A star has nothing a player has not: no extra health, speed or armour. The lower levels are quicker
+and steadier. The upper ones are held at what a very good person does (the champion's first shot head-on at 25 m
+comes about a second after it sees you, and its aim still has error, kick and flinch in it) and win by how they
+play. The numbers are labels, by the owner's choice: nothing is measured, earned or kept.
 
-**Rating.** The TAB scoreboard and the post-match table show a number beside every bot (`botRating`): 1000 for a
-regular, a hundred less for a recruit and more for a veteran, 250 less for a dud, and 200, 350 or 500 more for a star,
-which also gets a mark. It is read straight off rank and talent, the two things that make one bot better than another
-whatever its role. It is not earned or kept between matches, and the difficulty setting does not move it.
+| Rating | Title | Names | Beyond the level below |
+|---|---|---|---|
+| 750 | Dud | Sotong, Blur | slower, wilder, slower to notice, flinches more |
+| 900, 1000, 1100 | recruit, regular, veteran | the usual callsigns | |
+| 1600 | Star | Kancil, Helang | reacts, aims, notices and leads better |
+| 1800 | Ace | Harimau, Buaya | holds a burst together and aims better on the move |
+| 2000 | Master | Garuda, Naga | goes for the head with some bursts, less put off by fire |
+| 2500 | Grandmaster | Rajawali, Singa | hears steps half as far again, does not wait its turn to shoot at a player |
+| 3000 | World champion | Badang, Mahaguru | all of it further: the head most bursts, hears steps twice as far |
+
+For every level the aim also settles sooner after first sight and the next burst follows sooner, by the same shares
+as the aim and the reaction. Measured with four assault bots on a still player, one of them the odd one, seconds from
+the first shot to the kill: at 7 m, .97 with nobody odd, .75 / .58 / .54 / .51 / .39 by level; at 25 m, 1.65 and
+1.42 / 1.41 / 1.04 / .75 / .63; at 50 m, 3.31 and 3.08 / 3.15 / 2.20 / 1.91 / 1.43.
+
+**Settings** (Settings, Gameplay, "Star and dud bots"; `bot-lobby-setting.ts`, saved on the device), once for the
+bots against the player and once for those on the player's side: the most stars and the chance each of those places
+is filled, the weakest and the strongest level a star can be, and the most duds and their chance. Defaults on both
+sides: one place for each, four chances in ten, stars from 1600 to 2000, so a grandmaster or a champion turns up only
+when asked for. Setting both ends of the range to one level always gives that level. The host's settings decide a
+shared match, and "friendly" there is the host's team.
+
+**Rating.** The TAB scoreboard and the post-match table show a number beside every bot (`botRating`): 900, 1000 or
+1100 by rank for an ordinary bot, and the ladder's number for a star or a dud, which also gets a mark and its title
+on hover. The difficulty setting does not move it.
+
+Not built for the top levels, though talked about: pre-aiming the corner a player will come round, grenades thrown
+to flush somebody out of cover, and shorter, cleverer peeks from cover. They use cover, grenades and their memory of
+a contact exactly as every bot does.
 
 Not done: nothing announces that a match has a star; the name, the rating and the mark on the scoreboard are how the
 player finds out. The open world has none.

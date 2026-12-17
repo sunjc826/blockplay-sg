@@ -51,7 +51,7 @@ import { MARINA_BOUNDS, moveInMarina, type Obstacle } from './marina-collision';
 import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
 import { armamentFamilies, chooseArmament, getArenaRole, type ArenaRolePlugin } from './arena-roles';
 import { fittedVariantSpec } from './armory-state';
-import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstLimit, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
+import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstLimit, botHoses, BOT_HOSE, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
 import { DRONE, DRONE_BLAST, MORTAR, OVERWATCH, RAID, SUPPLY } from './combat-event-catalog';
 import { combatPhase, combatTimeline, getCombatEvent, orbitPose, transportPose, MAX_COMBAT_EVENTS, MAX_TROOPS, type CloudPayload, type CombatEventDescriptor, type CombatOutcome, type CombatPlane, type CratePayload, type MunitionPayload, type OrbitPayload, type TransportPayload } from './combat-events';
 import { createCombatDirector, planTransport, type CombatRisk } from './combat-director';
@@ -141,7 +141,7 @@ export interface ArenaActor {
   ground?: number;
   /** Bots: grade 1 (recruit) to 3 (veteran), drawn at each spawn; see arena-ranks. */
   rank?: number;
-  /** The odd bot in a match: 0 a dud, 1 to 3 a star's level (bot-talent). Unset for everyone else. */
+  /** The odd bot in a match: 0 a dud, 1 to 5 a star's level (bot-talent). Unset for everyone else. */
   talent?: number;
   /** Players: seconds left on the spawn shield, present only while it holds. */
   shield?: number;
@@ -417,6 +417,8 @@ interface InternalActor {
   spec?: WeaponSpec;
   /** Bots: rounds left in the burst under way, and how many it has fired. */
   burst: number; burstFired: number;
+  /** Bots: the burst under way is aimed at the head (a star's, bot-talent). */
+  headAim?: boolean;
   /** Bots: dressings carried, the dressing being applied, and when they were last hit. */
   debugRegen?: boolean;
   medkits: number; heal?: { time: number; feet: number; started: number }; lastHurt: number;
@@ -542,6 +544,8 @@ function headHit(origin: ArenaPoint, direction: ArenaPoint, actor: ArenaActor, d
   const head = actor.prone ? { x: actor.x, y: actor.y - PRONE_EYE_HEIGHT + .45, z: actor.z } : { x: actor.x, y: actor.y - .06, z: actor.z };
   return Math.abs(sphereDistance(origin, direction, head, .15) - distance) < .35;
 }
+/** Metres from where a bot aims on a standing body up to its head. */
+const BOT_HEAD_ABOVE_CHEST = .59;
 /** How far below the eye the legs begin, and how far a round must pass from the body's upright axis to find an arm. */
 const LEG_BELOW_EYE = 1, ARM_FROM_AXIS = .3, ARM_BELOW_EYE = .3;
 /**
@@ -875,7 +879,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (team && !members.has(id)) {
       const bots=[...members.values()].filter(m=>m.actor.bot&&m.actor.team===team);
       // Humans take rifle slots first so both support roles survive joins and refills.
-      const bot=bots.find(m=>m.role?.id==='assault') ?? bots[0];
+      // And never the match's star or dud while there is anyone else to stand down.
+      const bot=bots.find(m=>m.role?.id==='assault'&&!m.talent) ?? bots.find(m=>!m.talent) ?? bots[0];
       if(bot) {streaks?.removePlayer(bot.actor.id);score?.removePlayer(bot.actor.id);grenadeSystem.removeCaller(bot.actor.id);members.delete(bot.actor.id);}
     }
     const entry = addMember(id, name, armor, absorption, weapons, usePlayerSpawn, allowed, insert, team); if (!entry) return;
@@ -1376,7 +1381,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!killed && victim.actor.bot && attacker !== victim) { victim.lastFight = elapsed; if (damage - blocked > 0) bark(victim, blasted ? 'incoming' : 'hurt'); }
     // A round or blast throws a bot's aim, plates or not; gas and crashes (piercing) do not.
     if (!killed && victim.actor.bot && attacker !== victim && !piercing) {
-      const strength = botFlinchStrength(damage, victim.healthMax, blasted);
+      const strength = botFlinchStrength(damage, victim.healthMax, blasted) * (victim.talent?.nerve ?? 1);
       if (strength > 0) { victim.flinch = addBotFlinch(victim.flinch, strength, elapsed); victim.reaction = Math.max(victim.reaction, BOT_FLINCH.delay * strength); }
       frightenBot(tacticsOf(victim), damage, victim.healthMax);
     }
@@ -1498,7 +1503,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function underFire(victim: InternalActor, attacker: InternalActor, source: ArenaPoint) {
     // Every round that passes close or lands adds pressure, reported or not.
-    if (victim.actor.bot && victim.actor.alive && !victim.reserve && hostile(victim.actor, attacker.actor)) suppressBot(tacticsOf(victim));
+    if (victim.actor.bot && victim.actor.alive && !victim.reserve && hostile(victim.actor, attacker.actor)) suppressBot(tacticsOf(victim), victim.talent?.nerve);
     if (!reportThreat(victim, attacker, source, true)) return;
     const mates = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= BOT_THREAT.squadRadius)
       .sort((a, b) => distance(a.actor, victim.actor) - distance(b.actor, victim.actor)).slice(0, BOT_THREAT.squadmates);
@@ -4328,7 +4333,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const bearing = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(line.y, Math.max(horizontal, .75)) };
     // Ears: footsteps close by turn its head, whoever it could not see making them.
     if (!visible && elapsed - (entry.noticed?.checked ?? -Infinity) >= BOT_SENSES.steps.every) {
-      const stepping = enemies.filter(m => botHearsSteps(distance(actor, m.actor), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
+      const stepping = enemies.filter(m => botHearsSteps(distance(actor, m.actor) / (entry.talent?.ears ?? 1), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
         .sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       entry.noticed = stepping ? { x: stepping.actor.x, z: stepping.actor.z, until: elapsed + BOT_SENSES.steps.look, checked: elapsed } : { x: entry.noticed?.x ?? 0, z: entry.noticed?.z ?? 0, until: entry.noticed?.until ?? 0, checked: elapsed };
     }
@@ -4359,13 +4364,21 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Recheck at the trigger: a cached visual sample or recon ping cannot authorize fire through new cover.
       if (enemy && !aircraft && !seesThreat(entry, enemy, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK)) return;
       // Bursts at the weapon's own cycle, then a pause the role decides.
-      if (entry.burst <= 0) { const [low, high] = role.burst ?? [1, 1]; entry.burst = Math.min(botBurstLimit(role.id, horizontal), low + Math.floor(random() * (high - low + 1))); entry.burstFired = 0; }
+      // Across a room, the trigger held down (BOT_HOSE).
+      const hose = !aircraft && !!entry.spec && botHoses(entry.spec, horizontal);
+      if (entry.burst <= 0) {
+        const [low, high] = hose ? BOT_HOSE.rounds : role.burst ?? [1, 1]; entry.burst = Math.min(botBurstLimit(role.id, horizontal), low + Math.floor(random() * (high - low + 1))); entry.burstFired = 0;
+        // A star picks the head for some of its bursts. Drawn only by one who can, so nobody else's match changes.
+        entry.headAim = !!entry.talent?.head && !aircraft && !enemy?.actor.prone && random() < entry.talent.head;
+      }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
-      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * botAimScale(entry.aimFocus?.exposure ?? 0, botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride, horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
+      // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
+      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
       // Kneeling or lying, the round leaves from where its eye is, and the gun kicks less, by the player's own shares.
       const low = entry.stanceNext, muzzle = low ? { ...actor, y: actor.y - (1.75 - (low === 'prone' ? PRONE_EYE_HEIGHT : BOT_COVER.crouchEye)) } : actor;
-      const spread = (entry.spec ? botShotSpread(base, low ? { ...entry.spec, recoil: entry.spec.recoil * STANCE_RECOIL_MULTIPLIERS[low] } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
-      const chest = { x: line.x + actor.x, y: line.y + actor.y, z: line.z + actor.z };
+      const kick = (low ? STANCE_RECOIL_MULTIPLIERS[low] : 1) * (entry.talent?.control ?? 1);
+      const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
+      const chest = { x: line.x + actor.x, y: line.y + actor.y + (entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0), z: line.z + actor.z };
       const aim = aircraft ? leadPoint(entry, muzzle, chest, aircraft.velocity) : leadRay(entry, muzzle, enemy!, chest);
       // Not through a vehicle nobody hostile is in: a soldier waiting by its own helicopter used to shoot it out
       // from under its crew to get at someone on the far side.
@@ -4374,8 +4387,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         const hull = friendly ? vehicleRayDistance(v, actor, aim) : Infinity; return hull >= 1 && hull < Math.hypot(line.x, line.y, line.z); })) return;
       shoot(actor.id, muzzle, { x: aim.x + (random() - 0.5) * spread, y: aim.y + (random() - 0.5) * spread, z: aim.z + (random() - 0.5) * spread }, actor.weapon);
       entry.burst--; entry.burstFired++;
-      const pause = (Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + random() * 0.15;
-      entry.reaction = entry.burst > 0 && entry.spec ? botFireCadence(entry.spec) : Math.max(pause, entry.spec?.interval ?? 0);
+      const drawn = random(), pause = hose ? BOT_HOSE.pause[0] + drawn * (BOT_HOSE.pause[1] - BOT_HOSE.pause[0]) : ((Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + drawn * 0.15) * (entry.talent?.reaction ?? 1);
+      entry.reaction = entry.burst > 0 && entry.spec ? hose ? entry.spec.interval - 1e-6 : botFireCadence(entry.spec) : Math.max(pause, entry.spec?.interval ?? 0);
     }
   }
   /**
@@ -4413,6 +4426,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function takeTurn(entry: InternalActor, enemy: InternalActor) {
     if (enemy.actor.bot) return true;
     if (elapsed < (enemy.shieldUntil ?? 0)) return false;
+    if (entry.talent?.eager) return true;
     const id = enemy.actor.id, held = entry.turn?.target === id && entry.turn.until > elapsed;
     if (!held && [...members.values()].filter(m => m !== entry && m.actor.alive && m.turn?.target === id && m.turn.until > elapsed).length >= BOT_AIM.shooters) return false;
     entry.turn = { target: id, until: elapsed + BOT_AIM.shooterHold }; return true;
@@ -4852,7 +4866,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   let count = teamArea ? 0 : environment?.battlefield ? BATTLEFIELD_POPULATIONS[environment.battlefield.size].mercenaries : Number.isFinite(botCount) ? Math.floor(clamp(botCount, 0, 6)) : 0;
   const fixedPopulation = environment?.reinforcements && Number.isFinite(environment.population) ? Math.floor(clamp(environment.population!, count, regularLimit)) : count;
   let enlisted = 0, friendly = 0;
-  const lobbyCast = castBotLobby(environment?.lobby, teamArea ? sized.teamSize * 2 : count);
+  // The first human, the host, joins the first team, whose bots are signed up first: that side is the friendly one.
+  const lobbyCast = castBotLobby(environment?.lobby, teamArea ? { friendly: sized.teamSize, enemy: sized.teamSize } : { friendly: 0, enemy: count });
   /** Armed Forces bots carry issued rifles, Ultimax support weapons or FN MAGs in every mode. */
   const forcesFamily = (role: ArenaRolePlugin) => role.id === 'heavy' ? 3 : role.id === 'tank' ? 1 : 0;
   /** Fill missing roles per team, including when a departing human is replaced. */

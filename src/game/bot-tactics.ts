@@ -157,8 +157,8 @@ export function botHearsShot(listener: { x: number; z: number }, shot: { x: numb
   return { x: shot.x + Math.cos(angle) * off, z: shot.z + Math.sin(angle) * off };
 }
 /** A round passed close, or landed. */
-export function suppressBot(state: BotTacticState) {
-  state.suppression = Math.min(BOT_TACTICS.suppression.max, state.suppression + BOT_TACTICS.suppression.round);
+export function suppressBot(state: BotTacticState, share = 1) {
+  state.suppression = Math.min(BOT_TACTICS.suppression.max, state.suppression + BOT_TACTICS.suppression.round * Math.max(0, share));
 }
 /** A wound of `damage` against `healthMax`. */
 export function frightenBot(state: BotTacticState, damage: number, healthMax: number) {

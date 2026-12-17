@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, bearingError, botAligned, botTurn, advanceBotAimFocus, botAimScale, botBurstLimit, botFlinchSpread, botFlinchStrength, botTransverseSpeed, botFireCadence, botShotSpread, botWantsHeal } from './arena-bot-combat';
+import { BOT_AIM, BOT_FLINCH, BOT_HOSE, botHoses, BOT_HEAL, BOT_TURN, addBotFlinch, bearingError, botAligned, botTurn, advanceBotAimFocus, botAimScale, botBurstLimit, botFlinchSpread, botFlinchStrength, botTransverseSpeed, botFireCadence, botShotSpread, botWantsHeal } from './arena-bot-combat';
 import { createArena, SPAWN_SHIELD_SECONDS, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
 import { itemById } from './armory-catalog';
 import { variantSpec } from './armory-state';
@@ -93,6 +93,16 @@ describe('bot weapon handling', () => {
     expect(botBurstLimit('assault', 100)).toBe(2);
     expect(botBurstLimit('tank', 100)).toBe(4);
     expect(botBurstLimit('assault', 10)).toBeGreaterThanOrEqual(4);
+  });
+  it('holds the trigger down across a room with a weapon that fires automatically, and not with one that does not', () => {
+    const rifle = { interval: .1 }, pistol = { interval: .22, fireMode: 'semi' as const }, bolt = { interval: 1.4 };
+    expect(botHoses(rifle, BOT_HOSE.range - 1)).toBe(true);
+    expect(botHoses(rifle, BOT_HOSE.range + 1)).toBe(false);
+    expect(botHoses(pistol, 3)).toBe(false);
+    expect(botHoses(bolt, 3)).toBe(false);
+    expect(botHoses({ interval: .1, action: 'bolt' }, 3)).toBe(false);
+    // A held burst is longer than any role's tapped one and fits the close-range limit.
+    expect(BOT_HOSE.rounds[0]).toBeGreaterThan(4); expect(BOT_HOSE.rounds[1]).toBeLessThanOrEqual(botBurstLimit('assault', 5));
   });
 });
 

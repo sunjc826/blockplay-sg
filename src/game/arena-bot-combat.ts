@@ -133,6 +133,16 @@ export function botTransverseSpeed(direction: { x: number; z: number }, velocity
   return velocity ? Math.abs(direction.x * velocity.z - direction.z * velocity.x) : 0;
 }
 
+/**
+ * Across a room nobody taps: inside `range` metres a bot with a weapon that
+ * fires automatically holds the trigger for `rounds` rounds at the gun's own
+ * cycle, lets go for `pause` seconds and holds it again.
+ */
+export const BOT_HOSE = { range: 10, rounds: [8, 12], pause: [.2, .45], slowest: .2 } as const;
+/** Whether a bot with this weapon holds the trigger down on a target `range` metres off. */
+export const botHoses = (spec: Pick<WeaponSpec, 'interval' | 'fireMode' | 'action'>, range: number) =>
+  range < BOT_HOSE.range && spec.fireMode !== 'semi' && spec.fireMode !== 'burst' && spec.action !== 'bolt' && spec.interval <= BOT_HOSE.slowest;
+
 /** Rifles use pairs at range; support weapons retain short suppressive bursts. */
 export function botBurstLimit(role: string, range: number) {
   return range < BOT_AIM.controlledRange ? 12 : role === 'heavy' ? 8 : role === 'tank' ? 4 : 2;
