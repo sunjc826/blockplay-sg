@@ -10,6 +10,7 @@ import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { introFrame, talentOf, type BotIntroScript, type IntroCamera } from './bot-intro';
 import { arenaCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterDrive, type CharacterRig } from './character-rig';
+import { lineupDrive, lineupFrame, type LineupRow, type LineupScript } from './match-lineup';
 
 /** The job each is shown doing on the stage: in a match it may be handed any. */
 const STAGE_ROLE: Readonly<Record<string, string>> = { Helang: 'sniper', Naga: 'sniper', Badang: 'tank' };
@@ -100,4 +101,42 @@ export function renderBotCards(names: readonly string[], kind: BotCardKind, widt
     } else for (const name of want) cards.set(`${kind}:${name}:${width}x${height}`, null);
   }
   return Object.fromEntries(names.map(name => [name, cards.get(`${kind}:${name}:${width}x${height}`) ?? null]));
+}
+
+const ROW_COLOUR: Record<LineupRow['kind'], string> = { own: '#2f7f8a', enemy: '#9a4a2a', all: '#6a6a4a' };
+export interface LineupStage { play(time: number, dt: number): void; resize(width: number, height: number): void; dispose(): void }
+/** The rows of a match's lineup (match-lineup), each soldier as the match will draw it; one row is lit at a time. */
+export function createLineupStage(renderer: THREE.WebGLRenderer, script: LineupScript): LineupStage {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, .05, 80);
+  scene.add(new THREE.HemisphereLight('#eef3ff', '#3a3830', 1.5));
+  const key = new THREE.DirectionalLight('#fff1dd', 3.6); key.position.set(-3, 5, -4); scene.add(key);
+  const rim = new THREE.DirectionalLight('#ffffff', 3.6); rim.position.set(2.5, 2.6, 3.5); scene.add(rim);
+  const floorMaterial = new THREE.MeshStandardMaterial({ roughness: .9 }), floorGeometry = new THREE.PlaneGeometry(60, 24);
+  const floor = new THREE.Mesh(floorGeometry, floorMaterial); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -.004, 4); scene.add(floor);
+  const rows = script.rows.map(row => {
+    const group = new THREE.Group(); group.visible = false; scene.add(group);
+    const rigs = row.members.map(member => {
+      const rig = createCharacterRig(namedBotLook(member.named, arenaCharacterLook(member.actor)), `lineup-${member.id}`, { skinned: true });
+      rig.root.position.set(member.x, 0, 0); group.add(rig.root);
+      return rig;
+    });
+    return { group, rigs, colour: new THREE.Color(ROW_COLOUR[row.kind]) };
+  });
+  let lit = -1;
+  return {
+    play(time, dt) {
+      const now = lineupFrame(script, time), row = rows[now.row];
+      if (lit !== now.row) {
+        lit = now.row; rows.forEach((entry, index) => { entry.group.visible = index === lit; });
+        scene.background = row.colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 8, 22);
+        floorMaterial.color.copy(row.colour).multiplyScalar(.3); rim.color.copy(row.colour).lerp(new THREE.Color('#ffffff'), .35);
+      }
+      row.rigs.forEach((rig, index) => rig.update(dt, lineupDrive(script.rows[now.row].members[index], now.focus === index)));
+      camera.position.set(now.camera.x, now.camera.height, -now.camera.distance); camera.lookAt(now.camera.lookX, now.camera.look, 0);
+      renderer.render(scene, camera);
+    },
+    resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
+    dispose() { for (const row of rows) for (const rig of row.rigs) rig.dispose(); floorGeometry.dispose(); floorMaterial.dispose(); },
+  };
 }

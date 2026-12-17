@@ -44,7 +44,7 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
     let frame = 0, previous = performance.now(), time = 0, shown = '';
     setEnded(false);
     const draw = (now: number) => {
-      const dt = Math.min(.05, (now - previous) / 1000); previous = now;
+      const dt = Math.max(0, Math.min(.05, (now - previous) / 1000)); previous = now;
       time = at ?? Math.min(script.seconds, time + dt);
       stage.play(script, time, dt);
       const live = introFrame(script, time).captions, id = live.map(caption => `${caption.slot}${caption.at}`).join('|');

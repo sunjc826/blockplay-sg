@@ -483,6 +483,12 @@ teaches the player to ignore the chat.
   for the ones that need their own. Because the stage plays it live with the game's rig, a better rig, kit or
   lighting shows in every intro with no re-render. `/roster?intro=Kancil` opens on one, and `&at=6` holds a moment
   for a still or a capture.
+- **Match lineup.** As the ready screen of a Team Deathmatch, Hardpoint or Free-for-All match comes up, the lineup
+  plays over it (`match-lineup.ts`, `components/MatchLineup.tsx`): each side stood in a row with the camera
+  travelling along it, the player's side first, then a stop on each named bot in that row with its name card and its
+  signature pose. It is a script played by the same stage as the intros, with the figures the match is about to
+  use. Space, Enter, Escape or the Skip button ends it, and so does starting the match, since it takes no clicks of
+  its own. It plays once for each cast in a solo match and once only in a hosted lobby; not in the debug workspace.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,

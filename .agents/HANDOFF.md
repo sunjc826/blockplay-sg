@@ -21133,3 +21133,6 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   Checked in headless Chrome on SwiftShader: portraits, five bots' intros at held moments, lobby cards on Smith
   Street. Not done: music or sound on the intros, MP4 export through `promo/` (hold frames with `?intro=&at=`),
   gestures made for the intros (they reuse the rig's eight), the lobby cards on a phone.
+- Match lineup on the ready screen (`match-lineup.ts`, `MatchLineup.tsx`, `createLineupStage` in `bot-stage.ts`):
+  team pans and a focus on each named bot, skippable. Seen in headless Chrome for a 4v4 on Smith Street. Not done: a
+  setting to turn it off, a gamepad skip button, playing it in the match's own world instead of on the stage.

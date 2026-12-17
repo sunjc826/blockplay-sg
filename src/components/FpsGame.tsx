@@ -11,6 +11,7 @@ import { matchSummary } from '../game/match-menu';
 import Scoreboard, { holdTime, ScoreboardChat, ScoreboardChip } from './ArenaScoreboard';
 import { tapProps } from './touch-tap';
 import { BotLobbyCards } from './BotIntro';
+import MatchLineup, { lineupKey } from './MatchLineup';
 import MatchScoreFeed from './MatchScoreFeed';
 import PostMatch from './PostMatch';
 import { hardpointArena, HARDPOINT_RULES } from '../game/hardpoint';
@@ -229,6 +230,11 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         </nav>;
   // The finished match gets the whole screen: result, honours, board and the vote for the next arena.
   const postMatch = isArena && hud.phase === 'complete' && !disconnected && !debug && !!hud.arena && !!arenaOptions.match;
+  // The lineup plays once for each cast, as the ready screen comes up; not in the debug workspace, where it would be in the way.
+  const [lineupSeen, setLineupSeen] = useState('');
+  const lineupDue = isArena && !debug && !disconnected && hud.phase === 'ready' && !!hud.arena && !!(hud.arena.teamDeathmatch || hud.arena.hardpoint || hud.arena.freeForAll) && hud.arena.actors.length > 1
+    // Players coming and going in a hosted lobby change the cast: there it plays the once.
+    && (soloArena ? lineupSeen !== lineupKey(hud.arena) : !lineupSeen);
   return <CastSession presentation={() => ({objective:displayedObjective,activeSite:activeSite?.name,nextSite:nextSite?.name,clock:isArena ? arenaClock : rangeClock,canFight,bounds:matchBounds ?? getRegion(region).bounds,recon:!!reconPulse()})} mode={isArena ? 'arena' : 'range'} session={epoch} hud={hud} engine={engine}><div className={`fps-game ${isArena ? 'is-arena' : ''} ${isArena && !debug ? 'arena-player-view' : ''} ${fullscreen.immersive ? 'is-immersive' : ''}`} ref={stage} data-deployment-planning={hud.phase === 'ready' && !debug || undefined} data-passive-bots={passiveBots || undefined} data-range-drill={!isArena ? drill : undefined} data-range-eliminations={!isArena ? hud.hits : undefined} data-range-supply={hud.rangeSupplyPrompt ? 'available' : undefined} data-touch={touch ? 'on' : undefined} data-hud-hints={hudHints ? 'on' : 'off'} data-map-zone={region} data-phase={hud.phase} data-input-mode={hud.inputMode} data-pilot={hud.pilotEnabled || undefined} data-pointer-locked={hud.locked} data-health={hud.health.toFixed(1)} data-armor={hud.armor.toFixed(1)} data-vehicle-view={hud.vehicleView} data-vehicle-personal-weapon={hud.vehiclePersonalWeapon} data-vehicle={hud.vehicle} data-swimming={hud.swimming || undefined} data-vehicle-health={hud.vehicleHealth} data-vehicle-ammo={hud.vehicleAmmo} data-vehicle-damage={hud.vehicleDamage} data-speed={hud.vehicleSpeed.toFixed(2)} data-altitude={hud.altitude.toFixed(2)} data-player-x={hud.x.toFixed(3)} data-player-z={hud.z.toFixed(3)} data-player-yaw={hud.yaw.toFixed(4)} data-player-pitch={hud.pitch.toFixed(4)} data-match-mode={arenaOptions?.match?.mode} data-hardpoint-active={control?.active} data-hardpoint-next={control?.next??undefined} data-hardpoint-owner={control?.owner??undefined} data-hardpoint-contested={control?.contested} data-team={hud.arenaSelf?.team} data-alpha-score={teamScore?.scores.alpha} data-bravo-score={teamScore?.scores.bravo} data-arena={isArena || undefined} data-arena-connected={isArena ? hud.arenaConnected : undefined} data-arena-alive={hud.arenaSelf?.alive} data-arena-kills={hud.arenaSelf?.kills}>
     {streaming && <StreamerDock />}
     <div className="viewport fps-viewport">
@@ -292,6 +298,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       {postMatch && <PostMatch snapshot={hud.arena!} session={arenaOptions.session} match={arenaOptions.match!} accuracy={accuracy} navigation={matchNav}
         earned={{ credits: hud.earned, xp: hud.earnedXp }} promotion={promoted ? `${insignia.promoted ? 'PROMOTED' : 'LEVEL UP'} · LV ${rank.level}` : undefined}
         onRematch={resetExercise} onNextMatch={onNextMatch && !streaming ? match => onNextMatch(match, { botCount: bots, composition: squad }) : undefined} />}
+      {lineupDue && <MatchLineup snapshot={hud.arena!} selfId={arenaOptions!.session.id} onDone={() => setLineupSeen(lineupKey(hud.arena!))} />}
       {isArena && !postMatch && !deploying && !disconnected && hud.phase === 'ready' && hud.arena && <BotLobbyCards snapshot={hud.arena} selfId={arenaOptions.session.id} />}
       {isArena && !postMatch && !deploying && (!playing || disconnected) && <PlayPanel label={hud.phase === 'paused' ? 'Match menu' : arenaOptions.match ? matchSummary(arenaOptions.match).name : 'Match'}
         paused={hud.phase === 'paused'} className="arena-start-card" aerial={aerial} overlayClassName="arena-overlay" debug={debug}
