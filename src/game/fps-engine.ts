@@ -254,6 +254,7 @@ import { ammoBlocked, ammoTarget, utilityPickup, focusLoot, lootCard, withinReac
 import { armorPickup, type ArmorPickupAction } from './armor-pickup';
 import { createSunShadows } from './fps-sun-shadows';
 import { createViewmodelSunShade } from './viewmodel-sun-shade';
+import { createViewmodelWallPress, WALL_PRESS } from './viewmodel-wall-press';
 import { createWorldOcclusion } from './world-occlusion';
 import { createViewmodelOcclusion } from './viewmodel-occlusion';
 import { createVisionSystem } from './fps-vision';
@@ -3398,6 +3399,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // a shouldered weapon is held against the shooter rather than by the hands.
     rig.rotation.set(pose.pitch * (1 - aim * .8) + run.pitch + bodyFollow * 1.2 + motion.pitch * reloadTravel,
       run.yaw + motion.yaw * reloadTravel + pose.yaw * (1 - aim * .6), run.roll + motion.roll * reloadTravel + pose.roll * (1 - aim * .5) + sway * .7 + roll * Math.max(aim, .35) + slideCant * .3);
+    // Nose to a wall, the gun comes in to the chest and cants up across the body (viewmodel-wall-press). A picture only.
+    const pressed = wallPress.update(dt, camera.getWorldPosition(pressEye), camera.getWorldDirection(pressAhead), hud.shots !== pressShots,
+      hud.phase === 'playing' && !vehicles.active && !wet && progress === null && readyProgress === undefined && inspectElapsed === null ? (1 - aim) * reloadTravel * (1 - mantleWeight) : 0) * (motionPreference?.matches ? .4 : 1);
+    pressShots = hud.shots; canvas.dataset.wallPress = pressed.toFixed(2);
+    rig.position.x -= pressed * WALL_PRESS.across; rig.position.y -= pressed * WALL_PRESS.down; rig.position.z += pressed * WALL_PRESS.back;
+    rig.rotation.x += pressed * WALL_PRESS.pitch; rig.rotation.y += pressed * WALL_PRESS.yaw; rig.rotation.z += pressed * WALL_PRESS.roll;
     const inspection = inspectMotion(inspectElapsed === null ? 0 : inspectElapsed / INSPECT_DURATION);
     // Keep the hands on the weapon; reduced motion uses a smaller turn and lift.
     const inspectScale = motionPreference?.matches ? .25 : 1;
@@ -3587,6 +3594,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   /** Rounds in flight, many rays a frame: refreshed once per frame in advanceRounds. */
   const roundIndex = createGameplayRayIndex(world.scene, gameplayRoot);
   const viewShade = createViewmodelSunShade(roundIndex), shadeEye = new THREE.Vector3();
+  const wallPress = createViewmodelWallPress(roundIndex), pressEye = new THREE.Vector3(), pressAhead = new THREE.Vector3();
+  let pressShots = 0;
   const surface = new THREE.Vector3();
   /**
    * The world-space normal of whatever a ray struck, for orienting an impact.

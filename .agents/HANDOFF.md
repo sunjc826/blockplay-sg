@@ -21138,3 +21138,7 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   setting to turn it off, a gamepad skip button, playing it in the match's own world instead of on the stage.
 - Figures in a match lower their weapon to a carry after four quiet seconds (`FIGURE_AT_EASE`, `drive.carry`). Looks
   only. Not seen in a running match; the first-person weapon does not lower.
+- First-person gun gives way to a wall (`viewmodel-wall-press.ts`, applied beside the inspect motion in
+  `fps-engine.ts`): a ray ahead of the eye, and inside about a metre the gun comes in and cants muzzle-up; a shot
+  puts it straight back out for half a second. Picture only. Seen pressed against a wall in a headless match; the
+  reset on firing is covered by its unit test, not seen in a match. Third-person figures do not do it.
