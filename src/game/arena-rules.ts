@@ -73,6 +73,7 @@ import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
+import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
@@ -343,8 +344,6 @@ export const MAX_ARENA_ACTORS = MAX_ARENA_BOTS + 8 + MAX_COMBAT_EVENTS * 3;
 /** Every bot's planned route shares this many milliseconds of search per tick. */
 const NAVIGATION_BUDGET = 6;
 /** Friendly soldiers' surnames, after their rank's title. */
-const FORCES_NAMES = ['Tan', 'Rahman', 'Kumar', 'Lim', 'Hafiz', 'Ong', 'Raj', 'Goh', 'Iskandar', 'Chua'];
-const CALLSIGNS = ['Merlion', 'Orchid', 'Sentosa', 'Katong', 'Jewel', 'Kallang', 'Bedok', 'Changi', 'Kranji', 'Seletar', 'Tekong', 'Ubin', 'Simei', 'Lentor', 'Dover', 'Pasir'];
 /** How long a bot trusts its last mesh line-of-sight check before casting again. */
 export const ARENA_SIGHT_RECHECK = .2;
 export const ARENA_DURATION = FFA_RULES.duration;

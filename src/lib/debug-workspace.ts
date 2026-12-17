@@ -1,5 +1,5 @@
 import { isRegionId, type RegionId } from '../game/region-ids';
-export const DEBUG_TOOLS = ['maps', 'models', 'walk', 'fps', 'world', 'arena', 'street', 'armory'] as const;
+export const DEBUG_TOOLS = ['maps', 'models', 'walk', 'fps', 'world', 'arena', 'street', 'armory', 'bots'] as const;
 export type DebugTool = typeof DEBUG_TOOLS[number];
 export interface DebugWorkspace { tool: DebugTool; district: RegionId; asset: string }
 export const DEBUG_WORKSPACE_KEY = 'blockplay.debug.workspace.v1';

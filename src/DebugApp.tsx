@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, Backpack, Box, Camera, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Download, Footprints, Globe2, Link2, Map as MapIcon, PanelLeft, Users, X } from 'lucide-react';
+import { ArrowUpRight, Backpack, Box, Camera, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Download, Footprints, Globe2, Link2, Map as MapIcon, MessageSquare, PanelLeft, Users, X } from 'lucide-react';
 import StreetView from './components/StreetView';
 import LevelReview from './components/LevelReview';
 import MarinaGame from './components/MarinaGame';
@@ -11,6 +11,7 @@ import { getFpsDistrict } from './game/fps-districts';
 import type { LanSession } from './game/lan-peer';
 import ArmoryShop from './components/ArmoryShop';
 import ArmorySettings from './components/ArmorySettings';
+import BotGallery from './components/BotGallery';
 import { useArmory } from './game/use-armory';
 import RegionGame from './components/RegionGame';
 import SingaporeMap from './components/SingaporeMap';
@@ -83,11 +84,12 @@ export default function DebugApp() {
     { id: 'arena', group: 'Playtest', label: HAS_LAN_SERVER ? 'LAN arena' : 'Solo arena', detail: HAS_LAN_SERVER ? 'Local multiplayer and bots' : 'Practice against bots', icon: Users },
     { id: 'armory', group: 'Reference', label: 'Equipment', detail: 'Loadout and progression', icon: Backpack },
     { id: 'street', group: 'Reference', label: 'Street View', detail: IS_STATIC_SITE ? 'Unavailable in this build' : 'Real-world reference', icon: Camera },
+    { id: 'bots', group: 'Reference', label: 'Bot gallery', detail: 'Named bots, their skill and what they say', icon: MessageSquare },
   ] as const;
   const shownTool = arena ? 'arena' : tool;
   const activeTool = tools.find(item => item.id === shownTool)!;
   // The district means nothing to a model or to the arena lobby, so the picker is not offered there.
-  const districtShown = tool !== 'models' && shownTool !== 'arena';
+  const districtShown = tool !== 'models' && tool !== 'bots' && shownTool !== 'arena';
   const stepDistrict = (by: number) => { const at = locations.findIndex(item => item.id === location.id); chooseLocation(locations[(at + by + locations.length) % locations.length]); };
   const toggleFocus = () => { setFocus(!focus); try { localStorage.setItem('blockplay.debug.focus', String(!focus)); } catch { /* Optional. */ } };
   const [copied, setCopied] = useState(false);
@@ -99,7 +101,7 @@ export default function DebugApp() {
     if (!event.altKey || event.ctrlKey || event.metaKey || dialog) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, [contenteditable=true]')) return;
-    const digit = /^Digit([1-8])$/.exec(event.code);
+    const digit = /^Digit([1-9])$/.exec(event.code);
     if (digit) { const next = tools[Number(digit[1]) - 1]; if (!(next.id === 'street' && IS_STATIC_SITE)) { event.preventDefault(); openTool(next.id); } }
     else if ((event.code === 'BracketLeft' || event.code === 'BracketRight') && districtShown && !expeditionOpen) { event.preventDefault(); stepDistrict(event.code === 'BracketLeft' ? -1 : 1); }
     else if (event.code === 'Backslash') { event.preventDefault(); if (focus) toggleFocus(); else foldNav(!navFolded); }
@@ -137,7 +139,7 @@ export default function DebugApp() {
           </Fragment>)}</nav>
           {districtShown && <details className="debug-overview"><summary>Island overview</summary><SingaporeMap selected={location} onSelect={chooseLocation} expedition={expeditionOpen} destination={destination} /></details>}
           <details className="debug-resources"><summary>Galleries and help</summary><a href="/prop-designs" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign('/prop-designs')); }}>Street props ↗</a><a href="/faction-designs?study=weapons" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign('/faction-designs?study=weapons')); }}>Weapon studies ↗</a><a href="/faction-designs" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign('/faction-designs')); }}>Operator studies ↗</a><button onClick={() => setDialog('about')}>About & controls</button><button onClick={() => setDialog('privacy')}>Privacy</button><button onClick={() => setDialog('terms')}>Terms</button></details>
-          <dl className="debug-keys" aria-label="Keyboard shortcuts, all with Alt"><dt><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>8</kbd></dt><dd>Tool</dd><dt><kbd>Alt</kbd> <kbd>[</kbd> <kbd>]</kbd></dt><dd>District</dd><dt><kbd>Alt</kbd> <kbd>{'\\'}</kbd></dt><dd>Fold tools</dd><dt><kbd>Alt</kbd> <kbd>F</kbd></dt><dd>Focus</dd></dl>
+          <dl className="debug-keys" aria-label="Keyboard shortcuts, all with Alt"><dt><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Tool</dd><dt><kbd>Alt</kbd> <kbd>[</kbd> <kbd>]</kbd></dt><dd>District</dd><dt><kbd>Alt</kbd> <kbd>{'\\'}</kbd></dt><dd>Fold tools</dd><dt><kbd>Alt</kbd> <kbd>F</kbd></dt><dd>Focus</dd></dl>
         </aside>
         <div className="debug-nav-resizer" role="separator" aria-orientation="vertical" aria-label="Resize tools column" aria-valuemin={NAV_MIN} aria-valuemax={NAV_MAX} aria-valuenow={navColumn} tabIndex={0} title="Drag to resize · double-click to collapse"
           onPointerDown={e => { navBeforeDrag.current = navWidth; dragResize(e, dragNav); }} onDoubleClick={() => foldNav(!navFolded)}
@@ -145,7 +147,7 @@ export default function DebugApp() {
         <div className="debug-work-area">
         <div className="experience" id="debug-experience" tabIndex={-1}>
 
-          {reviewOpen ? <LevelReview key={tool === 'models' ? assetId : location.id} district={location.id} assetId={tool === 'models' ? assetId : undefined} onAssetChange={asset => changeWorkspace({ ...workspace, asset })} onWorkspaceChange={next => openTool(next)} /> : expeditionOpen ? <ExpeditionGame initialZone={expeditionStart} destination={destination} onZoneChange={zone => setWorkspace(current => ({ ...current, district: zone }))} profile={armory.profile} onVendorPurchase={armory.buyFromVendor} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime} onElimination={armory.awardElimination} onExit={openFps} suspended={dialog !== null || install.updateReady || navOpen} /> : tool === 'arena' ? <LanLobby onLaunch={launchArena} onBack={openFps} /> : tool === 'armory' ? <><ArmoryShop store={armory} rangeLabel={getFpsDistrict(location.id).label} onEnterRange={openFps} /><ArmorySettings store={armory} /></> : fpsOpen ? <FpsGame key={arena?.session.id || "practice"} region={location.id} onRegionChange={zone => changeWorkspace({ ...workspace, district: zone })} arena={arena} onLeaveArena={openLobby} profile={armory.profile} onReward={armory.award} onElimination={armory.awardElimination} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime} onOpenShop={() => openTool('armory')} suspended={dialog !== null || install.updateReady || navOpen} /> : tool === 'walk' && hasRegionGame(location.id) ? (location.id === 'marina-bay' ? <MarinaGame key={location.id} /> : <RegionGame key={location.id} region={location.id} />) : <>
+          {reviewOpen ? <LevelReview key={tool === 'models' ? assetId : location.id} district={location.id} assetId={tool === 'models' ? assetId : undefined} onAssetChange={asset => changeWorkspace({ ...workspace, asset })} onWorkspaceChange={next => openTool(next)} /> : expeditionOpen ? <ExpeditionGame initialZone={expeditionStart} destination={destination} onZoneChange={zone => setWorkspace(current => ({ ...current, district: zone }))} profile={armory.profile} onVendorPurchase={armory.buyFromVendor} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime} onElimination={armory.awardElimination} onExit={openFps} suspended={dialog !== null || install.updateReady || navOpen} /> : tool === 'arena' ? <LanLobby onLaunch={launchArena} onBack={openFps} /> : tool === 'bots' ? <BotGallery /> : tool === 'armory' ? <><ArmoryShop store={armory} rangeLabel={getFpsDistrict(location.id).label} onEnterRange={openFps} /><ArmorySettings store={armory} /></> : fpsOpen ? <FpsGame key={arena?.session.id || "practice"} region={location.id} onRegionChange={zone => changeWorkspace({ ...workspace, district: zone })} arena={arena} onLeaveArena={openLobby} profile={armory.profile} onReward={armory.award} onElimination={armory.awardElimination} onConsume={armory.consume} onRentalTime={armory.advanceRentalTime} onOpenShop={() => openTool('armory')} suspended={dialog !== null || install.updateReady || navOpen} /> : tool === 'walk' && hasRegionGame(location.id) ? (location.id === 'marina-bay' ? <MarinaGame key={location.id} /> : <RegionGame key={location.id} region={location.id} />) : <>
           <div className="viewport"><StreetView key={location.id} location={location} /></div>
           </>}
         </div>

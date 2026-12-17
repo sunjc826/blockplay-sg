@@ -463,6 +463,9 @@ teaches the player to ignore the chat.
 - **Shut up lah.** The first slot of that page. The mouthiest one or two get a parting shot, whatever was being typed
   is dropped, and nobody types for four minutes or until "Talk lah". It is the whole match's chat that goes quiet,
   for every player in it; the "Bot chat" setting is the one that is per screen.
+- **Gallery.** `/debug?tool=bots` (Debug, Reference, "Bot gallery") lists every named bot with its rating, traits,
+  skill, rival and every line it can type, and the three ordinary ranks with the callsigns they go by
+  (`components/BotGallery.tsx`). It reads the same tables the match does, so it cannot drift from them.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,
