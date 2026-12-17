@@ -31,11 +31,14 @@ it('existing squad pilots a partially full transport, delivers passengers and re
 },30000);
 
 it('chooses armed support when other ground soldiers can hold the objective, then returns after its bounded mission',()=>{
- const {arena}=scenario(6,80);
+ // The front is 70 m out, not 80: the pad is then inside the 90 m a soldier counts as holding the objective from
+ // with room to spare. At 80 it sat on that edge, and whether anybody was still by the helicopter when the count was
+ // right came down to how the opening shots happened to fall (it already failed with seven or eight soldiers).
+ const {arena}=scenario(6,70);
  for(let n=0;n<6;n++)arena.addPlayer(`target-${n}`,'Opponent',0,0,undefined,undefined,true);
  let flew=false,fired=false,returned=false;
  for(let i=0;i<3200;i++){
-  for(let n=0;n<6;n++){arena.setPlayerVitals(`target-${n}`,{health:100});arena.setInput(`target-${n}`,{x:80+n,y:1.75,z:5,yaw:0,pitch:0,weapon:0,playing:true});}
+  for(let n=0;n<6;n++){arena.setPlayerVitals(`target-${n}`,{health:100});arena.setInput(`target-${n}`,{x:70+n,y:1.75,z:5,yaw:0,pitch:0,weapon:0,playing:true});}
   arena.step(.05);const snap=arena.snapshot(),v=snap.vehicles!.find(v=>v.kind==='helicopter')!;
   if(v.y>10)flew=true;
   if(flew&&v.ammo<VEHICLE_COMBAT.helicopter.ammo)fired=true;
