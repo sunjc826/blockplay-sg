@@ -1,5 +1,6 @@
 import { getBotLobbySettings } from './bot-lobby-setting';
 import { getBotChatMode } from './bot-chat-setting';
+import { createBotRecorder, reportBotMatch, saveBotMatch } from './bot-records';
 import { isCrudeChat } from './bot-characters';
 import { restoreUtility, spendUtility, utilityCapacity, utilityChannel, utilityCharges, utilityNextIn, utilityRecharge, validUtilityTimers, type UtilityTimers } from './utility-recharge';
 import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
@@ -832,6 +833,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let heatDistrict = '';
   const encik = createEncikRadio(Math.random, () => options.encik?.() ?? encikAddress(fieldProfile)), comms = createFpsComms(checkpoint?.comms);
   // TDM, FFA and Hardpoint: Encik also calls the score race, the objective and killstreaks.
+  const botRecorder = createBotRecorder(options.arena?.session.id ?? '');
   const matchAnnouncer = createMatchAnnouncer(), matchCalls = createMatchCallQueue((event, now) => matchCall(event, now));
   hud.encikVoice = checkpoint?.encikVoice ?? true;
   let killChain: KillChain = { count: 0, lastAt: -Infinity }, calloutTime = 0;
@@ -4738,6 +4740,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     // Read every snapshot so the announcer's picture stays current; it speaks only while playing.
     const matchEvents = matchAnnouncer.update(frame.snapshot, options.arena!.session.id);
+    // Bounded matches only: the open world's bots have no names of their own.
+    const tally = frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll) ? botRecorder.observe(frame.snapshot) : undefined;
+    // Everybody keeps their own count; only whoever ran the match adds it to the shared one, so it is counted once.
+    if (tally) { saveBotMatch(tally.local); if (options.arena!.session.role !== 'guest') reportBotMatch(tally.shared); }
     if (hud.phase === 'playing') matchCalls.push(matchEvents, performance.now() / 1000);
     if (!frame.connected && options.arena!.session.role === 'guest' && hud.phase !== 'loading') {
       hud.message = 'The host disconnected. Return to the lobby to join another match.';

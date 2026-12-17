@@ -213,6 +213,14 @@ automated browser, or one with Do Not Track or Global Privacy Control set.
 Reports are same-origin only and bounded, but they are unauthenticated: a
 determined visitor can inflate a count, so read them as a guide, not an audit.
 
+The same Durable Object keeps the **named bots' careers** (`/api/bots`): when a
+solo player or a host finishes a bounded match, the browser reports each named
+bot in it, its kills and deaths, whether its side won, and how many times it
+killed a player and was killed by one. Nothing about the player is in the
+report. Anybody can read the totals with a `GET`; the roster screen (`/roster`)
+shows them. The same gating and the same caveat apply: a report is bounded to
+one match, but nobody checks it was played.
+
 Read the totals at `/api/telemetry` (add `?days=7`, `30`, `90` or `365`; default
 30) in a browser signed in as the commentary admin, or with the token:
 

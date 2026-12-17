@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { adminCookie } from '../server/ai-admin.ts';
-import { handleTelemetry, sanitize, summaryPage, Telemetry } from './telemetry.js';
+import { handleBots, handleTelemetry, NAMED_BOTS, sanitize, sanitizeBots, summaryPage, Telemetry } from './telemetry.js';
+import { BOT_TALENTS } from '../src/game/bot-talent.ts';
 
 let db, env;
 beforeEach(() => {
@@ -58,4 +59,24 @@ it('shows the totals only to the admin', async () => {
   const page = await get({ Cookie: adminCookie('secret', false).split(';')[0], Accept: 'text/html' });
   expect(page.status).toBe(200); expect(await page.text()).toContain('blockplaySG usage');
   expect((await handleTelemetry(new Request(`${origin}/api/telemetry`), { ...env, AI_ADMIN_TOKEN: undefined })).status).toBe(401);
+});
+
+it('adds finished matches into the named bots\' careers, for anybody to read', async () => {
+  const send = (body, headers = {}) => handleBots(new Request(`${origin}/api/bots`, { method: 'POST', headers: { Origin: origin, ...headers }, body: JSON.stringify(body) }), env);
+  const match = { bots: { Kancil: { matches: 5, wins: 1, kills: 7, deaths: 3, slew: 2, fell: 1 }, Sotong: { wins: 0, kills: 1, deaths: 9, slew: 4, fell: 1e9 }, Hacker: { kills: 99 } } };
+  expect((await send(match)).status).toBe(204); expect((await send(match)).status).toBe(204);
+  const read = await handleBots(new Request(`${origin}/api/bots`), env);
+  expect(read.status).toBe(200); expect(read.headers.get('Cache-Control')).toContain('max-age');
+  // One report is one match; players killed cannot pass kills, nor deaths to players pass deaths.
+  expect(await read.json()).toEqual({ bots: {
+    Kancil: { matches: 2, wins: 2, kills: 14, deaths: 6, slew: 4, fell: 2 },
+    Sotong: { matches: 2, wins: 0, kills: 2, deaths: 18, slew: 2, fell: 18 },
+  } });
+  expect((await send({ bots: { Hacker: { kills: 1 } } })).status).toBe(400);
+  expect((await send(match, { Origin: 'https://elsewhere.test' })).status).toBe(403);
+  expect(sanitizeBots(null)).toBeNull();
+});
+
+it('knows the same named bots the game does', () => {
+  expect([...NAMED_BOTS].sort()).toEqual(BOT_TALENTS.flatMap(talent => talent.names).sort());
 });

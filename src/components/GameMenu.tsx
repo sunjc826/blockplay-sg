@@ -5,12 +5,13 @@ import { StreamerEntry, useStreamer, useStreamerActive } from './StreamerMode';
 import { requestLeave } from '../lib/navigation-guard';
 import TutorialGame from './TutorialGame';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, SquarePlus, Terminal, Users, Wrench, X } from 'lucide-react';
+import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, SquarePlus, Terminal, Trophy, Users, Wrench, X } from 'lucide-react';
 import MatchGame from './MatchGame';
 import FpsGame from './FpsGame';
 import ExpeditionGame from './ExpeditionGame';
 import LoadoutStore from './LoadoutStore';
 import ArmorySettings from './ArmorySettings';
+import BotRoster from './BotRoster';
 import AccountScreen from './AccountScreen';
 import { setConsoleOpen } from '../lib/game-console';
 import { SettingsStoreContext } from './SettingsOverlay';
@@ -303,7 +304,7 @@ function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<ty
   const [storeTour, setStoreTour] = useState(false);
   const install = usePwa();
   useEffect(() => {
-    if (!['store', 'inventory', 'settings', 'account'].includes(screen)) return;
+    if (!['store', 'inventory', 'settings', 'account', 'roster'].includes(screen)) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || (event.target instanceof Element && event.target.matches('input, select, textarea'))) return;
       const open = document.querySelector<HTMLDetailsElement>('details[open]');
@@ -383,6 +384,16 @@ function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<ty
         <h1>Settings</h1>
       </MenuHeader>
       <main className="game-screen-body"><ArmorySettings store={armory} /></main>
+    </div>;
+  }
+
+  if (screen === 'roster') {
+    return <div {...plainScreenSounds} className="game-screen game-screen-settings game-screen-roster">
+      <MenuHeader className="game-screen-bar" profile={profile}>
+        <ReturnLink />
+        <h1>The Pros</h1>
+      </MenuHeader>
+      <main className="game-screen-body"><BotRoster /></main>
     </div>;
   }
 
@@ -660,6 +671,10 @@ function MainMenu({ profile, install }: { profile: React.ReactNode; install: Pwa
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           playMenuSound('click'); link('debug', true).onClick(event);
         }}><Wrench size={13} /> Debug</a>
+        <a className="game-debug-link game-roster-link" {...link('roster')} onPointerEnter={hover} onFocus={focus} onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          playMenuSound('click'); link('roster').onClick(event);
+        }}><Trophy size={13} aria-hidden="true" /> The Pros</a>
         {/* The ` key opens the console on a keyboard; a phone has only this. */}
         <button type="button" className="game-debug-link game-console-link" aria-label="Console" onPointerEnter={hover} onFocus={focus} onClick={() => { playMenuSound('click'); setConsoleOpen(true); }}><Terminal size={13} aria-hidden="true" /><span>Console</span></button>
       </span>

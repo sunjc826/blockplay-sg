@@ -466,6 +466,13 @@ teaches the player to ignore the chat.
 - **Gallery.** `/debug?tool=bots` (Debug, Reference, "Bot gallery") lists every named bot with its rating, traits,
   skill, rival and every line it can type, and the three ordinary ranks with the callsigns they go by
   (`components/BotGallery.tsx`). It reads the same tables the match does, so it cannot drift from them.
+- **The Pros.** `/roster`, "The Pros" in the main menu's footer row, is the player-facing version
+  (`components/BotRoster.tsx`): a made-up player card for each of the twelve (`bot-profiles.ts`: name, age, day job,
+  team, setup, story, career notes; flavour only, nothing in a match reads it) beside figures that are real
+  (`bot-records.ts`). "Against you" is kept in the browser's storage: matches shared, its score in them, and who
+  killed whom between it and the player. "Career" is everybody's, from `/api/bots` (docs/CLOUDFLARE.md). Both are
+  counted by `createBotRecorder` from the kill feed and the final scoreboard of a finished bounded match; the shared
+  one is sent by a solo player or a host only, so a match is counted once.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,

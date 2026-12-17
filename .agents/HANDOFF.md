@@ -21124,3 +21124,7 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   dying, `engine.toggleScoreboard`) opens the live board; a tap on the board shuts it, and it lists the match's last
   chat lines (`ScoreboardChat`). An upright phone drops the K/D from the top bar to make room for the team score.
   Seen in headless Chrome at 844x390 and 390x844 on Smith Street; not on a real phone.
+- The Pros (`/roster`, footer link on the main menu): profiles for the twelve named bots (`bot-profiles.ts`) with
+  real stats, local in `localStorage` and global through `/api/bots` on the Telemetry Durable Object (a new `bots`
+  table, no migration). Recorded in `fps-engine.ts` beside the match announcer. Not done: a tile on the main menu
+  itself, profiles in the scoreboard or post-match screen, syncing the local record to an account.

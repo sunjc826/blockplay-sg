@@ -28,6 +28,28 @@ export function sanitize(body) {
   return { id: body.id, page: seconds(body.page), plays };
 }
 
+/** The named bots (src/game/bot-talent.ts). A report about anybody else is dropped. */
+export const NAMED_BOTS = ['Sotong', 'Blur', 'Kancil', 'Helang', 'Harimau', 'Buaya', 'Garuda', 'Naga', 'Rajawali', 'Singa', 'Badang', 'Mahaguru'];
+const MAX_MATCH_KILLS = 200;
+/**
+ * One finished match as a browser reports it: each named bot in it, its score, whether its side won, and the players
+ * it killed and was killed by. Null if it is not such a report. A match is one match and one win at most, whatever
+ * the report says.
+ */
+export function sanitizeBots(body) {
+  if (!body || typeof body !== 'object' || !body.bots || typeof body.bots !== 'object') return null;
+  const n = value => typeof value === 'number' && Number.isFinite(value) ? Math.min(MAX_MATCH_KILLS, Math.max(0, Math.floor(value))) : 0;
+  const bots = {};
+  for (const name of NAMED_BOTS) {
+    const b = body.bots[name];
+    if (!b || typeof b !== 'object') continue;
+    const kills = n(b.kills), deaths = n(b.deaths);
+    // It cannot have killed more players than it killed, or been killed by players more often than it died.
+    bots[name] = { matches: 1, wins: b.wins ? 1 : 0, kills, deaths, slew: Math.min(kills, n(b.slew)), fell: Math.min(deaths, n(b.fell)) };
+  }
+  return Object.keys(bots).length ? bots : null;
+}
+
 const BUCKETS = [['under 1 min', 60], ['1–5 min', 300], ['5–15 min', 900], ['15–60 min', 3600], ['over 1 hour', Infinity]];
 
 export class Telemetry {
@@ -37,6 +59,7 @@ export class Telemetry {
     sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, seconds INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, name))');
     sql.exec('CREATE TABLE IF NOT EXISTS visits (id TEXT PRIMARY KEY, day TEXT NOT NULL, seconds INTEGER NOT NULL DEFAULT 0)');
     sql.exec('CREATE INDEX IF NOT EXISTS visit_day ON visits(day)');
+    sql.exec('CREATE TABLE IF NOT EXISTS bots (name TEXT PRIMARY KEY, matches INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, deaths INTEGER NOT NULL DEFAULT 0, slew INTEGER NOT NULL DEFAULT 0, fell INTEGER NOT NULL DEFAULT 0)');
   }
   rows(query, ...params) { return this.storage.sql.exec(query, ...params).toArray(); }
   add(day, kind, name, n, secs) {
@@ -78,8 +101,23 @@ export class Telemetry {
       modes: of('mode'), maps: of('map'), weapons: of('weapon'), plays: of('play'), countries: of('country'),
     };
   }
+  /** One finished match added to each named bot's career. */
+  recordBots(bots) {
+    this.storage.transactionSync(() => {
+      for (const [name, b] of Object.entries(bots)) this.rows('INSERT INTO bots VALUES(?,?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET matches=matches+excluded.matches, wins=wins+excluded.wins, kills=kills+excluded.kills, deaths=deaths+excluded.deaths, slew=slew+excluded.slew, fell=fell+excluded.fell',
+        name, b.matches, b.wins, b.kills, b.deaths, b.slew, b.fell);
+    });
+  }
+  botCareers() { return Object.fromEntries(this.rows('SELECT * FROM bots').map(({ name, ...career }) => [name, career])); }
   async fetch(request) {
     const url = new URL(request.url), now = Date.now();
+    if (url.pathname === '/bots') {
+      if (request.method !== 'POST') return Response.json({ bots: this.botCareers() });
+      const bots = sanitizeBots(await request.json().catch(() => null));
+      if (!bots) return Response.json({ error: 'Invalid report.' }, { status: 400 });
+      this.recordBots(bots);
+      return new Response(null, { status: 204 });
+    }
     if (request.method === 'POST') {
       const report = sanitize(await request.json().catch(() => null));
       if (!report) return Response.json({ error: 'Invalid report.' }, { status: 400 });
@@ -125,4 +163,19 @@ export async function handleTelemetry(request, env) {
   const summary = await (await store.fetch(`https://telemetry/?days=${encodeURIComponent(url.searchParams.get('days') ?? '')}`)).json();
   if (url.searchParams.get('format') === 'json' || !request.headers.get('Accept')?.includes('text/html')) return json(summary, 200);
   return new Response(summaryPage(summary), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/** `POST /api/bots` adds a finished match to the named bots' careers; `GET` reads them, for anybody: the roster screen shows them. */
+export async function handleBots(request, env) {
+  if (!env.TELEMETRY) return json({ error: 'Bot records are unavailable.' }, 503);
+  const store = env.TELEMETRY.getByName('global');
+  if (request.method === 'POST') {
+    if (!roomOriginAllowed(request)) return json({ error: 'Unexpected origin.' }, 403);
+    let body;
+    try { body = await readRoomBody(request); } catch { return json({ error: 'Report too large.' }, 413); }
+    return store.fetch('https://telemetry/bots', { method: 'POST', body });
+  }
+  if (request.method !== 'GET') return json({ error: 'GET or POST required.' }, 405);
+  const careers = await (await store.fetch('https://telemetry/bots')).json();
+  return Response.json(careers, { headers: { 'Cache-Control': 'public, max-age=60' } });
 }

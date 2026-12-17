@@ -1,0 +1,100 @@
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { BOT_CHARACTERS, BOT_RIVALRIES, isCrudeChat } from '../game/bot-characters';
+import { BOT_PROFILES } from '../game/bot-profiles';
+import { BOT_TALENTS, type BotTalent } from '../game/bot-talent';
+import { fetchGlobalBotRecords, getBotRecords, subscribeBotRecords, type BotRecord, type BotRecords } from '../game/bot-records';
+import './bot-roster.css';
+
+const ratio = (kills: number, deaths: number) => deaths ? (kills / deaths).toFixed(2) : kills ? `${kills}.00` : '0.00';
+const share = (part: number, whole: number) => whole ? `${Math.round(part / whole * 100)}%` : '0%';
+const rivalOf = (name: string) => BOT_RIVALRIES.find(rivalry => rivalry.pair.includes(name))?.pair.find(other => other !== name);
+
+/** How the player here stands against one of them, in a few words. */
+export function headToHead(record: BotRecord | undefined) {
+  if (!record) return 'You have not met yet.';
+  const { slew, fell } = record;
+  if (!slew && !fell) return 'You have shared a match and never crossed paths.';
+  if (fell >= slew * 2 && fell >= 3) return 'You own this one.';
+  if (slew >= fell * 2 && slew >= 3) return 'This one has your number.';
+  return fell > slew ? 'You are ahead.' : slew > fell ? 'You are behind.' : 'Dead even.';
+}
+
+function Figures({ record, own }: { record: BotRecord | undefined; own?: boolean }) {
+  // The heading already says so for the player's own record.
+  if (!record) return own ? null : <p className="roster-none">No finished matches on record yet.</p>;
+  return <dl className="roster-figures">
+    <div><dt>Matches</dt><dd>{record.matches}</dd></div>
+    <div><dt>Won</dt><dd>{share(record.wins, record.matches)}</dd></div>
+    <div><dt>K / D</dt><dd>{ratio(record.kills, record.deaths)}</dd></div>
+    <div><dt>{own ? 'Got you' : 'Players killed'}</dt><dd>{record.slew}</dd></div>
+    <div><dt>{own ? 'You got them' : 'Killed by players'}</dt><dd>{record.fell}</dd></div>
+  </dl>;
+}
+
+function Card({ name, talent, mine, career, careers }: { name: string; talent: BotTalent; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline' }) {
+  const profile = BOT_PROFILES[name], rival = rivalOf(name), quote = BOT_CHARACTERS[name]?.lines.join.find(line => !line.startsWith('~') && !isCrudeChat(line));
+  return <article className="roster-card" data-bot={name} data-level={talent.level}>
+    <header>
+      <span className="roster-face" aria-hidden="true">{name[0]}</span>
+      <div><h2>{name}</h2><p>{talent.level ? '★ ' : ''}{talent.title} · {profile.role}</p></div>
+      <strong className="roster-rating" title="Rating">{talent.rating}</strong>
+    </header>
+    <p className="roster-id">{profile.realName} · {/^\d+$/.test(profile.age) ? `${profile.age} years old` : `age ${profile.age.toLowerCase()}`} · {profile.from}</p>
+    {quote && <p className="roster-quote">“{quote.replace('{you}', 'you')}”</p>}
+    <p className="roster-story">{profile.story}</p>
+    <dl className="roster-facts">
+      <div><dt>Day job</dt><dd>{profile.dayJob}</dd></div>
+      <div><dt>Team</dt><dd>{profile.team}</dd></div>
+      <div><dt>Known for</dt><dd>{profile.signature}</dd></div>
+      <div><dt>Setup</dt><dd>{profile.setup}</dd></div>
+      <div><dt>Winnings</dt><dd>{profile.earnings}</dd></div>
+      {rival && <div><dt>Rival</dt><dd>{rival}</dd></div>}
+    </dl>
+    <section aria-label={`${name} against you`}>
+      <h3>Against you <small>{headToHead(mine)}</small></h3>
+      <Figures record={mine} own />
+    </section>
+    <section aria-label={`${name}, all players`}>
+      <h3>Career <small>every player’s matches</small></h3>
+      {careers === 'ready' ? <Figures record={career} /> : <p className="roster-none">{careers === 'loading' ? 'Fetching the record…' : 'The record is not reachable right now.'}</p>}
+    </section>
+    <details>
+      <summary>Career notes</summary>
+      <ul>{profile.highlights.map(line => <li key={line}>{line}</li>)}</ul>
+      <p><b>Would rather forget:</b> {profile.lowlight}</p>
+      <p><b>Also:</b> {profile.fact}</p>
+    </details>
+  </article>;
+}
+
+/**
+ * The named bots as a league would present its players: a made-up card each (bot-profiles), and the real figures
+ * beside it (bot-records): how each has done against the player here, and over everybody's matches.
+ */
+export default function BotRoster({ global }: { global?: BotRecords | null }) {
+  const mine = useSyncExternalStore(subscribeBotRecords, getBotRecords, getBotRecords);
+  // `global` is given by a test or a preview; otherwise it is fetched once the screen opens.
+  const [fetched, setFetched] = useState<BotRecords | null | undefined>(global);
+  useEffect(() => {
+    if (global !== undefined) return;
+    const abort = new AbortController();
+    void fetchGlobalBotRecords(abort.signal).then(records => { if (!abort.signal.aborted) setFetched(records ?? null); });
+    return () => abort.abort();
+  }, [global]);
+  const [show, setShow] = useState<'all' | 'stars' | 'duds'>('all');
+  const players = useMemo(() => [...BOT_TALENTS].sort((a, b) => b.rating - a.rating).flatMap(talent => talent.names.map(name => ({ name, talent })))
+    .filter(player => show === 'all' || (show === 'stars') === player.talent.level > 0), [show]);
+  const careers = fetched === undefined ? 'loading' : fetched ? 'ready' : 'offline';
+  const met = Object.values(mine).reduce((sum, record) => sum + record.matches, 0);
+  return <div className="bot-roster">
+    <div className="roster-head">
+      <p>Twelve players have a name of their own, and one or two of them may walk into any Team Deathmatch, Hardpoint or Free-for-All match. The stories are theirs. The figures are real: counted from finished matches, yours on this device and everybody’s on the server.{met ? '' : ' Finish a match with one of them in it and your own record starts.'}</p>
+      <div role="group" aria-label="Show">
+        {([['all', 'Everyone'], ['stars', 'Stars'], ['duds', 'Duds']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}
+      </div>
+    </div>
+    <div className="roster-cards">
+      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} mine={mine[name]} career={fetched?.[name]} careers={careers} />)}
+    </div>
+  </div>;
+}
