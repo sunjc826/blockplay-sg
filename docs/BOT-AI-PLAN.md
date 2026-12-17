@@ -489,6 +489,11 @@ teaches the player to ignore the chat.
   signature pose. It is a script played by the same stage as the intros, with the figures the match is about to
   use. Space, Enter, Escape or the Skip button ends it, and so does starting the match, since it takes no clicks of
   its own. It plays once for each cast in a solo match and once only in a hosted lobby; not in the debug workspace.
+  Nobody in it stands at the square low ready: the rig has four carries for a lowered weapon (`drive.carry` in
+  `character-rig.ts`: `low` across the body, `port`, `sling` at the hip, `shoulder`) and a hand-on-hip gesture, and
+  `lineupStand` gives each soldier one, a turn towards the middle of a shallow arc, and its own place in its
+  breathing. The poses follow the kind a Counter-Strike lineup uses, from memory, not from footage. A match itself
+  does not use the carries yet.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
   Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,

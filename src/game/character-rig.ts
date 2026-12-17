@@ -14,7 +14,15 @@ import { faceted, loft, taper, type LoftRing } from './character-shapes';
  */
 export type CharacterHeadwear = 'helmet' | 'boonie' | 'cap' | 'headscarf' | 'none';
 export type CharacterWeapon = 'rifle' | 'marksman' | 'lmg';
-export type CharacterGesture = 'idle' | 'clasp' | 'behind' | 'wipe' | 'wave' | 'talk' | 'point' | 'offer';
+export type CharacterCarry = 'low' | 'port' | 'sling' | 'shoulder';
+/** Where each carry puts the weapon in the chest's frame, and how it is turned (pitch, yaw, roll). */
+const CARRY: Record<CharacterCarry, { at: [number, number, number]; turn: [number, number, number] }> = {
+  low: { at: [.09, -.04, -.25], turn: [-.8, .52, .2] },
+  port: { at: [.02, .08, -.26], turn: [.72, .62, -.1] },
+  sling: { at: [.17, -.12, -.08], turn: [-1.25, .2, .15] },
+  shoulder: { at: [.17, .15, -.07], turn: [1.95, .12, -.1] },
+};
+export type CharacterGesture = 'idle' | 'clasp' | 'behind' | 'wipe' | 'wave' | 'talk' | 'point' | 'offer' | 'hip';
 
 export interface CharacterLook {
   skin: string; hair: string; top: string; bottom: string; shoes: string;
@@ -62,6 +70,14 @@ export interface CharacterDrive {
   driving?: boolean;
   /** 0 lowered, 1 shouldered. */
   aim?: number;
+  /**
+   * How a lowered weapon is carried by somebody standing about, in place of the low ready held square in front:
+   * `low` across the body with the muzzle down to the left, `port` across the chest with the muzzle up, `sling` hung
+   * at the right hip with the left hand free, and the right too while it gestures, `shoulder` rested back over the
+   * right shoulder with the left hand free. It gives way to the aim and to
+   * walking. Absent, the weapon is held as it always was.
+   */
+  carry?: CharacterCarry;
   /** Body-local point to look at. */
   lookAt?: THREE.Vector3 | null;
   gesture?: CharacterGesture;
@@ -767,6 +783,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   let heal = 0, healTime = 0;
   let waterBlind = 0, waterMist = 0, waterTime = 0;
   let lastWater: CharacterDrive['water'];
+  let carryKind: CharacterCarry = 'low', carryBlend = 0, carryEase = 0;
   let down = false, downTime = 0, gestureTime = 0, gesture: CharacterGesture = 'idle', gestureBlend = 0, lookYaw = 0, lookPitch = 0;
   const moveDirection = new THREE.Vector2(0, -1);
   const target = new THREE.Vector3(), world = new THREE.Vector3(), pole = new THREE.Vector3();
@@ -810,6 +827,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     switch (gesture) {
       case 'clasp': pose.set(side * .035, hipY + .02, -.17); break;
       case 'behind': pose.set(side * .05, hipY + .04, .14); break;
+      // A hand on the hip, elbow out.
+      case 'hip': pose.set(side * .17 * build, hipY + .07, .03); break;
       case 'wipe': pose.copy(side > 0 ? tmpD.set(.16 + Math.cos(t * 5) * .1, hipY + .05, -.42 + Math.sin(t * 5) * .06) : tmpD.set(-.12, hipY + .05, -.3)); break;
       case 'wave': pose.copy(side > 0 ? tmpD.set(.36 + Math.sin(t * 9) * .07, hipY + .82, -.08) : rest); break;
       case 'talk': pose.set(side * (.17 + Math.sin(t * 3.1 + side) * .05), hipY + .28 + Math.sin(t * 4.3 + side * 2) * .06, -.32); break;
@@ -850,6 +869,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     driving = smooth(driving, drive.driving ? 1 : 0, 10, dt);
     air = smooth(air, drive.airborne && !down ? 1 : 0, 9, dt);
     aim = smooth(aim, clamp01(drive.aim ?? 1), 9, dt);
+    if (drive.carry) carryKind = drive.carry;
+    carryBlend = smooth(carryBlend, drive.carry ? 1 : 0, 6, dt);
     const healing = drive.healing !== undefined && !down;
     heal = smooth(heal, healing ? 1 : 0, 8, dt); healTime = healing ? healTime + dt : 0;
     // Special poses keep their own hands/controls. Water never changes movement or hit authority.
@@ -1011,6 +1032,13 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         // The hit knocks the weapon off the shoulder line: muzzle up and aside, pulled in to the chest.
         weapon.rotation.x += flinch * .22 * (1 - prone); weapon.rotation.y += flinchTwist * .2; weapon.rotation.z += flinchTwist * .12;
         weapon.position.y -= flinch * .03; weapon.position.z += flinch * .035;
+        // Standing about with it lowered, the weapon goes to its carry.
+        carryEase = carryBlend * low * (1 - moveWeight) * (1 - prone) * (1 - seated) * (1 - air);
+        if (carryEase > .001) {
+          const pose = CARRY[carryKind], r = weapon.rotation;
+          weapon.position.lerp(tmpD.set(pose.at[0], pose.at[1], pose.at[2]), carryEase);
+          r.set(r.x + (pose.turn[0] - r.x) * carryEase, r.y + (pose.turn[1] - r.y) * carryEase, r.z + (pose.turn[2] - r.z) * carryEase, 'YXZ');
+        }
       }
     }
 
@@ -1061,7 +1089,10 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const armed = !!weapon && weapon.visible && !down && heal <= .5;
     for (const [upper, lower, hand, side] of [[upperArmL, forearmL, handL, -1], [upperArmR, forearmR, handR, 1]] as const) {
       let goal: THREE.Vector3;
-      if (armed && grip && fore) {
+      // A slung weapon leaves the left hand free, and the right as well while it gestures.
+      const offHand = gesture === 'hip' || gesture === 'behind';
+      const free = (carryKind === 'sling' || carryKind === 'shoulder') && carryEase > .5 && (side < 0 || carryKind === 'sling' && gestureBlend > .05 && !offHand);
+      if (armed && grip && fore && !free) {
         const anchor = side > 0 ? grip : fore;
         goal = upper.parent!.worldToLocal(anchor.getWorldPosition(world));
         // Prone, elbows go down to the ground (chest -z).
@@ -1069,7 +1100,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       } else {
         goal = toParent(handTarget(side, target), upper);
         const raised = gesture === 'wave' && side > 0 ? gestureBlend : 0;
-        pole.set(side * (.35 + raised), -.2 * (1 - raised), 1 - raised * .6).normalize();
+        const akimbo = gesture === 'hip' ? gestureBlend : 0;
+        pole.set(side * (.35 + raised + akimbo * .9), -.2 * (1 - raised), 1 - raised * .6).normalize();
       }
       // Keep the firing hand on the lowered weapon; blend the off hand to the brow.
       // Head-local targets work for standing, crouched and prone figures alike.
@@ -1081,7 +1113,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         pole.lerp(waterTarget.set(-1, -.2, -.25).normalize(), shield).normalize();
       }
       solveLimb(upper, lower, goal, pole, D.upperArm, D.forearm);
-      if (armed && weapon) {
+      if (armed && weapon && !free) {
         upper.updateMatrixWorld(true);
         lower.getWorldQuaternion(tmpQuat2).invert();
         weapon.getWorldQuaternion(tmpQuat).multiply(footLevel.setFromEuler(footEuler.set(side > 0 ? -1.75 : -1.35, 0, side > 0 ? .1 : -.5)));

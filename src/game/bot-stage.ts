@@ -10,7 +10,7 @@ import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { introFrame, talentOf, type BotIntroScript, type IntroCamera } from './bot-intro';
 import { arenaCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterDrive, type CharacterRig } from './character-rig';
-import { lineupDrive, lineupFrame, type LineupRow, type LineupScript } from './match-lineup';
+import { lineupDepth, lineupDrive, lineupFrame, lineupStand, type LineupRow, type LineupScript } from './match-lineup';
 
 /** The job each is shown doing on the stage: in a match it may be handed any. */
 const STAGE_ROLE: Readonly<Record<string, string>> = { Helang: 'sniper', Naga: 'sniper', Badang: 'tank' };
@@ -118,12 +118,15 @@ export function createLineupStage(renderer: THREE.WebGLRenderer, script: LineupS
     const group = new THREE.Group(); group.visible = false; scene.add(group);
     const rigs = row.members.map(member => {
       const rig = createCharacterRig(namedBotLook(member.named, arenaCharacterLook(member.actor)), `lineup-${member.id}`, { skinned: true });
-      rig.root.position.set(member.x, 0, 0); group.add(rig.root);
+      const stand = lineupStand(member);
+      // Each starts somewhere else in its breathing and its shifting of weight, turned its own way.
+      rig.root.position.set(member.x, 0, lineupDepth(member.x)); rig.root.rotation.y = stand.turn * Math.PI / 180; rig.age(stand.age); group.add(rig.root);
       return rig;
     });
     return { group, rigs, colour: new THREE.Color(ROW_COLOUR[row.kind]) };
   });
   let lit = -1;
+  const eye = new THREE.Vector3();
   return {
     play(time, dt) {
       const now = lineupFrame(script, time), row = rows[now.row];
@@ -132,8 +135,9 @@ export function createLineupStage(renderer: THREE.WebGLRenderer, script: LineupS
         scene.background = row.colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 8, 22);
         floorMaterial.color.copy(row.colour).multiplyScalar(.3); rim.color.copy(row.colour).lerp(new THREE.Color('#ffffff'), .35);
       }
-      row.rigs.forEach((rig, index) => rig.update(dt, lineupDrive(script.rows[now.row].members[index], now.focus === index)));
       camera.position.set(now.camera.x, now.camera.height, -now.camera.distance); camera.lookAt(now.camera.lookX, now.camera.look, 0);
+      // Heads follow the camera along the row.
+      row.rigs.forEach((rig, index) => rig.update(dt, { ...lineupDrive(script.rows[now.row].members[index], now.focus === index), lookAt: rig.root.worldToLocal(eye.copy(camera.position)) }));
       renderer.render(scene, camera);
     },
     resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },

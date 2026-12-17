@@ -10,7 +10,7 @@ import { TEAM_NAMES } from './arena-match';
 import { talentOf } from './bot-intro';
 import { BOT_STYLES } from './bot-looks';
 import { namedBot } from './bot-records';
-import type { CharacterDrive } from './character-rig';
+import type { CharacterCarry, CharacterDrive, CharacterGesture } from './character-rig';
 
 /** The camera in front of a row: metres along it, up and back from it, and the point on the row it looks at. */
 export interface LineupCamera { x: number; height: number; distance: number; lookX: number; look: number }
@@ -95,6 +95,29 @@ export function lineupFrame(script: LineupScript, time: number) {
 
 /** What a soldier in the row is doing: at ease, or its signature pose while the camera is on it. */
 export function lineupDrive(member: LineupMember, focused: boolean): CharacterDrive {
-  const style = member.named ? BOT_STYLES[member.named] : undefined;
-  return focused && style ? { aim: .2, gesture: style.gesture, ...style.stance } : { aim: .2 };
+  const style = member.named ? BOT_STYLES[member.named] : undefined, stand = lineupStand(member);
+  return focused && style ? { aim: 0, carry: stand.carry, gesture: style.gesture, ...style.stance } : { aim: 0, carry: stand.carry, gesture: stand.offHand };
 }
+
+/** The ways of standing about with a rifle that a lineup is made of: the carry, and what the free hand does. */
+const STANDS: readonly { carry: CharacterCarry; offHand?: CharacterGesture }[] = [
+  { carry: 'low' }, { carry: 'shoulder', offHand: 'hip' }, { carry: 'port' }, { carry: 'sling', offHand: 'hip' },
+  { carry: 'low' }, { carry: 'shoulder' }, { carry: 'sling', offHand: 'behind' }, { carry: 'port' },
+];
+/**
+ * How one soldier stands in the row, so that a row is people and not a print run: how it carries its weapon, what
+ * its free hand does, how far it is turned from square, and how far into its own breathing and shifting of weight it
+ * starts. The same soldier always stands the same way. A named bot has its weapon slung, which leaves its hands for
+ * its pose.
+ */
+export function lineupStand(member: LineupMember): { carry: CharacterCarry; offHand?: CharacterGesture; turn: number; age: number } {
+  let seed = 0;
+  for (const letter of member.id) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
+  const style = member.named ? BOT_STYLES[member.named] : undefined, stand = STANDS[seed % STANDS.length];
+  // Turned a little towards the middle of the row, as a team photograph is, and then each its own way.
+  const inward = Math.max(-18, Math.min(18, member.x * 9));
+  return style ? { carry: style.stance?.aim ? 'low' : 'sling', offHand: 'hip', turn: style.turn / 2 + inward / 2, age: (seed >>> 8) % 90 / 10 }
+    : { ...stand, turn: inward + (seed >>> 3) % 17 - 8, age: (seed >>> 8) % 90 / 10 };
+}
+/** Metres a soldier at `x` along the row stands behind its middle: a row is a shallow arc, the middle nearest the camera. */
+export const lineupDepth = (x: number) => Math.min(.9, Math.abs(x) * .16);

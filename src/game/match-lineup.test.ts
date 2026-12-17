@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { LINEUP, lineupDrive, lineupFrame, lineupRows, lineupScript } from './match-lineup';
+import { LINEUP, lineupDepth, lineupDrive, lineupFrame, lineupRows, lineupScript, lineupStand } from './match-lineup';
 import { BOT_STYLES } from './bot-looks';
 import type { ArenaSnapshot } from './arena-rules';
 
@@ -42,8 +42,23 @@ it('pans each row, then stops on each named bot in it with its card', () => {
 
 it('poses a named bot only while the camera is on it', () => {
   const [row] = lineupRows(snapshot(cast), 'me'), kancil = row.members[2];
-  expect(lineupDrive(kancil, true).gesture).toBe(BOT_STYLES.Kancil.gesture); expect(lineupDrive(kancil, false).gesture).toBeUndefined();
-  expect(lineupDrive(row.members[1], true).gesture).toBeUndefined();
+  expect(lineupDrive(kancil, true).gesture).toBe(BOT_STYLES.Kancil.gesture); expect(lineupDrive(kancil, false).gesture).toBe('hip');
+  // Somebody ordinary stands the same whether the camera is on them or not.
+  expect(lineupDrive(row.members[1], true)).toEqual(lineupDrive(row.members[1], false));
+});
+
+it('stands each soldier its own way, the same way every time, weapon lowered', () => {
+  const rows = lineupRows(snapshot(cast), 'me'), members = rows.flatMap(row => row.members);
+  for (const member of members) {
+    expect(lineupStand(member)).toEqual(lineupStand(member));
+    expect(lineupDrive(member, false).aim).toBe(0); expect(lineupDrive(member, false).carry).toBeDefined();
+    expect(Math.abs(lineupStand(member).turn)).toBeLessThanOrEqual(45);
+  }
+  expect(new Set(members.map(member => JSON.stringify(lineupStand(member)))).size).toBeGreaterThan(4);
+  // A named bot's weapon is slung, which leaves its hands for its pose.
+  expect(lineupStand(rows[0].members[2]).carry).toBe('sling');
+  // The row is an arc: its middle is nearest the camera.
+  expect(lineupDepth(0)).toBe(0); expect(lineupDepth(2)).toBeGreaterThan(lineupDepth(1)); expect(lineupDepth(40)).toBeLessThan(1);
 });
 
 it('keeps a long row to what a pan can show, the named always in it', () => {
