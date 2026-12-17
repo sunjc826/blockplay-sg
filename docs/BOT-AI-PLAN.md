@@ -436,8 +436,18 @@ plays (`src/game/bot-characters.ts`). The two are tied on purpose. A bot that ra
 teaches the player to ignore the chat.
 
 - **Who.** The twelve star and dud names, one character each: three traits from 0 to 1 (temper, bravado, chatty) and
-  written lines for eight moments (hello, a kill, killing a player, a run of three kills, dying, dying to the same
-  enemy again, getting that enemy back, and the odd idle remark). Ordinary bots have no character and never type.
+  written lines. Ordinary bots have no character and never type. No two bots in a match share a name.
+- **Moments.** Hello, a kill, killing a player, dying, getting an enemy back, an idle remark, the score (well ahead
+  or well behind, by a quarter of the score that ends the match), and a last word as the match ends, from three of
+  them at most.
+- **Ladders.** Some moments build over a match, a pool of lines for each step, the last step going round:
+  killed by the same enemy the 2nd, 3rd, 4th, 5th and 6th time or more running; killing the same enemy the 2nd to
+  5th time or more; 3, 5 and 8 kills in one life; and flaming the same teammate the 1st, 2nd and 3rd time, with the
+  answers to it. A rager goes from annoyed to capitals to giving up; a champion starts taking the player seriously.
+- **Flaming.** In a team match, when a teammate (a bot or a player) has died four times and more than twice its
+  kills, a named teammate with a temper may say so, at most once in 25 seconds for the whole chat. The one flamed
+  answers in character if it has one, and a cool-headed third may step in for them. That is one exchange; then the
+  chat moves on.
 - **Chat.** Lines go to everybody or, where a line is marked for it, to the bot's own team; a match without teams
   uses only the lines for everybody. A line follows its moment by a second or three, one bot waits twelve seconds
   before typing again and the whole chat three, and a bot does not repeat its last line. The fallen type too. Lines
@@ -452,8 +462,10 @@ teaches the player to ignore the chat.
   than others do.
 - Tilt moves a bot within its level. Its rating and its talent do not change.
 
-Not built: players cannot type. `player-callouts.ts` keeps a room to fixed lines on purpose, and free text between
-strangers needs muting and limits that are a decision of their own. Nothing is said at the end of a match. Nerves
+Not built: remembering a player from one match to the next (deferred by the owner: it needs the stars to be a
+fixed cast with a memory each), written rivalries between pairs of stars, and answers to the player's callouts.
+Players cannot type. `player-callouts.ts` keeps a room to fixed lines on purpose, and free text between
+strangers needs muting and limits that are a decision of their own. Nerves
 and team sense, talked about as traits, are not in.
 
 ## Hardpoint bots seldom reach the station, found on the way

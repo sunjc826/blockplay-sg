@@ -40,8 +40,11 @@ describe('the odd bot out', () => {
       expect(castBotLobby(lobby(roll, { star: 0, dud: 0, stars: 4, duds: 4 }), ffa(16)).size).toBe(0);
       const full = count(castBotLobby(lobby(roll, { star: 1, dud: 1, stars: 3, duds: 2 }), ffa(16)));
       expect([full.stars.length, full.duds.length]).toEqual([3, 2]);
-      // Two of a sort go by different names while there are names to go round.
+      // Nobody shares a name, on one side or across the two: there are two duds to a match at most.
       expect(new Set(full.duds.map(c => c.name)).size).toBe(2);
+      const crowd = [...castBotLobby(lobby(roll, { star: 1, dud: 1, stars: 4, duds: 4, from: 1, to: 2 }), teams(8)).values()];
+      expect(new Set(crowd.map(c => c.name)).size).toBe(crowd.length);
+      expect(crowd.filter(c => c.talent.level === 0).length).toBe(2); expect(crowd.filter(c => c.talent.level > 0).length).toBe(4);
       for (const c of count(castBotLobby(lobby(roll, { star: 1, stars: 4, from: 2, to: 4 }), ffa(16))).stars) { expect(c.talent.level).toBeGreaterThanOrEqual(2); expect(c.talent.level).toBeLessThanOrEqual(4); seen.add(c.talent.level); }
       // A range of one level is always that level: a world champion every match, if that is what is asked for.
       expect(count(castBotLobby(lobby(roll, { star: 1, stars: 1, duds: 0, from: 5, to: 5 }), ffa(8))).stars.map(c => [c.talent.title, c.talent.rating])).toEqual([['World champion', 3000]]);

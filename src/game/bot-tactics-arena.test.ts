@@ -5,6 +5,9 @@ import { FPS_WEAPONS } from './fps-rules';
 import { BOT_TALENTS, botRating, castBotLobby } from './bot-talent';
 import { DEFAULT_BOT_LOBBY } from './bot-lobby-setting';
 import { shootAndLand } from './arena-test-shots';
+import { TDM_AREAS, type TeamDeathmatchArea } from './arena-match';
+import { createRegionMovement } from './region-collision';
+import { validArenaSnapshot } from './arena-runtime';
 
 const environment = (bot: { x: number; z: number }, player: { x: number; z: number }): ArenaEnvironment => ({
   bounds: { minX: 900, maxX: 1100, minZ: 900, maxZ: 1100 }, spawns: [bot],
@@ -298,5 +301,31 @@ describe('bot tactics in the arena', () => {
     const plain = createArena([], 4, 'assault', environment({ x: 1000, z: 1000 }, { x: 1000, z: 975 }));
     plain.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
     for (let s = 0; s < 60; s += 1 / 30) { plain.step(1 / 30); expect((plain.snapshot().barks ?? []).some(b => b.kind === 'chat' || b.kind === 'team-chat')).toBe(false); }
+  });
+  it('in a team match the named flame a teammate who keeps dying, climb their ladders, and have a last word', () => {
+    const bounds = { minX: -60, maxX: 60, minZ: -60, maxZ: 60 }, line = [-40, -20, 0, 20, 40];
+    const area: TeamDeathmatchArea = { ...TDM_AREAS[0], bounds, spawns: { alpha: line.map(z => ({ x: -35, z })), bravo: line.map(z => ({ x: 35, z })) }, patrols: [{ x: 0, z: 0 }] };
+    const side = { star: 1, dud: 1, stars: 2, duds: 1, from: 1, to: 5 };
+    const world: ArenaEnvironment = { bounds, move: createRegionMovement(bounds).move, spawns: [...area.spawns.alpha, ...area.spawns.bravo], teamDeathmatch: area, lobby: { roll: .13, enemy: side, friendly: side } };
+    const arena = createArena([], 0, 'mixed', world); arena.addPlayer('you', 'Mei');
+    const typed = new Map<string, { actor: string; text: string; kind: string; at: number }>();
+    const read = (at: number) => { for (const said of arena.snapshot().barks ?? []) if ((said.kind === 'chat' || said.kind === 'team-chat') && !typed.has(said.id)) typed.set(said.id, { ...said, at }); };
+    let seconds = 0;
+    for (; seconds < 900 && !arena.snapshot().finished; seconds += 1 / 20) { arena.step(1 / 20); read(seconds); }
+    read(Infinity);
+    const end = arena.snapshot(), lines = [...typed.values()], named = new Map(end.actors.filter(a => a.talent !== undefined).map(a => [a.id, a]));
+    expect(end.finished).toBe(true); expect(validArenaSnapshot(end, world)).toBe(true);
+    // Only the named type, each under a name nobody else has, and never a raw marker.
+    expect(new Set([...named.values()].map(a => a.name)).size).toBe(named.size);
+    for (const said of lines) { expect(named.has(said.actor)).toBe(true); expect(said.text).not.toMatch(/[{~]/); }
+    expect(lines.some(said => said.kind === 'team-chat')).toBe(true);
+    // Somebody called out a teammate by name, and it was one of their own side who had died a good deal.
+    const flamed = end.actors.filter(a => a.deaths >= 4 && a.deaths > a.kills * 2);
+    expect(lines.some(said => said.kind === 'team-chat' && flamed.some(a => a.team === named.get(said.actor)!.team && said.text.includes(a.name.split(' ').pop()!)))).toBe(true);
+    // Last words come with the final whistle, from both sides, and no more than a few.
+    const last = lines.filter(said => said.at === Infinity || said.at >= seconds - .1);
+    expect(last.length).toBeGreaterThan(0); expect(last.length).toBeLessThanOrEqual(4);
+    // The chat never runs away: a line every few seconds at the very most.
+    expect(lines.length).toBeLessThan(seconds / 3 + 4);
   });
 });

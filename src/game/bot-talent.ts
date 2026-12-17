@@ -88,11 +88,14 @@ export function castBotLobby(lobby: Readonly<BotLobby> | undefined, bots: { frie
   for (const [side, first, size] of [['friendly', 0, friendly], ['enemy', friendly, enemy]] as const) {
     const { star, dud, stars, duds, from, to } = settings[side], room = Math.floor(size * BOT_LOBBY.share);
     let placed = 0;
+    // Nobody shares a name: each is one character all match. When a sort has no name left, nobody more of it is cast.
+    const free = (talent: BotTalent) => talent.names.filter(name => !used.has(name));
     const place = (talent: BotTalent) => {
+      const names = free(talent);
+      if (!names.length) return;
       let index = first + Math.floor(next() * size);
       while (cast.has(index)) index = first + (index - first + 1) % size;
-      // Two of a sort in one match go by different names while there are names left.
-      const free = talent.names.filter(name => !used.has(name)), choice = free.length ? free : talent.names, name = choice[Math.floor(next() * choice.length)];
+      const name = names[Math.floor(next() * names.length)];
       used.add(name); cast.set(index, { name, talent }); placed++;
     };
     const levels = BOT_LOBBY.levels.slice(from - 1, Math.min(to, BOT_LOBBY_LIMITS.levels)), all = levels.reduce((sum, weight) => sum + weight, 0);
@@ -100,7 +103,9 @@ export function castBotLobby(lobby: Readonly<BotLobby> | undefined, bots: { frie
       if (next() >= star) continue;
       let pick = next() * all, level = 0;
       while (level < levels.length - 1 && (pick -= levels[level]) >= 0) level++;
-      place(BOT_TALENTS[from + level]);
+      // The level drawn, or the nearest in the range that still has a name to go by.
+      const choice = levels.map((_, l) => l).sort((x, y) => Math.abs(x - level) - Math.abs(y - level)).find(l => free(BOT_TALENTS[from + l]).length);
+      if (choice !== undefined) place(BOT_TALENTS[from + choice]);
     }
     for (let i = 0; i < duds && placed < room; i++) if (next() < dud) place(BOT_TALENTS[0]);
   }

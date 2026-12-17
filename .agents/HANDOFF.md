@@ -21110,4 +21110,9 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
 - The chat has its own random stream and only named bots draw from it, so a match without a lobby is untouched.
 - The owner wants local swearing in the lines (short typed forms) and no slurs.
 - Players still cannot type; that was left as its own decision.
+- Second round, same day: lines that build over a match are ladders (`CHAT_LADDERS`: a pool per step), named bots
+  flame a feeding teammate and get answered, remark on the score, and have a last word (`lastWords`, said at once
+  because nothing steps after a match finishes). `castBotLobby` no longer gives two bots one name.
+- To read what a match's chat looks like, run a team match with a lobby in a scratch test and print the `chat` and
+  `team-chat` barks; two minutes of simulated match give twenty-odd lines.
 
