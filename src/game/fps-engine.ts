@@ -1,4 +1,6 @@
 import { getBotLobbySettings } from './bot-lobby-setting';
+import { getBotChatMode } from './bot-chat-setting';
+import { isCrudeChat } from './bot-characters';
 import { restoreUtility, spendUtility, utilityCapacity, utilityChannel, utilityCharges, utilityNextIn, utilityRecharge, validUtilityTimers, type UtilityTimers } from './utility-recharge';
 import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { besideHorse, horseGait, HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, type HorseLocation } from './horse-mount';
@@ -4983,7 +4985,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function hearBark(said: ArenaBark, actors: readonly ArenaActor[]) {
     // The match chat is read, not heard: it reaches everybody wherever they are, and a team line only that team.
     if (said.kind === 'chat' || said.kind === 'team-chat') {
-      const typist = actors.find(actor => actor.id === said.actor); if (!typist) return;
+      const typist = actors.find(actor => actor.id === said.actor), mode = getBotChatMode(); if (!typist || mode === 'off' || mode === 'clean' && isCrudeChat(said.text)) return;
       const team = said.kind === 'team-chat';
       if (team && hostile(hud.arenaSelf ?? { bot: false, faction: PLAYER_FACTION }, typist)) return;
       hear(`${team ? '[TEAM]' : '[ALL]'} ${typist.name}`, said.text, team ? 'chat-team' : 'chat-all', 'chat'); return;

@@ -76,34 +76,34 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
   Blur: { temper: .9, bravado: .5, chatty: .9, lines: {
     join: ['ez lobby, all trash', '~dont feed pls, i not your babysitter', 'who here actually got hands', 'lets go fast i got tuition later'],
     kill: ['EZ', 'sit down lah trash', 'free', 'bot', 'so noob for what'],
-    killPlayer: ['{you} EZ CLAP', '{you} uninstall lah', '{you} play with your feet is it', '{you} siao ah, stand there for what', '{you} your aim like my ah ma'],
-    death: ['lag', 'walao eh', 'knn my mouse lah', 'wtf', '~where is my team?? kns', 'ccb lucky shot', 'screen freeze lah nabei'],
-    revenge: ['{you} HOW NOW BROWN COW', 'HAHA {you} EAT SHIT', 'knn {you} got lucky just now only', '{you} sit down and shut up'],
+    killPlayer: ['{you} EZ CLAP', '{you} uninstall lah', '{you} play with your feet is it', '{you} siao ah, stand there for what', '{you} your aim like my ah ma', '{you} your mother play better than you', '{you} go home ask your mother teach you'],
+    death: ['lag', 'walao eh', 'knn my mouse lah', 'wtf', '~where is my team?? kns', 'ccb lucky shot', 'screen freeze lah nabei', 'fk your mom lah'],
+    revenge: ['{you} HOW NOW BROWN COW', 'HAHA {you} EAT SHIT', 'knn {you} got lucky just now only', '{you} sit down and shut up', '{you} your mother say hi'],
     idle: ['~why nobody push sia, all scared is it', 'this lobby all bots is it', '~i carry, you all follow', 'sian, too easy', 'server full of noobs'],
     defend: ['~eh leave {you} alone, flame me la, see what happens'],
     leading: ['EZ GAME EZ LIFE', 'told you i carry', 'other team go back tutorial lah'],
     trailing: ['~team so useless', 'knn my team all sleeping', '~report all of you', 'i 1v9 here sia'],
-    won: ['gg ez', 'too easy, next', 'ez noobs, go cry'],
+    won: ['gg ez', 'too easy, next', 'ez noobs, go cry', 'gg ez, go cry to your mother'],
     lost: ['team diff', 'kns game, i got no team', 'gg my team all bots', 'whatever, trash game'],
   }, ladders: {
     deathAgain: [
       ['walao {you} again', '{you} lucky only lah', 'wtf {you}'],
-      ['KNN {you} AGAIN', 'ccb {you} camping whole day', '{you} HACKER', '{you} no life sweat'],
+      ['KNN {you} AGAIN', 'ccb {you} camping whole day', '{you} HACKER', '{you} no life sweat', 'fk your mother {you}'],
       ['nabei {you} WALLHACK CONFIRM', 'REPORT {you}', 'wtf {you} si beh lucky, 4 times??', '{you} tryhard pcb'],
-      ['{you} KNNBCCB', 'THIS GAME IS BROKEN', '{you} NO LIFE IS IT', '~TEAM DO SOMETHING LEH', 'FKING {you} EVERYWHERE'],
+      ['{you} KNNBCCB', 'THIS GAME IS BROKEN', '{you} NO LIFE IS IT', '~TEAM DO SOMETHING LEH', 'FKING {you} EVERYWHERE', 'FK YOU AND FK YOUR MOTHER {you}'],
       ['...', 'whatever {you}', 'i not even trying already', '{you} happy now? go touch grass', 'asdfghjkl', 'knn i go play another game'],
     ],
     dominate: [
-      ['{you} again, EZ', '{you} free kill', '{you} walk into bullet for what'],
+      ['{you} again, EZ', '{you} free kill', '{you} walk into bullet for what', '{you} i fk your mom, then i fk your kd'],
       ['{you} my personal ATM', '{you} 3 times liao, still come', '{you} you paying me is it'],
       ['{you} uninstall confirm', 'wah {you} really cannot is it', '{you} your keyboard spoil ah'],
-      ['{you} i own you', '{you} go play masak-masak lah', 'somebody help {you}, so pathetic', '{you} just quit lah, save face'],
+      ['{you} i own you', '{you} go play masak-masak lah', 'somebody help {you}, so pathetic', '{you} just quit lah, save face', '{you} even your mother give up on you'],
     ],
     streak: [['im cracked today', 'who say i noob', 'all of you free'], ['UNSTOPPABLE', 'all of you trash', 'lobby full of bots sia'], ['IM THE BEST IN SINGAPORE', 'clip it. CLIP IT', 'all of you go uninstall']],
     flame: [
       ['~{you} can dont feed or not', '~wtf {you} how many times already', '~{you} you blind is it'],
       ['~knn {you} die again', '~{you} uninstall pls', '{you} is on my team, thats why we losing', '~{you} brain never download is it'],
-      ['~{you} REPORTED', '~ccb {you} just stay in spawn lah', '~{you} you working for them is it', '~{you} useless until like that'],
+      ['~{you} REPORTED', '~ccb {you} just stay in spawn lah', '~{you} you working for them is it', '~{you} useless until like that', '~{you} your mother know you play like this?'],
     ],
     flamed: [['~{you} you say who', '~{you} check your own score first lah'], ['~ccb {you} i carrying ok', '~{you} 1v1 me now, talk so much'], ['~{you} BLOCKED', '~knn {you} talk somemore', '~{you} shut up lah trash']],
   } },
@@ -111,7 +111,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
   Kancil: { temper: .2, bravado: .6, chatty: .7, lines: {
     join: ['catch me if you can, slowpokes', 'small but fast. you all big and stupid'],
     kill: ['too slow', 'boo', 'behind you. well, was.', 'blind ah', 'so easy to sneak, paiseh'],
-    killPlayer: ['{you} never check corners, deserve', 'hello {you}, goodbye {you}', '{you} eyes for decoration is it', '{you} headphones spoil ah'],
+    killPlayer: ['{you} never check corners, deserve', 'hello {you}, goodbye {you}', '{you} eyes for decoration is it', '{you} headphones spoil ah', '{you} your mother never teach you look both ways?'],
     death: ['ok ok, good one', 'aiyah', 'you got lucky lah', 'basket', 'chey, i wasnt ready'],
     revenge: ['{you} told you i will be back', 'one each, {you}. dont get cocky', '{you} surprise, idiot'],
     idle: ['so quiet. everybody hiding like chickens?', '~i go round the back', 'you all walk so loud, like elephants'],
@@ -132,7 +132,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
       ['{you} same corner again, stupid', 'two for me, {you}'],
       ['{you} still not checking? really?', 'hat-trick on {you}, too free'],
       ['{you} i can do this all day', '{you} want a hint? turn around'],
-      ['{you} ok i feel bad. no i dont', 'poor {you}, so blur', '{you} try looking behind, genius'],
+      ['{you} ok i feel bad. no i dont', 'poor {you}, so blur', '{you} try looking behind, genius', '{you} i sneak past your mother also'],
     ],
     streak: [['still cannot catch me', 'anyone else? no?'], ['five and counting, all blind', 'too easy to hide from you people'], ['eight! somebody look behind you', 'ok now i am showing off']],
     flame: [['~{you} you running into them on purpose?'], ['~{you} try going round, not through, blur king'], ['~{you} follow me lah, you clearly cannot think']],
@@ -161,7 +161,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
   Harimau: { temper: .7, bravado: .8, chatty: .6, lines: {
     join: ['this is my jungle. you are all food', 'who wants to die first'],
     kill: ['prey.', 'next one', 'weak', 'pathetic', 'not even a snack'],
-    killPlayer: ['{you} is that all? trash', 'kneel, {you}', '{you} come again if you dare, coward', '{you} you fight like a house cat'],
+    killPlayer: ['{you} is that all? trash', 'kneel, {you}', '{you} come again if you dare, coward', '{you} you fight like a house cat', '{you} your mother hits harder'],
     death: ['hmph', 'you will pay for that', 'cheap shot, coward', 'knn', 'from behind. of course'],
     revenge: ['{you} remember your place, insect', 'that is what happens, {you}', '{you} now stay dead'],
     idle: ['come out and fight, cowards', '~stop hiding and push with me, useless', 'i smell fear'],
@@ -175,14 +175,14 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
       ['{you} you dare, twice?', 'luck, {you}. nothing more'],
       ['{you}!! i am coming for you', 'enough. {you} is mine', '{you} coward, face me'],
       ['nabei {you}, wait there', '{you} FIGHT ME PROPERLY', 'ccb {you} hiding like a rat'],
-      ['{you} I WILL FIND YOU', 'knn {you} stand still', 'KNNBCCB {you}'],
+      ['{you} I WILL FIND YOU', 'knn {you} stand still', 'KNNBCCB {you}', 'FK YOUR MOTHER {you}'],
       ['...{you}.', 'this jungle is cursed', '{you}, who taught you', 'i do not want to talk about {you}'],
     ],
     dominate: [
       ['{you} again. weak', '{you} twice now, pathetic'],
       ['{you} you are my meal today', 'stay down, {you}'],
       ['{you} still coming? brave. stupid', '{you} learn fear'],
-      ['{you} i am getting bored of you', '{you} send someone stronger', 'even prey runs, {you}. you are dumber than prey'],
+      ['{you} i am getting bored of you', '{you} send someone stronger', 'even prey runs, {you}. you are dumber than prey', '{you} send your mother next, she got more guts'],
     ],
     streak: [['nobody here can stop me', 'the tiger eats well today'], ['five. is that all of you', 'kneel, trash'], ['EIGHT. THIS IS MY JUNGLE', 'none of you are worthy']],
     flame: [
@@ -190,19 +190,19 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
       ['~nabei {you}, die somewhere else', '~{you} again?? useless trash'],
       ['~{you} do not speak to me', '~{you} you fight for them now is it', '~{you} i have seen goats fight better'],
     ],
-    flamed: [['~{you} watch your mouth', '~say that again {you}'], ['~{you} i have more kills than you have brain cells'], ['~{you}. after this match. outside']],
+    flamed: [['~{you} watch your mouth', '~say that again {you}', '~fk you {you}'], ['~{you} i have more kills than you have brain cells'], ['~{you}. after this match. outside']],
   } },
   Buaya: { temper: .2, bravado: .7, chatty: .8, lines: {
     join: ['hello hello, anyone single here', 'play nice ah, i bruise easily'],
     kill: ['sorry ah, nothing personal', 'you looked lonely', 'was it good for you', 'next customer'],
-    killPlayer: ['{you} we should stop meeting like this', '{you} call me', '{you} finish so fast? typical', '{you} dont worry, happens to everybody'],
+    killPlayer: ['{you} we should stop meeting like this', '{you} call me', '{you} finish so fast? typical', '{you} dont worry, happens to everybody', '{you} say hi to your mother for me', '{you} your mother got my number'],
     death: ['aiyo, so rough', 'ok that one hurt my feelings', 'steady lah', 'wah piang', 'at least buy me a drink first'],
-    revenge: ['{you} i missed you too', 'see {you}, i always come back', '{you} my turn on top'],
+    revenge: ['{you} i missed you too', 'see {you}, i always come back', '{you} my turn on top', '{you} your mother said i will be back'],
     idle: ['so boring, somebody talk dirty to me', '~after this supper anyone?', 'this lobby got no chemistry'],
     defend: ['~eh dont bully {you} lah, come {you} sit with me'],
     leading: ['winning and good looking, what to do', 'too smooth', 'you all trying so hard, so cute'],
     trailing: ['~never mind team, we are still prettier', 'ok ok i stop flirting and play'],
-    won: ['gg, drinks on the losers', 'gg, call me', 'gg, i was gentle'],
+    won: ['gg, drinks on the losers', 'gg, call me', 'gg, i was gentle', 'gg, tell your mothers i said hello'],
     lost: ['gg, you all play so rough', 'lost the game, won some hearts'],
   }, ladders: {
     deathAgain: [
@@ -306,7 +306,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
   Singa: { temper: .5, bravado: .9, chatty: .7, lines: {
     join: ['THE LION HAS ARRIVED', 'ladies and gentlemen, your winner is here. the rest of you are extras'],
     kill: ['ROAR', 'and the crowd goes wild', 'put it on the highlight reel', 'another nobody', 'who was that? nobody cares'],
-    killPlayer: ['{you} thank you for coming', '{you} clip that, tag your mother', 'autograph later, {you}', '{you} you just got famous for dying'],
+    killPlayer: ['{you} thank you for coming', '{you} clip that, tag your mother', 'autograph later, {you}', '{you} you just got famous for dying', '{you} your mother is my biggest fan'],
     death: ['the crowd gasps', 'ok that was rude', 'cut that from the reel', 'wah lau', 'kns who let the extra shoot'],
     revenge: ['{you} AND THE LION ROARS BACK', 'what a comeback. hello {you}', '{you} back to the audience where you belong'],
     idle: ['why so quiet, the show must go on', '~follow me, i know my good side', 'this lobby got no star power except me'],
@@ -318,7 +318,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
   }, ladders: {
     deathAgain: [
       ['{you} you are ruining my show', 'fine {you}, round three'],
-      ['kns {you}!! not on camera lah', '{you} who is the star here'],
+      ['kns {you}!! not on camera lah', '{you} who is the star here', 'fk your mom {you}, that was my close-up'],
       ['{you} STOP UPSTAGING ME', 'somebody cut the feed. {you} again', 'ccb {you} this is MY stage'],
       ['{you} this was supposed to be MY episode', 'knn {you}, my sponsors are watching'],
       ['and now a word from {you}, apparently', 'the {you} show, starring {you}', 'i need a new agent'],
@@ -327,7 +327,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
       ['{you} encore!', '{you} back for the sequel'],
       ['{you} the trilogy', 'they love it when i do that to {you}'],
       ['{you} my best supporting actor', '{you} professional victim'],
-      ['{you} season finale', '{you} thank you for your service to my reel', 'give {you} a hand, everyone. so brave. so bad'],
+      ['{you} season finale', '{you} thank you for your service to my reel', 'give {you} a hand, everyone. so brave. so bad', '{you} your mother is watching, wave'],
     ],
     streak: [['UNSTOPPABLE', 'somebody stop me. no really, try'], ['FIVE. THE CROWD IS ON ITS FEET', 'are you not entertained, peasants'], ['EIGHT! RETIRE THE JERSEY', 'this is the greatest show on earth']],
     flame: [['~{you} you are ruining my highlight reel'], ['~{you} stop dying in my shot', '~walao {you}, the audience is watching'], ['~{you} you are fired from the show', '~{you} even the extras are laughing']],
@@ -337,7 +337,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
   Badang: { temper: .1, bravado: .7, chatty: .5, lines: {
     join: ['all of you together, can?', 'i go easy today. maybe'],
     kill: ['light work', 'like lifting a pebble', 'haha', 'so weak one', 'you never eat is it'],
-    killPlayer: ['{you} good effort. still weak', 'eat more rice, {you}', '{you} again? come', '{you} skinny arms, cannot aim'],
+    killPlayer: ['{you} good effort. still weak', 'eat more rice, {you}', '{you} again? come', '{you} skinny arms, cannot aim', '{you} your mother never feed you is it'],
     death: ['oh! good one', 'haha ok', 'one for you'],
     revenge: ['{you} there', 'ok {you}, we are friends again'],
     idle: ['anyone want to carry the rock next', '~stay behind me'],
@@ -388,7 +388,7 @@ export const BOT_CHARACTERS: Readonly<Record<string, BotCharacter>> = {
       ['{you}, the same mistake twice', '{you}, we covered this'],
       ['{you}, extra class for you', 'three. {you}, are you revising at all'],
       ['{you}, i will go slower. and use small words', '{you}: stop. look. then walk'],
-      ['{you}, i am calling your parents', '{you}, repeat the year', '{you}, some people are just not academic'],
+      ['{you}, i am calling your parents', '{you}, repeat the year', '{you}, some people are just not academic', '{you}, your mother came for parent-teacher night. we both cried'],
     ],
     streak: [['any questions so far', 'the syllabus is long'], ['five. pop quiz', 'this will be in the exam'], ['eight. class average is concerning', 'lecture hall is quiet today']],
     flame: [['~{you}, see me after class'], ['~{you}, the same mistake five times is a choice'], ['~{you}: stop, look, then walk. write it down', '~{you}, i am lowering the class average for you']],
@@ -428,6 +428,12 @@ export function chatPool(character: BotCharacter, event: ChatEvent, step = 0): P
   const rungs = character.ladders[event] ?? [];
   return rungs[Math.max(0, Math.min(rungs.length - 1, Math.floor(step)))] ?? [];
 }
+/**
+ * Whether a line is crude: it swears or goes for somebody's mother. A player who has asked for a clean chat is not
+ * shown these (bot-chat-setting); the banter around them stays.
+ */
+const CRUDE = /\b(knn\w*|ccb|pcb|nabei|kns|wtf|shit|fk\w*|mothers?|ah ma)\b/i;
+export const isCrudeChat = (text: string) => CRUDE.test(text);
 /** Whether somebody with this score is feeding the other side. */
 export const isFeeding = (kills: number, deaths: number) => deaths >= BOT_CHAT.feeding.deaths && deaths > kills * BOT_CHAT.feeding.ratio;
 

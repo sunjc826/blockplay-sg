@@ -455,8 +455,10 @@ teaches the player to ignore the chat.
   them on the chatter strip tagged `[ALL]` or `[TEAM]` whatever the distance, and under "Chat" in the comms log.
 - **Tone.** Trash talk, on purpose: the owner found the first lines too wholesome (2026-12-17). Most of the cast
   insults, gloats and blames, and the ragers swear the way a local lobby does, in the short typed forms. Sotong and
-  Rajawali stay polite so the rest stands out. Nothing is aimed at who somebody is, and nobody is told to hurt
-  themselves.
+  Rajawali stay polite so the rest stands out. "Your mother" lines are in, the flat lobby kind. Nothing graphic,
+  nothing aimed at who somebody is, and nobody is told to hurt themselves.
+- **Bot chat setting.** Settings, Gameplay: Full (the default), Clean, which hides the lines `isCrudeChat` catches
+  (swearing and mothers) on this screen only, or Off (`bot-chat-setting.ts`).
 - **Temper.** Killed by the same enemy twice running, a bot with a temper tilts (`BOT_TILT`): bolder by up to .4 of
   aggression, aim error up to 1.6 times, and on its next life it goes straight back to where it was shot from. A kill
   cools it; killing that enemy clears it. This is on top of the grudge every bot already holds for a few seconds.

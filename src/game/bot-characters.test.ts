@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, CHAT_EVENTS, CHAT_LADDERS, chatPool, createChatDirector, isFeeding, temperedAggression, tiltAfterDeath, tiltAfterKill } from './bot-characters';
+import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, CHAT_EVENTS, CHAT_LADDERS, chatPool, createChatDirector, isCrudeChat, isFeeding, temperedAggression, tiltAfterDeath, tiltAfterKill } from './bot-characters';
 import { BOT_TALENTS } from './bot-talent';
 
 const seeded = (seed = 7) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -69,6 +69,17 @@ describe('the named bots', () => {
     const count = (name: string, event: 'death' | 'flame') => { const d = createChatDirector(seeded(5)); let n = 0; for (let now = 0; now < 4000; now += 20) if (d.offer('a', BOT_CHARACTERS[name], event, now, { you: 'Mei' })) n++; return n; };
     expect(count('Naga', 'death')).toBeLessThan(count('Blur', 'death'));
     expect(count('Mahaguru', 'flame')).toBe(0); expect(count('Rajawali', 'flame')).toBeLessThan(count('Blur', 'flame'));
+  });
+  it('knows a crude line from banter, and leaves a clean chat something to read from everybody', () => {
+    for (const crude of ['KNN Mei AGAIN', 'ccb Mei camping whole day', 'Mei your mother say hi', 'wtf', 'HAHA Mei EAT SHIT', 'gg, tell your mothers i said hello', 'Mei KNNBCCB']) expect(isCrudeChat(crude), crude).toBe(true);
+    for (const clean of ['gg wp all', 'Mei never check corners, deserve', 'class dismissed', 'kneel, Mei', 'walao eh', 'smother them']) expect(isCrudeChat(clean), clean).toBe(false);
+    // Every character still has a clean line for every moment and rung, so Clean thins the chat and does not gag anyone.
+    for (const [name, c] of Object.entries(BOT_CHARACTERS)) {
+      for (const event of CHAT_EVENTS) expect(c.lines[event].some(line => !isCrudeChat(line)), `${name} ${event}`).toBe(true);
+      for (const event of CHAT_LADDERS) c.ladders[event].forEach((pool, rung) => expect(pool.some(line => !isCrudeChat(line)), `${name} ${event} ${rung}`).toBe(true));
+    }
+    // The polite two never are.
+    for (const name of ['Sotong', 'Rajawali']) { const c = BOT_CHARACTERS[name]; expect([...Object.values(c.lines).flat(), ...Object.values(c.ladders).flat(2)].some(isCrudeChat), name).toBe(false); }
   });
   it('knows feeding when it sees it', () => {
     expect(isFeeding(0, 3)).toBe(false); expect(isFeeding(0, 4)).toBe(true); expect(isFeeding(2, 4)).toBe(false); expect(isFeeding(2, 5)).toBe(true); expect(isFeeding(6, 9)).toBe(false);
