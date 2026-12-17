@@ -283,4 +283,20 @@ describe('bot tactics in the arena', () => {
     expect(starred.killed).toBeGreaterThan(0); expect(plain.killed).toBeGreaterThan(0);
     expect(starred.killed).toBeLessThan(plain.killed);
   });
+  it('a named bot types into the match chat: hello, and something to the player it kills; nobody else types', () => {
+    const side = { star: 1, dud: 0, stars: 1, duds: 0, from: 4, to: 4 };
+    const { arena } = ambush(25, 0, 4, { roll: .37, enemy: side, friendly: side });
+    const named = arena.snapshot().actors.find(a => a.talent === 4)!, typed = new Map<string, { actor: string; text: string; kind: string }>();
+    for (let s = 0; s < 90; s += 1 / 30) { arena.step(1 / 30); for (const said of arena.snapshot().barks ?? []) if (said.kind === 'chat' || said.kind === 'team-chat') typed.set(said.id, said); }
+    const lines = [...typed.values()];
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) { expect(line.actor).toBe(named.id); expect(line.text).not.toMatch(/[{~]/); }
+    expect(lines.some(line => line.text.includes('You'))).toBe(true);
+    // No teams here, so nothing is typed to one.
+    expect(lines.every(line => line.kind === 'chat')).toBe(true);
+    // And a match with nobody named has an empty chat.
+    const plain = createArena([], 4, 'assault', environment({ x: 1000, z: 1000 }, { x: 1000, z: 975 }));
+    plain.addPlayer('you', 'You', 0, 0, undefined, undefined, true);
+    for (let s = 0; s < 60; s += 1 / 30) { plain.step(1 / 30); expect((plain.snapshot().barks ?? []).some(b => b.kind === 'chat' || b.kind === 'team-chat')).toBe(false); }
+  });
 });

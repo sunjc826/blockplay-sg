@@ -1,4 +1,5 @@
-export type CommsChannel = 'radio' | 'chatter' | 'kills' | 'system' | 'cast';
+/** 'chat' is the match chat: what the named bots type to everybody or to their team (bot-characters). */
+export type CommsChannel = 'radio' | 'chatter' | 'chat' | 'kills' | 'system' | 'cast';
 export interface CommsEntry { id: number; at: number; channel: CommsChannel; source: string; text: string }
 export const COMMS_HISTORY_LIMIT = 100;
 /** Session history, carried across district engines; no browser storage or network chat. */

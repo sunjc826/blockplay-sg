@@ -73,6 +73,7 @@ import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
+import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent } from './bot-characters';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
@@ -185,8 +186,11 @@ export interface ArenaFeed { id: string; text: string; killerId?: string; victim
  */
 export interface ArenaBark {
   id: string; actor: string; text: string;
-  /** The bark's reason, or 'callout' for a player's. */
-  kind: BarkEvent | 'callout';
+  /**
+   * The bark's reason, or 'callout' for a player's. 'chat' and 'team-chat' are not said aloud: they are a named
+   * bot's lines in the match chat (bot-characters), read by everybody or by its own team wherever they are.
+   */
+  kind: BarkEvent | 'callout' | 'chat' | 'team-chat';
   /** A player's callout id. */
   callout?: string;
   /** Where a pinging callout points. */
@@ -449,6 +453,11 @@ interface InternalActor {
   rank?: BotRank; callsign?: string;
   /** The odd bot that is a star or a dud, all match; everyone else has none (bot-talent). */
   talent?: BotTalent; matchRank?: BotRank;
+  /**
+   * A named bot's character (bot-characters): how sore it is, 0 to 1; who last killed it, how many times running
+   * and from where; its kills this life; and the aggression it drew before its character was added.
+   */
+  character?: BotCharacter; tilt?: number; feud?: { id: string; count: number; from: ArenaPoint }; run?: number; boldness?: number;
   /** Fielded by a combat event: never respawns, holds fire until `from` (the event's warning), and leaves when the event does. */
   temporary?: { event: string; from: number };
   /** Holds this spot. With `y`, at that feet height whatever the walk surfaces say (a roof). */
@@ -693,7 +702,50 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   // So do tactics: a bot's temperament and its choices draw on a stream nothing else reads.
   let tacticSeed = 21701;
   const tacticRandom = () => { tacticSeed = (Math.imul(tacticSeed, 1664525) + 1013904223) >>> 0; return tacticSeed / 4294967296; };
-  const tacticsOf = (entry: InternalActor) => entry.tactics ??= createBotTactics(tacticRandom, entry.role?.profile);
+  const tacticsOf = (entry: InternalActor) => {
+    if (!entry.tactics) {
+      entry.tactics = createBotTactics(tacticRandom, entry.role?.profile);
+      // A named bot is bolder by its character, and bolder still when it is sore.
+      if (entry.character) { entry.boldness = entry.tactics.aggression; entry.tactics.aggression = temperedAggression(entry.boldness, entry.character, entry.tilt ?? 0); }
+    }
+    return entry.tactics;
+  };
+  // The match chat of the named bots. Its own stream of numbers, so a match with nobody named plays as it always did.
+  let chatSeed = 51973, helloAt: Map<string, number> | undefined, chatIdleIn = 0;
+  const chatRandom = () => { chatSeed = (Math.imul(chatSeed, 1664525) + 1013904223) >>> 0; return chatSeed / 4294967296; };
+  const chatter = createChatDirector(chatRandom), typing: { at: number; id: string; text: string; kind: 'chat' | 'team-chat' }[] = [];
+  /** A named bot has a reason to type; the director decides whether it does. The fallen type too. */
+  function chat(entry: InternalActor, event: ChatEvent, other?: InternalActor) {
+    if (!entry.character || !members.has(entry.actor.id)) return;
+    const line = chatter.offer(entry.actor.id, entry.character, event, elapsed, other ? other.callsign ?? other.actor.name : '', !!entry.actor.team);
+    if (line) typing.push({ at: elapsed + line.delay, id: entry.actor.id, text: line.text, kind: line.channel === 'team' ? 'team-chat' : 'chat' });
+  }
+  /** What a kill does to the heads of the two named bots in it, and what they type about it. */
+  function settleScore(attacker: InternalActor, victim: InternalActor) {
+    if (victim.character) {
+      const count = victim.feud?.id === attacker.actor.id ? victim.feud.count + 1 : 1;
+      victim.feud = { id: attacker.actor.id, count, from: { x: attacker.actor.x, y: attacker.actor.y, z: attacker.actor.z } };
+      victim.tilt = tiltAfterDeath(victim.tilt ?? 0, victim.character.temper, count); victim.run = 0;
+      chat(victim, count >= BOT_CHAT.personal ? 'deathAgain' : 'death', attacker);
+    }
+    if (attacker.character) {
+      const revenge = attacker.feud?.id === victim.actor.id, run = attacker.run = (attacker.run ?? 0) + 1;
+      attacker.tilt = tiltAfterKill(attacker.tilt ?? 0, revenge); if (revenge) attacker.feud = undefined;
+      if (attacker.tactics && attacker.boldness !== undefined) attacker.tactics.aggression = temperedAggression(attacker.boldness, attacker.character, attacker.tilt);
+      chat(attacker, revenge ? 'revenge' : run === BOT_CHAT.streak ? 'streak' : victim.actor.bot ? 'kill' : 'killPlayer', victim);
+    }
+  }
+  function stepChat(dt: number) {
+    for (let i = 0; i < typing.length; i++) if (typing[i].at <= elapsed) { const [line] = typing.splice(i--, 1); if (members.has(line.id)) say(line.id, line.text, line.kind); }
+    const named = [...members.values()].filter(m => m.character && !m.reserve);
+    if (!named.length) return;
+    // Hello, once each, at a moment of its own early in the match.
+    helloAt ??= new Map(named.map(m => [m.actor.id, BOT_CHAT.hello[0] + chatRandom() * (BOT_CHAT.hello[1] - BOT_CHAT.hello[0])]));
+    for (const m of named) { const at = helloAt.get(m.actor.id); if (at !== undefined && elapsed >= at) { helloAt.delete(m.actor.id); chat(m, 'join'); } }
+    if ((chatIdleIn -= dt) > 0) return;
+    chatIdleIn = BOT_CHAT.idle[0] + chatRandom() * (BOT_CHAT.idle[1] - BOT_CHAT.idle[0]);
+    if (elapsed > BOT_CHAT.hello[1]) chat(named[Math.floor(chatRandom() * named.length)], 'idle');
+  }
   const barker = createBarkDirector(barkRandom), barks: ArenaBark[] = [], replies: { id: string; event: BarkEvent; at: number }[] = [];
   const say = (actor: string, text: string, kind: ArenaBark['kind'], extra: Pick<ArenaBark, 'callout' | 'at'> = {}) => {
     const said: ArenaBark = { id: String(++barkId), actor, text, kind, ...extra }; barks.push(said);
@@ -852,6 +904,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
     entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.mantle = undefined; entry.noClimbUntil = undefined; entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
+    // Sore at somebody, it goes straight back to where they got it from.
+    if (entry.tilt && entry.feud && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
   };
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
@@ -1352,7 +1406,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
       const tag = OVERKILL_TAGS[overkillTier(overkill)];
       announce((cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`) + (tag ? ` · ${tag}` : ''), attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'), overkill);
-      if (attacker && attacker !== victim) bark(attacker, 'kill');
+      if (attacker && attacker !== victim) { bark(attacker, 'kill'); settleScore(attacker, victim); }
       // The nearest of their own side who saw it go down says so.
       const witness = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= 30)
         .sort((a, b) => distance(a.actor, victim.actor) - distance(b.actor, victim.actor))[0];
@@ -4136,7 +4190,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // At its cover: out to fire for a while, back behind it for a while, and down for as long as it has to be.
     const cover = entry.cover, atCover = !!cover && Math.hypot(cover.spot.x - actor.x, cover.spot.z - actor.z) < BOT_COVER.step + .6;
     if (cover) {
-      if (atCover) advanceBotCoverStance(cover.stance, dt, reloading || wounded === 'retreat' || actor.health < entry.healthMax * BOT_COVER.stayDown.health || tactics.suppression > BOT_COVER.stayDown.suppression, tacticRandom);
+      if (atCover) advanceBotCoverStance(cover.stance, dt, reloading || wounded === 'retreat' || actor.health < entry.healthMax * BOT_COVER.stayDown.health * (1 - (1 - BOT_TILT.stayDown) * (entry.character?.bravado ?? 0)) || tactics.suppression > BOT_COVER.stayDown.suppression, tacticRandom);
       else cover.stance.peeking = false;
       cover.hidden = atCover && !cover.stance.peeking ? cover.hidden + dt : 0;
     }
@@ -4373,7 +4427,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
       // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
-      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
+      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * (1 + (BOT_TILT.aim - 1) * (entry.tilt ?? 0)) * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
       // Kneeling or lying, the round leaves from where its eye is, and the gun kicks less, by the player's own shares.
       const low = entry.stanceNext, muzzle = low ? { ...actor, y: actor.y - (1.75 - (low === 'prone' ? PRONE_EYE_HEIGHT : BOT_COVER.crouchEye)) } : actor;
       const kick = (low ? STANCE_RECOIL_MULTIPLIERS[low] : 1) * (entry.talent?.control ?? 1);
@@ -4433,6 +4487,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   /** Answers owed to players' callouts, and now and then a quiet soldier near a player passing the time. */
   function stepBarks(dt: number) {
+    stepChat(dt);
     for (let i = replies.length - 1; i >= 0; i--) {
       if (replies[i].at > elapsed) continue;
       const [reply] = replies.splice(i, 1), entry = members.get(reply.id);
@@ -4850,7 +4905,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     botVehicleGeometry=undefined;
     squadObjectives.clear(); squadApproaches.clear(); sectorPatrols?.reset(); approachSerial = 0; squadThink = 0;
     for (const f of SQUAD_FACTIONS) { reserveAt[f] = FACILITY_RULES.reserveSeconds; navalAt[f] = NAVAL.interval; airborneAt[f] = PARATROOPERS.interval; }
-    tick = 0; elapsed = 0; finished = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
+    tick = 0; elapsed = 0; finished = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
     flying.length = 0; landed.clear(); impacts.length = 0;
     for (const [id, entry] of members) if (entry.temporary) dismiss(id);
     // Back to the starting garrison: recruits were the reinforcements' doing.
@@ -4898,7 +4953,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const name = faction === PLAYER_FACTION ? FORCES_NAMES[friendly++ % FORCES_NAMES.length] : CALLSIGNS[i % CALLSIGNS.length];
     // Recruits arrive unannounced: the transport's banner is their entrance.
     if (team) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role, team); else if (recruit) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role); else addPlayer(id, name, role.armor, role.absorption, weapons, undefined, false, undefined, role);
-    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.talent = cast?.talent; if (cast) entry.actor.talent = cast.talent.level;
+    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; }
     Object.assign(entry.actor, { bot: true, role: role.id, faction });
     if (facilities || sectorPatrols?.areas.length) { const sameSide = [...members.values()].filter(m => m !== entry && m.actor.bot && !m.temporary && m.actor.faction === faction).length; entry.actor.squad = `${faction}-${Math.floor(sameSide / 4) + 1}`; }
     spawn(entry);

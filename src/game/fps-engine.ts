@@ -313,7 +313,7 @@ const FRIENDLY_KIT_CALL_RANGE = 90;
 const randomRoundId = () => globalThis.crypto?.randomUUID?.() ?? `round-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /** A line said near the player, on the HUD's chatter strip for a few seconds. */
-export interface ChatterLine { id: number; source: string; text: string; tone: 'self' | 'friend' | 'enemy' | 'player' | 'order'; until: number }
+export interface ChatterLine { id: number; source: string; text: string; tone: 'self' | 'friend' | 'enemy' | 'player' | 'order' | 'chat-all' | 'chat-team'; until: number }
 /** Seconds a chatter line stays on the HUD, and how many show at once. */
 const CHATTER_SECONDS = 6, CHATTER_LINES = 4;
 const ahMaLine = (health: number) => `Ah Ma: "Not yet! You haven't finished eating." Back up on ${Math.round(health)} HP.`;
@@ -4970,7 +4970,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     publish(); return true;
   }
-  function hear(source: string, text: string, tone: ChatterLine['tone'], channel: 'chatter' | 'system' = 'chatter') {
+  function hear(source: string, text: string, tone: ChatterLine['tone'], channel: 'chatter' | 'system' | 'chat' = 'chatter') {
     comms.add(channel, source, text);
     const now = performance.now() / 1000;
     hud.chatter = [...hud.chatter.filter(line => line.until > now).slice(-(CHATTER_LINES - 1)), { id: ++chatterSerial, source, text, tone, until: now + CHATTER_SECONDS }];
@@ -4981,6 +4981,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
    * range, an enemy's only when near enough to overhear.
    */
   function hearBark(said: ArenaBark, actors: readonly ArenaActor[]) {
+    // The match chat is read, not heard: it reaches everybody wherever they are, and a team line only that team.
+    if (said.kind === 'chat' || said.kind === 'team-chat') {
+      const typist = actors.find(actor => actor.id === said.actor); if (!typist) return;
+      const team = said.kind === 'team-chat';
+      if (team && hostile(hud.arenaSelf ?? { bot: false, faction: PLAYER_FACTION }, typist)) return;
+      hear(`${team ? '[TEAM]' : '[ALL]'} ${typist.name}`, said.text, team ? 'chat-team' : 'chat-all', 'chat'); return;
+    }
     if (conditions.deafened) return;
     const speaker = actors.find(actor => actor.id === said.actor); if (!speaker) return;
     const own = speaker.id === options.arena?.session.id, enemy = !own && hostile(hud.arenaSelf ?? { bot: false, faction: PLAYER_FACTION }, speaker);

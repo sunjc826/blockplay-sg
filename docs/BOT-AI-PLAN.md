@@ -429,6 +429,33 @@ a contact exactly as every bot does.
 Not done: nothing announces that a match has a star; the name, the rating and the mark on the scoreboard are how the
 player finds out. The open world has none.
 
+## Characters and chat
+
+The owner's idea, after Quake 3's bots: each named bot has a personality, shown in a match chat and felt in how it
+plays (`src/game/bot-characters.ts`). The two are tied on purpose. A bot that rages in chat and then plays as before
+teaches the player to ignore the chat.
+
+- **Who.** The twelve star and dud names, one character each: three traits from 0 to 1 (temper, bravado, chatty) and
+  written lines for eight moments (hello, a kill, killing a player, a run of three kills, dying, dying to the same
+  enemy again, getting that enemy back, and the odd idle remark). Ordinary bots have no character and never type.
+- **Chat.** Lines go to everybody or, where a line is marked for it, to the bot's own team; a match without teams
+  uses only the lines for everybody. A line follows its moment by a second or three, one bot waits twelve seconds
+  before typing again and the whole chat three, and a bot does not repeat its last line. The fallen type too. Lines
+  travel as `ArenaBark`s of kind `chat` or `team-chat`, so they reach guests the way speech does; the screen shows
+  them on the chatter strip tagged `[ALL]` or `[TEAM]` whatever the distance, and under "Chat" in the comms log.
+- **Swearing.** The ragers swear the way a local lobby does, in the short typed forms. Nothing is aimed at who
+  somebody is. The owner asked for this on 2026-12-17.
+- **Temper.** Killed by the same enemy twice running, a bot with a temper tilts (`BOT_TILT`): bolder by up to .4 of
+  aggression, aim error up to 1.6 times, and on its next life it goes straight back to where it was shot from. A kill
+  cools it; killing that enemy clears it. This is on top of the grudge every bot already holds for a few seconds.
+- **Bravado.** Adds up to .2 to the aggression the bot drew, and it stays down behind cover only at a lower health
+  than others do.
+- Tilt moves a bot within its level. Its rating and its talent do not change.
+
+Not built: players cannot type. `player-callouts.ts` keeps a room to fixed lines on purpose, and free text between
+strangers needs muting and limits that are a decision of their own. Nothing is said at the end of a match. Nerves
+and team sense, talked about as traits, are not in.
+
 ## Hardpoint bots seldom reach the station, found on the way
 
 Not caused by this work, and not fixed by it. In a replay of Bishan's

@@ -52,3 +52,5 @@
   .fps-chatter p{font-size:10px;text-align:center}.fps-chatter p:nth-last-child(n+3){display:none}
 }
 @media(max-height:560px){.fps-callout-ring{transform:scale(.82)}}
+.fps-chatter p[data-tone=chat-all]{border-color:#d9d2c0;background:#1a1d1ee6}.fps-chatter p[data-tone=chat-all] b{color:#f1ead8}
+.fps-chatter p[data-tone=chat-team]{border-color:#7fc98f;background:#14261be6}.fps-chatter p[data-tone=chat-team] b{color:#a8e6b4}

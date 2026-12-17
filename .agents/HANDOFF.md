@@ -21101,3 +21101,13 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
 - Random numbers for a star's head shots are drawn only by a bot that has the trait, so no seeded test without a
   lobby moved for that. The held burst does change any seeded fight that comes inside 10 m.
 
+## 2026-12-17: Named bots have characters and a match chat
+
+`docs/BOT-AI-PLAN.md`, "Characters and chat". Worth knowing:
+- `bot-characters.ts` holds the twelve characters: traits, lines and the chat director. Add lines freely; a line
+  starting `~` is for the team, `{you}` is the other party.
+- Chat rides the bark pipeline as kinds `chat` and `team-chat`. A screen must not range-check or deafen those.
+- The chat has its own random stream and only named bots draw from it, so a match without a lobby is untouched.
+- The owner wants local swearing in the lines (short typed forms) and no slurs.
+- Players still cannot type; that was left as its own decision.
+

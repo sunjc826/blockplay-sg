@@ -9,3 +9,4 @@
 .fps-comms-entry.channel-kills b{color:#efad92}.fps-comms-entry.channel-chatter b{color:#bfe8aa}.fps-comms-entry.channel-system b{color:#9fc9de}.fps-comms-empty{margin:5px 0;color:#95a79a;font-size:10px}
 .fps-game.is-immersive>.fps-radio-voice{display:none}
 @media(max-width:720px){.fps-comms>header{gap:6px;padding:6px}.fps-comms button{padding:3px 5px}.fps-comms-entry{display:block;font-size:10px}.fps-comms-entry time,.fps-comms-entry b{margin-right:6px}}
+.fps-comms-entry.channel-chat b{color:#f1ead8}
