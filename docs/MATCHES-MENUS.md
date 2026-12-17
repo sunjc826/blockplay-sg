@@ -33,7 +33,7 @@ Code: `src/game/map-vote.ts` (draw, count, host and guest sides), `src/game/matc
 
 ## Scoreboards and small screens
 
-Hold **Tab** during play to see the live scoreboard and release it to close. When the callout wheel is open, **Tab** and **Shift+Tab** still page through callouts. The match menu also shows **Players & scores**.
+Hold **Tab** during play to see the live scoreboard and release it to close. When the callout wheel is open, **Tab** and **Shift+Tab** still page through callouts. The match menu also shows **Players & scores**. On a touchscreen the third chip in the top-left corner (`ScoreboardChip`, after the menu and the callouts) opens the same board and a tap on the board shuts it; it stays up while the player is down. A phone plays full screen, where the comms log is not drawn, so the touch board carries the match's last six chat lines under the table (`ScoreboardChat`).
 
 Team scoreboards group Alpha and Bravo under explicit headings and mark **YOUR TEAM**. Mobile no longer hides team membership. Hardpoint ranks by uncontested hold time, then eliminations and deaths; hold time is informational and does not change team scoring. Its pause screen also shows the active station, control state and rotation countdown. FFA retains individual standings.
 

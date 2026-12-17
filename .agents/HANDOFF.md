@@ -21120,3 +21120,7 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   minutes or until "Talk lah" (`hushedUntil` in `arena-rules.ts`). The owner wants the chat to be trash talk,
   "your mother" lines included; `isCrudeChat` is what the Clean setting hides.
 
+- Touch: a scoreboard chip (`ScoreboardChip` in `ArenaScoreboard.tsx`, drawn from `FpsGame.tsx` so it survives
+  dying, `engine.toggleScoreboard`) opens the live board; a tap on the board shuts it, and it lists the match's last
+  chat lines (`ScoreboardChat`). An upright phone drops the K/D from the top bar to make room for the team score.
+  Seen in headless Chrome at 844x390 and 390x844 on Smith Street; not on a real phone.

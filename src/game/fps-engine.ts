@@ -6126,6 +6126,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     openCalloutWheel, closeCalloutWheel, setCalloutPage, sendCallout,
     /** Touch: the wheel's button opens it and, open, puts it away. */
     toggleCalloutWheel() { if (wheel) closeCalloutWheel(); else openCalloutWheel(); },
+    /** A touchscreen has no Tab to hold: its chip opens the live scoreboard and a tap on the board shuts it. */
+    toggleScoreboard(open = !hud.scoreboardHeld) {
+      const next = open && !expedition && !!options.arena && hud.phase === 'playing' && hud.arenaConnected;
+      if (next === hud.scoreboardHeld) return;
+      if (next) { if (wheel) closeCalloutWheel(); if (hud.mapExpanded) toggleMap(); recoveryPicker = null; hud.recoveryPicker = null; grenadePicker = null; hud.grenadePicker = null; }
+      hud.scoreboardHeld = next; publish();
+    },
     /** Touch uses the same selectors with explicit chooser buttons. */
     toggleGrenadePicker() { if (grenadePicker) closeGrenadePicker(); else openGrenadePicker(); },
     pointUtilityOption(group: UtilityGroup, slot: number) { const picker = group === 'recovery' ? recoveryPicker : grenadePicker; if (picker && picker.options[slot]) { picker.slot = slot; if (group === 'recovery') syncRecoveryPicker(); else publish(); } },

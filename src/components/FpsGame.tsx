@@ -8,7 +8,8 @@ import { streakFriendly, streakReconPulse } from '../game/match-streak-visuals';
 import MatchBotSettings, { type MatchSquad } from './MatchBotSettings';
 import { DeploymentOverlay } from './DeploymentBriefing';
 import { matchSummary } from '../game/match-menu';
-import Scoreboard, { holdTime } from './ArenaScoreboard';
+import Scoreboard, { holdTime, ScoreboardChat, ScoreboardChip } from './ArenaScoreboard';
+import { tapProps } from './touch-tap';
 import MatchScoreFeed from './MatchScoreFeed';
 import PostMatch from './PostMatch';
 import { hardpointArena, HARDPOINT_RULES } from '../game/hardpoint';
@@ -248,9 +249,10 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       </FpsHudLayout>
       <FpsCalloutWheel hud={hud} engine={engine.current} />
       {isArena && playing && !disconnected && hud.arena && hud.scoreboardHeld &&
-        <section className="arena-live-scoreboard" aria-label="Live match scoreboard">
-          <header><strong>Live scoreboard</strong><small>Release Tab to close</small></header>
+        <section className="arena-live-scoreboard" aria-label="Live match scoreboard" data-tap-close={touch || undefined} {...(touch ? tapProps(() => engine.current?.toggleScoreboard(false)) : {})}>
+          <header><strong>Live scoreboard</strong><small>{touch ? 'Tap to close' : 'Release Tab to close'}</small></header>
           <Scoreboard snapshot={hud.arena} selfId={arenaOptions.session.id} />
+          {touch && <ScoreboardChat entries={hud.comms} since={Date.now() - (hud.arena.elapsed + 5) * 1000} />}
         </section>}
       <FpsUtilityPicker hud={hud} engine={engine.current} />
       {hud.pilotEnabled && playing && (!streaming || hud.pilotStatus.startsWith('Heading to ')) && <div className="fps-pilot-indicator">AI PILOT · {hud.pilotStatus}<span className="fps-hud-hint"> · ESC TO STOP</span></div>}
@@ -283,6 +285,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       </div>}
       {isArena && playing && !hud.mapExpanded && !hud.scoreboardHeld && <MatchScoreFeed score={hud.arena?.score} selfId={hud.arenaSelf?.id} now={hud.arena?.elapsed ?? 0} />}
       {isArena && playing && !hud.mapExpanded && !hud.scoreboardHeld && <MatchStreakHud progress={hud.arenaSelf ? hud.arena?.streaks?.players[hud.arenaSelf.id] : undefined} effects={(hud.arena?.streaks?.effects ?? []).filter(e => streakFriendly(hud.arena?.actors.find(a => a.id === e.owner), hud.arenaSelf))} now={hud.arena?.elapsed ?? 0} hardpoint={hp} alive={hud.arenaSelf?.alive === true} touch={touch} placement={hud.streakPlacement} notice={hud.streakNotice} onUse={slot => engine.current?.useStreak(slot)} onConfirm={() => engine.current?.confirmStreak()} onCancel={() => engine.current?.cancelStreak()} />}
+      {touch && isArena && playing && !disconnected && !hud.pilotEnabled && hud.arena && <ScoreboardChip open={hud.scoreboardHeld} onToggle={() => engine.current?.toggleScoreboard()} />}
       {touch && !hud.pilotEnabled && hud.arenaSelf?.alive !== false && (playing || physicalCrossing && hud.phase === 'loading') && <TouchControls hud={hud} engine={engine.current} mode={isArena || passiveBots ? 'arena' : 'range'} crossing={physicalCrossing && hud.phase === 'loading'} onMenu={() => engine.current?.pause()} />}
       {physicalCrossing && <FpsDistrictCrossing key={region} name={zone.name} phase={hud.phase} />}
       {postMatch && <PostMatch snapshot={hud.arena!} session={arenaOptions.session} match={arenaOptions.match!} accuracy={accuracy} navigation={matchNav}

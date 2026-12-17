@@ -79,3 +79,27 @@
 }
 .arena-live-scoreboard > header small { color: #b7c6a8; }
 .arena-live-scoreboard .arena-scoreboard td { padding-block: 5px; }
+
+/* Touch: the board is opened by its chip and shut by a tap on it, so it has to take the tap. */
+.arena-live-scoreboard[data-tap-close] { pointer-events: auto; touch-action: none; }
+.arena-scoreboard-chat { margin-top: 10px; padding-top: 8px; border-top: 1px solid #b6c6a133; font: 500 11px/1.45 system-ui; color: #dce5ce; text-align: left; }
+.arena-scoreboard-chat > strong { display: block; margin-bottom: 3px; font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: #b7c6a8; }
+.arena-scoreboard-chat p { margin: 2px 0; overflow-wrap: anywhere; }
+.arena-scoreboard-chat b { color: #f1ead8; margin-right: 4px; }
+/* The scoreboard chip is third along the top-left, after the menu and the callouts, and keeps its place while the player is down. */
+.touch-scoreboard { left: calc(max(12px, env(safe-area-inset-left)) + 104px); z-index: 7; }
+.fps-game[data-touch=on]:has(.touch-scoreboard) .fps-viewport > .fps-top { left: 168px; }
+/* A short screen draws the chips smaller, so the third sits closer in. */
+@media (max-height: 560px) { .touch-scoreboard { left: calc(max(12px, env(safe-area-inset-left)) + 92px); } .fps-game[data-touch=on]:has(.touch-scoreboard) .fps-viewport > .fps-top { left: 146px; } }
+@media (max-width: 720px) {
+  .arena-live-scoreboard { padding: 10px; }
+  .arena-live-scoreboard .arena-scoreboard td { padding-block: 4px; }
+}
+/* A phone held upright: the team score starts after the third chip. */
+@media (max-width: 700px) {
+  .fps-game[data-touch=on]:has(.touch-scoreboard) .tdm-score { left: 166px; right: 84px; }
+  .fps-game[data-touch=on][data-match-mode=hardpoint]:has(.touch-scoreboard) .tdm-score { left: 166px; right: 12px; }
+  /* Kills and deaths are on the board the chip opens; the clock keeps the corner. */
+  .fps-game.is-arena[data-touch=on]:has(.touch-scoreboard) .fps-score { font-size: 0; }
+  .fps-game.is-arena[data-touch=on]:has(.touch-scoreboard) .fps-score b { margin: 0; }
+}
