@@ -51,7 +51,7 @@ import { MARINA_BOUNDS, moveInMarina, type Obstacle } from './marina-collision';
 import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
 import { armamentFamilies, chooseArmament, getArenaRole, type ArenaRolePlugin } from './arena-roles';
 import { fittedVariantSpec } from './armory-state';
-import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstLimit, botHoses, BOT_HOSE, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
+import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstEase, botBurstRounds, botHoses, BOT_HOSE, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
 import { DRONE, DRONE_BLAST, MORTAR, OVERWATCH, RAID, SUPPLY } from './combat-event-catalog';
 import { combatPhase, combatTimeline, getCombatEvent, orbitPose, transportPose, MAX_COMBAT_EVENTS, MAX_TROOPS, type CloudPayload, type CombatEventDescriptor, type CombatOutcome, type CombatPlane, type CratePayload, type MunitionPayload, type OrbitPayload, type TransportPayload } from './combat-events';
 import { createCombatDirector, planTransport, type CombatRisk } from './combat-director';
@@ -4505,17 +4505,19 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Bursts at the weapon's own cycle, then a pause the role decides.
       // Across a room, the trigger held down (BOT_HOSE).
       const hose = !aircraft && !!entry.spec && botHoses(entry.spec, horizontal);
+      // Kneeling or lying, the round leaves from where its eye is, and the gun kicks less, by the player's own shares.
+      const low = entry.stanceNext, muzzle = low ? { ...actor, y: actor.y - (1.75 - (low === 'prone' ? PRONE_EYE_HEIGHT : BOT_COVER.crouchEye)) } : actor;
+      const kick = (low ? STANCE_RECOIL_MULTIPLIERS[low] : 1) * (entry.talent?.control ?? 1);
       if (entry.burst <= 0) {
-        const [low, high] = hose ? BOT_HOSE.rounds : role.burst ?? [1, 1]; entry.burst = Math.min(botBurstLimit(role.id, horizontal), low + Math.floor(random() * (high - low + 1))); entry.burstFired = 0;
+        const [least, most] = hose ? BOT_HOSE.rounds : role.burst ?? [1, 1], drawn = least + Math.floor(random() * (most - least + 1));
+        // As long as it can hold the gun on the target: longer kneeling or lying, in better hands, with a gun that kicks less.
+        entry.burst = hose || !entry.spec ? botBurstRounds(role.id, horizontal, drawn) : botBurstRounds(role.id, horizontal, drawn, botBurstEase(entry.spec, kick)); entry.burstFired = 0;
         // A star picks the head for some of its bursts. Drawn only by one who can, so nobody else's match changes.
         entry.headAim = !!entry.talent?.head && !aircraft && !enemy?.actor.prone && random() < entry.talent.head;
       }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
       // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
       const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * (1 + (BOT_TILT.aim - 1) * (entry.tilt ?? 0)) * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
-      // Kneeling or lying, the round leaves from where its eye is, and the gun kicks less, by the player's own shares.
-      const low = entry.stanceNext, muzzle = low ? { ...actor, y: actor.y - (1.75 - (low === 'prone' ? PRONE_EYE_HEIGHT : BOT_COVER.crouchEye)) } : actor;
-      const kick = (low ? STANCE_RECOIL_MULTIPLIERS[low] : 1) * (entry.talent?.control ?? 1);
       const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
       const chest = { x: line.x + actor.x, y: line.y + actor.y + (entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0), z: line.z + actor.z };
       const aim = aircraft ? leadPoint(entry, muzzle, chest, aircraft.velocity) : leadRay(entry, muzzle, enemy!, chest);

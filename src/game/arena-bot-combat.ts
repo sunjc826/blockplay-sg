@@ -143,9 +143,41 @@ export const BOT_HOSE = { range: 10, rounds: [8, 12], pause: [.2, .45], slowest:
 export const botHoses = (spec: Pick<WeaponSpec, 'interval' | 'fireMode' | 'action'>, range: number) =>
   range < BOT_HOSE.range && spec.fireMode !== 'semi' && spec.fireMode !== 'burst' && spec.action !== 'bolt' && spec.interval <= BOT_HOSE.slowest;
 
-/** Rifles use pairs at range; support weapons retain short suppressive bursts. */
+/**
+ * The longest burst worth firing at `range` metres. A cone is an angle, so what recoil costs grows with the distance:
+ * the limit is whole out to `BOT_BURST.whole` metres and from there falls as one over the range, down to what the role
+ * still fires however far off the target is: a rifle its pairs, support weapons their short suppressive bursts.
+ * Not a whole number; `botBurstRounds` rounds it.
+ */
 export function botBurstLimit(role: string, range: number) {
-  return range < BOT_AIM.controlledRange ? 12 : role === 'heavy' ? 8 : role === 'tank' ? 4 : 2;
+  const least = role === 'heavy' ? 8 : role === 'tank' ? 4 : 2;
+  return Math.max(least, Math.min(BOT_BURST.limit, BOT_BURST.limit * BOT_BURST.whole / Math.max(1, range)));
+}
+
+/**
+ * How long a burst somebody can hold together. The role's draw and the range's limit (`botBurstLimit`) are for a
+ * soldier of no special skill, standing, with a rifle that kicks like `recoil`; a gun that kicks less, a knee on the
+ * ground, lying behind it, or a better pair of hands all stretch both, and a gun that kicks more shortens them.
+ */
+export const BOT_BURST = {
+  /** The longest burst the range allows, and the metres out to which it allows all of it. */
+  limit: 12, whole: 15,
+  /** The kick the roles' own figures were written for. */
+  recoil: .02,
+  /** The least and the most a burst is scaled by, and the longest any burst runs. */
+  least: .5, most: 3, longest: 15,
+} as const;
+/**
+ * How many times easier this gun is to keep on a target than the one the figures were written for. `kick` is the
+ * share of its recoil the shooter feels: its stance's (fps-stance) times its own control (bot-talent), 1 for an
+ * ordinary soldier standing. The weapon counts by its square root, since the role's draw already allows for its gun.
+ */
+export const botBurstEase = (spec: Pick<WeaponSpec, 'recoil'>, kick = 1) =>
+  Math.max(BOT_BURST.least, Math.min(BOT_BURST.most, Math.sqrt(BOT_BURST.recoil / Math.max(.001, spec.recoil)) / Math.max(.05, kick)));
+/** Rounds in a burst of `drawn` by the role at `range` metres. A role that fires one round at a time still does. */
+export function botBurstRounds(role: string, range: number, drawn: number, ease = 1) {
+  if (drawn <= 1) return 1;
+  return Math.max(1, Math.min(BOT_BURST.longest, Math.round(botBurstLimit(role, range) * ease), Math.round(drawn * ease)));
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_AIM, BOT_FLINCH, BOT_HOSE, botHoses, BOT_HEAL, BOT_TURN, addBotFlinch, bearingError, botAligned, botTurn, advanceBotAimFocus, botAimScale, botBurstLimit, botFlinchSpread, botFlinchStrength, botTransverseSpeed, botFireCadence, botShotSpread, botWantsHeal } from './arena-bot-combat';
+import { BOT_AIM, BOT_BURST, botBurstEase, botBurstRounds, BOT_FLINCH, BOT_HOSE, botHoses, BOT_HEAL, BOT_TURN, addBotFlinch, bearingError, botAligned, botTurn, advanceBotAimFocus, botAimScale, botBurstLimit, botFlinchSpread, botFlinchStrength, botTransverseSpeed, botFireCadence, botShotSpread, botWantsHeal } from './arena-bot-combat';
 import { createArena, SPAWN_SHIELD_SECONDS, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
 import { itemById } from './armory-catalog';
 import { variantSpec } from './armory-state';
@@ -93,6 +93,28 @@ describe('bot weapon handling', () => {
     expect(botBurstLimit('assault', 100)).toBe(2);
     expect(botBurstLimit('tank', 100)).toBe(4);
     expect(botBurstLimit('assault', 10)).toBeGreaterThanOrEqual(4);
+    // No step in it: whole close in, then falling with the range and never rising, down to what the role keeps.
+    expect(botBurstLimit('assault', BOT_BURST.whole)).toBe(BOT_BURST.limit); expect(botBurstLimit('assault', 3)).toBe(BOT_BURST.limit);
+    for (const role of ['assault', 'tank', 'heavy']) for (let range = 1; range < 200; range++) {
+      expect(botBurstLimit(role, range + 1)).toBeLessThanOrEqual(botBurstLimit(role, range));
+      expect(botBurstLimit(role, range) - botBurstLimit(role, range + 1)).toBeLessThan(1);
+    }
+    expect(botBurstLimit('assault', 45)).toBeCloseTo(4); expect(botBurstLimit('assault', 60)).toBeCloseTo(3); expect(botBurstLimit('heavy', 60)).toBe(8);
+  });
+  it('stretches a burst for a knee on the ground, lying down, better hands and a softer gun', () => {
+    const rifle = { recoil: BOT_BURST.recoil }, standing = botBurstEase(rifle), kneeling = botBurstEase(rifle, .75), lying = botBurstEase(rifle, .5);
+    expect(standing).toBe(1); expect(kneeling).toBeGreaterThan(standing); expect(lying).toBeGreaterThan(kneeling);
+    // An ordinary soldier standing with the rifle the figures were written for fires what the role drew.
+    for (const drawn of [2, 3, 4]) expect(botBurstRounds('assault', 20, drawn, standing)).toBe(drawn);
+    expect(botBurstRounds('assault', 20, 4, lying)).toBe(8);
+    // At range a rifle is still pairs standing, and more than pairs lying behind it.
+    expect(botBurstRounds('assault', 100, 4, standing)).toBe(2); expect(botBurstRounds('assault', 100, 4, lying)).toBe(4);
+    // Better hands count as a lower stance does, and a gun that kicks harder shortens the burst.
+    expect(botBurstEase(rifle, .3)).toBeGreaterThan(lying); expect(botBurstEase(rifle, .01)).toBe(BOT_BURST.most);
+    expect(botBurstEase({ recoil: .042 })).toBeLessThan(1); expect(botBurstEase({ recoil: .012 })).toBeGreaterThan(1); expect(botBurstEase({ recoil: 5 })).toBe(BOT_BURST.least);
+    expect(botBurstRounds('heavy', 20, 10, BOT_BURST.most)).toBe(BOT_BURST.longest);
+    // One round at a time stays one round, however steady.
+    expect(botBurstRounds('sniper', 20, 1, BOT_BURST.most)).toBe(1); expect(botBurstRounds('tank', 100, 4, BOT_BURST.least)).toBe(2);
   });
   it('holds the trigger down across a room with a weapon that fires automatically, and not with one that does not', () => {
     const rifle = { interval: .1 }, pistol = { interval: .22, fireMode: 'semi' as const }, bolt = { interval: 1.4 };

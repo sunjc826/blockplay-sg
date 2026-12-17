@@ -21142,3 +21142,11 @@ Asked for by the owner after the star bots landed. `docs/BOT-AI-PLAN.md`, "Talen
   `fps-engine.ts`): a ray ahead of the eye, and inside about a metre the gun comes in and cants muzzle-up; a shot
   puts it straight back out for half a second. Picture only. Seen pressed against a wall in a headless match; the
   reset on firing is covered by its unit test, not seen in a match. Third-person figures do not do it.
+
+## 2026-12-17: bot burst length follows range, stance, skill and the gun
+
+`arena-bot-combat.ts`: `botBurstLimit` is now a curve (12 rounds out to 15 m, then one over the range, down to the
+role's floor of 2/4/8) instead of a step at 35 m. `botBurstEase` scales both the role's draw and that limit by
+sqrt(rifle recoil / weapon recoil) over the kick the shooter feels (stance share times talent control), clamped .5 to 3,
+longest burst 15. Single-round roles stay single; the inside-10 m trigger hold is unchanged. Not balance-tuned beyond
+the suite passing: stars and kneeling or prone bots put out more fire than before.

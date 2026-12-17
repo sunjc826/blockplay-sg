@@ -745,7 +745,16 @@ velocity resolve identically for the bot and the player who takes its weapon.
 **How bots shoot it** (`arena-bot-combat.ts`). A trigger pull is a burst of
 the role's `burst` length (assault 2–4, tank 4–8, sniper 1) at the weapon's own
 cycle plus a little trigger slack (`botFireCadence`), then the role's
-`shotDelay` pause. The role's aim error is the first round's cone; each round
+`shotDelay` pause. That length is then fitted to the shot (`botBurstRounds`):
+the range allows twelve rounds out to 15 m and one over the range from there
+(four at 45 m, three at 60 m), down to a rifle's pair, a tank's four or a heavy
+gunner's eight (`botBurstLimit`); and both the draw and that limit are scaled
+by how easily the shooter holds the gun (`botBurstEase`), which is the
+weapon's recoil against a rifle's, by its square root, over the share of the
+kick the shooter feels: three quarters kneeling, half lying, and a named
+bot's own control. So a soldier lying behind a rifle fires bursts about twice
+as long as one standing, and a world champion three times. Inside 10 m the
+trigger is held as before. The role's aim error is the first round's cone; each round
 already fired opens it by the weapon's recoil, and a magnified sight tightens
 the opening round (`botShotSpread`). So an MG4 gunner lays down long, loosening
 bursts, a G36 rifleman places short accurate ones, and a sharpshooter's single
