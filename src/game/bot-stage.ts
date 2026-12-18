@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { PLAYER_FACTION } from './arena-factions';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
-import { introFrame, talentOf, type BotIntroScript, type IntroCamera, type IntroWall } from './bot-intro';
+import { HOUSE_LIGHT, introFrame, talentOf, type BotIntroScript, type IntroCamera, type IntroLit, type IntroWall } from './bot-intro';
+import type { StagePost } from './bot-stage-post';
 import { arenaCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterDrive, type CharacterRig } from './character-rig';
 import { CLIP, motionClipTravel } from './motion-clip';
@@ -31,18 +32,20 @@ const WALL = { width: 22, tall: 7, behind: 6.6, height: 3, name: 1.75 } as const
 /** Paints a wall's words in the bot's own colour: one name too big for the wall, or the name in rows, every other row hollow. */
 function paintWall(canvas: HTMLCanvasElement, words: IntroWall, colour: THREE.Color) {
   const g = canvas.getContext('2d'); if (!g) return;
-  const { width, height } = canvas, text = words.text.toUpperCase(), ink = `#${colour.clone().lerp(new THREE.Color('#ffffff'), .25).getHexString()}`;
+  const { width, height } = canvas, text = words.text.toUpperCase(), hsl = colour.getHSL({ h: 0, s: 0, l: 0 });
+  // The bot's own hue, light enough to glow whatever the colour it started as.
+  const ink = `#${new THREE.Color().setHSL(hsl.h, Math.max(.4, hsl.s), .66).getHexString()}`;
   g.clearRect(0, 0, width, height); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = g.strokeStyle = ink;
   const font = (size: number) => { g.font = `900 ${size}px Manrope, system-ui, sans-serif`; };
   if (words.style === 'huge') {
     // The same width whatever the length of the name, and never taller than half the wall.
     font(400); const size = Math.min(height * .5, 400 * width * .62 / Math.max(1, g.measureText(text).width));
-    font(size); g.globalAlpha = .5; g.fillText(text, width / 2, height * (WALL.height + WALL.tall / 2 - WALL.name) / WALL.tall);
+    font(size); g.fillText(text, width / 2, height * (WALL.height + WALL.tall / 2 - WALL.name) / WALL.tall);
   } else {
     const rows = 5, size = height / rows * .86; font(size); g.lineWidth = Math.max(2, size * .02);
     const step = g.measureText(`${text}  `).width;
     for (let row = 0; row < rows; row++) for (let x = -step + (row % 2 ? step / 2 : 0); x < width + step; x += step) {
-      const y = (row + .5) * height / rows; g.globalAlpha = row % 2 ? .5 : .32;
+      const y = (row + .5) * height / rows; g.globalAlpha = row % 2 ? 1 : .64;
       if (row % 2) g.strokeText(text, x, y); else g.fillText(text, x, y);
     }
   }
@@ -56,7 +59,9 @@ export interface BotStage {
    * Advances the figure by `dt` seconds and draws it. `travel` is where recorded movement has carried it from its
    * mark, in its own frame; the camera then follows it part of the way.
    */
-  frame(dt: number, camera: IntroCamera, drive: CharacterDrive, forward?: number, turn?: number, travel?: { x: number; z: number }): void;
+  frame(dt: number, camera: IntroCamera, drive: CharacterDrive, forward?: number, turn?: number, travel?: { x: number; z: number }, light?: IntroLit, time?: number): void;
+  /** Gives the stage a lens (bot-stage-post) to draw through from now on. The stage disposes of it. */
+  lens(make: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => StagePost): void;
   /** Puts words on the wall behind the figure, or takes them off it. */
   wall(words: IntroWall | undefined): void;
   /** Plays the intro's moment `time`, having last drawn `dt` seconds before. */
@@ -65,15 +70,60 @@ export interface BotStage {
   dispose(): void;
 }
 
-export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
+const HOUSE: IntroLit = { ...HOUSE_LIGHT, exposure: 1, flash: 0 };
+/** A soft round dot, or a shaft of light that fades down its length and to its sides: painted once each. */
+function glowTexture(shaft: boolean) {
+  const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = shaft ? 256 : 64;
+  const g = canvas.getContext('2d')!;
+  if (shaft) for (let y = 0; y < 256; y++) {
+    // Narrow and bright at the lamp (the top), wide and faint at the floor.
+    const down = y / 255, half = 5 + down * 27, across = g.createLinearGradient(32 - half, 0, 32 + half, 0), a = (1 - down) ** 1.6;
+    across.addColorStop(0, 'rgba(255,255,255,0)'); across.addColorStop(.5, `rgba(255,255,255,${a})`); across.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = across; g.fillRect(0, y, 64, 1);
+  } else {
+    const round = g.createRadialGradient(32, 32, 0, 32, 32, 32); round.addColorStop(0, 'rgba(255,255,255,1)'); round.addColorStop(.35, 'rgba(255,255,255,.35)'); round.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = round; g.fillRect(0, 0, 64, 64);
+  }
+  return new THREE.CanvasTexture(canvas);
+}
+/** The shafts of light behind the figure: where along the back each hangs, how it leans, and how it sways. */
+const SHAFTS = [{ x: -2.6, lean: .32, sway: .9, phase: 0 }, { x: -.9, lean: .1, sway: .6, phase: 2.1 }, { x: 1.1, lean: -.14, sway: .75, phase: 4 }, { x: 2.8, lean: -.36, sway: 1, phase: 5.3 }] as const;
+const MOTES = 90;
+
+/**
+ * `cinematic` is the stage an intro plays on: the figure casts a shadow, shafts of light stand behind it and dust
+ * hangs in them. Without it the stage is the plain one a card's picture is taken on. `calm` leaves out what flashes.
+ */
+export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinematic?: boolean; calm?: boolean } = {}): BotStage {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, .05, 60);
   const sky = new THREE.HemisphereLight('#eef3ff', '#3a3830', 1.5); scene.add(sky);
-  const key = new THREE.DirectionalLight('#fff1dd', 3.6); key.position.set(-3, 5, -4); scene.add(key);
+  const key = new THREE.DirectionalLight('#fff1dd', 3.6); key.position.set(-3, 5, -4); scene.add(key); scene.add(key.target);
+  const cinematic = !!options.cinematic && typeof document !== 'undefined', warm = new THREE.Color('#fff1dd'), tinted = new THREE.Color(), behind = new THREE.Group();
+  let post: StagePost | null = null;
+  const extras: { dispose(): void }[] = [];
+  const shafts: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  let motes: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null = null;
+  if (cinematic) {
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0006; key.shadow.normalBias = .02;
+    Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3.4, bottom: -1.2, near: .5, far: 14 });
+    scene.add(behind);
+    const shaftTexture = glowTexture(true), dotTexture = glowTexture(false), shaftGeometry = new THREE.PlaneGeometry(2.2, 7.5).translate(0, -3.75, 0);
+    extras.push(shaftTexture, dotTexture, shaftGeometry);
+    for (const spec of SHAFTS) {
+      const material = new THREE.MeshBasicMaterial({ map: shaftTexture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
+      // Hung from above the frame, so that only the widening shaft is seen.
+      const shaft = new THREE.Mesh(shaftGeometry, material); shaft.position.set(spec.x, 7.2, 0); shaft.renderOrder = -1; behind.add(shaft); shafts.push(shaft); extras.push(material);
+    }
+    const places = new Float32Array(MOTES * 3), dust = new THREE.BufferGeometry(); dust.setAttribute('position', new THREE.BufferAttribute(places, 3));
+    const dustMaterial = new THREE.PointsMaterial({ map: dotTexture, size: .075, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0, sizeAttenuation: true });
+    motes = new THREE.Points(dust, dustMaterial); motes.frustumCulled = false; scene.add(motes); extras.push(dust, dustMaterial);
+  }
   // The rim light and the floor take the bot's own colour.
   const rim = new THREE.DirectionalLight('#ffffff', 4.2); rim.position.set(2.5, 2.6, 3.5); scene.add(rim);
   const floorMaterial = new THREE.MeshStandardMaterial({ roughness: .9 }), floorGeometry = new THREE.CircleGeometry(6, 48);
-  const floor = new THREE.Mesh(floorGeometry, floorMaterial); floor.rotation.x = -Math.PI / 2; floor.position.y = -.004; scene.add(floor);
+  const floor = new THREE.Mesh(floorGeometry, floorMaterial); floor.rotation.x = -Math.PI / 2; floor.position.y = -.004; floor.receiveShadow = cinematic; scene.add(floor);
   // A ring of light on the floor under the mark, as a stage has.
   const markMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: .55 }), markGeometry = new THREE.RingGeometry(.52, .6, 48);
   const mark = new THREE.Mesh(markGeometry, markMaterial); mark.rotation.x = -Math.PI / 2; mark.position.y = .002; scene.add(mark);
@@ -92,11 +142,14 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
     show(name) {
       if (rig) { scene.remove(rig.root); rig.dispose(); }
       rig = createCharacterRig(stageLook(name), `stage-${name}`); scene.add(rig.root);
+      if (cinematic) rig.root.traverse(part => { if ((part as THREE.Mesh).isMesh) part.castShadow = true; });
       colour.set(BOT_STYLES[name]?.stage ?? '#5a6a60'); walled = '';
       scene.background = colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 7, 16);
       floorMaterial.color.copy(colour).multiplyScalar(.34); markMaterial.color.copy(colour); rim.color.copy(colour).lerp(new THREE.Color('#ffffff'), .35);
+      for (const shaft of shafts) shaft.material.color.copy(rim.color);
+      motes?.material.color.copy(rim.color).lerp(new THREE.Color('#ffffff'), .5);
     },
-    frame(dt, view, drive, forward = 0, turn = 0, travel) {
+    frame(dt, view, drive, forward = 0, turn = 0, travel, light = HOUSE, time = 0) {
       if (!rig) return;
       // The figure faces -z; walking on, it starts further up the stage and comes down to its mark.
       const angle = turn * Math.PI / 180, x = travel ? travel.x * Math.cos(angle) + travel.z * Math.sin(angle) : 0, z = travel ? travel.z * Math.cos(angle) - travel.x * Math.sin(angle) : forward;
@@ -111,7 +164,33 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
         // Behind the mark from wherever the camera is, square to it.
         wall.position.set(-Math.sin(orbit) * WALL.behind, WALL.height, Math.cos(orbit) * WALL.behind); wall.rotation.y = Math.PI - orbit;
       }
-      renderer.render(scene, camera);
+      // Lights are placed from the camera, round the figure: 90 is the camera's right.
+      const round = (from: number, out: number, high: number, target: THREE.Vector3) => { const a = orbit - from * Math.PI / 180; return target.set(x + Math.sin(a) * out, high, z - Math.cos(a) * out); };
+      round(light.keyFrom, 5, light.keyHigh, key.position); key.target.position.set(x, 1, z);
+      round(light.rimFrom, 4.3, 2.6, rim.position);
+      key.intensity = light.key; key.color.copy(warm).lerp(tinted.copy(colour).lerp(warm, .25), light.tint); sky.intensity = light.fill; rim.intensity = light.rim;
+      wallMaterial.opacity = light.wall;
+      const calm = !!options.calm;
+      renderer.toneMappingExposure = calm ? 1 : light.exposure;
+      if (cinematic) {
+        // The shafts stand between the figure and the wall, square to the camera, and lean a little to and fro.
+        behind.position.set(-Math.sin(orbit) * 3.6, 0, Math.cos(orbit) * 3.6); behind.rotation.y = Math.PI - orbit;
+        shafts.forEach((shaft, index) => { const spec = SHAFTS[index]; shaft.rotation.z = spec.lean + Math.sin(time * spec.sway + spec.phase) * .13; shaft.material.opacity = light.beams * (.42 + .16 * Math.sin(time * 1.3 + spec.phase)); });
+        if (motes) {
+          const places = motes.geometry.attributes.position as THREE.BufferAttribute;
+          // Each mote's place is worked out from the time, so a held moment is the same picture every time.
+          for (let i = 0; i < MOTES; i++) {
+            const a = i * 2.399963, r = .8 + (i * .618034 % 1) * 3.4, rise = (i * .381966 + time * (.02 + (i % 7) * .006)) % 1;
+            places.setXYZ(i, Math.cos(a + time * .05) * r, .15 + rise * 3.2, Math.sin(a + time * .05) * r);
+          }
+          places.needsUpdate = true; motes.material.opacity = light.beams * .55;
+        }
+      }
+      if (post) post.render(calm ? 0 : light.flash, time); else renderer.render(scene, camera);
+    },
+    lens(make) {
+      post?.dispose(); post = make(renderer, scene, camera);
+      const size = renderer.getSize(new THREE.Vector2()); post.resize(size.x, size.y, renderer.getPixelRatio());
     },
     wall(words) {
       const key = words ? `${words.style}:${words.text}` : '';
@@ -124,11 +203,11 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
       // A clip that has not arrived leaves the shot to the rig's own walk and gestures.
       stage.wall(now.wall);
       // A pose is made with empty hands; a walk keeps them on the weapon.
-      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time, hands: now.motion.clip.startsWith('pose-') } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame));
-      else stage.frame(dt, now.camera, now.drive, now.forward, now.turn);
+      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time, hands: now.motion.clip.startsWith('pose-') } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame), now.light, time);
+      else stage.frame(dt, now.camera, now.drive, now.forward, now.turn, undefined, now.light, time);
     },
-    resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); aspect = camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
-    dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); wallGeometry.dispose(); wallMaterial.dispose(); wallTexture?.dispose(); },
+    resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); post?.resize(Math.max(1, width), Math.max(1, height), renderer.getPixelRatio()); aspect = camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
+    dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); wallGeometry.dispose(); wallMaterial.dispose(); wallTexture?.dispose(); post?.dispose(); post = null; extras.forEach(extra => extra.dispose()); },
   };
   return stage;
 }

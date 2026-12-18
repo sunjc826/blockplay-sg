@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BOT_MOVES, botIntroScript, INTRO_BEATS, introClips, introFrame, introStats, talentOf } from './bot-intro';
+import { BOT_MOVES, botIntroScript, HOUSE_LIGHT, INTRO_BEATS, INTRO_LIGHTS, introClips, introFrame, introStats, talentOf } from './bot-intro';
 import { KEYED_MOTIONS } from './motion-poses';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { NAMED_BOTS } from './bot-records';
@@ -36,7 +36,7 @@ it('reads a moment off a script: the shot, the camera part way along it, the cli
   const start = introFrame(script, 0), turn = introFrame(script, 1), strike = introFrame(script, B.side + .2), held = introFrame(script, B.strike + 1), end = introFrame(script, 99);
   // It opens on the end of the walk: the turn to the camera finishes as the shot does.
   expect(start.shot).toBe(0); expect(start.motion).toEqual({ clip: walk.clip, time: walk.seconds - B.on }); expect(turn.motion!.time).toBeCloseTo(walk.seconds - B.on + 1);
-  expect(start.camera.distance).toBeCloseTo(script.shots[0].from.distance); expect(start.wall).toBeUndefined();
+  expect(start.camera.distance).toBeCloseTo(script.shots[0].from.distance);
   // The pose is struck in the last cut of the build and the next shot is further into the same clip.
   expect(strike.shot).toBe(3); expect(strike.motion!.clip).toBe('pose-salute'); expect(strike.motion!.time).toBeCloseTo(.2);
   expect(held.shot).toBe(4); expect(held.motion!.time).toBeCloseTo(B.strike + 1 - B.side); expect(held.wall).toEqual({ text: 'Kancil', style: 'huge' });
@@ -46,6 +46,25 @@ it('reads a moment off a script: the shot, the camera part way along it, the cli
   expect(introFrame(script, B.line - .5).captions.map(caption => caption.slot)).toEqual(expect.arrayContaining(['line', 'stats']));
   expect(introFrame(script, B.on + .1).captions.map(caption => caption.slot)).toEqual(['fill']);
   expect(end.shot).toBe(script.shots.length - 1); expect(end.camera.distance).toBeCloseTo(script.shots.at(-1)!.to.distance);
+});
+
+it('lights each shot its own way, and lands the cuts on the light', () => {
+  const script = botIntroScript('Badang')!, B = INTRO_BEATS, L = INTRO_LIGHTS;
+  // It comes up out of black as a shape against its name, and the light finds it as it turns.
+  const first = introFrame(script, 0).light, turned = introFrame(script, B.on - .01).light;
+  expect(first.exposure).toBe(0); expect(first.key).toBe(0); expect(first.rim).toBe(L.on.rim); expect(first.wall).toBe(1);
+  expect(turned.exposure).toBe(1); expect(turned.key).toBeCloseTo(L.on.key, 1);
+  // The face is one light from the side in its own colour, arriving on a flash that is gone in a quarter of a second.
+  const face = introFrame(script, B.on).light;
+  expect(face.flash).toBe(1); expect(face.tint).toBe(1); expect(face.fill).toBeLessThan(.05); expect(introFrame(script, B.on + .25).light.flash).toBe(0);
+  // A cut out of black is back to full in a sixth of a second.
+  expect(introFrame(script, B.face).light.exposure).toBe(0); expect(introFrame(script, B.face + .17).light.exposure).toBe(1);
+  // On the card the light behind it travels.
+  expect(introFrame(script, B.strike).light.rimFrom).toBe(L.card.rimFrom); expect(introFrame(script, B.card - .001).light.rimFrom).toBeCloseTo(L.card.rimTo, 0);
+  for (const shot of script.shots) expect(shot.light).toBeDefined();
+  // A shot that says nothing has the house lights, which is what a card's picture is taken under.
+  const plain = introFrame({ ...script, shots: script.shots.map(({ light: _, ...shot }) => shot) }, 3).light;
+  expect(plain).toMatchObject({ key: HOUSE_LIGHT.key, fill: HOUSE_LIGHT.fill, exposure: 1, flash: 0 });
 });
 
 it('gives each its own walk and pose, and leaves Naga unseen and Helang on its scope', () => {

@@ -39,7 +39,8 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { setFailed(true); return; }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); node.prepend(renderer.domElement);
-    const stage = createBotStage(renderer); stage.show(name);
+    // Somebody who has asked for less motion gets the lighting without the flashes.
+    const stage = createBotStage(renderer, { cinematic: true, calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches }); stage.show(name);
     const resize = () => stage.resize(node.clientWidth, node.clientHeight);
     const observer = new ResizeObserver(resize); observer.observe(node); resize();
     let frame = 0, previous = performance.now(), time = 0, shown = '';
@@ -55,8 +56,9 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
       frame = requestAnimationFrame(draw);
     };
     // The recorded movement is fetched first, so the walk on is the recorded one from its first step; without it the rig's own plays.
+    // The lens comes with it: its glow and grain are a file of their own, and an intro without them still plays.
     let gone = false;
-    void Promise.all(introClips(script).map(loadMotionClip)).catch(() => undefined).then(() => { if (!gone) { previous = performance.now(); frame = requestAnimationFrame(draw); } });
+    void Promise.all([import('../game/bot-stage-post').then(lens => { if (!gone) stage.lens(lens.createStagePost); }), ...introClips(script).map(loadMotionClip)]).catch(() => undefined).then(() => { if (!gone) { previous = performance.now(); frame = requestAnimationFrame(draw); } });
     return () => { gone = true; cancelAnimationFrame(frame); observer.disconnect(); stage.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); };
   }, [name, run, at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

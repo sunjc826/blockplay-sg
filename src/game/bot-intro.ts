@@ -24,6 +24,28 @@ import type { CharacterDrive } from './character-rig';
  * at. `truck` slides the camera sideways, metres to its own right, which puts the figure off centre the other way.
  */
 export interface IntroCamera { orbit: number; height: number; distance: number; look: number; fov?: number; truck?: number }
+/**
+ * How a shot is lit. A light's place is degrees round the figure from the camera: 0 lights what the camera sees, 90
+ * comes from the camera's right, 180 from behind the figure. Because it is measured from the camera, a shot looks the
+ * same wherever on the stage it is taken from.
+ */
+export interface IntroLight {
+  /** The main light: how bright, where from, how high it stands (metres, from five out), and how much of the bot's own colour it takes. */
+  key: number; keyFrom: number; keyHigh: number; tint: number;
+  /** The light there is everywhere. Low, and the unlit side of the figure is black. */
+  fill: number;
+  /** The light from behind that draws its edge, in the bot's colour. With `rimTo` it travels over the shot. */
+  rim: number; rimFrom: number; rimTo?: number;
+  /** How bright the words on the wall are, and the shafts of light behind the figure. */
+  wall: number; beams: number;
+  /** How the shot arrives: out of black, or on a flash. And whether the main light comes up over the shot from nothing. */
+  cut?: 'black' | 'white'; rise?: boolean;
+}
+/** The lighting at one moment: a shot's light with its travel and its arrival worked out. */
+export interface IntroLit { key: number; keyFrom: number; keyHigh: number; tint: number; fill: number; rim: number; rimFrom: number; wall: number; beams: number; exposure: number; flash: number }
+/** A stage with the house lights up: what a shot that says nothing gets, and a still for a card. */
+export const HOUSE_LIGHT: IntroLight = { key: 3.6, keyFrom: -37, keyHigh: 5, tint: 0, fill: 1.5, rim: 4.2, rimFrom: 145, wall: .5, beams: 0 };
+
 /** Words on the wall behind the figure: one name bigger than the wall, or the name over and over in rows. */
 export interface IntroWall { text: string; style: 'huge' | 'rows' }
 export interface IntroShot {
@@ -37,7 +59,7 @@ export interface IntroShot {
   walkFrom?: number; turn?: number;
   /** A clip (motion-library), and the moment in it the shot starts on. It runs on from there and holds on its last moment. */
   motion?: { clip: string; from: number };
-  wall?: IntroWall;
+  wall?: IntroWall; light?: IntroLight;
 }
 /** Where on the screen words go, and how they arrive. `fill` is as big as the frame, over everything, for a cut. */
 export type IntroSlot = 'over' | 'fill' | 'card' | 'line' | 'stats' | 'title';
@@ -87,6 +109,22 @@ export const introClips = (script: BotIntroScript) => [...new Set(script.shots.f
 export const INTRO_BEATS = { on: 1.7, face: 2, side: 2.3, strike: 2.8, card: 5.6, line: 8.2, end: 10.6 } as const;
 export type IntroBeats = typeof INTRO_BEATS;
 
+/**
+ * The light of each part, which does as much of the cutting as the camera does. It comes on as a shape against its
+ * own name and the light finds it as it turns; its face is lit from one side in its own colour and nothing else; the
+ * shoulder is an edge of light; the pose is struck over a light on the floor; and the card is properly lit, on a
+ * flash, with the light behind it travelling. After that the light changes sides with the camera.
+ */
+export const INTRO_LIGHTS = {
+  on: { key: 2.8, keyFrom: -35, keyHigh: 4, tint: .15, fill: .1, rim: 6.5, rimFrom: 165, wall: 1, beams: .5, cut: 'black', rise: true },
+  face: { key: 6, keyFrom: 78, keyHigh: 1.9, tint: 1, fill: .02, rim: 0, rimFrom: 180, wall: 0, beams: 0, cut: 'white' },
+  side: { key: .3, keyFrom: -20, keyHigh: 3, tint: 0, fill: .08, rim: 8, rimFrom: 150, wall: 1, beams: .3, cut: 'black' },
+  strike: { key: 3.6, keyFrom: 12, keyHigh: .25, tint: .55, fill: .08, rim: 5.5, rimFrom: 200, wall: .85, beams: .8, cut: 'black' },
+  card: { key: 4, keyFrom: -48, keyHigh: 4, tint: .1, fill: .5, rim: 5, rimFrom: 135, rimTo: 220, wall: .55, beams: 1, cut: 'white' },
+  line: { key: 3.4, keyFrom: 52, keyHigh: 3.4, tint: .25, fill: .35, rim: 4.5, rimFrom: 205, rimTo: 150, wall: .42, beams: .7, cut: 'black' },
+  close: { key: 3.2, keyFrom: -32, keyHigh: 2.6, tint: .2, fill: .28, rim: 6.5, rimFrom: 172, wall: .7, beams: .6, cut: 'black' },
+} as const satisfies Record<string, IntroLight>;
+
 /** The house script. */
 export function botIntroScript(name: string): BotIntroScript | undefined {
   const profile = BOT_PROFILES[name], style = BOT_STYLES[name], talent = talentOf(name);
@@ -97,20 +135,21 @@ export function botIntroScript(name: string): BotIntroScript | undefined {
   // The pose is struck in the last cut of the build, and the shots after are further into holding it.
   const pose = (at: number) => moves?.pose ? { clip: moves.pose, from: at - B.side } : undefined;
   const huge: IntroWall = { text: name, style: 'huge' }, rows: IntroWall = { text: name, style: 'rows' };
+  const L = INTRO_LIGHTS;
   const shots: IntroShot[] = [
     // It is already nearly on its mark: the last steps of its walk, and the turn to the camera.
     moves?.walk
-      ? { at: 0, until: B.on, from: { orbit: -26, height: .45, distance: 4.3, look: 1.05 }, to: { orbit: -14, height: .7, distance: 3.6, look: 1.1 }, drive: still, motion: { clip: moves.walk.clip, from: moves.walk.seconds - B.on } }
-      : { at: 0, until: B.on, from: { orbit: -14, height: .35, distance: 4.4, look: 1 }, to: { orbit: -6, height: .5, distance: 2.9, look: 1.1 }, drive: { velocity: { x: 0, z: -1.5 }, aim: .15 }, walkFrom: 2.4 },
+      ? { at: 0, until: B.on, from: { orbit: -26, height: .45, distance: 4.3, look: 1.05 }, to: { orbit: -14, height: .7, distance: 3.6, look: 1.1 }, drive: still, motion: { clip: moves.walk.clip, from: moves.walk.seconds - B.on }, wall: huge, light: L.on }
+      : { at: 0, until: B.on, from: { orbit: -14, height: .35, distance: 4.4, look: 1 }, to: { orbit: -6, height: .5, distance: 2.9, look: 1.1 }, drive: { velocity: { x: 0, z: -1.5 }, aim: .15 }, walkFrom: 2.4, wall: huge, light: L.on },
     // The build: its face, its shoulder from the side, and the pose being struck from low down.
-    { at: B.on, until: B.face, from: { orbit: 8, height: 1.68, distance: 1.25, look: 1.66, fov: 22 }, to: { orbit: 5, height: 1.68, distance: 1.12, look: 1.66, fov: 22 }, drive: still },
-    { at: B.face, until: B.side, from: { orbit: 74, height: 1.5, distance: 1.9, look: 1.42, fov: 26 }, to: { orbit: 66, height: 1.5, distance: 1.75, look: 1.42, fov: 26 }, drive: still, wall: rows },
-    { at: B.side, until: B.strike, from: { orbit: 16, height: .55, distance: 2.9, look: 1.22 }, to: { orbit: 12, height: .6, distance: 2.6, look: 1.25 }, drive: stance, turn: style.turn / 2, motion: pose(B.side), wall: huge },
+    { at: B.on, until: B.face, from: { orbit: 8, height: 1.68, distance: 1.25, look: 1.66, fov: 22 }, to: { orbit: 5, height: 1.68, distance: 1.12, look: 1.66, fov: 22 }, drive: still, light: L.face },
+    { at: B.face, until: B.side, from: { orbit: 74, height: 1.5, distance: 1.9, look: 1.42, fov: 26 }, to: { orbit: 66, height: 1.5, distance: 1.75, look: 1.42, fov: 26 }, drive: still, wall: rows, light: L.side },
+    { at: B.side, until: B.strike, from: { orbit: 16, height: .55, distance: 2.9, look: 1.22 }, to: { orbit: 12, height: .6, distance: 2.6, look: 1.25 }, drive: stance, turn: style.turn / 2, motion: pose(B.side), wall: huge, light: L.strike },
     // Held, from the chest up and off to one side, with the card beside it.
-    { at: B.strike, until: B.card, from: { orbit: -6, height: 1.42, distance: 3, look: 1.3, fov: 30, truck: -.55 }, to: { orbit: -2, height: 1.4, distance: 2.5, look: 1.3, fov: 30, truck: -.5 }, drive: stance, turn: style.turn / 2, motion: pose(B.strike), wall: huge },
+    { at: B.strike, until: B.card, from: { orbit: -6, height: 1.42, distance: 3, look: 1.3, fov: 30, truck: -.55 }, to: { orbit: -2, height: 1.4, distance: 2.5, look: 1.3, fov: 30, truck: -.5 }, drive: stance, turn: style.turn / 2, motion: pose(B.strike), wall: huge, light: L.card },
     // Round to its other side for what it says and what it can do.
-    { at: B.card, until: B.line, from: { orbit: 34, height: 1.2, distance: 3.6, look: 1.08, truck: -.6 }, to: { orbit: 22, height: 1.25, distance: 3.2, look: 1.1, truck: -.55 }, drive: stance, turn: style.turn / 2, motion: pose(B.card), wall: rows },
-    { at: B.line, until: B.end, from: { orbit: 16, height: 1.6, distance: 1.9, look: 1.52, fov: 26 }, to: { orbit: 9, height: 1.58, distance: 1.6, look: 1.52, fov: 26 }, drive: { ...stance, gesture: style.gesture === 'wave' || style.gesture === 'point' ? 'idle' : style.gesture, crouch: 0 }, turn: style.turn / 3, motion: pose(B.line), wall: huge },
+    { at: B.card, until: B.line, from: { orbit: 34, height: 1.2, distance: 3.6, look: 1.08, truck: -.6 }, to: { orbit: 22, height: 1.25, distance: 3.2, look: 1.1, truck: -.55 }, drive: stance, turn: style.turn / 2, motion: pose(B.card), wall: rows, light: L.line },
+    { at: B.line, until: B.end, from: { orbit: 16, height: 1.6, distance: 1.9, look: 1.52, fov: 26 }, to: { orbit: 9, height: 1.58, distance: 1.6, look: 1.52, fov: 26 }, drive: { ...stance, gesture: style.gesture === 'wave' || style.gesture === 'point' ? 'idle' : style.gesture, crouch: 0 }, turn: style.turn / 3, motion: pose(B.line), wall: huge, light: L.close },
   ];
   const captions: IntroCaption[] = [
     { at: .15, until: 1.5, slot: 'over', text: 'Blockplay Pro League presents', arrive: 'fade' },
@@ -156,8 +195,15 @@ export function introFrame(script: BotIntroScript, time: number) {
   // A walk covers its ground evenly and stops on the mark a little before the cut.
   const walked = Math.min(1, linear / .85), forward = (shot.walkFrom ?? 0) * (1 - walked);
   const drive: CharacterDrive = shot.walkFrom && walked < 1 ? shot.drive ?? {} : { ...shot.drive, velocity: undefined };
+  const light = shot.light ?? HOUSE_LIGHT, into = t - shot.at;
+  const lit: IntroLit = {
+    key: light.key * (light.rise ? ease(linear) : 1), keyFrom: light.keyFrom, keyHigh: light.keyHigh, tint: light.tint, fill: light.fill,
+    rim: light.rim, rimFrom: mix(light.rimFrom, light.rimTo ?? light.rimFrom, linear), wall: light.wall, beams: light.beams,
+    // Out of black in a sixth of a second; a flash is gone in a quarter.
+    exposure: light.cut === 'black' ? ease(Math.min(1, into / (shot.at ? .16 : .5))) : 1, flash: light.cut === 'white' ? Math.max(0, 1 - into / .24) ** 2 : 0,
+  };
   return {
-    shot: script.shots.indexOf(shot), camera, drive, forward, turn: shot.turn ?? 0, wall: shot.wall,
+    shot: script.shots.indexOf(shot), camera, drive, forward, turn: shot.turn ?? 0, wall: shot.wall, light: lit,
     motion: shot.motion ? { clip: shot.motion.clip, time: shot.motion.from + t - shot.at } : undefined,
     captions: script.captions.filter(caption => t >= caption.at && t < caption.until),
   };

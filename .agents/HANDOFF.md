@@ -21190,3 +21190,18 @@ Seen as held frames in headless Chrome on SwiftShader: Badang, Naga and Garuda r
 other eight with a pose. Not seen at speed, so the third-of-a-second cuts and the strike are untested by eye. Not
 done: lighting and post-processing (the owner wants that as the next pass, after animation), sound, the five
 recorded gestures now unused, a phone-shaped screen.
+
+## 2026-12-18: the intros are lit shot by shot, and drawn through a lens
+
+Each shot of the house script carries its own light (`INTRO_LIGHTS` in `bot-intro.ts`, worked out per moment by
+`introFrame` as `light`): it comes up out of black as a shape against its own name and the main light finds it as it
+turns; the face is one light from the side in the bot's colour; the shoulder is an edge of light; the pose is struck
+over a light on the floor; the card arrives on a flash with the light behind it travelling. Lights are placed from
+the camera, so a shot looks the same from anywhere on the stage. The intro's stage (`createBotStage(renderer,
+{ cinematic: true })`) also has a shadow under the figure, four swaying shafts of light behind it and dust in them;
+the wall's words are in the bot's own hue. `bot-stage-post.ts`, fetched only when an intro plays, draws it with glow,
+dark corners, grain and the colours pulled apart on a flash. `prefers-reduced-motion` drops the flashes and the dips
+to black. Cards' pictures and the lineup are on the plain stage as before.
+
+Seen as held frames in headless Chrome on SwiftShader (Badang and Naga right through, four more at the opening and on
+the card). Not seen at speed, not on a real GPU or a phone, and its cost there is not measured. Not done: sound.
