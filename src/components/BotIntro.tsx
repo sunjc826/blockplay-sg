@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RotateCcw, X } from 'lucide-react';
-import { botIntroScript, introFrame, type IntroCaption } from '../game/bot-intro';
+import { botIntroScript, introClips, introFrame, type IntroCaption } from '../game/bot-intro';
+import { loadMotionClip } from '../game/motion-clip';
 import { createBotStage, renderBotCards, type BotCardKind } from '../game/bot-stage';
 import { BOT_STYLES } from '../game/bot-looks';
 import { talentOf } from '../game/bot-intro';
@@ -53,8 +54,10 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
       if (at === undefined && time >= script.seconds) setEnded(true);
       frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); stage.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); };
+    // The recorded movement is fetched first, so the walk on is the recorded one from its first step; without it the rig's own plays.
+    let gone = false;
+    void Promise.all(introClips(script).map(loadMotionClip)).catch(() => undefined).then(() => { if (!gone) { previous = performance.now(); frame = requestAnimationFrame(draw); } });
+    return () => { gone = true; cancelAnimationFrame(frame); observer.disconnect(); stage.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); };
   }, [name, run, at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } };

@@ -1,0 +1,17 @@
+[
+  { "name": "walk-macho", "source": "91_33", "from": 7.4, "to": 12.0, "origin": "end", "face": "end" },
+  { "name": "walk-plain", "source": "91_29", "from": 6.0, "to": 10.3, "origin": "end", "face": "end" },
+  { "name": "walk-lavish", "source": "91_11", "from": 5.0, "to": 9.2, "origin": "end", "face": "end" },
+  { "name": "walk-cool", "source": "91_23", "from": 6.6, "to": 11.2, "origin": "end", "face": "end" },
+  { "name": "walk-too-cool", "source": "91_12", "from": 5.8, "to": 10.4, "origin": "end", "face": "end" },
+  { "name": "walk-sway", "source": "91_30", "from": 10.6, "to": 15.2, "origin": "end", "face": "end" },
+  { "name": "walk-quick", "source": "91_17", "from": 3.4, "to": 7.2, "origin": "end", "face": "end" },
+  { "name": "walk-wary", "source": "91_18", "from": 10.2, "to": 16.4, "origin": "end", "face": "end" },
+  { "name": "walk-clumsy", "source": "91_15", "from": 5.4, "to": 11.4, "origin": "end", "face": "end" },
+  { "name": "walk-glum", "source": "91_14", "from": 7.4, "to": 12.2, "origin": "end", "face": "end" },
+  { "name": "wave", "source": "141_16", "from": 0, "to": 2.5 },
+  { "name": "shrug", "source": "141_21", "from": 0, "to": 2.3 },
+  { "name": "bow", "source": "113_02", "from": 0, "to": 4.4 },
+  { "name": "greet", "source": "141_23", "from": 0, "to": 2.2, "origin": "end", "face": "end" },
+  { "name": "point", "source": "14_24", "from": 0.4, "to": 2.5, "mirror": true }
+]

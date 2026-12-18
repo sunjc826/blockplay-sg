@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Intro moments</title><style>
+body{margin:0;background:#0c1014;display:grid;gap:2px;height:100vh}iframe{border:0;width:100%;height:100%}
+</style></head><body><script>
+// A named bot's intro held on several moments at once: ?name=Badang&at=0.5,2,3.5 (seconds), ?cols=4.
+// Each moment is the real page (/roster?intro=&at=), so this is what a player sees.
+const params=new URLSearchParams(location.search), name=params.get('name')??'Badang', at=(params.get('at')??'0.5,2,3.5,5,7,9,11,13').split(',');
+const cols=Number(params.get('cols')??4);document.body.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+const frames=at.map(t=>{const f=document.createElement('iframe');f.src=`/roster?intro=${encodeURIComponent(name)}&at=${t}`;document.body.append(f);return f});
+const started=Date.now();
+const check=setInterval(()=>{if(frames.every(f=>f.contentDocument?.querySelector('[data-bot-intro]')?.dataset.time)){clearInterval(check);setTimeout(()=>{window.ready=true},Number(params.get('settle')??2500));}},200);
+</script></body></html>

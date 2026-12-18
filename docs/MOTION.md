@@ -1,0 +1,52 @@
+# Recorded movement
+
+The figure (`src/game/character-rig.ts`) is posed by formulas. It can also play a **clip** cut from motion capture,
+which is where the named bots' walks on and gestures in their intros come from. The body is still the one the code
+builds: a clip only replaces how it moves.
+
+## What a clip is
+
+A clip (`src/game/motion-clip.ts`, files in `src/game/motion/`) is not the capture's joint angles. Each frame holds
+what the rig's formulas would otherwise make up: where the hips are, how the trunk and head are turned, where each
+hand and foot goes, which way the elbows and knees bend. The rig's own limb solvers do the rest, so a clip fits any
+build and kit, and a figure holding a weapon keeps its hands on it while the trunk and legs follow the clip.
+
+A caller plays one with `drive.motion = { clip, time }`. The rig keeps the figure over its own root whatever the clip
+does; a clip that travels is carried by whoever owns the root, with `motionClipTravel`. Clips are fetched one file at
+a time (`loadMotionClip`), about 10 to 25 KB each.
+
+Only the intros use clips so far (`BOT_MOVES` in `src/game/bot-intro.ts`). Nothing in a match does.
+
+## Making one
+
+The captures are not in the repository. They are the BVH conversion of the Carnegie Mellon set, fetched a file at a
+time from `github.com/una-dinosauria/cmu-mocap` (`data/091/91_33.bvh` and so on; `cmu-mocap-index-text.txt` there says
+what each file is) into `~/Documents/mocap-cmu/bvh`, or wherever `MOCAP_DIR` points. Blender does the reading, so
+anything it imports as an armature could be made to work; the joint names in the script are the CMU set's.
+
+1. Look at a whole file on the game's figure: `scripts/motion/survey.sh 91_33` writes `.cache/motion/91_33.json` and a
+   sheet of moments beside it. `python3 scripts/motion/profile.py .cache/motion/91_33.json` prints speed, heading and
+   hand heights by the half second, which is how to find where a walk stops or an arm goes up.
+2. Add the cut to `scripts/motion/clips.json`: the source file, `from` and `to` in seconds, and for a walk
+   `"origin": "end", "face": "end"` so that it finishes on the mark facing ahead. `mirror` swaps left and right.
+3. `node scripts/motion/build.mjs [name]` writes `src/game/motion/<name>.json`.
+4. Look at it: `scripts/fixtures/motion-sheet.html?clip=<name>` (add `&play=1` to watch it run, `&clips=a,b,c` for
+   several in rows), and for an intro `scripts/fixtures/intro-sheet.html?name=Badang&at=0.5,2,3.5`.
+   `node scripts/motion/shot.mjs <url> <out.png>` screenshots either, given Vite and a Chrome with remote debugging
+   on port 9477.
+
+The walk captures have no clean stop: the performer walks out and turns straight round. The walks on are cut to end
+with that turn, which is why a bot comes on past the camera with its back to it.
+
+## Limits
+
+- Hands are not turned by a clip and fingers do not exist, so a point is an arm, not a finger.
+- The shoulders are fixed on the rig. A shrug shows in the hands and elbows more than the shoulders.
+- The arms of the rig are longer for its legs than a person's, and hands are scaled by arm length, so a hand that
+  touched the body in the capture may not quite.
+
+## Credit
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
+EIA-0196217. CMU's terms, read on 2026-12-18: the data may be included in commercially sold products, and may not be
+resold directly, even in converted form. The BVH conversion is Bruce Hahne's (cgspeed.com, 2010).

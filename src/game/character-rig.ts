@@ -4,6 +4,7 @@ import { footCycle, footSample, GAIT, gaitShape, hipsFromFeet, idleWeight, sprin
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
+import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
 
 /**
  * One articulated humanoid shared by arena soldiers, remote players and
@@ -89,6 +90,13 @@ export interface CharacterDrive {
   healing?: number;
   /** Host-confirmed water exposure: sustained shielding or intermittent mist wipes. */
   water?: 'cannon' | 'mist';
+  /**
+   * Recorded movement (motion-clip) played in place of the formulas, at `time` seconds into the clip. The trunk, head
+   * and legs follow the recording, and the arms too unless they are on a weapon. The rig eases into it and back out
+   * when it is taken away. The figure stays over its own root: a clip that travels is carried by whoever moves the
+   * root, by `motionClipTravel`.
+   */
+  motion?: { clip: MotionClip; time: number; loop?: boolean } | null;
 }
 
 export interface CharacterRig {
@@ -797,6 +805,10 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const lastFoot = [new THREE.Vector3(), new THREE.Vector3()];
   let sideways = 0, localX = 0, localZ = 0, exertion = 0, breath = time * 1.7, hipDrop = 0;
   const leanSpring = spring(), rollSpring = spring(), weaponLag = spring();
+  // Recorded movement: the frame being played, how much of it shows, and where over the ground its hips are.
+  const motionFrame = new Float32Array(CLIP.stride), motionQuat = new THREE.Quaternion(), motionPoint = new THREE.Vector3();
+  let motionWeight = 0, motionX = 0, motionZ = 0;
+  const motionTurn = (at: number) => motionQuat.set(motionFrame[at], motionFrame[at + 1], motionFrame[at + 2], motionFrame[at + 3]);
 
   function turnTowards(angle: number, amount: number) {
     const now = Math.atan2(moveDirection.y, moveDirection.x), next = now + Math.atan2(Math.sin(angle - now), Math.cos(angle - now)) * amount;
@@ -896,6 +908,14 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     gestureTime += dt;
     gestureBlend = smooth(gestureBlend, gesturing ? 1 : 0, 7, dt);
     if (!gesturing && gestureBlend < .02) gesture = 'idle';
+    // The last frame played stays in hand while the recording fades out.
+    const recorded = drive.motion && !down ? drive.motion : null;
+    if (recorded) {
+      sampleMotionClip(recorded.clip, recorded.time, motionFrame, recorded.loop);
+      motionX = motionFrame[CLIP.hips]; motionZ = motionFrame[CLIP.hips + 2];
+    }
+    motionWeight = down ? 0 : smooth(motionWeight, recorded ? 1 : 0, 7, dt);
+    const motion = motionWeight > .999 ? 1 : motionWeight < .001 ? 0 : motionWeight;
 
     const walking = speedSmoothed * (1 - seated) * (1 - air) * (1 - slide);
     moveWeight = smooth(moveWeight, clamp01((walking - .12) / .9), 10, dt);
@@ -1042,6 +1062,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       }
     }
 
+    if (motion) {
+      hips.position.lerp(motionPoint.set(motionFrame[CLIP.hips] - motionX, motionFrame[CLIP.hips + 1], motionFrame[CLIP.hips + 2] - motionZ), motion);
+      hips.quaternion.slerp(motionTurn(CLIP.hipsTurn), motion); spine.quaternion.slerp(motionTurn(CLIP.spine), motion);
+      chest.quaternion.slerp(motionTurn(CLIP.chest), motion); neck.quaternion.slerp(motionTurn(CLIP.neck), motion); head.quaternion.slerp(motionTurn(CLIP.head), motion);
+    }
     root.updateWorldMatrix(true, true);
 
     // Legs.
@@ -1081,7 +1106,18 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       if (slide > .01) target.lerp(tmpB.set(side * .15, D.ankle, side < 0 ? -.68 : -.14), slide);
       pole.set(side * (.15 + prone * .9 + slide * .5), 0, -1).normalize();
       // The pole is a direction in the thigh parent's frame (hips).
+      if (motion) {
+        const at = side < 0 ? CLIP.footL : CLIP.footR;
+        target.lerp(motionPoint.set(motionFrame[at] - motionX, motionFrame[at + 1], motionFrame[at + 2] - motionZ), motion);
+        pole.lerp(motionPoint.set(motionFrame[at + 3], motionFrame[at + 4], motionFrame[at + 5]), motion).normalize();
+      }
       solveFoot(thigh, shin, foot, target, pole, -.04 + (toes - heel - ball) * (1 - prone) + prone * .9);
+      if (motion) {
+        // The recorded foot is turned in the body's frame, as the level one is.
+        shin.getWorldQuaternion(tmpQuat2).invert();
+        body.getWorldQuaternion(footLevel).multiply(motionTurn(side < 0 ? CLIP.footTurnL : CLIP.footTurnR));
+        foot.quaternion.slerp(tmpQuat2.multiply(footLevel), motion);
+      }
     }
     root.updateWorldMatrix(false, true);
 
@@ -1102,6 +1138,12 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         const raised = gesture === 'wave' && side > 0 ? gestureBlend : 0;
         const akimbo = gesture === 'hip' ? gestureBlend : 0;
         pole.set(side * (.35 + raised + akimbo * .9), -.2 * (1 - raised), 1 - raised * .6).normalize();
+        if (motion) {
+          // The recorded wrist is measured from the shoulder in the chest's frame, which is the frame the arm is solved in.
+          const at = side < 0 ? CLIP.handL : CLIP.handR;
+          goal.lerp(motionPoint.set(motionFrame[at], motionFrame[at + 1], motionFrame[at + 2]).add(upper.position), motion);
+          pole.lerp(motionPoint.set(motionFrame[at + 3], motionFrame[at + 4], motionFrame[at + 5]), motion).normalize();
+        }
       }
       // Keep the firing hand on the lowered weapon; blend the off hand to the brow.
       // Head-local targets work for standing, crouched and prone figures alike.

@@ -10,6 +10,7 @@ import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { introFrame, talentOf, type BotIntroScript, type IntroCamera } from './bot-intro';
 import { arenaCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterDrive, type CharacterRig } from './character-rig';
+import { CLIP, motionClip, motionClipTravel } from './motion-clip';
 import { lineupDepth, lineupDrive, lineupFrame, lineupStand, type LineupRow, type LineupScript } from './match-lineup';
 
 /** The job each is shown doing on the stage: in a match it may be handed any. */
@@ -24,8 +25,11 @@ export function stageLook(name: string) {
 export interface BotStage {
   /** Puts this bot on the stage, in place of whoever was there. */
   show(name: string): void;
-  /** Advances the figure by `dt` seconds and draws it. */
-  frame(dt: number, camera: IntroCamera, drive: CharacterDrive, forward?: number, turn?: number): void;
+  /**
+   * Advances the figure by `dt` seconds and draws it. `travel` is where recorded movement has carried it from its
+   * mark, in its own frame; the camera then follows it part of the way.
+   */
+  frame(dt: number, camera: IntroCamera, drive: CharacterDrive, forward?: number, turn?: number, travel?: { x: number; z: number }): void;
   /** Plays the intro's moment `time`, having last drawn `dt` seconds before. */
   play(script: BotIntroScript, time: number, dt: number): void;
   resize(width: number, height: number): void;
@@ -45,7 +49,7 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
   const markMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: .55 }), markGeometry = new THREE.RingGeometry(.52, .6, 48);
   const mark = new THREE.Mesh(markGeometry, markMaterial); mark.rotation.x = -Math.PI / 2; mark.position.y = .002; scene.add(mark);
   let rig: CharacterRig | null = null;
-  const colour = new THREE.Color();
+  const colour = new THREE.Color(), travelFrame = new Float32Array(CLIP.stride);
   const stage: BotStage = {
     show(name) {
       if (rig) { scene.remove(rig.root); rig.dispose(); }
@@ -54,17 +58,23 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
       scene.background = colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 7, 16);
       floorMaterial.color.copy(colour).multiplyScalar(.34); markMaterial.color.copy(colour); rim.color.copy(colour).lerp(new THREE.Color('#ffffff'), .35);
     },
-    frame(dt, view, drive, forward = 0, turn = 0) {
+    frame(dt, view, drive, forward = 0, turn = 0, travel) {
       if (!rig) return;
       // The figure faces -z; walking on, it starts further up the stage and comes down to its mark.
-      rig.root.position.set(0, 0, forward); rig.root.rotation.y = turn * Math.PI / 180;
+      const angle = turn * Math.PI / 180, x = travel ? travel.x * Math.cos(angle) + travel.z * Math.sin(angle) : 0, z = travel ? travel.z * Math.cos(angle) - travel.x * Math.sin(angle) : forward;
+      rig.root.position.set(x, 0, z); rig.root.rotation.y = angle;
       rig.update(dt, drive);
       const orbit = view.orbit * Math.PI / 180;
-      camera.fov = view.fov ?? 34; camera.position.set(Math.sin(orbit) * view.distance, view.height, forward * .35 - Math.cos(orbit) * view.distance);
-      camera.lookAt(0, view.look, forward * .6); camera.updateProjectionMatrix();
+      camera.fov = view.fov ?? 34; camera.position.set(Math.sin(orbit) * view.distance, view.height, (travel ? 0 : forward * .35) - Math.cos(orbit) * view.distance);
+      camera.lookAt(travel ? x * .6 : 0, view.look, z * .6); camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     },
-    play(script, time, dt) { const now = introFrame(script, time); stage.frame(dt, now.camera, now.drive, now.forward, now.turn); },
+    play(script, time, dt) {
+      const now = introFrame(script, time), clip = now.motion && motionClip(now.motion.clip);
+      // A clip that has not arrived leaves the shot to the rig's own walk and gestures.
+      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame));
+      else stage.frame(dt, now.camera, now.drive, now.forward, now.turn);
+    },
     resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
     dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); },
   };

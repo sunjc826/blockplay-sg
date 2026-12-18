@@ -21158,3 +21158,17 @@ hardpoint bot (its goal is `objective`, not a mission), so every near round rest
 of one Woodlands match had bots sidestepping for a third of their live time and inside the station for 11 bot-seconds;
 with the window kept, 633, and the station owned 256 of 360 s (Container yard 137 to 277, Bishan 59 to 231). The
 hardpoint outcome test is back to "all but one station held".
+
+## 2026-12-18: recorded movement on the figure, and the intros use it
+
+The rig plays clips cut from motion capture (`motion-clip.ts`, `drive.motion`, fifteen clips in `src/game/motion/`):
+ten walks on, and wave, shrug, bow, greet, point. A clip holds hips, trunk rotations and hand and foot goals, and the
+rig's own solvers pose the limbs, so looks and kit are untouched and an armed figure keeps its hands on the gun.
+`scripts/motion/` cuts them with Blender from the CMU set (not in the repo; `docs/MOTION.md` has the workflow, the
+limits and the credit CMU asks for). Eleven of the twelve intros now open on a recorded walk that comes on past the
+camera and turns to it, and seven have a recorded gesture in the pose shot (`BOT_MOVES`); Naga's is unchanged. An
+intro is as long as its clips, 12 to 16 s.
+
+Seen as held frames in headless Chrome on SwiftShader: sheets of every clip, and Badang's, Helang's and Buaya's
+intros. Not seen running at speed, and not judged by the owner. Not done: clips in a match, hand rotation, the
+camera work and sound of the intros, the credit in the About screen.
