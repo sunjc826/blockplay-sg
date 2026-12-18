@@ -21172,3 +21172,21 @@ intro is as long as its clips, 12 to 16 s.
 Seen as held frames in headless Chrome on SwiftShader: sheets of every clip, and Badang's, Helang's and Buaya's
 intros. Not seen running at speed, and not judged by the owner. Not done: clips in a match, hand rotation, the
 camera work and sound of the intros, the credit in the About screen.
+
+## 2026-12-18: the intros recut as player cards, with keyed poses
+
+After looking at how teams cut their own player cards (stills from three videos; nothing traced), the house script
+in `bot-intro.ts` is now 10.6 s for everybody (`INTRO_BEATS`): the last 1.7 s of the recorded walk and its turn to the
+camera, three cuts of about a third of a second (the real name as big as the frame over the face, the shoulder from
+the side, the pose being struck from low down), the pose held chest-up and off centre with a card beside it, the
+line and figures from the other side, and the close-up. The bot's name stands on a wall behind it (`paintWall` and
+`stage.wall` in `bot-stage.ts`), one huge or in rows.
+
+Eleven poses are keyed by hand as data in `motion-poses.ts` and baked into clips (`motion-library.ts` finds
+recordings and poses by name). The rig turns the hands where a clip says how, and `motion.hands` hangs a weapon on
+its sling for a pose. Helang has no pose and keeps its aim; Naga has no walk.
+
+Seen as held frames in headless Chrome on SwiftShader: Badang, Naga and Garuda right through, the held card of the
+other eight with a pose. Not seen at speed, so the third-of-a-second cuts and the strike are untested by eye. Not
+done: lighting and post-processing (the owner wants that as the next pass, after animation), sound, the five
+recorded gestures now unused, a phone-shaped screen.

@@ -7,10 +7,11 @@
 import * as THREE from 'three';
 import { PLAYER_FACTION } from './arena-factions';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
-import { introFrame, talentOf, type BotIntroScript, type IntroCamera } from './bot-intro';
+import { introFrame, talentOf, type BotIntroScript, type IntroCamera, type IntroWall } from './bot-intro';
 import { arenaCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterDrive, type CharacterRig } from './character-rig';
-import { CLIP, motionClip, motionClipTravel } from './motion-clip';
+import { CLIP, motionClipTravel } from './motion-clip';
+import { motionClip } from './motion-library';
 import { lineupDepth, lineupDrive, lineupFrame, lineupStand, type LineupRow, type LineupScript } from './match-lineup';
 
 /** The job each is shown doing on the stage: in a match it may be handed any. */
@@ -22,6 +23,32 @@ export function stageLook(name: string) {
   return BOT_STYLES[name] && BOT_STYLES[name].gesture !== 'idle' ? { ...look, weapon: null } : look;
 }
 
+/**
+ * The wall, in metres: its size, how far behind the mark it stands (past the edge of the floor, so that it rises from
+ * the horizon and no words lie on the ground), how high its middle is, and the height a single name is centred at.
+ */
+const WALL = { width: 22, tall: 7, behind: 6.6, height: 3, name: 1.75 } as const;
+/** Paints a wall's words in the bot's own colour: one name too big for the wall, or the name in rows, every other row hollow. */
+function paintWall(canvas: HTMLCanvasElement, words: IntroWall, colour: THREE.Color) {
+  const g = canvas.getContext('2d'); if (!g) return;
+  const { width, height } = canvas, text = words.text.toUpperCase(), ink = `#${colour.clone().lerp(new THREE.Color('#ffffff'), .25).getHexString()}`;
+  g.clearRect(0, 0, width, height); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = g.strokeStyle = ink;
+  const font = (size: number) => { g.font = `900 ${size}px Manrope, system-ui, sans-serif`; };
+  if (words.style === 'huge') {
+    // The same width whatever the length of the name, and never taller than half the wall.
+    font(400); const size = Math.min(height * .5, 400 * width * .62 / Math.max(1, g.measureText(text).width));
+    font(size); g.globalAlpha = .5; g.fillText(text, width / 2, height * (WALL.height + WALL.tall / 2 - WALL.name) / WALL.tall);
+  } else {
+    const rows = 5, size = height / rows * .86; font(size); g.lineWidth = Math.max(2, size * .02);
+    const step = g.measureText(`${text}  `).width;
+    for (let row = 0; row < rows; row++) for (let x = -step + (row % 2 ? step / 2 : 0); x < width + step; x += step) {
+      const y = (row + .5) * height / rows; g.globalAlpha = row % 2 ? .5 : .32;
+      if (row % 2) g.strokeText(text, x, y); else g.fillText(text, x, y);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
 export interface BotStage {
   /** Puts this bot on the stage, in place of whoever was there. */
   show(name: string): void;
@@ -30,6 +57,8 @@ export interface BotStage {
    * mark, in its own frame; the camera then follows it part of the way.
    */
   frame(dt: number, camera: IntroCamera, drive: CharacterDrive, forward?: number, turn?: number, travel?: { x: number; z: number }): void;
+  /** Puts words on the wall behind the figure, or takes them off it. */
+  wall(words: IntroWall | undefined): void;
   /** Plays the intro's moment `time`, having last drawn `dt` seconds before. */
   play(script: BotIntroScript, time: number, dt: number): void;
   resize(width: number, height: number): void;
@@ -50,11 +79,20 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
   const mark = new THREE.Mesh(markGeometry, markMaterial); mark.rotation.x = -Math.PI / 2; mark.position.y = .002; scene.add(mark);
   let rig: CharacterRig | null = null;
   const colour = new THREE.Color(), travelFrame = new Float32Array(CLIP.stride);
+  // The wall: words painted on a sheet that stands behind the figure wherever the camera goes, as a studio's screen
+  // does. It is lit by nothing and hidden by no fog, so it reads the same in every shot.
+  const wallCanvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  const wallTexture = wallCanvas ? new THREE.CanvasTexture(wallCanvas) : null;
+  if (wallCanvas) { wallCanvas.width = 2048; wallCanvas.height = Math.round(2048 * WALL.tall / WALL.width); }
+  if (wallTexture) wallTexture.colorSpace = THREE.SRGBColorSpace;
+  const wallMaterial = new THREE.MeshBasicMaterial({ map: wallTexture, transparent: true, fog: false, toneMapped: false, depthWrite: false }), wallGeometry = new THREE.PlaneGeometry(WALL.width, WALL.tall);
+  const wall = new THREE.Mesh(wallGeometry, wallMaterial); wall.visible = false; wall.renderOrder = -1; scene.add(wall);
+  let walled = '', aspect = 1;
   const stage: BotStage = {
     show(name) {
       if (rig) { scene.remove(rig.root); rig.dispose(); }
       rig = createCharacterRig(stageLook(name), `stage-${name}`); scene.add(rig.root);
-      colour.set(BOT_STYLES[name]?.stage ?? '#5a6a60');
+      colour.set(BOT_STYLES[name]?.stage ?? '#5a6a60'); walled = '';
       scene.background = colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 7, 16);
       floorMaterial.color.copy(colour).multiplyScalar(.34); markMaterial.color.copy(colour); rim.color.copy(colour).lerp(new THREE.Color('#ffffff'), .35);
     },
@@ -65,18 +103,32 @@ export function createBotStage(renderer: THREE.WebGLRenderer): BotStage {
       rig.root.position.set(x, 0, z); rig.root.rotation.y = angle;
       rig.update(dt, drive);
       const orbit = view.orbit * Math.PI / 180;
-      camera.fov = view.fov ?? 34; camera.position.set(Math.sin(orbit) * view.distance, view.height, (travel ? 0 : forward * .35) - Math.cos(orbit) * view.distance);
-      camera.lookAt(travel ? x * .6 : 0, view.look, z * .6); camera.updateProjectionMatrix();
+      // A truck slides the camera and what it looks at together; on a narrow screen there is less room to put the figure off centre.
+      const truck = (view.truck ?? 0) * Math.min(1, aspect / 1.6), tx = -Math.cos(orbit) * truck, tz = -Math.sin(orbit) * truck;
+      camera.fov = view.fov ?? 34; camera.position.set(Math.sin(orbit) * view.distance + tx, view.height, (travel ? 0 : forward * .35) - Math.cos(orbit) * view.distance + tz);
+      camera.lookAt((travel ? x * .6 : 0) + tx, view.look, z * .6 + tz); camera.updateProjectionMatrix();
+      if (wall.visible) {
+        // Behind the mark from wherever the camera is, square to it.
+        wall.position.set(-Math.sin(orbit) * WALL.behind, WALL.height, Math.cos(orbit) * WALL.behind); wall.rotation.y = Math.PI - orbit;
+      }
       renderer.render(scene, camera);
+    },
+    wall(words) {
+      const key = words ? `${words.style}:${words.text}` : '';
+      wall.visible = !!words && !!wallCanvas;
+      if (key === walled || !words || !wallCanvas || !wallTexture) return;
+      walled = key; paintWall(wallCanvas, words, colour); wallTexture.needsUpdate = true;
     },
     play(script, time, dt) {
       const now = introFrame(script, time), clip = now.motion && motionClip(now.motion.clip);
       // A clip that has not arrived leaves the shot to the rig's own walk and gestures.
-      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame));
+      stage.wall(now.wall);
+      // A pose is made with empty hands; a walk keeps them on the weapon.
+      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time, hands: now.motion.clip.startsWith('pose-') } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame));
       else stage.frame(dt, now.camera, now.drive, now.forward, now.turn);
     },
-    resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
-    dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); },
+    resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); aspect = camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
+    dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); wallGeometry.dispose(); wallMaterial.dispose(); wallTexture?.dispose(); },
   };
   return stage;
 }

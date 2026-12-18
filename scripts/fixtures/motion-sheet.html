@@ -9,10 +9,11 @@ import * as THREE from '/node_modules/three/build/three.module.js';
 import { createCharacterRig } from '/src/game/character-rig.ts';
 import { arenaCharacterLook } from '/src/game/character-looks.ts';
 import { decodeMotionClip, motionClipTravel } from '/src/game/motion-clip.ts';
+import { loadMotionClip } from '/src/game/motion-library.ts';
 import { stageLook } from '/src/game/bot-stage.ts';
 const params=new URLSearchParams(location.search), name=params.get('clip')??'wave';
-const file=await (await fetch(params.get('file')??`/src/game/motion/${name}.json`)).json(), clip=decodeMotionClip(file);
-const from=Number(params.get('from')??0), to=Math.min(clip.seconds,Number(params.get('to')??clip.seconds)), n=Number(params.get('n')??10), play=params.has('play');
+const file=params.get('file')?await (await fetch(params.get('file'))).json():{}, clip=params.get('file')?decodeMotionClip(file):await loadMotionClip(params.get('clips')?.split(',')[0]??name);
+const from=Number(params.get('from')??0), to=Math.min(clip.seconds,Number(params.get('to')??clip.seconds)), n=params.get('times')?params.get('times').split(',').length:Number(params.get('n')??10), play=params.has('play');
 const base=params.get('look')?stageLook(params.get('look')):arenaCharacterLook({bot:true,role:'rifle'}), look=params.has('armed')?base:{...base,weapon:null};
 document.getElementById('head').innerHTML=`${clip.name}<small>${file.source??''} · ${clip.seconds.toFixed(2)} s · ${from.toFixed(2)} to ${to.toFixed(2)}</small>`;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.setClearColor('#161e25');document.body.append(renderer.domElement);
@@ -22,19 +23,22 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandard
 scene.add(new THREE.HemisphereLight('#daeafa','#384148',2.4));const light=new THREE.DirectionalLight('#fff0d9',3.2);light.position.set(-2,4,-3);scene.add(light);
 const camera=new THREE.PerspectiveCamera(28,1,.05,60);
 function pose(time,settle=1){const travel=motionClipTravel(clip,time);rig.root.position.set(travel.x,0,travel.z);for(let i=0;i<settle;i++)rig.update(1/30,{motion:{clip,time},aim:params.has('armed')?.2:0});}
-function shoot(yaw,x,y,w,h){const p=rig.root.position;camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(p.x-Math.sin(yaw)*5.2,1.15,p.z-Math.cos(yaw)*5.2);camera.lookAt(p.x,.92,p.z);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.render(scene,camera);}
+const far=Number(params.get('far')??5.2), aim=Number(params.get('aim')??.92);
+function shoot(yaw,x,y,w,h){const p=rig.root.position;camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(p.x-Math.sin(yaw)*far,aim+.23,p.z-Math.cos(yaw)*far);camera.lookAt(p.x,aim,p.z);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.render(scene,camera);}
 renderer.setScissorTest(true);
 if(play){let t=from,last=performance.now();pose(from,40);const draw=now=>{t+=Math.min(.05,(now-last)/1000);last=now;if(t>to+.6)t=from;pose(Math.min(t,to));shoot(.5,0,0,innerWidth/2,innerHeight);shoot(Math.PI/2,innerWidth/2,0,innerWidth/2,innerHeight);requestAnimationFrame(draw)};requestAnimationFrame(draw);}
 else if(params.get('clips')){
  // Several clips, one to a row, from the front quarter (or ?yaw= radians round from straight ahead).
- const names=params.get('clips').split(','), yaw=Number(params.get('yaw')??.5), labels=document.getElementById('labels');
- labels.style.gridTemplateColumns=`repeat(${n},1fr)`;labels.style.gridTemplateRows=`repeat(${names.length},1fr)`;
- const w=innerWidth/n,h=innerHeight/names.length;let html='';
+ const names=params.get('clips').split(','), yaws=(params.get('yaws')??params.get('yaw')??'.5').split(',').map(Number), labels=document.getElementById('labels');
+ const at=params.get('times')?.split(',').map(Number), cells=n*yaws.length;
+ labels.style.gridTemplateColumns=`repeat(${cells},1fr)`;labels.style.gridTemplateRows=`repeat(${names.length},1fr)`;
+ const w=innerWidth/cells,h=innerHeight/names.length;let html='';
  for(const [row,each] of names.entries()){
-  const c=decodeMotionClip(await (await fetch(`/src/game/motion/${each}.json`)).json());
+  const c=await loadMotionClip(each);
   const step=time=>{const travel=motionClipTravel(c,time);rig.root.position.set(travel.x,0,travel.z);rig.update(1/30,{motion:{clip:c,time}});};
   for(let i=0;i<40;i++)step(0);
-  let t=0;for(let i=0;i<n;i++){const time=c.seconds*i/Math.max(1,n-1);while(t<time-1e-6){t=Math.min(time,t+1/30);step(t);}shoot(yaw,i*w,(names.length-1-row)*h,w,h);html+=`<span>${i?time.toFixed(1):each+' · '+c.seconds.toFixed(1)+' s'}</span>`;}
+  let t=0;for(let i=0;i<n;i++){const time=at?at[i]:c.seconds*i/Math.max(1,n-1);while(t<time-1e-6){t=Math.min(time,t+1/30);step(t);}
+   yaws.forEach((yaw,j)=>{shoot(yaw,(i*yaws.length+j)*w,(names.length-1-row)*h,w,h);html+=`<span>${i||j?time.toFixed(1):each}</span>`;});}
  }
  labels.innerHTML=html;document.getElementById('head').textContent='';
 }

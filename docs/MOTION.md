@@ -15,7 +15,24 @@ A caller plays one with `drive.motion = { clip, time }`. The rig keeps the figur
 does; a clip that travels is carried by whoever owns the root, with `motionClipTravel`. Clips are fetched one file at
 a time (`loadMotionClip`), about 10 to 25 KB each.
 
-Only the intros use clips so far (`BOT_MOVES` in `src/game/bot-intro.ts`). Nothing in a match does.
+Only the intros use clips so far (`BOT_MOVES` in `src/game/bot-intro.ts`): each opens on the end of a recorded walk
+on. The recorded gestures (wave, bow, shrug, greet, point) are cut and ship as files but nothing plays them now that
+the intros hold a keyed pose instead. Nothing in a match uses a clip.
+
+## Keyed poses
+
+A pose a player strikes for a card is not worth capturing: it is one position, held. Those are keyed by hand in
+`src/game/motion-poses.ts`, in the terms a person would say them in (lean, turn and tilt in degrees; where each wrist
+is from the chest, which way the elbow sticks out, the fingers point and the palm faces), and baked into the same
+kind of clip the first time one is asked for. `strike('name')` makes the usual motion: a beat of wind-up, the move
+with a little overshoot, then the hold, breathing. A keyed pose turns the hands; a recording does not.
+
+`motion-library.ts` finds either kind by name. A caller that plays a pose on an armed figure passes
+`motion.hands`, and the weapon hangs on its sling.
+
+To add one: write the pose, add it to `KEYED_MOTIONS`, and look at it from three sides with
+`scripts/motion/sheet.sh 'motion-sheet.html?clips=pose-folded&times=0.14,0.4,0.6,2.5&far=3.3&aim=1.25&yaws=0.3,1.57,-1.2' out.png`.
+The poses came from looking at how teams shoot their own player cards; nothing was traced from footage.
 
 ## Making one
 
@@ -31,7 +48,8 @@ anything it imports as an armature could be made to work; the joint names in the
    `"origin": "end", "face": "end"` so that it finishes on the mark facing ahead. `mirror` swaps left and right.
 3. `node scripts/motion/build.mjs [name]` writes `src/game/motion/<name>.json`.
 4. Look at it: `scripts/fixtures/motion-sheet.html?clip=<name>` (add `&play=1` to watch it run, `&clips=a,b,c` for
-   several in rows), and for an intro `scripts/fixtures/intro-sheet.html?name=Badang&at=0.5,2,3.5`.
+   several in rows), and for an intro `scripts/fixtures/intro-sheet.html?name=Badang&at=0.5,2,3.5`, or
+   `intro-lineup.html?names=Badang,Naga&at=4` for several bots on one moment.
    `node scripts/motion/shot.mjs <url> <out.png>` screenshots either, given Vite and a Chrome with remote debugging
    on port 9477.
 
@@ -40,7 +58,7 @@ with that turn, which is why a bot comes on past the camera with its back to it.
 
 ## Limits
 
-- Hands are not turned by a clip and fingers do not exist, so a point is an arm, not a finger.
+- A recording does not turn the hands, and fingers do not exist, so a point is an arm and a finger to the lips is a hand.
 - The shoulders are fixed on the rig. A shrug shows in the hands and elbows more than the shoulders.
 - The arms of the rig are longer for its legs than a person's, and hands are scaled by arm length, so a hand that
   touched the body in the capture may not quite.

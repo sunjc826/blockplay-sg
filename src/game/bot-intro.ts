@@ -1,16 +1,17 @@
 /**
  * A named bot's introduction, as a script: the shots, where the camera is in
- * each, what the figure is doing, and the words that come up over it. It is
+ * each, what the figure is doing, and the words that come up with it. It is
  * data and nothing is recorded: the stage (bot-stage) plays it with the game's
  * own figure, so a better rig, new kit or new lighting shows in every intro
- * the next time one is played. A bot gets the house script made from its own
- * card (`botIntroScript`); `BOT_INTRO_EDITS` changes it for the ones that
- * need their own.
+ * the next time one is played.
  *
- * How each of them moves is recorded movement (motion-clip): a walk on that
- * ends by turning to the camera, and for some a gesture of their own
- * (`BOT_MOVES`). A shot names its clip and still says what the figure's own
- * formulas should do, which is what plays where the clip could not be fetched.
+ * The house script (`botIntroScript`) is cut the way a team cuts a player's
+ * card. The bot turns to the camera at the end of its own walk on (a
+ * recording, motion-clip); three quick cuts build it up, with its names as big
+ * as the frame; then it strikes a pose of its own (keyed by hand,
+ * motion-poses) and holds it while the card, its line and its figures come
+ * up, with its name on the wall behind it. `BOT_MOVES` says which walk and
+ * which pose; `BOT_INTRO_EDITS` changes the script for the ones that need it.
  */
 import { BOT_CHARACTERS, isCrudeChat } from './bot-characters';
 import { BOT_STYLES } from './bot-looks';
@@ -18,23 +19,29 @@ import { BOT_PROFILES } from './bot-profiles';
 import { BOT_TALENTS, type BotTalent } from './bot-talent';
 import type { CharacterDrive } from './character-rig';
 
-/** Where the camera is, round the figure: degrees off straight ahead of it, metres up and away, and the height it looks at. */
-export interface IntroCamera { orbit: number; height: number; distance: number; look: number; fov?: number }
+/**
+ * Where the camera is, round the figure: degrees off straight ahead of it, metres up and away, and the height it looks
+ * at. `truck` slides the camera sideways, metres to its own right, which puts the figure off centre the other way.
+ */
+export interface IntroCamera { orbit: number; height: number; distance: number; look: number; fov?: number; truck?: number }
+/** Words on the wall behind the figure: one name bigger than the wall, or the name over and over in rows. */
+export interface IntroWall { text: string; style: 'huge' | 'rows' }
 export interface IntroShot {
   /** Seconds into the intro this shot runs from and to. Shots do not overlap. */
   at: number; until: number;
   /** The camera eases from one to the other over the shot. */
   from: IntroCamera; to: IntroCamera;
-  /** What the figure does: handed to the rig as it is. */
+  /** What the figure's own formulas do: all of it where there is no clip, and what shows if a clip could not be fetched. */
   drive?: CharacterDrive;
   /** Metres in front of its mark it starts the shot, walking in; and degrees it is turned from the camera's zero. */
   walkFrom?: number; turn?: number;
-  /** Recorded movement played from the start of the shot and held on its last moment; it carries the figure over the stage itself. */
-  motion?: string;
+  /** A clip (motion-library), and the moment in it the shot starts on. It runs on from there and holds on its last moment. */
+  motion?: { clip: string; from: number };
+  wall?: IntroWall;
 }
-/** Where on the screen words go, and how they arrive. */
-export type IntroSlot = 'over' | 'name' | 'left' | 'right' | 'line' | 'stats' | 'title';
-export interface IntroCaption { at: number; until: number; slot: IntroSlot; text: string; arrive?: 'slam' | 'slide' | 'fade' }
+/** Where on the screen words go, and how they arrive. `fill` is as big as the frame, over everything, for a cut. */
+export type IntroSlot = 'over' | 'fill' | 'card' | 'line' | 'stats' | 'title';
+export interface IntroCaption { at: number; until: number; slot: IntroSlot; text: string; arrive?: 'slam' | 'slide' | 'fade' | 'cut' }
 export interface BotIntroScript { name: string; seconds: number; shots: readonly IntroShot[]; captions: readonly IntroCaption[] }
 
 export const talentOf = (name: string): BotTalent | undefined => BOT_TALENTS.find(talent => talent.names.includes(name));
@@ -50,59 +57,70 @@ export function introStats(talent: BotTalent): string[] {
   return [speed, aim, nerve];
 }
 
-/** A clip (src/game/motion) and how long it runs, which the script is timed by; the test holds these to the files. */
-export interface IntroMove { clip: string; seconds: number }
+/** A recorded walk on (src/game/motion) and how long it runs: the intro opens on the end of it. The test holds these to the files. */
+export interface IntroWalk { clip: string; seconds: number }
 /**
- * How each of them comes on, and what they do once there, where a recording suits them better than the rig's own
- * gestures. Naga has neither: nobody sees Naga arrive.
+ * How each of them comes on, and the pose it strikes. Naga has no walk: nobody sees Naga arrive. Helang has no pose:
+ * it does not take its eye off the scope for a camera.
  */
-export const BOT_MOVES: Readonly<Record<string, { walk?: IntroMove; act?: IntroMove }>> = {
-  Badang: { walk: { clip: 'walk-macho', seconds: 4.6 }, act: { clip: 'wave', seconds: 2.5 } },
-  Mahaguru: { walk: { clip: 'walk-plain', seconds: 4.3 }, act: { clip: 'point', seconds: 2.1 } },
-  Rajawali: { walk: { clip: 'walk-plain', seconds: 4.3 }, act: { clip: 'bow', seconds: 4.4 } },
-  Singa: { walk: { clip: 'walk-lavish', seconds: 4.2 }, act: { clip: 'wave', seconds: 2.5 } },
-  Garuda: { walk: { clip: 'walk-cool', seconds: 4.6 } },
-  Harimau: { walk: { clip: 'walk-too-cool', seconds: 4.6 }, act: { clip: 'point', seconds: 2.1 } },
-  Buaya: { walk: { clip: 'walk-sway', seconds: 4.6 }, act: { clip: 'greet', seconds: 2.1 } },
-  Kancil: { walk: { clip: 'walk-quick', seconds: 3.8 } },
+export const BOT_MOVES: Readonly<Record<string, { walk?: IntroWalk; pose?: string }>> = {
+  Badang: { walk: { clip: 'walk-macho', seconds: 4.6 }, pose: 'pose-flex' },
+  Mahaguru: { walk: { clip: 'walk-plain', seconds: 4.3 }, pose: 'pose-thinking' },
+  Rajawali: { walk: { clip: 'walk-plain', seconds: 4.3 }, pose: 'pose-heart' },
+  Singa: { walk: { clip: 'walk-lavish', seconds: 4.2 }, pose: 'pose-crowd' },
+  Garuda: { walk: { clip: 'walk-cool', seconds: 4.6 }, pose: 'pose-folded' },
+  Naga: { pose: 'pose-hush' },
+  Harimau: { walk: { clip: 'walk-too-cool', seconds: 4.6 }, pose: 'pose-knuckles' },
+  Buaya: { walk: { clip: 'walk-sway', seconds: 4.6 }, pose: 'pose-guns' },
+  Kancil: { walk: { clip: 'walk-quick', seconds: 3.8 }, pose: 'pose-salute' },
   Helang: { walk: { clip: 'walk-wary', seconds: 6.2 } },
-  Sotong: { walk: { clip: 'walk-clumsy', seconds: 6 }, act: { clip: 'shrug', seconds: 2.2 } },
-  Blur: { walk: { clip: 'walk-glum', seconds: 4.8 }, act: { clip: 'shrug', seconds: 2.2 } },
+  Sotong: { walk: { clip: 'walk-clumsy', seconds: 6 }, pose: 'pose-puzzled' },
+  Blur: { walk: { clip: 'walk-glum', seconds: 4.8 }, pose: 'pose-whatever' },
 };
 /** The clips an intro plays, to fetch before it starts. */
-export const introClips = (script: BotIntroScript) => [...new Set(script.shots.flatMap(shot => shot.motion ? [shot.motion] : []))];
+export const introClips = (script: BotIntroScript) => [...new Set(script.shots.flatMap(shot => shot.motion ? [shot.motion.clip] : []))];
 
-/** When each part of an intro ends, in seconds: the walk on, the turn round the player, the pose, the close-up. */
-export interface IntroBeats { on: number; round: number; pose: number; end: number }
-const tenth = (seconds: number) => Math.round(seconds * 10) / 10;
+/**
+ * When each part ends, in seconds: the turn to the camera, the three cuts of the build, the held pose with the card,
+ * the line and the figures, and the close-up. The same for everybody, so a lineup of intros keeps one beat.
+ */
+export const INTRO_BEATS = { on: 1.7, face: 2, side: 2.3, strike: 2.8, card: 5.6, line: 8.2, end: 10.6 } as const;
+export type IntroBeats = typeof INTRO_BEATS;
 
-/** The house script: walk on, a turn round the player, the signature pose, the close-up. */
+/** The house script. */
 export function botIntroScript(name: string): BotIntroScript | undefined {
   const profile = BOT_PROFILES[name], style = BOT_STYLES[name], talent = talentOf(name);
   if (!profile || !style || !talent) return undefined;
-  const quote = botQuote(name), edit = BOT_INTRO_EDITS[name], moves = BOT_MOVES[name];
-  const on = moves?.walk ? tenth(moves.walk.seconds) : 2.3, round = tenth(on + 2.8), pose = tenth(round + Math.max(2.7, (moves?.act?.seconds ?? 0) + .3)), end = tenth(pose + 2.7);
-  const beats: IntroBeats = { on, round, pose, end };
+  const quote = botQuote(name), edit = BOT_INTRO_EDITS[name], moves = BOT_MOVES[name], B = INTRO_BEATS;
+  // What its own formulas hold where it has no keyed pose (and under one that has not arrived): its old gesture and stance.
+  const stance: CharacterDrive = { gesture: style.gesture, ...style.stance }, still: CharacterDrive = { aim: .3 };
+  // The pose is struck in the last cut of the build, and the shots after are further into holding it.
+  const pose = (at: number) => moves?.pose ? { clip: moves.pose, from: at - B.side } : undefined;
+  const huge: IntroWall = { text: name, style: 'huge' }, rows: IntroWall = { text: name, style: 'rows' };
   const shots: IntroShot[] = [
-    // A recorded walk comes on past the camera with its back to it, and turns round on the mark: the camera is low and to one side, and rises as it closes.
+    // It is already nearly on its mark: the last steps of its walk, and the turn to the camera.
     moves?.walk
-      ? { at: 0, until: on, from: { orbit: -34, height: .4, distance: 5.6, look: 1.05 }, to: { orbit: -12, height: .95, distance: 3.7, look: 1.08 }, drive: { velocity: { x: 0, z: -1.5 }, aim: .15 }, walkFrom: 3.4, motion: moves.walk.clip }
-      : { at: 0, until: on, from: { orbit: -14, height: .35, distance: 4.4, look: 1 }, to: { orbit: -6, height: .5, distance: 2.9, look: 1.1 }, drive: { velocity: { x: 0, z: -1.5 }, aim: .15 }, walkFrom: 3.4 },
-    { at: on, until: round, from: { orbit: -48, height: 1.25, distance: 3.5, look: 1 }, to: { orbit: 46, height: 1.4, distance: 3.3, look: 1 }, drive: { aim: .3 } },
-    { at: round, until: pose, from: { orbit: 0, height: 1.2, distance: 4.1, look: .96 }, to: { orbit: 0, height: 1.2, distance: 3.3, look: .98 }, drive: { gesture: style.gesture, ...style.stance }, turn: style.turn, motion: moves?.act?.clip },
-    { at: pose, until: end, from: { orbit: 16, height: 1.58, distance: 1.9, look: 1.5, fov: 26 }, to: { orbit: 9, height: 1.56, distance: 1.6, look: 1.5, fov: 26 }, drive: { gesture: style.gesture === 'wave' || style.gesture === 'point' ? 'idle' : style.gesture, ...style.stance, crouch: 0 }, turn: style.turn / 3 },
+      ? { at: 0, until: B.on, from: { orbit: -26, height: .45, distance: 4.3, look: 1.05 }, to: { orbit: -14, height: .7, distance: 3.6, look: 1.1 }, drive: still, motion: { clip: moves.walk.clip, from: moves.walk.seconds - B.on } }
+      : { at: 0, until: B.on, from: { orbit: -14, height: .35, distance: 4.4, look: 1 }, to: { orbit: -6, height: .5, distance: 2.9, look: 1.1 }, drive: { velocity: { x: 0, z: -1.5 }, aim: .15 }, walkFrom: 2.4 },
+    // The build: its face, its shoulder from the side, and the pose being struck from low down.
+    { at: B.on, until: B.face, from: { orbit: 8, height: 1.68, distance: 1.25, look: 1.66, fov: 22 }, to: { orbit: 5, height: 1.68, distance: 1.12, look: 1.66, fov: 22 }, drive: still },
+    { at: B.face, until: B.side, from: { orbit: 74, height: 1.5, distance: 1.9, look: 1.42, fov: 26 }, to: { orbit: 66, height: 1.5, distance: 1.75, look: 1.42, fov: 26 }, drive: still, wall: rows },
+    { at: B.side, until: B.strike, from: { orbit: 16, height: .55, distance: 2.9, look: 1.22 }, to: { orbit: 12, height: .6, distance: 2.6, look: 1.25 }, drive: stance, turn: style.turn / 2, motion: pose(B.side), wall: huge },
+    // Held, from the chest up and off to one side, with the card beside it.
+    { at: B.strike, until: B.card, from: { orbit: -6, height: 1.42, distance: 3, look: 1.3, fov: 30, truck: -.55 }, to: { orbit: -2, height: 1.4, distance: 2.5, look: 1.3, fov: 30, truck: -.5 }, drive: stance, turn: style.turn / 2, motion: pose(B.strike), wall: huge },
+    // Round to its other side for what it says and what it can do.
+    { at: B.card, until: B.line, from: { orbit: 34, height: 1.2, distance: 3.6, look: 1.08, truck: -.6 }, to: { orbit: 22, height: 1.25, distance: 3.2, look: 1.1, truck: -.55 }, drive: stance, turn: style.turn / 2, motion: pose(B.card), wall: rows },
+    { at: B.line, until: B.end, from: { orbit: 16, height: 1.6, distance: 1.9, look: 1.52, fov: 26 }, to: { orbit: 9, height: 1.58, distance: 1.6, look: 1.52, fov: 26 }, drive: { ...stance, gesture: style.gesture === 'wave' || style.gesture === 'point' ? 'idle' : style.gesture, crouch: 0 }, turn: style.turn / 3, motion: pose(B.line), wall: huge },
   ];
   const captions: IntroCaption[] = [
-    { at: .2, until: Math.min(2.2, tenth(on - 1.3)), slot: 'over', text: 'Blockplay Pro League presents', arrive: 'fade' },
-    // The name lands as it turns to the camera.
-    { at: tenth(on - 1.2), until: tenth(round - .1), slot: 'name', text: name, arrive: 'slam' },
-    { at: tenth(on + .2), until: tenth(round - .1), slot: 'left', text: `${profile.realName}\n${profile.from}`, arrive: 'slide' },
-    { at: tenth(on + .8), until: tenth(round - .1), slot: 'right', text: `${profile.role}\n${profile.team}`, arrive: 'slide' },
-    { at: tenth(round + .2), until: tenth(pose - .1), slot: 'line', text: `“${quote?.replace('{you}', 'you') ?? style.tagline}”`, arrive: 'fade' },
-    { at: tenth(round + .8), until: tenth(pose - .1), slot: 'stats', text: introStats(talent).join('\n'), arrive: 'slide' },
-    { at: tenth(pose + .1), until: end, slot: 'title', text: `${name}\n${talent.title} · ${talent.rating}\n${style.tagline}`, arrive: 'slam' },
+    { at: .15, until: 1.5, slot: 'over', text: 'Blockplay Pro League presents', arrive: 'fade' },
+    { at: B.on, until: B.face, slot: 'fill', text: profile.realName.replace(/[“”"]/g, ''), arrive: 'cut' },
+    { at: B.strike + .1, until: B.card - .1, slot: 'card', text: `${name}\n${profile.realName} · ${profile.from}\n${profile.role} · ${profile.team}`, arrive: 'slide' },
+    { at: B.card + .2, until: B.line - .1, slot: 'line', text: `“${quote?.replace('{you}', 'you') ?? style.tagline}”`, arrive: 'fade' },
+    { at: B.card + .7, until: B.line - .1, slot: 'stats', text: introStats(talent).join('\n'), arrive: 'slide' },
+    { at: B.line + .1, until: B.end, slot: 'title', text: `${name}\n${talent.title} · ${talent.rating}\n${style.tagline}`, arrive: 'slam' },
   ];
-  return { name, seconds: end, shots: edit?.shots?.(shots) ?? shots, captions: edit?.captions?.(captions, beats) ?? captions };
+  return { name, seconds: B.end, shots: edit?.shots?.(shots) ?? shots, captions: edit?.captions?.(captions, B) ?? captions };
 }
 
 /** Changes to the house script for the ones it does not suit. */
@@ -110,17 +128,17 @@ export const BOT_INTRO_EDITS: Readonly<Record<string, { shots?(shots: IntroShot[
   // Nobody sees Naga walk on: the stage is empty, and then it is not.
   Naga: {
     shots: shots => [{ ...shots[0], walkFrom: 0, drive: { crouch: .55, aim: .6 }, from: { orbit: 150, height: 1.3, distance: 3.6, look: 1 }, to: { orbit: 176, height: 1.2, distance: 2.4, look: 1 } }, ...shots.slice(1)],
-    captions: captions => captions.map(caption => caption.slot === 'left' ? { ...caption, text: 'Name not known\nYishun, people think' } : caption.slot === 'line' ? { ...caption, text: '“…”' } : caption),
+    captions: captions => captions.map(caption => caption.slot === 'fill' ? { ...caption, text: 'Name not known' } : caption.slot === 'card' ? { ...caption, text: 'Naga\nName not known · Yishun, people think\n' + caption.text.split('\n')[2] } : caption.slot === 'line' ? { ...caption, text: '“…”' } : caption),
   },
   Sotong: {
-    captions: (captions, beats) => [...captions, { at: tenth(beats.on + 1.3), until: tenth(beats.round - .1), slot: 'over', text: 'Longest life in a ranked match: 4 min 10 s', arrive: 'fade' }],
+    captions: (captions, beats) => [...captions, { at: beats.strike + 1.2, until: beats.card - .1, slot: 'over', text: 'Longest life in a ranked match: 4 min 10 s', arrive: 'fade' }],
   },
-  // Singa's intro is longer than everybody else's. He insisted.
+  // Singa presents himself.
   Singa: {
     captions: captions => [...captions.map(caption => caption.slot === 'over' && caption.at < 1 ? { ...caption, text: 'Lion City Limelight, in association with himself, presents' } : caption)],
   },
   Blur: {
-    captions: (captions, beats) => [...captions, { at: tenth(beats.on + 1.3), until: tenth(beats.round - .1), slot: 'over', text: '214 teammates reported · 0 actions taken', arrive: 'fade' }],
+    captions: (captions, beats) => [...captions, { at: beats.strike + 1.2, until: beats.card - .1, slot: 'over', text: '214 teammates reported · 0 actions taken', arrive: 'fade' }],
   },
 };
 
@@ -131,10 +149,16 @@ export function introFrame(script: BotIntroScript, time: number) {
   const t = Math.max(0, Math.min(script.seconds, time));
   // The last moment belongs to the last shot.
   const shot = script.shots.find(candidate => t < candidate.until) ?? script.shots[script.shots.length - 1];
-  const linear = Math.max(0, Math.min(1, (t - shot.at) / Math.max(.001, shot.until - shot.at))), k = ease(linear);
-  const camera: IntroCamera = { orbit: mix(shot.from.orbit, shot.to.orbit, k), height: mix(shot.from.height, shot.to.height, k), distance: mix(shot.from.distance, shot.to.distance, k), look: mix(shot.from.look, shot.to.look, k), fov: mix(shot.from.fov ?? 34, shot.to.fov ?? 34, k) };
+  const linear = Math.max(0, Math.min(1, (t - shot.at) / Math.max(.001, shot.until - shot.at)));
+  // A cut of a third of a second has no time to ease: it drifts.
+  const k = shot.until - shot.at < .6 ? linear : ease(linear);
+  const camera: IntroCamera = { orbit: mix(shot.from.orbit, shot.to.orbit, k), height: mix(shot.from.height, shot.to.height, k), distance: mix(shot.from.distance, shot.to.distance, k), look: mix(shot.from.look, shot.to.look, k), fov: mix(shot.from.fov ?? 34, shot.to.fov ?? 34, k), truck: mix(shot.from.truck ?? 0, shot.to.truck ?? 0, k) };
   // A walk covers its ground evenly and stops on the mark a little before the cut.
   const walked = Math.min(1, linear / .85), forward = (shot.walkFrom ?? 0) * (1 - walked);
   const drive: CharacterDrive = shot.walkFrom && walked < 1 ? shot.drive ?? {} : { ...shot.drive, velocity: undefined };
-  return { shot: script.shots.indexOf(shot), camera, drive, forward, turn: shot.turn ?? 0, motion: shot.motion ? { clip: shot.motion, time: t - shot.at } : undefined, captions: script.captions.filter(caption => t >= caption.at && t < caption.until) };
+  return {
+    shot: script.shots.indexOf(shot), camera, drive, forward, turn: shot.turn ?? 0, wall: shot.wall,
+    motion: shot.motion ? { clip: shot.motion.clip, time: shot.motion.from + t - shot.at } : undefined,
+    captions: script.captions.filter(caption => t >= caption.at && t < caption.until),
+  };
 }

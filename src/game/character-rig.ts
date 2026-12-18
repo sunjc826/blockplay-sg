@@ -94,9 +94,10 @@ export interface CharacterDrive {
    * Recorded movement (motion-clip) played in place of the formulas, at `time` seconds into the clip. The trunk, head
    * and legs follow the recording, and the arms too unless they are on a weapon. The rig eases into it and back out
    * when it is taken away. The figure stays over its own root: a clip that travels is carried by whoever moves the
-   * root, by `motionClipTravel`.
+   * root, by `motionClipTravel`. `hands` is for a pose made with empty hands: a weapon is let hang on its sling and
+   * the arms follow the clip.
    */
-  motion?: { clip: MotionClip; time: number; loop?: boolean } | null;
+  motion?: { clip: MotionClip; time: number; loop?: boolean; hands?: boolean } | null;
 }
 
 export interface CharacterRig {
@@ -807,7 +808,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const leanSpring = spring(), rollSpring = spring(), weaponLag = spring();
   // Recorded movement: the frame being played, how much of it shows, and where over the ground its hips are.
   const motionFrame = new Float32Array(CLIP.stride), motionQuat = new THREE.Quaternion(), motionPoint = new THREE.Vector3();
-  let motionWeight = 0, motionX = 0, motionZ = 0;
+  let motionWeight = 0, motionX = 0, motionZ = 0, motionHands = 0;
   const motionTurn = (at: number) => motionQuat.set(motionFrame[at], motionFrame[at + 1], motionFrame[at + 2], motionFrame[at + 3]);
 
   function turnTowards(angle: number, amount: number) {
@@ -915,6 +916,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       motionX = motionFrame[CLIP.hips]; motionZ = motionFrame[CLIP.hips + 2];
     }
     motionWeight = down ? 0 : smooth(motionWeight, recorded ? 1 : 0, 7, dt);
+    motionHands = down ? 0 : smooth(motionHands, recorded?.hands ? 1 : 0, 9, dt);
     const motion = motionWeight > .999 ? 1 : motionWeight < .001 ? 0 : motionWeight;
 
     const walking = speedSmoothed * (1 - seated) * (1 - air) * (1 - slide);
@@ -1059,6 +1061,12 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
           weapon.position.lerp(tmpD.set(pose.at[0], pose.at[1], pose.at[2]), carryEase);
           r.set(r.x + (pose.turn[0] - r.x) * carryEase, r.y + (pose.turn[1] - r.y) * carryEase, r.z + (pose.turn[2] - r.z) * carryEase, 'YXZ');
         }
+        // A pose made with empty hands lets it hang on its sling.
+        if (motionHands > .001) {
+          const pose = CARRY.sling, r = weapon.rotation;
+          weapon.position.lerp(tmpD.set(pose.at[0], pose.at[1], pose.at[2]), motionHands);
+          r.set(r.x + (pose.turn[0] - r.x) * motionHands, r.y + (pose.turn[1] - r.y) * motionHands, r.z + (pose.turn[2] - r.z) * motionHands, 'YXZ');
+        }
       }
     }
 
@@ -1128,7 +1136,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       // A slung weapon leaves the left hand free, and the right as well while it gestures.
       const offHand = gesture === 'hip' || gesture === 'behind';
       const free = (carryKind === 'sling' || carryKind === 'shoulder') && carryEase > .5 && (side < 0 || carryKind === 'sling' && gestureBlend > .05 && !offHand);
-      if (armed && grip && fore && !free) {
+      const held = armed && !free && motionHands < .5;
+      if (held && grip && fore) {
         const anchor = side > 0 ? grip : fore;
         goal = upper.parent!.worldToLocal(anchor.getWorldPosition(world));
         // Prone, elbows go down to the ground (chest -z).
@@ -1155,12 +1164,21 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         pole.lerp(waterTarget.set(-1, -.2, -.25).normalize(), shield).normalize();
       }
       solveLimb(upper, lower, goal, pole, D.upperArm, D.forearm);
-      if (armed && weapon && !free) {
+      if (held && weapon) {
         upper.updateMatrixWorld(true);
         lower.getWorldQuaternion(tmpQuat2).invert();
         weapon.getWorldQuaternion(tmpQuat).multiply(footLevel.setFromEuler(footEuler.set(side > 0 ? -1.75 : -1.35, 0, side > 0 ? .1 : -.5)));
         hand.quaternion.copy(tmpQuat2.multiply(tmpQuat));
-      } else hand.rotation.set(gesture === 'wave' && side > 0 ? .2 * gestureBlend : -.05, 0, side * -.08);
+      } else {
+        hand.rotation.set(gesture === 'wave' && side > 0 ? .2 * gestureBlend : -.05, 0, side * -.08);
+        const turn = side < 0 ? CLIP.handTurnL : CLIP.handTurnR;
+        // A clip that says how the hand is turned says it in the chest's frame; most say nothing.
+        if (motion && Math.abs(motionFrame[turn]) + Math.abs(motionFrame[turn + 1]) + Math.abs(motionFrame[turn + 2]) + Math.abs(motionFrame[turn + 3]) > .5) {
+          upper.updateMatrixWorld(true);
+          lower.getWorldQuaternion(tmpQuat2).invert(); chest.getWorldQuaternion(tmpQuat).multiply(motionTurn(turn));
+          hand.quaternion.slerp(tmpQuat2.multiply(tmpQuat), motion);
+        }
+      }
       if (shield > .001) {
         // Open palm across the eyes instead of retaining the rifle-grip wrist angle.
         hand.quaternion.slerp(tmpQuat.setFromEuler(footEuler.set(-.25, 0, -.3)), shield);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RotateCcw, X } from 'lucide-react';
 import { botIntroScript, introClips, introFrame, type IntroCaption } from '../game/bot-intro';
-import { loadMotionClip } from '../game/motion-clip';
+import { loadMotionClip } from '../game/motion-library';
 import { createBotStage, renderBotCards, type BotCardKind } from '../game/bot-stage';
 import { BOT_STYLES } from '../game/bot-looks';
 import { talentOf } from '../game/bot-intro';
@@ -65,7 +65,7 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
     return () => window.removeEventListener('keydown', key, true);
   }, [onClose]);
   if (!script) return null;
-  return <div className="bot-intro" role="dialog" aria-modal="true" aria-label={`${name}: player intro`} data-bot-intro={name} ref={host}>
+  return <div className="bot-intro" role="dialog" aria-modal="true" aria-label={`${name}: player intro`} data-bot-intro={name} ref={host} style={{ '--stage-ink': `color-mix(in srgb, ${BOT_STYLES[name]?.stage ?? '#ffe2a0'} 45%, #fff)` } as React.CSSProperties}>
     {failed && <p className="bot-intro-failed">This device cannot draw the intro.</p>}
     {captions.map(caption => <p key={`${caption.slot}${caption.at}`} className="bot-intro-caption" data-slot={caption.slot} data-arrive={caption.arrive ?? 'fade'}>
       {caption.text.split('\n').map((line, index) => <span key={index}>{line}</span>)}

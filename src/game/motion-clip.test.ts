@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
-import { BOT_MOVES } from './bot-intro';
+import { BOT_MOVES, INTRO_BEATS } from './bot-intro';
+import { KEYED_MOTIONS } from './motion-poses';
 import { arenaCharacterLook } from './character-looks';
 import { CHARACTER_DIMENSIONS, createCharacterRig } from './character-rig';
-import { CLIP, decodeMotionClip, loadMotionClip, MOTION_CLIP_NAMES, motionClip, motionClipTravel, sampleMotionClip, type MotionClip } from './motion-clip';
+import { CLIP, decodeMotionClip, motionClipTravel, sampleMotionClip, type MotionClip } from './motion-clip';
+import { loadMotionClip, MOTION_CLIP_NAMES, motionClip, RECORDED_CLIP_NAMES } from './motion-library';
 
 const listed: { name: string }[] = JSON.parse(readFileSync(new URL('../../scripts/motion/clips.json', import.meta.url), 'utf8'));
 const all = async () => (await Promise.all(MOTION_CLIP_NAMES.map(loadMotionClip))) as MotionClip[];
@@ -15,11 +17,11 @@ function heading(frame: Float32Array) {
 }
 
 it('ships the clips the build list names, and no intro asks for one that is not there', async () => {
-  expect([...MOTION_CLIP_NAMES]).toEqual(listed.map(clip => clip.name).sort());
+  expect([...RECORDED_CLIP_NAMES]).toEqual(listed.map(clip => clip.name).sort());
   const clips = new Map((await all()).map(clip => [clip.name, clip]));
-  for (const moves of Object.values(BOT_MOVES)) for (const move of [moves.walk, moves.act]) if (move) {
-    // The intro is timed by these, so they are held to the file.
-    expect(clips.get(move.clip)?.seconds, move.clip).toBeCloseTo(move.seconds, 1);
+  for (const moves of Object.values(BOT_MOVES)) if (moves.walk) {
+    // The intro opens a set time before the end of the walk, so the length is held to the file.
+    expect(clips.get(moves.walk.clip)?.seconds, moves.walk.clip).toBeCloseTo(moves.walk.seconds, 1);
   }
   expect(motionClip('wave')).toBe(clips.get('wave')); expect(await loadMotionClip('no-such-clip')).toBeUndefined();
 });
@@ -91,5 +93,43 @@ it('has the figure follow a clip over its own root, feet where the clip puts the
   // Somebody on the ground is not moved by a recording.
   rig.setDown(true); for (let i = 0; i < 60; i++) rig.update(1 / 30, { motion: { clip, time: 1 } });
   expect(rig.joints.hips.position.y).toBeLessThan(.7);
+  rig.dispose();
+});
+
+it('bakes a keyed pose into a clip: standing at first, struck within a second, held and still breathing', () => {
+  const frame = new Float32Array(CLIP.stride), later = new Float32Array(CLIP.stride);
+  for (const name of Object.keys(KEYED_MOTIONS)) {
+    const clip = motionClip(name)!;
+    expect(clip.seconds).toBeGreaterThan(INTRO_BEATS.end - INTRO_BEATS.side);
+    sampleMotionClip(clip, 0, frame);
+    expect(frame[CLIP.hips + 1]).toBeCloseTo(CHARACTER_DIMENSIONS.standingHips, 2); expect(frame[CLIP.handR + 1]).toBeLessThan(-.4);
+    // A keyed pose says how the hands are turned; a recording does not.
+    for (const at of [CLIP.handTurnL, CLIP.handTurnR]) expect(Math.hypot(frame[at], frame[at + 1], frame[at + 2], frame[at + 3])).toBeCloseTo(1, 4);
+    sampleMotionClip(clip, 1.3, frame); sampleMotionClip(clip, 6, later);
+    const moved = Math.hypot(frame[CLIP.handR] - later[CLIP.handR], frame[CLIP.handR + 1] - later[CLIP.handR + 1], frame[CLIP.handR + 2] - later[CLIP.handR + 2]);
+    expect(moved, `${name} is held`).toBeLessThan(.02); expect(Math.abs(frame[CLIP.chest] - later[CLIP.chest]), `${name} breathes`).toBeGreaterThan(1e-4);
+    for (const foot of [CLIP.footL, CLIP.footR]) expect(later[foot + 1]).toBeCloseTo(CHARACTER_DIMENSIONS.ankle, 3);
+  }
+  expect(sampleMotionClip(decodeMotionClip(JSON.parse(readFileSync(new URL('./motion/wave.json', import.meta.url), 'utf8'))), 1, frame)[CLIP.handTurnR + 3]).toBe(0);
+});
+
+it('lets a weapon hang for a pose made with empty hands, and turns the hands as the pose says', () => {
+  const clip = motionClip('pose-folded')!, rig = createCharacterRig(arenaCharacterLook({ bot: true, role: 'rifle' }), 'pose');
+  const frame = sampleMotionClip(clip, 3, new Float32Array(CLIP.stride)), wrist = new THREE.Vector3(), turned = new THREE.Quaternion(), chest = new THREE.Quaternion();
+  for (let i = 0; i < 60; i++) rig.update(1 / 30, { aim: 1 });
+  const shouldered = rig.weapon!.position.clone();
+  for (let i = 0; i < 90; i++) rig.update(1 / 30, { aim: 1, motion: { clip, time: 3, hands: true } });
+  rig.root.updateWorldMatrix(true, true);
+  expect(rig.weapon!.position.distanceTo(shouldered)).toBeGreaterThan(.2); expect(rig.weapon!.position.y).toBeLessThan(0);
+  for (const [hand, upper, at, turn] of [[rig.joints.handL, rig.joints.upperArmL, CLIP.handL, CLIP.handTurnL], [rig.joints.handR, rig.joints.upperArmR, CLIP.handR, CLIP.handTurnR]] as const) {
+    // The wrist is where the pose puts it from the shoulder, in the chest's frame.
+    rig.joints.chest.worldToLocal(hand.getWorldPosition(wrist)).sub(upper.position);
+    expect(wrist.distanceTo(new THREE.Vector3(frame[at], frame[at + 1], frame[at + 2]))).toBeLessThan(.02);
+    rig.joints.chest.getWorldQuaternion(chest).invert().multiply(hand.getWorldQuaternion(turned));
+    expect(chest.angleTo(new THREE.Quaternion(frame[turn], frame[turn + 1], frame[turn + 2], frame[turn + 3]))).toBeLessThan(.05);
+  }
+  // Without `hands`, as on a recorded walk, the weapon stays in them.
+  for (let i = 0; i < 90; i++) rig.update(1 / 30, { aim: 1, motion: { clip, time: 3 } });
+  expect(rig.weapon!.position.distanceTo(shouldered)).toBeLessThan(.12);
   rig.dispose();
 });

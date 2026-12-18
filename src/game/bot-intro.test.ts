@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { BOT_MOVES, botIntroScript, introClips, introFrame, introStats, talentOf } from './bot-intro';
+import { BOT_MOVES, botIntroScript, INTRO_BEATS, introClips, introFrame, introStats, talentOf } from './bot-intro';
+import { KEYED_MOTIONS } from './motion-poses';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { NAMED_BOTS } from './bot-records';
 import { arenaCharacterLook } from './character-looks';
@@ -23,38 +24,42 @@ it('scripts an intro for each of them: shots end to end, words inside the runnin
     expect(script.shots[0].at).toBe(0); expect(script.shots.at(-1)!.until).toBe(script.seconds);
     script.shots.forEach((shot, index) => { if (index) expect(shot.at).toBe(script.shots[index - 1].until); expect(shot.until).toBeGreaterThan(shot.at); });
     for (const caption of script.captions) { expect(caption.at).toBeGreaterThanOrEqual(0); expect(caption.until).toBeLessThanOrEqual(script.seconds); expect(caption.text.length).toBeGreaterThan(0); }
-    expect(script.captions.some(caption => caption.slot === 'name' && caption.text === name)).toBe(true);
+    expect(script.captions.find(caption => caption.slot === 'card')!.text.split('\n')[0]).toBe(name);
+    expect(script.seconds).toBe(INTRO_BEATS.end);
     expect(script.captions.find(caption => caption.slot === 'title')!.text).toContain(String(talentOf(name)!.rating));
   }
   expect(botIntroScript('Cpl Lim')).toBeUndefined();
 });
 
-it('reads a moment off a script: the shot, an eased camera, a walk that stops on its mark', () => {
-  const script = botIntroScript('Kancil')!, on = script.shots[0].until;
-  const start = introFrame(script, 0), mid = introFrame(script, 1), cut = introFrame(script, on - .01), pose = introFrame(script, script.shots[2].at + 1), end = introFrame(script, 99);
-  expect(start.shot).toBe(0); expect(start.forward).toBeCloseTo(script.shots[0].walkFrom!); expect(start.camera.distance).toBeCloseTo(script.shots[0].from.distance);
-  expect(mid.forward).toBeLessThan(start.forward); expect(mid.drive.velocity).toBeDefined();
-  // On its mark before the cut, and standing still.
-  expect(cut.forward).toBe(0); expect(cut.drive.velocity).toBeUndefined();
-  expect(pose.shot).toBe(2); expect(pose.drive.gesture).toBe(BOT_STYLES.Kancil.gesture); expect(pose.turn).toBe(BOT_STYLES.Kancil.turn);
+it('reads a moment off a script: the shot, the camera part way along it, the clip and where in it', () => {
+  const script = botIntroScript('Kancil')!, B = INTRO_BEATS, walk = BOT_MOVES.Kancil.walk!;
+  const start = introFrame(script, 0), turn = introFrame(script, 1), strike = introFrame(script, B.side + .2), held = introFrame(script, B.strike + 1), end = introFrame(script, 99);
+  // It opens on the end of the walk: the turn to the camera finishes as the shot does.
+  expect(start.shot).toBe(0); expect(start.motion).toEqual({ clip: walk.clip, time: walk.seconds - B.on }); expect(turn.motion!.time).toBeCloseTo(walk.seconds - B.on + 1);
+  expect(start.camera.distance).toBeCloseTo(script.shots[0].from.distance); expect(start.wall).toBeUndefined();
+  // The pose is struck in the last cut of the build and the next shot is further into the same clip.
+  expect(strike.shot).toBe(3); expect(strike.motion!.clip).toBe('pose-salute'); expect(strike.motion!.time).toBeCloseTo(.2);
+  expect(held.shot).toBe(4); expect(held.motion!.time).toBeCloseTo(B.strike + 1 - B.side); expect(held.wall).toEqual({ text: 'Kancil', style: 'huge' });
+  expect(held.drive.gesture).toBe(BOT_STYLES.Kancil.gesture); expect(held.turn).toBe(BOT_STYLES.Kancil.turn / 2);
+  // Off to one side for the card, and closing in.
+  expect(held.camera.truck).toBeLessThan(0); expect(held.camera.distance).toBeLessThan(script.shots[4].from.distance); expect(held.captions.map(caption => caption.slot)).toEqual(['card']);
+  expect(introFrame(script, B.line - .5).captions.map(caption => caption.slot)).toEqual(expect.arrayContaining(['line', 'stats']));
+  expect(introFrame(script, B.on + .1).captions.map(caption => caption.slot)).toEqual(['fill']);
   expect(end.shot).toBe(script.shots.length - 1); expect(end.camera.distance).toBeCloseTo(script.shots.at(-1)!.to.distance);
-  expect(pose.captions.map(caption => caption.slot)).toEqual(expect.arrayContaining(['line', 'stats']));
 });
 
-it('plays recorded movement where a bot has it, timed from the start of the shot, and the rig\'s own where it has not', () => {
-  const kancil = botIntroScript('Kancil')!, badang = botIntroScript('Badang')!, naga = botIntroScript('Naga')!;
-  expect(introFrame(kancil, 1).motion).toEqual({ clip: 'walk-quick', time: 1 });
-  // Kancil has a walk and no recorded gesture; Badang has both; Naga keeps the old script to the second.
-  expect(introFrame(kancil, kancil.shots[2].at + 1).motion).toBeUndefined();
-  const wave = introFrame(badang, badang.shots[2].at + .5).motion!; expect(wave.clip).toBe('wave'); expect(wave.time).toBeCloseTo(.5);
-  expect(introClips(badang)).toEqual(['walk-macho', 'wave']); expect(introClips(naga)).toEqual([]);
-  expect(naga.shots.map(shot => shot.until)).toEqual([2.3, 5.1, 7.8, 10.5]); expect(naga.captions.find(caption => caption.slot === 'name')!.at).toBe(1.1);
-  // The walk on is as long as its recording, and a gesture has finished before the close-up.
-  for (const [name, moves] of Object.entries(BOT_MOVES)) {
-    const script = botIntroScript(name)!;
-    if (moves.walk) expect(script.shots[0].until).toBeCloseTo(moves.walk.seconds, 1);
-    if (moves.act) expect(script.shots[2].until - script.shots[2].at).toBeGreaterThan(moves.act.seconds);
-  }
+it('gives each its own walk and pose, and leaves Naga unseen and Helang on its scope', () => {
+  const badang = botIntroScript('Badang')!, naga = botIntroScript('Naga')!, helang = botIntroScript('Helang')!;
+  expect(introClips(badang)).toEqual(['walk-macho', 'pose-flex']); expect(introClips(naga)).toEqual(['pose-hush']); expect(introClips(helang)).toEqual(['walk-wary']);
+  // Naga is found crouched with its back to the camera; nobody walks.
+  expect(naga.shots[0].motion).toBeUndefined(); expect(introFrame(naga, .5).forward).toBe(0); expect(introFrame(naga, .5).drive.crouch).toBeGreaterThan(0);
+  expect(naga.captions.find(caption => caption.slot === 'card')!.text).toContain('Name not known');
+  // Helang holds its aim through every shot the others pose in.
+  for (const shot of helang.shots.slice(3)) { expect(shot.motion).toBeUndefined(); expect(shot.drive!.aim).toBe(1); }
+  expect(new Set(Object.values(BOT_MOVES).flatMap(moves => moves.pose ? [moves.pose] : [])).size).toBe(11);
+  for (const moves of Object.values(BOT_MOVES)) if (moves.pose) expect(KEYED_MOTIONS[moves.pose], moves.pose).toBeDefined();
+  // A walk is long enough to open on its last steps.
+  for (const moves of Object.values(BOT_MOVES)) if (moves.walk) expect(moves.walk.seconds).toBeGreaterThan(INTRO_BEATS.on);
 });
 
 it('says a talent the way a broadcast would, for a dud too', () => {

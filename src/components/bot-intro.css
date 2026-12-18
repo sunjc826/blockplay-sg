@@ -8,12 +8,16 @@
 .bot-intro-caption[data-arrive=slide]{animation:bot-intro-slide .45s cubic-bezier(.2,.9,.2,1) both}
 .bot-intro-caption[data-arrive=slam]{animation:bot-intro-slam .38s cubic-bezier(.2,1.4,.3,1) both}
 .bot-intro-caption[data-slot=over]{top:12%;left:0;right:0;text-align:center;font:600 clamp(10px,1.4vw,15px)/1.3 ui-monospace,monospace;letter-spacing:.32em;text-transform:uppercase;color:#d9d2c0}
-.bot-intro-caption[data-slot=name]{left:0;right:0;bottom:13%;text-align:center;font:900 clamp(54px,15vw,210px)/.86 'Manrope',system-ui,sans-serif;letter-spacing:-.04em;text-transform:uppercase;color:#fff;mix-blend-mode:overlay;opacity:.92}
-.bot-intro-caption[data-slot=left],.bot-intro-caption[data-slot=right]{top:36%;max-width:30%;gap:4px;font:500 clamp(11px,1.5vw,17px)/1.3 system-ui}
-.bot-intro-caption[data-slot=left]{left:6%;border-left:3px solid #ffe2a0;padding-left:12px}
-.bot-intro-caption[data-slot=right]{right:6%;text-align:right;border-right:3px solid #ffe2a0;padding-right:12px;--from:28px}
-.bot-intro-caption[data-slot=left] span:first-child,.bot-intro-caption[data-slot=right] span:first-child{font-weight:800;font-size:1.25em;color:#fff}
-.bot-intro-caption[data-slot=line]{left:58%;right:5%;top:30%;text-align:left;font:italic 700 clamp(18px,3.6vw,44px)/1.15 system-ui;color:#fff}
+.bot-intro-caption[data-arrive=cut]{animation:bot-intro-cut .3s linear both}
+/* A cut of the build: a name as big as the frame, over the face. */
+.bot-intro-caption[data-slot=fill]{inset:9% 0;justify-content:center;align-items:center;text-align:center;padding:0 3%;font:900 clamp(44px,13.5vw,230px)/.84 'Manrope',system-ui,sans-serif;letter-spacing:-.045em;text-transform:uppercase;color:var(--stage-ink,#fff);mix-blend-mode:hard-light;text-shadow:none;overflow:hidden}
+.bot-intro-caption[data-slot=fill] span{display:block;max-width:100%}
+/* The card beside the held pose: the name, who it is and where from, what it does and for whom. */
+.bot-intro-caption[data-slot=card]{left:6%;top:50%;translate:0 -50%;max-width:44%;gap:6px;padding:4px 0 6px 16px;border-left:5px solid var(--stage-ink,#ffe2a0)}
+.bot-intro-caption[data-slot=card] span:nth-child(1){font:900 clamp(38px,8.5vw,128px)/.86 'Manrope',system-ui,sans-serif;letter-spacing:-.045em;text-transform:uppercase;color:#fff}
+.bot-intro-caption[data-slot=card] span:nth-child(2){font:700 clamp(12px,1.7vw,21px)/1.25 system-ui;color:#fff}
+.bot-intro-caption[data-slot=card] span:nth-child(3){font:700 clamp(10px,1.3vw,15px)/1.3 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--stage-ink,#ffe2a0)}
+.bot-intro-caption[data-slot=line]{left:6%;right:52%;top:26%;text-align:left;font:italic 700 clamp(18px,3.6vw,44px)/1.15 system-ui;color:#fff}
 .bot-intro-caption[data-slot=stats]{left:6%;bottom:14%;gap:6px;font:700 clamp(11px,1.5vw,17px)/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
 .bot-intro-caption[data-slot=stats] span{padding:5px 10px;background:#000a;border-left:3px solid #ffe2a0;width:max-content;max-width:86vw}
 .bot-intro-caption[data-slot=title]{left:6%;bottom:13%;gap:2px}
@@ -26,8 +30,9 @@
 @keyframes bot-intro-fade{from{opacity:0}}
 @keyframes bot-intro-slide{from{opacity:0;transform:translateX(var(--from,-28px))}}
 @keyframes bot-intro-slam{from{opacity:0;transform:scale(1.5)}}
+@keyframes bot-intro-cut{from{transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.bot-intro-caption{animation:none!important}}
-@media(max-width:600px){.bot-intro-caption[data-slot=left],.bot-intro-caption[data-slot=right]{max-width:42%;top:30%}}
+@media(max-aspect-ratio:1/1){.bot-intro-caption[data-slot=card]{top:auto;bottom:13%;translate:none;max-width:88%}.bot-intro-caption[data-slot=line]{right:6%;top:14%}}
 .bot-face-picture{display:block;object-fit:cover}
 /* Before a match: who in it has a name. */
 /* Over the ready screen's map, above its bar; it takes no clicks, so the map still pans under it. */
