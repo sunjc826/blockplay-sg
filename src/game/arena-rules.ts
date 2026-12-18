@@ -75,10 +75,10 @@ import { bearingError } from './arena-bot-combat';
 import { castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
-import { BOT_MOVES, advanceBotFooting, balkBotFooting, chooseBotFightMove, createBotFooting, type BotFooting } from './bot-moves';
-import { BOT_COVER, advanceBotCoverStance, botCoverPost, createBotCoverField, createBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
+import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
+import { BOT_COVER, advanceBotCoverStance, botCoverPost, botPeek, createBotCoverField, createBotCoverStance, duckBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
-import { BOT_TACTICS, abandonBotPosition, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
+import { BOT_TACTICS, abandonBotPosition, takeBotPosition, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
 import type { BotDifficulty } from './bot-difficulty';
 import { BOT_INTEL, createBotSpotting, spottingStance, type BotSpotting, type SpottingCandidate } from './bot-spotting';
 import { objectiveApproach, objectiveStep, spacedObjectiveStep } from './bot-objectives';
@@ -1523,6 +1523,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const strength = botFlinchStrength(damage, victim.healthMax, blasted) * (victim.talent?.nerve ?? 1);
       if (strength > 0) { victim.flinch = addBotFlinch(victim.flinch, strength, elapsed); victim.reaction = Math.max(victim.reaction, BOT_FLINCH.delay * strength); }
       frightenBot(tacticsOf(victim), damage, victim.healthMax);
+      // Hit while out from cover: the better stars are back behind it at once.
+      if (victim.cover && victim.talent) duckBotCoverStance(victim.cover.stance, tacticRandom, botPeek(victim.talent.level));
     }
     return { hitId: victim.actor.id, killed, damage: damage - blocked };
   }
@@ -1645,6 +1647,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function underFire(victim: InternalActor, attacker: InternalActor, source: ArenaPoint) {
     // Every round that passes close or lands adds pressure, reported or not.
     if (victim.actor.bot && victim.actor.alive && !victim.reserve && hostile(victim.actor, attacker.actor)) suppressBot(tacticsOf(victim), victim.talent?.nerve);
+    if (victim.footing && victim.talent && victim.actor.alive) flinchBotFooting(victim.footing, tacticRandom, botJiggle(victim.talent.level));
     if (!reportThreat(victim, attacker, source, true)) return;
     const mates = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= BOT_THREAT.squadRadius)
       .sort((a, b) => distance(a.actor, victim.actor) - distance(b.actor, victim.actor)).slice(0, BOT_THREAT.squadmates);
@@ -4228,6 +4231,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         flankers: [...members.values()].filter(m => m !== entry && m.actor.alive && m.actor.faction === actor.faction && m.tactics?.tactic === 'flank').length }, tacticRandom);
       // Somewhere near that breaks the line to whoever it is falling back from, when there is one.
       const from = enemy?.actor ?? searching;
+      // The best fight from a corner when one is at hand, out for a burst and back, without being pressed to it (botPeek).
+      if (entry.talent && botPeek(entry.talent.level).corners && engaged && tactics.tactic === 'fight' && !committed && !entry.anchor && !tactics.shelter && horizontal > BOT_COVER.tooNear) {
+        const spot = findCover(entry, enemy.actor, BOT_COVER.corner);
+        if (spot && takeBotPosition(tactics)) { releaseCover(entry); spot.owner = actor.id; entry.cover = { spot, stance: createBotCoverStance(tacticRandom), hidden: 0 }; tactics.shelter = { x: spot.x, y: spot.y + 1.75, z: spot.z }; }
+      }
       if (tactics.tactic === 'fallback' && !tactics.shelter && !entry.anchor && !committed && from) {
         // Proper cover first (bot-cover); failing that, anywhere round a corner; failing that, a bot that only wanted
         // a better place fights where it is and one that had to move backs away.
@@ -4277,7 +4285,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // At its cover: out to fire for a while, back behind it for a while, and down for as long as it has to be.
     const cover = entry.cover, atCover = !!cover && Math.hypot(cover.spot.x - actor.x, cover.spot.z - actor.z) < BOT_COVER.step + .6;
     if (cover) {
-      if (atCover) advanceBotCoverStance(cover.stance, dt, reloading || wounded === 'retreat' || actor.health < entry.healthMax * BOT_COVER.stayDown.health * (1 - (1 - BOT_TILT.stayDown) * (entry.character?.bravado ?? 0)) || tactics.suppression > BOT_COVER.stayDown.suppression, tacticRandom);
+      if (atCover) advanceBotCoverStance(cover.stance, dt, reloading || wounded === 'retreat' || actor.health < entry.healthMax * BOT_COVER.stayDown.health * (1 - (1 - BOT_TILT.stayDown) * (entry.character?.bravado ?? 0)) || tactics.suppression > BOT_COVER.stayDown.suppression, tacticRandom, botPeek(entry.talent?.level));
       else cover.stance.peeking = false;
       cover.hidden = atCover && !cover.stance.peeking ? cover.hidden + dt : 0;
     }
@@ -4290,12 +4298,16 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Feet in a firefight: a sidestep into room it has, a stop to shoot, a back-and-forth, or down on one knee. The role
     // still sets how far it sidesteps. Not at cover, where the stance there has its feet.
     let kneel = false, lying = false;
-    if (engaged && !committed && !entry.cover && !tactics.shelter && !entry.anchor && (tactics.tactic === 'fight' || tactics.tactic === 'push')) {
+    // A star goes back and forth quicker the better it is, and from an ace up keeps it going on an objective (botJiggle).
+    const jiggle = botJiggle(entry.talent?.level), agility = Math.abs(strafe);
+    if (engaged && (committed ? jiggle.committed : !entry.cover && !tactics.shelter && (tactics.tactic === 'fight' || tactics.tactic === 'push')) && !entry.anchor) {
       const footing = entry.footing ??= createBotFooting(), rx = -direction.z, rz = direction.x;
-      if (advanceBotFooting(footing, dt, tacticRandom)) chooseBotFightMove(footing, { distance: horizontal, right: botRoom(entry, rx, rz), left: botRoom(entry, -rx, -rz),
-        marksman: tactics.style === 'marksman', agility: Math.abs(strafe) }, tacticRandom);
-      if (footing.move === 'crouch' || footing.move === 'prone') { kneel = true; lying = footing.move === 'prone'; approach = 0; strafe = 0; }
-      else strafe = footing.move === 'stop' ? 0 : Math.abs(strafe) * footing.side;
+      if (advanceBotFooting(footing, dt, tacticRandom, jiggle)) chooseBotFightMove(footing, { distance: horizontal, right: botRoom(entry, rx, rz), left: botRoom(entry, -rx, -rz),
+        marksman: tactics.style === 'marksman', agility, jiggle, committed }, tacticRandom);
+      if (committed) { /* Its way is the objective's; the back-and-forth is laid over it below. */ }
+      else if (footing.move === 'crouch' || footing.move === 'prone') { kneel = true; lying = footing.move === 'prone'; approach = 0; strafe = 0; }
+      else if (footing.move === 'jiggle') { strafe = agility * botJiggleSide(footing); kneel = footing.pause === 2; }
+      else strafe = footing.move === 'stop' ? 0 : agility * footing.side;
     } else entry.footing = undefined;
     // No backing into a wall or off an edge.
     if (engaged && !committed && approach < 0 && botRoom(entry, -direction.x, -direction.z) < BOT_MOVES.room) approach = 0;
@@ -4419,6 +4431,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         role.speed*dt, Math.min(Math.hypot(destination.x-actor.x,destination.z-actor.z),
           entry.navigation?.path[0] ? Math.hypot(entry.navigation.path[0].x-actor.x,entry.navigation.path[0].z-actor.z) : Infinity));
       dxStep=step.dx; dzStep=step.dz;
+    }
+    // A star on an objective weaves across the line of fire as it goes, at the cost of some of its way forward.
+    if (committed && engaged && entry.footing?.move === 'jiggle' && !ordered && !escaping && !evading && !sprinting && !entry.navigation?.pending) {
+      const side = agility * botJiggleSide(entry.footing) * role.speed * pace * dt, limit = role.speed * pace * dt;
+      dxStep += -direction.z * side; dzStep += direction.x * side;
+      const length = Math.hypot(dxStep, dzStep);
+      if (length > limit && length > 1e-9) { dxStep *= limit / length; dzStep *= limit / length; }
+      if (entry.footing.pause === 2) kneel = true;
     }
     // Bots run from a marked barrage, still firing if they can see someone. An event's crew holds its post.
     const exit = entry.anchor ? null : dangerExit(actor);

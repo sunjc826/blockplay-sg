@@ -256,6 +256,12 @@ export function botComfortRange(role: { id: string; think(context: { distance: n
   return near;
 }
 
+/** A bot that has seen somewhere better to fight from, and is rested enough to move, goes there of its own accord. */
+export function takeBotPosition(state: BotTacticState): boolean {
+  if (state.tactic === 'fallback' || state.rested < BOT_TACTICS.rest) return false;
+  state.tactic = 'fallback'; state.since = 0; state.shelter = undefined; state.positioning = true; state.goal = undefined; state.search = undefined;
+  return true;
+}
 /** A bot that only wanted a better place and found none stands and fights. */
 export function abandonBotPosition(state: BotTacticState) {
   if (state.tactic === 'fallback' && state.positioning && !state.shelter) { state.tactic = 'fight'; state.since = 0; state.positioning = false; }

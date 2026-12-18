@@ -785,7 +785,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const headPoint = new THREE.Object3D(); headPoint.name = 'avatar-aim-head'; headPoint.position.set(0, .1, 0); head.add(headPoint);
 
   // Animation state.
-  let time = hashString(name) % 1000 / 37, phase = 0, moveWeight = 0, speedSmoothed = 0, runWeight = 0;
+  let time = hashString(name) % 1000 / 37, phase = 0, moveWeight = 0, speedSmoothed = 0, stepSpeed = 0, shapeSpeed = 0, runWeight = 0;
   let crouch = 0, prone = 0, seated = 0, slide = 0, air = 0, aim = 1, driving = 0, kick = 0, flinch = 0, flinchSide = 1;
   // The flinch in flight: seconds since the hit, its size, and the body-local way it throws the trunk (+z is backwards).
   let flinchAge: number = RIG_FLINCH.seconds, flinchSize = 0, flinchX = 0, flinchZ = 1;
@@ -811,6 +811,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   let motionWeight = 0, motionX = 0, motionZ = 0, motionHands = 0;
   const motionTurn = (at: number) => motionQuat.set(motionFrame[at], motionFrame[at + 1], motionFrame[at + 2], motionFrame[at + 3]);
 
+  /** Radians between the way the stride runs and the way the body is now going beyond which it has reversed. */
+  const REVERSAL = 2.2;
   function turnTowards(angle: number, amount: number) {
     const now = Math.atan2(moveDirection.y, moveDirection.x), next = now + Math.atan2(Math.sin(angle - now), Math.cos(angle - now)) * amount;
     moveDirection.set(Math.cos(next), Math.sin(next));
@@ -871,9 +873,23 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const linear = Math.hypot(velocity.x, velocity.z);
     const speed = down ? 0 : Math.max(linear, turnSpeed);
     speedSmoothed = smooth(speedSmoothed, speed, 8, dt);
+    // The cycle itself keeps closer time with the body than the shape of the stride does: through a change of side
+    // the body all but stops, and feet still stepping at the eased speed slid under it.
+    stepSpeed = smooth(stepSpeed, speed, 40, dt);
     // Turned through the angle, not blended as vectors: a lerp between opposite
     // directions never flips, and backing away kept the forward stride.
-    if (linear > .05) turnTowards(Math.atan2(velocity.z, velocity.x), 1 - Math.exp(-10 * dt));
+    if (linear > .05) {
+      // Going back the way it came (a sidestep reversed) is the same step run the other way, not a turn: turning
+      // the stride round through the angle swung both legs through a step ahead on every change of side, and a bot
+      // going left and right looked to be on noodles. The cycle is mirrored about mid-stance, which leaves each foot
+      // exactly where it is: the planted one stays planted, with the whole of its stance now ahead of it.
+      const wanted = Math.atan2(velocity.z, velocity.x), now = Math.atan2(moveDirection.y, moveDirection.x);
+      if (drive.gaitPhase === undefined && Math.abs(Math.atan2(Math.sin(wanted - now), Math.cos(wanted - now))) > REVERSAL) {
+        moveDirection.multiplyScalar(-1);
+        phase = (Math.PI * 2 - phase + (gait.lag - .5) * Math.PI * 2) % (Math.PI * 4); if (phase < 0) phase += Math.PI * 4;
+      }
+      turnTowards(wanted, 1 - Math.exp(-10 * dt));
+    }
     else if (turnSpeed > .05) turnTowards(0, 1 - Math.exp(-6 * dt));
     crouch = smooth(crouch, down ? Math.min(1, downTime * 4) : clamp01(drive.crouch ?? 0), 10, dt);
     prone = smooth(prone, drive.prone && !down ? 1 : 0, 6, dt);
@@ -929,9 +945,12 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     // leads, the other closes behind it, and they never cross.
     // Eased, so the step pattern changes over a few steps instead of skating as the direction swings round.
     sideways = smooth(sideways, crawling ? 0 : THREE.MathUtils.smoothstep(Math.abs(moveDirection.x), .35, .9), 6, dt);
-    gaitShape(walking, crouch, gait, sideways);
+    // The shape of the stride follows a rise in speed at once and a fall slowly: the dip in the middle of a change of
+    // side is not a slower walk, and reshaping the step for it threw the feet about.
+    shapeSpeed = walking >= shapeSpeed ? walking : smooth(shapeSpeed, walking, 2.5, dt);
+    gaitShape(shapeSpeed, crouch, gait, sideways);
     const stride = crawling ? .55 : gait.stride;
-    phase = drive.gaitPhase ?? (phase + walking * dt / stride * Math.PI * 2) % (Math.PI * 4);
+    phase = drive.gaitPhase ?? (phase + stepSpeed * (1 - seated) * (1 - air) * (1 - slide) * dt / stride * Math.PI * 2) % (Math.PI * 4);
     const stepReach = (crawling ? Math.min(stride / 5, .52) : gait.reach) * moveWeight;
     const lift = (.09 + gait.blend * .2 - crouch * .03) * moveWeight * (1 - sideways * .35);
     const trailLag = (gait.lag - .5) * Math.PI * 2, leadRight = moveDirection.x >= 0;

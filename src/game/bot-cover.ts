@@ -27,6 +27,10 @@ export const BOT_COVER = {
   crowd: 2.5,
   /** Seconds out firing and seconds back behind it, each drawn between two bounds. */
   peek: [1.1, 2.6], hide: [.6, 1.5],
+  /** A look: metres a shoulder goes out past a wall, seconds it is out, and seconds back before the peek that follows. */
+  look: { step: .5, out: [.25, .4], back: [.25, .5] },
+  /** Metres within which the best take a corner to fight from while they are standing in the open. */
+  corner: 4.5,
   /** Below this share of health, or above this much suppression, a bot stays down. */
   stayDown: { health: .45, suppression: .75 },
   /** How many of the best-scoring spots the arena is asked to check with rays. */
@@ -143,6 +147,38 @@ export function rankBotCover(spots: readonly BotCoverSpot[], seeker: Readonly<Bo
   return scored.sort((a, b) => a[0] - b[0]).slice(0, BOT_COVER.shortlist).map(entry => entry[1]);
 }
 
+/**
+ * How a bot shows itself from cover, by what it is. An ordinary bot steps right out and stays out a second or two.
+ * A star is out for less the better it is; from an ace up it first puts a shoulder out and back, quicker than a
+ * shot can be got off at it, to look and to draw one; from a master up it is back in the moment it is hit; the top
+ * two fight from any corner they are standing next to, out for one short burst; and the best never comes out of
+ * the same side twice running. A dud stands out in the open longest of all.
+ */
+export interface BotPeek {
+  /** Seconds out firing, and seconds back behind it. */
+  out: readonly [number, number]; back: readonly [number, number];
+  /** Chance that a peek is led by a look. */
+  look: number;
+  /** Back behind it the moment it is hit. */
+  ducks: boolean;
+  /** Takes a corner near at hand to fight from, without having been pressed to. */
+  corners: boolean;
+  /** Each time out is from the other side. */
+  alternates: boolean;
+}
+const PLAIN_PEEK: BotPeek = { out: BOT_COVER.peek, back: BOT_COVER.hide, look: 0, ducks: false, corners: false, alternates: false };
+/** By talent level (bot-talent): a dud, then the five stars. */
+export const BOT_PEEKS: readonly BotPeek[] = [
+  { ...PLAIN_PEEK, out: [1.8, 3.4] },
+  { ...PLAIN_PEEK, out: [.8, 1.6] },
+  { ...PLAIN_PEEK, out: [.7, 1.4], look: .5 },
+  { ...PLAIN_PEEK, out: [.5, 1.1], back: [.5, 1.1], look: .6, ducks: true },
+  { ...PLAIN_PEEK, out: [.3, .6], back: [.4, .9], look: .5, ducks: true, corners: true },
+  { ...PLAIN_PEEK, out: [.3, .6], back: [.3, .9], look: .5, ducks: true, corners: true, alternates: true },
+];
+/** How the bot of this talent level shows itself from cover; with no level, as everybody does. */
+export const botPeek = (level?: number): BotPeek => level === undefined ? PLAIN_PEEK : BOT_PEEKS[Math.max(0, Math.min(BOT_PEEKS.length - 1, Math.round(level)))] ?? PLAIN_PEEK;
+
 export interface BotCoverStance {
   /** Out firing, or back behind it. */
   peeking: boolean;
@@ -150,19 +186,25 @@ export interface BotCoverStance {
   changeIn: number;
   /** Which way along a wall it steps out, -1 or 1. */
   side: number;
+  /** Out for a look only, a shoulder's width; and whether the peek now due has had its look. */
+  looking?: boolean; looked?: boolean;
 }
 export const createBotCoverStance = (random: () => number): BotCoverStance =>
   ({ peeking: false, changeIn: .4 + random() * .6, side: random() < .5 ? -1 : 1 });
 /** One tick behind cover: out for a while, back for a while; a bot that must stay down stays down. */
-export function advanceBotCoverStance(stance: BotCoverStance, dt: number, stayDown: boolean, random: () => number) {
+export function advanceBotCoverStance(stance: BotCoverStance, dt: number, stayDown: boolean, random: () => number, peek: BotPeek = PLAIN_PEEK) {
   stance.changeIn -= Math.max(0, dt);
   if (stance.changeIn <= 0) {
+    const wasLooking = !!stance.looking;
     stance.peeking = !stance.peeking && !stayDown;
-    const [low, high] = stance.peeking ? BOT_COVER.peek : BOT_COVER.hide;
+    // A look first, some of the time: out a shoulder's width and straight back, and the peek proper follows it.
+    stance.looking = stance.peeking && !stance.looked && peek.look > 0 && random() < peek.look;
+    stance.looked = stance.looking || !stance.peeking && wasLooking;
+    const [low, high] = stance.looking ? BOT_COVER.look.out : stance.peeking ? peek.out : wasLooking ? BOT_COVER.look.back : peek.back;
     stance.changeIn = low + random() * (high - low);
-    if (stance.peeking) stance.side = random() < .5 ? -1 : 1;
+    if (stance.peeking) stance.side = peek.alternates ? -stance.side || 1 : random() < .5 ? -1 : 1;
   }
-  if (stayDown) stance.peeking = false;
+  if (stayDown) { stance.peeking = false; stance.looking = false; }
 }
 /**
  * Where a bot stands at its cover and how tall: crouched behind low cover and
@@ -170,6 +212,13 @@ export function advanceBotCoverStance(stance: BotCoverStance, dt: number, stayDo
  */
 export function botCoverPost(spot: Readonly<BotCoverSpot>, stance: Readonly<BotCoverStance>): { x: number; z: number; crouched: boolean } {
   if (spot.low) return { x: spot.x, z: spot.z, crouched: !stance.peeking };
-  const out = stance.peeking ? BOT_COVER.step * stance.side : 0;
+  const out = stance.peeking ? (stance.looking ? BOT_COVER.look.step : BOT_COVER.step) * stance.side : 0;
   return { x: spot.x - spot.nz * out, z: spot.z + spot.nx * out, crouched: false };
+}
+/** Hit while out: one who ducks is back behind its cover at once, for as long as it would have stayed back anyway. */
+export function duckBotCoverStance(stance: BotCoverStance, random: () => number, peek: BotPeek = PLAIN_PEEK): boolean {
+  if (!stance.peeking || !peek.ducks) return false;
+  const [low, high] = peek.back;
+  stance.peeking = false; stance.looking = false; stance.looked = false; stance.changeIn = low + random() * (high - low);
+  return true;
 }

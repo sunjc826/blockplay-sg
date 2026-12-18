@@ -429,6 +429,46 @@ a contact exactly as every bot does.
 Not done: nothing announces that a match has a star; the name, the rating and the mark on the scoreboard are how the
 player finds out. The open world has none.
 
+### Footwork and peeks by talent
+
+Added 2026-12-18. Before it a star moved its feet exactly as everybody else did. Two tables, each indexed by talent
+level, with an ordinary bot's row unchanged: `BOT_JIGGLES` in `bot-moves.ts` and `BOT_PEEKS` in `bot-cover.ts`.
+
+| | Changes side every | Inside | On an objective | Out from cover for | Also |
+|---|---|---|---|---|---|
+| Dud | never goes back and forth | | | 1.8 to 3.4 s | |
+| Ordinary | .7 to 1.2 s | 12 m | no | 1.1 to 2.6 s | |
+| Star | .5 to .8 s, a short spell | 13 m | no | .8 to 1.6 s | |
+| Ace | .35 to .55 s, a short spell | 14 m | yes | .7 to 1.4 s | a look before a peek |
+| Master | .22 to .4 s | 16 m | yes | .5 to 1.1 s | back in when hit |
+| Grandmaster | .18 to .32 s | 18 m | yes | .3 to .6 s | a beat stood still now and then; takes a corner within 4.5 m |
+| World champion | .15 to .28 s | 20 m | yes | .3 to .6 s | changes side on a near round; never out of the same side twice running |
+
+- **Nothing a player cannot do.** The quickest change is a player's tap left and right, and the body is carried by
+  the player's own `advanceGroundMotion`, so a change every .2 s is a shuffle of about .4 m a leg, not a teleport.
+  A bot's own movement already spoils its aim by `talent.moving`, which is why the dance costs an ordinary bot its
+  shooting and a world champion almost nothing.
+- **On an objective.** Hardpoint bots and bots on a mission or an order had no footwork at all. From an ace up the
+  back-and-forth is laid over the step toward the objective (never the kneel or the stop), within the stride.
+- **A look.** Half a metre out from a wall for .25 to .4 s and back, less time than an ordinary bot takes to fire,
+  then the peek proper. Behind low cover it is a bob up.
+- **Corners.** A grandmaster or better that is standing and fighting, rested, with cover inside 4.5 m, goes to it
+  (`takeBotPosition`) and fights from there in short peeks. Not on an objective.
+- **Measured.** One star against a still player on open ground, 30 s, three casts each: an ordinary bot changed side
+  1.3 times a second over 1.2 m a leg; a star 1.1 to 1.2; an ace 1.2 to 1.6; a master 1.9 to 2.8; a grandmaster 1.7
+  to 2.5; a world champion 3 to 3.6 over .3 to .4 m; a dud never. In whole bot matches on real arenas a
+  back-and-forth is rare for everyone, about 1% of a star's live time: most fights are further off than it applies.
+- **Not measured.** What it does to a star's score. Peeks at real corners were counted (a world champion's average
+  .26 s out against an ordinary bot's .9) but not watched.
+
+**The legs on a change of side.** The owner's first complaint about sidestepping (above) was really about how it
+looked: legs like noodles. The figure turned its stride round through the angle when the body reversed, so both legs
+swung through a step ahead on every change of side, and the shape of the stride was rebuilt for the dip in speed in
+the middle of it. `character-rig.ts` now mirrors the cycle about mid-stance on a reversal (each foot stays where it
+is, the planted one with its whole stance ahead of it), steps the feet at the body's real speed, and lets the stride's
+shape follow a fall in speed slowly. A planted foot slid at 0.8 to 2.1 m/s under a body doing 2.6; now .06 to .26,
+and nothing is thrown ahead of the body.
+
 ## Characters and chat
 
 The owner's idea, after Quake 3's bots: each named bot has a personality, shown in a match chat and felt in how it

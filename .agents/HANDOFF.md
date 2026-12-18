@@ -21218,3 +21218,25 @@ interview lights stay where they are in the room across both angles. Intros are 
 Seen as held frames in headless Chrome on SwiftShader: Mahaguru through the section, Garuda, Badang and Naga in both
 shots. Not seen at speed. The boom and the bulb are mostly out of frame at this framing. Not done: other sets (the
 owner asked for "scenes and backdrops", and only the interview has one), sound.
+
+## 2026-12-18: stars go back and forth and peek by their level; the legs no longer noodle on a change of side
+
+Asked for: jiggle strafe and jiggle peek for bots, scaled by talent, fast only for the top stars with a limited
+version for the lower two. Mid-task the owner said the earlier "bots sidestep too fast" complaint was really the
+strafing animation, legs like noodles.
+
+- `bot-moves.ts`: `BOT_JIGGLES` / `botJiggle(level)`. Ordinary bots unchanged (same random draws, so seeded matches
+  without a lobby are bit-for-bit what they were). Dud never; star and ace a little quicker for a shorter spell;
+  master, grandmaster, world champion down to a player's tap (.15 s). Ace and up keep it on an objective, laid over
+  the objective step in `arena-rules.ts`. Grandmaster up stand a beat now and then; world champion changes side on a
+  near round (`flinchBotFooting`, called from `underFire`).
+- `bot-cover.ts`: `BOT_PEEKS` / `botPeek(level)`. Shorter time out by level, a look before a peek from ace, back in
+  when hit from master (`duckBotCoverStance`), a corner within 4.5 m taken unasked by the top two
+  (`takeBotPosition` in `bot-tactics.ts`), alternate sides for the world champion.
+- `character-rig.ts`: a reversal mirrors the gait cycle instead of turning the stride through the angle; feet step
+  at the body's real speed; stride shape follows a fall in speed slowly. Planted-foot slide through a jiggle went
+  from 0.8 to 2.1 m/s to .06 to .26.
+- Full table and measurements: docs/BOT-AI-PLAN.md, "Footwork and peeks by talent".
+
+Not done: nothing played by hand; no balance pass on what this does to a star's score; peeks counted in replays, not
+watched. Tanks, heavies and snipers still never go back and forth (their roles barely sidestep).

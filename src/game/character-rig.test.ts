@@ -7,6 +7,7 @@ import { getArenaRole, registerArenaRole } from './arena-roles';
 import { arenaCharacterLook, arenaFaction, arenaRoleColor, npcCharacterLook, npcIdleGesture } from './character-looks';
 import { CHARACTER_DIMENSIONS, CHARACTER_EYE, RIG_FLINCH, createCharacterRig, rigFlinchEnvelope, solveLimb, type CharacterDrive, type CharacterRig } from './character-rig';
 import { expeditionNpcs } from './expedition-npcs';
+import { advanceGroundMotion, createMovementMotion } from './fps-movement';
 import type { LanSession } from './lan-peer';
 import { WORLD_ZONES } from './world-zones';
 import { zoneSectors } from './zone-sectors';
@@ -162,6 +163,34 @@ describe('articulated characters', () => {
     };
     // Deeper breathing and the settle after a stop move the body, not the sight line.
     expect(sway(true)).toBeLessThan(sway(false) + THREE.MathUtils.degToRad(.4));
+  });
+  it('changes side on a sidestep without swinging the legs through a step ahead or sliding the planted foot', () => {
+    // A body with a player's weight going left and right, changing every `period` seconds.
+    for (const period of [.2, .3, .5, .9]) {
+      const rig = soldier(), motion = createMovementMotion(), dt = 1 / 60;
+      let side = 1, next = period, slip = 0, planted = 0, throwAhead = 0;
+      const last = { L: worldOf(rig.joints.footL), R: worldOf(rig.joints.footR) };
+      for (let i = 0, t = 0; i < 60 * 8; i++) {
+        t += dt; if (t >= next) { side = -side; next += period; }
+        const step = advanceGroundMotion(motion, side * 2.6, 0, true, .85, 'stand', false, dt);
+        rig.root.position.x += step.x; rig.root.position.z += step.z;
+        rig.update(dt, { velocity: { x: motion.x, z: motion.z }, aim: .15 }); rig.root.updateMatrixWorld(true);
+        for (const foot of ['L', 'R'] as const) {
+          const now = worldOf(rig.joints[`foot${foot}`]);
+          if (i > 60) {
+            if (sole(rig, foot) < .01) { slip += Math.hypot(now.x - last[foot].x, now.z - last[foot].z) * 60; planted++; }
+            throwAhead = Math.max(throwAhead, Math.abs(now.z - rig.root.position.z));
+          }
+          last[foot] = now;
+        }
+      }
+      rig.dispose();
+      expect(planted, `${period}`).toBeGreaterThan(100);
+      // Turning the stride round through the angle threw each foot .2 m ahead of the body on every change of side,
+      // and the planted one slid at 0.8 to 2.1 m/s under a body doing 2.6.
+      expect(throwAhead, `${period}`).toBeLessThan(.03);
+      expect(slip / planted, `${period}`).toBeLessThan(.4);
+    }
   });
   it('sidesteps without crossing the feet, either way, slow or quick, and on diagonals', () => {
     for (const [x, z] of [[2.6, 0], [-2.6, 0], [1.2, 0], [-1.2, 0], [1.56, -1.56], [-1.56, 1.56]]) {

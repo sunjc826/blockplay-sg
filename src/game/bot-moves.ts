@@ -28,6 +28,39 @@ export const BOT_MOVES = {
   balk: .3,
 } as const;
 
+/**
+ * How a bot goes back and forth, by what it is. An ordinary bot changes side about once a second. A star changes
+ * quicker the better it is: the lower two a little quicker and for a shorter spell, the upper three as fast as a
+ * good player taps left and right, which the weight of a body (the player's own, fps-movement) then makes into a
+ * short shuffle. A dud never does it.
+ */
+export interface BotJiggle {
+  /** A footwork roll under this, and over the share that is a stop, is a back-and-forth where one is possible. */
+  upTo: number;
+  /** Seconds between changes of side, and seconds the whole spell lasts. */
+  turn: readonly [number, number]; lasts: readonly [number, number];
+  /** Metres to the enemy inside which it does it. */
+  within: number;
+  /** Keeps it up on an objective, a mission or an order, where everybody else's feet are spoken for. */
+  committed: boolean;
+  /** Chance that a change of side is a beat stood still instead, half of them down on one knee. */
+  breaks: number;
+  /** Changes side when a round passes close. */
+  flinch: boolean;
+}
+const PLAIN_JIGGLE: BotJiggle = { upTo: BOT_MOVES.jiggles, turn: BOT_MOVES.turn, lasts: BOT_MOVES.jiggle, within: BOT_MOVES.close, committed: false, breaks: 0, flinch: false };
+/** By talent level (bot-talent): a dud, then the five stars. */
+export const BOT_JIGGLES: readonly BotJiggle[] = [
+  { ...PLAIN_JIGGLE, upTo: 0, within: 0 },
+  { ...PLAIN_JIGGLE, upTo: .66, turn: [.5, .8], lasts: [.9, 1.5], within: 13 },
+  { ...PLAIN_JIGGLE, upTo: .7, turn: [.35, .55], lasts: [1, 1.6], within: 14, committed: true },
+  { ...PLAIN_JIGGLE, upTo: .78, turn: [.22, .4], within: 16, committed: true },
+  { ...PLAIN_JIGGLE, upTo: .84, turn: [.18, .32], within: 18, committed: true, breaks: .18 },
+  { ...PLAIN_JIGGLE, upTo: .9, turn: [.15, .28], within: 20, committed: true, breaks: .18, flinch: true },
+];
+/** How the bot of this talent level goes back and forth; with no level, as everybody does. */
+export const botJiggle = (level?: number): BotJiggle => level === undefined ? PLAIN_JIGGLE : BOT_JIGGLES[Math.max(0, Math.min(BOT_JIGGLES.length - 1, Math.round(level)))] ?? PLAIN_JIGGLE;
+
 export interface BotFooting {
   move: BotFightMove;
   /** Seconds until the next choice. */
@@ -36,6 +69,8 @@ export interface BotFooting {
   side: number;
   /** Seconds until a back-and-forth turns, and seconds it has been getting nowhere. */
   turnIn: number; balked: number;
+  /** In a back-and-forth: a beat stood still (1) or on one knee (2) in place of a change of side, and seconds since the last change. */
+  pause?: 0 | 1 | 2; since?: number;
 }
 export interface BotFootingContext {
   /** Metres to the enemy in view. */
@@ -46,6 +81,10 @@ export interface BotFootingContext {
   marksman?: boolean;
   /** How far the role sidesteps at all, 0 to 1: a role that barely does never goes back and forth. */
   agility: number;
+  /** How it goes back and forth (botJiggle); as everybody does when not given. */
+  jiggle?: BotJiggle;
+  /** Its feet are spoken for (an objective, a mission, an order): a back-and-forth or nothing. */
+  committed?: boolean;
 }
 
 const between = ([low, high]: readonly [number, number], random: () => number) => low + random() * (high - low);
@@ -56,25 +95,42 @@ export function chooseBotFightMove(footing: BotFooting, context: Readonly<BotFoo
   const roll = random(), prefer = random() < .5 ? -1 : 1;
   const room = (side: number) => (side < 0 ? context.left : context.right) >= BOT_MOVES.room;
   const side = room(prefer) ? prefer : room(-prefer) ? -prefer : 0, both = room(1) && room(-1);
-  footing.balked = 0;
+  footing.balked = 0; footing.pause = 0; footing.since = 0;
+  const style = context.jiggle ?? PLAIN_JIGGLE;
   const set = (move: BotFightMove, span: readonly [number, number], way: number) => { footing.move = move; footing.changeIn = between(span, random); footing.side = way; return move; };
+  const jiggles = () => { footing.turnIn = between(style.turn, random); return set('jiggle', style.lasts, prefer); };
+  // On an objective the only footwork is a back-and-forth on the way; a stop here is no move at all.
+  if (context.committed) return !context.marksman && roll >= BOT_MOVES.stops && roll < style.upTo && context.distance < style.within && both && context.agility >= .3 ? jiggles() : set('stop', BOT_MOVES.stop, 0);
   if (context.marksman || context.distance > BOT_MOVES.far && roll < BOT_MOVES.kneels) {
     const down = context.marksman ? context.distance > BOT_MOVES.proneBeyond.marksman : context.distance > BOT_MOVES.proneBeyond.other && roll < BOT_MOVES.kneels / 2;
     // Already down stays down while the range holds: no bobbing up to kneel and back.
     return down || footing.move === 'prone' && context.distance > BOT_MOVES.far ? set('prone', BOT_MOVES.prone, 0) : set('crouch', BOT_MOVES.crouch, 0);
   }
   if (roll < BOT_MOVES.stops || !side) return set('stop', BOT_MOVES.stop, 0);
-  if (context.distance < BOT_MOVES.close && roll < BOT_MOVES.jiggles && both && context.agility >= .3) { footing.turnIn = between(BOT_MOVES.turn, random); return set('jiggle', BOT_MOVES.jiggle, prefer); }
+  if (context.distance < style.within && roll < style.upTo && both && context.agility >= .3) return jiggles();
   return set('strafe', BOT_MOVES.strafe, side);
 }
 
 /** One tick: the clocks run and a back-and-forth turns. Returns whether a new move is due. */
-export function advanceBotFooting(footing: BotFooting, dt: number, random: () => number): boolean {
+export function advanceBotFooting(footing: BotFooting, dt: number, random: () => number, style: BotJiggle = PLAIN_JIGGLE): boolean {
   const step = Math.max(0, dt);
-  footing.changeIn -= step;
-  if (footing.move === 'jiggle' && (footing.turnIn -= step) <= 0) { footing.side = -footing.side || 1; footing.turnIn = between(BOT_MOVES.turn, random); }
+  footing.changeIn -= step; footing.since = (footing.since ?? 0) + step;
+  if (footing.move === 'jiggle' && (footing.turnIn -= step) <= 0) {
+    // Now and then the change of side is a beat stood still, which throws off anyone leading the rhythm.
+    if (!footing.pause && style.breaks > 0 && random() < style.breaks) footing.pause = random() < .5 ? 2 : 1;
+    else { footing.side = -footing.side || 1; footing.pause = 0; footing.since = 0; }
+    footing.turnIn = between(style.turn, random);
+  }
   return footing.changeIn <= 0;
 }
+/** A round has passed close: the best change side on it, though not twice inside one quick change. */
+export function flinchBotFooting(footing: BotFooting, random: () => number, style: BotJiggle = PLAIN_JIGGLE): boolean {
+  if (footing.move !== 'jiggle' || !style.flinch || (footing.since ?? 0) < style.turn[0]) return false;
+  footing.side = -footing.side || 1; footing.pause = 0; footing.since = 0; footing.turnIn = between(style.turn, random);
+  return true;
+}
+/** Which way a bot in a back-and-forth is going this tick: -1, 1, or 0 for a beat stood still. */
+export const botJiggleSide = (footing: Readonly<BotFooting>) => footing.pause ? 0 : footing.side;
 /** A sidestep that got under a fifth of its stride: enough of that and another move is due. */
 export function balkBotFooting(footing: BotFooting, intended: number, actual: number, dt: number): boolean {
   const sideways = footing.move === 'strafe' || footing.move === 'jiggle';
