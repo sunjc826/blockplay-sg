@@ -98,7 +98,7 @@ it('has the figure follow a clip over its own root, feet where the clip puts the
 
 it('bakes a keyed pose into a clip: standing at first, struck within a second, held and still breathing', () => {
   const frame = new Float32Array(CLIP.stride), later = new Float32Array(CLIP.stride);
-  for (const name of Object.keys(KEYED_MOTIONS)) {
+  for (const name of Object.keys(KEYED_MOTIONS).filter(name => name.startsWith('pose-'))) {
     const clip = motionClip(name)!;
     expect(clip.seconds).toBeGreaterThan(INTRO_BEATS.end - INTRO_BEATS.side);
     sampleMotionClip(clip, 0, frame);
@@ -132,4 +132,22 @@ it('lets a weapon hang for a pose made with empty hands, and turns the hands as 
   for (let i = 0; i < 90; i++) rig.update(1 / 30, { aim: 1, motion: { clip, time: 3 } });
   expect(rig.weapon!.position.distanceTo(shouldered)).toBeLessThan(.12);
   rig.dispose();
+});
+
+it('seats the interview on its stool: hips at the seat, feet on the ring, from the first frame', () => {
+  const frame = new Float32Array(CLIP.stride), sits = Object.keys(KEYED_MOTIONS).filter(name => name.startsWith('sit-'));
+  expect(sits).toEqual(['sit-talk', 'sit-forward', 'sit-closed']);
+  for (const name of sits) {
+    const clip = motionClip(name)!;
+    expect(clip.seconds).toBeGreaterThan(INTRO_BEATS.tight - INTRO_BEATS.card);
+    for (const time of [0, 1.5, 3, clip.seconds]) {
+      sampleMotionClip(clip, time, frame);
+      // The seat is at about two thirds of a metre and the hips ride just above it.
+      expect(frame[CLIP.hips + 1], name).toBeGreaterThan(.68); expect(frame[CLIP.hips + 1], name).toBeLessThan(.76);
+      for (const foot of [CLIP.footL, CLIP.footR]) { expect(frame[foot + 1]).toBeCloseTo(.3, 2); expect(frame[foot + 2]).toBeLessThan(-.1); }
+    }
+  }
+  // Somebody talking moves their hands; somebody with their arms folded does not.
+  const reach = (name: string) => { const clip = motionClip(name)!; let far = 0; const first = sampleMotionClip(clip, 0, new Float32Array(CLIP.stride)); for (let t = 0; t < 4; t += .1) { sampleMotionClip(clip, t, frame); far = Math.max(far, Math.hypot(frame[CLIP.handR] - first[CLIP.handR], frame[CLIP.handR + 1] - first[CLIP.handR + 1], frame[CLIP.handR + 2] - first[CLIP.handR + 2])); } return far; };
+  expect(reach('sit-talk')).toBeGreaterThan(.25); expect(reach('sit-closed')).toBeLessThan(.02);
 });

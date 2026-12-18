@@ -17,7 +17,11 @@
 .bot-intro-caption[data-slot=card] span:nth-child(1){font:900 clamp(38px,8.5vw,128px)/.86 'Manrope',system-ui,sans-serif;letter-spacing:-.045em;text-transform:uppercase;color:#fff}
 .bot-intro-caption[data-slot=card] span:nth-child(2){font:700 clamp(12px,1.7vw,21px)/1.25 system-ui;color:#fff}
 .bot-intro-caption[data-slot=card] span:nth-child(3){font:700 clamp(10px,1.3vw,15px)/1.3 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--stage-ink,#ffe2a0)}
-.bot-intro-caption[data-slot=line]{left:6%;right:52%;top:26%;text-align:left;font:italic 700 clamp(18px,3.6vw,44px)/1.15 system-ui;color:#fff}
+/* The interview: a strap with the name on it, and what is being said along the bottom. */
+.bot-intro-caption[data-slot=lower]{left:6%;bottom:22%;gap:0;align-items:flex-start;text-shadow:none}
+.bot-intro-caption[data-slot=lower] span:nth-child(1){padding:5px 14px 4px;background:var(--stage-ink,#ffe2a0);color:#0b0c0e;font:900 clamp(18px,3vw,40px)/1 'Manrope',system-ui,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+.bot-intro-caption[data-slot=lower] span:nth-child(2){padding:4px 14px;background:#000c;color:#f4f4e9;font:700 clamp(9px,1.15vw,14px)/1.3 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;max-width:62vw}
+.bot-intro-caption[data-slot=sub]{left:8%;right:8%;bottom:12.5%;align-items:center;text-align:center;font:600 clamp(14px,2.2vw,28px)/1.25 system-ui;color:#fff;text-shadow:0 1px 3px #000,0 0 14px #000c}
 .bot-intro-caption[data-slot=stats]{left:6%;bottom:14%;gap:6px;font:700 clamp(11px,1.5vw,17px)/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
 .bot-intro-caption[data-slot=stats] span{padding:5px 10px;background:#000a;border-left:3px solid #ffe2a0;width:max-content;max-width:86vw}
 .bot-intro-caption[data-slot=title]{left:6%;bottom:13%;gap:2px}
@@ -32,7 +36,7 @@
 @keyframes bot-intro-slam{from{opacity:0;transform:scale(1.5)}}
 @keyframes bot-intro-cut{from{transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.bot-intro-caption{animation:none!important}}
-@media(max-aspect-ratio:1/1){.bot-intro-caption[data-slot=card]{top:auto;bottom:13%;translate:none;max-width:88%}.bot-intro-caption[data-slot=line]{right:6%;top:14%}}
+@media(max-aspect-ratio:1/1){.bot-intro-caption[data-slot=card]{top:auto;bottom:13%;translate:none;max-width:88%}.bot-intro-caption[data-slot=lower]{bottom:26%}}
 .bot-face-picture{display:block;object-fit:cover}
 /* Before a match: who in it has a name. */
 /* Over the ready screen's map, above its bar; it takes no clicks, so the map still pans under it. */

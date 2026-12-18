@@ -21205,3 +21205,16 @@ to black. Cards' pictures and the lineup are on the plain stage as before.
 
 Seen as held frames in headless Chrome on SwiftShader (Badang and Naga right through, four more at the opening and on
 the card). Not seen at speed, not on a real GPU or a phone, and its cost there is not measured. Not done: sound.
+
+## 2026-12-18: an interview in each intro, on a set
+
+Between the card and the close-up the bot is now sat on a stool in the corner of a studio (`set: 'interview'` on a
+shot; `buildInterviewSet` in `bot-stage.ts`): a grey backdrop with a pool of its colour, its team's pull-up banner, a
+soft lamp on a stand, a bare bulb, a boom microphone. A wide shot with a name strap (`lower`) and its line as a
+subtitle (`sub`), then a tight one from the other side with its figures. Three seated clips are keyed in
+`motion-poses.ts` and `BOT_MOVES[name].sit` picks one: talking with the hands, sat forward, arms folded. The two
+interview lights stay where they are in the room across both angles. Intros are 12 s (`INTRO_BEATS`).
+
+Seen as held frames in headless Chrome on SwiftShader: Mahaguru through the section, Garuda, Badang and Naga in both
+shots. Not seen at speed. The boom and the bulb are mostly out of frame at this framing. Not done: other sets (the
+owner asked for "scenes and backdrops", and only the interview has one), sound.

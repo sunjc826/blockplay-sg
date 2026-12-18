@@ -43,7 +43,13 @@ it('reads a moment off a script: the shot, the camera part way along it, the cli
   expect(held.drive.gesture).toBe(BOT_STYLES.Kancil.gesture); expect(held.turn).toBe(BOT_STYLES.Kancil.turn / 2);
   // Off to one side for the card, and closing in.
   expect(held.camera.truck).toBeLessThan(0); expect(held.camera.distance).toBeLessThan(script.shots[4].from.distance); expect(held.captions.map(caption => caption.slot)).toEqual(['card']);
-  expect(introFrame(script, B.line - .5).captions.map(caption => caption.slot)).toEqual(expect.arrayContaining(['line', 'stats']));
+  // Then it is sat down for the interview: the strap and what it says in the wide shot, its figures in the tight one, the same clip running on.
+  const wide = introFrame(script, B.talk - .3), tight = introFrame(script, B.tight - .3);
+  expect(wide.set).toBe('interview'); expect(wide.captions.map(caption => caption.slot)).toEqual(['lower', 'sub']); expect(wide.motion).toEqual({ clip: BOT_MOVES.Kancil.sit, time: B.talk - .3 - B.card });
+  expect(tight.set).toBe('interview'); expect(tight.captions.map(caption => caption.slot)).toEqual(['stats']); expect(tight.motion!.time).toBeCloseTo(B.tight - .3 - B.card);
+  expect(wide.wall).toBeUndefined(); expect(wide.light.wall).toBe(0); expect(held.set).toBeUndefined();
+  // The same two lamps light both angles: the main one stays where it is in the room when the camera crosses over.
+  expect(script.shots[5].from.orbit - INTRO_LIGHTS.talk.keyFrom).toBeCloseTo(script.shots[6].from.orbit - INTRO_LIGHTS.tight.keyFrom, 0);
   expect(introFrame(script, B.on + .1).captions.map(caption => caption.slot)).toEqual(['fill']);
   expect(end.shot).toBe(script.shots.length - 1); expect(end.camera.distance).toBeCloseTo(script.shots.at(-1)!.to.distance);
 });
@@ -69,12 +75,14 @@ it('lights each shot its own way, and lands the cuts on the light', () => {
 
 it('gives each its own walk and pose, and leaves Naga unseen and Helang on its scope', () => {
   const badang = botIntroScript('Badang')!, naga = botIntroScript('Naga')!, helang = botIntroScript('Helang')!;
-  expect(introClips(badang)).toEqual(['walk-macho', 'pose-flex']); expect(introClips(naga)).toEqual(['pose-hush']); expect(introClips(helang)).toEqual(['walk-wary']);
+  expect(introClips(badang)).toEqual(['walk-macho', 'pose-flex', 'sit-forward']); expect(introClips(naga)).toEqual(['pose-hush', 'sit-closed']); expect(introClips(helang)).toEqual(['walk-wary', 'sit-closed']);
   // Naga is found crouched with its back to the camera; nobody walks.
   expect(naga.shots[0].motion).toBeUndefined(); expect(introFrame(naga, .5).forward).toBe(0); expect(introFrame(naga, .5).drive.crouch).toBeGreaterThan(0);
   expect(naga.captions.find(caption => caption.slot === 'card')!.text).toContain('Name not known');
   // Helang holds its aim through every shot the others pose in.
-  for (const shot of helang.shots.slice(3)) { expect(shot.motion).toBeUndefined(); expect(shot.drive!.aim).toBe(1); }
+  for (const shot of helang.shots.slice(3).filter(shot => !shot.set)) { expect(shot.motion).toBeUndefined(); expect(shot.drive!.aim).toBe(1); }
+  // Everybody sits for the interview, on a clip that is there.
+  for (const [name, moves] of Object.entries(BOT_MOVES)) { expect(KEYED_MOTIONS[moves.sit], name).toBeDefined(); expect(botIntroScript(name)!.shots.filter(shot => shot.set === 'interview')).toHaveLength(2); }
   expect(new Set(Object.values(BOT_MOVES).flatMap(moves => moves.pose ? [moves.pose] : [])).size).toBe(11);
   for (const moves of Object.values(BOT_MOVES)) if (moves.pose) expect(KEYED_MOTIONS[moves.pose], moves.pose).toBeDefined();
   // A walk is long enough to open on its last steps.

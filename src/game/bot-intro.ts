@@ -9,8 +9,10 @@
  * card. The bot turns to the camera at the end of its own walk on (a
  * recording, motion-clip); three quick cuts build it up, with its names as big
  * as the frame; then it strikes a pose of its own (keyed by hand,
- * motion-poses) and holds it while the card, its line and its figures come
- * up, with its name on the wall behind it. `BOT_MOVES` says which walk and
+ * motion-poses) and holds it while the card comes up, with its name on
+ * the wall behind it; it sits for an interview in the corner of a studio,
+ * says its line and has its figures read out; and the last shot is the pose
+ * again, close. `BOT_MOVES` says which walk and
  * which pose; `BOT_INTRO_EDITS` changes the script for the ones that need it.
  */
 import { BOT_CHARACTERS, isCrudeChat } from './bot-characters';
@@ -60,9 +62,14 @@ export interface IntroShot {
   /** A clip (motion-library), and the moment in it the shot starts on. It runs on from there and holds on its last moment. */
   motion?: { clip: string; from: number };
   wall?: IntroWall; light?: IntroLight;
+  /** What is built on the stage for the shot: nothing, or the corner of a studio an interview is filmed in, with a stool on the mark. */
+  set?: 'interview';
 }
-/** Where on the screen words go, and how they arrive. `fill` is as big as the frame, over everything, for a cut. */
-export type IntroSlot = 'over' | 'fill' | 'card' | 'line' | 'stats' | 'title';
+/**
+ * Where on the screen words go, and how they arrive. `fill` is as big as the frame, over everything, for a cut.
+ * `lower` is the strap an interview puts a name on, and `sub` what is being said, along the bottom.
+ */
+export type IntroSlot = 'over' | 'fill' | 'card' | 'lower' | 'sub' | 'stats' | 'title';
 export interface IntroCaption { at: number; until: number; slot: IntroSlot; text: string; arrive?: 'slam' | 'slide' | 'fade' | 'cut' }
 export interface BotIntroScript { name: string; seconds: number; shots: readonly IntroShot[]; captions: readonly IntroCaption[] }
 
@@ -83,37 +90,38 @@ export function introStats(talent: BotTalent): string[] {
 export interface IntroWalk { clip: string; seconds: number }
 /**
  * How each of them comes on, and the pose it strikes. Naga has no walk: nobody sees Naga arrive. Helang has no pose:
- * it does not take its eye off the scope for a camera.
+ * it does not take its eye off the scope for a camera. Everybody sits for the interview, and how they sit says how
+ * much they wanted to: talking with their hands, sat forward to get it over with, or arms folded.
  */
-export const BOT_MOVES: Readonly<Record<string, { walk?: IntroWalk; pose?: string }>> = {
-  Badang: { walk: { clip: 'walk-macho', seconds: 4.6 }, pose: 'pose-flex' },
-  Mahaguru: { walk: { clip: 'walk-plain', seconds: 4.3 }, pose: 'pose-thinking' },
-  Rajawali: { walk: { clip: 'walk-plain', seconds: 4.3 }, pose: 'pose-heart' },
-  Singa: { walk: { clip: 'walk-lavish', seconds: 4.2 }, pose: 'pose-crowd' },
-  Garuda: { walk: { clip: 'walk-cool', seconds: 4.6 }, pose: 'pose-folded' },
-  Naga: { pose: 'pose-hush' },
-  Harimau: { walk: { clip: 'walk-too-cool', seconds: 4.6 }, pose: 'pose-knuckles' },
-  Buaya: { walk: { clip: 'walk-sway', seconds: 4.6 }, pose: 'pose-guns' },
-  Kancil: { walk: { clip: 'walk-quick', seconds: 3.8 }, pose: 'pose-salute' },
-  Helang: { walk: { clip: 'walk-wary', seconds: 6.2 } },
-  Sotong: { walk: { clip: 'walk-clumsy', seconds: 6 }, pose: 'pose-puzzled' },
-  Blur: { walk: { clip: 'walk-glum', seconds: 4.8 }, pose: 'pose-whatever' },
+export const BOT_MOVES: Readonly<Record<string, { walk?: IntroWalk; pose?: string; sit: 'sit-talk' | 'sit-forward' | 'sit-closed' }>> = {
+  Badang: { walk: { clip: 'walk-macho', seconds: 4.6 }, pose: 'pose-flex', sit: 'sit-forward' },
+  Mahaguru: { walk: { clip: 'walk-plain', seconds: 4.3 }, pose: 'pose-thinking', sit: 'sit-talk' },
+  Rajawali: { walk: { clip: 'walk-plain', seconds: 4.3 }, pose: 'pose-heart', sit: 'sit-talk' },
+  Singa: { walk: { clip: 'walk-lavish', seconds: 4.2 }, pose: 'pose-crowd', sit: 'sit-talk' },
+  Garuda: { walk: { clip: 'walk-cool', seconds: 4.6 }, pose: 'pose-folded', sit: 'sit-closed' },
+  Naga: { pose: 'pose-hush', sit: 'sit-closed' },
+  Harimau: { walk: { clip: 'walk-too-cool', seconds: 4.6 }, pose: 'pose-knuckles', sit: 'sit-forward' },
+  Buaya: { walk: { clip: 'walk-sway', seconds: 4.6 }, pose: 'pose-guns', sit: 'sit-talk' },
+  Kancil: { walk: { clip: 'walk-quick', seconds: 3.8 }, pose: 'pose-salute', sit: 'sit-talk' },
+  Helang: { walk: { clip: 'walk-wary', seconds: 6.2 }, sit: 'sit-closed' },
+  Sotong: { walk: { clip: 'walk-clumsy', seconds: 6 }, pose: 'pose-puzzled', sit: 'sit-talk' },
+  Blur: { walk: { clip: 'walk-glum', seconds: 4.8 }, pose: 'pose-whatever', sit: 'sit-forward' },
 };
 /** The clips an intro plays, to fetch before it starts. */
 export const introClips = (script: BotIntroScript) => [...new Set(script.shots.flatMap(shot => shot.motion ? [shot.motion.clip] : []))];
 
 /**
  * When each part ends, in seconds: the turn to the camera, the three cuts of the build, the held pose with the card,
- * the line and the figures, and the close-up. The same for everybody, so a lineup of intros keeps one beat.
+ * the interview wide and then tight, and the close-up. The same for everybody, so a lineup of intros keeps one beat.
  */
-export const INTRO_BEATS = { on: 1.7, face: 2, side: 2.3, strike: 2.8, card: 5.6, line: 8.2, end: 10.6 } as const;
+export const INTRO_BEATS = { on: 1.7, face: 2, side: 2.3, strike: 2.8, card: 5.6, talk: 7.8, tight: 9.6, end: 12 } as const;
 export type IntroBeats = typeof INTRO_BEATS;
 
 /**
  * The light of each part, which does as much of the cutting as the camera does. It comes on as a shape against its
  * own name and the light finds it as it turns; its face is lit from one side in its own colour and nothing else; the
  * shoulder is an edge of light; the pose is struck over a light on the floor; and the card is properly lit, on a
- * flash, with the light behind it travelling. After that the light changes sides with the camera.
+ * flash, with the light behind it travelling. The interview has a studio's two lamps, and the close-up the stage's again.
  */
 export const INTRO_LIGHTS = {
   on: { key: 2.8, keyFrom: -35, keyHigh: 4, tint: .15, fill: .1, rim: 6.5, rimFrom: 165, wall: 1, beams: .5, cut: 'black', rise: true },
@@ -121,7 +129,9 @@ export const INTRO_LIGHTS = {
   side: { key: .3, keyFrom: -20, keyHigh: 3, tint: 0, fill: .08, rim: 8, rimFrom: 150, wall: 1, beams: .3, cut: 'black' },
   strike: { key: 3.6, keyFrom: 12, keyHigh: .25, tint: .55, fill: .08, rim: 5.5, rimFrom: 200, wall: .85, beams: .8, cut: 'black' },
   card: { key: 4, keyFrom: -48, keyHigh: 4, tint: .1, fill: .5, rim: 5, rimFrom: 135, rimTo: 220, wall: .55, beams: 1, cut: 'white' },
-  line: { key: 3.4, keyFrom: 52, keyHigh: 3.4, tint: .25, fill: .35, rim: 4.5, rimFrom: 205, rimTo: 150, wall: .42, beams: .7, cut: 'black' },
+  // The interview is lit the way one is: a big soft light beside the camera and a lamp behind for the hair, the same two from both angles.
+  talk: { key: 3.4, keyFrom: -42, keyHigh: 2.7, tint: 0, fill: .42, rim: 3.4, rimFrom: -150, wall: 0, beams: 0, cut: 'black' },
+  tight: { key: 3.4, keyFrom: 12, keyHigh: 2.7, tint: 0, fill: .42, rim: 3.4, rimFrom: -96, wall: 0, beams: 0, cut: 'black' },
   close: { key: 3.2, keyFrom: -32, keyHigh: 2.6, tint: .2, fill: .28, rim: 6.5, rimFrom: 172, wall: .7, beams: .6, cut: 'black' },
 } as const satisfies Record<string, IntroLight>;
 
@@ -130,15 +140,16 @@ export function botIntroScript(name: string): BotIntroScript | undefined {
   const profile = BOT_PROFILES[name], style = BOT_STYLES[name], talent = talentOf(name);
   if (!profile || !style || !talent) return undefined;
   const quote = botQuote(name), edit = BOT_INTRO_EDITS[name], moves = BOT_MOVES[name], B = INTRO_BEATS;
+  if (!moves) return undefined;
   // What its own formulas hold where it has no keyed pose (and under one that has not arrived): its old gesture and stance.
   const stance: CharacterDrive = { gesture: style.gesture, ...style.stance }, still: CharacterDrive = { aim: .3 };
   // The pose is struck in the last cut of the build, and the shots after are further into holding it.
-  const pose = (at: number) => moves?.pose ? { clip: moves.pose, from: at - B.side } : undefined;
+  const pose = (at: number) => moves.pose ? { clip: moves.pose, from: at - B.side } : undefined;
   const huge: IntroWall = { text: name, style: 'huge' }, rows: IntroWall = { text: name, style: 'rows' };
   const L = INTRO_LIGHTS;
   const shots: IntroShot[] = [
     // It is already nearly on its mark: the last steps of its walk, and the turn to the camera.
-    moves?.walk
+    moves.walk
       ? { at: 0, until: B.on, from: { orbit: -26, height: .45, distance: 4.3, look: 1.05 }, to: { orbit: -14, height: .7, distance: 3.6, look: 1.1 }, drive: still, motion: { clip: moves.walk.clip, from: moves.walk.seconds - B.on }, wall: huge, light: L.on }
       : { at: 0, until: B.on, from: { orbit: -14, height: .35, distance: 4.4, look: 1 }, to: { orbit: -6, height: .5, distance: 2.9, look: 1.1 }, drive: { velocity: { x: 0, z: -1.5 }, aim: .15 }, walkFrom: 2.4, wall: huge, light: L.on },
     // The build: its face, its shoulder from the side, and the pose being struck from low down.
@@ -147,17 +158,21 @@ export function botIntroScript(name: string): BotIntroScript | undefined {
     { at: B.side, until: B.strike, from: { orbit: 16, height: .55, distance: 2.9, look: 1.22 }, to: { orbit: 12, height: .6, distance: 2.6, look: 1.25 }, drive: stance, turn: style.turn / 2, motion: pose(B.side), wall: huge, light: L.strike },
     // Held, from the chest up and off to one side, with the card beside it.
     { at: B.strike, until: B.card, from: { orbit: -6, height: 1.42, distance: 3, look: 1.3, fov: 30, truck: -.55 }, to: { orbit: -2, height: 1.4, distance: 2.5, look: 1.3, fov: 30, truck: -.5 }, drive: stance, turn: style.turn / 2, motion: pose(B.strike), wall: huge, light: L.card },
-    // Round to its other side for what it says and what it can do.
-    { at: B.card, until: B.line, from: { orbit: 34, height: 1.2, distance: 3.6, look: 1.08, truck: -.6 }, to: { orbit: 22, height: 1.25, distance: 3.2, look: 1.1, truck: -.55 }, drive: stance, turn: style.turn / 2, motion: pose(B.card), wall: rows, light: L.line },
-    { at: B.line, until: B.end, from: { orbit: 16, height: 1.6, distance: 1.9, look: 1.52, fov: 26 }, to: { orbit: 9, height: 1.58, distance: 1.6, look: 1.52, fov: 26 }, drive: { ...stance, gesture: style.gesture === 'wave' || style.gesture === 'point' ? 'idle' : style.gesture, crouch: 0 }, turn: style.turn / 3, motion: pose(B.line), wall: huge, light: L.close },
+    // The interview: sat on a stool in the corner of a studio, wide enough to see the lights, then in close from the other side.
+    { at: B.card, until: B.talk, from: { orbit: -30, height: 1.25, distance: 5, look: 1.12, fov: 30, truck: .3 }, to: { orbit: -27, height: 1.25, distance: 4.7, look: 1.12, fov: 30, truck: .28 }, drive: { seated: true }, motion: { clip: moves.sit, from: 0 }, set: 'interview', light: L.talk },
+    { at: B.talk, until: B.tight, from: { orbit: 24, height: 1.42, distance: 2.6, look: 1.36, fov: 24, truck: -.22 }, to: { orbit: 20, height: 1.42, distance: 2.4, look: 1.36, fov: 24, truck: -.2 }, drive: { seated: true }, motion: { clip: moves.sit, from: B.talk - B.card }, set: 'interview', light: L.tight },
+    // And back on the stage in its pose, for the last word.
+    { at: B.tight, until: B.end, from: { orbit: 16, height: 1.6, distance: 1.9, look: 1.52, fov: 26 }, to: { orbit: 9, height: 1.58, distance: 1.6, look: 1.52, fov: 26 }, drive: { ...stance, gesture: style.gesture === 'wave' || style.gesture === 'point' ? 'idle' : style.gesture, crouch: 0 }, turn: style.turn / 3, motion: pose(B.tight), wall: huge, light: L.close },
   ];
   const captions: IntroCaption[] = [
     { at: .15, until: 1.5, slot: 'over', text: 'Blockplay Pro League presents', arrive: 'fade' },
     { at: B.on, until: B.face, slot: 'fill', text: profile.realName.replace(/[“”"]/g, ''), arrive: 'cut' },
     { at: B.strike + .1, until: B.card - .1, slot: 'card', text: `${name}\n${profile.realName} · ${profile.from}\n${profile.role} · ${profile.team}`, arrive: 'slide' },
-    { at: B.card + .2, until: B.line - .1, slot: 'line', text: `“${quote?.replace('{you}', 'you') ?? style.tagline}”`, arrive: 'fade' },
-    { at: B.card + .7, until: B.line - .1, slot: 'stats', text: introStats(talent).join('\n'), arrive: 'slide' },
-    { at: B.line + .1, until: B.end, slot: 'title', text: `${name}\n${talent.title} · ${talent.rating}\n${style.tagline}`, arrive: 'slam' },
+    // The strap and what it says, as an interview is captioned; then what it can do.
+    { at: B.card + .25, until: B.talk - .1, slot: 'lower', text: `${name}\n${profile.role} · ${profile.team}`, arrive: 'slide' },
+    { at: B.card + .5, until: B.talk - .1, slot: 'sub', text: `“${quote?.replace('{you}', 'you') ?? style.tagline}”`, arrive: 'fade' },
+    { at: B.talk + .15, until: B.tight - .1, slot: 'stats', text: introStats(talent).join('\n'), arrive: 'slide' },
+    { at: B.tight + .1, until: B.end, slot: 'title', text: `${name}\n${talent.title} · ${talent.rating}\n${style.tagline}`, arrive: 'slam' },
   ];
   return { name, seconds: B.end, shots: edit?.shots?.(shots) ?? shots, captions: edit?.captions?.(captions, B) ?? captions };
 }
@@ -167,7 +182,7 @@ export const BOT_INTRO_EDITS: Readonly<Record<string, { shots?(shots: IntroShot[
   // Nobody sees Naga walk on: the stage is empty, and then it is not.
   Naga: {
     shots: shots => [{ ...shots[0], walkFrom: 0, drive: { crouch: .55, aim: .6 }, from: { orbit: 150, height: 1.3, distance: 3.6, look: 1 }, to: { orbit: 176, height: 1.2, distance: 2.4, look: 1 } }, ...shots.slice(1)],
-    captions: captions => captions.map(caption => caption.slot === 'fill' ? { ...caption, text: 'Name not known' } : caption.slot === 'card' ? { ...caption, text: 'Naga\nName not known · Yishun, people think\n' + caption.text.split('\n')[2] } : caption.slot === 'line' ? { ...caption, text: '“…”' } : caption),
+    captions: captions => captions.map(caption => caption.slot === 'fill' ? { ...caption, text: 'Name not known' } : caption.slot === 'card' ? { ...caption, text: 'Naga\nName not known · Yishun, people think\n' + caption.text.split('\n')[2] } : caption.slot === 'sub' ? { ...caption, text: '“…”' } : caption),
   },
   Sotong: {
     captions: (captions, beats) => [...captions, { at: beats.strike + 1.2, until: beats.card - .1, slot: 'over', text: 'Longest life in a ranked match: 4 min 10 s', arrive: 'fade' }],
@@ -203,7 +218,7 @@ export function introFrame(script: BotIntroScript, time: number) {
     exposure: light.cut === 'black' ? ease(Math.min(1, into / (shot.at ? .16 : .5))) : 1, flash: light.cut === 'white' ? Math.max(0, 1 - into / .24) ** 2 : 0,
   };
   return {
-    shot: script.shots.indexOf(shot), camera, drive, forward, turn: shot.turn ?? 0, wall: shot.wall, light: lit,
+    shot: script.shots.indexOf(shot), camera, drive, forward, turn: shot.turn ?? 0, wall: shot.wall, light: lit, set: shot.set,
     motion: shot.motion ? { clip: shot.motion.clip, time: shot.motion.from + t - shot.at } : undefined,
     captions: script.captions.filter(caption => t >= caption.at && t < caption.until),
   };

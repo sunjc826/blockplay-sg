@@ -126,7 +126,36 @@ const POSES: Readonly<Record<string, KeyedPose>> = {
 };
 
 /** How long a struck pose is held: longer than any intro stays on one. */
-const HOLD = 9;
+const HOLD = 11;
+/** How high the hips are on the interview's stool, below where they stand, and where the feet rest on its ring. */
+const SEAT = -.215, PERCH = { footL: { at: [-.13, .3, -.2], knee: [-.2, 0, -1], out: -6 }, footR: { at: [.13, .3, -.2], knee: [.2, 0, -1], out: 6 } } as const satisfies Pick<KeyedPose, 'footL' | 'footR'>;
+/** Sat on the stool with the hands on the thighs: what every seated pose is a change to. */
+const SAT: KeyedPose = {
+  shift: [0, SEAT, .02], hips: { lean: -3 }, spine: { lean: -5 }, chest: { lean: -4 }, head: { lean: 4 }, ...PERCH,
+  handR: { at: [.14, -.25, -.27], elbow: [.6, .1, .8], fingers: [-.2, -.3, -.9], palm: [0, -1, .1] },
+  handL: { at: [-.14, -.25, -.27], elbow: [-.6, .1, .8], fingers: [.2, -.3, -.9], palm: [0, -1, .1] },
+};
+const sat = (pose: KeyedPose): KeyedPose => ({ ...SAT, ...pose });
+/** Moments of somebody talking to an interviewer beside the camera: a hand opens, both turn up, one makes the point. */
+const TALK = {
+  open: sat({ chest: { lean: -6, turn: 5 }, head: { lean: 2, turn: -8, tilt: 3 }, handR: { at: [.3, -.02, -.36], elbow: [.6, -.7, .3], fingers: [.3, .1, -.95], palm: [-.2, 1, 0] } }),
+  both: sat({ chest: { lean: -2 }, head: { lean: 5, turn: 4, tilt: -4 },
+    handR: { at: [.3, .0, -.33], elbow: [.5, -.8, .3], fingers: [.5, .1, -.85], palm: [0, 1, 0] }, handL: { at: [-.3, -.03, -.33], elbow: [-.5, -.8, .3], fingers: [-.5, .1, -.85], palm: [0, 1, 0] } }),
+  point: sat({ chest: { lean: -8, turn: -4 }, head: { lean: -2, turn: 6 }, handR: { at: [.16, .1, -.45], elbow: [.7, -.7, .1], fingers: [-.1, .25, -.95], palm: [-1, 0, 0] } }),
+  nod: sat({ head: { lean: -7, turn: -3 }, chest: { lean: -5 } }),
+};
+/** Sat forward with the forearms on the knees, hands together: somebody who would rather be playing. */
+const FORWARD: KeyedPose = sat({
+  shift: [0, SEAT, -.02], hips: { lean: -10 }, spine: { lean: -12 }, chest: { lean: -12 }, neck: { lean: 8 }, head: { lean: 14 },
+  handR: { at: [.03, -.2, -.36], elbow: [.9, -.1, .4], fingers: [-.8, -.2, -.55], palm: [-.4, -.2, .9] },
+  handL: { at: [-.04, -.21, -.37], elbow: [-.9, -.1, .4], fingers: [.8, -.2, -.55], palm: [.4, -.2, .9] },
+});
+/** Sat back with the arms folded: the answers will be short. */
+const CLOSED: KeyedPose = sat({
+  shift: [0, SEAT, .04], hips: { lean: 4 }, spine: { lean: 2 }, chest: { lean: 4 }, head: { lean: 3, turn: 6 },
+  handR: POSES.folded.handR, handL: POSES.folded.handL,
+});
+
 /** Over a pose, a little of the opposite: the wind-up before it is struck. */
 const windUp = (pose: KeyedPose): KeyedPose => ({ shift: [0, -.025, 0], chest: { lean: -(pose.chest?.lean ?? 0) * .5 - 2 }, head: { lean: -3 } });
 /** Strike `pose` from standing and hold it: a beat of wind-up, the move, and the rest of the time in it. */
@@ -155,6 +184,18 @@ export const KEYED_MOTIONS: Readonly<Record<string, KeyedMotion>> = {
   'pose-puzzled': strike('puzzled', .6, HOLD, 1.6),
   'pose-whatever': strike('whatever', .4),
   'pose-heart': strike('heart', .7, HOLD, .6),
+  // The interview. Each starts already sat: the cut finds them there.
+  'sit-talk': { seconds: HOLD, life: 1.2, keys: [
+    { at: 0, pose: SAT }, { at: .35, pose: TALK.open, ease: 'settle' }, { at: .9, pose: TALK.open }, { at: 1.3, pose: TALK.both, ease: 'settle' }, { at: 1.75, pose: TALK.both },
+    { at: 2.1, pose: TALK.nod }, { at: 2.5, pose: TALK.point, ease: 'settle' }, { at: 3.05, pose: TALK.point }, { at: 3.5, pose: TALK.open }, { at: 4, pose: SAT }, { at: HOLD, pose: SAT },
+  ] },
+  'sit-forward': { seconds: HOLD, life: .8, keys: [
+    { at: 0, pose: FORWARD }, { at: .9, pose: FORWARD }, { at: 1.3, pose: { ...FORWARD, head: { lean: 4, turn: -6 } } }, { at: 2.2, pose: { ...FORWARD, head: { lean: 16, turn: 5 } } },
+    { at: 3, pose: FORWARD }, { at: HOLD, pose: FORWARD },
+  ] },
+  'sit-closed': { seconds: HOLD, life: .6, keys: [
+    { at: 0, pose: CLOSED }, { at: 1.2, pose: CLOSED }, { at: 1.6, pose: { ...CLOSED, head: { lean: -2, turn: -10 } } }, { at: 2.6, pose: { ...CLOSED, head: { lean: 5, turn: 8 } } }, { at: HOLD, pose: CLOSED },
+  ] },
 };
 
 const FPS = 30;

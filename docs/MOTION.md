@@ -27,6 +27,10 @@ is from the chest, which way the elbow sticks out, the fingers point and the pal
 kind of clip the first time one is asked for. `strike('name')` makes the usual motion: a beat of wind-up, the move
 with a little overshoot, then the hold, breathing. A keyed pose turns the hands; a recording does not.
 
+The interview in an intro is three more of these, already sat (`sit-talk`, `sit-forward`, `sit-closed`): the hips at
+the height of the stool the stage builds, the feet on its ring. Move the stool (`STOOL` in `bot-stage.ts`) and `SEAT`
+and `PERCH` in `motion-poses.ts` move with it by hand.
+
 `motion-library.ts` finds either kind by name. A caller that plays a pose on an armed figure passes
 `motion.hands`, and the weapon hangs on its sling.
 

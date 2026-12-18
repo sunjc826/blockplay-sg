@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { PLAYER_FACTION } from './arena-factions';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
+import { BOT_PROFILES } from './bot-profiles';
+import { KEYED_MOTIONS } from './motion-poses';
 import { HOUSE_LIGHT, introFrame, talentOf, type BotIntroScript, type IntroCamera, type IntroLit, type IntroWall } from './bot-intro';
 import type { StagePost } from './bot-stage-post';
 import { arenaCharacterLook } from './character-looks';
@@ -62,6 +64,8 @@ export interface BotStage {
   frame(dt: number, camera: IntroCamera, drive: CharacterDrive, forward?: number, turn?: number, travel?: { x: number; z: number }, light?: IntroLit, time?: number): void;
   /** Gives the stage a lens (bot-stage-post) to draw through from now on. The stage disposes of it. */
   lens(make: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => StagePost): void;
+  /** Builds the interview's corner of a studio round the mark, or strikes it. */
+  set(kind: 'interview' | undefined): void;
   /** Puts words on the wall behind the figure, or takes them off it. */
   wall(words: IntroWall | undefined): void;
   /** Plays the intro's moment `time`, having last drawn `dt` seconds before. */
@@ -69,6 +73,64 @@ export interface BotStage {
   resize(width: number, height: number): void;
   dispose(): void;
 }
+
+/**
+ * The corner of a studio an interview is filmed in, round a stool on the mark: a backdrop with a pool of the bot's
+ * colour on it, the team's banner on its stand, the big soft lamp that is in every such shot, a bulb on a pole, and a
+ * microphone on a boom over the top. The figure faces -z; a camera there has +x on its left.
+ */
+function buildInterviewSet(name: string, colour: THREE.Color) {
+  const group = new THREE.Group(), owned: { dispose(): void }[] = [];
+  const keep = <T extends { dispose(): void }>(thing: T) => { owned.push(thing); return thing; };
+  const dark = keep(new THREE.MeshStandardMaterial({ color: '#15171a', roughness: .6, metalness: .3 })), steel = keep(new THREE.MeshStandardMaterial({ color: '#8d9299', roughness: .35, metalness: .8 }));
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = group) => {
+    const mesh = new THREE.Mesh(keep(geometry), material); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+  };
+  const painted = (width: number, height: number, paint: (g: CanvasRenderingContext2D) => void) => {
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    const g = canvas.getContext('2d'); if (g) paint(g);
+    const texture = keep(new THREE.CanvasTexture(canvas)); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+  };
+  const hue = colour.getHSL({ h: 0, s: 0, l: 0 }), tone = (l: number, s = hue.s) => `#${new THREE.Color().setHSL(hue.h, s, l).getHexString()}`;
+  // The backdrop: grey paper with a soft pool of light on it behind the head.
+  const paper = painted(512, 256, g => {
+    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, 512, 256);
+    const pool = g.createRadialGradient(270, 118, 6, 270, 118, 190); pool.addColorStop(0, tone(.2, Math.min(.55, hue.s))); pool.addColorStop(.5, tone(.07, Math.min(.45, hue.s))); pool.addColorStop(1, 'rgba(11,12,14,0)');
+    g.fillStyle = pool; g.fillRect(0, 0, 512, 256);
+  });
+  add(new THREE.PlaneGeometry(9, 4.4), keep(new THREE.MeshBasicMaterial({ map: paper, fog: false })), .2, 2.1, 2.9).rotation.y = Math.PI;
+  // The team's banner, the kind that pulls up out of its own foot.
+  const team = BOT_PROFILES[name]?.team ?? 'Blockplay', banner = painted(256, 640, g => {
+    g.fillStyle = tone(.2); g.fillRect(0, 0, 256, 640); g.fillStyle = tone(.52); g.fillRect(0, 0, 256, 14); g.fillRect(0, 560, 256, 4);
+    g.fillStyle = '#f4f4e9'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 15px ui-monospace, monospace'; g.fillText('BLOCKPLAY PRO LEAGUE', 128, 44);
+    // Down the banner, as long as it has to be.
+    g.save(); g.translate(128, 300); g.rotate(-Math.PI / 2); g.font = '900 96px Manrope, system-ui, sans-serif';
+    const wide = g.measureText(team.toUpperCase()).width; g.scale(Math.min(1, 470 / wide), 1); g.fillText(team.toUpperCase(), 0, 0); g.restore();
+    g.font = '900 30px Manrope, system-ui, sans-serif'; g.fillStyle = tone(.7); g.fillText(name.toUpperCase(), 128, 600);
+  });
+  const stand = new THREE.Group(); stand.position.set(-1.25, 0, 2.1); stand.rotation.y = Math.PI + .3; group.add(stand);
+  add(new THREE.PlaneGeometry(.85, 2.1), keep(new THREE.MeshStandardMaterial({ map: banner, roughness: .8, side: THREE.DoubleSide })), 0, 1.12, 0, stand);
+  add(new THREE.BoxGeometry(.9, .07, .16), steel, 0, .035, 0, stand); add(new THREE.CylinderGeometry(.012, .012, 2.1, 6), steel, 0, 1.1, .03, stand);
+  // The soft lamp: a black box with a bright face, on a stand, turned to the stool.
+  const lamp = new THREE.Group(); lamp.position.set(1.95, 0, 1.05); group.add(lamp);
+  add(new THREE.CylinderGeometry(.018, .018, 1.9, 8), dark, 0, .95, 0, lamp);
+  for (let leg = 0; leg < 3; leg++) { const foot = add(new THREE.CylinderGeometry(.012, .012, .7, 6), dark, Math.cos(leg * 2.094) * .22, .2, Math.sin(leg * 2.094) * .22, lamp); foot.rotation.set(Math.sin(leg * 2.094) * .75, 0, -Math.cos(leg * 2.094) * .75); }
+  const box = new THREE.Group(); box.position.set(0, 1.95, 0); lamp.add(box); box.lookAt(0, 1.3, 0);
+  add(new THREE.BoxGeometry(.78, 1, .3), dark, 0, 0, -.16, box);
+  add(new THREE.PlaneGeometry(.72, .94), keep(new THREE.MeshBasicMaterial({ color: '#fff6e6', fog: false, toneMapped: false })), 0, 0, .002, box).castShadow = false;
+  // A bare bulb on a pole, the far side, for something warm in the back of the frame.
+  add(new THREE.CylinderGeometry(.014, .014, 1.55, 6), dark, -2.2, .775, 1.5); add(new THREE.SphereGeometry(.06, 12, 8), keep(new THREE.MeshBasicMaterial({ color: '#ffc47a', fog: false, toneMapped: false })), -2.2, 1.6, 1.5).castShadow = false;
+  // The microphone, on a boom that comes in over the top from the lamp's side.
+  const boom = new THREE.Group(); boom.position.set(.18, 1.86, -.3); boom.rotation.set(.1, 0, -1.2); group.add(boom);
+  add(new THREE.CylinderGeometry(.011, .011, 3.2, 6), dark, 0, 1.75, 0, boom); add(new THREE.CapsuleGeometry(.038, .17, 4, 10), keep(new THREE.MeshStandardMaterial({ color: '#3b3e42', roughness: 1 })), 0, .04, 0, boom);
+  // The stool: a round seat on a post, a ring to rest the feet on.
+  add(new THREE.CylinderGeometry(.17, .16, .05, 20), dark, 0, STOOL.seat, 0); add(new THREE.CylinderGeometry(.024, .024, STOOL.seat, 8), steel, 0, STOOL.seat / 2, 0);
+  add(new THREE.CylinderGeometry(.21, .23, .025, 20), steel, 0, .0125, 0); add(new THREE.TorusGeometry(.2, .012, 6, 24), steel, 0, STOOL.ring, 0).rotation.x = Math.PI / 2;
+  return { group, dispose() { owned.forEach(thing => thing.dispose()); } };
+}
+/** The stool's seat and foot ring, in metres up: the seated poses (motion-poses) are keyed to sit on one and rest on the other. */
+const STOOL = { seat: .665, ring: .25 } as const;
 
 const HOUSE: IntroLit = { ...HOUSE_LIGHT, exposure: 1, flash: 0 };
 /** A soft round dot, or a shaft of light that fades down its length and to its sides: painted once each. */
@@ -100,7 +162,7 @@ export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinemat
   const sky = new THREE.HemisphereLight('#eef3ff', '#3a3830', 1.5); scene.add(sky);
   const key = new THREE.DirectionalLight('#fff1dd', 3.6); key.position.set(-3, 5, -4); scene.add(key); scene.add(key.target);
   const cinematic = !!options.cinematic && typeof document !== 'undefined', warm = new THREE.Color('#fff1dd'), tinted = new THREE.Color(), behind = new THREE.Group();
-  let post: StagePost | null = null;
+  let post: StagePost | null = null, built: ReturnType<typeof buildInterviewSet> | null = null, playing = '', dressed = false;
   const extras: { dispose(): void }[] = [];
   const shafts: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
   let motes: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null = null;
@@ -128,7 +190,7 @@ export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinemat
   const markMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: .55 }), markGeometry = new THREE.RingGeometry(.52, .6, 48);
   const mark = new THREE.Mesh(markGeometry, markMaterial); mark.rotation.x = -Math.PI / 2; mark.position.y = .002; scene.add(mark);
   let rig: CharacterRig | null = null;
-  const colour = new THREE.Color(), travelFrame = new Float32Array(CLIP.stride);
+  const colour = new THREE.Color(), studioFloor = new THREE.Color('#1b1d20'), travelFrame = new Float32Array(CLIP.stride);
   // The wall: words painted on a sheet that stands behind the figure wherever the camera goes, as a studio's screen
   // does. It is lit by nothing and hidden by no fog, so it reads the same in every shot.
   const wallCanvas = typeof document === 'undefined' ? null : document.createElement('canvas');
@@ -143,7 +205,8 @@ export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinemat
       if (rig) { scene.remove(rig.root); rig.dispose(); }
       rig = createCharacterRig(stageLook(name), `stage-${name}`); scene.add(rig.root);
       if (cinematic) rig.root.traverse(part => { if ((part as THREE.Mesh).isMesh) part.castShadow = true; });
-      colour.set(BOT_STYLES[name]?.stage ?? '#5a6a60'); walled = '';
+      colour.set(BOT_STYLES[name]?.stage ?? '#5a6a60'); walled = ''; playing = name;
+      if (built) { scene.remove(built.group); built.dispose(); built = null; }
       scene.background = colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 7, 16);
       floorMaterial.color.copy(colour).multiplyScalar(.34); markMaterial.color.copy(colour); rim.color.copy(colour).lerp(new THREE.Color('#ffffff'), .35);
       for (const shaft of shafts) shaft.material.color.copy(rim.color);
@@ -192,6 +255,13 @@ export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinemat
       post?.dispose(); post = make(renderer, scene, camera);
       const size = renderer.getSize(new THREE.Vector2()); post.resize(size.x, size.y, renderer.getPixelRatio());
     },
+    set(kind) {
+      dressed = !!kind && cinematic;
+      if (dressed && !built) { built = buildInterviewSet(playing, colour); scene.add(built.group); }
+      if (built) built.group.visible = dressed;
+      // A studio's floor is not painted in anybody's colours, and has no mark on it.
+      mark.visible = !dressed; floorMaterial.color.copy(colour).multiplyScalar(dressed ? .07 : .34); if (dressed) floorMaterial.color.lerp(studioFloor, .7);
+    },
     wall(words) {
       const key = words ? `${words.style}:${words.text}` : '';
       wall.visible = !!words && !!wallCanvas;
@@ -201,13 +271,13 @@ export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinemat
     play(script, time, dt) {
       const now = introFrame(script, time), clip = now.motion && motionClip(now.motion.clip);
       // A clip that has not arrived leaves the shot to the rig's own walk and gestures.
-      stage.wall(now.wall);
-      // A pose is made with empty hands; a walk keeps them on the weapon.
-      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time, hands: now.motion.clip.startsWith('pose-') } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame), now.light, time);
+      stage.wall(now.wall); stage.set(now.set);
+      // A pose keyed by hand is made with empty hands; a recorded walk keeps them on the weapon.
+      if (clip && now.motion) stage.frame(dt, now.camera, { ...now.drive, velocity: undefined, motion: { clip, time: now.motion.time, hands: Object.hasOwn(KEYED_MOTIONS, now.motion.clip) } }, 0, now.turn, motionClipTravel(clip, now.motion.time, travelFrame), now.light, time);
       else stage.frame(dt, now.camera, now.drive, now.forward, now.turn, undefined, now.light, time);
     },
     resize(width, height) { renderer.setSize(Math.max(1, width), Math.max(1, height), false); post?.resize(Math.max(1, width), Math.max(1, height), renderer.getPixelRatio()); aspect = camera.aspect = Math.max(1, width) / Math.max(1, height); camera.updateProjectionMatrix(); },
-    dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); wallGeometry.dispose(); wallMaterial.dispose(); wallTexture?.dispose(); post?.dispose(); post = null; extras.forEach(extra => extra.dispose()); },
+    dispose() { if (rig) { scene.remove(rig.root); rig.dispose(); rig = null; } floorGeometry.dispose(); floorMaterial.dispose(); markGeometry.dispose(); markMaterial.dispose(); wallGeometry.dispose(); wallMaterial.dispose(); wallTexture?.dispose(); post?.dispose(); post = null; extras.forEach(extra => extra.dispose()); built?.dispose(); built = null; },
   };
   return stage;
 }
