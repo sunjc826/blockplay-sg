@@ -25,6 +25,8 @@ describe('death recap', () => {
     expect(recap.killer).toMatchObject({ id: 'raider', name: 'Sgt Kite', range: 50, health: 60, armor: 10, alive: true, friendly: false, weapon: 'Ultimax' });
     expect(recap.killer!.rank).toBeTruthy(); expect(recap.killer!.faction).toContain('Black Kite');
     expect(recap.selfInflicted).toBe(false);
+    // A star is called what it is, not the rank all stars hold.
+    expect(lifeEndingIn(createDeathRecapTracker(), 0, 10, 42, raider({ rank: 3, talent: 3 })).recap.killer!.rank).toBe('Master');
     expect(recap.life.seconds).toBe(42);
     expect(recap.session).toEqual({ kills: 0, deaths: 1 });
   });

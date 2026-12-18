@@ -384,6 +384,11 @@ dud among its bots (`src/game/bot-talent.ts`):
 - A star is at one of five levels, each rarer than the one below (table further down). A dud is worse than ordinary
   at everything.
 - The odd bot goes by a name of its own in place of the usual callsign. Every star is a veteran, a dud a recruit.
+- Since every star holds the same rank, a star does not show it. Before its name goes a title of its own level
+  (`prefix`): Star, Ace, Master, GM, WC with Black Kite, and SSG, MSG, 2WO, 1WO, MWO in the Armed Forces, on up the
+  SAF ladder past the sergeants. The tag over its head and its right sleeve carry one gold mark per level where the
+  chevrons would be, and the scoreboard and the death recap give its title in words. A dud shows a recruit's rank
+  like any other recruit.
 - Each side is cast from its own settings. The first team's bots are signed up first and the first human, the host,
   joins that team, so that side is the "friendly" one; in a free-for-all every bot is an enemy. A human who joins
   takes an ordinary bot's place, never the star's or the dud's while there is anyone else.

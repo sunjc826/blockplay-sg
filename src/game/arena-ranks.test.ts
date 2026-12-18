@@ -50,6 +50,9 @@ describe('ranked bots in the arena', () => {
     expect(recruit).toMatchObject({ plates: false, backpack: undefined, eyewear: undefined, headwear: 'cap' });
     expect(veteran).toMatchObject({ plates: true, headwear: 'helmet' });
     expect(veteran.backpack).toBeDefined(); expect(veteran.eyewear).toBeDefined();
+    // A star wears a gold pip for each level of its talent where the stripes would be; a dud keeps its stripes.
+    expect(arenaCharacterLook({ ...base, rank: 3, talent: 4 }).patches?.right).toMatchObject({ design: 'stars', count: 4 });
+    expect(arenaCharacterLook({ ...base, rank: 1, talent: 0 }).patches?.right).toMatchObject({ design: 'chevrons', count: 1 });
     // Players carry no rank and keep their faction's own badge.
     expect(arenaCharacterLook({ bot: false, role: 'player', id: 'you' }).patches?.right?.design).not.toBe('chevrons');
   });

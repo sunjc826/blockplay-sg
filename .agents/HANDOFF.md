@@ -21255,3 +21255,18 @@ strafing animation, legs like noodles.
 
 Not done: nothing played by hand; no balance pass on what this does to a star's score; peeks counted in replays, not
 watched. Tanks, heavies and snipers still never go back and forth (their roles barely sidestep).
+
+## 2026-12-19: a star shows its level, not the rank all stars hold
+
+Asked for: every named star read "Veteran X" or "Sgt X" with three chevrons whatever its level, since all five levels
+are cast at the top rank.
+
+- `bot-talent.ts`: `prefix` per side on each star level, and `botPrefix`. Black Kite: Star, Ace, Master, GM, WC.
+  Armed Forces: SSG, MSG, 2WO, 1WO, MWO. The owner chose GM and WC. A dud has none and reads as a recruit.
+- `arena-runtime.ts` `paintNameLabel`: one gold star per level where the chevrons were; marks and name centred
+  together. `character-rig.ts` / `character-looks.ts`: a `stars` sleeve patch, a gold pip per level.
+- `death-recap.ts` and `ArenaScoreboard.tsx` give a star's title in words.
+- Rank (kit, armour) and talent are still separate in the data; only what is shown changed.
+
+Not done: nothing played by hand; the tag was rendered off the canvas code and looked at, the sleeve pips were not
+looked at on a figure. The owner raised separating the player's level from a skill rating; not started.

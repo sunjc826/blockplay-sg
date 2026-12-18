@@ -4,6 +4,7 @@ import { hashString, type CharacterGesture, type CharacterLook } from './charact
 import { DEFAULT_BOT_FACTION, factionIdOf, getArenaFaction, type ArenaFaction } from './arena-factions';
 import { getArenaRole } from './arena-roles';
 import { isEliteRole } from './elite-squads';
+import { STAR_GOLD } from './bot-talent';
 
 const SKIN = ['#f1c9a5', '#e0ac82', '#c68b62', '#a86f4c', '#8a5638', '#6b402a'] as const;
 const HAIR = ['#141110', '#231a14', '#3a2a1e', '#5b5048', '#8c8a86'] as const;
@@ -28,11 +29,12 @@ export function arenaRoleColor(actor: { bot: boolean; role: string; faction?: st
  * band says which role, and the kit says which job: plates and a bigger frame
  * for heavies, a boonie and a marksman rifle for anyone who shoots from far
  * off, and for contractors on patrol a cap and shades. A bot's rank (see
- * arena-ranks) shows as chevrons on the right sleeve and in its kit: a recruit
+ * arena-ranks) shows as chevrons on the right sleeve and in its kit (a star, see bot-talent,
+ * wears a gold pip per level of talent there instead): a recruit
  * in a faded uniform without plates, pack or shades, a veteran in plates, a
  * pack and shades, and a contractor veteran in a helmet rather than a cap.
  */
-export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: string; faction?: string; rank?: number }): CharacterLook {
+export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: string; faction?: string; rank?: number; talent?: number }): CharacterLook {
   if (actor.faction === 'freedom-force') return proxyCharacterLook(actor.faction, actor.role === 'sniper' ? 'wayfinder' : 'lancer', actor.id);
   if (actor.faction === 'collective-cops') return proxyCharacterLook(actor.faction, actor.role === 'tank' ? 'bastion' : 'conductor', actor.id);
   const faction = arenaFaction(actor), { palette } = faction, seed = hashString(actor.id ?? actor.role);
@@ -42,7 +44,8 @@ export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: str
   // A little fade or wear per soldier, so a squad is a squad and not a print run; a recruit's kit is the most worn.
   const wear = (seed % 5) / 40 + (recruit ? .12 : 0);
   const right = faction.patches.right ?? faction.patches.left;
-  const patches = rank && right ? { ...faction.patches, right: { design: 'chevrons' as const, field: right.field, mark: right.mark, count: rank } } : faction.patches;
+  const stars = actor.bot && actor.talent ? actor.talent : 0;
+  const patches = rank && right ? { ...faction.patches, right: stars ? { design: 'stars' as const, field: right.field, mark: STAR_GOLD, count: stars } : { design: 'chevrons' as const, field: right.field, mark: right.mark, count: rank } } : faction.patches;
   return {
     skin: pick(SKIN, seed, 0), hair: pick(HAIR, seed, 5),
     top: mix(palette.top, '#9a9a88', wear), bottom: mix(palette.bottom, '#20221e', wear), shoes: palette.shoes, gloves: palette.gloves,

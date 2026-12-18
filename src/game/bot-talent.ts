@@ -12,6 +12,7 @@
  * what they do with it: the head, a held burst, a steady aim on the move, a
  * cool head under fire, sharp ears. See docs/BOT-AI-PLAN.md, "Talent".
  */
+import type { ArenaSide } from './arena-factions';
 import { BOT_LOBBY_LIMITS, normalizeBotLobby, type BotLobbySettings } from './bot-lobby-setting';
 
 export interface BotTalent {
@@ -19,6 +20,12 @@ export interface BotTalent {
   level: number;
   /** What it is called on the scoreboard, and the rating shown beside its name. */
   title: string; rating: number;
+  /**
+   * Before a star's name on its label and in the feed, in place of its rank's title: every star holds the top rank,
+   * so the rank's title would say the same of all five. Forces go on up the SAF ladder past the sergeants. Short
+   * enough to fit the label with the longest name. A dud has none and goes by its rank like anybody else.
+   */
+  prefix?: Readonly<Record<ArenaSide, string>>;
   /** Multiplier on the seconds between first sight of a target and the first shot. */
   reaction: number;
   /** Multiplier on aim error. */
@@ -45,11 +52,11 @@ export interface BotTalent {
 const ORDINARY = { head: 0, control: 1, moving: 1, nerve: 1, ears: 1, eager: false } as const;
 export const BOT_TALENTS: readonly BotTalent[] = [
   { ...ORDINARY, level: 0, title: 'Dud', rating: 750, reaction: 1.4, aim: 1.5, notice: .7, lead: -.2, grade: 1, nerve: 1.5, names: ['Sotong', 'Blur'] },
-  { ...ORDINARY, level: 1, title: 'Star', rating: 1600, reaction: .7, aim: .7, notice: 1.5, lead: .15, grade: 3, names: ['Kancil', 'Helang'] },
-  { ...ORDINARY, level: 2, title: 'Ace', rating: 1800, reaction: .55, aim: .55, notice: 2, lead: .2, grade: 3, control: .8, moving: .8, names: ['Harimau', 'Buaya'] },
-  { ...ORDINARY, level: 3, title: 'Master', rating: 2000, reaction: .45, aim: .45, notice: 2.3, lead: .25, grade: 3, head: .3, control: .6, moving: .6, nerve: .75, names: ['Garuda', 'Naga'] },
-  { ...ORDINARY, level: 4, title: 'Grandmaster', rating: 2500, reaction: .4, aim: .4, notice: 2.6, lead: .3, grade: 3, head: .5, control: .45, moving: .35, nerve: .45, ears: 1.5, eager: true, names: ['Rajawali', 'Singa'] },
-  { ...ORDINARY, level: 5, title: 'World champion', rating: 3000, reaction: .35, aim: .35, notice: 3, lead: .35, grade: 3, head: .7, control: .3, moving: .15, nerve: .2, ears: 2, eager: true, names: ['Badang', 'Mahaguru'] },
+  { ...ORDINARY, level: 1, title: 'Star', prefix: { forces: 'SSG', opposition: 'Star' }, rating: 1600, reaction: .7, aim: .7, notice: 1.5, lead: .15, grade: 3, names: ['Kancil', 'Helang'] },
+  { ...ORDINARY, level: 2, title: 'Ace', prefix: { forces: 'MSG', opposition: 'Ace' }, rating: 1800, reaction: .55, aim: .55, notice: 2, lead: .2, grade: 3, control: .8, moving: .8, names: ['Harimau', 'Buaya'] },
+  { ...ORDINARY, level: 3, title: 'Master', prefix: { forces: '2WO', opposition: 'Master' }, rating: 2000, reaction: .45, aim: .45, notice: 2.3, lead: .25, grade: 3, head: .3, control: .6, moving: .6, nerve: .75, names: ['Garuda', 'Naga'] },
+  { ...ORDINARY, level: 4, title: 'Grandmaster', prefix: { forces: '1WO', opposition: 'GM' }, rating: 2500, reaction: .4, aim: .4, notice: 2.6, lead: .3, grade: 3, head: .5, control: .45, moving: .35, nerve: .45, ears: 1.5, eager: true, names: ['Rajawali', 'Singa'] },
+  { ...ORDINARY, level: 5, title: 'World champion', prefix: { forces: 'MWO', opposition: 'WC' }, rating: 3000, reaction: .35, aim: .35, notice: 3, lead: .35, grade: 3, head: .7, control: .3, moving: .15, nerve: .2, ears: 2, eager: true, names: ['Badang', 'Mahaguru'] },
 ];
 export const BOT_LOBBY = {
   /** How common each level of star is beside the others, first to fifth, among the levels allowed. */
@@ -124,3 +131,7 @@ export function botRating(rank: number | undefined, talent: number | undefined):
 }
 /** What a star or a dud is called, or nothing for an ordinary bot. */
 export const botTitle = (talent: number | undefined) => talent === undefined ? undefined : BOT_TALENTS[talent]?.title;
+/** The gold a star's marks are drawn in, on the label over its head and on its sleeve. */
+export const STAR_GOLD = '#f2d78d';
+/** What goes before a bot's name: a star's own prefix, else its rank's title. */
+export const botPrefix = (rank: { title: Readonly<Record<ArenaSide, string>> }, talent: Pick<BotTalent, 'prefix'> | undefined, side: ArenaSide) => (talent?.prefix ?? rank.title)[side];

@@ -442,6 +442,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       const count = Math.max(1, Math.min(3, badge.count ?? 1));
       for (let i = 0; i < count; i++) for (const s of [-1, 1]) piece(s * w * .17, h * .26 * ((count - 1) / 2 - i), w * .46, h * .14, s * .62, mark, device);
     }
+    // A star's badge in place of rank stripes: one pip per level of talent, in rows of three at most.
+    if (badge.design === 'stars') {
+      const count = Math.max(1, Math.min(5, badge.count ?? 1)), rows = count > 3 ? [count - 3, 3] : [count], pip = Math.min(w, h) * .19;
+      rows.forEach((row, r) => { for (let i = 0; i < row; i++) piece(w * .3 * (i - (row - 1) / 2), h * .28 * ((rows.length - 1) / 2 - r), pip, pip, Math.PI / 4, mark, device); });
+    }
     // A name tape: two dark strokes for the lettering.
     if (badge.design === 'tape') for (const [u, length] of [[-w * .22, w * .34], [w * .2, w * .28]]) piece(u, 0, length, h * .3, 0, mark, device);
   };

@@ -72,7 +72,7 @@ import { advanceGroundMotion, createMovementMotion, type MovementMotion } from '
 import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
-import { castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
+import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
@@ -939,7 +939,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (environment?.lobby && !isEliteRole(entry.role.id)) entry.rank = entry.matchRank ??= entry.talent ? BOT_RANKS[entry.talent.grade - 1] : entry.rank; entry.actor.rank = entry.rank.grade;
       // Armour follows rank and heat: a hot sector's troops come back with heavier plates.
       entry.armorMax = isEliteRole(entry.role.id) ? entry.role.armor : clamp(entry.role.armor * entry.rank.armor * (strength === undefined ? 1 : .75 + .5 * strength), 0, 150);
-      if (entry.callsign) entry.actor.name = `${entry.rank.title[getArenaFaction(entry.actor.faction)?.side ?? 'opposition']} ${entry.callsign}`;
+      if (entry.callsign) entry.actor.name = `${botPrefix(entry.rank, entry.talent, getArenaFaction(entry.actor.faction)?.side ?? 'opposition')} ${entry.callsign}`;
     }
     if (entry.spawnArmor) {
       entry.armorMax = entry.spawnArmor.armorMax; entry.absorption = entry.spawnArmor.absorption;

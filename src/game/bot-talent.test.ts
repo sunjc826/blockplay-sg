@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_LOBBY, BOT_RATING, BOT_TALENTS, botRating, botTitle, castBotLobby } from './bot-talent';
+import { BOT_LOBBY, BOT_RATING, BOT_TALENTS, botPrefix, botRating, botTitle, castBotLobby } from './bot-talent';
 import { BOT_LOBBY_LIMITS, DEFAULT_BOT_LOBBY, DEFAULT_BOT_SIDE, normalizeBotLobby, type BotSideSettings } from './bot-lobby-setting';
 
 const rolls = Array.from({ length: 4000 }, (_, i) => (i + .5) / 4000);
@@ -93,6 +93,14 @@ describe('the odd bot out', () => {
     expect([1, 2, 3, 4, 5].map(level => botRating(3, level))).toEqual([1600, 1800, 2000, 2500, 3000]);
     expect(botRating(1, 0)).toBeLessThan(botRating(1, undefined));
     expect(botTitle(undefined)).toBeUndefined(); expect(botTitle(4)).toBe('Grandmaster'); expect(botTitle(0)).toBe('Dud');
+  });
+  it('puts a title of its own level before a star\'s name on each side, and leaves a dud and an ordinary bot their rank\'s', () => {
+    const sergeant = { title: { forces: 'Sgt', opposition: 'Veteran' } }, stars = BOT_TALENTS.filter(t => t.level > 0);
+    expect(stars.map(t => botPrefix(sergeant, t, 'opposition'))).toEqual(['Star', 'Ace', 'Master', 'GM', 'WC']);
+    expect(stars.map(t => botPrefix(sergeant, t, 'forces'))).toEqual(['SSG', 'MSG', '2WO', '1WO', 'MWO']);
+    expect(botPrefix(sergeant, BOT_TALENTS[0], 'forces')).toBe('Sgt'); expect(botPrefix(sergeant, undefined, 'opposition')).toBe('Veteran');
+    // The label over a head holds twenty characters.
+    for (const t of stars) for (const side of ['forces', 'opposition'] as const) for (const name of t.names) expect(`${t.prefix![side]} ${name}`.length).toBeLessThanOrEqual(20);
   });
   it('makes usable settings of whatever was saved', () => {
     expect(normalizeBotLobby(undefined)).toEqual(DEFAULT_BOT_LOBBY);

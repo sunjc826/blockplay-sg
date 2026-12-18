@@ -1,5 +1,6 @@
 import { namedBotLook } from './bot-looks';
 import { namedBot } from './bot-records';
+import { STAR_GOLD } from './bot-talent';
 import { validSecondWind } from './second-wind';
 import { isUtility, UTILITY_TIMER_LIMIT } from './utility-recharge';
 import { validArenaHorse, RIDER_EYE } from './horse-mount';
@@ -410,7 +411,7 @@ export function createHalo(resources: { dispose(): void }[]) {
   const mesh = new THREE.Mesh(geometry, material); mesh.visible = false; mesh.raycast = noRaycast; mesh.renderOrder = 2;
   return { mesh, material, time: 0 };
 }
-const avatarKey = (actor: ArenaActor) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.name}`;
+const avatarKey = (actor: ArenaActor) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}`;
 const noRaycast = () => {};
 /** Several rounds landing in one step read as one marker: the last thing hit, a kill if any was, the damage summed. */
 export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
@@ -418,15 +419,29 @@ export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
   if (!struck.length) return null;
   return { hitId: struck[struck.length - 1].hitId, killed: struck.some(hit => hit.killed), damage: Math.min(200, struck.reduce((sum, hit) => sum + hit.damage, 0)), ...(struck.some(hit => hit.headshot) ? { headshot: true } : {}) };
 }
-/** The 256×48 tag over a figure's head: its name, after one chevron per grade for a ranked bot. */
-export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<ArenaActor, 'name' | 'bot' | 'rank'>, color: string) {
+/**
+ * The 256×48 tag over a figure's head: its name, after one chevron per grade
+ * for a ranked bot. A star has one gold star per level of talent there
+ * instead, since every star holds the top grade and three chevrons would say
+ * the same of all five.
+ */
+export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<ArenaActor, 'name' | 'bot' | 'rank' | 'talent'>, color: string) {
   context.fillStyle = 'rgba(10,19,25,.8)'; context.fillRect(0, 0, 256, 48); context.font = '600 22px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = color;
-  const name = actor.name.slice(0, 20), chevrons = actor.bot && actor.rank ? actor.rank : 0;
-  context.fillText(name, 128 + chevrons * 7, 25);
-  if (!chevrons) return;
-  const left = 128 + chevrons * 7 - Math.min(200, context.measureText(name).width) / 2 - chevrons * 14 - 6;
+  const name = actor.name.slice(0, 20), stars = actor.bot && actor.talent ? actor.talent : 0, marks = stars || (actor.bot && actor.rank ? actor.rank : 0);
+  // The marks and the name are centred together, and a long name gives way to them.
+  const width = Math.min(context.measureText(name).width, 244 - marks * 14 - (marks ? 6 : 0)), left = 128 - (width + marks * 14 + (marks ? 6 : 0)) / 2;
+  context.fillText(name, left + marks * 14 + (marks ? 6 : 0) + width / 2, 25, width);
+  if (stars) {
+    context.fillStyle = STAR_GOLD;
+    for (let i = 0; i < stars; i++) {
+      const x = left + i * 14 + 6; context.beginPath();
+      for (let point = 0; point < 10; point++) { const angle = -Math.PI / 2 + point * Math.PI / 5, r = point % 2 ? 2.9 : 7; context.lineTo(x + Math.cos(angle) * r, 25.5 + Math.sin(angle) * r); }
+      context.closePath(); context.fill();
+    }
+    return;
+  }
   context.strokeStyle = color; context.lineWidth = 3; context.lineJoin = 'miter';
-  for (let i = 0; i < chevrons; i++) { const x = left + i * 14; context.beginPath(); context.moveTo(x, 31); context.lineTo(x + 6, 19); context.lineTo(x + 12, 31); context.stroke(); }
+  for (let i = 0; i < marks; i++) { const x = left + i * 14; context.beginPath(); context.moveTo(x, 31); context.lineTo(x + 6, 19); context.lineTo(x + 12, 31); context.stroke(); }
 }
 /** Alternates figures between the two half-rate frames. */
 let avatarSlot = 0;
