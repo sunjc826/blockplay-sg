@@ -1632,8 +1632,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // A radio report cannot replace a fresh personal contact with another attacker.
     if (!direct && previous?.direct && previous.until > elapsed && previous.id !== attacker.actor.id) return false;
     entry.threat = { id: attacker.actor.id, point: { ...source }, until: elapsed + BOT_THREAT.memory,
-      // Continuous harassment must not indefinitely pin a capture squad off its objective.
-      evadeUntil: entry.mission && previous && previous.until > elapsed ? previous.evadeUntil : elapsed + BOT_THREAT.evade, reportedAt: elapsed, direct,
+      // Continuous harassment must not indefinitely pin a capture squad off its objective. Nor a hardpoint team off
+      // its station: its goal is not an `entry.mission`, so every round that came near used to start the four-second
+      // sidestep again, and two teams that met on the way spent the match dodging each other 40 m from the station.
+      evadeUntil: (entry.mission || hardpoint) && previous && previous.until > elapsed ? previous.evadeUntil : elapsed + BOT_THREAT.evade, reportedAt: elapsed, direct,
       cover: previous?.id === attacker.actor.id && previous.until > elapsed ? previous.cover : threatCover(entry, source) };
     entry.lastFight = elapsed;
     // A shot from someone it has no eyes on takes a moment to sink in before it turns (bot-senses).

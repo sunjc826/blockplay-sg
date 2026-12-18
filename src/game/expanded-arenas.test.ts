@@ -88,10 +88,10 @@ it.each(HARDPOINT_ARENAS.slice(1))('$area.name bots contest every rotation and r
     // empty for 337 of the match's 360 seconds, so "every station was held, by both teams" was passing on a second or
     // two.
     expect([...scored].every(id=>sites.some(s=>s.id===id))).toBe(true);
-    // One station held at all is what is asked now: in replays of Woodlands before and after bots' bursts followed
-    // range and stance, nobody stood on the active station at any of twelve looks half a minute apart, and whether a
-    // second station was touched came down to the last seconds of the match. Bots holding stations is its own work.
-    expect(scored.size).toBeGreaterThanOrEqual(1);
+    // (That was bots restarting their dodge on every near round, since fixed: in a replay of Woodlands the station was
+    // then held for 256 of the 360 seconds, up from 7.) All but one held, by somebody, is what a change to bots can be
+    // asked to keep.
+    expect(scored.size).toBeGreaterThanOrEqual(sites.length-1);
     expect(teams.size).toBeGreaterThanOrEqual(1);
     expect(snapshot.finished).toBe(true);
     expect(snapshot.actors.every(a=>a.shots>0)).toBe(true);

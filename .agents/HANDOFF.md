@@ -21150,3 +21150,11 @@ role's floor of 2/4/8) instead of a step at 35 m. `botBurstEase` scales both the
 sqrt(rifle recoil / weapon recoil) over the kick the shooter feels (stance share times talent control), clamped .5 to 3,
 longest burst 15. Single-round roles stay single; the inside-10 m trigger hold is unchanged. Not balance-tuned beyond
 the suite passing: stars and kneeling or prone bots put out more fire than before.
+
+## 2026-12-18: hardpoint bots no longer pinned off the station
+
+`reportThreat` in `arena-rules.ts` kept the first dodge window for a bot with an `entry.mission` but not for a
+hardpoint bot (its goal is `objective`, not a mission), so every near round restarted the four-second sidestep. A tally
+of one Woodlands match had bots sidestepping for a third of their live time and inside the station for 11 bot-seconds;
+with the window kept, 633, and the station owned 256 of 360 s (Container yard 137 to 277, Bishan 59 to 231). The
+hardpoint outcome test is back to "all but one station held".
