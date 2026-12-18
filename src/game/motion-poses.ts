@@ -126,7 +126,7 @@ const POSES: Readonly<Record<string, KeyedPose>> = {
 };
 
 /** How long a struck pose is held: longer than any intro stays on one. */
-const HOLD = 11;
+const HOLD = 13;
 /** How high the hips are on the interview's stool, below where they stand, and where the feet rest on its ring. */
 const SEAT = -.215, PERCH = { footL: { at: [-.13, .3, -.2], knee: [-.2, 0, -1], out: -6 }, footR: { at: [.13, .3, -.2], knee: [.2, 0, -1], out: 6 } } as const satisfies Pick<KeyedPose, 'footL' | 'footR'>;
 /** Sat on the stool with the hands on the thighs: what every seated pose is a change to. */
@@ -156,6 +156,34 @@ const CLOSED: KeyedPose = sat({
   handR: POSES.folded.handR, handL: POSES.folded.handL,
 });
 
+/** At work (bot-sets builds the place, and the things in these hands). */
+const WORK: Readonly<Record<string, KeyedPose>> = {
+  // A box held against the chest, leaning back to balance it.
+  carry: { shift: [0, -.02, .03], hips: { lean: 5 }, chest: { lean: 6 }, head: { lean: -4, turn: 8 },
+    handR: { at: [.335, -.1, -.4], elbow: [.6, -.7, .4], fingers: [-.2, -.2, -.95], palm: [-1, 0, 0] }, handL: { at: [-.335, -.1, -.4], elbow: [-.6, -.7, .4], fingers: [.2, -.2, -.95], palm: [1, 0, 0] },
+    footL: { at: [-.17, ANKLE, .04], out: -14 }, footR: { at: [.17, ANKLE, -.06], out: 14 } },
+  // An arm out at the blackboard beside him, the other hand on the hip, looking at whoever was talking.
+  teach: { shift: [-.02, 0, 0], hips: { turn: -10 }, chest: { turn: -14, lean: 2 }, head: { turn: 22, lean: -3, tilt: -3 },
+    handR: { at: [.56, .26, .1], elbow: [.2, -1, .2], fingers: [.95, .1, .3], palm: [0, 0, -1] }, handL: { at: [-.2, -.25, .04], elbow: [-1, 0, .4], fingers: [.4, -.8, -.3], palm: [.3, 0, 1] },
+    footL: { at: [-.13, ANKLE, .02], out: -16 }, footR: { at: [.14, ANKLE, 0], out: 22 } },
+  // A hand on the hip and the other pointing down the court: again, from the top.
+  coach: { shift: [.02, 0, 0], hips: { tilt: 4 }, chest: { lean: -3, turn: -10 }, head: { lean: -2, turn: -24 },
+    handR: { at: [.6, .2, -.22], elbow: [.2, -1, .3], fingers: [.95, -.05, -.3], palm: [0, -1, 0] }, handL: { at: [-.2, -.25, .04], elbow: [-1, 0, .4], fingers: [.4, -.8, -.3], palm: [.3, 0, 1] },
+    footL: { at: [-.16, ANKLE, 0], out: -14 }, footR: { at: [.15, ANKLE, -.05], out: 12 } },
+  // The microphone at his mouth, the other arm out to the room.
+  emcee: { shift: [.01, 0, .02], hips: { lean: 4, turn: 8 }, chest: { lean: 7, turn: 6 }, head: { lean: 5, turn: -10, tilt: 4 },
+    handR: { at: [.02, .27, -.22], elbow: [.45, -1, -.1], fingers: [-.1, .95, -.2], palm: [-.9, 0, .4] }, handL: { at: [-.5, .16, -.16], elbow: [-.3, -1, .3], fingers: [-.9, .25, -.3], palm: [0, 1, -.2] },
+    footL: { at: [-.16, ANKLE, .06], out: -18 }, footR: { at: [.13, ANKLE, -.06], out: 10 } },
+  // Stood by the bike with the phone up, finding the next block.
+  phone: { shift: [-.02, 0, 0], hips: { tilt: -4, turn: 6 }, chest: { lean: -5 }, neck: { lean: -8 }, head: { lean: -12, turn: -4 },
+    handR: { at: [.06, .08, -.3], elbow: [.6, -.8, .1], fingers: [-.2, .8, -.55], palm: [-.3, .4, .85] }, handL: { at: [-.22, -.27, .03], elbow: [-.9, 0, .5], fingers: [0, -1, 0], palm: [1, 0, 0] },
+    footL: { at: [-.11, ANKLE, 0], out: -6 }, footR: { at: [.15, ANKLE, -.08], out: 22 } },
+};
+/** Somebody at work is already in the middle of it; they shift, look up, and go back to it. */
+const working = (pose: KeyedPose, glance: Turn, life = 1): KeyedMotion => ({ seconds: HOLD, life, keys: [
+  { at: 0, pose }, { at: .7, pose }, { at: 1.15, pose: { ...pose, head: glance }, ease: 'settle' }, { at: 1.9, pose: { ...pose, head: glance } }, { at: 2.4, pose }, { at: HOLD, pose },
+] });
+
 /** Over a pose, a little of the opposite: the wind-up before it is struck. */
 const windUp = (pose: KeyedPose): KeyedPose => ({ shift: [0, -.025, 0], chest: { lean: -(pose.chest?.lean ?? 0) * .5 - 2 }, head: { lean: -3 } });
 /** Strike `pose` from standing and hold it: a beat of wind-up, the move, and the rest of the time in it. */
@@ -184,6 +212,12 @@ export const KEYED_MOTIONS: Readonly<Record<string, KeyedMotion>> = {
   'pose-puzzled': strike('puzzled', .6, HOLD, 1.6),
   'pose-whatever': strike('whatever', .4),
   'pose-heart': strike('heart', .7, HOLD, .6),
+  // At work, by day.
+  'job-carry': working(WORK.carry, { lean: 2, turn: -14 }, 1.4),
+  'job-teach': working(WORK.teach, { lean: -6, turn: 4 }),
+  'job-coach': working(WORK.coach, { lean: 3, turn: 14 }, 1.2),
+  'job-emcee': working(WORK.emcee, { lean: 8, turn: 12, tilt: -4 }, 1.4),
+  'job-phone': working(WORK.phone, { lean: 4, turn: 18 }),
   // The interview. Each starts already sat: the cut finds them there.
   'sit-talk': { seconds: HOLD, life: 1.2, keys: [
     { at: 0, pose: SAT }, { at: .35, pose: TALK.open, ease: 'settle' }, { at: .9, pose: TALK.open }, { at: 1.3, pose: TALK.both, ease: 'settle' }, { at: 1.75, pose: TALK.both },

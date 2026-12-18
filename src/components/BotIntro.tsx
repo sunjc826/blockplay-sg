@@ -56,9 +56,9 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
       frame = requestAnimationFrame(draw);
     };
     // The recorded movement is fetched first, so the walk on is the recorded one from its first step; without it the rig's own plays.
-    // The lens comes with it: its glow and grain are a file of their own, and an intro without them still plays.
+    // The lens and the sets come with it: each is a file of its own, and an intro without them still plays, on the bare stage.
     let gone = false;
-    void Promise.all([import('../game/bot-stage-post').then(lens => { if (!gone) stage.lens(lens.createStagePost); }), ...introClips(script).map(loadMotionClip)]).catch(() => undefined).then(() => { if (!gone) { previous = performance.now(); frame = requestAnimationFrame(draw); } });
+    void Promise.all([import('../game/bot-stage-post').then(lens => { if (!gone) stage.lens(lens.createStagePost); }), import('../game/bot-sets').then(sets => { if (!gone) stage.dress(sets.buildStageSet); }), ...introClips(script).map(loadMotionClip)]).catch(() => undefined).then(() => { if (!gone) { previous = performance.now(); frame = requestAnimationFrame(draw); } });
     return () => { gone = true; cancelAnimationFrame(frame); observer.disconnect(); stage.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); };
   }, [name, run, at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

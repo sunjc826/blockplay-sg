@@ -21219,6 +21219,21 @@ Seen as held frames in headless Chrome on SwiftShader: Mahaguru through the sect
 shots. Not seen at speed. The boom and the bulb are mostly out of frame at this framing. Not done: other sets (the
 owner asked for "scenes and backdrops", and only the interview has one), sound.
 
+## 2026-12-18: where each bot is by day, as a shot of its intro
+
+Between the card and the interview there is now one shot of the bot at work or outside home (`BOT_JOBS` in
+`bot-intro.ts`: the set, the clip, the turn, the camera), stamped in the corner with where it is from and its day job
+out of `bot-profiles.ts`. The sets are in a new `bot-sets.ts`, fetched with the intro: boxes and a painted backdrop
+each (a lorry and boxes, a blackboard, a netball court, ring lights, a ward's lightbox, a bus stop with his own
+advertisement, a wedding, a void deck with a bike and a vending machine, the tower's console, a cubicle, a bedroom),
+and the interview's studio moved there too. Naga's is a sambal stall with a blank sign and nobody in it (`absent`).
+A set brings its own floor and sky colour. Five work poses are keyed (`job-carry`, `job-teach`, `job-coach`,
+`job-emcee`, `job-phone`); the rest reuse a pose or a seated clip. Intros are 14 s.
+
+Seen as held frames in headless Chrome on SwiftShader: all twelve places, and Rajawali from the card to the end.
+Not seen at speed. The bots are in their match kit at work, which is a choice by default, not a decision. Not done:
+sound, a phone-shaped screen.
+
 ## 2026-12-18: stars go back and forth and peek by their level; the legs no longer noodle on a change of side
 
 Asked for: jiggle strafe and jiggle peek for bots, scaled by talent, fast only for the top stars with a limited

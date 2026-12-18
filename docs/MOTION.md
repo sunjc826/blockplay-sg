@@ -31,6 +31,10 @@ The interview in an intro is three more of these, already sat (`sit-talk`, `sit-
 the height of the stool the stage builds, the feet on its ring. Move the stool (`STOOL` in `bot-stage.ts`) and `SEAT`
 and `PERCH` in `motion-poses.ts` move with it by hand.
 
+The shot of a bot at work has five more (`job-carry` and so on), each already in the middle of it: `working(pose,
+glance)` holds the pose, looks up once and goes back. What is in the hands (a box, a microphone) is part of the set
+(`src/game/bot-sets.ts`) and stands where the pose puts the hands, so the two are changed together.
+
 `motion-library.ts` finds either kind by name. A caller that plays a pose on an armed figure passes
 `motion.hands`, and the weapon hangs on its sling.
 

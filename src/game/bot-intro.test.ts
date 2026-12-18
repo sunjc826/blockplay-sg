@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
-import { BOT_MOVES, botIntroScript, HOUSE_LIGHT, INTRO_BEATS, INTRO_LIGHTS, introClips, introFrame, introStats, talentOf } from './bot-intro';
+import { BOT_JOBS, BOT_MOVES, botIntroScript, HOUSE_LIGHT, INTRO_BEATS, INTRO_LIGHTS, introClips, introFrame, introStats, talentOf } from './bot-intro';
 import { KEYED_MOTIONS } from './motion-poses';
+import { BOT_PROFILES } from './bot-profiles';
+import { STAGE_SETS } from './bot-sets';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { NAMED_BOTS } from './bot-records';
 import { arenaCharacterLook } from './character-looks';
@@ -45,11 +47,11 @@ it('reads a moment off a script: the shot, the camera part way along it, the cli
   expect(held.camera.truck).toBeLessThan(0); expect(held.camera.distance).toBeLessThan(script.shots[4].from.distance); expect(held.captions.map(caption => caption.slot)).toEqual(['card']);
   // Then it is sat down for the interview: the strap and what it says in the wide shot, its figures in the tight one, the same clip running on.
   const wide = introFrame(script, B.talk - .3), tight = introFrame(script, B.tight - .3);
-  expect(wide.set).toBe('interview'); expect(wide.captions.map(caption => caption.slot)).toEqual(['lower', 'sub']); expect(wide.motion).toEqual({ clip: BOT_MOVES.Kancil.sit, time: B.talk - .3 - B.card });
-  expect(tight.set).toBe('interview'); expect(tight.captions.map(caption => caption.slot)).toEqual(['stats']); expect(tight.motion!.time).toBeCloseTo(B.tight - .3 - B.card);
+  expect(wide.set).toBe('interview'); expect(wide.captions.map(caption => caption.slot)).toEqual(['lower', 'sub']); expect(wide.motion!.clip).toBe(BOT_MOVES.Kancil.sit); expect(wide.motion!.time).toBeCloseTo(B.talk - .3 - B.job);
+  expect(tight.set).toBe('interview'); expect(tight.captions.map(caption => caption.slot)).toEqual(['stats']); expect(tight.motion!.time).toBeCloseTo(B.tight - .3 - B.job);
   expect(wide.wall).toBeUndefined(); expect(wide.light.wall).toBe(0); expect(held.set).toBeUndefined();
   // The same two lamps light both angles: the main one stays where it is in the room when the camera crosses over.
-  expect(script.shots[5].from.orbit - INTRO_LIGHTS.talk.keyFrom).toBeCloseTo(script.shots[6].from.orbit - INTRO_LIGHTS.tight.keyFrom, 0);
+  expect(script.shots[6].from.orbit - INTRO_LIGHTS.talk.keyFrom).toBeCloseTo(script.shots[7].from.orbit - INTRO_LIGHTS.tight.keyFrom, 0);
   expect(introFrame(script, B.on + .1).captions.map(caption => caption.slot)).toEqual(['fill']);
   expect(end.shot).toBe(script.shots.length - 1); expect(end.camera.distance).toBeCloseTo(script.shots.at(-1)!.to.distance);
 });
@@ -73,9 +75,30 @@ it('lights each shot its own way, and lands the cuts on the light', () => {
   expect(plain).toMatchObject({ key: HOUSE_LIGHT.key, fill: HOUSE_LIGHT.fill, exposure: 1, flash: 0 });
 });
 
+it('shows each where it is by day, between the card and the interview', () => {
+  const B = INTRO_BEATS;
+  expect(Object.keys(BOT_JOBS).sort()).toEqual([...NAMED_BOTS].sort());
+  // Twelve places, no two the same, each one a set that can be built and a clip that is there.
+  expect(new Set(Object.values(BOT_JOBS).map(job => job.set)).size).toBe(NAMED_BOTS.length);
+  for (const [name, job] of Object.entries(BOT_JOBS)) {
+    expect(STAGE_SETS, name).toContain(job.set); if (job.clip) expect(KEYED_MOTIONS[job.clip], name).toBeDefined();
+    const script = botIntroScript(name)!, shot = script.shots[5], now = introFrame(script, B.card + 1);
+    expect(shot.at).toBe(B.card); expect(shot.until).toBe(B.job); expect(shot.set).toBe(job.set);
+    expect(now.set).toBe(job.set); expect(now.wall).toBeUndefined(); expect(now.turn).toBe(job.turn ?? 0);
+    // The corner says where, and what pays the bills there.
+    const place = now.captions.find(caption => caption.slot === 'place')!.text.split('\n'); expect(place).toEqual([BOT_PROFILES[name].from, BOT_PROFILES[name].dayJob]);
+    // A place with its own lamps is left to them.
+    expect(now.light.fill).toBe(job.dark ? INTRO_LIGHTS.night.fill : INTRO_LIGHTS.day.fill);
+  }
+  // Naga is believed to run a stall. Nobody is in it.
+  const stall = introFrame(botIntroScript('Naga')!, B.card + 1); expect(stall.absent).toBe(true); expect(stall.motion).toBeUndefined();
+  expect(introFrame(botIntroScript('Naga')!, B.job + .5).absent).toBe(false); expect(introFrame(botIntroScript('Badang')!, B.card + 1).absent).toBe(false);
+  expect(STAGE_SETS).toContain('interview');
+});
+
 it('gives each its own walk and pose, and leaves Naga unseen and Helang on its scope', () => {
   const badang = botIntroScript('Badang')!, naga = botIntroScript('Naga')!, helang = botIntroScript('Helang')!;
-  expect(introClips(badang)).toEqual(['walk-macho', 'pose-flex', 'sit-forward']); expect(introClips(naga)).toEqual(['pose-hush', 'sit-closed']); expect(introClips(helang)).toEqual(['walk-wary', 'sit-closed']);
+  expect(introClips(badang)).toEqual(['walk-macho', 'pose-flex', 'job-carry', 'sit-forward']); expect(introClips(naga)).toEqual(['pose-hush', 'sit-closed']); expect(introClips(helang)).toEqual(['walk-wary', 'sit-closed']);
   // Naga is found crouched with its back to the camera; nobody walks.
   expect(naga.shots[0].motion).toBeUndefined(); expect(introFrame(naga, .5).forward).toBe(0); expect(introFrame(naga, .5).drive.crouch).toBeGreaterThan(0);
   expect(naga.captions.find(caption => caption.slot === 'card')!.text).toContain('Name not known');
