@@ -38,7 +38,7 @@ iconic species such as pangolins are not represented as everyday street animals.
 | Queenstown | Commonwealth garden south shade-tree group | 1 squirrel | Short foraging vignette beside existing trees. |
 | Bishan | Northern river-park lawn | 2 zebra doves | Open lawn below the walking path. |
 | Bishan | Naturalised southern river grass shelf | 1 monitor | Basking ground beside fresh water. |
-| Bishan | West meander pool | 3 otters | Small family swimming clear of bridge approaches and stepping stones. |
+| Bishan | The river above the bend | 3 otters | Small family swimming clear of bridge approaches and stepping stones. |
 | Upper Thomson | Reservoir secondary-forest floor | 1 squirrel | Tree-associated ground east of the boardwalk, outside its route. |
 | Jurong Lake | Northern grassy shore | 1 monitor | Bank habitat away from the island crossing. |
 | Jurong Lake | Northeast garden verge | 3 mynas | Open garden ground separated from roads. |
@@ -58,7 +58,9 @@ a safety ceiling, never a density target. The runtime placements are exposed as
 `scene.userData.animalPlacements`.
 
 The initial Bishan swim site failed bridge-access clearance; the final pocket
-is farther west. The initial forest squirrel failed the slope check; its final
+was farther west. When the river was redrawn in December 2026 the otters moved
+to the reach above the bend and the monitor to the south bank's grass, each
+clear of the new bridges and stones. The initial forest squirrel failed the slope check; its final
 position uses a nearby level patch. Queenstown's garden is on elevated terrain,
 so height is derived from the actual surface rather than assumed to be zero.
 

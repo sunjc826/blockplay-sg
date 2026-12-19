@@ -16,8 +16,8 @@ export const ANIMAL_SITES: Partial<Record<RegionId, readonly AnimalSite[]>> = {
   ],
   bishan: [
     { id: 'park-lawn-doves', feature: 'Bishan river park northern lawn, below the walking path', habitat: 'urban', kind: 'zebra-dove', points: [[-97,-67],[-95.8,-67.5]], yaw: .5 },
-    { id: 'riverbank-monitor', feature: 'Bishan naturalised river southern grass shelf', habitat: 'waterside', kind: 'water-monitor', points: [[-80,-39]], yaw: 1.57 },
-    { id: 'river-family', feature: 'Bishan meander west pool, clear of footbridges and stepping stones', habitat: 'water', kind: 'smooth-coated-otter', points: [[-100,-57],[-102,-58.4],[-104,-56.5]], yaw: 0 },
+    { id: 'riverbank-monitor', feature: 'Bishan naturalised river southern grass shelf', habitat: 'waterside', kind: 'water-monitor', points: [[-56,-5]], yaw: 1.57 },
+    { id: 'river-family', feature: 'Bishan river above the bend, clear of footbridges and stepping stones', habitat: 'water', kind: 'smooth-coated-otter', points: [[-10,-63.5],[-12,-64.9],[-14,-63]], yaw: 0 },
   ],
   'upper-thomson': [
     { id: 'forest-squirrel', feature: 'Reservoir secondary-forest floor east of the boardwalk', habitat: 'wooded', kind: 'plantain-squirrel', points: [[-152,63]], yaw: 1.8 },

@@ -42,6 +42,10 @@ not whole-district acceptance.
 - The park and town are compressed together; north is toward negative z and the
   town centre is south of the river. Neither distance nor street-grid geometry
   is surveyed.
+- December 2026: the district was rebuilt from the `river-town` plan
+  ([BISHAN.md](BISHAN.md)). The banks are now graded ground that is walked
+  down, which is what the park guide describes; the water collider and the
+  road gaps above are gone. The pavilion and the station are as reviewed.
 
 ## Toa Payoh
 

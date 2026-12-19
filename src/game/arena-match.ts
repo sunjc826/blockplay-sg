@@ -70,13 +70,17 @@ export const TDM_AREAS: readonly TeamDeathmatchArea[] = [
     patrols:points([[92,88],[112,64],[112,88],[112,116],[137,88],[160,60],[160,88],[160,116],[182,88]]),
     cover:[{x:124,z:88,width:3,depth:8,height:2.5,color:'#6d7962'},{x:150,z:88,width:3,depth:8,height:2.5,color:'#6d7962'},{x:100,z:88,width:4,depth:10,height:2.5,color:'#6d7962'},{x:174,z:88,width:4,depth:10,height:2.5,color:'#6d7962'},{x:137,z:62,width:10,depth:3,height:2.5,color:'#8b806b'},{x:137,z:114,width:10,depth:3,height:2.5,color:'#8b806b'}],
     layout:coverLayout('woodlands-park',[[98,70,'shelter'],[174,106,'shelter'],[98,100,'barricade',Math.PI/2],[174,76,'barricade',Math.PI/2],[125,65,'stores'],[148,112,'stores'],[125,100,'barricade'],[148,76,'barricade']]) },
+  // The shelter court (bishan-scene.ts), redrawn with the district in December 2026: the shade court between three blocks
+  // of flats, the lawn north of it with a playground and a pavilion of stone tables, and Avenue 1 on its south side
+  // with the bus stop. One team starts on the lawn by Marymount Road, behind the west block; the other on the lawn
+  // behind the east block. They come in under the void decks and round the ends of the blocks. All three rings are on
+  // the line between them. Its cover is the place itself: there are no match-only slabs.
   { id:'bishan-court', name:ARENA_CATALOG['bishan-court'].name, region:ARENA_CATALOG['bishan-court'].region as WorldZoneId,
-    description:'Fight through the shade court or circle its two flanks. The north lane offers a longer, exposed rotation.',
-    bounds:{minX:-112,maxX:-8,minZ:-190,maxZ:-105},
-    spawns:{alpha:points([[-104,-180],[-104,-168],[-104,-156],[-104,-142],[-104,-128],[-104,-114]]),bravo:points([[-16,-180],[-16,-168],[-16,-156],[-16,-142],[-16,-128],[-16,-114]])},
-    patrols:points([[-88,-174],[-60,-174],[-32,-174],[-88,-140],[-60,-140],[-32,-140],[-88,-116],[-60,-116],[-32,-116]]),
-    cover:[{x:-94,z:-140,width:3,depth:12,height:2.5,color:'#9b927b'},{x:-26,z:-140,width:3,depth:12,height:2.5,color:'#9b927b'},{x:-60,z:-186,width:12,depth:3,height:2.5,color:'#6c7f70'}],
-    layout:coverLayout('bishan-court',[[-89,-160,'barricade',Math.PI/2],[-31,-160,'barricade',Math.PI/2],[-89,-125,'stores'],[-31,-125,'stores'],[-75,-175,'barricade'],[-45,-175,'barricade']]) },
+    description:'A shade court between three blocks of flats, with a lawn behind it and Avenue 1 in front. Come in under the void decks, round the blocks or along the road.',
+    bounds:{minX:-132,maxX:12,minZ:-200,maxZ:-100},
+    spawns:{alpha:points([[-126,-172],[-126,-164],[-126,-156],[-126,-146],[-126,-138],[-126,-130]]),bravo:points([[5,-174],[5,-166],[5,-158],[5,-148],[5,-140],[5,-132]])},
+    patrols:points([[-60,-140],[-60,-170],[-60,-109],[-100,-140],[-20,-140],[-112,-162],[-8,-164],[-96,-112],[-24,-112],[-74,-188],[-104,-118],[-40,-170],[-80,-160]]),
+    cover:[] },
   { id:'tampines-hub', name:ARENA_CATALOG['tampines-hub'].name, region:ARENA_CATALOG['tampines-hub'].region as WorldZoneId,
     description:'An open sports court surrounded by sheltered concourses. Contest the ground floor while watching the galleries above.',
     bounds:{minX:5,maxX:105,minZ:-90,maxZ:10},

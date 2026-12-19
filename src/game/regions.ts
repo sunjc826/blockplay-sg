@@ -44,6 +44,7 @@ import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN
 import { buildToaPayohScene, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
 import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
 import { buildBishanScene, BISHAN_BOUNDS, BISHAN_MAP_ROADS, BISHAN_SPAWN } from './bishan-scene';
+import { BISHAN_RIVER } from './bishan-layout';
 import { buildOrchardScene, ORCHARD_BOUNDS, ORCHARD_MAP_ROADS, ORCHARD_SPAWN } from './orchard-scene';
 import { buildYishunScene, YISHUN_BOUNDS, YISHUN_MAP_ROADS, YISHUN_SPAWN } from './yishun-scene';
 import { YISHUN_STAMPS, BISHAN_STAMPS, BUKIT_TIMAH_STAMPS, CHANGI_STAMPS, CHINATOWN_STAMPS, GEYLANG_STAMPS, HARBOURFRONT_STAMPS, JURONG_LAKE_STAMPS, KAMPONG_GLAM_STAMPS, MARINA_STAMPS, ORCHARD_STAMPS, PUNGGOL_STAMPS, QUEENSTOWN_STAMPS, RAFFLES_STAMPS, SENTOSA_STAMPS, TAMPINES_STAMPS, TOA_PAYOH_STAMPS, TUAS_STAMPS, UPPER_THOMSON_STAMPS, WOODLANDS_STAMPS } from '../data/region-stamps.ts';
@@ -573,18 +574,22 @@ const definitions: Record<RegionId, RegionDefinition> = {
   bishan: {
     id: 'bishan', name: REGION_NAMES['bishan'], shortName: 'Bishan', modeName: 'Bishan 3D', modeSubtitle: 'The river park and the town',
     className: 'bishan-game', badge: 'BISHAN · GAME WORLD', title: 'Bishan · the river park',
-    subtitle: 'Low-poly game map · grassy river banks, Junction 8 and ground-level station', mapTitle: 'RIVER & TOWN',
+    subtitle: 'Low-poly game map · a river you can walk down to and wade, Junction 8, the ground-level station, a stadium and pitched-roof flats', mapTitle: 'RIVER & TOWN',
     stampNoun: 'park stamps', exploreNoun: 'the river park and the town', cameraFar: 1500,
     spawn: BISHAN_SPAWN, stamps: BISHAN_STAMPS, bounds: BISHAN_BOUNDS, mapRoads: BISHAN_MAP_ROADS,
-    mapPaper: '#d7ddcd', roadStroke: '#8f958c', roadWidth: 14,
+    mapPaper: '#d7ddcd', roadStroke: '#8f958c', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -235, z: -81, width: 470, depth: 92, fill: '#9cba7f', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'rect', x: 30, z: 70, width: 90, depth: 70, fill: '#c6bfae', layer: 'over' },
-      { kind: 'rect', x: 160, z: 50, width: 50, depth: 110, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'rect', x: -217, z: -156, width: 84, depth: 42, fill: '#c8c2b2', layer: 'over' },
-      { kind: 'rect', x: -217, z: 84, width: 84, depth: 42, fill: '#c8c2b2', layer: 'over' },
-      { kind: 'line', from: { x: -215, z: -35 }, to: { x: 215, z: -35 }, stroke: '#5f97a0', width: 12, layer: 'over' },
-      { kind: 'line', from: { x: -210, z: -74 }, to: { x: 210, z: -74 }, stroke: '#b09a72', width: 4, layer: 'over' },
+      { kind: 'rect', x: -255, z: -104, width: 510, depth: 114, fill: '#9cba7f', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      { kind: 'rect', x: 20, z: 30, width: 116, depth: 116, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: 34, z: 146, width: 92, depth: 36, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: 154, z: 30, width: 58, depth: 60, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: -246, z: 116, width: 96, depth: 60, fill: '#d8c9a0', layer: 'under' },
+      { kind: 'rect', x: 34, z: -194, width: 68, depth: 48, fill: '#cfc0a2', layer: 'under' },
+      { kind: 'rect', x: 158, z: 92, width: 54, depth: 70, radius: 26, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
+      ...BISHAN_RIVER.slice(1).filter((_, i) => Math.abs(BISHAN_RIVER[i][0]) < 280 && Math.abs(BISHAN_RIVER[i + 1][0]) < 280).map((to, i) => ({ kind: 'line' as const, from: { x: Math.max(-255, BISHAN_RIVER[i + 1][0]), z: BISHAN_RIVER[i + 1][1] }, to: { x: Math.min(255, to[0]), z: to[1] }, stroke: '#5f97a0', width: 15, layer: 'over' as const })),
+      { kind: 'rect', x: -210, z: -100, width: 24, depth: 24, radius: 12, fill: '#5f97a0', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
+      { kind: 'rect', x: 44, z: 154, width: 44, depth: 16, fill: '#5f97ac', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
+      { kind: 'rect', x: 96, z: 154, width: 20, depth: 14, fill: '#5f97ac', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
     ],
     hasGuide: false, build: buildBishanScene, move: bishanMovement.move, canOccupy: bishanMovement.canOccupy,
   },

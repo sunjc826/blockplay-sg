@@ -21366,3 +21366,50 @@ In `district-team-arenas.ts`, the catalog, the event bindings and the arena tabl
   a road. A road's verge trees and a block's lawn trees are kept off them.
 The matches were run on the committed tree with the bot work up to `6c98e2b7` in it; no bot code was uncommitted in
 the checkout at the time.
+
+## 2026-12-19: Bishan rebuilt from the `river-town` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"). Plan `river-town` (`src/plans/bishan-river-town.ts`) was drawn at the sketch and the ground plan, both
+threads were posted (`bishan-river-town-1-sketch`, `bishan-river-town-2-ground`), and the build followed the same day.
+The ground is copied into `src/game/bishan-layout.ts` (streets, paved areas, the sixteen blocks as `BISHAN_SLABS`, the
+courts, the river's line, the landmarks' lots, `BISHAN_MAP_ROADS`) and `bishan-scene.ts` builds from it.
+`docs/BISHAN.md` has the place and the departures.
+North is up. Ang Mo Kio Avenue 1 bends across the north; the park fills the band south of it; Bishan Street 22
+follows the park's south side; Marymount Road and Bishan Road run north to south and cross the river on causeways;
+Braddell Road crosses the south. Neither checkpoint moved: the Toa Payoh one is at the west end of the park
+connector, the Upper Thomson one on Braddell Road's pavement. Kept exactly as it stood: the park's oval pavilion and
+the open lawn round it (the two reviewed features), the housing precinct with its galleries' vertical place, the
+ground-level station, the shade court's own structure, the spawn, the practice range. Reworked: the river, Junction 8
+(four blocks under one set of upper floors, with a way through and a way across), the field (now the stadium's pitch
+inside a track). New: the river's valley, three footbridges, three lines of stepping stones, a path down each bank,
+the lotus pond, Recycle Hill, the playground, the café, the riverside steps, a dog run; Ang Mo Kio's blocks, the
+Mayflower market; the bus interchange on Bishan Place, the library, the community club, the swimming complex, the
+station's forecourt, the grandstand and sports hall; Sin Ming's blocks and Kong Meng San monastery; sixteen slab
+blocks with pitched roofs, four courts, covered walks, nine bus stops. Gone: the grid and ring road, the chain of
+river boxes and its collision, the bus berths south of the mall, eight slabs that were solid to the ground, the
+legacy blob trees. Moved with the ground: the stamps (twenty), the encounter spawns, the sectors (seventeen), the
+street-prop strips, both planting sites, the monitor's and the otters' sites, the map decor, the location card,
+Bishan's row of `cast-map-index.json`. `bishan-court` was redrawn in the same commit, because its barricades stood
+where the blocks now are: same id and name, new bounds, starts, rings (the third is on Avenue 1) and no match-only
+cover; its event is the shelter in front of the court coming down, in place of the lawn flooding.
+Worth knowing before touching it again:
+- The park is graded ground (`src/game/bishan-ground.ts`), a two-metre grid over a band from z -112 to 16 that is both
+  the drawn mesh and `BISHAN_BOUNDS.groundHeight`, as on Sentosa's beach. The valley is a metre deep, the water stands
+  at -0.42 and nothing collides: people walk down the bank and wade. Ground there is below zero, which only Sentosa
+  had before. The lotus pond is deeper and is walled off with collision rows.
+- The water is one sheet cut to the grid's cells that dip under it, with its own material. `water-beds` treats water
+  over ground the district modelled as "carved" only if under a quarter of its sampled points have ground within
+  30 cm below them; at 0.78 m deep the river sat on that line, which is why it is a metre. The pools use a second
+  water material so that they still get beds.
+- Everything flat (paths, lawns' furniture, trees) has to stand where the grid is at zero. `shade()` refuses a tree on
+  a bank, a stamp, a sector anchor or `keepClear`; the lamps and benches down the paths check the same. The scratch
+  check walked every path's edges over the grid and reported any that dipped.
+- A footbridge is a vertical route, and a route's segments must run along one axis, so the bridges are north to south
+  and their ends stand a metre or two beyond the bank's top.
+- A block's pitched roof is two turned boxes with `rotation.order = 'YXZ'`, so the tilt is about the block's own axis.
+- The district is at 256 scene children of the guard's 292.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; the park's middle, the town centre, the shelter court, the monastery and River Plains from the air; the bank
+and the stepping stones, the west footbridge, a void deck, Bishan Place and Junction 8's way through at eye level.
+Not played, not seen at night, frame cost not measured; nobody has waded the river by hand.

@@ -98,6 +98,7 @@ the arena's own layout gives them something to change, not existing scenery.
 | Katong | The awning on the pavement in front of the laksa corner comes down (the large arena) | `give-way` | `stageCanopy` | (-106, 100.2), 12 × 2.6 m |
 | Katong | A rain tree on East Coast Road's south pavement falls north across the road (the large arena) | `give-way` | `stageTree` | (-68, 114.6), 12 m |
 | Tampines | The awning over the tables at the market's north-east corner comes down (Round Market) | `give-way` | `stageCanopy` | (-53, -66), 12 × 6 m |
+| Bishan | The shelter in front of the shade court comes down (Shelter court) | `give-way` | `stageCanopy` | (-60, -123.4), 12 × 4 m |
 | Toa Payoh | The awning over the tables in the market's yard comes down (Lorong 8 market) | `give-way` | `stageCanopy` | (214.5, -153), 6 × 12 m |
 | Toa Payoh | A rain tree at the Hub's wall falls east across the mall (Central mall) | `give-way` | `stageTree` | (-125.4, -160.5), 13 m |
 | Toa Payoh | A rain tree on Lorong 4's verge falls east across the road (the large arena, which also has the water main) | `give-way` | `stageTree` | (-30.5, -52), 12 m |
@@ -130,7 +131,6 @@ moves at 58% of their speed. Nobody is hurt. Each starts on the clock only.
 
 | Map | Event | Ground that floods |
 | --- | --- | --- |
-| Bishan | The river park floods | the lawn between the north approach and the shade court, x -98 to -22, z -166 to -150 |
 | Orchard | The boulevard floods | the middle strip, x -62 to 38, z -12 to 2 |
 | Punggol | The waterway comes over its banks | a strip down the middle, x 124 to 160, the arena's whole depth |
 | Toa Payoh | A water main bursts | both sides of the playground alike, z -80 to -72 and z -28 to -20 |

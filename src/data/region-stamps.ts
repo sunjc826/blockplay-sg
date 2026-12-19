@@ -260,17 +260,26 @@ export const BUKIT_TIMAH_STAMPS = [
 ];
 
 export const BISHAN_STAMPS = [
-  { name: 'Meander bend', x: 75, z: -74 },
-  { name: 'Stepping stones', x: 10, z: -35 },
-  { name: 'River park path', x: -150, z: -74 },
-  { name: 'Town centre atrium', x: 75, z: 40 },
-  { name: 'Bus berths', x: 75, z: 170 },
-  { name: 'Bishan precinct', x: -60, z: 40 },
-  { name: 'Sin Ming slabs', x: -175, z: 40 },
-  { name: 'Ang Mo Kio field', x: 185, z: 40 },
-  { name: 'Braddell court', x: -60, z: -110 },
-  { name: 'Upper river', x: -190, z: 0 },
-  { name: 'Bishan station', x: 140, z: 40 },
+  { name: 'Meander bend', x: 24, z: -97 },
+  { name: 'Stepping stones', x: -45, z: -60 },
+  { name: 'Park connector', x: -150, z: -84 },
+  { name: 'Junction 8', x: 75, z: 92 },
+  { name: 'Bus interchange', x: 124, z: 34 },
+  { name: 'Bishan precinct', x: -60, z: 46 },
+  { name: 'Sin Ming blocks', x: -200, z: 40 },
+  { name: 'Bishan Stadium', x: 152, z: 150 },
+  { name: 'Shelter court', x: -43, z: -120.5 },
+  { name: 'Pond Gardens', x: -214, z: -70 },
+  { name: 'Bishan station', x: 172, z: 62 },
+  { name: 'Recycle Hill', x: 174, z: -100 },
+  { name: 'Kong Meng San', x: -198, z: 130 },
+  { name: 'Bishan Place', x: 25, z: 54 },
+  { name: 'Mayflower market', x: 106, z: -150 },
+  { name: 'Riverside steps', x: 93, z: -44 },
+  { name: 'Playground lawn', x: -16, z: -6 },
+  { name: 'Swimming complex', x: 30, z: 152 },
+  { name: 'River Plains', x: 226, z: -8 },
+  { name: 'Ang Mo Kio blocks', x: -216, z: -150 },
 ];
 
 export const ORCHARD_STAMPS = [

@@ -37,7 +37,8 @@ is redistributed with the game.
 - Changi: tended fern bowls at the filtered-light Jewel garden edge, outside its radial
   approaches; sea almonds on the coastal sandy planting strip, inland of the pedestrian strip.
 - Bishan: a wide-crowned rain tree in the west park lawn, away from the path and
-  flood channel. The east candidate conflicts with existing scenery and stays empty.
+  flood channel. Both sites moved with the December 2026 rebuild of the park: the
+  west one stands north of the lotus pond's loop, the east one beyond Recycle Hill.
 - Upper Thomson: native ferns on a flat portion of the existing wooded shoulder.
   Other candidates fail access/road checks; the slope is not levelled to fit them.
 - Pulau Ubin: a cultivated money plant at the village edge; native sea apple and

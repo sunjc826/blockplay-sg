@@ -19,8 +19,8 @@ export const VEGETATION_SITES: Partial<Record<RegionId,readonly StreetPropSite[]
     ...[-80,-30,20].map((z,i)=>site(`coastal-almond-${i}`,'Changi coastal sandy planting strip inland of the pedestrian rest strip: sunny, salt-exposed tree site','coastal-tree',221,z)),
   ],
   bishan:[
-    site('park-umbrella-west','Bishan river-park west lawn: broad shade canopy set back from path and flood channel','shade-tree',-169,-59),
-    site('park-umbrella-east','Bishan river-park east lawn: open-grown shade tree, with fern supported in branch fork','shade-tree',174,-53),
+    site('park-umbrella-west','Bishan river-park west lawn: broad shade canopy set back from path and flood channel','shade-tree',-158,-92),
+    site('park-umbrella-east','Bishan river-park east lawn: open-grown shade tree, with fern supported in branch fork','shade-tree',232,-86),
   ],
   'upper-thomson':[
     ...[[-151,35],[-151,92],[-136,126]].map(([x,z],i)=>site(`forest-fern-${i}`,'Reservoir forest trail planted shoulder: moist semi-shade under existing canopy, off the walking route','forest-ferns',x,z)),

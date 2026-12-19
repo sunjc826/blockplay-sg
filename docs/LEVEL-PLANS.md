@@ -339,6 +339,26 @@ the build in advance on 2026-12-16 and said "Go on with Toa Payoh" on 2026-12-19
 build followed at once. Threads: `toa-payoh-town-1-sketch`, `toa-payoh-town-2-ground`, `toa-payoh-town-3-built` and
 `toa-payoh-arenas-1`. Open `/debug?review=toa-payoh&show=plan&plan=town&level=ground`.
 
+**Bishan: the river let out of its canal, and the town south of it**
+(`src/plans/bishan-river-town.ts`, drawn 2026-12-19, **built the same day**: the ground is copied into
+`src/game/bishan-layout.ts`, the park's heights are `src/game/bishan-ground.ts`, and what the build does differently
+is in [BISHAN.md](BISHAN.md)). Bishan before the build was two straight roads crossing three inside a ring road, a
+river drawn as a sine wave of boxes with one straight path beside it, and pairs of slabs each alone on a square of
+lawn. The plan keeps the park's oval pavilion (a reviewed reference feature), the housing precinct with its
+galleries, the ground-level station and the field with the practice range where they stand (all `keep`). The river
+becomes a bending stream across the whole map, crossed by three footbridges and three lines of stepping stones, with
+a path down each bank, a lotus pond in the west, a playground lawn and a café inside the big bend, steps down to the
+water and Recycle Hill in the east. Ang Mo Kio Avenue 1 bends along the park's north side, Marymount Road and Bishan
+Road cross the river on causeways, Bishan Street 22 follows the south bank and Braddell Road crosses the south. North
+of the avenue are Ang Mo Kio's blocks, the shelter court between three of them and the Mayflower market. South of the
+park Junction 8 gets ways through it, with the bus interchange on Bishan Place, the library, the community club and
+the pools round it, the station and the stadium across Bishan Road, and Sin Ming's blocks and Kong Meng San in the
+south-west. What the ground plan cannot show is that the banks slope: the built river lies in a valley you walk down
+into and wade. Drawn at the sketch and the ground plan together, from general knowledge with no reference image
+captured. The owner approved the build in advance on 2026-12-16, so both threads were posted and the build followed
+at once. Threads: `bishan-river-town-1-sketch`, `bishan-river-town-2-ground`, `bishan-river-town-3-built` and
+`bishan-arenas-1`. Open `/debug?review=bishan&show=plan&plan=river-town&level=ground`.
+
 **Tampines: a town round its market, its Hub and its three malls**
 (`src/plans/tampines-town.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/tampines-layout.ts`, and what the build does differently is in [TAMPINES.md](TAMPINES.md)). Tampines before

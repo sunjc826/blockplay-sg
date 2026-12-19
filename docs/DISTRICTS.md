@@ -23,7 +23,7 @@ navigation tool. Real place names label stylised counterparts.
 | Tampines | East | 16 | Reviewed details on the Hub; layout redrawn from general knowledge of the town, no new reference ([TAMPINES.md](TAMPINES.md)) |
 | Toa Payoh | Central-north | 22 | Reviewed detail on the Town Park's path; layout redrawn from general knowledge of the town, no new reference ([TOA-PAYOH.md](TOA-PAYOH.md)) |
 | Bukit Timah | North-west | 11 | Reviewed details; schematic layout |
-| Bishan | Central-north | 11 | Reviewed details; schematic layout |
+| Bishan | Central-north | 20 | Reviewed details on the park pavilion and the station; layout redrawn from general knowledge of the town, no new reference ([BISHAN.md](BISHAN.md)) |
 | Orchard Road | Central | 15 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([ORCHARD.md](ORCHARD.md)) |
 | Yishun | North | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
 | Little India | Rochor | 13 | Researched landmarks; layout redrawn from general knowledge of the streets, no reviewed photograph claims ([LITTLE-INDIA.md](LITTLE-INDIA.md)) |
@@ -149,10 +149,12 @@ crossing instead of scenery. Upper Thomson's reservoir is two pools with the
 road between them. Anything drawn along the bank — a bund, reeds, a promenade
 rail — has to stop at the same gaps, or it re-closes what the water left open.
 
-Water does not have to be a rectangle. Bishan's river is a chain of short
-boxes stepped along a sine curve, each overlapping its neighbours, so a
-meander collides as one continuous bank while every box stays axis-aligned.
-The same gap rule applies to the chain.
+Water does not have to be a rectangle, or a wall. Bishan's river bends across
+the whole district in a valley cut into graded ground (`bishan-ground.ts`):
+one sampled grid is both the drawn bank and the height walked on, the water is
+a sheet lying in it, and nothing collides, so a walker goes down the bank and
+wades. Where a road crosses, the valley closes up to the embankment
+([BISHAN.md](BISHAN.md)).
 
 **The grid helper runs every road edge to edge.** `streetGrid` draws each street
 across the whole district, so a street that has to stop short — at a quay, a

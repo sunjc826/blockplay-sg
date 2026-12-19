@@ -6,6 +6,7 @@ import { slabPoint, YISHUN_SLABS } from './yishun-layout';
 import { RAFFLES_ROWS, rowPoint } from './raffles-layout';
 import { TAMPINES_SLABS } from './tampines-layout';
 import { TOA_PAYOH_SLABS } from './toa-payoh-layout';
+import { BISHAN_SLABS } from './bishan-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -185,11 +186,23 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('beauty-world-shops','Beauty World-inspired retail front edge','shopfront',[151,-10],[207,-10],12),
   ],
   'bishan': [
-    strip('park-path','Naturalised river park path edge','rest',[-197,-79],[197,-79],26,pi),
+    strip('park-path','River park connector edge by the pavilion','rest',[-60,-79.6],[-38,-79.6],22,pi),
     strip('housing-social','Open housing void-deck bays','chess',[-87,92],[-39,92],12),
     point('housing-mail','Open housing lobby edge','mail',-44,89),
     point('housing-collection','Housing exterior collection apron','estate-collection',-82,133),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end, bicycles beside it.
+    ...BISHAN_SLABS.filter(slab=>slab.long>=54).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-7,0),[bx,bz]=at(-slab.long/2+6,-slab.deep/2-2.4);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+        point(`cycles-${i}`,`Block ${slab.number} bicycle rack`,'cycle-parking',bx,bz,yaw),
+      ];
+    }),
+    strip('station-cycles','Station forecourt','cycle-parking',[160,68],[160,78],10,pi/2),
   ],
+
   'orchard': [
     strip('north-retail','Northern promenade behind the rain-tree verge','rest',[-150,-17],[136,-17],26,0),
     strip('south-retail','Southern promenade behind the rain-tree verge','rest',[-150,17],[136,17],26,pi),

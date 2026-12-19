@@ -188,7 +188,7 @@ export const locations = [
   },
   {
     id: 'bishan', name: 'Bishan', subtitle: 'A canal let out into a river', district: 'CENTRAL-NORTH',
-    description: 'A river park where a straightened channel has been opened into a meander with planted banks and stepping stones, the town centre and interchange north of it, and slab precincts around. Authored and compressed for play.',
+    description: 'A river park where a straightened canal has been let out into a bending stream with grassy banks you walk down, stepping stones and footbridges; Ang Mo Kio\'s flats north of it, and Junction 8, the interchange, the station and the stadium south of it. Authored and compressed for play.',
     lat: 1.3510, lng: 103.8480, heading: 60, color: '#86ab8e', block: 1,
     tags: ['River park', 'Mature town'],
     viewpoints: [
