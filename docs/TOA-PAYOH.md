@@ -136,8 +136,53 @@ stood.
 
 ## Arenas
 
-One, as before: the dragon courtyard (`dragon-courtyard`, 4 v 4), which the rebuild did not touch. New arenas drawn
-from the new places are the next stage.
+Four. The three new ones are fought through the place with no match-only
+cover (LEVEL-DESIGN principle 33). The dragon courtyard is as it was.
+
+- **Dragon courtyard** (`dragon-courtyard`, 4 v 4). Unchanged: the playground
+  between its two blocks, with their galleries. The court was not touched, so
+  the arena still fits. It never had match-only cover. The water main still
+  bursts at half time.
+- **Central mall** (`toa-payoh-central`, 4 v 4). The pedestrian mall, the back
+  lane between the two shop rows and the lawn by the point block, side by
+  side, joined by the way through the middle of each row and round its ends.
+  One team starts at the mall's mouth on Lorong 6, either side of the station;
+  the other on the library square, either side of the fountain. Stations: the
+  mall between its two trees, the back lane between its planters, the lawn by
+  the point block. All three are on the middle line. A rain tree by the Hub's
+  wall falls across the mall.
+- **Lorong 8 market** (`toa-payoh-market`, 4 v 4). The food centre, the
+  covered lane, the market hall, the car park and the yard. One team starts on
+  the forecourt by Lorong 8, the other in the yard by Block 211's shops, and
+  each has a blocker in front of it down the food centre: the tray return at
+  one end, the drinks stall at the other. Stations: between the food centre's
+  tables, in the lane, on the car park. All three are the same distance from
+  both teams. The awning over the yard's tables comes down.
+- **The old blocks** (`toa-payoh-blocks`, 8 v 8). The Lorong 5 blocks and the
+  dragon court, from Lorong 6 to Jalan Toa Payoh. See
+  [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand. The matches below
+were run on the committed tree of 2026-12-19, with the bot work up to "each
+match rolls its own dice" (`6c98e2b7`) in it and no uncommitted bot code.
+Three Hardpoint matches from three seeds, then three more with the two teams'
+starts swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Central mall | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the mall about two thirds, the back lane and the lawn four fifths or more |
+| Lorong 8 market | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the food centre two thirds to three quarters, the lane five sixths, the car park about half |
+| The old blocks | Alpha 2, Bravo 1 | Alpha 2, Bravo 1 | a half to three quarters each |
+
+Bravo still wins the two small ones from either end, so it is the factions'
+weapons and not the ground, as every district since Kampong Glam has found. On
+the large one the counts are the same as drawn and swapped, which is what a
+fair pair of starts looks like in six matches; it is not many matches. The car
+park's ring is the weakest: it is open tarmac between parked cars. Bots-only
+Team Deathmatch, first two minutes, four matches an arena: the first kill came
+between six and twenty-five seconds in and every bot had fired.
 
 ## Research and provenance
 

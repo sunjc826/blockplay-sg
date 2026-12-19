@@ -264,6 +264,21 @@
     "region": "tampines",
     "hardpoint": true
   },
+  "toa-payoh-central": {
+    "name": "Toa Payoh \u00b7 Central mall",
+    "region": "toa-payoh",
+    "hardpoint": true
+  },
+  "toa-payoh-market": {
+    "name": "Toa Payoh \u00b7 Lorong 8 market",
+    "region": "toa-payoh",
+    "hardpoint": true
+  },
+  "toa-payoh-blocks": {
+    "name": "Toa Payoh \u00b7 The old blocks",
+    "region": "toa-payoh",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",

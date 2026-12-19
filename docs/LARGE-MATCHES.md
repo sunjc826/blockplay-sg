@@ -139,6 +139,22 @@ for a third to two thirds of its two minutes. It was first drawn with a team
 at each end, behind the two malls: the team behind Tampines Mall stood against
 its wall, which has no way through, and up to six of its bots never fired.
 
+**Toa Payoh · The old blocks** (`toa-payoh-blocks`, 2026-12-19): the Lorong 5
+blocks and the dragon court, x -132 to 110, z -122 to 22: four blocks round a
+court with a covered walk through them, Lorong 4, and the dragon in its sand
+pit between two blocks with galleries. The teams start along the two long
+sides, as in Tampines: one on the lawn by Lorong 6, the other on the lawn by
+Jalan Toa Payoh. They come in under the void decks, round the ends of the
+blocks and up the galleries' stairs. The rings are on the middle line: by the
+covered walk west of the Lorong 5 court, and in the west and the east of the
+dragon court. It has two events of its own: a rain tree on Lorong 4's verge
+falls across the road at 40% of the match and the water main floods the dragon
+court at 60%. Bots have played it in tests; nobody has by hand. In six bots'
+Hardpoint matches, three with the starts swapped, Alpha won two of three each
+way ([TOA-PAYOH.md](TOA-PAYOH.md#arenas)), and each ring was held for a half
+to three quarters of its two minutes. Trees are kept off the two lawns where
+the teams start.
+
 **Katong · East Coast Road** (`katong-east-coast`, 2026-12-16): East Coast
 Road at the Joo Chiat junction, x -196 to 30, z 64 to 192: the back lane behind
 the north rows, the laksa corner, Kim Choo and Rumah Bebe with the passage

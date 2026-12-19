@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat and Tampines. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines and Toa Payoh. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -12,6 +12,9 @@ No new reference imagery or audio was generated for this expansion.
 | Region / arena | Combat layout | Hardpoint rotation |
 | --- | --- | --- |
 | Toa Payoh / Dragon courtyard | Playground centre and outer courtyard loop | West courtyard → East courtyard → Dragon approach |
+| Toa Payoh / Central mall | The pedestrian mall from the station to the library square, the back lane between the two shop rows and the lawn by the point block, side by side, joined by the way through each row and round its ends. Trees in planters, benches, pushcarts, the station's stair well and the fountain are the cover. A rain tree falls across the mall. No match-only cover ([TOA-PAYOH.md](TOA-PAYOH.md#arenas)). | Mall → Back lane → Point block lawn |
+| Toa Payoh / Lorong 8 market | The food centre with its two banks of stalls and its tables, the covered lane, the market's counters, the car park and the yard. The awning over the yard's tables comes down. No match-only cover. | Food centre tables → Market lane → Car park |
+| Toa Payoh / The old blocks | The large arena: eight a side through the Lorong 5 blocks and the dragon court, from Lorong 6 to Jalan Toa Payoh ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Lorong 5 covered walk → West courtyard → East courtyard |
 | Chinatown / Smith Street | The food street between its two shophouse rows, two shops open through to the rear lane, Trengganu Street and the back lane at the ends. Kept from before the `lanes` build, which left its ground as it was. Chinatown has four arenas ([LEVEL-PLANS.md](LEVEL-PLANS.md), Chinatown). | Market crossing → Eastern opening → Southern passage |
 | Chinatown / Complex market | Chinatown Complex's market hall, open on every side, with two lines of stalls across its floor and the dining floor in a ring overhead; Trengganu Street's stalls, the covered walk on New Bridge Road, Mosque Street and Temple Street's stalls round it. The market's shutters come down along Temple Street at half time. No match-only cover. | Market hall → Mosque Street → Temple Street |
 | Chinatown / Sri Mariamman | The temple's walled court, entered under the gate tower, by a side door from Pagoda Street or a back door from the back lane; Pagoda Street between the temple and the mosque, with flower stalls down both walls; Temple Street's stalls behind. A rain tree at the mosque's corner comes down across Pagoda Street. No match-only cover. | Pagoda Street → Temple court → Temple Street |

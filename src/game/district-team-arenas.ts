@@ -696,6 +696,54 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":90,"z":73,"y":0,"id":"town-square","name":"Town square","radius":4},{"x":125,"z":75.5,"y":0,"id":"mall-door","name":"Tampines Mall door","radius":4},{"x":70,"z":79,"y":0,"id":"century-door","name":"Century Square door","radius":4}],
   },
   {
+    // Toa Payoh Central (toa-payoh-scene.ts): the pedestrian mall from the station at its foot to the library square at
+    // its head, the back lane between the two shop rows and the lawn between the second row and the point block. The
+    // three run side by side and are joined by the way through each row's middle and round its ends. One team starts at
+    // the mall's mouth on Lorong 6, either side of the station; the other on the library square, either side of the
+    // fountain. Its cover is the place itself: there are no match-only slabs.
+    id:"toa-payoh-central",
+    region:"toa-payoh",
+    name:"Toa Payoh · Central mall",
+    description:"A pedestrian mall, a back lane and a lawn side by side, with shop rows between them and a way through the middle of each row. The station is at one end and the library square at the other.",
+    bounds:{"minX":-140,"maxX":-50,"minZ":-190,"maxZ":-110},
+    spawns:{"alpha":[{"x":-125,"z":-120.5},{"x":-122.5,"z":-118},{"x":-125,"z":-116.5},{"x":-107,"z":-120.5},{"x":-109.5,"z":-118},{"x":-107,"z":-116.5}],"bravo":[{"x":-125,"z":-177},{"x":-122.5,"z":-174.5},{"x":-125,"z":-172},{"x":-101,"z":-177.5},{"x":-103.5,"z":-175},{"x":-101,"z":-172.5}]},
+    patrols:[{"x":-116,"z":-147},{"x":-86,"z":-140},{"x":-62,"z":-143},{"x":-106,"z":-128},{"x":-116,"z":-168},{"x":-86,"z":-121},{"x":-86,"z":-160},{"x":-98,"z":-143},{"x":-74,"z":-143},{"x":-62,"z":-124},{"x":-62,"z":-162},{"x":-132,"z":-155},{"x":-80,"z":-172},{"x":-108,"z":-158}],
+    cover:[],
+    sites:[{"x":-116,"z":-147,"y":0,"id":"mall","name":"Mall","radius":4},{"x":-86,"z":-140,"y":0,"id":"back-lane","name":"Back lane","radius":4},{"x":-62,"z":-143,"y":0,"id":"point-block-lawn","name":"Point block lawn","radius":4}],
+  },
+  {
+    // The Lorong 8 market and food centre (toa-payoh-scene.ts): the food centre open on all sides with a bank of stalls
+    // down each long side and tables between, the covered lane, the market's rows of counters, the car park on Lorong
+    // 6's side and the yard on the east. One team starts on the forecourt by Lorong 8, the other in the yard by Block
+    // 211's shops; all three rings are the same distance from both. Its cover is the place itself.
+    id:"toa-payoh-market",
+    region:"toa-payoh",
+    name:"Toa Payoh · Lorong 8 market",
+    description:"A food centre and a market hall under two tiled roofs with a covered lane between them, a car park on one side and a yard at the far end. Go through the tables, down the lane or round by the cars.",
+    bounds:{"minX":136,"maxX":222,"minZ":-204,"maxZ":-110},
+    spawns:{"alpha":[{"x":146,"z":-160},{"x":146,"z":-156},{"x":143.5,"z":-158},{"x":146,"z":-146},{"x":146,"z":-142},{"x":144,"z":-144}],"bravo":[{"x":219,"z":-158},{"x":219,"z":-154},{"x":221,"z":-156},{"x":219,"z":-144},{"x":219,"z":-140},{"x":221,"z":-142}]},
+    patrols:[{"x":182,"z":-151},{"x":182,"z":-173},{"x":182,"z":-120.5},{"x":160,"z":-151},{"x":197,"z":-151},{"x":160,"z":-173},{"x":200,"z":-173},{"x":165,"z":-186.5},{"x":190,"z":-193.5},{"x":146,"z":-151},{"x":214,"z":-170},{"x":160,"z":-121},{"x":200,"z":-122},{"x":212,"z":-132},{"x":146,"z":-128}],
+    cover:[],
+    sites:[{"x":182,"z":-151,"y":0,"id":"food-centre","name":"Food centre tables","radius":4},{"x":182,"z":-173,"y":0,"id":"market-lane","name":"Market lane","radius":4},{"x":182,"z":-120.5,"y":0,"id":"car-park","name":"Car park","radius":4}],
+  },
+  {
+    // The old blocks for eight a side: the Lorong 5 blocks with their court and covered walk, Lorong 4, and the dragon
+    // court between its two blocks, from Lorong 6 to Jalan Toa Payoh. The teams start along the two long sides, one by
+    // Lorong 6 and one by Jalan Toa Payoh, and come in under the blocks' void decks and round their ends. The rings are
+    // on the middle line, so each is the same distance from both. The dragon court's galleries are in bounds. Its
+    // cover is the place itself.
+    id:"toa-payoh-blocks",
+    region:"toa-payoh",
+    name:"Toa Payoh · The old blocks",
+    size:"large",
+    description:"Eight a side through the Lorong 5 blocks and the dragon court, from Lorong 6 to Jalan Toa Payoh. Come in under the void decks, along the covered walk or across Lorong 4.",
+    bounds:{"minX":-132,"maxX":110,"minZ":-122,"maxZ":22},
+    spawns:{"alpha":[{"x":-100,"z":-99.7},{"x":-86,"z":-102.5},{"x":-72,"z":-105.6},{"x":-58,"z":-108.7},{"x":10,"z":-114},{"x":48,"z":-114},{"x":68,"z":-114},{"x":90,"z":-114}],"bravo":[{"x":-100,"z":-1.5},{"x":-86,"z":-0.5},{"x":-72,"z":1},{"x":-58,"z":2.5},{"x":12,"z":5},{"x":34,"z":5},{"x":52,"z":5},{"x":90,"z":5}]},
+    patrols:[{"x":-107,"z":-46},{"x":9,"z":-50},{"x":89,"z":-50},{"x":10,"z":-75},{"x":90,"z":-75},{"x":10,"z":-25},{"x":90,"z":-25},{"x":40,"z":-80},{"x":50,"z":-10},{"x":-22,"z":-38},{"x":-20,"z":-98},{"x":-24,"z":-8},{"x":-60,"z":-28},{"x":-78,"z":-66},{"x":-104,"z":-22},{"x":-102,"z":-80},{"x":-30,"z":-76},{"x":-12,"z":-30}],
+    cover:[],
+    sites:[{"x":-107,"z":-46,"y":0,"id":"lorong-5-walk","name":"Lorong 5 covered walk","radius":4},{"x":9,"z":-50,"y":0,"id":"west-courtyard","name":"West courtyard","radius":4},{"x":89,"z":-50,"y":0,"id":"east-courtyard","name":"East courtyard","radius":4}],
+  },
+  {
     id:"ubin-village",
     region:"pulau-ubin",
     name:"Pulau Ubin · Village lanes",

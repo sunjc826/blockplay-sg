@@ -21344,3 +21344,22 @@ above; Central and the south-east from the air; the mall from both ends, the Hub
 lane; the food centre inside, the market from the car park, the lane; the temple from the stage; the monastery's gate
 and the pagoda from the court; the park from the paver path; a court and a void deck. Not played, not seen at night,
 frame cost not measured; the stadium, the pools, the club and the school were only seen from above.
+
+## 2026-12-19: Toa Payoh has four arenas: the dragon court, the mall, the market, and the old blocks for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `toa-payoh-central` (4 v 4),
+`toa-payoh-market` (4 v 4) and `toa-payoh-blocks` (8 v 8, `size: 'large'`). None has match-only cover.
+`dragon-courtyard` is unchanged. Events: `mall-tree`, `yard-awning`, and for the large one `lorong-4-tree` at 40% then
+`courtyard-flood` at 60%. Numbers are in `docs/TOA-PAYOH.md`. Worth knowing:
+- `ArenaEnvironment.seed` is what varies a bots' match now, so the scratch harness ran three seeds as drawn and three
+  swapped instead of shifting the starts. It is a `zz-*.test.ts` in `src/game` while in use and is not committed.
+- Bravo still wins every Hardpoint match on both small arenas from either end. On the large one Alpha won two of three
+  both ways round.
+- The lane between the market and the food centre was drawn eight metres wide and is ten, so that a ring fits.
+- A ring wants its circle clear of the tables, cars and planters round it by half a metre: the food centre's tables
+  skip the ring, the car park's cars were moved, and the mall's trees stand either side of it.
+- The five-foot way's posts stood in the middle of each shop row's way through until they were told to skip it.
+- The large arena's teams start along the long sides on two strips of lawn, each a few metres deep between a block and
+  a road. A road's verge trees and a block's lawn trees are kept off them.
+The matches were run on the committed tree with the bot work up to `6c98e2b7` in it; no bot code was uncommitted in
+the checkout at the time.
