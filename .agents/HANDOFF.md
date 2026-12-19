@@ -21303,7 +21303,10 @@ The owner saw Bayfront's bots take the same lane every match. Written up in docs
 - Stored as a seed (`way`), not a function: a crew is `structuredClone`d when it crosses districts.
 
 Not done: Bayfront has no way round the bay. Its two ends join only through the Sands strip, and the west shore is
-just outside the arena's edge. That is a change to the arena and has not been drawn or asked for on the board.
+just outside the arena's edge. Drawn on the board the same day (threads `marina-bayfront-west-0` to `-3`): the Helix
+Bridge already crosses the bay and ends at the edge, and moving the west edge out to the far side of Raffles Quay
+(about x -88) makes bridge and quay a second way, 242 m against 225 m through Sands. Waiting on the owner's verdict;
+nothing built. If agreed it needs patrol points and navigation anchors on the quay, and a look at the garden start.
 The seed is by far the larger effect; the leaning moves lane shares a few points. Not played.
 
 ## 2026-12-19: Toa Payoh rebuilt from the `town` plan
