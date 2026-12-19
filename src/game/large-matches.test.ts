@@ -5,8 +5,33 @@ import { validArenaSnapshot } from './arena-runtime';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
 import { matchSummary } from './match-menu';
 import { getPhysicalWalkSurfaces, getTraversalObstacles } from './vertical-routes';
+import { createVerticalNavigator } from './vertical-navigation';
 
 describe('large matches', () => {
+  it('has two ways between Bayfront\'s ends: through the Sands strip, and over the Helix Bridge and down Raffles Quay', () => {
+    const area = TDM_AREAS.find(a => a.id === 'marina-bayfront')!, w = buildTeamDeathmatchWorld(area.id);
+    try {
+      const navigator = createVerticalNavigator({ bounds: w.bounds, obstacles: w.obstacles, surfaces: getPhysicalWalkSurfaces(w.scene), traversalObstacles: getTraversalObstacles(w.scene) }, w.environment.navigationAnchors);
+      const route = (from: { x: number; z: number }, to: { x: number; z: number }, closed: { minX: number; maxX: number; minZ: number; maxZ: number }[] = []) => {
+        const search = navigator.plan({ ...from, y: 0 }, { ...to, y: 0 }, undefined, closed);
+        let step = search.next(); while (!step.done) step = search.next();
+        return step.value;
+      };
+      const length = (path: readonly { x: number; z: number }[], from: { x: number; z: number }) => path.reduce((sum, p, i) => sum + Math.hypot(p.x - (i ? path[i - 1] : from).x, p.z - (i ? path[i - 1] : from).z), 0);
+      const museum = area.spawns.alpha[2], gardens = area.spawns.bravo[2], sands = [{ minX: 44, maxX: 110, minZ: -1, maxZ: 1 }], helix = [{ minX: -5, maxX: 5, minZ: -46, maxZ: -24 }];
+      const short = route(museum, gardens), round = route(museum, gardens, sands), back = route(gardens, museum, sands);
+      // The short way keeps to the east of the bay; with it shut the walk goes over the bridge's deck and down the west quay.
+      expect(short.length).toBeGreaterThan(1); expect(short.every(p => p.x > -55)).toBe(true);
+      expect(round.some(p => p.y > 3 && Math.abs(p.x) < 30)).toBe(true); expect(round.some(p => p.x < -57 && p.y < .5)).toBe(true);
+      expect(back.some(p => p.y > 3 && Math.abs(p.x) < 30)).toBe(true);
+      // Much of a length, so it is a choice and not a detour.
+      expect(length(round, museum)).toBeLessThan(length(short, museum) * 1.15);
+      // Those two are all there is: the bay is still a wall.
+      expect(route(museum, gardens, [...sands, ...helix])).toEqual([]);
+      // Every point bots are sent to can be stood on and reached from both starts.
+      for (const patrol of area.patrols) for (const start of [museum, gardens]) expect(route(start, patrol).length, `${patrol.x},${patrol.z}`).toBeGreaterThan(0);
+    } finally { w.dispose(); }
+  }, 60_000);
   it('gives an arena its rules by its size, and every other arena the rules it always had', () => {
     expect(matchRules()).toMatchObject({ large: false, teamSize: TDM_RULES.teamSize, scoreLimit: TDM_RULES.scoreLimit, duration: TDM_RULES.duration, ffaKillLimit: FFA_RULES.killLimit, ffaDuration: FFA_RULES.duration, ffaBots: 3 });
     expect(matchRules({ size: 'large' })).toMatchObject({ large: true, teamSize: 8, scoreLimit: LARGE_RULES.scoreLimit, duration: LARGE_RULES.duration, ffaBots: 15 });

@@ -623,11 +623,10 @@ What it does not do:
 - **Nobody goes far out of their way.** A way a third longer is still refused,
   on purpose. The far lanes under the hotel are taken when a bot is headed
   there, not as a way through.
-- **There is no way round the bay.** Bayfront's two ends join only through the
-  Sands strip: with that walled, the planner finds no route at all. The west
-  shore lies just outside the arena's edge (x -57), and inside it is slivers of
-  bank with water between. Bots treat water as a wall. Opening that shore is a
-  change to the arena, not to the bots.
+- **It makes no way round the bay.** As measured, Bayfront's two ends joined
+  only through the Sands strip. That was the arena's edge, not the bots: the
+  edge was moved the same day and the Helix Bridge and Raffles Quay are now a
+  second way (docs/LARGE-MATCHES.md, "The west quay").
 - **A bot walking to a patrol point still walks straight at it** and asks for a
   route only once the scenery stops it (step 1), so on Bayfront a bot bound
   across the bay ends up on the promenade before it plans anything.

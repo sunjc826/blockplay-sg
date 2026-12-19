@@ -9,8 +9,10 @@ is what the game does today.
 ## What is built
 
 **Marina Bay · Bayfront** (`marina-bayfront`): Sands forecourt and Garden
-pavilions joined by the promenade between them, x -57 to 103, z -61 to 117. The
-bay lies in its north-west quarter and nobody walks there. One team starts at
+pavilions joined by the promenade between them, x -88 to 103, z -61 to 117. The
+bay lies in its north-west quarter and there are two ways round it: the
+sheltered one through the Sands strip, and the open one over the Helix Bridge
+and down Raffles Quay (see "The west quay" below). One team starts at
 the museum end, the other at the gardens' west edge. Choose it in the menu under
 Marina Bay, on the district's map, where it is the dashed outline round the two
 small arenas.
@@ -223,6 +225,18 @@ Known and unsettled:
   nearer to, and the tree falls at the other. Not judged for fairness.
 - **The bay.** Bots treat it as a wall. A player can swim it; nothing was done
   for or against that.
+- **The west quay.** Until 2026-12-19 the west edge ran along the water (x -57),
+  so the Helix Bridge came down a few steps from the edge and led nowhere, and
+  the Sands strip was the only way between the two ends. The owner agreed on
+  the board to move the edge to the far pavement of Raffles Quay (x -88).
+  Nothing in the district changed: the street, the quay and the bridge were
+  there. Six points on the quay were added for bots to head for. Museum start
+  to garden start is 225 m through Sands and 242 m by the bridge and the quay
+  (`large-matches.test.ts`). In bot matches of five minutes, Team Deathmatch
+  saw none to two bridge crossings and about 1% of live time on the quay;
+  Hardpoint saw none, since all three stations are east and south of the bay.
+  Not looked at: how much cover the quay has, and what it does to the garden
+  team that the quay comes out beside their start. Nobody has played it.
 - **Cost.** A full Hardpoint match of sixteen bots simulates in about 18 s on
   the development Mac, so it runs well ahead of real time, but frame rate with
   sixteen soldiers on screen has not been measured.
