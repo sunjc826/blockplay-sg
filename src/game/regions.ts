@@ -45,6 +45,7 @@ import { buildToaPayohScene, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SP
 import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
 import { buildBishanScene, BISHAN_BOUNDS, BISHAN_MAP_ROADS, BISHAN_SPAWN } from './bishan-scene';
 import { BISHAN_RIVER } from './bishan-layout';
+import { PUNGGOL_SHORE, PUNGGOL_WATERWAY } from './punggol-layout';
 import { buildOrchardScene, ORCHARD_BOUNDS, ORCHARD_MAP_ROADS, ORCHARD_SPAWN } from './orchard-scene';
 import { buildYishunScene, YISHUN_BOUNDS, YISHUN_MAP_ROADS, YISHUN_SPAWN } from './yishun-scene';
 import { YISHUN_STAMPS, BISHAN_STAMPS, BUKIT_TIMAH_STAMPS, CHANGI_STAMPS, CHINATOWN_STAMPS, GEYLANG_STAMPS, HARBOURFRONT_STAMPS, JURONG_LAKE_STAMPS, KAMPONG_GLAM_STAMPS, MARINA_STAMPS, ORCHARD_STAMPS, PUNGGOL_STAMPS, QUEENSTOWN_STAMPS, RAFFLES_STAMPS, SENTOSA_STAMPS, TAMPINES_STAMPS, TOA_PAYOH_STAMPS, TUAS_STAMPS, UPPER_THOMSON_STAMPS, WOODLANDS_STAMPS } from '../data/region-stamps.ts';
@@ -390,20 +391,24 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildUpperThomsonScene, move: upperThomsonMovement.move, canOccupy: upperThomsonMovement.canOccupy,
   },
   punggol: {
-    id: 'punggol', name: REGION_NAMES['punggol'], shortName: 'Punggol', modeName: 'Punggol 3D', modeSubtitle: 'Waterway, precincts and the point',
-    className: 'punggol-game', badge: 'PUNGGOL · GAME WORLD', title: 'Punggol · waterway & waterfront',
-    subtitle: 'Low-poly game map · authored channel, arch crossing, precincts and jetty', mapTitle: 'WATERWAY & POINT',
-    stampNoun: 'waterway stamps', exploreNoun: 'the waterway and the point', cameraFar: 1600,
+    id: 'punggol', name: REGION_NAMES['punggol'], shortName: 'Punggol', modeName: 'Punggol 3D', modeSubtitle: 'The waterway, the town and the Point',
+    className: 'punggol-game', badge: 'PUNGGOL · GAME WORLD', title: 'Punggol · the waterway town',
+    subtitle: 'Low-poly game map · a bending waterway with seven crossings, Waterway Point, the LRT on its viaduct, precincts with roof gardens and the jetty at Punggol Point', mapTitle: 'WATERWAY & POINT',
+    stampNoun: 'waterway stamps', exploreNoun: 'the waterway and the Point', cameraFar: 1600,
     spawn: PUNGGOL_SPAWN, stamps: PUNGGOL_STAMPS, bounds: PUNGGOL_BOUNDS, mapRoads: PUNGGOL_MAP_ROADS,
-    mapPaper: '#d4ddd4', roadStroke: '#909790', roadWidth: 14,
+    mapPaper: '#d4ddd4', roadStroke: '#909790', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -233, z: -105, width: 466, depth: 30, fill: '#6f9fae', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: 202, z: 160, width: 36, depth: 33, fill: '#6f9fae', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -20, z: 40, width: 80, depth: 100, fill: '#c6bfae', layer: 'over' },
-      { kind: 'rect', x: 100, z: -57, width: 78, depth: 58, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'rect', x: -237, z: -35, width: 50, depth: 150, fill: '#9cba7f', layer: 'over' },
-      { kind: 'line', from: { x: 215, z: -150 }, to: { x: 215, z: 120 }, stroke: '#c9c2b0', width: 5, layer: 'over' },
-      { kind: 'line', from: { x: 215, z: 156 }, to: { x: 215, z: 192 }, stroke: '#b08a5c', width: 4, layer: 'over' },
+      // The strait along the north edge, the waterway through the middle, the town centre's paving, the field, the
+      // LRT's viaduct and the jetty.
+      { kind: 'rect', x: -255, z: -230, width: 510, depth: 34, fill: '#6f9fae', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
+      ...PUNGGOL_SHORE.slice(1).map((to, i) => ({ kind: 'line' as const, from: { x: Math.max(-255, PUNGGOL_SHORE[i][0]), z: PUNGGOL_SHORE[i][1] - 33 }, to: { x: Math.min(255, to[0]), z: to[1] - 33 }, stroke: '#6f9fae', width: 66, layer: 'under' as const })),
+      ...PUNGGOL_WATERWAY.slice(1).map((to, i) => ({ kind: 'line' as const, from: { x: Math.max(-255, PUNGGOL_WATERWAY[i][0]), z: PUNGGOL_WATERWAY[i][1] }, to: { x: Math.min(255, to[0]), z: to[1] }, stroke: '#6f9fae', width: 24, layer: 'under' as const })),
+      { kind: 'rect', x: -34, z: -37, width: 88, depth: 71, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: 54, z: 8, width: 54, depth: 44, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: -92, z: 70, width: 168, depth: 46, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: -84, z: 144, width: 70, depth: 42, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
+      { kind: 'line', from: { x: 86, z: -128 }, to: { x: 86, z: 60 }, stroke: '#c9c2b0', width: 5, layer: 'over' },
+      { kind: 'line', from: { x: 64, z: -226 }, to: { x: 64, z: -196 }, stroke: '#b08a5c', width: 5, layer: 'over' },
     ],
     hasGuide: false, build: buildPunggolScene, move: punggolMovement.move, canOccupy: punggolMovement.canOccupy,
   },

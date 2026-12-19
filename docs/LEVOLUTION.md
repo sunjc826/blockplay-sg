@@ -135,7 +135,7 @@ moves at 58% of their speed. Nobody is hurt. Each starts on the clock only.
 | Map | Event | Ground that floods |
 | --- | --- | --- |
 | Orchard | The boulevard floods | the middle strip, x -62 to 38, z -12 to 2 |
-| Punggol | The waterway comes over its banks | a strip down the middle, x 124 to 160, the arena's whole depth |
+| Punggol | The waterway comes over its south bank | the promenade west of Punggol Road and the lawn behind it, x -200 to -132, z -32 to -6 |
 | Toa Payoh | A water main bursts | both sides of the playground alike, z -80 to -72 and z -28 to -20 |
 | Katong | A water main bursts | Koon Seng Road between the two pastel rows, x -30 to 26, z -60 to -49 |
 | Sentosa | The tide comes in | the beach side, x 126 to 206, z 112 to 126 |

@@ -14,7 +14,7 @@ navigation tool. Real place names label stylised counterparts.
 | Jurong Lake | West | 11 | Reviewed details; schematic layout |
 | Changi | East | 11 | Reviewed details; schematic layout |
 | Upper Thomson | North-central | 11 | Reviewed details; schematic layout |
-| Punggol | North-east | 11 | Reviewed details; schematic layout |
+| Punggol | North-east | 25 | Reviewed details on the flats' bands and the mall's street front; layout redrawn from general knowledge of the town, no new reference ([PUNGGOL.md](PUNGGOL.md)) |
 | HarbourFront | South | 11 | Reviewed details; schematic layout |
 | Sentosa | Island | 11 | Reviewed details; schematic layout |
 | Geylang | East-central | 23 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([GEYLANG.md](GEYLANG.md)) |
@@ -143,9 +143,10 @@ and its seawall parts at the causeway mouth; Kampong Glam's canal is bridged at
 every cross street. Prefer arranging the obstacle around the route you intend.
 
 Cast water as a list of spans rather than one rectangle when a road has to get
-through it. Punggol's waterway is six spans with a gap at every cross street and
-a pair either side of the arch bridge, which is what makes that bridge a real
-crossing instead of scenery. Upper Thomson's reservoir is two pools with the
+through it. Punggol's waterway bends, so its collision is rows of rectangles
+that fill its outline (`punggolWaterRows`), with each level deck's rectangle
+left out of them: that gap is what makes a bridge a real crossing instead of
+scenery ([PUNGGOL.md](PUNGGOL.md)). Upper Thomson's reservoir is two pools with the
 road between them. Anything drawn along the bank — a bund, reeds, a promenade
 rail — has to stop at the same gaps, or it re-closes what the water left open.
 

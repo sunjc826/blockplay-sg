@@ -359,6 +359,25 @@ captured. The owner approved the build in advance on 2026-12-16, so both threads
 at once. Threads: `bishan-river-town-1-sketch`, `bishan-river-town-2-ground`, `bishan-river-town-3-built` and
 `bishan-arenas-1`. Open `/debug?review=bishan&show=plan&plan=river-town&level=ground`.
 
+**Punggol: the waterway through the middle, the strait along the north**
+(`src/plans/punggol-waterway-town.ts`, drawn 2026-12-19, **built the same day**: the ground is copied into
+`src/game/punggol-layout.ts`, and what the build does differently is in [PUNGGOL.md](PUNGGOL.md)). Punggol before
+the build was a grid of straight roads inside a ring road, with the waterway as a straight channel of boxes along one
+side, the sea as a square in the opposite corner, on the south side of the town, and the mall alone on a lawn far
+from the water. The plan turns the map so that north is up and the strait is along the top, and keeps nothing where
+it stood. My Waterway bends across the whole town between planted banks, with a promenade each side and seven ways
+over it: the Jewel, Kelong, Adventure and Sunrise footbridges, two road bridges and a crossing under the LRT.
+Waterway Point and the town square stand on the south bank with SAFRA, the station, the bus interchange and One
+Punggol round them. The LRT runs north over the water on a viaduct to Riviera. Old Punggol Road leads under its rain
+trees to Punggol Point, where the jetty, a lookout, a riding stable and the Settlement's restaurants are, and Punggol
+Promenade follows the shore from edge to edge. Flats stand in precincts, each with a car park under a roof garden.
+The Upper Thomson checkpoint moves to the south edge and the practice range to the school field. What the ground
+plan cannot show is that the waterway lies below the promenades behind a rail and is not entered. Drawn at the sketch
+and the ground plan together, from general knowledge with no reference image captured. The owner approved the build
+in advance on 2026-12-16 and asked for Punggol on 2026-12-19, so both threads were posted and the build followed at
+once. Threads: `punggol-waterway-town-1-sketch` and `punggol-waterway-town-2-ground`. Open
+`/debug?review=punggol&view=plan&plan=waterway-town&level=sketch`.
+
 **Tampines: a town round its market, its Hub and its three malls**
 (`src/plans/tampines-town.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/tampines-layout.ts`, and what the build does differently is in [TAMPINES.md](TAMPINES.md)). Tampines before

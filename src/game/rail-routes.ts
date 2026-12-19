@@ -9,7 +9,7 @@ export const RAIL_ROUTES = {
   queenstown: { axis: 'x', cross: 22, min: -180, max: 180, railY: 8.6, halfLength: 19, halfWidth: 1.7, stops: [0, 145, 0, -145], speed: 16, accel: 1.2, dwell: 28 },
   yishun: { axis: 'z', cross: 23, min: -195, max: 195, railY: 10.94, halfLength: 22, halfWidth: 2.61, stops: [-145, 145], speed: 12, accel: 1, dwell: 20 },
   sentosa: { axis: 'x', cross: -145, min: -200, max: 200, railY: 15.2, halfLength: 19.1, halfWidth: 2.6, stops: [0, 160, 0, -160], speed: 16, accel: 1, dwell: 18 },
-  punggol: { axis: 'z', cross: 215, min: -150, max: 130, railY: 14, halfLength: 11.8, halfWidth: 1.35, stops: [108, -130], speed: 12, accel: 1, dwell: 20 },
+  punggol: { axis: 'z', cross: 86, min: -128, max: 60, railY: 14, halfLength: 11.8, halfWidth: 1.35, stops: [30, -99], speed: 12, accel: 1, dwell: 20 },
   woodlands: { axis: 'z', cross: -24, min: -370, max: -130, railY: 1.1, halfLength: 36.75, halfWidth: 1.55, stops: [-172, -325], speed: 14, accel: .8, dwell: 40 },
 } as const satisfies Record<string, RailRoute>;
 export type RailDistrict = keyof typeof RAIL_ROUTES;

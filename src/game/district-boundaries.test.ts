@@ -43,7 +43,7 @@ describe('authored map-edge scenery', () => {
   });
   it('extends Punggol’s coastal opening with water instead of exposing a gap in the land skirt', () => {
     const world = withDistrictBoundaries('punggol', emptyWorld(), getRegion('punggol').bounds);
-    try { expect(world.scene.getObjectByName('boundary-water-south')).toBeTruthy(); } finally { world.dispose(); }
+    try { expect(world.scene.getObjectByName('boundary-water-north')).toBeTruthy(); } finally { world.dispose(); }
   });
   it('keeps the full width of every border and each nearby checkpoint opening', () => {
     for (const gateway of WORLD_GATEWAYS.filter(g => g.kind !== 'ferry')) {

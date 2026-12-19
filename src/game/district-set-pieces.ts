@@ -112,7 +112,7 @@ function queenstown(scene: THREE.Scene): SetPiece | null {
 }
 
 // ---------------------------------------------------------------- Punggol
-export const PUNGGOL_LRT = { ...RAIL_ROUTES.punggol, x: RAIL_ROUTES.punggol.cross, station: 108, end: -130, deck: 14 };
+export const PUNGGOL_LRT = { ...RAIL_ROUTES.punggol, x: RAIL_ROUTES.punggol.cross, station: RAIL_ROUTES.punggol.stops[0], end: RAIL_ROUTES.punggol.stops[1], deck: 14 };
 export function punggolTrain(time: number) {
   const state = railState(RAIL_ROUTES.punggol, time);
   return { z: state.position, period: state.period };

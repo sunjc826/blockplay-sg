@@ -7,6 +7,7 @@ import { RAFFLES_ROWS, rowPoint } from './raffles-layout';
 import { TAMPINES_SLABS } from './tampines-layout';
 import { TOA_PAYOH_SLABS } from './toa-payoh-layout';
 import { BISHAN_SLABS } from './bishan-layout';
+import { PUNGGOL_SLABS } from './punggol-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -108,10 +109,17 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('westgate-front','Westgate entrance-side cycle parking','cycle-parking',[36,104],[90,104],27),
   ],
   'punggol': [
-    strip('north-waterway','North waterway promenade facing channel','rest',[-225,-119],[225,-119],24,pi),
-    strip('south-waterway','South waterway promenade facing channel','rest',[-225,-61],[225,-61],24,0),
-    point('precinct-cycles','Precinct entrance outside play court','cycle-parking',-127,45),
-    point('precinct-collection','Residential exterior access apron','estate-collection',-142,104),
+    strip('town-square','Town square, facing the waterway','rest',[-22,-39.2],[4,-39.2],13,pi),
+    strip('station-cycles','Station plaza','cycle-parking',[64,10],[64,20],10,pi/2),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end.
+    ...PUNGGOL_SLABS.filter(slab=>slab.long>=50).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-7,0);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+      ];
+    }),
   ],
   'changi': [
     strip('coastal-rest','Coastal pedestrian strip facing sea','rest',[237,-101],[237,109],25,-pi/2),

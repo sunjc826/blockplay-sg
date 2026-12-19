@@ -89,7 +89,7 @@ export const locations = [
   },
   {
     id: 'punggol', name: 'Punggol', subtitle: 'A town built around water', district: 'NORTH-EAST',
-    description: 'A planted waterway with promenades on both banks and an arched crossing, precinct slabs on void decks, an elevated light rail and a jetty into a sheltered bay. Authored and compressed for play.',
+    description: 'My Waterway bending through the town between planted banks, with seven ways over it; Waterway Point and the town square on its south bank; the LRT on its viaduct; precincts with roof gardens; and Punggol Promenade along the strait to the jetty at Punggol Point. Authored and compressed for play.',
     lat: 1.4050, lng: 103.9020, heading: 20, color: '#7fa8c4', block: 1,
     tags: ['Waterway', 'Waterfront town'],
     viewpoints: [

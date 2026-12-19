@@ -43,7 +43,7 @@ const AMBIENT_LIMIT: Readonly<Record<AmbientKind, number>> = { skyline: 2, flyby
 export const COASTAL_SEA: Readonly<Partial<Record<string, { x: number; z: number }>>> = {
   'pulau-ubin': { x: 0, z: 1 },
   'marina-bay': { x: .45, z: .89 }, changi: { x: 1, z: 0 }, harbourfront: { x: 0, z: 1 }, sentosa: { x: 0, z: 1 },
-  tuas: { x: -1, z: 0 }, woodlands: { x: 0, z: -1 }, punggol: { x: 0, z: 1 },
+  tuas: { x: -1, z: 0 }, woodlands: { x: 0, z: -1 }, punggol: { x: 0, z: -1 },
 };
 /** A kind that is due but cannot run (flak by day, jets during a real air raid) looks again after this long. */
 const RETRY = 10;

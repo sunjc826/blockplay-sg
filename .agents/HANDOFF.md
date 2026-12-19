@@ -21442,3 +21442,62 @@ Numbers are in `docs/BISHAN.md`. Worth knowing:
 The matches were run in the main checkout with the bot work up to `6c98e2b7`; no bot code was uncommitted.
 Looked at in the same headless renders: the bus bays, Bishan Place, the bend, the bank and the district from above
 after the bed was raised. Not played.
+
+## 2026-12-19: Punggol rebuilt from the `waterway-town` plan
+
+Next of the districts the owner approved in advance; they said "Do just Punggol next" on 2026-12-19. Plan
+`waterway-town` (`src/plans/punggol-waterway-town.ts`) was drawn at the sketch and the ground plan, both threads were
+posted (`punggol-waterway-town-1-sketch`, `punggol-waterway-town-2-ground`, stamped with the old level's key from a
+clean worktree), and the build followed the same day. The ground is in `src/game/punggol-layout.ts` (streets, paved
+areas, the twenty-six blocks as `PUNGGOL_SLABS`, the waterway's line and outline, the shore, the seven crossings, the
+landmarks' lots, `PUNGGOL_MAP_ROADS`, `punggolWaterRows`) and `punggol-scene.ts` builds from it. `docs/PUNGGOL.md`
+has the place and the departures.
+**The town was upside down and is now the right way up.** The old scene had the sea at +z, which is south. North is
+-z as everywhere else, and the strait is along the north edge. So nothing kept its place. The Upper Thomson
+checkpoint moved from the old north edge to the south one (`world-zones.ts`: gateway at (20, 204), arrival at
+(20, 190)); the Woodlands and Changi checkpoints are where they were. `district-boundaries.ts` has the coast on the
+north side across the whole width, `ambient-sky.ts` sails its warships north, and `rail-routes.ts` moves the LRT from
+the east edge to x 86 through the town (stops at z 30 and -99; `PUNGGOL_LRT` in `district-set-pieces.ts` now reads its
+stops from the route). The practice range is on the school field, shooting west.
+New: the waterway bending across the whole map with a promenade each side; the Jewel, Kelong, Adventure and Sunrise
+footbridges, two road bridges and a deck under the viaduct; the town square; Waterway Point as two galleries round a
+court (the `waterway-retail-atrium` vertical place, re-authored) with Watertown over its street side; SAFRA; the
+station and Riviera; the bus interchange; One Punggol's hawker hall and library block; a school and its field; the
+rock bund, Punggol Promenade, the jetty, the lookout, Punggol Beach, Punggol Point Park, the ranch, the Settlement;
+Old Punggol Road under rain trees; twenty-six slab blocks, six of them terraced, four car parks with roof gardens,
+five courts, ten bus stops. Gone: the grid and ring road, the six water boxes, the corner bay, the old mall, the
+community club, the legacy blob trees and reeds. Moved with the ground: the stamps (twenty-five), the encounter
+spawns, the sectors (seventeen), the street-prop strips, the map decor, the location card, Punggol's row of
+`cast-map-index.json`. `punggol-green` was redrawn in the same commit, because its barricades stood on what is now
+Punggol Way: same id and name, on the west bank precinct, with no match-only cover; its flood is the promenade there.
+Bots' Hardpoint on it, three seeds each way: Bravo 2 to 1 as drawn and 3 to 0 swapped, so the factions and not the
+ground; the first ring is held about half its time and the other two over four fifths.
+Worth knowing before touching it again:
+- Nobody enters any water. The waterway and the strait are collision rows (`punggolWaterRows`, two-metre rows filling
+  each outline) with the level decks, the jetty and the lookout cut out as rectangles. Every deck runs north to
+  south so that the cut is exact. The Sunrise Bridge is the one vertical route (`waterway-footbridge`); its water
+  stays under it and the promenades pass under its ends.
+- **Water and `water-beds`.** A sheet more than 0.6 m off the town's level counts as a raised pool and gets a tiled
+  floor 35 cm down, so the waterway's surface is at -0.55. It has its own banks and bed (`punggol-waterway-banks`),
+  which makes it "carved": no bed is generated. The strait has its own bed too (`punggol-strait-bed`, out past the
+  horizon), because the edge scenery's sea shares its material: a generated bed under a coast 510 m wide came to
+  76,000 faces against the guard's 40,000 (the cost follows the far edge's length). Anything within 30 cm under a
+  water face's sample points makes the whole water opaque: the rocks' seaward foot and the pond's kerb both did
+  until they were moved. The lily pond is a third water, a fan from its middle, and is the one that gets a
+  generated bed, which is what keeps Punggol in the test's list of bedded districts.
+- The mall's shop units are obstacles with a top at 4.7 m, not `solid`, so that the galleries above them stay free.
+  Its upper walls are obstacles from 5 m up. `overhead` is only over the roof and the flats above.
+- Promenade furniture is refused where it would stand on another walk: a rest shelter had closed the Kelong
+  Bridge's north end.
+- A sign is a scene child. The district is at about 280 of the guard's 292, after the car parks' and most blocks'
+  signs were dropped and four materials shared.
+- Sector anchors and cover labels were generated from the built scene and then measured by the test.
+- The helicopter on the range has to stand clear of what `sceneFlightObstacles` keeps over the field's goals; it is
+  in the field's south-east corner.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; the town centre, the mall, the Point and the south-west precinct from the air; the town square, the mall's way
+through, the Jewel Bridge's landing, the jetty and a void deck at eye level. Not played, not seen at night, frame
+cost not measured; the plan was looked at on the local review page, not through the board's own thread links.
+- `cast-map-index.json` has Marina Bay's row regenerated as well as Punggol's. The Bayfront commit under this one
+  (`5d8c62d5`, another session's, not yet pushed when this was written) moved that arena's edge and left the row as it
+  was, so `cast-map-brief.test.ts` failed for Marina Bay on a clean checkout.

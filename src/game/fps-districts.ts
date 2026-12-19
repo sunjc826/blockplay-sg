@@ -93,10 +93,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 190, -24, .77, .52], [4, 196, -27, 1.87, .41], [5, 191, -23, .37, .37], [5, 193, -23, .37, .37]],
   },
   punggol: {
-    label: 'Punggol FPS', setting: 'waterfront lawn', spawn: { x: 139, z: -12, yaw: 0, pitch: -.03 },
-    targets: [{ x: 139, z: -40 }, { x: 133, z: -39 }, { x: 145, z: -39 }, { x: 127, z: -44 }, { x: 151, z: -44 }, { x: 125, z: -52 }, { x: 153, z: -52 }, { x: 139, z: -30 }],
-    vehicles: { car: { x: 130, z: -8, yaw: -Math.PI / 2 }, helicopter: { x: 152, z: -4, yaw: 0 } },
-    props: [[3, 137, -6, .77, .52], [4, 143, -9, 1.87, .41], [5, 138, -5, .37, .37], [5, 140, -5, .37, .37]],
+    // The range is on the school field, shooting west from its east end.
+    label: 'Punggol FPS', setting: 'school field', spawn: { x: -24, z: 165, yaw: Math.PI / 2, pitch: -.03 },
+    targets: [{ x: -54, z: 165 }, { x: -53, z: 171 }, { x: -53, z: 159 }, { x: -48, z: 177 }, { x: -48, z: 153 }, { x: -40, z: 179 }, { x: -40, z: 151 }, { x: -64, z: 165 }],
+    vehicles: { car: { x: -20, z: 153, yaw: -Math.PI / 2 }, helicopter: { x: -22, z: 180, yaw: 0 } },
+    props: [[3, -18, 167, .77, .52], [4, -21, 171, 1.87, .41], [5, -17, 166, .37, .37], [5, -17, 168, .37, .37]],
   },
   harbourfront: {
     label: 'HarbourFront FPS', setting: 'gateway lawn', spawn: { x: 180, z: 88, yaw: 0, pitch: -.03 },

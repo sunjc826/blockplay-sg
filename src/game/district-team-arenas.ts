@@ -317,15 +317,19 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-48,"z":4,"y":0,"id":"cross-street","name":"Cross street","radius":4},{"x":-92,"z":12,"y":0,"id":"shop-approach","name":"Shop approach","radius":4},{"x":-8,"z":42,"y":0,"id":"terrace-turn","name":"Terrace turn","radius":4}],
   },
   {
+    // The west bank precinct (punggol-scene.ts): two blocks of flats on the lawn between the waterway and Punggol
+    // Central, with the promenade and the Jewel Bridge's landing along its north side. One team starts at the west
+    // edge, the other by Punggol Road. Its cover is the place itself: the void decks' piers, lobbies and shops, the
+    // trees, the promenade's benches and shelters. The same id and name as before the town was rebuilt.
     id:"punggol-green",
     region:"punggol",
     name:"Punggol · Precinct green",
-    description:"Hold the precinct lawn or rotate through its planted edges and short cover lanes.",
-    bounds:{"minX":92,"maxX":199,"minZ":-74,"maxZ":18},
-    spawns:{"alpha":[{"x":99,"z":-66},{"x":99,"z":-50},{"x":99,"z":-36},{"x":99,"z":-20},{"x":99,"z":-6},{"x":99,"z":10}],"bravo":[{"x":191,"z":-66},{"x":191,"z":-50},{"x":191,"z":-36},{"x":191,"z":-20},{"x":191,"z":-6},{"x":191,"z":10}]},
-    patrols:[{"x":139,"z":-28},{"x":117,"z":-54},{"x":169,"z":0},{"x":132,"z":-28},{"x":146,"z":-28},{"x":110,"z":-54},{"x":124,"z":-54},{"x":162,"z":0},{"x":176,"z":0}],
-    cover:[{"x":127,"z":-35,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":151,"z":-21,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":129,"z":-47,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":157,"z":-7,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":181,"z":7,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"}],
-    sites:[{"x":139,"z":-28,"y":0,"id":"precinct-lawn","name":"Precinct lawn","radius":4},{"x":117,"z":-54,"y":0,"id":"north-path","name":"North path","radius":4},{"x":169,"z":0,"y":0,"id":"south-path","name":"South path","radius":4}],
+    description:"Two blocks of flats on the lawn beside the waterway. Go through the void decks, along the promenade or down the road side.",
+    bounds:{"minX":-246,"maxX":-118,"minZ":-46,"maxZ":36},
+    spawns:{"alpha":[{"x":-242,"z":-28},{"x":-242,"z":-18},{"x":-242,"z":-8},{"x":-242,"z":2},{"x":-242,"z":12},{"x":-242,"z":22}],"bravo":[{"x":-121,"z":-12},{"x":-121,"z":-4},{"x":-121,"z":4},{"x":-121,"z":12},{"x":-121,"z":20},{"x":-121,"z":28}]},
+    patrols:[{"x":-176,"z":-2},{"x":-190,"z":16},{"x":-172,"z":30},{"x":-226,"z":-20},{"x":-226,"z":24},{"x":-150,"z":-8},{"x":-140,"z":28},{"x":-208,"z":12},{"x":-190,"z":-15},{"x":-203,"z":-5.7}],
+    cover:[],
+    sites:[{"x":-176,"z":-2,"y":0,"id":"pavilion","name":"Precinct pavilion","radius":4},{"x":-190,"z":16,"y":0,"id":"precinct-lawn","name":"Precinct lawn","radius":4},{"x":-172,"z":30,"y":0,"id":"central-verge","name":"Punggol Central verge","radius":4}],
   },
   {
     id:"harbour-gateway",
