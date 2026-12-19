@@ -21579,3 +21579,22 @@ Not played; checked by unit tests and the full suite on clean worktrees of both 
   of the commit before and compared after: all 24 districts are identical, except that Marina now also records
   `authoredMeshCount`, which the kit sets and only tests read. Full suite, typecheck and the map-surface audit on
   the three districts (no conflicts) pass. Not looked at in the browser.
+
+## 2026-12-19: Cars over kerbs, and the car's body on four springs
+
+- **Groundwork for raised pavements.** Every district's ground reads flat because `withGroundCover` presses every
+  low slab (kerbs included) down to the datum (`ground-cover.ts`, the `shift` on each cap). The plan agreed with the
+  owner: a raised-ground layer that both keeps the slabs up and adds them to `groundHeight`, trialled on Raffles Place
+  (its roads are bent ribbons with no kerbs, so the layer there follows the road lines), with 0.2 m kerbs
+  (`KERB`). Not started. The scene-kit refactor of the three oldest districts (`0d57cd29`) was its first step.
+- **Kerbs** (`vehicle-rules.ts`, `CAR_GROUND`). A car used to stop dead at any rise steeper than one in four over a
+  move, so a real kerb would have been a wall. A step up to 0.3 m is now ridden over when the ground past it is no
+  steeper than one in four for a wheelbase, and mounting it costs about 6 m/s per metre risen beyond the grade. A
+  0.5 m step, a 0.4 bank and a flight of 0.2 m steps half a metre apart still stop it. This runs on the match server
+  too, so bots' cars get it.
+- **Suspension** (`vehicle-suspension.ts`). For the rendered car only: each wheel follows its own ground, and the body's
+  height, pitch and roll follow on springs at about 1.5 Hz with the damper on the speed against the ground, so a
+  steady slope is ridden without lag. The wheels move on the model within 0.22 m of travel. It replaces
+  `terrainVehicleTilt` in `fps-vehicles.ts`; `RegionGame` still uses that. Reduced motion and wrecks snap to the ground.
+Not driven in a browser: no district has a kerb in its ground height yet, so for now only uneven terrain shows it.
+Checked by `vehicle-suspension.test.ts` and the full suite.
