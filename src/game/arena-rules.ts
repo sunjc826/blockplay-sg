@@ -409,7 +409,8 @@ interface InternalActor {
   ammo: WeaponState[]; playing: boolean; movementBudget: number; wasReloading: boolean;
   usePlayerSpawn: boolean;
   reaction: number; target: string; strafe: number; patrol: { x: number; z: number }; patrolTime: number;
-  sight?: { target: string; clear: boolean; wait: number };
+  /** The last sight check on `target`; `point` is which of `sightPointsOf` it showed, so the aim can go there. */
+  sight?: { target: string; clear: boolean; wait: number; point: number };
   /** Reinforcements: when this fallen bot started waiting for a ride, and the seat it was given. */
   waiting?: number; ride?: { event: string; slot: number };
   parachute?: { event: string; since: number; floor: number };
@@ -425,6 +426,8 @@ interface InternalActor {
   burst: number; burstFired: number;
   /** Bots: the burst under way is aimed at the head (a star's, bot-talent). */
   headAim?: boolean;
+  /** Bots: the burst under way, at someone showing only a head over a wall, goes at the head and not into the wall. */
+  overHead?: boolean;
   /** Bots: dressings carried, the dressing being applied, and when they were last hit. */
   debugRegen?: boolean;
   medkits: number; heal?: { time: number; feet: number; started: number }; lastHurt: number;
@@ -529,6 +532,15 @@ const distance = (a: ArenaPoint, b: ArenaPoint) => Math.hypot(a.x - b.x, a.y - b
 const UP = { x: 0, y: 1, z: 0 }, DOWN = { x: 0, y: -1, z: 0 };
 /** Where a round aimed at someone's middle goes: the chest standing, the back lying down. */
 const chestOf = (actor: ArenaActor): ArenaPoint => ({ x: actor.x, y: actor.prone ? actor.y - PRONE_EYE_HEIGHT + .35 : actor.y - .62, z: actor.z });
+/**
+ * The parts of someone a bot looks for, in the order it would rather aim at them: the chest, then the head, then the
+ * top of it. Kneeling behind a waist-high wall a player's chest is hidden while their head and gun clear the top, so a
+ * bot looking only for the chest could be shot at without ever seeing who was shooting.
+ */
+const sightPointsOf = (actor: ArenaActor): ArenaPoint[] => {
+  const head = actor.prone ? actor.y - PRONE_EYE_HEIGHT + .45 : actor.y - .06;
+  return [chestOf(actor), { x: actor.x, y: head, z: actor.z }, { x: actor.x, y: head + .11, z: actor.z }];
+};
 
 /** Distance to solid scene cover, or Infinity. Unspecified height means a tall wall. */
 export function arenaWallDistance(origin: ArenaPoint, direction: ArenaPoint, obstacles: readonly (Obstacle & { minY?: number })[]) {
@@ -559,6 +571,12 @@ function headHit(origin: ArenaPoint, direction: ArenaPoint, actor: ArenaActor, d
   const head = actor.prone ? { x: actor.x, y: actor.y - PRONE_EYE_HEIGHT + .45, z: actor.z } : { x: actor.x, y: actor.y - .06, z: actor.z };
   return Math.abs(sphereDistance(origin, direction, head, .15) - distance) < .35;
 }
+/**
+ * Someone showing only their head over a wall: the share of a bot's bursts that go at the head rather than, by habit,
+ * at the body behind the wall, on first sight and once the bot has had `settle` seconds on target. A star's own pick of
+ * the head (bot-talent) is added. The rest go into the wall.
+ */
+const OVER_COVER_HEAD = { first: .15, settled: .5, settle: 3 } as const;
 /** Metres from where a bot aims on a standing body up to its head. */
 const BOT_HEAD_ABOVE_CHEST = .59;
 /** How far below the eye the legs begin, and how far a round must pass from the body's upright axis to find an arm. */
@@ -3937,23 +3955,32 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * bots see, and so shoot, through every wall that is only a mesh. The cast
    * is cached briefly per bot so a full arena does not raycast every tick.
    */
-  function clearSight(entry: InternalActor, target: string, ray: ArenaPoint, length: number, dt: number) {
-    const sightCover = sightDistance ?? cover;
-    if (!sightCover) return worldWallDistance(entry.actor, ray) >= length - .5;
+  function clearSight(entry: InternalActor, target: string, points: readonly ArenaPoint[], range: number, dt: number) {
     const sight = entry.sight;
     if (sight && sight.target === target && (sight.wait -= dt) > 0) return sight.clear;
-    const clear = sightCover(entry.actor, ray, length) >= length - .5;
-    entry.sight = { target, clear, wait: ARENA_SIGHT_RECHECK };
+    const sightCover = sightDistance ?? cover;
+    let clear = false, point = 0;
+    for (const [index, at] of points.entries()) {
+      const length = distance(entry.actor, at);
+      if (length >= range || length < .01) continue;
+      const ray = { x: (at.x - entry.actor.x) / length, y: (at.y - entry.actor.y) / length, z: (at.z - entry.actor.z) / length };
+      if ((sightCover ? sightCover(entry.actor, ray, length) : worldWallDistance(entry.actor, ray)) >= length - .5) { clear = true; point = index; break; }
+    }
+    entry.sight = { target, clear, wait: ARENA_SIGHT_RECHECK, point };
     return clear;
+  }
+  /** How far above the chest is the part of `enemy` a bot can see: 0 with the chest in view, more with only a head over a wall. */
+  function exposedRise(entry: InternalActor, enemy: InternalActor) {
+    const sight = entry.sight;
+    if (!sight?.clear || sight.target !== enemy.actor.id || !sight.point) return 0;
+    const points = sightPointsOf(enemy.actor);
+    return points[sight.point].y - points[0].y;
   }
   function seesThreat(entry: InternalActor, enemy: InternalActor, range: number, dt: number): boolean {
     if (arenaConditionModifiers(entry.actor.conditions).dazed || !enemy.actor.alive || enemy.reserve) return false;
     // Heavies identify helicopters as hulls, rather than acquiring their crew as distant infantry.
     if (entry.role?.id === 'heavy' && (enemy.actor.vehicle === 'helicopter' || enemy.actor.aircrew)) return false;
-    const chest = chestOf(enemy.actor), length = distance(entry.actor, chest);
-    if (length >= range || length < .01) return false;
-    const ray = { x: (chest.x - entry.actor.x) / length, y: (chest.y - entry.actor.y) / length, z: (chest.z - entry.actor.z) / length };
-    return clearSight(entry, enemy.actor.id, ray, length, dt) && !(smokeHides(enemy.insert) && smokeBetween(entry.actor, enemy.actor));
+    return clearSight(entry, enemy.actor.id, sightPointsOf(enemy.actor), range, dt) && !(smokeHides(enemy.insert) && smokeBetween(entry.actor, enemy.actor));
   }
   const homes = new Map<string, { x: number; z: number }[]>();
   function homeSpawns(id: string) {
@@ -4009,10 +4036,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return candidates.filter(c => distance(entry.actor, c.point) <= range)
       .sort((a, b) => distance(entry.actor, a.point) - distance(entry.actor, b.point))
       .find(c => {
-        const length = distance(entry.actor, c.point);
-        if (length < .1) return false;
-        const ray = { x: (c.point.x - entry.actor.x) / length, y: (c.point.y - entry.actor.y) / length, z: (c.point.z - entry.actor.z) / length };
-        return clearSight(entry, c.id, ray, length, dt) && !smokeBetween(entry.actor, c.point);
+        if (distance(entry.actor, c.point) < .1) return false;
+        return clearSight(entry, c.id, [c.point], Infinity, dt) && !smokeBetween(entry.actor, c.point);
       });
   }
   /** Island infantry can walk to, operate and yield the same exposed controls as players. */
@@ -4542,18 +4567,26 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Kneeling or lying, the round leaves from where its eye is, and the gun kicks less, by the player's own shares.
       const low = entry.stanceNext, muzzle = low ? { ...actor, y: actor.y - (1.75 - (low === 'prone' ? PRONE_EYE_HEIGHT : BOT_COVER.crouchEye)) } : actor;
       const kick = (low ? STANCE_RECOIL_MULTIPLIERS[low] : 1) * (entry.talent?.control ?? 1);
+      // Only a head over a wall in view (`exposedRise`).
+      const rise = !aircraft && enemy ? exposedRise(entry, enemy) : 0;
       if (entry.burst <= 0) {
         const [least, most] = hose ? BOT_HOSE.rounds : role.burst ?? [1, 1], drawn = least + Math.floor(random() * (most - least + 1));
         // As long as it can hold the gun on the target: longer kneeling or lying, in better hands, with a gun that kicks less.
         entry.burst = hose || !entry.spec ? botBurstRounds(role.id, horizontal, drawn) : botBurstRounds(role.id, horizontal, drawn, botBurstEase(entry.spec, kick)); entry.burstFired = 0;
         // A star picks the head for some of its bursts. Drawn only by one who can, so nobody else's match changes.
         entry.headAim = !!entry.talent?.head && !aircraft && !enemy?.actor.prone && random() < entry.talent.head;
+        // Over a wall, a burst goes at the body out of habit and into the wall, or at the head that shows: more often the
+        // longer it has had its sights on them, and sooner for a sharper eye. Drawn only then, so nobody else's match changes.
+        const settled = Math.min(1, (entry.aimFocus?.exposure ?? 0) / (OVER_COVER_HEAD.settle * (entry.talent?.aim ?? 1)));
+        entry.overHead = rise > 0 && random() < Math.min(.9, OVER_COVER_HEAD.first + (OVER_COVER_HEAD.settled - OVER_COVER_HEAD.first) * settled + (entry.talent?.head ?? 0));
       }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
       // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
       const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * (1 + (BOT_TILT.aim - 1) * (entry.tilt ?? 0)) * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
       const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
-      const chest = { x: line.x + actor.x, y: line.y + actor.y + (entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0), z: line.z + actor.z };
+      // Over a wall, the head or the body behind it, as drawn for the burst; otherwise the chest, or a star's pick of the head.
+      const lift = rise > 0 ? entry.overHead ? rise : 0 : entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0;
+      const chest = { x: line.x + actor.x, y: line.y + actor.y + lift, z: line.z + actor.z };
       const aim = aircraft ? leadPoint(entry, muzzle, chest, aircraft.velocity) : leadRay(entry, muzzle, enemy!, chest);
       // Not through a vehicle nobody hostile is in: a soldier waiting by its own helicopter used to shoot it out
       // from under its crew to get at someone on the far side.
