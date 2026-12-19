@@ -17,6 +17,7 @@ Nothing here was drawn from a new reference image: the layout is from general kn
 | 3 | The bent streets and the street blocks | Built 2026-12-15 |
 | 4 | The corners: Telok Ayer, Shenton Way, the market | Built 2026-12-15 |
 | 5 | Two 4 v 4 arenas and one 8 v 8 arena drawn from the place | Built 2026-12-15 |
+| 6 | Street level: kerbs, verges, footways, road paint, crossings | Built 2026-12-20 |
 
 ## Stage 1: the river and Boat Quay
 
@@ -168,6 +169,43 @@ each are fair has not been judged. They have not been rendered with their statio
 
 The large arena's bot match was the first where a bot passed fifteen kills, the small arenas' count; the test now
 holds each arena to the count it plays to.
+
+## Stage 6: street level
+
+The streets are finished as the CBD's are, from Robinson Road and Raffles Place photographs on Wikimedia Commons
+(2024 and 2026) and a mockup the owner reviewed on 2026-12-20 (`raffles-street-ground.ts`, the finishes and
+crossings in `raffles-layout.ts`).
+
+- **The carriageway lies a kerb (0.2 m) below the pavements.** Everything else in the district stays where it was
+  built; only the tarmac sinks. The ground height (`rafflesGroundHeight`) reads the same step, so players step up
+  it, bots too, and cars ride over it (`CAR_GROUND`). The pavement, walks, greens and paving are cut along the kerb
+  line (`road-field.ts`, `kerbed-ground.ts`).
+- **Kerbs** are painted in black and white metre blocks on Fullerton Road, Chulia Street, Battery Road, Telok Ayer
+  Street and Robinson Road, and grey elsewhere.
+- **Verges**: Raffles Quay, Cecil Street, Cross Street, Robinson Road and Shenton Way have a 1.5 m bed of clipped
+  hedge behind the kerb, with a tree in it every twelve metres or so, and the footway beyond. The hedge stops no one
+  and no shot; the trees' trunks do.
+- **Footways** are granite pavers (a texture) on the streets that have them, and the district's plain concrete on
+  Fullerton Road, the river road and Telok Ayer Street. The walks, courts and the rows' aprons are pavers too.
+- **On the road**: double yellow lines along every kerb, gully gratings at the kerb every twelve metres, and the
+  broken centre line.
+- **Crossings**: eleven zebra crossings where a walk or the square meets a street, each with dropped kerbs that ramp
+  down to a landing of yellow tactile tiles, flared sides, yellow zigzags on both approaches and a pair of black
+  bollards at each corner. The verge and its hedge stop either side.
+
+### Where the build departs from the photographs
+
+- **One finish a street.** Real streets change finish from one side to the other and block to block; here a street
+  has one kerb, one verge and one footway all along.
+- **No bus stops, bus lanes or kerb ramps at building entrances**, and no covered linkways.
+- **Junction corners are sharp**, not rounded, and where two streets with different footways meet, the line
+  between pavers and concrete follows the cut, not a laid edge.
+
+### Not checked
+
+Rendered at eye level on Cecil Street, Battery Road, Market Street and Telok Ayer Street with SwiftShader; not
+played, and not looked at on a GPU. The street ground takes about 1.4 s more to build the first time the district
+loads (it is kept for later builds in the same page).
 
 ## What the build taught
 

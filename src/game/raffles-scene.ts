@@ -10,8 +10,10 @@ import { stageTree } from './stage-props';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { planRibbon, smoothPlanLine, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
-import { FIVE_FOOT_WAY, insideRafflesWater, onRafflesDeck, RAFFLES_ALLEY_ROOF, RAFFLES_BOARDWALK, RAFFLES_DECKS, RAFFLES_FAR_EAST_COURT, RAFFLES_EXTENT, RAFFLES_FULLERTON, RAFFLES_GREENS, RAFFLES_SLANT_TOWERS, RAFFLES_TEMPLE, RAFFLES_LAND, RAFFLES_LANDING, RAFFLES_PIER, RAFFLES_ROADS, RAFFLES_ROWS, RAFFLES_SHORE, RAFFLES_WALKS, rafflesRoadLine, rafflesWaterRows, rowPoint, shoreDistance, stations, type ShophouseRow } from './raffles-layout';
+import { FIVE_FOOT_WAY, insideRafflesWater, onRafflesDeck, RAFFLES_ALLEY_ROOF, RAFFLES_BOARDWALK, RAFFLES_DECKS, RAFFLES_FAR_EAST_COURT, RAFFLES_EXTENT, RAFFLES_FULLERTON, RAFFLES_GREENS, RAFFLES_SLANT_TOWERS, RAFFLES_TEMPLE, RAFFLES_LANDING, RAFFLES_PIER, RAFFLES_ROADS, RAFFLES_ROWS, RAFFLES_SHORE, RAFFLES_WALKS, rafflesRoadLine, rafflesWaterRows, rowPoint, shoreDistance, stations, type ShophouseRow } from './raffles-layout';
 import { RAFFLES_BOUNDS } from './raffles-collision';
+import { buildRafflesStreetGround } from './raffles-street-ground';
+import { getWorldZone, WORLD_GATEWAYS } from './world-zones';
 
 export const RAFFLES_SPAWN = { x: 0, z: 52, yaw: 0 };
 export { RAFFLES_STAMPS } from '../data/region-stamps.ts';
@@ -54,7 +56,7 @@ export function buildRafflesScene() {
   const kit = createSceneKit({ background: '#b8d1da', fogNear: 280, fogFar: 750, look: 'city', shadow: { extent: 230, depth: 180, far: 540 } });
   const { scene, obstacles, geo, mat, box, cylinder, beam, blob, solid } = kit;
   const stone = mat('#b8b9b5'), pale = mat('#dadbd4'), glass = mat('#54717c'), blue = mat('#72909c'), dark = mat('#38474b');
-  const paving = mat('#b8b1a3'), asphalt = mat('#575d60'), white = mat('#e9e7d8'), red = mat('#a94f49'), terra = mat('#bf8062');
+  const asphalt = mat('#575d60'), white = mat('#e9e7d8'), red = mat('#a94f49'), terra = mat('#bf8062');
   const grass = mat('#8e9d70'), leaf = mat('#4d7243'), wood = mat('#80654d'), orange = mat('#f0a044'), water = kit.water('#598e9b');
   glass.roughness=0.28;glass.metalness=0.25;blue.roughness=0.34;blue.metalness=0.18;
   const glazingLight=mat('#90a7ad'),iron=mat('#36594a'),tileDark=mat('#965d48'),silver=mat('#b8c0c0');silver.roughness=0.24;silver.metalness=0.7;silver.envMapIntensity=1.4;roundMetalBars(silver);
@@ -63,14 +65,17 @@ export function buildRafflesScene() {
   const sign=(text: string,x: number,y: number,z: number,w=16,h=2,color='#235749')=>kit.sign(text,x,y,z,w,h,color,'#fff9e8',{parent:signs});
   // The ground is cut to the shore, so the quay has a wall with the river below it. Ground and collision read one line (raffles-layout).
   const shapeOf=(outline:readonly PlanPoint[])=>{const shape=new THREE.Shape();outline.forEach((q,i)=>i?shape.lineTo(q[0],-q[1]):shape.moveTo(q[0],-q[1]));shape.closePath();return shape;};
-  {const land=new THREE.Mesh(geo(new THREE.ExtrudeGeometry(shapeOf(RAFFLES_LAND),{depth:2.4,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,-2.504,0)),paving);land.receiveShadow=true;scene.add(land);}
-  // Inland the paving is still the plain slab it was, a hair above the cut ground: the ground cover and the street props read a slab.
-  box(-30,-0.6,96.5,540,1,361,paving);
+  // The streets at street level (raffles-street-ground): carriageways a kerb down, kerbs, verges, footways, road
+  // paint and crossings. Its materials and textures are the scene's to dispose of.
+  const ownMaterials:THREE.Material[]=[],ownTextures:THREE.Texture[]=[];
+  const tarmac=mat(`#${asphalt.color.getHexString()}`);tarmac.polygonOffset=true;tarmac.polygonOffsetFactor=-5;tarmac.polygonOffsetUnits=-20;
+  const streets=buildRafflesStreetGround({scene,geo,material:m=>ownMaterials.push(m),texture:t=>ownTextures.push(t)},{tarmac});
   box(0,-0.95,(RAFFLES_EXTENT.minZ-82)/2,RAFFLES_EXTENT.maxX-RAFFLES_EXTENT.minX,0.15,-82-RAFFLES_EXTENT.minZ,water);box((240+RAFFLES_EXTENT.maxX)/2,-0.95,45,RAFFLES_EXTENT.maxX-240,0.15,254,water);
   // New district loop connects old streets without altering the original walk/drive routes.
   // Plaza tiles, terraced grass beds and broad pedestrian approaches.
-  box(4,0.13,-25,115,0.25,137,pale);
-  for(let x=-49;x<60;x+=8)box(x,0.28,-25,0.17,0.02,137,stone);
+  // Its south side stops short of Market Street's kerb, where the street bows towards the square at both ends.
+  box(4,0.13,-26.5,115,0.25,134,pale);
+  for(let x=-49;x<60;x+=8)box(x,0.28,-26.5,0.17,0.02,134,stone);
   for(let z=-90;z<42;z+=8)box(4,0.28,z,115,0.02,0.17,stone);
   // Focused paving image: smaller rectangular granite courses, not enormous square slabs.
   const paverWarm=mat('#aaa9a1'),paverCool=mat('#a5adb0');
@@ -216,14 +221,12 @@ export function buildRafflesScene() {
   const shade=(species:PlantSpecies,x:number,z:number,height:number)=>{kit.plant(species,x,z,height);solid(x,z,0.9,0.9);};
   // Walks are laid flat on the paving, gathered into one piece so draws do not grow with them.
   {
-    const walkStone=mat('#c9c0ad');walkStone.polygonOffset=true;walkStone.polygonOffsetFactor=-2;walkStone.polygonOffsetUnits=-8;
     const parts:THREE.BufferGeometry[]=RAFFLES_WALKS.map(walk=>{const part=new THREE.ShapeGeometry(shapeOf(planRibbon(smoothPlanLine(walk.path,false,6),walk.width))).rotateX(-Math.PI/2).translate(0,-0.01,0);return part.index?part.toNonIndexed():part;});
     {const C=RAFFLES_FAR_EAST_COURT,part=new THREE.ShapeGeometry(shapeOf([[C.minX,C.minZ],[C.maxX,C.minZ],[C.maxX,C.maxZ],[C.minX,C.maxZ]])).rotateX(-Math.PI/2).translate(0,-0.01,0);parts.push(part.index?part.toNonIndexed():part);}
     // Each row stands on an apron of the same stone, out past its five-foot way to where the café tables go.
     for(const row of RAFFLES_ROWS){const F=row.front*row.deep/2,part=new THREE.ShapeGeometry(shapeOf([[-row.long/2,-F],[row.long/2,-F],[row.long/2,F+row.front*4.5],[-row.long/2,F+row.front*4.5]].map(([u,v])=>rowPoint(row,u,v)))).rotateX(-Math.PI/2).translate(0,-0.01,0);parts.push(part.index?part.toNonIndexed():part);}
-    // The streets' pavements are the same stone and join this piece below, so all of it is one draw.
-    for(const road of RAFFLES_ROADS){const part=new THREE.ShapeGeometry(shapeOf(planRibbon(rafflesRoadLine(road),road.width+6))).rotateX(-Math.PI/2).translate(0,0.02,0);parts.push(part.index?part.toNonIndexed():part);}
-    const mesh=new THREE.Mesh(geo(mergeGeometries(parts,false)!),walkStone);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());
+    // Granite pavers, one piece with the streets' footways.
+    streets.addPaving(mergeGeometries(parts,false)!);parts.forEach(part=>part.dispose());
   }
   // Shophouse rows: two storeys under a pitched tile roof, with the ground floor set back behind posts so the front
   // is a five-foot way to walk and fight under. The white house with green trim keeps the reviewed quay front.
@@ -298,14 +301,6 @@ export function buildRafflesScene() {
   });
   // Circular Road: a tree where the street turns. The lanes between the rows are left clear.
   for(const [x,z] of [[-262,-64],[-222,-56],[-182,-50],[-150,-30],[-152,4]] as const)if(fits(x,z,2))shade('tembusu',x,z,8);
-  // Bent streets: tarmac between two pavements, laid flat as ribbons, with a broken centre line.
-  {
-    const layer=(color:string,order:number)=>{const m=mat(color);m.polygonOffset=true;m.polygonOffsetFactor=-order;m.polygonOffsetUnits=-order*4;return m;};
-    const tarmac=layer(`#${asphalt.color.getHexString()}`,5);
-    const lay=(outlines:PlanPoint[][],material:THREE.Material,y:number)=>{const parts=outlines.map(outline=>{const part=new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI/2).translate(0,y,0);return part.index?part.toNonIndexed():part;});const mesh=new THREE.Mesh(geo(mergeGeometries(parts,false)!),material);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());};
-    lay(RAFFLES_ROADS.map(road=>planRibbon(rafflesRoadLine(road),road.width)),tarmac,0.06);
-    for(const road of RAFFLES_ROADS)stations(rafflesRoadLine(road),9,4).forEach(p=>turned(p.x,0.075,p.z,3.4,0.03,0.16,p.yaw,white));
-  }
   // Fullerton: a stone block on the point, four storeys over a ground floor set back behind columns on every side.
   {
     const F=RAFFLES_FULLERTON,yaw=-F.turn*Math.PI/180,hl=F.long/2,hd=F.deep/2,c=F.colonnade,top=F.height,stoneF=mat('#cfc8b6'),stoneDark=mat('#b9b19d');
@@ -367,7 +362,7 @@ export function buildRafflesScene() {
   {
     const turf=mat('#8e9d70');turf.polygonOffset=true;turf.polygonOffsetFactor=-1;turf.polygonOffsetUnits=-4;
     const parts=RAFFLES_GREENS.map(green=>{const part=new THREE.ShapeGeometry(shapeOf(smoothPlanLine(green.outline,true,5))).rotateX(-Math.PI/2).translate(0,0.03,0);return part.index?part.toNonIndexed():part;});
-    const mesh=new THREE.Mesh(geo(mergeGeometries(parts,false)!),turf);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());
+    const mesh=new THREE.Mesh(geo(streets.offRoad('greens',mergeGeometries(parts,false)!)),turf);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());
     for(const green of RAFFLES_GREENS)for(const [x,z,species,height] of green.trees)if(fits(x,z,2))shade(species,x,z,height);
     for(const [x,z,yaw] of [[-262,214,0.4],[-238,236,-0.3],[-226,196,1.2],[244,206,0.5],[262,182,-0.9],[226,232,0.2]] as const){const seat=turned(x,0.5,z,3.2,0.16,0.9,yaw,wood);obstacles.push(walkableBox(seat));for(const e of [-1.3,1.3])turned(x+Math.cos(yaw)*e,0.21,z-Math.sin(yaw)*e,0.18,0.42,0.8,yaw,dark);}
   }
@@ -423,6 +418,13 @@ export function buildRafflesScene() {
   }
   for(const x of [-156,156])for(const z of [-25,65]){if(x<0&&z<0)continue;box(x,0.7,z,0.9,1.4,0.9,dark);solid(x,z,1,1);box(x-2,0.55,z,0.3,1.1,0.3,red);}
   for(let i=0;i<5;i++){box(97+i*2,0.55,61.5,0.12,1.1,1.4,stone);solid(97+i*2,61.5,0.2,1.4);}
+  // The verges' trees and the crossings' bollards, which stop a bullet and a body.
+  // Neither stands where someone is put: the spawn, the stamps, and the gateways' checkpoints and arrivals.
+  const zone=getWorldZone('raffles-place'),kept=[RAFFLES_SPAWN,zone.spawn,...zone.encounterSpawns,...RAFFLES_STAMPS,...WORLD_GATEWAYS.flatMap(g=>[...(g.from==='raffles-place'?[g.position]:[]),...(g.to==='raffles-place'?[g.arrival]:[])])];
+  const clearOf=(x:number,z:number,room:number)=>kept.every(p=>Math.hypot(p.x-x,p.z-z)>room);
+  const streetGround=streets.finish(),vergeTrees:PlantSpecies[]=['yellow-rain-tree','tembusu','rain-tree'];
+  for(const t of streetGround.trees)if(fits(t.x,t.z,1.5)&&clearOf(t.x,t.z,4))shade(vergeTrees[t.species],t.x,t.z,8);
+  for(const b of streetGround.bollards)if(fits(b.x,b.z,.3)&&clearOf(b.x,b.z,2.5)){cylinder(b.x,0.45,b.z,0.1,0.9,dark);solid(b.x,b.z,0.25,0.25);}
   const skin=mat('#b18c71');
   const pedestrians=Array.from({length:12},(_,i)=>kit.walker(-58+(i%2)*120,-80+Math.floor(i/2)*20,i%2?white:blue,skin,dark));
   const car=kit.car(blue,glass,pale,dark,white);
@@ -436,5 +438,8 @@ export function buildRafflesScene() {
   // Boat Quay: a tree behind the quay's row comes down south across Circular Road. Change Alley: one in the open
   // stretch by the Ocean tower comes down west along the passage.
   stageTree(kit,'quay-tree',-232,-70,0,12);stageTree(kit,'alley-tree',186,27,-Math.PI/2,12);
+  // The street ground's raycast broadphases and its own materials go with the rest.
+  const dispose=world.dispose;
+  world.dispose=()=>{streetGround.dispose();dispose();ownMaterials.forEach(m=>m.dispose());ownTextures.forEach(t=>t.dispose());};
   return withVerticalPlaces(world, RAFFLES_VERTICAL_PLACES);
 }

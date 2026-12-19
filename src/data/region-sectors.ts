@@ -138,16 +138,19 @@ const RAFFLES_PLACE_SECTORS: readonly ZoneSector[] = [
     bounds: { minX: -15, maxX: 170, minZ: 10, maxZ: 125 },
     foodAnchors: [{ x: 80, z: 45 }, { x: 104, z: 30 }],
     anchors: [{ x: 104, z: 30 }, { x: 80, z: 45 }, { x: 162, z: 82 }, { x: 162, z: 18 }, { x: 68, z: 82 }] },
-  { id: 'cecil-street', name: 'Cecil Street', cover: 'open', lootWeight: 2, botWeight: 2,
+  // Broken since its verge of hedge and trees went in (2026-12-20); the trunks stand every twelve metres or so.
+  { id: 'cecil-street', name: 'Cecil Street', cover: 'broken', lootWeight: 2, botWeight: 2,
     bounds: { minX: -140, maxX: -20, minZ: 55, maxZ: 140 },
     anchors: [{ x: -75, z: 96 }, { x: -132, z: 132 }, { x: -28, z: 132 }, { x: -28, z: 64 }, { x: -92, z: 132 }] },
   { id: 'cross-street', name: 'Cross Street arcade', cover: 'broken', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -288, maxX: -180, minZ: 30, maxZ: 140 },
     anchors: [{ x: -242, z: 85 }, { x: -188, z: 38 }, { x: -188, z: 132 }, { x: -280, z: 38 }, { x: -278, z: 132 }] },
-  { id: 'telok-ayer', name: 'Telok Ayer green', cover: 'open', lootWeight: 1.5, botWeight: 1,
+  // Broken since the crossing's bollards and the next streets' verge trees went in (2026-12-20).
+  { id: 'telok-ayer', name: 'Telok Ayer green', cover: 'broken', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -180, maxX: -50, minZ: 165, maxZ: 263 },
     anchors: [{ x: -112, z: 207 }, { x: -178, z: 176 }, { x: -172, z: 254 }, { x: -58, z: 174 }, { x: -58, z: 254 }] },
-  { id: 'robinson-road', name: 'Robinson colonnade', cover: 'open', lootWeight: 1.5, botWeight: 1,
+  // Broken since its verge of hedge and trees went in (2026-12-20).
+  { id: 'robinson-road', name: 'Robinson colonnade', cover: 'broken', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: 40, maxX: 170, minZ: 170, maxZ: 263 },
     anchors: [{ x: 100, z: 222 }, { x: 162, z: 178 }, { x: 162, z: 254 }, { x: 48, z: 178 }, { x: 48, z: 254 }] },
   { id: 'collyer-quay', name: 'Collyer boulevard', cover: 'dense', lootWeight: 1.5, tierBias: -1, botWeight: 1,

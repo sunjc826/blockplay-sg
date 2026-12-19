@@ -30,7 +30,8 @@ for (const { id } of WORLD_ZONES) it(`${id}: practice spawns, all targets and ve
     expect(clear(station!.x, station!.z, .9), 'range resupply clearance').toBe(true);
     expect(Math.hypot(station!.x - config.spawn.x, station!.z - config.spawn.z)).toBeLessThanOrEqual(7.01);
     for (const kind of ['car', 'helicopter'] as const) {
-      const vehicle = createVehicle(kind, config.vehicles[kind]), b = vehicleBounds(vehicle);
+      // On the ground where it stands, as the game places it (fps-vehicles).
+      const spawn = config.vehicles[kind], vehicle = { ...createVehicle(kind, spawn), y: (world.bounds.groundHeight?.(spawn.x, spawn.z) ?? 0) + .13 }, b = vehicleBounds(vehicle);
       const other = createVehicle(kind === 'car' ? 'helicopter' : 'car', config.vehicles[kind === 'car' ? 'helicopter' : 'car']);
       const obstacles = [...world.obstacles, ...verticalVehicleObstacles({surfaces:getWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene)}), ...props, ...targets, vehicleBounds(other)];
       expect(obstacles.some(o => b.maxX > o.minX && b.minX < o.maxX && b.maxZ > o.minZ && b.minZ < o.maxZ), `${kind} spawn`).toBe(false);

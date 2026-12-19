@@ -294,7 +294,9 @@ for (const { id } of WORLD_ZONES) it(`${id}: open-world motor pool has clear hul
       const other = kind === 'car' ? 'helicopter' : 'car';
       const solids = [...ground, vehicleBounds(createVehicle(other, fleet[other])), ...protectedPoints.map(p => ({ minX: p.x - 1, maxX: p.x + 1, minZ: p.z - 1, maxZ: p.z + 1 }))];
       expect(clearVehicleSpawn(kind, fleet[kind], ground, flight, world.bounds, solids.slice(ground.length))).toBe(true);
-      expect(vehicleExit(createVehicle(kind, fleet[kind]), solids, world.bounds)).not.toBeNull();
+      // On the ground where it stands, as the game places it (fps-vehicles).
+      const hull = { ...createVehicle(kind, fleet[kind]), y: (world.bounds.groundHeight?.(fleet[kind].x, fleet[kind].z) ?? 0) + .13 };
+      expect(vehicleExit(hull, solids, world.bounds)).not.toBeNull();
     }
   } finally { world.dispose(); }
 });

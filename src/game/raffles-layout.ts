@@ -3,7 +3,9 @@
  * them; the plan file is the proposal and is not read by the game, so a later change to the drawing does not move a
  * built street. Where the build departs from the drawing is listed in docs/RAFFLES-PLACE.md. Data and plain geometry
  * only. Points are world metres, [x, z], north is -z. */
-import { smoothPlanLine, type PlanPoint } from './level-plan';
+import { planRibbon, smoothPlanLine, type PlanPoint } from './level-plan';
+import { KERB } from './block-module';
+import { createRoadField, type RoadField } from './road-field';
 
 /** The shore: the river's south bank from the west, round the Fullerton point, and down the bay's west side. Past
  * the district's edge at both ends. Land is always on the right hand of someone walking it in this order. */
@@ -155,23 +157,95 @@ export const RAFFLES_DECKS: readonly RafflesDeck[] = [
 export const onRafflesDeck = (x: number, z: number, margin = 0) => RAFFLES_DECKS.some(deck => x > deck.minX - margin && x < deck.maxX + margin && z > deck.minZ - margin && z < deck.maxZ + margin);
 
 /** Streets laid as bent ribbons, as the plan draws them. The straight streets of the old grid are not in this list. */
-export interface RafflesRoad { id: string; name: string; width: number; path: readonly PlanPoint[] }
+/**
+ * How a street's edges are finished, as the CBD's are (Robinson Road and Raffles Place photographs, 2024 and 2026):
+ * a kerb painted in black and white blocks or left grey, a planted verge of shrubs and trees behind it or none, and
+ * a footway of granite pavers or plain concrete.
+ */
+export interface RafflesStreetFinish { kerb: 'painted' | 'plain'; verge: boolean; footway: 'pavers' | 'concrete' }
+export interface RafflesRoad extends RafflesStreetFinish { id: string; name: string; width: number; path: readonly PlanPoint[] }
 export const RAFFLES_ROADS: readonly RafflesRoad[] = [
-  { id: 'raffles-quay', name: 'Raffles Quay', width: 11, path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110]] },
-  { id: 'fullerton-road', name: 'Fullerton Road', width: 10, path: [[170, -57], [200, -56], [230, -58]] },
+  { id: 'raffles-quay', name: 'Raffles Quay', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110]] },
+  { id: 'fullerton-road', name: 'Fullerton Road', width: 10, kerb: 'painted', verge: false, footway: 'concrete', path: [[170, -57], [200, -56], [230, -58]] },
   // The streets round the square, and on south past the market to Cross Street.
-  { id: 'chulia', name: 'Chulia Street', width: 11, path: [[-290, 45], [-246, 45], [-205, 38], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
-  { id: 'cecil', name: 'Cecil Street', width: 11, path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-73, 134], [-71, 170], [-64, 226]] },
-  { id: 'battery', name: 'Battery Road', width: 11, path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [76, 134], [78, 170], [66, 226]] },
-  { id: 'market-street', name: 'Market Street', width: 11, path: [[-72, 46], [0, 50], [78, 46]] },
-  { id: 'river-road', name: 'River road', width: 10, path: [[76, -92], [112, -95], [146, -93]] },
+  { id: 'chulia', name: 'Chulia Street', width: 11, kerb: 'painted', verge: false, footway: 'pavers', path: [[-290, 45], [-246, 45], [-205, 38], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
+  { id: 'cecil', name: 'Cecil Street', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-73, 134], [-71, 170], [-64, 226]] },
+  { id: 'battery', name: 'Battery Road', width: 11, kerb: 'painted', verge: false, footway: 'pavers', path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [76, 134], [78, 170], [66, 226]] },
+  { id: 'market-street', name: 'Market Street', width: 11, kerb: 'plain', verge: false, footway: 'pavers', path: [[-72, 46], [0, 50], [78, 46]] },
+  { id: 'river-road', name: 'River road', width: 10, kerb: 'plain', verge: false, footway: 'concrete', path: [[76, -92], [112, -95], [146, -93]] },
   // The south. Telok Ayer Street follows the old shore; Robinson Road and Shenton Way run on the slant.
-  { id: 'telok-ayer', name: 'Telok Ayer Street', width: 10, path: [[-164, 26], [-168, 66], [-176, 112], [-186, 156], [-170, 196], [-126, 220], [-64, 226]] },
-  { id: 'cross-street', name: 'Cross Street', width: 11, path: [[-64, 226], [0, 232], [66, 226]] },
-  { id: 'robinson-road', name: 'Robinson Road', width: 11, path: [[238, 84], [212, 92], [184, 110], [156, 144], [122, 184], [94, 214], [66, 226]] },
-  { id: 'shenton-way', name: 'Shenton Way', width: 11, path: [[244, 110], [228, 146], [200, 188], [168, 222], [124, 238], [66, 226]] },
+  { id: 'telok-ayer', name: 'Telok Ayer Street', width: 10, kerb: 'painted', verge: false, footway: 'concrete', path: [[-164, 26], [-168, 66], [-176, 112], [-186, 156], [-170, 196], [-126, 220], [-64, 226]] },
+  { id: 'cross-street', name: 'Cross Street', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[-64, 226], [0, 232], [66, 226]] },
+  { id: 'robinson-road', name: 'Robinson Road', width: 11, kerb: 'painted', verge: true, footway: 'pavers', path: [[238, 84], [212, 92], [184, 110], [156, 144], [122, 184], [94, 214], [66, 226]] },
+  { id: 'shenton-way', name: 'Shenton Way', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[244, 110], [228, 146], [200, 188], [168, 222], [124, 238], [66, 226]] },
 ];
 export const rafflesRoadLine = (road: RafflesRoad, steps = 6) => smoothPlanLine(road.path, false, steps);
+/**
+ * Each street's carriageway, kerb to kerb: the outline its tarmac is laid to. Where a street ends on another (a bend
+ * or a T), it runs on half its width past the end, so the two overlap and no sliver of ground is left between their
+ * square ends to be kerbed in the middle of the junction.
+ */
+export const rafflesCarriageway = (road: RafflesRoad) => {
+  const line = [...rafflesRoadLine(road)];
+  const meets = (p: PlanPoint) => RAFFLES_ROADS.some(other => other !== road && rafflesRoadLine(other).some((q, i, all) => {
+    if (!i) return false;
+    const [ax, az] = all[i - 1], dx = q[0] - ax, dz = q[1] - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t) < 1;
+  }));
+  const extend = (end: PlanPoint, before: PlanPoint): PlanPoint => {
+    const dx = end[0] - before[0], dz = end[1] - before[1], l = Math.hypot(dx, dz);
+    return [end[0] + dx / l * road.width / 2, end[1] + dz / l * road.width / 2];
+  };
+  if (meets(line[0])) line.unshift(extend(line[0], line[1]));
+  if (meets(line[line.length - 1])) line.push(extend(line[line.length - 1], line[line.length - 2]));
+  return planRibbon(line, road.width);
+};
+let carriageway: RoadField | undefined;
+/** Where the carriageway is, all streets together. Built on first use. */
+export const rafflesCarriageways = () => carriageway ??= createRoadField(RAFFLES_ROADS.map(rafflesCarriageway));
+/** The carriageway lies a kerb below the pavements; everything else is at the ground's own level. */
+export const RAFFLES_ROAD_DROP = KERB.height;
+
+/** Where a walk or the square meets a street, a zebra crossing: a point near the street's line, snapped onto it. */
+const CROSSING_POINTS: readonly [string, number, number][] = [
+  ['market-street', 0, 50], ['cecil', -72, -25], ['battery', 78, -25], ['battery', 77, 30], ['raffles-quay', 240, 32],
+  ['cross-street', -10, 232], ['telok-ayer', -176, 112], ['robinson-road', 160, 140], ['shenton-way', 200, 188], ['chulia', -240, 45],
+  ['cecil', -71, 110],
+];
+/** Half the width of a crossing along the street, the flared kerb either side, how far a dropped kerb reaches into
+ * the footway, and the level landing at its foot. */
+export const CROSSING = { half: 2.5, flare: 1.5, reach: 2.4, landing: .6 } as const;
+export interface RafflesCrossing { road: string; x: number; z: number; /** Unit direction of the street here. */ tx: number; tz: number; /** Half the carriageway. */ half: number }
+export const RAFFLES_CROSSINGS: readonly RafflesCrossing[] = CROSSING_POINTS.map(([id, px, pz]) => {
+  const road = RAFFLES_ROADS.find(r => r.id === id)!, line = rafflesRoadLine(road);
+  let best = { d: Infinity, x: 0, z: 0, tx: 1, tz: 0 };
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (l * l))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(px - x, pz - z);
+    if (d < best.d) best = { d, x, z, tx: dx / l, tz: dz / l };
+  }
+  return { road: id, x: best.x, z: best.z, tx: best.tx, tz: best.tz, half: road.width / 2 };
+});
+/** A point's place in a crossing's frame: along the street from its middle, and across it from the street's line. */
+export const crossingFrame = (c: RafflesCrossing, x: number, z: number) => ({ along: (x - c.x) * c.tx + (z - c.z) * c.tz, across: (x - c.x) * -c.tz + (z - c.z) * c.tx });
+/** The crossing, if any, whose dropped kerbs or approach markings take in this point (within `margin` of them). */
+export const rafflesCrossingAt = (x: number, z: number, margin = 0) => RAFFLES_CROSSINGS.find(c => {
+  const { along, across } = crossingFrame(c, x, z);
+  return Math.abs(along) <= CROSSING.half + CROSSING.flare + margin && Math.abs(across) <= c.half + CROSSING.reach + margin;
+});
+/**
+ * How far below the pavement the ground lies at a crossing's dropped kerb: down to the road at the landing, back
+ * up across the footway and up the flares either side. Zero away from crossings.
+ */
+export function rafflesKerbDrop(x: number, z: number) {
+  const c = rafflesCrossingAt(x, z); if (!c) return 0;
+  // Points on the kerb line itself come down with the landing, on whichever side of it a cut put them.
+  const { along } = crossingFrame(c, x, z), depth = Math.max(0, rafflesCarriageways().signed(x, z));
+  const up = Math.min(1, Math.max(0, (depth - CROSSING.landing) / (CROSSING.reach - CROSSING.landing)));
+  const flare = Math.min(1, Math.max(0, (Math.abs(along) - CROSSING.half) / CROSSING.flare));
+  return -RAFFLES_ROAD_DROP * (1 - Math.max(up, flare));
+}
+export const rafflesGroundHeight = (x: number, z: number) => rafflesCarriageways().inside(x, z) ? -RAFFLES_ROAD_DROP : rafflesKerbDrop(x, z);
 
 /** Fullerton: one stone block on the point where the river meets the bay. Its ground floor is set back on every
  * side behind a row of columns, so there is a covered walk all the way round it. Framed like a shophouse row: a

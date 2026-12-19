@@ -46,16 +46,18 @@ it.each(REGION_IDS)('%s has clear objectives, forward deployment and separate fr
     }
     const campMovement=createVerticalMovement({bounds:world.bounds,obstacles:[...world.obstacles,...cabinets],surfaces,traversalObstacles});
     const hulls = (['car', 'helicopter'] as const).map(kind => vehicleBounds(createVehicle(kind, fleet[kind])));
-    const entries = districtDeploymentPoints(id, (x, z) => nav.canOccupy(x, 0, z, .5, 1.8) && Math.abs(nav.supportHeight(x, z, .1, .4, 1.8) ?? 100) < .05 &&
+    // As the game asks (fps-engine): standing on the ground where the point is.
+    const onGround = (x: number, z: number, extra?: Parameters<typeof nav.canOccupy>[5]) => nav.canOccupy(x, ground(x, z), z, .5, 1.8, extra) && Math.abs((nav.supportHeight(x, z, ground(x, z) + .1, .4, 1.8) ?? 100) - ground(x, z)) < .05;
+    const entries = districtDeploymentPoints(id, (x, z) => onGround(x, z) &&
       npcs.every(n => Math.hypot(n.x - x, n.z - z) > 3) && Object.values(fleet).every(v => Math.hypot(v.x - x, v.z - z) > 8) &&
       sites.every(f => Math.hypot(f.x - x, f.z - z) > (f.initialOwner === 'mercenaries' ? 35 : 8)),
-      (x, z) => nav.canOccupy(x, 0, z, .5, 1.8, [...cabinets, ...hulls]) && Math.abs(nav.supportHeight(x, z, .1, .4, 1.8) ?? 100) < .05);
+      (x, z) => onGround(x, z, [...cabinets, ...hulls]));
     expect(entries.length).toBeGreaterThanOrEqual(3);
     expect(entries[0].id).toBe('entry');
     expect(new Set(entries.map(p => p.id)).size).toBe(entries.length);
     for (const entry of entries) {
-      expect(nav.canOccupy(entry.x, 0, entry.z, .5, 1.8)).toBe(true);
-      expect(campMovement.canOccupy(entry.x, 0, entry.z, .5, 1.8, hulls)).toBe(true);
+      expect(nav.canOccupy(entry.x, ground(entry.x, entry.z), entry.z, .5, 1.8)).toBe(true);
+      expect(campMovement.canOccupy(entry.x, ground(entry.x, entry.z), entry.z, .5, 1.8, hulls)).toBe(true);
       expect(entry.id === 'entry' || sites.every(s => Math.hypot(s.x - entry.x, s.z - entry.z) > 8)).toBe(true);
       expect(entries.every(p => p === entry || Math.hypot(p.x - entry.x, p.z - entry.z) >= 28)).toBe(true);
     }

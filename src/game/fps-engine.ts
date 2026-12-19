@@ -612,11 +612,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     if (moved.length) vehicles.setNotice(`${moved.join(' · ')}.`);
   }
+  // A deployment stands on the ground where it is: a district's ground is not level everywhere (a street a kerb down).
+  const onGround = (x: number, z: number, extra?: readonly Obstacle[]) => {
+    const y = world.bounds.groundHeight?.(x, z) ?? 0;
+    return footMovement.canOccupy(x, y, z, .5, 1.8, extra) && Math.abs((footMovement.supportHeight(x, z, y + .1, .4, 1.8) ?? 100) - y) < .05;
+  };
   const deploymentPoints = expedition && !expedition.checkpoint && !expedition.spawn ? districtDeploymentPoints(expedition.zone, (x, z) =>
-    footMovement.canOccupy(x, 0, z, .5, 1.8) && Math.abs(footMovement.supportHeight(x, z, .1, .4, 1.8) ?? 100) < .05 &&
+    onGround(x, z) &&
     npcs.every(n => Math.hypot(n.x - x, n.z - z) > 3) && Object.values(fleetSpawns).every(v => Math.hypot(v.x - x, v.z - z) > 8) &&
     facilitySites.every(f => Math.hypot(f.x - x, f.z - z) > (f.initialOwner === 'mercenaries' ? 35 : 8)),
-    (x, z) => footMovement.canOccupy(x, 0, z, .5, 1.8, vehicles.footObstacles()) && Math.abs(footMovement.supportHeight(x, z, .1, .4, 1.8) ?? 100) < .05) : [];
+    (x, z) => onGround(x, z, vehicles.footObstacles())) : [];
   if (options.arena?.environment?.navalSites?.length) options.arena.environment.navalSites = validatedNavalSites(world.scene, options.arena.environment.navalSites, world.bounds, footMovement);
   const deploymentIntro = createDeploymentIntro();
   let deploymentRoof: number | null = null, readySound = 0;
