@@ -78,6 +78,7 @@ import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, riva
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, botPeek, createBotCoverField, createBotCoverStance, duckBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
+import { BOT_ROUTES, routeLeaning } from './bot-routes';
 import { BOT_TACTICS, abandonBotPosition, takeBotPosition, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
 import type { BotDifficulty } from './bot-difficulty';
 import { BOT_INTEL, createBotSpotting, spottingStance, type BotSpotting, type SpottingCandidate } from './bot-spotting';
@@ -250,6 +251,8 @@ export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
 export interface ArenaVitals { secondWind?: SecondWind; health: number; armor: number }
 export interface ArenaEnvironment {
+  /** Where the match's dice start. Left out, every match of an arena rolls the same, which tests want and play does not: the game gives each match its own. */
+  seed?: number;
   hardpoint?: {area:TeamDeathmatchArea;sites:readonly ControlSite[]};
   /** Map-changing events bound to this arena's stage parts (docs/LEVOLUTION.md). */
   levolution?: { events: readonly ResolvedLevolution[] };
@@ -472,6 +475,8 @@ interface InternalActor {
   cover?: { spot: BotCoverSpot; stance: BotCoverStance; hidden: number }; lowered?: number; stanceNext?: 'crouch' | 'prone'; stance?: 'crouch' | 'prone';
   /** Bots: a climb or vault under way (fps-mantle), and until when one that could not be made keeps them to walked routes. */
   mantle?: MantleState; noClimbUntil?: number;
+  /** The seed of this life's leaning among routes (bot-routes). A number, since a crew is copied whole when it crosses districts. */
+  way?: number;
   /** Bots: the velocity they carry, built up and shed as a player's is (fps-movement). */
   motion?: MovementMotion;
   /** Bots: how they are moving their feet in the firefight they are in (bot-moves). */
@@ -672,7 +677,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!life) { life = { idle: 0, wreck: 0, stuck: 0, wait: 0, unload: false, think: 0, lastThink: elapsed, crew: [], assembleUntil: 0, departed: false, pickupStopped: 0 }; vehicleLife.set(v.kind, life); }
     return life;
   };
-  let tick = 0; let elapsed = 0; let finished = false; let winner = ''; let eventId = 0; let seed = 92371, hurtSerial = 0;
+  let tick = 0; let elapsed = 0; let finished = false; let winner = ''; let eventId = 0; let seed = (environment?.seed ?? 92371) >>> 0, hurtSerial = 0;
+  // Which way a bot leans when there is more than one way to go (bot-routes) has a stream of its own.
+  let routeSeed = (seed ^ 0x9e3779b9) >>> 0;
+  const routeRandom = () => { routeSeed = (Math.imul(routeSeed, 1664525) + 1013904223) >>> 0; return routeSeed; };
   let facilities = environment?.facilities ? createFacilities(environment.facilities.sites, environment.facilities.saved) : null;
   if (facilities && !environment?.facilities?.savedVehicles) for (const v of vehicles) {
     if(isDragonBoat(v.kind)) continue;
@@ -986,6 +994,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.actor.bot && (teamArea || entry.actor.faction === 'mercenaries') && ['assault', 'tank'].includes(entry.role?.id ?? '')) { entry.actor.grenade = entry.role?.id === 'tank' ? 'grenade-smoke' : 'grenade-frag'; entry.grenadeSupplies[entry.actor.grenade] = 1; } else delete entry.actor.grenade;
     entry.velocity = undefined; entry.speed = 0; entry.lastAt = undefined; entry.aimFocus = undefined; entry.turn = undefined;
     entry.spotting = undefined; entry.shotFlash = undefined;
+    // Only in a match. Out in a district a squad has ground to take and a boat to catch, and goes the short way.
+    entry.way = entry.actor.bot && (teamArea || environment?.freeForAll) ? routeRandom() : undefined;
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
     entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.mantle = undefined; entry.noClimbUntil = undefined; entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
@@ -4393,10 +4403,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const goal={x:destination.x,y:!objective && pursueDrop ? pursueDrop.y : floorAt(destination),z:destination.z};
       if(entry.navigation) entry.navigation.retry-=dt;
       if(navigator && (!entry.navigation || !entry.navigation.pending && entry.navigation.retry<=0 && (!entry.navigation.path.length && distance(feet,goal)>.7 || distance(entry.navigation.target,goal)>4))) {
-        const traffic=[...members.values()].filter(m=>m!==entry && m.actor.alive && m.actor.faction===actor.faction && m.actor.squad!==actor.squad)
+        // In a match the whole side is company (bot-routes); out in a district only other squads are, since a squad walks together.
+        const company=teamArea?BOT_ROUTES.company:12,near=teamArea?BOT_ROUTES.near:8;
+        const traffic=[...members.values()].filter(m=>m!==entry && m.actor.alive && (teamArea ? !!actor.team && m.actor.team===actor.team : m.actor.faction===actor.faction && m.actor.squad!==actor.squad))
           .flatMap(m=>m.navigation?.path.filter((_,i)=>i%3===0) ?? []);
         const blockers=botVehicleObstacles().navigation;
-        entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan(feet,goal,p=>traffic.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<8)?12:0,blockers,elapsed>=(entry.noClimbUntil??0))};
+        entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan(feet,goal,p=>traffic.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<near)?company:0,blockers,elapsed>=(entry.noClimbUntil??0),entry.way===undefined?undefined:routeLeaning(entry.way))};
       }
       if (entry.navigation?.pending) { dxStep=0; dzStep=0; }
       const path=entry.navigation?.path;

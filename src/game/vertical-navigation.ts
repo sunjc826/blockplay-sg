@@ -215,7 +215,12 @@ export function createVerticalNavigator(world: VerticalWorld, groundAnchors: rea
       else {near=Math.max(near,Math.min((lo-a[axis])/delta,(hi-a[axis])/delta));far=Math.min(far,Math.max((lo-a[axis])/delta,(hi-a[axis])/delta));}}
     return near<=far;
   };
-  function* plan(from:NavigationPoint,to:NavigationPoint, congestion: (point: NavigationPoint) => number = () => 0, extra:readonly Obstacle[]=[], climbing = false):Generator<undefined,NavigationPoint[]> {
+  /**
+   * `leaning` is one walker's own liking for the ground (bot-routes): the share of extra cost, never less than nothing,
+   * on a stretch that ends at a point. The straight-line guess of what is left to walk stays an underestimate, so the
+   * route found is still the cheapest by that walker's lights.
+   */
+  function* plan(from:NavigationPoint,to:NavigationPoint, congestion: (point: NavigationPoint) => number = () => 0, extra:readonly Obstacle[]=[], climbing = false, leaning?: (point: NavigationPoint) => number):Generator<undefined,NavigationPoint[]> {
     yield;
     if(distance(from,to)<=55 && (yield* canWalk(from,to,extra))) return [to];
     const starts:{p:NavigationPoint;i:number;d:number}[]=[],ends:typeof starts=[];
@@ -226,7 +231,7 @@ export function createVerticalNavigator(world: VerticalWorld, groundAnchors: rea
     for(const n of near(from,true)){yield;if(yield* canWalk(from,n.p,extra))starts.push(n);}
     for(const n of near(to,climbing)){yield;if(yield* canWalk(n.p,to,extra))ends.push(n);}
     if(!starts.length || !ends.length) return [];
-    const end=new Map(ends.map(n=>[n.i,n.d])), costs=new Map(starts.map(n=>[n.i,n.d])), previous=new Map<number,number>(), climbed=new Set<number>(), open=new Set(starts.map(n=>n.i));
+    const end=new Map(ends.map(n=>[n.i,n.d])), costs=new Map(starts.map(n=>[n.i,n.d*(1+(leaning?Math.max(0,leaning(n.p)):0))])), previous=new Map<number,number>(), climbed=new Set<number>(), open=new Set(starts.map(n=>n.i));
     let finish=-1,best=Infinity;
     while(open.size) {
       const current=[...open].reduce((a,b)=>costs.get(a)!+distance(nodes[a],to)<costs.get(b)!+distance(nodes[b],to)?a:b);open.delete(current);
@@ -234,7 +239,7 @@ export function createVerticalNavigator(world: VerticalWorld, groundAnchors: rea
       if(end.has(current) && cost+end.get(current)!<best){finish=current;best=cost+end.get(current)!;}
       for(const edge of yield* outgoing(current)) {
         if(extra.some(o=>crosses(nodes[current],nodes[edge.to],o)) || edge.kind===1&&!climbing)continue;
-        const next=cost+edge.cost+Math.max(0,congestion(nodes[edge.to]));
+        const next=cost+edge.cost*(1+(leaning?Math.max(0,leaning(nodes[edge.to])):0))+Math.max(0,congestion(nodes[edge.to]));
         if(next<(costs.get(edge.to)??Infinity)){costs.set(edge.to,next);previous.set(edge.to,current);open.add(edge.to);if(edge.kind===1)climbed.add(edge.to);else climbed.delete(edge.to);}
       }
     }

@@ -6003,6 +6003,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (disposed) return;
     if (options.arena) {
       if (options.arena.environment) options.arena.environment.bakedNavigation = bakedNavigation;
+      // A match rolls its own dice: from one fixed start every match of an arena opened the same way, the same bots down the same lane.
+      if (boundedMatch && options.arena.environment) options.arena.environment.seed ??= Math.floor(Math.random() * 0x100000000);
       const arenaVehicles = boundedMatch ? undefined : { spawns: fleetSpawns, flightObstacles: vehicles.flightObstacles(), openWorld: !!expedition };
       // Settings › Advanced › Background simulation hosts the simulation in a worker (sim-remote.ts) for a solo game
       // (an Open World district, or a match in an arena) and for the host of a LAN or public match. One that cannot start leaves this game, and the rest

@@ -21289,3 +21289,19 @@ match is not judged.
 Later the same day the owner asked for the rating to go with the account: its key is in `SAVE_KEYS`
 (`lib/account-save.ts`), so it syncs like the armory profile. It moves as one value: if two machines both play before
 either syncs, the newer one stands and the other's matches are not added in. Not tried against a real account.
+
+## 2026-12-19: bots no longer all go the same way in a match
+
+The owner saw Bayfront's bots take the same lane every match. Written up in docs/BOT-AI-PLAN.md, "Which way a bot goes".
+
+- Every match started from one fixed seed, so every match of an arena opened the same. `ArenaEnvironment.seed` sets
+  it; `fps-engine.ts` gives each bounded match its own. Tests leave it out.
+- `bot-routes.ts`: in a match each bot has a leaning for one life, a smooth extra cost over the ground that the
+  planner (`vertical-navigation.ts`, `plan`'s last argument) weighs, so ways of much the same length are both used.
+  Its own side's routes also cost a little more. Districts keep the shortest route: a leaning there broke
+  `dragon-boat-ai.test.ts` (two soldiers slow to the Merlion's gun).
+- Stored as a seed (`way`), not a function: a crew is `structuredClone`d when it crosses districts.
+
+Not done: Bayfront has no way round the bay. Its two ends join only through the Sands strip, and the west shore is
+just outside the arena's edge. That is a change to the arena and has not been drawn or asked for on the board.
+The seed is by far the larger effect; the leaning moves lane shares a few points. Not played.

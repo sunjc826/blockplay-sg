@@ -591,8 +591,9 @@ line in the engine answer them.
   only). Tests leave it out and stay repeatable; what a bot is issued and which
   streaks it carries keep their own fixed streams.
 - **The planner has one answer.** The shortest route between two places is the
-  same for everybody. Each bot now has a leaning for one life: a smooth field
-  of extra cost over the ground, up to `BOT_ROUTES.lean` of a stretch's length,
+  same for everybody. In a match each bot now has a leaning for one life: a
+  smooth field of extra cost over the ground, up to `BOT_ROUTES.lean` of a
+  stretch's length,
   laid from its own seed in wide and narrow patches. Where two ways are much of
   a length the leaning decides. The planner's guess of the walk left is still
   an underestimate, so it still finds the cheapest route by that bot's lights.
@@ -615,6 +616,10 @@ top of it.
 
 What it does not do:
 
+- **Only matches.** Out in a district bots still take the shortest route. With
+  a leaning there, two soldiers landed on the Merlion's island took longer to
+  reach its gun than `dragon-boat-ai.test.ts` allows, and a squad with ground
+  to take has less use for wandering.
 - **Nobody goes far out of their way.** A way a third longer is still refused,
   on purpose. The far lanes under the hotel are taken when a bot is headed
   there, not as a way through.
