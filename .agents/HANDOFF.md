@@ -21598,3 +21598,36 @@ Not played; checked by unit tests and the full suite on clean worktrees of both 
   `terrainVehicleTilt` in `fps-vehicles.ts`; `RegionGame` still uses that. Reduced motion and wrecks snap to the ground.
 Not driven in a browser: no district has a kerb in its ground height yet, so for now only uneven terrain shows it.
 Checked by `vehicle-suspension.test.ts` and the full suite.
+
+## 2026-12-20: Raffles Place at street level: kerbs, verges, footways, paint and crossings
+
+- **Why the ground was flat everywhere**: `withGroundCover` presses every low slab (kerbs included) to the datum.
+  Raffles now opts out for its street ground: those meshes carry `userData.groundPaving`, so the ground cover leaves
+  their levels, and its bounds have a `groundHeight` (`rafflesGroundHeight`).
+- **Carriageway a kerb (0.2 m) down**, not pavements up, so every building, prop and stair stays as built. The kerb
+  line is the union of the streets' tarmac outlines (`road-field.ts`: inside test, signed distance, nearest
+  street; pieces of an outline that lie inside another road are dropped, and cells where the quick side test
+  disagrees with the outlines fall back to them). A street that ends on another runs half its width past its end
+  (`rafflesCarriageway`), or a sliver between two square ends was kerbed in the middle of the junction.
+- **Ground cut along it** (`kerbed-ground.ts`, `cutBands`): one pass sorts triangles into bands of the distance,
+  halving them near the kerb (2 m, down to 0.2 m at corners where the distance bends) and finer on crossing ramps,
+  which surfaces are draped over (`rafflesKerbDrop`).
+- **Street finishes per street** (`RafflesStreetFinish` in `raffles-layout.ts`, built in `raffles-street-ground.ts`):
+  painted or grey kerbs (a two-texel texture, a metre a block), hedged verges with trees (five streets), pavers (a
+  canvas texture, world UVs) or plain concrete footways, double yellow lines offset from the kerb line, gratings,
+  and `RAFFLES_CROSSINGS` (eleven zebras with dropped kerbs, tactile tiles, zigzags following the street, bollards).
+  Owner's picks on 2026-12-20: kerb paint and verges only on some streets, crossings yes, pavers only on paved
+  streets, as textures.
+- **Cost**: the scene's first build is about 1.8 s against 0.35 s before; later builds in the same page reuse the
+  geometry (`remembered`) and take about 0.55 s. Raycast broadphases are built on the first ray. Paint and hedges
+  take no raycasts. The district stays at 123 top-level objects (the guard is 124).
+- Rendered with SwiftShader at eye level on Cecil Street, Battery Road, Market Street and Telok Ayer Street and from
+  the air; not played, not on a GPU. Mockup: `scripts/fixtures/pavement-mockup-tmp.html` was a throwaway page and is
+  not committed. Other districts still have flat ground; the field and cutter are generic, the street finishes are
+  Raffles data.
+- **Knock-on fixes** found by the full suite: the hedges carry `flightBounds = []` (their district-wide box had sealed
+  the low airspace, so no helicopter pad was clear, and counted as cover everywhere); verge trees and crossing
+  bollards keep clear of the spawn, stamps and gateway points; the expedition deployment check in `fps-engine.ts`
+  and its test, and the vehicle-exit tests, now stand on `groundHeight` instead of 0 (Raffles' spawn and helicopter
+  pad are on a carriageway); `cast-map-index.json` regenerated (the helipad cabinet is 0.2 m down); Cecil Street,
+  Telok Ayer and Robinson Road sectors relabelled `broken` cover, as the verge trees measure.
