@@ -21557,3 +21557,25 @@ commit under it, so the tree that was tested on a clean worktree is the one that
   the wreck's resting tilt without ever burning there, and the pose was only cleared for a hull that had burnt, so it
   respawned and flew tilted. A live hull now always clears the pose.
 Not played; checked by unit tests and the full suite on clean worktrees of both commits.
+
+## 2026-12-19: Marina, Raffles Place and Queenstown build on the scene kit
+
+- The three oldest districts kept their own copies of the scene kit's helpers (lights, `geo`/`mat`, `box`, `sign`,
+  trees, the car, stamp rings, the batching and dispose pass). They now call `createSceneKit` without `module`, so
+  nothing is snapped and every shape stays as authored. This is groundwork for the raised pavement and kerb layer,
+  which starts with Raffles Place.
+- New in the kit, all optional, defaults unchanged: `fogColor`; `shadow.depth`, `near`, `bias` and `normalBias`;
+  `sign`'s `style` (`parent` group, `font`, `maxWidth`); `car`'s `rear` bumper material; `keep(material)` to track a
+  clone; `sun` and `unit` (the shared box geometry) on the kit; and `finish`'s `beforeBatch`, `foliageColors` and
+  `receiveShadows`. `finish` also keeps a batch's `visualCover` mark on its instanced copy, and keeps the stamps'
+  own type.
+- Queenstown moves its scenery onto the terrain in `beforeBatch` and merges its draped paving after the kit's
+  batching. Marina compacts by 0.6 and snaps to the module before `finish`, as it did; its rain receivers and the
+  no-shadow pass for small plants run in `beforeBatch`, and it batches with `receiveShadows`. The stage trees and
+  Marina's Cannonball are built with the kit after `finish`, as the stage kit was. `buildMarinaCannonball` now
+  takes `geo` and `keep` rather than the two lists.
+- Checked with a digest of every built district through the region registry (every mesh's geometry, material,
+  world and instance matrices, shadow flags, user data, colliders and walk surfaces), taken from a clean worktree
+  of the commit before and compared after: all 24 districts are identical, except that Marina now also records
+  `authoredMeshCount`, which the kit sets and only tests read. Full suite, typecheck and the map-surface audit on
+  the three districts (no conflicts) pass. Not looked at in the browser.
