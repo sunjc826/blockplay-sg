@@ -1,5 +1,4 @@
 import { roundMetalBars } from './metal-bar';
-import { batchTrees, animateTrees } from './tree-wind';
 import { createPalmKit } from './palm-models';
 import { withMarinaInteriors, skyparkPlanterPlants } from './marina-interiors';
 import { filterThinDetail } from './thin-detail';
@@ -22,9 +21,9 @@ import { marinaWaterObstacles, MARINA_CAMP_COVER, MARINA_ISLET } from './marina-
 import { MARINA_HELIX, MARINA_ESPLANADE, MARINA_LAWN } from './marina-routes';
 import { marinaHelixAt } from './marina-helix';
 import { MARINA_LOOK } from './district-look';
-import { captureFoliageDrift } from './ambient-drift';
 import { BAND, BAY, DETAIL, RAIL, SHAPE_FREEFORM_ZONES, SLAB, STOREY, snap, snapFootprint, snapModuleBox } from './block-module';
-import { createStageKit, stageTree } from './stage-props';
+import { stageTree } from './stage-props';
+import { createSceneKit } from './scene-kit';
 import { buildMarinaCannonball } from './marina-cannonball';
 import { accelerateTriangleRaycast } from './triangle-raycast';
 import { MARINA_RIVER, MARINA_WEST_ROADS } from './marina-river';
@@ -114,43 +113,34 @@ export const MARINA_VERTICAL_PLACES: VerticalPlace[] = AUTHORED_PLACES.map(p => 
 }));
 
 export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#a8cde8');
   // The trial district for the deliberate look: gradient sky, haze, baked indirect light and grade.
-  scene.userData.districtLook = MARINA_LOOK;
+  const kit = createSceneKit({
+    background: '#a8cde8', fogColor: '#b8cfdf', fogNear: 290, fogFar: 850, look: MARINA_LOOK,
+    hemisphere: { sky: '#e4efff', ground: '#71746e', intensity: 1.65 },
+    sun: { x: -120, y: 190, z: 90, color: '#fff5e7', intensity: 2.1 },
+    shadow: { extent: 405, depth: 370, near: 1, far: 850, bias: -0.0006, normalBias: 0.3 },
+  });
+  const { scene, sun, geo, keep, box } = kit;
   // Prototype: sunlight bounced off walls and ground, baked into probes (`bounce-volume.ts`; `r_gi 0` in the console turns it off).
   scene.userData.bounceLight = true;
-  scene.fog = new THREE.Fog('#b8cfdf', 290, 850);
-  scene.add(new THREE.HemisphereLight('#e4efff', '#71746e', 1.65));
-  const sun = new THREE.DirectionalLight('#fff5e7', 2.1);
-  sun.position.set(-120, 190, 90); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -405, right: 405, top: 370, bottom: -370, near: 1, far: 850 });
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.3; scene.add(sun);
-  const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [];
+  /** Batches of whole buildings made by `instanceStaticMeshes`; the kit's own batches it frees itself. */
   const instances: THREE.InstancedMesh[] = [];
   const qualityDetails = { esplanadeSunshades: 0, wheelCapsules: 0, conservatoryGlazingSegments: 0, sandsMullions: 0 };
-  const obstacles: Obstacle[] = [{ minX: -80, maxX: 80, minZ: -90, maxZ: 50, maxY: 2 }]; // stands in for the bay until its water patches replace it
-  const geo = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
-  const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => {
-    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra }); materials.push(material); return material;
-  };
-  const boxGeo = geo(new THREE.BoxGeometry(1, 1, 1));
+  const obstacles: Obstacle[] = kit.obstacles;
+  obstacles.push({ minX: -80, maxX: 80, minZ: -90, maxZ: 50, maxY: 2 }); // stands in for the bay until its water patches replace it
+  const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => keep(new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra }));
+  const boxGeo = kit.unit;
   const cream = mat('#cbc9c1'), pale = mat('#efefeb'), glass = mat('#6287ab', { roughness: 0.3, metalness: 0.08 }), dark = mat('#424e53');
   const sand = mat('#92938f'), road = mat('#45494c'), white = mat('#eeeeea'), leaf = mat('#316c35'), trunk = mat('#83776a');
   const orange = mat('#ed8e42'), mint = mat('#5dafa6');
-  const water = createWaterMaterial({ deep: '#1d4750', shallow: '#3d7c84', sky: '#8db6d4', horizon: '#557788', sun: sun.position, clarity: 0.55, choppiness: 0.9 });
-  materials.push(water);
+  const water = keep(createWaterMaterial({ deep: '#1d4750', shallow: '#3d7c84', sky: '#8db6d4', horizon: '#557788', sun: sun.position, clarity: 0.55, choppiness: 0.9 }));
   const steel = roundMetalBars(mat('#a6afb2', { roughness: 0.24, metalness: 0.7, envMapIntensity: 1.4 })), wood = mat('#766257'), hedge = mat('#466b2d');
   const detail = (source: THREE.MeshStandardMaterial, width: number, backing?: THREE.Color) => {
-    const material = filterThinDetail(source, width * S, backing); materials.push(material); return material;
+    return keep(filterThinDetail(source, width * S, backing));
   };
   const frontBand = detail(steel, .09, glass.color), frontFrame = detail(steel, .1, glass.color);
   const rearBand = detail(pale, .12, glass.color), rearFrame = detail(pale, .13, glass.color);
   const collider = (x: number, z: number, w: number, d: number, maxY = 6.8) => obstacles.push({ maxY, minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
-  function box(x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material, parent: THREE.Object3D = scene, shadow = false) {
-    const mesh = new THREE.Mesh(boxGeo, material); mesh.position.set(x, y, z); mesh.scale.set(w, h, d);
-    mesh.castShadow = shadow; mesh.receiveShadow = true; parent.add(mesh); return mesh;
-  }
   function beam(from: THREE.Vector3, to: THREE.Vector3, width: number, material: THREE.Material, parent: THREE.Object3D = scene) {
     const middle = from.clone().add(to).multiplyScalar(0.5);
     const mesh = box(middle.x, middle.y, middle.z, width, from.distanceTo(to), width, material, parent, true);
@@ -214,7 +204,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
     box(x, 0.6, 80.5, 0.75, 1.2, 0.65, dark); collider(x, 81, 0.8, 0.8, 7.8);
   }
   // Royal palms (Roystonea regia, palm-species.ts): the waterfront promenade's allee is Roystonea.
-  const palms = createPalmKit({ geometry: geo, material: m => materials.push(m) });
+  const palms = createPalmKit({ geometry: geo, material: keep });
   function palm(x: number, z: number, height = 11, parent: THREE.Object3D = scene, collision = true, base = 0) {
     palms.place('royal', parent, x, base, z, height);
     if (collision) collider(x, z, 1, 1, base + height + 1);
@@ -259,7 +249,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   // Each floor band is too short for automatic building windows. Author the
   // room panes between its mullions so occupancy lighting follows the splay.
   // Every pane is a hotel room's window: the room shows behind it up close.
-  const sandsGlass = glass.clone(); sandsGlass.userData.nightWindow = true; sandsGlass.userData.nightRooms = 'hotel'; materials.push(sandsGlass);
+  const sandsGlass = keep(glass.clone()); sandsGlass.userData.nightWindow = true; sandsGlass.userData.nightRooms = 'hotel';
   for (const z of [-65, -15, 35]) {
     // A 24m-high compressed atrium replaces the old 4.8m lobby boxes.
     // Upper hotel volumes retain clear express shafts.
@@ -561,16 +551,16 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   obstacles.splice(0,1,...marinaWaterObstacleSet);
   obstacles.push(...campCover);
   { const built = buildMarinaShells(MARINA_ESPLANADE.concourse.y); scene.add(built.group); obstacles.push(...shellObstacles(MARINA_ESPLANADE.concourse.y)); qualityDetails.esplanadeSunshades = built.shades;
-    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geo(part.geometry); keep(part.material as THREE.Material); } }); }
   { const built = buildMarinaShoppes(); scene.add(built.group); obstacles.push(...shoppesObstacles());
-    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geo(part.geometry); keep(part.material as THREE.Material); } }); }
   { const built = buildMarinaArcade(); scene.add(built.group); obstacles.push(...arcadeObstacles());
-    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geo(part.geometry); keep(part.material as THREE.Material); } }); }
   { const built = buildMarinaGardens({ water }); scene.add(built.group); obstacles.push(...gardenObstacles());
-    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geo(part.geometry); keep(part.material as THREE.Material); } }); }
   // What grows in the new places is the island's own species, modelled as the Botanic Gardens' are (plant-models,
   // palm-models), in world metres: the gardens' trees and beds, the mall's rain trees and the Shoppes' palm clumps.
-  const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
+  const plants = createPlantKit({ geometry: geo, material: keep });
   { for (const p of gardenPlants()) { if (p.kit === 'plant') plants.place(p.species as Parameters<typeof plants.place>[0], scene, p.x, -.08, p.z, p.height); else palms.place(p.species as Parameters<typeof palms.place>[0], scene, p.x, -.08, p.z, p.height); }
     for (const t of arcadeTrees()) plants.place('yellow-rain-tree', scene, t.x, 0, t.z, 8.5);
     // The older rows, once box trunks under blobs: shade trees along the south road and the rain trees east of the hotel.
@@ -591,10 +581,10 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
       plants.place(x % 2 ? 'heliconia' : 'torch-ginger', scene, (x + dx) * S, .4 * S, 82.5 * S, 1.3 + Math.abs((x + dx) % 2) * .2);
     for (const p of shoppesPlanterPalms()) palms.place('sealing-wax', scene, p.x, p.base, p.z, p.height); }
   { const built = buildMarinaMuseum({ water }); scene.add(built.group); obstacles.push(...museumObstacles());
-    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } }); }
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geo(part.geometry); keep(part.material as THREE.Material); } }); }
   for (const house of MARINA_GLASSHOUSES) {
     const built = buildMarinaGlasshouse(house); scene.add(built.group); obstacles.push(...glasshouseObstacles(house)); qualityDetails.conservatoryGlazingSegments += built.bars;
-    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geometries.push(part.geometry); materials.push(part.material as THREE.Material); } });
+    built.group.traverse(node => { const part = node as THREE.Mesh; if (part.geometry) { geo(part.geometry); keep(part.material as THREE.Material); } });
   }
   const camp=buildMarinaCamp();scene.add(camp.root);
 
@@ -763,7 +753,7 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   buildMarinaWestBank({ scene, obstacles, box, geo, mat, water,
     plant: (species, x, z, height) => { plants.place(species, scene, x, 0, z, height); },
     palm: (x, z, height) => { palms.place('royal', scene, x, 0, z, height); obstacles.push({ minX: x - .3, maxX: x + .3, minZ: z - .3, maxZ: z + .3, maxY: height + .6 }); },
-    own: material => { materials.push(material); },
+    own: material => { keep(material); },
     m: { cream, pale, glass, dark, steel, stone, wood, hedge, leaf, trunk, road, white, quay, paving: forecourt, slab: slabTones[0], sett: bandSlab, grass } });
 
   // Record which reviewed images informed authored features (not photogrammetry).
@@ -780,40 +770,28 @@ export function buildMarinaScene(options: { batchFlyer?: boolean } = {}) {
   box(0, 0.72, -2.23, 2.1, 0.2, 0.12, pale, car); box(0, 0.75, 2.23, 2.1, 0.2, 0.12, orange, car);
   const wheelGeo = geo(new THREE.CylinderGeometry(0.48, 0.48, 0.3, 10));
   for (const x of [-1.15, 1.15]) for (const z of [-1.35, 1.35]) { const wheel = new THREE.Mesh(wheelGeo, dark); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.5, z); car.add(wheel); }
-  captureRainReceivers(scene);
-  scene.userData.rainReceivers.push(...camp.root.userData.rainReceivers);
   // Repeated façade/paving/railing and palm details share batched draw calls.
   // Leave unique landmark geometry, the water surfaces and car/boat children alone.
   // Capture actual foliage surfaces after compaction, before batching removes
   // the individual crowns/fronds. Trunks never emit leaves.
-  captureFoliageDrift(scene, ['#5d8a3c', '#7e9c40', '#b19a45', '#8b6b3c', '#4f7d3d']);
-  // Small planting (gingers, heliconia, cycads) throws no sun shadow: several hundred plants a metre high were
-  // each drawn a second time into the shadow map for a shadow nobody reads.
-  scene.traverse(node => { const part = node.userData.treePart as { height: number } | undefined; if (part && part.height < 3) { node.userData.noShadowCast = true; node.castShadow = false; } });
-  instances.push(...batchTrees(scene, geo, m => materials.push(m)));
-  const batches = new Map<string, THREE.Mesh[]>();
-  for (const child of [...scene.children]) {
-    if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material)) continue;
-    const material = child.material as THREE.Material, key = `${child.geometry.uuid}:${material.uuid}:${child.castShadow}`;
-    const batch = batches.get(key) || []; batch.push(child); batches.set(key, batch);
-  }
-  for (const batch of batches.values()) {
-    if (batch.length < 2) continue;
-    const mesh = new THREE.InstancedMesh(batch[0].geometry, batch[0].material, batch.length);
-    mesh.castShadow = batch[0].castShadow; mesh.receiveShadow = true;
-    batch.forEach((item, i) => { item.updateMatrix(); mesh.setMatrixAt(i, item.matrix); scene.remove(item); });
-    mesh.computeBoundingSphere(); scene.add(mesh); instances.push(mesh);
-  }
-  // Levolution (docs/LEVOLUTION.md): a rain tree north of the garden road comes down south across it, clear of the carriageway until it falls.
-  const stageKit = createStageKit({ scene, obstacles, geometries, materials });
-  stageTree(stageKit, 'garden-tree', 24, 88, 0, 13);
-  // The Sands forecourt arena's event: the SkyPark pool, emptied down the hotel's bay face (marina-cannonball).
-  const cannonball = buildMarinaCannonball(stageKit, { sun: sun.position, background: '#a8cde8', geometries, materials });
-  return withMarinaInteriors(withBuildingLifts(withVerticalPlaces({
-    scene, obstacles, car, stamps,
-    animate(time: number) { animateTrees(scene, time); water.userData.setTime(time); cannonball.animate(time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.5; stamp.position.y = 3 + Math.sin(time * 1.7 + i) * 0.35; });
+  const world = kit.finish({ car, stamps, receiveShadows: true,
+    foliageColors: ['#5d8a3c', '#7e9c40', '#b19a45', '#8b6b3c', '#4f7d3d'],
+    beforeBatch() {
+      captureRainReceivers(scene);
+      scene.userData.rainReceivers.push(...camp.root.userData.rainReceivers);
+      // Small planting (gingers, heliconia, cycads) throws no sun shadow: several hundred plants a metre high were
+      // each drawn a second time into the shadow map for a shadow nobody reads.
+      scene.traverse(node => { const part = node.userData.treePart as { height: number } | undefined; if (part && part.height < 3) { node.userData.noShadowCast = true; node.castShadow = false; } });
+    },
+    animate(time: number) { water.userData.setTime(time); cannonball.animate(time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.5; stamp.position.y = 3 + Math.sin(time * 1.7 + i) * 0.35; });
       walkers.forEach(({ group, x, z, axis, phase }) => { const offset = Math.sin(time * 0.09 + phase) * 10; group.position.set((x + (axis === 'x' ? offset : 0))*S, Math.abs(Math.sin(time * 4 + phase))*0.04*S, (z + (axis === 'z' ? offset : 0))*S); group.rotation.y = (axis === 'x' ? Math.PI / 2 : 0) + (Math.cos(time * 0.09 + phase) > 0 ? Math.PI : 0); });
     },
-    dispose() { merlion.dispose(); camp.dispose(); cannonball.dispose(); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); sun.shadow.map?.dispose(); },
-  }, [...MARINA_VERTICAL_PLACES,...MARINA_LANDMARK_PLACES]),MARINA_LIFTS));
+  });
+  // Levolution (docs/LEVOLUTION.md): a rain tree north of the garden road comes down south across it, clear of the carriageway until it falls.
+  stageTree(kit, 'garden-tree', 24, 88, 0, 13);
+  // The Sands forecourt arena's event: the SkyPark pool, emptied down the hotel's bay face (marina-cannonball).
+  const cannonball = buildMarinaCannonball(kit, { sun: sun.position, background: '#a8cde8', geo, keep });
+  const kitDispose = world.dispose;
+  world.dispose = () => { merlion.dispose(); camp.dispose(); cannonball.dispose(); instances.forEach(mesh => mesh.dispose()); kitDispose(); };
+  return withMarinaInteriors(withBuildingLifts(withVerticalPlaces(world, [...MARINA_VERTICAL_PLACES,...MARINA_LANDMARK_PLACES]),MARINA_LIFTS));
 }

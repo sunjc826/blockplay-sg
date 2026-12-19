@@ -1,6 +1,6 @@
 import { walkableBox } from './walkable-box';
-import { treePart, batchTrees, animateTrees } from './tree-wind';
-import { captureFoliageDrift } from './ambient-drift';
+import { treePart } from './tree-wind';
+import { createSceneKit } from './scene-kit';
 import { batchRigidMeshes } from './rigid-batches';
 import { RAIL_ROUTES } from './rail-routes';
 import { addRailTerminals } from './rail-stations';
@@ -15,8 +15,6 @@ import { QUEENSTOWN_STAMPS } from '../data/region-stamps.ts';
 import type { Obstacle } from './queenstown-collision';
 import { QUEENSTOWN_HDB_BLOCKS, QUEENSTOWN_HOUSING_PLACES, HDB_CORE_OFFSET } from './queenstown-housing';
 import { QUEENSTOWN_CAR_PARK, QUEENSTOWN_HILLSIDE_PATHS, QUEENSTOWN_LANDSCAPE_PLACES, QUEENSTOWN_PATHS, QUEENSTOWN_SHADE_TREES, QUEENSTOWN_SHRUB_BEDS, queenstownTerrainHeight } from './queenstown-landscape';
-import { districtLook } from './district-look';
-import { createPlantKit } from './plant-models';
 import { QUEENSTOWN_ROADS, QUEENSTOWN_ROAD_MAP, onQueenstownRoad } from './queenstown-roads';
 import { QUEENSTOWN_CORRIDOR, queenstownCorridorAt } from './queenstown-corridor';
 
@@ -38,7 +36,7 @@ export const QUEENSTOWN_COURT_BUILDINGS = {
 const builtOver = (x: number, z: number, margin = 0) => onQueenstownRoad(x, z, margin + 2.4) || queenstownCorridorAt(x, z).distance < 11 + margin
   || [TANGLIN_HALT_MARKET.hall, TANGLIN_HALT_MARKET.row].some(r => x > r.minX - 1.5 - margin && x < r.maxX + 1.5 + margin && z > r.minZ - 1.5 - margin && z < r.maxZ + 1.5 + margin)
   || Object.values(QUEENSTOWN_COURT_BUILDINGS).some(([x0, z0, x1, z1]) => x > x0 - 1.5 - margin && x < x1 + 1.5 + margin && z > z0 - 1.5 - margin && z < z1 + 1.5 + margin);
-import { createStageKit, stageTree } from './stage-props';
+import { stageTree } from './stage-props';
 import { getStageParts } from './stage-parts';
 
 /** Raise a stage part, every state of it and their colliders by `dy`: stage parts are authored on y = 0. */
@@ -60,20 +58,16 @@ export const QUEENSTOWN_VERTICAL_ROUTES: VerticalRoute[] = [];
 export const QUEENSTOWN_VERTICAL_PLACES: VerticalPlace[] = [...QUEENSTOWN_HOUSING_PLACES, QUEENSTOWN_CAR_PARK, ...QUEENSTOWN_LANDSCAPE_PLACES];
 
 export function buildQueenstownScene() {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#bcd9e7');
-  scene.fog = new THREE.Fog('#bcd9e7', 240, 650);
-  scene.userData.districtLook = districtLook('heartland', '#bcd9e7');
-  scene.add(new THREE.HemisphereLight('#eff8ff', '#747454', 1.8));
-  const sun = new THREE.DirectionalLight('#fff0dc', 2); sun.position.set(-70, 150, 85); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -275, right: 275, top: 230, bottom: -230, far: 650 });
-  sun.shadow.normalBias = 0.2; scene.add(sun);
-  const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [], textures: THREE.Texture[] = [];
+  const kit = createSceneKit({
+    background: '#bcd9e7', fogNear: 240, fogFar: 650, look: 'heartland',
+    hemisphere: { sky: '#eff8ff', ground: '#747454', intensity: 1.8 },
+    sun: { x: -70, y: 150, z: 85, color: '#fff0dc', intensity: 2 },
+    shadow: { extent: 275, depth: 230, far: 650, normalBias: 0.2 },
+  });
+  const { scene, obstacles, geo, keep } = kit;
   const raycastDisposers: (() => void)[] = [];
-  const obstacles: Obstacle[] = [];
   const absoluteObstacles=new Set<Obstacle>();
-  const geo = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
-  const mat = (color: string) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85 }); materials.push(m); return m; };
-  const unit = geo(new THREE.BoxGeometry(1, 1, 1));
+  const mat = (color: string) => kit.mat(color, 0.85);
   const cream = mat('#ece7d6'), teal = mat('#6d9d92'), coral = mat('#c58c77'), glass = mat('#556f78'), dark = mat('#424b49');
   const concrete = mat('#b6b5a7'), leaf = mat('#487743'), white = mat('#f4f1df'), asphalt = mat('#555957');
   const red = mat('#b36655'), orange = mat('#f09a43'), wood = mat('#846b52');
@@ -82,7 +76,7 @@ export function buildQueenstownScene() {
   glass.roughness = 0.32; glass.metalness = 0.2;
   // Authored apartment panes receive occupancy lighting as whole panes, even
   // when their structure lives in the shared walkable-places renderer.
-  const apartmentGlass = glass.clone(); apartmentGlass.userData.nightWindow = true; materials.push(apartmentGlass);
+  const apartmentGlass = keep(glass.clone()); apartmentGlass.userData.nightWindow = true;
   stationBlue.roughness = 0.55; walkwayBlue.roughness = 0.55;
   const foliageLight = mat('#6a9050'), foliageDeep = mat('#3e693e');
   for (const foliage of [leaf, foliageLight, foliageDeep, shrub]) foliage.userData.visualCover = true;
@@ -127,7 +121,7 @@ export function buildQueenstownScene() {
   }
   function box(x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material, parent: THREE.Object3D = scene, shadow = false) {
     if(parent===scene && y<=.3 && h<=.3 && (w>=2||d>=2)) return drape(x,y,z,w,h,d,material);
-    const mesh = new THREE.Mesh(unit, material); mesh.position.set(x, y, z); mesh.scale.set(w, h, d); mesh.castShadow = shadow; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+    return kit.box(x, y, z, w, h, d, material, parent, shadow);
   }
   function solid(x: number, z: number, w: number, d: number, maxY?: number) { obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, ...(maxY === undefined ? {} : {maxY}) }); }
   function structure(x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material) {
@@ -146,17 +140,7 @@ export function buildQueenstownScene() {
   }
   // Each sign is its own draw (its own lettering); they sit together under one part of the scene.
   const signs = new THREE.Group(); signs.name = 'Lettered signs'; scene.add(signs);
-  function sign(text: string, x: number, y: number, z: number, w = 14, h = 2) {
-    // Built with or without a canvas, as scene-kit's sign is: the panel is cover, the lettering is optional.
-    const material = new THREE.MeshBasicMaterial(); materials.push(material);
-    const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), ctx = canvas?.getContext('2d');
-    if (canvas && ctx) {
-      canvas.width = 768; canvas.height = 128;
-      ctx.fillStyle = '#245d4f'; ctx.fillRect(0, 0, 768, 128); ctx.fillStyle = '#fff9e8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 55px sans-serif'; ctx.fillText(text, 384, 66, 730);
-      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture); material.map = texture;
-    } else material.color.set('#245d4f');
-    const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material); panel.position.set(x, y, z); signs.add(panel); return panel;
-  }
+  const sign = (text: string, x: number, y: number, z: number, w = 14, h = 2) => kit.sign(text, x, y, z, w, h, '#245d4f', '#fff9e8', { parent: signs, font: 'bold 55px sans-serif', maxWidth: 730 });
   const terrain=buildQueenstownTerrain();scene.add(terrain.mesh);
   // Roads (queenstown-roads.ts): strips laid along each line and cut to the terrain's own triangles, so a strip that
   // runs on the slant across the hillside lies on it exactly, as the square paving does.
@@ -369,7 +353,7 @@ export function buildQueenstownScene() {
   box(73, 3, -13, 65, 6, 13, cream, scene, true); solid(73, -13, 65, 13);
   const shopNames = ['KOPI', 'PROVISIONS', 'BAKERY', 'MARKET'];
   // Each shop's glass shows the trade on its sign (world-night-lights SHOP_LAYOUTS).
-  const shopGlass = ([['kopitiam'], ['provisionShop'], ['bakery'], ['driedGoods', 'florist']] as const).map(shops => { const m = glass.clone(); m.userData.nightShopWindow = [...shops]; materials.push(m); return m; });
+  const shopGlass = ([['kopitiam'], ['provisionShop'], ['bakery'], ['driedGoods', 'florist']] as const).map(shops => { const m = keep(glass.clone()); m.userData.nightShopWindow = [...shops]; return m; });
   const tabletopGeo=geo(new THREE.CylinderGeometry(0.85,0.85,0.12,16));
   for (let i = 0; i < 4; i++) {
     const x = 49 + i * 16;
@@ -546,7 +530,7 @@ export function buildQueenstownScene() {
   for (const side of [-1,1]) {const roof=box(-197,7.7,45+side*3.5,47,0.24,7.4,red);roof.rotation.x=side*0.15;}
   shelter(-197,54,44);
   // The row's shopfronts show the housing towns' trades behind their glass.
-  const rowFront = teal.clone(); rowFront.userData.nightShopWindow = ['kopitiam', 'provisionShop', 'clinic', 'salon', 'tuition', 'bakery']; materials.push(rowFront);
+  const rowFront = keep(teal.clone()); rowFront.userData.nightShopWindow = ['kopitiam', 'provisionShop', 'clinic', 'salon', 'tuition', 'bakery'];
   for(let x=-214;x<=-178;x+=9) {
     box(x,5.6,51.6,3.5,1.8,0.15,glass);box(x+2.5,4.5,51.9,1.2,0.8,0.7,concrete);
     box(x,1.6,51.6,4.6,3.2,0.15,rowFront);
@@ -575,7 +559,7 @@ export function buildQueenstownScene() {
   sign('TANGLIN HALT MARKET',hallX,5.3,hall.minZ+.06,6.6,1.1).rotation.y=Math.PI;
   // Stalls in two rows, back to the outer aisles: a counter to crouch behind, a tall partition between every pair,
   // and a board over each. The middle aisle and both side aisles run the length of the hall.
-  const stallBoard = teal.clone(); stallBoard.userData.nightShopWindow = ['driedGoods', 'provisionShop', 'kopitiam', 'bakery']; materials.push(stallBoard);
+  const stallBoard = keep(teal.clone()); stallBoard.userData.nightShopWindow = ['driedGoods', 'provisionShop', 'kopitiam', 'bakery'];
   for (const side of [-1,1]) for (let n=0;n<4;n++) {
     const z=hall.minZ+16.5+n*5.8,x=hallX+side*5.2;
     structure(x,0.53,z,2.4,1.06,4.2,n%2?teal:coral); box(x,1.1,z,2.6,0.08,4.4,white);
@@ -595,7 +579,7 @@ export function buildQueenstownScene() {
   structure(row.minX+5,3.7,rowZ,10,7.4,rowLong,cream);
   for (const side of [-1,1]) { const roof=box(row.minX+5+side*2.7,7.75,rowZ,5.8,0.24,rowLong+1.2,red,scene,true); roof.rotation.z=-side*0.16; }
   box(row.maxX-2.2,3.45,rowZ,4.6,0.22,rowLong,cream,scene,true); box(row.maxX-2.2,0.1,rowZ,4.6,0.16,rowLong,paving);
-  const westFront = teal.clone(); westFront.userData.nightShopWindow = ['clinic', 'salon', 'tuition', 'provisionShop', 'kopitiam']; materials.push(westFront);
+  const westFront = keep(teal.clone()); westFront.userData.nightShopWindow = ['clinic', 'salon', 'tuition', 'provisionShop', 'kopitiam'];
   for (let z=row.minZ+0.4;z<=row.maxZ;z+=5.04) { box(row.maxX-.3,1.7,z,0.4,3.4,0.4,cream,scene,true); solid(row.maxX-.3,z,0.5,0.5,3.4); }
   for (let z=row.minZ+2.9;z<row.maxZ;z+=5.04) {
     box(row.minX+10.08,1.6,z,0.15,3.2,4.2,westFront); box(row.minX+10.08,5.5,z,0.15,1.8,3.2,glass);
@@ -695,19 +679,18 @@ export function buildQueenstownScene() {
   // The sky bridge between the two Dawson towers.
   box(186,48,72,20,3.2,5,white,scene,true); box(186,48,72,19,1.6,5.2,glass);
   // Linear park: one walk that winds between the east towers under big trees (species kit), with seats in its bends.
-  const plants = createPlantKit({ geometry: geo, material: m => materials.push(m) });
   const parkWalk = [[224,-110],[228,-96],[206,-58],[222,-36],[198,-8],[218,8]] as const, parkWalkSouth = [[206,38],[196,48],[188,58],[184,100]] as const;
   for (const line of [parkWalk, parkWalkSouth]) ribbon(line.flatMap((p, i) => i ? [[(line[i-1][0]+p[0])/2,(line[i-1][1]+p[1])/2] as const, p] : [p]),0,3.4,.05,paving,undefined,3);
   for (const [x,z,species,height] of [[236,-92,'rain-tree',13],[214,-48,'rain-tree',11],[232,-40,'rain-tree',14],[188,-22,'rain-tree',13],[226,-14,'rain-tree',11],[190,2,'rain-tree',10],[232,4,'rain-tree',13],
     [192,40,'rain-tree',13],[224,44,'rain-tree',11],[182,70,'rain-tree',10],[176,-44,'rain-tree',12],[240,-66,'rain-tree',10]] as const) {
     if (builtOver(x,z,1)) continue;
-    plants.place(species,scene,x,0,z,height); solid(x,z,.9,.9,height*.5);
+    kit.plant(species,x,z,height); solid(x,z,.9,.9,height*.5);
   }
   for (const [x,z] of [[212,-50],[204,-10],[214,12],[192,52]]) bench(x,z);
   // Big trees for the estate green and the stadium's edge, from the same kit.
   for (const [x,z,species,height] of [[-232,128,'rain-tree',14],[-196,150,'rain-tree',11],[-170,176,'rain-tree',13],[-226,180,'rain-tree',11],[-186,124,'rain-tree',12],[140,-150,'rain-tree',10],[214,-170,'rain-tree',12]] as const) {
     if (builtOver(x,z,1)) continue;
-    plants.place(species,scene,x,0,z,height); solid(x,z,.9,.9,height*.5);
+    kit.plant(species,x,z,height); solid(x,z,.9,.9,height*.5);
   }
   // Boundary planting and lamps preserve the full 14-unit outer road clearance.
   for (let x=-215;x<=215;x+=24) for (const z of [-202,202]) tree(x,z,7);
@@ -747,24 +730,18 @@ export function buildQueenstownScene() {
   }
   for (const [x,z] of [[-115,90],[114,55],[-40,-16],[52,-90]]) { box(x,0.6,z,0.7,1.2,0.7,teal); box(x,1.22,z,0.8,0.1,0.8,dark); solid(x,z,0.8,0.8); }
   sign('TANGLIN HALT ROAD', -53, 3.2, 101, 34, 2);
-  const car = new THREE.Group(); scene.add(car);
-  box(0, 0.7, 0, 1.8, 0.65, 3.4, coral, car, true); box(0, 1.18, 0.1, 1.5, 0.62, 1.65, glass, car); box(0, 1.51, 0.1, 1.6, 0.13, 1.85, cream, car);
-  box(0, 0.65, -1.74, 1.55, 0.2, 0.08, white, car);
-  const wheelGeo = geo(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 10));
-  for (const x of [-0.94, 0.94]) for (const z of [-1.05, 1.05]) { const wheel = new THREE.Mesh(wheelGeo, dark); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.38, z); car.add(wheel); }
-  car.visible = false;
-  const stampGeo = geo(new THREE.TorusGeometry(1.15, 0.16, 5, 20));
-  const stamps = QUEENSTOWN_STAMPS.map(point => { const stamp = new THREE.Mesh(stampGeo, orange); stamp.position.set(point.x, 2.2, point.z); scene.add(stamp); return stamp; });
+  const car = kit.car(coral, glass, cream, dark, white);
+  const stamps = kit.stampRings(QUEENSTOWN_STAMPS, orange);
   for (const stamp of stamps) stamp.userData.coverMetricIgnore = true;
   scene.userData.referenceFeatures = ['station-east', 'estate-north', 'estate-south', 'stirling-90', 'stirling-270-retry', 'margaret-0', 'margaret-90', 'library-270'];
   scene.userData.detailFeatures = ['open-deck-lobbies', 'station-platform-edges', 'bus-shelters', 'playground', 'community-pavilion', 'court-fence', 'parked-cars', 'layered-roadside-planting'];
   scene.userData.qualityFeatures=['rounded-viaduct-piers','projecting-station-louvers','framed-lattice-galleries','barrel-roof-seams','round-kopi-tables','four-sided-tower-facades','branched-canopies','gateway-louver-panels'];
   scene.userData.materialRoughness={glass:glass.roughness,plaster:cream.roughness,paintedMetal:stationBlue.roughness};
-  scene.userData.authoredMeshCount = scene.children.filter(child => child instanceof THREE.Mesh).length;
   scene.userData.landscape = { trees: treeCount, addedTrees: QUEENSTOWN_SHADE_TREES.length, shrubBeds: QUEENSTOWN_SHRUB_BEDS.length, pavementLinks: QUEENSTOWN_PATHS.length+QUEENSTOWN_HILLSIDE_PATHS.length, earthBanks: 0, terraces: QUEENSTOWN_TERRACES.length, terrain: 'connected-hillside' };
   scene.userData.terrainProvenance={type:'authored-relative-levels',sources:['docs/SINGAPORE-ELEVATION-RESEARCH.md'],surveyed:false};
   // Rebase scenery and its collisions before instancing. Whole buildings sit on
   // level pads; draped paving and the terrain already use absolute elevations.
+  const rebase = () => {
   for(const child of scene.children) {
     if(child===terrain.mesh || child===car || child===train || child instanceof THREE.Light || child.userData.grounded) continue;
     // The signs share one group at the origin: each panel takes the ground under itself.
@@ -782,16 +759,17 @@ export function buildQueenstownScene() {
     const base=queenstownTerrainHeight((obstacle.minX+obstacle.maxX)/2,(obstacle.minZ+obstacle.maxZ)/2);
     obstacle.minY+=base;obstacle.maxY+=base;
   }
-  // Batch static details while leaving car, train and collectible animation independent.
-  captureFoliageDrift(scene);
-  const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m));
-  for (const child of [...scene.children]) {
+  for (const child of scene.children) {
     if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.userData.grounded || child===terrain.mesh || Array.isArray(child.material) || stamps.includes(child)) continue;
     // Keep gameplay meaning on the mesh: thermal vision swaps its material.
     if (child.material.userData.visualCover) child.userData.visualCover = true;
-    const key = `${child.geometry.uuid}:${child.material.uuid}:${child.castShadow}:${child.receiveShadow}`;
-    const batch = batches.get(key) ?? []; batch.push(child); batches.set(key, batch);
   }
+  };
+  // Batch static details while leaving car, train and collectible animation independent. Draped paving and the
+  // terrain are each their own geometry, so the batching leaves them alone; the paving is merged by layer after it.
+  const world = kit.finish({ car, stamps, beforeBatch: rebase,
+    animate(time: number) { stamps.forEach((stamp, i) => { stamp.position.y = queenstownTerrainHeight(stamp.position.x,stamp.position.z) + 2.2 + Math.sin(time * 2 + i) * 0.2; }); },
+  });
   const draped=new Map<THREE.Material,THREE.Mesh[]>();
   for(const child of [...scene.children]) if(child instanceof THREE.Mesh && child.userData.grounded && !Array.isArray(child.material)) {
     const list=draped.get(child.material)??[];list.push(child);draped.set(child.material,list);
@@ -814,32 +792,22 @@ export function buildQueenstownScene() {
   }).sort((a,b)=>a.lift-b.lift);
   layers.forEach(({material,vertices},order)=>{
     const geometry=geo(new THREE.BufferGeometry());geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
-    const surface=material.clone();surface.polygonOffset=true;surface.polygonOffsetFactor=-1;surface.polygonOffsetUnits=-8*(order+1);materials.push(surface);
+    const surface=keep(material.clone());surface.polygonOffset=true;surface.polygonOffsetFactor=-1;surface.polygonOffsetUnits=-8*(order+1);
     const mesh=new THREE.Mesh(geometry,surface);mesh.name='Queenstown graded paving';mesh.userData.groundSurface=true;mesh.userData.pavingLayer=order;mesh.receiveShadow=true;scene.add(mesh);
     raycastDisposers.push(accelerateMeshRaycast(mesh));
   });
-  for (const batch of batches.values()) {
-    if (batch.length < 2) continue;
-    const mesh = new THREE.InstancedMesh(batch[0].geometry, batch[0].material, batch.length);
-    if (batch[0].userData.visualCover) mesh.userData.visualCover = true;
-    mesh.castShadow = batch[0].castShadow; mesh.receiveShadow = batch[0].receiveShadow;
-    batch.forEach((item, i) => { item.updateMatrix(); mesh.setMatrixAt(i, item.matrix); scene.remove(item); });
-    mesh.computeBoundingSphere(); scene.add(mesh); instances.push(mesh);
-  }
   // Levolution (docs/LEVOLUTION.md): a rain tree in the market square comes down east across it, between the shop row and the cutting.
-  const stageKit = createStageKit({ scene, obstacles, geometries, materials });
-  stageTree(stageKit, 'green-tree', -212, 78, Math.PI / 2, 13);
+  stageTree(kit, 'green-tree', -212, 78, Math.PI / 2, 13);
   // And one at the south-west corner of the ball court comes down east across the court's south end (the town centre
   // arenas). Stage parts are built on y = 0; this one stands on the court's pad, so it is lifted onto it.
-  stageTree(stageKit, 'court-tree', 64.5, -40, Math.PI / 2, 13);
+  stageTree(kit, 'court-tree', 64.5, -40, Math.PI / 2, 13);
   liftStagePart(scene, 'court-tree', queenstownTerrainHeight(64.5, -40));
   // At Strathmore one stands at the east end of the lane between the car park and the Dawson block and comes down
   // west along it (the Strathmore arena). The ground there is level at 0.
-  stageTree(stageKit, 'lane-tree', 104, 135, -Math.PI / 2, 13);
-  const world = withVerticalPlaces({ scene, obstacles, car, stamps,
-    animate(time: number) { animateTrees(scene, time); stamps.forEach((stamp, i) => { stamp.rotation.y = time * 0.7; stamp.position.y = queenstownTerrainHeight(stamp.position.x,stamp.position.z) + 2.2 + Math.sin(time * 2 + i) * 0.2; }); },
-    dispose() { raycastDisposers.forEach(dispose=>dispose()); instances.forEach(mesh => mesh.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose()); sun.shadow.dispose(); terrain.dispose(); },
-  }, QUEENSTOWN_HOUSING_PLACES);
+  stageTree(kit, 'lane-tree', 104, 135, -Math.PI / 2, 13);
+  const kitDispose = world.dispose;
+  world.dispose = () => { raycastDisposers.forEach(dispose=>dispose()); kitDispose(); terrain.dispose(); };
+  withVerticalPlaces(world, QUEENSTOWN_HOUSING_PLACES);
   withVerticalPlaces(world, [QUEENSTOWN_CAR_PARK]);
   withVerticalPlaces(world, QUEENSTOWN_LANDSCAPE_PLACES);
   // Terrain proximity uses the shared walk planes, never a hill's enclosing box.

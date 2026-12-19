@@ -70,8 +70,8 @@ smallest change, and five of them make the 0.5 m block, which carries the
 - The flag also sets `scene.userData.blockModule`, which shared builders read:
   `withDistrictBoundaries` snaps its scenery boxes on module districts.
 - Use the named constants for rhythm: `for (let y = ...; y < h; y += STOREY)`.
-- Marina Bay predates the kit and is compacted by 0.6 after authoring, so it
-  applies the same helpers in world metres after compaction, with its
+- Marina Bay builds on the kit without `module`, because it is compacted by
+  0.6 after authoring: it applies the same helpers in world metres after compaction, with its
   landmark zones in `SHAPE_FREEFORM_ZONES['marina-bay']`.
 
 Districts on the module (November 2026): Marina Bay, Toa Payoh, Tampines,

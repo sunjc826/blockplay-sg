@@ -1,18 +1,14 @@
 import { walkableBox } from './walkable-box';
 import { roundMetalBars } from './metal-bar';
-import { treePart, batchTrees, animateTrees } from './tree-wind';
-import { captureFoliageDrift } from './ambient-drift';
+import { treePart } from './tree-wind';
 import * as THREE from 'three';
 import { type VerticalRoute } from './vertical-routes';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { RAFFLES_STAMPS } from '../data/region-stamps.ts';
-import type { Obstacle } from './raffles-collision';
-import { createDistrictWater } from './water';
-import { districtLook } from './district-look';
-import { createStageKit, stageTree } from './stage-props';
+import { createSceneKit } from './scene-kit';
+import { stageTree } from './stage-props';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { planRibbon, smoothPlanLine, type PlanPoint } from './level-plan';
-import { createPlantKit } from './plant-models';
 import type { PlantSpecies } from './plant-species';
 import { FIVE_FOOT_WAY, insideRafflesWater, onRafflesDeck, RAFFLES_ALLEY_ROOF, RAFFLES_BOARDWALK, RAFFLES_DECKS, RAFFLES_FAR_EAST_COURT, RAFFLES_EXTENT, RAFFLES_FULLERTON, RAFFLES_GREENS, RAFFLES_SLANT_TOWERS, RAFFLES_TEMPLE, RAFFLES_LAND, RAFFLES_LANDING, RAFFLES_PIER, RAFFLES_ROADS, RAFFLES_ROWS, RAFFLES_SHORE, RAFFLES_WALKS, rafflesRoadLine, rafflesWaterRows, rowPoint, shoreDistance, stations, type ShophouseRow } from './raffles-layout';
 import { RAFFLES_BOUNDS } from './raffles-collision';
@@ -55,40 +51,16 @@ export const RAFFLES_VERTICAL_PLACES: VerticalPlace[] = [{
 }];
 
 export function buildRafflesScene() {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#b8d1da'); scene.fog = new THREE.Fog('#b8d1da', 280, 750);
-  scene.userData.districtLook = districtLook('city', '#b8d1da');
-  scene.add(new THREE.HemisphereLight('#f1f8ff', '#787366', 1.8));
-  const sun = new THREE.DirectionalLight('#fff1dd', 2); sun.position.set(-110, 190, 100); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 180, bottom: -180, far: 540 }); sun.shadow.normalBias = 0.22; scene.add(sun);
-  const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [], textures: THREE.Texture[] = [], obstacles: Obstacle[] = [];
-  const geo = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
-  const mat = (color: string) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.76 }); materials.push(m); return m; };
-  const unit = geo(new THREE.BoxGeometry(1, 1, 1)), crownGeo = geo(new THREE.IcosahedronGeometry(1, 1));
+  const kit = createSceneKit({ background: '#b8d1da', fogNear: 280, fogFar: 750, look: 'city', shadow: { extent: 230, depth: 180, far: 540 } });
+  const { scene, obstacles, geo, mat, box, cylinder, beam, blob, solid } = kit;
   const stone = mat('#b8b9b5'), pale = mat('#dadbd4'), glass = mat('#54717c'), blue = mat('#72909c'), dark = mat('#38474b');
   const paving = mat('#b8b1a3'), asphalt = mat('#575d60'), white = mat('#e9e7d8'), red = mat('#a94f49'), terra = mat('#bf8062');
-  const grass = mat('#8e9d70'), leaf = mat('#4d7243'), wood = mat('#80654d'), orange = mat('#f0a044'), water = createDistrictWater('#598e9b', { sun: sun.position, background: scene.background as THREE.Color });
-  materials.push(water);
+  const grass = mat('#8e9d70'), leaf = mat('#4d7243'), wood = mat('#80654d'), orange = mat('#f0a044'), water = kit.water('#598e9b');
   glass.roughness=0.28;glass.metalness=0.25;blue.roughness=0.34;blue.metalness=0.18;
   const glazingLight=mat('#90a7ad'),iron=mat('#36594a'),tileDark=mat('#965d48'),silver=mat('#b8c0c0');silver.roughness=0.24;silver.metalness=0.7;silver.envMapIntensity=1.4;roundMetalBars(silver);
-  const cylinderGeo=geo(new THREE.CylinderGeometry(1,1,1,10));
-  function cylinder(x:number,y:number,z:number,r:number,h:number,material:THREE.Material){const m=new THREE.Mesh(cylinderGeo,material);m.position.set(x,y,z);m.scale.set(r,h,r);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
-  function box(x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material, parent: THREE.Object3D = scene, shadow = false) {
-    const m = new THREE.Mesh(unit, material); m.position.set(x,y,z); m.scale.set(w,h,d); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
-  }
-  function solid(x: number,z: number,w: number,d: number) { obstacles.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}); }
-  function beam(a:THREE.Vector3,b:THREE.Vector3,r:number,material:THREE.Material){const m=cylinder(0,0,0,r,a.distanceTo(b),material);m.position.copy(a).add(b).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());return m;}
   // Each sign is its own draw (its own lettering); they sit together under one part of the scene.
   const signs=new THREE.Group();signs.name='Lettered signs';scene.add(signs);
-  function sign(text: string,x: number,y: number,z: number,w=16,h=2,color='#235749') {
-    // Built with or without a canvas, as scene-kit's sign is: the panel is cover, the lettering is optional.
-    const material=new THREE.MeshBasicMaterial();materials.push(material);
-    const canvas=typeof document==='undefined'?null:document.createElement('canvas'),ctx=canvas?.getContext('2d');
-    if(canvas&&ctx){
-      canvas.width=768;canvas.height=128;ctx.fillStyle=color;ctx.fillRect(0,0,768,128);ctx.fillStyle='#fff9e8';ctx.font='bold 54px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,384,66,740);
-      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;textures.push(texture);material.map=texture;
-    }else material.color.set(color);
-    const panel=new THREE.Mesh(geo(new THREE.PlaneGeometry(w,h)),material);panel.position.set(x,y,z);signs.add(panel);return panel;
-  }
+  const sign=(text: string,x: number,y: number,z: number,w=16,h=2,color='#235749')=>kit.sign(text,x,y,z,w,h,color,'#fff9e8',{parent:signs});
   // The ground is cut to the shore, so the quay has a wall with the river below it. Ground and collision read one line (raffles-layout).
   const shapeOf=(outline:readonly PlanPoint[])=>{const shape=new THREE.Shape();outline.forEach((q,i)=>i?shape.lineTo(q[0],-q[1]):shape.moveTo(q[0],-q[1]));shape.closePath();return shape;};
   {const land=new THREE.Mesh(geo(new THREE.ExtrudeGeometry(shapeOf(RAFFLES_LAND),{depth:2.4,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,-2.504,0)),paving);land.receiveShadow=true;scene.add(land);}
@@ -107,7 +79,7 @@ export function buildRafflesScene() {
     obstacles.push(walkableBox(box(x,0.36,-33,22,0.55,44,stone)));
     obstacles.push(walkableBox(box(x,0.68,-33,20,0.1,42,grass)));
   }
-  function tree(x:number,z:number,h=8) {treePart(box(x,h/2,z,0.6,h,0.6,wood,scene,true),x,0,z,h);solid(x,z,0.8,0.8);for(let i=0;i<3;i++){const m=new THREE.Mesh(crownGeo,leaf);m.position.set(x+(i-1)*1.7,h+i%2,z);m.scale.set(3.6,2.5,3.5);m.castShadow=true;scene.add(m);treePart(m,x,0,z,h,1);}}
+  const tree=(x:number,z:number,h=8)=>kit.tree(x,z,h,wood,leaf);
   for(const x of [-28,28])for(const z of [-48,-19])tree(x,z,7);
   // Paired MRT pavilions: red pitched canopies, low glass walls and recognizable station signs.
   for(const x of [-34,34]) {box(x,1.4,22,12,2.8,7,dark);solid(x,22,12,7);box(x,2,25.6,10,1.5,0.12,glass);for(const side of [-1,1]){const r=box(x+side*3.15,3.9,22,7,0.3,9,red,scene,true);r.rotation.z=-side*0.4;}sign('NS26 / EW14',x,2.8,26.6,11,1.1,'#944740');}
@@ -231,7 +203,7 @@ export function buildRafflesScene() {
   const fanGreen=mat('#3e7739');fanGreen.side=THREE.DoubleSide;
   for(const x of [-139,-101]){box(x,0.45,-5,5,0.9,5,stone);solid(x,-5,5,5);treePart(cylinder(x,2.2,-5,0.2,4.4,wood),x,0,-5,4.4);for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const frond=new THREE.Mesh(fanGeo,fanGreen);frond.position.set(x+Math.cos(a)*0.6,3.5+i%3*0.5,-5+Math.sin(a)*0.6);frond.rotation.set(0.9,a,0);frond.castShadow=true;scene.add(frond);treePart(frond,x,0,-5,4.4,1.8);}}
   box(39,9,70.7,27,11,0.7,leaf);
-  for(let x=27;x<54;x+=3)for(let y=5;y<14;y+=3){const m=new THREE.Mesh(crownGeo,y%2?leaf:grass);m.position.set(x,y,71.4);m.scale.set(1.8,1.8,0.5);scene.add(m);}
+  for(let x=27;x<54;x+=3)for(let y=5;y<14;y+=3)blob(x,y,71.4,1.8,1.8,0.5,y%2?leaf:grass).castShadow=false;
   box(39,15,73,28,0.3,6,pale,scene,true);
   // Plaza sculpture silhouette and double-yellow curb paint seen in reviewed references.
   const sculptureGeo=geo(new THREE.TorusGeometry(2.2,0.28,6,28));
@@ -241,8 +213,7 @@ export function buildRafflesScene() {
   const footprint=(corners:readonly PlanPoint[],maxY?:number)=>{const points=corners.map(([x,z])=>({x,z}));obstacles.push({minX:Math.min(...points.map(q=>q.x)),maxX:Math.max(...points.map(q=>q.x)),minZ:Math.min(...points.map(q=>q.z)),maxZ:Math.max(...points.map(q=>q.z)),footprint:points,...(maxY===undefined?{}:{minY:0,maxY})});};
   const overhead=(corners:readonly PlanPoint[],minY:number,maxY:number)=>{(scene.userData.traversalObstacles??=[]).push({minX:Math.min(...corners.map(q=>q[0])),maxX:Math.max(...corners.map(q=>q[0])),minZ:Math.min(...corners.map(q=>q[1])),maxZ:Math.max(...corners.map(q=>q[1])),minY,maxY});};
   // New planting is one of the island's own species (LEVEL-DESIGN principle 29), with a trunk that stops a bullet.
-  const plants=createPlantKit({geometry:geo,material:m=>materials.push(m)});
-  const shade=(species:PlantSpecies,x:number,z:number,height:number)=>{plants.place(species,scene,x,0,z,height);solid(x,z,0.9,0.9);};
+  const shade=(species:PlantSpecies,x:number,z:number,height:number)=>{kit.plant(species,x,z,height);solid(x,z,0.9,0.9);};
   // Walks are laid flat on the paving, gathered into one piece so draws do not grow with them.
   {
     const walkStone=mat('#c9c0ad');walkStone.polygonOffset=true;walkStone.polygonOffsetFactor=-2;walkStone.polygonOffsetUnits=-8;
@@ -452,23 +423,18 @@ export function buildRafflesScene() {
   }
   for(const x of [-156,156])for(const z of [-25,65]){if(x<0&&z<0)continue;box(x,0.7,z,0.9,1.4,0.9,dark);solid(x,z,1,1);box(x-2,0.55,z,0.3,1.1,0.3,red);}
   for(let i=0;i<5;i++){box(97+i*2,0.55,61.5,0.12,1.1,1.4,stone);solid(97+i*2,61.5,0.2,1.4);}
-  const pedestrians:THREE.Group[]=[];const skin=mat('#b18c71');
-  for(let i=0;i<12;i++){const p=new THREE.Group();box(0,1.1,0,0.5,0.7,0.35,i%2?white:blue,p);box(0,1.7,0,0.33,0.35,0.33,skin,p);for(const x of [-0.16,0.16])box(x,0.4,0,0.16,0.8,0.18,dark,p);p.position.set(-58+(i%2)*120,0,-80+Math.floor(i/2)*20);scene.add(p);pedestrians.push(p);}
-  const car=new THREE.Group();scene.add(car);box(0,0.7,0,1.8,0.65,3.4,blue,car,true);box(0,1.18,0.1,1.5,0.62,1.65,glass,car);box(0,1.51,0.1,1.6,0.13,1.85,pale,car);box(0,0.65,-1.74,1.55,0.2,0.08,white,car);
-  const wheelGeo=geo(new THREE.CylinderGeometry(0.36,0.36,0.24,10));for(const x of [-0.94,0.94])for(const z of [-1.05,1.05]){const wheel=new THREE.Mesh(wheelGeo,dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,0.38,z);car.add(wheel);}car.visible=false;
-  const stampGeo=geo(new THREE.TorusGeometry(1.15,0.16,5,20));const stamps=RAFFLES_STAMPS.map(p=>{const m=new THREE.Mesh(stampGeo,orange);m.position.set(p.x,2.2,p.z);scene.add(m);return m;});
-  scene.userData.referenceFeatures=['square-0','battery-90','boat-quay-270','cecil-180'];scene.userData.authoredMeshCount=scene.children.filter(c=>c instanceof THREE.Mesh).length;
+  const skin=mat('#b18c71');
+  const pedestrians=Array.from({length:12},(_,i)=>kit.walker(-58+(i%2)*120,-80+Math.floor(i/2)*20,i%2?white:blue,skin,dark));
+  const car=kit.car(blue,glass,pale,dark,white);
+  const stamps=kit.stampRings(RAFFLES_STAMPS,orange);
+  scene.userData.referenceFeatures=['square-0','battery-90','boat-quay-270','cecil-180'];
   scene.userData.qualityFeatures=['folded-fan-palms','granite-paver-courses','arched-shutter-trim','market-tile-courses','scalloped-market-fascia','market-fan-ironwork','fullerton-colonnade','pier-arched-trusses','differentiated-tower-crowns','temple-double-eave'];
   scene.userData.materialContrast={glassRoughness:glass.roughness,stoneRoughness:stone.roughness,silverMetalness:silver.metalness};
-  captureFoliageDrift(scene);
-  const batches=new Map<string,THREE.Mesh[]>(),instances=batchTrees(scene,geo,m=>materials.push(m));
-  for(const c of [...scene.children]){if(!(c instanceof THREE.Mesh)||c instanceof THREE.InstancedMesh||Array.isArray(c.material)||stamps.includes(c))continue;const key=`${c.geometry.uuid}:${c.material.uuid}:${c.castShadow}:${c.receiveShadow}`;const batch=batches.get(key)??[];batch.push(c);batches.set(key,batch);}
-  for(const batch of batches.values()){if(batch.length<2)continue;const m=new THREE.InstancedMesh(batch[0].geometry,batch[0].material,batch.length);m.castShadow=batch[0].castShadow;m.receiveShadow=batch[0].receiveShadow;batch.forEach((b,i)=>{b.updateMatrix();m.setMatrixAt(i,b.matrix);scene.remove(b);});m.computeBoundingSphere();scene.add(m);instances.push(m);}
+  const world=kit.finish({car,stamps,animate(time:number){pedestrians.forEach((p,i)=>{p.position.z=-90+((time*1.1+i*19)%112);p.rotation.y=i%2?0:Math.PI;});}});
   // Levolution (docs/LEVOLUTION.md): a rain tree at the west edge of the central spine comes down east across it, north of the square's ring.
-  const stageKit=createStageKit({scene,obstacles,geometries,materials});
-  stageTree(stageKit,'square-tree',-12,-45,Math.PI/2,14);
+  stageTree(kit,'square-tree',-12,-45,Math.PI/2,14);
   // Boat Quay: a tree behind the quay's row comes down south across Circular Road. Change Alley: one in the open
   // stretch by the Ocean tower comes down west along the passage.
-  stageTree(stageKit,'quay-tree',-232,-70,0,12);stageTree(stageKit,'alley-tree',186,27,-Math.PI/2,12);
-  return withVerticalPlaces({scene,obstacles,car,stamps,animate(time:number){animateTrees(scene,time);water.userData.setTime(time);stamps.forEach((s,i)=>{s.rotation.y=time*0.7;s.position.y=2.2+Math.sin(time*2+i)*0.2;});pedestrians.forEach((p,i)=>{p.position.z=-90+((time*1.1+i*19)%112);p.rotation.y=i%2?0:Math.PI;});},dispose(){instances.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());sun.shadow.dispose();}}, RAFFLES_VERTICAL_PLACES);
+  stageTree(kit,'quay-tree',-232,-70,0,12);stageTree(kit,'alley-tree',186,27,-Math.PI/2,12);
+  return withVerticalPlaces(world, RAFFLES_VERTICAL_PLACES);
 }

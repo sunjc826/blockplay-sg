@@ -18,8 +18,11 @@ export interface SceneKitOptions {
   background: string;
   fogNear: number;
   fogFar: number;
+  /** Fog colour when it is not the sky's. */
+  fogColor?: string;
   sun?: { x: number; y: number; z: number; color?: string; intensity?: number };
-  shadow?: { extent: number; far: number };
+  /** `extent` is the half width of the sun's shadow box and `depth` its half height, when that differs. */
+  shadow?: { extent: number; far: number; depth?: number; near?: number; bias?: number; normalBias?: number };
   hemisphere?: { sky: string; ground: string; intensity: number };
   /**
    * The district's look (`district-look`): gradient sky, clouds, height haze, baked indirect light and a
@@ -34,7 +37,8 @@ export interface SceneKitOptions {
 /**
  * Shared primitives for authored districts: tracked geometry and materials,
  * axis-aligned colliders, canvas signs and the instanced-batch/dispose pass.
- * Marina, Raffles and Queenstown predate this and keep their own copies.
+ * Every district builds on it; Marina, Raffles and Queenstown came first and
+ * keep their exact authored shapes by leaving `module` off.
  *
  * With `module: true`, boxes and colliders are built on the block module
  * (docs/SHAPE-LANGUAGE.md): both edges snap to the 0.1 m detail grid, nothing
@@ -45,7 +49,7 @@ export interface SceneKitOptions {
 export function createSceneKit(options: SceneKitOptions) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(options.background);
-  scene.fog = new THREE.Fog(options.background, options.fogNear, options.fogFar);
+  scene.fog = new THREE.Fog(options.fogColor ?? options.background, options.fogNear, options.fogFar);
   if (options.look) scene.userData.districtLook = typeof options.look === 'string' ? districtLook(options.look, options.background) : options.look;
   if (options.module) scene.userData.blockModule = true;
   const sky = options.hemisphere ?? { sky: '#f1f8ff', ground: '#787366', intensity: 1.8 };
@@ -53,9 +57,11 @@ export function createSceneKit(options: SceneKitOptions) {
   const sunOptions = options.sun ?? { x: -110, y: 190, z: 100 };
   const sun = new THREE.DirectionalLight(sunOptions.color ?? '#fff1dd', sunOptions.intensity ?? 2);
   sun.position.set(sunOptions.x, sunOptions.y, sunOptions.z);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.22;
-  const extent = options.shadow?.extent ?? 230;
-  Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, far: options.shadow?.far ?? 540 });
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = options.shadow?.normalBias ?? 0.22;
+  const extent = options.shadow?.extent ?? 230, depth = options.shadow?.depth ?? extent;
+  Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: depth, bottom: -depth, far: options.shadow?.far ?? 540 });
+  if (options.shadow?.near !== undefined) sun.shadow.camera.near = options.shadow.near;
+  if (options.shadow?.bias !== undefined) sun.shadow.bias = options.shadow.bias;
   scene.add(sun);
 
   const onModule = options.module === true;
@@ -66,6 +72,8 @@ export function createSceneKit(options: SceneKitOptions) {
     const material = new THREE.MeshStandardMaterial({ color, roughness, metalness });
     materials.push(material); return material;
   };
+  /** Track a material made some other way (a clone, a basic material) so the district's dispose frees it. */
+  const keep = <T extends THREE.Material>(material: T) => { materials.push(material); return material; };
   const waters: WaterMaterial[] = [];
   /** Water in the district's colour, on the surface shader every district shares (water.ts). `depth` asks water-beds for a shallower bed than its default. */
   const water = (color: string, surface: { choppiness?: number; falls?: boolean; depth?: number } = {}) => {
@@ -112,7 +120,8 @@ export function createSceneKit(options: SceneKitOptions) {
     const mesh = new THREE.Mesh(crownGeo, material);
     mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); mesh.castShadow = true; parent.add(mesh); return mesh;
   }
-  function sign(text: string, x: number, y: number, z: number, w = 16, h = 2, color = '#235749', textColor = '#fff9e8') {
+  /** `style.parent` hangs the panel on that group instead of the scene; `font` and `maxWidth` set the lettering. */
+  function sign(text: string, x: number, y: number, z: number, w = 16, h = 2, color = '#235749', textColor = '#fff9e8', style: { parent?: THREE.Object3D; font?: string; maxWidth?: number } = {}) {
     // The panel is built whether or not a canvas can be had: it stops a round and a line of sight, so a
     // headless copy of the district (tests, the simulation worker) must hold it too. Only the lettering is optional.
     const material = new THREE.MeshBasicMaterial(); materials.push(material);
@@ -120,12 +129,12 @@ export function createSceneKit(options: SceneKitOptions) {
     if (canvas && ctx) {
       canvas.width = 768; canvas.height = 128;
       ctx.fillStyle = color; ctx.fillRect(0, 0, 768, 128);
-      ctx.fillStyle = textColor; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, 384, 66, 740);
+      ctx.fillStyle = textColor; ctx.font = style.font ?? 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 384, 66, style.maxWidth ?? 740);
       const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture); material.map = texture;
     } else material.color.set(color);
     const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material);
-    panel.position.set(x, y, z); scene.add(panel); return panel;
+    panel.position.set(x, y, z); (style.parent ?? scene).add(panel); return panel;
   }
   /** A painted wall panel facing `yaw` (0 faces +z). `draw` paints a canvas 512 pixels wide in the panel's
    * proportions over `color`; a headless copy of the district keeps the flat colour, as a sign does. */
@@ -174,15 +183,16 @@ export function createSceneKit(options: SceneKitOptions) {
     for (const side of [-0.16, 0.16]) box(side, 0.4, 0, 0.16, 0.8, 0.18, legs, person);
     person.position.set(x, 0, z); scene.add(person); return person;
   }
-  function car(body: THREE.Material, glass: THREE.Material, trim: THREE.Material, dark: THREE.Material) {
-    return freeform(() => carModel(body, glass, trim, dark));
+  /** The car; `rear` is the bumper strip's material when it is not the roof trim's. */
+  function car(body: THREE.Material, glass: THREE.Material, trim: THREE.Material, dark: THREE.Material, rear = trim) {
+    return freeform(() => carModel(body, glass, trim, dark, rear));
   }
-  function carModel(body: THREE.Material, glass: THREE.Material, trim: THREE.Material, dark: THREE.Material) {
+  function carModel(body: THREE.Material, glass: THREE.Material, trim: THREE.Material, dark: THREE.Material, rear: THREE.Material) {
     const group = new THREE.Group(); scene.add(group);
     box(0, 0.7, 0, 1.8, 0.65, 3.4, body, group, true);
     box(0, 1.18, 0.1, 1.5, 0.62, 1.65, glass, group);
     box(0, 1.51, 0.1, 1.6, 0.13, 1.85, trim, group);
-    box(0, 0.65, -1.74, 1.55, 0.2, 0.08, trim, group);
+    box(0, 0.65, -1.74, 1.55, 0.2, 0.08, rear, group);
     const wheelGeo = geo(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 10));
     for (const x of [-0.94, 0.94]) for (const z of [-1.05, 1.05]) {
       const wheel = new THREE.Mesh(wheelGeo, dark); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.38, z); group.add(wheel);
@@ -291,20 +301,30 @@ export function createSceneKit(options: SceneKitOptions) {
   /**
    * Merge repeated static meshes into instanced draws, then hand back the
    * region world. Anything parented to a Group stays individually animatable.
+   * `beforeBatch` runs first, while every mesh is still its own (a district that
+   * moves its scenery onto terrain does it there). `foliageColors` are the leaf
+   * colours drift is drawn in. With `receiveShadows`, meshes batch whether or not
+   * they took shadows, and every batch takes them.
    */
-  function finish({ car: carGroup, stamps, animate }: { car: THREE.Object3D; stamps: THREE.Mesh[]; animate: (time: number) => void }): RegionWorld {
-    captureFoliageDrift(scene);
+  function finish<Stamp extends THREE.Object3D = THREE.Mesh>({ car: carGroup, stamps, animate, beforeBatch, foliageColors, receiveShadows = false }: {
+    car: THREE.Object3D; stamps: Stamp[]; animate: (time: number) => void;
+    beforeBatch?: () => void; foliageColors?: readonly string[]; receiveShadows?: boolean;
+  }): RegionWorld & { stamps: Stamp[] } {
+    beforeBatch?.();
+    captureFoliageDrift(scene, foliageColors);
     scene.userData.authoredMeshCount = scene.children.filter(child => child instanceof THREE.Mesh).length;
     const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m));
     for (const child of [...scene.children]) {
-      if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material) || stamps.includes(child)) continue;
-      const key = `${child.geometry.uuid}:${child.material.uuid}:${child.castShadow}:${child.receiveShadow}`;
+      if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material) || (stamps as THREE.Object3D[]).includes(child)) continue;
+      const key = `${child.geometry.uuid}:${child.material.uuid}:${child.castShadow}${receiveShadows ? '' : `:${child.receiveShadow}`}`;
       const batch = batches.get(key) ?? []; batch.push(child); batches.set(key, batch);
     }
     for (const batch of batches.values()) {
       if (batch.length < 2) continue;
       const merged = new THREE.InstancedMesh(batch[0].geometry, batch[0].material, batch.length);
-      merged.castShadow = batch[0].castShadow; merged.receiveShadow = batch[0].receiveShadow;
+      merged.castShadow = batch[0].castShadow; merged.receiveShadow = receiveShadows || batch[0].receiveShadow;
+      // Thermal vision swaps a cover mesh's material, so the instanced copy keeps the mark.
+      if (batch[0].userData.visualCover) merged.userData.visualCover = true;
       batch.forEach((mesh, index) => { mesh.updateMatrix(); merged.setMatrixAt(index, mesh.matrix); scene.remove(mesh); });
       merged.computeBoundingSphere(); scene.add(merged); instances.push(merged);
     }
@@ -330,6 +350,6 @@ export function createSceneKit(options: SceneKitOptions) {
     };
   }
 
-  return { scene, obstacles, geo, mat, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
+  return { scene, sun, obstacles, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
 }
 export type SceneKit = ReturnType<typeof createSceneKit>;

@@ -43,15 +43,15 @@ export function cannonballZones(): StageZone[] {
   ];
 }
 
-interface World { sun: THREE.Vector3; background: THREE.ColorRepresentation; geometries: THREE.BufferGeometry[]; materials: THREE.Material[] }
+/** `geo` and `keep` put new geometries and materials on the scene's own lists, so its dispose frees them. */
+interface World { sun: THREE.Vector3; background: THREE.ColorRepresentation; geo: <T extends THREE.BufferGeometry>(geometry: T) => T; keep: <T extends THREE.Material>(material: T) => T }
 const effect = <T extends THREE.Object3D>(object: T) => { object.userData.fpsEffect = true; object.raycast = () => {}; return object; };
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 /** Builds the four parts. Returns what the scene must run every frame (the water's own ripple) and free at the end. */
 export function buildMarinaCannonball(kit: StageKit, world: World) {
   const textures: THREE.Texture[] = [];
-  const own = <T extends THREE.BufferGeometry>(g: T) => { world.geometries.push(g); return g; };
-  const keep = <T extends THREE.Material>(m: T) => { world.materials.push(m); return m; };
+  const own = world.geo, keep = world.keep;
   const poolWater = keep(createDistrictWater('#58b6cc', { sun: world.sun, background: world.background, choppiness: .25 }));
   const floodWater = keep(createDistrictWater('#6f9aa0', { sun: world.sun, background: world.background, choppiness: .8 }));
   const stone = kit.mat('#d8d1bc'), tile = kit.mat('#9fd0d8', .35), wetTile = kit.mat('#7fb3bd', .2), steel = kit.mat('#b9c2c4', .35, .6), plank = kit.mat('#e9eef0', .5);
