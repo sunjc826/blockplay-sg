@@ -21413,3 +21413,30 @@ Looked at in headless Chrome on a software renderer through `scripts/fixtures/di
 above; the park's middle, the town centre, the shelter court, the monastery and River Plains from the air; the bank
 and the stepping stones, the west footbridge, a void deck, Bishan Place and Junction 8's way through at eye level.
 Not played, not seen at night, frame cost not measured; nobody has waded the river by hand.
+
+## 2026-12-19: Bishan has three arenas: the shelter court, Junction 8, and the river park for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `bishan-junction` (4 v 4) and
+`bishan-river` (8 v 8, `size: 'large'`), beside `bishan-court`, which was redrawn with the ground. None has match-only
+cover. Events: `court-shelter`, `place-awning`, and for the large one `bend-tree` at 40% then `lawn-shelter` at 60%.
+Numbers are in `docs/BISHAN.md`. Worth knowing:
+- **The river's bed was a metre down in the first commit (`1c1bb72e`) and is 0.54 m now.** A snapshot is refused if an
+  actor's eye height is below zero (`arena-runtime.ts`), and prone eyes are 0.55 m up, so 0.54 m is the deepest ground
+  a soldier may lie on: Sentosa's shallows stop at the same depth. A weapon or armour drop had to lie at zero or above
+  too, which a soldier killed while wading broke on Sentosa as well; `match-weapon-drops.ts` and `match-recovery.ts`
+  now allow a drop down to a metre below. Found by `expanded-arenas.test.ts` on the river arena, not by the first
+  commit's suite, which had no match in the river.
+- With a bed that shallow, `water-beds` would call the river water drawn onto ground and leave it opaque. The bank's
+  profile (`bankProfile` in `bishan-ground.ts`) has a short steeper lip at the water's edge so that most of the water
+  lies more than 30 cm over its bed.
+- Junction 8's first ring was on Bishan Place. Bots left it empty four fifths of the time: the plaza is one view from
+  end to end, and kiosks did not change that. It is among the buses now, with the starts behind them.
+- On the river park a rest shelter on the west side of the bend only made the east team win six matches of six,
+  whichever team it was. The bend's cover is mirrored about the ring now and Bravo wins from either end again.
+- A patrol point under a `stageCanopy` is blocked once it falls (`levolution.test.ts`).
+- The console tests list Bishan's zones by name; they were changed for three zones.
+- Bravo wins most Hardpoint matches on all three from either end. The bend's ring is the weakest, held two fifths of
+  its time.
+The matches were run in the main checkout with the bot work up to `6c98e2b7`; no bot code was uncommitted.
+Looked at in the same headless renders: the bus bays, Bishan Place, the bend, the bank and the district from above
+after the bed was raised. Not played.

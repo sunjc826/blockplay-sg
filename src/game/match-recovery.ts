@@ -45,7 +45,7 @@ export const matchArmorItem = (id: unknown): id is string => typeof id === 'stri
 export function validMatchArmorDrop(v: unknown, elapsed: number): v is MatchArmorDrop {
   return record(v) && typeof v.id === 'string' && /^match-armor-\d+$/.test(v.id) && v.id.length <= 40 && matchArmorItem(v.catalogId)
     && ['x','y','z','expires'].every(k => typeof v[k] === 'number' && Number.isFinite(v[k]))
-    && (v.y as number) >= 0 && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= elapsed + MATCH_DROP_LIFETIME;
+    && (v.y as number) >= -1 && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= elapsed + MATCH_DROP_LIFETIME;
 }
 export function validMatchArmorPickup(v: unknown): v is MatchArmorPickup {
   return record(v) && Number.isSafeInteger(v.serial) && (v.serial as number) > 0 && matchArmorItem(v.catalogId)

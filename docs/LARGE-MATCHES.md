@@ -139,6 +139,26 @@ for a third to two thirds of its two minutes. It was first drawn with a team
 at each end, behind the two malls: the team behind Tampines Mall stood against
 its wall, which has no way through, and up to six of its bots never fired.
 
+**Bishan · River park** (`bishan-river`, 2026-12-19): Bishan-Ang Mo Kio Park
+between Marymount Road and Bishan Road, x -128 to 128, z -106 to 14: both
+banks, with the river bending down the arena's length. The river is a valley
+you walk down into and wade anywhere, and it is crossed dry by two footbridges
+and two lines of stepping stones. The oval pavilion, the peninsula's shelter,
+the playground, the café and its terrace, the riverside steps, boulders on the
+banks and the park's trees are the cover. One team starts on the north bank at
+each end, by the pavilion and by Bishan Road. The rings are in the middle, the
+same distance from both: at the bend, where the park connector is squeezed
+between the river and Avenue 1, on the peninsula inside the bend, and on the
+playground lawn. It has two events of its own: a rain tree falls across the
+connector at the bend at 40% of the match and the shelter on the playground
+lawn comes down at 60%. Bots have played it in tests; nobody has by hand. In
+six bots' Hardpoint matches, three with the starts swapped, Bravo won five
+([BISHAN.md](BISHAN.md#arenas)), which is the factions' weapons; the bend's
+ring was held two fifths of its two minutes, the peninsula's three fifths and
+the playground lawn's seven tenths. Cover put on one side of the bend only made
+the other side's team win every match, so it is the same on both sides now.
+Trees are kept off the two lawns where the teams start.
+
 **Toa Payoh · The old blocks** (`toa-payoh-blocks`, 2026-12-19): the Lorong 5
 blocks and the dragon court, x -132 to 110, z -122 to 22: four blocks round a
 court with a covered walk through them, Lorong 4, and the dragon in its sand

@@ -25,8 +25,8 @@ which crosses the south, and each crosses the river on a causeway. Sin Ming
 Avenue comes off Marymount Road in the south-west.
 
 - **The river** bends across the whole map in a shallow valley. Its banks are
-  grass and shelve to the water with no wall or rail, the bed is pebbles a
-  little over knee deep, and you can walk down into it and wade across
+  grass and shelve to the water with no wall or rail, the bed is pebbles under
+  knee-deep water, and you can walk down into it and wade across
   anywhere. It is crossed dry by three **footbridges** and three lines of
   **stepping stones**. Boulders lie on the banks and in the bed, and gingers
   and heliconias grow at the water's edge.
@@ -101,8 +101,12 @@ Where the build departs from the drawing, or stops short of it:
   closes up to each road's embankment and opens again on the far side. There
   is a rail down each side of the causeway and a dark culvert mouth below it,
   and nobody goes through.
-- The valley is a little over a metre deep at most. The drawing shows the
-  water bank to bank; the built water is narrower where the banks are wide.
+- The valley is half a metre deep. That is as deep as it can be: a soldier's
+  eyes may not go below the town's level, lying prone included, and a weapon
+  dropped in the bed has to lie within a metre of it. The first build was a
+  metre deep and a bots' match in it sent a state the game's own check
+  refused. The drawing shows the water bank to bank; the built water is
+  narrower where the banks are wide.
 - No train runs, and the station has no tracks leading out of it.
 - Junction 8's four blocks, the library, the club, the sports hall and the
   monastery's halls are solid. The ways through Junction 8 and the monastery's
@@ -112,7 +116,9 @@ Where the build departs from the drawing, or stops short of it:
 - The shop at the foot of a block is a plain box with shop windows. It has no
   inside. The upper floors of the flats are not entered, apart from the
   precinct's galleries, which are as they were.
-- The sketch's two team starts are where the large arena's teams start.
+- The sketch's west team start was by Marymount Road. The large arena's west
+  team starts further east, beside the pavilion, so that both teams are the
+  same distance from the rings.
 - Buses stand still.
 - Recycle Hill has no path up it: you walk up the grass.
 
@@ -121,8 +127,8 @@ Where the build departs from the drawing, or stops short of it:
 All of it is the district's own and is there in the open world as in a match.
 On the banks: boulders, flowering clumps, a lamp and a bench every so often
 down both paths. In the park's middle: the pavilion, a toilet block and a
-bicycle kiosk by Marymount Road, the shelter with its stone table on the
-peninsula, the playground's three mounds, climbing frame and swing, the café
+bicycle kiosk by Marymount Road, stone seat walls, two low walls and two
+kiosks at the bend, the shelter with its stone table on the peninsula, the playground's three mounds, climbing frame and swing, the café
 with four tables on its terrace and planters at the ends, and the three stone
 tiers of the riverside steps. In Pond Gardens: the deck, lily pads and three
 benches. In River Plains: the slabs on the hill, the dog run's fence and two
@@ -131,7 +137,8 @@ bin centres, benches, the playground and the pavilion of stone tables. In the
 market: six stalls in two banks with their counters and signboards, two rows of
 fixed tables, and four tables under umbrellas outside. In the interchange: four
 buses, queue rails, a ticket office and a route board. On Bishan Place: two
-trees in round planters, benches and a clock. In Junction 8's ways through:
+trees in round planters, a flower kiosk and a newsstand, planters, benches
+and a clock. In Junction 8's ways through:
 escalator blocks, planters, two kiosks and benches. Between the library and
 the club: a tembusu in a round planter and two benches. At the pools: starting
 blocks, two lifeguard chairs, hedges and benches. On the station's forecourt:
@@ -145,6 +152,61 @@ bus stops and a tree every thirty metres of verge.
 New planting is from the species kits: rain tree, yellow rain tree, tembusu,
 young jelutong, heliconia and torch ginger. The legacy box-and-blob trees that
 stood in the park and round the edge are gone.
+
+## Arenas
+
+Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
+
+- **Shelter court** (`bishan-court`, 4 v 4). The same id and name as before,
+  redrawn with the ground: its barricades stood where the flats now are. The
+  shade court between three blocks, the lawn north of it with a playground
+  and a pavilion of stone tables, and Avenue 1 on its south side with the bus
+  stop and a bus standing at it. One team starts on the lawn by Marymount
+  Road, behind the west block; the other on the lawn behind the east block.
+  They come in under the void decks, round the ends of the blocks or along
+  the road. Stations: under the shade court's sails, on the north lawn, on the
+  avenue. All three are on the line between the teams. The shelter in front of
+  the court comes down.
+- **Junction 8** (`bishan-junction`, 4 v 4). Bishan Place between the bus
+  interchange and the mall, the mall's way through to the pools and its way
+  across, the bays with their four buses, the lane past the library and the
+  forecourt on Bishan Road. One team starts on the lawn north of the library,
+  the other on the lawn at the interchange's east end, with the buses between
+  them. Stations: among the buses, where the mall's two ways cross, at its
+  door to the pools. All three are on the line between the teams. The awning
+  on Bishan Place comes down.
+- **River park** (`bishan-river`, 8 v 8). The park between Marymount Road and
+  Bishan Road, both banks. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand. The matches below
+were run on 2026-12-19 in the main checkout (the River park's on the final,
+shallower bed), with the bot work up to "each
+match rolls its own dice" (`6c98e2b7`) in it and no bot code uncommitted. Three
+Hardpoint matches from three seeds, then three more with the two teams' starts
+swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Shelter court | Bravo 3, Alpha 0 | Bravo 2, Alpha 1 | the shade court a half to three fifths, the north lawn three fifths to three quarters, the avenue a little over a half |
+| Junction 8 | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the bus bays about a half, the crossing three fifths, the pool door seven tenths |
+| River park | Bravo 2, Alpha 1 | Bravo 3, Alpha 0 | the bend about two fifths, the peninsula three fifths, the playground lawn seven tenths |
+
+Bravo wins most matches from either end on all three, so it is the factions' weapons and
+not the ground, as every district since Kampong Glam has found. Two things
+were changed because of what the matches showed. Junction 8's first ring was
+on Bishan Place and bots left it empty four fifths of the time: the plaza is
+one long view from end to end, and a kiosk each side of it did not change
+that, so the ring moved in among the buses and the starts moved down behind
+them. On the River park a rest shelter was first put on the west side of the
+bend only, and the east team then won all six matches whichever team it was;
+the bend's cover is now the same on both sides. The bend's ring is still the
+weakest: it is a strip of path between the river and the avenue, and bots hold
+it two fifths of the time. Bots-only Team Deathmatch, first two minutes, four
+matches an arena: the first kill came between thirteen and thirty-six seconds
+in and every bot had fired.
 
 ## Research and provenance
 

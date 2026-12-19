@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines and Toa Payoh. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines, Toa Payoh and Bishan. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -22,6 +22,8 @@ No new reference imagery or audio was generated for this expansion.
 | Tuas / Container yard | West/east spawns; container alleys join two long aprons, with staggered tall cover breaking the approaches | Gantry crossing → North loading apron → South dispatch apron |
 | Woodlands / Park circuit | West/east spawns; shelters and tall cover divide the lawn into crossing and flanking routes | Central lawn → West grove → East path |
 | Bishan / Shelter court | Redrawn with the district in December 2026: the shade court between three blocks of flats, the lawn north of it with a playground and a pavilion of stone tables, and Avenue 1 with its bus stop and a standing bus on the south. The teams start on the lawns behind the west and the east block and come in under the void decks. The shelter in front of the court comes down. No match-only cover ([BISHAN.md](BISHAN.md#arenas)). | Shade court → North lawn → Avenue 1 |
+| Bishan / Junction 8 | Bishan Place between the bus interchange and the mall, the mall's way through to the pools and its way across, the bays with four buses, the lane past the library and the forecourt on Bishan Road. Trees in planters, kiosks, benches, escalator blocks, queue rails and the buses are the cover. The awning on Bishan Place comes down. No match-only cover. | Bus bays → Mall crossing → Pool door |
+| Bishan / River park | The large arena: eight a side down the river park between Marymount Road and Bishan Road, both banks, with the river waded anywhere and crossed dry by two footbridges and two lines of stepping stones ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | The bend → Peninsula → Playground lawn |
 | Tampines / Hub court | North/south arrivals; raised sports court, sheltered ground concourses and existing accessible galleries | Centre court → North concourse → South arrival |
 | Tampines / Round Market | The drum of stalls under its radial roof with a way in on each side, the tables in the ring inside and the drinks stalls under the cap, a shop row with a way through it on the west, the coffee shop with a way between its stalls on the east, crates at the south way in and the car park with a lorry on the north. The awning at the north-east corner comes down. No match-only cover ([TAMPINES.md](TAMPINES.md#arenas)). | Market tables → Car park side → Shop row side |
 | Tampines / Town square | From the bus interchange, with a clear bay between two buses, through the square with its hoarding, kiosks, planters and pushcarts to the station's concourse under the viaduct. The event tent on the square comes down. No match-only cover. | Town square → Bus bays → Station concourse |

@@ -279,6 +279,16 @@
     "region": "toa-payoh",
     "hardpoint": true
   },
+  "bishan-junction": {
+    "name": "Bishan \u00b7 Junction 8",
+    "region": "bishan",
+    "hardpoint": true
+  },
+  "bishan-river": {
+    "name": "Bishan \u00b7 River park",
+    "region": "bishan",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",

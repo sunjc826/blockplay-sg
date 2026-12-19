@@ -192,7 +192,7 @@ describe('play and host', () => {
     expect(pushed.at(-1)).toBe('/play/hardpoint/bishan-court');
     expect(await run('play ffa bukit/rail')).toBe('Loading Bukit Timah · Rail approach · Free-for-all');
     expect(pushed.at(-1)).toBe('/play/free-for-all/timah-corridor');
-    expect(await run('play tdm bishan/rooftop')).toBe('Bishan has no Team Deathmatch zone called "rooftop". It has: shelter-court');
+    expect(await run('play tdm bishan/rooftop')).toBe('Bishan has no Team Deathmatch zone called "rooftop". It has: shelter-court, junction-8, river-park');
     expect(await run('play chess bishan')).toBe('The mode is one of: world, training, tdm, hardpoint, ffa');
     expect(await run('play tdm')).toMatch(/^Usage: play /);
     expect(pushed).toHaveLength(3);
@@ -210,7 +210,7 @@ describe('play and host', () => {
     expect(completeConsole('play hard').value).toBe('play hardpoint ');
     expect(completeConsole('host ').options).toEqual(['tdm', 'hardpoint', 'ffa']);
     expect(completeConsole('play tdm bis').value).toBe('play tdm bishan ');
-    expect(completeConsole('play tdm bishan/').value).toBe('play tdm bishan/shelter-court ');
+    expect(completeConsole('play tdm bishan/s').value).toBe('play tdm bishan/shelter-court ');
   });
   it('keeps goto for screens, still opening a zone by its old name', async () => {
     const pushed = visits(), offered = completeConsole('goto ').options;

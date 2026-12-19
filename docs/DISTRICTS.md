@@ -153,7 +153,8 @@ Water does not have to be a rectangle, or a wall. Bishan's river bends across
 the whole district in a valley cut into graded ground (`bishan-ground.ts`):
 one sampled grid is both the drawn bank and the height walked on, the water is
 a sheet lying in it, and nothing collides, so a walker goes down the bank and
-wades. Where a road crosses, the valley closes up to the embankment
+wades. The bed is half a metre down and no deeper: a prone soldier's eyes may
+not go below zero. Where a road crosses, the valley closes up to the embankment
 ([BISHAN.md](BISHAN.md)).
 
 **The grid helper runs every road edge to edge.** `streetGrid` draws each street

@@ -5,7 +5,7 @@ import { planPath, streetPavement, type PlanPoint } from './level-plan';
 import { BISHAN_HILL, BISHAN_PARK_BAND, BISHAN_POND, BISHAN_RIVER_LINE, BISHAN_STREETS, BISHAN_VALLEY } from './bishan-layout';
 
 /**
- * Bishan-Ang Mo Kio Park's ground: the river's valley, cut a little below the town with banks that shelve to a bed
+ * Bishan-Ang Mo Kio Park's ground: the river's valley, cut half a metre below the town with banks that shelve to a bed
  * shallow enough to wade, the lotus pond, and Recycle Hill. Positions follow the `river-town` plan; every height is
  * authored, since no levels were surveyed. One sampled grid serves the drawn mesh and the height the game walks on,
  * so the two cannot drift apart. Outside the park's band the town is level.
@@ -13,6 +13,10 @@ import { BISHAN_HILL, BISHAN_PARK_BAND, BISHAN_POND, BISHAN_RIVER_LINE, BISHAN_S
 const STEP = 2;
 const COLUMNS = (BISHAN_PARK_BAND.maxX - BISHAN_PARK_BAND.minX) / STEP + 1, ROWS = (BISHAN_PARK_BAND.maxZ - BISHAN_PARK_BAND.minZ) / STEP + 1;
 const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+/** How much of the valley's depth is reached across a bank, from the bed (0) to the bank's top (1): a gentle grass
+ * slope down from the lawn, a short steeper lip at the water's edge, and a shelving margin to the bed. Most of the
+ * water then lies deep enough over its bed to be seen into (water-beds). */
+const bankProfile = (t: number) => t <= 0 ? 1 : t >= 1 ? 0 : t <= .45 ? 1 - .12 * t / .45 : t <= .62 ? .88 - .66 * smooth((t - .45) / .17) : .22 * (1 - smooth((t - .62) / .38));
 function distanceTo(line: readonly PlanPoint[], x: number, z: number) {
   let best = Infinity;
   for (let i = 1; i < line.length; i++) {
@@ -32,7 +36,7 @@ function authored(x: number, z: number) {
   let low = 0;
   if (river < reach) {
     const road = Math.min(...causeways.map(c => distanceTo(c.line, x, z) - c.half));
-    low = -BISHAN_VALLEY.depth * (1 - smooth((river - BISHAN_VALLEY.bed(x)) / BISHAN_VALLEY.bank(x))) * smooth(road / 5);
+    low = -BISHAN_VALLEY.depth * bankProfile((river - BISHAN_VALLEY.bed(x)) / BISHAN_VALLEY.bank(x)) * smooth(road / 5);
   }
   const pond = Math.hypot(x - BISHAN_POND.x, z - BISHAN_POND.z);
   if (pond < BISHAN_POND.radius + BISHAN_POND.bank) low = Math.min(low, -BISHAN_POND.depth * (1 - smooth((pond - BISHAN_POND.radius) / BISHAN_POND.bank)));
@@ -68,8 +72,8 @@ export function buildBishanGround(kit: SceneKit, water: THREE.Material) {
     // The park's lawn is a shade lighter than the town's and fades into it at the band's edges, so no seam shows.
     const lawn = town.clone().lerp(park, smooth(Math.min(z - BISHAN_PARK_BAND.minZ, BISHAN_PARK_BAND.maxZ - z) / 12));
     // Grass to the water's edge, a line of silt where the water laps, pebbles under it.
-    const color = y > .05 ? lawn.clone().lerp(crown, Math.min(1, y / BISHAN_HILL.height)) : y > BISHAN_VALLEY.water + .16 ? lawn.clone().lerp(bank, Math.min(1, -y / .2))
-      : y > BISHAN_VALLEY.water - .08 ? silt.clone() : silt.clone().lerp(bed, Math.min(1, (BISHAN_VALLEY.water - y) / .3));
+    const color = y > .05 ? lawn.clone().lerp(crown, Math.min(1, y / BISHAN_HILL.height)) : y > BISHAN_VALLEY.water + .05 ? lawn.clone().lerp(bank, Math.min(1, -y / .1))
+      : y > BISHAN_VALLEY.water - .07 ? silt.clone() : silt.clone().lerp(bed, Math.min(1, (BISHAN_VALLEY.water - y) / .3));
     color.multiplyScalar(.97 + .03 * Math.sin(x * .37 + z * .6) * Math.sin(z * 1.2));
     positions.push(x, y, z); colors.push(color.r, color.g, color.b);
     if (i < COLUMNS - 1 && j < ROWS - 1) {

@@ -157,8 +157,9 @@ export function buildBishanScene() {
     { minX: -104, maxX: -22, minZ: -100, maxZ: -66 }, { minX: -12, maxX: 12, minZ: -33, maxZ: -13 },
     around(BISHAN_COURT.x, BISHAN_COURT.z, 26), around(-158, -92, 10), around(232, -86, 10), around(-218, -74, 6), around(-60, 168, 6), around(BISHAN_SPAWN.x, BISHAN_SPAWN.z, 6),
     // Hardpoint rings and the lawns where the teams start.
-    ...([[10, -93], [18, -49.5], [18, -25], [-60, -170], [-60, -109], [75, 68], [75, 108], [129, 108]] as const).map(([x, z]) => around(x, z, 6)),
-    { minX: -126, maxX: -100, minZ: -100, maxZ: -62 }, { minX: 100, maxX: 126, minZ: -104, maxZ: -62 }, { minX: -130, maxX: -120, minZ: -176, maxZ: -124 }, { minX: 0, maxX: 10, minZ: -178, maxZ: -126 }];
+    ...([[10, -95], [18, -49.5], [18, -25], [-60, -170], [-60, -109], [75, 68], [75, 108], [75, 146.5]] as const).map(([x, z]) => around(x, z, 6)),
+    { minX: 9, maxX: 25, minZ: 40, maxZ: 53 }, { minX: 124, maxX: 137, minZ: 40, maxZ: 53 },
+    { minX: -102, maxX: -82, minZ: -100, maxZ: -62 }, { minX: 100, maxX: 126, minZ: -104, maxZ: -62 }, { minX: -130, maxX: -120, minZ: -176, maxZ: -124 }, { minX: 0, maxX: 10, minZ: -178, maxZ: -126 }];
   /** Where patrols, posts and loot are sent: nothing is planted or stood within a car's width of one. */
   const anchors = REGION_SECTORS.bishan.flatMap(sector => sector.anchors);
   const nearAnchor = (x: number, z: number, r = 5) => anchors.some(p => Math.hypot(p.x - x, p.z - z) < r);
@@ -351,8 +352,8 @@ export function buildBishanScene() {
       const [ax, az] = stones.from, [bx, bz] = stones.to, length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
       kit.freeform(() => { for (let d = 0, n = 0; d <= length; d += 2.3, n++) {
         const x = ax + (bx - ax) * d / length, z = az + (bz - az) * d / length, bed = g(x, z);
-        if (bed > BISHAN_VALLEY.water + .14) continue;
-        const stone1 = turned(x, (bed - .2 + BISHAN_VALLEY.water + .24) / 2, z, 1.8, BISHAN_VALLEY.water + .44 - bed, 1.7, yaw + (n % 2 ? .25 : -.2), cobble, true);
+        if (bed > BISHAN_VALLEY.water + .04) continue;
+        const stone1 = turned(x, (bed - .2 + BISHAN_VALLEY.water + .16) / 2, z, 1.8, BISHAN_VALLEY.water + .36 - bed, 1.7, yaw + (n % 2 ? .25 : -.2), cobble, true);
         kit.standOn(stone1, bed - .2);
       } });
     }
@@ -365,7 +366,7 @@ export function buildBishanScene() {
     } });
     // Flowering clumps at the water's edge, in place of a rail.
     for (let i = 5; i < BISHAN_RIVER_LINE.length - 5; i += 6) {
-      const [ax, az] = BISHAN_RIVER_LINE[i - 1], [bx, bz] = BISHAN_RIVER_LINE[i], length = Math.hypot(bx - ax, bz - az), side = i % 4 < 2 ? 1 : -1, reach = BISHAN_VALLEY.bed(bx) + BISHAN_VALLEY.bank(bx) * .78;
+      const [ax, az] = BISHAN_RIVER_LINE[i - 1], [bx, bz] = BISHAN_RIVER_LINE[i], length = Math.hypot(bx - ax, bz - az), side = i % 4 < 2 ? 1 : -1, reach = BISHAN_VALLEY.bed(bx) + BISHAN_VALLEY.bank(bx) * .66;
       const x = bx - (bz - az) / length * reach * side, z = bz + (bx - ax) / length * reach * side;
       if (Math.abs(x) > 250 || kerbDistance(x, z) < 4 || g(x, z) > -.02 || BISHAN_STONES.some(s => lineDistance([s.from, s.to], x, z) < 4) || BISHAN_FOOTBRIDGES.some(b => Math.abs(b.x - x) < 5)) continue;
       kit.plant(i % 3 ? 'heliconia' : 'torch-ginger', x, z, i % 3 ? 1.8 : 2.5, g(x, z));
@@ -378,15 +379,15 @@ export function buildBishanScene() {
       for (const side of [-1, 1]) {
         const x = bx + nx * 8.3 * side, z = bz + nz * 8.3 * side;
         turned(x, .55, z, 34, 1.1, .25, yaw, stone, true); footprint(([[-17, -.15], [17, -.15], [17, .15], [-17, .15]] as const).map(([u, v]) => [x + Math.cos(-yaw) * u - Math.sin(-yaw) * v, z + Math.sin(-yaw) * u + Math.cos(-yaw) * v] as const), 1.1);
-        kit.freeform(() => turned(bx + nx * 11.4 * side, -.3, bz + nz * 11.4 * side, 9, .9, .5, yaw, dark));
+        kit.freeform(() => turned(bx + nx * 11.4 * side, -.2, bz + nz * 11.4 * side, 9, .6, .5, yaw, dark));
       }
     }
     // The lotus pond of the Pond Gardens: too deep to wade, with a timber deck over its south bank and lily pads.
     const pond = BISHAN_POND;
-    for (const row of waterRows(Array.from({ length: 20 }, (_, i) => [pond.x + Math.cos(i / 20 * Math.PI * 2) * (pond.radius + 1.5), pond.z + Math.sin(i / 20 * Math.PI * 2) * (pond.radius + 1.5)] as const), 2, BISHAN_BOUNDS)) kit.obstacles.push({ ...row, maxY: .2 });
+    for (const row of waterRows(Array.from({ length: 20 }, (_, i) => [pond.x + Math.cos(i / 20 * Math.PI * 2) * (pond.radius + 3.6), pond.z + Math.sin(i / 20 * Math.PI * 2) * (pond.radius + 3.6)] as const), 2, BISHAN_BOUNDS)) kit.obstacles.push({ ...row, maxY: .2 });
     kit.freeform(() => {
-      kit.standOn(box(pond.x, .02, pond.z + pond.radius + 2, 5, .24, 10, wood, scene, true), -1.2);
-      for (const dx of [-2.4, 2.4]) box(pond.x + dx, .6, pond.z + pond.radius + 1, .12, 1, 8, wood);
+      kit.standOn(box(pond.x, .18, pond.z + pond.radius + 3, 5, .24, 10, wood, scene, true), -1.2);
+      for (const dx of [-2.4, 2.4]) box(pond.x + dx, .8, pond.z + pond.radius + 2, .12, 1, 8, wood);
       for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 2 + i % 4 * 2.4; cylinder(pond.x + Math.cos(a) * r, BISHAN_VALLEY.water + .03, pond.z + Math.sin(a) * r, .7 + i % 3 * .2, .04, lily); if (i % 3 === 0) cylinder(pond.x + Math.cos(a) * r + .3, BISHAN_VALLEY.water + .25, pond.z + Math.sin(a) * r, .14, .4, panels[2]); }
     });
     for (const [x, z, along] of [[-176, -84, 'z'], [-200, -110.5, 'x'], [-221.5, -88, 'z']] as const) bench(x, z, along);
@@ -421,6 +422,11 @@ export function buildBishanScene() {
       kit.standOn(box(93, top - .5, z, 16, 1, 2.6, tier % 2 ? pale : stone, scene, true), top - 1);
     } });
     sign('RIVERSIDE STEPS', 93, 1.3, -39, 9, .8, '#2f6b6b').rotation.y = Math.PI;
+    // At the bend, where the connector is squeezed between the river and the avenue: stone seat walls on the bank's
+    // top, the same either side of the middle, so the pinch is not one long view down the path.
+    for (const [x, z] of [[2.6, -99.6], [17.4, -99.6]] as const) { box(x, .6, z, .8, 1.2, 5.4, stone, scene, true); low(x, z, .8, 5.4, 1.2); }
+    for (const [x, z] of [[-14, -99.4], [34, -99.4]] as const) { hut(x, z, 3, 3, 2.6, pale, teal); }
+    kit.freeform(() => { for (const [x, z, yaw] of [[-12, -88.4, .3], [-2, -90.4, .12], [22, -90.6, -.12], [32, -88.6, -.3]] as const) { const base = g(x, z); turned(x, base + .5, z, 5.4, 1.2, .8, yaw, stone, true); low(x, z, 5.2, 1, 1.1, base); } });
     // Toilets and a bicycle hire kiosk by Marymount Road, a shelter on the peninsula and a dog run in the east.
     hut(-113, -93, 10, 6, 3.2, pale, teal); box(-113, 1.6, -89.85, 4, 2.2, .3, dark);
     hut(-104, -66, 4, 3, 2.6, white, rust); for (let i = 0; i < 4; i++) { box(-109 + i * .9, .5, -62.6, .1, 1, 1.6, steel); } low(-107.6, -62.6, 3.4, 1.6, 1);
@@ -439,7 +445,7 @@ export function buildBishanScene() {
           // The lamp stands on the side away from the river, the bench on the river's side, looking at the water.
           const away = distanceToBishanRiver(px + nx, pz + nz) > distanceToBishanRiver(px - nx, pz - nz) ? 1 : -1;
           const lx = px + nx * offset * away, lz = pz + nz * offset * away, sx = px - nx * (offset - .6) * away + (bx - ax) / length * 6, sz = pz - nz * (offset - .6) * away + (bz - az) / length * 6;
-          const clear = (x: number, z: number) => Math.abs(x) < 250 && kerbDistance(x, z) > 2 && g(x, z) === 0 && !within({ minX: -68, maxX: -20, minZ: -79, maxZ: -69 }, x, z) && !keepClear.slice(-12).some(r => within(r, x, z, 1)) && !nearAnchor(x, z, 4) && !kit.obstacles.some(o => x > o.minX - 1.5 && x < o.maxX + 1.5 && z > o.minZ - 1.5 && z < o.maxZ + 1.5);
+          const clear = (x: number, z: number) => Math.abs(x) < 250 && kerbDistance(x, z) > 2 && g(x, z) === 0 && !within({ minX: -68, maxX: -20, minZ: -79, maxZ: -69 }, x, z) && !keepClear.slice(-14).some(r => within(r, x, z, 1)) && !nearAnchor(x, z, 4) && !kit.obstacles.some(o => x > o.minX - 1.5 && x < o.maxX + 1.5 && z > o.minZ - 1.5 && z < o.maxZ + 1.5);
           if (clear(lx, lz)) lamp(lx, lz);
           if (n % 2 === 0 && clear(sx, sz)) { const yaw = Math.atan2(-(bz - az), bx - ax); turned(sx, .25, sz, 3, .5, .7, yaw, wood); footprint(([[-1.5, -.35], [1.5, -.35], [1.5, .35], [-1.5, .35]] as const).map(([u, v]) => [sx + Math.cos(-yaw) * u - Math.sin(-yaw) * v, sz + Math.sin(-yaw) * u + Math.cos(-yaw) * v] as const), .5); }
         }
@@ -521,6 +527,9 @@ export function buildBishanScene() {
     // Bishan Place, between the interchange and the mall: trees in round planters, benches, a clock and bicycles.
     for (const [x, z] of [[48, 68.5], [102, 68.5]] as const) { cylinder(x, .4, z, 2.2, .8, concrete); low(x, z, 4, 4, .8); kit.plant('yellow-rain-tree', x, z, 9); solid(x, z, .9, .9); treeSpots.push([x, z]); }
     for (const [x, z] of [[58, 73.6], [92, 73.6], [36, 64.2], [112, 64.2]] as const) bench(x, z);
+    // A flower kiosk and a newsstand either side of the plaza's middle, and planters, so the plaza is not one long view.
+    hut(63.6, 68.6, 3.4, 3.4, 2.6, white, jade); hut(86.4, 67.4, 3.4, 3.4, 2.6, white, rust);
+    planter(66, 73.6, 6, 1.4); planter(84, 63, 6, 1.4);
     box(128, 3, 68.5, .8, 6, .8, dark, scene, true); box(128, 5.4, 68.5, 1.6, 1.6, 1.6, white); solid(128, 68.5, .9, .9);
     for (const z of [84, 100, 118, 132]) planter(125, z, 1.6, 7);
     for (const [x, z] of [[131, 92], [131, 126]] as const) lamp(x, z);
@@ -557,8 +566,8 @@ export function buildBishanScene() {
     wall(s, 5, pale); box(sx, 5.2, s.minZ - 1.6, s.maxX - s.minX + 2, .3, 9, teal, scene, true); for (let x = s.minX + 1; x <= s.maxX; x += 15) post(x, s.minZ - 4.6, 5, steel, .18);
     kit.standOn(box(sx, .4, s.minZ - 1.5, s.maxX - s.minX, .8, 3, concrete, scene, true));
     for (let z = 156; z <= 168; z += 4) { box(90.4, .45, z, .9, .6, .9, panels[3]); low(90.4, z, .9, .9, .75); }
-    for (const [x, z] of [[66, 151], [106, 171]] as const) { box(x, 1.2, z, 1.2, 2.4, 1.2, white, scene, true); box(x, 2.6, z, 1.6, .2, 1.6, busRed); solid(x, z, 1.2, 1.2); }
-    for (const [x, z, w, dd] of [[d.minX + 34, d.minZ + 1, 56, 1.2], [d.minX + 1, d.minZ + 16, 1.2, 26], [d.maxX - 1, d.minZ + 18, 1.2, 30]] as const) { box(x, .6, z, w, 1.2, dd, leaf); low(x, z, w, dd, 1.2); }
+    for (const [x, z] of [[56, 151], [106, 171]] as const) { box(x, 1.2, z, 1.2, 2.4, 1.2, white, scene, true); box(x, 2.6, z, 1.6, .2, 1.6, busRed); solid(x, z, 1.2, 1.2); }
+    for (const [x, z, w, dd] of [[d.minX + 16, d.minZ + 1, 24, 1.2], [d.minX + 66, d.minZ + 1, 28, 1.2], [d.minX + 1, d.minZ + 16, 1.2, 26], [d.maxX - 1, d.minZ + 18, 1.2, 30]] as const) { box(x, .6, z, w, 1.2, dd, leaf); low(x, z, w, dd, 1.2); }
     bench(120, 172, 'z'); bench(40, 162, 'z');
     sign('BISHAN SWIMMING COMPLEX', sx, 5.9, s.minZ - 6.2, 30, 1.2, '#1d5c66').rotation.y = Math.PI;
   }
@@ -689,11 +698,12 @@ export function buildBishanScene() {
   scene.userData.districtFeatures = ['bending-river-valley', 'banks-you-walk-down', 'wadeable-river-bed', 'stepping-stones', 'walkable-river-footbridges', 'channel-boulders', 'lotus-pond-deck', 'recycle-hill', 'riverside-steps', 'recessed-loggia-slabs', 'pitched-roof-flats', 'shade-sail-court', 'ground-level-station', 'mall-with-ways-through', 'bus-interchange-on-bishan-place', 'library-reading-pods', 'stadium-and-swimming-complex', 'golden-stupa-pagoda', 'vented-market-and-food-centre', 'covered-linkways', 'bent-roads'];
   scene.userData.referenceFeatures = ['bishan-park-road-0:oval-shade-pavilion', 'bishan-park-road-0:open-park-lawn'];
 
-  // Levolution (docs/LEVOLUTION.md): a rain tree at the bend falls across the park connector, the shelter by the
-  // shelter court's bus stop comes down, and the awning at the foot of Junction 8 comes down across Bishan Place.
+  // Levolution (docs/LEVOLUTION.md): a rain tree at the bend falls across the park connector, the shelter in front
+  // of the shade court comes down, and so do the awning on Bishan Place and the shelter on the playground lawn.
   stageTree(kit, 'bend-tree', 0, -99.6, 0, 13);
   stageCanopy(kit, 'court-shelter', -60, -123.4, 12, 4);
   stageCanopy(kit, 'place-awning', 75, 68, 12, 6);
+  stageCanopy(kit, 'lawn-shelter', 31, -27, 12, 6);
   const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
     car, stamps,
     animate(time: number) {

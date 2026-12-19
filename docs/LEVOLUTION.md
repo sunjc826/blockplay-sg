@@ -99,6 +99,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Katong | A rain tree on East Coast Road's south pavement falls north across the road (the large arena) | `give-way` | `stageTree` | (-68, 114.6), 12 m |
 | Tampines | The awning over the tables at the market's north-east corner comes down (Round Market) | `give-way` | `stageCanopy` | (-53, -66), 12 × 6 m |
 | Bishan | The shelter in front of the shade court comes down (Shelter court) | `give-way` | `stageCanopy` | (-60, -123.4), 12 × 4 m |
+| Bishan | The awning on Bishan Place comes down (Junction 8) | `give-way` | `stageCanopy` | (75, 68), 12 × 6 m |
+| Bishan | A rain tree on Avenue 1's verge falls south across the park connector at the bend (the large arena) | `give-way` | `stageTree` | (0, -99.6), 13 m |
+| Bishan | The shelter on the playground lawn comes down (the large arena) | `give-way` | `stageCanopy` | (31, -27), 12 × 6 m |
 | Toa Payoh | The awning over the tables in the market's yard comes down (Lorong 8 market) | `give-way` | `stageCanopy` | (214.5, -153), 6 × 12 m |
 | Toa Payoh | A rain tree at the Hub's wall falls east across the mall (Central mall) | `give-way` | `stageTree` | (-125.4, -160.5), 13 m |
 | Toa Payoh | A rain tree on Lorong 4's verge falls east across the road (the large arena, which also has the water main) | `give-way` | `stageTree` | (-30.5, -52), 12 m |

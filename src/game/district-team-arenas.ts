@@ -744,6 +744,41 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-107,"z":-46,"y":0,"id":"lorong-5-walk","name":"Lorong 5 covered walk","radius":4},{"x":9,"z":-50,"y":0,"id":"west-courtyard","name":"West courtyard","radius":4},{"x":89,"z":-50,"y":0,"id":"east-courtyard","name":"East courtyard","radius":4}],
   },
   {
+    // Junction 8 and Bishan Place (bishan-scene.ts): the plaza between the bus interchange and the mall, the mall's way
+    // through from the plaza to the pools and its way across, the interchange's concourse and bays, the lane past the
+    // library and the forecourt on Bishan Road. One team starts on the lawn north of the library, the other on the
+    // lawn at the interchange's east end, with the buses between them; the three rings are on the line between them:
+    // among the buses, where the mall's two ways cross, and at its door to the pools. The first ring was on the plaza
+    // and bots left it empty four fifths of the time: it is one long view from end to end. Its cover is the place
+    // itself: there are no match-only slabs.
+    id:"bishan-junction",
+    region:"bishan",
+    name:"Bishan · Junction 8",
+    description:"A plaza between a bus interchange and a mall, and the mall's two ways through. Go down the plaza, through the mall, between the buses or round by the library.",
+    bounds:{"minX":-6,"maxX":140,"minZ":26,"maxZ":152},
+    spawns:{"alpha":[{"x":13,"z":45},{"x":17,"z":45},{"x":21,"z":45},{"x":13,"z":49},{"x":17,"z":49},{"x":21,"z":49}],"bravo":[{"x":127,"z":45},{"x":131,"z":45},{"x":135,"z":45},{"x":127,"z":49},{"x":131,"z":49},{"x":135,"z":49}]},
+    patrols:[{"x":76,"z":47},{"x":75,"z":74},{"x":75,"z":108},{"x":75,"z":146.5},{"x":48,"z":64.5},{"x":102,"z":64.5},{"x":25,"z":90},{"x":25,"z":126},{"x":129,"z":108},{"x":50,"z":108},{"x":100,"z":108},{"x":75,"z":88},{"x":75,"z":128},{"x":60,"z":57.5},{"x":92,"z":57.5},{"x":40,"z":33},{"x":110,"z":33},{"x":60,"z":143},{"x":92,"z":143}],
+    cover:[],
+    sites:[{"x":76,"z":47,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":75,"z":108,"y":0,"id":"crossing","name":"Mall crossing","radius":4},{"x":75,"z":146.5,"y":0,"id":"pool-door","name":"Pool door","radius":4}],
+  },
+  {
+    // The river park for eight a side (bishan-scene.ts): the park between Marymount Road and Bishan Road, both banks,
+    // with the river down its length. One team starts on the north bank at each end, by the pavilion and by Bishan Road. The river is waded anywhere and
+    // crossed dry by two footbridges and two lines of stepping stones. The rings are in the middle, the same distance
+    // from both: at the bend on the north bank, on the peninsula inside it and on the playground lawn. Its cover is
+    // the place itself: trees, boulders, the pavilion, the shelters, the café and the banks.
+    id:"bishan-river",
+    region:"bishan",
+    name:"Bishan · River park",
+    size:"large",
+    description:"Eight a side down the river park, both banks. Wade the river anywhere, or cross dry by a footbridge or the stepping stones.",
+    bounds:{"minX":-128,"maxX":128,"minZ":-106,"maxZ":14},
+    spawns:{"alpha":[{"x":-98,"z":-88},{"x":-98,"z":-80},{"x":-98,"z":-72},{"x":-92,"z":-76},{"x":-92,"z":-84},{"x":-86,"z":-70},{"x":-92,"z":-66},{"x":-86,"z":-96}],"bravo":[{"x":122,"z":-88},{"x":122,"z":-80},{"x":122,"z":-72},{"x":116,"z":-76},{"x":116,"z":-84},{"x":110,"z":-80},{"x":110,"z":-72},{"x":104,"z":-82}]},
+    patrols:[{"x":10,"z":-95},{"x":18,"z":-49.5},{"x":18,"z":-25},{"x":-60,"z":-70},{"x":-80,"z":-52},{"x":-80,"z":0},{"x":-45,"z":-60},{"x":-22,"z":-30},{"x":48,"z":-91},{"x":68,"z":-66},{"x":80,"z":-48},{"x":80,"z":4},{"x":-30,"z":-12},{"x":50,"z":-14},{"x":-96,"z":-70},{"x":96,"z":-72},{"x":-60,"z":-96},{"x":60,"z":-97},{"x":-100,"z":-20},{"x":100,"z":3},{"x":0,"z":-8},{"x":41,"z":2}],
+    cover:[],
+    sites:[{"x":10,"z":-95,"y":0,"id":"bend","name":"The bend","radius":4},{"x":18,"z":-49.5,"y":0,"id":"peninsula","name":"Peninsula","radius":4},{"x":18,"z":-25,"y":0,"id":"playground-lawn","name":"Playground lawn","radius":4}],
+  },
+  {
     id:"ubin-village",
     region:"pulau-ubin",
     name:"Pulau Ubin · Village lanes",

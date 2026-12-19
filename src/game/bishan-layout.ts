@@ -24,8 +24,9 @@ export const BISHAN_RANGE = { x: 185, z: 105 };
 export const BISHAN_RIVER: readonly PlanPoint[] = [[-300, -56], [-262, -52], [-228, -44], [-200, -30], [-172, -34], [-150, -50], [-132, -56], [-112, -48], [-92, -30], [-66, -22], [-40, -34], [-22, -54], [-2, -70], [22, -74], [44, -60], [56, -38], [74, -22], [98, -20], [118, -34], [134, -50], [156, -52], [180, -40], [200, -30], [226, -26], [262, -36], [300, -40]];
 export const BISHAN_RIVER_LINE: readonly PlanPoint[] = planPath({ path: BISHAN_RIVER }, 6);
 /** The valley: how deep the bed lies, where the water stands, and the bed's and the banks' widths, which swell and
- * narrow along the river. */
-export const BISHAN_VALLEY = { depth: 1, water: -.42, bed: (x: number) => 6 + 1.5 * Math.sin(x * .043), bank: (x: number) => 10 + 2 * Math.cos(x * .031) };
+ * narrow along the river. The bed is as deep as a body lying prone can be with its eyes still at the town's level,
+ * which is the lowest a soldier's eyes may go (arena-runtime, as on Sentosa's beach). */
+export const BISHAN_VALLEY = { depth: .54, water: -.15, bed: (x: number) => 6 + 1.5 * Math.sin(x * .043), bank: (x: number) => 10 + 2 * Math.cos(x * .031) };
 /** The park's band of graded ground: outside it the town is level. */
 export const BISHAN_PARK_BAND = rect(-300, -112, 300, 16);
 /** The lotus pond of the Pond Gardens and Recycle Hill. */
