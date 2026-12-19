@@ -112,6 +112,8 @@ Where the build departs from the drawing, or stops short of it:
   are square to the map. The roads, the waterway, the shore, the paths and the
   flats bend or turn; these do not.
 - The LRT is one straight viaduct with two stops. The real line is two loops.
+  Its platforms are not reached: the stairs and the lift at each station are
+  solid, and the train is scenery.
 - The crossings are not in their real order along the waterway, and there are
   seven of them, not the real park's five footbridges. The Sunrise Bridge is
   drawn as an arch because the district's one rising footbridge was already

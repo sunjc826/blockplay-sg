@@ -375,7 +375,8 @@ The Upper Thomson checkpoint moves to the south edge and the practice range to t
 plan cannot show is that the waterway lies below the promenades behind a rail and is not entered. Drawn at the sketch
 and the ground plan together, from general knowledge with no reference image captured. The owner approved the build
 in advance on 2026-12-16 and asked for Punggol on 2026-12-19, so both threads were posted and the build followed at
-once. Threads: `punggol-waterway-town-1-sketch` and `punggol-waterway-town-2-ground`. Open
+once. Threads: `punggol-waterway-town-1-sketch`, `punggol-waterway-town-2-ground`, `punggol-waterway-town-3-built` and
+`punggol-arenas-1`. Open
 `/debug?review=punggol&view=plan&plan=waterway-town&level=sketch`.
 
 **Tampines: a town round its market, its Hub and its three malls**

@@ -21531,3 +21531,8 @@ which was redrawn with the ground. None has match-only cover. Events: `waterway-
 The matches were run in the main checkout with the bot work up to `6c98e2b7`; no bot code was uncommitted.
 Looked at in the same headless renders: the Point from the air, the hawker centre and the interchange from the air,
 the Kelong and Sunrise bridges and the station's plaza at eye level, and the district from above. Not played.
+Threads `punggol-waterway-town-3-built` and `punggol-arenas-1` are on the board, stamped with the rebuilt map's key
+(`level-44b5ab97`; the sketch and the ground plan carry the old level's, `level-49412896`). The rebuild's commit went
+out as `0797ed5b`: another session in the checkout amended it without changing its tree and pushed it with its own
+commit under it, so the tree that was tested on a clean worktree is the one that deployed. Both stages used
+`[skip tests]` after the full suite passed on a clean worktree of the commit.
