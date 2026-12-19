@@ -64,6 +64,13 @@ export const CAR_HANDLING = {
   /** Small slips recover at this rate; a real slide is held back by friction alone. */
   grip: 9, friction: 22,
 } as const;
+/**
+ * The ground a car will drive on. A slope steeper than `grade` (rise over run) stops it, but a step no taller
+ * than `kerb` is ridden over, a wheel at a time, when the ground past it is no steeper than `grade` for a
+ * wheelbase: a kerb, not a flight of steps or a bank cut into short rises. Mounting one costs `scrub` metres a
+ * second for every metre it rises.
+ */
+export const CAR_GROUND = { grade: .25, kerb: .3, run: 2.9, scrub: 6 } as const;
 export const HELICOPTER_HANDLING = {
   cruise: 20, boost: 30, response: 1.8,
   pedalIn: 3.5, pedalOut: 5,
@@ -165,10 +172,21 @@ export function driveVehicle(v: VehicleState, forward: number, steer: number, br
   const turn = yaw - v.yaw;
   const along = speed * Math.cos(turn) - lateral * Math.sin(turn);
   const across = lateral * Math.cos(turn) + speed * Math.sin(turn);
-  const gradeClear = (x: number, z: number, nx: number, nz: number) => !bounds.groundHeight || Math.abs(bounds.groundHeight(nx, nz) - bounds.groundHeight(x, z)) <= Math.hypot(nx - x, nz - z) * .25 + 1e-5;
+  const ground = bounds.groundHeight, g = CAR_GROUND;
+  const gradeClear = (x: number, z: number, nx: number, nz: number) => {
+    if (!ground) return true;
+    const run = Math.hypot(nx - x, nz - z), from = ground(x, z), to = ground(nx, nz);
+    if (Math.abs(to - from) <= run * g.grade + 1e-5) return true;
+    if (Math.abs(to - from) > g.kerb || run < 1e-9) return false;
+    const past = ground(nx + (nx - x) / run * g.run, nz + (nz - z) / run * g.run);
+    return Math.abs(past - to) <= g.run * g.grade + 1e-5;
+  };
   const motion = horizontalMotion(v, yaw, along, across, yawSpeed, dt, clear, gradeClear);
   const { blocked, impactSpeed, impulse, ...next } = motion;
-  const state = { ...v, ...next, yaw, steering, y: (bounds.groundHeight?.(next.x, next.z) ?? 0) + .13 };
+  // Whatever the car rose this tick beyond what the grade allows, it rode over as a kerb.
+  const mounted = ground ? ground(next.x, next.z) - ground(v.x, v.z) - Math.hypot(next.x - v.x, next.z - v.z) * g.grade : 0;
+  if (mounted > 1e-5) next.speed = toward(next.speed, 0, mounted * g.scrub);
+  const state = { ...v, ...next, yaw, steering, y: (ground?.(next.x, next.z) ?? 0) + .13 };
   recordVehicleImpact(state, impactSpeed, impulse);
   return { state, blocked, impactSpeed };
 }
