@@ -21536,3 +21536,24 @@ Threads `punggol-waterway-town-3-built` and `punggol-arenas-1` are on the board,
 out as `0797ed5b`: another session in the checkout amended it without changing its tree and pushed it with its own
 commit under it, so the tree that was tested on a clean worktree is the one that deployed. Both stages used
 `[skip tests]` after the full suite passed on a clean worktree of the commit.
+
+## 2026-12-19: Playtest fixes: bots fire over low cover, vehicles shrug off rifle fire, helicopters respawn level
+
+- **Bots over low cover** (`arena-rules.ts`, `bot-low-cover.test.ts`). Bots looked only for the chest, so a player
+  kneeling behind a waist-high wall could shoot them unseen. `sightPointsOf` gives chest, head and the top of the
+  head; the first clear one counts, and `entry.sight.point` remembers which. With only a head in view, each burst is
+  drawn at the head (normal headshot damage, the owner wanted the bonus kept) or at the body behind the wall:
+  `OVER_COVER_HEAD` starts at 15% and reaches 50% after three seconds on target, plus a star's own head share. The
+  owner turned down a flat accuracy penalty and a no-headshot rule as too artificial. Against one bot at 25 m a kneeling
+  player lasts about 3.9 s behind the wall against about 1.75 s in the open; about 18% of rounds land against 45-55%.
+  This applies to bots as targets too, so bots now also see each other over low cover; the full suite, arena outcome
+  tests included, passed with it.
+- **Hulls** (`vehicle-combat.ts`, `hullShare`). A gun round does a share of its damage to a car or helicopter hull by
+  calibre: 0.25 for 5.56/5.8 mm and the 9 mm pistol, 0.4 for 7.62 mm (roof GPMG, raid door guns), 0.6 for the .408,
+  1 for 12.7 mm and the 20 mm launchers, and for a round with no calibre. Blasts and collisions are not reduced; dragon
+  boats take every round whole. Hulls are 720 and 1080 (were 600 and 900). A rifle magazine leaves a vehicle standing,
+  three or four bring one down. The heavy MG4 gunners' fire on helicopters is cut to a quarter like any 5.56.
+- **Slanted helicopter** (`vehicle-wreck-motion.ts`). A hull already wrecked when a client first saw it settled into
+  the wreck's resting tilt without ever burning there, and the pose was only cleared for a hull that had burnt, so it
+  respawned and flew tilted. A live hull now always clears the pose.
+Not played; checked by unit tests and the full suite on clean worktrees of both commits.
