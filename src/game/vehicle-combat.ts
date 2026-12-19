@@ -3,13 +3,23 @@ import { muzzleBallistics, type BallisticSpec } from './fps-ballistics';
 
 /** Vehicle ammunition belongs to the hull, never to the player's inventory. */
 export const VEHICLE_COMBAT = {
-  car: { health: 600, ammo: 240, name: 'Roof GPMG', damage: 60, interval: .12, range: 180, blastRadius: 9, blastDamage: 240, caliberMm: 7.62, ballistics: muzzleBallistics(840) },
-  helicopter: { health: 900, ammo: 400, name: 'Chin HMG', damage: 95, interval: .15, range: 240, blastRadius: 12, blastDamage: 320, caliberMm: 12.7, ballistics: muzzleBallistics(890) },
+  car: { health: 720, ammo: 240, name: 'Roof GPMG', damage: 60, interval: .12, range: 180, blastRadius: 9, blastDamage: 240, caliberMm: 7.62, ballistics: muzzleBallistics(840) },
+  helicopter: { health: 1080, ammo: 400, name: 'Chin HMG', damage: 95, interval: .15, range: 240, blastRadius: 12, blastDamage: 320, caliberMm: 12.7, ballistics: muzzleBallistics(890) },
   'dragon-boat-red': { health: 300, ammo: 0, name: 'Paddles · unarmed', damage: 0, interval: 1, range: 0, blastRadius: 0, blastDamage: 0, caliberMm: 0, ballistics: muzzleBallistics(1) },
   'dragon-boat-gold': { health: 300, ammo: 0, name: 'Paddles · unarmed', damage: 0, interval: 1, range: 0, blastRadius: 0, blastDamage: 0, caliberMm: 0, ballistics: muzzleBallistics(1) },
 } satisfies Record<VehicleKind, { health: number; ammo: number; name: string; damage: number; interval: number; range: number; blastRadius: number; blastDamage: number; caliberMm: number; ballistics: BallisticSpec }>;
 /** Upward shove (m/s) and spin (rad/s) from the hull's own explosion. A helicopter that loses its tail rotor spins hard. */
 const WRECK_KICK = { car: { climb: 5.5, spin: .9 }, helicopter: { climb: 2.5, spin: 2.4 } } as const;
+/**
+ * The share of a gun round's damage that a car's or a helicopter's hull takes, by calibre. Rifle, carbine, light machine
+ * gun and pistol rounds barely mark it, full-power 7.62 a little more, the .408 more again; 12.7 mm, grenades and
+ * explosions take their whole toll. A squad emptying magazines into one can still bring it down, but one soldier with
+ * a rifle cannot. A dragon boat is wood and takes every round whole, as does a round of unknown calibre.
+ */
+export function hullShare(kind: VehicleKind, caliberMm?: number) {
+  if (kind !== 'car' && kind !== 'helicopter' || caliberMm === undefined || !Number.isFinite(caliberMm)) return 1;
+  return caliberMm >= 12.7 ? 1 : caliberMm >= 10 ? .6 : caliberMm >= 7 && caliberMm < 8 ? .4 : .25;
+}
 export type VehicleDamageStage = 'intact' | 'damaged' | 'smoking' | 'critical' | 'destroyed';
 export function vehicleDamageStage(v: Pick<VehicleState, 'kind' | 'health'>): VehicleDamageStage {
   const ratio = v.health / VEHICLE_COMBAT[v.kind].health;

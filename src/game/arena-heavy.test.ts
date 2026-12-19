@@ -52,13 +52,13 @@ describe('heavy MG infantry', () => {
     const { a, environment } = setup();
     advance(a, SPAWN_SHIELD_SECONDS - .1, 1);
     expect(actor(a).shots).toBe(0);
-    expect(hull(a).health).toBe(900);
+    expect(hull(a).health).toBe(1080);
     advance(a, 3, 1);
     expect(hull(a).y).toBeGreaterThan(10);
     advance(a, 12);
     expect(actor(a).shots).toBeGreaterThan(10);
     expect(actor(a).pitch).toBeGreaterThan(.1);
-    expect(hull(a).health).toBeLessThan(900);
+    expect(hull(a).health).toBeLessThan(1080);
     expect(validArenaSnapshot(a.snapshot(), environment)).toBe(true);
   });
 
@@ -66,7 +66,7 @@ describe('heavy MG infantry', () => {
     const { a } = setup(options);
     advance(a, 8, 1); advance(a, 12);
     expect(actor(a).shots).toBe(0);
-    expect(hull(a).health).toBe(900);
+    expect(hull(a).health).toBe(1080);
   });
 
   it('cannot fire during its actual belt reload, then resumes aircraft suppression', () => {
@@ -86,7 +86,7 @@ describe('heavy MG infantry', () => {
       const { a } = setup(options);
       advance(a, 8, 1); advance(a, 12);
       expect(actor(a).shots).toBe(0);
-      expect(hull(a).health).toBe(900);
+      expect(hull(a).health).toBe(1080);
     }
   });
 

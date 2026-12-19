@@ -4,14 +4,14 @@ The district FPS field ranges now give both existing vehicles a mounted gun and 
 
 | Vehicle | Health | Weapon | Total rounds | Damage per hit | Interval |
 | --- | ---: | --- | ---: | ---: | ---: |
-| Utility 01 | 600 HP | Roof GPMG | 240 | 60 | 0.12 s |
-| Falcon 01 | 900 HP | Chin HMG | 400 | 95 | 0.15 s |
+| Utility 01 | 720 HP | Roof GPMG | 240 | 60 | 0.12 s |
+| Falcon 01 | 1080 HP | Chin HMG | 400 | 95 | 0.15 s |
 
 Look to aim; hold LMB or the desktop/touch **Fire** button. The gold impact marker follows the actual gun direction, including elevation limits and cover. Shots check the path from the gun mount so a barrel pushed through cover cannot bypass it. Infantry weapon selection does not change vehicle damage or ammunition.
 
 Each hull retains its own ammo and damage when exited or re-entered. Infantry reloads and ammunition supplies do not refill it. Empty guns stop firing; resetting the exercise restores both vehicles.
 
-Bullets, counter-fire, nearby vehicle blasts, and hard collisions damage hulls. Counter-fire strikes the occupied hull instead of the player. Low-speed contact does not damage vehicles. Damage thresholds are:
+Bullets, counter-fire, nearby vehicle blasts, and hard collisions damage hulls. A gun round does only a share of its damage to a car's or a helicopter's hull, by calibre (`hullShare`): a quarter for 5.56 and 5.8 mm rifles, carbines, light machine guns and the 9 mm pistol, 40% for 7.62 mm (the roof GPMG included), 60% for the .408 sniper, and all of it from 12.7 mm and the grenade launchers. Blasts and collisions are not reduced. One soldier's rifle magazine leaves a car or a helicopter standing; three or four, from a squad, bring either down. Dragon boats take every round whole. Counter-fire strikes the occupied hull instead of the player. Low-speed contact does not damage vehicles. Damage thresholds are:
 
 - Above 75%: intact.
 - 75% or lower: dented panels and scorched paint.

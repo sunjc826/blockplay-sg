@@ -164,7 +164,7 @@ import { createFpsVehicles } from './fps-vehicles';
 import { minimapContactRange, MINIMAP_CONTACT_RANGE, type MinimapMarker } from './minimap';
 import { MINIMAP_SIGHT_SECONDS, minimapMarkers, minimapSightings, type MinimapCloud } from './fps-minimap-contacts';
 import type { VehicleKind } from './vehicle-rules';
-import { VEHICLE_COMBAT, vehicleBlastDamage, type VehicleDamageStage } from './vehicle-combat';
+import { hullShare, VEHICLE_COMBAT, vehicleBlastDamage, type VehicleDamageStage } from './vehicle-combat';
 import { dressCarriedWeapon } from './armory-visuals';
 import { createArenaRuntime, FIGURE_POSE, standInFigures, type FigurePose } from './arena-runtime';
 import type { ArenaActor, ArenaBark, ArenaEnvironment, ArenaHeat, ArenaSnapshot, ArenaVitals } from './arena-rules';
@@ -3728,7 +3728,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const kind = vehicles.hitKind(hit.object);
       if (kind && !struckVehicles.has(kind)) {
         struckVehicles.add(kind);
-        const damage = Math.min(vehicles.states[kind].health, hitDamage(specs[weapon], rangeAt(hit)) * scale);
+        const damage = Math.min(vehicles.states[kind].health, hitDamage(specs[weapon], rangeAt(hit)) * scale * hullShare(kind, specs[weapon].caliberMm));
         vehicles.damage(kind, damage);
         if (damage > 0) { hud.lastDamage = Math.round(damage); hitTime = .2; hud.hitKind = 'hit'; confirmHit('hit'); }
       }
@@ -4283,7 +4283,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function vehicleImpact(hit: THREE.Intersection, direction: THREE.Vector3, kind: VehicleKind, damage: number) {
     const style = publishedStyle({ calibre: VEHICLE_COMBAT[kind].caliberMm, power: damage });
     const struck = vehicles.hitKind(hit.object);
-    if (struck) vehicles.damage(struck, damage);
+    if (struck) vehicles.damage(struck, damage * hullShare(struck, VEHICLE_COMBAT[kind].caliberMm));
     if (typeof hit.object.userData.fpsTarget === 'number') damageTarget(hit.object.userData.fpsTarget, hud.weapon, hit.distance, undefined, 1, damage);
     if (isWaterHit(hit)) meetWater(hit, direction, 1, undefined, publishedStyles.get(style)?.impact);
     else strike(hit, direction, kind === 'car' ? 1 : 1.6, style);
@@ -4462,7 +4462,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           bulletFlybys.pass(attack, attackOrigin, end, camera.position, 495, panTo, closest / 495);
         }
         if (sees && playerPoint().distanceTo(attack.aim) < .75) {
-          if (vehicles.active) vehicles.damage(vehicles.active, 36);
+          if (vehicles.active) vehicles.damage(vehicles.active, 36 * hullShare(vehicles.active, 5.56));
           else { hurtPlayer(18, 5.56, false, 0, attackOrigin); showHitDirection(attackOrigin, hitStrength(18, hud.maxHealth)); }
           resolveVehicleDestruction();
           publish();

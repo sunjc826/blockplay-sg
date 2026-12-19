@@ -43,7 +43,7 @@ import { surfaceContains } from './vertical-routes';
 import { validVehicleControls, createSharedVehicle, seatOf, seatPoint, gunnerId, vehicleGunRay, vehicleRayDistance, type SharedVehicle, type VehicleControls } from './vehicle-seats';
 import { VEHICLE_KINDS, paddleVehicle, vehicleName, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, type VehicleSpawns, type VehicleKind, type VehicleSpawn, type FlightObstacle } from './vehicle-rules';
 import { BAILOUT_ROLL_SECONDS } from './bailout-roll';
-import { damageVehicle, fireVehicleWeapon, vehicleCollisionDamage, vehicleExitDamage, VEHICLE_COMBAT } from './vehicle-combat';
+import { damageVehicle, fireVehicleWeapon, hullShare, vehicleCollisionDamage, vehicleExitDamage, VEHICLE_COMBAT } from './vehicle-combat';
 import { applyArmorDamage } from './armory-state';
 import { insertTraits, sightRangeAgainst, smokeHides, type InsertTraits } from './armor-inserts';
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage } from './fps-stance';
@@ -1732,7 +1732,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     if (transport) return { ...hurtTransport(transport, damage, entry), stopped: true };
     if (raider) return { ...hurtRaider(raider, damage, entry), stopped: true };
-    if (hull) { const before = hull.health; damageHull(hull, damage, entry); return { hitId: `vehicle-${hull.kind}`, killed: before > 0 && hull.health === 0, damage: Math.min(before, damage), stopped: true }; }
+    if (hull) { const before = hull.health, taken = damage * hullShare(hull.kind, calibre); damageHull(hull, taken, entry); return { hitId: `vehicle-${hull.kind}`, killed: before > 0 && hull.health === 0, damage: Math.min(before, taken), stopped: true }; }
     // A round that finds one of the shooter's own side stops there and does no harm.
     if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) return { ...EMPTY_SHOT, stopped: true };
     if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true };
@@ -2842,7 +2842,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (equipment) { damageFacility(equipment, damage); return { ...EMPTY_SHOT, stopped: true }; }
     if (transport) { hurtTransport(transport, damage, undefined, cause); return { ...EMPTY_SHOT, stopped: true }; }
     if ((hull || victim) && !(damage > 0)) return { ...EMPTY_SHOT, stopped: true };
-    if (hull) { damageHull(hull, damage, undefined, cause); return { ...EMPTY_SHOT, stopped: true }; }
+    if (hull) { damageHull(hull, damage * hullShare(hull.kind, calibre), undefined, cause); return { ...EMPTY_SHOT, stopped: true }; }
     if (victim) return { ...wound(victim, origin, ray, nearest, damage, undefined, cause, origin, calibre), stopped: true };
     return { ...EMPTY_SHOT, stopped: wallStops };
   }

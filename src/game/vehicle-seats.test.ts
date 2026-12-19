@@ -3,9 +3,11 @@ import { createArena, type ArenaEnvironment, type ArenaSimulation } from './aren
 import { validArenaInput, validArenaSnapshot } from './arena-runtime';
 import { validVehicleControls, type VehicleControls } from './vehicle-seats';
 import { vehicleSpeed } from './vehicle-rules';
-import { vehicleCollisionDamage } from './vehicle-combat';
+import { hullShare, VEHICLE_COMBAT, vehicleCollisionDamage } from './vehicle-combat';
 import { moveInMarina } from './marina-collision';
 import { shootAndLand } from './arena-test-shots';
+/** Rounds from the tests' 200-damage gun, which carries no calibre and so counts as a rifle against a hull, to wreck the car. */
+const RIFLE_KILL_SHOTS = Math.ceil(VEHICLE_COMBAT.car.health / (200 * hullShare('car', 5.56)));
 
 const spawns = { car: { x: 0, z: 0, yaw: 0 }, helicopter: { x: 30, z: 0, yaw: 0 } };
 const environment: ArenaEnvironment = { bounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 }, move: moveInMarina,
@@ -37,11 +39,11 @@ describe('shared vehicle seats and authority', () => {
       // The longer run-up arrives faster and costs more; the hull is charged for the speed it reported.
       const impactSpeed = car(arena).impact!.speed, expectedDamage = vehicleCollisionDamage(impactSpeed);
       expect(impactSpeed).toBeGreaterThanOrEqual(before.speed); expect(expectedDamage).toBeGreaterThan(lastDamage); lastDamage = expectedDamage;
-      expect(car(arena).health).toBeCloseTo(600 - expectedDamage);
+      expect(car(arena).health).toBeCloseTo(VEHICLE_COMBAT.car.health - expectedDamage);
       expect(car(arena).speed).toBeLessThan(0);
       expect(car(arena).impact).toMatchObject({ serial: 1, x: 0, y: 0, z: 1 });
       for (let i = 0; i < 20; i++) { input(arena, 'driver', { forward: 1 }); arena.step(.05); }
-      expect(car(arena).health).toBeCloseTo(600 - expectedDamage);
+      expect(car(arena).health).toBeCloseTo(VEHICLE_COMBAT.car.health - expectedDamage);
       expect(actor(arena, 'driver').alive).toBe(true);
       expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
     }
@@ -72,7 +74,7 @@ describe('shared vehicle seats and authority', () => {
     const before = car(arena).ammo;
     shootAndLand(arena, 'p2', actor(arena, 'p2'), { x: 0, y: 0, z: -1 }, 0);
     expect(actor(arena, 'p2').shots).toBe(1); expect(car(arena).ammo).toBe(before);
-    expect(car(arena).health).toBe(600);
+    expect(car(arena).health).toBe(VEHICLE_COMBAT.car.health);
   });
   it('vacates seats on disconnect/death, switches only into vacancies and preserves hull ammo', () => {
     const arena = arenaWithPlayers(4);
@@ -99,7 +101,7 @@ describe('shared vehicle seats and authority', () => {
     const arena = arenaWithPlayers(4);
     for (let i = 0; i < 4; i++) arena.vehicleAction(`p${i}`, 'enter', 'car');
     arena.addPlayer('attacker', 'Attacker', 0, 0, [{ damage: 200, interval: .06, capacity: 100, reload: 1 }]);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < RIFLE_KILL_SHOTS; i++) {
       const shooter = actor(arena, 'attacker'), v = car(arena), delta = { x: v.x - shooter.x, y: v.y + 1.3 - shooter.y, z: v.z - shooter.z };
       const d = Math.hypot(delta.x, delta.y, delta.z);
       shootAndLand(arena, 'attacker', shooter, { x: delta.x / d, y: delta.y / d, z: delta.z / d }, 0); arena.step(.1);
@@ -114,7 +116,7 @@ describe('shared vehicle seats and authority', () => {
     for (let i = 0; i < 40; i++) { input(arena, 'p0', { forward: 1 }); arena.step(.05); }
     expect(vehicleSpeed(car(arena))).toBeGreaterThan(10);
     arena.addPlayer('attacker', 'Attacker', 0, 0, [{ damage: 200, interval: .06, capacity: 100, reload: 1 }]);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < RIFLE_KILL_SHOTS; i++) {
       const v = car(arena), shooter = actor(arena, 'attacker'), delta = { x: v.x - shooter.x, y: v.y + 1.3 - shooter.y, z: v.z - shooter.z }, d = Math.hypot(delta.x, delta.y, delta.z);
       input(arena, 'p0', { forward: 1 }); shootAndLand(arena, 'attacker', shooter, { x: delta.x / d, y: delta.y / d, z: delta.z / d }, 0); arena.step(.1);
     }

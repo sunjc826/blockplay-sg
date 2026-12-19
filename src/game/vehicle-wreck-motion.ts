@@ -57,7 +57,9 @@ export function createWreckMotion(kind: MotorVehicleKind, reducedMotion: () => b
     baseline(v: VehicleState) { serial = v.impact?.serial ?? 0; },
     advance(v: VehicleState, dt: number): HullBlast[] {
       const next = v.impact?.serial ?? 0;
-      if (v.health > 0 || v.despawned) { if (burning || pose.rotorLost) clear(); serial = next; return []; }
+      // A live hull never keeps a wreck's pose. One that was already a wreck when first seen (`baseline`) settled onto
+      // its side without ever burning here, and used to come back from its respawn still lying that way, and fly so.
+      if (v.health > 0 || v.despawned) { if (burning || pose.rotorLost || pose.pitch || pose.roll || pose.lift) clear(); serial = next; return []; }
       const blasts: HullBlast[] = [];
       age += dt; pose.rotorRate *= Math.exp(-1.1 * dt);
       for (; cooked < COOK_OFFS.length && age >= COOK_OFFS[cooked].at; cooked++) { const c = COOK_OFFS[cooked]; blasts.push(blastAt(v, c.share, c.x, c.z)); }

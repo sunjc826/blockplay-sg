@@ -37,21 +37,21 @@ it('updates cockpit hull/ammunition from local and shared authority and restores
   const dashboard = vehicles.models.helicopter.getObjectByName('helicopter-dashboard')!;
   const screen = dashboard.getObjectByName('cockpit-status-display') as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   try {
-    expect(dashboard.userData.telemetry).toMatchObject({ health: 900, ammo: 400, critical: false });
+    expect(dashboard.userData.telemetry).toMatchObject({ health: 1080, ammo: 400, critical: false });
     const initial = screen.material.map!.version;
     vehicles.step(new Set(), .05);
     expect(screen.material.map!.version).toBe(initial); // unchanged telemetry does not upload again
     vehicles.interact(vehicles.states.helicopter); vehicles.aim(new THREE.Vector3(0, 5, -100));
     expect(vehicles.fire()).not.toBeNull(); vehicles.step(new Set(), .05);
     expect(dashboard.userData.telemetry.ammo).toBe(399);
-    vehicles.damage('helicopter', 700);
+    vehicles.damage('helicopter', 880);
     expect(dashboard.userData.telemetry).toMatchObject({ health: 200, ammo: 399, critical: true });
     const air = createSharedVehicle('helicopter', { x: 0, z: 0, yaw: 0 });
     air.health = 125; air.ammo = 0; air.occupants[0] = 'pilot';
     vehicles.adoptShared([createSharedVehicle('car', { x: 40, z: 0, yaw: 0 }), air], 'pilot');
     expect(dashboard.userData.telemetry).toMatchObject({ health: 125, ammo: 0, critical: true });
     vehicles.reset();
-    expect(dashboard.userData.telemetry).toMatchObject({ health: 900, ammo: 400, critical: false });
+    expect(dashboard.userData.telemetry).toMatchObject({ health: 1080, ammo: 400, critical: false });
   } finally { vehicles.dispose(); }
 });
 
@@ -88,7 +88,7 @@ it('does not damage a fast helicopter for a gentle vertical roof contact', () =>
     expect(vehicles.interact(vehicles.states.helicopter)?.entered).toBe(true);
     Object.assign(vehicles.states.helicopter, { y: 5.02, speed: 20, climb: -2 });
     vehicles.step(new Set(['w']), .05);
-    expect(vehicles.states.helicopter.health).toBe(900);
+    expect(vehicles.states.helicopter.health).toBe(1080);
     expect(vehicles.states.helicopter.climb).toBe(0);
     expect(vehicles.states.helicopter.speed).toBe(20);
   } finally { vehicles.dispose(); }
@@ -133,14 +133,14 @@ it('preserves hull health and ammo through dismount, blocks wreck entry, and res
     vehicles.damage('car', 180);
     const exit = vehicles.interact(spawn)!; expect(exit.entered).toBe(false);
     expect(vehicles.interact(exit)?.entered).toBe(true);
-    expect(vehicles.mounted?.health).toBe(420); expect(vehicles.mounted?.ammo).toBe(239);
+    expect(vehicles.mounted?.health).toBe(540); expect(vehicles.mounted?.ammo).toBe(239);
     vehicles.step(new Set(), .2); expect(vehicles.fire()).not.toBeNull();
     vehicles.damage('car', 1000); expect(vehicles.active).toBeNull();
     expect(vehicles.takeDestructions()).toMatchObject([{ kind: 'car', occupied: true }]);
     vehicles.damage('car', 1); expect(vehicles.takeDestructions()).toHaveLength(0);
     expect(vehicles.interact(spawn)).toBeNull();
     const wreck = vehicles.models.car.children[0] as THREE.Mesh, bent = wreck.scale.y;
-    vehicles.reset(); expect(vehicles.states.car.health).toBe(600); expect(vehicles.states.car.ammo).toBe(240);
+    vehicles.reset(); expect(vehicles.states.car.health).toBe(720); expect(vehicles.states.car.ammo).toBe(240);
     expect(wreck.scale.y).toBeGreaterThan(bent); expect(vehicles.takeDestructions()).toHaveLength(0);
   } finally { vehicles.dispose(); }
   expect(scene.children).toHaveLength(0);

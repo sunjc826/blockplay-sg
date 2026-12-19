@@ -14,6 +14,9 @@ import { WORLD_ZONES } from './world-zones';
 import { shootAndLand } from './arena-test-shots';
 import { vehicleRayDistance } from './vehicle-seats';
 import { vehicleExit, vehicleBounds, createVehicle } from './vehicle-rules';
+import { hullShare, VEHICLE_COMBAT } from './vehicle-combat';
+/** Rounds from the tests' 200-damage gun, which carries no calibre and so counts as a rifle against a hull, to wreck the car. */
+const RIFLE_KILL_SHOTS = Math.ceil(VEHICLE_COMBAT.car.health / (200 * hullShare('car', 5.56)));
 
 const spawns = { car: { x: 0, z: 0, yaw: 0 }, helicopter: { x: 40, z: 0, yaw: 0 } };
 const environment: ArenaEnvironment = { bounds: { minX: -150, maxX: 150, minZ: -150, maxZ: 150 }, move: moveInMarina,
@@ -232,7 +235,7 @@ it('recovers distant abandoned hulls after two minutes, without refilling a play
 it('despawns a nearby wreck after 30 seconds but waits for the motor pool to clear before replacing it', () => {
   const arena = createArena([], 0, 'mixed', environment, options);
   arena.addPlayer('shooter', 'Shooter', 0, 0, [{ damage: 200, interval: .06, capacity: 100, reload: 1 }], undefined, true);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < RIFLE_KILL_SHOTS; i++) {
     const from = actor(arena, 'shooter'), v = car(arena), aim = { x: v.x - from.x, y: v.y + 1.3 - from.y, z: v.z - from.z };
     const d = Math.hypot(aim.x, aim.y, aim.z);
     shootAndLand(arena, 'shooter', from, { x: aim.x / d, y: aim.y / d, z: aim.z / d }, 0); tick(arena, .1);
@@ -246,7 +249,7 @@ it('despawns a nearby wreck after 30 seconds but waits for the motor pool to cle
   expect(validArenaSnapshot(invalid, environment)).toBe(false);
   tick(arena, WORLD_VEHICLES.wreckSeconds); expect(car(arena).health).toBe(0);
   arena.removePlayer('shooter'); tick(arena, .1);
-  expect(car(arena).health).toBe(600); expect(car(arena).despawned).toBe(false); expect(car(arena).occupants.every(id => id === null)).toBe(true);
+  expect(car(arena).health).toBe(VEHICLE_COMBAT.car.health); expect(car(arena).despawned).toBe(false); expect(car(arena).occupants.every(id => id === null)).toBe(true);
   expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
 });
 
@@ -259,7 +262,7 @@ it.each([false, true])('clears a remote wreck beside a player and only replenish
   expect(Math.abs(car(arena).z)).toBeGreaterThan(60);
   arena.setPlayerHealthMultiplier('p0', 5);
   arena.setPlayerVitals('p0', { health: 250 });
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < RIFLE_KILL_SHOTS; i++) {
     const from = actor(arena, 'p0'), v = car(arena), aim = { x: v.x - from.x, y: v.y + 1.3 - from.y, z: v.z - from.z };
     const d = Math.hypot(aim.x, aim.y, aim.z);
     shootAndLand(arena, 'p0', from, { x: aim.x / d, y: aim.y / d, z: aim.z / d }, 0); tick(arena, .1);
@@ -271,7 +274,7 @@ it.each([false, true])('clears a remote wreck beside a player and only replenish
   expect(car(arena).health).toBe(0);
   expect(arena.vehicleAction('p0', 'enter', 'car')).toBe(false);
   tick(arena, WORLD_VEHICLES.wreckSeconds - WORLD_VEHICLES.despawnSeconds);
-  expect(car(arena).health).toBe(openWorld ? 600 : 0);
+  expect(car(arena).health).toBe(openWorld ? VEHICLE_COMBAT.car.health : 0);
   expect(car(arena).despawned).toBe(!openWorld);
   expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
 });
