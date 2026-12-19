@@ -396,7 +396,8 @@ dud among its bots (`src/game/bot-talent.ts`):
   won by finishing above it. A result is worth more the better the bots, so recruits cannot be farmed. It moves by
   at most 40 a match for the first ten and 24 after. The bots' ratings stay fixed (owner, 2026-12-19: such a number
   is only right over a great many games), so they are the marks the player is measured against, and the player takes
-  a star's title on reaching its rating. Kept in the browser's storage only. Other people in a match are left out.
+  a star's title on reaching its rating. Kept in the browser's storage and, signed in, with the account
+  (docs/ACCOUNTS.md). Other people in a match are left out.
   Shown on the profile banner, beside the player's name on the scoreboard, and after a match with what it changed by.
 - Each side is cast from its own settings. The first team's bots are signed up first and the first human, the host,
   joins that team, so that side is the "friendly" one; in a free-for-all every bot is an enemy. A human who joins
@@ -576,6 +577,55 @@ seconds, on the code from before step 6 and after it alike; bots fight in
 between and rarely get onto the point. `expanded-arenas.test.ts` asked that
 every station was held, by both teams, and was passing on a second or two. It
 now asks that all but one was held, by somebody. Worth its own look.
+
+## Which way a bot goes
+
+The owner saw the same bots go down the same lane match after match (Bayfront,
+eight a side). Three things were behind it, and `src/game/bot-routes.ts` and a
+line in the engine answer them.
+
+- **Every match rolled the same dice.** The simulation started from one fixed
+  seed, so with nobody else on the ground the first minute of any arena was the
+  same minute every time. `ArenaEnvironment.seed` now sets where the dice
+  start, and the engine gives each match its own (`fps-engine.ts`, matches
+  only). Tests leave it out and stay repeatable; what a bot is issued and which
+  streaks it carries keep their own fixed streams.
+- **The planner has one answer.** The shortest route between two places is the
+  same for everybody. Each bot now has a leaning for one life: a smooth field
+  of extra cost over the ground, up to `BOT_ROUTES.lean` of a stretch's length,
+  laid from its own seed in wide and narrow patches. Where two ways are much of
+  a length the leaning decides. The planner's guess of the walk left is still
+  an underestimate, so it still finds the cheapest route by that bot's lights.
+- **A team walked in file.** In a match the routes a bot's own side is walking
+  cost a little more (`BOT_ROUTES.company`), as other squads' routes already
+  did in a district.
+
+Measured on Bayfront. The planner alone, forty leanings, from one start to the
+Entrance canopy: twenty by the promenade and twenty by the shop street, where
+before it was the street every time; the longest was 7 m more than the 116 m
+shortest. To the Garden crossing, 36 and 4. In whole Team Deathmatch matches
+of bots, counting which lane a bot crossed the middle of the Sands strip by:
+on the old fixed seed 80% went by the promenade over four minutes, and two
+other seeds gave 73% and 60%. Over the first 75 s of eight seeds the lanes
+(promenade, shop street, passage, hotel floor) took 60%, 32%, 1% and 7%; with
+the leaning and company, 57%, 26%, 1% and 16%. Hardpoint did not move (43%,
+44%, 0%, 13% before and 42%, 44%, 0%, 14% after). So between one match and the
+next most of the difference is the seed, and the leaning is a small thing on
+top of it.
+
+What it does not do:
+
+- **Nobody goes far out of their way.** A way a third longer is still refused,
+  on purpose. The far lanes under the hotel are taken when a bot is headed
+  there, not as a way through.
+- **There is no way round the bay.** Bayfront's two ends join only through the
+  Sands strip: with that walled, the planner finds no route at all. The west
+  shore lies just outside the arena's edge (x -57), and inside it is slivers of
+  bank with water between. Bots treat water as a wall. Opening that shore is a
+  change to the arena, not to the bots.
+- **A bot walking to a patrol point still walks straight at it** and asks for a
+  route only once the scenery stops it (step 1), so on Bayfront a bot bound
+  across the bay ends up on the promenade before it plans anything.
 
 ## A lean toward one team, found on the way
 

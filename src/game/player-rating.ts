@@ -11,8 +11,9 @@
  * marks the player is measured against, and the player takes a star's title
  * on reaching that star's rating.
  *
- * Kept in this browser's storage, like the bot records. Other people in a
- * match are left out of the sum: nothing in a match says how good they are.
+ * Kept in this browser's storage and, signed in, carried with the account
+ * (`SAVE_KEYS` in lib/account-save). Other people in a match are left out of
+ * the sum: nothing in a match says how good they are.
  */
 import { useSyncExternalStore } from 'react';
 import type { ArenaSnapshot } from './arena-rules';
@@ -121,19 +122,19 @@ export function createRatingRecorder(selfId: string) {
   };
 }
 
-const KEY = 'blockplay-sg-player-rating-v1';
+export const PLAYER_RATING_KEY = 'blockplay-sg-player-rating-v1';
 const listeners = new Set<() => void>();
 let current: PlayerRating | undefined;
 export function getPlayerRating(): PlayerRating {
   if (!current) {
-    try { const saved = localStorage.getItem(KEY); current = normalizePlayerRating(saved ? JSON.parse(saved) : undefined); }
+    try { const saved = localStorage.getItem(PLAYER_RATING_KEY); current = normalizePlayerRating(saved ? JSON.parse(saved) : undefined); }
     catch { current = newPlayerRating(); }
   }
   return current;
 }
 export function savePlayerRating(rating: PlayerRating) {
   current = normalizePlayerRating(rating);
-  try { localStorage.setItem(KEY, JSON.stringify(current)); } catch { /* Keep this session's rating when storage is blocked. */ }
+  try { localStorage.setItem(PLAYER_RATING_KEY, JSON.stringify(current)); } catch { /* Keep this session's rating when storage is blocked. */ }
   listeners.forEach(listener => listener());
 }
 export function subscribePlayerRating(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }

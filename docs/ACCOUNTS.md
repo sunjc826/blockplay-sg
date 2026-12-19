@@ -91,7 +91,7 @@ Friends have no presence or invites yet: the list does not show who is online.
 
 The keys in `SAVE_KEYS` (`src/lib/account-save.ts`): the armory profile (XP,
 credits, tokens, owned and rented gear, loadouts, rank set, Encik tone),
-tutorial completion, streak loadouts, the last match and district choices,
+tutorial completion, the skill rating (`src/game/player-rating.ts`), streak loadouts, the last match and district choices,
 gameplay and audio settings, the commentary settings and the console's home
 folder.
 

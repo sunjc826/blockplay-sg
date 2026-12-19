@@ -21285,3 +21285,7 @@ Not done: browser storage only, not on the account, so it does not follow a sign
 Other people in a match have no rating shown and do not count. The profile banner was looked at in the browser; the
 post-match line and the scoreboard were not seen in a real match, only in tests. No leaving penalty: an unfinished
 match is not judged.
+
+Later the same day the owner asked for the rating to go with the account: its key is in `SAVE_KEYS`
+(`lib/account-save.ts`), so it syncs like the armory profile. It moves as one value: if two machines both play before
+either syncs, the newer one stands and the other's matches are not added in. Not tried against a real account.

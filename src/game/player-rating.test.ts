@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArenaActor, ArenaSnapshot } from './arena-rules';
-import { PLAYER_RATING, applyRatingChange, createRatingRecorder, expectedScore, newPlayerRating, nextRatingTitle, normalizePlayerRating, ratingChange, ratingTitle } from './player-rating';
+import { SAVE_KEYS } from '../lib/account-save';
+import { PLAYER_RATING, PLAYER_RATING_KEY, applyRatingChange, createRatingRecorder, expectedScore, newPlayerRating, nextRatingTitle, normalizePlayerRating, ratingChange, ratingTitle } from './player-rating';
 
 const actor = (id: string, extra: Partial<ArenaActor> = {}): ArenaActor => ({ id, name: id, bot: id !== 'me', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: 0, shots: 0, role: 'assault', faction: 'mercenaries', rank: 2, ...extra });
 const match = (actors: ArenaActor[], winner: string, finished = true) => ({ actors, winner, finished, feed: [], elapsed: 300 }) as unknown as ArenaSnapshot;
@@ -71,6 +72,9 @@ describe('the player\'s rating', () => {
     expect(recorder.observe(playing, rating)).toBeUndefined();
     expect(recorder.observe(teams('Bravo'), rating)).toBeDefined(); expect(recorder.observe(teams('Bravo'), rating)).toBeUndefined();
     expect(recorder.observe(playing, rating)).toBeUndefined(); expect(recorder.observe(teams('Alpha'), rating)!.delta).toBeLessThan(0);
+  });
+  it('follows a signed-in player to another machine', () => {
+    expect(SAVE_KEYS).toContain(PLAYER_RATING_KEY);
   });
   it('makes a usable rating of whatever was saved', () => {
     expect(normalizePlayerRating(undefined)).toEqual(newPlayerRating()); expect(normalizePlayerRating('x')).toEqual(newPlayerRating());

@@ -10,6 +10,7 @@
 export const SAVE_KEYS = [
   'blockplay.armory.v1',
   'blockplay.tutorial-complete',
+  'blockplay-sg-player-rating-v1',
   'blockplay-streak-loadouts',
   'blockplay.match-choice',
   'blockplay.menu.training',
