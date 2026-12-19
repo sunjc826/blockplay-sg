@@ -5,6 +5,7 @@ import { QUEENSTOWN_HDB_BLOCKS } from './queenstown-housing-layout';
 import { slabPoint, YISHUN_SLABS } from './yishun-layout';
 import { RAFFLES_ROWS, rowPoint } from './raffles-layout';
 import { TAMPINES_SLABS } from './tampines-layout';
+import { TOA_PAYOH_SLABS } from './toa-payoh-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -162,7 +163,21 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('north-letterboxes','Older slab ground lobby side','mail',65,-89),
     strip('south-void-deck','Older slab sheltered communal bays','chess',[22,-18],[78,-18],14),
     point('slab-collection','Older slab outside collection apron','estate-collection',81,-74),
-    strip('hawker-apron','Lorong hawker outer dining apron','kopitiam',[148,-75],[190,-75],7,0),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end, bicycles beside it.
+    ...TOA_PAYOH_SLABS.filter(slab=>slab.long>=54).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-7,0),[bx,bz]=at(-slab.long/2+6,-slab.deep/2-2.4);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+        point(`cycles-${i}`,`Block ${slab.number} bicycle rack`,'cycle-parking',bx,bz,yaw),
+      ];
+    }),
+    strip('yard-dining','Yard between the food centre and Block 211','kopitiam',[212,-180],[212,-168],6,pi/2),
+    strip('station-cycles','Beside the station at the foot of the mall','cycle-parking',[-125.5,-134],[-125.5,-126],8,pi/2),
+    strip('interchange-cycles','Bus interchange east end','cycle-parking',[-146,-117],[-134,-117],6,0),
+    strip('park-rest','Town Park loop path edge','rest',[-137,-66],[-137,-40],13,-pi/2),
+    strip('mall-rest','Library square edge','rest',[-124,-183.5],[-100,-183.5],12,0),
   ],
   'bukit-timah': [
     strip('market-apron','Market hall front apron','kopitiam',[-73,2],[-37,2],7),

@@ -322,6 +322,23 @@ approved the build in advance on 2026-12-16, so both threads were posted and the
 `geylang-lorongs-1-sketch`, `geylang-lorongs-2-ground`, `geylang-lorongs-3-built` and `geylang-arenas-1`. Open
 `/debug?review=geylang&show=plan&plan=lorongs&level=ground`.
 
+**Toa Payoh: the first new town, with Central, the park, the dragon and the Lorong 8 market**
+(`src/plans/toa-payoh-town.ts`, drawn 2026-12-19, **built the same day**: the ground is copied into
+`src/game/toa-payoh-layout.ts`, and what the build does differently is in [TOA-PAYOH.md](TOA-PAYOH.md)). Toa Payoh
+before the build was three straight roads crossing three inside a ring road, with one thing in each square and four
+squares nearly empty. The plan keeps the dragon court with its two blocks, the Town Park's pond, lookout and paver
+path, the Y-shaped block and the school field where they stand (all `keep`). Toa Payoh Central is new in the
+north-west: the HDB Hub over its bus interchange, the station at the foot of a pedestrian mall, two shop rows and the
+library on a square. Lorong 6 bends between Central and the park and on round the dragon court to Jalan Toa Payoh,
+which crosses the whole map; Lorong 4 runs north to south; four smaller roads come off them. The market moves to the
+north-east as the Lorong 8 market and food centre, Shuang Lin Monastery and its pagoda take the south-east, the
+stadium and the swimming complex the south-west, and a temple with an opera stage and a community club stand where the
+old hub was. Nineteen slab blocks stand round five courts with covered walks, and the pond loses its corners. Drawn at
+the sketch and the ground plan together, from general knowledge with no reference image captured. The owner approved
+the build in advance on 2026-12-16 and said "Go on with Toa Payoh" on 2026-12-19, so both threads were posted and the
+build followed at once. Threads: `toa-payoh-town-1-sketch`, `toa-payoh-town-2-ground`, `toa-payoh-town-3-built` and
+`toa-payoh-arenas-1`. Open `/debug?review=toa-payoh&show=plan&plan=town&level=ground`.
+
 **Tampines: a town round its market, its Hub and its three malls**
 (`src/plans/tampines-town.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/tampines-layout.ts`, and what the build does differently is in [TAMPINES.md](TAMPINES.md)). Tampines before

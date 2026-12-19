@@ -21,7 +21,7 @@ navigation tool. Real place names label stylised counterparts.
 | Tuas | Far west | 11 | Reviewed details; schematic layout |
 | Woodlands | North | 11 | Reviewed details; schematic layout |
 | Tampines | East | 16 | Reviewed details on the Hub; layout redrawn from general knowledge of the town, no new reference ([TAMPINES.md](TAMPINES.md)) |
-| Toa Payoh | Central-north | 11 | Reviewed details; schematic layout |
+| Toa Payoh | Central-north | 22 | Reviewed detail on the Town Park's path; layout redrawn from general knowledge of the town, no new reference ([TOA-PAYOH.md](TOA-PAYOH.md)) |
 | Bukit Timah | North-west | 11 | Reviewed details; schematic layout |
 | Bishan | Central-north | 11 | Reviewed details; schematic layout |
 | Orchard Road | Central | 15 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([ORCHARD.md](ORCHARD.md)) |

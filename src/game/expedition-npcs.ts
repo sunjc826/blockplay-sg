@@ -82,7 +82,7 @@ const NPC_CONFIGS: readonly NpcConfig[] = [
   { zoneId: 'queenstown', sectorId: 'community-court', name: 'Community volunteer', role: 'Neighbourhood guide', anchor: 'sector', anchorIndex: 0,
     interaction: { kind: 'dialogue', lines: ['The station, void decks and community court are the easiest landmarks to follow.', 'Low-threat districts have modest loot, but the random supply count is still guaranteed.', 'If you are heading east, follow the checkpoint marker rather than the road edge.'] } },
   { zoneId: 'toa-payoh', sectorId: 'dragon-playground', name: 'Playground regular', role: 'Resident', anchor: 'sector', anchorIndex: 0,
-    interaction: { kind: 'dialogue', lines: ['The dragon playground marks the south side of the town centre.', 'The hawker stall is east of here, across the town hub.', 'Talk again if you need the directions repeated.'] } },
+    interaction: { kind: 'dialogue', lines: ['The dragon playground is east of Toa Payoh Central. Follow the covered walk from the station.', 'The Lorong 8 food centre is north-east of here, past the bend in Lorong 6.', 'Talk again if you need the directions repeated.'] } },
   { zoneId: 'orchard', sectorId: 'ion-frontage', name: 'Mall concierge', role: 'Local guide', anchor: 'sector', anchorIndex: 0,
     interaction: { kind: 'dialogue', lines: ['Somerset plaza has the nearest café kiosk.', 'Orchard vendors charge a prime-location premium.', 'The underpass and mall forecourts provide cover away from the boulevard.'] } },
 ] as const;

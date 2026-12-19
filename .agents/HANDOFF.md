@@ -21305,3 +21305,42 @@ The owner saw Bayfront's bots take the same lane every match. Written up in docs
 Not done: Bayfront has no way round the bay. Its two ends join only through the Sands strip, and the west shore is
 just outside the arena's edge. That is a change to the arena and has not been drawn or asked for on the board.
 The seed is by far the larger effect; the leaning moves lane shares a few points. Not played.
+
+## 2026-12-19: Toa Payoh rebuilt from the `town` plan
+
+Next of the districts the owner approved in advance; they said "Go on with Toa Payoh" on 2026-12-19. Plan `town`
+(`src/plans/toa-payoh-town.ts`) was drawn at the sketch and the ground plan, both threads were posted
+(`toa-payoh-town-1-sketch`, `toa-payoh-town-2-ground`), and the build followed the same day. The ground is copied into
+`src/game/toa-payoh-layout.ts` (streets, paved areas, the nineteen blocks as `TOA_PAYOH_SLABS`, the courts, the pond,
+the pools, the landmarks' lots, `TOA_PAYOH_MAP_ROADS`) and `toa-payoh-scene.ts` builds from it. `docs/TOA-PAYOH.md`
+has the place and the departures.
+North is up. Lorong 6 runs between Central and the park, north of the dragon court, bends south round it and ends on
+Jalan Toa Payoh, which crosses the whole map between the Bishan and Bukit Timah checkpoints; Lorong 4 runs between the
+Upper Thomson and Orchard checkpoints. No checkpoint moved. Kept exactly as it stood: the dragon court (the dragon, the
+two blocks, the galleries' vertical place, `toa-payoh-ground.ts`, the social tables, the flood, `dragon-courtyard`).
+Kept in place: the lookout, the reviewed paver path, the two pond walks, the Y-shaped block, the school field with the
+range, the spawn. Reworked in place: the pond (rounded, cut out of the land; its bank walk is now a bridge across it,
+vertical route `pond-bridge`). New: Toa Payoh Central (the HDB Hub with a way through it and the bus interchange
+under it, the station, the mall, two shop rows, the library square, two point blocks), the Lorong 8 market and food
+centre, the United Temple and its opera stage, a community club and hard court, Shuang Lin Monastery and its pagoda,
+a school block, the stadium, the swimming complex and sports hall, nineteen slab blocks round five courts with covered
+walks, a pavilion and a loop path in the park. Gone: the grid and ring road, the old hub and bus berths, the old
+hawker centre, eight slabs that were solid to the ground. Moved with the ground: the stamps (twenty-two), the
+encounter spawns, the sectors (sixteen; `lorong-hawker` keeps its id for the vendor), the street-prop strips, the map
+decor, the location card, Toa Payoh's row of `cast-map-index.json`.
+Worth knowing before touching it again:
+- A vertical route must start and end at height 0. The pond walks are ground places at 0.22, so the bridge's ends are
+  on the strip of bank between each walk and the water, and a wide walker only fits there within about half a metre.
+- `shade()` refuses a tree in `keepClear`, which lists the dragon court, the park's old paths, the squares, the fields,
+  the arenas' rings and the two lawns where the large arena's teams start. A lawn tree by a block landed on a spawn
+  before those two were added.
+- The flats' void decks are 3.4 m high, as the dragon court's are. Lobby and shop boxes start ten centimetres up and
+  stop short of the deck, as in Tampines, for `surface-ownership`.
+- The pagoda is merged into three meshes by colour and the yard's umbrellas share one cone: every custom mesh is a
+  scene child. The district is at about 270 scene children of the guard's 292, so there is little room left.
+- The sectors' cover labels were measured, not guessed: ten of sixteen came out one band denser than they looked.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; Central and the south-east from the air; the mall from both ends, the Hub's way through, the bus bays, the back
+lane; the food centre inside, the market from the car park, the lane; the temple from the stage; the monastery's gate
+and the pagoda from the court; the park from the paver path; a court and a void deck. Not played, not seen at night,
+frame cost not measured; the stadium, the pools, the club and the school were only seen from above.

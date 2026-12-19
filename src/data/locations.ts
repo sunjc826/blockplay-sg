@@ -166,7 +166,7 @@ export const locations = [
   },
   {
     id: 'toa-payoh', name: 'Toa Payoh', subtitle: 'The first new town', district: 'CENTRAL-NORTH',
-    description: 'First-generation blocks with balcony access decks and a Y-shaped point block, a mosaic dragon over its sand pit, a town park with a spiral lookout, and the hub and interchange at the centre. Authored and compressed for play.',
+    description: 'First-generation blocks with balcony access decks round courts, a Y-shaped point block, a mosaic dragon over its sand pit, a town park with a pond and a lookout, the Hub over its bus interchange at the foot of a pedestrian mall, the Lorong 8 market and food centre, and a walled monastery with a pagoda. Authored and compressed for play.',
     lat: 1.3340, lng: 103.8500, heading: 150, color: '#c98f7a', block: 53,
     tags: ['First new town', 'Dragon playground'],
     viewpoints: [
