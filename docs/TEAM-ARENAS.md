@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines, Toa Payoh and Bishan. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines, Toa Payoh, Bishan and Punggol. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -47,6 +47,9 @@ No new reference imagery or audio was generated for this expansion.
 | Changi / Arrival garden | Fight between the arrival planting and terminal edge, using compact cover to cross the long garden walk. | Garden walk → Arrival walk → Terminal edge |
 | Upper Thomson / Terrace crossing | Shopfronts and terrace corners frame a fast cross-street fight with a longer route behind the houses. | Cross street → Shop approach → Terrace turn |
 | Punggol / Precinct green | Redrawn with the district in December 2026: two blocks of flats on the lawn between the waterway and Punggol Central, with the promenade, the Jewel Bridge's landing and a pavilion of stone tables along the north. The teams start at the west edge and by Punggol Road and come through the void decks, along the promenade or down the road side. The waterway comes over its south bank. No match-only cover ([PUNGGOL.md](PUNGGOL.md#arenas)). | Precinct pavilion → Precinct lawn → Punggol Central verge |
+| Punggol / Punggol Point | The plaza at the jetty's foot, the jetty and the lookout, the beach with its boulders and seat walls, and the park behind them with the lily pond, the playground, three shelters and barbecue pits. One team starts between the west shelter and the pond, the other by the toilet block on Punggol Point Road. The shelter between the pond and the playground comes down. No match-only cover. | Jetty plaza → Playground → Park walk |
+| Punggol / One Punggol | The hawker centre's open hall with its stalls and tables, the library block, the lane between it and the bus interchange, and the bays with four buses and queue rails. One team starts on Punggol Central's pavement, the other on the lawn to the south, and every ring is half way between them. The awning on the south lawn comes down. No match-only cover. | Bus bays → Library lane → Hawker hall |
+| Punggol / Waterway | The large arena: eight a side along the waterway between Punggol Road and the LRT, both banks, with Waterway Point and the town square on the south one and three bridges between ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Town square → North bank pavilion → Waterway Point court |
 | HarbourFront / Gateway court | The gateway lawn has staggered cover, two side routes and a quick central crossing. | Gateway crossing → North approach → South court |
 | Sentosa / Palm court | Push between the palms or flank along the resort edge, with cover breaking the open lawn. | Palm court → West walk → Beach approach |
 | Geylang / Lorong crossings | Redrawn for the lorongs plan: Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road, the back lane between their terraces, and the yard where Lorong Bachok crosses, with a durian lorry, a drinks stall and the substation, which fails. No match-only cover ([GEYLANG.md](GEYLANG.md)). | Lorong Bachok yard → Lorong 9 → Lorong 15 |

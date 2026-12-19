@@ -130,7 +130,10 @@ All of it is the district's own and is there in the open world as in a match.
 On the banks: the rails, gingers and heliconias on the slopes, a lamp and a
 bench every so often, rest shelters and bicycle racks. On the bridges: the
 Kelong's poles, hut and two seats; the Jewel's dome and seats; the Adventure's
-pylons and cables; parapets and lamps on the road bridges. On the town square:
+pylons and cables; parapets and lamps on the road bridges. By the Jewel
+Bridge's south landing and by the Adventure Bridge's north one: a pavilion of
+stone tables, with planters at the first and stone seat walls and a kiosk at
+the second. On the town square:
 the two flights of steps, planters and bicycle racks. In the mall's court:
 four flights of steps, two planters, two kiosks and two benches. At SAFRA: a
 climbing wall, a porch, planters and a bicycle rack. On the station's plaza:
@@ -140,8 +143,10 @@ office and a route board. In the hawker centre: six stalls with their
 counters and signboards and two rows of fixed tables. On the field: goals and
 benches. On the jetty: bollards, a bench and the shelter. On the Point's
 plaza: bicycle racks, benches and two kiosks. On the beach: boulders. In the
-park: the pond's kerb and lily pads, benches, the shelter with its stone
-table, the playground's frame, slide and springers, the toilet block. At the
+park: the pond's kerb and lily pads, a bench, three shelters with stone
+tables, the playground's frame, slide and springers, barbecue pits, planters,
+the toilet block. Behind the beach: stone seat walls, a heritage marker and
+two racks of kayaks. At the
 ranch: the stable's stall doors, the paddock's rails, hay bales and two
 horses. At the Settlement: five tables under umbrellas, seafood tanks,
 planters and bicycle racks. Down Old Punggol Road: heritage boards. Under
@@ -155,8 +160,8 @@ box-and-blob trees and the blob reeds are gone.
 
 ## Arenas
 
-One so far; the others follow in the next stage. It is fought through the
-place with no match-only cover (LEVEL-DESIGN principle 33).
+Four. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
 
 - **Precinct green** (`punggol-green`, 4 v 4). The same id and name as before,
   redrawn with the ground: its barricades stood on what is now Punggol Way.
@@ -168,6 +173,60 @@ place with no match-only cover (LEVEL-DESIGN principle 33).
   pavilion, the lawn between the blocks, the verge of Punggol Central. All
   three are on the line between the teams. The waterway comes over its south
   bank and floods the promenade.
+- **Punggol Point** (`punggol-point`, 4 v 4). The plaza at the jetty's foot,
+  the jetty and the lookout, the beach with its boulders, seat walls, a
+  heritage marker and racks of kayaks, and the park behind them with the lily
+  pond, the playground, three shelters and barbecue pits. One team starts
+  between the west shelter and the pond, the other by the toilet block on
+  Punggol Point Road. Stations: the
+  plaza, the lawn beside the playground, the park's walk. All three are on
+  the line between the teams. The shelter between the pond and the playground
+  comes down.
+- **One Punggol** (`punggol-hawker`, 4 v 4). The hawker centre's open hall
+  with its stalls and tables, the library block, the lane between it and the
+  bus interchange, and the bays with four buses and queue rails. One team
+  starts on Punggol Central's pavement and the other on the lawn to the
+  south, so the fight is across the buildings and every ring is half way
+  between the teams. Stations: among the bus bays, in the lane, in the
+  hawker hall. The awning on the south lawn comes down.
+- **Waterway** (`punggol-waterway`, 8 v 8). Both banks between Punggol Road
+  and the LRT. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand. The matches below
+were run on 2026-12-19 in the main checkout, with the bot work up to "each
+match rolls its own dice" (`6c98e2b7`) in it and no bot code uncommitted. Three
+Hardpoint matches from three seeds, then three more with the two teams' starts
+swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Precinct green | Bravo 3, Alpha 0 | Bravo 2, Alpha 1 | the pavilion about three fifths, the lawn seven tenths to four fifths, the verge three quarters and more |
+| Punggol Point | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the jetty plaza seven tenths, the playground four fifths, the park walk a half to three quarters |
+| One Punggol | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the bus bays two thirds, the lane four fifths, the hawker hall about a half |
+| Waterway | Alpha 2, Bravo 1 | Bravo 3, Alpha 0 | the town square three fifths to seven tenths, the north bank's pavilion two fifths, the mall's court three fifths to two thirds |
+
+Bravo wins most matches from either end on all four, so it is the factions'
+weapons and not the ground, as every district since Kampong Glam has found.
+Four things were changed because of what the matches showed. The precinct
+green's first ring was on the promenade at the Jewel Bridge's landing, one
+long view from end to end, and stood empty three fifths of the time; it is
+now in front of a pavilion built for it between the promenade and the lawn.
+One Punggol's rings were first played from the lane outwards, which left a
+hundred metres to run between the hawker hall and the bus bays; they are
+played from the bays to the hall now, and the bays' ring moved to the west
+bays. The large arena's teams first started by Punggol Road and beyond the
+station, over a hundred metres from every ring, and matches ran out of time
+with the rings empty more than half of it; they start on the south bank by
+the Kelong Bridge's landing and by the deck under the viaduct now. Its ring on
+the north bank was on open lawn a long run from any bridge and was held a
+fifth of the time; it is now at the Adventure Bridge's north landing in front
+of a second pavilion, with a stone seat wall each side, and is held two
+fifths. That one is still the weakest: whichever team it is has to cross a
+bridge to reach it. Bots-only Team Deathmatch, first two minutes, four matches
+an arena: the first kill came between six and thirty-five seconds in and every
+bot had fired.
 
 ## Research and provenance
 

@@ -239,7 +239,9 @@ export function buildPunggolScene() {
   /** Ground a tree must keep off: the paved squares, the field, the paddock, the play sand, and where a player arrives. */
   // Hardpoint rings and the strips of lawn where the arenas' teams start (district-team-arenas.ts).
   const CLEAR_FOR_MATCHES: readonly Rect[] = [{ minX: -246, maxX: -237, minZ: -34, maxZ: 27 }, { minX: -125, maxX: -117, minZ: -17, maxZ: 33 },
-    ...([[-176, -2], [-190, 16], [-172, 30]] as const).map(([x, z]) => around(x, z, 6)), { minX: -186, maxX: -166, minZ: -16, maxZ: 4 }];
+    ...([[-176, -2], [-190, 16], [-172, 30], [62, -188], [70, -175], [60, -150], [-70, 93], [-12, 93], [19.5, 92], [4, -34], [2, 1], [10, -96]] as const).map(([x, z]) => around(x, z, 6)), { minX: -186, maxX: -166, minZ: -16, maxZ: 4 }, { minX: -6, maxX: 21, minZ: -112, maxZ: -88 },
+    { minX: 20, maxX: 26, minZ: -185, maxZ: -149 }, { minX: 104, maxX: 113, minZ: -181, maxZ: -150 }, { minX: -25, maxX: 7, minZ: 66, maxZ: 73 }, { minX: -25, maxX: 7, minZ: 116, maxZ: 123 },
+    { minX: -93, maxX: -59, minZ: -38, maxZ: -29.6 }, { minX: 67, maxX: 77, minZ: -33, maxZ: -12 }];
   const keepClear: readonly Rect[] = [...PUNGGOL_AREAS.map(area => boundsOf(area.outline)), PUNGGOL_FIELD, PUNGGOL_PADDOCK, PUNGGOL_STABLE, around(PUNGGOL_PLAY.x, PUNGGOL_PLAY.z, 11),
     around(-245, 20, 7), around(245, 20, 7), around(20, 202, 7), around(PUNGGOL_SPAWN.x, PUNGGOL_SPAWN.z, 6), ...CLEAR_FOR_MATCHES,
     // The ends of every crossing, and the whole of the arch with its two ramps.
@@ -411,13 +413,21 @@ export function buildPunggolScene() {
     kit.freeform(() => { for (const [x, dz, w, yaw] of [[-22, 3.2, 2.6, .3], [-10, 4.4, 2, 1.1], [0, 3, 3, .7], [9, 4.6, 2.2, 2], [17, 3.4, 2.8, .2], [41, 4.2, 2.4, 1.4], [49, 3.2, 2, .5], [-30, 4.6, 2.2, .9]] as const) {
       const z = shoreAt(x) + dz; turned(x, .5, z, w, 1.2 + w * .12, w * .72, yaw, cobble, true); low(x, z, w * .85, w * .85, 1.1);
     } });
-    // Punggol Point Park: the lily pond inside its kerb, a shelter, the sand play area and a toilet block.
+    // Along the back of the beach: stone seat walls between the sand and the promenade, a heritage marker, and the
+    // sea sports club's racks of kayaks by the lookout.
+    for (const x of [-24, -8, 8, 40]) { const z = shoreAt(x) + 6.2; box(x, .55, z, 5, 1.1, .7, stone, scene, true); low(x, z, 5, .7, 1.1); }
+    box(46, 1.4, -187.4, 2.4, 2.8, .8, concrete, scene, true); box(46, .2, -187.4, 3.4, .4, 1.8, stone); solid(46, -187.4, 2.4, .8);
+    for (const [x, z] of [[38, -184.6], [38, -181.4]] as const) { for (const dx of [-2.6, 2.6]) box(x + dx, 1, z, .14, 2, 1.2, steel); for (const [y, colour] of [[.6, gold], [1.3, red], [2, teal]] as const) box(x, y, z, 5.6, .4, .8, colour); low(x, z, 5.6, 1.2, 2.2); }
+    // Punggol Point Park: the lily pond inside its kerb, a shelter, the sand play area, barbecue pits and a toilet block.
+    for (const [x, z] of [[78, -152], [84, -156], [42, -144]] as const) { box(x, .45, z, 1.4, .9, 1.4, concrete); box(x, .95, z, 1.1, .1, 1.1, dark); low(x, z, 1.4, 1.4, .9); }
+    for (const [x, z] of [[88, -180], [36, -172]] as const) { for (const dx of [-3, 3]) for (const dz of [-2.4, 2.4]) post(x + dx, z + dz, 3, wood, .18); pitched({ minX: x - 3.6, maxX: x + 3.6, minZ: z - 3, maxZ: z + 3 }, 3, 1.4, 'x', rust, .8); cylinder(x, .25, z, 1.1, .5, stone); low(x, z, 2.2, 2.2, .5); }
+    planter(52, -143, 8, 1.4); planter(72, -143, 8, 1.4); planter(47, -170, 1.4, 7); planter(92, -172, 1.4, 7);
     const pond = PUNGGOL_LILY_POND;
     kit.freeform(() => {
       PUNGGOL_LILY_POND_OUTLINE.forEach(([x, z], i) => { const [qx, qz] = PUNGGOL_LILY_POND_OUTLINE[(i + 1) % PUNGGOL_LILY_POND_OUTLINE.length]; turned((x + qx) / 2, .3, (z + qz) / 2, Math.hypot(qx - x, qz - z) + .3, .4, .5, Math.atan2(-(qz - z), qx - x), stone); });
       for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 1.5 + i % 4 * 1.4; cylinder(pond.x + Math.cos(a) * r, .06, pond.z + Math.sin(a) * r * .8, .6 + i % 3 * .2, .04, lily); if (i % 3 === 0) cylinder(pond.x + Math.cos(a) * r + .3, .3, pond.z + Math.sin(a) * r * .8, .14, .4, panels[1]); }
     });
-    bench(pond.x - 11, pond.z, 'z'); bench(pond.x, pond.z + 9);
+    bench(pond.x, pond.z + 9);
     for (const dx of [-3, 3]) for (const dz of [-2.4, 2.4]) post(18 + dx, -172 + dz, 3, wood, .18);
     pitched({ minX: 14.4, maxX: 21.6, minZ: -175, maxZ: -169 }, 3, 1.4, 'x', rust, .8); cylinder(18, .25, -172, 1.1, .5, stone); low(18, -172, 2.2, 2.2, .5);
     const play = PUNGGOL_PLAY;
@@ -425,7 +435,7 @@ export function buildPunggolScene() {
     box(play.x - 3, 2.8, play.z, 3.6, .14, 3.6, teal); box(play.x - 3, 1.5, play.z, 3.4, .12, 3.4, wood);
     box(play.x + .6, .7, play.z, 4, .3, 1.2, gold).rotation.z = -.32; low(play.x + .6, play.z, 4, 1.2, 1.2);
     for (const [dx, dz, colour] of [[5, -3.4, rust], [6.4, 2.4, teal], [1.4, 4.2, gold]] as const) { box(play.x + dx, .45, play.z + dz, 1.2, .9, .6, colour); low(play.x + dx, play.z + dz, 1.2, .6, .9); }
-    bench(play.x, play.z - 8.2); hut(96, -164, 8, 5, 3.2, pale, teal); box(96, 1.6, -161.35, 3.4, 2.2, .3, dark);
+    hut(96, -164, 8, 5, 3.2, pale, teal); box(96, 1.6, -161.35, 3.4, 2.2, .3, dark);
     sign('PUNGGOL POINT PARK', 44, 1.5, -146.4, 10, 1, '#2f6b78');
     // The riding stable beside Old Punggol Road: a long barn with stall doors, and a fenced paddock with hay bales.
     const s = PUNGGOL_STABLE, sx = (s.minX + s.maxX) / 2;
@@ -504,7 +514,7 @@ export function buildPunggolScene() {
     // The town square, between the mall and the promenade: steps up to the galleries either side (the vertical
     // place), planters with seats, bicycle racks and the square's sign.
     const q = PUNGGOL_TOWN_SQUARE;
-    planter(-2, q.minZ + 1.2, 8, 1.4); planter(22, q.minZ + 1.2, 8, 1.4); rack(q.minX + 2.2, q.minZ + 3, 'z'); rack(q.maxX - 2.2, q.minZ + 3, 'z');
+    planter(-14, q.minZ + 1.2, 8, 1.4); planter(34, q.minZ + 1.2, 8, 1.4); rack(q.minX + 2.2, q.minZ + 3, 'z'); rack(q.maxX - 2.2, q.minZ + 3, 'z');
     sign('PUNGGOL TOWN SQUARE', 18, 1.4, q.minZ + 2.2, 9, .9, '#2f6b78');
     // SAFRA Punggol, west of the mall on the bank: a clubhouse with a climbing wall on its east side.
     const sf = PUNGGOL_SAFRA, sfx = (sf.minX + sf.maxX) / 2, sfz = (sf.minZ + sf.maxZ) / 2;
@@ -581,7 +591,8 @@ export function buildPunggolScene() {
       box(x - side * 2.4, 1.2, z, .5, .9, 8.6, steel); low(x - side * 2.4, z, .5, 8.6, 1.1);
       for (const dz of [-3, 0, 3]) box(x - side * 2.4, 3.6, z + dz, .25, .9, 2.8, [teal, rust, gold][(i + Math.round(dz / 3) + 3) % 3]);
     }
-    for (const dx of [-4, 4]) for (let z = h.minZ + 5; z <= h.maxZ - 5; z += 7) { box(hx + dx, .72, z, 1.3, .12, 2.4, white); box(hx + dx, .33, z, .9, .66, 2, orange); low(hx + dx, z, 2.2, 2.4, .8); }
+    // Two rows of fixed tables either side of the aisle; the row in the hall's middle is left out, where the ring is.
+    for (const dx of [-6, 6]) for (let z = h.minZ + 5; z <= h.maxZ - 5; z += 7) if (Math.abs(z - hz) > 2.5) { box(hx + dx, .72, z, 1.3, .12, 2.4, white); box(hx + dx, .33, z, .9, .66, 2, orange); low(hx + dx, z, 2.2, 2.4, .8); }
     sign('ONE PUNGGOL HAWKER CENTRE', hx, 7.9, h.minZ - 1.7, 30, 1.4, '#8a4a20').rotation.y = Math.PI;
     const u = PUNGGOL_HUB, ux = (u.minX + u.maxX) / 2;
     civicBlock(u, 22, white, teal, false);
@@ -705,16 +716,18 @@ export function buildPunggolScene() {
   // A garden bridge from each car park's roof to the block beside it.
   for (const [x, z, w, d] of [[-178, 81.4, 4, 5.2], [193, 79.6, 4, 8.8], [-191, -131.5, 10, 4], [-181.4, 163, 6.8, 4]] as const) { box(x, 9.4, z, w, .5, d, stone, scene, true); box(x, 10, z, w - 1, .7, d, leaf); overhead({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }, 9, 10.4); }
 
-  // The west bank precinct's pavilion: stone tables under a roof between the promenade and the lawn, with a planter
-  // each side of the paved court in front of it.
-  {
-    const x = -176, z = -11;
+  // Two pavilions of stone tables under a roof. The west bank precinct's stands between the promenade and the lawn,
+  // with a planter each side of the paved ground in front of it. The waterway park's is on the north bank at the
+  // Adventure Bridge's landing, with a stone seat wall each side between it and the promenade, and a kiosk.
+  for (const [x, z] of [[-176, -11], [8, -106.5]] as const) {
     for (const dx of [-4.4, 4.4]) for (const dz of [-3, 3]) post(x + dx, z + dz, 3, concrete, .22);
     box(x, 3.2, z, 10.4, .3, 7.4, teal, scene, true);
     for (const dx of [-2.6, 2.6]) { cylinder(x + dx, .4, z, .8, .8, stone); low(x + dx, z, 1.6, 1.6, .8); }
-    for (const dx of [-9, 9]) planter(x + dx, z + 9, 1.4, 7);
-    bench(x, z + 14.6);
   }
+  for (const dx of [-9, 9]) planter(-176 + dx, -2, 1.4, 7);
+  bench(-176, 3.6); bench(8, -101.6);
+  for (const dx of [-9, 9]) { box(10 + dx, .6, -90.5, 5.4, 1.2, .8, stone, scene, true); low(10 + dx, -90.5, 5.4, .8, 1.2); }
+  hut(-3, -97, 3, 3, 2.6, white, rust);
 
   // Bus stops with their backs to the lawn.
   busStop(-150, 61, 1); busStop(150, 60, 1); busStop(-40, 52.8, -1); busStop(-160, -112.6, 1); busStop(40, -137.2, -1);
@@ -770,7 +783,13 @@ export function buildPunggolScene() {
   // Levolution (docs/LEVOLUTION.md): the waterway comes over its south bank between the Jewel Bridge and Punggol
   // Road, across the promenade and the lawn behind it.
   stageFlood(kit, 'waterway-flood', FLOOD_ZONES);
-  void stageCanopy; void stageTree;
+  // The shelter between the lily pond and the playground comes down (Punggol Point); the awning on the lawn south of
+  // the hawker centre comes down (One Punggol); a rain tree falls across the north promenade and the event tent in
+  // the mall's court comes down (the large arena).
+  stageCanopy(kit, 'point-shelter', 54, -160, 8, 6);
+  stageCanopy(kit, 'hawker-awning', -56, 118, 12, 5);
+  stageTree(kit, 'promenade-tree', -8, -96.5, 0, 13);
+  stageCanopy(kit, 'court-tent', 10, -8.5, 10, 5);
   const m = PUNGGOL_MALL, c = PUNGGOL_MALL_COURT;
   return withVerticalPlaces(withVerticalRoutes(kit.finish({
     car, stamps,

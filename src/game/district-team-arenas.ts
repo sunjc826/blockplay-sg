@@ -785,6 +785,53 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":10,"z":-95,"y":0,"id":"bend","name":"The bend","radius":4},{"x":18,"z":-49.5,"y":0,"id":"peninsula","name":"Peninsula","radius":4},{"x":18,"z":-25,"y":0,"id":"playground-lawn","name":"Playground lawn","radius":4}],
   },
   {
+    // Punggol Point (punggol-scene.ts): the plaza at the jetty's foot, the jetty and the lookout, the beach with its
+    // boulders and seat walls, and the park behind them with the lily pond, the playground, three shelters and the
+    // barbecue pits. One team starts at the end of Old Punggol Road, the other by the toilet block on Punggol Point
+    // Road. The rings are in a line between them. No match-only cover.
+    id:"punggol-point",
+    region:"punggol",
+    name:"Punggol · Punggol Point",
+    description:"The jetty, the beach and the park behind them. Cross the plaza in the open, or go round by the pond and the playground.",
+    bounds:{"minX":6,"maxX":114,"minZ":-230,"maxZ":-138},
+    spawns:{"alpha":[{"x":23,"z":-182},{"x":23,"z":-176},{"x":23,"z":-170},{"x":23,"z":-164},{"x":23,"z":-158},{"x":23,"z":-152}],"bravo":[{"x":110,"z":-178},{"x":110,"z":-172},{"x":110,"z":-166},{"x":110,"z":-160},{"x":110,"z":-154},{"x":106,"z":-157}]},
+    patrols:[{"x":62,"z":-188},{"x":70,"z":-175},{"x":60,"z":-150},{"x":40,"z":-177},{"x":86,"z":-186},{"x":28,"z":-150},{"x":92,"z":-150},{"x":64,"z":-204},{"x":29,"z":-196},{"x":24,"z":-166},{"x":100,"z":-172}],
+    cover:[],
+    sites:[{"x":62,"z":-188,"y":0,"id":"jetty-plaza","name":"Jetty plaza","radius":4},{"x":70,"z":-175,"y":0,"id":"playground","name":"Playground","radius":4},{"x":60,"z":-150,"y":0,"id":"park-walk","name":"Park walk","radius":4}],
+  },
+  {
+    // One Punggol and the bus interchange (punggol-scene.ts): the hawker centre's open hall with its stalls and tables,
+    // the library block, the lane between it and the interchange, and the bays with their buses and queue rails. One
+    // team starts on Punggol Central's pavement, the other on the lawn to the south, and every ring is on the line
+    // half way between them. No match-only cover.
+    id:"punggol-hawker",
+    region:"punggol",
+    name:"Punggol · One Punggol",
+    description:"A hawker hall, a library block and a bus interchange side by side. Fight across them, through the stalls, down the lane and among the buses.",
+    bounds:{"minX":-94,"maxX":76,"minZ":64,"maxZ":124},
+    spawns:{"alpha":[{"x":-22,"z":70},{"x":-17,"z":70},{"x":-12,"z":70},{"x":-7,"z":70},{"x":-2,"z":70},{"x":3,"z":70}],"bravo":[{"x":-22,"z":120},{"x":-17,"z":120},{"x":-12,"z":120},{"x":-7,"z":120},{"x":-2,"z":120},{"x":3,"z":120}]},
+    patrols:[{"x":-70,"z":93},{"x":-12,"z":93},{"x":19.5,"z":92},{"x":40,"z":92},{"x":-70,"z":70},{"x":-70,"z":116},{"x":-12,"z":78},{"x":-12,"z":108},{"x":12.5,"z":81},{"x":56,"z":92},{"x":34,"z":106.5},{"x":-90,"z":93}],
+    cover:[],
+    sites:[{"x":19.5,"z":92,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":-12,"z":93,"y":0,"id":"library-lane","name":"Library lane","radius":4},{"x":-70,"z":93,"y":0,"id":"hawker-hall","name":"Hawker hall","radius":4}],
+  },
+  {
+    // The waterway for eight a side (punggol-scene.ts, docs/LARGE-MATCHES.md): both banks between Punggol Road and the
+    // LRT, with Waterway Point and the town square on the south one. Both teams start on the south bank, one on the
+    // lawn north of SAFRA by the Kelong Bridge's landing and one between Punggol Walk and the viaduct by the deck
+    // under it, so each has a way over at hand and the Adventure Bridge is between them. The rings are in the
+    // middle: on the town square, on the north bank's lawn and in the mall's court. No match-only cover.
+    id:"punggol-waterway",
+    region:"punggol",
+    name:"Punggol · Waterway",
+    size:"large",
+    description:"Eight a side along the waterway, both banks, with Waterway Point in the middle. Three bridges cross it and none is safe.",
+    bounds:{"minX":-104,"maxX":110,"minZ":-124,"maxZ":34},
+    spawns:{"alpha":[{"x":-90,"z":-31},{"x":-86,"z":-31.5},{"x":-82,"z":-32},{"x":-78,"z":-32},{"x":-74,"z":-33},{"x":-70,"z":-34},{"x":-66,"z":-35},{"x":-62,"z":-36}],"bravo":[{"x":70,"z":-30},{"x":70,"z":-25},{"x":70,"z":-20},{"x":70,"z":-15},{"x":74,"z":-30},{"x":74,"z":-25},{"x":74,"z":-20},{"x":74,"z":-15}]},
+    patrols:[{"x":4,"z":-34},{"x":2,"z":1},{"x":10,"z":-96},{"x":-98,"z":-12},{"x":103,"z":4},{"x":-40,"z":-48},{"x":-40,"z":-97},{"x":24,"z":-90},{"x":78,"z":-78},{"x":78,"z":-36},{"x":63,"z":-10},{"x":-40,"z":0},{"x":-70,"z":-40},{"x":-20,"z":-47},{"x":46,"z":-36},{"x":-60,"z":-100},{"x":52,"z":-84},{"x":-69,"z":11},{"x":66,"z":26},{"x":-40,"z":-73},{"x":24,"z":-61},{"x":-10,"z":-90},{"x":10,"z":20},{"x":90,"z":-20}],
+    cover:[],
+    sites:[{"x":4,"z":-34,"y":0,"id":"town-square","name":"Town square","radius":4},{"x":10,"z":-96,"y":0,"id":"north-lawn","name":"North bank pavilion","radius":4},{"x":2,"z":1,"y":0,"id":"mall-court","name":"Waterway Point court","radius":4}],
+  },
+  {
     id:"ubin-village",
     region:"pulau-ubin",
     name:"Pulau Ubin · Village lanes",

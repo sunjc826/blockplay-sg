@@ -102,6 +102,10 @@ the arena's own layout gives them something to change, not existing scenery.
 | Bishan | The awning on Bishan Place comes down (Junction 8) | `give-way` | `stageCanopy` | (75, 68), 12 × 6 m |
 | Bishan | A rain tree on Avenue 1's verge falls south across the park connector at the bend (the large arena) | `give-way` | `stageTree` | (0, -99.6), 13 m |
 | Bishan | The shelter on the playground lawn comes down (the large arena) | `give-way` | `stageCanopy` | (31, -27), 12 × 6 m |
+| Punggol | The shelter between the lily pond and the playground comes down (Punggol Point) | `give-way` | `stageCanopy` | (54, -160), 8 × 6 m |
+| Punggol | The awning on the lawn south of the hawker centre comes down (One Punggol) | `give-way` | `stageCanopy` | (-56, 118), 12 × 5 m |
+| Punggol | A rain tree on the north bank falls south across the promenade (the large arena) | `give-way` | `stageTree` | (-8, -96.5), 13 m |
+| Punggol | The event tent in Waterway Point's court comes down (the large arena) | `give-way` | `stageCanopy` | (10, -8.5), 10 × 5 m |
 | Toa Payoh | The awning over the tables in the market's yard comes down (Lorong 8 market) | `give-way` | `stageCanopy` | (214.5, -153), 6 × 12 m |
 | Toa Payoh | A rain tree at the Hub's wall falls east across the mall (Central mall) | `give-way` | `stageTree` | (-125.4, -160.5), 13 m |
 | Toa Payoh | A rain tree on Lorong 4's verge falls east across the road (the large arena, which also has the water main) | `give-way` | `stageTree` | (-30.5, -52), 12 m |

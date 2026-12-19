@@ -289,6 +289,21 @@
     "region": "bishan",
     "hardpoint": true
   },
+  "punggol-point": {
+    "name": "Punggol \u00b7 Punggol Point",
+    "region": "punggol",
+    "hardpoint": true
+  },
+  "punggol-hawker": {
+    "name": "Punggol \u00b7 One Punggol",
+    "region": "punggol",
+    "hardpoint": true
+  },
+  "punggol-waterway": {
+    "name": "Punggol \u00b7 Waterway",
+    "region": "punggol",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",

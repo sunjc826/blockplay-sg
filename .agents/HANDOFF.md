@@ -21501,3 +21501,33 @@ cost not measured; the plan was looked at on the local review page, not through 
 - `cast-map-index.json` has Marina Bay's row regenerated as well as Punggol's. The Bayfront commit under this one
   (`5d8c62d5`, another session's, not yet pushed when this was written) moved that arena's edge and left the row as it
   was, so `cast-map-brief.test.ts` failed for Marina Bay on a clean checkout.
+
+## 2026-12-19: Punggol has four arenas: the precinct green, Punggol Point, One Punggol, and the waterway for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `punggol-point` (4 v 4),
+`punggol-hawker` (4 v 4, named One Punggol) and `punggol-waterway` (8 v 8, `size: 'large'`), beside `punggol-green`,
+which was redrawn with the ground. None has match-only cover. Events: `waterway-flood`, `point-shelter`,
+`hawker-awning`, and for the large one `promenade-tree` at 40% then `court-tent` at 60%. Numbers are in
+`docs/PUNGGOL.md`. Worth knowing:
+- The harness counts a contested ring as empty, so "empty" is not "nobody there".
+- A ring on the promenade at the Jewel Bridge's landing stood empty three fifths of the time. A pavilion of stone
+  tables with a planter each side was built for it between the promenade and the lawn. The planters first stood
+  exactly seven metres either side of the ring, which is where `expanded-arenas.test.ts` starts its two approach
+  routes from; they are nine metres out.
+- One Punggol's teams start north and south of the buildings, not at its ends: the arena is 170 m long and 60 m deep,
+  and every ring is on the line half way between them. Played from the lane outwards it left a hundred metres between
+  the second ring and the third; it is played bays, lane, hall.
+- The hawker hall's tables stand six metres off its middle so that a ring fits in the aisle.
+- The large arena's first starts, by Punggol Road and beyond the station, were over a hundred metres from every ring
+  and matches ran out of time at about 150 points. The teams now start on the south bank beside the Kelong Bridge's
+  landing and beside the deck under the viaduct, about 75 m from the town square.
+- A ring on the north bank is the weakest wherever it is put, because either team has to cross a bridge to reach
+  it: a fifth of its time on open lawn, two fifths at the Adventure Bridge's north landing in front of a second
+  pavilion with a seat wall each side. A ring cannot go on a bridge: its circle would cross the rails.
+- Bravo wins most Hardpoint matches on all four from either end. On the large one Alpha won two of three as drawn
+  and none swapped.
+- Punggol Point was nearly bare of cover before the arena: seat walls, a heritage marker, kayak racks, two more
+  shelters, barbecue pits and planters were added, and are in the open world too.
+The matches were run in the main checkout with the bot work up to `6c98e2b7`; no bot code was uncommitted.
+Looked at in the same headless renders: the Point from the air, the hawker centre and the interchange from the air,
+the Kelong and Sunrise bridges and the station's plaza at eye level, and the district from above. Not played.

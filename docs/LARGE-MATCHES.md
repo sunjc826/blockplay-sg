@@ -161,6 +161,33 @@ the playground lawn's seven tenths. Cover put on one side of the bend only made
 the other side's team win every match, so it is the same on both sides now.
 Trees are kept off the two lawns where the teams start.
 
+**Punggol · Waterway** (`punggol-waterway`, 2026-12-19): My Waterway between
+Punggol Road and the LRT, x -104 to 110, z -124 to 34: both banks, with
+Waterway Point and the town square on the south one. Nobody goes into the
+water. Three footways cross it inside the arena: the Kelong Bridge with its
+hut, the Adventure Bridge off the town square and the deck under the viaduct.
+The mall is two galleries round a court with two ways through at the ground,
+and steps up from the square and the court. SAFRA, the station, a block of
+flats on the north bank, the promenades' shelters and benches and the trees
+are the rest of the cover. Both teams start on the south bank, one on the
+lawn north of SAFRA by the Kelong Bridge's landing and one between Punggol
+Walk and the viaduct by the deck under it, so each has a way over at hand and
+the Adventure Bridge is between them. The rings are in the middle, about the
+same distance from both: on the town square, in front of the pavilion at the
+Adventure Bridge's north landing, and in the mall's court. It has two events
+of its own: a rain tree falls across the north promenade at 40% of the match
+and the event tent in the mall's court comes down at 60%. Bots have played it
+in tests; nobody has by hand. In six bots' Hardpoint matches, three with the starts swapped, Bravo won four
+and Alpha two ([PUNGGOL.md](PUNGGOL.md#arenas)); the town square's ring was
+held three fifths to seven tenths of its two minutes, the mall's court three
+fifths to two thirds and the north bank's two fifths. The first starts were
+by Punggol Road and beyond the station, over a hundred metres from every
+ring, and matches ran out of time with the rings mostly empty. The north
+bank's ring was first on open lawn and held a fifth of the time; a pavilion
+and two seat walls at the bridge's landing doubled that, and it is still the
+weakest, because either team has to cross a bridge to reach it. Trees are
+kept off the two strips where the teams start.
+
 **Toa Payoh · The old blocks** (`toa-payoh-blocks`, 2026-12-19): the Lorong 5
 blocks and the dragon court, x -132 to 110, z -122 to 22: four blocks round a
 court with a covered walk through them, Lorong 4, and the dragon in its sand
