@@ -21270,3 +21270,18 @@ are cast at the top rank.
 
 Not done: nothing played by hand; the tag was rendered off the canvas code and looked at, the sleeve pips were not
 looked at on a figure. The owner raised separating the player's level from a skill rating; not started.
+
+## 2026-12-19: the player's skill rating, apart from level
+
+Asked for: separate the player's level from a skill level. Owner agreed to match results weighted by the ratings of
+the bots met, and said the bots' ratings can stay fixed.
+
+- `player-rating.ts`: the sum, the titles (a star's title at that star's rating), storage and `usePlayerRating`.
+  Rules are in docs/BOT-AI-PLAN.md, "Talent".
+- `fps-engine.ts`: judged once when a bounded match finishes, beside the bot records; `hud.ratingChange` carries the
+  change to `PostMatch`. `ArenaScoreboard` shows the player's own rating; `ProfileBanner` shows it and explains it.
+
+Not done: browser storage only, not on the account, so it does not follow a signed-in player to another machine.
+Other people in a match have no rating shown and do not count. The profile banner was looked at in the browser; the
+post-match line and the scoreboard were not seen in a real match, only in tests. No leaving penalty: an unfinished
+match is not judged.

@@ -10,6 +10,7 @@ import { matchAccolades, matchStanding } from '../game/match-accolades';
 import { connectMapVote, MAP_VOTE, notePlayedArena, recentArenas, votableMatch, type MapVoteState } from '../game/map-vote';
 import { matchSummary } from '../game/match-menu';
 import type { LanSession } from '../game/lan-peer';
+import { ratingTitle, type RatingChange } from '../game/player-rating';
 import './post-match.css';
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -94,9 +95,9 @@ export function MapVotePanel({ state, match, session, names, onVote }: { state?:
  * solo player or the room's host) acts on the vote through `onNextMatch` and
  * `onRematch`; a guest follows the host.
  */
-export default function PostMatch({ snapshot, session, match, accuracy, earned, promotion, navigation, onRematch, onNextMatch }: {
+export default function PostMatch({ snapshot, session, match, accuracy, earned, rating, promotion, navigation, onRematch, onNextMatch }: {
   snapshot: ArenaSnapshot; session: LanSession; match: ArenaMatch; accuracy: number;
-  earned: { credits: number; xp: number }; promotion?: string; navigation: ReactNode;
+  earned: { credits: number; xp: number }; rating?: RatingChange; promotion?: string; navigation: ReactNode;
   onRematch: () => void; onNextMatch?: (match: ArenaMatch) => void;
 }) {
   const guest = session.role === 'guest', selfId = session.id, info = matchSummary(match);
@@ -131,6 +132,10 @@ export default function PostMatch({ snapshot, session, match, accuracy, earned, 
             <h3>Your match</h3>
             <dl>{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             {(earned.credits > 0 || earned.xp > 0 || promotion) && <p className="post-match-earned">+{earned.credits} CR · +{earned.xp} XP{promotion && <strong>{promotion}</strong>}</p>}
+            {rating && <p className="post-match-rating" data-rating-change={rating.delta} title={`Against bots rated ${rating.opposition} on average. A result is worth more the better they are.`}>
+              Rating <strong>{rating.rating}</strong><b className={rating.delta > 0 ? 'is-up' : rating.delta < 0 ? 'is-down' : ''}>{rating.delta > 0 ? '+' : rating.delta < 0 ? '\u2212' : '\u00b1'}{Math.abs(rating.delta)}</b>
+              {ratingTitle(rating.rating) && <em>{'\u2605'} {ratingTitle(rating.rating)}</em>}{ratingTitle(rating.rating) !== ratingTitle(rating.rating - rating.delta) && rating.delta > 0 && <strong>NEW TITLE</strong>}
+            </p>}
           </section>}
           {accolades.length > 0 && <section className="post-match-accolades" aria-label="Match honours">
             <h3>Honours</h3>

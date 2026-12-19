@@ -88,3 +88,10 @@
   .post-match, .post-match-result h2, .map-vote-tally i, .map-vote-card.is-winner { animation: none; }
   .map-vote-card, .map-vote-bar { transition: none; }
 }
+.post-match-rating { margin: 7px 0 0; font: 11px monospace; letter-spacing: .6px; color: #c9d4bf; }
+.post-match-rating > strong:first-of-type { color: #f3f0df; font-size: 13px; }
+.post-match-rating b { margin-left: 7px; color: #c9d4bf; }
+.post-match-rating b.is-up { color: #9fd58a; }
+.post-match-rating b.is-down { color: #e8907c; }
+.post-match-rating em { margin-left: 10px; font-style: normal; color: #ffe2a0; }
+.post-match-rating em + strong { display: inline-block; margin-left: 10px; padding: 2px 7px; border-radius: 4px; background: #f0ce8c; color: #1c2a20; }

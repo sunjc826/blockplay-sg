@@ -389,6 +389,15 @@ dud among its bots (`src/game/bot-talent.ts`):
   SAF ladder past the sergeants. The tag over its head and its right sleeve carry one gold mark per level where the
   chevrons would be, and the scoreboard and the death recap give its title in words. A dud shows a recruit's rank
   like any other recruit.
+- **The player has a rating of their own, apart from their level** (`src/game/player-rating.ts`). Level is time
+  played and what is unlocked; the rating is how well they play, on the bots' scale. It starts at an ordinary bot's
+  1000 and each finished bounded match moves it: with teams, the player against the average of the bots on the other
+  side, shifted by how much better or worse their own side's bots are; in a free-for-all, a game against each bot,
+  won by finishing above it. A result is worth more the better the bots, so recruits cannot be farmed. It moves by
+  at most 40 a match for the first ten and 24 after. The bots' ratings stay fixed (owner, 2026-12-19: such a number
+  is only right over a great many games), so they are the marks the player is measured against, and the player takes
+  a star's title on reaching its rating. Kept in the browser's storage only. Other people in a match are left out.
+  Shown on the profile banner, beside the player's name on the scoreboard, and after a match with what it changed by.
 - Each side is cast from its own settings. The first team's bots are signed up first and the first human, the host,
   joins that team, so that side is the "friendly" one; in a free-for-all every bot is an enemy. A human who joins
   takes an ordinary bot's place, never the star's or the dud's while there is anyone else.
