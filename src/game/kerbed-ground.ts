@@ -113,6 +113,20 @@ export function cutBand(source: FlatTriangles, field: RoadField, band: FieldBand
   return { triangles: result.bands[at].triangles, tags: result.bands[at].tags, cuts: at ? result.cuts[0] : [] };
 }
 
+/** Triangles halved along their longest side until none is longer than `maxEdge`: for laying on ground that is not flat. */
+export function subdivide(source: FlatTriangles, maxEdge: number): FlatTriangles {
+  const out: FlatTriangles = [], stack = [...source], limit = maxEdge * maxEdge;
+  while (stack.length) {
+    const cz = stack.pop()!, cx = stack.pop()!, bz = stack.pop()!, bx = stack.pop()!, az = stack.pop()!, ax = stack.pop()!;
+    const ab = (bx - ax) ** 2 + (bz - az) ** 2, bc = (cx - bx) ** 2 + (cz - bz) ** 2, ca = (ax - cx) ** 2 + (az - cz) ** 2;
+    if (Math.max(ab, bc, ca) <= limit) { out.push(ax, az, bx, bz, cx, cz); continue; }
+    if (ab >= bc && ab >= ca) { const mx = (ax + bx) / 2, mz = (az + bz) / 2; stack.push(ax, az, mx, mz, cx, cz, mx, mz, bx, bz, cx, cz); }
+    else if (bc >= ca) { const mx = (bx + cx) / 2, mz = (bz + cz) / 2; stack.push(bx, bz, mx, mz, ax, az, mx, mz, cx, cz, ax, az); }
+    else { const mx = (cx + ax) / 2, mz = (cz + az) / 2; stack.push(cx, cz, mx, mz, bx, bz, mx, mz, ax, az, bx, bz); }
+  }
+  return out;
+}
+
 /** Flat triangles of a closed outline. */
 export function outlineTriangles(outline: readonly PlanPoint[]): FlatTriangles {
   const points = outline.map(([x, z]) => new THREE.Vector2(x, z));
@@ -174,16 +188,17 @@ export function flatGeometry(triangles: FlatTriangles, y: number | ((triangle: n
  * Upright faces along `cuts` (as `cutBands` gives them) from `top` down to `bottom`, facing off the band. Where the
  * top comes down to the bottom (a dropped kerb) the face goes with it.
  */
-export function kerbFaceGeometry(cuts: number[], top: number | ((x: number, z: number) => number), bottom: number, options: Omit<SurfaceOptions, 'lift'> = {}) {
+export function kerbFaceGeometry(cuts: number[], top: number | ((x: number, z: number) => number), bottom: number | ((x: number, z: number) => number), options: Omit<SurfaceOptions, 'lift'> = {}) {
   const positions: number[] = [], normals: number[] = [], uvs: number[] = [], colors: number[] = [];
-  const height = (x: number, z: number) => Math.max(bottom, typeof top === 'number' ? top : top(x, z));
+  const low = (x: number, z: number) => typeof bottom === 'number' ? bottom : bottom(x, z);
+  const height = (x: number, z: number) => Math.max(low(x, z), typeof top === 'number' ? top : top(x, z));
   for (let o = 0; o < cuts.length; o += 4) {
-    const [ax, az, bx, bz] = cuts.slice(o, o + 4), length = Math.hypot(bx - ax, bz - az), ha = height(ax, az), hb = height(bx, bz);
-    if (ha - bottom < 1e-3 && hb - bottom < 1e-3) continue;
+    const [ax, az, bx, bz] = cuts.slice(o, o + 4), length = Math.hypot(bx - ax, bz - az), ha = height(ax, az), hb = height(bx, bz), la = low(ax, az), lb = low(bx, bz);
+    if (ha - la < 1e-3 && hb - lb < 1e-3) continue;
     // The band is on the left walking a to b, so the face looks right: (dz, -dx). Corners run anticlockwise seen
     // from the side it faces.
     const nx = (bz - az) / length, nz = -(bx - ax) / length;
-    const corners = [[ax, ha, az], [bx, hb, bz], [bx, bottom, bz], [ax, ha, az], [bx, bottom, bz], [ax, bottom, az]];
+    const corners = [[ax, ha, az], [bx, hb, bz], [bx, lb, bz], [ax, ha, az], [bx, lb, bz], [ax, la, az]];
     for (const [x, y, z] of corners) {
       positions.push(x, y, z); normals.push(nx, 0, nz);
       if (options.uv) uvs.push(...options.uv(x, z, y));

@@ -1,0 +1,51 @@
+# Streets at street level
+
+A district's ground used to be flat everywhere: roads, pavements and lawns were paint on one level. A district at
+street level has its carriageways a kerb (0.2 m, `KERB.height`) below the pavements, with kerbs, footways, verges,
+road paint and zebra crossings as Singapore's streets have them. Raffles Place was the trial (docs/RAFFLES-PLACE.md,
+Stage 6); Orchard was the first district to join on the shared module.
+
+The owner's verdict on the mockup (2026-12-20), which every district follows:
+
+- Kerbs painted black and white on **some** streets, grey on others.
+- Planted verges on **some** streets only.
+- Zebra crossings with dropped kerbs, tactile tiles, zigzags and bollards: yes.
+- Footways: some streets have granite pavers (a texture), some plain concrete.
+
+## The pieces
+
+- `kerbed-streets.ts` (data, no three.js): `createKerbedStreets(streets, crossingPoints)` gives the carriageway
+  (`field()`, `carriageway(i)`), the crossings and the ground's height against the pavement (`height`, `-0.2` on the
+  carriageway, a ramp at each dropped kerb). Each street has a `StreetFinish`: `kerb` painted or plain, `verge`
+  hedge, grass or none, `footway` pavers or concrete, and its widths. `walkCrossings` finds where walks cross streets.
+- `street-ground.ts` (three.js): `buildStreetGround(kit, streets, options)` lays the tarmac, the kerb stones and their
+  face, the footways, the verge hedges, the road paint (double yellow lines, centre line, zebras, zigzags, tactile
+  tiles, gratings, and the district's own `markings`), and a hidden bed under it all. `offRoad(name, geometry)` cuts a
+  piece of the district's own flat ground back to the kerb; `finish()` lays the pavers and returns the verge trees and
+  the crossing bollards for the scene to place.
+- `street-furniture.ts`: `streetKeepClear(region, own)` keeps trees and bollards off spawns, encounter points and
+  gateway checkpoints and arrivals.
+- `ground-cover.ts`: a low slab whose middle stands on the carriageway is levelled onto the road, not the pavement
+  (the scene sets `scene.userData.carriageway`).
+
+## How a district joins
+
+1. In its layout, build its `KerbedStreets` from its roads: the line as the scene draws it, the width kerb to kerb, a
+   finish chosen for the street (what the real one is like), and its footway and verge within the pavement the plan
+   gives it. List the crossings: where walks and squares meet a street, never inside a junction.
+2. Give its bounds `groundHeight: streets.height`, or for a district that is not flat, its own height plus
+   `streets.height`.
+3. In its scene, call `buildStreetGround` before the rest of the ground. Then:
+   - Stop drawing its own tarmac, pavement ribbons, centre lines and zebras (they would float 0.2 m over the road).
+   - Anything at the datum that spans a carriageway (a base slab, a lawn, a square, a lane) must stop at the kerb:
+     pass it through `offRoad`, or, for a base slab under the whole district, use `pavement` (concrete wall to wall,
+     with the greens left out) instead.
+   - A box that overhangs a carriageway (a forecourt, a plaza) is trimmed back to the footway.
+   - Place `finish().trees` and `.bollards` where they fit and `streetKeepClear` allows, and dispose `finish()`'s undo
+     with the world.
+4. For a district on a slope, pass `base` (its ground height off the streets): everything is laid on it.
+5. Add its entry to `street-level.test.ts`. Run the full suite: things placed on a road at y = 0 (a bus, a cabinet,
+   a spawn check) show up there.
+6. Render it at eye level before calling it done (SwiftShader; see `scripts/fixtures` and the handoff notes).
+
+Not every road is kerbed: country lanes (Pulau Ubin, park roads) have none, and stay as they are.

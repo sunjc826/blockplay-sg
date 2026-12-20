@@ -174,7 +174,8 @@ holds each arena to the count it plays to.
 
 The streets are finished as the CBD's are, from Robinson Road and Raffles Place photographs on Wikimedia Commons
 (2024 and 2026) and a mockup the owner reviewed on 2026-12-20 (`raffles-street-ground.ts`, the finishes and
-crossings in `raffles-layout.ts`).
+crossings in `raffles-layout.ts`). The builder became the shared `street-ground.ts` on the same day, and Raffles
+builds identically on it (docs/STREET-LEVEL.md).
 
 - **The carriageway lies a kerb (0.2 m) below the pavements.** Everything else in the district stays where it was
   built; only the tarmac sinks. The ground height (`rafflesGroundHeight`) reads the same step, so players step up

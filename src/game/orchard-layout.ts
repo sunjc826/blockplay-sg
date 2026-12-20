@@ -2,7 +2,8 @@
  * owner let the sketch and ground plan run through to a build on 2026-12-15). The scene lays these out and the map
  * draws them; the plan file is the proposal and is not read by the game, so a later change to the drawing does not
  * move a built street. What the build does differently from the drawing is listed in docs/ORCHARD.md. */
-import { planPath, smoothPlanLine, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { planPath, smoothPlanLine, streetPavement, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { createKerbedStreets, type KerbedStreets, type StreetFinish } from './kerbed-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const oval = (x: number, z: number, rx: number, rz: number, n = 14): PlanPoint[] => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * rx, z + Math.sin(i / n * Math.PI * 2) * rz] as const);
@@ -64,6 +65,24 @@ export const ORCHARD_STREETS: readonly PlanStreet[] = [
   { id: 'arcade', name: 'Arcade', kind: 'walk', width: 6, smooth: false, path: [[235, -2], [235, 102]] },
 ];
 export const orchardStreet = (id: string) => ORCHARD_STREETS.find(street => street.id === id)!;
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the pavement the plan gives it: Orchard Road's granite
+ * footway runs to the grass verges and their rain trees; Scotts Road's hotels have a clipped verge and pavers; the
+ * service road behind the malls and Cairnhill's back road have painted kerbs and plain concrete.
+ */
+const FINISH: Record<string, StreetFinish & { vergeWidth?: number }> = {
+  boulevard: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  turn: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'scotts-street': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'cairnhill-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+};
+/** The roads at street level: carriageways a kerb below the pavements, and the zebras where the lanes and the station
+ * meet the boulevard. Orchard Road is one way, with its own lane lines and no centre line. */
+export const ORCHARD_KERBED: KerbedStreets = createKerbedStreets(ORCHARD_STREETS.filter(street => street.kind === 'road').map(street => {
+  const finish = FINISH[street.id];
+  return { id: street.id, line: planPath(street), width: street.width, ...finish, footwayWidth: streetPavement(street) - (finish.verge === 'none' ? 0 : finish.vergeWidth ?? 1.5), centre: street.id !== 'boulevard' };
+}), [['boulevard', -62, 0], ['boulevard', -8, 0], ['boulevard', 56, 0]]);
 
 /** A row of buildings whose front follows a street. `front` runs so the buildings stand on the left of travel and
  * face right, onto the street; each stretch between two points is one straight piece. */

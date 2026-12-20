@@ -3,9 +3,8 @@
  * them; the plan file is the proposal and is not read by the game, so a later change to the drawing does not move a
  * built street. Where the build departs from the drawing is listed in docs/RAFFLES-PLACE.md. Data and plain geometry
  * only. Points are world metres, [x, z], north is -z. */
-import { planRibbon, smoothPlanLine, type PlanPoint } from './level-plan';
-import { KERB } from './block-module';
-import { createRoadField, type RoadField } from './road-field';
+import { smoothPlanLine, type PlanPoint } from './level-plan';
+import { CROSSING, createKerbedStreets, crossingFrame, stations, type CrossingPoint, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
 
 /** The shore: the river's south bank from the west, round the Fullerton point, and down the bay's west side. Past
  * the district's edge at both ends. Land is always on the right hand of someone walking it in this order. */
@@ -53,15 +52,7 @@ export function rafflesWaterRows(clip: { minX: number; maxX: number; minZ: numbe
 }
 
 /** A line resampled at even steps, so stations along it are metres. Each point carries the direction it runs in. */
-export function stations(line: readonly PlanPoint[], step: number, from = 0) {
-  const out: { x: number; z: number; yaw: number; at: number }[] = []; let walked = 0, next = from;
-  for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az);
-    while (next <= walked + length) { const t = (next - walked) / length; out.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: Math.atan2(-(bz - az), bx - ax), at: next }); next += step; }
-    walked += length;
-  }
-  return out;
-}
+export { stations };
 
 /** A row of shophouses: its middle, its length along the street, its depth, its turn in degrees off the x axis
  * (clockwise on the map, as the plan's `slab` turns), and the side its five-foot way and shop fronts face, along its
@@ -180,72 +171,30 @@ export const RAFFLES_ROADS: readonly RafflesRoad[] = [
   { id: 'shenton-way', name: 'Shenton Way', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[244, 110], [228, 146], [200, 188], [168, 222], [124, 238], [66, 226]] },
 ];
 export const rafflesRoadLine = (road: RafflesRoad, steps = 6) => smoothPlanLine(road.path, false, steps);
-/**
- * Each street's carriageway, kerb to kerb: the outline its tarmac is laid to. Where a street ends on another (a bend
- * or a T), it runs on half its width past the end, so the two overlap and no sliver of ground is left between their
- * square ends to be kerbed in the middle of the junction.
- */
-export const rafflesCarriageway = (road: RafflesRoad) => {
-  const line = [...rafflesRoadLine(road)];
-  const meets = (p: PlanPoint) => RAFFLES_ROADS.some(other => other !== road && rafflesRoadLine(other).some((q, i, all) => {
-    if (!i) return false;
-    const [ax, az] = all[i - 1], dx = q[0] - ax, dz = q[1] - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz)));
-    return Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t) < 1;
-  }));
-  const extend = (end: PlanPoint, before: PlanPoint): PlanPoint => {
-    const dx = end[0] - before[0], dz = end[1] - before[1], l = Math.hypot(dx, dz);
-    return [end[0] + dx / l * road.width / 2, end[1] + dz / l * road.width / 2];
-  };
-  if (meets(line[0])) line.unshift(extend(line[0], line[1]));
-  if (meets(line[line.length - 1])) line.push(extend(line[line.length - 1], line[line.length - 2]));
-  return planRibbon(line, road.width);
-};
-let carriageway: RoadField | undefined;
-/** Where the carriageway is, all streets together. Built on first use. */
-export const rafflesCarriageways = () => carriageway ??= createRoadField(RAFFLES_ROADS.map(rafflesCarriageway));
-/** The carriageway lies a kerb below the pavements; everything else is at the ground's own level. */
-export const RAFFLES_ROAD_DROP = KERB.height;
-
 /** Where a walk or the square meets a street, a zebra crossing: a point near the street's line, snapped onto it. */
-const CROSSING_POINTS: readonly [string, number, number][] = [
+const CROSSING_POINTS: readonly CrossingPoint[] = [
   ['market-street', 0, 50], ['cecil', -72, -25], ['battery', 78, -25], ['battery', 77, 30], ['raffles-quay', 240, 32],
   ['cross-street', -10, 232], ['telok-ayer', -176, 112], ['robinson-road', 160, 140], ['shenton-way', 200, 188], ['chulia', -240, 45],
   ['cecil', -71, 110],
 ];
-/** Half the width of a crossing along the street, the flared kerb either side, how far a dropped kerb reaches into
- * the footway, and the level landing at its foot. */
-export const CROSSING = { half: 2.5, flare: 1.5, reach: 2.4, landing: .6 } as const;
-export interface RafflesCrossing { road: string; x: number; z: number; /** Unit direction of the street here. */ tx: number; tz: number; /** Half the carriageway. */ half: number }
-export const RAFFLES_CROSSINGS: readonly RafflesCrossing[] = CROSSING_POINTS.map(([id, px, pz]) => {
-  const road = RAFFLES_ROADS.find(r => r.id === id)!, line = rafflesRoadLine(road);
-  let best = { d: Infinity, x: 0, z: 0, tx: 1, tz: 0 };
-  for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
-    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (l * l))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(px - x, pz - z);
-    if (d < best.d) best = { d, x, z, tx: dx / l, tz: dz / l };
-  }
-  return { road: id, x: best.x, z: best.z, tx: best.tx, tz: best.tz, half: road.width / 2 };
-});
-/** A point's place in a crossing's frame: along the street from its middle, and across it from the street's line. */
-export const crossingFrame = (c: RafflesCrossing, x: number, z: number) => ({ along: (x - c.x) * c.tx + (z - c.z) * c.tz, across: (x - c.x) * -c.tz + (z - c.z) * c.tx });
+/** The streets at street level (kerbed-streets): carriageways a kerb below the pavements, and the crossings. */
+export const RAFFLES_STREETS: KerbedStreets = createKerbedStreets(RAFFLES_ROADS.map(road => ({
+  id: road.id, line: rafflesRoadLine(road), width: road.width, kerb: road.kerb, verge: road.verge ? 'hedge' : 'none', footway: road.footway,
+})), CROSSING_POINTS);
+/** Each street's carriageway, kerb to kerb, run on past an end that meets another street. */
+export const rafflesCarriageway = (road: RafflesRoad) => RAFFLES_STREETS.carriageway(RAFFLES_ROADS.indexOf(road));
+/** Where the carriageway is, all streets together. Built on first use. */
+export const rafflesCarriageways = () => RAFFLES_STREETS.field();
+/** The carriageway lies a kerb below the pavements; everything else is at the ground's own level. */
+export const RAFFLES_ROAD_DROP = RAFFLES_STREETS.drop;
+export { CROSSING, crossingFrame };
+export type RafflesCrossing = StreetCrossing;
+export const RAFFLES_CROSSINGS = RAFFLES_STREETS.crossings;
 /** The crossing, if any, whose dropped kerbs or approach markings take in this point (within `margin` of them). */
-export const rafflesCrossingAt = (x: number, z: number, margin = 0) => RAFFLES_CROSSINGS.find(c => {
-  const { along, across } = crossingFrame(c, x, z);
-  return Math.abs(along) <= CROSSING.half + CROSSING.flare + margin && Math.abs(across) <= c.half + CROSSING.reach + margin;
-});
-/**
- * How far below the pavement the ground lies at a crossing's dropped kerb: down to the road at the landing, back
- * up across the footway and up the flares either side. Zero away from crossings.
- */
-export function rafflesKerbDrop(x: number, z: number) {
-  const c = rafflesCrossingAt(x, z); if (!c) return 0;
-  // Points on the kerb line itself come down with the landing, on whichever side of it a cut put them.
-  const { along } = crossingFrame(c, x, z), depth = Math.max(0, rafflesCarriageways().signed(x, z));
-  const up = Math.min(1, Math.max(0, (depth - CROSSING.landing) / (CROSSING.reach - CROSSING.landing)));
-  const flare = Math.min(1, Math.max(0, (Math.abs(along) - CROSSING.half) / CROSSING.flare));
-  return -RAFFLES_ROAD_DROP * (1 - Math.max(up, flare));
-}
-export const rafflesGroundHeight = (x: number, z: number) => rafflesCarriageways().inside(x, z) ? -RAFFLES_ROAD_DROP : rafflesKerbDrop(x, z);
+export const rafflesCrossingAt = (x: number, z: number, margin = 0) => RAFFLES_STREETS.crossingAt(x, z, margin);
+/** How far below the pavement the ground lies at a crossing's dropped kerb; zero away from crossings. */
+export const rafflesKerbDrop = (x: number, z: number) => RAFFLES_STREETS.kerbDrop(x, z);
+export const rafflesGroundHeight = (x: number, z: number) => RAFFLES_STREETS.height(x, z);
 
 /** Fullerton: one stone block on the point where the river meets the bay. Its ground floor is set back on every
  * side behind a row of columns, so there is a covered walk all the way round it. Framed like a shophouse row: a

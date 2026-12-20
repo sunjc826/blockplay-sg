@@ -133,6 +133,7 @@ function soilMaterial(source: THREE.Material, turf = false) {
  * rain's 2.5 cm clearance; broad opaque caps can no longer bury wheels or impacts. */
 export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionBounds): T {
   const ground = bounds.groundHeight ?? (() => 0), surfaces = getWalkSurfaces(world.scene);
+  const carriageway = world.scene.userData.carriageway as ((x: number, z: number) => boolean) | undefined;
   const patches: Patch[] = [], materials = new Map<THREE.Material, THREE.Material>(), geometries: THREE.BufferGeometry[] = [];
   const raycastDisposers: (() => void)[] = [];
   const caps: GroundCap[] = [];
@@ -201,7 +202,8 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
       const offset = w * d > 100000 ? -.018 : grass ? 0 : color && Math.min(color.r, color.g, color.b) > .6 ? .012 : .005;
       // The base plate is flat beneath terrain; avoid raising that whole plate
       // to the height of a hill that happens to contain its centre.
-      const target = offset;
+      // On a carriageway sunk below its pavements (street-ground), a slab is laid on the road, which is that much lower.
+      const target = offset + (carriageway && w * d < 2000 && carriageway(x, z) ? ground(x, z) : 0);
       const shift = protectedFloor ? 0 : target - box.max.y;
       if (Math.abs(shift) > 1e-5) {
         if (object instanceof THREE.InstancedMesh) { instance.elements[13] += shift; object.setMatrixAt(i, instance); }

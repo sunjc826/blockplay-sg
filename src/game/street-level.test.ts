@@ -1,0 +1,114 @@
+/**
+ * Every district whose streets are laid at street level (street-ground.ts): the carriageway a kerb below the
+ * pavements, where the ground's height, the drawn surface, the grass and a walker all agree. A district joins by
+ * adding its entry to `DISTRICTS`. Raffles Place has its own, longer test (raffles-kerbs.test.ts).
+ */
+import { afterAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { getRegion } from './regions';
+import type { RegionId } from './region-ids';
+import { CROSSING, type KerbedStreets } from './kerbed-streets';
+import { createVerticalMovement } from './vertical-movement';
+import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
+import type { RegionBounds } from './region-collision';
+import { ORCHARD_KERBED } from './orchard-layout';
+import { ORCHARD_BOUNDS } from './orchard-scene';
+
+interface District {
+  region: RegionId;
+  streets: KerbedStreets;
+  bounds: RegionBounds;
+  /** The pavement's level the street ground was laid at. */
+  pave: number;
+  /** The ground's own height off the streets, for a district that is not flat. */
+  base?: (x: number, z: number) => number;
+}
+const DISTRICTS: District[] = [
+  { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
+];
+
+for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {
+  const world = getRegion(d.region).build();
+  world.scene.updateMatrixWorld(true);
+  afterAll(() => world.dispose());
+  const field = d.streets.field(), base = d.base ?? (() => 0), height = d.bounds.groundHeight!;
+  const { minX, maxX, minZ, maxZ } = d.bounds;
+  /** Points across each street, kept clear of its ends, where a dead end or a joining street has its own kerb. */
+  const across = function* (offsets: (width: number) => number[]) {
+    for (const street of d.streets.streets) for (let i = 2; i < street.line.length - 2; i += 2) {
+      const [x0, z0] = street.line[i], [x1, z1] = street.line[i + 1], l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l, nz = (x1 - x0) / l;
+      for (const off of offsets(street.width)) {
+        const x = x0 + nx * off, z = z0 + nz * off;
+        if (x < minX + 2 || x > maxX - 2 || z < minZ + 2 || z > maxZ - 2) continue;
+        yield { road: street.id, x, z, off };
+      }
+    }
+  };
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+  ray.far = 3;
+  /** The ground under a point: the first surface a ray finds below knee height, past anything standing there. */
+  const look = (x: number, z: number) => { ray.set(new THREE.Vector3(x, base(x, z) + 1.5, z), down); return ray.intersectObjects(world.scene.children, true).find(hit => hit.point.y < base(x, z) + .4); };
+
+  it('reads the carriageway a kerb down for everything that stands on the ground', () => {
+    expect(d.streets.drop).toBeCloseTo(.2);
+    for (const p of across(w => [0, w / 2 - .3])) expect(height(p.x, p.z) - base(p.x, p.z), JSON.stringify(p)).toBeCloseTo(-d.streets.drop, 6);
+  });
+  it('shows the tarmac where the carriageway is and the pavement beside it, all along every street', () => {
+    const misses: string[] = [], road = d.pave - d.streets.drop;
+    for (const p of across(w => [0, w / 2 - .25, -(w / 2 - .25)])) {
+      const hit = look(p.x, p.z);
+      if (!hit || Math.abs(hit.point.y - base(p.x, p.z) - road) > .015) misses.push(`${p.road} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${hit?.point.y} ${hit?.object.name}`);
+    }
+    for (const p of across(w => [w / 2 + .15, -(w / 2 + .15), w / 2 + 1])) {
+      // Clear of every kerb, this street's or one it meets, and of the crossings' dropped kerbs.
+      if (field.signed(p.x, p.z) < .1 || d.streets.crossingAt(p.x, p.z, .5)) continue;
+      const hit = look(p.x, p.z);
+      if (!hit || hit.point.y - base(p.x, p.z) < d.pave - .03) misses.push(`${p.road} pavement ${p.x.toFixed(1)},${p.z.toFixed(1)} ${hit?.point.y}`);
+    }
+    expect(misses).toEqual([]);
+  });
+  it('drops the kerb at each crossing, against its own street', () => {
+    for (const c of d.streets.crossings) {
+      const road = d.streets.streets.findIndex(s => s.id === c.road), nx = -c.tz, nz = c.tx;
+      for (const side of [-1, 1]) {
+        for (const u of [-CROSSING.half - CROSSING.flare, 0, CROSSING.half + CROSSING.flare]) {
+          const x = c.x + c.tx * u + nx * side * (c.half + .1), z = c.z + c.tz * u + nz * side * (c.half + .1);
+          expect(field.nearest(x, z), `${c.road} at ${c.x.toFixed(0)},${c.z.toFixed(0)}: ${u}`).toBe(road);
+        }
+        for (const [depth, drop] of [[.3, -.2], [CROSSING.reach + .3, 0]] as const) {
+          const x = c.x + nx * side * (c.half + depth), z = c.z + nz * side * (c.half + depth);
+          expect(height(x, z) - base(x, z), `${c.road} ${depth}`).toBeCloseTo(drop, 1);
+          const hit = look(x, z);
+          expect(hit && hit.point.y - base(x, z) - (d.pave + d.streets.kerbDrop(x, z)), `${c.road} ${depth}`).toBeGreaterThan(-.03);
+        }
+      }
+    }
+  });
+  it('grows no grass on the carriageway', () => {
+    const sample = world.scene.userData.groundCover.sample as (x: number, z: number) => { y: number; grass: boolean };
+    const grassy: string[] = [];
+    for (const p of across(w => [0, w / 2 - .5, -(w / 2 - .5)])) { const s = sample(p.x, p.z); if (s.grass || s.y - base(p.x, p.z) > -.15) grassy.push(`${p.road} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${s.y.toFixed(3)} ${s.grass}`); }
+    expect(grassy).toEqual([]);
+  });
+  it('lets a player step down off a kerb, across a street and up again', () => {
+    const movement = createVerticalMovement({ bounds: d.bounds, obstacles: world.obstacles, surfaces: getWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
+    // Across each street somewhere in its middle, where nothing stands in the way.
+    let crossed = 0;
+    for (const street of d.streets.streets) {
+      const i = Math.floor(street.line.length / 2), [x0, z0] = street.line[i], [x1, z1] = street.line[i + 1], l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l, nz = (x1 - x0) / l;
+      const span = street.width + 2, steps = Math.ceil(span / .25);
+      let state = { x: x0 - nx * span / 2, y: height(x0 - nx * span / 2, z0 - nz * span / 2), z: z0 - nz * span / 2, velocityY: 0 }, blocked = false;
+      const heights = new Set<number>();
+      for (let s = 0; s < steps; s++) {
+        const next = movement.move(state, nx * span / steps, nz * span / steps, 1 / 60, .38, 1.8);
+        if (Math.hypot(next.x - state.x - nx * span / steps, next.z - state.z - nz * span / steps) > 1e-3) { blocked = true; break; }
+        heights.add(+(next.y - base(next.x, next.z)).toFixed(2)); state = { ...next, velocityY: 0 };
+      }
+      if (blocked) continue;
+      crossed++;
+      expect([...heights].filter(h => Math.abs(h) > .01 && Math.abs(h + d.streets.drop) > .01), street.id).toEqual([]);
+      expect(heights.has(-+d.streets.drop.toFixed(2)), street.id).toBe(true);
+    }
+    expect(crossed).toBeGreaterThan(0);
+  });
+});

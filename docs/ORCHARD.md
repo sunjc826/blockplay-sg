@@ -110,3 +110,12 @@ is nearer the gardens.
 - The walk and the corners of the plan are not drawn.
 - The back streets have buildings and trees but few of the small things a
   visitor expects (principle 30): bins, bollards, parked vans at the docks.
+
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Orchard Road has grey granite kerbs and a
+granite paver footway out to the grass verges and their rain trees; Scotts Road a clipped hedge verge with trees
+and pavers; Orchard Turn and Cairnhill Road painted kerbs and plain concrete. The boulevard's three zebras are now
+crossings with dropped kerbs, and its lane lines and arrows are laid with the street paint. The district is paved
+wall to wall in concrete, cut round the planting, in place of the old base slab. Ngee Ann City's forecourt used to
+run five metres out over the carriageway and now stops at the footway.
