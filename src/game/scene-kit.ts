@@ -6,12 +6,16 @@ import type { PalmSpecies } from './palm-species';
 import { createPlantKit, type PlantKit } from './plant-models';
 import type { PlantSpecies } from './plant-species';
 import * as THREE from 'three';
-import { createDistrictWater, type WaterMaterial } from './water';
+import { createDistrictWater, isWaterObject, type WaterMaterial } from './water';
 import type { Obstacle } from './region-collision';
 import type { RegionStamp, RegionWorld } from './regions';
 import { districtLook, surfaceHash, type DistrictLook, type LookPresetId } from './district-look';
 import { KERB, ROAD_LINE, minRadius, snapFootprint, snapModuleBox } from './block-module';
 import { captureStagePart, captureStageState, type StageZone } from './stage-parts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { PlanPoint } from './level-plan';
+import { CROSSING, type GridKerbedStreets } from './kerbed-streets';
+import { buildStreetGround, quad } from './street-ground';
 
 export interface SceneKitOptions {
   /** Sky and fog colour; districts pick their own daylight. */
@@ -32,6 +36,43 @@ export interface SceneKitOptions {
   look?: LookPresetId | DistrictLook;
   /** Build on the block module (docs/SHAPE-LANGUAGE.md). New districts set this. */
   module?: boolean;
+}
+
+interface StreetGridOptions {
+  ew: readonly number[]; ns: readonly number[]; edgeX: number; edgeZ: number;
+  asphalt: THREE.Material; line: THREE.Material; kerb?: THREE.Material; width?: number; loop?: boolean;
+}
+/** A street grid laid at street level: the district's `gridStreets`, and what `buildStreetGround` asks for. */
+export interface KerbedGridOptions {
+  streets: GridKerbedStreets;
+  /** Names the district's kept geometry. */
+  key: string;
+  /** The land the streets are cut out of: every street lies within it. */
+  land: readonly PlanPoint[];
+  /** The pavement's level: -0.006 when not given, a little over the -0.018 the ground cover lays a district's base
+   * slab at, so the slab never shows through a footway, and what it lays on the road is not buried in the tarmac. */
+  pave?: number;
+  /** The ground's own height off the streets, for a district that is not flat. */
+  base?: (x: number, z: number) => number;
+  water?: (x: number, z: number) => boolean;
+  within?: (x: number, z: number) => boolean;
+  /** Turf for the grass verges, in a district whose own ground is not grass. */
+  turf?: THREE.Material;
+}
+export interface KerbedGrid {
+  ground: ReturnType<typeof buildStreetGround>;
+  /**
+   * A flat rectangle of the district's own ground (its base slab, a lawn), cut back to the kerb and round the district's
+   * water, which a box laid there would have been cut round by the ground cover. It is laid when `furnish` is called,
+   * once the water is all there. The base slab lies at -0.018, where the ground cover puts one.
+   */
+  lay(name: string, material: THREE.Material, minX: number, minZ: number, maxX: number, maxZ: number, y?: number): void;
+  /**
+   * Finishes the street ground and places what stands on it, once the district's colliders are all built: a tree for
+   * each verge station and two bollards either side of each crossing, where nothing stands and `clear` (see
+   * `streetKeepClear`) allows. `tree` plants one (and gives it its collider); bollards are the kit's unless given.
+   */
+  furnish(options: { clear: (x: number, z: number, room: number) => boolean; tree: (x: number, z: number, species: number) => void; bollard?: (x: number, z: number) => void }): void;
 }
 
 /**
@@ -209,11 +250,13 @@ export function createSceneKit(options: SceneKitOptions) {
    * solid edge line along both sides. Where two grid roads cross, every arm
    * gets a zebra crossing and a stop line on the approaching half (traffic
    * keeps left). All of it is flat paint: nothing here collides or gives cover.
+   *
+   * With `kerbed`, the grid is laid at street level instead (docs/STREET-LEVEL.md): see `kerbedGrid`.
    */
-  function streetGrid(options: {
-    ew: readonly number[]; ns: readonly number[]; edgeX: number; edgeZ: number;
-    asphalt: THREE.Material; line: THREE.Material; kerb?: THREE.Material; width?: number; loop?: boolean;
-  }) {
+  function streetGrid(options: StreetGridOptions & { kerbed: KerbedGridOptions }): KerbedGrid;
+  function streetGrid(options: StreetGridOptions): void;
+  function streetGrid(options: StreetGridOptions & { kerbed?: KerbedGridOptions }): KerbedGrid | void {
+    if (options.kerbed) return kerbedGrid(options.asphalt, options.kerbed);
     const { ew, ns, edgeX, edgeZ, asphalt, line, kerb, loop = true } = options;
     const width = options.width ?? 16, half = width / 2 + 2.5;
     const lineWidth = onModule ? ROAD_LINE.width : 0.16, dash = onModule ? ROAD_LINE.dash : 5;
@@ -275,6 +318,131 @@ export function createSceneKit(options: SceneKitOptions) {
       box(x, 0, 0, width, 0.12, edgeZ * 2, asphalt);
       for (let z = -edgeZ; z < edgeZ; z += 12) box(x, 0.09, z, lineWidth, 0.025, dash, line);
     }
+  }
+
+  const streetUndo: (() => void)[] = [];
+  /**
+   * The grid at street level (street-ground): its carriageways a kerb below the pavements, each road finished as the
+   * district's `gridStreets` says. The street ground draws the kerbs, footways, verges, yellow lines, gratings and
+   * crossings; this adds what a grid has of its own, between junctions: a two-lane road's broken centre line, a
+   * four-lane road's double centre line and lane lines, a stop line on each arm that gives way at a junction it
+   * crosses (traffic keeps left), and manhole covers. Nothing else of the old grid is drawn: no tarmac slabs, pavement
+   * strips, gutters or junction zebras.
+   *
+   * The district's own ground must stop at the kerb: `lay` puts down a flat rectangle of it (the base slab, a lawn)
+   * cut back to the kerb, and `furnish`, called once everything that collides is built, plants the verges' trees and
+   * stands the crossings' bollards where they fit.
+   */
+  function kerbedGrid(asphalt: THREE.Material, kerbed: KerbedGridOptions): KerbedGrid {
+    const { streets, key, turf } = kerbed, list = streets.streets, white: number[] = [], iron = mat('#24282a', .7, .35);
+    const pave = kerbed.pave ?? -.006, road = pave - streets.drop, base = kerbed.base ?? (() => 0);
+    const lawns: THREE.BufferGeometry[][] = [];
+    /** A rectangle less what stands in it (water, a crossing's paved landing), as rectangles: the cells between their edges that none covers. */
+    const dry = ([minX, minZ, maxX, maxZ]: readonly [number, number, number, number], water: readonly THREE.Box3[]) => {
+      const holes = water.filter(w => w.max.x > minX && w.min.x < maxX && w.max.z > minZ && w.min.z < maxZ);
+      const xs = [...new Set([minX, maxX, ...holes.flatMap(w => [w.min.x, w.max.x]).filter(x => x > minX && x < maxX)])].sort((a, b) => a - b);
+      const zs = [...new Set([minZ, maxZ, ...holes.flatMap(w => [w.min.z, w.max.z]).filter(z => z > minZ && z < maxZ)])].sort((a, b) => a - b);
+      const out: [number, number, number, number][] = [];
+      for (let j = 1; j < zs.length; j++) {
+        let run: [number, number, number, number] | undefined;
+        for (let i = 1; i < xs.length; i++) {
+          const cx = (xs[i - 1] + xs[i]) / 2, cz = (zs[j - 1] + zs[j]) / 2;
+          if (holes.some(w => cx > w.min.x && cx < w.max.x && cz > w.min.z && cz < w.max.z)) { run = undefined; continue; }
+          if (run) run[2] = xs[i]; else out.push(run = [xs[i - 1], zs[j - 1], xs[i], zs[j]]);
+        }
+      }
+      return out;
+    };
+    /** Each crossing's dropped kerbs and the paving they slope down across, either side: the district's own ground
+     * (a lawn, the verges' turf) is left out there, so it never shows through the slope. Grid streets run square. */
+    const landings = streets.crossings.flatMap(c => [-1, 1].map(side => {
+      // As far as the paving goes: on a narrow footway the slope runs on into the district's ground, draped on it.
+      const s = list.find(street => street.id === c.road)!, paved = .3 + (s.verge === 'none' ? 0 : s.vergeWidth ?? 1.5) + (s.footwayWidth ?? 3);
+      const along = CROSSING.half + CROSSING.flare + .3, near = c.half - .1, far = c.half + Math.min(CROSSING.reach + .3, paved);
+      const corners = [[-along, side * near], [along, side * far]].map(([u, v]) => [c.x + c.tx * u - c.tz * v, c.z + c.tz * u + c.tx * v]);
+      return new THREE.Box3(new THREE.Vector3(Math.min(corners[0][0], corners[1][0]), -1, Math.min(corners[0][1], corners[1][1])), new THREE.Vector3(Math.max(corners[0][0], corners[1][0]), 1, Math.max(corners[0][1], corners[1][1])));
+    }));
+    for (const s of list) {
+      const along = s.axis === 'x' ? 0 : 1, from = s.line[0][along], to = s.line[s.line.length - 1][along], centre = s.line[0][1 - along];
+      /** A point `t` along the road and `off` to the left of travel towards its far end. */
+      const at = (t: number, off: number) => s.axis === 'x' ? [t, centre - off] as const : [centre + off, t] as const;
+      const mark = (t: number, off: number, length: number, breadth: number) => { const [x, z] = at(t, off); quad(white, x, z, s.axis === 'x' ? 1 : 0, s.axis === 'x' ? 0 : 1, length / 2, breadth / 2); };
+      // Where other roads meet this one: the stretch of it they take, and whether they carry on across it. A line
+      // that ends on a ring stops short of it (`gridStreets`), so a metre's play.
+      const junctions = list.filter(o => o.axis !== s.axis).map(o => {
+        const where = o.line[0][along], a = o.line[0][1 - along], b = o.line[o.line.length - 1][1 - along];
+        return { where, half: o.width / 2, meets: where > from - 1 && where < to + 1 && centre > a - 1 && centre < b + 1, through: centre > a + 1 && centre < b - 1 };
+      }).filter(j => j.meets);
+      let spans: [number, number][] = [[from, to]];
+      for (const j of junctions) spans = spans.flatMap(([a, b]) => {
+        const lo = Math.max(a, j.where - j.half), hi = Math.min(b, j.where + j.half);
+        return hi <= lo ? [[a, b] as [number, number]] : ([[a, lo], [hi, b]] as [number, number][]).filter(([p, q]) => q - p > 1e-5);
+      });
+      const zebras = streets.crossings.filter(c => c.road === s.id).map(c => along ? c.z : c.x);
+      const clear = (t: number, room: number) => zebras.every(z => Math.abs(z - t) > room);
+      const side: THREE.BufferGeometry[][] = [[], []];
+      for (const [p, q] of spans) {
+        if (q - p < 2) continue;
+        if (s.lanes === 4) {
+          // A double line down the middle, in 2 m pieces so it breaks at a crossing, and a broken line between each pair of lanes.
+          for (let t = p + 3; t < q - 2; t += 2) if (clear(t, 4)) for (const off of [-.12, .12]) mark(t, off, 2, .1);
+          for (let t = p + 6; t < q - 4; t += 9) if (clear(t, 5.5)) for (const lane of [-1, 1]) mark(t, lane * s.width / 4, 3.4, .12);
+        } else for (let t = p + 6; t < q - 4; t += 9) if (clear(t, 5)) mark(t, 0, 3.4, .12);
+        // A manhole cover in one lane about every 40 m, placed from the stretch's own position.
+        for (let t = p + 15; t < q - 8; t += 41) {
+          const lane = surfaceHash(Math.round(t), Math.round(centre)) > .5 ? 1 : -1, [x, z] = at(t, lane * s.width / 4);
+          box(x, road + base(x, z) + .008, z, .9, .025, .9, iron);
+        }
+        if (q - p >= 14) for (const [end, toward] of [[p, 1], [q, -1]] as const) {
+          const junction = junctions.find(j => Math.abs(Math.abs(end - j.where) - j.half) < 1e-3);
+          if (!junction?.through || !clear(end, 12)) continue;
+          // Traffic coming up to the junction at this end keeps to its left, which is this side of the line.
+          mark(end + toward * 2, -toward * s.width / 4, .3, s.width / 2 - 1.2);
+        }
+        if (turf && s.verge === 'grass') {
+          // The verge's own turf, between junctions, where the district's ground is not grass: a piece for each side
+          // of each street, which the ground cover reads as a small lawn by its own outline.
+          const verge = s.vergeWidth ?? 1.5, inner = s.width / 2 + .3, a = p + 4.2, b = q - 4.2;
+          if (b - a > 1) [-1, 1].forEach((sign, n) => {
+            const [x0, z0] = at(a, sign * inner), [x1, z1] = at(b, sign * (inner + verge));
+            for (const [px0, pz0, px1, pz1] of dry([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)], landings))
+              side[n].push(new THREE.PlaneGeometry(px1 - px0, pz1 - pz0).rotateX(-Math.PI / 2).translate((px0 + px1) / 2, pave, (pz0 + pz1) / 2).toNonIndexed());
+          });
+        }
+      }
+      lawns.push(...side.filter(parts => parts.length));
+    }
+    const ground = buildStreetGround({ scene, geo, material: m => { materials.push(m); }, texture: t => { textures.push(t); } }, streets, {
+      key, land: kerbed.land, tarmac: asphalt, pave, base: kerbed.base, water: kerbed.water, within: kerbed.within,
+      markings: [{ triangles: white, color: 'white' }],
+    });
+    /** A flat piece of the district's own ground, cut back to the kerb and read by the ground cover by its own outline. */
+    const cut = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material) => {
+      const mesh = new THREE.Mesh(geo(ground.offRoad(name, geometry)), material);
+      mesh.receiveShadow = true; mesh.userData.exactFootprint = true; scene.add(mesh); return mesh;
+    };
+    if (turf) lawns.forEach((parts, n) => { cut(`verge-turf-${n}`, mergeGeometries(parts, false)!, turf); parts.forEach(g => g.dispose()); });
+    const laid: { name: string; material: THREE.Material; rect: readonly [number, number, number, number]; y: number }[] = [];
+    return {
+      ground,
+      lay(name, material, minX, minZ, maxX, maxZ, y = -.018) { laid.push({ name, material, rect: [minX, minZ, maxX, maxZ], y }); },
+      furnish({ clear, tree: plantTree, bollard }) {
+        scene.updateMatrixWorld(true);
+        const water: THREE.Box3[] = [...landings];
+        scene.traverse(o => { if (o instanceof THREE.Mesh && isWaterObject(o)) { const b = new THREE.Box3().setFromObject(o); if (Math.abs(b.max.y) < .6) water.push(b); } });
+        for (const { name, material, rect, y } of laid) {
+          const parts = dry(rect, water).map(([x0, z0, x1, z1]) => new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2).toNonIndexed());
+          if (!parts.length) continue;
+          cut(name, mergeGeometries(parts, false)!, material); parts.forEach(g => g.dispose());
+        }
+        const placed = ground.finish(); streetUndo.push(placed.dispose);
+        const fits = (x: number, z: number, r: number, under: number) => !obstacles.some(o => (o.minY ?? 0) < under && x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+        for (const t of placed.trees) if (fits(t.x, t.z, 1.5, 14) && clear(t.x, t.z, 4)) plantTree(t.x, t.z, t.species);
+        for (const b of placed.bollards) if (fits(b.x, b.z, .3, 2.5) && clear(b.x, b.z, 2.5)) {
+          if (bollard) bollard(b.x, b.z); else freeform(() => { cylinder(b.x, .45 + pave + base(b.x, b.z), b.z, .1, .9, iron); solid(b.x, b.z, .25, .25); });
+        }
+      },
+    };
   }
 
   const stageInstances: THREE.InstancedMesh[] = [];
@@ -342,6 +510,7 @@ export function createSceneKit(options: SceneKitOptions) {
       dispose() {
         instances.forEach(mesh => mesh.dispose());
         stageInstances.forEach(mesh => mesh.dispose());
+        streetUndo.forEach(undo => undo());
         geometries.forEach(geometry => geometry.dispose());
         materials.forEach(material => material.dispose());
         textures.forEach(texture => texture.dispose());

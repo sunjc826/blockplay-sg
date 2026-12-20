@@ -4,15 +4,34 @@ import { TUAS_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageFall, stageImpact, stageTip } from './stage-parts';
-
-// On the verge between the tank farm and the plant road, looking west.
-export const TUAS_SPAWN = { x: -70, z: 18, yaw: Math.PI / 2 };
-export const TUAS_BOUNDS = { minX: -280, maxX: 260, minZ: -215, maxZ: 215 };
-export { TUAS_STAMPS } from '../data/region-stamps.ts';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 /** Industrial blocks are large, so the grid is coarse: two roads each way. */
 const EW_ROADS = [-110, 30], NS_ROADS = [-130, 40];
 const EDGE_X = 235, EDGE_Z = 185;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md), finished as an industrial estate's are: grey kerbs and plain
+ * concrete footways nearly everywhere. The avenues round the estate have four lanes and a grass verge with tall
+ * trees, as Tuas Avenue 12 has; the coast road runs along the quay wall with a narrow footway and no verge; the plant
+ * road has a grass verge; the two roads the lorries use past the yard and the truck park have their kerbs painted
+ * black and white. One zebra, at the station.
+ */
+export const TUAS_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'ring-z-': { kerb: 'plain', verge: 'grass', footway: 'concrete', lanes: 4 },
+  'ring-z+': { kerb: 'plain', verge: 'grass', footway: 'concrete', lanes: 4 },
+  'ring-x+': { kerb: 'plain', verge: 'grass', footway: 'concrete', lanes: 4 },
+  'ring-x-': { kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 1.2 },
+  ew30: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  'ew-110': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  ns40: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+}, [['ring-x+', 235, 49]]);
+
+// On the verge between the tank farm and the plant road, looking west.
+export const TUAS_SPAWN = { x: -70, z: 18, yaw: Math.PI / 2 };
+export const TUAS_BOUNDS = { minX: -280, maxX: 260, minZ: -215, maxZ: 215, groundHeight: TUAS_KERBED.height };
+export { TUAS_STAMPS } from '../data/region-stamps.ts';
 /** The strait sits outside the perimeter loop, so no street runs into it. */
 const SEA = { minX: -280, maxX: -248 };
 /** The dock is a hole in the ground: a collider, with the vessel inside it. */
@@ -52,14 +71,17 @@ export function buildTuasScene() {
   // Container paint: a semi-gloss coat, so a stack catches the sky along its ribs.
   const boxes = ['#a8563a', '#2f6b78', '#4f7a45', '#93938a', '#b08a3a', '#7a5c86'].map(color => mat(color, .58));
 
-  box(0, -0.6, 0, 600, 1, 500, gravel);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+  // The streets a kerb below the estate's gravel, which stops at their kerbs.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: TUAS_KERBED, key: 'tuas', land: [[-300, -250], [300, -250], [300, 250], [-300, 250]], turf: mat('#829767'), water: x => x < SEA.maxX + 6 } });
+  streets.lay('base', gravel, -300, -250, 300, 250);
 
   // The strait, beyond the coast road, with a quay edge on the landward side.
   box((SEA.minX + SEA.maxX) / 2, -0.06, 0, SEA.maxX - SEA.minX, 0.4, 460, sea);
   solid((SEA.minX + SEA.maxX) / 2, 0, SEA.maxX - SEA.minX, 460);
-  box(SEA.maxX + 3, 0.7, 0, 6, 1.4, 460, concrete);
-  for (let z = -210; z <= 210; z += 14) { cylinder(SEA.maxX + 5.4, 1.3, z, 0.55, 1.6, dark); solid(SEA.maxX + 5.4, z, 1.3, 1.3); }
+  // The wall stands behind the coast road's footway, clear of its kerb.
+  box(SEA.maxX + 1.75, 0.7, 0, 3.5, 1.4, 460, concrete);
+  for (let z = -210; z <= 210; z += 14) { cylinder(SEA.maxX + 2.8, 1.3, z, 0.55, 1.6, dark); solid(SEA.maxX + 2.8, z, 1.3, 1.3); }
 
   /** Storage tank: a shell in plate courses, a domed top and a spiral stair. */
   function storageTank(x: number, z: number, radius: number, height: number) {
@@ -373,7 +395,8 @@ export function buildTuasScene() {
 
   /** Elevated terminus over the eastern approach. */
   function terminus(x: number, z: number) {
-    for (let dz = -40; dz <= 40; dz += 20) { cylinder(x, 6, z + dz, 1.8, 12, concrete); solid(x, z + dz, 4, 4); }
+    // The piers stand in the avenue's median, down on the road.
+    for (let dz = -40; dz <= 40; dz += 20) { cylinder(x, 5.875, z + dz, 1.8, 12.25, concrete); solid(x, z + dz, 4, 4); }
     box(x, 12.8, z, 9, 1.6, 100, concrete);
     // Station box rides over the road; only the piers and the stair core stand
     // in it, in the manner of Queenstown's viaduct.
@@ -434,8 +457,9 @@ export function buildTuasScene() {
   pylon(200, 200);
 
   // Laydown yard: hardstanding for the range, with stacked plant at its edges.
-  box(137, 0.18, 140, 150, 0.35, 80, paving);
-  for (let x = 74; x <= 200; x += 18) box(x, 0.36, 140, 1, 0.02, 78, white);
+  // It stops at the northern avenue's footway.
+  box(137, 0.18, 136.5, 150, 0.35, 73, paving);
+  for (let x = 74; x <= 200; x += 18) box(x, 0.36, 136.5, 1, 0.02, 71, white);
   for (const z of [112, 168]) for (const x of [72, 202]) { box(x, 1.2, z, 6, 2.4, 6, boxes[(x + z) % boxes.length]); solid(x, z, 6.2, 6.2); }
   for (const z of [114, 166]) { box(64, 1.4, z, 4.4, 2.8, 9, safety); solid(64, z, 4.6, 9.2); }
 
@@ -444,9 +468,11 @@ export function buildTuasScene() {
   const verge = mat('#829767');
   box(EDGE_X + 16, -.175, 0, 8, .35, 360, verge);
   box(80, -.175, -EDGE_Z - 16, 250, .35, 8, verge);
-  for (let z = -200; z <= 200; z += 40) { box(-224, 1.6, z, 9, 3.2, 3.4, boxes[Math.abs(Math.round(z / 40)) % boxes.length]); solid(-224, z, 9.2, 3.6); }
-  box(0, 0.18, -148, 240, 0.35, 34, asphalt);
-  for (let x = -100; x <= 100; x += 25) {
+  // Containers parked behind the coast road's footway; the truck park's hardstanding stops at the lorry road's kerbs.
+  for (let z = -200; z <= 200; z += 40) { box(-219, 1.6, z, 9, 3.2, 3.4, boxes[Math.abs(Math.round(z / 40)) % boxes.length]); solid(-219, z, 9.2, 3.6); }
+  box(-44.15, 0.18, -148, 151.7, 0.35, 34, asphalt);
+  box(84.15, 0.18, -148, 71.7, 0.35, 34, asphalt);
+  for (const x of [-100, -75, -50, -25, 0, 25, 60, 75, 100]) {
     box(x, 2.2, -148, 10, 4.4, 4.4, [pale, boxes[1], boxes[4]][Math.abs(Math.round(x / 25)) % 3]); solid(x, -148, 10.2, 4.6);
     box(x - 6.4, 1.6, -148, 3.4, 3.2, 4, dark); solid(x - 6.4, -148, 3.4, 4.2);
   }
@@ -458,6 +484,8 @@ export function buildTuasScene() {
     .flatMap((shirt, index) => [walker(-70 + index * 18, 20, shirt, skin, dark), walker(137 + index * 12, -145, shirt, skin, dark)]);
   const car = kit.car(mat('#c2a34a'), glass, mat('#d6d1c1'), dark);
   const stamps = stampRings(TUAS_STAMPS, orange);
+  // Tall trees in the avenues' verges, as on Tuas Avenue 12, and bollards at the station's crossing.
+  streets.furnish({ clear: gridKeepClear('tuas', [TUAS_SPAWN, ...TUAS_STAMPS]), tree: (x, z) => tree(x, z, 11, wood, leaf) });
   scene.userData.districtFeatures = ['plate-course-tank-shells', 'spiral-stair-wraps', 'bund-walls', 'trayed-columns', 'pipe-rack-expansion-loop', 'guyed-flare-mast', 'stepped-dry-dock', 'boot-topping-hull', 'rail-stacking-gantry', 'lattice-pylon-catenary', 'industrial-loading-bays', 'upper-concourse-terminus'];
   scene.userData.referenceFeatures = ['tuas-link-2024-green-louver-concrete-elevation', 'tuas-avenue-12-2024-tall-roadside-tree-verge'];
 
@@ -544,10 +572,10 @@ export function buildTuasScene() {
       },
       {
         "id": "east-6-north",
-        "x": 28,
+        "x": 26,
         "z": 81,
         "y": 6,
-        "width": 12,
+        "width": 10,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -555,20 +583,20 @@ export function buildTuasScene() {
       {
         "id": "east-6-middle",
         "rails": false,
-        "x": 28,
+        "x": 26,
         "z": 100,
         "y": 6,
-        "width": 12,
+        "width": 10,
         "depth": 8,
         "color": "#929c9c",
         "foundation": "open"
       },
       {
         "id": "east-6-south",
-        "x": 28,
+        "x": 26,
         "z": 119,
         "y": 6,
-        "width": 12,
+        "width": 10,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -606,10 +634,10 @@ export function buildTuasScene() {
       },
       {
         "id": "east-12-north",
-        "x": 28,
+        "x": 26,
         "z": 81,
         "y": 12,
-        "width": 12,
+        "width": 10,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -617,20 +645,20 @@ export function buildTuasScene() {
       {
         "id": "east-12-middle",
         "rails": false,
-        "x": 28,
+        "x": 26,
         "z": 100,
         "y": 12,
-        "width": 12,
+        "width": 10,
         "depth": 8,
         "color": "#929c9c",
         "foundation": "open"
       },
       {
         "id": "east-12-south",
-        "x": 28,
+        "x": 26,
         "z": 119,
         "y": 12,
-        "width": 12,
+        "width": 10,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -715,12 +743,12 @@ export function buildTuasScene() {
       {
         "id": "east-level-walk",
         "from": {
-          "x": 31,
+          "x": 29,
           "y": 6,
           "z": 84
         },
         "to": {
-          "x": 31,
+          "x": 29,
           "y": 6,
           "z": 116
         },
@@ -744,12 +772,12 @@ export function buildTuasScene() {
       {
         "id": "east-upper-level-walk",
         "from": {
-          "x": 31,
+          "x": 29,
           "y": 12,
           "z": 84
         },
         "to": {
-          "x": 31,
+          "x": 29,
           "y": 12,
           "z": 116
         },

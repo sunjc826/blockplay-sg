@@ -13,6 +13,7 @@ import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
 import type { RegionBounds } from './region-collision';
 import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
+import { TUAS_BOUNDS, TUAS_KERBED } from './tuas-scene';
 
 interface District {
   region: RegionId;
@@ -25,6 +26,7 @@ interface District {
 }
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
+  { region: 'tuas', streets: TUAS_KERBED, bounds: TUAS_BOUNDS, pave: -0.006 },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

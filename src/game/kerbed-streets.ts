@@ -144,3 +144,61 @@ export function walkCrossings(streets: readonly KerbedStreet[], walks: readonly 
   }
   return out;
 }
+
+/** A road of a street grid: its finish, and what it has that the grid's other roads may not. */
+export interface GridRoad extends StreetFinish {
+  /** Kerb to kerb, when it is not the grid's width. */
+  width?: number;
+  footwayWidth?: number;
+  vergeWidth?: number;
+  /** Four lanes (a double line down the middle and a broken line each side of it) or two (one broken line). Two when not given. */
+  lanes?: 2 | 4;
+  /** Where a cross road starts and ends along its line, when it does not run edge to edge: an end short of the edge
+   * or of another road is a dead end, kerbed round, and one may run on past the ring (a causeway). An end on a road
+   * stops half a metre short of its line, as the grid's own do. */
+  span?: readonly [number, number];
+}
+export interface GridStreet extends KerbedStreet { lanes: 2 | 4; /** Runs east and west (along x), or north and south. */ axis: 'x' | 'z' }
+/** The lines of a street grid (scene-kit's `streetGrid`): roads east-west at each `ew` z and north-south at each
+ * `ns` x, out to the edges, with a ring road round the edges unless `loop` is false. */
+export interface StreetGridLines { ew: readonly number[]; ns: readonly number[]; edgeX: number; edgeZ: number; width?: number; loop?: boolean }
+
+/**
+ * A street grid's roads at street level: each a straight `KerbedStreet` with the finish `roads` gives it by name, or
+ * `roads.default`. A road is named `ew` or `ns` and its line (`ew-110`, `ns40`); the ring's four sides are named by
+ * the edge they run along (`ring-z-`, `ring-z+`, `ring-x-`, `ring-x+`). Lines are stepped every 8 m, as a smoothed
+ * line is. A footway not given is what is left of 4 m behind the kerb line after the verge: the grid's old pavement
+ * strip, which districts built clear of.
+ *
+ * With a ring, every line stops half a metre short of the ring line it ends on: a street that ends on another runs on
+ * half its width past its end (`createKerbedStreets`), and from the ring line that would put its end exactly on the
+ * ring's far kerb, where two outlines' edges lying on one another leave the kerb line undecided. The ring's corners
+ * are left with a half-metre notch in their outer kerb. No centre line is drawn here: the grid draws its own, broken
+ * at the junctions. A road given as `false` is left out (a ring side along a beach), and the roads that would have met
+ * it end short of it.
+ */
+export function gridStreets(grid: StreetGridLines, roads: Record<string, GridRoad | false> & { default: GridRoad }, crossings: readonly CrossingPoint[] = []) {
+  const { ew, ns, edgeX, edgeZ } = grid, loop = grid.loop !== false, short = loop ? .5 : 0;
+  const stepped = (ax: number, az: number, bx: number, bz: number): PlanPoint[] => {
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 8));
+    return Array.from({ length: n + 1 }, (_, i) => [ax + (bx - ax) * i / n, az + (bz - az) * i / n] as const);
+  };
+  const street = (id: string, axis: 'x' | 'z', line: PlanPoint[]): GridStreet => {
+    const { width = grid.width ?? 16, lanes = 2, kerb, verge, footway, vergeWidth, footwayWidth } = roads[id] || roads.default;
+    const planted = verge === 'none' ? 0 : vergeWidth ?? 1.5;
+    return { id, axis, line, width, lanes, kerb, verge, footway, vergeWidth, footwayWidth: footwayWidth ?? 3.7 - planted, centre: false };
+  };
+  const x = edgeX - short, z = edgeZ - short;
+  const span = (id: string, edge: number) => { const road = roads[id]; return (road && road.span) || [-edge, edge] as const; };
+  const streets = [
+    ...ew.map(at => { const [a, b] = span(`ew${at}`, x); return street(`ew${at}`, 'x', stepped(a, at, b, at)); }),
+    ...ns.map(at => { const [a, b] = span(`ns${at}`, z); return street(`ns${at}`, 'z', stepped(at, a, at, b)); }),
+    ...(loop ? [
+      street('ring-z-', 'x', stepped(-x, -edgeZ, x, -edgeZ)), street('ring-z+', 'x', stepped(-x, edgeZ, x, edgeZ)),
+      street('ring-x-', 'z', stepped(-edgeX, -z, -edgeX, z)), street('ring-x+', 'z', stepped(edgeX, -z, edgeX, z)),
+    ] : []),
+  ].filter(s => roads[s.id] !== false);
+  for (const id of Object.keys(roads)) if (id !== 'default' && roads[id] !== false && !streets.some(s => s.id === id)) throw new Error(`No grid road ${id}`);
+  return createKerbedStreets(streets, crossings) as Omit<KerbedStreets, 'streets'> & { readonly streets: readonly GridStreet[] };
+}
+export type GridKerbedStreets = ReturnType<typeof gridStreets>;
