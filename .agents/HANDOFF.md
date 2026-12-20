@@ -21669,3 +21669,19 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
 - Checked by `match-link.test.ts`, the full suite on a clean checkout, and headless SwiftShader Chrome: a link opened
   over saved Easy / chat Off copied back identically and left the saved values alone. Not looked at on screen
   (screenshots time out on SwiftShader), not played on a GPU.
+
+## 2026-12-20: Surface wear and soft clouds (toward "less Roblox")
+
+- **Why**: players call the style "Roblox-like". Asked for a gradual realism roadmap without normal maps or photo
+  textures; the owner approved a Queenstown mockup and then this first step. Roadmap discussed: calmer grade, edges,
+  procedural weathering, character proportions, street clutter, textures last and few.
+- **What** (`district-look.ts`, every preset via `LOOK_DEFAULTS`): `surface.wear` — on axis-aligned box faces with
+  0–1 uvs, edge distance from screen derivatives; within 4.5 cm the shading normal tilts outward (a chamfer the mesh
+  does not have, new `normal` hook in `night-exposure.ts`), rain streaks hang under each face's top and every 3 m
+  storey line on faces over 4.5 m (not on roughness < 0.25–0.5), ±7% soft wall blotches. All inside the surface pass,
+  so reduced effects drop it. `clouds.soft` 1 replaces the blocky cloud cells with a continuous soft field.
+- **Not done**: the calmer day grade (saturation .9, contrast 1.1) was mocked but the owner could not judge colour on
+  a phone; still pending their verdict. The aerial reading of Queenstown still looks toy-like from empty flat lawns —
+  that is layout work, not shading. Characters untouched.
+- **Checked**: renders on the VM's Metal GPU (headless Chrome) for Queenstown, Raffles, Katong, Botanic Gardens and
+  Marina; frame time within noise (±0.3 ms at 10 ms). Not seen on the owner's RTX 4060.
