@@ -129,10 +129,12 @@ export const LOOK_DEFAULTS: DistrictLook = {
   contact: { base: 0, darken: .45, fade: 3, reach: 9 },
   clouds: { height: 900, cell: 70, soft: 1 },
   haze: { base: 0, height: 60, floor: .22 },
+  // Day saturation came down in December 2026 (by about 0.1; heritage, whose shophouses really are bright, 0.07):
+  // brighter-than-life greens and blues read as a toy.
   grade: {
     amount: 1,
     // Warm sun on stone and glass, teal-blue shade: the bay's daytime palette.
-    day: { shadows: [.95, 1.0, 1.06], highlights: [1.04, 1.0, .94], saturation: 1.1, contrast: 1.1 },
+    day: { shadows: [.95, 1.0, 1.06], highlights: [1.04, 1.0, .94], saturation: 1.0, contrast: 1.1 },
     dusk: { shadows: [.96, .97, 1.07], highlights: [1.05, 1.0, .94], saturation: 1.04, contrast: 1.04 },
     night: { shadows: [.92, .98, 1.1], highlights: [1.04, 1.0, .94], saturation: 1.05, contrast: 1.05 },
     storm: { shadows: [.96, 1.0, 1.04], highlights: [1.0, 1.0, .99], saturation: .92, contrast: 1.04 },
@@ -169,7 +171,7 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetId, DistrictLook>> = {
     preset: 'heartland',
     surface: { building: { value: .1, hue: .03 }, wall: { grime: .3, lift: .07, liftHeight: 45, panel: [3.6, 2.8], value: .05 } },
     grade: {
-      day: { shadows: [.97, 1.0, 1.03], highlights: [1.035, 1.0, .955], saturation: 1.06, contrast: 1.07 },
+      day: { shadows: [.97, 1.0, 1.03], highlights: [1.035, 1.0, .955], saturation: .94, contrast: 1.07 },
       dusk: { shadows: [.97, .97, 1.06], highlights: [1.05, 1.0, .94], saturation: 1.03, contrast: 1.03 },
       night: { shadows: [.94, .98, 1.08], highlights: [1.05, 1.0, .93], saturation: 1.04, contrast: 1.04 },
       storm: { shadows: [.97, 1.0, 1.03], highlights: [1.0, 1.0, .99], saturation: .93, contrast: 1.03 },
@@ -181,7 +183,7 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetId, DistrictLook>> = {
     contact: { darken: .5 },
     surface: { building: { cell: 6, value: .14, hue: .05 }, wall: { grime: .32, lift: .04, liftHeight: 20, panel: [5, 3.6], value: .05 } },
     grade: {
-      day: { shadows: [.99, .99, 1.02], highlights: [1.05, 1.0, .93], saturation: 1.12, contrast: 1.06 },
+      day: { shadows: [.99, .99, 1.02], highlights: [1.05, 1.0, .93], saturation: 1.05, contrast: 1.06 },
       dusk: { shadows: [.98, .96, 1.04], highlights: [1.07, 1.0, .92], saturation: 1.06, contrast: 1.04 },
       night: { shadows: [.95, .97, 1.07], highlights: [1.06, 1.0, .92], saturation: 1.06, contrast: 1.05 },
       storm: { shadows: [.97, 1.0, 1.03], highlights: [1.01, 1.0, .98], saturation: .94, contrast: 1.03 },
@@ -194,7 +196,7 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetId, DistrictLook>> = {
     haze: { floor: .25 },
     surface: { building: { hue: .04 }, ground: { coarse: 7, fine: 2, value: .12, hue: .09 }, wall: { grime: .3, lift: .05, liftHeight: 30 } },
     grade: {
-      day: { shadows: [.96, 1.02, 1.02], highlights: [1.03, 1.01, .95], saturation: 1.08, contrast: 1.06 },
+      day: { shadows: [.96, 1.02, 1.02], highlights: [1.03, 1.01, .95], saturation: .98, contrast: 1.06 },
       dusk: { shadows: [.96, .98, 1.06], highlights: [1.05, 1.0, .94], saturation: 1.04, contrast: 1.03 },
       night: { shadows: [.92, .99, 1.09], highlights: [1.03, 1.0, .96], saturation: 1.03, contrast: 1.04 },
       storm: { shadows: [.96, 1.01, 1.03], highlights: [.99, 1.0, 1.0], saturation: .9, contrast: 1.04 },
@@ -206,7 +208,7 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetId, DistrictLook>> = {
     haze: { height: 80, floor: .18 },
     surface: { ground: { value: .08 }, wall: { grime: .2, lift: .08 } },
     grade: {
-      day: { shadows: [.95, 1.0, 1.06], highlights: [1.04, 1.01, .94], saturation: 1.09, contrast: 1.07 },
+      day: { shadows: [.95, 1.0, 1.06], highlights: [1.04, 1.01, .94], saturation: 1.0, contrast: 1.07 },
       dusk: { shadows: [.96, .97, 1.07], highlights: [1.06, 1.0, .93], saturation: 1.05, contrast: 1.04 },
       night: { shadows: [.92, .98, 1.1], highlights: [1.04, 1.0, .94], saturation: 1.04, contrast: 1.05 },
       storm: { shadows: [.96, 1.0, 1.04], highlights: [1.0, 1.0, .99], saturation: .92, contrast: 1.04 },
@@ -219,7 +221,7 @@ export const LOOK_PRESETS: Readonly<Record<LookPresetId, DistrictLook>> = {
     surface: { building: { value: .1, hue: .02 }, ground: { coarse: 12, fine: 3, value: .12, hue: .03, roughness: .35 },
       wall: { grime: .35, grimeHeight: 1.6, lift: .04, panel: [6, 4], value: .06, roughness: .3 } },
     grade: {
-      day: { shadows: [.97, 1.0, 1.04], highlights: [1.025, 1.0, .965], saturation: 1.0, contrast: 1.09 },
+      day: { shadows: [.97, 1.0, 1.04], highlights: [1.025, 1.0, .965], saturation: .94, contrast: 1.09 },
       dusk: { shadows: [.97, .97, 1.05], highlights: [1.05, 1.0, .94], saturation: 1.0, contrast: 1.06 },
       night: { shadows: [.92, .97, 1.1], highlights: [1.06, 1.0, .9], saturation: 1.0, contrast: 1.06 },
       storm: { shadows: [.97, 1.0, 1.03], highlights: [1.0, 1.0, 1.0], saturation: .88, contrast: 1.05 },

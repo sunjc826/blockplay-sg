@@ -21680,8 +21680,8 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   does not have, new `normal` hook in `night-exposure.ts`), rain streaks hang under each face's top and every 3 m
   storey line on faces over 4.5 m (not on roughness < 0.25–0.5), ±7% soft wall blotches. All inside the surface pass,
   so reduced effects drop it. `clouds.soft` 1 replaces the blocky cloud cells with a continuous soft field.
-- **Not done**: the calmer day grade (saturation .9, contrast 1.1) was mocked but the owner could not judge colour on
-  a phone; still pending their verdict. The aerial reading of Queenstown still looks toy-like from empty flat lawns —
+- **Grade**: day saturation down about 0.1 in every preset (heritage 0.07, its shophouses really are bright). The
+  owner could not judge colour on a phone and left the call to the agent. The aerial reading of Queenstown still looks toy-like from empty flat lawns —
   that is layout work, not shading. Characters untouched.
 - **Checked**: renders on the VM's Metal GPU (headless Chrome) for Queenstown, Raffles, Katong, Botanic Gardens and
   Marina; frame time within noise (±0.3 ms at 10 ms). Not seen on the owner's RTX 4060.
