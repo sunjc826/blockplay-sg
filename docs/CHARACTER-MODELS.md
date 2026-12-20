@@ -1,0 +1,43 @@
+# Character models
+
+Arena soldiers of the armed forces and Black Kite are drawn from MakeHuman models instead of
+the rig's built box figure, on everything but reduced effects. Everyone else — the proxy
+factions, district NPCs, range figures, the first-person body — keeps the built figure for now.
+
+## What a figure is
+
+`public/models/people/<id>.glb`, built by `scripts/characters` (see its README): a MakeHuman
+man (CC0 body, skin, eyes, brows, lashes, hair, shirt and trousers, boots) wearing Mindfront's
+tactical vest and KZ45 helmet (CC BY, credited in the terms dialog). About 22,000 triangles
+and 1 MB each, meshopt-compressed, WebP textures. Before export the skeleton is bent onto the
+rig's rest joints (`CHARACTER_DIMENSIONS`): arms hanging, every bone's head on its joint.
+
+`FIGURE_MODELS` lists each faction's models; `figureModelFor` picks one per soldier by the same
+seed as the rest of its look, so a soldier keeps one face.
+
+## How it is drawn
+
+`character-models.ts` loads a model once and makes a template: each part's geometry turned to
+face -z, MakeHuman's bones summed onto the rig's seventeen joints (fingers on the hand, the
+mid-back half on spine and half on chest), and the measurements the rig needs.
+
+`createCharacterRig` with `skinned` and a loaded `look.figure`:
+
+- binds every part to the rig's joints at rest, so all of the rig's poses drive it;
+- prints the uniform from the look: its camouflage over the cloth's own shading (texture
+  luminance), shirt above the waist and trousers below; vest, helmet and boots recoloured;
+- sews the badges and identification marks (`sew`) onto the model's vest and sleeves at the
+  measured surfaces, and puts the role band round the helmet shell;
+- keeps the built body and gear, not drawn, for shots: impacts and the arena's raycasts strike
+  the same shapes as before. The model's own meshes (`userData.figureSkin`) never take a ray.
+
+The weapon is the rig's own. The arena starts loading the models when it starts, and a figure
+wears its model from the frame it has landed (the avatar key includes it); until then, and on
+reduced effects, the built figure.
+
+## Not yet
+
+Faction silhouettes (the forces' bedroll and gaiters; Black Kite's collar, face wrap, shoulder
+guards and kite mast), caps and boonies (everyone wears the helmet), level of detail for far
+figures, and models for the first-person body and the other factions. Characters also take the
+district look's wall shading, which suits box figures better than these.

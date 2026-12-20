@@ -5,6 +5,7 @@ import { DEFAULT_BOT_FACTION, factionIdOf, getArenaFaction, type ArenaFaction } 
 import { getArenaRole } from './arena-roles';
 import { isEliteRole } from './elite-squads';
 import { STAR_GOLD } from './bot-talent';
+import { figureModelFor } from './character-models';
 
 const SKIN = ['#f1c9a5', '#e0ac82', '#c68b62', '#a86f4c', '#8a5638', '#6b402a'] as const;
 const HAIR = ['#141110', '#231a14', '#3a2a1e', '#5b5048', '#8c8a86'] as const;
@@ -59,6 +60,7 @@ export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: str
     vest: palette.vest, plates: heavy || veteran || !recruit && !!faction.caps && actor.bot && seed % 2 === 0,
     backpack: heavy || veteran || !recruit && seed % 3 === 0 ? palette.backpack : undefined,
     accent: arenaRoleColor(actor), weapon: heavy ? 'lmg' : sniper ? 'marksman' : 'rifle',
+    figure: figureModelFor(faction.id, seed),
   };
 }
 

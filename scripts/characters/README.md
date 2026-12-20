@@ -1,0 +1,39 @@
+# Soldier figures
+
+`public/models/people/*.glb` are built here, in Blender, from MakeHuman assets through
+MPFB (MakeHuman's Blender add-on). The game loads them in `src/game/character-models.ts`
+and draws them on the rig's own joints (`createCharacterRig`, `look.figure`). See
+[docs/CHARACTER-MODELS.md](../../docs/CHARACTER-MODELS.md).
+
+## Setting up
+
+Nothing here is committed but the scripts and the output. On a fresh machine:
+
+1. Make a folder outside the repo, e.g. `~/Documents/makehuman-assets`, with a `zips/` inside.
+2. Download into `zips/`:
+   - `add-on-mpfb-v2.0.18.zip` from extensions.blender.org (GPL; a build tool only, never shipped);
+   - from https://static.makehumancommunity.org/assets/assetpacks.html:
+     `makehuman_system_assets_cc0.zip`, `skins01_cc0.zip`, `skins02_cc0.zip` (CC0),
+     `equipment03_cc-by.zip` (Mindfront's tactical vests, CC BY) and `hats04_cc-by.zip`
+     (Mindfront's KZ45 helmet, CC BY).
+3. Install the add-on into a profile of its own, so your Blender settings are untouched:
+
+   ```sh
+   export BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile
+   /Applications/Blender.app/Contents/MacOS/Blender --factory-startup --command extension install-file -r user_default --enable ~/Documents/makehuman-assets/zips/add-on-mpfb-v2.0.18.zip
+   ```
+
+4. Unzip the CC0 packs, and only `clothes/mindfront_tactical_vest_male`,
+   `clothes/mindfront_tactical_vest_female` and `clothes/mindfront_helmet_kz45` from the two
+   CC BY packs, into `$BLENDER_USER_RESOURCES/extensions/.user/user_default/mpfb/data`.
+
+## Building
+
+```sh
+BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/generate.py -- scripts/characters/soldiers.json /tmp/people game
+cp /tmp/people/*.glb public/models/people/
+```
+
+Each prints `LOWEST`, the soles' height after fitting the rig (about 0.01 m is right). Keep
+`detailed_helpers` on: MPFB fits the skeleton to each body from its joint helper groups, and
+without them every skeleton lands on the default body's joints.

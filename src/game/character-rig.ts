@@ -4,6 +4,7 @@ import { footCycle, footSample, GAIT, gaitShape, hipsFromFeet, idleWeight, sprin
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
+import { figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
 import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
 
 /**
@@ -49,6 +50,11 @@ export interface CharacterLook {
   /** Wraparound shades. */
   eyewear?: string;
   weapon?: CharacterWeapon | null;
+  /**
+   * A soldier model (`character-models`) drawn in place of the built body when the rig is
+   * `skinned` and the model has loaded. The built body stays, unseen, for bullets to strike.
+   */
+  figure?: string;
 }
 
 export interface CharacterDrive {
@@ -289,6 +295,106 @@ vec3 camoColor(vec3 base) {
   material.customProgramCacheKey = () => `character-camo-${pattern.style}`;
 }
 
+/** Figure-frame height above which a model's suit is the shirt, below it the trousers. */
+const FIGURE_WAIST = 1.0;
+/**
+ * Paints a model part in its faction's colours over the cloth's own shading: the texture's
+ * luminance against `luma` (its typical value) keeps folds, seams and pouches; the colour
+ * comes from `top` above `split` and `bottom` below, with `pattern` printed where asked.
+ */
+function printFigure(material: THREE.MeshStandardMaterial, kind: string, colors: { top: string; bottom: string }, luma: number,
+  camo?: { pattern: CamoPattern; on: 'all' | 'top' }) {
+  const uniforms = {
+    figTop: { value: new THREE.Color(colors.top) }, figBottom: { value: new THREE.Color(colors.bottom) }, figLuma: { value: luma },
+    camoA: { value: new THREE.Color(camo?.pattern.colors[0] ?? colors.top) }, camoB: { value: new THREE.Color(camo?.pattern.colors[1] ?? colors.top) },
+    camoC: { value: new THREE.Color(camo?.pattern.colors[2] ?? colors.top) }, camoScale: { value: camo?.pattern.scale ?? 0 },
+  };
+  const style = camo ? camo.pattern.style : 'plain', topOnly = camo?.on === 'top';
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFigure;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFigure = position;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+${style === 'digital' ? '#define CAMO_DIGITAL' : ''}${style === 'plain' ? '#define CAMO_PLAIN' : ''}${topOnly ? '\n#define CAMO_TOP_ONLY' : ''}
+uniform vec3 figTop, figBottom, camoA, camoB, camoC;
+uniform float figLuma, camoScale;
+varying vec3 vFigure;
+float camoHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float camoNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(camoHash(i), camoHash(i + vec3(1, 0, 0)), f.x), mix(camoHash(i + vec3(0, 1, 0)), camoHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(camoHash(i + vec3(0, 0, 1)), camoHash(i + vec3(1, 0, 1)), f.x), mix(camoHash(i + vec3(0, 1, 1)), camoHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+vec3 figureCloth(vec3 base, bool printed) {
+#ifdef CAMO_PLAIN
+  return base;
+#else
+  if (!printed) return base;
+  vec3 p = vFigure * camoScale;
+#ifdef CAMO_DIGITAL
+  float n = camoHash(floor(p / 3.) + 17.) * .62 + camoHash(floor(p)) * .38;
+  return n < .42 ? base : n < .6 ? camoA : n < .74 ? camoB : camoC;
+#else
+  float n = camoNoise(p) * .72 + camoNoise(p * 2.7 + 11.) * .28;
+  return n < .44 ? base : n < .58 ? camoA : n < .68 ? camoB : n < .76 ? base : camoC;
+#endif
+#endif
+}`).replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float shade = clamp(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)) / figLuma, .45, 1.6);
+    bool upper = vFigure.y > ${FIGURE_WAIST.toFixed(2)};
+#ifdef CAMO_TOP_ONLY
+    bool printed = upper;
+#else
+    bool printed = true;
+#endif
+    diffuseColor.rgb = figureCloth(upper ? figTop : figBottom, printed) * shade;
+  }`);
+  };
+  material.customProgramCacheKey = () => `figure-${kind}-${style}${topOnly ? '-top' : ''}`;
+}
+const noRaycast = () => {};
+/**
+ * A model's parts on the rig's joints: each is skinned to the joints by the template's weights,
+ * bound at the joints' rest (where the model's skeleton was put before export).
+ */
+function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: string, root: THREE.Group, jointList: THREE.Object3D[],
+  head: THREE.Object3D, resources: { dispose(): void }[]) {
+  root.updateMatrixWorld(true);
+  const rootInverse = root.matrixWorld.clone().invert();
+  const inverses = jointList.map(joint => new THREE.Matrix4().multiplyMatrices(rootInverse, joint.matrixWorld).invert());
+  const skeleton = new THREE.Skeleton(jointList as THREE.Bone[], inverses); resources.push(skeleton);
+  const hat = look.headwearColor ?? look.hair;
+  const dress = (part: FigurePart) => {
+    const material = part.material.clone(); resources.push(material);
+    if (part.kind === 'suit') printFigure(material, 'suit', { top: look.top, bottom: look.bottom }, .28, look.camo);
+    if (part.kind === 'vest') printFigure(material, 'vest', { top: look.vest ?? look.top, bottom: look.vest ?? look.top }, .2);
+    if (part.kind === 'helmet') printFigure(material, 'helmet', { top: hat, bottom: hat }, .14, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
+    if (part.kind === 'shoes') printFigure(material, 'shoes', { top: look.shoes, bottom: look.shoes }, .12);
+    return material;
+  };
+  for (const part of figure.parts) {
+    const mesh = new THREE.SkinnedMesh(part.geometry, dress(part));
+    mesh.bind(skeleton, IDENTITY);
+    mesh.name = `${name}-figure-${part.kind}`;
+    mesh.boundingSphere = SKINNED_FIGURE_BOUNDS.clone();
+    // Shots strike the built body; a model's own skinned triangles would be posed on the CPU for every ray.
+    mesh.raycast = noRaycast; mesh.userData.figureSkin = true;
+    root.add(mesh);
+  }
+  // The role band round the helmet shell.
+  const band = figure.fit.band;
+  if (band && look.accent && figure.parts.some(part => part.kind === 'helmet')) {
+    const geometry = new THREE.CylinderGeometry(1, 1.04, .024, 40, 1, true);
+    geometry.scale(band.rx * 1.025, 1, band.rz * 1.025);
+    const material = new THREE.MeshStandardMaterial({ color: look.accent, roughness: .7, side: THREE.DoubleSide });
+    resources.push(geometry, material);
+    const ring = new THREE.Mesh(geometry, material);
+    ring.position.set(band.x, band.y, band.z); ring.name = `${name}-figure-band`; ring.raycast = noRaycast; ring.userData.figureSkin = true;
+    head.add(ring);
+  }
+}
+
 interface SkinnedPiece { joint: THREE.Object3D; index: number; geometry: THREE.BufferGeometry }
 
 /**
@@ -396,6 +502,9 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const thighL = joint('thighL', hips, -.1, -.03, 0), shinL = joint('shinL', thighL, 0, -D.thigh, 0), footL = joint('footL', shinL, 0, -D.shin, 0);
   const thighR = joint('thighR', hips, .1, -.03, 0), shinR = joint('shinR', thighR, 0, -D.thigh, 0), footR = joint('footR', shinR, 0, -D.shin, 0);
   const joints = { hips, spine, chest, neck, head, upperArmL, forearmL, handL, upperArmR, forearmR, handR, thighL, shinL, footL, thighR, shinR, footR };
+  const figure = options.skinned && look.figure ? figureTemplate(look.figure) : undefined;
+  // Badges and identification marks stay visible on a model figure, sewn onto its own vest and sleeves.
+  const marks = new Map<THREE.Object3D, Part[]>();
 
   // Parts are authored in each joint's frame and merged once per joint.
   const parts = new Map<THREE.Object3D, Part[]>(), gear = new Map<THREE.Object3D, Part[]>();
@@ -418,9 +527,17 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
    * (the chest) or +z (the back). Pieces are laid out in the badge's own plane: u across, v up.
    */
   const sew = (bone: THREE.Object3D, badge: PatchLook, x: number, y: number, z: number, normal: 1 | -1 | 'front' | 'back', w: number, h: number) => {
+    const put = figure ? (on: THREE.Object3D, geometry: THREE.BufferGeometry, color: string) => {
+      const list = marks.get(on) ?? []; list.push({ geometry, color, fabric: false }); marks.set(on, list);
+    } : add;
+    if (figure) {
+      if (bone === chest && normal === 'front') z = figure.fit.chestFront;
+      else if (bone === chest && normal === 'back') z = figure.fit.chestBack;
+      else if (typeof normal === 'number') x = normal * figure.fit.sleeve;
+    }
     const piece = (u: number, v: number, pw: number, ph: number, angle: number, color: string, depth: number) => {
-      if (normal === 'front' || normal === 'back') add(bone, place(box(pw, ph, depth), x + u, y + v, z + (normal === 'front' ? -1 : 1) * depth / 2, 1, 1, 1, 0, 0, angle), color);
-      else add(bone, place(box(depth, ph, pw), x + normal * depth / 2, y + v, z + u, 1, 1, 1, angle), color);
+      if (normal === 'front' || normal === 'back') put(bone, place(box(pw, ph, depth), x + u, y + v, z + (normal === 'front' ? -1 : 1) * depth / 2, 1, 1, 1, 0, 0, angle), color);
+      else put(bone, place(box(depth, ph, pw), x + normal * depth / 2, y + v, z + u, 1, 1, 1, angle), color);
     };
     const cloth = .008, device = .012, { field, mark } = badge;
     piece(0, 0, w, h, 0, field, cloth);
@@ -776,6 +893,28 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       mesh.name = `${name}-${material === skinMaterial ? 'body' : 'gear'}`; root.add(mesh);
       if (material === skinMaterial) skinned = mesh;
     }
+  }
+  if (figure) {
+    // The built body and its gear stay for bullets to strike (their raycast tests the same shapes) but are not drawn.
+    for (const child of root.children) if (child instanceof THREE.SkinnedMesh) (child.material as THREE.Material).visible = false;
+    const pieces: SkinnedPiece[] = [];
+    for (const [bone, list] of marks) {
+      const index = jointList.indexOf(bone as THREE.Group);
+      const colored = list.map(({ geometry, color }) => {
+        const tint = new THREE.Color(color), count = geometry.getAttribute('position').count, colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) colors.set([tint.r, tint.g, tint.b], i * 3);
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        return geometry;
+      });
+      const merged = mergeGeometries(colored, false); colored.forEach(geometry => geometry.dispose());
+      if (merged && index >= 0) { resources.push(merged); pieces.push({ joint: bone, index, geometry: merged }); }
+    }
+    if (pieces.length) {
+      const markMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }); resources.push(markMaterial);
+      const mesh = createSkinnedFigure(pieces, jointList, markMaterial, resources);
+      mesh.name = `${name}-marks`; mesh.raycast = () => {}; mesh.userData.figureSkin = true; root.add(mesh);
+    }
+    addFigureModel(figure, look, name, root, jointList, joints.head, resources);
   }
   // A roll of field dressing in the left hand, shown only while it is being applied.
   let dressing: THREE.Mesh | null = null;

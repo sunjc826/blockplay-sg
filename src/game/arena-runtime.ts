@@ -38,7 +38,8 @@ import { MAX_GRENADES, MAX_GRENADE_EVENTS, validLiveGrenade, validGrenadeEvent, 
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
 import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
-import { arenaCharacterLook, arenaRoleColor } from './character-looks';
+import { arenaCharacterLook, arenaFaction, arenaRoleColor } from './character-looks';
+import { figureModelFor, figureTemplate, preloadFigureModels } from './character-models';
 import { OVERKILL_FROM, OVERKILL_LIMIT, overkillThrow, overkillTier } from './overkill';
 import { createOverkillEffects } from './overkill-effects';
 import { getArenaFaction, isProxyFaction, PLAYER_FACTION } from './arena-factions';
@@ -414,7 +415,13 @@ export function createHalo(resources: { dispose(): void }[]) {
   const mesh = new THREE.Mesh(geometry, material); mesh.visible = false; mesh.raycast = noRaycast; mesh.renderOrder = 2;
   return { mesh, material, time: 0 };
 }
-const avatarKey = (actor: ArenaActor) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}`;
+/** The soldier model this actor would wear, when models are on and it has loaded: a change rebuilds the figure. */
+function readyFigure(actor: ArenaActor, figures: boolean) {
+  if (!figures) return '';
+  const id = figureModelFor(arenaFaction(actor).id, hashString(actor.id ?? actor.role));
+  return id && figureTemplate(id) ? id : '';
+}
+const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}|${readyFigure(actor, figures)}`;
 const noRaycast = () => {};
 /** Several rounds landing in one step read as one marker: the last thing hit, a kill if any was, the damage summed. */
 export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
@@ -448,9 +455,11 @@ export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<Ar
 }
 /** Alternates figures between the two half-rate frames. */
 let avatarSlot = 0;
-function createAvatar(actor: ArenaActor): Avatar {
+function createAvatar(actor: ArenaActor, figures = false): Avatar {
   // One skinned mesh per body: a fight puts twenty-odd figures in view, and per-joint meshes made them half the frame's draw calls.
-  const look = namedBotLook(namedBot(actor), arenaCharacterLook(actor)), rig = createCharacterRig(look, `arena-${actor.id}`, { skinned: true });
+  const named = namedBotLook(namedBot(actor), arenaCharacterLook(actor));
+  // A soldier model only once it has loaded, and not on reduced effects: until then the built figure.
+  const look = readyFigure(actor, figures) ? named : { ...named, figure: undefined }, rig = createCharacterRig(look, `arena-${actor.id}`, { skinned: true });
   const root = rig.root; root.userData.arenaActorId = actor.id;
   // A friendly squad's uniform is plain to see, so the AI pilot may read it off the figure.
   root.userData.arenaFriendly = actor.bot && actor.faction === PLAYER_FACTION;
@@ -486,7 +495,7 @@ function createAvatar(actor: ArenaActor): Avatar {
   const reveal = new THREE.Mesh(revealGeo, revealMat); reveal.position.y = 1; reveal.visible = false; reveal.raycast = noRaycast; reveal.renderOrder = 10; root.add(reveal); resources.push(revealGeo, revealMat);
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
-  return { look, death: null, key: avatarKey(actor), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
+  return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
     alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /**
@@ -496,8 +505,8 @@ function createAvatar(actor: ArenaActor): Avatar {
 export function standInFigures(scene: THREE.Scene, at: THREE.Vector3) {
   const actor = { name: '', x: at.x, y: at.y, z: at.z, yaw: 0, pitch: 0, health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: 0, shots: 0 };
   const figures = [
-    ...(['armed-forces', 'mercenaries', 'freedom-force', 'collective-cops'] as const).map(faction => createAvatar({ ...actor, id: faction, bot: true, role: 'overwatch', faction })),
-    createAvatar({ ...actor, id: 'player', bot: false, role: 'player', faction: PLAYER_FACTION }),
+    ...(['armed-forces', 'mercenaries', 'freedom-force', 'collective-cops'] as const).map(faction => createAvatar({ ...actor, id: faction, bot: true, role: 'overwatch', faction }, true)),
+    createAvatar({ ...actor, id: 'player', bot: false, role: 'player', faction: PLAYER_FACTION }, true),
   ];
   for (const { root } of figures) {
     root.position.copy(at); scene.add(root);
@@ -520,7 +529,7 @@ const validOverkill = (value: unknown) => Number.isInteger(value) && (value as n
 /** Falling bodies stay visible briefly but never stop a shot or read as a target. */
 function setAvatarDown(avatar: Avatar, down: boolean) {
   avatar.rig.setDown(down); avatar.root.userData.arenaDown = down;
-  avatar.root.traverse(node => { if (node instanceof THREE.Mesh && node !== avatar.muzzle && node !== avatar.halo?.mesh && !isParachutePart(node, avatar.parachute)) node.raycast = down ? noRaycast : THREE.Mesh.prototype.raycast; });
+  avatar.root.traverse(node => { if (node instanceof THREE.Mesh && !node.userData.figureSkin && node !== avatar.muzzle && node !== avatar.halo?.mesh && !isParachutePart(node, avatar.parachute)) node.raycast = down ? noRaycast : THREE.Mesh.prototype.raycast; });
 }
 function isParachutePart(node: THREE.Object3D, root: THREE.Object3D) { for (let p: THREE.Object3D | null = node; p; p = p.parent) if (p === root) return true; return false; }
 const ARENA_CORPSE_SECONDS = 1.6, THROWN_CORPSE_SECONDS = 2.4, THROWN_GRAVITY = 17;
@@ -529,6 +538,8 @@ const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle)
 /** Host owns bots, damage, spawns and score. The renderer submits only local input. */
 export function createArenaRuntime(options: ArenaRuntimeOptions) {
   const { scene, session } = options;
+  // Soldier models: loaded in the background, worn by each figure once they land (built figures on reduced effects).
+  if (!options.reducedEffects?.()) void preloadFigureModels();
   const matchArea=(options.environment?.teamDeathmatch??options.environment?.hardpoint?.area??options.environment?.freeForAll)?.id;
   const matchMode=options.environment?.hardpoint?'hardpoint':options.environment?.teamDeathmatch?'team-deathmatch':options.environment?.freeForAll?'free-for-all':undefined;
   let profile = options.session.role === 'solo' && options.environment?.proxies ? restoreFieldProfile(options.profile ?? createProfile(), { deferRentalExpiry: true }) : restoreProfile(JSON.stringify(options.profile ?? createProfile()));
@@ -899,12 +910,13 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     ownCorpse = !!self && !self.alive && (ownCorpse || selfWasAlive); selfWasAlive = !!self?.alive;
     if (!ownCorpse) ownCorpseShown = false;
     let figuresAdded = false;
+    const figures = !options.reducedEffects?.();
     for (const actor of snapshot?.actors ?? []) {
       if (actor.id === session.id && !ownCorpse) continue;
       activeIds.add(actor.id);
       let avatar = avatars.get(actor.id);
-      if (avatar && avatar.key !== avatarKey(actor)) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); avatars.delete(actor.id); avatar = undefined; }
-      if (!avatar) { avatar = createAvatar(actor); avatars.set(actor.id, avatar); scene.add(avatar.root); avatar.root.position.set(actor.x, actor.y - 1.75, actor.z); avatar.previous.copy(avatar.root.position); figuresAdded = true; }
+      if (avatar && avatar.key !== avatarKey(actor, figures)) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); avatars.delete(actor.id); avatar = undefined; }
+      if (!avatar) { avatar = createAvatar(actor, figures); avatars.set(actor.id, avatar); scene.add(avatar.root); avatar.root.position.set(actor.x, actor.y - 1.75, actor.z); avatar.previous.copy(avatar.root.position); figuresAdded = true; }
       if (actor.id === session.id && !avatar.rig.down) { setAvatarDown(avatar, true); avatar.root.position.y = actor.swimming ? actor.y - 1.75 : actor.ground ?? groundBelow(actor.x, actor.z, actor.y); avatar.previous.copy(avatar.root.position); }
       animateAvatar(avatar, actor.transport ? actor : presentations.get(actor.id)?.sample(performance.now() / 1000) ?? actor, dt);
     }

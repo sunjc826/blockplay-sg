@@ -1,0 +1,102 @@
+[
+ {
+  "name": "af-chinese",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.42,
+   "muscle": 0.68,
+   "weight": 0.5,
+   "race": {
+    "asian": 0.95,
+    "caucasian": 0.05,
+    "african": 0
+   }
+  },
+  "skin": "young_asian_male.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_helmet_kz45.mhclo"
+  ]
+ },
+ {
+  "name": "af-malay",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.45,
+   "muscle": 0.62,
+   "weight": 0.52,
+   "race": {
+    "asian": 0.75,
+    "african": 0.15,
+    "caucasian": 0.1
+   }
+  },
+  "skin": "middleage_asian_male.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow002.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_helmet_kz45.mhclo"
+  ]
+ },
+ {
+  "name": "kite-a",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.55,
+   "muscle": 0.7,
+   "weight": 0.55,
+   "race": {
+    "caucasian": 0.6,
+    "asian": 0.3,
+    "african": 0.1
+   }
+  },
+  "skin": "onlytheghosts_old_eurasian_male.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow003.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_helmet_kz45.mhclo"
+  ]
+ },
+ {
+  "name": "kite-b",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.48,
+   "muscle": 0.66,
+   "weight": 0.5,
+   "race": {
+    "african": 0.55,
+    "caucasian": 0.3,
+    "asian": 0.15
+   }
+  },
+  "skin": "mindfront_skin_male_african_middleage.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow002.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_helmet_kz45.mhclo"
+  ]
+ }
+]
