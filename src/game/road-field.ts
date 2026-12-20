@@ -40,17 +40,28 @@ export function createRoadField(outlines: readonly (readonly PlanPoint[])[], opt
     bin(shapeBins, minX, minZ, maxX, maxZ, shape);
   });
   const none: number[] = [];
-  const within = (outline: readonly PlanPoint[], x: number, z: number) => {
-    let odd = false;
+  // Each outline's edges sorted into rows of the grid by the z they span, so the crossing-number test only looks at
+  // the edges that can cross a point's row: a long street's outline has hundreds.
+  const rows = outlines.map(outline => {
+    const byRow = new Map<number, number[]>();
     for (let n = 0, m = outline.length - 1; n < outline.length; m = n++) {
-      const [xi, zi] = outline[n], [xj, zj] = outline[m];
+      const z0 = Math.min(outline[n][1], outline[m][1]), z1 = Math.max(outline[n][1], outline[m][1]);
+      for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) { const row = byRow.get(j); if (row) row.push(n); else byRow.set(j, [n]); }
+    }
+    return byRow;
+  });
+  const within = (shape: number, x: number, z: number) => {
+    const outline = outlines[shape], row = rows[shape].get(Math.floor(z / cell)); if (!row) return false;
+    let odd = false;
+    for (const n of row) {
+      const m = n === 0 ? outline.length - 1 : n - 1, [xi, zi] = outline[n], [xj, zj] = outline[m];
       if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) odd = !odd;
     }
     return odd;
   };
   /** Crossing-number test against the outlines whose boxes reach this cell, leaving out one of them if asked. */
   const contains = (x: number, z: number, except = -1) => {
-    for (const shape of shapeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? none) if (shape !== except && within(outlines[shape], x, z)) return true;
+    for (const shape of shapeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? none) if (shape !== except && within(shape, x, z)) return true;
     return false;
   };
   // Only the kerb line counts: where one road's outline runs inside another's (a junction), that stretch is

@@ -21,6 +21,27 @@ import { UPPER_THOMSON_BOUNDS, UPPER_THOMSON_KERBED } from './upper-thomson-scen
 import { SENTOSA_BOUNDS, SENTOSA_KERBED } from './sentosa-scene';
 import { HARBOURFRONT_BOUNDS, HARBOURFRONT_KERBED } from './harbourfront-scene';
 import { WOODLANDS_BOUNDS, WOODLANDS_KERBED } from './woodlands-scene';
+import { CHINATOWN_KERBED } from './chinatown-layout';
+import { CHINATOWN_BOUNDS } from './chinatown-scene';
+import { KAMPONG_GLAM_KERBED } from './kampong-glam-layout';
+import { KAMPONG_GLAM_BOUNDS } from './kampong-glam-scene';
+import { LITTLE_INDIA_KERBED } from './little-india-layout';
+import { LITTLE_INDIA_BOUNDS } from './little-india-scene';
+import { GEYLANG_KERBED } from './geylang-layout';
+import { GEYLANG_BOUNDS } from './geylang-scene';
+import { KATONG_KERBED } from './katong-joo-chiat-layout';
+import { KATONG_JOO_CHIAT_BOUNDS } from './katong-joo-chiat-scene';
+import { YISHUN_KERBED } from './yishun-layout';
+import { YISHUN_BOUNDS } from './yishun-scene';
+import { PUNGGOL_KERBED } from './punggol-layout';
+import { PUNGGOL_BOUNDS } from './punggol-scene';
+import { TOA_PAYOH_KERBED } from './toa-payoh-layout';
+import { TOA_PAYOH_BOUNDS } from './toa-payoh-scene';
+import { TAMPINES_KERBED } from './tampines-layout';
+import { TAMPINES_BOUNDS } from './tampines-scene';
+import { BISHAN_KERBED } from './bishan-layout';
+import { BISHAN_BOUNDS } from './bishan-scene';
+import { bishanGroundHeight } from './bishan-ground';
 
 interface District {
   region: RegionId;
@@ -41,6 +62,16 @@ const DISTRICTS: District[] = [
   { region: 'sentosa', streets: SENTOSA_KERBED, bounds: SENTOSA_BOUNDS, pave: -0.006 },
   { region: 'harbourfront', streets: HARBOURFRONT_KERBED, bounds: HARBOURFRONT_BOUNDS, pave: -0.006 },
   { region: 'woodlands', streets: WOODLANDS_KERBED, bounds: WOODLANDS_BOUNDS, pave: -0.006 },
+  { region: 'chinatown', streets: CHINATOWN_KERBED, bounds: CHINATOWN_BOUNDS, pave: -0.018 },
+  { region: 'kampong-glam', streets: KAMPONG_GLAM_KERBED, bounds: KAMPONG_GLAM_BOUNDS, pave: -0.018 },
+  { region: 'little-india', streets: LITTLE_INDIA_KERBED, bounds: LITTLE_INDIA_BOUNDS, pave: -0.018 },
+  { region: 'geylang', streets: GEYLANG_KERBED, bounds: GEYLANG_BOUNDS, pave: -0.018 },
+  { region: 'katong-joo-chiat', streets: KATONG_KERBED, bounds: KATONG_JOO_CHIAT_BOUNDS, pave: -0.018 },
+  { region: 'yishun', streets: YISHUN_KERBED, bounds: YISHUN_BOUNDS, pave: .006 },
+  { region: 'punggol', streets: PUNGGOL_KERBED, bounds: PUNGGOL_BOUNDS, pave: .006 },
+  { region: 'toa-payoh', streets: TOA_PAYOH_KERBED, bounds: TOA_PAYOH_BOUNDS, pave: .006 },
+  { region: 'tampines', streets: TAMPINES_KERBED, bounds: TAMPINES_BOUNDS, pave: .006 },
+  { region: 'bishan', streets: BISHAN_KERBED, bounds: BISHAN_BOUNDS, pave: .006, base: bishanGroundHeight },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

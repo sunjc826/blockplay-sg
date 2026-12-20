@@ -11,9 +11,15 @@ import type { RoomPresence } from '../game/room-presence';
 import { saveMatchPreference } from '../game/match-menu';
 import { useStreamerActive } from './StreamerMode';
 import type { Route } from '../lib/routes';
+import { readMatchLink, type MatchLinkSettings } from '../game/match-link';
+import type { FpsArenaOptions } from '../game/fps-engine';
 
-/** Bot settings a solo player carries from one arena to the one voted next. */
+/** A match link's settings, as a match takes them. */
+type LinkOptions = Pick<FpsArenaOptions, 'difficulty' | 'lobby' | 'botChat'>;
+const linkOptions = (link?: MatchLinkSettings): LinkOptions => link ? { difficulty: link.difficulty, lobby: link.lobby, botChat: link.chat } : {};
+/** Bot settings a solo player carries from one arena to the one voted next, and the match link's, which last for every match it leads to. */
 let soloCarry: { area?: string; botCount: number; composition: string } | undefined;
+let linkCarry: LinkOptions | undefined, voted = false;
 
 type Props = {
   armory: ArmoryStore;
@@ -24,7 +30,7 @@ type Props = {
 
 /** Load solo maps immediately; keep online arenas mounted when returning to a room. */
 export default function MatchGame({ armory, kind, match, onBack, backLabel, suspended = false }: Props) {
-  const [arena, setArena] = useState<{ session: LanSession; botCount: number; composition: string; match: ArenaMatch }>();
+  const [arena, setArena] = useState<{ session: LanSession; botCount: number; composition: string; match: ArenaMatch } & LinkOptions>();
   const [inMatch, setInMatch] = useState(false);
   const [leaveRequest, setLeaveRequest] = useState(0);
   const [phase, setPhase] = useState('loading');
@@ -37,7 +43,13 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
     if (kind !== 'solo' || !match) return;
     const session = createSoloSession('Operator');
     const carry = soloCarry, carried = carry && carry.area === match.area ? { botCount: carry.botCount, composition: carry.composition } : undefined;
-    setArena({ session, botCount: match.mode === 'free-for-all' && match.area ? matchRules(tdmArea(match.area)).ffaBots : 3, composition: 'mixed', ...carried, match });
+    // Opened from a match link: its settings, not the player's, for this match and the ones voted after it.
+    const link = readMatchLink(window.location.search, match);
+    if (link) linkCarry = linkOptions(link);
+    else if (!voted) linkCarry = undefined;
+    voted = false;
+    const linked = link && { ...link.bots !== undefined && { botCount: link.bots }, ...link.squad && { composition: link.squad } };
+    setArena({ session, botCount: match.mode === 'free-for-all' && match.area ? matchRules(tdmArea(match.area)).ffaBots : 3, composition: 'mixed', ...carried, ...linked, ...linkCarry, match });
     setInMatch(true);
     return () => session.close();
   }, [kind, match]);
@@ -64,6 +76,7 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
     if (!sandbox) saveMatchPreference(next);
     if (kind === 'solo') {
       soloCarry = bots && { ...bots, area: next.area };
+      voted = true;
       transitionTo(`${next.mode === 'team-deathmatch' ? '' : `${next.mode}-`}${next.area}` as Route, true);
     } else { setPhase('loading'); setArena(current => current && { ...current, ...bots, match: next }); }
   };

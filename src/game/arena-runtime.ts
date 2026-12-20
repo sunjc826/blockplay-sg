@@ -84,6 +84,8 @@ export interface ArenaRuntimeOptions {
   figureDetail?: (at: THREE.Vector3) => FigurePose;
   scene: THREE.Scene; obstacles: readonly Obstacle[]; session: LanSession;
   profile?: ArmoryProfile; botCount: number; composition?: string;
+  /** A match link's difficulty for a solo match, in place of the saved setting. */
+  difficulty?: import('./bot-difficulty').BotDifficulty;
   environment?: ArenaEnvironment; vehicles?: ArenaVehicleOptions; initialVitals?: Partial<ArenaVitals>;
   /** A simulation hosted on another thread (sim-client.ts), in place of one built here. Solo games and hosts; a guest has none. */
   remote?: SimClient;
@@ -548,7 +550,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       const distance = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z); if (distance < 1e-8) return null;
       const hit = sceneCover.trace(from, { x: (to.x - from.x) / distance, y: (to.y - from.y) / distance, z: (to.z - from.z) / distance }, distance);
       return hit?.face ? { point: hit.point, normal: hit.face.normal.clone().transformDirection(hit.object.matrixWorld) } : null;
-    }, (origin, direction, distance) => sceneCover.sightDistance(origin, direction, distance), session.role === 'solo' ? getBotDifficulty : () => 'normal') : null;
+    }, (origin, direction, distance) => sceneCover.sightDistance(origin, direction, distance), session.role === 'solo' ? options.difficulty ? () => options.difficulty! : getBotDifficulty : () => 'normal') : null;
   const hostId = authority ? session.id : session.getPeers()[0]?.id;
   const avatars = new Map<string, Avatar>();
   const presentations = new Map<string, ReturnType<typeof createActorPresentation>>();

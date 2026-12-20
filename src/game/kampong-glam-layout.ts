@@ -8,6 +8,8 @@
  * the map from the mosque to Beach Road, North Bridge Road passes behind the mosque, and Arab Street, Haji Lane and
  * Bali Lane are on the right. */
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
+import type { KerbedStreets } from './kerbed-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -53,6 +55,42 @@ export const KAMPONG_GLAM_STREETS: readonly PlanStreet[] = [
   { id: 'istana-west-passage', kind: 'walk', width: 5, path: [[-190, 14.4], [-178, 14.8], [-168, 14.4]] },
 ];
 export const kampongGlamStreet = (id: string) => KAMPONG_GLAM_STREETS.find(street => street.id === id)!;
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the pavement the plan gives it. Beach Road and Victoria
+ * Street are the wide main roads, with a clipped verge and trees between the traffic and a concrete footway; Ophir
+ * Road has concrete and the grass verge under its rain trees past the field (laid by the scene). North Bridge Road's shophouses come to the kerb under their five-foot ways,
+ * on granite. Arab Street and Kandahar Street are the conservation streets the shops spill onto: granite and grey
+ * kerbs. Jalan Sultan, Baghdad Street, Sultan Gate and the two short streets south of North Bridge Road are working
+ * streets: painted kerbs and plain concrete.
+ */
+const FINISH: Record<string, PlanStreetFinish> = {
+  beach: { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  'north-bridge': { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  victoria: { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  ophir: { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'jalan-sultan': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  arab: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  kandahar: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  baghdad: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'sultan-gate': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  pisang: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  klapa: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+};
+/** Where the district ends; the scene's bounds are these. */
+export const KAMPONG_GLAM_EDGE = { minX: -230, maxX: 230, minZ: -200, maxZ: 200 };
+/**
+ * The roads at street level: carriageways a kerb below the pavements, and zebras where the walking streets come out
+ * onto a road. Bussorah Street, Muscat Street, Haji Lane, Bali Lane and the passages are walks, at the pavement's level.
+ */
+export const KAMPONG_GLAM_KERBED: KerbedStreets = planKerbedStreets(KAMPONG_GLAM_STREETS, FINISH, KAMPONG_GLAM_EDGE, [
+  // Bussorah Street over Baghdad Street, and out onto Beach Road; Haji Lane out onto Beach Road and North Bridge Road.
+  ['baghdad', 10, -126], ['beach', 4.5, -178], ['beach', 121, -174], ['north-bridge', 114, 71],
+  // Muscat Street out onto Arab Street and Kandahar Street, the passage from the field over Arab Street.
+  ['arab', 74, -30], ['kandahar', -57, -28], ['arab', 77, -98],
+  // Bali Lane out onto Ophir Road, and the passages beside the Istana onto Kandahar Street and Jalan Sultan.
+  ['ophir', 176, -14], ['kandahar', -57, 18], ['jalan-sultan', -197, 16],
+]);
 
 /** A row of shophouses by the line of its front wall. The front faces the right of travel on the map (north up), the
  * houses stand `depth` behind the line, and each stretch may have a plain rear block of `backs` metres. A `lane` row

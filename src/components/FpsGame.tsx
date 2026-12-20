@@ -39,8 +39,12 @@ import FpsVisionChip from './FpsVisionChip';
 import { cloudOpacity, visionKeyLabel } from '../game/vision-devices';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StreakId } from '../game/match-streaks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crosshair, LogOut, Maximize, Minimize, Pause, Play, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react';
-import { createFpsEngine, PASSIVE_BOT_COUNT, initialFpsHud, type FpsEngine, type FpsCheckpoint } from '../game/fps-engine';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crosshair, Link2, LogOut, Maximize, Minimize, Pause, Play, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react';
+import { createFpsEngine, PASSIVE_BOT_COUNT, initialFpsHud, type FpsEngine, type FpsCheckpoint, type FpsArenaOptions } from '../game/fps-engine';
+import { matchLinkUrl } from '../game/match-link';
+import { getBotDifficulty } from '../game/bot-difficulty-setting';
+import { getBotLobbySettings } from '../game/bot-lobby-setting';
+import { getBotChatMode } from '../game/bot-chat-setting';
 import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps-surface';
 import { getFpsDistrict } from '../game/fps-districts';
 import { getWorldZone, type WorldZoneId, type ZoneSpawn } from '../game/world-zones';
@@ -77,7 +81,7 @@ import './arena-hud.css';
 import './arena-player.css';
 import './fps-hit-direction.css';
 
-type ArenaOptions = { match?: ArenaMatch; session: LanSession; botCount: number; composition: string };
+type ArenaOptions = { match?: ArenaMatch; session: LanSession; botCount: number; composition: string } & Pick<FpsArenaOptions, 'difficulty' | 'lobby' | 'botChat'>;
 interface RangeScene { region: WorldZoneId; spawn?: ZoneSpawn; checkpoint?: FpsCheckpoint }
 
 export default function FpsGame({ region: initialRegion = 'marina-bay', suspended = false, profile, nav, onReward, onElimination, onRentalTime, onConsume, onOpenShop, arena, onLeaveArena, onReturnRoom, roomView=false, onPhaseChange, onNextMatch, onLoaded, onRegionChange, loadScreen }: { region?: WorldZoneId; suspended?: boolean; profile: ArmoryProfile; nav?: ReactNode; onLoaded?: (ready: boolean) => void; loadScreen?: PlayLoadScreen; onRegionChange?: (region: WorldZoneId) => void; onReward: (result: ExerciseReward) => void; onElimination: (id: string, bounty?: RaiderBounty) => void; onConsume: (id: string) => void; onRentalTime?: (elapsedMs: number) => void; onOpenShop: () => void; arena?: ArenaOptions; onLeaveArena?: () => void; onReturnRoom?:()=>void; roomView?:boolean; onPhaseChange?:(phase:string)=>void; /** The post-match vote chose another arena. Without it the match can only be replayed. */ onNextMatch?: (match: ArenaMatch, bots?: { botCount: number; composition: string }) => void }) {
@@ -104,6 +108,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   const [arenaOptions] = useState(() => arena ? { ...arena, profile } : undefined);
   const [bots, setBots] = useState(arena?.botCount ?? 3), [squad, setSquad] = useState<MatchSquad>((arena?.composition as MatchSquad) ?? 'mixed');
   const [combat, setCombat] = useState(false);
+  const [linkNotice, setLinkNotice] = useState<{ text: string; url?: string }>();
   // Training against real soldiers who never fire, in place of the dummies. The engine is built again for it.
   const [passiveBots, setPassiveBots] = useState(false);
   const [drill, setDrill] = useState<RangeDrillId>('classic');
@@ -178,6 +183,15 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
     setNextProfile(next); return true;
   };
   const resetExercise = () => { startingLevel.current = rank.level; engine.current?.reset(); };
+  /** A link that opens this solo match, with these bots and the settings it is played under, for anyone (match-link.ts). */
+  const copyMatchLink = async () => {
+    const match = arenaOptions?.match; if (!match) return;
+    const url = matchLinkUrl(window.location.origin, match, { bots, squad, difficulty: arenaOptions.difficulty ?? getBotDifficulty(),
+      lobby: { ...getBotLobbySettings(), ...arenaOptions.lobby }, chat: arenaOptions.botChat ?? getBotChatMode() });
+    if (!url) return;
+    try { await navigator.clipboard.writeText(url); setLinkNotice({ text: 'Link copied. It opens this match with these bots; their own equipment goes with them.' }); }
+    catch { setLinkNotice({ text: 'Copy the link below.', url }); }
+  };
   const chooseDrill = (next: boolean, bots = false) => { if (combat !== next || passiveBots !== bots) { startingLevel.current = rank.level; setCombat(next); setPassiveBots(bots); } };
   const isArena = !!arenaOptions, guest = arenaOptions?.session.role === 'guest';
   const mounted = hud.vehicle !== 'on-foot';
@@ -322,6 +336,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
           {hud.phase === 'ready' && !guest && !teamMode && !hud.arenaStarted && <MatchBotSettings bots={bots} squad={squad} onBots={count => { if (engine.current?.configureMatchBots(count, squad)) setBots(count); }} onSquad={composition => { if (engine.current?.configureMatchBots(bots, composition)) setSquad(composition); }} />}
           <details className="arena-menu-section"><summary>Your loadout</summary><p>{equipment.rigName} · {equipment.plateName} · {equipment.armor} AP</p>{streakProgress && <p data-streak-summary>{streakTitle(streakMode)}: {streakSummary(streakProgress.loadout)}</p>}<p>{teamMode ? 'Teams fill to four with assault bots. Your equipped Armory gear is ready.' : guest ? 'Your equipped Armory gear is ready.' : `${bots} bots · ${squad} squad`}</p><button className="fps-shop-link arena-armory-link" onClick={onOpenShop}>Leave match and open Store →</button></details>
           {!guest && hud.phase === 'paused' && <button className="arena-reset-button" aria-label="Reset arena match" onClick={() => confirmAction({ title: 'Restart this match?', detail: soloArena ? 'Scores and current match progress will reset. Credits and XP already saved are kept.' : 'Scores and current match progress will reset for everyone. Credits and XP already saved are kept.', confirmLabel: 'Restart match', action: resetExercise })}><RotateCcw size={14} /> Restart match</button>}
+          {soloArena && !streaming && arenaOptions.match?.area && <><button type="button" className="arena-reset-button arena-link-button" data-match-link onClick={() => void copyMatchLink()}><Link2 size={14} /> Copy match link</button>{linkNotice && <p className="arena-link-notice" role="status">{linkNotice.text}{linkNotice.url && <input aria-label="Match link" readOnly value={linkNotice.url} onFocus={event => event.target.select()} />}</p>}</>}
         </>}
         {debug && <><FpsDebugPanel hud={hud} engine={engine.current} /><div className="fps-player-tools"><ReloadStyleToggle /></div><FpsPilotPanel hud={hud} engine={engine.current} suspended={suspended} /></>}
         {!['complete', 'loading', 'error'].includes(hud.phase) && !disconnected && !touch && <FpsControlGuide debug={debug}><span><kbd>WASD</kbd> Move</span><span><kbd>LMB</kbd> Fire</span><span><kbd>Q / RMB</kbd> Toggle / hold aim</span><span><kbd>R</kbd> Reload</span><span><kbd>K</kbd> Inspect weapon</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Hold / toggle crouch</span><span><kbd>Sprint + C</kbd> Slide</span><span><kbd>Sprint + Z</kbd> Dive</span><span><kbd>Space</kbd> at cover: climb / vault</span><span><kbd>Z</kbd> Prone / mount</span><span><kbd>Space</kbd> Jump</span><span><kbd>1–3</kbd> Switch</span>{isArena && <span><kbd>4–6</kbd> Streak rewards</span>}<span><kbd>F / G</kbd> Recovery / combat · tap to use, hold to choose</span><span><kbd>M</kbd> Map</span><span><kbd>Y</kbd> Callouts</span>{equipment.vision && <span><kbd>N</kbd> {visionKeyLabel(equipment.vision.spec)}</span>}{equipment.weapons.some(weapon => hasLaser(weapon.accessories)) && <span><kbd>B</kbd> Laser</span>}{equipment.weapons.some(weapon => hasLight(weapon.accessories)) && <span><kbd>L</kbd> Weapon light</span>}{equipment.weapons.some(weapon => weapon.accessories?.offsetDot) && <span><kbd>X</kbd> Offset dot</span>}<span><kbd>ESC</kbd> Menu</span></FpsControlGuide>}

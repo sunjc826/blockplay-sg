@@ -4,6 +4,8 @@
  * game, so a later change to the drawing does not move a built street. Where the build departs from the drawing is
  * listed in docs/TOA-PAYOH.md, "The town plan, as built". */
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import type { KerbedStreets } from './kerbed-streets';
+import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -133,3 +135,29 @@ const insideOutline = (outline: readonly PlanPoint[], x: number, z: number) => {
   return hit;
 };
 export const insideToaPayohWater = (x: number, z: number) => insideOutline(TOA_PAYOH_POND, x, z) || TOA_PAYOH_POOLS.some(pool => x > pool.minX && x < pool.maxX && z > pool.minZ && z < pool.maxZ);
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the plan's three metres of pavement. Lorong 6 past
+ * Toa Payoh Central, the interchange and the station is the town centre's street: kerbs painted black and white and
+ * granite pavers to the kerb. Jalan Toa Payoh, the arterial road across the town, has grey kerbs and a clipped hedge
+ * in its verge. Lorong 4, Kim Keat Avenue and the short Lorongs 2 and 8 are estate roads with a grass verge and a
+ * concrete path, Lorong 2's and Lorong 8's kerbs painted; Lorong 1 has a plain concrete path to the kerb.
+ */
+const FINISH: Record<string, HeartlandFinish> = {
+  'lorong-6': { kerb: 'painted', verge: 'none', footway: 'pavers' },
+  'jalan-toa-payoh': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  'lorong-4': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'lorong-2': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'lorong-8': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'kim-keat-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'lorong-1': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+};
+/** The roads at street level: carriageways a kerb below the pavements, and the zebras where the mall, the back lane
+ * and the covered walk to the dragon meet Lorong 6 and Lorong 4, and at the park's paver path, the stadium and the
+ * temple on Jalan Toa Payoh. */
+export const TOA_PAYOH_KERBED: KerbedStreets = heartlandStreets(TOA_PAYOH_STREETS, FINISH, [
+  ['lorong-6', -114, -110], ['lorong-6', -86, -116], ['lorong-4', -22, -44], ['jalan-toa-payoh', -218, 3], ['jalan-toa-payoh', -196, 3], ['jalan-toa-payoh', 68, 31],
+]);
+/** The land the streets are cut out of: the pond and the pools are left out, so nothing of the streets' bed lies
+ * under their water. */
+export const TOA_PAYOH_STREET_LAND: readonly PlanPoint[] = withoutWater(TOA_PAYOH_LAND, [TOA_PAYOH_POND, ...TOA_PAYOH_POOLS.map(p => box(p.minX, p.minZ, p.maxX, p.maxZ))]);

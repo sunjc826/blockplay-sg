@@ -218,3 +218,19 @@ stations in place. The stairs and the food floor of the market were not looked a
 - **A ring at each team's end and one between them leans to the team whose own ring comes up second.** Either all
   three rings are the same distance from both teams, or the lean is there whichever way the ground is drawn.
 
+
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Geylang Road has grey kerbs and a granite footway
+in front of its five-foot ways, as does the shophouse end of Joo Chiat Road. Sims Avenue, Guillemard Road, Aljunied
+Road and Paya Lebar Road have grey kerbs and plain concrete. The lorongs are narrow residential streets with painted
+kerbs and concrete. The rows' five-foot ways come out to the kerb, so no street has a verge, and where a row's
+straight front cuts the inside of a bend the carriageway is what is left between the five-foot ways: Lorong 9 and
+Lorong 14 are now a single lane, the main roads a metre or so narrower than the plan.
+
+The riverside walk and the back lanes are walks and stay at pavement level. Six zebras with dropped kerbs: the
+riverside walk over Geylang Road at the bridge, Talma Road's end over Paya Lebar Road to the bazaar, and Lorong Bachok
+and Talma Road over Lorong 9, 15, 25 and 35. The street ground stops at the river bank, so the water keeps its bed,
+and the concrete is cut round the lawns. A control point needs level ground round it and a few
+metres either side, which a street a kerb down cannot give, so the Lorong 9 control point moved onto the lorong's
+west pavement and Lorong 15's a little way up the lorong onto its east pavement.

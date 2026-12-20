@@ -183,9 +183,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"A market hall with its dining floor overhead, stalls down Trengganu Street and along Temple Street, the station on Mosque Street. Hold the floor under the dining ring, or go round before the shutters come down.",
     bounds:{"minX":-173,"maxX":-57,"minZ":-64,"maxZ":42},
     spawns:{"alpha":[{"x":-168,"z":-52},{"x":-168,"z":-36},{"x":-168,"z":-14},{"x":-168,"z":-6},{"x":-168,"z":8},{"x":-168,"z":20}],"bravo":[{"x":-69,"z":-52},{"x":-69,"z":-38},{"x":-69,"z":-26},{"x":-69,"z":-16},{"x":-69,"z":0},{"x":-69,"z":16}]},
-    patrols:[{"x":-122,"z":-18},{"x":-122,"z":-54},{"x":-122,"z":26},{"x":-153,"z":-10},{"x":-87,"z":-10},{"x":-140,"z":-54},{"x":-100,"z":-54},{"x":-140,"z":29},{"x":-100,"z":29},{"x":-70,"z":-20},{"x":-167,"z":-30},{"x":-167,"z":12}],
+    patrols:[{"x":-122,"z":-18},{"x":-122,"z":-50.9},{"x":-122,"z":26},{"x":-153,"z":-10},{"x":-87,"z":-10},{"x":-140,"z":-54},{"x":-100,"z":-54},{"x":-140,"z":29},{"x":-100,"z":29},{"x":-70,"z":-20},{"x":-167,"z":-30},{"x":-167,"z":12}],
     cover:[],
-    sites:[{"x":-122,"z":-18,"y":0,"id":"market-hall","name":"Market hall","radius":4},{"x":-122,"z":-54,"y":0,"id":"mosque-street","name":"Mosque Street","radius":4},{"x":-122,"z":26,"y":0,"id":"temple-street","name":"Temple Street","radius":4}],
+    sites:[{"x":-122,"z":-18,"y":0,"id":"market-hall","name":"Market hall","radius":4},{"x":-122,"z":-50.9,"y":0,"id":"mosque-street","name":"Mosque Street","radius":4},{"x":-122,"z":26,"y":0,"id":"temple-street","name":"Temple Street","radius":4}],
   },
   {
     // Sri Mariamman and Pagoda Street's east end (chinatown-scene.ts): the temple's walled court, entered under the gate
@@ -234,9 +234,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Three narrow lanes side by side between Arab Street and a cafe lawn, with a painted court where a cut crosses the middle one.",
     bounds:{"minX":62,"maxX":169.8,"minZ":-0.2,"maxZ":68},
     spawns:{"alpha":[{"x":73.2,"z":3},{"x":73.4,"z":8},{"x":73.7,"z":13},{"x":74,"z":18},{"x":74.3,"z":23},{"x":74.6,"z":28}],"bravo":[{"x":157.5,"z":40},{"x":160.5,"z":44},{"x":157.5,"z":48},{"x":160.5,"z":52},{"x":157.5,"z":56},{"x":160,"z":59}]},
-    patrols:[{"x":117.4,"z":26},{"x":160,"z":9},{"x":74.6,"z":52},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":10},{"x":101,"z":10},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10},{"x":100.6,"z":44},{"x":133.6,"z":10}],
+    patrols:[{"x":117.4,"z":26},{"x":160,"z":9},{"x":85.1,"z":59.5},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":10},{"x":101,"z":10},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10},{"x":100.6,"z":44},{"x":133.6,"z":10}],
     cover:[],
-    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":160,"z":9,"y":0,"id":"cafe-lawn","name":"Cafe lawn","radius":4},{"x":74.6,"z":52,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
+    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":160,"z":9,"y":0,"id":"cafe-lawn","name":"Cafe lawn","radius":4},{"x":85.1,"z":59.5,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
   },
   {
     // The Istana (docs/KAMPONG-GLAM.md): the teams start in the lanes either side of the grounds, each beside a door in
@@ -364,9 +364,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Two lorongs and the back lane between them, with a yard where Lorong Bachok crosses. Hold the yard and the two lane mouths.",
     bounds:{"minX":-131,"maxX":-43,"minZ":-109,"maxZ":13},
     spawns:{"alpha":[{"x":-90,"z":-97.5},{"x":-82,"z":-96.8},{"x":-74,"z":-98},{"x":-66,"z":-93},{"x":-62,"z":-99.5},{"x":-58,"z":-94}],"bravo":[{"x":-124,"z":6},{"x":-116,"z":3},{"x":-108,"z":6.5},{"x":-100.5,"z":1},{"x":-110,"z":-6},{"x":-91.5,"z":2.5}]},
-    patrols:[{"x":-86.5,"z":-44},{"x":-106,"z":-87},{"x":-65,"z":-2},{"x":-107,"z":-45},{"x":-63,"z":-42},{"x":-107,"z":-22},{"x":-64,"z":-72},{"x":-107,"z":-66},{"x":-64,"z":-22}],
+    patrols:[{"x":-86.5,"z":-44},{"x":-110,"z":-86.5},{"x":-62,"z":-18},{"x":-107,"z":-45},{"x":-63,"z":-42},{"x":-107,"z":-22},{"x":-64,"z":-72},{"x":-107,"z":-66},{"x":-64,"z":-22}],
     cover:[],
-    sites:[{"x":-86.5,"z":-44,"y":0,"id":"bachok-yard","name":"Lorong Bachok yard","radius":4},{"x":-106,"z":-87,"y":0,"id":"lorong-9","name":"Lorong 9","radius":4},{"x":-65,"z":-2,"y":0,"id":"lorong-15","name":"Lorong 15","radius":4}],
+    sites:[{"x":-86.5,"z":-44,"y":0,"id":"bachok-yard","name":"Lorong Bachok yard","radius":4},{"x":-110,"z":-86.5,"y":0,"id":"lorong-9","name":"Lorong 9","radius":4},{"x":-62,"z":-18,"y":0,"id":"lorong-15","name":"Lorong 15","radius":4}],
   },
   {
     // Geylang Serai: the market hall with its stall blocks, its two stairs and the food floor overhead, and the
@@ -437,7 +437,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-52,"z":-25},{"x":-44,"z":-25},{"x":-36,"z":-25},{"x":-28,"z":-25},{"x":-20,"z":-25},{"x":-12,"z":-25}],"bravo":[{"x":-58,"z":106},{"x":-50,"z":106},{"x":-42,"z":106},{"x":14,"z":106},{"x":22,"z":106},{"x":30,"z":106}]},
     patrols:[{"x":-1,"z":-4},{"x":0,"z":70},{"x":-58,"z":40},{"x":-30,"z":8},{"x":20,"z":8},{"x":-58,"z":80},{"x":0,"z":30},{"x":-58,"z":20},{"x":36,"z":20},{"x":-20,"z":104},{"x":-58,"z":100},{"x":0,"z":44}],
     cover:[],
-    sites:[{"x":-1,"z":-4,"y":-0.2,"id":"boulevard","name":"Boulevard","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4}],
+    sites:[{"x":-1,"z":-1,"y":-0.2,"id":"boulevard","name":"Boulevard","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4}],
   },
   {
     // The foot of Emerald Hill: Peranakan Place, the bent lane between the terrace porches as far as the hill steps, the
@@ -521,7 +521,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-31,"z":-108},{"x":-31,"z":-100},{"x":-31,"z":-90},{"x":-31,"z":-80},{"x":-31,"z":-70},{"x":-31,"z":-60}],"bravo":[{"x":96,"z":-106},{"x":96,"z":-96},{"x":96,"z":-86},{"x":96,"z":-76},{"x":96,"z":-66},{"x":96,"z":-58}]},
     patrols:[{"x":31,"z":-88},{"x":64,"z":-85.5},{"x":-8,"z":-72},{"x":14,"z":-100},{"x":20,"z":-60},{"x":58,"z":-107},{"x":66,"z":-62},{"x":92,"z":-86},{"x":44,"z":-86},{"x":80,"z":-96},{"x":-20,"z":-104},{"x":-20,"z":-54},{"x":36,"z":-64}],
     cover:[],
-    sites:[{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4},{"x":64,"z":-85.5,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4}],
+    sites:[{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4},{"x":64,"z":-85.5,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":4,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4}],
   },
   {
     // Northpoint's forecourt (yishun-scene.ts): the night market's two rows of stalls facing each other across a lane,
@@ -553,7 +553,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-125.5,"z":-108},{"x":-125.5,"z":-100},{"x":-125.5,"z":-92},{"x":-125.5,"z":-84},{"x":-125.5,"z":-76},{"x":-125.5,"z":-68},{"x":-125.5,"z":-60},{"x":-125.5,"z":-52}],"bravo":[{"x":96,"z":-108},{"x":96,"z":-100},{"x":96,"z":-92},{"x":96,"z":-84},{"x":96,"z":-76},{"x":96,"z":-68},{"x":96,"z":-60},{"x":96,"z":-52}]},
     patrols:[{"x":-8,"z":-72},{"x":-70,"z":-85},{"x":31,"z":-88},{"x":64,"z":-85.5},{"x":-98,"z":-103},{"x":-40,"z":-64},{"x":-70,"z":-70},{"x":-70,"z":-46},{"x":-108,"z":-46},{"x":-32,"z":-46},{"x":14,"z":-100},{"x":20,"z":-60},{"x":58,"z":-107},{"x":66,"z":-62},{"x":44,"z":-86},{"x":-20,"z":-104},{"x":20,"z":-42},{"x":60,"z":-44}],
     cover:[],
-    sites:[{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4},{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4}],
+    sites:[{"x":4,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4},{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4}],
   },
   {
     // Campbell Lane and the Little India Arcade (docs/LITTLE-INDIA.md). One team starts on Serangoon Road, the other on
@@ -564,9 +564,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Three ways across: a lane of flower stalls, the arcade's roofed passage and Hastings Road, with a cross passage joining them.",
     bounds:{"minX":-100,"maxX":12,"minZ":40.2,"maxZ":142},
     spawns:{"alpha":[{"x":-95,"z":68},{"x":-95,"z":78},{"x":-95,"z":88},{"x":-95,"z":100},{"x":-95,"z":110},{"x":-95,"z":120}],"bravo":[{"x":-12,"z":68},{"x":-12,"z":78},{"x":-12,"z":88},{"x":-12,"z":100},{"x":-12,"z":110},{"x":-12,"z":120}]},
-    patrols:[{"x":-53,"z":94},{"x":-50,"z":57},{"x":-60,"z":132},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-80,"z":94},{"x":-28,"z":94},{"x":-53,"z":76},{"x":-53,"z":112},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-92,"z":94},{"x":-14,"z":94}],
+    patrols:[{"x":-53,"z":94},{"x":-50,"z":57},{"x":-59,"z":128.5},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-80,"z":94},{"x":-28,"z":94},{"x":-53,"z":76},{"x":-53,"z":112},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-92,"z":94},{"x":-14,"z":94}],
     cover:[],
-    sites:[{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4},{"x":-50,"z":57,"y":0,"id":"campbell-lane","name":"Campbell Lane","radius":4},{"x":-60,"z":132,"y":0,"id":"hastings-road","name":"Hastings Road","radius":4}],
+    sites:[{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4},{"x":-50,"z":57,"y":0,"id":"campbell-lane","name":"Campbell Lane","radius":4},{"x":-59,"z":128.5,"y":0,"id":"hastings-road","name":"Hastings Road","radius":4}],
   },
   {
     // The temple (docs/LITTLE-INDIA.md): teams start north and south of the walled court, each with a door of its own, and
@@ -606,9 +606,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Eight a side across Tekka Centre, Serangoon Road and the arcade, from Buffalo Road and Campbell Lane on one side to Hastings Road and the apron on the other.",
     bounds:{"minX":-220,"maxX":12,"minZ":40.2,"maxZ":150.2},
     spawns:{"alpha":[{"x":-200,"z":44},{"x":-176,"z":44},{"x":-150,"z":44},{"x":-126,"z":46},{"x":-84,"z":54.5},{"x":-62,"z":50},{"x":-40,"z":54},{"x":-12,"z":57}],"bravo":[{"x":-200,"z":142},{"x":-176,"z":142},{"x":-150,"z":142},{"x":-126,"z":138},{"x":-90,"z":132},{"x":-62,"z":132},{"x":-40,"z":130},{"x":-16,"z":126}]},
-    patrols:[{"x":-112,"z":96},{"x":-170,"z":96},{"x":-53,"z":94},{"x":-50,"z":57},{"x":-60,"z":132},{"x":-173,"z":47},{"x":-200,"z":96},{"x":-140,"z":96},{"x":-170,"z":70},{"x":-170,"z":122},{"x":-127,"z":96},{"x":-92,"z":94},{"x":-14,"z":94},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-108,"z":60},{"x":-112,"z":128},{"x":-53,"z":76},{"x":-53,"z":112}],
+    patrols:[{"x":-120,"z":90.5},{"x":-170,"z":96},{"x":-53,"z":94},{"x":-50,"z":57},{"x":-59,"z":128.5},{"x":-173,"z":47},{"x":-200,"z":96},{"x":-140,"z":96},{"x":-170,"z":70},{"x":-170,"z":122},{"x":-127,"z":96},{"x":-92,"z":94},{"x":-14,"z":94},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-108,"z":60},{"x":-112,"z":128},{"x":-53,"z":76},{"x":-53,"z":112}],
     cover:[],
-    sites:[{"x":-112,"z":96,"y":0,"id":"serangoon-road","name":"Serangoon Road","radius":4},{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4}],
+    sites:[{"x":-120,"z":90.5,"y":0,"id":"serangoon-road","name":"Serangoon Road","radius":4},{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4}],
   },
   {
     // Koon Seng Road between Joo Chiat Road and Tembeling Road: the two pastel rows behind their garden walls, the
@@ -620,9 +620,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Two pastel rows behind garden walls, a pocket garden on one side and a yard through a passage on the other.",
     bounds:{"minX":-50,"maxX":38.2,"minZ":-93,"maxZ":-3},
     spawns:{"alpha":[{"x":-47,"z":-57.5},{"x":-47,"z":-54.5},{"x":-47,"z":-51.5},{"x":-44,"z":-56},{"x":-44,"z":-53},{"x":-47.5,"z":-48.5}],"bravo":[{"x":31,"z":-55},{"x":31,"z":-52},{"x":31,"z":-49.2},{"x":28,"z":-53.6},{"x":28,"z":-50.6},{"x":34.2,"z":-52.4}]},
-    patrols:[{"x":-4,"z":-56.4},{"x":-14.6,"z":-71.5},{"x":-8,"z":-17.6},{"x":-30,"z":-55.5},{"x":31,"z":-52},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
+    patrols:[{"x":-12,"z":-85.6},{"x":-14.6,"z":-71.5},{"x":-8,"z":-17.6},{"x":-30,"z":-55.5},{"x":31,"z":-52},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
     cover:[],
-    sites:[{"x":-4,"z":-56.4,"y":0,"id":"pastel-rows","name":"Koon Seng Road","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-8,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
+    sites:[{"x":-12,"z":-85.6,"y":0,"id":"pastel-rows","name":"Koon Seng back lane","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-8,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
   },
   {
     // Dunman Food Centre: the hall with its two lines of stalls out of step, a drinks stall across each end of the
@@ -650,9 +650,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Eight a side across East Coast Road at the Joo Chiat junction, from the back lane behind the laksa and kueh shops to the courtyard of Katong Square and the back of i12.",
     bounds:{"minX":-196,"maxX":30.2,"minZ":64.2,"maxZ":192.2},
     spawns:{"alpha":[{"x":-107,"z":73},{"x":-98,"z":72},{"x":-82,"z":72},{"x":-70,"z":73.4},{"x":-46,"z":74},{"x":-33,"z":73},{"x":-21,"z":72},{"x":-8,"z":71}],"bravo":[{"x":-186,"z":170},{"x":-176,"z":170},{"x":-186,"z":156},{"x":-176,"z":156},{"x":-58.5,"z":186},{"x":-55,"z":182},{"x":-51,"z":182},{"x":-47.5,"z":186}]},
-    patrols:[{"x":-129,"z":128},{"x":-60,"z":113.4},{"x":-7,"z":120},{"x":-106,"z":91},{"x":-123.4,"z":78},{"x":-58,"z":84},{"x":-16.9,"z":88},{"x":-129,"z":146},{"x":-122,"z":160},{"x":-7,"z":148},{"x":-7,"z":187},{"x":-53.6,"z":127},{"x":-84,"z":108.6},{"x":22,"z":110.6},{"x":-40,"z":107.4},{"x":-100,"z":130},{"x":-68,"z":73.6},{"x":-20,"z":72}],
+    patrols:[{"x":-129,"z":128},{"x":-60,"z":113.4},{"x":-7,"z":120},{"x":-106,"z":91},{"x":-123.4,"z":78},{"x":-58,"z":84},{"x":-16.9,"z":88},{"x":-129,"z":146},{"x":-122,"z":160},{"x":-7,"z":148},{"x":-7,"z":187},{"x":-63.6,"z":128.5},{"x":-84,"z":108.6},{"x":22,"z":110.6},{"x":-40,"z":107.4},{"x":-100,"z":130},{"x":-68,"z":73.6},{"x":-20,"z":72}],
     cover:[],
-    sites:[{"x":-53.6,"z":127,"y":0,"id":"junction","name":"Joo Chiat junction","radius":4},{"x":-129,"z":128,"y":0,"id":"katong-square","name":"Katong Square","radius":4},{"x":-7,"z":148,"y":0,"id":"i12","name":"i12 court","radius":4}],
+    sites:[{"x":-63.6,"z":128.5,"y":0,"id":"junction","name":"Joo Chiat junction","radius":4},{"x":-129,"z":128,"y":0,"id":"katong-square","name":"Katong Square","radius":4},{"x":-7,"z":148,"y":0,"id":"i12","name":"i12 court","radius":4}],
   },
   {
     // The Round Market (tampines-scene.ts): the drum of stalls with a way in on each side, the tables in the ring inside

@@ -220,3 +220,19 @@ and straight, and were not looked at as places to hold.
   table against the wall makes a corner it cannot slide out of.
 - **Vitest sets `MODE` itself.** A scratch harness that reads `process.env.MODE` always sees `test`.
 
+
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Beach Road and Victoria Street, the wide roads at
+the two ends, have grey kerbs and a clipped hedge verge with trees in front of a concrete footway. North Bridge Road
+and Ophir Road have grey kerbs and concrete; Ophir Road keeps its grass verge and rain trees past the field. Arab
+Street and Kandahar Street, where the shops spill out, have granite footways and grey kerbs. Jalan Sultan, Baghdad
+Street, Sultan Gate, Jalan Pisang and Jalan Klapa are working streets with painted kerbs and plain concrete.
+
+Bussorah Street, Muscat Street, Haji Lane, Bali Lane and the passages are walks and stay at pavement level. There are
+ten zebras with dropped kerbs where they come out onto a road: Bussorah Street over Baghdad Street and onto Beach
+Road, Haji Lane onto Beach Road and North Bridge Road, Muscat Street onto Arab Street and Kandahar Street, the field
+passage over Arab Street, Bali Lane onto Ophir Road, and the two passages beside the Istana. The district is paved
+wall to wall in concrete, cut round the lawns, in place of the old base slab. A control point needs level ground round
+it and a few metres either side, which a street a kerb down cannot give, so the Arab Street control point moved onto
+the east pavement, where the row stops short of the lane to Haji Lane.

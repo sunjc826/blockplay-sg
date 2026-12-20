@@ -127,6 +127,26 @@ export function subdivide(source: FlatTriangles, maxEdge: number): FlatTriangles
   return out;
 }
 
+/**
+ * Triangles halved along their longest side only where `height` bends under them by more than `tolerance` (tested at
+ * the midpoints of the sides and the middle), down to `minEdge`: ground laid on a slope follows it, and a street on
+ * level ground stays a few large triangles.
+ */
+export function drapeTriangles(source: FlatTriangles, height: (x: number, z: number) => number, tolerance = .01, minEdge = .5): FlatTriangles {
+  const out: FlatTriangles = [], stack = [...source], limit = minEdge * minEdge;
+  while (stack.length) {
+    const cz = stack.pop()!, cx = stack.pop()!, bz = stack.pop()!, bx = stack.pop()!, az = stack.pop()!, ax = stack.pop()!;
+    const ab = (bx - ax) ** 2 + (bz - az) ** 2, bc = (cx - bx) ** 2 + (cz - bz) ** 2, ca = (ax - cx) ** 2 + (az - cz) ** 2;
+    const ha = height(ax, az), hb = height(bx, bz), hc = height(cx, cz);
+    const off = (u: number, v: number, w: number) => Math.abs(height(ax * u + bx * v + cx * w, az * u + bz * v + cz * w) - (ha * u + hb * v + hc * w));
+    if (Math.max(ab, bc, ca) <= limit || Math.max(off(.5, .5, 0), off(0, .5, .5), off(.5, 0, .5), off(1 / 3, 1 / 3, 1 / 3)) <= tolerance) { out.push(ax, az, bx, bz, cx, cz); continue; }
+    if (ab >= bc && ab >= ca) { const mx = (ax + bx) / 2, mz = (az + bz) / 2; stack.push(ax, az, mx, mz, cx, cz, mx, mz, bx, bz, cx, cz); }
+    else if (bc >= ca) { const mx = (bx + cx) / 2, mz = (bz + cz) / 2; stack.push(bx, bz, mx, mz, ax, az, mx, mz, cx, cz, ax, az); }
+    else { const mx = (cx + ax) / 2, mz = (cz + az) / 2; stack.push(cx, cz, mx, mz, bx, bz, mx, mz, ax, az, bx, bz); }
+  }
+  return out;
+}
+
 /** Flat triangles of a closed outline. */
 export function outlineTriangles(outline: readonly PlanPoint[]): FlatTriangles {
   const points = outline.map(([x, z]) => new THREE.Vector2(x, z));

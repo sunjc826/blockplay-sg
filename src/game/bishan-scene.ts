@@ -10,13 +10,18 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint, waterRows } from './yishun-layout';
-import { bishanGroundHeight, buildBishanGround, distanceToBishanRiver } from './bishan-ground';
-import { BISHAN_AREAS, BISHAN_CLUB, BISHAN_COURT, BISHAN_COURTS, BISHAN_FOOD_CENTRE, BISHAN_FOOTBRIDGES, BISHAN_GRANDSTAND, BISHAN_HILL, BISHAN_INTERCHANGE, BISHAN_J8, BISHAN_J8_ATRIUM, BISHAN_LAND, BISHAN_LIBRARY, BISHAN_MONASTERY, BISHAN_MONASTERY_HALLS, BISHAN_PARK_BAND, BISHAN_PAVILION, BISHAN_POND, BISHAN_POOLS, BISHAN_POOL_BLOCK, BISHAN_POOL_DECK, BISHAN_PRECINCT, BISHAN_PRECINCT_GROUND, BISHAN_RANGE, BISHAN_RIVER_LINE, BISHAN_SLABS, BISHAN_SLAB_FOOT, BISHAN_SPORTS_HALL, BISHAN_STATION, BISHAN_STONES, BISHAN_STREETS, BISHAN_STUPA, BISHAN_TRACK, BISHAN_VALLEY, type BishanSlab, type Rect } from './bishan-layout';
+import { buildStreetGround } from './street-ground';
+import { streetKeepClear } from './street-furniture';
+import { lazyRaycast, offRoadByCrossings } from './heartland-street-ground';
+import { arenaPoints } from './heartland-streets';
+import { bishanGroundHeight, buildBishanGround, distanceToBishanRiver, insideBishanWater } from './bishan-ground';
+import { BISHAN_AREAS, BISHAN_CLUB, BISHAN_COURT, BISHAN_COURTS, BISHAN_FOOD_CENTRE, BISHAN_FOOTBRIDGES, BISHAN_GRANDSTAND, BISHAN_HILL, BISHAN_INTERCHANGE, BISHAN_J8, BISHAN_J8_ATRIUM, BISHAN_KERBED, BISHAN_LAND, BISHAN_LIBRARY, BISHAN_MONASTERY, BISHAN_MONASTERY_HALLS, BISHAN_PARK_BAND, BISHAN_PAVILION, BISHAN_POND, BISHAN_POOLS, BISHAN_POOL_BLOCK, BISHAN_POOL_DECK, BISHAN_PRECINCT, BISHAN_PRECINCT_GROUND, BISHAN_RANGE, BISHAN_RIVER_LINE, BISHAN_SLABS, BISHAN_SLAB_FOOT, BISHAN_SPORTS_HALL, BISHAN_STATION, BISHAN_STONES, BISHAN_STREETS, BISHAN_STUPA, BISHAN_TRACK, BISHAN_VALLEY, type BishanSlab, type Rect } from './bishan-layout';
 export { BISHAN_MAP_ROADS } from './bishan-layout';
 
 // Face east along the park connector from beside the oval pavilion: the river is south of it, the town south of that.
 export const BISHAN_SPAWN = { x: -60, z: -74, yaw: -Math.PI / 2 };
-export const BISHAN_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210, groundHeight: bishanGroundHeight };
+/** The ground's height: the park's own, with the carriageways a kerb below their pavements on it. */
+export const BISHAN_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210, groundHeight: (x: number, z: number) => bishanGroundHeight(x, z) + BISHAN_KERBED.height(x, z) };
 export { BISHAN_STAMPS } from '../data/region-stamps.ts';
 
 /**
@@ -49,9 +54,16 @@ export function buildBishanScene() {
   const shopGlass = mat('#6a8f9c', .24, .3);
   shopGlass.userData.nightShopWindow = ['kopitiam', 'provisionShop', 'clinic', 'salon', 'tuition', 'bakery'];
 
-  // Ground. The town is grass from edge to edge; every street, pavement and square of the plan is laid flat on it
+  // Ground. The town is grass from edge to edge. The roads lie in it at street level (street-ground), laid on the
+  // park's ground where they cross it on their causeways: carriageways a kerb down, with kerbs, verges, footways and
+  // road paint. Every square and walk of the plan is laid flat on the grass and, like the grass, stops at the kerb
   // (bishan-layout.ts). Nothing here collides. Flat layers a few centimetres apart flicker from across the district,
   // so each is also pulled towards the camera.
+  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
+  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, BISHAN_KERBED, {
+    key: 'bishan', land: BISHAN_LAND, tarmac: mat('#565c5f', .9), base: bishanGroundHeight, water: insideBishanWater,
+    within: (x, z) => Math.abs(x) < 253 && Math.abs(z) < 208,
+  });
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
   const turf = layer('#9db476', 1), square = layer('#c9c2b0', 2), pavement = layer('#bdbcae', 3), lane = layer('#d8cfb6', 4), rubber = layer('#4c8ca0', 4), tarmac = layer('#565c5f', 5), track = layer('#b5553f', 6);
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
@@ -60,10 +72,11 @@ export function buildBishanScene() {
   // bishan-ground.ts, with the river and the pond in it, and each pool gets a modelled bed.
   {
     const land = shapeOf(BISHAN_LAND); land.holes.push(shapeOf(rectOutline(BISHAN_PARK_BAND)), ...BISHAN_POOLS.map(pool => shapeOf(rectOutline(pool))));
-    const ground = new THREE.Mesh(geo(new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2)), mat('#7d9661'));
-    ground.position.y = -.02; ground.receiveShadow = true; scene.add(ground);
+    const ground = new THREE.Mesh(geo(offRoadByCrossings(streets.offRoad, BISHAN_KERBED, 'land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7d9661'));
+    // Its outline, with the park and the carriageways out of it, is where grass grows.
+    ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
-  const park = buildBishanGround(kit, water);
+  const park = buildBishanGround(kit, water, BISHAN_KERBED);
   const g = bishanGroundHeight;
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
@@ -78,25 +91,16 @@ export function buildBishanScene() {
   for (const [x, z] of BISHAN_COURTS) flat([[x - 9, z - 7], [x + 9, z - 7], [x + 9, z + 7], [x - 9, z + 7]], rubber, .014);
   // Under every block the void deck is paved, with an apron a metre wide round it.
   for (const block of BISHAN_SLABS) flat(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => slabPoint(block, a * (block.long / 2 + 1), b * (block.deep / 2 + (b > 0 ? 2.4 : 1)))), pavement, .006);
-  for (const street of roads) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of BISHAN_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : lane, street.kind === 'road' ? .02 : .012);
+  for (const street of BISHAN_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, .012);
   // The bus bays with their apron on Bishan Street 22 are tarmac; the playground's pad is rubber.
   flat([[BISHAN_INTERCHANGE.minX, 30], [BISHAN_INTERCHANGE.maxX, 30], [BISHAN_INTERCHANGE.maxX, BISHAN_INTERCHANGE.maxZ - 8], [BISHAN_INTERCHANGE.minX, BISHAN_INTERCHANGE.maxZ - 8]], tarmac, .016);
   flat([[-10, -31], [10, -31], [10, -15], [-10, -15]], rubber, .014);
-  for (const [material, parts] of pieces) {
-    const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
+  [...pieces].forEach(([material, parts], i) => {
+    const mesh = new THREE.Mesh(geo(offRoadByCrossings(streets.offRoad, BISHAN_KERBED, `layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
     mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-  }
-  // A broken centre line down each road.
-  for (const street of roads) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
+    ownRaycasts.push(lazyRaycast(mesh));
+  });
   /** A box turned on the spot. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: THREE.Material, shadow = false) => { const mesh = box(x, y, z, w, h, d, material, scene, shadow); mesh.rotation.y = yaw; return mesh; };
   /** A convex outline that stops a walker, up to `maxY` when it is given. */
@@ -121,9 +125,10 @@ export function buildBishanScene() {
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A bus standing in its bay. */
+  /** A bus standing in its bay, or on the road a kerb down. */
   const bus = (x: number, z: number, along: 'x' | 'z') => {
-    const [w, d] = along === 'x' ? [11.5, 2.55] : [2.55, 11.5];
-    box(x, 1.75, z, w, 2.9, d, busRed, scene, true); box(x, 2.2, z, w + .1, 1, d + .1, dark); box(x, .25, z, w - (along === 'x' ? 2.5 : .15), .5, d - (along === 'x' ? .15 : 2.5), dark); solid(x, z, w, d);
+    const [w, d] = along === 'x' ? [11.5, 2.55] : [2.55, 11.5], y = BISHAN_KERBED.height(x, z);
+    box(x, y + 1.75, z, w, 2.9, d, busRed, scene, true); box(x, y + 2.2, z, w + .1, 1, d + .1, dark); box(x, y + .25, z, w - (along === 'x' ? 2.5 : .15), .5, d - (along === 'x' ? .15 : 2.5), dark); solid(x, z, w, d);
   };
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */
   const pitched = (r: Rect, eaves: number, rise: number, ridge: 'x' | 'z', tile: THREE.Material, over = 1.5) => {
@@ -704,6 +709,16 @@ export function buildBishanScene() {
   stageCanopy(kit, 'court-shelter', -60, -123.4, 12, 4);
   stageCanopy(kit, 'place-awning', 75, 68, 12, 6);
   stageCanopy(kit, 'lawn-shelter', 31, -27, 12, 6);
+  // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
+  // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors, the river's banks and whatever is there.
+  const streetGround = streets.finish(), unclaimed = streetKeepClear('bishan', [BISHAN_SPAWN, ...BISHAN_STAMPS, ...arenaPoints('bishan')]);
+  const fits = (x: number, z: number, r: number) => Math.abs(x) < 248 && Math.abs(z) < 204 && g(x, z) > -.01 && !keepClear.some(k => within(k, x, z, 1))
+    && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
+  streetGround.trees.forEach((t, i) => {
+    if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
+  });
+  for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
   const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
     car, stamps,
     animate(time: number) {
@@ -735,6 +750,6 @@ export function buildBishanScene() {
     fixtures: [6.8, 10.8].flatMap(y => [-76, -44].map(x => ({ x, z: 79, y: y + .6, width: 5, height: 1.2, depth: 2, color: '#839875' }))),
   }]);
   const dispose = world.dispose;
-  world.dispose = () => { park.dispose(); dispose(); };
+  world.dispose = () => { streetGround.dispose(); park.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;
 }

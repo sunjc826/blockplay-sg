@@ -4,6 +4,8 @@
  * change to the drawing does not move a built street. Where the build departs from the drawing is listed in
  * docs/LITTLE-INDIA.md. Data and plain geometry only. Points are world metres, [x, z], north is -z. */
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
+import type { KerbedStreets } from './kerbed-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -32,7 +34,7 @@ export const LITTLE_INDIA_STREETS: readonly PlanStreet[] = [
   { id: 'clive', name: 'Clive Street', kind: 'road', width: 8, pavement: 2, path: [[-14, 174], [-12, 126], [-6, 90], [6, 54], [24, 6], [48, -42], [78, -84], [100, -124]] },
   { id: 'buffalo', name: 'Buffalo Road', kind: 'road', width: 8, pavement: 2, path: [[-95, 44], [-140, 42], [-180, 46], [-214, 40]] },
   { id: 'belilios', name: 'Belilios Road', kind: 'road', width: 7, pavement: 2, path: [[-42, -62], [-90, -76], [-136, -70], [-174, -78]] },
-  { id: 'hastings', name: 'Hastings Road', kind: 'road', width: 7, pavement: 2, path: [[-112, 130], [-62, 134], [-12, 126]] },
+  { id: 'hastings', name: 'Hastings Road', kind: 'road', width: 7, pavement: 2, path: [[-112, 130], [-62, 134], [-12, 129]] },
   { id: 'dunlop', name: 'Dunlop Street', kind: 'road', width: 7, pavement: 2, path: [[-76, 2], [-30, 10], [24, 6], [80, 14], [140, 8], [192, 16], [245, 10]] },
   { id: 'dickson', name: 'Dickson Road', kind: 'road', width: 7, pavement: 2, path: [[-51, -46], [-6, -38], [48, -42], [104, -34], [160, -42], [204, -36], [245, -42]] },
   { id: 'upper-weld', name: 'Upper Weld Road', kind: 'road', width: 7, pavement: 2, path: [[-9, 104], [40, 100], [98, 104]] },
@@ -45,6 +47,44 @@ export const LITTLE_INDIA_STREETS: readonly PlanStreet[] = [
   { id: 'field-walk', kind: 'walk', width: 3, path: [[-200, -44], [-224, -90], [-216, -150], [-170, -190]] },
 ];
 export const littleIndiaStreet = (id: string) => LITTLE_INDIA_STREETS.find(street => street.id === id)!;
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the pavement the plan gives it. Serangoon Road is the
+ * busy main road, its shophouses' five-foot ways opening onto a granite footway with grey kerbs; Dunlop Street and
+ * Dickson Road, the done-up shophouse streets, have granite too. Race Course Road, Jalan Besar and Sungei Road have
+ * plain concrete, and grass verges under their trees where the pavement has room (laid by the scene). The back
+ * streets have painted kerbs and concrete.
+ */
+const FINISH: Record<string, PlanStreetFinish> = {
+  serangoon: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  'race-course': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  sungei: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'jalan-besar': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'syed-alwi': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  clive: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  buffalo: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  belilios: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  hastings: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  dunlop: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  dickson: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  'upper-weld': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  weld: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+};
+/** Where the district ends; the scene's bounds are these. */
+export const LITTLE_INDIA_EDGE = { minX: -245, maxX: 245, minZ: -205, maxZ: 205 };
+/**
+ * The roads at street level: carriageways a kerb below the pavements, and zebras where the walking streets and the
+ * places come out onto a road. Kerbau Road, Campbell Lane, Rotan Lane, Rowell Road and the park's paths are walks, at
+ * the pavement's level.
+ */
+export const LITTLE_INDIA_KERBED: KerbedStreets = planKerbedStreets(LITTLE_INDIA_STREETS, FINISH, LITTLE_INDIA_EDGE, [
+  // Serangoon Road between Tekka and the arcade, and where Rotan Lane comes out at the south end.
+  ['serangoon', -108, 96], ['serangoon', 22, -168],
+  // Kerbau Road and Rotan Lane out onto Race Course Road, Campbell Lane onto Clive Street by the heritage centre.
+  ['race-course', -199, -10], ['race-course', -127, -170], ['clive', 6, 54],
+  // Rowell Road onto Clive Street and Jalan Besar, and Syed Alwi Road at Mustafa.
+  ['clive', 65, -66], ['jalan-besar', 212, -80], ['syed-alwi', 130, -120],
+]);
 
 /** A row of shophouses by the line of its front wall. The front faces the right of travel on the map (north up), the
  * houses stand `depth` behind the line, and each stretch may have a plain rear block of `backs` metres. */

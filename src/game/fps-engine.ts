@@ -265,7 +265,9 @@ import { activePalette, advanceVision, iffActive, iffOnly, nvgAimingActive, crea
 
 /** How many passive bots walk a training district. */
 export const PASSIVE_BOT_COUNT = 6;
-export interface FpsArenaOptions { match?: ArenaMatch; session: LanSession; botCount: number; composition?: string; profile: ArmoryProfile; environment?: ArenaEnvironment; initialVitals?: Partial<ArenaVitals> }
+export interface FpsArenaOptions { match?: ArenaMatch; session: LanSession; botCount: number; composition?: string; profile: ArmoryProfile; environment?: ArenaEnvironment; initialVitals?: Partial<ArenaVitals>;
+  /** A match link's own settings (match-link.ts), in place of the player's saved ones for this match. Solo only for difficulty. */
+  difficulty?: import('./bot-difficulty').BotDifficulty; lobby?: Partial<import('./bot-lobby-setting').BotLobbySettings>; botChat?: import('./bot-chat-setting').BotChatMode }
 export interface FpsCheckpoint { secondWind?: SecondWind; horse?: HorseLocation; health: number; armor: number; weapon: number; ammunition: WeaponState[]; pilot?: boolean; pilotStrategy?: 'local' | 'llm'; encikVoice?: boolean; comms?: readonly CommsEntry[];
   vehicleTravel?: { state: VehicleState; seat: number; view?: 'first-person' | 'third-person'; crew?: VehicleCrewTransfer };
   /** Departures remain absent on revisits, including after an on-foot journey. */
@@ -497,7 +499,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
     : ffa ? buildFreeForAllWorld(ffa.id) : buildDistrictWorld(region, expedition?.spawn, { barricades: freeForAll && !sparring });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
-  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings()}}}};
+  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...options.arena.lobby}}}};
   if (sparring) {
     // The district as the open world patrols it, without its events, transports or factions.
     const { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors } = zoneWorld.environment!;
@@ -5018,7 +5020,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function hearBark(said: ArenaBark, actors: readonly ArenaActor[]) {
     // The match chat is read, not heard: it reaches everybody wherever they are, and a team line only that team.
     if (said.kind === 'chat' || said.kind === 'team-chat') {
-      const typist = actors.find(actor => actor.id === said.actor), mode = getBotChatMode(); if (!typist || mode === 'off' || mode === 'clean' && isCrudeChat(said.text)) return;
+      const typist = actors.find(actor => actor.id === said.actor), mode = options.arena?.botChat ?? getBotChatMode(); if (!typist || mode === 'off' || mode === 'clean' && isCrudeChat(said.text)) return;
       const team = said.kind === 'team-chat';
       if (team && hostile(hud.arenaSelf ?? { bot: false, faction: PLAYER_FACTION }, typist)) return;
       hear(`${team ? '[TEAM]' : '[ALL]'} ${typist.name}`, said.text, team ? 'chat-team' : 'chat-all', 'chat'); return;
@@ -6036,7 +6038,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       let remote: import('./sim-client').SimClient | undefined;
       if (simStarting) {
         const arena = options.arena;
-        remote = await simStarting.start({ props: propBoxes, fixedDifficulty: arena.session.role === 'solo' ? undefined : 'normal', self: arena.session.id, vehicleTravel: checkpoint?.vehicleTravel?.crew, environment: arena.environment, vehicles: arenaVehicles, botCount: arena.botCount, composition: arena.composition })
+        remote = await simStarting.start({ props: propBoxes, fixedDifficulty: arena.session.role === 'solo' ? arena.difficulty : 'normal', self: arena.session.id, vehicleTravel: checkpoint?.vehicleTravel?.crew, environment: arena.environment, vehicles: arenaVehicles, botCount: arena.botCount, composition: arena.composition })
           .catch(error => { console.warn('Simulation worker unavailable; simulating on the main thread.', error); markSimWorkerFailed(String((error as Error)?.message ?? error)); return undefined; });
         if (disposed) { remote?.dispose?.(); return; }
         remote?.onLost?.(reason => { console.warn('Simulation worker lost; reloading the district on the main thread.', reason); markSimWorkerFailed(reason); simulationLost = true; });

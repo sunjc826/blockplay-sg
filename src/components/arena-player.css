@@ -14,6 +14,8 @@
 .arena-player-view .arena-start-card .arena-scoreboard { margin: 0 0 14px; padding: 10px; border-radius: 9px; }
 .arena-player-view .arena-start-card .fps-shop-link { min-height: 44px; font-size: 12px; margin: 6px auto 0; }
 .arena-reset-button { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 44px; width: 100%; margin-top: 8px; border: 1px solid #b3c39732; border-radius: 8px; background: transparent; color: #b7c6a7; font-size: 12px; }
+.arena-link-notice { margin: 6px 0 0; color: #b7c6a7; font-size: 12px; }
+.arena-link-notice input { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid #b3c39732; border-radius: 6px; background: #0006; color: inherit; font: inherit; }
 .arena-player-view:not([data-phase=playing]) .fps-top { display: none; }
 .arena-player-view .fps-objective, .arena-player-view .fps-immersive-hint, .arena-player-view .fps-leave-screen { display: none; }
 .arena-player-view .arena-respawn > small { display: none; }

@@ -4,6 +4,8 @@
  * move a built street. Where the build departs from the drawing is listed in docs/TAMPINES.md, "The town plan, as
  * built". */
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import type { KerbedStreets } from './kerbed-streets';
+import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const ring = (x: number, z: number, radius: number, sides = 24): PlanPoint[] => Array.from({ length: sides }, (_, i) => [Math.round((x + Math.cos(i / sides * Math.PI * 2) * radius) * 10) / 10, Math.round((z + Math.sin(i / sides * Math.PI * 2) * radius) * 10) / 10] as const);
@@ -113,3 +115,26 @@ export const insideTampinesLake = (x: number, z: number) => {
   return hit;
 };
 export const tampinesRing = ring;
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the plan's three metres of pavement. Avenue 5 past the
+ * hub, the interchange and the malls is the town's main road: grey kerbs, a clipped hedge in its verge and granite
+ * pavers. Tampines Central 1 round the malls and the square has kerbs painted black and white and pavers to the kerb.
+ * Avenue 4, Street 83 and Street 11 are estate roads with grass verges and concrete paths; Street 82's kerbs are
+ * painted, with a grass verge.
+ */
+const FINISH: Record<string, HeartlandFinish> = {
+  'avenue-5': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'central-1': { kerb: 'painted', verge: 'none', footway: 'pavers' },
+  'avenue-4': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'street-82': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'street-83': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'street-11': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+};
+/** The roads at street level: carriageways a kerb below the pavements, and the zebras where the town's walk, the
+ * walk from the park to the hub and the park connector meet a road. */
+export const TAMPINES_KERBED: KerbedStreets = heartlandStreets(TAMPINES_STREETS, FINISH, [
+  ['avenue-5', 54, 23], ['street-82', 55, -108], ['avenue-4', -35, 109], ['street-11', -134, 109],
+]);
+/** The land the streets are cut out of: the quarry's lake is left out, so nothing of the streets' bed lies under it. */
+export const TAMPINES_STREET_LAND: readonly PlanPoint[] = withoutWater(TAMPINES_LAND, [TAMPINES_LAKE]);

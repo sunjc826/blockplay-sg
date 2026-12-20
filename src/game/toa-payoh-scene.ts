@@ -10,12 +10,18 @@ import { TOA_PAYOH_GROUND_PLACES, addToaPayohSocialDetails, toaPayohGroundHeight
 import { stageCanopy, stageFlood, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint, waterRows } from './yishun-layout';
-import { insideToaPayohWater, toaPayohRing, TOA_PAYOH_AMPHITHEATRE, TOA_PAYOH_AREAS, TOA_PAYOH_CLUB, TOA_PAYOH_COURTS, TOA_PAYOH_DRAGON, TOA_PAYOH_DRAGON_PRECINCT, TOA_PAYOH_FOOD_CENTRE, TOA_PAYOH_GRANDSTAND, TOA_PAYOH_HARD_COURT, TOA_PAYOH_HUB, TOA_PAYOH_HUB_ATRIUM, TOA_PAYOH_HUB_CORNER, TOA_PAYOH_HUB_PODIUM, TOA_PAYOH_HUB_TOWERS, TOA_PAYOH_INTERCHANGE, TOA_PAYOH_LAND, TOA_PAYOH_LIBRARY, TOA_PAYOH_LOOKOUT, TOA_PAYOH_MARKET_CAR_PARK, TOA_PAYOH_MARKET_HALL, TOA_PAYOH_MONASTERY, TOA_PAYOH_MONASTERY_HALLS, TOA_PAYOH_OPERA_STAGE, TOA_PAYOH_PAGODA, TOA_PAYOH_PARK, TOA_PAYOH_PAVILION, TOA_PAYOH_POINT_BLOCKS, TOA_PAYOH_POND, TOA_PAYOH_POOLS, TOA_PAYOH_POOL_DECK, TOA_PAYOH_POOL_STAND, TOA_PAYOH_RANGE, TOA_PAYOH_SCHOOL, TOA_PAYOH_SCHOOL_FIELD, TOA_PAYOH_SHOP_ROWS, TOA_PAYOH_SLABS, TOA_PAYOH_SLAB_FOOT, TOA_PAYOH_SPORTS_HALL, TOA_PAYOH_STATION, TOA_PAYOH_STREETS, TOA_PAYOH_TEMPLE, TOA_PAYOH_TRACK, TOA_PAYOH_Y_BLOCK, type Rect, type ToaPayohSlab } from './toa-payoh-layout';
+import { buildStreetGround } from './street-ground';
+import { streetKeepClear } from './street-furniture';
+import { lazyRaycast } from './heartland-street-ground';
+import { arenaPoints } from './heartland-streets';
+import { insideToaPayohWater, toaPayohRing, TOA_PAYOH_AMPHITHEATRE, TOA_PAYOH_AREAS, TOA_PAYOH_CLUB, TOA_PAYOH_COURTS, TOA_PAYOH_DRAGON, TOA_PAYOH_DRAGON_PRECINCT, TOA_PAYOH_FOOD_CENTRE, TOA_PAYOH_GRANDSTAND, TOA_PAYOH_HARD_COURT, TOA_PAYOH_HUB, TOA_PAYOH_HUB_ATRIUM, TOA_PAYOH_HUB_CORNER, TOA_PAYOH_HUB_PODIUM, TOA_PAYOH_HUB_TOWERS, TOA_PAYOH_INTERCHANGE, TOA_PAYOH_KERBED, TOA_PAYOH_LAND, TOA_PAYOH_LIBRARY, TOA_PAYOH_LOOKOUT, TOA_PAYOH_MARKET_CAR_PARK, TOA_PAYOH_MARKET_HALL, TOA_PAYOH_MONASTERY, TOA_PAYOH_MONASTERY_HALLS, TOA_PAYOH_OPERA_STAGE, TOA_PAYOH_PAGODA, TOA_PAYOH_PARK, TOA_PAYOH_PAVILION, TOA_PAYOH_POINT_BLOCKS, TOA_PAYOH_POND, TOA_PAYOH_POOLS, TOA_PAYOH_POOL_DECK, TOA_PAYOH_POOL_STAND, TOA_PAYOH_RANGE, TOA_PAYOH_SCHOOL, TOA_PAYOH_SCHOOL_FIELD, TOA_PAYOH_SHOP_ROWS, TOA_PAYOH_SLABS, TOA_PAYOH_SLAB_FOOT, TOA_PAYOH_SPORTS_HALL, TOA_PAYOH_STATION, TOA_PAYOH_STREETS, TOA_PAYOH_STREET_LAND, TOA_PAYOH_TEMPLE, TOA_PAYOH_TRACK, TOA_PAYOH_Y_BLOCK, type Rect, type ToaPayohSlab } from './toa-payoh-layout';
 export { TOA_PAYOH_MAP_ROADS } from './toa-payoh-layout';
 
 // In the precinct courtyard, looking across the sand pit at the dragon.
 export const TOA_PAYOH_SPAWN = { x: 50, z: -2, yaw: Math.PI / 2 };
-export const TOA_PAYOH_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210, groundHeight: toaPayohGroundHeight };
+/** The ground's height: the carriageways a kerb below the pavements, and the district's own raised paths and decks
+ * off them. */
+export const TOA_PAYOH_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210, groundHeight: (x: number, z: number) => TOA_PAYOH_KERBED.height(x, z) || toaPayohGroundHeight(x, z) };
 export { TOA_PAYOH_STAMPS } from '../data/region-stamps.ts';
 
 /**
@@ -49,9 +55,15 @@ export function buildToaPayohScene() {
   const shopGlass = mat('#6a8f9c', .24, .3);
   shopGlass.userData.nightShopWindow = ['kopitiam', 'provisionShop', 'clinic', 'salon', 'tuition', 'bakery'];
 
-  // Ground. The town is grass from edge to edge; every street, pavement and square of the plan is laid flat on it
-  // (toa-payoh-layout.ts). Nothing here collides. Flat layers a few centimetres apart flicker from across the
-  // district, so each is also pulled towards the camera.
+  // Ground. The town is grass from edge to edge. The roads lie in it at street level (street-ground): carriageways a
+  // kerb down, with kerbs, verges, footways and road paint. Every square and walk of the plan is laid flat on the
+  // grass and, like the grass, stops at the kerb (toa-payoh-layout.ts). Nothing here collides. Flat layers a few
+  // centimetres apart flicker from across the district, so each is also pulled towards the camera.
+  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
+  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TOA_PAYOH_KERBED, {
+    key: 'toa-payoh', land: TOA_PAYOH_STREET_LAND, tarmac: mat('#565c5f', .9), water: insideToaPayohWater,
+    within: (x, z) => Math.abs(x) < 253 && Math.abs(z) < 208,
+  });
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
   const turf = layer('#9db476', 1), square = layer('#c9c2b0', 2), pavement = layer('#bdbcae', 3), lane = layer('#ddd6c4', 4), rubber = layer('#4c8ca0', 4), tarmac = layer('#565c5f', 5), track = layer('#b5553f', 6);
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
@@ -60,8 +72,9 @@ export function buildToaPayohScene() {
   // gets a modelled bed.
   {
     const land = shapeOf(TOA_PAYOH_LAND); land.holes.push(shapeOf(TOA_PAYOH_POND), ...TOA_PAYOH_POOLS.map(pool => shapeOf(rectOutline(pool))));
-    const ground = new THREE.Mesh(geo(new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2)), mat('#7d9661'));
-    ground.position.y = -.02; ground.receiveShadow = true; scene.add(ground);
+    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7d9661'));
+    // Its outline, with the water and the carriageways out of it, is where grass grows.
+    ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
@@ -78,26 +91,17 @@ export function buildToaPayohScene() {
   for (const [x, z] of TOA_PAYOH_COURTS) flat([[x - 9, z - 7], [x + 9, z - 7], [x + 9, z + 7], [x - 9, z + 7]], rubber, .014);
   // Under every block and shop row the void deck is paved, with an apron a metre wide round it.
   for (const block of [...TOA_PAYOH_SLABS, ...TOA_PAYOH_POINT_BLOCKS, ...TOA_PAYOH_SHOP_ROWS]) flat(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => slabPoint(block, a * (block.long / 2 + 1), b * (block.deep / 2 + (b > 0 && block.deep === 13 ? 2.4 : 1)))), pavement, .006);
-  for (const street of roads) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of TOA_PAYOH_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : lane, street.kind === 'road' ? .02 : .012);
+  for (const street of TOA_PAYOH_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, .012);
   // The bus bays with their apron on Lorong 6 and the market's car park are tarmac; the club's hard court is painted.
   flat([[TOA_PAYOH_INTERCHANGE.minX, TOA_PAYOH_INTERCHANGE.minZ + 4], [TOA_PAYOH_INTERCHANGE.maxX, TOA_PAYOH_INTERCHANGE.minZ + 4], [TOA_PAYOH_INTERCHANGE.maxX, -113.5], [TOA_PAYOH_INTERCHANGE.minX, -113.5]], tarmac, .016);
   flat(rectOutline(TOA_PAYOH_MARKET_CAR_PARK), tarmac, .016);
   flat(rectOutline(TOA_PAYOH_HARD_COURT), rubber, .014);
-  for (const [material, parts] of pieces) {
-    const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
+  [...pieces].forEach(([material, parts], i) => {
+    const mesh = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
     mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-  }
-  // A broken centre line down each road.
-  for (const street of roads) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
+    ownRaycasts.push(lazyRaycast(mesh));
+  });
   /** A box turned on the spot. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: THREE.Material, shadow = false) => { const mesh = box(x, y, z, w, h, d, material, scene, shadow); mesh.rotation.y = yaw; return mesh; };
   /** A convex outline that stops a walker, up to `maxY` when it is given. */
@@ -432,7 +436,7 @@ export function buildToaPayohScene() {
   kit.freeform(() => lookoutTower(TOA_PAYOH_LOOKOUT.x, TOA_PAYOH_LOOKOUT.z));
   // May 2016 exterior: a straight, narrow paver path under the park trees.
   // Ground-place ownership replaces the old decorative paving slab.
-  for (let z = -87; z <= -3; z += 2) {
+  for (let z = -87; z <= -9; z += 2) {
     box(-218, 0.23, z, 5, 0.015, 0.055, stone);
     box(-218 + (Math.round(z) % 4 ? 0.7 : -0.7), 0.23, z + 0.8, 0.055, 0.015, 1.6, stone);
   }
@@ -801,6 +805,16 @@ export function buildToaPayohScene() {
   stageTree(kit, 'lorong-4-tree', -30.5, -52, Math.PI / 2, 12);
   // A burst main floods the courtyard on both sides of the playground alike; the raised playground stays dry.
   stageFlood(kit, 'courtyard-flood', [{ minX: 4, maxX: 96, minZ: -80, maxZ: -72 }, { minX: 4, maxX: 96, minZ: -28, maxZ: -20 }]);
+  // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
+  // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols and whatever is there already.
+  const streetGround = streets.finish(), unclaimed = streetKeepClear('toa-payoh', [TOA_PAYOH_SPAWN, ...TOA_PAYOH_STAMPS, ...arenaPoints('toa-payoh')]);
+  const fits = (x: number, z: number, r: number) => Math.abs(x) < 248 && Math.abs(z) < 204 && !insideToaPayohWater(x, z) && !keepClear.some(k => within(k, x, z, 1))
+    && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
+  streetGround.trees.forEach((t, i) => {
+    if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
+  });
+  for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
   const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
     car, stamps,
     animate(time: number) {
@@ -834,6 +848,6 @@ export function buildToaPayohScene() {
   }]);
   withVerticalPlaces(world, TOA_PAYOH_GROUND_PLACES);
   const dispose = world.dispose;
-  world.dispose = () => { disposeSocial(); dispose(); };
+  world.dispose = () => { streetGround.dispose(); disposeSocial(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;
 }

@@ -105,6 +105,23 @@ Where the build departs from the drawing, or stops short of it:
 - The monastery has three ways in, on the north and the west. Its east and
   south walls are whole.
 
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Lorong 6
+past Toa Payoh Central, the interchange and the station is the town centre's
+street: kerbs painted black and white and granite pavers to the kerb. Jalan
+Toa Payoh, the arterial road across the town, has grey kerbs and a clipped
+hedge in its verge. Lorong 4 and Kim Keat Avenue are estate roads with a grass
+verge and a concrete path, and so are the short Lorongs 2 and 8, with painted
+kerbs. Lorong 1 has a plain concrete path to the kerb.
+
+There are zebras where the mall and the back lane meet Lorong 6, where the
+covered walk from the station to the dragon crosses Lorong 4, and on Jalan
+Toa Payoh at the park's paver path, the stadium's walk and the temple. The old
+flat tarmac, pavement ribbons and centre lines are gone, and the grass and
+every square stop at the kerb. The paver path used to run half a metre into
+Jalan Toa Payoh and now stops at the back of its footway, by its crossing.
+
 ## What stands in the places
 
 All of it is the district's own and is there in the open world as in a match.
