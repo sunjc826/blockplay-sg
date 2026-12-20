@@ -234,9 +234,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Three narrow lanes side by side between Arab Street and a cafe lawn, with a painted court where a cut crosses the middle one.",
     bounds:{"minX":62,"maxX":169.8,"minZ":-0.2,"maxZ":68},
     spawns:{"alpha":[{"x":73.2,"z":3},{"x":73.4,"z":8},{"x":73.7,"z":13},{"x":74,"z":18},{"x":74.3,"z":23},{"x":74.6,"z":28}],"bravo":[{"x":157.5,"z":40},{"x":160.5,"z":44},{"x":157.5,"z":48},{"x":160.5,"z":52},{"x":157.5,"z":56},{"x":160,"z":59}]},
-    patrols:[{"x":117.4,"z":26},{"x":160,"z":9},{"x":74.6,"z":52},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":10},{"x":101,"z":10},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10},{"x":100.6,"z":44},{"x":133.6,"z":10}],
+    patrols:[{"x":117.4,"z":26},{"x":160,"z":9},{"x":85.1,"z":59.5},{"x":117.6,"z":44},{"x":149.3,"z":34},{"x":150,"z":10},{"x":101,"z":10},{"x":133,"z":44},{"x":92,"z":24.6},{"x":140,"z":27.5},{"x":120,"z":62},{"x":74,"z":10},{"x":100.6,"z":44},{"x":133.6,"z":10}],
     cover:[],
-    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":160,"z":9,"y":0,"id":"cafe-lawn","name":"Cafe lawn","radius":4},{"x":74.6,"z":52,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
+    sites:[{"x":117.4,"z":26,"y":0,"id":"haji-court","name":"Haji Lane court","radius":4},{"x":160,"z":9,"y":0,"id":"cafe-lawn","name":"Cafe lawn","radius":4},{"x":85.1,"z":59.5,"y":0,"id":"arab-street","name":"Arab Street","radius":4}],
   },
   {
     // The Istana (docs/KAMPONG-GLAM.md): the teams start in the lanes either side of the grounds, each beside a door in

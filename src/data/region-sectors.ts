@@ -263,7 +263,7 @@ const KAMPONG_GLAM_SECTORS: readonly ZoneSector[] = [
   { id: 'baghdad-street', name: 'Baghdad Street', cover: 'broken', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -190, maxX: 72, minZ: -140, maxZ: -122.1 },
     anchors: [{ x: -30, z: -123 }, { x: 40, z: -123 }, { x: 10, z: -127 }] },
-  { id: 'rochor-canal', name: 'Beach Road', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1,
+  { id: 'rochor-canal', name: 'Beach Road', cover: 'dense', lootWeight: 1, tierBias: -1, botWeight: 1,
     bounds: { minX: -228, maxX: 228, minZ: -198, maxZ: -150 },
     anchors: [{ x: 40, z: -180 }, { x: -90, z: -170 }, { x: 110, z: -176 }, { x: -160, z: -160 }, { x: 170, z: -181 }] },
   { id: 'north-bridge-road', name: 'North Bridge Road', cover: 'broken', lootWeight: 1, botWeight: 1,
@@ -290,7 +290,7 @@ const KAMPONG_GLAM_SECTORS: readonly ZoneSector[] = [
   { id: 'hajjah-fatimah', name: 'Hajjah Fatimah Mosque', cover: 'dense', lootWeight: 1, tierBias: 1, botWeight: 1,
     bounds: { minX: -229, maxX: -190, minZ: -150, maxZ: -88.1 },
     anchors: [{ x: -204, z: -115 }, { x: -204, z: -127 }, { x: -204, z: -103 }, { x: -196.5, z: -115 }] },
-  { id: 'malabar', name: 'Malabar Mosque', cover: 'broken', lootWeight: 1, tierBias: 1, botWeight: 1,
+  { id: 'malabar', name: 'Malabar Mosque', cover: 'dense', lootWeight: 1, tierBias: 1, botWeight: 1,
     bounds: { minX: -229, maxX: -190, minZ: 122.1, maxZ: 176 },
     anchors: [{ x: -211, z: 168 }, { x: -199, z: 150 }, { x: -199, z: 166 }, { x: -214, z: 127.5 }] },
 ];
