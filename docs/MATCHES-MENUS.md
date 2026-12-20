@@ -4,6 +4,8 @@
 
 Solo setup shows the arena, rules, starting loadout and, for Free for All, bot settings. **Load arena** prepares the district and **Start match** begins play once it is ready. Solo matches use a local operator and skip room creation and player-name entry.
 
+**Copy match link** in a solo match's start and pause menus copies a link that opens the same match for anyone, straight to its ready screen: the arena and mode in the path, and in the query the bots (count and squad, Free for All only), AI difficulty, star and dud bots (`foe`, and `ally` in team modes) and bot chat. Only the equipment is the player's own. A link's settings apply to that match and the ones voted after it, and are never saved over the player's own settings; a value missing from a hand-written link is the player's own. Code: `src/game/match-link.ts`.
+
 Tutorial and arena entry use the same staged loader as Open World and the live-fire range. It shows the scene, model and graphics stages with a device-based time estimate. For an online match, the loader begins after the host’s arena configuration arrives. The Back control returns to setup or the room while the existing session is kept.
 
 Choose a mode in Multiplayer to host. **Find a Room** is the menu’s entry for joining. It shows open rooms and a room-code field on one screen. Selecting a listed room fills that field. Invitation links still open `/multiplayer` with the code filled in. Returning from Team Deathmatch setup preserves the last confirmed arena.
