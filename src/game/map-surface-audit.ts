@@ -18,6 +18,8 @@ export function mapSurfaceFaces(scene: THREE.Object3D) {
     while (root.parent && root.parent !== scene) root = root.parent;
     if (root !== object && !['Connected elevated places', 'Walkable elevated routes'].includes(root.name)) return;
     if (Array.isArray(object.material) || object.material.transparent || object.material.polygonOffset || !object.material.visible) return;
+    // Ground a district's street ground has cut back to the kerb (street-ground `offRoad`): laid ground, like paving.
+    if (object.geometry.userData.laidGround) return;
     const position = object.geometry.getAttribute('position'), index = object.geometry.index;
     if (!position) return;
     const count = object instanceof THREE.InstancedMesh ? object.count : 1;
