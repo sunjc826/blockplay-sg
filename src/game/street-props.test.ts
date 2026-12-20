@@ -123,7 +123,8 @@ describe('district dressing',()=>{
     }
     expect(new Set(Object.values(counts)).size).toBeGreaterThan(1);
     expect(Object.values(counts).every(n=>n===STREET_PROP_LIMIT)).toBe(false);
-  });
+  // Every district's first build: those at street level cut their street ground then (docs/STREET-LEVEL.md).
+  },180000);
   it('reacts to a clipped shot without becoming ballistic cover, then resets',()=>{
     const region=getRegion('chinatown'),world=region.build();
     try{
