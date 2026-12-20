@@ -8,6 +8,8 @@
  * north of it and Guillemard Road south of it; the three meet at the bridge. The numbered lorongs run off Geylang
  * Road like the teeth of a comb, odd numbers north and even numbers south. */
 import { planPath, smoothPlanLine, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
+import type { KerbedStreets } from './kerbed-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const round = (v: number) => Math.round(v * 10) / 10;
@@ -28,6 +30,10 @@ const sheet = (fromZ: number, toZ: number): PlanPoint[] => [[-262, fromZ], [roun
 export const GEYLANG_WATERS: readonly (readonly PlanPoint[])[] = [sheet(-216, GEYLANG_BRIDGE.minZ), sheet(GEYLANG_BRIDGE.maxZ, 216)];
 /** The ground: everything out past the district's edge that is not the river. */
 export const GEYLANG_LAND: readonly PlanPoint[] = [[-262, -216], [262, -216], [262, 216], [-262, 216]];
+/** The same land as one outline that stops at the bank, with the bridge's strip across the river: the street ground
+ * is laid on it, and nothing of it lies under the water. */
+const bankBetween = (from: number, to: number): PlanPoint[] => [[round(geylangBankX(from)), from], ...GEYLANG_RIVER_BANK.filter(p => p[1] > from && p[1] < to), [round(geylangBankX(to)), to]];
+export const GEYLANG_DRY_LAND: readonly PlanPoint[] = [[262, -216], [262, 216], ...bankBetween(GEYLANG_BRIDGE.maxZ, 216).reverse(), [-262, GEYLANG_BRIDGE.maxZ], [-262, GEYLANG_BRIDGE.minZ], ...bankBetween(-216, GEYLANG_BRIDGE.minZ).reverse()];
 
 /** Rows of rectangles that fill an outline, for collision: a footprint has to be convex and a bank is not. */
 export function geylangWaterRows(outline: readonly PlanPoint[], step = 2, clip = { minX: -255, maxX: 255, minZ: -210, maxZ: 210 }) {
@@ -126,6 +132,40 @@ export const GEYLANG_STREETS: readonly PlanStreet[] = [
   { id: 'bazaar-walk', kind: 'walk', width: 6, path: [[146, -44], [200, -43], [250, -45]] },
 ];
 export const geylangStreet = (id: string) => GEYLANG_STREETS.find(street => street.id === id)!;
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the pavement the plan gives it. Geylang Road is the
+ * shophouse main road, its five-foot ways opening onto a granite footway with grey kerbs, as is the shophouse end of
+ * Joo Chiat Road; Sims Avenue, Guillemard Road, Aljunied Road and Paya Lebar Road have plain concrete. The lorongs
+ * are narrow residential streets: painted kerbs and concrete. The rows' five-foot ways come out to the kerb, so no
+ * street has room for a verge, and where a row's straight front cuts the inside of a street's bend the carriageway
+ * is what is left between the five-foot ways: each street keeps one width, the narrowest it has.
+ */
+const lorong = (width: number): PlanStreetFinish => ({ kerb: 'painted', verge: 'none', footway: 'concrete', width });
+const FINISH: Record<string, PlanStreetFinish> = {
+  'geylang-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11 },
+  sims: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 8.6 },
+  guillemard: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.6 },
+  aljunied: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.2 },
+  'paya-lebar': { kerb: 'plain', verge: 'none', footway: 'concrete', width: 11.8 },
+  'joo-chiat': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 5.4 },
+  lor3: lorong(6), lor9: lorong(4), lor15: lorong(4.8), lor25: lorong(4.8), lor29: lorong(5), lor35: lorong(4.8),
+  lor8: lorong(5.2), lor14: lorong(4.4), lor22: lorong(5.8), lor24a: lorong(5.6),
+};
+/** Where the district ends; the scene's bounds are these. */
+export const GEYLANG_EDGE = { minX: -255, maxX: 255, minZ: -210, maxZ: 210 };
+/**
+ * The roads at street level: carriageways a kerb below the pavements, and zebras where the back lanes north of Geylang
+ * Road cross a lorong,
+ * where the riverside walk crosses Geylang Road and where Talma Road meets the bazaar's walk across Paya Lebar Road.
+ * The riverside walk and the lanes are walks, at the pavement's level.
+ */
+export const GEYLANG_KERBED: KerbedStreets = planKerbedStreets(GEYLANG_STREETS, FINISH, GEYLANG_EDGE, [
+  // The riverside walk over Geylang Road at the bridge, and Talma Road's end over Paya Lebar Road to the bazaar.
+  ['geylang-road', -214.5, 28.5], ['paya-lebar', 138, -44],
+  // Lorong Bachok and Talma Road, the back lanes north of Geylang Road, over the odd lorongs.
+  ['lor9', -107.6, -43], ['lor15', -66.2, -41], ['lor25', 14, -43], ['lor35', 100.1, -43.1],
+]);
 
 /** A row of terrace houses by the line of its front wall. The front faces the right of travel on the map (north up),
  * the houses stand `depth` behind the line, and each stretch may have a plain rear block of `backs` metres. A `home`

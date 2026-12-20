@@ -364,9 +364,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Two lorongs and the back lane between them, with a yard where Lorong Bachok crosses. Hold the yard and the two lane mouths.",
     bounds:{"minX":-131,"maxX":-43,"minZ":-109,"maxZ":13},
     spawns:{"alpha":[{"x":-90,"z":-97.5},{"x":-82,"z":-96.8},{"x":-74,"z":-98},{"x":-66,"z":-93},{"x":-62,"z":-99.5},{"x":-58,"z":-94}],"bravo":[{"x":-124,"z":6},{"x":-116,"z":3},{"x":-108,"z":6.5},{"x":-100.5,"z":1},{"x":-110,"z":-6},{"x":-91.5,"z":2.5}]},
-    patrols:[{"x":-86.5,"z":-44},{"x":-106,"z":-87},{"x":-65,"z":-2},{"x":-107,"z":-45},{"x":-63,"z":-42},{"x":-107,"z":-22},{"x":-64,"z":-72},{"x":-107,"z":-66},{"x":-64,"z":-22}],
+    patrols:[{"x":-86.5,"z":-44},{"x":-110,"z":-86.5},{"x":-62,"z":-18},{"x":-107,"z":-45},{"x":-63,"z":-42},{"x":-107,"z":-22},{"x":-64,"z":-72},{"x":-107,"z":-66},{"x":-64,"z":-22}],
     cover:[],
-    sites:[{"x":-86.5,"z":-44,"y":0,"id":"bachok-yard","name":"Lorong Bachok yard","radius":4},{"x":-106,"z":-87,"y":0,"id":"lorong-9","name":"Lorong 9","radius":4},{"x":-65,"z":-2,"y":0,"id":"lorong-15","name":"Lorong 15","radius":4}],
+    sites:[{"x":-86.5,"z":-44,"y":0,"id":"bachok-yard","name":"Lorong Bachok yard","radius":4},{"x":-110,"z":-86.5,"y":0,"id":"lorong-9","name":"Lorong 9","radius":4},{"x":-62,"z":-18,"y":0,"id":"lorong-15","name":"Lorong 15","radius":4}],
   },
   {
     // Geylang Serai: the market hall with its stall blocks, its two stairs and the food floor overhead, and the
