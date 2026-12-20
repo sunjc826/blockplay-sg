@@ -87,8 +87,8 @@ export function buildWoodlandsScene() {
       for (let z = CAUSEWAY.fromZ; z >= CAUSEWAY.toZ; z -= 10) cylinder(CAUSEWAY.x + side * 16, 1.4, z, 0.2, 1.6, stone);
     }
     // Rail alongside the road, on the embankment's western shoulder.
-    // The shoulder and the track stop at the shore road's footway.
-    const railRoute = RAIL_ROUTES.woodlands, trackEnd = CAUSEWAY.fromZ - 9.6, railMid = (railRoute.min + trackEnd) / 2, railLength = trackEnd - railRoute.min;
+    // The shoulder and the track stop at the shore road's footway, where the route's buffers are (rail-routes).
+    const railRoute = RAIL_ROUTES.woodlands, trackEnd = railRoute.max, railMid = (railRoute.min + trackEnd) / 2, railLength = trackEnd - railRoute.min;
     scene.userData.railRoute = railRoute;
     // A continuous raised railway shoulder connects both authored shuttle stops.
     box(railRoute.cross, -.1, railMid, 11, .5, railLength, stone);

@@ -15,7 +15,8 @@ const EDGE_X = 235, EDGE_Z = 185;
  * concrete footways nearly everywhere. The avenues round the estate have four lanes and a grass verge with tall
  * trees, as Tuas Avenue 12 has; the coast road runs along the quay wall with a narrow footway and no verge; the plant
  * road has a grass verge; the two roads the lorries use past the yard and the truck park have their kerbs painted
- * black and white. One zebra, at the station.
+ * black and white. Two zebras: at the station, and over the plant road where the tank farm's footway meets the
+ * process plant, the one dropped kerb off the block the day starts on.
  */
 export const TUAS_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
   default: { kerb: 'plain', verge: 'none', footway: 'concrete' },
@@ -26,7 +27,7 @@ export const TUAS_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE
   ew30: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
   'ew-110': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   ns40: { kerb: 'painted', verge: 'none', footway: 'concrete' },
-}, [['ring-x+', 235, 49]]);
+}, [['ring-x+', 235, 49], ['ew30', -60, 30]]);
 
 // On the verge between the tank farm and the plant road, looking west.
 export const TUAS_SPAWN = { x: -70, z: 18, yaw: Math.PI / 2 };

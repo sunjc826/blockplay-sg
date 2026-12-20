@@ -833,8 +833,11 @@ export function buildPunggolScene() {
   const fits = (x: number, z: number, r: number) => Math.abs(x) < 250 && z < 208 && z > shoreAt(x) + 3 && !insidePunggolWater(x, z) && distanceToWaterway(x, z) > PUNGGOL_CHANNEL.top + punggolBasin(x) + 1
     && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
+  // The range's helicopter sets down on the open road by the east bank and in the south-east precinct (range-field.ts
+  // looks for a clear pad near the sectors' anchors): a rain tree's crown would fill either, so the verges leave them bare.
+  const landings = [around(212, 27, 16), around(140, 71, 16)];
   streetGround.trees.forEach((t, i) => {
-    if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
+    if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && !landings.some(r => within(r, t.x, t.z, 0)) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
   const m = PUNGGOL_MALL, c = PUNGGOL_MALL_COURT;
