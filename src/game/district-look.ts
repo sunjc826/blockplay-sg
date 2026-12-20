@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Direction } from './world-lighting';
 import type { Rgb } from './world-sky-light';
+import { STOREY } from './block-module';
 
 /**
  * A district's deliberate look, opt-in per scene (`scene.userData.districtLook`,
@@ -15,7 +16,7 @@ import type { Rgb } from './world-sky-light';
  *   undersides of decks pool shade that has shape. It works at the scale of
  *   metres; the screen-space GTAO keeps the corners under three metres.
  * - Sky and haze: a gradient dome (zenith, horizon, sun glow, a warm sun-side
- *   horizon at dusk) with flat-shaded, blocky clouds, behind everything; the
+ *   horizon at dusk) with clouds (flat-shaded blocks, or soft with `clouds.soft`), behind everything; the
  *   same sky colour, without clouds, is what height-aware haze fades scenery
  *   into, so a far tower recedes into the sky actually behind it.
  * - Colour grade: a small split-tone, saturation and contrast step applied in
@@ -47,7 +48,8 @@ export interface DistrictLook {
    * less where GTAO already darkens corners) and ground bounce warms them over `reach` metres.
    */
   contact: { base: number; darken: number; fade: number; reach: number };
-  clouds: { height: number; cell: number };
+  /** Cloud deck height and cell (metres); `soft` 0 draws flat-shaded blocks, 1 a continuous field with soft edges. */
+  clouds: { height: number; cell: number; soft: number };
   /** Haze thins with height above `base` over `height` metres; `floor` of it never thins. */
   haze: { base: number; height: number; floor: number };
   grade: { amount: number; day: GradeStop; dusk: GradeStop; night: GradeStop; storm: GradeStop };
@@ -101,6 +103,14 @@ export interface SurfaceVariation {
    * so a curtain wall reflects pane by pane and a render wall is not one flat sheet.
    */
   wall: { grime: number; grimeHeight: number; lift: number; liftHeight: number; panel: [number, number]; value: number; roughness: number };
+  /**
+   * Wear on box faces (axis-aligned faces mapped 0–1 the way a box's are; metres from screen derivatives):
+   * edges within `bevel` metres tilt their shading normal outward by `tilt` (1 is a 45° chamfer the geometry
+   * does not have), fading once narrower than a pixel or two; walls get rain streaks of `streak` hanging
+   * under each face's top and, on faces taller than 4.5 m, each storey line; and soft blotches of ± `mottle`.
+   * All zero draws none.
+   */
+  wear: { bevel: number; tilt: number; streak: number; mottle: number };
 }
 
 /**
@@ -114,9 +124,10 @@ export const LOOK_DEFAULTS: DistrictLook = {
     ground: { coarse: 9, fine: 2.25, value: .1, hue: .06, roughness: .3 },
     paving: { slab: 1, width: .04, joint: .2, value: .035, asphalt: .07 },
     wall: { grime: .25, grimeHeight: 1.2, lift: .1, liftHeight: 60, panel: [4.5, 3.3], value: .04, roughness: .25 },
+    wear: { bevel: .045, tilt: 1, streak: 1.3, mottle: .07 },
   },
   contact: { base: 0, darken: .45, fade: 3, reach: 9 },
-  clouds: { height: 900, cell: 70 },
+  clouds: { height: 900, cell: 70, soft: 1 },
   haze: { base: 0, height: 60, floor: .22 },
   grade: {
     amount: 1,
@@ -483,6 +494,7 @@ export function surfaceUniforms(s: SurfaceVariation | undefined) {
     lookPaving: { value: new THREE.Vector4(1 / (s?.paving.slab ?? 1), s?.paving.joint ?? 0, s?.paving.value ?? 0, s?.paving.asphalt ?? 0) },
     lookJointWidth: { value: (s?.paving.width ?? 0) / (s?.paving.slab ?? 1) },
     lookSeedCell: { value: s?.building.cell ?? 1 },
+    lookWear: { value: new THREE.Vector4(s?.wear.bevel ?? 0, s?.wear.tilt ?? 0, s?.wear.streak ?? 0, s?.wear.mottle ?? 0) },
   };
 }
 
@@ -495,6 +507,7 @@ varying vec3 vLookNormal;
 varying vec2 vLookSeed;
 varying vec2 vLookSpan;
 varying vec2 vLookSlab;
+varying vec2 vLookUv;
 float lookSurfaceHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 `;
 /**
@@ -522,10 +535,18 @@ export const LOOK_SURFACE_VERTEX = /* glsl */`
     vLookSpan = lookScale.xz;
   #endif
   vLookSlab = (position.xz + 0.5) * vLookSpan;
+  vLookUv = uv;
   // Merged ground caps (ground-surface-ownership) say so themselves; everything else reads zero here.
   if (lookGround.z > 0.0) { vLookSpan = vec2(lookGround.z); vLookSlab = lookGround.xy; }
 `;
 const LOOK_SURFACE_GLSL = /* glsl */`
+uniform vec4 lookWear;
+varying vec2 vLookUv;
+float lookSurfaceHashW(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float lookNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lookSurfaceHashW(i), lookSurfaceHashW(i + vec2(1.0, 0.0)), f.x), mix(lookSurfaceHashW(i + vec2(0.0, 1.0)), lookSurfaceHashW(i + vec2(1.0)), f.x), f.y);
+}
 uniform vec4 lookSurface;
 uniform vec4 lookCells;
 uniform vec4 lookWallTone;
@@ -604,6 +625,72 @@ export const LOOK_SURFACE_ALBEDO = /* glsl */`
     diffuseColor.rgb *= mix(vec3(1.0), lookTint, lookSurface.x);
     lookRoughness = 1.0 + lookSurface.x * (lookCells.w * lookCellMix + lookPanels.w * lookPanelMix + lookSurface.w * vLookSeed.x * lookShare);
   }
+
+  // Wear (SurfaceVariation.wear): on axis-aligned faces mapped 0-1 like a box's, metres to each edge from screen
+  // derivatives. Edges within the bevel width tilt their normal outward (a chamfer the geometry does not have);
+  // walls get rain streaks hanging under each face's top and each storey line, and soft mottling.
+  float lookEdge = 0.0; vec3 lookEdgeDir = vec3(0.0);
+  if (lookSurface.x > 0.0 && lookWear.y + lookWear.z + lookWear.w > 0.0) {
+    vec3 lookP = -vViewPosition, lookPx = dFdx(lookP), lookPy = dFdy(lookP);
+    vec2 lookUx = dFdx(vLookUv), lookUy = dFdy(vLookUv);
+    float lookDet = lookUx.x * lookUy.y - lookUy.x * lookUx.y;
+    vec3 lookAxes = abs(normalize(vLookNormal));
+    bool lookBoxFace = max(lookAxes.x, max(lookAxes.y, lookAxes.z)) > 0.985
+      && all(greaterThanEqual(vLookUv, vec2(-0.001))) && all(lessThanEqual(vLookUv, vec2(1.001)));
+    float lookPixel = max(length(lookPx), length(lookPy));
+    if (lookBoxFace && abs(lookDet) > 1e-14) {
+      vec3 lookPu = (lookPx * lookUy.y - lookPy * lookUx.y) / lookDet, lookPv = (lookPy * lookUx.x - lookPx * lookUy.x) / lookDet;
+      vec2 lookSize = vec2(length(lookPu), length(lookPv));
+      vec2 lookFrom = min(vLookUv, 1.0 - vLookUv) * lookSize;
+      if (lookWear.y > 0.0) {
+        float lookW = min(lookWear.x, 0.3 * min(lookSize.x, lookSize.y));
+        vec2 lookBand = 1.0 - smoothstep(vec2(lookW - 0.5 * lookPixel), vec2(lookW + 0.5 * lookPixel), lookFrom);
+        float lookFadeB = smoothstep(0.6, 1.8, lookW / max(lookPixel, 1e-5));
+        vec2 lookOut = sign(vLookUv - 0.5);
+        lookEdgeDir = (normalize(lookPu) * lookOut.x * lookBand.x + normalize(lookPv) * lookOut.y * lookBand.y) * lookFadeB;
+        lookEdge = max(lookBand.x, lookBand.y) * lookFadeB;
+        diffuseColor.rgb *= 1.0 + 0.06 * lookEdge * lookWear.y;
+      }
+      vec3 lookUpV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+      float lookVUp = dot(normalize(lookPv), lookUpV), lookUUp = dot(normalize(lookPu), lookUpV);
+      float lookSideW = 1.0 - smoothstep(0.25, 0.5, abs(normalize(vExposureNormal).y));
+      if (lookSideW > 0.0 && (abs(lookVUp) > 0.98 || abs(lookUUp) > 0.98)) {
+        bool lookAlongV = abs(lookVUp) > 0.98;
+        float lookT = lookAlongV ? vLookUv.y : vLookUv.x, lookUpSign = lookAlongV ? lookVUp : lookUUp;
+        float lookFaceH = lookAlongV ? lookSize.y : lookSize.x;
+        float lookBelowTop = (lookUpSign > 0.0 ? 1.0 - lookT : lookT) * lookFaceH;
+        float lookAlong = dot(vExposureWorld.xz, abs(normalize(vExposureNormal).xz).yx);
+        float lookH = vExposureWorld.y - lookContact.x - nightExposureGround(vExposureWorld);
+        if (lookWear.z > 0.0 && lookFaceH > 1.0) {
+          float lookStorey = lookFaceH > 4.5 ? ceil(lookH / ${STOREY.toFixed(1)} - 0.02) * ${STOREY.toFixed(1)} - lookH : 1e3;
+          float lookDrop = min(lookBelowTop, lookStorey), lookStrength = lookBelowTop <= lookStorey ? 1.0 : 0.6;
+          float lookCol = lookAlong / 0.32, lookId = floor(lookCol), lookIn = fract(lookCol);
+          float lookRow = floor((lookH + lookDrop) / 1.5);
+          float lookHa = lookSurfaceHashW(vec2(lookId, lookRow)), lookHb = lookSurfaceHashW(vec2(lookId + 7.7, lookRow * 3.1)), lookHc = lookSurfaceHashW(vec2(lookId * 1.3, lookRow + 2.9));
+          float lookLen = mix(0.35, 2.6, lookHb * lookHb);
+          float lookWobble = (lookNoise(vec2(lookAlong * 3.0, lookH * 1.7)) - 0.5) * 0.35;
+          float lookProfile = exp(-pow((lookIn - 0.5 + lookWobble) / 0.2, 2.0)) * step(0.4, lookHa);
+          float lookFall = exp(-lookDrop / lookLen) * smoothstep(0.0, 0.06, lookDrop);
+          float lookWash = exp(-lookDrop / 0.6);
+          float lookFine = 1.0 - smoothstep(0.15, 0.45, lookPixel / 0.32);
+          float lookStreak = lookStrength * (mix(0.3 * exp(-lookDrop / 1.4), lookProfile * lookFall * (0.5 + 0.5 * lookHc), lookFine) * 0.75 + 0.25 * lookWash);
+          // Glass and polished metal shed water cleanly: streaks only on rough surfaces.
+          #ifdef STANDARD
+            lookStreak *= smoothstep(0.25, 0.5, roughness);
+          #endif
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.72, 0.68), clamp(lookStreak * lookWear.z * lookSideW, 0.0, 1.0));
+        }
+        if (lookWear.w > 0.0) {
+          float lookMottle = (lookNoise(vec2(lookAlong, lookH) * 0.45) * 0.6 + lookNoise(vec2(lookAlong, lookH) * 1.7 + 5.3) * 0.4 - 0.5) * 2.0;
+          diffuseColor.rgb *= 1.0 + lookWear.w * lookMottle * lookSideW;
+        }
+      }
+    }
+  }
+`;
+/** After normal_fragment_maps: the wear bevel tilts the shading normal towards the edge it is near. */
+export const LOOK_SURFACE_NORMAL = /* glsl */`
+  if (lookEdge > 0.0) normal = normalize(normal + lookEdgeDir * lookWear.y);
 `;
 /** After roughnessmap_fragment (standard materials only). */
 export const LOOK_SURFACE_ROUGHNESS = /* glsl */`
@@ -733,6 +820,16 @@ vec4 lookCell(vec2 c) {
   if (t <= 0.0) return vec4(0.0);
   return vec4(t < 0.045 ? lookCloudLit : t < 0.12 ? lookCloudMid : lookCloudShade, 1.0);
 }
+uniform float lookCloudSoft;
+// clouds.soft: the same field, continuous, with two finer octaves and soft edges.
+vec4 lookSoftCloud(vec2 p) {
+  vec2 c = p / lookCloudShape.y;
+  float n = 0.56 * lookNoise(c / 9.0) + 0.29 * lookNoise(c / 3.6 + 17.0) + 0.11 * lookNoise(c * 0.9 + 3.1) + 0.04 * lookNoise(c * 2.3 + 9.4);
+  float t = n - (1.0 - lookCloud.z) * 0.62 - 0.18;
+  float a = smoothstep(0.0, 0.13, t);
+  vec3 col = mix(lookCloudLit, mix(lookCloudMid, lookCloudShade, smoothstep(0.1, 0.24, t)), smoothstep(0.02, 0.12, t));
+  return vec4(col * a, a);
+}
 void main() {
   vec3 d = normalize(vDir);
   vec3 colour = lookSkyColor(d);
@@ -745,6 +842,7 @@ void main() {
       vec2 k = clamp((f - 0.5) / max(fwidth(u), vec2(1e-4)) + 0.5, 0.0, 1.0);
       cloud = mix(mix(lookCell(i), lookCell(i + vec2(1.0, 0.0)), k.x), mix(lookCell(i + vec2(0.0, 1.0)), lookCell(i + vec2(1.0)), k.x), k.y);
     } else cloud = lookCell(floor(p / lookCloudShape.y));
+    if (lookCloudSoft > 0.0) cloud = mix(cloud, lookSoftCloud(p), lookCloudSoft);
     // Clouds melt into the horizon haze, so the far field never aliases.
     float fade = smoothstep(0.035, 0.24, d.y) * lookCloudOpacity;
     colour = mix(colour, cloud.rgb / max(cloud.a, 1e-4), cloud.a * fade);
@@ -808,7 +906,7 @@ export function createDistrictLook(look: DistrictLook, options: { software?: boo
   const grade = createGradeUniforms();
   const domeUniforms = { ...shared, lookZenith: v3(), lookHorizon: v3(), lookGround: v3(), lookSunGlow: v3(), lookDuskTint: v3(), ...grade.uniforms,
     lookBoost: { value: 1 }, lookCloud: { value: new THREE.Vector4(0, 0, .3, 0) }, lookCloudShape: { value: new THREE.Vector2(look.clouds.height, look.clouds.cell) },
-    lookCloudOpacity: { value: 1 }, lookCloudDetail: { value: options.software ? 0 : 1 }, lookCloudLit: v3(), lookCloudMid: v3(), lookCloudShade: v3() };
+    lookCloudOpacity: { value: 1 }, lookCloudSoft: { value: look.clouds.soft }, lookCloudDetail: { value: options.software ? 0 : 1 }, lookCloudLit: v3(), lookCloudMid: v3(), lookCloudShade: v3() };
   const material = new THREE.ShaderMaterial({ name: 'district-sky', uniforms: domeUniforms, vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT,
     side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
   const geometry = new THREE.IcosahedronGeometry(1, 3);
@@ -846,7 +944,7 @@ export function createDistrictLook(look: DistrictLook, options: { software?: boo
      */
     extension: options.software ? undefined : { uniforms, declarations: LOOK_MATERIAL_GLSL + (look.surface ? LOOK_SURFACE_GLSL : ''),
       indirect: LOOK_INDIRECT_GLSL, specular: LOOK_SPECULAR_GLSL, fog: LOOK_FOG_GLSL,
-      ...(look.surface ? { vertexDeclarations: LOOK_SURFACE_VERTEX_DECLARATIONS, vertex: LOOK_SURFACE_VERTEX, albedo: LOOK_SURFACE_ALBEDO, roughness: LOOK_SURFACE_ROUGHNESS } : {}) },
+      ...(look.surface ? { vertexDeclarations: LOOK_SURFACE_VERTEX_DECLARATIONS, vertex: LOOK_SURFACE_VERTEX, albedo: LOOK_SURFACE_ALBEDO, normal: LOOK_SURFACE_NORMAL, roughness: LOOK_SURFACE_ROUGHNESS } : {}) },
     /** Average horizon colour for materials that keep three's own fog: scene-referred, or as displayed on a software renderer (fog there lands after tone mapping). */
     get horizon() { return horizon; },
     get palette() { return palette; },

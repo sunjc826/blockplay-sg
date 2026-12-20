@@ -362,7 +362,7 @@ export interface ExposureExtension {
   /** Replaces three's fog and runs before tone mapping. */
   fog: string;
   /** Surface variation: vertex declarations and code after project_vertex, then fragment code after color_fragment and roughnessmap_fragment. */
-  vertexDeclarations?: string; vertex?: string; albedo?: string; roughness?: string;
+  vertexDeclarations?: string; vertex?: string; albedo?: string; roughness?: string; normal?: string;
 }
 /** Steps of the daytime bake per update: it never holds up entering a district. */
 export const DAY_BAKE_BUDGET_MS = 4;
@@ -417,6 +417,7 @@ export function createNightExposure(scene: THREE.Scene, extension?: ExposureExte
                 vExposureNormal = inverseTransformDirection(transformedNormal, viewMatrix);
                 ${extension?.vertex ?? ''}`);
             if (extension?.albedo) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${extension.albedo}`);
+            if (extension?.normal) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${extension.normal}`);
             if (extension?.roughness) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${extension.roughness}`);
             shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vExposureWorld;\nvarying vec3 vExposureNormal;')
               .replace('#include <lights_fragment_begin>', `vec3 naturalVisibility = nightExposureAt(vExposureWorld + normalize(vExposureNormal) * 0.35);\n${THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= nightMoonFactor(naturalVisibility.g);')}`)

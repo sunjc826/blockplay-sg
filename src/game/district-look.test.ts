@@ -211,6 +211,22 @@ describe('district look surface variation', () => {
     plain.update(frame); expect(plain.uniforms.lookSurface.value.x).toBe(0);
     marina.dispose(); plain.dispose();
   });
+
+  it('wears every preset: bevels, streaks and mottling inside the surface pass, a normal tilt, and soft clouds', () => {
+    for (const look of Object.values(LOOK_PRESETS)) {
+      expect(look.surface!.wear.bevel, look.preset).toBeGreaterThan(0);
+      expect(look.surface!.wear.bevel, `${look.preset} bevel under the 0.1 m detail floor`).toBeLessThan(.1);
+      expect(look.clouds.soft, look.preset).toBe(1);
+    }
+    const look = createDistrictLook(MARINA_LOOK), w = MARINA_LOOK.surface!.wear;
+    expect(look.uniforms.lookWear.value.toArray()).toEqual([w.bevel, w.tilt, w.streak, w.mottle]);
+    expect(look.extension?.normal).toContain('lookEdgeDir');
+    // Wear runs inside the surface pass, which reduced effects switch off.
+    expect(look.extension?.albedo).toMatch(/lookSurface\.x > 0\.0 && lookWear/);
+    const worn = createDistrictLook(extendLook(MARINA_LOOK, { surface: { wear: { bevel: 0, tilt: 0, streak: 0, mottle: 0 } }, clouds: { soft: 0 } }));
+    expect(worn.uniforms.lookWear.value.toArray()).toEqual([0, 0, 0, 0]);
+    look.dispose(); worn.dispose();
+  });
 });
 
 describe('district look presets', () => {
@@ -223,9 +239,10 @@ describe('district look presets', () => {
       // Added with the paving pass (2026-11-17); the rest is as first tuned.
       paving: { slab: 1, width: .04, joint: .2, value: .035, asphalt: .07 },
       wall: { grime: .25, grimeHeight: 1.2, lift: .1, liftHeight: 60, panel: [4.5, 3.3], value: .04, roughness: .25 },
+      wear: { bevel: .045, tilt: 1, streak: 1.3, mottle: .07 },
     },
     contact: { base: 0, darken: .45, fade: 3, reach: 9 },
-    clouds: { height: 900, cell: 70 },
+    clouds: { height: 900, cell: 70, soft: 1 },
     haze: { base: 0, height: 60, floor: .22 },
     grade: {
       amount: 1,

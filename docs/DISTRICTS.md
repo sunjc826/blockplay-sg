@@ -86,8 +86,8 @@ smoke all read the registry.
    0.1 m grid with a 0.1 m thickness floor, rhythm uses `STOREY`, `BAY` and
    `SLAB` from `src/game/block-module.ts`, and landmarks go inside
    `kit.freeform(() => ...)`. Run `pnpm audit:shape-language -- <id>` after.
-   Pass `look` with a preset name for the gradient sky, blocky clouds, height
-   haze, baked daytime indirect light and colour grade every district shares
+   Pass `look` with a preset name for the gradient sky, soft clouds, height
+   haze, baked daytime indirect light, surface wear and colour grade every district shares
    (see "Picking a look" below).
 2. **Stamps** — add the collectible list to `src/data/region-stamps.ts`.
 3. **Registry** — add the id to `src/game/region-ids.ts` and the descriptor to
