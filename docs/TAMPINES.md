@@ -89,6 +89,21 @@ Where the build departs from the drawing, or stops short of it:
 - Buses and parked cars stand still.
 - The upper floors of the shop rows and the flats are not entered.
 
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Avenue 5,
+the main road past the hub, the interchange and the malls, has grey kerbs, a
+clipped hedge in its verge and granite pavers. Tampines Central 1 round the
+malls and the square has kerbs painted black and white and pavers to the
+kerb. Avenue 4, Street 83 and Street 11 are estate roads with a grass verge
+and a concrete path, and so is Street 82, with painted kerbs.
+
+There are zebras where the town's walk crosses Avenue 5, where the walk from
+the park to the hub crosses Street 82, and where the park connector crosses
+Avenue 4 and Street 11. The old flat tarmac, pavement ribbons and centre
+lines are gone, and the grass and every square stop at the kerb. The hub's
+raised court is off the roads and is as it was.
+
 ## What stands in the places
 
 All of it is the district's own and is there in the open world as in a match.

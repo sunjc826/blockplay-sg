@@ -83,11 +83,11 @@ describe('Toa Payoh and Tampines local ground design', () => {
   it('grounds cars on Avenue 5 past the Hub in both directions and preserves low open airspace', () => {
     for (const [from, to] of [[20, 90], [90, 20]]) {
       let car = createVehicle('car', { x: from, z: 22.6, yaw: from < to ? -Math.PI / 2 : Math.PI / 2 });
-      car.y = tampinesGroundHeight(car.x, car.z) + .13;
+      car.y = TAMPINES_BOUNDS.groundHeight(car.x, car.z) + .13;
       for (let i = 0; i < 900 && Math.abs(car.x - to) > .7; i++) {
         const next = driveVehicle(car, 1, 0, false, .02, tampines.obstacles, TAMPINES_BOUNDS);
         expect(next.blocked).toBe(false); car = next.state;
-        expect(car.y).toBeCloseTo(tampinesGroundHeight(car.x, car.z) + .13, 6);
+        expect(car.y).toBeCloseTo(TAMPINES_BOUNDS.groundHeight(car.x, car.z) + .13, 6);
       }
       expect(Math.abs(car.x - to)).toBeLessThan(.7);
     }

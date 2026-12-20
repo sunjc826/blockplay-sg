@@ -29,7 +29,7 @@ export const HARDPOINT_ARENAS:readonly HardpointArena[] = [
   {area:HARDPOINT_AREA,sites:SMITH_CONTROL_SITES,layout:HARDPOINT_LAYOUT},
   arena('container-yard',sites([['gantry','Gantry crossing',131,-40],['loading','North loading apron',114,-75],['dispatch','South dispatch apron',148,-14]])),
   arena('woodlands-park',sites([['lawn','Central lawn',137,88],['grove','West grove',108,114],['path','East path',166,60]])),
-  arena('bishan-court',sites([['shelter','Shade court',-60,-140],['north','North lawn',-60,-170],['avenue','Avenue 1',-60,-109]])),
+  arena('bishan-court',sites([['shelter','Shade court',-60,-140],['north','North lawn',-60,-170],['avenue','Avenue 1',-60,-107.5,-.2]])),
   arena('tampines-hub',sites([['centre','Centre court',55,-40,.7],['concourse','North concourse',55,-70,.18],['arrival','South arrival',55,-10,.18]])),
   arena('dragon-courtyard',DRAGON_CONTROL_SITES),
   ...DISTRICT_TEAM_ARENAS.map(area=>arena(area.id,area.sites)),

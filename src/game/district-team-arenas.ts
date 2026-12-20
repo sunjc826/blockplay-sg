@@ -521,7 +521,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-31,"z":-108},{"x":-31,"z":-100},{"x":-31,"z":-90},{"x":-31,"z":-80},{"x":-31,"z":-70},{"x":-31,"z":-60}],"bravo":[{"x":96,"z":-106},{"x":96,"z":-96},{"x":96,"z":-86},{"x":96,"z":-76},{"x":96,"z":-66},{"x":96,"z":-58}]},
     patrols:[{"x":31,"z":-88},{"x":64,"z":-85.5},{"x":-8,"z":-72},{"x":14,"z":-100},{"x":20,"z":-60},{"x":58,"z":-107},{"x":66,"z":-62},{"x":92,"z":-86},{"x":44,"z":-86},{"x":80,"z":-96},{"x":-20,"z":-104},{"x":-20,"z":-54},{"x":36,"z":-64}],
     cover:[],
-    sites:[{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4},{"x":64,"z":-85.5,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4}],
+    sites:[{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4},{"x":64,"z":-85.5,"y":0,"id":"bus-bays","name":"Bus bays","radius":4},{"x":4,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4}],
   },
   {
     // Northpoint's forecourt (yishun-scene.ts): the night market's two rows of stalls facing each other across a lane,
@@ -553,7 +553,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-125.5,"z":-108},{"x":-125.5,"z":-100},{"x":-125.5,"z":-92},{"x":-125.5,"z":-84},{"x":-125.5,"z":-76},{"x":-125.5,"z":-68},{"x":-125.5,"z":-60},{"x":-125.5,"z":-52}],"bravo":[{"x":96,"z":-108},{"x":96,"z":-100},{"x":96,"z":-92},{"x":96,"z":-84},{"x":96,"z":-76},{"x":96,"z":-68},{"x":96,"z":-60},{"x":96,"z":-52}]},
     patrols:[{"x":-8,"z":-72},{"x":-70,"z":-85},{"x":31,"z":-88},{"x":64,"z":-85.5},{"x":-98,"z":-103},{"x":-40,"z":-64},{"x":-70,"z":-70},{"x":-70,"z":-46},{"x":-108,"z":-46},{"x":-32,"z":-46},{"x":14,"z":-100},{"x":20,"z":-60},{"x":58,"z":-107},{"x":66,"z":-62},{"x":44,"z":-86},{"x":-20,"z":-104},{"x":20,"z":-42},{"x":60,"z":-44}],
     cover:[],
-    sites:[{"x":-8,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4},{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4}],
+    sites:[{"x":4,"z":-72,"y":0,"id":"avenue-2","name":"Avenue 2","radius":4},{"x":-70,"z":-85,"y":0,"id":"night-market","name":"Night market","radius":4},{"x":31,"z":-88,"y":0,"id":"station-yard","name":"Station yard","radius":4}],
   },
   {
     // Campbell Lane and the Little India Arcade (docs/LITTLE-INDIA.md). One team starts on Serangoon Road, the other on

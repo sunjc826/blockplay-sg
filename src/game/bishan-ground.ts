@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { SceneKit } from './scene-kit';
 import { accelerateTerrainRaycast } from './terrain-raycast';
+import { lazyRaycast } from './heartland-street-ground';
+import { cutBands, subdivide } from './kerbed-ground';
+import { createRoadField } from './road-field';
+import type { KerbedStreets } from './kerbed-streets';
 import { planPath, streetPavement, type PlanPoint } from './level-plan';
 import { BISHAN_HILL, BISHAN_PARK_BAND, BISHAN_POND, BISHAN_RIVER_LINE, BISHAN_STREETS, BISHAN_VALLEY } from './bishan-layout';
 
@@ -62,9 +66,47 @@ export function bishanGroundHeight(x: number, z: number) {
 /** Whether water stands here: in the river or the pond. */
 export const insideBishanWater = (x: number, z: number) => bishanGroundHeight(x, z) < BISHAN_VALLEY.water - .02;
 
+/**
+ * The ground's cells cut back to the kerb where a street crosses the park (kerbed-streets): what is left keeps the
+ * grid's own surface, colour and shading, and comes down with the dropped kerbs at the crossings. Each cell clear of
+ * the carriageway is kept whole.
+ */
+let offStreetsKept: Float32Array[] | undefined;
+function offStreets(source: THREE.BufferGeometry, streets: KerbedStreets) {
+  // The same every build, so worked out once.
+  if (offStreetsKept) { const kept = new THREE.BufferGeometry(); (['position', 'color', 'normal'] as const).forEach((name, n) => kept.setAttribute(name, new THREE.Float32BufferAttribute(offStreetsKept![n].slice(), 3))); return kept; }
+  // Under the streets' footways the ground lies as far below them as the town's does, so the two do not flicker.
+  const wide = createRoadField(streets.streets.map((_, i) => streets.carriageway(i)), { reach: 6 });
+  const under = (x: number, z: number) => { const s = wide.signed(x, z); return s < 3.4 ? .02 : s < 5.4 ? .02 * (5.4 - s) / 2 : 0; };
+  const field = streets.field(), names = ['position', 'color', 'normal'] as const, attributes = names.map(name => source.getAttribute(name)), index = source.index!;
+  const out: number[][] = names.map(() => []);
+  for (let t = 0; t < index.count; t += 3) {
+    const corners = [0, 1, 2].map(k => index.getX(t + k)), xz = corners.flatMap(i => [attributes[0].getX(i), attributes[0].getZ(i)]);
+    const push = (i: number) => attributes.forEach((a, n) => out[n].push(a.getX(i), a.getY(i) - (n ? 0 : under(a.getX(i), a.getZ(i))), a.getZ(i)));
+    const crossing = !!streets.crossingAt((xz[0] + xz[2] + xz[4]) / 3, (xz[1] + xz[3] + xz[5]) / 3, 3);
+    if (!crossing && corners.every((_, k) => field.signed(xz[k * 2], xz[k * 2 + 1]) > 1.5)) { corners.forEach(push); continue; }
+    // Each piece's corners take the cell's own surface, colour and normal where they fall in it.
+    const [ax, az, bx, bz, cx, cz] = xz, area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+    // Fine at a crossing, so the ground follows its dropped kerbs.
+    const pieces = cutBands(crossing ? subdivide(xz, .5) : xz, field, [0], { maxEdge: 1 }).bands[1].triangles;
+    for (let p = 0; p < pieces.length; p += 2) {
+      const x = pieces[p], z = pieces[p + 1];
+      const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area, v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area, w = [1 - u - v, u, v];
+      attributes.forEach((a, n) => {
+        const value = [0, 1, 2].map(axis => corners.reduce((sum, i, k) => sum + w[k] * a.getComponent(i, axis), 0));
+        if (n === 0) { value[0] = x; value[2] = z; value[1] += streets.kerbDrop(x, z) - under(x, z); }
+        out[n].push(...value);
+      });
+    }
+  }
+  offStreetsKept = out.map(values => new Float32Array(values));
+  return offStreets(source, streets);
+}
+
 /** The park's ground and the water lying in it. The water is one sheet at the river's level, cut to the grid's cells
- * that dip under it: its edge is hidden under the bank, which rises through it. */
-export function buildBishanGround(kit: SceneKit, water: THREE.Material) {
+ * that dip under it: its edge is hidden under the bank, which rises through it. With `streets`, the ground is cut back
+ * to their kerbs where they cross the park. */
+export function buildBishanGround(kit: SceneKit, water: THREE.Material, streets?: KerbedStreets) {
   const h = heights(), positions: number[] = [], colors: number[] = [], indices: number[] = [], wet: number[] = [];
   const park = new THREE.Color('#8fae6c'), town = new THREE.Color('#7d9661'), bank = new THREE.Color('#7d9a58'), silt = new THREE.Color('#a8926a'), bed = new THREE.Color('#8f8a72'), crown = new THREE.Color('#84a561');
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) {
@@ -81,13 +123,15 @@ export function buildBishanGround(kit: SceneKit, water: THREE.Material) {
       if (Math.min(y, h[n + 1], h[n + COLUMNS], h[n + COLUMNS + 1]) < BISHAN_VALLEY.water) wet.push(x, BISHAN_VALLEY.water, z, x, BISHAN_VALLEY.water, z + STEP, x + STEP, BISHAN_VALLEY.water, z, x + STEP, BISHAN_VALLEY.water, z + STEP, x + STEP, BISHAN_VALLEY.water, z, x, BISHAN_VALLEY.water, z + STEP);
     }
   }
-  const geometry = kit.geo(new THREE.BufferGeometry()); geometry.setIndex(indices);
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geometry.computeVertexNormals();
+  const grid = new THREE.BufferGeometry(); grid.setIndex(indices);
+  grid.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  grid.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); grid.computeVertexNormals();
+  const geometry = kit.geo(streets ? offStreets(grid, streets) : grid);
+  if (streets) grid.dispose();
   const turf = kit.mat('#ffffff', .96); turf.vertexColors = true;
   const ground = new THREE.Mesh(geometry, turf); ground.name = 'bishan-river-park-ground'; ground.receiveShadow = true;
   ground.userData.groundSurface = ground.userData.terrain = true; kit.scene.add(ground);
-  const disposeRaycast = accelerateTerrainRaycast(ground, COLUMNS, ROWS);
+  const disposeRaycast = streets ? lazyRaycast(ground) : accelerateTerrainRaycast(ground, COLUMNS, ROWS);
   const sheetGeometry = kit.geo(new THREE.BufferGeometry());
   sheetGeometry.setAttribute('position', new THREE.Float32BufferAttribute(wet, 3)); sheetGeometry.computeVertexNormals();
   const sheet = new THREE.Mesh(sheetGeometry, water); sheet.name = 'bishan-river-water'; sheet.receiveShadow = true; sheet.renderOrder = 1;

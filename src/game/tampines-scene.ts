@@ -11,12 +11,17 @@ import { addTampinesSocialDetails } from './tampines-social-details';
 import { stageCanopy, stageShutters, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint, waterRows } from './yishun-layout';
-import { insideTampinesLake, tampinesRing, TAMPINES_AREAS, TAMPINES_CAR_PARK_LOT, TAMPINES_CENTURY, TAMPINES_CENTURY_ARCADE, TAMPINES_COURTS, TAMPINES_ECO_GREEN, TAMPINES_FIELD, TAMPINES_HUB, TAMPINES_INTERCHANGE, TAMPINES_LAKE, TAMPINES_LAND, TAMPINES_MALL, TAMPINES_MARKET, TAMPINES_MARKET_ROWS, TAMPINES_MSCP, TAMPINES_ONE, TAMPINES_PARK, TAMPINES_PAVILION, TAMPINES_PLAYGROUND, TAMPINES_QUARRY_BANK, TAMPINES_RANGE, TAMPINES_SLABS, TAMPINES_SLAB_FOOT, TAMPINES_SQUARE, TAMPINES_STATION, TAMPINES_STREETS, TAMPINES_TOWERS, TAMPINES_VIADUCT, type Rect, type TampinesSlab } from './tampines-layout';
+import { buildStreetGround } from './street-ground';
+import { streetKeepClear } from './street-furniture';
+import { lazyRaycast } from './heartland-street-ground';
+import { arenaPoints } from './heartland-streets';
+import { insideTampinesLake, tampinesRing, TAMPINES_AREAS, TAMPINES_CAR_PARK_LOT, TAMPINES_CENTURY, TAMPINES_CENTURY_ARCADE, TAMPINES_COURTS, TAMPINES_ECO_GREEN, TAMPINES_FIELD, TAMPINES_HUB, TAMPINES_INTERCHANGE, TAMPINES_LAKE, TAMPINES_KERBED, TAMPINES_LAND, TAMPINES_MALL, TAMPINES_MARKET, TAMPINES_MARKET_ROWS, TAMPINES_MSCP, TAMPINES_ONE, TAMPINES_PARK, TAMPINES_PAVILION, TAMPINES_PLAYGROUND, TAMPINES_QUARRY_BANK, TAMPINES_RANGE, TAMPINES_SLABS, TAMPINES_SLAB_FOOT, TAMPINES_SQUARE, TAMPINES_STATION, TAMPINES_STREETS, TAMPINES_STREET_LAND, TAMPINES_TOWERS, TAMPINES_VIADUCT, type Rect, type TampinesSlab } from './tampines-layout';
 export { TAMPINES_MAP_ROADS } from './tampines-layout';
 
 // On the lawn by Avenue 4, looking across at the round market.
 export const TAMPINES_SPAWN = { x: -30, z: 2, yaw: Math.PI / 2 };
-export const TAMPINES_BOUNDS = { minX: -260, maxX: 260, minZ: -215, maxZ: 215, groundHeight: tampinesGroundHeight };
+/** The ground's height: the carriageways a kerb below the pavements, and the hub's raised court off them. */
+export const TAMPINES_BOUNDS = { minX: -260, maxX: 260, minZ: -215, maxZ: 215, groundHeight: (x: number, z: number) => TAMPINES_KERBED.height(x, z) || tampinesGroundHeight(x, z) };
 export { TAMPINES_STAMPS } from '../data/region-stamps.ts';
 
 /**
@@ -46,18 +51,25 @@ export function buildTampinesScene() {
   const shopGlass = mat('#6a8f9c', .24, .3);
   shopGlass.userData.nightShopWindow = ['fashion', 'electronics', 'bookshop', 'cafe', 'sports', 'beauty', 'toys', 'bakery', 'salon', 'clinic'];
 
-  // Ground. The town is grass from edge to edge; every street, pavement and square of the plan is laid flat on it
-  // (tampines-layout.ts). Nothing here collides. Flat layers a few centimetres apart flicker from across the
-  // district, so each is also pulled towards the camera.
+  // Ground. The town is grass from edge to edge. The roads lie in it at street level (street-ground): carriageways a
+  // kerb down, with kerbs, verges, footways and road paint. Every square and walk of the plan is laid flat on the
+  // grass and, like the grass, stops at the kerb (tampines-layout.ts). Nothing here collides. Flat layers a few
+  // centimetres apart flicker from across the district, so each is also pulled towards the camera.
+  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
+  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TAMPINES_KERBED, {
+    key: 'tampines', land: TAMPINES_STREET_LAND, tarmac: mat('#565c5f', .9), water: insideTampinesLake,
+    within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 213,
+  });
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const turf = layer('#9db476', 1), rough = layer('#8f9f62', 1), sand = layer('#d6c49a', 2), square = layer('#c9c2b0', 2), pavement = layer('#bdbcae', 3), lane = layer('#ddd6c4', 4), cycle = layer('#b0694f', 4), rubber = layer('#4c8ca0', 4), tarmac = layer('#565c5f', 5), track = layer('#b5553f', 6);
+  const turf = layer('#9db476', 1), rough = layer('#8f9f62', 1), sand = layer('#d6c49a', 2), square = layer('#c9c2b0', 2), lane = layer('#ddd6c4', 4), cycle = layer('#b0694f', 4), rubber = layer('#4c8ca0', 4), tarmac = layer('#565c5f', 5), track = layer('#b5553f', 6);
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
   const rectOutline = (r: Rect): PlanPoint[] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
   // The land is one sheet with the lake cut out of it, so nothing lies under the water and it gets a modelled bed.
   {
     const land = shapeOf(TAMPINES_LAND); land.holes.push(shapeOf(TAMPINES_LAKE));
-    const ground = new THREE.Mesh(geo(new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2)), grass);
-    ground.position.y = -.02; ground.receiveShadow = true; scene.add(ground);
+    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
+    // Its outline, with the water and the carriageways out of it, is where grass grows.
+    ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
@@ -73,25 +85,16 @@ export function buildTampinesScene() {
   flat(tampinesRing(TAMPINES_PLAYGROUND.x, TAMPINES_PLAYGROUND.z, TAMPINES_PLAYGROUND.radius, 20), sand, .004);
   for (const area of TAMPINES_AREAS) flat(planOutline(area), square, .004);
   for (const [x, z] of TAMPINES_COURTS) flat([[x - 9, z - 7], [x + 9, z - 7], [x + 9, z + 7], [x - 9, z + 7]], rubber, .014);
-  for (const street of roads) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of TAMPINES_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : street.id === 'park-connector' ? cycle : lane, street.kind === 'road' ? .02 : .012);
+  for (const street of TAMPINES_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), street.id === 'park-connector' ? cycle : lane, .012);
   // The bus bays' apron and the market's car park are tarmac.
   flat([[64, 30], [124, 30], [124, 52], [64, 52]], tarmac, .016);
   flat(rectOutline(TAMPINES_CAR_PARK_LOT), tarmac, .016);
-  for (const [material, parts] of pieces) {
-    const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
+  [...pieces].forEach(([material, parts], i) => {
+    const mesh = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
     mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-  }
-  // A broken centre line down each road.
-  for (const street of roads) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
+    ownRaycasts.push(lazyRaycast(mesh));
+  });
   /** A box turned on the spot. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: THREE.Material, shadow = false) => { const mesh = box(x, y, z, w, h, d, material, scene, shadow); mesh.rotation.y = yaw; return mesh; };
   /** A convex outline that stops a walker, up to `maxY` when it is given. */
@@ -661,6 +664,16 @@ export function buildTampinesScene() {
   stageCanopy(kit, 'market-awning', -53, -66, 12, 6);
   stageCanopy(kit, 'square-tent', 111, 79.6, 12, 6);
   stageTree(kit, 'square-tree', 128, 68.6, -Math.PI / 2, 12);
+  // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
+  // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols and whatever is there already.
+  const streetGround = streets.finish(), unclaimed = streetKeepClear('tampines', [TAMPINES_SPAWN, ...TAMPINES_STAMPS, ...arenaPoints('tampines')]);
+  const fits = (x: number, z: number, r: number) => Math.abs(x) < 252 && Math.abs(z) < 208 && !insideTampinesLake(x, z) && !keepClear.some(k => within(k, x, z, 1))
+    && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
+  streetGround.trees.forEach((t, i) => {
+    if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
+  });
+  for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
   const world = withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {
@@ -935,6 +948,6 @@ export function buildTampinesScene() {
   }
 ]);
   const dispose = world.dispose;
-  world.dispose = () => { disposeGround(); dispose(); };
+  world.dispose = () => { streetGround.dispose(); disposeGround(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;
 }
