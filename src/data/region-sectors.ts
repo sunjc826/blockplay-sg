@@ -921,7 +921,7 @@ const ORCHARD_SECTORS: readonly ZoneSector[] = [
   { id: 'emerald-hill', name: 'Emerald Hill and Peranakan Place', cover: 'dense', lootWeight: 1.5, tierBias: 1, botWeight: 1.5,
     bounds: { minX: 92, maxX: 182, minZ: -140, maxZ: -12 },
     anchors: [{ x: 128, z: -30 }, { x: 128, z: -22 }, { x: 142, z: -66 }, { x: 162, z: -100 }, { x: 172, z: -130 }] },
-  { id: 'scotts-junction', name: 'Scotts junction and the Tanglin end', cover: 'broken', lootWeight: 1.5, botWeight: 1.5,
+  { id: 'scotts-junction', name: 'Scotts junction and the Tanglin end', cover: 'dense', lootWeight: 1.5, botWeight: 1.5,
     bounds: { minX: -258, maxX: -160, minZ: -100, maxZ: 28 },
     anchors: [{ x: -168, z: -4 }, { x: -236, z: -88 }, { x: -200, z: -18 }, { x: -182, z: 10 }, { x: -206, z: -44 }] },
   { id: 'orchard-underpass', name: 'Orchard Turn and the service yards', cover: 'dense', lootWeight: 1.5, tierBias: 1, botWeight: 1.5,

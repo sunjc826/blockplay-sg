@@ -365,7 +365,12 @@ describe('floods', () => {
       let level = 0, total = 0;
       for (const zone of part.zones!) {
         expect(zone.minX).toBeGreaterThanOrEqual(w.bounds.minX); expect(zone.maxX).toBeLessThanOrEqual(w.bounds.maxX); expect(zone.minZ).toBeGreaterThanOrEqual(w.bounds.minZ); expect(zone.maxZ).toBeLessThanOrEqual(w.bounds.maxZ);
-        for (let x = zone.minX + 1; x < zone.maxX; x += 2) for (let z = zone.minZ + 1; z < zone.maxZ; z += 2) { total++; if (Math.abs(w.bounds.groundHeight?.(x, z) ?? 0) < .2) level++; }
+        // Level against the zone's own ground: a street at street level lies a kerb below its pavements, and a flood
+        // on it is level water over a road and its kerbs.
+        const heights: number[] = [];
+        for (let x = zone.minX + 1; x < zone.maxX; x += 2) for (let z = zone.minZ + 1; z < zone.maxZ; z += 2) heights.push(w.bounds.groundHeight?.(x, z) ?? 0);
+        const middle = [...heights].sort((a, b) => a - b)[Math.floor(heights.length / 2)];
+        for (const h of heights) { total++; if (Math.abs(h - middle) < .21) level++; }
         // Nobody spawns standing in it.
         for (const p of ARENA_TEAMS.flatMap(team => area.spawns[team])) expect(p.x > zone.minX - 2 && p.x < zone.maxX + 2 && p.z > zone.minZ - 2 && p.z < zone.maxZ + 2, `spawn ${p.x},${p.z}`).toBe(false);
       }

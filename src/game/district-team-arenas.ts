@@ -437,7 +437,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-52,"z":-25},{"x":-44,"z":-25},{"x":-36,"z":-25},{"x":-28,"z":-25},{"x":-20,"z":-25},{"x":-12,"z":-25}],"bravo":[{"x":-58,"z":106},{"x":-50,"z":106},{"x":-42,"z":106},{"x":14,"z":106},{"x":22,"z":106},{"x":30,"z":106}]},
     patrols:[{"x":-1,"z":-4},{"x":0,"z":70},{"x":-58,"z":40},{"x":-30,"z":8},{"x":20,"z":8},{"x":-58,"z":80},{"x":0,"z":30},{"x":-58,"z":20},{"x":36,"z":20},{"x":-20,"z":104},{"x":-58,"z":100},{"x":0,"z":44}],
     cover:[],
-    sites:[{"x":-1,"z":-4,"y":0,"id":"boulevard","name":"Boulevard","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4}],
+    sites:[{"x":-1,"z":-4,"y":-0.2,"id":"boulevard","name":"Boulevard","radius":4},{"x":0,"z":70,"y":0,"id":"wisma-atrium","name":"Wisma atrium","radius":4},{"x":-58,"z":40,"y":0,"id":"orchard-link","name":"Orchard Link","radius":4}],
   },
   {
     // The foot of Emerald Hill: Peranakan Place, the bent lane between the terrace porches as far as the hill steps, the
