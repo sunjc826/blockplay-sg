@@ -564,9 +564,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Three ways across: a lane of flower stalls, the arcade's roofed passage and Hastings Road, with a cross passage joining them.",
     bounds:{"minX":-100,"maxX":12,"minZ":40.2,"maxZ":142},
     spawns:{"alpha":[{"x":-95,"z":68},{"x":-95,"z":78},{"x":-95,"z":88},{"x":-95,"z":100},{"x":-95,"z":110},{"x":-95,"z":120}],"bravo":[{"x":-12,"z":68},{"x":-12,"z":78},{"x":-12,"z":88},{"x":-12,"z":100},{"x":-12,"z":110},{"x":-12,"z":120}]},
-    patrols:[{"x":-53,"z":94},{"x":-50,"z":57},{"x":-60,"z":132},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-80,"z":94},{"x":-28,"z":94},{"x":-53,"z":76},{"x":-53,"z":112},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-92,"z":94},{"x":-14,"z":94}],
+    patrols:[{"x":-53,"z":94},{"x":-50,"z":57},{"x":-59,"z":128.5},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-80,"z":94},{"x":-28,"z":94},{"x":-53,"z":76},{"x":-53,"z":112},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-92,"z":94},{"x":-14,"z":94}],
     cover:[],
-    sites:[{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4},{"x":-50,"z":57,"y":0,"id":"campbell-lane","name":"Campbell Lane","radius":4},{"x":-60,"z":132,"y":0,"id":"hastings-road","name":"Hastings Road","radius":4}],
+    sites:[{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4},{"x":-50,"z":57,"y":0,"id":"campbell-lane","name":"Campbell Lane","radius":4},{"x":-59,"z":128.5,"y":0,"id":"hastings-road","name":"Hastings Road","radius":4}],
   },
   {
     // The temple (docs/LITTLE-INDIA.md): teams start north and south of the walled court, each with a door of its own, and
@@ -606,9 +606,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Eight a side across Tekka Centre, Serangoon Road and the arcade, from Buffalo Road and Campbell Lane on one side to Hastings Road and the apron on the other.",
     bounds:{"minX":-220,"maxX":12,"minZ":40.2,"maxZ":150.2},
     spawns:{"alpha":[{"x":-200,"z":44},{"x":-176,"z":44},{"x":-150,"z":44},{"x":-126,"z":46},{"x":-84,"z":54.5},{"x":-62,"z":50},{"x":-40,"z":54},{"x":-12,"z":57}],"bravo":[{"x":-200,"z":142},{"x":-176,"z":142},{"x":-150,"z":142},{"x":-126,"z":138},{"x":-90,"z":132},{"x":-62,"z":132},{"x":-40,"z":130},{"x":-16,"z":126}]},
-    patrols:[{"x":-112,"z":96},{"x":-170,"z":96},{"x":-53,"z":94},{"x":-50,"z":57},{"x":-60,"z":132},{"x":-173,"z":47},{"x":-200,"z":96},{"x":-140,"z":96},{"x":-170,"z":70},{"x":-170,"z":122},{"x":-127,"z":96},{"x":-92,"z":94},{"x":-14,"z":94},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-108,"z":60},{"x":-112,"z":128},{"x":-53,"z":76},{"x":-53,"z":112}],
+    patrols:[{"x":-120,"z":90.5},{"x":-170,"z":96},{"x":-53,"z":94},{"x":-50,"z":57},{"x":-59,"z":128.5},{"x":-173,"z":47},{"x":-200,"z":96},{"x":-140,"z":96},{"x":-170,"z":70},{"x":-170,"z":122},{"x":-127,"z":96},{"x":-92,"z":94},{"x":-14,"z":94},{"x":-80,"z":56},{"x":-22,"z":57},{"x":-84,"z":132},{"x":-26,"z":130},{"x":-108,"z":60},{"x":-112,"z":128},{"x":-53,"z":76},{"x":-53,"z":112}],
     cover:[],
-    sites:[{"x":-112,"z":96,"y":0,"id":"serangoon-road","name":"Serangoon Road","radius":4},{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4}],
+    sites:[{"x":-120,"z":90.5,"y":0,"id":"serangoon-road","name":"Serangoon Road","radius":4},{"x":-170,"z":96,"y":0,"id":"market-aisle","name":"Market aisle","radius":4},{"x":-53,"z":94,"y":0,"id":"arcade-crossing","name":"Arcade crossing","radius":4}],
   },
   {
     // Koon Seng Road between Joo Chiat Road and Tembeling Road: the two pastel rows behind their garden walls, the

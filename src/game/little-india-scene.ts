@@ -1,17 +1,18 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LITTLE_INDIA_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageSubstation } from './stage-props';
-import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { planPath, planRibbon, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
-import { LITTLE_INDIA_ARCADE, LITTLE_INDIA_AREAS, LITTLE_INDIA_CHURCH, LITTLE_INDIA_HERITAGE, LITTLE_INDIA_MOSQUE, LITTLE_INDIA_MUSTAFA, LITTLE_INDIA_ROWS, LITTLE_INDIA_STREETS, LITTLE_INDIA_TEMPLE, LITTLE_INDIA_VILLA, littleIndiaStreet, type LittleIndiaRow } from './little-india-layout';
+import { LITTLE_INDIA_ARCADE, LITTLE_INDIA_AREAS, LITTLE_INDIA_CHURCH, LITTLE_INDIA_HERITAGE, LITTLE_INDIA_MOSQUE, LITTLE_INDIA_MUSTAFA, LITTLE_INDIA_ROWS, LITTLE_INDIA_STREETS, LITTLE_INDIA_TEMPLE, LITTLE_INDIA_VILLA, LITTLE_INDIA_EDGE, LITTLE_INDIA_KERBED, littleIndiaStreet, type LittleIndiaRow } from './little-india-layout';
+import { planGround } from './plan-street-ground';
+import { quickHeight } from './plan-kerbed-streets';
 
 export { LITTLE_INDIA_MAP_ROADS } from './little-india-layout';
 /** On Serangoon Road between Tekka and the arcade, looking north up the road. */
 export const LITTLE_INDIA_SPAWN = { x: -101, z: 70, yaw: 0 };
-export const LITTLE_INDIA_BOUNDS = { minX: -245, maxX: 245, minZ: -205, maxZ: 205 };
+export const LITTLE_INDIA_BOUNDS = { ...LITTLE_INDIA_EDGE, groundHeight: quickHeight(LITTLE_INDIA_KERBED, LITTLE_INDIA_EDGE) };
 
 /**
  * An authored, compressed Little India, built to the `serangoon` plan (docs/LITTLE-INDIA.md): Serangoon Road runs on
@@ -23,7 +24,7 @@ export const LITTLE_INDIA_BOUNDS = { minX: -245, maxX: 245, minZ: -205, maxZ: 20
 export function buildLittleIndiaScene() {
   const k = createSceneKit({ look: 'heritage', background: '#dae2dc', fogNear: 300, fogFar: 950, shadow: { extent: 260, far: 680 } });
   const { scene, box, cylinder, solid, mat, sign, blob, geo } = k;
-  const paving = mat('#d8cbb3'), white = mat('#efe5cd'), dark = mat('#34434b'), cream = mat('#f0e5ce'), plaster = mat('#e4d8c0');
+  const white = mat('#efe5cd'), dark = mat('#34434b'), cream = mat('#f0e5ce'), plaster = mat('#e4d8c0');
   const saffron = mat('#d99c3c'), terra = mat('#ab6448'), tileDark = mat('#8d4b38'), teal = mat('#579897'), glass = mat('#729ba5', .25, .2);
   const wood = mat('#7c6048'), stone = mat('#b9b5aa'), gold = mat('#c9992f', .42, .55), marigold = mat('#e8962a'), jasmine = mat('#f3efe0'), magenta = mat('#b8407c');
   const colours = ['#d789a3', '#70b7b4', '#dcb85b', '#9e8bbd', '#d47c5c', '#8fb573', '#e3a04f', '#7fa3cf'];
@@ -33,44 +34,19 @@ export function buildLittleIndiaScene() {
   /** Every row's shopfront is a run of shop windows after dark (world-night-lights SHOP_LAYOUTS). */
   const shopfront = mat('#39464a'); shopfront.userData.nightShopWindow = ['textiles', 'garlands', 'spices', 'jeweller'];
 
-  // Ground. One paved base, then every patch and street of the layout laid flat on it: planting, squares, pavements,
-  // then the carriageways and lanes. Nothing here collides.
-  box(0, -.6, 0, 570, 1, 480, paving);
+  // Ground. The streets at street level (street-ground): carriageways a kerb down, kerbs, footways and road paint,
+  // with the district paved wall to wall in concrete off the carriageway. Then every patch and lane of the layout
+  // laid flat on it, cut back to the kerb: planting, squares and the walking streets. Laid at the end (`ground.finish`),
+  // once the verges' lawns are known. Nothing here collides.
   // Flat layers a few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const lawn = layer('#91a477', 1), square = layer('#cdbfa4', 2), pavement = layer('#c9c0ae', 3), lane = layer('#b3a691', 4), tarmac = layer('#5c6060', 5);
+  const lawn = layer('#91a477', 1), square = layer('#cdbfa4', 2);
+  const ground = planGround(k, LITTLE_INDIA_KERBED, {
+    key: 'little-india', land: [[-275, -235], [275, -235], [275, 235], [-275, 235]], areas: LITTLE_INDIA_AREAS, streets: LITTLE_INDIA_STREETS,
+    tarmac: '#5c6060', lawn, square, lane: layer('#b3a691', 4),
+  });
+  const flat = ground.flat;
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
-  // Flat patches are gathered by material and added as one piece each, so the district's draws do not grow with the
-  // number of streets.
-  const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
-    // Planting stays one mesh a patch: ground cover grows grass by reading each green mesh's own extent.
-    if (material === lawn) { const mesh = new THREE.Mesh(geo(part), material); mesh.receiveShadow = true; scene.add(mesh); }
-    else pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
-  }
-  function joinPieces() {
-    for (const [material, parts] of pieces) {
-      const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
-      // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone. Without the
-      // mark a merged piece's bounding box would stop grass across the whole district.
-      mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-    }
-    pieces.clear();
-  }
-  // Paving sits just above the base, which ground cover settles a little below zero; lawns are lifted to zero by it.
-  for (const area of LITTLE_INDIA_AREAS) flat(planOutline(area), area.kind === 'planting' ? lawn : square, area.kind === 'planting' ? -.07 : .004);
-  for (const street of LITTLE_INDIA_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of LITTLE_INDIA_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : lane, street.kind === 'road' ? .02 : .012);
-  // A broken centre line down each road wide enough for two lanes.
-  for (const street of LITTLE_INDIA_STREETS) if (street.kind === 'road' && street.width >= 8) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
 
   /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
    * top-level meshes, so `finish` batches them with every other box. */
@@ -267,13 +243,17 @@ export function buildLittleIndiaScene() {
   const car = k.car(saffron, glass, white, dark), stamps = k.stampRings(LITTLE_INDIA_STAMPS, mat('#efa247'));
   scene.userData.referenceFeatures = [];
   scene.userData.districtFeatures = ['tekka-open-market', 'walkable-market-gallery', 'bent-serangoon-road', 'shophouse-five-foot-ways', 'party-wall-rows', 'back-lanes', 'campbell-pedestrian-lane', 'faceted-heritage-centre', 'colourful-villa', 'tiered-temple-gateway', 'walled-temple-court', 'roofed-arcade-passage', 'mosque-court', 'department-store-blocks', 'park-field', 'street-arches', 'garland-stalls'];
-  joinPieces();
-  return withVerticalPlaces(k.finish({ car, stamps, animate() {} }), [{
+  // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
+  const undoStreets = ground.finish('little-india', [LITTLE_INDIA_SPAWN, ...LITTLE_INDIA_STAMPS], LITTLE_INDIA_EDGE, dark);
+  const world = withVerticalPlaces(k.finish({ car, stamps, animate() {} }), [{
     id: 'tekka-public-gallery', name: 'Tekka-inspired market gallery', note: 'Authored market-edge gallery, not a surveyed market circulation plan.',
     floors: [{ id: 'gallery', x: -170, z: 138, y: 4.8, width: 82, depth: 8 }],
     connections: [-207, -133].map((x, i) => ({ id: `stairs-${i}`, from: { x, z: 108, y: 0 }, to: { x, z: 134, y: 4.8 }, width: 4, stairs: true })),
     fixtures: [{ x: -170, z: 139, y: 5.4, width: 6, height: 1.2, depth: 1.4, color: '#a9b882' }],
   }]);
+  const dispose = world.dispose;
+  world.dispose = () => { undoStreets(); dispose(); };
+  return world;
 
   /** What stands on the ground of each place: the new landmarks, the stalls, the arches and the planting. */
   function furnish() {
@@ -324,10 +304,11 @@ export function buildLittleIndiaScene() {
     for (const [x, z, h] of [[-106.5, -139, 2.6], [-99.2, -143, 1.2], [-107, -109, 2.6], [-99.2, -106, 1.2]] as const) { box(x, h / 2, z, 2.6, h, 3.4, h > 2 ? stone : wood); k.obstacles.push({ minX: x - 1.3, maxX: x + 1.3, minZ: z - 1.7, maxZ: z + 1.7, ...(h > 2 ? {} : { minY: 0, maxY: h }) }); }
     // Tekka's south apron: a taxi shelter that comes down (Levolution), and two lorries unloading on Serangoon Road.
     stageCanopy(k, 'tekka-shelter', -150, 150, 12, 6);
+    // A lorry on the road stands a kerb down.
     const truck = (x: number, z: number, yaw: number, n: number) => {
-      const f = frame(x, z, yaw);
-      f.b(-.6, 2.15, 0, 5.4, 2.7, 2.4, painted[n % painted.length], true); f.b(3.1, 1.55, 0, 1.8, 2.3, 2.3, white, true); f.b(.2, .7, 0, 7.4, .5, 2.2, dark);
-      for (const u of [-2.2, 2.6]) for (const v of [-1.15, 1.15]) f.b(u, .45, v, .9, .9, .3, dark);
+      const f = frame(x, z, yaw), y = LITTLE_INDIA_KERBED.height(x, z);
+      f.b(-.6, y + 2.15, 0, 5.4, 2.7, 2.4, painted[n % painted.length], true); f.b(3.1, y + 1.55, 0, 1.8, 2.3, 2.3, white, true); f.b(.2, y + .7, 0, 7.4, .5, 2.2, dark);
+      for (const u of [-2.2, 2.6]) for (const v of [-1.15, 1.15]) f.b(u, y + .45, v, .9, .9, .3, dark);
       f.s(.2, 0, 7.6, 2.5);
     };
     // Each lorry is backed across half the road, one from each kerb, so a car still gets by and nobody sees the

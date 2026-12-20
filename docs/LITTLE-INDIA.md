@@ -165,3 +165,20 @@ firing position.
 - **A row laid by rule needs its corners checked by hand.** The rows were set out by walking each street and keeping
   whatever length of frontage was clear of the other streets, the landmarks and the rows already placed. That fills
   blocks well and leaves the awkward ground at junctions empty.
+
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Serangoon Road, the busy main road, has grey kerbs
+and a granite footway in front of its five-foot ways, as do Dunlop Street and Dickson Road. Race Course Road and
+Jalan Besar have grey kerbs and concrete, and keep their grass verges and trees beside Tekka and the green. Sungei
+Road, Syed Alwi Road, Clive Street, Buffalo Road, Belilios Road, Hastings Road and the two Weld Roads have painted
+kerbs and plain concrete. No street has a hedge: the five-foot ways come out close to the kerb.
+
+Kerbau Road, Campbell Lane, Rotan Lane, Rowell Road and the park's paths are walks and stay at pavement level. Eight
+zebras with dropped kerbs: two on Serangoon Road (between Tekka and the arcade, and where Rotan Lane comes out), Kerbau
+Road and Rotan Lane onto Race Course Road, Campbell Lane onto Clive Street by the heritage centre, Rowell Road onto
+Clive Street and Jalan Besar, and Syed Alwi Road at Mustafa. Hastings Road's east end now meets Clive Street three
+metres further south, so the arcade's five-foot way no longer runs out over it. The two lorries on Serangoon Road
+stand on the sunken road. A control point needs level ground round it and a few metres either side, which a street
+a kerb down cannot give: the Serangoon Road control point moved onto Tekka's forecourt beside the road, and Hastings
+Road's onto the pavement on the arcade's side.

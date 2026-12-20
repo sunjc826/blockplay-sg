@@ -15,6 +15,8 @@ import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
 import { CHINATOWN_KERBED } from './chinatown-layout';
 import { CHINATOWN_BOUNDS } from './chinatown-scene';
+import { LITTLE_INDIA_KERBED } from './little-india-layout';
+import { LITTLE_INDIA_BOUNDS } from './little-india-scene';
 
 interface District {
   region: RegionId;
@@ -28,6 +30,7 @@ interface District {
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
   { region: 'chinatown', streets: CHINATOWN_KERBED, bounds: CHINATOWN_BOUNDS, pave: -0.018 },
+  { region: 'little-india', streets: LITTLE_INDIA_KERBED, bounds: LITTLE_INDIA_BOUNDS, pave: -0.018 },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {
