@@ -10,12 +10,13 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { PlanPoint } from './level-plan';
+import { smoothPlanLine, type PlanPoint } from './level-plan';
+import { createRoadField } from './road-field';
 import { cutBands, flatGeometry, joinCuts, kerbFaceGeometry, meshTriangles, outlineTriangles, type FlatTriangles } from './kerbed-ground';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
 import {
-  CROSSING, RAFFLES_CROSSINGS, RAFFLES_LAND, RAFFLES_ROADS, RAFFLES_ROAD_DROP, crossingFrame, insideRafflesWater, rafflesCarriageway,
+  CROSSING, RAFFLES_CROSSINGS, RAFFLES_GREENS, RAFFLES_LAND, RAFFLES_ROADS, RAFFLES_ROAD_DROP, crossingFrame, insideRafflesWater, rafflesCarriageway,
   rafflesCarriageways, rafflesCrossingAt, rafflesKerbDrop, rafflesRoadLine, stations, type RafflesCrossing,
 } from './raffles-layout';
 
@@ -29,7 +30,7 @@ const CUT = 2, GRATING_STEP = 12, TREE_STEP = 12;
 
 const linear = (hex: string) => new THREE.Color(hex).toArray() as [number, number, number];
 const COLORS = {
-  kerb: linear('#a9a8a2'), soil: linear('#5d4c3b'), white: linear('#e9e7d8'), yellow: linear('#e2b52e'), tactile: linear('#dcae2a'),
+  kerb: linear('#a9a8a2'), concrete: linear('#b6b5af'), soil: linear('#5d4c3b'), white: linear('#e9e7d8'), yellow: linear('#e2b52e'), tactile: linear('#dcae2a'),
   iron: linear('#24282a'), hedge: [linear('#3e6a33'), linear('#4a7a3b'), linear('#365f2e'), linear('#52813f')],
 };
 const hash = (x: number, z: number) => { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); };
@@ -182,16 +183,19 @@ export function buildRafflesStreetGround(kit: RafflesStreetKit, materials: { tar
 
   // The pavement everywhere else: plain concrete. Its depth bias is nil; it marks it as laid ground, which the
   // surface ownership pass leaves to the ground cover, as it does the paving laid on it. One piece with the quay
-  // wall down to the river, and with the land's bed a little under the road: a hairline where a surface is cut
-  // round paint or kerb stones then shows the same colour and not the sky.
+  // wall down to the river.
   add(remembered('concrete', () => {
     const shape = new THREE.Shape(); RAFFLES_LAND.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
     const extruded = new THREE.ExtrudeGeometry(shape, { depth: -PAVE + 2.504, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -2.504, 0);
     const sides = extruded.groups.find(g => g.materialIndex === 1)!, wall = new THREE.BufferGeometry();
     for (const name of ['position', 'normal'] as const) wall.setAttribute(name, new THREE.BufferAttribute((extruded.getAttribute(name).array as Float32Array).slice(sides.start * 3, (sides.start + sides.count) * 3), 3));
     extruded.dispose();
-    const top = flatGeometry(land().rest, PAVE, { lift }), bed = flatGeometry(outlineTriangles(RAFFLES_LAND), ROAD - .08), merged = mergeGeometries([top, wall, bed], false)!;
-    top.dispose(); wall.dispose(); bed.dispose(); return merged;
+    // Not under the greens: concrete there would be paving under the lawn, and the ground cover grows no grass where
+    // paving lies. Their outlines as the scene lays the turf.
+    const greens = createRoadField(RAFFLES_GREENS.map(green => smoothPlanLine(green.outline, true, 5)));
+    const open = cutBands(land().rest, greens, [0], { maxEdge: CUT, fine }).bands[1].triangles;
+    const top = flatGeometry(open, PAVE, { lift }), merged = mergeGeometries([top, wall], false)!;
+    top.dispose(); wall.dispose(); return merged;
   }), offset(material(new THREE.MeshStandardMaterial({ color: '#b6b5af', roughness: .88 })), 0));
 
   // Footways of pavers along the streets that have them, out past the verge where there is one; the verge's
@@ -289,7 +293,8 @@ export function buildRafflesStreetGround(kit: RafflesStreetKit, materials: { tar
   add(roadPaint, offset(material(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 })), 7), true, kit.scene, false);
 
   // Hedges along the verges: a low clipped hedge of shrubs, lumpy on top, broken at crossings and junctions, with a
-  // tree in it every so often. Under a group of their own, so the ground cover does not take them for paving.
+  // tree in it every so often. Under a group of their own, so the ground cover does not take them for paving. The
+  // land's bed rides in the same piece (below).
   const trees: { x: number; z: number; species: number }[] = placed?.trees ?? [], bollards: { x: number; z: number }[] = placed?.bollards ?? [];
   const hedges = remembered('hedges', () => {
     const positions: number[] = [], colors: number[] = [], mid = KERB_STONE + VERGE / 2;
@@ -314,7 +319,12 @@ export function buildRafflesStreetGround(kit: RafflesStreetKit, materials: { tar
     });
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geometry.computeVertexNormals(); return geometry;
+    geometry.computeVertexNormals();
+    // The land's bed a little under the road, in the same piece: a hairline where a surface is cut round paint or
+    // kerb stones then shows the pavement's colour and not the sky. It is here because the ground cover does not read
+    // this piece; laid in with the paving it would count as paving under every lawn.
+    const bed = flatGeometry(outlineTriangles(RAFFLES_LAND), ROAD - .08, { color: () => COLORS.concrete }), merged = mergeGeometries([geometry, bed], false)!;
+    geometry.dispose(); bed.dispose(); return merged;
   });
   {
     const group = new THREE.Group(); group.name = 'Verge hedges'; kit.scene.add(group);

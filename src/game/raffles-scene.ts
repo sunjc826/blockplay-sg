@@ -362,7 +362,8 @@ export function buildRafflesScene() {
   {
     const turf=mat('#8e9d70');turf.polygonOffset=true;turf.polygonOffsetFactor=-1;turf.polygonOffsetUnits=-4;
     const parts=RAFFLES_GREENS.map(green=>{const part=new THREE.ShapeGeometry(shapeOf(smoothPlanLine(green.outline,true,5))).rotateX(-Math.PI/2).translate(0,0.03,0);return part.index?part.toNonIndexed():part;});
-    const mesh=new THREE.Mesh(geo(streets.offRoad('greens',mergeGeometries(parts,false)!)),turf);mesh.receiveShadow=true;scene.add(mesh);parts.forEach(part=>part.dispose());
+    // Grass grows where the greens are, not across their shared box, which takes in the sunken streets between them.
+    const mesh=new THREE.Mesh(geo(streets.offRoad('greens',mergeGeometries(parts,false)!)),turf);mesh.receiveShadow=true;mesh.userData.exactFootprint=true;scene.add(mesh);parts.forEach(part=>part.dispose());
     for(const green of RAFFLES_GREENS)for(const [x,z,species,height] of green.trees)if(fits(x,z,2))shade(species,x,z,height);
     for(const [x,z,yaw] of [[-262,214,0.4],[-238,236,-0.3],[-226,196,1.2],[244,206,0.5],[262,182,-0.9],[226,232,0.2]] as const){const seat=turned(x,0.5,z,3.2,0.16,0.9,yaw,wood);obstacles.push(walkableBox(seat));for(const e of [-1.3,1.3])turned(x+Math.cos(yaw)*e,0.21,z-Math.sin(yaw)*e,0.18,0.42,0.8,yaw,dark);}
   }

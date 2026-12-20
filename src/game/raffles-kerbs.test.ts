@@ -4,10 +4,10 @@ import { createRoadField } from './road-field';
 import { cutBand, joinCuts, outlineTriangles } from './kerbed-ground';
 import { getRegion } from './regions';
 import { RAFFLES_BOUNDS } from './raffles-collision';
-import { CROSSING, RAFFLES_CROSSINGS, RAFFLES_LAND, RAFFLES_ROADS, RAFFLES_ROAD_DROP, rafflesCarriageway, rafflesCarriageways, rafflesCrossingAt, rafflesGroundHeight, rafflesKerbDrop, rafflesRoadLine } from './raffles-layout';
+import { CROSSING, RAFFLES_CROSSINGS, RAFFLES_GREENS, RAFFLES_LAND, RAFFLES_WALKS, RAFFLES_ROADS, RAFFLES_ROAD_DROP, rafflesCarriageway, rafflesCarriageways, rafflesCrossingAt, rafflesGroundHeight, rafflesKerbDrop, rafflesRoadLine } from './raffles-layout';
 import { createVerticalMovement } from './vertical-movement';
 import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
-import type { PlanPoint } from './level-plan';
+import { planRibbon, smoothPlanLine, type PlanPoint } from './level-plan';
 
 const area = (triangles: number[]) => {
   let total = 0;
@@ -123,6 +123,29 @@ describe('Raffles Place streets a kerb below their pavements', () => {
       expect(Math.hypot(next.x - state.x - nx * span / steps, next.z - state.z - nz * span / steps)).toBeLessThan(1e-3);
       // A ramp, never a kerb's step.
       expect(Math.abs(next.y - last)).toBeLessThan(.06); last = next.y; state = { ...next, velocityY: 0 };
+    }
+  });
+  it('grows grass on the greens and nowhere on the carriageway', () => {
+    const sample = world.scene.userData.groundCover.sample as (x: number, z: number) => { y: number; grass: boolean };
+    const grassy: string[] = [];
+    for (const p of across(w => [0, w / 2 - .5, -(w / 2 - .5)])) { const s = sample(p.x, p.z); if (s.grass || s.y > -.15) grassy.push(`${p.road} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${s.y.toFixed(3)} ${s.grass}`); }
+    expect(grassy).toEqual([]);
+    // The greens are grass wherever no walk or street crosses them.
+    const within = (outline: readonly PlanPoint[], x: number, z: number) => {
+      let odd = false;
+      for (let n = 0, m = outline.length - 1; n < outline.length; m = n++) { const [xi, zi] = outline[n], [xj, zj] = outline[m]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) odd = !odd; }
+      return odd;
+    };
+    const walks = RAFFLES_WALKS.map(walk => planRibbon(smoothPlanLine(walk.path, false, 6), walk.width + 1));
+    for (const green of RAFFLES_GREENS) {
+      const xs = green.outline.map(p => p[0]), zs = green.outline.map(p => p[1]);
+      let open = 0, grass = 0;
+      for (let x = Math.min(...xs) + 1; x < Math.max(...xs) - 1; x += 3) for (let z = Math.min(...zs) + 1; z < Math.max(...zs) - 1; z += 3) {
+        if (!within(green.outline, x, z) || x < RAFFLES_BOUNDS.minX || x > RAFFLES_BOUNDS.maxX || z > RAFFLES_BOUNDS.maxZ) continue;
+        if (rafflesCarriageways().signed(x, z) < 1 || walks.some(walk => within(walk, x, z))) continue;
+        open++; if (sample(x, z).grass) grass++;
+      }
+      expect(grass / open, green.id).toBeGreaterThan(.95);
     }
   });
   it('lays the pavement over all the land but the carriageway', () => {

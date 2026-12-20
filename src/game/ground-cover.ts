@@ -212,8 +212,9 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
       if (object.geometry.type === 'BoxGeometry' && Math.abs(transform.elements[2]) < 1e-5 && Math.abs(transform.elements[8]) < 1e-5 && transform.elements[0] > 0 && transform.elements[5] > 0 && transform.elements[10] > 0) {
         caps.push({ ...patch, mesh: object, instance: object instanceof THREE.InstancedMesh ? i : undefined, authoredTop: box.max.y });
       }
-      // Nonrectangular island shores retain their exact outline for grass masks.
-      if (object.geometry.type === 'ShapeGeometry' || object.geometry.type === 'PlaneGeometry') patch.mesh = object;
+      // Nonrectangular island shores retain their exact outline for grass masks, as does a merged piece that asks
+      // to (`exactFootprint`): its box can take in a whole district, roads and all.
+      if (object.geometry.type === 'ShapeGeometry' || object.geometry.type === 'PlaneGeometry' || object.userData.exactFootprint) patch.mesh = object;
       patches.push(patch); groundParts++; if (grass) grassParts++;
     }
     if (object instanceof THREE.InstancedMesh && groundParts) {
