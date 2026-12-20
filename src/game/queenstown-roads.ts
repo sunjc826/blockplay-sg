@@ -2,6 +2,9 @@
  * six roads that bend. They replaced two square ring roads in December 2026 (docs/QUEENSTOWN-LANDSCAPE.md,
  * "Bent roads"). Authored lines, not surveyed streets; the names are real Queenstown names placed loosely.
  * The terrain grades to these lines, the scene paves them and the map draws them, so there is one road shape. */
+import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish } from './kerbed-streets';
+import type { PlanPoint } from './level-plan';
+
 type Point = readonly [number, number];
 export interface QueenstownRoad { id: string; name: string; width: number; /** Kerbed pavement each side, metres. */ pavement: number; line: readonly Point[] }
 
@@ -52,3 +55,55 @@ export function queenstownRoadEdge(x: number, z: number, except?: string) {
 export const onQueenstownRoad = (x: number, z: number, margin = 0, except?: string) => queenstownRoadEdge(x, z, except) <= margin;
 /** The map's roads: the same lines, thinned so the map and the navigation anchors do not carry every sample. */
 export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x, z })) }));
+
+/**
+ * The roads at street level (kerbed-streets, docs/STREET-LEVEL.md): carriageways a kerb below their pavements, laid
+ * on the hillside. Commonwealth Avenue is two carriageways of three lanes either side of a raised median under the
+ * viaduct, its piers standing in it, with gaps in the median where the side roads come in; grey kerbs, a grass verge
+ * with trees and a wide concrete footway, as an old main road through an HDB town has. Margaret Drive, Queen's
+ * Crescent and Strathmore Avenue are estate roads with grey kerbs and grass verges under rain trees; Commonwealth
+ * Crescent has the same with its kerbs painted black and white. Stirling Road, Tanglin Halt Road and Mei Ling Street,
+ * the estate lanes past the flats and the market, have painted kerbs and a concrete path to the kerb, nothing planted.
+ * Old Queenstown is concrete everywhere: no granite.
+ *
+ * Each side road's line runs on into the avenue's near carriageway, so the two overlap and no kerb is left across
+ * the mouth of the junction; the avenue and the roads that run off the map run on past its edge.
+ */
+const AVENUE = { north: 29.5, south: 14.5, width: 9 } as const;
+const runOn = (line: readonly Point[], at: 'start' | 'end', z: number): Point[] => {
+  const points = [...line], [end, before] = at === 'end' ? [points[points.length - 1], points[points.length - 2]] : [points[0], points[1]];
+  const dz = end[1] - before[1], t = (z - end[1]) / dz, next: Point = [end[0] + (end[0] - before[0]) * t, z];
+  return at === 'end' ? [...points, next] : [next, ...points];
+};
+const roadLine = (id: string) => QUEENSTOWN_ROADS.find(road => road.id === id)!.line;
+const finish = (kerb: StreetFinish['kerb'], verge: StreetFinish['verge'], footwayWidth: number, vergeWidth?: number): StreetFinish & { footwayWidth: number; vergeWidth?: number } => ({ kerb, verge, footway: 'concrete', footwayWidth, ...(vergeWidth ? { vergeWidth } : {}) });
+const estate = finish('plain', 'grass', 1.6, 1.2), lane = finish('painted', 'none', 2.2);
+const gap = (id: string, x: number, width: number): KerbedStreet => ({ id, line: [[x, AVENUE.south + 2.5], [x, (AVENUE.south + AVENUE.north) / 2], [x, AVENUE.north - 2.5]], width, kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 0, centre: false });
+export const QUEENSTOWN_KERBED_STREETS: readonly KerbedStreet[] = [
+  ...(['north', 'south'] as const).map((side): KerbedStreet => ({ id: `commonwealth-avenue-${side}`, line: straight([-272, AVENUE[side]], [272, AVENUE[side]]), width: AVENUE.width, ...finish('plain', 'grass', 2.6, 1.8) })),
+  gap('commonwealth-gap-west', -151.5, 12), gap('commonwealth-gap-centre', -8, 22), gap('commonwealth-gap-east', 136.5, 12),
+  // A little inside the old asphalt's edge, so its kerbs do not lie on the whole metres round the spawn that the ground's checks walk.
+  { id: 'mei-ling-street', line: runOn(roadLine('mei-ling-street'), 'start', AVENUE.north), width: 11.6, ...lane },
+  { id: 'margaret-drive', line: runOn(runOn(roadLine('margaret-drive'), 'end', AVENUE.south), 'start', -224), width: 9, ...estate },
+  { id: 'commonwealth-crescent', line: runOn(roadLine('commonwealth-crescent'), 'end', AVENUE.south), width: 9, ...estate, kerb: 'painted' },
+  { id: 'stirling-road', line: roadLine('stirling-road'), width: 7, ...lane },
+  { id: 'queens-crescent', line: runOn(roadLine('queens-crescent'), 'end', AVENUE.south), width: 9, ...estate },
+  { id: 'strathmore-avenue', line: runOn(roadLine('strathmore-avenue'), 'start', AVENUE.north), width: 9, ...estate },
+  { id: 'tanglin-halt-road', line: runOn(roadLine('tanglin-halt-road'), 'start', AVENUE.north), width: 9, ...lane },
+];
+/** The land the street ground is cut out of: the terrain's own extent, past the bounds, so the avenue's tarmac runs
+ * as far as the hillside does. */
+export const QUEENSTOWN_STREET_LAND: readonly PlanPoint[] = [[-272, -224], [272, -224], [272, 224], [-272, 224]];
+/**
+ * Zebras: across both carriageways of the avenue under the viaduct, half way between its piers, and where the estate's
+ * walks meet its roads clear of the junctions: on Margaret Drive by the market row, Mei Ling Street where the walk to
+ * the station crosses it, Commonwealth Crescent by the church and below the west garden, Stirling Road on the way up
+ * to the terraces, and Tanglin Halt Road on the walk down to the flats.
+ */
+export const QUEENSTOWN_CROSSINGS: readonly CrossingPoint[] = [
+  ['commonwealth-avenue-south', -122, AVENUE.south], ['commonwealth-avenue-north', -122, AVENUE.north],
+  ['commonwealth-avenue-south', 102, AVENUE.south], ['commonwealth-avenue-north', 102, AVENUE.north],
+  ['margaret-drive', -8.2, -10], ['mei-ling-street', -15, 58], ['commonwealth-crescent', -161.6, -4], ['commonwealth-crescent', -161.6, -137],
+  ['stirling-road', -119, -110.2], ['tanglin-halt-road', -119, 106.5],
+];
+export const QUEENSTOWN_KERBED: KerbedStreets = createKerbedStreets(QUEENSTOWN_KERBED_STREETS, QUEENSTOWN_CROSSINGS);

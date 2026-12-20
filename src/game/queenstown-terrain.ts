@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { queenstownRoadEdge } from './queenstown-roads';
 import { queenstownCuttingBank } from './queenstown-corridor';
 import { accelerateTerrainRaycast } from './terrain-raycast';
+import { cutTerrainToKerb } from './terrain-kerb-cut';
+import { lazyRaycast } from './heartland-street-ground';
+import type { KerbedStreets } from './kerbed-streets';
 
 /** Relative game levels informed by Queenstown's hillside estates, not surveyed RLs. */
 export const QUEENSTOWN_TERRACES = [
@@ -99,7 +102,9 @@ export function queenstownTerrainHeight(x:number,z:number) {
   return u+v<=1 ? a+(b-a)*u+(c-a)*v : d+(c-d)*(1-u)+(b-d)*(1-v);
 }
 
-export function buildQueenstownTerrain() {
+/** The hillside as one mesh. With `streets`, it is cut back to their kerbs (terrain-kerb-cut): the grid's cells clear of
+ * them stay this mesh, and the cells they run through are cut into `pieces`, a second mesh of the same ground. */
+export function buildQueenstownTerrain(streets?: KerbedStreets) {
   const positions:number[]=[],colors:number[]=[],indices:number[]=[];
   const low=new THREE.Color('#8b9e70'),high=new THREE.Color('#6d8857'),width=QUEENSTOWN_TERRAIN_X.length;
   QUEENSTOWN_TERRAIN_Z.forEach((z,j)=>QUEENSTOWN_TERRAIN_X.forEach((x,i)=>{
@@ -107,12 +112,19 @@ export function buildQueenstownTerrain() {
     positions.push(x,y,z);colors.push(color.r,color.g,color.b);
     if(i<width-1&&j<QUEENSTOWN_TERRAIN_Z.length-1 && !onQueenstownDeck((x+QUEENSTOWN_TERRAIN_X[i+1])/2,(z+QUEENSTOWN_TERRAIN_Z[j+1])/2)){const n=j*width+i;indices.push(n,n+width,n+1,n+width+1,n+1,n+width);}
   }));
-  const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+  const source=new THREE.BufferGeometry();source.setIndex(indices);
+  source.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  source.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));source.computeVertexNormals();
+  const cut=streets?cutTerrainToKerb(source,streets,{key:'queenstown'}):undefined;
+  if(cut)source.dispose();
+  const geometry=cut?.grid??source;
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96});
-  const mesh=new THREE.Mesh(geometry,material);mesh.name='Queenstown connected hillside';
-  mesh.receiveShadow=true;mesh.userData.terrain=true;mesh.userData.groundSurface=true;
+  const ground=(geometry:THREE.BufferGeometry,name:string)=>{const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.receiveShadow=true;mesh.userData.terrain=true;mesh.userData.groundSurface=true;return mesh;};
+  const mesh=ground(geometry,'Queenstown connected hillside');
   const disposeRaycast=accelerateTerrainRaycast(mesh,QUEENSTOWN_TERRAIN_X.length,QUEENSTOWN_TERRAIN_Z.length);
-  return {mesh,dispose(){disposeRaycast();geometry.dispose();material.dispose();}};
+  // Ground cut back to the kerb: laid ground, which the surface ownership pass leaves alone (map-surface-audit.ts).
+  if(cut)cut.pieces.userData.laidGround=true;
+  const pieces=cut&&ground(cut.pieces,'Queenstown hillside by the kerbs');
+  const disposePieces=pieces?lazyRaycast(pieces):()=>{};
+  return {mesh,pieces,dispose(){disposeRaycast();disposePieces();geometry.dispose();cut?.pieces.dispose();material.dispose();}};
 }

@@ -1,10 +1,17 @@
 import { leafShape } from './tree-wind';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addGardenStoneDetail, fitStoneBoxUVs } from './garden-stone-detail';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { stageTree } from './stage-props';
 import { BOTANIC_GARDENS_STAMPS } from '../data/region-stamps';
+import { BOTANIC_KERBED, BOTANIC_STREET_LAND, BOTANIC_STREET_RUN } from './botanic-gardens-streets';
+import { buildStreetGround } from './street-ground';
+import { streetKeepClear } from './street-furniture';
+import { arenaPoints } from './heartland-streets';
+import { TDM_AREAS } from './arena-match';
+import { lazyRaycast } from './heartland-street-ground';
 import { PALM_SPECS, type PalmSpecies } from './palm-species';
 import {
   BOTANIC_EDGE, BOTANIC_EXTENT, BOTANIC_PADS, BOTANIC_RING, GAZEBO_LANDING, SWAN_ISLAND, SWAN_LAKE, SYMPHONY_LAKE,
@@ -12,7 +19,8 @@ import {
 } from './botanic-gardens-ground';
 
 export const BOTANIC_GARDENS_SPAWN = { x: 56, z: 244, yaw: 0 };
-export const BOTANIC_GARDENS_BOUNDS = { ...BOTANIC_EXTENT, groundHeight: ground };
+/** The ground's height: the gardens' own, with the town roads round them a kerb below their pavements. */
+export const BOTANIC_GARDENS_BOUNDS = { ...BOTANIC_EXTENT, groundHeight: (x: number, z: number) => ground(x, z) + BOTANIC_KERBED.height(x, z) };
 const E = BOTANIC_EDGE;
 export const BOTANIC_GARDENS_MAP_ROADS = [
   { points: [{ x: E.x, z: -E.z }, { x: E.x, z: E.z }] },
@@ -68,7 +76,7 @@ const hash = (x: number, z: number, salt = 0) => { const n = Math.sin(x * 127.1 
 export function buildBotanicGardensScene() {
   const k = createSceneKit({ look: 'nature', background: '#cfe0d6', fogNear: 300, fogFar: 1050, shadow: { extent: 290, far: 760 }, module: true });
   const { scene, box, cylinder, blob, solid, mat, sign, plant } = k;
-  const grass = mat('#7f9c5c'), asphalt = mat('#5b5d5c', .9), paint = mat('#e9e4cf'), white = mat('#efe9da'), cream = mat('#e3d8bd');
+  const grass = mat('#7f9c5c'), asphalt = mat('#5b5d5c', .9), white = mat('#efe9da'), cream = mat('#e3d8bd');
   const roof = mat('#7d4f3f'), slate = mat('#59625f'), timber = mat('#7b5d45'), rock = mat('#8f9186'), iron = mat('#3f4a47', .6, .3);
   const glass = mat('#a9cfc9', .15, .1); glass.transparent = true; glass.opacity = .38;
   const ginger = [mat('#4d8040'), mat('#679647')], hedge = mat('#3c6b3b');
@@ -78,19 +86,30 @@ export function buildBotanicGardensScene() {
   // The plunge pool lies on the ground, so it is its own solid water; the lakes are seen into, over the beds cut in the terrain.
   const lake = k.water('#5d8f86', { choppiness: .2 }), plunge = k.water('#5d8f86', { choppiness: .2 }), falls = k.water('#9fc6c2', { falls: true });
 
+  // The town roads round the gardens at street level (botanic-gardens-streets.ts): carriageways a kerb below their
+  // pavements, with kerbs, verges, footways and road paint, running on past the map's edge.
+  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
+  const streets = buildStreetGround({ scene, geo: k.geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, BOTANIC_KERBED, {
+    key: 'botanic-gardens', land: BOTANIC_STREET_LAND, tarmac: asphalt, base: ground,
+  });
   // The plain beyond the graded ground, as a frame round it: nothing lies under the terrain, or the lake beds would stop at it.
-  for (const [x, z, w, d] of [[-332.5, 0, 235, 1000], [332.5, 0, 235, 1000], [0, -382.5, 430, 235], [0, 382.5, 430, 235]]) box(x, -.12, z, w, .2, d, grass);
+  // Where the roads run on through it, it is cut back to their kerbs; past their run it is a plain box.
+  {
+    const R = BOTANIC_STREET_RUN, X = BOTANIC_EXTENT, rect = (x0: number, z0: number, x1: number, z1: number) => { const p = new THREE.Path(); p.moveTo(x0, -z0); p.lineTo(x1, -z0); p.lineTo(x1, -z1); p.lineTo(x0, -z1); p.closePath(); return p; };
+    const shape = new THREE.Shape(rect(-R.x - 1, -R.z - 1, R.x + 1, R.z + 1).getPoints()); shape.holes.push(rect(X.minX, X.minZ, X.maxX, X.maxZ));
+    const frame = new THREE.Mesh(k.geo(streets.offRoad('frame', new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, -.02, 0), false)), grass);
+    // Its outline, with the carriageways out of it, is where grass grows.
+    frame.userData.exactFootprint = true; frame.receiveShadow = true; scene.add(frame); ownRaycasts.push(lazyRaycast(frame));
+    const [ox, oz] = [R.x + 1, R.z + 1];
+    for (const [x, z, w, d] of [[-(ox + 450) / 2, 0, 450 - ox, 1000], [(ox + 450) / 2, 0, 450 - ox, 1000], [0, -(oz + 500) / 2, ox * 2, 500 - oz], [0, (oz + 500) / 2, ox * 2, 500 - oz]]) box(x, -.12, z, w, .2, d, grass);
+  }
   const B = BOTANIC_GARDENS_BUILDINGS, plaza = BOTANIC_PADS.plaza;
   const floor = (f: { x: number; z: number; w: number; d: number }, grow = 0): GroundRibbon => ({ points: [{ x: f.x - f.w / 2 - grow, z: f.z }, { x: f.x + f.w / 2 + grow, z: f.z }], width: f.d + grow * 2, color: '#cfc6ae', square: true });
   // Everything paved is one mesh draped on the ground: the ring road, then the paths over it, then the floors.
   const ribbons: GroundRibbon[] = [{ points: BOTANIC_RING, width: 11, color: '#5b5d5c' }, ...BOTANIC_GARDENS_PATHS.map(path => ({ points: path.points, width: path.width, color: '#cbbd9c' })),
     floor(plaza), floor(B.botanyCentre), floor(B.botanyNorth), floor(B.holttum), floor(B.burkill, 2.5), floor(B.corner, 2.5), floor(B.coolHouse), floor(B.visitorCentre, 1), floor({ ...B.stage, z: B.stage.z + 2, d: B.stage.d + 4 }),
     floor({ ...B.bandstand, w: 12.4, d: 12.4 }), floor({ ...B.gazebo, w: 8, d: 8 }), floor({ x: 56, z: 243, w: 100, d: 12 })];
-  const terrain = buildBotanicGround(ribbons); scene.add(terrain.mesh, terrain.paths);
-  k.freeform(() => {
-    for (const x of [-E.x, E.x]) { box(x, 0, 0, 12, .12, E.z * 2 + 12, asphalt); for (let z = -E.z + 6; z < E.z; z += 12) box(x, .075, z, .2, .03, 5, paint); }
-    for (const z of [-E.z, E.z]) { box(0, 0, z, E.x * 2 - 12, .12, 12, asphalt); for (let x = -E.x + 12; x < E.x - 6; x += 12) box(x, .075, z, 5, .03, .2, paint); }
-  });
+  const terrain = buildBotanicGround(ribbons, BOTANIC_KERBED); scene.add(terrain.mesh, terrain.kerbside!, terrain.paths);
 
   // Water. The drawn lake is an ellipse; its collision is rows of rectangles parted around the land in it.
   const disc = k.geo(new THREE.CylinderGeometry(1, 1, 1, 48));
@@ -364,6 +383,31 @@ export function buildBotanicGardensScene() {
 
   // Levolution (docs/LEVOLUTION.md): a tree on the north-west lawn comes down north across the open ground in front of the Cool House.
   stageTree(k, 'lawn-tree', -146, -196, Math.PI, 12);
+  // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
+  // bullet and a body, and stands clear of the spawn, the stamps, the arena's starts and patrols, and what is there.
+  const laid = streets.finish(), unclaimed = streetKeepClear('botanic-gardens', [BOTANIC_GARDENS_SPAWN, ...BOTANIC_GARDENS_STAMPS, ...arenaPoints('botanic-gardens')]);
+  // The Cool House lawn is played open (district-team-arenas.ts): nothing new stands on its edges.
+  const arenas = TDM_AREAS.filter(a => a.region === 'botanic-gardens').map(a => a.bounds);
+  const fits = (x: number, z: number, r: number) => x > BOTANIC_EXTENT.minX + 1 && x < BOTANIC_EXTENT.maxX - 1 && z > BOTANIC_EXTENT.minZ + 1 && z < BOTANIC_EXTENT.maxZ - 1
+    && !arenas.some(b => x > b.minX - 6 && x < b.maxX + 6 && z > b.minZ - 6 && z < b.maxZ + 6)
+    && !k.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const roadside = ['rain-tree', 'tembusu', 'rain-tree'] as const;
+  // None in the ring road's mouth.
+  laid.trees.forEach((t, i) => { if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && distanceToRing(t.x, t.z) > 9) { plant(roadside[t.species], t.x, t.z, 11 + t.species * 2, ground(t.x, t.z)); solid(t.x, t.z, .9, .9); } });
+  // Where the ring road comes out on Cluny Road and Tyersall Avenue, its mouth is paved in concrete across the footway
+  // and the verge to the kerb, as a park gate's is.
+  {
+    const aprons = ([[BOTANIC_RING[0], 'tyersall-avenue', -1], [BOTANIC_RING.at(-1)!, 'cluny-road', 1]] as const).map(([end, id, side]) => {
+      const street = BOTANIC_KERBED.streets.find(s => s.id === id)!, depth = .3 + (street.vergeWidth ?? 0) + (street.footwayWidth ?? 3);
+      const inner = end.x - side * (street.width / 2 + .3), x = inner - side * (depth - .3) / 2;
+      return new THREE.PlaneGeometry(depth - .3, 11).rotateX(-Math.PI / 2).translate(x, ground(x, end.z) + .009, end.z);
+    });
+    const apron = mat('#b9b8b1', .88); apron.polygonOffset = true; apron.polygonOffsetFactor = -3; apron.polygonOffsetUnits = -12;
+    const merged = k.geo(mergeGeometries(aprons, false)!); aprons.forEach(a => a.dispose());
+    const mesh = new THREE.Mesh(merged, apron); mesh.name = 'Ring road mouths'; mesh.receiveShadow = true; mesh.userData.groundPaving = true; scene.add(mesh);
+  }
+  const bollard = mat('#2b3230');
+  k.freeform(() => { for (const b of laid.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { const y = ground(b.x, b.z); box(b.x, y + .45, b.z, .2, .9, .2, bollard); solid(b.x, b.z, .25, .25); } });
   const car = k.car(mat('#93a886'), mat('#789c9c', .3, .2), white, mat('#3a403e')), stamps = k.stampRings(BOTANIC_GARDENS_STAMPS, mat('#eda047'));
   stamps.forEach((stamp, i) => { stamp.userData.baseY = ground(BOTANIC_GARDENS_STAMPS[i].x, BOTANIC_GARDENS_STAMPS[i].z); });
   // No reviewed photograph informed this geometry: positions come from the official visitor map and NParks pages, heights are authored.
@@ -371,6 +415,6 @@ export function buildBotanicGardensScene() {
   scene.userData.districtFeatures = ['graded-hills-and-valley', 'swan-lake', 'symphony-lake-stage', 'bandstand', 'palm-valley-species-beds', 'rain-forest-ridge', 'orchid-terraces', 'ginger-garden-waterfall', 'black-and-white-verandahs', 'cool-house'];
   const world = withVerticalPlaces(k.finish({ car, stamps, animate: () => stamps.forEach(stamp => { stamp.position.y += stamp.userData.baseY; }) }), places);
   const dispose = world.dispose;
-  world.dispose = () => { disposeStoneDetail(); terrain.dispose(); dispose(); };
+  world.dispose = () => { laid.dispose(); disposeStoneDetail(); terrain.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;
 }

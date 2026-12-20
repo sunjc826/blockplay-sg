@@ -39,12 +39,37 @@ upper verandah reached by one outside stair.
   Buildings stand on level pads cut into it. The ring road has its own grade,
   kept under 1 in 6, and the ground is level within 8 m of the perimeter roads.
 - Paths, the ring road and every paved floor are one mesh draped on the ground.
+  The town roads round the edge are the street ground's (see "Street level").
   It carries `userData.groundPaving`, which `ground-cover.ts` reads to keep grass
   off it.
 - Each lake is drawn as an ellipse and collides as rows of rectangles parted
   around the land standing in it (`lakeSpans`).
 - `src/game/botanic-gardens-scene.ts` places everything else and exports the
   paths and building footprints the schematic map draws.
+
+## Street level (2026-12-20)
+
+The town roads round the gardens lie a kerb below their pavements
+(docs/STREET-LEVEL.md, `src/game/botanic-gardens-streets.ts`), and run on past
+the map's edge, so the corners are crossroads and no road is seen to stop at
+the boundary. Bukit Timah Road along the north, the busy trunk road, has grey
+kerbs and a clipped hedge in its verge with a concrete footway. Cluny Road
+along the east is the old tree-lined road: grey kerbs and a wide grass verge
+under rain trees and tembusus. Holland Road along the south, past Tanglin
+Gate, has grey kerbs and granite pavers to the kerb, as the gate's court is
+paved. Tyersall Avenue along the west is the quiet one, with kerbs painted
+black and white, a grass verge and a concrete path.
+
+Zebras cross at Tanglin Gate and Nassim Gate, and on Cluny Road and Tyersall
+Avenue where the flank path and the Swan Lake walk come near the edge.
+
+The ring road and every path inside the gardens are park ways, not town roads,
+and stay unkerbed and draped on the ground as before. They, the floors and the
+ground stop at the back of the footways (`terrain-kerb-cut.ts`); where the ring
+road comes out on Cluny Road and Tyersall Avenue its mouth is paved in concrete
+across the footway and the verge to the kerb, as a park gate's is, and a car
+drops the kerb onto the road there. The plain beyond the graded ground is cut
+back to the kerbs where the roads run on through it.
 
 ## Where the build departs from the plan
 

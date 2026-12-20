@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { accelerateTerrainRaycast } from './terrain-raycast';
 import { accelerateMeshRaycast } from './mesh-raycast';
+import { behindFootways, clipToField, cutTerrainToKerb } from './terrain-kerb-cut';
+import { lazyRaycast } from './heartland-street-ground';
+import type { KerbedStreets } from './kerbed-streets';
 
 /**
  * The Botanic Gardens' ground: two hills, a rain forest ridge and Palm Valley falling north between
@@ -140,7 +143,10 @@ export function lakeSpans(lake: Lake, row = 5) {
 /** A ribbon laid on the ground: a path, the ring road, or (with `square`) a paved floor exactly `width` deep. Later ribbons lie over earlier ones. */
 export interface GroundRibbon { points: readonly { x: number; z: number }[]; width: number; color: string; square?: boolean }
 
-export function buildBotanicGround(ribbons: readonly GroundRibbon[]) {
+/** The ground and everything paved on it. With `streets` (the town roads at its edge, botanic-gardens-streets.ts), the
+ * grid is cut back to their kerbs, its cells by the kerbs a second mesh of the same ground (terrain-kerb-cut), and the
+ * paths, the ring road and the floors stop behind their footways. */
+export function buildBotanicGround(ribbons: readonly GroundRibbon[], streets?: KerbedStreets) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
   const lawn = new THREE.Color('#7f9c5c'), high = new THREE.Color('#6c8a50'), forest = new THREE.Color('#5d7446'), bed = new THREE.Color('#6f7f5a'), silt = new THREE.Color('#565c49');
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) {
@@ -151,13 +157,23 @@ export function buildBotanicGround(ribbons: readonly GroundRibbon[]) {
     positions.push(x, y, z); colors.push(color.r, color.g, color.b);
     if (i < COLUMNS - 1 && j < ROWS - 1) { const n = j * COLUMNS + i; indices.push(n, n + COLUMNS, n + 1, n + COLUMNS + 1, n + 1, n + COLUMNS); }
   }
-  const geometry = new THREE.BufferGeometry(); geometry.setIndex(indices);
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geometry.computeVertexNormals();
+  const source = new THREE.BufferGeometry(); source.setIndex(indices);
+  source.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  source.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); source.computeVertexNormals();
+  const cut = streets && cutTerrainToKerb(source, streets, { key: 'botanic-gardens' });
+  if (cut) source.dispose();
+  const geometry = cut?.grid ?? source;
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97 });
-  const mesh = new THREE.Mesh(geometry, material); mesh.name = 'Botanic Gardens ground';
-  mesh.receiveShadow = true; mesh.userData.groundSurface = mesh.userData.terrain = true;
+  const ground = (geometry: THREE.BufferGeometry, name: string) => {
+    const mesh = new THREE.Mesh(geometry, material); mesh.name = name;
+    mesh.receiveShadow = true; mesh.userData.groundSurface = mesh.userData.terrain = true; return mesh;
+  };
+  const mesh = ground(geometry, 'Botanic Gardens ground');
   const disposeRaycast = accelerateTerrainRaycast(mesh, COLUMNS, ROWS);
+  // Ground cut back to the kerb: laid ground, which the surface ownership pass leaves alone (map-surface-audit.ts).
+  if (cut) cut.pieces.userData.laidGround = true;
+  const kerbside = cut && ground(cut.pieces, 'Botanic Gardens ground by the kerbs');
+  const disposeKerbside = kerbside ? lazyRaycast(kerbside) : () => {};
 
   // Paths and the ring road are draped a hand's width above the ground, sampled every metre so they follow it.
   const at: number[] = [], tint: number[] = [], faces: number[] = [];
@@ -175,13 +191,15 @@ export function buildBotanicGround(ribbons: readonly GroundRibbon[]) {
       }
     }
   });
-  const pathGeometry = new THREE.BufferGeometry(); pathGeometry.setIndex(faces);
-  pathGeometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  pathGeometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); pathGeometry.computeVertexNormals();
+  const drawn = new THREE.BufferGeometry(); drawn.setIndex(faces);
+  drawn.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  drawn.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); drawn.computeVertexNormals();
+  const pathGeometry = streets ? clipToField(drawn, behindFootways(streets)) : drawn;
+  if (streets) drawn.dispose();
   const pathMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const paths = new THREE.Mesh(pathGeometry, pathMaterial); paths.name = 'Botanic Gardens paths'; paths.receiveShadow = true;
   // Ground cover reads this flag: grass stops at the edge of anything paved.
   paths.userData.groundSurface = paths.userData.groundPaving = true;
   const disposePathRaycast = accelerateMeshRaycast(paths);
-  return { mesh, paths, dispose() { disposeRaycast(); disposePathRaycast(); geometry.dispose(); material.dispose(); pathGeometry.dispose(); pathMaterial.dispose(); } };
+  return { mesh, kerbside, paths, dispose() { disposeRaycast(); disposeKerbside(); disposePathRaycast(); geometry.dispose(); cut?.pieces.dispose(); material.dispose(); pathGeometry.dispose(); pathMaterial.dispose(); } };
 }

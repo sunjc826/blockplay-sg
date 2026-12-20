@@ -163,7 +163,7 @@ const RAFFLES_PLACE_SECTORS: readonly ZoneSector[] = [
  * and the corridor and gateway are the open ground between them.
  */
 const QUEENSTOWN_SECTORS: readonly ZoneSector[] = [
-  { id: 'station', name: 'Queenstown station', cover: 'open', lootWeight: 2, botWeight: 2,
+  { id: 'station', name: 'Queenstown station', cover: 'broken', lootWeight: 2, botWeight: 2,
     bounds: { minX: -60, maxX: 60, minZ: 0, maxZ: 90 },
     anchors: [{ x: 0, z: 41 }, { x: -52, z: 81 }, { x: 52, z: 79 }, { x: -52, z: 9 }, { x: 52, z: 9 }] },
   { id: 'void-decks', name: 'Void decks', cover: 'open', lootWeight: 2, botWeight: 1.5,
@@ -1201,7 +1201,7 @@ export const BOTANIC_GARDENS_SECTORS: readonly ZoneSector[] = [
     bounds: { minX:-36,maxX:70,minZ:46,maxZ:196 },
     anchors: [{x:0,z:180}, {x:6,z:98}, {x:12,z:120}, {x:8,z:160}],
   },
-  { id: 'ginger-garden', name: 'Ginger Garden', cover: 'broken', lootWeight: 2, tierBias: 0, botWeight: 2,
+  { id: 'ginger-garden', name: 'Ginger Garden', cover: 'dense', lootWeight: 2, tierBias: 0, botWeight: 2,
     bounds: { minX:-190,maxX:-84,minZ:56,maxZ:130 },
     anchors: [{x:-152,z:78}, {x:-120,z:100}, {x:-100,z:112}, {x:-130,z:64}],
   },
@@ -1221,7 +1221,7 @@ export const BOTANIC_GARDENS_SECTORS: readonly ZoneSector[] = [
     bounds: { minX:-60,maxX:108,minZ:-250,maxZ:-148 },
     anchors: [{x:-12,z:-178}, {x:40,z:-152}, {x:72,z:-244}, {x:-8,z:-246}],
   },
-  { id: 'nassim-gate', name: 'Nassim Gate', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1,
+  { id: 'nassim-gate', name: 'Nassim Gate', cover: 'dense', lootWeight: 1, tierBias: -1, botWeight: 1,
     bounds: { minX:108,maxX:200,minZ:-250,maxZ:-150 },
     anchors: [{x:150,z:-196}, {x:152,z:-160}, {x:126,z:-200}, {x:138,z:-183}],
   },
