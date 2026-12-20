@@ -620,9 +620,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Two pastel rows behind garden walls, a pocket garden on one side and a yard through a passage on the other.",
     bounds:{"minX":-50,"maxX":38.2,"minZ":-93,"maxZ":-3},
     spawns:{"alpha":[{"x":-47,"z":-57.5},{"x":-47,"z":-54.5},{"x":-47,"z":-51.5},{"x":-44,"z":-56},{"x":-44,"z":-53},{"x":-47.5,"z":-48.5}],"bravo":[{"x":31,"z":-55},{"x":31,"z":-52},{"x":31,"z":-49.2},{"x":28,"z":-53.6},{"x":28,"z":-50.6},{"x":34.2,"z":-52.4}]},
-    patrols:[{"x":-4,"z":-56.4},{"x":-14.6,"z":-71.5},{"x":-8,"z":-17.6},{"x":-30,"z":-55.5},{"x":31,"z":-52},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
+    patrols:[{"x":-12,"z":-85.6},{"x":-14.6,"z":-71.5},{"x":-8,"z":-17.6},{"x":-30,"z":-55.5},{"x":31,"z":-52},{"x":-14.6,"z":-88.6},{"x":3,"z":-36},{"x":-36,"z":-8.5},{"x":28,"z":-8.5},{"x":12,"z":-88}],
     cover:[],
-    sites:[{"x":-4,"z":-56.4,"y":0,"id":"pastel-rows","name":"Koon Seng Road","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-8,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
+    sites:[{"x":-12,"z":-85.6,"y":0,"id":"pastel-rows","name":"Koon Seng back lane","radius":4},{"x":-14.6,"z":-71.5,"y":0,"id":"pocket-garden","name":"Pocket garden","radius":4},{"x":-8,"z":-17.6,"y":0,"id":"yard","name":"Back-lane yard","radius":4}],
   },
   {
     // Dunman Food Centre: the hall with its two lines of stalls out of step, a drinks stall across each end of the
@@ -650,9 +650,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Eight a side across East Coast Road at the Joo Chiat junction, from the back lane behind the laksa and kueh shops to the courtyard of Katong Square and the back of i12.",
     bounds:{"minX":-196,"maxX":30.2,"minZ":64.2,"maxZ":192.2},
     spawns:{"alpha":[{"x":-107,"z":73},{"x":-98,"z":72},{"x":-82,"z":72},{"x":-70,"z":73.4},{"x":-46,"z":74},{"x":-33,"z":73},{"x":-21,"z":72},{"x":-8,"z":71}],"bravo":[{"x":-186,"z":170},{"x":-176,"z":170},{"x":-186,"z":156},{"x":-176,"z":156},{"x":-58.5,"z":186},{"x":-55,"z":182},{"x":-51,"z":182},{"x":-47.5,"z":186}]},
-    patrols:[{"x":-129,"z":128},{"x":-60,"z":113.4},{"x":-7,"z":120},{"x":-106,"z":91},{"x":-123.4,"z":78},{"x":-58,"z":84},{"x":-16.9,"z":88},{"x":-129,"z":146},{"x":-122,"z":160},{"x":-7,"z":148},{"x":-7,"z":187},{"x":-53.6,"z":127},{"x":-84,"z":108.6},{"x":22,"z":110.6},{"x":-40,"z":107.4},{"x":-100,"z":130},{"x":-68,"z":73.6},{"x":-20,"z":72}],
+    patrols:[{"x":-129,"z":128},{"x":-60,"z":113.4},{"x":-7,"z":120},{"x":-106,"z":91},{"x":-123.4,"z":78},{"x":-58,"z":84},{"x":-16.9,"z":88},{"x":-129,"z":146},{"x":-122,"z":160},{"x":-7,"z":148},{"x":-7,"z":187},{"x":-63.6,"z":128.5},{"x":-84,"z":108.6},{"x":22,"z":110.6},{"x":-40,"z":107.4},{"x":-100,"z":130},{"x":-68,"z":73.6},{"x":-20,"z":72}],
     cover:[],
-    sites:[{"x":-53.6,"z":127,"y":0,"id":"junction","name":"Joo Chiat junction","radius":4},{"x":-129,"z":128,"y":0,"id":"katong-square","name":"Katong Square","radius":4},{"x":-7,"z":148,"y":0,"id":"i12","name":"i12 court","radius":4}],
+    sites:[{"x":-63.6,"z":128.5,"y":0,"id":"junction","name":"Joo Chiat junction","radius":4},{"x":-129,"z":128,"y":0,"id":"katong-square","name":"Katong Square","radius":4},{"x":-7,"z":148,"y":0,"id":"i12","name":"i12 court","radius":4}],
   },
   {
     // The Round Market (tampines-scene.ts): the drum of stalls with a way in on each side, the tables in the ring inside

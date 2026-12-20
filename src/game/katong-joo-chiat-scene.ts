@@ -1,18 +1,19 @@
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KATONG_JOO_CHIAT_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageFlood, stageTree } from './stage-props';
-import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { planPath, planRibbon, type PlanPoint } from './level-plan';
+import { planGround } from './plan-street-ground';
+import { quickHeight } from './plan-kerbed-streets';
 import type { PlantSpecies } from './plant-species';
-import { katongStreet, KATONG_AREAS, KATONG_BUNGALOW_HOUSES, KATONG_BUNGALOWS, KATONG_CAR_PARK, KATONG_CHURCH, KATONG_FIELD, KATONG_FLATS, KATONG_FOOD_CENTRE, KATONG_GARDEN, KATONG_HINDU_TEMPLE, KATONG_HOTEL, KATONG_I12, KATONG_I12_COURT, KATONG_KUAN_IM, KATONG_LAKSA, KATONG_LAND, KATONG_MOSQUE, KATONG_PARKWAY, KATONG_POCKET, KATONG_RED_HOUSE, KATONG_ROWS, KATONG_ROXY, KATONG_STATION, KATONG_STREETS, KATONG_VILLA, KATONG_YARD, type KatongHouse, type KatongRow } from './katong-joo-chiat-layout';
+import { katongStreet, KATONG_EDGE, KATONG_KERBED, KATONG_AREAS, KATONG_BUNGALOW_HOUSES, KATONG_BUNGALOWS, KATONG_CAR_PARK, KATONG_CHURCH, KATONG_FIELD, KATONG_FLATS, KATONG_FOOD_CENTRE, KATONG_GARDEN, KATONG_HINDU_TEMPLE, KATONG_HOTEL, KATONG_I12, KATONG_I12_COURT, KATONG_KUAN_IM, KATONG_LAKSA, KATONG_LAND, KATONG_MOSQUE, KATONG_PARKWAY, KATONG_POCKET, KATONG_RED_HOUSE, KATONG_ROWS, KATONG_ROXY, KATONG_STATION, KATONG_STREETS, KATONG_VILLA, KATONG_YARD, type KatongHouse, type KatongRow } from './katong-joo-chiat-layout';
 
 export { KATONG_MAP_ROADS as KATONG_JOO_CHIAT_MAP_ROADS } from './katong-joo-chiat-layout';
 /** On Koon Seng Road at the Joo Chiat Road end, looking east down the two pastel rows. */
 export const KATONG_JOO_CHIAT_SPAWN = { x: -38, z: -53, yaw: -Math.PI / 2 };
-export const KATONG_JOO_CHIAT_BOUNDS = { minX: -265, maxX: 265, minZ: -210, maxZ: 210 };
+export const KATONG_JOO_CHIAT_BOUNDS = { ...KATONG_EDGE, groundHeight: quickHeight(KATONG_KERBED, KATONG_EDGE) };
 
 /**
  * An authored, compressed Katong and Joo Chiat, built to the `streets` plan (docs/KATONG-JOO-CHIAT.md): Joo Chiat
@@ -29,7 +30,7 @@ export function buildKatongJooChiatScene() {
   });
   const { scene, box, cylinder, blob, solid, sign, walker, stampRings, mat, geo } = kit;
 
-  const white = mat('#efeadb'), paving = mat('#b9b3a6'), plaster = mat('#e9e2d0'), cream = mat('#e6dcc2'), stone = mat('#b6b4ab'), concrete = mat('#a9a89e'), dark = mat('#36434a');
+  const white = mat('#efeadb'), plaster = mat('#e9e2d0'), cream = mat('#e6dcc2'), stone = mat('#b6b4ab'), concrete = mat('#a9a89e'), dark = mat('#36434a');
   const wood = mat('#7b6148'), zinc = mat('#a0a7a5', 0.34, 0.5), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55));
   const glass = mat('#6d90a0', 0.24, 0.3), terra = mat('#b0644a'), tileDark = mat('#8a4b38');
   const jade = mat('#2f6b52'), lacquer = mat('#b0412f'), gold = mat('#c59a34', 0.42, 0.55), teal = mat('#3a9aa2');
@@ -42,44 +43,17 @@ export function buildKatongJooChiatScene() {
   const shopfront = mat('#39464a'); shopfront.userData.nightShopWindow = ['kopitiam', 'kueh', 'tailor', 'florist'];
   const mallfront = mat('#3a4448'); mallfront.userData.nightShopWindow = ['fashion', 'bakery', 'bookshop', 'beauty'];
 
-  // Ground. The land is one sheet, and every patch and street of the layout is laid flat on it: planting, squares,
-  // pavements, then the carriageways and lanes. Nothing here collides.
+  // Ground. The streets at street level (street-ground): carriageways a kerb down, kerbs, footways and road paint,
+  // with the district paved wall to wall in concrete off the carriageway. Then every patch and lane of the layout
+  // laid flat on it, cut back to the kerb: planting, squares and the walking streets. Laid at the end (`ground.finish`),
+  // once the verges' lawns are known. Nothing here collides.
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const lawn = layer('#8aa06c', 1), square = layer('#c9bfa9', 2), pavement = layer('#c4bcab', 3), laneGround = layer('#aea491', 4), tarmac = layer('#565c5f', 5);
-  const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
-  {
-    const ground = new THREE.Mesh(geo(new THREE.ShapeGeometry(shapeOf(KATONG_LAND)).rotateX(-Math.PI / 2)), paving);
-    ground.position.y = -.1; ground.receiveShadow = true; scene.add(ground);
-  }
-  // Flat patches are gathered by material and added as one piece each, so the district's draws do not grow with the
-  // number of streets.
-  const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
-    // Planting stays one mesh a patch: ground cover grows grass by reading each green mesh's own extent.
-    if (material === lawn) { const mesh = new THREE.Mesh(geo(part), material); mesh.receiveShadow = true; scene.add(mesh); }
-    else pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
-  }
-  function joinPieces() {
-    for (const [material, parts] of pieces) {
-      const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
-      // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
-      mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-    }
-    pieces.clear();
-  }
-  for (const area of KATONG_AREAS) flat(planOutline(area), area.kind === 'planting' ? lawn : square, area.kind === 'planting' ? -.07 : .004);
-  for (const street of KATONG_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of KATONG_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : laneGround, street.kind === 'road' ? .02 : .012);
-  // A broken centre line down each road wide enough for two lanes.
-  for (const street of KATONG_STREETS) if (street.kind === 'road' && street.width >= 8) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
+  const lawn = layer('#8aa06c', 1), square = layer('#c9bfa9', 2), tarmac = layer('#565c5f', 5);
+  const ground = planGround(kit, KATONG_KERBED, {
+    key: 'katong-joo-chiat', land: KATONG_LAND, areas: KATONG_AREAS, streets: KATONG_STREETS,
+    tarmac: '#565c5f', lawn, square, lane: layer('#aea491', 4),
+  });
+  const flat = ground.flat;
 
   /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
    * top-level meshes, so `finish` batches them with every other box. */
@@ -529,14 +503,16 @@ export function buildKatongJooChiatScene() {
   }
 
   /** A lorry standing along `yaw` (0 points its cab to +z): a box body taller than a person and a cab. */
+  // A vehicle on the road stands a kerb down.
+  const roadY = (x: number, z: number) => KATONG_KERBED.height(x, z);
   function lorry(x: number, z: number, yaw: number, n: number, length = 6.6) {
-    const f = frame(x, z, yaw + Math.PI / 2);
-    f.b(.9, 1.75, 0, length - 2, 2.7, 2.4, canvas[n % 5], true); f.b(-length / 2 + .9, 1.3, 0, 1.8, 2, 2.2, white, true); f.b(-length / 2 + .5, 1.75, 0, .9, .8, 2, glass); f.s(0, 0, length, 2.4);
+    const f = frame(x, z, yaw + Math.PI / 2), y = roadY(x, z);
+    f.b(.9, y + 1.75, 0, length - 2, 2.7, 2.4, canvas[n % 5], true); f.b(-length / 2 + .9, y + 1.3, 0, 1.8, 2, 2.2, white, true); f.b(-length / 2 + .5, y + 1.75, 0, .9, .8, 2, glass); f.s(0, 0, length, 2.4);
   }
   /** A parked car: a body and a cabin, as tall as a crouching player. */
   function parked(x: number, z: number, turned: boolean, n: number) {
-    const w = turned ? 4.2 : 1.8, d = turned ? 1.8 : 4.2, paint = [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6];
-    box(x, .75, z, w, 1, d, paint, scene, true); box(x, 1.5, z, turned ? 2.3 : 1.6, .6, turned ? 1.6 : 2.3, glass); low(x, z, w, d, 1.8);
+    const w = turned ? 4.2 : 1.8, d = turned ? 1.8 : 4.2, paint = [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], y = roadY(x, z);
+    box(x, y + .75, z, w, 1, d, paint, scene, true); box(x, y + 1.5, z, turned ? 2.3 : 1.6, .6, turned ? 1.6 : 2.3, glass); low(x, z, w, d, 1.8);
   }
 
   landmarks();
@@ -557,10 +533,11 @@ export function buildKatongJooChiatScene() {
   const stamps = stampRings(KATONG_JOO_CHIAT_STAMPS, orange);
   scene.userData.districtFeatures = ['bent-street-grid', 'pastel-ornate-terraces', 'front-garden-walls', 'continuous-five-foot-ways', 'rear-service-lanes', 'back-lane-yard', 'red-house-corner', 'open-sided-kopitiam', 'two-floor-food-centre', 'stepped-gate-tower', 'raised-bungalow-verandahs', 'police-station-verandah', 'mall-passage'];
   scene.userData.referenceFeatures = [];
-  joinPieces();
+  // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
+  const undoStreets = ground.finish('katong-joo-chiat', [KATONG_JOO_CHIAT_SPAWN, ...KATONG_JOO_CHIAT_STAMPS], KATONG_EDGE, dark);
 
   const hall = mid(KATONG_FOOD_CENTRE), floorColor = '#c8bdaa';
-  return withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -590,6 +567,9 @@ export function buildKatongJooChiatScene() {
     floors: [{ id: 'verandah', x: x - 9, z, y: 1.7, width: 4, depth: 14, color: '#8d6a48' }],
     connections: [{ id: 'steps', from: { x: x - 15.6, z, y: 0 }, to: { x: x - 11, z, y: 1.7 }, width: 3, stairs: true }],
   }))]);
+  const dispose = world.dispose;
+  world.dispose = () => { undoStreets(); dispose(); };
+  return world;
 
   /** What stands on the ground of each place: tables and stools, the yard's washing and its painted wall, the
    * gardens, the cars, the courts and the trees. */
@@ -652,8 +632,8 @@ export function buildKatongJooChiatScene() {
     // Vans parked at both kerbs either side of the pocket garden, as on any narrow street of houses: the road is not
     // one view from end to end, and one lane stays clear down the middle.
     for (const [x, side, n] of [[-19, -1, 0], [-14, 1, 4], [7.6, 1, 2], [12.4, -1, 3]] as const) {
-      const p = stationsOf('koon-seng', 1).reduce((best, q) => Math.abs(q.x - x) < Math.abs(best.x - x) ? q : best), f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx));
-      f.b(.3, 1.3, side * 2.65, 3.6, 2.1, 1.7, canvas[n], true); f.b(-2, 1, side * 2.65, 1.1, 1.5, 1.6, canvas[n], true); f.b(-2.2, 1.45, side * 2.65, .8, .6, 1.64, glass); f.s(0, side * 2.65, 4.9, 1.7);
+      const p = stationsOf('koon-seng', 1).reduce((best, q) => Math.abs(q.x - x) < Math.abs(best.x - x) ? q : best), f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), y = roadY(...f.at(0, side * 2.65));
+      f.b(.3, y + 1.3, side * 2.65, 3.6, 2.1, 1.7, canvas[n], true); f.b(-2, y + 1, side * 2.65, 1.1, 1.5, 1.6, canvas[n], true); f.b(-2.2, y + 1.45, side * 2.65, .8, .6, 1.64, glass); f.s(0, side * 2.65, 4.9, 1.7);
     }
 
     // The field: rain trees along its edges and two goals. The middle is the practice range.
@@ -697,14 +677,15 @@ export function buildKatongJooChiatScene() {
     {
       const others = (id: string) => KATONG_STREETS.filter(street => street.id !== id).map(street => planPath(street, 4));
       const nearLine = (lines: readonly (readonly PlanPoint[])[], x: number, z: number, d: number) => lines.some(line => line.some(q => Math.hypot(q[0] - x, q[1] - z) < d));
-      const keepOut: readonly (readonly [number, number, number])[] = [[-38, -53, 16], [-2, -56.8, 34], [-54, 122, 16], [-7, 119, 12], [-129, 128, 12], [-189, 2, 40], [-30, 105.4, 10], [80, 109.4, 10], [-225.6, 116.2, 10], [-84, 103, 13], [4, 115, 14], [-52, 146, 10]];
+      // The zebras' approaches too.
+      const keepOut: readonly (readonly [number, number, number])[] = [...KATONG_KERBED.crossings.map(c => [c.x, c.z, 18] as const), [-38, -53, 16], [-2, -56.8, 34], [-54, 122, 16], [-7, 119, 12], [-129, 128, 12], [-189, 2, 40], [-30, 105.4, 10], [80, 109.4, 10], [-225.6, 116.2, 10], [-84, 103, 13], [4, 115, 14], [-52, 146, 10]];
       let n = 0;
       for (const [id, step, off] of [['joo-chiat', 38, 2.95], ['east-coast', 46, 4.9], ['dunman', 52, 3.4], ['still', 56, 3.9]] as const) {
         const cross = others(id);
         stationsOf(id, step).forEach((p, i) => {
           if (!i || Math.abs(p.x) > 250 || Math.abs(p.z) > 198 || nearLine(cross, p.x, p.z, 15) || keepOut.some(([x, z, d]) => Math.hypot(p.x - x, p.z - z) < d)) return;
-          const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), side = i % 2 ? 1 : -1; n++;
-          f.b(0, .75, side * off, 4.2, 1, 1.8, [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], true); f.b(-.2, 1.5, side * off, 2.3, .6, 1.6, glass); f.s(0, side * off, 4.2, 1.8, 1.8);
+          const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), side = i % 2 ? 1 : -1, y = roadY(...f.at(0, side * off)); n++;
+          f.b(0, y + .75, side * off, 4.2, 1, 1.8, [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], true); f.b(-.2, y + 1.5, side * off, 2.3, .6, 1.6, glass); f.s(0, side * off, 4.2, 1.8, 1.8);
         });
       }
     }
@@ -713,8 +694,8 @@ export function buildKatongJooChiatScene() {
     lorry(-84, 103.2, Math.PI / 2, 2);
     // Joo Chiat Road south of the junction: a lorry on one side and a van on the other, out of step.
     lorry(-51.6, 116.6, 0, 4); lorry(-54, 146.5, Math.PI, 0, 4.6);
-    for (const [x, z, n] of [[-57.2, 119.4, 2], [-48.9, 150, 3]] as const) { box(x, 1.3, z + .3, 1.7, 2.1, 3.6, canvas[n], scene, true); box(x, 1, z - 2, 1.6, 1.5, 1.1, canvas[n], scene, true); box(x, 1.45, z - 2.2, 1.64, .6, .8, glass); solid(x, z, 1.7, 4.9); }
-    { box(4, 1.9, 115, 11.4, 3.1, 2.7, lacquer, scene, true); box(4, 2.5, 115, 10.6, 1.1, 2.8, dark); box(4, 3.55, 115, 10.8, .2, 2.5, white); solid(4, 115, 11.4, 2.7); }
+    for (const [x, z, n] of [[-57.2, 119.4, 2], [-48.9, 150, 3]] as const) { const y = roadY(x, z); box(x, y + 1.3, z + .3, 1.7, 2.1, 3.6, canvas[n], scene, true); box(x, y + 1, z - 2, 1.6, 1.5, 1.1, canvas[n], scene, true); box(x, y + 1.45, z - 2.2, 1.64, .6, .8, glass); solid(x, z, 1.7, 4.9); }
+    { const y = roadY(4, 115); box(4, y + 1.9, 115, 11.4, 3.1, 2.7, lacquer, scene, true); box(4, y + 2.5, 115, 10.6, 1.1, 2.8, dark); box(4, y + 3.55, 115, 10.8, .2, 2.5, white); solid(4, 115, 11.4, 2.7); }
     { box(-172, 2.7, 124.5, 8, .2, 2.4, zinc, scene, true); for (const dx of [-3.6, 3.6]) { box(-172 + dx, 1.35, 125.5, .2, 2.7, .2, steel); solid(-172 + dx, 125.5, .3, .3); } box(-172, 1.3, 125.65, 7, 1.8, .1, glass); low(-172, 125.65, 7.2, .3, 2.6); bench(-172, 124.9, 4, .6); }
     for (const [x, z] of [[-160, 122], [-98, 115.4]] as const) shade('yellow-rain-tree', x, z, 9);
 
@@ -759,7 +740,7 @@ export function buildKatongJooChiatScene() {
       let n = 0;
       for (const id of ['lane-a', 'lane-b', 'lane-c', 'lane-d', 'lane-w1', 'lane-s', 'lane-s2']) stationsOf(id, 23).forEach((p, i) => {
         const side = (i + id.length) % 2 ? 1 : -1, x = p.x - p.dz * 2.5 * side, z = p.z + p.dx * 2.5 * side;
-        if (!i || !free(x, z, 1.5) || Math.hypot(x + 2, z + 17.6) < 26 || Math.hypot(x + 14.6, z + 71.5) < 22) return;
+        if (!i || !free(x, z, 1.5) || KATONG_KERBED.field().signed(x, z) < 1.5 || Math.hypot(x + 2, z + 17.6) < 26 || Math.hypot(x + 14.6, z + 71.5) < 22) return;
         const f = frame(x, z, Math.atan2(-p.dz, p.dx)); n++;
         if (n % 3 === 0) { for (const dx of [-.5, .5]) { f.b(dx, .55, 0, .8, 1.1, .8, jade); f.b(dx, 1.13, 0, .86, .08, .86, dark); } f.s(0, 0, 1.9, .9, 1.2); }
         else if (n % 3 === 1) { f.b(0, .4, 0, 1.4, .8, 1, wood); f.b(.2, 1.05, 0, .9, .5, .8, canvas[n % 5]); f.s(0, 0, 1.4, 1, 1.3); }

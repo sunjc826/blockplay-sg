@@ -9,6 +9,8 @@
  * Road and Everitt Road crossing them; Dunman Road crosses the whole district, and Onan Road, Crane Road, Carpmael
  * Road and Ceylon Road are west of Joo Chiat Road. Back lanes run behind the rows. */
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
+import type { KerbedStreets } from './kerbed-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -105,6 +107,38 @@ export const KATONG_STREETS: readonly PlanStreet[] = [
 ];
 export const katongStreet = (id: string) => KATONG_STREETS.find(street => street.id === id)!;
 
+/**
+ * How each road's edges are finished (kerbed-streets), within the pavement the plan gives it. East Coast Road and Joo
+ * Chiat Road are the shophouse streets, their five-foot ways opening onto granite footways with grey kerbs. Dunman
+ * Road, Still Road and Onan Road have plain concrete, with grass verges under trees where the pavement has room (laid
+ * by the scene). The terrace streets between them, Koon Seng Road among them, have painted kerbs and concrete. The
+ * rows' five-foot ways come out to the kerb, so no street has room for a verge, and where a row's straight front cuts
+ * the inside of a street's bend the carriageway is what is left between the five-foot ways: each street keeps one
+ * width, the narrowest it has. One row on Joo Chiat Road was bent back to follow the road past Koon Seng Road.
+ */
+const SIDE: PlanStreetFinish = { kerb: 'painted', verge: 'none', footway: 'concrete' };
+const FINISH: Record<string, PlanStreetFinish> = {
+  'east-coast': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11.6 },
+  'joo-chiat': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 7.4, centre: true },
+  dunman: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 8.4 },
+  still: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.8 },
+  onan: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 6.4 },
+  'koon-seng': SIDE, tembeling: SIDE, everitt: SIDE, 'joo-chiat-place': { ...SIDE, width: 6.2 }, 'joo-chiat-terrace': { ...SIDE, width: 5.6 },
+  ceylon: SIDE, crane: SIDE, carpmael: SIDE, chapel: SIDE,
+};
+/** Where the district ends; the scene's bounds are these. */
+export const KATONG_EDGE = { minX: -265, maxX: 265, minZ: -210, maxZ: 210 };
+/**
+ * The roads at street level: carriageways a kerb below the pavements, zebras where the back lanes cross a street and
+ * two on East Coast Road by the malls. The back lanes are walks, at the pavement's level.
+ */
+export const KATONG_KERBED: KerbedStreets = planKerbedStreets(KATONG_STREETS, FINISH, KATONG_EDGE, [
+  // The back lanes over Tembeling Road and Everitt Road, and the lane behind East Coast Road over Joo Chiat Road.
+  ['tembeling', 41, -141.5], ['everitt', 118.9, -84], ['everitt', 121.9, -10.2], ['joo-chiat', -59, 74],
+  // East Coast Road between the laksa corner and i12, and by Katong Square.
+  ['east-coast', -6, 111], ['east-coast', -172, 117],
+]);
+
 /** A row of terrace houses by the line of its front wall. The front faces the right of travel on the map (north up),
  * the houses stand `depth` behind the line, and each stretch may have a plain rear block of `backs` metres. A `shop`
  * row is the shophouses of the main roads, a `home` row a side street's terrace of houses, and an `ornate` row one of
@@ -138,7 +172,7 @@ export const KATONG_ROWS: readonly KatongRow[] = [
   { id: 'joo-chiat-l6', kind: 'shop', depth: 13, points: [[-40, -3.5], [-40.3, 10], [-42.7, 22.6]], backs: [14, 0] },
   { id: 'joo-chiat-l7', kind: 'shop', depth: 13, points: [[-49.1, 46.6], [-50.7, 56.6], [-51, 69.4]], backs: [0, 14] },
   { id: 'joo-chiat-r1', kind: 'shop', depth: 13, points: [[-57.2, -94.9], [-55.6, -113.8], [-57.9, -125.5], [-63.4, -146], [-65.1, -157.8]], backs: [0, 12, 0, 14] },
-  { id: 'joo-chiat-r2', kind: 'shop', depth: 13, points: [[-61.6, 29.1], [-57.8, 14.2], [-56.3, 1.9], [-57.7, -10.1], [-64.5, -36.3], [-65.9, -45.4], [-61.5, -78.7]], backs: [0, 14, 0, 14, 14, 0] },
+  { id: 'joo-chiat-r2', kind: 'shop', depth: 13, points: [[-61.6, 29.1], [-57.8, 14.2], [-56.3, 1.9], [-57.7, -10.1], [-64.5, -36.3], [-65.9, -45.4], [-66.6, -56], [-61.5, -78.7]], backs: [0, 14, 0, 14, 14, 0, 0] },
   { id: 'joo-chiat-r3', kind: 'shop', depth: 13, points: [[-67.6, 67.8], [-66.4, 48.5]], backs: [0] },
   { id: 'still-l1', kind: 'home', depth: 12, points: [[194.4, -201.2], [197.6, -171], [198.3, -155.3], [197.5, -140.3], [195.5, -125.2]], backs: [14, 14, 14, 14] },
   { id: 'still-l2', kind: 'home', depth: 12, points: [[199.1, -49.3], [198.7, -32.2]], backs: [14] },
