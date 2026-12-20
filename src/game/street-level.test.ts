@@ -42,6 +42,12 @@ import { TAMPINES_BOUNDS } from './tampines-scene';
 import { BISHAN_KERBED } from './bishan-layout';
 import { BISHAN_BOUNDS } from './bishan-scene';
 import { bishanGroundHeight } from './bishan-ground';
+import { QUEENSTOWN_KERBED } from './queenstown-roads';
+import { QUEENSTOWN_BOUNDS } from './queenstown-collision';
+import { queenstownTerrainHeight } from './queenstown-terrain';
+import { BOTANIC_KERBED } from './botanic-gardens-streets';
+import { BOTANIC_GARDENS_BOUNDS } from './botanic-gardens-scene';
+import { botanicGroundHeight } from './botanic-gardens-ground';
 
 interface District {
   region: RegionId;
@@ -72,6 +78,8 @@ const DISTRICTS: District[] = [
   { region: 'toa-payoh', streets: TOA_PAYOH_KERBED, bounds: TOA_PAYOH_BOUNDS, pave: .006 },
   { region: 'tampines', streets: TAMPINES_KERBED, bounds: TAMPINES_BOUNDS, pave: .006 },
   { region: 'bishan', streets: BISHAN_KERBED, bounds: BISHAN_BOUNDS, pave: .006, base: bishanGroundHeight },
+  { region: 'queenstown', streets: QUEENSTOWN_KERBED, bounds: QUEENSTOWN_BOUNDS, pave: .006, base: queenstownTerrainHeight },
+  { region: 'botanic-gardens', streets: BOTANIC_KERBED, bounds: BOTANIC_GARDENS_BOUNDS, pave: .006, base: botanicGroundHeight },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

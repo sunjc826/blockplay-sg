@@ -137,6 +137,39 @@ Departures from the drawing:
   stand, cut where a road crosses them. They go when the places they lead to
   are built.
 
+### Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md), laid on
+the hillside: `QUEENSTOWN_KERBED` in `queenstown-roads.ts`, built from the
+same lines, with the asphalt, pavement and centre-line strips above gone.
+
+Commonwealth Avenue is two carriageways of three lanes either side of a
+raised grass median under the viaduct, the piers standing in it, as the real
+avenue is under the East West Line. The median opens where the side roads come
+in. It has grey kerbs, a grass verge with rain trees and a wide concrete
+footway, an old main road through an HDB town. Margaret Drive, Queen's Crescent
+and Strathmore Avenue are estate roads: grey kerbs, a grass verge under rain
+trees and a concrete path. Commonwealth Crescent is the same with its kerbs
+painted black and white. Stirling Road, Tanglin Halt Road and Mei Ling Street,
+the lanes past the flats and the market, have painted kerbs and a concrete
+path to the kerb with nothing planted. Old Queenstown is concrete everywhere,
+so there is no granite.
+
+Zebras with dropped kerbs, tactile tiles, zigzags and bollards cross the avenue
+twice, half way between piers, with the median as the refuge, and cross the
+estate roads where its walks meet them, clear of the junctions: Margaret Drive
+by the market row, Mei Ling Street on the walk to the station, Commonwealth
+Crescent by the church and below the west garden, Stirling Road on the way up
+to the terraces and Tanglin Halt Road on the walk down to the flats.
+
+The hillside's grid is cut back to the kerbs (`terrain-kerb-cut.ts`): its cells
+clear of them stay one mesh, still found by rays through its tiles, and the
+cells a kerb runs through are a second mesh of the same ground. Under the
+footways it lies a little lower so the two do not flicker. The graded paving
+(paths, aprons, the court) stops at the back of the footways. No tree grows
+under the viaduct's deck, and a verge tree keeps four metres from a building's
+wall.
+
 ### Tanglin Halt market and the corridor
 
 The lawn west of Tanglin Halt Road is now a market. The old shop row is its

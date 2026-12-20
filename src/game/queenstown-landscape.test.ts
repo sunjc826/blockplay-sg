@@ -30,10 +30,11 @@ it('replaces isolated humps with a sustained hillside and level residential site
 });
 
 it('uses the rendered terrain triangles for support, including diagonal cross slopes',()=>{
-  const terrain=world.scene.getObjectByName('Queenstown connected hillside')!;
-  for(const [x,z] of [[-143.3,-111.7],[-187.2,-30.4],[157.3,-133.8],[-119,-63],[-65,-63.5]]) {
+  // The hillside is two meshes since the roads were cut out of it: the grid, and the pieces by the kerbs (terrain-kerb-cut.ts).
+  const terrain=['Queenstown connected hillside','Queenstown hillside by the kerbs'].map(name=>world.scene.getObjectByName(name)!);
+  for(const [x,z] of [[-143.3,-118.5],[-187.2,-30.4],[157.3,-133.8],[-119,-63],[-65,-63.5]]) {
     const y=queenstownTerrainHeight(x,z);
-    const hit=new THREE.Raycaster(new THREE.Vector3(x,y+20,z),new THREE.Vector3(0,-1,0),0,30).intersectObject(terrain)[0];
+    const hit=new THREE.Raycaster(new THREE.Vector3(x,y+20,z),new THREE.Vector3(0,-1,0),0,30).intersectObjects(terrain)[0];
     expect(hit).toBeDefined();expect(hit.point.y).toBeCloseTo(y,4);
     expect(movement.canOccupy(x,y-.1,z,.38)).toBe(false);
   }
@@ -55,6 +56,7 @@ it('walks the longer estate approach and direct terrace stairs in both direction
 });
 
 it('keeps roads continuous with drivable gradients and grounds the car uphill and downhill',()=>{
+  const ground=QUEENSTOWN_BOUNDS.groundHeight;
   const obstacles=[...world.obstacles,...verticalVehicleObstacles({bounds:QUEENSTOWN_BOUNDS,surfaces:getWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene)})];
   for(const road of QUEENSTOWN_MAP_ROADS)for(let i=1;i<road.points.length;i++) {
     const a=road.points[i-1],b=road.points[i],length=Math.hypot(a.x-b.x,a.z-b.z);
@@ -65,14 +67,15 @@ it('keeps roads continuous with drivable gradients and grounds the car uphill an
     }
   }
   for(const [from,to] of [[4,-170],[-170,4]]) {
-    let car=createVehicle('car',{x:-150,z:from,yaw:to<from?0:Math.PI});car.y=queenstownTerrainHeight(car.x,car.z)+.13;
+    let car=createVehicle('car',{x:-150,z:from,yaw:to<from?0:Math.PI});car.y=ground(car.x,car.z)+.13;
     for(let i=0;i<1400&&Math.abs(car.z-to)>.7;i++) {
       const result=driveVehicle(car,1,0,false,.02,obstacles,QUEENSTOWN_BOUNDS);expect(result.blocked,`car at ${car.x},${car.z}`).toBe(false);car=result.state;
-      expect(car.y).toBeCloseTo(queenstownTerrainHeight(car.x,car.z)+.13,6);
+      // On the ground, a kerb down where it is on a carriageway (queenstown-roads.ts, QUEENSTOWN_KERBED).
+      expect(car.y).toBeCloseTo(ground(car.x,car.z)+.13,6);
     }
     expect(Math.abs(car.z-to)).toBeLessThan(.7);
     car.speed=0;
-    expect(vehicleExit(car,world.obstacles,QUEENSTOWN_BOUNDS,(x,z)=>movement.supportHeight(x,z,queenstownTerrainHeight(x,z)+.35))).not.toBeNull();
+    expect(vehicleExit(car,world.obstacles,QUEENSTOWN_BOUNDS,(x,z)=>movement.supportHeight(x,z,ground(x,z)+.35))).not.toBeNull();
   }
 });
 

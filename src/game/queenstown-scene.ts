@@ -15,7 +15,13 @@ import { QUEENSTOWN_STAMPS } from '../data/region-stamps.ts';
 import type { Obstacle } from './queenstown-collision';
 import { QUEENSTOWN_HDB_BLOCKS, QUEENSTOWN_HOUSING_PLACES, HDB_CORE_OFFSET } from './queenstown-housing';
 import { QUEENSTOWN_CAR_PARK, QUEENSTOWN_HILLSIDE_PATHS, QUEENSTOWN_LANDSCAPE_PLACES, QUEENSTOWN_PATHS, QUEENSTOWN_SHADE_TREES, QUEENSTOWN_SHRUB_BEDS, queenstownTerrainHeight } from './queenstown-landscape';
-import { QUEENSTOWN_ROADS, QUEENSTOWN_ROAD_MAP, onQueenstownRoad } from './queenstown-roads';
+import { QUEENSTOWN_KERBED, QUEENSTOWN_ROAD_MAP, QUEENSTOWN_STREET_LAND, onQueenstownRoad } from './queenstown-roads';
+import { buildStreetGround } from './street-ground';
+import { behindFootways } from './terrain-kerb-cut';
+import { streetKeepClear } from './street-furniture';
+import { arenaPoints } from './heartland-streets';
+import { cutBands } from './kerbed-ground';
+import { CROSSING } from './kerbed-streets';
 import { QUEENSTOWN_CORRIDOR, queenstownCorridorAt } from './queenstown-corridor';
 
 /** The Tanglin Halt market, as built: where the small team fight is played (district-team-arenas.ts). */
@@ -141,7 +147,17 @@ export function buildQueenstownScene() {
   // Each sign is its own draw (its own lettering); they sit together under one part of the scene.
   const signs = new THREE.Group(); signs.name = 'Lettered signs'; scene.add(signs);
   const sign = (text: string, x: number, y: number, z: number, w = 14, h = 2) => kit.sign(text, x, y, z, w, h, '#245d4f', '#fff9e8', { parent: signs, font: 'bold 55px sans-serif', maxWidth: 730 });
-  const terrain=buildQueenstownTerrain();scene.add(terrain.mesh);
+  // The roads lie at street level (street-ground, queenstown-roads.ts): carriageways a kerb below their pavements,
+  // laid on the hillside, with kerbs, verges, footways and road paint. The hillside is cut back to their kerbs.
+  const terrain=buildQueenstownTerrain(QUEENSTOWN_KERBED);scene.add(terrain.mesh,terrain.pieces!);
+  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [];
+  const beforeStreets = new Set(scene.children);
+  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, QUEENSTOWN_KERBED, {
+    key: 'queenstown', land: QUEENSTOWN_STREET_LAND, tarmac: asphalt, base: queenstownTerrainHeight,
+    within: (x, z) => Math.abs(x) < 259 && Math.abs(z) < 211,
+  });
+  // Laid at the hillside's own heights already: the rebase below leaves these alone.
+  const streetGround = new Set(scene.children.filter(child => !beforeStreets.has(child)));
   // Roads (queenstown-roads.ts): strips laid along each line and cut to the terrain's own triangles, so a strip that
   // runs on the slant across the hillside lies on it exactly, as the square paving does.
   function ribbon(line: readonly (readonly [number, number])[], offset: number, width: number, lift: number, material: THREE.Material, keep?: (x: number, z: number, along: number) => boolean, piece = 6) {
@@ -165,16 +181,9 @@ export function buildQueenstownScene() {
     const geometry = geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material); mesh.userData.grounded = true; mesh.receiveShadow = true; scene.add(mesh);
   }
-  for (const road of QUEENSTOWN_ROADS) {
-    ribbon(road.line, 0, road.width, .07, asphalt);
-    // A kerbed pavement each side, broken where another road's asphalt crosses it.
-    if (road.pavement) for (const side of [-1, 1]) ribbon(road.line, side * (road.width / 2 + .4 + road.pavement / 2), road.pavement, .17, concrete, (x, z) => !onQueenstownRoad(x, z, road.pavement / 2 + .3, road.id), 2);
-    ribbon(road.line, 0, .18, .1, white, (x, z, along) => along % 12 > 6 && along % 12 < 11 && !onQueenstownRoad(x, z, 0, road.id), 1);
-  }
   // The rail corridor's trail, between its two banks.
   ribbon(QUEENSTOWN_CORRIDOR, 0, 4, .06, mat('#b9a98c'), undefined, 2);
-  // Crosswalks under the viaduct, and the old straight footpaths, cut where a road now crosses them.
-  for (const x of [-123, 118]) for (let z = 12; z <= 32; z += 3) box(x, 0.1, z, 5, 0.02, 1.5, white);
+  // The old straight footpaths, cut where a road now crosses them. The zebras under the viaduct are the street ground's.
   for (const z of [-98, -10, 86]) for (let x = -131; x < 133; x += 2) if (!onQueenstownRoad(x, z, 3)) box(x, 0.05, z, 2, 0.12, 5, concrete);
   // Cut the pedestrian links at carriageways; leave their asphalt visible.
   // Slightly raised edges read as pavement, not a second grass-coloured strip.
@@ -730,6 +739,28 @@ export function buildQueenstownScene() {
   }
   for (const [x,z] of [[-115,90],[114,55],[-40,-16],[52,-90]]) { box(x,0.6,z,0.7,1.2,0.7,teal); box(x,1.22,z,0.8,0.1,0.8,dark); solid(x,z,0.8,0.8); }
   sign('TANGLIN HALT ROAD', -53, 3.2, 101, 34, 2);
+  // The verges' rain trees, one in two of the places the street ground offers, and the crossings' bollards: each stops
+  // a bullet and a body, and stands clear of the viaduct, the cutting, the decks, the spawn, the stamps, the arenas'
+  // starts and patrols, and whatever stands there already.
+  const laidFrom = scene.children.length, laid = streets.finish(), unclaimed = streetKeepClear('queenstown', [QUEENSTOWN_SPAWN, ...QUEENSTOWN_STAMPS, ...arenaPoints('queenstown')]);
+  for (const child of scene.children.slice(laidFrom)) streetGround.add(child);
+  for (const child of streetGround) child.traverse(node => {
+    if (!(node instanceof THREE.Mesh)) return;
+    // Old Queenstown has no granite: the pavers' piece is empty, and is not drawn.
+    if (!node.geometry.getAttribute('position')?.count) { scene.remove(node); streetGround.delete(node); return; }
+    // Ground laid on the hillside: the flight pass reads it from the ground's height, not from its district-wide box.
+    node.userData.groundSurface = true;
+  });
+  const fits = (x: number, z: number, r: number) => Math.abs(x) < 255 && Math.abs(z) < 207 && !onQueenstownDeck(x, z) && queenstownCorridorAt(x, z).distance > 11
+    && !obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  laid.trees.forEach((t, i) => {
+    // Nothing tall grows under the viaduct's deck, and a crown keeps clear of the buildings' walls.
+    const walls = [TANGLIN_HALT_MARKET.hall, TANGLIN_HALT_MARKET.row].some(r => t.x > r.minX - 4 && t.x < r.maxX + 4 && t.z > r.minZ - 4 && t.z < r.maxZ + 4)
+      || Object.values(QUEENSTOWN_COURT_BUILDINGS).some(([x0, z0, x1, z1]) => t.x > x0 - 4 && t.x < x1 + 4 && t.z > z0 - 4 && t.z < z1 + 4);
+    if (i % 2 || walls || (Math.abs(t.z - 22) < 9 && Math.abs(t.x) < 190) || !fits(t.x, t.z, 2.5) || !unclaimed(t.x, t.z, 4)) return;
+    const height = 9 + t.species * 1.5; kit.plant('rain-tree', t.x, t.z, height); solid(t.x, t.z, .9, .9, height * .5); treeCount++;
+  });
+  for (const b of laid.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { box(b.x, .45, b.z, .2, .9, .2, dark); solid(b.x, b.z, .25, .25, .9); }
   const car = kit.car(coral, glass, cream, dark, white);
   const stamps = kit.stampRings(QUEENSTOWN_STAMPS, orange);
   for (const stamp of stamps) stamp.userData.coverMetricIgnore = true;
@@ -743,7 +774,7 @@ export function buildQueenstownScene() {
   // level pads; draped paving and the terrain already use absolute elevations.
   const rebase = () => {
   for(const child of scene.children) {
-    if(child===terrain.mesh || child===car || child===train || child instanceof THREE.Light || child.userData.grounded) continue;
+    if(child===terrain.mesh || child===terrain.pieces || child===car || child===train || child instanceof THREE.Light || child.userData.grounded || streetGround.has(child)) continue;
     // The signs share one group at the origin: each panel takes the ground under itself.
     if(child===signs) { for(const panel of signs.children) panel.position.y+=queenstownTerrainHeight(panel.position.x,panel.position.z); continue; }
     const elevation = queenstownTerrainHeight(child.userData.treePart?.root.x ?? child.position.x,child.userData.treePart?.root.z ?? child.position.z);
@@ -760,7 +791,7 @@ export function buildQueenstownScene() {
     obstacle.minY+=base;obstacle.maxY+=base;
   }
   for (const child of scene.children) {
-    if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.userData.grounded || child===terrain.mesh || Array.isArray(child.material) || stamps.includes(child)) continue;
+    if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.userData.grounded || child===terrain.mesh || child===terrain.pieces || streetGround.has(child) || Array.isArray(child.material) || stamps.includes(child)) continue;
     // Keep gameplay meaning on the mesh: thermal vision swaps its material.
     if (child.material.userData.visualCover) child.userData.visualCover = true;
   }
@@ -790,7 +821,26 @@ export function buildQueenstownScene() {
     }
     return {material,vertices,lift:material===white?Infinity:material===paving?-Infinity:lift/(vertices.length/3)};
   }).sort((a,b)=>a.lift-b.lift);
-  layers.forEach(({material,vertices},order)=>{
+  // The paving stops behind the street ground's footways: what lay on a carriageway, a kerb below it now, is cut away. A triangle
+  // clear of every kerb keeps its corners; one that is cut takes the hillside's height, which the ground cover then
+  // lays it on, as it does all of this paving.
+  // Behind the footways, rather: a path or apron laid over a footway would flicker through it.
+  const field=behindFootways(QUEENSTOWN_KERBED);
+  const offRoad=(vertices:number[])=>{
+    const kept:number[]=[],cut:number[]=[];
+    for(let t=0;t<vertices.length;t+=9) {
+      const xs=[vertices[t],vertices[t+3],vertices[t+6]],zs=[vertices[t+2],vertices[t+5],vertices[t+8]];
+      if(!field.near(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))&&!field.inside(xs[0],zs[0])) for(let k=0;k<9;k++) kept.push(vertices[t+k]);
+      else cut.push(xs[0],zs[0],xs[1],zs[1],xs[2],zs[2]);
+    }
+    // Fine where a crossing's dropped kerb slopes under it, so it lies on the ramp.
+    const fine=(minX:number,minZ:number,maxX:number,maxZ:number)=>QUEENSTOWN_KERBED.crossings.some(c=>{const r=c.half+CROSSING.reach+CROSSING.flare+CROSSING.half;return maxX>c.x-r&&minX<c.x+r&&maxZ>c.z-r&&minZ<c.z+r;});
+    const pieces=cutBands(cut,field,[0],{maxEdge:2,fine,fineEdge:.5}).bands[1].triangles;
+    for(let p=0;p<pieces.length;p+=2) kept.push(pieces[p],queenstownTerrainHeight(pieces[p],pieces[p+1])+.012,pieces[p+1]);
+    return kept;
+  };
+  layers.forEach(({material,vertices:all},order)=>{
+    const vertices=offRoad(all);if(!vertices.length)return;
     const geometry=geo(new THREE.BufferGeometry());geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
     const surface=keep(material.clone());surface.polygonOffset=true;surface.polygonOffsetFactor=-1;surface.polygonOffsetUnits=-8*(order+1);
     const mesh=new THREE.Mesh(geometry,surface);mesh.name='Queenstown graded paving';mesh.userData.groundSurface=true;mesh.userData.pavingLayer=order;mesh.receiveShadow=true;scene.add(mesh);
@@ -806,7 +856,7 @@ export function buildQueenstownScene() {
   // west along it (the Strathmore arena). The ground there is level at 0.
   stageTree(kit, 'lane-tree', 104, 135, -Math.PI / 2, 13);
   const kitDispose = world.dispose;
-  world.dispose = () => { raycastDisposers.forEach(dispose=>dispose()); kitDispose(); terrain.dispose(); };
+  world.dispose = () => { laid.dispose(); raycastDisposers.forEach(dispose=>dispose()); kitDispose(); terrain.dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); };
   withVerticalPlaces(world, QUEENSTOWN_HOUSING_PLACES);
   withVerticalPlaces(world, [QUEENSTOWN_CAR_PARK]);
   withVerticalPlaces(world, QUEENSTOWN_LANDSCAPE_PLACES);
