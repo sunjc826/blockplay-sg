@@ -397,11 +397,15 @@ export function buildChinatownScene() {
     sign('MASJID JAMAE', 128.3, 6.6, -42, 9, 1.1, '#2f6b52').rotation.y = Math.PI / 2;
   }
 
-  /** People's Park Complex across New Bridge Road: a shopping podium on the slant of the road, and the yellow slab on it. */
+  /**
+   * People's Park Complex across New Bridge Road: a shopping podium on the slant of the road, and the yellow slab on it.
+   * Its south face follows Upper Cross Street's footway back, so neither the podium nor its arcade's end column stands
+   * on the carriageway at the New Bridge Road corner.
+   */
   function slabComplex() {
-    mass([[-246, -152], [-184, -152], [-196, -70], [-246, -70]], 10, concrete);
-    arcade([-196, -70], [-184, -152], [lacquer, jade, canopyYellow], ['PEOPLE’S PARK COMPLEX', '#3a4a55']);
-    box(-222, 10.4, -113, 36, 1, 70, stone);
+    mass([[-246, -150], [-185.1, -144.2], [-196, -70], [-246, -70]], 10, concrete);
+    arcade([-196, -70], [-185.1, -144.2], [lacquer, jade, canopyYellow], ['PEOPLE’S PARK COMPLEX', '#3a4a55']);
+    box(-222, 10.4, -112, 36, 1, 68, stone);
     box(-222, 36, -113, 32, 52, 66, mat('#d2ac36'), scene, true);
     const panels = ['#d2ac36', '#d2ac36', '#6f8050', '#d2ac36'].map(color => mat(color));
     for (let y = 13; y < 60; y += 3.6) for (let dz = -31; dz < 32; dz += 5.2) for (const side of [-1, 1]) {

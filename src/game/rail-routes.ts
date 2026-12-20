@@ -10,7 +10,9 @@ export const RAIL_ROUTES = {
   yishun: { axis: 'z', cross: 23, min: -195, max: 195, railY: 10.94, halfLength: 22, halfWidth: 2.61, stops: [-145, 145], speed: 12, accel: 1, dwell: 20 },
   sentosa: { axis: 'x', cross: -145, min: -200, max: 200, railY: 15.2, halfLength: 19.1, halfWidth: 2.6, stops: [0, 160, 0, -160], speed: 16, accel: 1, dwell: 18 },
   punggol: { axis: 'z', cross: 86, min: -128, max: 60, railY: 14, halfLength: 11.8, halfWidth: 1.35, stops: [30, -99], speed: 12, accel: 1, dwell: 20 },
-  woodlands: { axis: 'z', cross: -24, min: -370, max: -130, railY: 1.1, halfLength: 36.75, halfWidth: 1.55, stops: [-172, -325], speed: 14, accel: .8, dwell: 40 },
+  // The line ends, buffers and all, where the causeway's shoulder stops at the shore road's footway (woodlands-scene),
+  // and the checkpoint stop is far enough back from there for the whole train to stand on the track.
+  woodlands: { axis: 'z', cross: -24, min: -370, max: -139.6, railY: 1.1, halfLength: 36.75, halfWidth: 1.55, stops: [-180, -325], speed: 14, accel: .8, dwell: 40 },
 } as const satisfies Record<string, RailRoute>;
 export type RailDistrict = keyof typeof RAIL_ROUTES;
 
