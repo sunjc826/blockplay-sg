@@ -13,6 +13,16 @@ import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
 import type { RegionBounds } from './region-collision';
 import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
+import { CHINATOWN_KERBED } from './chinatown-layout';
+import { CHINATOWN_BOUNDS } from './chinatown-scene';
+import { KAMPONG_GLAM_KERBED } from './kampong-glam-layout';
+import { KAMPONG_GLAM_BOUNDS } from './kampong-glam-scene';
+import { LITTLE_INDIA_KERBED } from './little-india-layout';
+import { LITTLE_INDIA_BOUNDS } from './little-india-scene';
+import { GEYLANG_KERBED } from './geylang-layout';
+import { GEYLANG_BOUNDS } from './geylang-scene';
+import { KATONG_KERBED } from './katong-joo-chiat-layout';
+import { KATONG_JOO_CHIAT_BOUNDS } from './katong-joo-chiat-scene';
 
 interface District {
   region: RegionId;
@@ -25,6 +35,11 @@ interface District {
 }
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
+  { region: 'chinatown', streets: CHINATOWN_KERBED, bounds: CHINATOWN_BOUNDS, pave: -0.018 },
+  { region: 'kampong-glam', streets: KAMPONG_GLAM_KERBED, bounds: KAMPONG_GLAM_BOUNDS, pave: -0.018 },
+  { region: 'little-india', streets: LITTLE_INDIA_KERBED, bounds: LITTLE_INDIA_BOUNDS, pave: -0.018 },
+  { region: 'geylang', streets: GEYLANG_KERBED, bounds: GEYLANG_BOUNDS, pave: -0.018 },
+  { region: 'katong-joo-chiat', streets: KATONG_KERBED, bounds: KATONG_JOO_CHIAT_BOUNDS, pave: -0.018 },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

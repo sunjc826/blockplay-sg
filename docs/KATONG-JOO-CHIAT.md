@@ -217,3 +217,20 @@ not watched with the vans standing in it.
   clear for the road test and take most of the view.
 - **Ten metres of start is worth more than any cover.** Moving one team's starts by that much turned a fair arena
   into one end's, twice.
+
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). East Coast Road and Joo Chiat Road, the shophouse
+streets, have grey kerbs and granite footways in front of their five-foot ways. Dunman Road, Still Road and Onan Road
+have grey kerbs and concrete, and keep their grass verges and trees where the pavement has room. Koon Seng Road and
+the other terrace streets have painted kerbs and plain concrete. The five-foot ways and front gardens come out to the
+kerb, so no street has a hedge, and where a row's straight front cuts the inside of a bend the carriageway is what is
+left between them: most streets lost half a metre or so. One row on Joo Chiat Road was bent back to follow the road
+past Koon Seng Road, where its five-foot way used to run a metre and a half out over the road.
+
+The back lanes are walks and stay at pavement level. Six zebras with dropped kerbs: the back lanes over Tembeling
+Road and Everitt Road, the lane behind East Coast Road over Joo Chiat Road, and two on East Coast Road, one between
+the laksa corner and i12 and one by Katong Square. A control point needs level ground round it and a few metres either
+side, which a street a kerb down cannot give: the Joo Chiat junction's control point moved onto the west pavement,
+and Koon Seng Road's, which has no pavement wide enough between its garden walls, moved to the back lane behind the pocket
+garden. That one changes the arena and wants a look.

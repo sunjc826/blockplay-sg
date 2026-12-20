@@ -3,6 +3,8 @@
  * game, so a later change to the drawing does not move a built street. Not built from the plan: the footbridge
  * over New Bridge Road, and any height on Ann Siang Hill. */
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
+import type { KerbedStreets } from './kerbed-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -52,3 +54,40 @@ export const CHINATOWN_MAP_ROADS = CHINATOWN_STREETS.filter(street => street.kin
     .map(([x, z]) => ({ x: Math.round(Math.max(-244, Math.min(244, x)) * 10) / 10, z: Math.round(Math.max(-204, Math.min(204, z)) * 10) / 10 }))
     .filter((point, i, all) => !i || point.x !== all[i - 1].x || point.z !== all[i - 1].z) }));
 export const chinatownStreet = (id: string) => CHINATOWN_STREETS.find(street => street.id === id)!;
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the pavement the plan gives it. New Bridge Road is the
+ * wide main road, with a clipped verge and trees between the traffic and a granite footway; South Bridge Road's
+ * shophouses and temples come to the kerb, so it has granite and no verge; Upper Cross Street has a verge past the
+ * park. The shophouse streets are narrow: granite and grey kerbs on the done-up ones (Keong Saik Road, Club Street,
+ * Ann Siang Road), painted kerbs and plain concrete on the working ones. On Keong Saik Road, Ann Siang Road, Teck Lim
+ * Road, Bukit Pasoh and Kreta Ayer Road the five-foot ways come out to the kerb, and the carriageway is the street
+ * left between them: a single lane on the one-way ones (Keong Saik, Ann Siang and Teck Lim) and on Bukit Pasoh.
+ */
+const FINISH: Record<string, PlanStreetFinish> = {
+  'new-bridge-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'south-bridge-road': { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  'upper-cross': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.1, footway: 'concrete' },
+  'mosque-st': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'kreta-ayer-road': { kerb: 'painted', verge: 'none', footway: 'concrete', width: 6.4, centre: true },
+  'keong-saik-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 5.6 },
+  'teck-lim-road': { kerb: 'painted', verge: 'none', footway: 'concrete', width: 4.2 },
+  'club-st': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 6.6 },
+  'ann-siang-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 5.6 },
+  'bukit-pasoh-road': { kerb: 'painted', verge: 'none', footway: 'concrete', width: 3.4 },
+};
+/** Where the district ends; the scene's bounds are these. */
+export const CHINATOWN_EDGE = { minX: -250, maxX: 250, minZ: -210, maxZ: 210 };
+/**
+ * The roads at street level: carriageways a kerb below the pavements, and zebras where the walking streets come out
+ * onto a road. Pagoda Street, Temple Street, Smith Street, Sago Street, Trengganu Street and the lanes are walks, at
+ * the pavement's level.
+ */
+export const CHINATOWN_KERBED: KerbedStreets = planKerbedStreets(CHINATOWN_STREETS, FINISH, CHINATOWN_EDGE, [
+  // Trengganu Street over Upper Cross Street; the back lane over Mosque Street and Kreta Ayer Road.
+  ['upper-cross', -70, -138], ['mosque-st', 40, -60], ['kreta-ayer-road', 38, 172],
+  // Hokien Street, Temple Street and Smith Street out onto South Bridge Road.
+  ['south-bridge-road', 152, -101], ['south-bridge-road', 146, 31], ['south-bridge-road', 141, 80],
+  // Hokien Street and Temple Street out onto New Bridge Road.
+  ['new-bridge-road', -178, -98], ['new-bridge-road', -183, 34],
+]);

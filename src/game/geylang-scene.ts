@@ -1,18 +1,19 @@
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GEYLANG_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageSubstation, stageTree } from './stage-props';
-import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { planPath, planRibbon, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
-import { geylangBankX, geylangStreet, geylangWaterRows, GEYLANG_AREAS, GEYLANG_BADMINTON, GEYLANG_BRIDGE, GEYLANG_COMPLEX, GEYLANG_FLATS, GEYLANG_FOOD_CENTRE, GEYLANG_KOPITIAM, GEYLANG_LAND, GEYLANG_MARKET, GEYLANG_MONASTERY, GEYLANG_MOSQUE, GEYLANG_RIVER_BANK, GEYLANG_ROWS, GEYLANG_STATION, GEYLANG_STREETS, GEYLANG_TEMPLE, GEYLANG_TERMINAL, GEYLANG_TOWER, GEYLANG_VIADUCT, GEYLANG_VILLAGE_HOUSES, GEYLANG_WATERS, GEYLANG_WISMA, type GeylangRow } from './geylang-layout';
+import { geylangBankX, geylangStreet, geylangWaterRows, GEYLANG_AREAS, GEYLANG_BADMINTON, GEYLANG_BRIDGE, GEYLANG_COMPLEX, GEYLANG_FLATS, GEYLANG_FOOD_CENTRE, GEYLANG_KOPITIAM, GEYLANG_MARKET, GEYLANG_MONASTERY, GEYLANG_MOSQUE, GEYLANG_RIVER_BANK, GEYLANG_ROWS, GEYLANG_STATION, GEYLANG_STREETS, GEYLANG_TEMPLE, GEYLANG_TERMINAL, GEYLANG_TOWER, GEYLANG_VIADUCT, GEYLANG_VILLAGE_HOUSES, GEYLANG_WATERS, GEYLANG_WISMA, GEYLANG_DRY_LAND, GEYLANG_EDGE, GEYLANG_KERBED, type GeylangRow } from './geylang-layout';
+import { planGround } from './plan-street-ground';
+import { quickHeight } from './plan-kerbed-streets';
 
 export { GEYLANG_MAP_ROADS } from './geylang-layout';
 /** On Geylang Road's pavement by the mosque's forecourt, looking east down the road to the kopitiam corner. */
 export const GEYLANG_SPAWN = { x: -52, z: 16.5, yaw: -Math.PI / 2 };
-export const GEYLANG_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210 };
+export const GEYLANG_BOUNDS = { ...GEYLANG_EDGE, groundHeight: quickHeight(GEYLANG_KERBED, GEYLANG_EDGE) };
 export { GEYLANG_STAMPS } from '../data/region-stamps.ts';
 
 /**
@@ -31,7 +32,7 @@ export function buildGeylangScene() {
   });
   const { scene, box, cylinder, blob, solid, sign, walker, stampRings, mat, geo } = kit;
 
-  const white = mat('#e9e7d8'), paving = mat('#b9b3a6'), plaster = mat('#e9e2d0'), cream = mat('#e6dcc2'), stone = mat('#b6b4ab'), concrete = mat('#a9a89e'), dark = mat('#36434a');
+  const white = mat('#e9e7d8'), plaster = mat('#e9e2d0'), cream = mat('#e6dcc2'), stone = mat('#b6b4ab'), concrete = mat('#a9a89e'), dark = mat('#36434a');
   const wood = mat('#7b6148'), zinc = mat('#a0a7a5', 0.34, 0.5), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55));
   const glass = mat('#6d90a0', 0.24, 0.3), terra = mat('#b0644a'), tileDark = mat('#8a4b38');
   const jade = mat('#2f6b52'), lacquer = mat('#8c2f26'), gold = mat('#c59a34', 0.42, 0.55), teal = mat('#2f7b84');
@@ -44,46 +45,18 @@ export function buildGeylangScene() {
   /** Every shophouse's front is a shop window after dark (world-night-lights SHOP_LAYOUTS). */
   const shopfront = mat('#39464a'); shopfront.userData.nightShopWindow = ['kopitiam', 'fruitStall', 'lighting', 'provisionShop'];
 
-  // Ground. The land is one sheet with the river cut out of it, so nothing lies under the water and it gets a
-  // modelled bed (water-beds.ts). Every patch and street of the layout is laid flat on it: planting, squares,
-  // pavements, then the carriageways and lanes. Nothing here collides.
+  // Ground. The streets at street level (street-ground): carriageways a kerb down, kerbs, footways and road paint,
+  // with the district paved wall to wall in concrete off the carriageway, on land that stops at the river's bank, so
+  // nothing lies under the water and it gets a modelled bed (water-beds.ts). Then every patch and lane of the layout
+  // laid flat on it, cut back to the kerb: planting, squares and the walking streets. Laid at the end
+  // (`ground.finish`), once the verges' lawns are known. Nothing here collides.
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const lawn = layer('#8aa06c', 1), square = layer('#c6bca6', 2), pavement = layer('#c4bcab', 3), laneGround = layer('#aea491', 4), tarmac = layer('#565c5f', 5);
-  const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
-  {
-    const land = shapeOf(GEYLANG_LAND); for (const water of GEYLANG_WATERS) land.holes.push(shapeOf(water));
-    const ground = new THREE.Mesh(geo(new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2)), paving);
-    ground.position.y = -.1; ground.receiveShadow = true; scene.add(ground);
-  }
-  // Flat patches are gathered by material and added as one piece each, so the district's draws do not grow with the
-  // number of streets.
-  const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
-    // Planting stays one mesh a patch: ground cover grows grass by reading each green mesh's own extent.
-    if (material === lawn) { const mesh = new THREE.Mesh(geo(part), material); mesh.receiveShadow = true; scene.add(mesh); }
-    else pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
-  }
-  function joinPieces() {
-    for (const [material, parts] of pieces) {
-      const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
-      // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
-      mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-    }
-    pieces.clear();
-  }
-  for (const area of GEYLANG_AREAS) flat(planOutline(area), area.kind === 'planting' ? lawn : square, area.kind === 'planting' ? -.07 : .004);
-  for (const street of GEYLANG_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of GEYLANG_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : laneGround, street.kind === 'road' ? .02 : .012);
-  // A broken centre line down each road wide enough for two lanes.
-  for (const street of GEYLANG_STREETS) if (street.kind === 'road' && street.width >= 10) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
+  const lawn = layer('#8aa06c', 1), square = layer('#c6bca6', 2), tarmac = layer('#565c5f', 5);
+  const ground = planGround(kit, GEYLANG_KERBED, {
+    key: 'geylang', land: GEYLANG_DRY_LAND, areas: GEYLANG_AREAS, streets: GEYLANG_STREETS,
+    tarmac: '#565c5f', lawn, square, lane: layer('#aea491', 4),
+  });
+  const flat = ground.flat;
 
   /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
    * top-level meshes, so `finish` batches them with every other box. */
@@ -353,7 +326,8 @@ export function buildGeylangScene() {
       }
       const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.computeVertexNormals();
       const sheet = new THREE.Mesh(geo(geometry), river);
-      sheet.receiveShadow = true; scene.add(sheet);
+      // Ground cover reads the sheet's own triangles, not its box, which takes in the bank and Guillemard Road.
+      sheet.receiveShadow = true; sheet.userData.exactFootprint = true; scene.add(sheet);
       for (const row of geylangWaterRows(outline)) kit.obstacles.push({ ...row, maxY: .2 });
     }
     for (let i = 1; i < GEYLANG_RIVER_BANK.length; i++) {
@@ -531,10 +505,11 @@ export function buildGeylangScene() {
   const stamps = stampRings(GEYLANG_STAMPS, orange);
   scene.userData.districtFeatures = ['lorong-comb', 'bowed-main-road', 'party-wall-terraces', 'five-foot-way-piers', 'vented-parapets', 'back-lanes', 'ribbed-dome-drum', 'swallowtail-ridge', 'open-sided-kopitiam', 'upswept-gable-ends', 'tiered-malay-roof', 'stilt-houses', 'river-bank-walk', 'railway-viaduct', 'curved-hall-roof'];
   scene.userData.referenceFeatures = ['lorong24a-clay-pitched-terrace-roofs', 'lorong24a-window-air-conditioners-awnings'];
-  joinPieces();
+  // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
+  const undoStreets = ground.finish('geylang', [GEYLANG_SPAWN, ...GEYLANG_STAMPS], GEYLANG_EDGE, dark);
 
   const hall = GEYLANG_MARKET, floorColor = '#c8bdaa';
-  return withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -557,6 +532,9 @@ export function buildGeylangScene() {
     ],
     fixtures: [-14, 14].flatMap(dz => [-25, -10, 10, 25].map(dx => ({ x: hall.x + dx, z: hall.z + dz, y: 5.45, width: 3, height: 1.3, depth: 2.5, color: '#2f7b84', solid: true }))),
   }]);
+  const dispose = world.dispose;
+  world.dispose = () => { undoStreets(); dispose(); };
+  return world;
 
   /** What stands on the ground of each place: tables and stools, stalls, the bazaar, the river's furniture, the
    * village's palms and fences, the cars, courts and trees. */

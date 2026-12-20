@@ -1,17 +1,18 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
-import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { planPath, planRibbon, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
-import { kampongGlamStreet, KAMPONG_GLAM_AREAS, KAMPONG_GLAM_BUGIS_JUNCTION, KAMPONG_GLAM_GEDUNG_KUNING, KAMPONG_GLAM_GOLDEN_LANDMARK, KAMPONG_GLAM_HAJJAH_FATIMAH, KAMPONG_GLAM_ISTANA, KAMPONG_GLAM_MALABAR, KAMPONG_GLAM_MALL, KAMPONG_GLAM_MOSQUE, KAMPONG_GLAM_PARKVIEW, KAMPONG_GLAM_ROWS, KAMPONG_GLAM_STREETS, type KampongGlamRow } from './kampong-glam-layout';
+import { kampongGlamStreet, KAMPONG_GLAM_AREAS, KAMPONG_GLAM_BUGIS_JUNCTION, KAMPONG_GLAM_GEDUNG_KUNING, KAMPONG_GLAM_GOLDEN_LANDMARK, KAMPONG_GLAM_HAJJAH_FATIMAH, KAMPONG_GLAM_ISTANA, KAMPONG_GLAM_MALABAR, KAMPONG_GLAM_MALL, KAMPONG_GLAM_MOSQUE, KAMPONG_GLAM_PARKVIEW, KAMPONG_GLAM_ROWS, KAMPONG_GLAM_STREETS, KAMPONG_GLAM_EDGE, KAMPONG_GLAM_KERBED, type KampongGlamRow } from './kampong-glam-layout';
+import { planGround } from './plan-street-ground';
+import { quickHeight } from './plan-kerbed-streets';
 
 export { KAMPONG_GLAM_MAP_ROADS } from './kampong-glam-layout';
 /** On the Bussorah Street mall, looking down it to the mosque. */
 export const KAMPONG_GLAM_SPAWN = { x: 10, z: -85, yaw: Math.PI };
-export const KAMPONG_GLAM_BOUNDS = { minX: -230, maxX: 230, minZ: -200, maxZ: 200 };
+export const KAMPONG_GLAM_BOUNDS = { ...KAMPONG_GLAM_EDGE, groundHeight: quickHeight(KAMPONG_GLAM_KERBED, KAMPONG_GLAM_EDGE) };
 export { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
 
 /**
@@ -41,44 +42,18 @@ export function buildKampongGlamScene() {
   /** Every row's shopfront is a run of shop windows after dark (world-night-lights SHOP_LAYOUTS). */
   const shopfront = mat('#39464a'); shopfront.userData.nightShopWindow = ['carpets', 'textiles', 'perfumery', 'cafe', 'lighting'];
 
-  // Ground. One paved base, then every patch and street of the layout laid flat on it: planting, squares, pavements,
-  // then the carriageways and lanes. Nothing here collides.
-  box(0, -.6, 0, 520, 1, 460, paving);
+  // Ground. The streets at street level (street-ground): carriageways a kerb down, kerbs, footways and road paint,
+  // with the district paved wall to wall in concrete off the carriageway. Then every patch and lane of the layout
+  // laid flat on it, cut back to the kerb: planting, squares and the walking streets. Laid at the end (`ground.finish`),
+  // once the verges' lawns are known. Nothing here collides.
   // Flat layers a few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const lawn = layer('#8ca071', 1), square = layer('#cbbfa6', 2), pavement = layer('#c9c0ae', 3), laneGround = layer('#b5a892', 4), tarmac = layer('#5b6164', 5);
-  const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
-  // Flat patches are gathered by material and added as one piece each, so the district's draws do not grow with the
-  // number of streets.
-  const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
-    // Planting stays one mesh a patch: ground cover grows grass by reading each green mesh's own extent.
-    if (material === lawn) { const mesh = new THREE.Mesh(geo(part), material); mesh.receiveShadow = true; scene.add(mesh); }
-    else pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
-  }
-  function joinPieces() {
-    for (const [material, parts] of pieces) {
-      const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
-      // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone. Without the
-      // mark a merged piece's bounding box would stop grass across the whole district.
-      mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-    }
-    pieces.clear();
-  }
-  // Paving sits just above the base, which ground cover settles a little below zero; lawns are lifted to zero by it.
-  for (const area of KAMPONG_GLAM_AREAS) flat(planOutline(area), area.kind === 'planting' ? lawn : square, area.kind === 'planting' ? -.07 : .004);
-  for (const street of KAMPONG_GLAM_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, .008);
-  for (const street of KAMPONG_GLAM_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : laneGround, street.kind === 'road' ? .02 : .012);
-  // A broken centre line down each road wide enough for two lanes.
-  for (const street of KAMPONG_GLAM_STREETS) if (street.kind === 'road' && street.width >= 8) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, .07, az + (bz - az) * d / length, 3.4, .03, .16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
+  const lawn = layer('#8ca071', 1), square = layer('#cbbfa6', 2);
+  const ground = planGround(kit, KAMPONG_GLAM_KERBED, {
+    key: 'kampong-glam', land: [[-260, -230], [260, -230], [260, 230], [-260, 230]], areas: KAMPONG_GLAM_AREAS, streets: KAMPONG_GLAM_STREETS,
+    tarmac: '#5b6164', lawn, square, lane: layer('#b5a892', 4),
+  });
+  const flat = ground.flat;
 
   /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
    * top-level meshes, so `finish` batches them with every other box. */
@@ -360,10 +335,11 @@ export function buildKampongGlamScene() {
   const stamps = stampRings(KAMPONG_GLAM_STAMPS, orange);
   scene.userData.districtFeatures = ['ribbed-onion-dome', 'corner-minarets', 'horseshoe-arcade', 'palm-lined-mall', 'walled-mosque-court', 'bent-streets', 'shophouse-five-foot-ways', 'party-wall-rows', 'back-lanes', 'painted-lane-murals', 'limas-hipped-roof', 'louvred-shutters', 'walled-palace-grounds', 'yellow-mansion', 'leaning-minaret', 'blue-tiled-mosque', 'glass-roofed-mall-street', 'stepped-stone-tower', 'banded-paving'];
   scene.userData.referenceFeatures = ['bussorah-axial-gold-dome', 'bussorah-close-cream-frontages', 'bussorah-palms-and-awnings'];
-  joinPieces();
+  // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
+  const undoStreets = ground.finish('kampong-glam', [KAMPONG_GLAM_SPAWN, ...KAMPONG_GLAM_STAMPS], KAMPONG_GLAM_EDGE, dark);
 
   const atrium = KAMPONG_GLAM_GOLDEN_LANDMARK, floorColor = '#c8bdaa';
-  return withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -388,6 +364,9 @@ export function buildKampongGlamScene() {
     ],
     fixtures: [.65, 5.45, 10.25].flatMap(y => [-34, 34].flatMap(dx => [-22, 0, 22].map(dz => ({ x: atrium.x + dx, z: atrium.z + dz, y, width: 5, height: 1.3, depth: 2, color: '#2c7a74', solid: true })))),
   }]);
+  const dispose = world.dispose;
+  world.dispose = () => { undoStreets(); dispose(); };
+  return world;
 
   /** What stands on the ground of each place: carpets and cloth on Arab Street, tables on Kandahar Street, the
    * painted court and bunting of Haji Lane, the bazaar on the field, arches, shoe racks and the planting. */

@@ -267,7 +267,8 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
       const top = flatGeometry(drape(land().stones), PAVE, { lift, uv, color });
       const face = kerbFaceGeometry(land().kerbLine, (x, z) => PAVE + lift(x, z), base ? (x, z) => ROAD + base(x, z) : ROAD, { uv, color });
       const bed = flatGeometry(drape(soil), PAVE, { lift, uv: () => [.75, .5], color: () => COLORS.soil });
-      const merged = mergeGeometries([top, face, bed], false)!; top.dispose(); face.dispose(); bed.dispose(); return merged;
+      // A district with no hedged verge has no soil, and an empty piece has no colours to merge with the rest.
+      const merged = mergeGeometries(soil.length ? [top, face, bed] : [top, face], false)!; top.dispose(); face.dispose(); bed.dispose(); return merged;
     }), m);
   }
 

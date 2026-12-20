@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { CHINATOWN_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { stageCanopy, stageShutters, stageTree } from './stage-props';
 import { CHINATOWN_MURALS } from './chinatown-murals';
-import { CHINATOWN_AREAS, CHINATOWN_STREETS } from './chinatown-layout';
-import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { CHINATOWN_AREAS, CHINATOWN_EDGE, CHINATOWN_KERBED, CHINATOWN_STREETS } from './chinatown-layout';
+import { type PlanPoint } from './level-plan';
+import { planGround } from './plan-street-ground';
+import { quickHeight } from './plan-kerbed-streets';
 
 export const CHINATOWN_SPAWN = { x: -55, z: 80, yaw: -Math.PI / 2 };
-export const CHINATOWN_BOUNDS = { minX: -250, maxX: 250, minZ: -210, maxZ: 210 };
+export const CHINATOWN_BOUNDS = { ...CHINATOWN_EDGE, groundHeight: quickHeight(CHINATOWN_KERBED, CHINATOWN_EDGE) };
 export { CHINATOWN_STAMPS } from '../data/region-stamps.ts';
 
 export { CHINATOWN_MAP_ROADS } from './chinatown-layout';
@@ -41,41 +42,16 @@ export function buildChinatownScene() {
   const shutter = ['#2f6b52', '#8c2f26', '#2b4f6e'].map(color => mat(color));
   const lanternRed = mat('#b8342c'), canopyRed = mat('#a5392f'), canopyYellow = mat('#d8a63a');
 
-  // Ground. One paved base, then every patch and street of the plan laid flat on it: planting, squares, pavements,
-  // then the carriageways and lanes. Nothing here collides.
-  box(0, -0.6, 0, 560, 1, 480, paving);
+  // Ground. The streets at street level (street-ground): carriageways a kerb down, kerbs, footways and road paint,
+  // with the district paved wall to wall in concrete off the carriageway. Then every patch and lane of the plan laid
+  // flat on it, cut back to the kerb: planting, squares and the walking streets. Nothing here collides.
   // Flat layers a few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const layer = (color: string, order: number) => { const material = mat(color, 0.9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const lawn = layer('#7f9466', 1), square = layer('#c6bca6', 2), pavement = layer('#c9c2b3', 3), lane = layer('#a99f8f', 4), tarmac = layer('#575d60', 5);
+  const ground = planGround(kit, CHINATOWN_KERBED, {
+    key: 'chinatown', land: [[-280, -240], [280, -240], [280, 240], [-280, 240]], areas: CHINATOWN_AREAS, streets: CHINATOWN_STREETS,
+    tarmac: '#575d60', lawn: layer('#7f9466', 1), square: layer('#c6bca6', 2), lane: layer('#a99f8f', 4),
+  });
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
-  // Flat patches are gathered by material and added as one piece each (`joinPieces`), so the district's draws do
-  // not grow with the number of streets.
-  const pieces = new Map<THREE.Material, { shadow: boolean; parts: THREE.BufferGeometry[] }>();
-  const piece = (material: THREE.Material, shadow: boolean, part: THREE.BufferGeometry) => { const entry = pieces.get(material) ?? { shadow, parts: [] }; entry.parts.push(part.index ? part.toNonIndexed() : part); pieces.set(material, entry); };
-  function joinPieces() {
-    for (const [material, { shadow, parts }] of pieces) {
-      const mesh = new THREE.Mesh(geo(mergeGeometries(parts, false)!), material);
-      mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-    }
-    pieces.clear();
-  }
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
-    // Planting stays one mesh a patch: ground cover grows grass by reading each green mesh's own extent.
-    if (material === lawn) { const mesh = new THREE.Mesh(geo(part), material); mesh.receiveShadow = true; scene.add(mesh); } else piece(material, false, part);
-  }
-  for (const area of CHINATOWN_AREAS) flat(planOutline(area), area.kind === 'planting' ? lawn : square, area.kind === 'planting' ? -0.07 : -0.05);
-  for (const street of CHINATOWN_STREETS) if (streetPavement(street)) flat(planRibbon(planPath(street), street.width + streetPavement(street) * 2), pavement, -0.03);
-  for (const street of CHINATOWN_STREETS) flat(planRibbon(planPath(street), street.width), street.kind === 'road' ? tarmac : lane, street.kind === 'road' ? 0.02 : -0.01);
-  // A broken centre line down each road wide enough for two lanes.
-  for (const street of CHINATOWN_STREETS) if (street.kind === 'road' && street.width >= 8) {
-    const line = planPath(street); let carry = 0;
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-      for (let d = carry; d < length; d += 9) { const dash = box(ax + (bx - ax) * d / length, 0.07, az + (bz - az) * d / length, 3.4, 0.03, 0.16, white); dash.rotation.y = yaw; }
-      carry = (carry - length) % 9; if (carry < 0) carry += 9;
-    }
-  }
 
   /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
    * top-level meshes, so `finish` batches them with every other box. */
@@ -556,7 +532,7 @@ export function buildChinatownScene() {
   terrace([[201, 35], [192, 23], [174, 9], [164, 6]], { depth: 10 });
   terrace([[160, 107], [172, 113.5], [197, 108.5], [215, 91], [222, 67]], { depth: 10 });
   terrace([[200, 126], [172, 132], [158, 126]], { depth: 12 });
-  terrace([[236, 69], [227, 100], [207, 119]], { depth: 12, pale: true });
+  terrace([[240.3, 70.3], [231, 102.4], [210.1, 122.3]], { depth: 12, pale: true });
   hawkerShed(194, 171);
 
   // The south: Kreta Ayer Road's far side, and Keong Saik Road bending away to the south-west.
@@ -632,8 +608,9 @@ export function buildChinatownScene() {
   // A rain tree by the mosque's corner that comes down across Pagoda Street, and the market's shutters on Temple Street.
   stageTree(kit, 'pagoda-tree', 118, -27, 0, 13);
   stageShutters(kit, 'market-shutters', -155, -85, 9);
-  joinPieces();
-  return withVerticalPlaces(kit.finish({
+  // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
+  const undoStreets = ground.finish('chinatown', [CHINATOWN_SPAWN, ...CHINATOWN_STAMPS], CHINATOWN_EDGE, dark);
+  const world = withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -842,4 +819,7 @@ export function buildChinatownScene() {
     ]
   }
 ]);
+  const dispose = world.dispose;
+  world.dispose = () => { undoStreets(); dispose(); };
+  return world;
 }
