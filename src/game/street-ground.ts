@@ -241,6 +241,30 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
   // its place at a crossing. A strip belongs to its own street: where it runs on past a junction into another's, that
   // street's is kept. Concrete footways are laid only where the district is not concrete already.
   const paving: FlatTriangles = [], soil: FlatTriangles = [], concrete: FlatTriangles = [];
+  /** A triangle split along the edges of the crossing it meets (the dropped kerb's reach, as `crossingAt` reads it with
+   * half a metre to spare): each piece, and whether it lies on the crossing. */
+  const atCrossings = (t: number[]): [number[], boolean][] => {
+    const x = (t[0] + t[2] + t[4]) / 3, z = (t[1] + t[3] + t[5]) / 3, c = streets.crossingAt(x, z, 4);
+    if (!c) return [[t, false]];
+    const reach = CROSSING.half + CROSSING.flare + .5, frame = (px: number, pz: number) => crossingFrame(c, px, pz).along;
+    // Clip a polygon to one side of the line along = at.
+    const clipAlong = (polygon: number[][], at: number, keepBelow: boolean) => {
+      const out: number[][] = [], keeps = (p: number[]) => keepBelow ? frame(p[0], p[1]) <= at : frame(p[0], p[1]) >= at;
+      polygon.forEach((a, i) => {
+        const b = polygon[(i + 1) % polygon.length];
+        if (keeps(a)) out.push(a);
+        if (keeps(a) !== keeps(b)) { const fa = frame(a[0], a[1]) - at, fb = frame(b[0], b[1]) - at, f = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+      });
+      return out;
+    };
+    const fan = (polygon: number[][]) => { const out: number[] = []; for (let i = 1; i + 1 < polygon.length; i++) out.push(...polygon[0], ...polygon[i], ...polygon[i + 1]); return out; };
+    const corners = [[t[0], t[1]], [t[2], t[3]], [t[4], t[5]]];
+    const pieces: [number[], boolean][] = [];
+    const inside = clipAlong(clipAlong(corners, reach, true), -reach, false), before = clipAlong(corners, -reach, true), after = clipAlong(corners, reach, false);
+    if (inside.length >= 3) pieces.push([fan(inside), true]);
+    for (const outside of [before, after]) if (outside.length >= 3) pieces.push([fan(outside), false]);
+    return pieces;
+  };
   if (!saved.has(`${key}:pavers`)) list.forEach((road, index) => {
     const line = road.line, half = road.width / 2, verge = vergeOf(index), footway = footwayOf(index);
     const own = (triangles: FlatTriangles, into: (t: number[]) => void) => {
@@ -252,9 +276,13 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
     const strips = (inner: number, outer: number) => cutBands(besideLine(line, half + inner, half + outer), field, [KERB_STONE], { maxEdge: CUT, fine }).bands[1].triangles;
     const footways = road.footway === 'pavers' ? paving : options.pavement ? undefined : concrete;
     if (verge) {
+      // At a crossing the verge gives way to paving, cut along the crossing's own edges so the two meet in a
+      // straight line.
       own(strips(KERB_STONE, KERB_STONE + verge), t => {
-        const x = (t[0] + t[2] + t[4]) / 3, z = (t[1] + t[3] + t[5]) / 3;
-        if (streets.crossingAt(x, z, .5) || options.water?.(x, z)) (footways ?? paving).push(...t); else if (road.verge === 'hedge') soil.push(...t);
+        for (const [piece, crossed] of atCrossings(t)) {
+          const x = (piece[0] + piece[2] + piece[4]) / 3, z = (piece[1] + piece[3] + piece[5]) / 3;
+          if (crossed || options.water?.(x, z)) (footways ?? paving).push(...piece); else if (road.verge === 'hedge') soil.push(...piece);
+        }
       });
       if (footways) own(strips(KERB_STONE + verge, KERB_STONE + verge + footway), t => footways.push(...t));
     } else if (footways) own(strips(KERB_STONE, KERB_STONE + footway), t => footways.push(...t));
