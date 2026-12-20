@@ -21685,3 +21685,38 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   that is layout work, not shading. Characters untouched.
 - **Checked**: renders on the VM's Metal GPU (headless Chrome) for Queenstown, Raffles, Katong, Botanic Gardens and
   Marina; frame time within noise (±0.3 ms at 10 ms). Not seen on the owner's RTX 4060.
+
+## 2026-12-20: 23 districts at street level
+
+- **Shared module** (docs/STREET-LEVEL.md): the Raffles street ground became `street-ground.ts` (three.js) on
+  `kerbed-streets.ts` (data: carriageways, finishes, crossings, `height`); Raffles builds identically on it. A district
+  gives its roads a `StreetFinish` each (kerb painted or plain, verge hedge/grass/none, footway pavers/concrete), its
+  bounds read `streets.height` (plus its own terrain), and its own ground goes through `offRoad`. `ground-cover.ts`
+  levels a low slab standing on a carriageway onto the road (`scene.userData.carriageway`).
+- **Districts**: Orchard (by hand, the worked example); Chinatown, Little India, Geylang, Katong / Joo Chiat, Kampong
+  Glam (`plan-kerbed-streets.ts`, `plan-street-ground.ts`); Yishun, Punggol, Toa Payoh, Tampines, Bishan
+  (`heartland-streets.ts`, `heartland-street-ground.ts`; Bishan on its sloped park ground, Punggol's bridges carry
+  their street); the eight `streetGrid` districts through `gridStreets` and scene-kit's `streetGrid({ kerbed })`
+  (Tuas, Changi, Bukit Timah, Jurong Lake, Upper Thomson, Sentosa, HarbourFront, Woodlands; `grid-street-clearance.ts`);
+  Queenstown (on its terrain, `terrain-kerb-cut.ts`) and the Botanic Gardens' edge roads (`botanic-gardens-streets.ts`).
+  Each district's doc or scene says what each street got. Done by agents (Fable 5.2, then Opus after the Fable limit),
+  reviewed by renders at eye level and from the air (SwiftShader); none played, none on a GPU.
+- **Not done**: Marina Bay (its bounds are the default for many arena and vehicle tests, and its ground is many box
+  layers; the Queenstown agent left a plan in its report: split `AUTHORED_ROADS` into straight streets, subtract road
+  rectangles from the flat boxes, clip the west bank's sheets with `clipToField(behindFootways(...))`). Pulau Ubin's
+  lanes and the gardens' ring road stay unkerbed on purpose.
+- **Level changes made on the way**, worth the owner's eye: eight arena control points moved off narrow carriageways
+  (a site and its station must stand on one level), Katong's Koon Seng Road point became "Koon Seng back lane"; roads
+  removed where they ran over the beach (Sentosa's south ring) and the wharf (HarbourFront); Changi's east cross street
+  and Jurong's interchange road shortened; Upper Thomson's food centre (12 m) and coffee shop moved; a Woodlands
+  precinct block and a car-park stair dropped; People's Park Complex's podium face and some shophouse rows set back
+  off the road; Woodlands' shuttle service ends at its shortened track. About twenty sectors relabelled (verge trees).
+- **Cost**: first builds 1-3 s more on the VM (the street ground is cut on the first build, then kept); three tests
+  that build every district got longer limits. `street-ground.ts` drapes adaptively, cuts the district's own ground on
+  6 m pieces, keeps it out of the surface ownership pass, and the road field's inside test is row-binned; without
+  those Bishan took 8 s. Baking the street ground at build time would remove the first-build cost.
+- **Known faults**: square junction corners; two stairs whose feet start 0.2 m above the road (HarbourFront VivoCity
+  entry, Sentosa resort entry); a 0.2 m notch at one Katong T-junction; Changi's airliner wings over the roads; bus
+  bays without a dropped vehicle kerb; Toa Payoh's falling tree may lie 0.2 m above Lorong 4.
+- **Tests**: the street-level test (`street-level.test.ts`) has every district. A grid block with no crossing cannot be
+  walked off by the loot test's 2 m walker (kerb lines fall on its samples), which is why Tuas has a second zebra.
