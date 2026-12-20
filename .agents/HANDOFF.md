@@ -21720,3 +21720,24 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   bays without a dropped vehicle kerb; Toa Payoh's falling tree may lie 0.2 m above Lorong 4.
 - **Tests**: the street-level test (`street-level.test.ts`) has every district. A grid block with no crossing cannot be
   walked off by the loot test's 2 m walker (kerb lines fall on its samples), which is why Tuas has a second zebra.
+
+## 2026-12-21: Arena soldiers as MakeHuman models (roadmap step 4, first slice)
+
+- **What**: armed-forces and Black Kite arena figures (bots, remote players, the death camera's own body) wear
+  MakeHuman men in uniform, Mindfront's tactical vest and KZ45 helmet, drawn on the rig's own joints
+  (`character-models.ts`, `look.figure`, `createCharacterRig` with `skinned`). The built box figure stays unseen for
+  shots. Reduced effects, other factions, NPCs, range figures and the first-person body keep the built figure.
+  Owner asked for "at least 2012 videogame fidelity", chose a CC0 base mesh for the whole body, all male (as
+  Madfinger did for Gray Zone). Doc: docs/CHARACTER-MODELS.md; pipeline: scripts/characters (Blender + MPFB in an
+  isolated profile, assets outside the repo in ~/Documents/makehuman-assets).
+- **Gotchas found**: MPFB fits its skeleton from the joint helper vertex groups — with `detailed_helpers` off every
+  skeleton sat on the default body and the retarget crushed bigger men (Black Kite's shirt rose over the head). MPFB
+  also lifts the mesh onto the ground after fitting the rig, leaving the skeleton a metre low: build at the origin.
+  glTF exports every material as BLEND; the template sets opaque/cut-out itself. The arena's `setAvatarDown` restores
+  `Mesh.prototype.raycast` on every mesh: model meshes carry `userData.figureSkin` and are skipped.
+- **Cost**: ~22k triangles and ~1 MB per model (four models), nine draw calls per figure; frame time on the VM's
+  Metal GPU within noise with six model figures in view. Not seen on the owner's RTX 4060.
+- **Not yet**: faction silhouettes (bedroll, gaiters, Kite collar/wrap/guards/kite mast), caps and boonies (all
+  wear the helmet), far-figure LOD, more faces, the first-person body. Characters still take the district look's
+  wall shading.
+- Also: the district dressing test's limit raised to 180 s like the lamp test (street-level ground made it time out).
