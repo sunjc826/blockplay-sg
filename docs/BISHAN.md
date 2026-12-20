@@ -122,6 +122,31 @@ Where the build departs from the drawing, or stops short of it:
 - Buses stand still.
 - Recycle Hill has no path up it: you walk up the grass.
 
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Bishan
+Street 22 past Junction 8, the interchange and Bishan Place is the town
+centre's street: kerbs painted black and white and granite pavers to the
+kerb. Braddell Road along the south edge has grey kerbs and a clipped hedge in
+its verge. Marymount Road and Bishan Road, which cross the park, are estate
+roads with grey kerbs, a grass verge and a concrete path out to the
+causeways' rails, and Sin Ming Avenue has a grass verge with painted kerbs.
+Ang Mo Kio Avenue 1 along the park's north side has a plain concrete path to
+the kerb, with nothing planted between its bus stops and the road.
+
+The causeways are earth, not decks: the park's ground is level under the two
+roads where they cross the valley, so their carriageways are cut into it a
+kerb down like any other road, and the park's ground stops at their kerbs.
+The street ground is laid on the park's own heights.
+
+There are zebras where the park connector and the river path cross Marymount
+Road and Bishan Road on their causeways, where Bishan Place and the precinct's
+approach meet Street 22, and at the station's covered walk on Bishan Road.
+The old flat tarmac, pavement ribbons and centre lines are gone, and the grass
+and every square stop at the kerb. The bus pulling in at Avenue 1's stop
+stands on the sunken road, and the shade court's Avenue 1 control point is on
+the road a kerb down.
+
 ## What stands in the places
 
 All of it is the district's own and is there in the open world as in a match.

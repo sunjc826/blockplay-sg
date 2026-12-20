@@ -4,6 +4,8 @@
  * does not move a built street. Where the build departs from the drawing is listed in docs/BISHAN.md,
  * "The river-town plan, as built". */
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import type { KerbedStreets } from './kerbed-streets';
+import { heartlandStreets, type HeartlandFinish } from './heartland-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -137,3 +139,28 @@ export const BISHAN_SLABS: readonly BishanSlab[] = slabs.map(([id, x, z, long, d
 export const BISHAN_SLAB_FOOT = { deck: 3.4, shopFrom: 8, lobby: [-1.5, 3.5] as const };
 
 export const BISHAN_LAND: readonly PlanPoint[] = box(-305, -260, 305, 260);
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the plan's three metres of pavement. Bishan Street 22
+ * past Junction 8, the interchange and Bishan Place is the town centre's street: kerbs painted black and white and
+ * granite pavers to the kerb. Braddell Road, the expressway-like road along the south edge, has grey kerbs and a
+ * clipped hedge in its verge. Marymount Road and Bishan Road, which cross the park on their causeways, are estate roads
+ * with grey kerbs, a grass verge and a concrete path out to the causeways' rails; Sin Ming Avenue has a grass verge
+ * and painted kerbs. Ang Mo Kio Avenue 1 along the park's north side, with its bus stops, has a concrete path to the
+ * kerb and nothing planted.
+ */
+const FINISH: Record<string, HeartlandFinish> = {
+  'bishan-street-22': { kerb: 'painted', verge: 'none', footway: 'pavers' },
+  'braddell-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  'marymount-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'bishan-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'sin-ming-avenue': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'amk-avenue-1': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+};
+/** The roads at street level: carriageways a kerb below the pavements, on over the park's causeways, and the zebras
+ * where the park connector and the river path cross the two causeway roads, where Bishan Place and the precinct's
+ * approach meet Street 22, and at the station's covered walk on Bishan Road. */
+export const BISHAN_KERBED: KerbedStreets = heartlandStreets(BISHAN_STREETS, FINISH, [
+  ['marymount-road', -134.7, -83.9], ['marymount-road', -130.3, -31.9], ['bishan-road', 135.4, -82.4], ['bishan-road', 136.7, -25.8],
+  ['bishan-road', 146, 69.5], ['bishan-street-22', 25, 19], ['bishan-street-22', -100, 22],
+]);

@@ -126,6 +126,31 @@ Where the build departs from the drawing, or stops short of it:
 - Buses and the horses stand still.
 - The upper floors of the flats are not entered.
 
+## Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Punggol
+Central, the main road past the station, the interchange and One Punggol, has
+kerbs painted black and white, a clipped hedge in its verge and granite
+pavers. Punggol Road, Punggol Way, Punggol Field and Edgefield Plains are
+estate roads with grey kerbs, a grass verge and a concrete path; Sentul
+Crescent is the same with painted kerbs. Northshore Drive and the Seventeenth
+Avenue have a plain concrete path to the kerb. Old Punggol Road and Punggol
+Point Road are lanes through the park and keep no kerb.
+
+There are zebras where the interchange's walk and the park connector meet
+Punggol Central, by the Jewel Bridge's walk on Punggol Central, where the
+park connector crosses Edgefield Plains, and where the walks to the Kelong
+and Adventure Bridges meet Sentul Crescent. The old flat tarmac, pavement
+ribbons and centre lines are gone, and the grass and every square stop at
+the kerb.
+
+The two road bridges carry their streets at street level: the carriageway's
+deck lies a kerb below the footways' decks, the waterway's banks are laid
+lower under the carriageway so they do not stand through it, and the street
+ground runs on over the water there instead of stopping at the bank. The
+promenades still cross the two roads at the bridges' ends without a zebra,
+as the deck runs on over them.
+
 ## What stands in the places
 
 All of it is the district's own and is there in the open world as in a match.

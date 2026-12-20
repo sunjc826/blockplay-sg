@@ -3,10 +3,12 @@
  * (docs/STREET-LEVEL.md): their roads' kerbed streets from the plan's `PlanStreet`s and a finish for each, and the
  * land the street ground is cut out of with the district's water left out of it.
  *
- * Plain geometry only (no three.js).
+ * Plain geometry and data only (no three.js).
  */
 import { planPath, streetPavement, type PlanPoint, type PlanStreet } from './level-plan';
 import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish } from './kerbed-streets';
+import { ARENA_TEAMS, TDM_AREAS } from './arena-match';
+import type { WorldZoneId } from './world-zones';
 
 /** The kerb stone's width (street-ground.ts, `KERB_STONE`), which this plain module cannot import. */
 const KERB_STONE_WIDTH = .3;
@@ -60,3 +62,8 @@ export function clipBetweenX(outline: readonly PlanPoint[], minX: number, maxX: 
   };
   return clip(clip(outline, p => p[0] >= minX, minX), p => p[0] <= maxX, maxX);
 }
+
+/** Where a district's arenas put someone or send a bot: every team's starts and every patrol point. A verge tree or a
+ * crossing's bollard keeps off them (with `streetKeepClear`). */
+export const arenaPoints = (region: WorldZoneId) => TDM_AREAS.filter(area => area.region === region)
+  .flatMap(area => [...ARENA_TEAMS.flatMap(team => area.spawns[team]), ...area.patrols]);

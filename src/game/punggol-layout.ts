@@ -5,6 +5,8 @@
  * docs/PUNGGOL.md, "The waterway-town plan, as built". North is -z: the strait is along the north edge. */
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import { waterRows } from './yishun-layout';
+import type { KerbedStreets } from './kerbed-streets';
+import { clipBetweenX, heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -217,3 +219,39 @@ const slabs: readonly (readonly [string, number, number, number, number, number,
 export const PUNGGOL_SLABS: readonly PunggolSlab[] = slabs.map(([id, x, z, long, deep, turn, height, terrace], i) => ({ id, x, z, long, deep, turn, height, number: 300 + i * 11, ...(terrace ? { terrace } : {}) }));
 /** The void deck's height, and where things stand at the foot of every slab, along its length from the middle. */
 export const PUNGGOL_SLAB_FOOT = { deck: 3.4, shopFrom: 8, lobby: [-1.5, 3.5] as const };
+
+/**
+ * How each road's edges are finished (kerbed-streets), within the plan's three metres of pavement. Punggol Central,
+ * the town's main road past the station, the interchange and One Punggol, has kerbs painted black and white, a
+ * clipped hedge in its verge and granite pavers. Punggol Road, Punggol Way and Punggol Field are the wide estate
+ * roads: grey kerbs, a grass verge and a concrete path. Edgefield Plains and Sentul Crescent have grass verges too;
+ * Sentul's kerbs are painted. Northshore Drive and the Seventeenth Avenue, the newest, have a concrete path to the
+ * kerb and nothing planted. Old Punggol Road and Punggol Point Road are lanes in the park and keep no kerb.
+ */
+const FINISH: Record<string, HeartlandFinish> = {
+  'punggol-central': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'punggol-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'punggol-way': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'punggol-field': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'edgefield-plains': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'sentul-crescent': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'northshore-drive': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'seventeenth-avenue': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+};
+/** The roads at street level: carriageways a kerb below the pavements, the two road bridges' too, and the zebras where
+ * the park connector, the interchange's walk and the walks to the bridges meet a road. */
+export const PUNGGOL_KERBED: KerbedStreets = heartlandStreets(PUNGGOL_STREETS, FINISH, [
+  ['punggol-central', 10, 63], ['punggol-central', 78, 61], ['punggol-central', -186, 38], ['edgefield-plains', 78, 130],
+  ['sentul-crescent', -52, -119], ['sentul-crescent', 16, -130],
+]);
+/** Half the width of a road bridge's deck, parapet to parapet. */
+export const roadBridgeHalf = (b: PunggolBridge) => b.width / 2 + .6;
+/** The land the streets are cut out of: the waterway and the lily pond are left out, but not under the two road
+ * bridges, where the streets run on over the water on their decks. */
+export const PUNGGOL_STREET_LAND: readonly PlanPoint[] = (() => {
+  const decks = PUNGGOL_BRIDGES.filter(b => b.kind === 'road').sort((a, b) => a.x - b.x);
+  const edges = [-Infinity, ...decks.flatMap(b => [b.x - roadBridgeHalf(b), b.x + roadBridgeHalf(b)]), Infinity];
+  const pieces: PlanPoint[][] = [];
+  for (let i = 0; i < edges.length; i += 2) pieces.push(clipBetweenX(PUNGGOL_WATERWAY_OUTLINE, edges[i], edges[i + 1]));
+  return withoutWater(PUNGGOL_LAND, [...pieces, PUNGGOL_LILY_POND_OUTLINE]);
+})();

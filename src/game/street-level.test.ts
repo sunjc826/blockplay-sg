@@ -15,6 +15,15 @@ import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
 import { YISHUN_KERBED } from './yishun-layout';
 import { YISHUN_BOUNDS } from './yishun-scene';
+import { PUNGGOL_KERBED } from './punggol-layout';
+import { PUNGGOL_BOUNDS } from './punggol-scene';
+import { TOA_PAYOH_KERBED } from './toa-payoh-layout';
+import { TOA_PAYOH_BOUNDS } from './toa-payoh-scene';
+import { TAMPINES_KERBED } from './tampines-layout';
+import { TAMPINES_BOUNDS } from './tampines-scene';
+import { BISHAN_KERBED } from './bishan-layout';
+import { BISHAN_BOUNDS } from './bishan-scene';
+import { bishanGroundHeight } from './bishan-ground';
 
 interface District {
   region: RegionId;
@@ -28,6 +37,10 @@ interface District {
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
   { region: 'yishun', streets: YISHUN_KERBED, bounds: YISHUN_BOUNDS, pave: .006 },
+  { region: 'punggol', streets: PUNGGOL_KERBED, bounds: PUNGGOL_BOUNDS, pave: .006 },
+  { region: 'toa-payoh', streets: TOA_PAYOH_KERBED, bounds: TOA_PAYOH_BOUNDS, pave: .006 },
+  { region: 'tampines', streets: TAMPINES_KERBED, bounds: TAMPINES_BOUNDS, pave: .006 },
+  { region: 'bishan', streets: BISHAN_KERBED, bounds: BISHAN_BOUNDS, pave: .006, base: bishanGroundHeight },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {
