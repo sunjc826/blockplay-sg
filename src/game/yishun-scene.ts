@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { buildStreetGround } from './street-ground';
 import { streetKeepClear } from './street-furniture';
+import { lazyRaycast } from './heartland-street-ground';
 import { insideYishunWater, slabPoint, SLAB_FOOT, waterRows, YISHUN_AREAS, YISHUN_DAM, YISHUN_GRANDSTAND, YISHUN_INTERCHANGE, YISHUN_LOOKOUT, YISHUN_PAVILION, YISHUN_PITCH, YISHUN_SLABS, YISHUN_BAY, YISHUN_KERBED, YISHUN_LAND, YISHUN_POND, YISHUN_STREET_LAND, YISHUN_STREETS, YISHUN_WATERS, type YishunSlab } from './yishun-layout';
 export { YISHUN_MAP_ROADS } from './yishun-layout';
 
@@ -35,7 +36,7 @@ export function buildYishunScene() {
   // Ground. The estate is grass from edge to edge. The streets lie in it at street level (street-ground): the
   // carriageways a kerb down, with kerbs, verges, footways and road paint. Every square and walk of the town plan is
   // laid flat on the grass and, like the grass, stops at the kerb (yishun-layout.ts). Nothing here collides.
-  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [];
+  const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, YISHUN_KERBED, {
     key: 'yishun', land: YISHUN_STREET_LAND, tarmac: mat(`#${asphalt.color.getHexString()}`, .9), water: insideYishunWater,
     within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 218,
@@ -50,7 +51,7 @@ export function buildYishunScene() {
     const land = shapeOf(YISHUN_LAND); land.holes.push(shapeOf(YISHUN_POND), shapeOf(YISHUN_BAY));
     const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
     // Its outline, with the water and the carriageways out of it, is where grass grows.
-    ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground);
+    ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
@@ -71,6 +72,7 @@ export function buildYishunScene() {
     const mesh = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
     mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
+    ownRaycasts.push(lazyRaycast(mesh));
   });
   /** A box turned on the spot, with its footprint as a convex outline. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: THREE.Material, shadow = false) => { const mesh = box(x, y, z, w, h, d, material, scene, shadow); mesh.rotation.y = yaw; return mesh; };
@@ -472,6 +474,6 @@ export function buildYishunScene() {
     fixtures: [-22, 0, 22].map(dx => ({ x: YISHUN_GRANDSTAND.x + dx, z: YISHUN_GRANDSTAND.z - 2.5, y: YISHUN_GRANDSTAND.deck + .5, width: 16, height: .9, depth: 1.4, color: '#a64234' })),
   }]);
   const dispose = world.dispose;
-  world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); };
+  world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;
 }
