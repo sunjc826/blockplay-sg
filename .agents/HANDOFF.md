@@ -21654,3 +21654,18 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   other world sound byte-identical. Not listened to: checked by waveform only (one impact, then a rattle).
 - Played headless on SwiftShader in the Orchard range (about 2 fps, so timings are rough): about 4.7 m flight, 2 m
   belly, 6.7 m in all, ending prone. Not played on a GPU.
+
+## 2026-12-20: Match links for solo bot matches
+
+- **What**: Copy match link in a solo match's start and pause menus (`FpsGame`, `[data-match-link]`) copies
+  `/play/<mode>/<area>?bots=&squad=&ai=&foe=&ally=&chat=`; opening it goes straight to that match's ready screen.
+  `bots`/`squad` are Free for All only, `ally` team modes only; `foe`/`ally` are a side's star and dud bots as
+  `stars-star%-duds-dud%-from-to`. Owner asked for a link to get a friend straight into a single-player match with
+  their settings; only equipment is the friend's own. Online rooms are untouched.
+- **How it applies**: `match-link.ts` reads the query in `MatchGame` (solo only); the values ride on the arena
+  options (`difficulty`, `lobby`, `botChat` on `FpsArenaOptions`) in place of the saved settings, and are never
+  written to them. They last through the post-match vote (`linkCarry`) and are dropped when a solo match is opened
+  any other way. A value missing from a hand-made link is the player's own.
+- Checked by `match-link.test.ts`, the full suite on a clean checkout, and headless SwiftShader Chrome: a link opened
+  over saved Easy / chat Off copied back identically and left the saved values alone. Not looked at on screen
+  (screenshots time out on SwiftShader), not played on a GPU.
