@@ -6,19 +6,36 @@ import { JURONG_LAKE_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageTree } from './stage-props';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 export const JURONG_LAKE_SPAWN = { x: -20, z: 20, yaw: Math.PI / 2 };
-export const JURONG_LAKE_BOUNDS = { minX: -270, maxX: 270, minZ: -230, maxZ: 230 };
 export { JURONG_LAKE_STAMPS } from '../data/region-stamps.ts';
 
 const EW_ROADS = [-130, 170], NS_ROADS = [10, 120];
 const EDGE_X = 245, EDGE_Z = 200;
+/** The interchange road stops at the pond garden, which closes its west end. */
+const INTERCHANGE_ROAD_FROM = -145;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md). The road between the malls and IMM is the town centre's, with
+ * a clipped verge and granite paving; the lake road, the science centre's road and the outer roads have grass verges
+ * and concrete; the interchange road and the one behind it have painted kerbs and no verge, the buses at their berths
+ * on the road. Zebras from the boardwalk to the malls, between the malls, at the interchange and from the southern
+ * gardens.
+ */
+export const JURONG_LAKE_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  ns120: { kerb: 'plain', verge: 'hedge', footway: 'pavers' },
+  ew170: { kerb: 'painted', verge: 'none', footway: 'concrete', span: [INTERCHANGE_ROAD_FROM, EDGE_X - .5] },
+  'ring-z+': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+}, [['ns10', 10, 20], ['ns120', 120, -12], ['ew170', 65, 170], ['ew-130', -60, -130], ['ew-130', 170, -130]]);
+export const JURONG_LAKE_BOUNDS = { minX: -270, maxX: 270, minZ: -230, maxZ: 230, groundHeight: JURONG_LAKE_KERBED.height };
 /** Lake, island and causeway share these extents with the collision rectangles. */
 const LAKE = { minX: -230, maxX: -30, minZ: -80, maxZ: 120 };
 const ISLAND = { minX: -175, maxX: -110, minZ: -25, maxZ: 65 };
 const CAUSEWAY = { minZ: 12, maxZ: 28 };
 export const JURONG_LAKE_MAP_ROADS = [
-  ...EW_ROADS.map(z => ({ points: [{ x: -EDGE_X, z }, { x: EDGE_X, z }] })),
+  ...EW_ROADS.map(z => ({ points: [{ x: z === 170 ? INTERCHANGE_ROAD_FROM : -EDGE_X, z }, { x: EDGE_X, z }] })),
   ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: EDGE_Z }] })),
   { points: [{ x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }] },
 ];
@@ -44,8 +61,11 @@ export function buildJurongLakeScene() {
   const leaf = mat('#4e7444'), willow = mat('#6f9153'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const glass = mat('#6d90a0', 0.24, 0.3), steel = roundMetalBars(mat('#adb5b8', 0.3, 0.55)), concrete = mat('#a8a79d');
 
-  box(0, -0.5, 0, 620, 1, 540, grass);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+  // The streets a kerb below the grass, which stops at their kerbs.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: JURONG_LAKE_KERBED, key: 'jurong-lake', land: [[-310, -270], [310, -270], [310, 270], [-310, 270]] } });
+  streets.lay('base', grass, -310, -270, 310, 270);
+  const nearCrossStreet = (x: number, room: number) => [...NS_ROADS, -EDGE_X, EDGE_X].some(road => Math.abs(x - road) < room);
 
   // Lake surface, then the five water rectangles that leave the causeway and
   // the garden island walkable. Collision and geometry read the same extents.
@@ -220,13 +240,14 @@ export function buildJurongLakeScene() {
     for (let ring = 0; ring < 6; ring++) cylinder(x + 30, 28 + ring * 1.7, z + 26, 12.4 * Math.cos(ring / 6 * Math.PI / 2.1), 1.8, glass);
     for (let dz = -10; dz <= 10; dz += 5) box(x - 41, 6, z + dz, 0.6, 12, 3.4, glass);
     solid(x - 41, z, 0.6, 23.4);
-    box(x, 0.2, z - 38, 92, 0.4, 20, paving);
+    // The forecourt stops at the east road's footway.
+    box(x + 4, 0.2, z - 38, 84, 0.4, 20, paving);
     sign('SCIENCE CENTRE', x, 6.4, z - 31.6, 30, 2.3, '#2f4a56');
   }
   scienceHall(170, -70);
 
   // Elevated rail: viaduct deck on piers, with a station over the east road.
-  for (let x = -240; x <= 240; x += 30) { cylinder(x, 6, 140, 1.7, 12, concrete); solid(x, 140, 3.6, 3.6); }
+  for (let x = -240; x <= 240; x += 30) { if (nearCrossStreet(x, 11)) continue; cylinder(x, 6, 140, 1.7, 12, concrete); solid(x, 140, 3.6, 3.6); }
   box(0, 12.6, 140, 500, 1.6, 11, concrete);
   for (const side of [-1, 1]) box(0, 14.2, 140 + side * 5, 500, 1.6, 1, pale);
   for (let x = -238; x < 240; x += 6) box(x, 13.6, 140, 1.2, 0.4, 9, dark);
@@ -237,15 +258,16 @@ export function buildJurongLakeScene() {
   sign('EW24 / NS1  JURONG EAST', 65, 14.6, 127.4, 26, 2.2, '#1c6b4f');
 
   // Bus interchange: sawtooth berths under a long shelter.
-  box(65, 0.18, 187, 150, 0.35, 30, asphalt);
+  // The berths are the road's kerbside lane: the buses stand on it, the shelter's posts on the paved island behind.
+  streets.lay('interchange', paving, -10, 172, 140, 202, .012);
   box(65, 4.6, 187, 70, 0.5, 16, steel, scene, true); solid(65, 187, 70, 16);
-  for (let dx = -30; dx < 32; dx += 10) { cylinder(65 + dx, 2.3, 193, 0.35, 4.6, steel); solid(65 + dx, 193, 0.8, 0.8); }
-  for (let dx = -32; dx < 34; dx += 11) { box(65 + dx, 1.5, 178, 9, 3, 3.4, mat(['#c4d0cf', '#5f8f7c', '#c98a4a'][Math.abs(Math.round(dx / 11)) % 3])); solid(65 + dx, 178, 9, 3.4); }
+  for (let dx = -30; dx < 32; dx += 10) { cylinder(65 + dx, 2.3, 186, 0.35, 4.6, steel); solid(65 + dx, 186, 0.8, 0.8); }
+  for (let dx = -32; dx < 34; dx += 11) { box(65 + dx, 1.3, 174.5, 9, 3, 3.4, mat(['#c4d0cf', '#5f8f7c', '#c98a4a'][Math.abs(Math.round(dx / 11)) % 3])); solid(65 + dx, 174.5, 9, 3.4); }
   sign('JURONG EAST INTERCHANGE', 65, 6, 195.4, 36, 2.2, '#2f4a56');
 
   /** Small pond garden: raked gravel, a red arched bridge and stone lanterns. */
   function pondGarden(x: number, z: number) {
-    box(x, 0.18, z, 96, 0.35, 76, lawn);
+    streets.lay('pond-garden', lawn, x - 48, z - 38, x + 48, z + 38, 0);
     box(x, 0.02, z + 8, 60, 0.4, 30, water); solid(x - 22, z + 8, 16, 30); solid(x + 22, z + 8, 16, 30);
     // The bridge and the water north of it. The pocket south of the bridge stays open: the garden's stamp sits in it.
     solid(x, z + 13.75, 28, 18.5);
@@ -254,7 +276,8 @@ export function buildJurongLakeScene() {
       box(bx, 0.8 + Math.sin(angle) * 2.6, z + 8, 2.4, 0.5, 7, lacquer);
       for (const side of [-1, 1]) box(bx, 1.9 + Math.sin(angle) * 2.6, z + 8 + side * 3.2, 2.3, 1.1, 0.3, lacquer);
     }
-    for (let gx = -40; gx < 42; gx += 4) box(x + gx, 0.38, z - 24, 3.4, 0.03, 22, pale);
+    // The raked gravel stops at the perimeter road's footway.
+    for (let gx = -40; gx < 42; gx += 4) if (x + gx - 1.7 > -233) box(x + gx, 0.38, z - 24, 3.4, 0.03, 22, pale);
     for (const dx of [-34, 34]) for (const dz of [-26, 24]) {
       box(x + dx, 0.8, z + dz, 2.2, 1.6, 2.2, stone); cylinder(x + dx, 2.2, z + dz, 0.45, 1.4, stone);
       cylinder(x + dx, 3.3, z + dz, 1.4, 1.1, pale); solid(x + dx, z + dz, 2.4, 2.4);
@@ -266,10 +289,10 @@ export function buildJurongLakeScene() {
   pondGarden(-200, 150);
 
   // Southern park: open lawn, a pavilion, planting beds and a playing field.
-  box(-60, 0.18, -160, 180, 0.35, 70, lawn);
+  streets.lay('south-lawn', lawn, -150, -195, 30, -125, 0);
   solid(-130, -160, 2, 2);
 
-  for (const x of [-148, -126, 10, 26]) for (const z of [-188, -166, -140]) tree(x, z, 8, wood, leaf);
+  for (const x of [-148, -126, 26]) for (const z of [-186, -166, -146]) tree(x, z, 8, wood, leaf);
   // The Lone Tree is a recycled-iron sculpture, not a leafy living tree.
   // A small garden counterpart replaces the anonymous shelter silhouette.
   const iron = mat('#544a40');
@@ -279,7 +302,7 @@ export function buildJurongLakeScene() {
     beam(new THREE.Vector3(-130 + dx, height, -160 + dz), new THREE.Vector3(-130 + dx * 1.3, height + 3, -160 + dz * 1.2), 0.12, iron);
   }
   for (const z of [-186, -136]) { box(-108, 0.85, z, 8, 0.22, 2.4, wood); solid(-108, z, 8, 2.4); }
-  for (let x = -20; x < 24; x += 10) box(x, 0.4, -160, 8, 0.15, 44, grass);
+  for (const x of [-20, -10, 30]) box(x, 0.4, -160, 8, 0.15, 44, grass);
   for (const x of [-EDGE_X - 16, EDGE_X + 16]) for (let z = -190; z < 200; z += 30) tree(x, z, 7, wood, leaf);
   for (let x = -230; x < 240; x += 34) tree(x, EDGE_Z + 16, 7, wood, leaf);
 
@@ -287,11 +310,13 @@ export function buildJurongLakeScene() {
     .flatMap((shirt, index) => [walker(-20, 40 + index * 18, shirt, skin, dark), walker(-100 + index * 16, 20, shirt, skin, dark)]);
   const car = kit.car(mat('#7f9aa4'), glass, mat('#d9d4c4'), dark);
   const stamps = stampRings(JURONG_LAKE_STAMPS, orange);
+  // Trees in the grass verges, bollards at the zebras.
+  streets.furnish({ clear: gridKeepClear('jurong-lake', [JURONG_LAKE_SPAWN, ...JURONG_LAKE_STAMPS]), tree: (x, z) => tree(x, z, 8, wood, leaf) });
   scene.userData.districtFeatures = ['seven-tier-octagonal-pagoda', 'pale-gallery-balustrades', 'raised-garden-causeway', 'moon-gate', 'stone-lanterns', 'lake-boardwalk', 'faceted-science-drum', 'elevated-viaduct', 'sawtooth-interchange', 'raked-gravel-garden'];
   scene.userData.referenceFeatures = ['chinese-garden-2016-asphalt-path-drain-disc-lamps', 'jem-2025-white-overhang-recessed-glazing-planted-ledge'];
 
   // Levolution (docs/LEVOLUTION.md): A rain tree by the north wall: it comes down across the north path between the two teams.
-  stageTree(kit, 'garden-tree', -90, -197, 0, 12);
+  stageTree(kit, 'garden-tree', -90, -186, 0, 12);
   return withVerticalPlaces(kit.finish({
     car, stamps,
     animate(time: number) {

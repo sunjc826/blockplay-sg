@@ -8,14 +8,32 @@ import { withVerticalPlaces } from './vertical-places';
 import { buildUpperThomsonForestGround, upperThomsonGroundHeight } from './upper-thomson-ground';
 import { THOMSON_FOREST_REST, THOMSON_PLAZA_ACCESS } from './bukit-thomson-rest-places';
 import { stageTree } from './stage-props';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 // On the eating strip's five-foot way, looking west toward the reservoir.
 export const UPPER_THOMSON_SPAWN = { x: -50, z: -12, yaw: Math.PI / 2 };
-export const UPPER_THOMSON_BOUNDS = { minX: -260, maxX: 260, minZ: -220, maxZ: 220, groundHeight:upperThomsonGroundHeight };
 export { UPPER_THOMSON_STAMPS } from '../data/region-stamps.ts';
 
 const EW_ROADS = [-140, 0, 140], NS_ROADS = [-120, 20, 150];
 const EDGE_X = 235, EDGE_Z = 195;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md), as a suburb's are. Upper Thomson Road, past the eating strip
+ * and over the reservoir causeway, has four lanes, painted kerbs and a plain footway in front of the shops' parking;
+ * the road past Thomson Plaza and the station has a clipped verge and granite paving; the food centre's road has
+ * painted kerbs and its bus stop; the estate roads past the landed houses and the outer roads have grey kerbs and grass
+ * verges, except along the reservoir. Zebras where the nature trail crosses, from the eating strip to the houses, from
+ * the station to the plaza, between the shops and the mall, and at the bus stop.
+ */
+export const UPPER_THOMSON_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  ew0: { kerb: 'painted', verge: 'none', footway: 'concrete', lanes: 4 },
+  ns20: { kerb: 'plain', verge: 'hedge', footway: 'pavers' },
+  ns150: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'ring-x-': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+}, [['ew0', -146, 0], ['ew0', -50, 0], ['ew0', 65, 0], ['ns20', 20, -70], ['ns150', 150, -40]]);
+export const UPPER_THOMSON_BOUNDS = { minX: -260, maxX: 260, minZ: -220, maxZ: 220,
+  groundHeight: (x: number, z: number) => upperThomsonGroundHeight(x, z) + UPPER_THOMSON_KERBED.height(x, z) };
 /**
  * The reservoir is two pools, not one: the z = 0 road runs between them on a
  * causeway, so the water never cuts the district in half. Collision and
@@ -52,9 +70,11 @@ export function buildUpperThomsonScene() {
   const orange = mat('#f0a044'), skin = mat('#b18c71'), tealSign = mat('#2f6b6b'), rust = mat('#a8563a');
   const shopColors = ['#e0d3ae', '#a9c2b4', '#d9bfa2', '#9fb4c6', '#cfa79b', '#d8cf9e'].map(color => mat(color));
 
-  box(0, -0.6, 0, 620, 1, 540, grass);
+  // The streets a kerb below the grass, which stops at their kerbs. The forest's rise lies clear of them.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: UPPER_THOMSON_KERBED, key: 'upper-thomson', land: [[-310, -270], [310, -270], [310, 270], [-310, 270]] } });
+  streets.lay('base', grass, -310, -270, 310, 270);
   const forestGround = buildUpperThomsonForestGround(); scene.add(forestGround.mesh);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
 
   // Reservoir: surface, and the two collision pools.
   const pools: [number, number][] = [[WATER.nearZ, -WATER.gap], [WATER.gap, WATER.farZ]];
@@ -68,7 +88,8 @@ export function buildUpperThomsonScene() {
   }
 
   // Causeway: a low deck across the water with parapets clear of both lanes.
-  box((WATER.minX + WATER.maxX) / 2, 0.2, 0, WATER.maxX - WATER.minX + 8, 0.4, 26, paving);
+  // The causeway's paving either side of the road, behind its parapets.
+  for (const side of [-1, 1]) box((WATER.minX + WATER.maxX) / 2, 0.2, side * 10.5, WATER.maxX - WATER.minX + 8, 0.4, 5, paving);
   for (const side of [-1, 1]) {
     box((WATER.minX + WATER.maxX) / 2, 1.1, side * 11, WATER.maxX - WATER.minX + 8, 1.5, 0.7, stone);
     solid((WATER.minX + WATER.maxX) / 2, side * 11, WATER.maxX - WATER.minX + 8, 0.7);
@@ -125,7 +146,7 @@ export function buildUpperThomsonScene() {
 
   // The TreeTop Walk is a separate forest excursion, several kilometres from
   // the eating strip. A trail junction replaces the invented roadside span.
-  box(BRIDGE_X, -.015, -25, 5, .03, 82, paving);
+  streets.lay('nature-trail', paving, BRIDGE_X - 2.5, -66, BRIDGE_X + 2.5, 16, .012);
   sign('NATURE TRAIL', BRIDGE_X, 3.5, -64, 16, 1.8, '#2f5140');
 
   /** Two-storey shop terrace: zinc awning, five-foot way, tiled upper facade. */
@@ -229,34 +250,37 @@ export function buildUpperThomsonScene() {
     sign('TE8  UPPER THOMSON', x, 5.4, z + 5.6, 14, 1.4, '#7b2b8f');
   }
 
-  // Parallel parking lines remain flat so they do not obstruct the five-foot way.
+  // Parallel parking lines remain flat so they do not obstruct the five-foot way; the parking lane they mark is tarmac,
+  // between the five-foot way and the road's footway.
+  box(-57.75, 0.1, -15.4, 90.5, 0.2, 6.8, asphalt);
   for (let x = -103; x <= -17; x += 17) box(x, 0.14, -15.5, 0.25, 0.03, 4.8, white);
   shopRow(-95, -32, 6, 1);
   shopRow(-95, -108, 6, -1);
-  coffeeShop(-92, -70);
+  coffeeShop(-86, -70);
   neighbourhoodMall(85, -70);
   landedRow(-96, 40, 6, -1);
   landedRow(-96, 100, 6, 1);
   stationEntrance(85, 24);
 
-  // Block D: a food centre, its forecourt and a bus bay off the cross street.
-  box(110, 0.2, 86, 96, 0.4, 72, paving);
-  box(110, 5, 92, 74, 10, 48, plaster, scene, true); solid(110, 92, 74, 48);
-  for (const side of [-1, 1]) { const roof = box(110, 11.4, 92 + side * 12, 78, 0.6, 28, zinc, scene, true); roof.rotation.x = side * 0.17; }
-  box(110, 13.2, 92, 78, 1, 9, zinc);
-  for (let dx = -30; dx < 32; dx += 6.5) { box(110 + dx, 14.2, 92, 3.4, 1.3, 7, stone); box(110 + dx, 15.1, 92, 4, 0.35, 8, dark); }
+  // Block D: a food centre, its forecourt and a bus bay off the cross street, all behind the cross street's footway.
+  const HX = 98;
+  box(HX - 5, 0.2, 86, 86, 0.4, 72, paving);
+  box(HX, 5, 92, 74, 10, 48, plaster, scene, true); solid(HX, 92, 74, 48);
+  for (const side of [-1, 1]) { const roof = box(HX, 11.4, 92 + side * 12, 78, 0.6, 28, zinc, scene, true); roof.rotation.x = side * 0.17; }
+  box(HX, 13.2, 92, 78, 1, 9, zinc);
+  for (let dx = -30; dx < 32; dx += 6.5) { box(HX + dx, 14.2, 92, 3.4, 1.3, 7, stone); box(HX + dx, 15.1, 92, 4, 0.35, 8, dark); }
   for (const side of [-1, 1]) for (let dx = -32; dx < 34; dx += 8) {
-    box(110 + dx, 3.4, 92 + side * 24.2, 6, 6.2, 0.5, dark);
-    box(110 + dx, 7.2, 92 + side * 24.6, 6.8, 1.3, 0.8, [tealSign, rust, orange][Math.abs(Math.round(dx / 8)) % 3]);
+    box(HX + dx, 3.4, 92 + side * 24.2, 6, 6.2, 0.5, dark);
+    box(HX + dx, 7.2, 92 + side * 24.6, 6.8, 1.3, 0.8, [tealSign, rust, orange][Math.abs(Math.round(dx / 8)) % 3]);
   }
-  for (const dz of [-8, 6]) for (let dx = -24; dx < 26; dx += 12) { box(110 + dx, 0.8, 60 + dz, 4.4, 0.16, 4.4, stone); cylinder(110 + dx, 0.42, 60 + dz, 0.34, 0.85, dark); solid(110 + dx, 60 + dz, 4.6, 4.6); }
-  sign('THOMSON FOOD CENTRE', 110, 9.4, 67.4, 32, 2.2, '#a8563a');
-  box(150, 0.18, -40, 22, 0.35, 60, asphalt);
+  for (const dz of [-8, 6]) for (let dx = -24; dx < 26; dx += 12) { box(HX + dx, 0.8, 60 + dz, 4.4, 0.16, 4.4, stone); cylinder(HX + dx, 0.42, 60 + dz, 0.34, 0.85, dark); solid(HX + dx, 60 + dz, 4.6, 4.6); }
+  sign('THOMSON FOOD CENTRE', HX, 9.4, 67.4, 32, 2.2, '#a8563a');
+  // The bus bay is the road's own kerbside lane.
   for (const dz of [-22, 0, 22]) { box(158, 2.8, -40 + dz, 3.4, 0.3, 14, zinc, scene, true); for (const dd of [-6, 6]) { cylinder(158 + 1.4, 1.4, -40 + dz + dd, 0.16, 2.8, steel); solid(159.4, -40 + dz + dd, 0.5, 0.5); } }
 
   // East lawn: open ground for the range, with planting kept to its margins.
-  box(192, 0.18, 0, 46, 0.35, 300, lawn);
-  for (const z of [-140, -108, 96, 130]) { tree(178, z, 9, wood, leaf); tree(208, z + 14, 8, wood, leaf); }
+  streets.lay('east-lawn', lawn, 169, -150, 215, 150, 0);
+  for (const z of [-112, -84, 90, 112]) { tree(178, z, 9, wood, leaf); tree(208, z + 14, 8, wood, leaf); }
   for (const z of [-120, 110]) { kit.standOn(box(200, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (let step = 0; step < 3; step++) box(192, 0.4 + step * 0.4, -100, 22 - step * 6, 0.9 + step * 0.3, 14 - step * 4, step % 2 ? stone : concrete);
   solid(192, -100, 24, 16);
@@ -271,7 +295,7 @@ export function buildUpperThomsonScene() {
   // Perimeter: planting strips, a reservoir sign and the far shore's tree line.
   for (let z = -180; z <= 180; z += 26) {
     if (Math.abs(z) < 20) continue;
-    tree(-228, z, 9, wood, leaf); forestTree(-222, z + 13, 12);
+    tree(-221, z, 9, wood, leaf); forestTree(-217, z + 13, 12);
   }
   for (let x = -210; x <= 210; x += 30) { tree(x, -EDGE_Z - 16, 8, wood, leaf); tree(x, EDGE_Z + 16, 8, wood, leaf); }
   for (const x of [-60, 60]) for (const z of [-170, 170]) tree(x, z, 9, wood, leaf);
@@ -281,6 +305,8 @@ export function buildUpperThomsonScene() {
     .flatMap((shirt, index) => [walker(-90 + index * 22, -18, shirt, skin, dark), walker(-164, -40 + index * 18, shirt, skin, dark)]);
   const car = kit.car(mat('#7f9488'), glass, mat('#d9d4c4'), dark);
   const stamps = stampRings(UPPER_THOMSON_STAMPS, orange);
+  // Trees in the grass verges, bollards at the zebras.
+  streets.furnish({ clear: gridKeepClear('upper-thomson', [UPPER_THOMSON_SPAWN, ...UPPER_THOMSON_STAMPS]), tree: (x, z, species) => tree(x, z, [9, 8, 10][species], wood, [leaf, fern, deep][species]) });
   scene.userData.districtFeatures = ['zinc-awning-five-foot-way', 'open-sided-kopitiam', 'ceiling-fan-bays', 'rooftop-car-park-deck', 'blue-framed-plaza-facade', 'terrace-house-porches', 'reservoir-causeway', 'pile-boardwalk', 'layered-secondary-forest', 'forest-trail-junction'];
   scene.userData.referenceFeatures = ['thomson-shops-road-0:two-storey-pitched-roof-terrace', 'thomson-shops-road-0:continuous-low-awning', 'thomson-plaza-outdoor02-0:white-clad-facade-with-offset-blue-squares'];
 

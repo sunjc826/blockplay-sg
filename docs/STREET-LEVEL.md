@@ -49,3 +49,15 @@ The owner's verdict on the mockup (2026-12-20), which every district follows:
 6. Render it at eye level before calling it done (SwiftShader; see `scripts/fixtures` and the handoff notes).
 
 Not every road is kerbed: country lanes (Pulau Ubin, park roads) have none, and stay as they are.
+
+## Street grids
+
+Districts laid out on a street grid (scene-kit's `streetGrid`: Tuas, Changi, Bukit Timah, Jurong Lake, Upper Thomson,
+Sentosa, HarbourFront) join through `gridStreets` in `kerbed-streets.ts`: each grid road gets a finish by name
+(`ew40`, `ns-130`, `ring-x+`), and can have four lanes, stop short of the edge (`span`, a dead end) or be left out
+(`false`, as the beach sides of Sentosa and HarbourFront are). The scene passes them to `streetGrid` as `kerbed`, and
+the grid then lays the street ground and adds its own paint between junctions: centre lines, lane lines, stop lines
+and manhole covers. Its `lay` puts down the district's flat ground (the base, lawns, a quay, an apron) cut back to the
+kerbs and round the water, and `furnish` plants the verge trees and stands the bollards, clear of what
+`grid-street-clearance.ts` keeps clear (spawns, sector anchors, the practice range and its helicopter). Each district's
+scene says in a comment what its streets got and why.

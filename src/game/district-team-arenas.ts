@@ -291,7 +291,7 @@ export const DISTRICT_TEAM_ARENAS = [
     bounds:{"minX":-150,"maxX":28,"minZ":-202,"maxZ":-118},
     spawns:{"alpha":[{"x":-143,"z":-194},{"x":-143,"z":-180},{"x":-143,"z":-166},{"x":-143,"z":-154},{"x":-143,"z":-140},{"x":-143,"z":-126}],"bravo":[{"x":21,"z":-194},{"x":21,"z":-180},{"x":21,"z":-166},{"x":21,"z":-154},{"x":21,"z":-140},{"x":21,"z":-126}]},
     patrols:[{"x":-63,"z":-162},{"x":-113,"z":-144},{"x":-9,"z":-184},{"x":-70,"z":-162},{"x":-56,"z":-162},{"x":-120,"z":-144},{"x":-106,"z":-144},{"x":-16,"z":-184},{"x":-2,"z":-184}],
-    cover:[{"x":-75,"z":-169,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-51,"z":-155,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-125,"z":-151,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-101,"z":-137,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-21,"z":-191,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":3,"z":-177,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-91,"z":-162,"width":4,"depth":16,"height":2.5,"color":"#687e73"},{"x":-35,"z":-162,"width":4,"depth":16,"height":2.5,"color":"#687e73"}],
+    cover:[{"x":-75,"z":-169,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-51,"z":-155,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-125,"z":-151,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-101,"z":-144,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-21,"z":-186,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-1,"z":-177,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-91,"z":-162,"width":4,"depth":16,"height":2.5,"color":"#687e73"},{"x":-35,"z":-162,"width":4,"depth":16,"height":2.5,"color":"#687e73"}],
     sites:[{"x":-63,"z":-162,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4},{"x":-113,"z":-144,"y":0,"id":"tree-grove","name":"Tree grove","radius":4},{"x":-9,"z":-184,"y":0,"id":"east-path","name":"East path","radius":4}],
   },
   {
@@ -301,9 +301,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Fight between the arrival planting and terminal edge, using compact cover to cross the long garden walk.",
     bounds:{"minX":-265,"maxX":-175,"minZ":-85,"maxZ":45},
     spawns:{"alpha":[{"x":-258,"z":-77},{"x":-242,"z":-77},{"x":-252,"z":-65},{"x":-198,"z":-77},{"x":-192,"z":-77},{"x":-184,"z":-77}],"bravo":[{"x":-258,"z":37},{"x":-242,"z":37},{"x":-228,"z":37},{"x":-212,"z":37},{"x":-198,"z":37},{"x":-184,"z":37}]},
-    patrols:[{"x":-226,"z":-19},{"x":-246,"z":17},{"x":-190,"z":-55},{"x":-233,"z":-19},{"x":-219,"z":-19},{"x":-253,"z":17},{"x":-239,"z":17},{"x":-197,"z":-55},{"x":-183,"z":-55}],
+    patrols:[{"x":-226,"z":-19},{"x":-240,"z":17},{"x":-190,"z":-55},{"x":-233,"z":-19},{"x":-219,"z":-19},{"x":-253,"z":17},{"x":-239,"z":17},{"x":-197,"z":-55},{"x":-183,"z":-55}],
     cover:[{"x":-238,"z":-26,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"},{"x":-214,"z":-12,"width":7,"depth":2.5,"height":2.5,"color":"#687e73"},{"x":-258,"z":10,"width":7,"depth":2.5,"height":2.5,"color":"#a07d61"},{"x":-234,"z":24,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":-226,"z":-19,"y":0,"id":"garden-walk","name":"Garden walk","radius":4},{"x":-246,"z":17,"y":0,"id":"arrival-walk","name":"Arrival walk","radius":4},{"x":-190,"z":-55,"y":0,"id":"terminal-edge","name":"Terminal edge","radius":4}],
+    sites:[{"x":-226,"z":-19,"y":0,"id":"garden-walk","name":"Garden walk","radius":4},{"x":-240,"z":17,"y":0,"id":"arrival-walk","name":"Arrival walk","radius":4},{"x":-190,"z":-55,"y":-0.2,"id":"terminal-edge","name":"Terminal edge","radius":4}],
   },
   {
     id:"thomson-crossing",
@@ -313,8 +313,8 @@ export const DISTRICT_TEAM_ARENAS = [
     bounds:{"minX":-115,"maxX":12,"minZ":-18,"maxZ":66},
     spawns:{"alpha":[{"x":-108,"z":-10},{"x":-108,"z":2},{"x":-108,"z":22},{"x":-108,"z":30},{"x":-108,"z":44},{"x":-108,"z":58}],"bravo":[{"x":4,"z":-10},{"x":4,"z":4},{"x":4,"z":18},{"x":4,"z":28},{"x":4,"z":56},{"x":-18,"z":58}]},
     patrols:[{"x":-48,"z":4},{"x":-92,"z":12},{"x":-8,"z":42},{"x":-55,"z":4},{"x":-41,"z":4},{"x":-99,"z":12},{"x":-85,"z":12},{"x":-15,"z":42},{"x":-1,"z":42}],
-    cover:[{"x":-60,"z":-3,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-36,"z":11,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-80,"z":19,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-20,"z":35,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":-48,"z":4,"y":0,"id":"cross-street","name":"Cross street","radius":4},{"x":-92,"z":12,"y":0,"id":"shop-approach","name":"Shop approach","radius":4},{"x":-8,"z":42,"y":0,"id":"terrace-turn","name":"Terrace turn","radius":4}],
+    cover:[{"x":-60,"z":-3,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-36,"z":12.5,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-80,"z":19,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-20,"z":35,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"}],
+    sites:[{"x":-48,"z":4,"y":-0.2,"id":"cross-street","name":"Cross street","radius":4},{"x":-92,"z":15,"y":0,"id":"shop-approach","name":"Shop approach","radius":4},{"x":-8,"z":42,"y":0,"id":"terrace-turn","name":"Terrace turn","radius":4}],
   },
   {
     // The west bank precinct (punggol-scene.ts): two blocks of flats on the lawn between the waterway and Punggol
@@ -423,7 +423,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":59,"z":12},{"x":65,"z":12},{"x":75,"z":12},{"x":93,"z":12},{"x":111,"z":12},{"x":129,"z":12}],"bravo":[{"x":37,"z":98},{"x":57,"z":98},{"x":75,"z":98},{"x":93,"z":98},{"x":105,"z":98},{"x":129,"z":98}]},
     patrols:[{"x":65,"z":42},{"x":43,"z":22},{"x":115,"z":82},{"x":58,"z":42},{"x":72,"z":42},{"x":36,"z":22},{"x":50,"z":22},{"x":108,"z":82},{"x":122,"z":82}],
     cover:[{"x":53,"z":35,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"},{"x":103,"z":75,"width":7,"depth":2.5,"height":2.5,"color":"#687e73"},{"x":127,"z":89,"width":7,"depth":2.5,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":65,"z":42,"y":0,"id":"rail-crossing","name":"Rail crossing","radius":4},{"x":43,"z":22,"y":0,"id":"north-path","name":"North path","radius":4},{"x":115,"z":82,"y":0,"id":"station-approach","name":"Station approach","radius":4}],
+    sites:[{"x":65,"z":42,"y":-0.2,"id":"rail-crossing","name":"Rail crossing","radius":4},{"x":43,"z":22,"y":0,"id":"north-path","name":"North path","radius":4},{"x":115,"z":82,"y":0,"id":"station-approach","name":"Station approach","radius":4}],
   },
   {
     // Across the boulevard and into Wisma Atria: the road that floods, the station entrance, the mall's open atrium with

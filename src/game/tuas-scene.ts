@@ -572,10 +572,10 @@ export function buildTuasScene() {
       },
       {
         "id": "east-6-north",
-        "x": 26,
+        "x": 26.5,
         "z": 81,
         "y": 6,
-        "width": 10,
+        "width": 11,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -583,20 +583,20 @@ export function buildTuasScene() {
       {
         "id": "east-6-middle",
         "rails": false,
-        "x": 26,
+        "x": 26.5,
         "z": 100,
         "y": 6,
-        "width": 10,
+        "width": 11,
         "depth": 8,
         "color": "#929c9c",
         "foundation": "open"
       },
       {
         "id": "east-6-south",
-        "x": 26,
+        "x": 26.5,
         "z": 119,
         "y": 6,
-        "width": 10,
+        "width": 11,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -634,10 +634,10 @@ export function buildTuasScene() {
       },
       {
         "id": "east-12-north",
-        "x": 26,
+        "x": 26.5,
         "z": 81,
         "y": 12,
-        "width": 10,
+        "width": 11,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -645,20 +645,20 @@ export function buildTuasScene() {
       {
         "id": "east-12-middle",
         "rails": false,
-        "x": 26,
+        "x": 26.5,
         "z": 100,
         "y": 12,
-        "width": 10,
+        "width": 11,
         "depth": 8,
         "color": "#929c9c",
         "foundation": "open"
       },
       {
         "id": "east-12-south",
-        "x": 26,
+        "x": 26.5,
         "z": 119,
         "y": 12,
-        "width": 10,
+        "width": 11,
         "depth": 6,
         "color": "#929c9c",
         "foundation": "open"
@@ -743,12 +743,12 @@ export function buildTuasScene() {
       {
         "id": "east-level-walk",
         "from": {
-          "x": 29,
+          "x": 30.1,
           "y": 6,
           "z": 84
         },
         "to": {
-          "x": 29,
+          "x": 30.1,
           "y": 6,
           "z": 116
         },
@@ -772,12 +772,12 @@ export function buildTuasScene() {
       {
         "id": "east-upper-level-walk",
         "from": {
-          "x": 29,
+          "x": 30.1,
           "y": 12,
           "z": 84
         },
         "to": {
-          "x": 29,
+          "x": 30.1,
           "y": 12,
           "z": 116
         },

@@ -14,14 +14,34 @@ import { withVerticalPlaces } from './vertical-places';
 import { buildBoardwalkConnection } from './boardwalk-connection';
 import { buildCoastalGround, sentosaGroundHeight, SENTOSA_FORT_GROUND, coastalBench, COASTAL_GROUND_SOURCES } from './harbourfront-sentosa-ground';
 import { stageFlood } from './stage-props';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 // Just inside the boardwalk landing, looking down the island's spine.
 export const SENTOSA_SPAWN = { x: 108, z: -168, yaw: Math.PI };
-export const SENTOSA_BOUNDS = { minX: -250, maxX: 250, minZ: -210, maxZ: 210, groundHeight: sentosaGroundHeight };
 export { SENTOSA_STAMPS } from '../data/region-stamps.ts';
 
 const EW_ROADS = [-110, 20, 130], NS_ROADS = [-150, -30, 90];
 const EDGE_X = 225, EDGE_Z = 180;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md), as a resort island's are: clipped verges and granite paving on
+ * the island's spine, the hotels' road and the landing road; a resort road with painted kerbs past the podium; grass
+ * verges and concrete on the fort's road, the beach road and the outer roads; the quay road along the strait plain,
+ * with a narrow footway at the water. There is no road along the beach: the streets stop short of the sand. Zebras
+ * where the boardwalk lands, from the podium to the beach club, from the hotels, between the lagoon and the club, and
+ * from the lagoon to the beach.
+ */
+export const SENTOSA_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  'ns-30': { kerb: 'plain', verge: 'hedge', footway: 'pavers' },
+  ns90: { kerb: 'plain', verge: 'hedge', footway: 'pavers' },
+  'ew-110': { kerb: 'plain', verge: 'hedge', footway: 'pavers' },
+  ew20: { kerb: 'painted', verge: 'grass', footway: 'pavers' },
+  'ring-z-': { kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 1.7 },
+  'ring-z+': false,
+}, [['ring-z-', 108, -180], ['ew20', 30, 20], ['ew-110', 165, -110], ['ns-30', -30, 75], ['ew130', -90, 130]]);
+export const SENTOSA_BOUNDS = { minX: -250, maxX: 250, minZ: -210, maxZ: 210,
+  groundHeight: (x: number, z: number) => sentosaGroundHeight(x, z) + SENTOSA_KERBED.height(x, z) };
 /**
  * Both seas sit outside the perimeter loop, so no street ever runs into one.
  * The strait is the exception and is parted where the boardwalk lands, which
@@ -33,7 +53,7 @@ const LANDING_X = 108, LAGOON = { x: -90, z: 75, width: 62, depth: 44 };
 export const SENTOSA_MAP_ROADS = [
   ...EW_ROADS.map(z => ({ points: [{ x: -EDGE_X, z }, { x: EDGE_X, z }] })),
   ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: EDGE_Z }] })),
-  { points: [{ x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }] },
+  { points: [{ x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }] },
 ];
 
 /**
@@ -59,8 +79,12 @@ export function buildSentosaScene() {
   const cloth = ['#e6dcc4', '#c96a4a', '#4f8fa0', '#d8b24a'].map(color => mat(color));
 
   // Stop the opaque inland fill before the sloping, submerged sand.
-  box(0, -0.6, -37.5, 600, 1, 445, lawn);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+  // The streets a kerb below the lawns, which stop at their kerbs.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: SENTOSA_KERBED, key: 'sentosa', land: [[-300, -260], [300, -260], [300, 185], [-300, 185]], water: (_x, z) => z < -189.5 } });
+  streets.lay('base', lawn, -300, -260, 300, 185);
+  const nearCrossStreet = (x: number, room: number) => NS_ROADS.some(road => Math.abs(x - road) < room);
+  const nearStreet = (z: number, room: number) => EW_ROADS.some(road => Math.abs(z - road) < room);
 
   function openWater(minX: number, maxX: number, minZ: number, maxZ: number) {
     box((minX + maxX) / 2, -0.06, (minZ + maxZ) / 2, maxX - minX, 0.4, maxZ - minZ, sea);
@@ -69,22 +93,22 @@ export function buildSentosaScene() {
   const beach = buildSentosaBeach(kit);
   scene.userData.navalWater = { minX: -215, maxX: 215, minZ: 196, maxZ: 350 };
   for (const [fromX, toX] of STRAIT_SPANS) openWater(fromX, toX, STRAIT.minZ, STRAIT.maxZ);
-  box(0, 0.16, -186, 440, 0.34, 10, sand);
 
   /** Boardwalk across the strait: the island's only landing. */
   function landing(x: number) {
-    box(x, -0.11, -192, 14, 0.3, 30, plank);
-    for (let z = -206; z <= -178; z += 4) {
+    // It comes ashore at the quay road's footway, where a zebra takes walkers over.
+    box(x, -0.11, -198.35, 14, 0.3, 17.3, plank);
+    for (let z = -206; z <= -190; z += 4) {
       box(x, 0.025, z, 13.6, 0.03, 1.8, wood);
       for (const dx of [-6, 6]) { cylinder(x + dx, 0.2, z, 0.26, 1, wood); if (z % 12 < 4) { cylinder(x + dx, 1.6, z, 0.16, 2.8, wood); solid(x + dx, z, 0.5, 0.5); } }
     }
-    for (const dx of [-5.8, 5.8]) box(x + dx, 1.7, -192, 0.14, 0.9, 30, wood);
-    for (let n = 0; n < 6; n++) {
+    for (const dx of [-5.8, 5.8]) box(x + dx, 1.7, -198.35, 0.14, 0.9, 17.3, wood);
+    for (let n = 0; n < 3; n++) {
       const cz = -206 + n * 6;
       for (const dx of [-6.8, 6.8]) { const rib = box(x + dx, 4.4, cz, 0.5, 8, 1.2, steel, scene, true); rib.rotation.z = dx > 0 ? -0.22 : 0.22; }
       box(x, 8.2, cz, 15, 0.4, 1.2, steel);
     }
-    sign('SENTOSA BOARDWALK', x, 6.4, -176, 22, 2.1, '#2f6b78');
+    sign('SENTOSA BOARDWALK', x, 6.4, -191, 22, 2.1, '#2f6b78');
   }
   landing(LANDING_X);
   buildBoardwalkConnection(kit, 'sentosa');
@@ -94,7 +118,7 @@ export function buildSentosaScene() {
     kit.palm('coconut', x, z, height); solid(x, z, 1, 1);
   }
   for (let x = -208; x <= 208; x += 13) {
-    if (NS_ROADS.some(road => Math.abs(x - road) < 14) || Math.abs(x - LANDING_X) < 14) continue;
+    if (nearCrossStreet(x, 14) || Math.abs(x - LANDING_X) < 14) continue;
     palm(x, 187, 11 + (Math.abs(Math.round(x)) % 4), ((Math.round(x / 13)) % 3 - 1) * 0.12);
   }
 
@@ -323,23 +347,29 @@ export function buildSentosaScene() {
   const train = monorail(RAIL_ROUTES.sentosa.cross, RAIL_ROUTES.sentosa.min, RAIL_ROUTES.sentosa.max);
 
   // Landing plaza, island spine planting and the east lawn that holds the range.
-  box(LANDING_X, 0.2, -158, 44, 0.4, 40, paving);
-  for (const dx of [-16, 16]) for (const dz of [-14, 12]) { cylinder(LANDING_X + dx, 2.4, -158 + dz, 0.3, 4.8, steel); solid(LANDING_X + dx, -158 + dz, 0.8, 0.8); }
-  box(LANDING_X, 5.2, -158, 42, 0.35, 12, cloth[0], scene, true);
+  // The plaza stands behind the quay road's and the landing road's footways.
+  box(115.85, 0.2, -153, 28.3, 0.4, 30, paving);
+  for (const x of [104, 128]) for (const z of [-161, -151]) { cylinder(x, 2.4, z, 0.3, 4.8, steel); solid(x, z, 0.8, 0.8); }
+  box(116, 5.2, -156, 28, 0.35, 12, cloth[0], scene, true);
   // This is a turf overlay, not a raised deck. Keep its top at the same
   // ground datum used by the range, vehicle wheels/skids and rain impacts.
   box(165, -0.175, 75, 90, 0.35, 70, lawn);
   for (const z of [46, 104]) { palm(126, z, 12, 0.1); tree(204, z - 6, 9, wood, fern); }
   for (const z of [56, 96]) { kit.standOn(box(206, 0.85, z, 3.4, 0.22, 1.2, wood)); }
-  box(-187, 0.18, 0, 36, 0.35, 300, lawn);
-  for (let z = -140; z <= 140; z += 26) if (Math.abs(z - 8) > 20) { palm(-198, z, 11, 0.12); tree(-176, z + 13, 9, wood, leaf); }
-  for (let x = -200; x <= 200; x += 34) if (Math.abs(x - LANDING_X) > 24) palm(x, -184, 10, -0.1);
+  streets.lay('spine-lawn', lawn, -205, -150, -169, 150, 0);
+  for (let z = -140; z <= 140; z += 26) if (Math.abs(z - 8) > 20) {
+    if (!nearStreet(z, 12)) palm(-198, z, 11, 0.12);
+    if (!nearStreet(z + 13, 12)) tree(-176, z + 13, 9, wood, leaf);
+  }
+  for (let x = -200; x <= 200; x += 34) if (Math.abs(x - LANDING_X) > 24 && !nearCrossStreet(x, 12)) palm(x, -165, 10, -0.1);
   for (const x of [-EDGE_X - 16, EDGE_X + 16]) for (let z = -150; z <= 150; z += 30) palm(x, z, 12, 0.1);
 
   const pedestrians = ['#eae8da', '#72a0b2', '#c96a4a', '#d8b24a'].map(color => mat(color))
     .flatMap((shirt, index) => [walker(LANDING_X, -175 + index * 7, shirt, skin, dark), walker(-30 + index * 22, 186, shirt, skin, dark)]);
   const car = kit.car(mat('#8aa3ac'), glass, mat('#dad5c5'), dark);
   const stamps = stampRings(SENTOSA_STAMPS, orange);
+  // Palms in the grass verges, bollards at the zebras, clear of the feet of the stairs and slopes up from the road.
+  streets.furnish({ clear: gridKeepClear('sentosa', [SENTOSA_SPAWN, ...SENTOSA_STAMPS, { x: 60, z: 12 }, { x: -101, z: 12 }, { x: -86, z: 12 }]), tree: (x, z) => palm(x, z, 10) });
   scene.userData.districtFeatures = ['strait-boardwalk-ribs', 'leaning-palm-collars', 'arcaded-podium', 'tiered-pavilion-domes', 'water-stair', 'balcony-band-slabs', 'sky-bridge', 'earthwork-gun-emplacements', 'palawan-suspension-bridge', 'monorail-beam', 'fort-siloso-skywalk'];
   scene.userData.referenceFeatures = ['palawan-suspension-bridge', 'palawan-paired-roofed-lookouts', 'palawan-palm-lined-sand-shore'];
 
@@ -356,6 +386,8 @@ export function buildSentosaScene() {
       pedestrians.forEach((person, index) => {
         if (index % 2) { person.position.x = -60 + ((time * 1.2 + index * 21) % 140); person.rotation.y = -Math.PI / 2; }
         else { person.position.z = -180 + ((time * 1.1 + index * 9) % 26); person.rotation.y = Math.PI; }
+        // Down on the road where the walk crosses it.
+        person.position.y = SENTOSA_KERBED.height(person.position.x, person.position.z);
       });
     },
   }), [

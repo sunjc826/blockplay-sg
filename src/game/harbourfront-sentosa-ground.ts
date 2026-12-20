@@ -28,7 +28,7 @@ export const HARBOURFRONT_CONTOUR_PATH = [
 ];
 function ridgeHeight(x: number, z: number) {
   const rise = profile(z, [[-142, 0], [-128, 3], [-112, 13], [-100, 22], ...[...HARBOURFRONT_RIDGE_STAIR].reverse().map(p => [p.z,p.y] as const)]);
-  const shoulder = profile(x, [[-222, 0], [-214, .3], [-202, .8], [-196, 1], [-174, 1], [-164, .68], [-152, 0]]);
+  const shoulder = profile(x, [[-218, 0], [-212, .3], [-202, .8], [-196, 1], [-174, 1], [-164, .68], [-152, 0]]);
   let y = rise * shoulder;
   const p = HARBOURFRONT_RIDGE_REST;
   const distance = Math.max(0, Math.abs(x - p.x) - p.width / 2, Math.abs(z - p.z) - p.depth / 2);
@@ -64,7 +64,7 @@ function fortHeight(x: number, z: number) {
   const owner = fortRegions.find(r => inRegion(r, x, z));
   if (owner) return owner.height(x, z);
   const rise = profile(z, [[-96, 0], [-78, 4], [-64, 9], [-56, 12.2], [-40, 12.2], [-28, 8], [-22, 8], [-10, 4], [-4, 4], [12, 0]]);
-  const shoulder = profile(x, [[-142, 0], [-129, .3], [-117, .68], [-107, 1], [-73, 1], [-63, .65], [-48, 0]]);
+  const shoulder = profile(x, [[-138, 0], [-129, .3], [-117, .68], [-107, 1], [-73, 1], [-63, .65], [-48, 0]]);
   return rise * shoulder;
 }
 type Ground = ReturnType<typeof ground>;

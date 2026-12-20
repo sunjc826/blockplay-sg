@@ -16,7 +16,8 @@ export function buildBoardwalkConnection(kit: ReturnType<typeof createSceneKit>,
   box(x, -.08, (from + to) / 2, 100, .08, Math.abs(to - from), water);
   for (const dx of [-28.5, 28.5]) solid(x + dx, (from + to) / 2, 43, Math.abs(to - from));
   box(x, -.05, (from + to) / 2, 14, .18, Math.abs(to - from), wood);
-  const railFrom = side === 'harbourfront' ? 193 : -183, railMid = (railFrom + to) / 2, railLength = Math.abs(to - railFrom);
+  // On Sentosa the rails start where the quay road's footway ends.
+  const railFrom = side === 'harbourfront' ? 193 : -189.7, railMid = (railFrom + to) / 2, railLength = Math.abs(to - railFrom);
   for (const dx of [-5.3, 5.3]) {
     box(x + dx, .85, railMid, .16, 1.6, railLength, steel);
     kit.obstacles.push({ minX: x + dx - .12, maxX: x + dx + .12, minZ: Math.min(railFrom, to), maxZ: Math.max(railFrom, to), maxY: 1.7 });

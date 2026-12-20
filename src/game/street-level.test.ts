@@ -14,6 +14,13 @@ import type { RegionBounds } from './region-collision';
 import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
 import { TUAS_BOUNDS, TUAS_KERBED } from './tuas-scene';
+import { CHANGI_BOUNDS, CHANGI_KERBED } from './changi-scene';
+import { BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_KERBED } from './bukit-timah-scene';
+import { JURONG_LAKE_BOUNDS, JURONG_LAKE_KERBED } from './jurong-lake-scene';
+import { UPPER_THOMSON_BOUNDS, UPPER_THOMSON_KERBED } from './upper-thomson-scene';
+import { SENTOSA_BOUNDS, SENTOSA_KERBED } from './sentosa-scene';
+import { HARBOURFRONT_BOUNDS, HARBOURFRONT_KERBED } from './harbourfront-scene';
+import { WOODLANDS_BOUNDS, WOODLANDS_KERBED } from './woodlands-scene';
 
 interface District {
   region: RegionId;
@@ -27,6 +34,13 @@ interface District {
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
   { region: 'tuas', streets: TUAS_KERBED, bounds: TUAS_BOUNDS, pave: -0.006 },
+  { region: 'changi', streets: CHANGI_KERBED, bounds: CHANGI_BOUNDS, pave: -0.006 },
+  { region: 'bukit-timah', streets: BUKIT_TIMAH_KERBED, bounds: BUKIT_TIMAH_BOUNDS, pave: -0.006 },
+  { region: 'jurong-lake', streets: JURONG_LAKE_KERBED, bounds: JURONG_LAKE_BOUNDS, pave: -0.006 },
+  { region: 'upper-thomson', streets: UPPER_THOMSON_KERBED, bounds: UPPER_THOMSON_BOUNDS, pave: -0.006 },
+  { region: 'sentosa', streets: SENTOSA_KERBED, bounds: SENTOSA_BOUNDS, pave: -0.006 },
+  { region: 'harbourfront', streets: HARBOURFRONT_KERBED, bounds: HARBOURFRONT_BOUNDS, pave: -0.006 },
+  { region: 'woodlands', streets: WOODLANDS_KERBED, bounds: WOODLANDS_BOUNDS, pave: -0.006 },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

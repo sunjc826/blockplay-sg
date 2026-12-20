@@ -7,10 +7,11 @@ import { createSceneKit } from './scene-kit';
 import { withVerticalRoutes } from './vertical-routes';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy } from './stage-props';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 // On the causeway approach, facing the checkpoint and the far shore.
 export const WOODLANDS_SPAWN = { x: 0, z: -110, yaw: 0 };
-export const WOODLANDS_BOUNDS = { minX: -260, maxX: 260, minZ: -225, maxZ: 170 };
 export { WOODLANDS_STAMPS } from '../data/region-stamps.ts';
 
 const EW_ROADS = [-60, 40], NS_ROADS = [-130, 40];
@@ -23,10 +24,30 @@ const EDGE_X = 235, EDGE_Z = 130;
 const STRAIT = { nearZ: -200, farZ: -145 };
 const STRAIT_SPANS: readonly (readonly [number, number])[] = [[-215, -20], [20, 106], [134, 215]];
 const CAUSEWAY = { x: 0, fromZ: -130, toZ: -200 }, JETTY_X = 120;
+/** The causeway's road runs on through the checkpoint's lanes to the town's first cross street. */
+const CHECKPOINT_ROAD = { x: CAUSEWAY.x, fromZ: CAUSEWAY.toZ, toZ: EW_ROADS[0] - .5, width: 10 };
+/**
+ * The roads at street level (docs/STREET-LEVEL.md). The town centre road past Causeway Point and the civic square
+ * has granite paving and no verge; the road between the mall and the precincts is a narrow two-lane road with painted
+ * kerbs, the car park's decks reaching over its footway; the road along the strait is plain, with a narrow footway at
+ * the sea wall; the park road, the estate roads and the outer roads have grass verges and concrete. The causeway is a
+ * two-lane road with its footways on the embankment, running through the checkpoint's lanes, the booths on the islands
+ * beside them. Zebras from the mall to the civic square, between the precincts, by the car park, from the jetty and in
+ * the waterfront park.
+ */
+export const WOODLANDS_KERBED = gridStreets({ ew: EW_ROADS, ns: [...NS_ROADS, CHECKPOINT_ROAD.x], edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  ew40: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  ns40: { kerb: 'painted', verge: 'none', footway: 'concrete', width: 10 },
+  'ring-z-': { kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 1.6 },
+  'ring-z+': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  [`ns${CHECKPOINT_ROAD.x}`]: { kerb: 'plain', verge: 'none', footway: 'concrete', width: CHECKPOINT_ROAD.width, span: [CHECKPOINT_ROAD.fromZ, CHECKPOINT_ROAD.toZ] },
+}, [['ew40', -45, 40], ['ew40', 100, 40], ['ns40', 40, 12], ['ring-z-', JETTY_X, -130], ['ew-60', -100, -60]]);
+export const WOODLANDS_BOUNDS = { minX: -260, maxX: 260, minZ: -225, maxZ: 170, groundHeight: WOODLANDS_KERBED.height };
 export const WOODLANDS_MAP_ROADS = [
   ...EW_ROADS.map(z => ({ points: [{ x: -EDGE_X, z }, { x: EDGE_X, z }] })),
   ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: EDGE_Z }] })),
-  { points: [{ x: CAUSEWAY.x, z: CAUSEWAY.fromZ }, { x: CAUSEWAY.x, z: CAUSEWAY.toZ }] },
+  { points: [{ x: CHECKPOINT_ROAD.x, z: CHECKPOINT_ROAD.toZ }, { x: CHECKPOINT_ROAD.x, z: CHECKPOINT_ROAD.fromZ }] },
   { points: [{ x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }] },
 ];
 
@@ -53,25 +74,26 @@ export function buildWoodlandsScene() {
   const ballast = mat('#8d8a80');
   const panels = ['#dcc98f', '#8fb6ae', '#c9a2a8', '#9db2c6', '#cfd3b6'].map(color => mat(color));
 
-  box(0, -0.6, -20, 620, 1, 460, grass);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
-  // The causeway spur is laid by hand: the grid runs every road edge to edge,
-  // and this one has to start at the perimeter and stop at the far shore.
+  // The streets a kerb below the grass, which stops at their kerbs; the causeway's road is one of them, its
+  // embankment paved out to the parapets.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: WOODLANDS_KERBED, key: 'woodlands', land: [[-310, -250], [310, -250], [310, 230], [-310, 230]] } });
+  streets.lay('base', grass, -310, -250, 310, 230);
   {
     const mid = (CAUSEWAY.fromZ + CAUSEWAY.toZ) / 2, run = Math.abs(CAUSEWAY.toZ - CAUSEWAY.fromZ);
-    box(CAUSEWAY.x, 0, mid, 34, 0.14, run, asphalt);
-    for (let z = CAUSEWAY.fromZ; z > CAUSEWAY.toZ; z -= 12) for (const dx of [-8, 8]) box(CAUSEWAY.x + dx, 0.1, z, 0.18, 0.03, 5, white);
+    for (const side of [-1, 1]) streets.lay(`causeway-${side}`, concrete, CAUSEWAY.x + Math.min(side * 5, side * 16), CAUSEWAY.toZ, CAUSEWAY.x + Math.max(side * 5, side * 16), CAUSEWAY.fromZ - 9.6, .012);
     for (const side of [-1, 1]) {
       box(CAUSEWAY.x + side * 16, 0.7, mid, 1.6, 1.6, run, stone); solid(CAUSEWAY.x + side * 16, mid, 1.6, run);
       for (let z = CAUSEWAY.fromZ; z >= CAUSEWAY.toZ; z -= 10) cylinder(CAUSEWAY.x + side * 16, 1.4, z, 0.2, 1.6, stone);
     }
     // Rail alongside the road, on the embankment's western shoulder.
-    const railRoute = RAIL_ROUTES.woodlands, railMid = (railRoute.min + railRoute.max) / 2, railLength = railRoute.max - railRoute.min;
+    // The shoulder and the track stop at the shore road's footway.
+    const railRoute = RAIL_ROUTES.woodlands, trackEnd = CAUSEWAY.fromZ - 9.6, railMid = (railRoute.min + trackEnd) / 2, railLength = trackEnd - railRoute.min;
     scene.userData.railRoute = railRoute;
     // A continuous raised railway shoulder connects both authored shuttle stops.
     box(railRoute.cross, -.1, railMid, 11, .5, railLength, stone);
     box(railRoute.cross, .4, railMid, 11, .5, railLength, ballast);
-    for (let z = railRoute.min; z <= railRoute.max; z += 4) box(railRoute.cross, .75, z, 9, .24, 1.4, wood);
+    for (let z = railRoute.min; z <= trackEnd; z += 4) box(railRoute.cross, .75, z, 9, .24, 1.4, wood);
     for (const dx of [-3, 3]) box(railRoute.cross + dx, .95, railMid, .5, .3, railLength, steel);
     addRailTerminals({ box, sign }, railRoute, { platform: pale, roof: steel, warning: white, dark }, ['FAR SHORE', 'CHECKPOINT']);
     for (let z = CAUSEWAY.fromZ - 14; z >= CAUSEWAY.toZ; z -= 26) { cylinder(CAUSEWAY.x + 18, 5, z, 0.18, 10, dark); box(CAUSEWAY.x + 15.4, 9.6, z, 5.4, 0.3, 0.8, pale); solid(CAUSEWAY.x + 18, z, 0.5, 0.5); }
@@ -104,15 +126,17 @@ export function buildWoodlandsScene() {
 
   /** Checkpoint: booth rows either side of the open lanes, under a long canopy. */
   function checkpointComplex(z: number) {
-    box(0, 0.2, z, 60, 0.4, 56, paving);
+    // Its paving stops at the causeway road's kerbs and the cross street's; the buildings and posts stand behind its
+    // footway, and the booths on the islands beside the two lanes.
+    streets.lay('checkpoint', paving, -30, z - 28, 30, z + 28, .012);
     for (const dx of [-7, 7]) for (const dz of [-14, 0, 14]) {
       box(dx, 1.8, z + dz, 4, 3.6, 8, pale, scene, true); solid(dx, z + dz, 4, 8);
       box(dx + (dx > 0 ? 2.1 : -2.1), 2.2, z + dz, 0.4, 1.6, 3.4, glass);
       box(dx, 3.9, z + dz, 4.6, 0.5, 8.6, teal);
     }
-    for (const dx of [-24, 24]) { box(dx, 4, z, 7, 8, 52, pale, scene, true); solid(dx, z, 7, 52); }
+    for (const dx of [-24, 24]) { box(dx, 4, z - 2, 7, 8, 36, pale, scene, true); solid(dx, z - 2, 7, 36); }
     box(0, 9.4, z, 62, 0.8, 58, steel, scene, true);
-    for (const dx of [-21, 21]) for (const dz of [-22, 0, 22]) { cylinder(dx, 4.7, z + dz, 0.6, 9.4, steel); solid(dx, z + dz, 1.3, 1.3); }
+    for (const dx of [-21, 21]) for (const dz of [-20, 0, 17]) { cylinder(dx, 4.7, z + dz, 0.6, 9.4, steel); solid(dx, z + dz, 1.3, 1.3); }
     for (const dz of [-26, 26]) { box(0, 11.4, z + dz, 60, 2.4, 1, navy); for (let dx = -20; dx <= 20; dx += 10) box(dx, 11.4, z + dz - 0.7, 6, 1.4, 0.4, white); }
     for (const dx of [-14, 0, 14]) box(dx, 6.4, z - 28, 7, 2.6, 0.5, safety);
     sign('WOODLANDS CHECKPOINT', 0, 13.4, z - 30, 40, 2.6, '#1f3f5e');
@@ -135,8 +159,8 @@ export function buildWoodlandsScene() {
   jetty(JETTY_X);
 
   /** Precinct: point blocks on void decks, an MSCP and the linkways between. */
-  function precinct(x: number, z: number) {
-    for (const [dx, dz, h] of [[-34, -16, 40], [22, -20, 46], [-10, 22, 36], [38, 18, 42]] as const) {
+  function precinct(x: number, z: number, blocks = 4) {
+    for (const [dx, dz, h] of ([[-34, -16, 40], [22, -20, 46], [-10, 22, 36], [38, 18, 42]] as const).slice(0, blocks)) {
       for (const cx of [-9, 0, 9]) for (const cz of [-7, 7]) { box(x + dx + cx, 3, z + dz + cz, 2.2, 6, 2.2, concrete); solid(x + dx + cx, z + dz + cz, 2.6, 2.6); }
       box(x + dx, 6.4, z + dz, 26, 0.8, 20, concrete);
       box(x + dx, h / 2 + 7, z + dz, 22, h, 16, pale, scene, true); solid(x + dx, z + dz, 22, 16);
@@ -191,7 +215,8 @@ export function buildWoodlandsScene() {
     box(x, 31.6, z, 100, 2.2, 76, steel);
     for (let dx = -36; dx < 38; dx += 12) box(x + dx, 34, z, 5.4, 3.4, 60, concrete);
     box(x, 8.4, z + 40, 44, 0.8, 14, steel, scene, true);
-    for (const dx of [-18, 18]) { cylinder(x + dx, 4.2, z + 46, 0.6, 8.4, steel); solid(x + dx, z + 46, 1.3, 1.3); }
+    // The canopy reaches over the footway; its posts stand at the back of it, clear of the road.
+    for (const dx of [-18, 18]) { cylinder(x + dx, 4.2, z + 38, 0.6, 8.4, steel); solid(x + dx, z + 38, 1.3, 1.3); }
     // February 2022 arcade crop: silver panel joints above a stone-tiled
     // raised edge and stainless handrail. Kept at the existing solid frontage.
     box(x, 4.8, z + 36.8, 88, 8.4, 0.5, mat('#c0c4c4'));
@@ -212,7 +237,7 @@ export function buildWoodlandsScene() {
     box(x, 7, z + 95, 40, 14, 44, pale, scene, true); solid(x, z + 95, 40, 44);
     for (let dz = -18; dz < 20; dz += 6) box(x - 19.6, 7, z + 95 + dz, 0.5, 9, 4.4, glass);
     for (const side of [-1, 1]) { const roof = box(x, 15, z + 95 + side * 11, 44, 0.6, 24, steel, scene, true); roof.rotation.x = side * 0.14; }
-    box(x, 0.2, z + 67, 48, 0.4, 20, paving);
+    box(x, 0.2, z + 69, 48, 0.4, 16, paving);
     for (const dx of [-16, -8, 0, 8, 16]) { cylinder(x + dx, 6, z + 67, 0.18, 12, steel); box(x + dx + 1.4, 10.4, z + 67, 2.6, 1.8, 0.14, rust); solid(x + dx, z + 67, 0.5, 0.5); }
     sign('CIVIC SQUARE', x, 10.4, z + 72.6, 24, 2.2, '#3a4a55');
   }
@@ -231,19 +256,21 @@ export function buildWoodlandsScene() {
 
   mallCivic(-45, -10);
   precinct(137, -10);
-  precinct(-182, 85);
+  // The west precinct has room for three blocks between the outer road and the park road.
+  precinct(-182, 85, 3);
   carPark(68, -10);
   carPark(-182, -10);
   railStation(200, -10);
   linkway(-118, -98, 26);
   linkway(60, 140, 26);
-  linkway(-200, -140, 28);
+  linkway(-200, -143, 28);
 
   // Waterfront park along the near shore, and the woods to the west.
-  box(-45, 0.18, -112, 200, 0.35, 38, lawn);
+  streets.lay('waterfront-park', lawn, -145, -118, 55, -93, 0);
   for (let x = -130; x <= 40; x += 24) {
+    if ([...NS_ROADS, CHECKPOINT_ROAD.x].some(road => Math.abs(x - road) < 12)) continue;
     tree(x, -100, 9, wood, leaf);
-    if (Math.round((x + 130) / 24) % 3 === 1) { kit.standOn(box(x, 0.85, -124, 3.4, 0.22, 1.2, wood)); }
+    if (Math.round((x + 130) / 24) % 3 === 1) { kit.standOn(box(x, 0.85, -116, 3.4, 0.22, 1.2, wood)); }
   }
   for (let x = -214; x <= -150; x += 11) for (let z = -120; z <= -10; z += 11) {
     if ((Math.round(x) + Math.round(z)) % 3 === 0 || Math.abs(z + 60) < 18 || (z > -35 && x < -150)) continue;
@@ -253,7 +280,7 @@ export function buildWoodlandsScene() {
   sign('ADMIRALTY PARK', -182, 6.4, 28, 28, 2.3, '#2f5140');
 
   // East park carries the range; a school field closes the south-east block.
-  box(137, 0.18, 88, 130, 0.35, 70, lawn);
+  box(137, 0.18, 85.5, 130, 0.35, 65, lawn);
   for (const z of [62, 112]) { tree(80, z, 9, wood, leaf); tree(194, z - 6, 8, wood, fern); }
   for (const z of [70, 106]) { kit.standOn(box(190, 0.85, z, 3.4, 0.22, 1.2, wood)); }
   for (let x = -214; x <= 214; x += 32) tree(x, EDGE_Z + 18, 8, wood, leaf);
@@ -263,6 +290,8 @@ export function buildWoodlandsScene() {
     .flatMap((shirt, index) => [walker(-60 + index * 22, -112, shirt, skin, dark), walker(JETTY_X, -150 - index * 9, shirt, skin, dark)]);
   const car = kit.car(mat('#7f9aa8'), glass, mat('#dad5c5'), dark);
   const stamps = stampRings(WOODLANDS_STAMPS, orange);
+  // Trees in the grass verges, bollards at the zebras.
+  streets.furnish({ clear: gridKeepClear('woodlands', [WOODLANDS_SPAWN, ...WOODLANDS_STAMPS]), tree: (x, z, species) => tree(x, z, [9, 8, 9][species], wood, [leaf, fern, leaf][species]) });
   scene.userData.districtFeatures = ['causeway-embankment', 'rail-alongside-road', 'checkpoint-booth-rows', 'overhead-lane-gantries', 'concrete-waterfront-jetty', 'seven-level-retail-bands', 'far-shore-read', 'point-block-void-decks', 'multi-storey-car-park-ramp', 'covered-linkways', 'civic-flag-row'];
   scene.userData.referenceFeatures = ['causeway-point-outdoor02-0:silver-clad-arcade-stone-edge-and-rail-only'];
 
@@ -290,7 +319,8 @@ export function buildWoodlandsScene() {
       { id: `${x}-east-${y}`, x: x+19, z: -10, y, width: 8, depth: 18 },
     ])),
     connections: [-182, 68].flatMap(x => [
-      { id: `${x}-entry-west`, from: { x: x-35, z: -10, y: 0 }, to: { x: x-23, z: -10, y: 4 }, width: 5, stairs: true },
+      // The east car park's west side stands over the town road's footway: it is entered from the south.
+      ...(x === 68 ? [] : [{ id: `${x}-entry-west`, from: { x: x-35, z: -10, y: 0 }, to: { x: x-23, z: -10, y: 4 }, width: 5, stairs: true }]),
       { id: `${x}-entry-south`, from: { x, z: 21, y: 0 }, to: { x, z: 7, y: 4 }, width: 5, stairs: true },
       ...[4, 8].flatMap(y => [
         { id: `${x}-east-rise-${y}`, from: { x: x-15, z: -15, y }, to: { x: x+15, z: -15, y: y+4 }, width: 5, stairs: true },

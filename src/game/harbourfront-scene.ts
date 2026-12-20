@@ -8,16 +8,35 @@ import { withVerticalPlaces } from './vertical-places';
 import { buildBoardwalkConnection } from './boardwalk-connection';
 import { buildCoastalGround, harbourfrontGroundHeight, HARBOURFRONT_RIDGE_STAIR, HARBOURFRONT_RIDGE_REST, coastalBench, COASTAL_GROUND_SOURCES } from './harbourfront-sentosa-ground';
 import { stageTree } from './stage-props';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 // On the quay between the mall and the water, looking along the berth.
 export const HARBOURFRONT_SPAWN = { x: 20, z: 134, yaw: Math.PI / 2 };
-export const HARBOURFRONT_BOUNDS = { minX: -255, maxX: 255, minZ: -215, maxZ: 215, groundHeight: harbourfrontGroundHeight };
 export { HARBOURFRONT_STAMPS } from '../data/region-stamps.ts';
 
 const EW_ROADS = [-150, -20, 120], NS_ROADS = [-140, 130];
 /** The middle street stops at the quay; the basin lies beyond it. */
 const QUAY_STREET = { x: -10, fromZ: -190, toZ: 120 };
 const EDGE_X = 230, EDGE_Z = 190;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md). The waterfront road in front of the quay has granite paving to
+ * the promenade; the quay street between the mall and the cruise hall has painted kerbs and pavers; the road behind
+ * the malls, the ridge road and the outer roads have grass verges and concrete; the depot road and the port road past
+ * the gateway yard are plain, the depot's with painted kerbs. There is no road along the wharf: the waterfront is the
+ * boardwalk's, and the streets stop short of it. Zebras from the mall and the cruise hall to the quay, across the quay
+ * street, behind the mall and to the gateway yard.
+ */
+export const HARBOURFRONT_KERBED = gridStreets({ ew: EW_ROADS, ns: [...NS_ROADS, QUAY_STREET.x], edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  ew120: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  [`ns${QUAY_STREET.x}`]: { kerb: 'painted', verge: 'none', footway: 'pavers', span: [QUAY_STREET.fromZ + .5, QUAY_STREET.toZ - .5] },
+  'ew-150': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  ns130: { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'ring-z+': false,
+}, [['ew120', 47, 120], ['ew120', -75, 120], [`ns${QUAY_STREET.x}`, QUAY_STREET.x, 50], ['ew-20', 60, -20], ['ns130', 130, 40]]);
+export const HARBOURFRONT_BOUNDS = { minX: -255, maxX: 255, minZ: -215, maxZ: 215,
+  groundHeight: (x: number, z: number) => harbourfrontGroundHeight(x, z) + HARBOURFRONT_KERBED.height(x, z) };
 /**
  * The basin stops short of the eastern cross street, which leaves an
  * eighteen-metre corridor down to the south perimeter: the boardwalk. Water
@@ -31,7 +50,7 @@ export const HARBOURFRONT_MAP_ROADS = [
   ...EW_ROADS.map(z => ({ points: [{ x: -EDGE_X, z }, { x: EDGE_X, z }] })),
   ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: EDGE_Z }] })),
   { points: [{ x: QUAY_STREET.x, z: QUAY_STREET.fromZ }, { x: QUAY_STREET.x, z: QUAY_STREET.toZ }] },
-  { points: [{ x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }] },
+  { points: [{ x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }] },
 ];
 
 /**
@@ -56,16 +75,11 @@ export function buildHarbourfrontScene() {
   const hull = mat('#20404f'), deckWhite = mat('#f0ece0'), funnel = mat('#b8453a'), crane = mat('#c8843a');
   const container = ['#a8563a', '#2f6b78', '#4f7a45', '#9a9a8c', '#b08a3a'].map(color => mat(color));
 
-  box(0, -0.6, 0, 620, 1, 540, grass);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
-  // The quay street is laid by hand: the grid runs every road edge to edge,
-  // and this one has to stop before the water rather than cross it.
-  {
-    const { x, fromZ, toZ } = QUAY_STREET, mid = (fromZ + toZ) / 2, run = toZ - fromZ;
-    box(x, 0, mid, 16, 0.12, run, asphalt);
-    for (let z = fromZ + 6; z < toZ; z += 12) box(x, 0.09, z, 0.16, 0.025, 5, white);
-    for (const side of [-10.5, 10.5]) box(x + side, 0.12, mid, 3, 0.22, run, kerb);
-  }
+  // The streets a kerb below the grass, which stops at their kerbs; the quay street is one of them, stopping at the
+  // waterfront road. The ridge's rise lies clear of them.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: HARBOURFRONT_KERBED, key: 'harbourfront', land: [[-310, -270], [310, -270], [310, 270], [-310, 270]] } });
+  streets.lay('base', grass, -310, -270, 310, 270);
 
   // Basin, its quay wall and the swell moving across it.
   box((BASIN.minX + BASIN.maxX) / 2, -0.06, (BASIN.minZ + BASIN.maxZ) / 2, BASIN.maxX - BASIN.minX, 0.4, BASIN.maxZ - BASIN.minZ, water);
@@ -74,7 +88,8 @@ export function buildHarbourfrontScene() {
   solid((BASIN.minX + BASIN.maxX) / 2, BASIN.minZ - 2.4, BASIN.maxX - BASIN.minX + 8, 4);
   for (let x = BASIN.minX; x <= BASIN.maxX; x += 12) { cylinder(x, 1.2, BASIN.minZ - 4.6, 0.6, 1.6, dark); solid(x, BASIN.minZ - 4.6, 1.4, 1.4); }
   // Quay promenade between the road and the water, and the boardwalk south.
-  box(0, 0.2, 132, 460, 0.4, 12, paving);
+  // It runs from the waterfront road's footway to the basin wall, the cross streets running through it to the wharf.
+  streets.lay('quay', paving, -230, 132, 230, 138, .012);
   for (let x = -210; x <= 90; x += 26) { cylinder(x, 3.6, 129, 0.16, 7.2, dark); box(x, 6.9, 129, 0.9, 0.35, 0.9, pale); solid(x, 129, 0.5, 0.5); }
   box(BOARDWALK_X, -0.11, 165, 14, 0.3, 56, plank);
   for (let z = 138; z <= 192; z += 4) {
@@ -319,7 +334,7 @@ export function buildHarbourfrontScene() {
     const columns = [-210, -196, -172, -158];
     for (const [row, z] of [-20, -2, 16, 34, 52, 70, 88, 104].entries()) {
       for (const [n, x] of columns.entries()) {
-        if ((row + n) % 4 === 3) continue;
+        if ((row + n) % 4 === 3 || EW_ROADS.some(road => Math.abs(z - road) < 12)) continue;
         const kind = (row * columns.length + n) % 3;
         if (kind === 0) {
           // Trailside shelter on a low plinth.
@@ -439,6 +454,8 @@ export function buildHarbourfrontScene() {
     .flatMap((shirt, index) => [walker(-40 + index * 26, 133, shirt, skin, dark), walker(BOARDWALK_X, 144 + index * 11, shirt, skin, dark)]);
   const car = kit.car(mat('#7d97a4'), glass, mat('#dad5c5'), dark);
   const stamps = stampRings(HARBOURFRONT_STAMPS, orange);
+  // Trees in the grass verges, bollards at the zebras.
+  streets.furnish({ clear: gridKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, { x: 88, z: -12 }]), tree: (x, z, species) => tree(x, z, [9, 8, 9][species], wood, [leaf, fern, leaf][species]) });
   scene.userData.districtFeatures = ['white-wave-retail-frontage', 'rooftop-water-deck', 'quay-amphitheatre', 'wave-vault-hall', 'boarding-gangways', 'raked-liner-hull', 'portal-gantry-boom', 'container-yard-rows', 'ridge-terraces', 'cable-span-cabins'];
   scene.userData.referenceFeatures = ['vivocity-white-waterfront-balcony-rails', 'vivocity-restaurant-colonnade-pergola'];
 
@@ -627,12 +644,12 @@ export function buildHarbourfrontScene() {
       {
         "id": "vivo-second-ground-entry",
         "from": {
-          "x": 90,
+          "x": 88,
           "y": 0,
           "z": -18
         },
         "to": {
-          "x": 90,
+          "x": 88,
           "y": 7,
           "z": 2
         },

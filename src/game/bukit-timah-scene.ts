@@ -7,14 +7,30 @@ import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { BUKIT_TIMAH_STATION_ACCESS, trailBench } from './bukit-thomson-rest-places';
 import { stageTree } from './stage-props';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 // On the corridor verge, under the truss bridge, looking up at the ridge.
 export const BUKIT_TIMAH_SPAWN = { x: 60, z: 16, yaw: Math.PI / 2 };
-export const BUKIT_TIMAH_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210 };
 export { BUKIT_TIMAH_STAMPS } from '../data/region-stamps.ts';
 
 const EW_ROADS = [-90, 40], NS_ROADS = [-120, 10, 130];
 const EDGE_X = 230, EDGE_Z = 180;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md), as a suburb's are. Bukit Timah Road, under the rail truss, is a
+ * four-lane road with grass verges and tall trees; the road past the reserve, the east road and the outer roads have
+ * grass verges and grey kerbs; the town road past the market and the road the shop terraces face have painted kerbs
+ * and no verge, their shops' five-foot ways behind the footway. Zebras where the rail corridor's path crosses the two
+ * roads, by the market, at the trailheads and in front of the north shop row.
+ */
+export const BUKIT_TIMAH_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  ew40: { kerb: 'plain', verge: 'grass', footway: 'concrete', lanes: 4 },
+  'ew-90': { kerb: 'painted', verge: 'grass', footway: 'concrete' },
+  ns10: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'ring-z+': { kerb: 'painted', verge: 'none', footway: 'concrete' },
+}, [['ew40', 60, 40], ['ew-90', 60, -90], ['ns10', 10, -25], ['ew40', -175, 40], ['ring-z+', -60, 180]]);
+export const BUKIT_TIMAH_BOUNDS = { minX: -255, maxX: 255, minZ: -210, maxZ: 210, groundHeight: BUKIT_TIMAH_KERBED.height };
 /**
  * Storm canal, trapezoidal and deep. It runs only east of the town centre, so
  * the ridge is never cut by it, and is gapped at each street it meets.
@@ -55,7 +71,7 @@ const BUKIT_TIMAH_HILL: VerticalPlace = {
     return {id:`hill-contour-${a.y}`,x:(left+right)/2,z:(a.z+b.z)/2,y:a.y,width:right-left,depth:a.z-b.z,foundation:'solid',rails:false,color:i===6?'#9b9c71':'#7e9a5e',outline:bandOutline(a,b)};
   }),
   connections: [
-    ...[-193,-157].map((x,i)=>({id:i?'east-trailhead':'west-trailhead',from:{x,y:0,z:42},to:{x,y:0,z:30},width:5,foundation:'solid' as const,rails:false,color:'#c2b599'})),
+    ...[-193,-157].map((x,i)=>({id:i?'east-trailhead':'west-trailhead',from:{x,y:0,z:31.6},to:{x,y:0,z:30},width:5,foundation:'solid' as const,rails:false,color:'#c2b599'})),
     {id:'broad-hill-foot',from:{x:-175,y:0,z:30},to:{x:-175,y:4,z:20},width:5,foundation:'solid',rails:false,color:'#779257',outline:bandOutline(HILL_ROWS[0],HILL_ROWS[1])},
     ...[1,3,5].map((i,n)=>{
       const a=HILL_ROWS[i],b=HILL_ROWS[i+1];
@@ -86,8 +102,10 @@ export function buildBukitTimahScene() {
   const terra = mat('#a9604a'), rust = mat('#8f4a32'), orange = mat('#f0a044'), skin = mat('#b18c71'), teal = mat('#2f7b7b');
   const ballast = mat('#8b8880'), bands = ['#e8e2d4', '#cfd6cc', '#ded4bd'].map(color => mat(color));
 
-  box(0, -0.6, 0, 610, 1, 510, grass);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+  // The streets a kerb below the grass, which stops at their kerbs.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: BUKIT_TIMAH_KERBED, key: 'bukit-timah', land: [[-305, -255], [305, -255], [305, 255], [-305, 255]] } });
+  streets.lay('base', grass, -305, -255, 305, 255);
 
   // Storm canal: sloped concrete flanks, a low-flow invert and a rail either
   // side. Segments stop at each street, and so does everything drawn on them.
@@ -103,9 +121,9 @@ export function buildBukitTimahScene() {
       for (let x = fromX + 4; x < toX; x += 8) cylinder(x, 1.9, midZ + side * (depthZ / 2 + 0.6), 0.1, 1.2, steel);
     }
   }
+  // The streets carry on over the canal at their own level, with a parapet at the back of each footway.
   for (const x of NS_ROADS) {
     if (!CANAL_SPANS.some(([from, to]) => x > from - 26 && x < to + 26)) continue;
-    box(x, 0.3, midZ, 22, 0.6, depthZ + 14, asphalt);
     for (const side of [-1, 1]) { box(x + side * 11.6, 1.3, midZ, 1.2, 2, depthZ + 14, stone); solid(x + side * 11.6, midZ, 1.2, depthZ + 14); }
   }
 
@@ -138,8 +156,9 @@ export function buildBukitTimahScene() {
 
   /** Rail corridor: ballast, sleepers and rails, under a keeping of tall grass. */
   function corridor(x: number) {
-    box(x, 0.24, 0, 22, 0.4, 400, lawn);
-    box(x, 0.46, 0, 8, 0.04, 400, paving);
+    // The corridor and its path stop at the kerbs of the roads they cross, which have zebras for the path.
+    streets.lay('corridor', lawn, x - 11, -200, x + 11, 200, 0);
+    streets.lay('corridor-path', paving, x - 4, -200, x + 4, 200, .012);
     // Rails survive at the heritage node; the rest is a green walking corridor.
     box(x, 0.48, 130, 16, 0.04, 70, ballast);
     for (let z = 97; z <= 163; z += 4) box(x, 0.5, z, 12, 0.2, 1.6, timber);
@@ -291,6 +310,8 @@ export function buildBukitTimahScene() {
     .flatMap((shirt, index) => [walker(CORRIDOR_X, -40 + index * 20, shirt, skin, dark), walker(-90 + index * 20, 14, shirt, skin, dark)]);
   const car = kit.car(mat('#7e9488'), glass, mat('#dad5c5'), dark);
   const stamps = stampRings(BUKIT_TIMAH_STAMPS, orange);
+  // Trees in the grass verges, bollards at the zebras.
+  streets.furnish({ clear: gridKeepClear('bukit-timah', [BUKIT_TIMAH_SPAWN, ...BUKIT_TIMAH_STAMPS]), tree: (x, z, species) => tree(x, z, [9, 11, 8][species], wood, [leaf, deep, fern][species]) });
   scene.userData.districtFeatures = ['terraced-forest-ridge', 'trig-marker-summit', 'green-corridor-retained-heritage-track', 'red-brick-railway-station', 'warren-truss-web', 'timber-banded-render', 'bungalow-pier-undercroft', 'deep-verandah-posts', 'clerestory-market-roof', 'trapezoidal-storm-canal', 'canal-street-bridges'];
   scene.userData.referenceFeatures = ['hindhede-2024-tall-forked-entrance-canopy', 'bukit-timah-road-2024-dark-open-rail-truss'];
   scene.userData.groundDesign = { type:'reserve-hill-foot-and-level-heritage-apron', surveyed:false,
@@ -304,6 +325,8 @@ export function buildBukitTimahScene() {
       pedestrians.forEach((person, index) => {
         if (index % 2) { person.position.x = -110 + ((time * 1.2 + index * 19) % 120); person.rotation.y = -Math.PI / 2; }
         else { person.position.z = -60 + ((time * 1.1 + index * 23) % 150); person.rotation.y = Math.PI; }
+        // Down on the road where the walk crosses it.
+        person.position.y = BUKIT_TIMAH_KERBED.height(person.position.x, person.position.z);
       });
     },
   }), [BUKIT_TIMAH_HILL, BUKIT_TIMAH_STATION_ACCESS]);

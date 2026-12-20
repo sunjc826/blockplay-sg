@@ -6,19 +6,41 @@ import { CHANGI_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy } from './stage-props';
-
-// Between two planted terraces, looking down a clear radial at the falls.
-export const CHANGI_SPAWN = { x: 16, z: -11, yaw: 1.31 };
-export const CHANGI_BOUNDS = { minX: -280, maxX: 280, minZ: -240, maxZ: 240 };
-export { CHANGI_STAMPS } from '../data/region-stamps.ts';
+import { gridStreets } from './kerbed-streets';
+import { gridKeepClear } from './grid-street-clearance';
 
 const EW_ROADS = [-150, 80, 130], NS_ROADS = [-190, 80];
 const EDGE_X = 255, EDGE_Z = 210;
+/** The service road along the apron, where the east cross street ends. */
+const APRON_ROAD = 130;
+/**
+ * The roads at street level (docs/STREET-LEVEL.md). The airport boulevard in front of the terminals is a four-lane
+ * road under the departure viaduct, with a clipped verge and granite paving at the halls; the roads past the hotel
+ * and the station have grass verges and concrete; the service road along the apron and the perimeter roads are plain,
+ * the apron's with its kerbs painted, and the east cross street ends at it rather than crossing the apron. The east
+ * edge is the coast road, the sand on its landward side and the sea past its footway. Zebras at the two terminal
+ * halls, from the station, from Jewel and over the coast road to the jetty.
+ */
+export const CHANGI_KERBED = gridStreets({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z }, {
+  default: { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'ew-150': { kerb: 'plain', verge: 'hedge', footway: 'pavers', lanes: 4 },
+  ew80: { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  ew130: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  'ns-190': { kerb: 'plain', verge: 'grass', footway: 'concrete' },
+  // It stops at the apron's service road: the apron is not a public road's to cross.
+  ns80: { kerb: 'painted', verge: 'grass', footway: 'concrete', span: [-EDGE_Z + .5, APRON_ROAD - .5] },
+  'ring-z-': { kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 1.7, lanes: 4 },
+}, [['ew-150', -115, -150], ['ew-150', 15, -150], ['ns-190', -190, -60], ['ew80', -55, 80], ['ring-x+', 255, 180]]);
+
+// Between two planted terraces, looking down a clear radial at the falls.
+export const CHANGI_SPAWN = { x: 16, z: -11, yaw: 1.31 };
+export const CHANGI_BOUNDS = { minX: -280, maxX: 280, minZ: -240, maxZ: 240, groundHeight: CHANGI_KERBED.height };
+export { CHANGI_STAMPS } from '../data/region-stamps.ts';
 /** The glazed dome: centre, outer radius and the four entrance gaps. */
 const DOME = { x: -55, z: -30, radius: 86 };
 export const CHANGI_MAP_ROADS = [
   ...EW_ROADS.map(z => ({ points: [{ x: -EDGE_X, z }, { x: EDGE_X, z }] })),
-  ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: EDGE_Z }] })),
+  ...NS_ROADS.map(x => ({ points: [{ x, z: -EDGE_Z }, { x, z: x === 80 ? APRON_ROAD : EDGE_Z }] })),
   { points: [{ x: -EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: -EDGE_Z }, { x: EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: EDGE_Z }, { x: -EDGE_X, z: -EDGE_Z }] },
 ];
 
@@ -46,8 +68,11 @@ export function buildChangiScene() {
   const wood = mat('#7b6148'), orange = mat('#f0a044'), skin = mat('#b18c71'), tarmac = mat('#6b6f70');
   const livery = mat('#d8d6cf'), accent = mat('#b7423c'), tail = mat('#2a5f7a');
 
-  box(0, -0.5, 0, 640, 1, 560, lawn);
-  kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb });
+  // The streets a kerb below the lawns, which stop at their kerbs.
+  const streets = kit.streetGrid({ ew: EW_ROADS, ns: NS_ROADS, edgeX: EDGE_X, edgeZ: EDGE_Z, asphalt, line: white, kerb,
+    kerbed: { streets: CHANGI_KERBED, key: 'changi', land: [[-320, -280], [320, -280], [320, 280], [-320, 280]], water: x => x > 267 } });
+  streets.lay('base', lawn, -320, -280, 320, 280);
+  const nearCrossStreet = (x: number, room: number) => NS_ROADS.some(road => Math.abs(x - road) < room);
 
   /**
    * Glazed toroid. The profile rises from the perimeter to a ring peak and
@@ -136,8 +161,9 @@ export function buildChangiScene() {
   terminal(-115, 110, 'TERMINAL 1');
   terminal(15, 100, 'TERMINAL 2');
   terminal(160, 130, 'TERMINAL 3');
-  for (let x = -210; x <= 210; x += 30) { cylinder(x, 10.4, -166, 1.2, 20.8, steel); solid(x, -166, 2.6, 2.6); }
-  for (let x = -230; x <= 230; x += 34) { cylinder(x, 5, -150, 1.2, 10, concrete); solid(x, -150, 2.4, 2.4); }
+  // Columns and piers clear of the cross streets; the piers stand in the boulevard's median, down on the road.
+  for (let x = -210; x <= 210; x += 30) { if (nearCrossStreet(x, 12)) continue; cylinder(x, 10.4, -166, 1.2, 20.8, steel); solid(x, -166, 2.6, 2.6); }
+  for (let x = -230; x <= 230; x += 34) { if (nearCrossStreet(x, 12)) continue; cylinder(x, 4.875, -150, 1.2, 10.25, concrete); solid(x, -150, 2.4, 2.4); }
   box(0, 10.6, -150, 500, 1.4, 13, concrete, scene, true);
   for (const side of [-1, 1]) box(0, 11.9, -150 + side * 6, 500, 1.4, 1, pale);
   for (let x = -244; x < 246; x += 8) box(x, 11.4, -150, 4.6, 0.12, 11, asphalt);
@@ -188,23 +214,25 @@ export function buildChangiScene() {
   }
 
   // Apron: concrete slab, stand markings, two aircraft and ground equipment.
-  box(0, 0.16, 175, 520, 0.32, 60, tarmac);
-  for (let x = -240; x < 250; x += 10) box(x, 0.34, 145, 6, 0.02, 0.5, white);
+  // It stops at the perimeter road's footway, and the west cross street runs through it at its own level.
+  streets.lay('apron', tarmac, -260, 145, 260, 198, .005);
+  for (let x = -240; x < 250; x += 10) if (Math.abs(x - NS_ROADS[0]) >= 12) box(x, 0.34, 145, 6, 0.02, 0.5, white);
   for (const stand of [-40, 120]) {
     for (let z = 150; z < 200; z += 6) box(stand, 0.34, z, 0.6, 0.02, 4, white);
     box(stand, 0.34, 150, 26, 0.02, 0.6, white);
   }
   airliner(-40, 168, 1);
   airliner(120, 172, -1);
-  for (const [x, z] of [[-90, 150], [-80, 196], [70, 152], [168, 194]] as const) {
+  for (const [x, z] of [[-90, 150], [-80, 194], [62, 152], [168, 194]] as const) {
     box(x, 1.1, z, 5, 2.2, 2.6, mat('#d8b24a')); solid(x, z, 5.2, 2.8);
     box(x + 3.4, 0.9, z, 2.6, 1.8, 2.2, dark); solid(x + 3.4, z, 2.8, 2.4);
   }
-  for (let x = -230; x < 240; x += 46) { cylinder(x, 6, 205, 0.4, 12, steel); for (const dx of [-1.6, 1.6]) box(x + dx, 12.4, 205, 1.4, 1, 1.4, white); solid(x, 205, 1, 1); }
+  for (let x = -230; x < 240; x += 46) { cylinder(x, 6, 196, 0.4, 12, steel); for (const dx of [-1.6, 1.6]) box(x + dx, 12.4, 196, 1.4, 1, 1.4, white); solid(x, 196, 1, 1); }
 
   /** Elevated station box over the western access road. */
   function station(x: number, z: number) {
-    box(x, 0.18, z, 70, 0.35, 90, paving);
+    // The forecourt runs from the perimeter road's footway to the access road's.
+    box(x - 7.5, 0.18, z, 41, 0.35, 90, paving);
     box(x, 7, z, 30, 14, 56, pale, scene, true); solid(x, z, 32, 58);
     for (let dz = -24; dz < 26; dz += 7) { box(x - 15.4, 7, z + dz, 0.5, 10, 5, glass); box(x + 15.4, 7, z + dz, 0.5, 10, 5, glass); }
     for (const side of [-1, 1]) { const roof = box(x, 15, z + side * 15, 34, 0.6, 32, steel, scene, true); roof.rotation.x = side * 0.14; }
@@ -216,7 +244,8 @@ export function buildChangiScene() {
 
   /** Slab hotel over a landscaped court. */
   function hotel(x: number, z: number) {
-    box(x, 0.2, z, 96, 0.4, 96, paving);
+    // The court stops at the road's footway.
+    box(x, 0.2, z - 5, 96, 0.4, 86, paving);
     // Every generated window on the slab is a hotel room.
     const rooms = mat('#e3ded0'); rooms.userData.nightRooms = 'hotel';
     box(x, 22, z, 70, 44, 40, rooms, scene, true); solid(x, z, 70, 40);
@@ -234,27 +263,30 @@ export function buildChangiScene() {
   hotel(170, 30);
 
   // Coastal strip east, arrival garden west and perimeter planting.
-  box(228, 0.18, 10, 52, 0.35, 260, mat('#d8cda6'));
-  box(266, 0.1, 10, 28, 0.3, 260, water);
+  // The sand runs to the coast road's footway, the sea from the far one; the cross streets run through the sand.
+  streets.lay('coast', mat('#d8cda6'), 202, -120, 243, 140, .012);
+  box(273.5, 0.1, 10, 13, 0.3, 260, water);
   for (let z = -110; z < 130; z += 22) {
+    if (EW_ROADS.some(road => Math.abs(z - road) < 12)) continue;
     const px = 222 + (z % 44 ? 8 : -6);
     // Coconut palms (Cocos nucifera) on the coastal strip.
     kit.palm('coconut', px, z, 8.4); solid(px, z, 0.9, 0.9);
   }
   for (const z of [-60, 40]) { kit.standOn(box(234, 0.85, z, 3.4, 0.22, 1.2, wood)); }
-  box(-232, 0.18, 30, 60, 0.35, 240, lawn);
+  streets.lay('arrival-garden', lawn, -243, -90, -202, 150, 0);
   for (let z = -80; z < 140; z += 26) tree(-238 + (z % 52 ? 12 : 0), z, 8, wood, leaf);
   for (const z of [-40, 60]) { box(-224, 0.85, z, 8, 0.22, 2.4, wood); solid(-224, z, 8, 2.4); }
   for (let x = -240; x < 250; x += 34) tree(x, -EDGE_Z - 18, 7, wood, leaf);
 
   // Authored Changi Village / Changi Point landing at the east boundary.
   // Its airport-to-village distance is compressed; no airport ferry is implied.
-  box(236,2.6,180,18,5.2,18,pale,scene,true);solid(236,180,18,18);
-  box(240,5.6,180,28,.5,24,steel);
-  for(const z of [170,190]) { cylinder(251,2.7,z,.25,5.4,steel);solid(251,z,.6,.6); }
-  box(268,.025,180,28,.12,12,wood);
+  // The terminal stands on the landward side of the coast road, its jetty on the sea side, a zebra between them.
+  box(234,2.6,180,18,5.2,18,pale,scene,true);solid(234,180,18,18);
+  box(235,5.6,180,22,.5,24,steel);
+  for(const z of [170,190]) { cylinder(245,2.7,z,.25,5.4,steel);solid(245,z,.6,.6); }
+  box(274.5,.025,180,15,.12,12,wood);
   box(440,.015,180,324,.04,100,water);
-  const ferryPanel=sign('CHANGI POINT / UBIN BUMBOAT',246,4.5,180,33,1.8,'#376961');
+  const ferryPanel=sign('CHANGI POINT / UBIN BUMBOAT',244,4.5,180,33,1.8,'#376961');
   if(ferryPanel)ferryPanel.rotation.y=Math.PI/2;
   sign('UBIN BUMBOAT · BOARD ON FOOT',267,4,174,34,1.6,'#376961');
   const ubinFerry=bumboat(kit,293,180,Math.PI/2);
@@ -264,6 +296,8 @@ export function buildChangiScene() {
     .flatMap((shirt, index) => [walker(10 + index * 6, -30, shirt, skin, dark), walker(-120 + index * 22, -166, shirt, skin, dark)]);
   const car = kit.car(mat('#93a7ae'), glass, mat('#ddd8c8'), dark);
   const stamps = stampRings(CHANGI_STAMPS, orange);
+  // Trees in the grass verges, bollards at the zebras.
+  streets.furnish({ clear: gridKeepClear('changi', [CHANGI_SPAWN, ...CHANGI_STAMPS]), tree: (x, z) => tree(x, z, 8, wood, leaf) });
   scene.userData.districtFeatures = ['toroidal-glazed-roof', 'radial-rib-mullions', 'oculus-waterfall', 'terraced-basin', 'ring-walkways', 'terminal-viaduct', 'flared-control-cab', 'stand-markings', 'wide-body-airliner', 'coastal-palms', 'changi-point-bumboat-landing'];
   scene.userData.referenceFeatures = ['jewel-triangular-exterior-glazing', 'changi-tower-pale-shaft-blue-strip', 'changi-tower-spherical-radome'];
 
