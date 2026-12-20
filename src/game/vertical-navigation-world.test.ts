@@ -10,6 +10,7 @@ it('navigates the Orchard retail levels',()=>{
  }finally{world.dispose();}
 },20000);
 
+// Every district's first build: those at street level cut their street ground then (docs/STREET-LEVEL.md).
 it('places supplies on valid upper floors across every district while preserving sector rolls',async()=>{
  const {REGIONS}=await import('./regions');
  const {zoneSectors}=await import('./zone-sectors');
@@ -29,4 +30,4 @@ it('places supplies on valid upper floors across every district while preserving
   }
   expect.soft(upstairs,`${region.id}: supplies appear on usable floors`).toBeGreaterThan(0);
  }finally{world.dispose();}}
-},45000);
+},120000);

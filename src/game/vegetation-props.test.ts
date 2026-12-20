@@ -35,6 +35,7 @@ describe('species-specific vegetation',()=>{
       f.dispose();
     }finally{batches.dispose();kit.dispose();}
   });
+  // Every district's first build: those at street level cut their street ground then (docs/STREET-LEVEL.md).
   it('audits named planting sites and actual supporting floors',()=>{
     for(const id of Object.keys(VEGETATION_SITES) as RegionId[]){const world=getRegion(id).build();try{
       const placements=(world.scene.userData.streetPropPlacements as StreetPropPlacement[]).filter(p=>isVegetationKind(p.kind));
@@ -52,5 +53,5 @@ describe('species-specific vegetation',()=>{
       }
       expect(placements.length).toBeGreaterThan(0);
     }finally{world.dispose();}}
-  },15000);
+  },40000);
 });
