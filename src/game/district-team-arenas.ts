@@ -183,9 +183,9 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"A market hall with its dining floor overhead, stalls down Trengganu Street and along Temple Street, the station on Mosque Street. Hold the floor under the dining ring, or go round before the shutters come down.",
     bounds:{"minX":-173,"maxX":-57,"minZ":-64,"maxZ":42},
     spawns:{"alpha":[{"x":-168,"z":-52},{"x":-168,"z":-36},{"x":-168,"z":-14},{"x":-168,"z":-6},{"x":-168,"z":8},{"x":-168,"z":20}],"bravo":[{"x":-69,"z":-52},{"x":-69,"z":-38},{"x":-69,"z":-26},{"x":-69,"z":-16},{"x":-69,"z":0},{"x":-69,"z":16}]},
-    patrols:[{"x":-122,"z":-18},{"x":-122,"z":-54},{"x":-122,"z":26},{"x":-153,"z":-10},{"x":-87,"z":-10},{"x":-140,"z":-54},{"x":-100,"z":-54},{"x":-140,"z":29},{"x":-100,"z":29},{"x":-70,"z":-20},{"x":-167,"z":-30},{"x":-167,"z":12}],
+    patrols:[{"x":-122,"z":-18},{"x":-122,"z":-50.9},{"x":-122,"z":26},{"x":-153,"z":-10},{"x":-87,"z":-10},{"x":-140,"z":-54},{"x":-100,"z":-54},{"x":-140,"z":29},{"x":-100,"z":29},{"x":-70,"z":-20},{"x":-167,"z":-30},{"x":-167,"z":12}],
     cover:[],
-    sites:[{"x":-122,"z":-18,"y":0,"id":"market-hall","name":"Market hall","radius":4},{"x":-122,"z":-54,"y":0,"id":"mosque-street","name":"Mosque Street","radius":4},{"x":-122,"z":26,"y":0,"id":"temple-street","name":"Temple Street","radius":4}],
+    sites:[{"x":-122,"z":-18,"y":0,"id":"market-hall","name":"Market hall","radius":4},{"x":-122,"z":-50.9,"y":0,"id":"mosque-street","name":"Mosque Street","radius":4},{"x":-122,"z":26,"y":0,"id":"temple-street","name":"Temple Street","radius":4}],
   },
   {
     // Sri Mariamman and Pagoda Street's east end (chinatown-scene.ts): the temple's walled court, entered under the gate
