@@ -21631,3 +21631,8 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   and its test, and the vehicle-exit tests, now stand on `groundHeight` instead of 0 (Raffles' spawn and helicopter
   pad are on a carriageway); `cast-map-index.json` regenerated (the helipad cabinet is 0.2 m down); Cecil Street,
   Telok Ayer and Robinson Road sectors relabelled `broken` cover, as the verge trees measure.
+- **Grass on the streets, none on the greens** (fixed the same day): the greens' merged mesh was read by the ground
+  cover as its district-wide box, so grass grew out of the sunken streets; and the concrete pavement (with the
+  hidden land bed merged into it) ran under the lawns, counting as paving there. Now the lawn sets
+  `userData.exactFootprint` (ground-cover reads its triangles), the concrete is cut out from under the greens, and the
+  bed rides in the hedge mesh, which the ground cover does not read.
