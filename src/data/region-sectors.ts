@@ -958,7 +958,7 @@ export const YISHUN_SECTORS: readonly ZoneSector[] = [
     heat: { mercenaries: { min: 0.82, max: 1, curve: 'hair-trigger' }, 'armed-forces': { min: .1, max: .45 } },
     bounds: { minX: -230, maxX: -150, minZ: -70, maxZ: 10 },
     anchors: [{ x: -194, z: -30 }, { x: -200, z: -42 }, { x: -176, z: -42 }, { x: -194, z: -10 }] },
-  { id: 'central-estate', name: 'Central heartland', cover: 'broken', lootWeight: 1.5, tierBias: 0, botWeight: 2,
+  { id: 'central-estate', name: 'Central heartland', cover: 'dense', lootWeight: 1.5, tierBias: 0, botWeight: 2,
     heat: { mercenaries: { min: 0.85, max: 1, curve: 'hair-trigger' }, 'armed-forces': { min: .1, max: .45 } },
     bounds: { minX: -125, maxX: -15, minZ: -45, maxZ: 25 },
     anchors: [{ x: -70, z: -6 }, { x: -106, z: -4 }, { x: -36, z: -8 }, { x: -66, z: 17 }] },

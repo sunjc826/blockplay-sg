@@ -60,6 +60,28 @@ drawing, or stops short of it:
   no swimmers.
 - New trees are rain trees from the species kit, with a trunk that collides.
 
+### Street level (2026-12-20)
+
+The roads lie a kerb below their pavements (docs/STREET-LEVEL.md). Ring Road
+and the Khatib road are estate roads: grey kerbs, a grass verge with rain trees
+and a narrow concrete footpath behind it. Avenue 2 past Northpoint and the
+station, and Yishun Central between the blocks, are the town centre's streets,
+with kerbs painted black and white and granite pavers to the kerb. Avenue 1
+has a clipped hedge in its verge and a concrete path. The dam has grey kerbs
+and a concrete footway out to each parapet, with nothing planted on it; it is
+ground between the two sheets of water, so its road is cut into it like any
+other, and the street ground leaves the pond and the bay out.
+
+There are zebras with dropped kerbs and bollards where the station walk meets
+Avenue 2, by the market linkway and the station yard on Ring Road, by the
+stadium and Rower's Bay on its south side, by the hospital on Avenue 1 and in
+the middle of Yishun Central. The old flat tarmac, pavement ribbons and centre
+line are gone, and the grass and every square stop at the kerb. Avenue 2's bus
+stop stood on the footway's edge and now stands back off it. The Avenue 2
+control point moved off the middle of the road onto its east footway by the
+station yard: with the road sunk, its two sides were a kerb apart. Central
+heartland's verge trees make it dense cover. No road here is left unkerbed.
+
 ## Fictional combat tuning
 
 - High risk and tier 3 loot; eight mixed-role bots in its district patrol preset,

@@ -13,6 +13,8 @@ import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
 import type { RegionBounds } from './region-collision';
 import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
+import { YISHUN_KERBED } from './yishun-layout';
+import { YISHUN_BOUNDS } from './yishun-scene';
 
 interface District {
   region: RegionId;
@@ -25,6 +27,7 @@ interface District {
 }
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
+  { region: 'yishun', streets: YISHUN_KERBED, bounds: YISHUN_BOUNDS, pave: .006 },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

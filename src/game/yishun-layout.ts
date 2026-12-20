@@ -3,6 +3,8 @@
  * the plan file is the proposal and is not read by the game, so a later change to the drawing does not move a built
  * street. Where the build departs from the drawing is listed in docs/YISHUN.md, "The town plan, as built". */
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
+import type { KerbedStreets } from './kerbed-streets';
+import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -111,3 +113,31 @@ export const YISHUN_GRANDSTAND = { x: -118, z: 171, width: 68, depth: 10, deck: 
 export const YISHUN_LOOKOUT = { x: 100, z: 158, size: 10, deck: 6, stairFromX: 62 };
 export const YISHUN_PAVILION = { x: 206, z: 44, width: 20, depth: 10 };
 export const YISHUN_INTERCHANGE = { minX: 40, maxX: 88, minZ: -102, maxZ: -70 };
+
+/**
+ * How each road's edges are finished (kerbed-streets). Ring Road is an estate road: grey kerbs, a grass verge with
+ * rain trees and a concrete footpath. Avenue 2 past the mall and the station, and Yishun Central, are the town
+ * centre's streets: kerbs painted black and white, and granite pavers to the kerb. Avenue 1 has a clipped hedge in
+ * its verge. The dam has grey kerbs and a concrete footway to each parapet, with nothing planted on it.
+ */
+const FINISH: Record<string, HeartlandFinish> = {
+  'ring-north': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8 },
+  'ring-south': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8 },
+  'khatib-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8 },
+  'dam-road': { kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 2.7 },
+  'avenue-2': { kerb: 'painted', verge: 'none', footway: 'pavers', footwayWidth: 3 },
+  'avenue-1': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', footwayWidth: 1.8 },
+  'central-street': { kerb: 'painted', verge: 'none', footway: 'pavers', footwayWidth: 3 },
+};
+/** A straight line (the dam) in steps of about ten metres, as the curved ones are. */
+const stepped = (line: PlanPoint[]): PlanPoint[] => line.length > 2 ? line : Array.from({ length: 14 }, (_, i) => [line[0][0] + (line[1][0] - line[0][0]) * i / 13, line[0][1] + (line[1][1] - line[0][1]) * i / 13] as const);
+/** The roads at street level: carriageways a kerb below the pavements, and the zebras where the linkways, the
+ * station, the stadium and the hospital meet a road. */
+export const YISHUN_KERBED: KerbedStreets = heartlandStreets(YISHUN_STREETS, FINISH, [
+  ['avenue-2', -6.6, -98], ['ring-north', -188, -88], ['ring-north', 38, -57], ['ring-south', -110, 156], ['ring-south', 40, 187],
+  ['avenue-1', 132, 28], ['central-street', -47, -18],
+], { line: street => stepped(planPath(street)) });
+
+/** The land the streets are cut out of: the ground with the pond and the bay left out, so nothing of the streets'
+ * bed lies under the water. */
+export const YISHUN_STREET_LAND: readonly PlanPoint[] = withoutWater(YISHUN_LAND, [YISHUN_POND, YISHUN_BAY]);
