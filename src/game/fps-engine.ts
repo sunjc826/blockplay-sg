@@ -204,6 +204,7 @@ import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
+import { DIVE_LIFT, advanceBelly, createDive, diveView, diving, endDive, landDive, resolveBellyContact, startDive, tickDive } from './fps-dive';
 import { SLIDE_ENTRY_SHARE, SLIDE_EYE_HEIGHT, slideSpread, advanceSlide, coolSlide, createSlide, endSlide, resolveSlideContact, startSlide } from './fps-slide';
 import { createMantleHands, mantleMotion } from './fps-mantle-hands';
 import { advanceSwim, createSwim, createSwimHands, swimMotion } from './fps-swim-hands';
@@ -310,8 +311,6 @@ export interface FpsExpeditionOptions {
 const TRIGGER_BUFFER = .18;
 /** What the round is being played with. A controller, like a thumb, plays without capturing the mouse. */
 export type FpsInputMode = 'mouse' | 'touch' | 'gamepad';
-/** A dive leaves the ground at this speed, a little faster than the run it came from. */
-const DIVE_LIFT = 4, DIVE_BOOST = 1.08;
 const MAP_CAPTURE_GRACE_MS = 1500;
 /** How near a friendly has to fall, in metres, for the radio to say what they left. */
 const FRIENDLY_KIT_CALL_RANGE = 90;
@@ -945,7 +944,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const interrupt = hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || !!vehicles.active || swimming() ||
       !!loadout[hud.weapon].reloadRemaining || !!weaponSwitch || trigger || pullBuffer > 0 || ads || touchAim || keys.has('shift') || stickRunning ||
       !!grenadeHeld || !!grenadeAfter || hud.mapExpanded || hud.proxyMenu || !!wheel || !!recoveryPicker || !!grenadePicker || pilotEnabled;
-    if (pickupHands.id && (interrupt || reserveTransferHeld || supplyUse || mantle.active || slide.active || diving ||
+    if (pickupHands.id && (interrupt || reserveTransferHeld || supplyUse || mantle.active || slide.active || diving(dive) ||
         inspectElapsed !== null || motionPreference?.matches || burstLeft > 0 || galloping())) pickupHands.cancel();
     if (interrupt || reserveTransferHeld) ammoPlacements.clear();
     else if (!supplyUse && !pickupHands.id) ammoPlacements.step(dt, true);
@@ -1105,8 +1104,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // Climbing (see fps-mantle): the hands are busy, so the gun drops out of the way and cannot fire.
   const mantle = createMantle();
   let mantleWeight = 0, mantleStow = 0, lastGroundY = 0;
-  /** A sprint thrown flat: airborne and prone until it lands, with no steering. */
-  let diving = false;
+  /** A sprint thrown flat (see fps-dive): airborne and prone with no steering, then on the belly until it stops. */
+  const dive = createDive();
+  /** Eases the view into the flight and out of it. */
+  let diveFlight = 0;
   let mapReturnStance: { prone: boolean; crouch: boolean } | null = null;
   /** How long play carries on without the mouse while it is being taken back after the map. */
   let mapCaptureUntil = 0;
@@ -1341,7 +1342,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     minimapSeen = minimapSightings(camera, world.scene, hud.arenaSelf, hud.arena?.actors ?? [], combatSubjects(true), clouds, range);
     return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
   };
-  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); diving = false; ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
+  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); Object.assign(dive, createDive()); ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
   function configureDebug(value: FpsDebugSettings) {
     if (!debugAvailable || disposed) return;
     const fraction = hud.health / hud.maxHealth;
@@ -2213,7 +2214,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       sprintStands = false;
       // Going prone out of a sprint is a dive: the run carries on through the air and lands flat.
       // Like the slide, it takes a real run: a sprint held against a wall just lies down.
-      if (!prone && wasSprinting && !slide.active && Math.hypot(bodyMotion.x, bodyMotion.z) > INFANTRY_SPEED.sprint * movement().movement * SLIDE_ENTRY_SHARE) { diving = true; velocityY = DIVE_LIFT; bodyMotion.x *= DIVE_BOOST; bodyMotion.z *= DIVE_BOOST; }
+      if (!prone && wasSprinting && !slide.active && Math.hypot(bodyMotion.x, bodyMotion.z) > INFANTRY_SPEED.sprint * movement().movement * SLIDE_ENTRY_SHARE) { const thrown = startDive(dive, bodyMotion.x, bodyMotion.z); velocityY = DIVE_LIFT; bodyMotion.x = thrown.x; bodyMotion.z = thrown.z; handsSound('world-jump', 0); }
       if (!prone || footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8)) prone = !prone; keyboardCrouch.clear(); keys.delete('c'); publish(); } return; }
     if (held && !vehicles.active && (key === 'c' || key === 'control') && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.2)) prone = false;
     // Letting the touch latch go is the second press of crouch: it stands up out of the slide.
@@ -3277,11 +3278,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     rig.visible = !galloping() && (!options.arena || hud.arenaSelf?.alive !== false) && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
     const poseStance = stance(), crouching = poseStance !== 'stand' && !slide.active;
     slideWeight = THREE.MathUtils.damp(slideWeight, slide.active ? 1 : 0, slide.active ? 14 : 8, dt);
+    diveFlight = THREE.MathUtils.damp(diveFlight, dive.flying ? 1 : 0, dive.flying ? 9 : 14, dt);
     mantleWeight = THREE.MathUtils.damp(mantleWeight, mantle.active ? 1 : 0, mantle.active ? 16 : 9, dt);
     // A high ledge takes both hands, so the gun goes right out of frame; a low one or a vault keeps it in the right.
     const climb = mantleMotion(mantle);
     mantleStow = THREE.MathUtils.damp(mantleStow, mantle.active && climb.twoHanded && climb.release < .5 ? 1 : 0, mantle.active && climb.release < .5 ? 20 : 13, dt);
-    const traversal = mantle.active ? (mantle.vault ? 'vault' : 'mantle') : diving ? 'dive' : '';
+    const traversal = mantle.active ? (mantle.vault ? 'vault' : 'mantle') : dive.flying ? 'dive' : dive.belly ? 'dive-slide' : '';
     if (traversal !== (canvas.dataset.traversal ?? '')) canvas.dataset.traversal = traversal;
     const speed = carry.length(), onGround = grounded();
     const sideSpeed = carry.x * Math.cos(yaw) - carry.z * Math.sin(yaw);
@@ -3293,7 +3295,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     playerBody.update(dt, equipment, loadout, {
       x: position.x, y: vertical, z: position.z, yaw, activeFamily: heldFamily, hiddenMagazineSlots: ammoPlacements.hiddenSlots,
       velocity: { x: sideSpeed, z: -forwardSpeed }, turn: dt > 0 ? yawDelta / dt : 0,
-      crouch: poseStance === 'crouch' ? 1 : 0, prone: poseStance === 'prone', airborne: !onGround && !slide.active, slide: slide.active ? 1 : 0,
+      crouch: poseStance === 'crouch' ? 1 : 0, prone: poseStance === 'prone', airborne: !onGround && !slide.active || dive.belly, slide: slide.active ? 1 : 0,
       bailoutAge, gaitPhase: bodyMotion.gait, sprint: bodyMotion.sprint,
       visible: !mountedHorse() && rig.visible && hud.health > 0 && !vehicles.active && !landingRoll.active && !swimming(),
     });
@@ -3322,10 +3324,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const headBob = Math.sin(gait * 2) * (poseStance === 'prone' ? .008 : .012) * gaitWeight * (1 - aim * .85);
     let visualEye = swimming() ? SWIMMING.eyeHeight + stroke.bob * swimScale : bodyMotion.eye + (bodyMotion.compression + headBob) * motionScale;
     if (!footMovement.canOccupy(position.x, vertical, position.z, .38, visualEye + .05)) visualEye = Math.min(visualEye, eyeHeight());
-    camera.position.set(position.x, vertical + Math.max(swimming()?SWIMMING.eyeHeight-.02:.4, visualEye - landingRoll.eyeDrop), position.z);
+    // The dive (see fps-dive): nose down in the flight, knocked by the chest landing, wide on the belly. Aim steadies it.
+    const diveRaw = diveView(dive, diveFlight), diveScale = motionScale * (1 - aim * .7);
+    const diveLook = { pitch: diveRaw.pitch * diveScale, roll: diveRaw.roll * diveScale, eyeDrop: diveRaw.eyeDrop * diveScale, fov: diveRaw.fov * diveScale * (1 - aim), gunDrop: diveRaw.gunDrop * diveScale, gunPush: diveRaw.gunPush * diveScale, tuck: diveRaw.tuck * diveScale };
+    camera.position.set(position.x, vertical + Math.max(swimming()?SWIMMING.eyeHeight-.02:.4, visualEye - landingRoll.eyeDrop) - diveLook.eyeDrop, position.z);
     const view = recoilView(kick), pose = recoilPose(kick);
-    camera.rotation.set(pitch + view.pitch + landingRoll.pitch + (handsView.pitch + climb.pitch) * motionScale + stroke.pitch * swimScale + (conditions.dazed ? Math.sin(hud.elapsed * 8) * .018 : 0), yaw + view.yaw, landingRoll.bank + (handsView.roll + climb.roll) * motionScale + stroke.roll * swimScale + (bodyMotion.lean + slideWeight * .045) * motionScale * (1 - aim * .9), 'YXZ');
-    camera.fov = aimWorldFov(aim * motionScale) + Math.max(bodyMotion.sprint * 6, slideWeight * 8) * (1 - aim) * motionScale;
+    camera.rotation.set(pitch + view.pitch + landingRoll.pitch + diveLook.pitch + (handsView.pitch + climb.pitch) * motionScale + stroke.pitch * swimScale + (conditions.dazed ? Math.sin(hud.elapsed * 8) * .018 : 0), yaw + view.yaw, landingRoll.bank + diveLook.roll + (handsView.roll + climb.roll) * motionScale + stroke.roll * swimScale + (bodyMotion.lean + slideWeight * .045) * motionScale * (1 - aim * .9), 'YXZ');
+    camera.fov = aimWorldFov(aim * motionScale) + Math.max(Math.max(bodyMotion.sprint * 6, slideWeight * 8) * (1 - aim) * motionScale, diveLook.fov);
     if (vehicles.mounted) updateVehicleCamera(dt);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     const sway = Math.sin(gait) * (poseStance === 'prone' ? .025 : .014) * gaitWeight * (1 - aim * .94);
@@ -3417,9 +3422,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const inspectScale = motionPreference?.matches ? .25 : 1;
     rig.position.x += inspection.x * inspectScale; rig.position.y += inspection.y * inspectScale; rig.position.z += inspection.z * inspectScale;
     rig.rotation.x += inspection.pitch * inspectScale; rig.rotation.y += inspection.yaw * inspectScale; rig.rotation.z += inspection.roll * inspectScale;
-    rig.position.y -= landingRoll.weaponDrop + mantleStow * .6;
+    rig.position.y -= landingRoll.weaponDrop + mantleStow * .6 + diveLook.gunDrop; rig.position.z -= diveLook.gunPush;
     rig.rotation.x -= mantleStow * .55; rig.rotation.z += (mantleWeight - mantleStow) * motionScale * .3;
-    rig.rotation.x -= landingRoll.tuck * .35;
+    rig.rotation.x -= landingRoll.tuck * .35 + diveLook.tuck;
     // A scoped gun trails a turn about its eyepiece: the lens stays on the aim
     // point while the tube swings, and the scope shadow follows from that.
     const scoped = !!scopeSight && scopeSight.magnification > 1.01 && hud.phase === 'playing' && !motionPreference?.matches && !vehicles.active;
@@ -5386,8 +5391,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (options.arena) loadout.forEach((state, i) => advanceWeapon(state, i, realDt, specs, gunRates()));
     if (hud.chatter.length && hud.chatter[0].until <= now / 1000) hud.chatter = hud.chatter.filter(line => line.until > now / 1000);
     if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive)) {
-      if (arenaConditionModifiers(conditions).frozen) { keys.clear(); moveStick = null; trigger = false; burstLeft = 0; pullBuffer = 0; bodyMotion.x = bodyMotion.z = 0; endSlide(slide); mantle.active = diving = false; }
-      if (vehicles.mounted || merlionOperating()) { endSlide(slide); mantle.active = diving = false; }
+      if (arenaConditionModifiers(conditions).frozen) { keys.clear(); moveStick = null; trigger = false; burstLeft = 0; pullBuffer = 0; bodyMotion.x = bodyMotion.z = 0; endSlide(slide); mantle.active = false; endDive(dive); }
+      if (vehicles.mounted || merlionOperating()) { endSlide(slide); mantle.active = false; endDive(dive); }
       bloom.forEach((state, i) => advanceBloom(state, dt * (i === hud.weapon && !trigger ? specs[i].handling?.releaseRecovery ?? 1 : 1)));
       calloutTime = Math.max(0, calloutTime - realDt); if (!calloutTime) hud.callout = '';
       const liftBefore=hud.elapsed;
@@ -5437,7 +5442,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         const onGround = grounded(), burden = movement(), wade = stageEvents.length && hud.arena?.levolution ? stageWade(stageEvents, hud.arena.levolution.events, eventClock, position.x, position.z, vertical - (world.bounds.groundHeight?.(position.x, position.z) ?? 0)) : null, footScale = footSpeedScale(foodEffects) * (wade?.pace ?? 1);
         wadeDepth = wade?.depth ?? 0;
         coolSlide(slide, dt);
-        if (onGround) { lastGroundY = vertical; diving = false; }
+        tickDive(dive, dt);
+        if (onGround) { lastGroundY = vertical; if (dive.flying) { landDive(dive, bodyMotion.x, bodyMotion.z); if (dive.thump === 0) feel('land', 1); } }
+        // Stood or crouched up, or in the water, the belly slide is over.
+        if (dive.belly && (!prone || swimming())) { bodyMotion.x = dive.x * dive.speed; bodyMotion.z = dive.z * dive.speed; dive.belly = false; }
         if (mantle.active) {
           // The climb follows its planned path; nothing else moves the body until it is over.
           const at = advanceMantle(mantle, dt);
@@ -5461,7 +5469,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         };
         const facing = movementInput(1, 0, yaw, 1, 1);
         // Sprint out of a crouch or from prone: stand as soon as there is headroom, and the run follows.
-        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, diving || prone && !onGround, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; prone = false; keyboardCrouch.clear(); keys.delete('c'); }
+        if (sprintStandsUp(sprintStands, keyboardCrouch.holding, slide.active, diving(dive) || prone && !onGround, forward) && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision())) { sprintStands = false; prone = false; keyboardCrouch.clear(); keys.delete('c'); }
         // Crouch mid-sprint is a slide. Sprinting needs a standing body, so last frame's run is the proof.
         if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming() && wadeDepth < WADE.noSprint) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming() || wadeDepth >= WADE.noSprint)) endSlide(slide);
@@ -5493,7 +5501,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         const crawlBonus = crawl && poseStance === 'prone' && onGround && onHardGround() ? crawl : 0;
         const speed = swimming()?SWIMMING.speed : (poseStance === 'prone' ? INFANTRY_SPEED.prone * (1 + crawlBonus) : poseStance === 'crouch' ? INFANTRY_SPEED.crouch : sprinting ? INFANTRY_SPEED.sprint : (ads || touchAim) ? Math.min(INFANTRY_SPEED.walk, INFANTRY_SPEED.aim * burden.aimMove) : INFANTRY_SPEED.walk) * (supplyUse ? SUPPLY_MOVE_SCALE : 1) * footScale;
         // A dive is committed: the stick does nothing until it lands.
-        const target = diving ? { x: 0, z: 0 } : movementInput(forward, mountGait ? side * .35 : side, yaw, mountGait ? mountGait.speed * (arenaConditionModifiers(conditions).frozen ? 0 : 1) : speed * burden.movement, 1);
+        const target = diving(dive) ? { x: 0, z: 0 } : movementInput(forward, mountGait ? side * .35 : side, yaw, mountGait ? mountGait.speed * (arenaConditionModifiers(conditions).frozen ? 0 : 1) : speed * burden.movement, 1);
         const canStandUp = () => footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision());
         if (!riding && consumeJump(bodyMotion, onGround, poseStance === 'stand' && bodyMotion.eye > 1.6 || slide.active && canStandUp(), dt)) {
           // Pressed into cover too tall to hop, the jump climbs it or goes over instead.
@@ -5511,9 +5519,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
             { minLift: MANTLE_AIR_MIN, reach: Math.min(MANTLE_AIR_REACH, lastGroundY + MANTLE_REACH - vertical), vault: false, extra: dynamicCover() });
           if (plan) { beginMantle(plan); continue; }
         }
-        const slideWasActive = slide.active;
+        const slideWasActive = slide.active, bellyWasActive = dive.belly;
         const foldingSupport = specs[hud.weapon].requiresMount && !prone && (handling[hud.weapon]?.bipodDeployment ?? 0) > .25;
-        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
+        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt) : dive.belly ? advanceBelly(dive, dt) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
         // Keep enough clearance for the head while lowering into a crawl.
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
@@ -5532,7 +5540,18 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           // Still asking to run when it ends, a slide comes up into the run; otherwise it stays down.
           if (!slide.active && move.sprint && forward > .5 && !keyboardCrouch.holding && canStandUp()) { keyboardCrouch.clear(); keys.delete('c'); }
         }
-        if (next.impactSpeed > 1.5) { landMovement(bodyMotion, next.impactSpeed); movementSound(Math.min(1, next.impactSpeed / 9), true); feel('land', next.impactSpeed / 9); }
+        if (bellyWasActive) {
+          resolveBellyContact(dive, delta.x, delta.z, next.x - position.x, next.z - position.z);
+          // The crawl takes over from wherever the belly got to.
+          bodyMotion.x = dive.x * dive.speed; bodyMotion.z = dive.z * dive.speed;
+        }
+        if (next.impactSpeed > 1.5) {
+          landMovement(bodyMotion, next.impactSpeed);
+          // A dive comes down on the chest and its kit, not the boots: soft ground muffles it.
+          if (dive.flying) { const ground = surfaceUnder(next.x, next.y, next.z); handsSound(ground === 'foliage' || ground === 'dirt' ? 'world-dive-land-soft' : 'world-dive-land', 0, Math.min(1.2, .55 + next.impactSpeed / 10)); }
+          else movementSound(Math.min(1, next.impactSpeed / 9), true);
+          feel('land', next.impactSpeed / 9);
+        }
         wasSprinting = sprinting;
         const previousPosition = position;
         position = next;
@@ -5635,8 +5654,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     earRing.update(hud.phase === 'playing' ? conditions.deafened : undefined);
     // One read per slide: the surface raycast is not free.
-    slideSurface = slide.active ? slideSurface ?? surfaceUnder(position.x, vertical, position.z) : null;
-    slideScrape.update(slide.active && hud.phase === 'playing' && !conditions.deafened ? slide.speed / 8 : 0, slideSurface ?? 'concrete');
+    slideSurface = slide.active || dive.belly ? slideSurface ?? surfaceUnder(position.x, vertical, position.z) : null;
+    slideScrape.update((slide.active || dive.belly) && hud.phase === 'playing' && !conditions.deafened ? (slide.active ? slide.speed : dive.speed) / 8 : 0, slideSurface ?? 'concrete');
     if (hud.phase === 'playing' && hud.arenaSelf?.alive !== false) {
       const pulse = lowHealthPulse(hud.health, hud.maxHealth), clock = audio?.currentTime ?? 0;
       if (!pulse) nextHeartbeat = nextBreath = 0;

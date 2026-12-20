@@ -220,6 +220,7 @@ state, so all the mixing rules are in one tested function. The batch cost 940 cr
 | Aim, scope, light and laser, cant, inspect | `world-aim`, `world-scope-click`, `world-switch-click`, `world-inspect` | |
 | Stance, jump, brass | `world-cloth-*`, `world-jump`, `world-brass` | Brass at most every 0.2 s |
 | Combat slide | `world-cloth-*` at each end, plus `createSlideScrape` | The scrape is synthesised, not a recording: filtered noise, brighter on metal than dirt, following the slide's speed |
+| Sprint dive | `world-jump` on take-off, `world-dive-land` or `world-dive-land-soft` on touchdown, then `createSlideScrape` on the belly | The chest and kit hitting the ground replace the boot landing; grass and earth take the muffled pair, louder the harder it lands. Four takes added 2026-12-20 |
 | Milestones | `world-match-start`, `world-objective`, `world-streak`, `world-rank-up` | |
 
 Inventory, Settings and multiplayer lobbies now play the menu's hover and click on any button

@@ -147,6 +147,26 @@
         "seconds": 0.35
       }
     ],
+    "world-dive-land": [
+      {
+        "file": "world-dive-land-1-5e179356ff.mp3",
+        "seconds": 0.5
+      },
+      {
+        "file": "world-dive-land-2-3a7e540ab3.mp3",
+        "seconds": 0.431
+      }
+    ],
+    "world-dive-land-soft": [
+      {
+        "file": "world-dive-land-soft-1-1b8850f24b.mp3",
+        "seconds": 0.387
+      },
+      {
+        "file": "world-dive-land-soft-2-c6ed8d8b40.mp3",
+        "seconds": 0.47
+      }
+    ],
     "world-jump": [
       {
         "file": "world-jump-1-39e565fc26.mp3",
@@ -472,6 +492,46 @@
       "loudestAtMs": 0,
       "gain": 0.231,
       "sourcePeak": 1.207
+    },
+    {
+      "id": "world-dive-land-1",
+      "file": "world-dive-land-1-5e179356ff.mp3",
+      "sourceSha256": "4d28a94ecbf79ff24c6258d07cd12cb69980692c924ea24131683dc65a0a8ff7",
+      "outputSha256": "5e179356ff0e7f4ba7c884347505f26529f792473615f9e14cc2d66b7eb70a3d",
+      "seconds": 0.5,
+      "loudestAtMs": 44,
+      "gain": 0.659,
+      "sourcePeak": 1.273
+    },
+    {
+      "id": "world-dive-land-2",
+      "file": "world-dive-land-2-3a7e540ab3.mp3",
+      "sourceSha256": "9631568daff385855e40fba74984a5de11b44e827eefd0e9d053185c922c83f7",
+      "outputSha256": "3a7e540ab3a9048298228752062598e61e44fdb87781eeeb562c9e9c0e8ac722",
+      "seconds": 0.431,
+      "loudestAtMs": 2,
+      "gain": 0.605,
+      "sourcePeak": 1.169
+    },
+    {
+      "id": "world-dive-land-soft-1",
+      "file": "world-dive-land-soft-1-1b8850f24b.mp3",
+      "sourceSha256": "90976767268b1ca247786f63e046d5bb010bea0882e377fc6b4cef6a48b1bf76",
+      "outputSha256": "1b8850f24bd6c52b88f0f7fa6a50f2ca0711a66d0594dfaac7cd192733c3b835",
+      "seconds": 0.387,
+      "loudestAtMs": 7,
+      "gain": 0.786,
+      "sourcePeak": 0.456
+    },
+    {
+      "id": "world-dive-land-soft-2",
+      "file": "world-dive-land-soft-2-c6ed8d8b40.mp3",
+      "sourceSha256": "1d8099f4fee136d21d566041d9feb3b928169bcb43f5b9fb4e50e26b00d98c26",
+      "outputSha256": "c6ed8d8b4094aa3f9b058027672b2b7375f0d87d3aad4fa5f47167a550dc51f9",
+      "seconds": 0.47,
+      "loudestAtMs": 114,
+      "gain": 1.451,
+      "sourcePeak": 0.434
     },
     {
       "id": "world-jump-1",

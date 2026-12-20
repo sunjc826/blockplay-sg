@@ -38,6 +38,8 @@ const sounds=[
  {group:'world-switch-click',takes:2,seconds:.5,max:.1,level:.12,text:'One small crisp click of a rubber-covered tactical flashlight tail switch being pressed. Under 60 ms then silence.'},
  {group:'world-cloth-down',takes:2,seconds:.6,max:.4,level:.09,text:'A soldier in full kit crouches down: a quick rustle of webbing and a soft knee pad tap on the ground.'},
  {group:'world-cloth-up',takes:2,seconds:.6,max:.35,level:.08,text:'A soldier in full kit stands up: a quick rustle of webbing and a small shift of gear.'},
+ {group:'world-dive-land',takes:2,seconds:.8,max:.5,level:.2,text:'A soldier in full combat kit dives and lands flat on the chest on concrete: one heavy body thud with a hard rattle of magazines, webbing and a rifle hitting the ground. One impact only, under 400 ms then silence.'},
+ {group:'world-dive-land-soft',takes:2,seconds:.8,max:.5,level:.18,text:'A soldier in full combat kit dives and lands flat on the chest on grass and soft earth: one deep muffled body thump with a short rustle of webbing and a soft rattle of gear. One impact only, under 400 ms then silence.'},
  {group:'world-jump',takes:2,seconds:.5,max:.25,level:.08,text:'A soldier in full kit pushes off to jump: a boot scuff and a short rustle and rattle of gear. Under 200 ms then silence.'},
  {group:'world-inspect',takes:1,seconds:1,max:.8,level:.07,text:'A rifle turned over in gloved hands to look at it: a soft polymer tap, a small metal rattle and a hand sliding along the handguard.'},
  {group:'world-brass',takes:3,seconds:.5,max:.25,level:.1,text:'One small empty brass rifle cartridge case bouncing on concrete: a tiny bright metallic tinkle. Under 200 ms then silence.'},

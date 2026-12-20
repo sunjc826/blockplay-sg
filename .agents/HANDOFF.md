@@ -21636,3 +21636,21 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   hidden land bed merged into it) ran under the lawns, counting as paving there. Now the lawn sets
   `userData.exactFootprint` (ground-cover reads its triangles), the concrete is cut out from under the greens, and the
   bed rides in the hedge mesh, which the ground cover does not read.
+
+## 2026-12-20: A bigger sprint dive
+
+- **The dive** (`fps-dive.ts`; owner asked for something more dramatic, after MGSV). Z out of a real sprint was a
+  0.4 s skim at 1.08 times the run that stopped dead on landing. It now leaves at 4.8 m/s up (a jump is 6.2) and
+  1.2 times the run, about 4.5 m through the air, lands on the chest keeping 0.8 of its speed and slides on the
+  belly (friction 2.6/s, about 2 m) until below 1.2 m/s, when the crawl takes over. Walls stop or redirect the
+  slide like a combat slide; standing, crouching or water end it. The slide scrape plays under the belly.
+- **View**: nose down, a little roll and up to 11° wider in the flight, a knock down and back on touchdown
+  (about half a second), wide on the belly while it is fast; aim steadies it and reduced motion removes it. The gun
+  is thrown out and down in the flight.
+- **Bodies**: the local body keeps the flat airborne pose on the belly; a remote prone player moving faster than
+  2.5 m/s is drawn the same way (`looksLikeDive`) instead of crawling at a sprint. Bots still do not dive.
+- **Landing sound**: `world-dive-land` (hard ground) and `world-dive-land-soft` (grass, earth), two ElevenLabs takes
+  each added to `scripts/world-sfx.mjs`, play on touchdown in place of the boot landing. Republishing left every
+  other world sound byte-identical. Not listened to: checked by waveform only (one impact, then a rattle).
+- Played headless on SwiftShader in the Orchard range (about 2 fps, so timings are rough): about 4.7 m flight, 2 m
+  belly, 6.7 m in all, ending prone. Not played on a GPU.

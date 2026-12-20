@@ -14,6 +14,7 @@ import { isCentralWeapon, MAX_MATCH_DROPS, validMatchDrop, validMatchPickup } fr
 import { HARDPOINT_RULES, validHardpointSnapshot } from './hardpoint';
 import { TDM_RULES, matchRules, teamFaction, type HardpointAreaId } from './arena-match';
 import { looksLikeSlide } from './fps-slide';
+import { looksLikeDive } from './fps-dive';
 import { getBuildingLifts } from './building-lifts';
 import { validMerlionState, validMerlionAction, type MerlionAction } from './merlion-gameplay';
 import { SWIMMING } from './swimming';
@@ -843,7 +844,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         velocity: actor.transport || actor.vehicle ? { x: 0, z: 0 } : local, turn: actor.transport || actor.vehicle ? 0 : turnStep / Math.max(dt, 1e-3), pitch: avatar.pitch,
         water: actor.bot && (actor.conditions?.['water-eyes']?.remaining??0)>0 ? ((actor.conditions?.['water-eyes']?.strength??0)>.8?'cannon':'mist') : undefined,
         swimming:actor.swimming && !(actor.weapon===2 && speed<.12),
-        crouch, prone: !!actor.prone, slide: !actor.bot && !seated && looksLikeSlide(crouch, speed) ? 1 : 0, seated, driving: seated && (actor.seat === 0 || !!actor.transport && !rifleSeat(actor.aircrew)), airborne,
+        crouch, prone: !!actor.prone, slide: !actor.bot && !seated && looksLikeSlide(crouch, speed) ? 1 : 0, seated, driving: seated && (actor.seat === 0 || !!actor.transport && !rifleSeat(actor.aircrew)),
+        // A diving figure keeps its flat pose along the ground rather than crawling at a sprint.
+        airborne: airborne || !actor.bot && looksLikeDive(!!actor.prone, speed),
         aim: actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
         ...(atEase ? { carry: avatar.carry } : {}),
         ...(actor.healing !== undefined ? { healing: actor.healing } : {}),
