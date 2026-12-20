@@ -86,6 +86,7 @@ describe('street lamps', () => {
     expect(lit).toBeLessThan(.15);
     expect(LAMP_REACH).toBe(15); // Street pools retain their reach and their bright centre.
   });
+  // Every district's first build: those at street level cut their street ground then (docs/STREET-LEVEL.md).
   it('line every district, with buildings to light up', () => {
     for (const region of REGIONS) {
       const world = region.build();
@@ -100,7 +101,7 @@ describe('street lamps', () => {
       world.dispose();
     }
   // Builds all 23 districts: about 15 s on the development Mac, and past 30 s on a busy CI runner.
-  }, 90000);
+  }, 180000);
   it('lights the authored apartment panes on every Queenstown block after batching', () => {
     const region = REGIONS.find(r => r.id === 'queenstown')!, world = region.build();
     separateInstancedMaterials(world.scene);
