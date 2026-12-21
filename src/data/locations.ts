@@ -144,7 +144,7 @@ export const locations = [
   },
   {
     id: 'woodlands', name: 'Woodlands', subtitle: 'The road out, and back', district: 'NORTH',
-    description: 'The causeway and its checkpoint running north across the strait, a waterfront park and jetty, a mall and civic square, and the precincts and linkways behind them. Authored and compressed for play.',
+    description: 'The Causeway running out across the Johor Strait from Woodlands Checkpoint, the Waterfront Park and its jetty along the shore, Admiralty Park at a creek\'s mouth, and Causeway Point and the Civic Centre round Woodlands station under the MRT\'s viaduct. Authored and compressed for play.',
     lat: 1.4360, lng: 103.7860, heading: 340, color: '#8fb0a4', block: 1,
     tags: ['Causeway', 'North shore'],
     viewpoints: [

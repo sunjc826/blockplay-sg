@@ -63,13 +63,16 @@ export const TDM_AREAS: readonly TeamDeathmatchArea[] = [
     patrols:points([[80,-65],[114,-65],[148,-65],[182,-65],[97,-40],[131,-40],[165,-40],[80,-15],[114,-15],[148,-15],[182,-15]]),
     cover:[{x:74,z:-68,width:3,depth:8,height:2.5,color:'#526b70'},{x:180,z:-12,width:3,depth:8,height:2.5,color:'#936744'}],
     layout:coverLayout('container-yard',[[82,-72,'stores'],[174,-72,'stores'],[82,-8,'stores'],[174,-8,'stores'],[104,-58,'barricade'],[156,-22,'barricade']]) },
+  // Woodlands Waterfront Park (woodlands-scene.ts), redrawn with the district in December 2026: the jetty's plaza on the
+  // sea wall, the pavilion at the jetty's foot, the lawn south of them, the ship playground and the event lawn, between
+  // the promenade and Admiralty Road West. One team starts west of the playground and the other on the event lawn; the
+  // three rings are in a row down the middle, from the sea wall to the lawn. Its cover is the place itself: there are no match-only slabs. The same id as before.
   { id:'woodlands-park', name:ARENA_CATALOG['woodlands-park'].name, region:ARENA_CATALOG['woodlands-park'].region as WorldZoneId,
-    description:'A shelter-lined park circuit. Use staggered cover to cross the lawn and wrap around the outer paths.',
-    bounds:{minX:70,maxX:202,minZ:45,maxZ:130},
-    spawns:{alpha:points([[76,50],[76,76],[76,86],[76,96],[76,104],[76,122]]),bravo:points([[196,48],[196,76],[196,86],[196,96],[196,114],[196,124]])},
-    patrols:points([[92,88],[112,64],[112,88],[112,116],[137,88],[160,60],[160,88],[160,116],[182,88]]),
-    cover:[{x:124,z:88,width:3,depth:8,height:2.5,color:'#6d7962'},{x:150,z:88,width:3,depth:8,height:2.5,color:'#6d7962'},{x:100,z:88,width:4,depth:10,height:2.5,color:'#6d7962'},{x:174,z:88,width:4,depth:10,height:2.5,color:'#6d7962'},{x:137,z:62,width:10,depth:3,height:2.5,color:'#8b806b'},{x:137,z:114,width:10,depth:3,height:2.5,color:'#8b806b'}],
-    layout:coverLayout('woodlands-park',[[98,70,'shelter'],[174,106,'shelter'],[98,100,'barricade',Math.PI/2],[174,76,'barricade',Math.PI/2],[125,65,'stores'],[148,112,'stores'],[125,100,'barricade'],[148,76,'barricade']]) },
+    description:'The waterfront between the playground and the event lawn. Hold the sea wall, the kiosk court and the lawn behind them, coming along the promenade, past the pavilion or through the park.',
+    bounds:{minX:-78,maxX:114,minZ:-172,maxZ:-110},
+    spawns:{alpha:points([[-65,-150],[-65,-144],[-65,-138],[-65,-130],[-65,-124],[-65,-118]]),bravo:points([[88,-141],[88,-138],[88,-135],[88,-132],[88,-129],[88,-126]])},
+    patrols:points([[16,-155],[16,-139],[16,-122],[41,-146],[-40,-152],[-30,-118],[-50,-120],[66,-150],[70,-118],[85,-134],[0,-116],[16,-140],[-18,-158],[52,-160]]),
+    cover:[] },
   // The shelter court (bishan-scene.ts), redrawn with the district in December 2026: the shade court between three blocks
   // of flats, the lawn north of it with a playground and a pavilion of stone tables, and Avenue 1 on its south side
   // with the bus stop. One team starts on the lawn by Marymount Road, behind the west block; the other on the lawn

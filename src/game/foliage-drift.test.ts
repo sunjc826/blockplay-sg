@@ -104,7 +104,8 @@ describe('build-time foliage declarations', () => {
     ['harbourfront', (source: DriftSource) => source.y > 0],
     // The gingers and heliconias on the lake's banks, below the town's level.
     ['jurong-lake', (source: DriftSource) => source.y < -.3 && source.x < 0],
-    ['woodlands', (source: DriftSource) => source.x < -150 && source.z < -80],
+    // The gingers and heliconias on the strait's banks, below the town's level.
+    ['woodlands', (source: DriftSource) => source.y < -.3 && source.z < -100],
     ['sentosa', (source: DriftSource) => source.z > 183 && source.height > 9],
     ['kampong-glam', (source: DriftSource) => Math.abs(source.x - 2) < 8 && source.z < -32 && source.z > -122],
   ] as const)('includes custom crowns/fronds and their landing bases in %s', (id, matches) => {

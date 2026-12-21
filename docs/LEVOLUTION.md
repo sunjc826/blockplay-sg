@@ -80,7 +80,7 @@ the arena's own layout gives them something to change, not existing scenery.
 | Chinatown | Roof over the east food street comes down | `give-way` | `stageCanopy` | (11, 80), 14 × 7 m |
 | Chinatown | Rain tree at the mosque's corner falls south across Pagoda Street (Sri Mariamman, and the large arena) | `give-way` | `stageTree` | (118, -27), 13 m |
 | Chinatown | The market's shutters come down along the south side of Chinatown Complex (Complex market) | `lockdown` | `stageShutters` | x -155 to -85 at z 9 |
-| Woodlands | Lawn shelter comes down | `give-way` | `stageCanopy` | (112, 74) |
+| Woodlands | The shelter on the waterfront's event lawn comes down (Waterfront Park) | `give-way` | `stageCanopy` | (85, -121), 12 × 6 m |
 | Yishun | The awning at the shop row's corner of the hawker square comes down (Chong Pang market) | `give-way` | `stageCanopy` | (-149, -104), 12 × 6 m |
 | Yishun | The night market's food tent comes down (Northpoint night market, and the large arena) | `give-way` | `stageCanopy` | (-70, -63), 14 × 6 m |
 | Yishun | Rain tree at the corner of Avenue 2 falls west across it (Bus interchange, and the large arena) | `give-way` | `stageTree` | (1.5, -57.5), 13 m |

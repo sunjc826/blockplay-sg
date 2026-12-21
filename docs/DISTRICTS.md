@@ -19,7 +19,7 @@ navigation tool. Real place names label stylised counterparts.
 | Sentosa | Island | 11 | Reviewed details; schematic layout |
 | Geylang | East-central | 23 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([GEYLANG.md](GEYLANG.md)) |
 | Tuas | Far west | 11 | Reviewed details; schematic layout |
-| Woodlands | North | 11 | Reviewed details; schematic layout |
+| Woodlands | North | 24 | Reviewed detail on Causeway Point's street front; layout redrawn from general knowledge of the place, no new reference ([WOODLANDS.md](WOODLANDS.md)) |
 | Tampines | East | 16 | Reviewed details on the Hub; layout redrawn from general knowledge of the town, no new reference ([TAMPINES.md](TAMPINES.md)) |
 | Toa Payoh | Central-north | 22 | Reviewed detail on the Town Park's path; layout redrawn from general knowledge of the town, no new reference ([TOA-PAYOH.md](TOA-PAYOH.md)) |
 | Bukit Timah | North-west | 11 | Reviewed details; schematic layout |

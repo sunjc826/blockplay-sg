@@ -21896,3 +21896,66 @@ Threads `jurong-lake-town-3-built` and `jurong-lake-arenas-1` are on the board, 
 pushed again after the first build, so it shows the places where they were built. The rebuild went out under a merge
 of `origin/main` (`f44f5ed8`) without `[skip tests]`: another session's commits were under and over it in the
 checkout. The full suite passed on a clean worktree of the rebuild's commit (`8a260183`) and of the arenas' commit.
+
+## 2026-12-22: Woodlands rebuilt from the `town` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); on 2026-12-21 they asked to go on with the next maps, Jurong Lake first and Woodlands after it. Plan
+`town` (`src/plans/woodlands-town.ts`) was drawn at the sketch and the ground plan, both threads were posted
+(`woodlands-town-1-sketch`, `woodlands-town-2-ground`, stamped with the old level's key, `level-4a58ad40`, from a clean
+worktree), and the build followed at once. The ground is in `src/game/woodlands-layout.ts` (streets, paved areas, the
+twenty blocks as `WOODLANDS_SLABS`, the strait's two outlines, the jetty and the boardwalk as `WOODLANDS_DECKS`, the
+landmarks' lots, `WOODLANDS_MAP_ROADS`, `woodlandsWaterRows`) and `woodlands-scene.ts` builds from it.
+`docs/WOODLANDS.md` has the place and the departures.
+**North was already up, but the Causeway moved.** It ran out from the middle of the map (x 0) and cut the waterfront in
+two; it is in the north-west now (x -150), with the railway on its east shoulder. `rail-routes.ts` has the shuttle at
+x -134, ending at z -84 short of Admiralty Road West, with its stop at z -122 beside the train checkpoint
+(`WOODLANDS_SHUTTLE.x` reads the route). The three gateways to other districts did not move: Yishun's (235, 32) is
+south of the viaduct on a park connector, Punggol's (235, -10) south of Avenue 3, Upper Thomson's (0, 130) beside
+Woodlands Square. `district-boundaries.ts` opens the west and east edges to the strait north of z -150. The spawn is on
+the jetty's plaza, looking north down the jetty. The practice range is on the stadium's field, shooting west.
+New: the strait with a curved shore and Johor's towers beyond; the Causeway's embankment; Woodlands Checkpoint (lanes
+under a canopy with six booths, the immigration hall, lorries on the apron), the train checkpoint and its platform,
+Masjid An-Nur; Woodlands Waterfront Park (the promenade, the jetty, the jetty's plaza, the pavilion, a ship playground,
+a fitness corner, the event lawn); Admiralty Park round Sungei Cina's mouth (a boardwalk, the slides, a café); the
+North-South Line's viaduct with Marsiling and Woodlands stations and three Thomson-East Coast Line entrances; Causeway
+Point as two galleries round a court with a link bridge over the station's plaza to the Civic Centre and the
+station's concourse (the `woodlands-retail-atrium` vertical place); the civic square; the bus interchange; Woods
+Square; Marsiling Mall's hawker hall; Marsiling Park with a kerbed pond and a lookout tower; Woodlands Stadium; 888
+Plaza; twenty slab blocks, three courts, four covered walks, twelve bus stops. Gone: the grid and ring road (the
+district is off `kit.streetGrid` and on the heartland street route), the three water boxes, the jetty's raised walk
+(`jetty-raised-walk`), the two car parks (`woodlands-precinct-car-parks`), the old mall and civic block, the
+station box on the east edge, the legacy blob trees. Moved with the ground: the stamps (twenty-four), the encounter
+spawns, the sectors (eighteen), the street-prop strips, the map decor, the location card, Woodlands' row of
+`cast-map-index.json`. `woodlands-park` was redrawn in the same commit, because its barricades stood on what is now
+the stadium: same id, now named Waterfront Park, with no match-only cover.
+Worth knowing before touching it again:
+- Nobody enters the water. The strait is two closed outlines either side of the causeway (`WOODLANDS_STRAITS`), each
+  with collision rows; the jetty and the boardwalk are cut out as rectangles, the boardwalk's edges on even metres.
+  Its surface is at -0.55 with its own banks and bed, which makes it "carved" for `water-beds`. Marsiling Park's
+  pond is the water that gets a generated bed and keeps Woodlands in the test's list of bedded districts: the park's
+  lawn has the pond cut out of it, because turf under the pond's sheet made it "water drawn onto ground" and the
+  district fell out of the list.
+- `street-level.test.ts` walks across each street at the middle of its line. A crossing there (its dropped kerb) fails
+  the test: one on Woodlands Centre Road at (-162, -48) was taken out.
+- The train is scenery and stops nothing. It stands at the platform between the checkpoint's lanes and the train
+  checkpoint, so no arena is fought across the railway.
+- The far shore is beyond the district's north edge. The sea wall under a rail is only along the jetty's plaza (x -34
+  to 66); the rest of the shore is the rock bund.
+- Sector anchors and cover labels were generated from the built scene and then measured by the test. `OPEN_SKY` keeps
+  trees off the stadium field's north-west and the event lawn, each with an anchor that is not a stamp, for the
+  paratroopers' test.
+- `arena-barricades.test.ts` samples the perimeter every half metre from a quarter metre in. An arena whose side is not
+  a whole number of six-metre panels can put a seam exactly on a sample, and the ray goes between two panels:
+  `woodlands-park` is 192 m wide for that reason.
+- A helicopter needs open sky: `range-field.test.ts` wants two sectors where one can be parked, and a tree's crown
+  twelve metres off counts. `OPEN_SKY` clears the field, the event lawn, a lawn in Marsiling Park and the lawn beside
+  the mosque.
+`woodlands-park`, bots' Hardpoint, three seeds each way: Alpha 2 to 1 as drawn and Bravo 3 to 0 swapped, so the
+factions and not the ground. The pavilion was first its third ring and stood twice as far from one team as the other; the rings
+are in a row down the middle now (sea wall, kiosk court, park lawn). The matches were run in the main checkout; the
+bot code (`arena-rules.ts`, `fps-engine.ts`, `bot-routes.ts`) was as committed at `8e374acf`, none uncommitted.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; the checkpoint, the waterfront, the town centre and Admiralty Park from the air; the jetty's plaza, the
+checkpoint's lanes, the promenade, the mall's court, Marsiling Mall and Marsiling Park at eye level. The plan was looked
+at on the local review page. Playing it as a player and the remaining arenas follow in the next entry.

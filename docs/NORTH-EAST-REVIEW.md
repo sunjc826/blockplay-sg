@@ -90,3 +90,12 @@ Their first failed captures stay rejected, with the original dates and reasons.
 After these geometry changes, all 24 Punggol/Woodlands/Tampines region, sector,
 anchor reachability and measured cover tests passed. No further anchor relocation
 was needed. The final browser rerender is performed by the integrating agent.
+
+## December 2026: Woodlands rebuilt
+
+Woodlands was rebuilt from the `town` level plan on 2026-12-22 ([WOODLANDS.md](WOODLANDS.md)), from general
+knowledge with no new reference. The Causeway and the checkpoint moved to the north-west, the jetty to the middle of
+one long waterfront, and Admiralty Park to a creek's mouth in the north-east, so the wider topology pass this review
+asked for has been made; the positions, sectors and collision described above are those of September and no longer
+stand. Causeway Point's reviewed arcade (silver panels, a stone-tiled raised edge and a stainless rail) is kept, on
+the mall's Avenue 5 front. Nothing else in the rebuilt district is a reviewed likeness.

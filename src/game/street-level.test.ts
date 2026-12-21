@@ -69,7 +69,7 @@ const DISTRICTS: District[] = [
   { region: 'upper-thomson', streets: UPPER_THOMSON_KERBED, bounds: UPPER_THOMSON_BOUNDS, pave: -0.006 },
   { region: 'sentosa', streets: SENTOSA_KERBED, bounds: SENTOSA_BOUNDS, pave: -0.006 },
   { region: 'harbourfront', streets: HARBOURFRONT_KERBED, bounds: HARBOURFRONT_BOUNDS, pave: -0.006 },
-  { region: 'woodlands', streets: WOODLANDS_KERBED, bounds: WOODLANDS_BOUNDS, pave: -0.006 },
+  { region: 'woodlands', streets: WOODLANDS_KERBED, bounds: WOODLANDS_BOUNDS, pave: .006 },
   { region: 'chinatown', streets: CHINATOWN_KERBED, bounds: CHINATOWN_BOUNDS, pave: -0.018 },
   { region: 'kampong-glam', streets: KAMPONG_GLAM_KERBED, bounds: KAMPONG_GLAM_BOUNDS, pave: -0.018 },
   { region: 'little-india', streets: LITTLE_INDIA_KERBED, bounds: LITTLE_INDIA_BOUNDS, pave: -0.018 },

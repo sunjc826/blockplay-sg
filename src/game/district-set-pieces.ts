@@ -261,7 +261,7 @@ function changi(kit: Kit): SetPiece {
 // ---------------------------------------------------------------- Woodlands
 
 /** The cross-border shuttle comes in over the Causeway, waits at the checkpoint end of the line and goes back. */
-export const WOODLANDS_SHUTTLE = { ...RAIL_ROUTES.woodlands, period: railTimetable(RAIL_ROUTES.woodlands).period, x: -24, stop: RAIL_ROUTES.woodlands.stops[0], rail: 1.1 };
+export const WOODLANDS_SHUTTLE = { ...RAIL_ROUTES.woodlands, period: railTimetable(RAIL_ROUTES.woodlands).period, x: RAIL_ROUTES.woodlands.cross, stop: RAIL_ROUTES.woodlands.stops[0], rail: 1.1 };
 export function woodlandsShuttle(time: number) {
   return { z: railState(RAIL_ROUTES.woodlands, time).position, visible: true };
 }

@@ -41,6 +41,7 @@ import { buildSentosaScene, SENTOSA_BOUNDS, SENTOSA_MAP_ROADS, SENTOSA_SPAWN } f
 import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
 import { buildTuasScene, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
 import { buildWoodlandsScene, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
+import { woodlandsWaterBands, WOODLANDS_CAUSEWAY, WOODLANDS_DECKS, WOODLANDS_POND, WOODLANDS_STRAITS, WOODLANDS_VIADUCT } from './woodlands-layout';
 import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
 import { buildToaPayohScene, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
 import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
@@ -503,22 +504,26 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildTuasScene, move: tuasMovement.move, canOccupy: tuasMovement.canOccupy,
   },
   woodlands: {
-    id: 'woodlands', name: REGION_NAMES['woodlands'], shortName: 'Woodlands', modeName: 'Woodlands 3D', modeSubtitle: 'The causeway and the north shore',
-    className: 'woodlands-game', badge: 'WOODLANDS · GAME WORLD', title: 'Woodlands · the causeway',
-    subtitle: 'Low-poly game map · authored causeway, checkpoint, waterfront and precincts', mapTitle: 'CAUSEWAY & SHORE',
-    stampNoun: 'northern stamps', exploreNoun: 'the causeway and the shore', cameraFar: 1700,
+    id: 'woodlands', name: REGION_NAMES['woodlands'], shortName: 'Woodlands', modeName: 'Woodlands 3D', modeSubtitle: 'The Causeway, the waterfront and the town',
+    className: 'woodlands-game', badge: 'WOODLANDS · GAME WORLD', title: 'Woodlands · Causeway, waterfront & town',
+    subtitle: 'Low-poly game map · the Johor Strait with the Causeway and Woodlands Checkpoint, Waterfront Park and its jetty, Admiralty Park, the MRT on its viaduct, Causeway Point and the Civic Centre by Woodlands station', mapTitle: 'CAUSEWAY & SHORE',
+    stampNoun: 'northern stamps', exploreNoun: 'the Causeway and the shore', cameraFar: 1700,
     spawn: WOODLANDS_SPAWN, stamps: WOODLANDS_STAMPS, bounds: WOODLANDS_BOUNDS, mapRoads: WOODLANDS_MAP_ROADS,
-    mapPaper: '#d6dcd2', roadStroke: '#8f958e', roadWidth: 14,
+    mapPaper: '#d6dcd2', roadStroke: '#8f958e', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -215, z: -200, width: 430, depth: 55, fill: '#5c95ab', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -215, z: -224, width: 430, depth: 22, fill: '#b9b3a2', layer: 'under' },
-      { kind: 'rect', x: -145, z: -131, width: 200, depth: 38, fill: '#9fb37c', layer: 'over' },
-      { kind: 'rect', x: -93, z: -46, width: 96, depth: 72, fill: '#c6bfae', layer: 'over' },
-      { kind: 'rect', x: -214, z: -120, width: 64, depth: 110, fill: '#6f9457', layer: 'over', fpsFill: '#33512f', fpsLayer: 'over' },
-      { kind: 'rect', x: 72, z: 53, width: 130, depth: 70, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'rect', x: -30, z: -119, width: 60, depth: 58, fill: '#a9b0ac', layer: 'over' },
-      { kind: 'line', from: { x: 0, z: -130 }, to: { x: 0, z: -200 }, stroke: '#cfc8b6', width: 9, layer: 'over' },
-      { kind: 'line', from: { x: 120, z: -140 }, to: { x: 120, z: -196 }, stroke: '#a9b0ac', width: 5, layer: 'over' },
+      // The strait as a band down each row of its two sheets, the far shore, the causeway's embankment, the pond, the
+      // waterfront's and the town centre's paving, the stadium's field, the viaduct, the jetty and the boardwalk.
+      ...WOODLANDS_STRAITS.flatMap(strait => woodlandsWaterBands(strait, 6).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#5c95ab', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const }))),
+      { kind: 'rect', x: -260, z: -225, width: 520, depth: 6, fill: '#b9b3a2', layer: 'under' },
+      { kind: 'rect', x: WOODLANDS_CAUSEWAY.west, z: -220, width: WOODLANDS_CAUSEWAY.east - WOODLANDS_CAUSEWAY.west, depth: 72, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: WOODLANDS_POND.x - WOODLANDS_POND.rx + 2, z: WOODLANDS_POND.z - WOODLANDS_POND.rz + 2, width: WOODLANDS_POND.rx * 2 - 4, depth: WOODLANDS_POND.rz * 2 - 4, fill: '#5c95ab', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
+      { kind: 'rect', x: -240, z: -140, width: 142, depth: 52, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: -50, z: 12, width: 152, depth: 82, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: 148, z: 38, width: 92, depth: 56, fill: '#9cba7f', layer: 'under' },
+      { kind: 'rect', x: -164, z: 30, width: 92, depth: 64, fill: '#9cba7f', layer: 'under' },
+      { kind: 'line', from: { x: -256, z: WOODLANDS_VIADUCT.z }, to: { x: 256, z: WOODLANDS_VIADUCT.z }, stroke: '#b9b2a2', width: 6, layer: 'over' },
+      { kind: 'line', from: { x: WOODLANDS_CAUSEWAY.rail, z: -84 }, to: { x: WOODLANDS_CAUSEWAY.rail, z: -222 }, stroke: '#9aa2a4', width: 3, layer: 'over' },
+      ...WOODLANDS_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: '#cdc6b4', width: b.width, layer: 'over' as const })),
     ],
     hasGuide: false, build: buildWoodlandsScene, move: woodlandsMovement.move, canOccupy: woodlandsMovement.canOccupy,
   },

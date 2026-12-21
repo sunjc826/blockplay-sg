@@ -379,6 +379,26 @@ once. Threads: `punggol-waterway-town-1-sketch`, `punggol-waterway-town-2-ground
 `punggol-arenas-1`. Open
 `/debug?review=punggol&view=plan&plan=waterway-town&level=sketch`.
 
+**Woodlands: the Causeway in the north-west, one long waterfront, and a town centre round the station**
+(`src/plans/woodlands-town.ts`, drawn 2026-12-21, **built the next day**: the ground is copied into
+`src/game/woodlands-layout.ts`, and what the build does differently is in [WOODLANDS.md](WOODLANDS.md)).
+Woodlands before the build was two straight roads crossing two inside a ring road: the Causeway ran out from the
+middle of the map and cut the waterfront in two, the strait was three rectangles of water, Admiralty Park was a grid
+of trees west of it, the mall and the civic block stood alone on a lawn and the MRT ran down the east edge. The plan
+puts Woodlands Checkpoint and the Causeway in the north-west with the railway on the Causeway's shoulder and a train
+checkpoint beside it. East of it the shore curves out as Woodlands Waterfront Park, with a promenade along a sea wall
+and the jetty in the middle, and in again at Admiralty Park, where a boardwalk crosses Sungei Cina's mouth. The
+North-South Line crosses the middle on its viaduct from Marsiling station to Woodlands station, where Causeway
+Point, the Civic Centre and its square stand round the station's plaza, with the bus interchange and Woods Square
+across the tracks. Marsiling Mall and Marsiling Park are by Marsiling station, the stadium is east of the town
+centre, and flats stand along Avenues 3, 5 and 7. All three checkpoints to other districts keep their places, and
+the practice range moves to the stadium's field. What the ground plan cannot show is that the strait lies below the
+promenade behind a rail or a line of rocks and is not entered. Drawn at the sketch and the ground plan together,
+from general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and
+asked on 2026-12-21 to go on with the next maps, so both threads were posted and the build followed at once.
+Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`. Open
+`/debug?review=woodlands&view=plan&plan=town&level=sketch`.
+
 **Jurong Lake: the lake with both gardens in it, and the town round the station**
 (`src/plans/jurong-lake-town.ts`, drawn 2026-12-21, **built the same day**: the ground is copied into
 `src/game/jurong-lake-layout.ts`, and what the build does differently is in [JURONG-LAKE.md](JURONG-LAKE.md)).

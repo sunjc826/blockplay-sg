@@ -125,10 +125,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 135, 171, .77, .52], [4, 141, 168, 1.87, .41], [5, 136, 172, .37, .37], [5, 138, 172, .37, .37]],
   },
   woodlands: {
-    label: 'Woodlands FPS', setting: 'town green', spawn: { x: 137, z: 115, yaw: 0, pitch: -.03 },
-    targets: [{ x: 137, z: 85 }, { x: 131, z: 86 }, { x: 143, z: 86 }, { x: 125, z: 91 }, { x: 149, z: 91 }, { x: 123, z: 99 }, { x: 151, z: 99 }, { x: 137, z: 75 }],
-    vehicles: { car: { x: 128, z: 119, yaw: -Math.PI / 2 }, helicopter: { x: 150, z: 121, yaw: 0 } },
-    props: [[3, 135, 121, .77, .52], [4, 141, 118, 1.87, .41], [5, 136, 122, .37, .37], [5, 138, 122, .37, .37]],
+    // The range is on the stadium's field, shooting west from its east end.
+    label: 'Woodlands FPS', setting: 'stadium field', spawn: { x: 226, z: 66, yaw: Math.PI / 2, pitch: -.03 },
+    targets: [{ x: 196, z: 66 }, { x: 197, z: 72 }, { x: 197, z: 60 }, { x: 202, z: 78 }, { x: 202, z: 54 }, { x: 210, z: 80 }, { x: 210, z: 52 }, { x: 186, z: 66 }],
+    vehicles: { car: { x: 230, z: 54, yaw: -Math.PI / 2 }, helicopter: { x: 218, z: 89, yaw: 0 } },
+    props: [[3, 232, 68, .77, .52], [4, 229, 72, 1.87, .41], [5, 233, 67, .37, .37], [5, 233, 69, .37, .37]],
   },
   tampines: {
     label: 'Tampines FPS', setting: 'eco green', spawn: { x: -188, z: 168, yaw: 0, pitch: -.03 },

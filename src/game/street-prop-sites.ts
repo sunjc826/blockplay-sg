@@ -9,6 +9,7 @@ import { TOA_PAYOH_SLABS } from './toa-payoh-layout';
 import { BISHAN_SLABS } from './bishan-layout';
 import { PUNGGOL_SLABS } from './punggol-layout';
 import { JURONG_SLABS } from './jurong-lake-layout';
+import { WOODLANDS_SLABS } from './woodlands-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -150,10 +151,16 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('quay-food','Riverside food-stall frontage','kopitiam',[-201,78],[-181,124],10,pi/2),
   ],
   'woodlands': [
-    strip('precinct-common','Eastern precinct courtyard rest edge','rest',[111,-9],[159,-9],16),
-    strip('south-common','Southern precinct sheltered linkway edge','rest',[-202,84],[-158,84],22),
-    point('precinct-collection','Eastern housing exterior collection point','estate-collection',169,17),
-    strip('civic-front','Civic centre pedestrian frontage','rest',[-73,25],[-19,25],20),
+    strip('plaza-888-dining','888 Plaza coffee shop frontage','kopitiam',[196,119],[238,119],8),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end.
+    ...WOODLANDS_SLABS.filter(slab=>slab.long>=46).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-7,0);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+      ];
+    }),
   ],
   'tampines': [
     // Tables at the four corners of the market's floor, off the four ways in, and under the coffee shop.
