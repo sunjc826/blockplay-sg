@@ -105,7 +105,7 @@ export const SHAPE_FREEFORM_ZONES: Record<string, readonly FreeformZone[]> = {
     { name: 'Supertree Grove', minX: 165, maxX: 192, minZ: -1, maxZ: 79 },
     { name: 'Conservatories', minX: 156, maxX: 189, minZ: -121, maxZ: -40 },
     { name: 'Singapore Flyer', minX: 138, maxX: 172, minZ: -169, maxZ: -151 },
-    { name: 'Promenade flyover', minX: 108, maxX: 200, minZ: -142, maxZ: -130 },
+    { name: 'Promenade flyover', minX: 108, maxX: 200, minZ: -145, maxZ: -133 },
     { name: 'Fullerton arcade', minX: -106.6, maxX: -87.4, minZ: -9.4, maxZ: 15.4 },
   ],
 };

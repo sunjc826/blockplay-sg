@@ -63,13 +63,13 @@ describe('dropped loot ground geometry', () => {
     const world = buildMarinaScene();
     try {
       const ground = createLootGround(world.scene), loot = createExpeditionLoot('waterfront');
-      // The slab field, the boardwalk that follows the bowl's rim, and the road-side kerb.
+      // The slab field, the boardwalk that follows the bowl's rim, and the south road's granite footway (marina-streets).
       const boardwalk = { x: -25.5, y: 0, z: marinaRimZ(-25.5) + 1.3 };
       for (const source of [{ x: -44.5, y: 0, z: 67.3 }, boardwalk, { x: -42, y: 0, z: 85 }]) {
         const at = source === boardwalk ? source : marinaPoint(source);
         const items = loot.fallen('marina-bay', { key: `${at.z}:1`, side: 'forces', rank: 3, family: 0 }, at, ground).loot;
         const weapon = items.find(item => item.kind === 'weapon')!;
-        expect(weapon.y).toBeCloseTo(source === boardwalk ? .022 : (source.z === 67.3 ? .1075 : .28)*MARINA_LAYOUT_SCALE);
+        expect(weapon.y).toBeCloseTo(source === boardwalk ? .022 : source.z === 67.3 ? .1075*MARINA_LAYOUT_SCALE : .006);
         for (const item of items) expect(item.y).toBeCloseTo(ground(item.x, item.z, 0));
       }
       const dropped = loot.drop('marina-bay', 'g36-rifle', marinaPoint({ x: -44.5, y: 0, z: 67.3 }), ground)!;

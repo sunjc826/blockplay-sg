@@ -8,6 +8,7 @@ import type { PlanPoint } from './level-plan';
 import type { Obstacle } from './region-collision';
 import { MARINA_BASIN } from './marina-basin';
 import { buildMarinaBayEdge } from './marina-bay-edge';
+import { MARINA_KERBED } from './marina-streets';
 import { MARINA_CIVIC_LAWN, MARINA_VERGE_WIDTH, MARINA_WEST_LAWNS, marinaWestVerges, MARINA_CIVIC_SQUARE, MARINA_PADANG, MARINA_RIVER, MARINA_WEST_BLOCKS, MARINA_WEST_LANES, MARINA_WEST_STREETS, blockCorners, marinaRiverObstacles, type MarinaBlock } from './marina-river';
 
 type Mat = THREE.Material;
@@ -23,9 +24,13 @@ export interface WestBankKit {
   water: Mat;
   /** Plants a broadleaf tree of the scene's plant kit, `height` metres tall. It adds no collider. */
   plant(species: TreeKind, x: number, z: number, height: number): void;
+  /** Cuts a flat piece of ground back to the streets' kerbs and lowers it with their dropped kerbs (street-ground): for the verges, which lie on the footways. */
+  offRoad(name: string, geometry: THREE.BufferGeometry): THREE.BufferGeometry;
+  /** Cuts a flat piece of ground back to the back of the streets' footways (marina-street-ground). */
+  underFootways(name: string, geometry: THREE.BufferGeometry): THREE.BufferGeometry;
   /** Plants a royal palm of the scene's own kit. */
   palm(x: number, z: number, height: number): void;
-  m: Record<'cream' | 'pale' | 'glass' | 'dark' | 'steel' | 'stone' | 'wood' | 'hedge' | 'leaf' | 'trunk' | 'road' | 'white' | 'quay' | 'paving' | 'slab' | 'sett' | 'grass', Mat>;
+  m: Record<'cream' | 'pale' | 'glass' | 'dark' | 'steel' | 'stone' | 'wood' | 'hedge' | 'leaf' | 'trunk' | 'quay' | 'paving' | 'slab' | 'sett' | 'grass', Mat>;
 }
 
 /** Ground west of the bay, with the channel left out: the land north of the river and the land south of it.
@@ -45,6 +50,7 @@ const riverGap = (x: number, z: number) => MARINA_RIVER.centre.reduce((least, p)
 
 export function buildMarinaWestBank(k: WestBankKit) {
   const { m } = k, river = MARINA_RIVER;
+  const streetField = MARINA_KERBED.field();
   const terracotta = k.mat('#a5604a'), ochre = k.mat('#d9b98f'), duckEgg = k.mat('#b9c7cf');
   // Two curtain-wall tones: the scene's own blue glass and one grey, so the towers add a single batch.
   const faces = [m.glass, k.mat('#81969f', { roughness: .35, metalness: .1 })];
@@ -78,13 +84,6 @@ export function buildMarinaWestBank(k: WestBankKit) {
         face(material, [p[0], y, p[1]], [q[0], y, q[1]], [q[0], y - skirt, q[1]], [p[0], y - skirt, p[1]], [p[0] - other[0], 0, p[1] - other[1]]);
     }
   };
-  /** A line shortened by so many metres at each end. */
-  const trimmed = (path: readonly PlanPoint[], start: number, end: number) => {
-    let total = 0; for (let i = 1; i < path.length; i++) total += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-    const out: PlanPoint[] = []; let walked = 0;
-    for (let i = 0; i < path.length; i++) { if (i) walked += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (walked >= start && walked <= total - end) out.push(path[i]); }
-    return out;
-  };
   /** A box turned about the vertical, and optionally pitched about its own long axis. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: Mat, shadow = false, pitch = 0) => {
     const mesh = k.box(x, y, z, w, h, d, material, k.scene, shadow); mesh.rotation.order = 'YXZ'; mesh.rotation.set(pitch, yaw, 0); return mesh;
@@ -117,7 +116,15 @@ export function buildMarinaWestBank(k: WestBankKit) {
   // Ground: paving with the channel left out, the water in it, its bed and its walls.
   const ground = land();
   area(m.paving, ground.north, -.03); area(m.paving, ground.south, -.03);
-  const water = flat(river.outline, -.24, k.water, 'marina-river-water');
+  // The water is laid in the three reaches the bridges leave open: under a deck the carriageway lies a hand above
+  // it, and at a low angle the water's sheet showed through the tarmac.
+  const reaches = [[0, river.bridges[0].from], [river.bridges[0].to, river.bridges[1].from], [river.bridges[1].to, river.centre.length - 1]].map(([from, to]) => {
+    const within = (bank: readonly PlanPoint[]) => bank.slice(from, to + 1).filter(p => p[0] >= river.westX && p[0] <= river.mouthX);
+    const cut = (bank: readonly PlanPoint[], line: readonly PlanPoint[]) => [...(from === 0 ? [line[0]] : []), ...within(bank), ...(to === river.centre.length - 1 ? [line[line.length - 1]] : [])];
+    return new THREE.Shape([...cut(river.banks.north, river.north), ...cut(river.banks.south, river.south).reverse()].map(([x, z]) => new THREE.Vector2(x, -z)));
+  });
+  const water = new THREE.Mesh(k.geo(new THREE.ShapeGeometry(reaches)), k.water);
+  water.rotation.x = -Math.PI / 2; water.position.y = -.24; water.name = 'marina-river-water'; water.receiveShadow = true; k.scene.add(water);
   water.userData.fpsWater = true; water.userData.rainContact = 'water'; water.renderOrder = 1;
   // The bed is the quay walls' stone: it is seen only through the water, and so shares their surface.
   area(m.quay, river.outline, -1.8);
@@ -149,15 +156,10 @@ export function buildMarinaWestBank(k: WestBankKit) {
     }
   }
 
-  // Streets: a pavement, a kerb each side, the carriageway and its centre line.
+  // Streets: the carriageway, its kerbs, its granite footways and its paint are the street ground's (marina-streets),
+  // a kerb below the paving. What stands here is what grows and lights them.
   for (const street of MARINA_WEST_STREETS) {
     const edge = street.width / 2;
-    // The pavement and kerbs stop short of the roads the street runs into; the carriageway runs on into them.
-    const walk = trimmed(street.path, street.id === 'boulevard' ? 16 : 8, 9);
-    for (const side of [-1, 1]) band(m.slab, offset(walk, side * (edge + .3 + street.pavement / 2)), street.pavement, .016);
-    for (const side of [-1, 1]) band(m.cream, offset(walk, side * (edge + .15)), .3, .1, .09);
-    band(m.road, street.path, street.width, .02);
-    along(street.path, 9).forEach(p => band(m.white, [[p.x - p.dx * 1.5, p.z - p.dz * 1.5], [p.x + p.dx * 1.5, p.z + p.dz * 1.5]], .16, .026));
     // Trees and lamps on the outer strip of each pavement, clear of the bridges and of the street's two junctions.
     const ends = [street.path[0], street.path[street.path.length - 1]], lanes = MARINA_WEST_LANES.flatMap(l => [l.path[0], l.path[l.path.length - 1]]);
     along(street.path, 15).forEach((p, i) => {
@@ -279,9 +281,19 @@ export function buildMarinaWestBank(k: WestBankKit) {
   area(m.grass, [...ring(MARINA_CIVIC_LAWN.outer, 36), ...ring(MARINA_CIVIC_LAWN.outer, 1), ...ring(MARINA_CIVIC_LAWN.inner + .02, 1), ...ring(MARINA_CIVIC_LAWN.inner + .02, 36).reverse()].map(p => [p.x, p.z] as const), .019);
   // Grass put back where the rebuild left paving: lawns, and a verge under the street trees.
   for (const lawn of MARINA_WEST_LAWNS) area(m.grass, lawn.outline, .019);
-  for (const verge of marinaWestVerges()) band(m.grass, verge.line, MARINA_VERGE_WIDTH, .024);
-  // Trees and benches keep to the rim: the command post camps in the middle.
-  ring(1.04, 9, .2).forEach(p => tree(p.x, p.z, 5.2, 'yellow-rain-tree')); ring(.9, 5, .55).forEach(p => bench(p.x, p.z, -p.a + Math.PI / 2)); ring(1.12, 4, .6).forEach(p => lamp(p.x, p.z, -p.a - Math.PI / 2));
+  // A verge stops for a zebra crossing, where the street's own granite comes down to the road.
+  for (const verge of marinaWestVerges()) {
+    let run: PlanPoint[] = [];
+    for (const p of [...verge.line, null]) {
+      if (p && !MARINA_KERBED.crossingAt(p[0], p[1], 1.5)) { run.push(p); continue; }
+      if (run.length > 1) band(m.grass, run, MARINA_VERGE_WIDTH, .024);
+      run = [];
+    }
+  }
+  // Trees and benches keep to the rim: the command post camps in the middle. The boulevard's bend cuts across the
+  // square's west rim, and what would stand on its carriageway or its footway there is left out.
+  const offStreet = (p: { x: number; z: number }) => streetField.signed(p.x, p.z) > 1.5;
+  ring(1.04, 9, .2).filter(offStreet).forEach(p => tree(p.x, p.z, 5.2, 'yellow-rain-tree')); ring(.9, 5, .55).filter(offStreet).forEach(p => bench(p.x, p.z, -p.a + Math.PI / 2)); ring(1.12, 4, .6).filter(offStreet).forEach(p => lamp(p.x, p.z, -p.a - Math.PI / 2));
 
   // The bay promenade between Raffles Quay and the water faces the whole bay, so it carries staggered cover:
   // planted beds on the street side here, and planter seats nearer the water (marina-bay-edge).
@@ -292,10 +304,24 @@ export function buildMarinaWestBank(k: WestBankKit) {
   k.obstacles.push({ minX: -60.5, maxX: -55.5, minZ: -22.6, maxZ: -20.4, maxY: 1.5 });
   buildMarinaBayEdge(k, { face, band, offset, along, turned, lamp, bench });
 
+  let sheet = 0;
   for (const [material, list] of sheets) {
-    const geometry = k.geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); geometry.computeVertexNormals();
-    // Laid over the ground a few centimetres apart, so each is drawn a little towards the eye to keep distant views from flickering.
-    const own = (material as THREE.MeshStandardMaterial).clone(); own.polygonOffset = true; own.polygonOffsetFactor = own.polygonOffsetUnits = material === m.white ? -3 : material === m.road ? -2 : -1; k.own(own);
+    // The base paving runs on under the streets' footways to the kerbs, as the grass does, whose verges lie on
+    // them, and both come down with the dropped kerbs; what is laid on the paving (squares, lanes, kerb tops) stops
+    // at the back of the footways; walls, kerb faces and the river's bed are left as they are.
+    const level: number[] = [], rest: number[] = [];
+    for (let i = 0; i < list.length; i += 9) { const into = list[i + 1] === list[i + 4] && list[i + 1] === list[i + 7] && list[i + 1] > -.5 ? level : rest; for (let n = i; n < i + 9; n++) into.push(list[n]); }
+    let positions = new Float32Array(rest);
+    if (level.length) {
+      const source = new THREE.BufferGeometry(); source.setAttribute('position', new THREE.Float32BufferAttribute(level, 3));
+      const cut = material === m.grass || material === m.paving ? k.offRoad(`west-${sheet++}`, source) : k.underFootways(`west-${sheet++}`, source), laid = cut.getAttribute('position').array as Float32Array;
+      positions = new Float32Array(rest.length + laid.length); positions.set(rest); positions.set(laid, rest.length); cut.dispose();
+    }
+    const geometry = k.geo(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3)); geometry.computeVertexNormals();
+    // Laid over the ground a few centimetres apart, so each is drawn a little towards the eye to keep distant views
+    // from flickering: the base paving least, and what lies on it more than the streets' own granite (street-ground), which some of it overlaps.
+    const own = (material as THREE.MeshStandardMaterial).clone(), order = material === m.paving || material === m.quay ? 1 : 4;
+    own.polygonOffset = true; own.polygonOffsetFactor = -order; own.polygonOffsetUnits = order === 1 ? -1 : -order * 4; k.own(own);
     const mesh = new THREE.Mesh(geometry, own); mesh.name = 'marina-west-paving'; mesh.userData.groundPaving = true; mesh.receiveShadow = true; k.scene.add(mesh);
   }
 }

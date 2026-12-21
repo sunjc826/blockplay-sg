@@ -43,7 +43,8 @@ export const MARINA_GARDEN_WALLS = [
   {x:2,z:145,width:12,depth:1.4,height:1.05},
   {x:46,z:127,width:12,depth:1.4,height:1.05},
   {x:145,z:119,width:14,depth:1.4,height:1.05},
-  {x:-52,z:177,width:1.2,depth:14,height:2.6},
+  // A metre and a half shorter at its north end than drawn: it stood in the garden road's carriageway.
+  {x:-52,z:178.5,width:1.2,depth:11,height:2.6},
   {x:46,z:179,width:1.2,depth:13,height:2.6},
   // East approaches: intermittent cover, open roads. The northern crossing is covered by the
   // Esplanade steps and their planted blocks (marina-routes); the west by the quay blocks (marina-river).
@@ -53,4 +54,5 @@ export const MARINA_GARDEN_WALLS = [
 export const MARINA_GARDEN_PAVILIONS = [
   {x:-60,z:110},{x:-13,z:150},{x:48,z:108},{x:130,z:108},
 ].map(marinaPoint);
-export const MARINA_GARDEN_KIOSKS = [{x:-8,z:109},{x:85,z:110}].map(marinaPoint);
+/** The west one stands 1.5 m south of where it was drawn, clear of the south road's footway. */
+export const MARINA_GARDEN_KIOSKS = [{x:-8,z:111.5},{x:85,z:110}].map(marinaPoint);

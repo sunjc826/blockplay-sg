@@ -12,7 +12,7 @@ export const DISTRICT_TEAM_ARENAS = [
     spawns:{"alpha":[{"x":-50,"z":66},{"x":-50,"z":74},{"x":-50,"z":84},{"x":-50,"z":92},{"x":-50,"z":100},{"x":-50,"z":108}],"bravo":[{"x":50,"z":72},{"x":44,"z":68},{"x":50,"z":94},{"x":50,"z":100},{"x":50,"z":106},{"x":46,"z":110}]},
     patrols:[{"x":0,"z":82},{"x":-26,"z":96},{"x":34,"z":84},{"x":-7,"z":82},{"x":7,"z":82},{"x":-33,"z":96},{"x":-19,"z":96},{"x":27,"z":84},{"x":41,"z":84}],
     cover:[{"x":-14,"z":103,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":0,"z":82,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4},{"x":-26,"z":96,"y":0,"id":"west-pavilion","name":"West pavilion","radius":4},{"x":34,"z":84,"y":0,"id":"east-pavilion","name":"East pavilion","radius":4}],
+    sites:[{"x":0,"z":82,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4},{"x":-23,"z":91,"y":0,"id":"west-pavilion","name":"West pavilion","radius":4},{"x":34,"z":84,"y":0,"id":"east-pavilion","name":"East pavilion","radius":4}],
   },
   {
     // Under Marina Bay Sands: the promenade, the Shoppes' street and squares, and the hotel's ground floor. It stops at the
@@ -26,7 +26,7 @@ export const DISTRICT_TEAM_ARENAS = [
     bounds:{"minX":44,"maxX":103,"minZ":-61,"maxZ":63},
     spawns:{"alpha":[{"x":46,"z":-58},{"x":50,"z":-58},{"x":54,"z":-58},{"x":58,"z":-58},{"x":62,"z":-58},{"x":66,"z":-58}],"bravo":[{"x":46,"z":60},{"x":50,"z":60},{"x":54,"z":60},{"x":58,"z":60},{"x":62,"z":60},{"x":66,"z":60}]},
     patrols:[{"x":72,"z":-49},{"x":92,"z":4},{"x":72,"z":53},{"x":53,"z":-24},{"x":53,"z":28},{"x":65,"z":-28},{"x":65,"z":32},{"x":92,"z":-22},{"x":97,"z":28},{"x":92,"z":-44}],
-    sites:[{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":72,"z":-49,"y":0,"id":"museum-end","name":"Museum end","radius":4},{"x":72,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4}],
+    sites:[{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":72,"z":-49,"y":0,"id":"museum-end","name":"Museum end","radius":4},{"x":74.5,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4}],
   },
   {
     // The large Marina arena (docs/LARGE-MATCHES.md): Sands forecourt and Garden pavilions joined by the promenade
@@ -42,7 +42,7 @@ export const DISTRICT_TEAM_ARENAS = [
     bounds:{"minX":-88,"maxX":103,"minZ":-61,"maxZ":117},
     spawns:{"alpha":[{"x":42,"z":-58},{"x":46,"z":-58},{"x":50,"z":-58},{"x":54,"z":-58},{"x":58,"z":-58},{"x":62,"z":-58},{"x":66,"z":-58},{"x":60,"z":-53}],"bravo":[{"x":-50,"z":66},{"x":-50,"z":74},{"x":-50,"z":84},{"x":-50,"z":92},{"x":-50,"z":100},{"x":-50,"z":108},{"x":-50,"z":114},{"x":-44,"z":97}]},
     patrols:[{"x":72,"z":53},{"x":92,"z":4},{"x":0,"z":82},{"x":72,"z":-49},{"x":53,"z":-24},{"x":53,"z":28},{"x":65,"z":-28},{"x":65,"z":32},{"x":92,"z":-22},{"x":97,"z":28},{"x":92,"z":-44},{"x":50,"z":55},{"x":20,"z":55},{"x":-20,"z":55},{"x":80,"z":95},{"x":80,"z":75},{"x":-26,"z":96},{"x":34,"z":84},{"x":41,"z":98},{"x":-19,"z":110},{"x":20,"z":110},{"x":-54,"z":-18},{"x":-60,"z":1},{"x":-56,"z":24},{"x":-76,"z":-10},{"x":-74,"z":20},{"x":-60,"z":46}],
-    sites:[{"x":72,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4},{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":0,"z":82,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4}],
+    sites:[{"x":74.5,"z":53,"y":0,"id":"entrance-canopy","name":"Entrance canopy","radius":4},{"x":92,"z":4,"y":0,"id":"hotel-floor","name":"Hotel ground floor","radius":4},{"x":0,"z":82,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4}],
   },
   {
     id:"raffles-square",

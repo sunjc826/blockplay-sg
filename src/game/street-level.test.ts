@@ -48,6 +48,8 @@ import { queenstownTerrainHeight } from './queenstown-terrain';
 import { BOTANIC_KERBED } from './botanic-gardens-streets';
 import { BOTANIC_GARDENS_BOUNDS } from './botanic-gardens-scene';
 import { botanicGroundHeight } from './botanic-gardens-ground';
+import { MARINA_KERBED } from './marina-streets';
+import { MARINA_BOUNDS } from './marina-collision';
 
 interface District {
   region: RegionId;
@@ -80,6 +82,7 @@ const DISTRICTS: District[] = [
   { region: 'bishan', streets: BISHAN_KERBED, bounds: BISHAN_BOUNDS, pave: .006, base: bishanGroundHeight },
   { region: 'queenstown', streets: QUEENSTOWN_KERBED, bounds: QUEENSTOWN_BOUNDS, pave: .006, base: queenstownTerrainHeight },
   { region: 'botanic-gardens', streets: BOTANIC_KERBED, bounds: BOTANIC_GARDENS_BOUNDS, pave: .006, base: botanicGroundHeight },
+  { region: 'marina-bay', streets: MARINA_KERBED, bounds: MARINA_BOUNDS, pave: .006 },
 ];
 
 for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pavements`, () => {

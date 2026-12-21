@@ -14,7 +14,8 @@ beforeAll(() => {
 afterAll(() => world.dispose());
 
 function walk(from: { x: number; z: number }, ...legs: { x: number; z: number }[]) {
-  let state = { ...from, y: 0, velocityY: 0 };
+  // From the ground where the walk starts: the west door's walk starts on Bayfront Road, a kerb below the pavement.
+  let state = { ...from, y: world.bounds.groundHeight?.(from.x, from.z) ?? 0, velocityY: 0 };
   for (const to of legs) {
     const count = Math.max(1, Math.ceil(Math.hypot(to.x - state.x, to.z - state.z) / .1)), dx = (to.x - state.x) / count, dz = (to.z - state.z) / count;
     for (let i = 0; i < count; i++) state = movement.move(state, dx, dz, .025, .4, 1.8);
