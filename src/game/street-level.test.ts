@@ -68,7 +68,7 @@ const DISTRICTS: District[] = [
   { region: 'jurong-lake', streets: JURONG_LAKE_KERBED, bounds: JURONG_LAKE_BOUNDS, pave: .006 },
   { region: 'upper-thomson', streets: UPPER_THOMSON_KERBED, bounds: UPPER_THOMSON_BOUNDS, pave: -0.006 },
   { region: 'sentosa', streets: SENTOSA_KERBED, bounds: SENTOSA_BOUNDS, pave: -0.006 },
-  { region: 'harbourfront', streets: HARBOURFRONT_KERBED, bounds: HARBOURFRONT_BOUNDS, pave: -0.006 },
+  { region: 'harbourfront', streets: HARBOURFRONT_KERBED, bounds: HARBOURFRONT_BOUNDS, pave: .006 },
   { region: 'woodlands', streets: WOODLANDS_KERBED, bounds: WOODLANDS_BOUNDS, pave: .006 },
   { region: 'chinatown', streets: CHINATOWN_KERBED, bounds: CHINATOWN_BOUNDS, pave: -0.018 },
   { region: 'kampong-glam', streets: KAMPONG_GLAM_KERBED, bounds: KAMPONG_GLAM_BOUNDS, pave: -0.018 },

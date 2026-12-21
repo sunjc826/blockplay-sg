@@ -101,10 +101,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, -18, 167, .77, .52], [4, -21, 171, 1.87, .41], [5, -17, 166, .37, .37], [5, -17, 168, .37, .37]],
   },
   harbourfront: {
-    label: 'HarbourFront FPS', setting: 'gateway lawn', spawn: { x: 180, z: 88, yaw: 0, pitch: -.03 },
-    targets: [{ x: 180, z: 58 }, { x: 174, z: 59 }, { x: 186, z: 59 }, { x: 168, z: 64 }, { x: 192, z: 64 }, { x: 166, z: 72 }, { x: 194, z: 72 }, { x: 180, z: 48 }],
-    vehicles: { car: { x: 171, z: 92, yaw: -Math.PI / 2 }, helicopter: { x: 192, z: 96, yaw: 0 } },
-    props: [[3, 178, 94, .77, .52], [4, 184, 91, 1.87, .41], [5, 179, 95, .37, .37], [5, 181, 95, .37, .37]],
+    // The range is on the gateway lawn, shooting west from its east end.
+    label: 'HarbourFront FPS', setting: 'gateway lawn', spawn: { x: 232, z: 30, yaw: Math.PI / 2, pitch: -.03 },
+    targets: [{ x: 202, z: 30 }, { x: 203, z: 36 }, { x: 203, z: 24 }, { x: 208, z: 42 }, { x: 208, z: 18 }, { x: 216, z: 44 }, { x: 216, z: 16 }, { x: 192, z: 30 }],
+    vehicles: { car: { x: 236, z: 18, yaw: -Math.PI / 2 }, helicopter: { x: 224, z: 51, yaw: 0 } },
+    props: [[3, 238, 32, .77, .52], [4, 235, 36, 1.87, .41], [5, 239, 31, .37, .37], [5, 239, 33, .37, .37]],
   },
   sentosa: {
     label: 'Sentosa FPS', setting: 'island lawn', spawn: { x: 165, z: 100, yaw: 0, pitch: -.03 },

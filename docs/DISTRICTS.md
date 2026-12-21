@@ -15,7 +15,7 @@ navigation tool. Real place names label stylised counterparts.
 | Changi | East | 11 | Reviewed details; schematic layout |
 | Upper Thomson | North-central | 11 | Reviewed details; schematic layout |
 | Punggol | North-east | 25 | Reviewed details on the flats' bands and the mall's street front; layout redrawn from general knowledge of the town, no new reference ([PUNGGOL.md](PUNGGOL.md)) |
-| HarbourFront | South | 11 | Reviewed details; schematic layout |
+| HarbourFront | South | 23 | Reviewed detail on VivoCity's waterfront face; layout redrawn from general knowledge of the place, no new reference ([HARBOURFRONT.md](HARBOURFRONT.md)) |
 | Sentosa | Island | 11 | Reviewed details; schematic layout |
 | Geylang | East-central | 23 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([GEYLANG.md](GEYLANG.md)) |
 | Tuas | Far west | 11 | Reviewed details; schematic layout |
@@ -165,7 +165,7 @@ not go below zero. Where a road crosses, the valley closes up to the embankment
 **The grid helper runs every road edge to edge.** `streetGrid` draws each street
 across the whole district, so a street that has to stop short — at a quay, a
 shore, a rail corridor — cannot come from it. Lay that one by hand and give
-`mapRoads` the partial segment; HarbourFront's middle street does this so the
-basin can reach the eastern cross street without swallowing the road. Keeping
+`mapRoads` the partial segment; HarbourFront's middle street did this until its
+December 2026 rebuild moved the district off the grid. Keeping
 the water clear of the grid entirely is simpler where the layout allows it:
 Sentosa's two seas sit outside the perimeter loop for exactly that reason.

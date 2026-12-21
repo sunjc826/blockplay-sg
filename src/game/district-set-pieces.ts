@@ -1,4 +1,5 @@
 import { batchRigidMeshes } from './rigid-batches';
+import { HARBOURFRONT_CRANES, HARBOURFRONT_LINER, HARBOURFRONT_SHIP } from './harbourfront-layout';
 import { RAIL_ROUTES, railState, railTimetable } from './rail-routes';
 export { travel } from './rail-routes';
 import { MARINA_LAYOUT_SCALE } from './marina-layout';
@@ -183,8 +184,9 @@ function crane(kit: Kit, o: { x: number; z: number; a: number; b: number; top: n
   };
 }
 function harbourfront(kit: Kit): SetPiece {
-  const cranes = [146, 174].map((z, i) => crane(kit, { x: 180, z, a: 6, b: 34, top: 33.6, lift: 28, colour: i ? '#2f6f9a' : '#b8432f', long: 'z', offset: i * 23 }));
-  const horn = { x: -40, y: 50, z: 158 };
+  // The two gantries on Keppel wharf, between the landing lane under their legs and the container ship alongside.
+  const cranes = HARBOURFRONT_CRANES.zs.map((z, i) => crane(kit, { x: HARBOURFRONT_CRANES.x, z, a: 6, b: HARBOURFRONT_SHIP.x - HARBOURFRONT_CRANES.x, top: 33.6, lift: 28, colour: i ? '#2f6f9a' : '#b8432f', long: 'z', offset: i * 23 }));
+  const horn = { x: HARBOURFRONT_LINER.x, y: 44, z: HARBOURFRONT_LINER.z };
   return {
     animate(time) { cranes.forEach(c => c.animate(time)); },
     // The liner sounds two long blasts every few minutes.

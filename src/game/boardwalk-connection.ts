@@ -3,8 +3,9 @@ import type { createSceneKit } from './scene-kit';
 /** Shared game-authored continuation, not a reconstruction of the real bridge.
  * Render past the playable boundary so the route visibly continues on either side.
  * Both halves use the same deck, rails, canopy and longitudinal spacing.
+ * `sea: false` leaves out the strip of water and its colliders, for a side that lays its own water under the deck.
  */
-export function buildBoardwalkConnection(kit: ReturnType<typeof createSceneKit>, side: 'harbourfront' | 'sentosa') {
+export function buildBoardwalkConnection(kit: ReturnType<typeof createSceneKit>, side: 'harbourfront' | 'sentosa', options: { sea?: boolean } = {}) {
   const { box, solid, sign, mat, scene } = kit;
   const x = side === 'harbourfront' ? 109 : 108;
   const seam = side === 'harbourfront' ? 210 : -205;
@@ -12,9 +13,11 @@ export function buildBoardwalkConnection(kit: ReturnType<typeof createSceneKit>,
   const wood = mat('#876b4b'), steel = mat('#b2babd'), roof = mat('#d6d6c6');
   // Overlapping scenery at the seam means the first and last frames share a place.
   const from = side === 'harbourfront' ? 193 : -207, to = seam + direction * 38;
-  const water = kit.water('#3f88a4');
-  box(x, -.08, (from + to) / 2, 100, .08, Math.abs(to - from), water);
-  for (const dx of [-28.5, 28.5]) solid(x + dx, (from + to) / 2, 43, Math.abs(to - from));
+  if (options.sea !== false) {
+    const water = kit.water('#3f88a4');
+    box(x, -.08, (from + to) / 2, 100, .08, Math.abs(to - from), water);
+    for (const dx of [-28.5, 28.5]) solid(x + dx, (from + to) / 2, 43, Math.abs(to - from));
+  }
   box(x, -.05, (from + to) / 2, 14, .18, Math.abs(to - from), wood);
   // On Sentosa the rails start where the quay road's footway ends.
   const railFrom = side === 'harbourfront' ? 193 : -189.7, railMid = (railFrom + to) / 2, railLength = Math.abs(to - railFrom);

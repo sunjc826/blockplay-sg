@@ -58,9 +58,9 @@ granite laid over the whole ramp with `addPaving`. What each of its streets got 
 ## Street grids
 
 Districts laid out on a street grid (scene-kit's `streetGrid`: Tuas, Changi, Bukit Timah, Upper Thomson,
-Sentosa, HarbourFront; Jurong Lake and Woodlands were two until their rebuilds moved them onto the heartland route) join through `gridStreets` in `kerbed-streets.ts`: each grid road gets a finish by name
+Sentosa; Jurong Lake, Woodlands and HarbourFront were three until their rebuilds moved them onto the heartland route) join through `gridStreets` in `kerbed-streets.ts`: each grid road gets a finish by name
 (`ew40`, `ns-130`, `ring-x+`), and can have four lanes, stop short of the edge (`span`, a dead end) or be left out
-(`false`, as the beach sides of Sentosa and HarbourFront are). The scene passes them to `streetGrid` as `kerbed`, and
+(`false`, as the beach side of Sentosa is). The scene passes them to `streetGrid` as `kerbed`, and
 the grid then lays the street ground and adds its own paint between junctions: centre lines, lane lines, stop lines
 and manhole covers. Its `lay` puts down the district's flat ground (the base, lawns, a quay, an apron) cut back to the
 kerbs and round the water, and `furnish` plants the verge trees and stands the bollards, clear of what

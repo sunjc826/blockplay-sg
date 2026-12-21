@@ -37,6 +37,7 @@ import { buildChangiScene, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from 
 import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
 import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
 import { buildHarbourfrontScene, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
+import { cableX, harbourfrontWaterBands, HARBOURFRONT_DECKS, HARBOURFRONT_FIELD, HARBOURFRONT_GREEN, HARBOURFRONT_VIADUCT } from './harbourfront-layout';
 import { buildSentosaScene, SENTOSA_BOUNDS, SENTOSA_MAP_ROADS, SENTOSA_SPAWN } from './sentosa-scene';
 import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
 import { buildTuasScene, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
@@ -419,20 +420,24 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildPunggolScene, move: punggolMovement.move, canOccupy: punggolMovement.canOccupy,
   },
   harbourfront: {
-    id: 'harbourfront', name: REGION_NAMES['harbourfront'], shortName: 'HarbourFront', modeName: 'HarbourFront 3D', modeSubtitle: 'Quay, wharf and the ridge',
-    className: 'harbourfront-game', badge: 'HARBOURFRONT · GAME WORLD', title: 'HarbourFront · quay & cable line',
-    subtitle: 'Low-poly game map · authored stepped mall, cruise berth, gantries and ridge', mapTitle: 'QUAY & WHARF',
-    stampNoun: 'harbour stamps', exploreNoun: 'the quay and the ridge', cameraFar: 1600,
+    id: 'harbourfront', name: REGION_NAMES['harbourfront'], shortName: 'HarbourFront', modeName: 'HarbourFront 3D', modeSubtitle: 'The harbour under Mount Faber',
+    className: 'harbourfront-game', badge: 'HARBOURFRONT · GAME WORLD', title: 'HarbourFront · harbour, mall & wharf',
+    subtitle: 'Low-poly game map · one harbour shore from Keppel Bay\'s marina past the cruise centre and VivoCity to Keppel wharf, the Sentosa Boardwalk, the cable car and Mount Faber\'s shoulder', mapTitle: 'HARBOUR & HILL',
+    stampNoun: 'harbour stamps', exploreNoun: 'the harbour and the hill', cameraFar: 1700,
     spawn: HARBOURFRONT_SPAWN, stamps: HARBOURFRONT_STAMPS, bounds: HARBOURFRONT_BOUNDS, mapRoads: HARBOURFRONT_MAP_ROADS,
-    mapPaper: '#d3dbd8', roadStroke: '#8e958f', roadWidth: 14,
+    mapPaper: '#d3dbd8', roadStroke: '#8e958f', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -128, z: 140, width: 228, depth: 40, fill: '#5f97ab', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: 10, z: 0, width: 100, depth: 100, fill: '#c6bfae', layer: 'over' },
-      { kind: 'rect', x: -120, z: 0, width: 90, depth: 100, fill: '#d3ccbb', layer: 'over' },
-      { kind: 'rect', x: -210, z: -130, width: 50, depth: 90, fill: '#87a86a', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'rect', x: 150, z: 0, width: 60, depth: 100, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'line', from: { x: 5, z: -70 }, to: { x: 5, z: 170 }, stroke: '#c0ccd2', width: 4, layer: 'over' },
-      { kind: 'rect', x: 104, z: 132, width: 10, depth: 82, fill: '#b08a5c', layer: 'over', fpsFill: '#9c7c57', fpsLayer: 'over' },
+      // The harbour as a band down each row, Mount Faber's shoulder, the waterfront's paving, the gateway lawn and
+      // Telok Blangah green, the wharf's apron, the highway's viaduct, the cable car's line and the three decks.
+      ...harbourfrontWaterBands(6).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#5f97ab', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      { kind: 'rect', x: -222, z: -142, width: 70, depth: 110, fill: '#87a86a', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      { kind: 'rect', x: -146, z: -2, width: 268, depth: 122, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: 158, z: 124, width: 97, depth: 91, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: HARBOURFRONT_FIELD.minX, z: HARBOURFRONT_FIELD.minZ, width: HARBOURFRONT_FIELD.maxX - HARBOURFRONT_FIELD.minX, depth: HARBOURFRONT_FIELD.maxZ - HARBOURFRONT_FIELD.minZ, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      { kind: 'rect', x: HARBOURFRONT_GREEN.minX, z: HARBOURFRONT_GREEN.minZ, width: HARBOURFRONT_GREEN.maxX - HARBOURFRONT_GREEN.minX, depth: HARBOURFRONT_GREEN.maxZ - HARBOURFRONT_GREEN.minZ, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      { kind: 'line', from: { x: -252, z: HARBOURFRONT_VIADUCT.z }, to: { x: 252, z: HARBOURFRONT_VIADUCT.z }, stroke: '#b9b2a2', width: 8, layer: 'over' },
+      { kind: 'line', from: { x: cableX(-212), z: -212 }, to: { x: cableX(212), z: 212 }, stroke: '#c0ccd2', width: 2, layer: 'over' },
+      ...HARBOURFRONT_DECKS.map(b => ({ kind: 'line' as const, from: { x: b.at, z: b.from }, to: { x: b.at, z: Math.min(b.to, 214) }, stroke: b.kind === 'jetty' ? '#cdc6b4' : '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
     hasGuide: false, build: buildHarbourfrontScene, move: harbourfrontMovement.move, canOccupy: harbourfrontMovement.canOccupy,
   },

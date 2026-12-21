@@ -170,7 +170,7 @@ the list names, which are still to build:
 
 | Map | Built | Listed, not built |
 | --- | --- | --- |
-| HarbourFront | Rain tree falls east across the gateway court, (165, 64) | quay crane drop |
+| HarbourFront | The inspection canopy inside Keppel wharf's gate comes down, (216, 135), 12 × 5 m (`stageCanopy`; the rain tree went with the gateway court in the December 2026 rebuild) | quay crane drop |
 | Raffles Place | Rain tree falls east across the central spine, (-12, -45) | scaffold fall |
 | Queenstown | Rain tree falls east across the market square, (-212, 78); a second, for the town centre arenas, falls east across the ball court's south end, (64.5, -40), lifted onto the court's level; a third, for Strathmore, falls west along the lane in front of the Dawson block, (104, 135) | stalled train on the viaduct |
 | Marina Bay | Rain tree falls south across the garden road, (24, 88). The pool event is built in its own arena: see [Cannonball](#marina-bay-cannonball) | Flyer wheel drop |
@@ -790,7 +790,7 @@ Features come from the scene notes; exact placement on each map is still open.
 | Marina Bay | Cannonball: a very large man empties the SkyPark pool down the tower face ([design](#marina-bay-cannonball)) | `cannonball` | Ground under Sands floods ankle to waist deep; a waterfall as a sight screen |
 | Tuas | **Stack topple**: a wall of containers falls | `stack-topple` | An alley opens; the fallen boxes are cover and a climb |
 | Tuas | Crane drop: the gantry crane drops its load | `overhead-drop` | A long apron lane is cut by new climbable cover |
-| HarbourFront | Quay crane drop | `overhead-drop` | The gateway court's central crossing is blocked |
+| HarbourFront | Quay crane drop | `overhead-drop` | The wharf's apron under the gantries is blocked |
 | Bishan | **Flash flood**: the river park fills | `flash-flood` | Low lawn becomes wading; the shade court is the dry high ground |
 | Orchard | Boulevard flood in monsoon rain | `flash-flood` | The carriageway slows everyone; canopies become the fast routes |
 | Punggol | Waterway surge | `flash-flood` | The channel banks drown; crossings become choke points |

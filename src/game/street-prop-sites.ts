@@ -10,6 +10,7 @@ import { BISHAN_SLABS } from './bishan-layout';
 import { PUNGGOL_SLABS } from './punggol-layout';
 import { JURONG_SLABS } from './jurong-lake-layout';
 import { WOODLANDS_SLABS } from './woodlands-layout';
+import { HARBOURFRONT_SLABS } from './harbourfront-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -86,9 +87,18 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('terminus-cycles','Terminus access-side parking bay','cycle-parking',220,145),
   ],
   'harbourfront': [
-    strip('quay-rest','Quay promenade facing harbour','rest',[-195,134],[90,134],25,pi),
-    strip('mall-dining','VivoCity-inspired public frontage','outdoor-dining',[30,92],[76,92],9,pi),
-    strip('terminal-service','Cruise terminal rear service edge','loading',[-112,-5],[-54,-5],18,pi),
+    strip('mall-dining','VivoCity waterfront restaurant frontage','outdoor-dining',[26,109.4],[84,109.4],29,pi),
+    strip('centre-dining','HarbourFront Centre arcade frontage','outdoor-dining',[-78,64.5],[-36,64.5],14,pi),
+    strip('distripark-service','Keppel Distripark loading apron','loading',[158,-44.6],[236,-44.6],26,pi),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end.
+    ...HARBOURFRONT_SLABS.filter(slab=>slab.long>=44).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-7,0);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+      ];
+    }),
   ],
   'sentosa': [
     strip('beach-club-tables','Beach club bar deck beside the lounger rows','outdoor-dining',[8,75],[52,75],8,0,.92),

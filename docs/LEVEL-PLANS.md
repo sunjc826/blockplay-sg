@@ -400,6 +400,27 @@ Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`, then `woodland
 `woodlands-arenas-1` for what was built. Open
 `/debug?review=woodlands&view=plan&plan=town&level=sketch`.
 
+**HarbourFront: one curved harbour shore from Keppel Bay to the wharf, with the town behind it under Mount Faber**
+(`src/plans/harbourfront-harbour.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
+`src/game/harbourfront-layout.ts`, and what the build does differently is in [HARBOURFRONT.md](HARBOURFRONT.md)).
+HarbourFront before the build was three straight roads crossing three inside a ring road: the harbour was one
+rectangle of water, VivoCity and the cruise hall were two boxes side by side on a lawn, the cable car ran down the
+middle of the map and the north half was three sheds in a row. The plan gives the harbour one shore from edge to
+edge: Keppel Bay's marina under the Reflections towers, the ferry terminal and the cruise centre on a straight quay
+with the liner alongside, VivoCity's promenade, the Sentosa Boardwalk setting off over the water, St James Power
+Station and Keppel wharf. Telok Blangah Road bends across the middle with the West Coast Highway on a viaduct beside
+it; HarbourFront Avenue, HarbourFront Place and Sentosa Gateway run down from it to the water. The HarbourFront
+towers stand west of HarbourFront Centre, with the cable car's station in Tower Two. North of the highway are Mount
+Faber's shoulder, the Telok Blangah flats, Seah Im Food Centre, the bus interchange, Keppel Distripark and the Bukit
+Purmei flats. The Queenstown checkpoint, the boardwalk's crossing and Mount Faber's stair keep their places, and the
+practice range stays on the gateway lawn. What the ground plan cannot show is that the harbour lies below the quay
+behind a wall, a rail or rocks and is not entered. Drawn at the sketch and the ground plan together, from general
+knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and asked on
+2026-12-21 and 22 to go on with the next maps, so both threads were posted and the build followed at once.
+Threads: `harbourfront-harbour-1-sketch` and `harbourfront-harbour-2-ground`, then `harbourfront-harbour-3-built` and
+`harbourfront-arenas-1` for what was built. Open
+`/debug?review=harbourfront&view=plan&plan=harbour&level=sketch`.
+
 **Jurong Lake: the lake with both gardens in it, and the town round the station**
 (`src/plans/jurong-lake-town.ts`, drawn 2026-12-21, **built the same day**: the ground is copied into
 `src/game/jurong-lake-layout.ts`, and what the build does differently is in [JURONG-LAKE.md](JURONG-LAKE.md)).

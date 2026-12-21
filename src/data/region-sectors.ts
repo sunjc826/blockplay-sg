@@ -20,65 +20,66 @@ import type { ZoneSector } from '../game/zone-sectors';
  */
 
 const HARBOURFRONT_SECTORS: readonly ZoneSector[] = [
-  // The promenade strip you spawn on: twelve metres of paving between the
-  // frontage and the basin wall, running most of the district's width. It is
-  // the fastest way east or west and there is nothing on it to hide behind.
-  // Heat: the forces hold the quay they land on, and the contractors seldom push onto it.
-  { id: 'quay', name: 'HarbourFront quay', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1.5,
-    heat: { 'armed-forces': { min: .3, max: .8 }, mercenaries: { min: .05, max: .45 } },
-    bounds: { minX: -232, maxX: 146, minZ: 122, maxZ: 140 },
-    anchors: [{ x: 20, z: 134 }, { x: -75, z: 134 }, { x: -200, z: 132 }, { x: -140, z: 132 }, { x: 75, z: 132 }, { x: 122, z: 132 }] },
-  // Open mall galleries sit above the quay lanes and amphitheatre. Ground
-  // anchors remain in the approaches; upper supplies use validated floors.
-  { id: 'vivocity', name: 'VivoCity waterfront', cover: 'open', lootWeight: 2.5, botWeight: 2,
-    bounds: { minX: 0, maxX: 124, minZ: -14, maxZ: 114 },
-    anchors: [{ x: 60, z: -6 }, { x: 60, z: 108 }, { x: 111, z: 40 }, { x: 111, z: 86 }, { x: 117, z: -6 }] },
-  // The cruise hall and its two boarding gangways, west of the quay street.
-  // Same shape as VivoCity — a big mass with lanes round it — one street over.
-  // Heat: contested. Both sides rest warm here and either can run it to the top.
+  { id: 'quay', name: 'Cruise Bay promenade', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1.5,
+    heat: {'armed-forces':{min:0.3,max:0.8},mercenaries:{min:0.05,max:0.45}},
+    bounds: { minX: -160, maxX: -2, minZ: 116, maxZ: 136 },
+    anchors: [{ x: -46, z: 127 }, { x: -124, z: 127 }, { x: -30, z: 121 }, { x: -112, z: 129 }, { x: -20, z: 129 }] },
+  { id: 'vivocity', name: 'VivoCity', cover: 'dense', lootWeight: 2.5, tierBias: 1, botWeight: 2,
+    bounds: { minX: -4, maxX: 124, minZ: -4, maxZ: 110 },
+    anchors: [{ x: 56, z: 56 }, { x: 2, z: 17 }, { x: 110, z: 17 }, { x: 30, z: 81 }, { x: 110, z: 89 }] },
+  { id: 'promenade', name: 'VivoCity promenade', cover: 'open', lootWeight: 1.5, botWeight: 1.5,
+    bounds: { minX: -2, maxX: 100, minZ: 110, maxZ: 142 },
+    anchors: [{ x: 86, z: 121 }, { x: 12, z: 115 }, { x: 76, z: 123 }, { x: 16, z: 131 }, { x: 80, z: 135 }] },
+  { id: 'boardwalk', name: 'Sentosa Boardwalk', cover: 'broken', lootWeight: 0.5, tierBias: 1, botWeight: 0.5,
+    bounds: { minX: 100, maxX: 120, minZ: 110, maxZ: 214 },
+    anchors: [{ x: 109, z: 165 }, { x: 104, z: 127 }, { x: 114, z: 123 }, { x: 110, z: 141 }] },
   { id: 'cruise-centre', name: 'Cruise Centre', cover: 'broken', lootWeight: 2, botWeight: 1.5,
-    heat: { 'armed-forces': { min: .45, max: .95 }, mercenaries: { min: .45, max: .95 } },
-    bounds: { minX: -130, maxX: -20, minZ: -14, maxZ: 114 },
-    anchors: [{ x: -75, z: -6 }, { x: -25, z: 50 }, { x: -75, z: 108 }, { x: -124, z: 50 }, { x: -25, z: -6 }] },
-  // The furthest ground from the spawn, so it carries the reward — and since
-  // the container rows were laid out properly it is also the only ground in the
-  // district with cover worth the name: 4.5 m to the nearest hard edge, against
-  // 8 m at the malls and nothing at all on the quay. That is what the zone
-  // description always promised by "the wharf end has cover, the water end has
-  // none", and it is now true rather than aspirational.
-  // Heat: Black Kite's stronghold. It rests hot and slow-burns to a full garrison once provoked.
-  { id: 'keppel-wharf', name: 'Keppel wharf', cover: 'dense', lootWeight: 3, tierBias: 1, botWeight: 2,
-    heat: { mercenaries: { min: .6, max: 1, curve: 'slow-burn' }, 'armed-forces': { min: 0, max: .35 } },
-    bounds: { minX: 146, maxX: 218, minZ: 132, maxZ: 188 },
-    anchors: [{ x: 180, z: 134 }, { x: 180, z: 160 }, { x: 155, z: 155 }, { x: 155, z: 175 }, { x: 180, z: 178 }] },
-  // Eleven metres wide, fifty-six long, water on both sides and the Sentosa
-  // checkpoint at the far end. A crate here is a dare rather than a supply.
-  { id: 'boardwalk', name: 'Sentosa boardwalk', cover: 'dense', lootWeight: 0.5, tierBias: 1, botWeight: 0.5,
-    bounds: { minX: 100, maxX: 120, minZ: 132, maxZ: 196 },
-    anchors: [{ x: 109, z: 165 }, { x: 109, z: 145 }, { x: 109, z: 180 }] },
-  // Connected, traversable ground now replaces the impassable stacked mound.
-  // The cover band measures nearby solid objects, not the terrain patch's
-  // enclosing box; the ridge's grade and sightlines remain separate geometry.
-  { id: 'faber-ridge', name: 'Mount Faber ridge', cover: 'open', lootWeight: 1.5, tierBias: 1, botWeight: 1,
-    bounds: { minX: -226, maxX: -150, minZ: -146, maxZ: -30 },
+    heat: {'armed-forces':{min:0.45,max:0.95},mercenaries:{min:0.45,max:0.95}},
+    bounds: { minX: -128, maxX: -26, minZ: 66, maxZ: 116 },
+    anchors: [{ x: -45, z: 74 }, { x: -110, z: 79 }, { x: -36, z: 79 }, { x: -110, z: 107 }, { x: -44, z: 99 }] },
+  { id: 'harbourfront-centre', name: 'HarbourFront Centre', cover: 'dense', lootWeight: 2, botWeight: 1.5,
+    bounds: { minX: -88, maxX: -26, minZ: -4, maxZ: 66 },
+    anchors: [{ x: -56, z: 31 }, { x: -85, z: 45 }, { x: -70, z: 63.5 }, { x: -38, z: -2 }, { x: -74, z: -2 }, { x: -56, z: 1 }] },
+  { id: 'harbourfront-towers', name: 'HarbourFront towers and Maritime Square', cover: 'dense', lootWeight: 1.5, botWeight: 1,
+    bounds: { minX: -148, maxX: -88, minZ: -4, maxZ: 66 },
+    anchors: [{ x: -118, z: 31 }, { x: -138, z: 31 }, { x: -98, z: 39 }, { x: -128, z: 35 }, { x: -92, z: 53 }] },
+  { id: 'caribbean', name: 'Caribbean at Keppel Bay', cover: 'dense', lootWeight: 1, botWeight: 1,
+    bounds: { minX: -166, maxX: -128, minZ: 66, maxZ: 134 },
+    anchors: [{ x: -152, z: 99 }, { x: -160, z: 79 }, { x: -162, z: 93 }, { x: -160, z: 121 }, { x: -162, z: 107 }] },
+  { id: 'keppel-bay', name: 'Keppel Bay marina and Reflections', cover: 'broken', lootWeight: 1.5, tierBias: 1, botWeight: 1,
+    bounds: { minX: -255, maxX: -166, minZ: 58, maxZ: 214 },
+    anchors: [{ x: -192, z: 140 }, { x: -246, z: 81 }, { x: -182, z: 93 }, { x: -238, z: 191 }, { x: -220, z: 175 }] },
+  { id: 'telok-blangah', name: 'Telok Blangah green', cover: 'dense', lootWeight: 1, tierBias: -1, botWeight: 0.5,
+    bounds: { minX: -255, maxX: -150, minZ: -6, maxZ: 58 },
+    anchors: [{ x: -222, z: 44 }, { x: -182, z: 30 }, { x: -236, z: 3 }, { x: -168, z: 5 }, { x: -236, z: 51 }, { x: -168, z: 47 }] },
+  { id: 'faber-ridge', name: 'Mount Faber ridge', cover: 'broken', lootWeight: 1.5, tierBias: 1, botWeight: 1,
+    bounds: { minX: -255, maxX: -150, minZ: -146, maxZ: -30 },
     anchors: [{ x: -185, z: -140 }, { x: -152, z: -85 }, { x: -218, z: -85 }, { x: -185, z: -35 }] },
-  // The green continuing north off the ridge, and the ground the Queenstown
-  // checkpoint lands you on. Four tree trunks and nothing else wide enough to
-  // hide behind, so arriving here means arriving in the open.
-  { id: 'telok-blangah', name: 'Telok Blangah green', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 0.5,
-    bounds: { minX: -226, maxX: -150, minZ: -25, maxZ: 110 },
-    anchors: [{ x: -185, z: 50 }, { x: -185, z: -10 }, { x: -218, z: -20 }, { x: -185, z: 20 }, { x: -152, z: 50 }] },
-  // Annexe, car-park deck and depot along the inland edge, with a gap at the
-  // quay street between the first two. Furthest from the water, least reason to
-  // be there, so the trek is worth a couple of crates.
-  { id: 'harbour-depot', name: 'Harbour depot row', cover: 'broken', lootWeight: 2, botWeight: 1,
-    bounds: { minX: -130, maxX: 218, minZ: -142, maxZ: -52 },
-    anchors: [{ x: 180, z: -60 }, { x: 60, z: -60 }, { x: -75, z: -60 }, { x: 0, z: -70 }, { x: 130, z: -70 }, { x: -10, z: -105 }] },
-  // Open lawn between the depot row and the wharf: the eastern approach, and
-  // the ground the practice range is laid out on. Four trees and two benches.
-  { id: 'gateway-lawn', name: 'Gateway lawn', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1,
-    bounds: { minX: 146, maxX: 218, minZ: -10, maxZ: 110 },
-    anchors: [{ x: 180, z: 50 }, { x: 180, z: 88 }, { x: 155, z: 20 }, { x: 205, z: 70 }] },
+  { id: 'telok-blangah-heights', name: 'Telok Blangah Heights flats', cover: 'dense', lootWeight: 1, botWeight: 1,
+    bounds: { minX: -255, maxX: -4, minZ: -215, maxZ: -160 },
+    anchors: [{ x: -136, z: -182 }, { x: -210, z: -209 }, { x: -44, z: -201 }, { x: -210, z: -169 }, { x: -50, z: -169 }] },
+  { id: 'telok-blangah-drive', name: 'Telok Blangah Drive flats', cover: 'dense', lootWeight: 1.5, botWeight: 1,
+    bounds: { minX: -150, maxX: -4, minZ: -160, maxZ: -38 },
+    anchors: [{ x: -30, z: -80 }, { x: -122, z: -141 }, { x: -28, z: -137 }, { x: -124, z: -57 }, { x: -30, z: -57 }] },
+  { id: 'seah-im', name: 'Seah Im Food Centre and the bus interchange', cover: 'dense', lootWeight: 2, botWeight: 1.5,
+    bounds: { minX: -4, maxX: 126, minZ: -110, maxZ: -38 },
+    anchors: [{ x: 18, z: -70 }, { x: 20, z: -97 }, { x: 102, z: -99 }, { x: 10, z: -49 }, { x: 100, z: -53 }] },
+  { id: 'bukit-purmei', name: 'Bukit Purmei flats', cover: 'dense', lootWeight: 1, botWeight: 1,
+    bounds: { minX: -4, maxX: 255, minZ: -215, maxZ: -110 },
+    anchors: [{ x: 13, z: -198 }, { x: 42, z: -203 }, { x: 208, z: -197 }, { x: 44, z: -127 }, { x: 208, z: -129 }] },
+  { id: 'harbour-depot', name: 'Keppel Distripark', cover: 'dense', lootWeight: 2, botWeight: 1,
+    bounds: { minX: 126, maxX: 255, minZ: -110, maxZ: -38 },
+    anchors: [{ x: 166, z: -48 }, { x: 134, z: -97 }, { x: 200, z: -105 }, { x: 156, z: -51 }, { x: 228, z: -51 }] },
+  { id: 'gateway-lawn', name: 'Gateway lawn', cover: 'open', lootWeight: 1, tierBias: -1, botWeight: 1,
+    bounds: { minX: 140, maxX: 255, minZ: -4, maxZ: 62 },
+    anchors: [{ x: 176, z: 30 }, { x: 196, z: 44 }, { x: 160, z: 7 }, { x: 234, z: 7 }, { x: 160, z: 51 }, { x: 234, z: 51 }] },
+  { id: 'st-james', name: 'St James Power Station', cover: 'broken', lootWeight: 1.5, botWeight: 1,
+    bounds: { minX: 124, maxX: 255, minZ: 62, maxZ: 124 },
+    anchors: [{ x: 146, z: 89 }, { x: 146, z: 73 }, { x: 222, z: 67 }, { x: 148, z: 115 }, { x: 232, z: 113 }] },
+  { id: 'keppel-wharf', name: 'Keppel wharf', cover: 'broken', lootWeight: 3, tierBias: 1, botWeight: 2,
+    heat: {mercenaries:{min:0.6,max:1,curve:'slow-burn'},'armed-forces':{min:0,max:0.35}},
+    bounds: { minX: 156, maxX: 255, minZ: 124, maxZ: 214 },
+    anchors: [{ x: 180, z: 140 }, { x: 170, z: 141 }, { x: 238, z: 135 }, { x: 174, z: 197 }, { x: 238, z: 207 }] },
 ];
 
 /**

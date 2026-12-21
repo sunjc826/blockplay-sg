@@ -100,7 +100,7 @@ export const locations = [
   },
   {
     id: 'harbourfront', name: 'HarbourFront', subtitle: 'Where the island leaves', district: 'SOUTH',
-    description: 'A stepped waterfront mall with a rooftop deck, a cruise hall with a liner alongside, container gantries down the wharf and a cable line crossing overhead. Authored and compressed for play.',
+    description: 'One harbour shore from Keppel Bay\'s marina past the cruise centre and its liner to VivoCity\'s promenade and Keppel wharf, with the Sentosa Boardwalk out over the water, the cable car overhead and Mount Faber behind. Authored and compressed for play.',
     lat: 1.2653, lng: 103.8220, heading: 160, color: '#7f9db0', block: 1,
     tags: ['Cruise quay', 'Cable line'],
     viewpoints: [

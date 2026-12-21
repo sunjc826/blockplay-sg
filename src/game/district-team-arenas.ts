@@ -337,15 +337,19 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-176,"z":-2,"y":0,"id":"pavilion","name":"Precinct pavilion","radius":4},{"x":-190,"z":16,"y":0,"id":"precinct-lawn","name":"Precinct lawn","radius":4},{"x":-172,"z":30,"y":0,"id":"central-verge","name":"Punggol Central verge","radius":4}],
   },
   {
+    // Keppel wharf (harbourfront-scene.ts): the apron under the two gantries with the container ship alongside, the
+    // landing lane between the gantries' legs and the container yard behind, its rows stacked one to three high with
+    // lanes between and a cross lane through the middle. One team starts inside the gate and the other at the yard's
+    // south end, so every ring is about half way between them. No match-only cover.
     id:"harbour-gateway",
     region:"harbourfront",
-    name:"HarbourFront · Gateway court",
-    description:"The gateway lawn has staggered cover, two side routes and a quick central crossing.",
-    bounds:{"minX":136,"maxX":226,"minZ":-8,"maxZ":110},
-    spawns:{"alpha":[{"x":143,"z":0},{"x":149,"z":0},{"x":173,"z":0},{"x":189,"z":0},{"x":203,"z":0},{"x":217,"z":0}],"bravo":[{"x":143,"z":102},{"x":159,"z":102},{"x":173,"z":102},{"x":189,"z":102},{"x":211,"z":102},{"x":217,"z":102}]},
-    patrols:[{"x":179,"z":50},{"x":161,"z":14},{"x":201,"z":86},{"x":172,"z":50},{"x":186,"z":50},{"x":154,"z":14},{"x":168,"z":14},{"x":194,"z":86},{"x":208,"z":86}],
-    cover:[{"x":167,"z":43,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"},{"x":191,"z":57,"width":7,"depth":2.5,"height":2.5,"color":"#687e73"},{"x":173,"z":21,"width":7,"depth":2.5,"height":2.5,"color":"#a07d61"},{"x":189,"z":79,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":179,"z":50,"y":0,"id":"gateway-crossing","name":"Gateway crossing","radius":4},{"x":161,"z":14,"y":0,"id":"north-approach","name":"North approach","radius":4},{"x":201,"z":86,"y":0,"id":"south-court","name":"South court","radius":4}],
+    name:"HarbourFront · Keppel wharf",
+    description:"The container wharf. Go down the apron under the gantries, or through the lanes between the stacks and the cross lane in the middle.",
+    bounds:{"minX":160,"maxX":250,"minZ":124,"maxZ":214},
+    spawns:{"alpha":[{"x":190,"z":128.5},{"x":198,"z":128.5},{"x":206,"z":128.5},{"x":214,"z":128.5},{"x":222,"z":128.5},{"x":240,"z":128.5}],"bravo":[{"x":198,"z":211},{"x":206,"z":211},{"x":214,"z":211},{"x":222,"z":211},{"x":230,"z":211},{"x":240,"z":211}]},
+    patrols:[{"x":180,"z":170},{"x":213.5,"z":170},{"x":234.5,"z":170},{"x":164,"z":150},{"x":164,"z":196},{"x":198,"z":152},{"x":198,"z":190},{"x":209,"z":139},{"x":239,"z":139},{"x":209,"z":206},{"x":239,"z":206}],
+    cover:[],
+    sites:[{"x":180,"z":170,"y":0,"id":"crane-apron","name":"Crane apron","radius":4},{"x":213.5,"z":170,"y":0,"id":"cross-lane","name":"Cross lane","radius":4},{"x":234.5,"z":170,"y":0,"id":"east-stacks","name":"East stacks","radius":4}],
   },
   {
     id:"sentosa-palms",

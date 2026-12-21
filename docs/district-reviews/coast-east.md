@@ -43,3 +43,11 @@ Changi tower radome/glazing strip and Geylang air-conditioning/awnings. Browser
 review also exposed a reversed Jewel panel slope: it produced large roof gaps
 and a dark interior. The roof slopes now follow their radial endpoints and the
 glazing is translucent. The Sentosa overview also showed the lagoon hidden beneath its sand base; its water and ripple surfaces now sit visibly above the sand. Ground collision and roads are unchanged by these facade refinements.
+
+## December 2026: HarbourFront rebuilt
+
+HarbourFront was rebuilt from the `harbour` level plan on 2026-12-22 ([HARBOURFRONT.md](../HARBOURFRONT.md)), from
+general knowledge with no new reference. The harbour has one curved shore, the mall is galleries round a court, and
+the cruise centre, the towers, the wharf and the streets all moved, so the positions and collision described above for
+HarbourFront are those of September and no longer stand. VivoCity's reviewed balcony rails and its colonnade and
+pergola are kept, on the mall's waterfront face. Nothing else in the rebuilt district is a reviewed likeness.

@@ -21996,3 +21996,72 @@ Threads `woodlands-town-3-built` and `woodlands-arenas-1` are on the board, stam
 pushed again after the build (the entrance in the plaza moved four metres). Both stages used `[skip tests]` after the
 full suite and `tsc` passed on a clean worktree: stage 1 on its own commit (`671b7be9`), stage 2 on the head that
 carries this entry.
+
+## 2026-12-22: HarbourFront rebuilt from the `harbour` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); on 2026-12-21 and 22 they asked to go on with the next maps, Jurong Lake, Woodlands and now
+HarbourFront. Plan `harbour` (`src/plans/harbourfront-harbour.ts`) was drawn at the sketch and the ground plan, both
+threads were posted (`harbourfront-harbour-1-sketch`, `harbourfront-harbour-2-ground`, stamped with the old level's key,
+`level-285f0b8a`), and the build followed at once. The ground is in `src/game/harbourfront-layout.ts` (streets, paved
+areas, the fourteen blocks as `HARBOURFRONT_SLABS`, the shore and the harbour's outline, the three decks as
+`HARBOURFRONT_DECKS`, the landmarks' lots, the cable car's line, `HARBOURFRONT_MAP_ROADS`, `harbourfrontWaterRows`) and
+`harbourfront-scene.ts` builds from it. `docs/HARBOURFRONT.md` has the place and the departures.
+**North was already up, and three things did not move:** Mount Faber's shoulder (`harbourfront-sentosa-ground.ts`,
+untouched, with its test), the Queenstown checkpoint at (-230, -20) beside Telok Blangah Road, and the Sentosa
+Boardwalk's crossing at (109, 210). The spawn is on VivoCity's promenade, looking south over the harbour. The practice
+range is still on the gateway lawn, now shooting west from its east end.
+New: the harbour as one shore from edge to edge, with open water south to a far Sentosa; Keppel Bay's marina (a
+pontoon, yachts, the clubhouse, a promenade round it), Reflections at Keppel Bay as three leaning towers, Caribbean's
+two blocks; Masjid Temenggong Daeng Ibrahim on Telok Blangah green; Keppel Bay Tower and HarbourFront Towers One and
+Two round Maritime Square, with the cable car from a far Mount Faber over the lookout, through Tower Two and over the
+cruise berth to a pylon in the harbour; HarbourFront Centre with an arcade each way; the cruise centre's hall open at
+the ground, its gangways, the liner, the cruise quay, the ferry jetty and the ferry; VivoCity as two galleries round a
+court with the Sky Park on its roof (the `vivocity-inhabited-podium` vertical place, re-authored: two flights across
+the court, steps from the promenade, a long stair up the east face), the Sentosa Express's beam and train, the covered
+drop-off, the taxi stand, the station's entrance; the promenade with seat tiers and a playground; the boardwalk over
+water; St James Power Station; Keppel wharf with its gate, two gantries, a container ship and the yard; the West Coast
+Highway's viaduct; Seah Im Food Centre and the bus interchange; Keppel Distripark; fourteen slab blocks, three courts,
+three covered walks, nine bus stops. Gone: the grid and ring road (the district is off `kit.streetGrid` and on the
+heartland street route), the basin's water box, the old stepped mall and cruise shed, the cable line down the middle,
+the depot row, the legacy blob trees (on Mount Faber's shoulder too). Moved with the ground: the stamps
+(twenty-three), the encounter spawns, the sectors (nineteen; `keppel-wharf` and `boardwalk` keep their ids for
+`sector-wiring.test.ts`), the street-prop strips, the map decor, the location card, the gantries' set piece and the
+liner's horn, HarbourFront's row of `cast-map-index.json`. `harbour-gateway` was redrawn in the same commit, because
+its barricades stood on what is now the gateway lawn and St James: same id, now named Keppel wharf, with no match-only
+cover; its event is the inspection canopy inside the gate (`gate-canopy`), not the rain tree.
+Worth knowing before touching it again:
+- Nobody enters the water. The harbour is one closed outline (`HARBOURFRONT_HARBOUR`: the shore, then out past the
+  horizon between the lines the west and east edge scenery's ground follows), with collision rows inside the bounds
+  and the three decks cut out as rectangles; every deck runs north to south. Its surface is at -0.55 with its own
+  banks and bed, which makes it "carved" for `water-beds`. The pool on VivoCity's roof is the water that gets a
+  generated bed and keeps HarbourFront in the test's list of bedded districts. The land wraps round both ends of
+  the harbour, so the water meets only the south edge, which is open and has no edge scenery: there is no seam
+  against a lighter sea.
+- `buildBoardwalkConnection(kit, 'harbourfront', { sea: false })` leaves out the shared crossing's own strip of water
+  and its colliders, because the harbour lies under it. Sentosa's side is unchanged.
+- The cable car's line is `cableX(z)` in the layout: one straight line, 0.42 m east for every metre south.
+- A box face that lies in the same plane as another material's face is cut by `surface-ownership` and becomes its own
+  draw. That took the district to 349 scene children against the guard's 292: a table's umbrella pole starting at
+  the ground under its table, a yacht's mast starting under its cabin, the mall's wall in pieces flush with the
+  galleries' posts, vaults of two materials overlapping. It is at 259 now. The mall's outer walls are one box a face,
+  a few centimetres off the floors; the galleries have `supports: false` and stand on the scene's own round columns.
+  `beforeBatch` makes a material's boxes all cast a shadow when any of them does, so each material is one draw.
+- `expedition-loot` sets a crate's rounds 0.65 m beside it on an upper floor, at the nine points of each floor piece
+  a quarter, a half and three quarters of the way across. A kiosk, a column or a seat tier within 1.3 m of one of
+  those fails `vertical-navigation-world.test.ts`.
+- `vertical-place-diagnostics.test.ts` walks each connection in one move with a 0.65 m walker 0.9 m in from each
+  edge: a column beside a stair's head blocks it.
+- `arena-barricades.test.ts` casts 3 m out from the middle of each side of an arena and must not hit the district's
+  edge scenery: an arena's edge is at least 5 m inside a walled edge of the district (the wharf's is at x 250).
+- `street-level.test.ts` walks across each street at the middle of its smoothed line; a zebra there fails it
+  (HarbourFront Avenue's moved).
+- Sector anchors and cover labels were generated from the built scene and then measured by the test.
+  `harbourfront-centre` is mostly building, so four of its anchors are given by hand. `OPEN_SKY` keeps trees off the
+  gateway lawn and a lawn on Telok Blangah green, each with an anchor that is not a stamp.
+`harbour-gateway`, bots' matches: in the next entry, with the other arenas.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; from the south, the west, the north and the east in the air; the mall and the wharf from the air; the spawn,
+the mall's court, the cruise quay, the boardwalk's landing, the marina, the taxi stand and Telok Blangah Road at eye
+level. The plan was looked at on the local review page. Playing it as a player and the remaining arenas follow in the
+next entry.
