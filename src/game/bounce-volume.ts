@@ -121,7 +121,9 @@ export function createBounceVolume() {
     uniforms, stats,
     /** Adds the bounce to a district look's material patch. */
     extend(extension: ExposureExtension): ExposureExtension {
-      return { ...extension, uniforms: { ...extension.uniforms, ...uniforms }, declarations: extension.declarations + BOUNCE_GLSL, indirect: extension.indirect + BOUNCE_INDIRECT_GLSL };
+      return { ...extension, uniforms: { ...extension.uniforms, ...uniforms }, declarations: extension.declarations + BOUNCE_GLSL,
+        ...(extension.figureDeclarations !== undefined ? { figureDeclarations: extension.figureDeclarations + BOUNCE_GLSL } : {}),
+        indirect: extension.indirect + BOUNCE_INDIRECT_GLSL };
     },
     /** The scene to bake, once its blockers and ground are known. */
     attach(next: BounceSource) { source = next; still = null; },

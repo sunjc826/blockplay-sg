@@ -120,6 +120,24 @@ describe('natural night visibility', () => {
     expect(l.fragmentShader).toContain('/*albedo*/'); expect(l.fragmentShader).not.toContain('/*roughness*/');
     again.dispose();
   });
+  it('lights a person with the light and air but none of the surface variation, in a program of their own', () => {
+    const scene = new THREE.Scene(), wall = box(scene, 0, 4, 0, 10, .3, 10), person = box(scene, 20, 1, 0, .4, 1.8, .3);
+    (person.material as THREE.Material).userData.lookFigure = true;
+    const extension = { uniforms: {}, declarations: '/*decl*/', figureDeclarations: '/*figure decl*/', indirect: '/*indirect*/', specular: '', fog: '/*fog*/',
+      vertexDeclarations: '/*vdecl*/', vertex: '/*vertex*/', albedo: '/*albedo*/', roughness: '/*roughness*/', normal: '/*normal*/' };
+    const shader = () => ({ uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms);
+    const exposure = createNightExposure(scene, extension), w = shader(), p = shader();
+    (wall.material as THREE.Material).onBeforeCompile(w, {} as THREE.WebGLRenderer);
+    (person.material as THREE.Material).onBeforeCompile(p, {} as THREE.WebGLRenderer);
+    for (const part of ['/*albedo*/', '/*roughness*/', '/*normal*/', '/*decl*/']) expect(w.fragmentShader).toContain(part);
+    for (const part of ['/*albedo*/', '/*roughness*/', '/*normal*/', '/*decl*/']) expect(p.fragmentShader).not.toContain(part);
+    expect(p.vertexShader).not.toContain('/*vertex*/');
+    for (const part of ['#define LOOK_FIGURE', '/*figure decl*/', '/*indirect*/', '/*fog*/']) expect(p.fragmentShader).toContain(part);
+    expect(w.fragmentShader).not.toContain('#define LOOK_FIGURE');
+    expect((person.material as THREE.Material).customProgramCacheKey()).toContain('|figure');
+    expect((wall.material as THREE.Material).customProgramCacheKey()).not.toContain('|figure');
+    exposure.dispose();
+  });
   it('chains and restores existing material hooks without modifying emission', () => {
     const scene = new THREE.Scene(), mesh = box(scene, 0, 4, 0, 10, .3, 10), material = mesh.material as THREE.Material;
     const compile = material.onBeforeCompile, key = material.customProgramCacheKey;

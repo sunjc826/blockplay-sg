@@ -363,6 +363,8 @@ export interface ExposureExtension {
   fog: string;
   /** Surface variation: vertex declarations and code after project_vertex, then fragment code after color_fragment and roughnessmap_fragment. */
   vertexDeclarations?: string; vertex?: string; albedo?: string; roughness?: string; normal?: string;
+  /** Declarations for people (materials with `userData.lookFigure`): the light and air, none of the surface variation. */
+  figureDeclarations?: string;
 }
 /** Steps of the daytime bake per update: it never holds up entering a district. */
 export const DAY_BAKE_BUDGET_MS = 4;
@@ -394,11 +396,14 @@ export function createNightExposure(scene: THREE.Scene, extension?: ExposureExte
       if (object instanceof THREE.Mesh) for (const m of Array.isArray(object.material) ? object.material : [object.material]) {
         if (patched.has(m)) continue;
         const water = !!m.userData.setLighting && !!m.userData.fpsWater;
+        // People take the light, sky and air but none of the surface variation made for walls and ground.
+        const figure = !water && !!m.userData.lookFigure;
+        const surface = figure ? undefined : extension;
         if (!water && !(m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshPhongMaterial)) continue;
         const compile = m.onBeforeCompile, key = m.customProgramCacheKey; patched.set(m, { compile, key });
         m.onBeforeCompile = function(shader: Parameters<THREE.Material['onBeforeCompile']>[0], renderer: THREE.WebGLRenderer) {
           compile.call(this, shader, renderer); Object.assign(shader.uniforms, uniforms, extension?.uniforms);
-          shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${DECLARATIONS}${water ? '' : extension?.declarations ?? ''}`);
+          shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${figure ? '#define LOOK_FIGURE\n' : ''}${DECLARATIONS}${water ? '' : (figure ? extension?.figureDeclarations ?? extension?.declarations : extension?.declarations) ?? ''}`);
           if (water) {
             shader.fragmentShader = shader.fragmentShader.replace('vec3 colour = mix(body, sky, fresnel);', `
               vec3 naturalVisibility = nightExposureAt(vWorld + normal * 0.35);
@@ -407,7 +412,7 @@ export function createNightExposure(scene: THREE.Scene, extension?: ExposureExte
               vec3 colour = mix(body, sky, fresnel);`)
               .replace('glint * uGlintStrength;', 'glint * uGlintStrength * nightMoonFactor(naturalVisibility.g);');
           } else {
-            shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vExposureWorld;\nvarying vec3 vExposureNormal;\n${extension?.vertexDeclarations ?? ''}`)
+            shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vExposureWorld;\nvarying vec3 vExposureNormal;\n${surface?.vertexDeclarations ?? ''}`)
               .replace('#include <project_vertex>', `#include <project_vertex>
                 vec4 exposureWorld = vec4(transformed, 1.0);
                 #ifdef USE_INSTANCING
@@ -415,10 +420,10 @@ export function createNightExposure(scene: THREE.Scene, extension?: ExposureExte
                 #endif
                 vExposureWorld = (modelMatrix * exposureWorld).xyz;
                 vExposureNormal = inverseTransformDirection(transformedNormal, viewMatrix);
-                ${extension?.vertex ?? ''}`);
-            if (extension?.albedo) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${extension.albedo}`);
-            if (extension?.normal) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${extension.normal}`);
-            if (extension?.roughness) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${extension.roughness}`);
+                ${surface?.vertex ?? ''}`);
+            if (surface?.albedo) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${surface.albedo}`);
+            if (surface?.normal) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${surface.normal}`);
+            if (surface?.roughness) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${surface.roughness}`);
             shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vExposureWorld;\nvarying vec3 vExposureNormal;')
               .replace('#include <lights_fragment_begin>', `vec3 naturalVisibility = nightExposureAt(vExposureWorld + normalize(vExposureNormal) * 0.35);\n${THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= nightMoonFactor(naturalVisibility.g);')}`)
               .replace('#include <lights_fragment_end>', `
@@ -441,7 +446,8 @@ export function createNightExposure(scene: THREE.Scene, extension?: ExposureExte
         // key counts how often this material has been patched. A district's materials are new with the district,
         // which leaves their key the same from one game to the next, and the program they link is found again.
         const turn = (patchTurns.get(m) ?? 0) + 1; patchTurns.set(m, turn);
-        m.customProgramCacheKey = function() { return key.call(this) + '|natural-night-exposure:' + turn; }; m.needsUpdate = true;
+        // A person's program differs from a wall's with the same parameters: the key says which it is.
+        m.customProgramCacheKey = function() { return key.call(this) + '|natural-night-exposure:' + turn + (figure ? '|figure' : ''); }; m.needsUpdate = true;
       }
       object.children.forEach(visit);
     }

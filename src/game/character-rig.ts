@@ -1058,6 +1058,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       mesh.name = `${name}-marks`; mesh.raycast = () => {}; mesh.userData.figureSkin = true; root.add(mesh);
     }
     addFigureModel(figure, look, name, root, jointList, joints.head, joints.chest, resources);
+    // A person is lit as a person: the district look's wall and ground surface variation stays off them.
+    root.traverse(node => {
+      if (!node.userData.figureSkin || !(node instanceof THREE.Mesh)) return;
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) material.userData.lookFigure = true;
+    });
   }
   // A roll of field dressing in the left hand, shown only while it is being applied.
   let dressing: THREE.Mesh | null = null;

@@ -735,6 +735,10 @@ export const LOOK_INDIRECT_GLSL = /* glsl */`
   // Walls near the ground: a darker foot, then ground-coloured bounce fading up the wall.
   float lookWall = 1.0 - abs(lookNormal.y), lookAbove = max(vExposureWorld.y - lookContact.x - nightExposureGround(vExposureWorld), 0.0);
   float lookFoot = lookWall * exp(-lookAbove / lookContact.z), lookWarm = lookWall * exp(-lookAbove / lookContact.w);
+  #ifdef LOOK_FIGURE
+    // A person is not the foot of a wall: no darkening up their legs, only the ground's warm bounce.
+    lookFoot = 0.0;
+  #endif
   float lookOcclusion = mix(1.0, (lookIndirectFloor + (1.0 - lookIndirectFloor) * pow(lookSky, 1.2)) * (1.0 - lookContact.y * lookFoot), nightExposureDay);
   irradiance *= lookOcclusion; iblIrradiance *= lookOcclusion;
   irradiance += lookBounce * (1.0 - lookSky + lookWarm * 0.6 * (1.0 - lookFoot)) * nightExposureDay;
@@ -944,7 +948,7 @@ export function createDistrictLook(look: DistrictLook, options: { software?: boo
      * For `createNightExposure`: uniforms and GLSL spliced into its lit-material patch. None on a
      * software renderer, which keeps three's fog (towards the displayed horizon) and no daytime bake.
      */
-    extension: options.software ? undefined : { uniforms, declarations: LOOK_MATERIAL_GLSL + (look.surface ? LOOK_SURFACE_GLSL : ''),
+    extension: options.software ? undefined : { uniforms, declarations: LOOK_MATERIAL_GLSL + (look.surface ? LOOK_SURFACE_GLSL : ''), figureDeclarations: LOOK_MATERIAL_GLSL,
       indirect: LOOK_INDIRECT_GLSL, specular: LOOK_SPECULAR_GLSL, fog: LOOK_FOG_GLSL,
       ...(look.surface ? { vertexDeclarations: LOOK_SURFACE_VERTEX_DECLARATIONS, vertex: LOOK_SURFACE_VERTEX, albedo: LOOK_SURFACE_ALBEDO, normal: LOOK_SURFACE_NORMAL, roughness: LOOK_SURFACE_ROUGHNESS } : {}) },
     /** Average horizon colour for materials that keep three's own fog: scene-referred, or as displayed on a software renderer (fog there lands after tone mapping). */

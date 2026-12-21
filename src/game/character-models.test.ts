@@ -166,6 +166,8 @@ describe('figure models', () => {
     expect(hits.every(hit => !hit.object.userData.figureSkin)).toBe(true);
     // The role band rides the head.
     expect(rig.joints.head.getObjectByName('model-figure-band')).toBeTruthy();
+    // A person is lit as a person: everything drawn for the model keeps off the district look's surface variation.
+    rig.root.traverse(node => { if (node.userData.figureSkin && node instanceof THREE.Mesh) expect((node.material as THREE.Material).userData.lookFigure).toBe(true); });
     // Bound at rest: posed, the model moves with the joints and stays inside the figure's fixed bounds.
     for (let i = 0; i < 30; i++) rig.update(.05, { aim: 1, crouch: 1, velocity: { x: 0, z: -2 } });
     rig.root.updateMatrixWorld(true);
