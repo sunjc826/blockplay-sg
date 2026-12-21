@@ -136,6 +136,30 @@ def add_headscarf(body):
     return scarf
 
 
+def cut_shorts(hem):
+    """Trousers cut off at `hem` (metres up from the soles) with a turned-up cuff, and the legs below shown again."""
+    import bmesh
+    body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human")
+    for suit in [o for o in bpy.data.objects if o.type == "MESH" and ("casualsuit" in o.name or "worksuit" in o.name)]:
+        bm = bmesh.new(); bm.from_mesh(suit.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < hem], context="VERTS")
+        # The cut leaves an open edge round each leg: turn it up into a cuff a centimetre and a half deep.
+        edge = [e for e in bm.edges if e.is_boundary and all(v.co.z < hem + .03 for v in e.verts)]
+        if edge:
+            made = bmesh.ops.extrude_edge_only(bm, edges=edge)["geom"]
+            for v in [g for g in made if isinstance(g, bmesh.types.BMVert)]:
+                v.co.z += .015
+                v.co.x *= .985; v.co.y *= .985
+        bm.to_mesh(suit.data); bm.free()
+    # The body under the clothes is masked by each item's delete group: take the legs between the hem and the
+    # boots out of all of them (the boots keep their own).
+    # Up to 6 cm above the hem, under the shorts, so a bent knee never opens a gap between hem and leg.
+    legs = [v.index for v in body.data.vertices if v.co.z < hem + .06]
+    for group in body.vertex_groups:
+        if group.name.startswith("Delete.") and "shoes" not in group.name:
+            group.remove(legs)
+
+
 def clear():
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -180,6 +204,8 @@ for person in people:
     RigService.apply_pose_as_rest_pose(armature)
     if GAME:
         retarget(armature)
+    if person.get("shorts"):
+        cut_shorts(person["shorts"])
     if person.get("headscarf"):
         add_headscarf(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human")

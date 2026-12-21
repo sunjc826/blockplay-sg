@@ -478,11 +478,14 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
     piece(new THREE.BoxGeometry(.055, .014, .005), look.lanyard, .6, 0, cardY + .03, front - .003);
   }
   if (look.towel) {
-    // Round the back of the neck, the ends hanging down the chest.
-    const collar = new THREE.TorusGeometry(1, .32, 8, 20, Math.PI * 1.25);
-    collar.rotateX(Math.PI / 2); collar.rotateY(Math.PI * .125 - Math.PI / 2); collar.scale(neck.rx + .03, .09, neck.rz + .03);
-    piece(collar, look.towel, .95, 0, neck.y - .02, neck.z);
-    for (const side of [-1, 1]) piece(new RoundedBoxGeometry(.075, .2, .02, 2, .008), look.towel, .95, side * (neck.rx + .015), neck.y - .13, fit.chestFront - .01, -.12, 0, side * .1);
+    // A towel rolled round the neck, its ends hanging down the chest either side of the vest's opening.
+    const front = fit.chestFront - .014, wide = neck.rx + .03, deep = neck.rz + .03;
+    const path = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.07, neck.y - .2, front), new THREE.Vector3(-.075, neck.y - .08, front + .01),
+      new THREE.Vector3(-wide, neck.y - .01, neck.z - deep * .5), new THREE.Vector3(-wide * .7, neck.y + .01, neck.z + deep * .8),
+      new THREE.Vector3(0, neck.y + .015, neck.z + deep), new THREE.Vector3(wide * .7, neck.y + .01, neck.z + deep * .8),
+      new THREE.Vector3(wide, neck.y - .01, neck.z - deep * .5), new THREE.Vector3(.075, neck.y - .08, front + .01), new THREE.Vector3(.07, neck.y - .2, front)]);
+    piece(new THREE.TubeGeometry(path, 48, .017, 8), look.towel, .95, 0, 0, 0);
   }
 }
 

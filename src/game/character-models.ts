@@ -173,6 +173,8 @@ export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTem
     const material = new THREE.MeshStandardMaterial({ name: `figure-${id}-${kind}`, map: source.map, normalMap: source.normalMap,
       roughness: kind === 'skin' ? .62 : kind === 'eyes' ? .2 : .85, metalness: 0 });
     if (source.normalMap) material.normalScale.copy(source.normalScale);
+    // Cloth is seen from inside through sleeve and leg openings (shorts, rolled cuffs).
+    if (kind === 'suit') material.side = THREE.DoubleSide;
     // Cut-outs, not blending: hair, brows, lashes and the eye's clear cornea.
     if (kind === 'hair' || kind === 'brows' || kind === 'lashes' || kind === 'eyes' || kind === 'hat' || kind === 'glasses') { material.alphaTest = .5; material.side = THREE.DoubleSide; }
     // How much each skin vertex follows a hand: gloves are painted where it does.

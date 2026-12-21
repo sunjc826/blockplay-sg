@@ -104,8 +104,8 @@ describe('figure models', () => {
       eyewear: '#c8a02a', lanyard: '#b3261e', towel: '#e8e2d0', backpack: '#3fae6b', plates: true, gloves: '#f4f0e4' };
     const rig = createCharacterRig(look, 'kit', { skinned: true });
     let kit = 0; rig.root.traverse(node => { if (node.name === 'kit-figure-kit') kit++; });
-    // Lenses, bridge, two arms; two cords and a card with its stripe; collar and two ends; a backpack; two plates.
-    expect(kit).toBe(4 + 4 + 3 + 1 + 2);
+    // Lenses, bridge, two arms; two cords and a card with its stripe; a rolled towel; a backpack; two plates.
+    expect(kit).toBe(4 + 4 + 1 + 1 + 2);
     const plain = createCharacterRig({ ...look, eyewear: undefined, lanyard: undefined, towel: undefined, backpack: undefined, plates: false }, 'plain', { skinned: true });
     let none = 0; plain.root.traverse(node => { if (node.name === 'plain-figure-kit') none++; });
     expect(none).toBe(0);
