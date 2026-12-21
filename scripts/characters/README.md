@@ -37,7 +37,8 @@ cp /tmp/people/*.glb public/models/people/
 `soldiers.json` is each side's models by headwear; `named.json` the twelve named bots, matched by hand to
 their `BOT_STYLES` (build, hair, headwear, short sleeves; `"headscarf": true` builds a scarf from the
 model's own head and shoulders, the face left open; `"helmet": "round" | "slab"` models a combat
-helmet with its role band, see below; `"shorts": <metres>` cuts the trousers off at that height).
+helmet with its role band, see below; `"shorts": <metres>` cuts the trousers off at that height;
+`"vest": "load"` models the forces' load-bearing vest, see below).
 
 Helmets are modelled here, not downloaded: an ellipsoid sized from the cranium with room for padding,
 widest at the ears, its rim on the helmet's line (over the brows, over the ears, down to the nape) with a
@@ -45,6 +46,12 @@ brim deeper at the front, and a band strip lifted 5 mm off the shell that the ga
 accent. `round` is the forces' covered helmet; `slab` Black Kite's, narrower, flat-sided and taller, its
 ridge added in the game. Hair under the shell is trimmed to what shows below its line. Each export stores its skin texture's median colour
 on the body (`figureSkinMean`), which the game tints a named bot's skin from.
+
+The forces' load-bearing vest is modelled here too: the body's own torso cut along straight hems into
+front and back panels, shoulder straps and a belt (open under the arms), lifted clear of the shirt and
+given thickness; the shirt beneath is pressed to 11 mm off the skin wherever the vest covers it, so its
+folds never show through. Its pouches (`load_vest_pouches`) follow the nearest point of the vest. Both
+have "vest" in their names, so the game recolours them and sews badges onto them.
 
 Each prints `LOWEST`, the soles' height after fitting the rig (about 0.01 m is right). Keep
 `detailed_helpers` on: MPFB fits the skeleton to each body from its joint helper groups, and

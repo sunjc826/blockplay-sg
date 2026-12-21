@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { arenaCharacterLook } from './character-looks';
@@ -79,6 +80,22 @@ describe('figure models', () => {
     expect(figureModelFor('freedom-force', 7)).toBeUndefined();
     expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'mercenaries' }).figure).toMatch(/^kite-/);
     expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'freedom-force' }).figure).toBeUndefined();
+  });
+
+  it('dresses the forces in the light load vest and Black Kite in the plate carrier', () => {
+    // The node names in each shipped model's glTF JSON chunk (the first chunk after the 12-byte header).
+    const meshes = (id: string) => {
+      const glb = readFileSync(`public/models/people/${id}.glb`), length = glb.readUInt32LE(12);
+      return (JSON.parse(glb.subarray(20, 20 + length).toString('utf8')).nodes as { name: string }[]).map(node => node.name);
+    };
+    for (const id of Object.values(FIGURE_MODELS['armed-forces']).flat()) {
+      expect(meshes(id).some(name => /load_vest$/.test(name)), id).toBe(true);
+      expect(meshes(id).some(name => /load_vest_pouches/.test(name)), id).toBe(true);
+      expect(meshes(id).some(name => /tactical_vest/.test(name)), id).toBe(false);
+    }
+    for (const id of Object.values(FIGURE_MODELS.mercenaries).flat()) expect(meshes(id).some(name => /tactical_vest/.test(name)), id).toBe(true);
+    expect(partKind('Human.load_vest')).toBe('vest');
+    expect(partKind('Human.load_vest_pouches load_vest_pouch')).toBe('vest');
   });
 
   it('gives every named bot its own model, tinted to its own complexion, and nobody else one', () => {

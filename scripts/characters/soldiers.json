@@ -19,10 +19,10 @@
   "eyes": "low-poly.mhclo",
   "clothes": [
    "male_casualsuit01.mhclo",
-   "shoes04.mhclo",
-   "mindfront_tactical_vest_male.mhclo"
+   "shoes04.mhclo"
   ],
-  "helmet": "round"
+  "helmet": "round",
+  "vest": "load"
  },
  {
   "name": "af-malay",
@@ -44,10 +44,10 @@
   "eyes": "low-poly.mhclo",
   "clothes": [
    "male_casualsuit01.mhclo",
-   "shoes04.mhclo",
-   "mindfront_tactical_vest_male.mhclo"
+   "shoes04.mhclo"
   ],
-  "helmet": "round"
+  "helmet": "round",
+  "vest": "load"
  },
  {
   "name": "kite-a",
@@ -123,9 +123,9 @@
   "clothes": [
    "male_casualsuit01.mhclo",
    "shoes04.mhclo",
-   "mindfront_tactical_vest_male.mhclo",
    "mindfront_fishing_hat_01.mhclo"
-  ]
+  ],
+  "vest": "load"
  },
  {
   "eyebrows": "eyebrow003.mhclo",

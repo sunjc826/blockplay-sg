@@ -328,6 +328,136 @@ def add_headset(body, armature):
     rigid_part("headset", bm, armature, (.035, .037, .04), .5)
 
 
+def add_load_vest(body):
+    """A light load-bearing vest (the forces' kind, not a plate carrier): front and back panels with
+    shoulder straps, open under the arms but for a belt round the waist, cut from the body's own torso and
+    lifted clear of the shirt; three magazine pouches low on the front, a utility pouch on the chest, a
+    hydration pack on the back. Every pouch follows the vest where it sits."""
+    import bmesh
+    from mathutils import kdtree
+    vest = body.copy(); vest.data = body.data.copy(); vest.name = "Human.load_vest"
+    bpy.context.collection.objects.link(vest)
+    for mod in list(vest.modifiers):
+        if mod.type != "ARMATURE":
+            vest.modifiers.remove(mod)
+    groups = {g.name: g.index for g in vest.vertex_groups}
+    def weight(v, name):
+        index = groups.get(name)
+        return next((g.weight for g in v.groups if g.group == index), 0.0) if index is not None else 0.0
+    arms = [n for n in groups if n.startswith(("upperarm", "lowerarm", "hand", "thigh"))]
+    necks = [n for n in groups if n.startswith(("neck", "head"))]
+    bm = bmesh.new(); bm.from_mesh(vest.data)
+    deform = bm.verts.layers.deform.active
+    body_index = groups["body"]
+    # Only the torso of the body itself (the base mesh also holds helper shells), arms and legs left out.
+    def torso(v):
+        d = v[deform]
+        if body_index not in d:
+            return False
+        if sum(d.get(groups[n], 0.0) for n in arms) > .35 or sum(d.get(groups[n], 0.0) for n in necks) > .7:
+            return False
+        return .9 < v.co.z < SHOULDER_Y + .1
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not torso(v)], context="VERTS")
+    # Straight hems: cut the mesh along every edge of the vest's outline before taking the faces outside it away.
+    BELT, BELT_TOP, FRONT_TOP, BACK_TOP, PANEL, STRAP_IN, STRAP_OUT = .985, 1.085, 1.445, 1.46, .118, .052, .102
+    cuts = [((0, 0, z), (0, 0, 1)) for z in (BELT, BELT_TOP, FRONT_TOP, BACK_TOP, 1.36)]
+    BACK_PANEL = .104
+    cuts += [((x, 0, 0), (1, 0, 0)) for x in (-PANEL, PANEL, -BACK_PANEL, BACK_PANEL, -STRAP_IN, STRAP_IN, -STRAP_OUT, STRAP_OUT)]
+    for co, no in cuts:
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no)
+    def inside(c):
+        x, y, z = abs(c.x), c.y, c.z
+        if BELT < z < BELT_TOP:
+            return True  # the belt, all the way round
+        front = y < 0
+        top = FRONT_TOP if front else BACK_TOP
+        # The back panel a little narrower, clear of the arms hanging beside it.
+        if BELT_TOP <= z < 1.36:
+            return x < (PANEL if front else BACK_PANEL)
+        if 1.36 <= z < top:
+            return x < BACK_PANEL if not front else (x < STRAP_OUT)  # the front narrows to the straps under the collarbones
+        return z >= top and STRAP_IN < x < STRAP_OUT  # straps over the shoulders
+    # A vest presses the shirt beneath it to the body: pull the shirt in wherever the vest (or the band just
+    # round it) covers it, so its folds never show through.
+    from mathutils.bvhtree import BVHTree
+    skin = BVHTree.FromBMesh(bm)
+    def covered(c):
+        return any(inside(c + Vector((dx, 0, dz))) for dx, dz in ((0, 0), (.018, 0), (-.018, 0), (0, .018), (0, -.018)))
+    for suit in [o for o in bpy.data.objects if o.type == "MESH" and ("casualsuit" in o.name or "worksuit" in o.name)]:
+        limbs = {g.index for g in suit.vertex_groups if g.name.startswith(("upperarm", "lowerarm", "hand", "thigh", "calf"))}
+        for v in suit.data.vertices:
+            # Sleeves and trouser legs stay as they are: only cloth that follows the torso.
+            if sum(g.weight for g in v.groups if g.group in limbs) > .5:
+                continue
+            loc, normal, _, _ = skin.find_nearest(v.co, .06)
+            if loc is None or not covered(loc):
+                continue
+            d = (v.co - loc).dot(normal)
+            if .011 < d < .06:
+                v.co -= normal * (d - .011)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not inside(f.calc_center_median())], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * .023
+    # Thickness, the cloth's edge showing at every hem.
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=-.008)
+    bm.normal_update()
+    bm.to_mesh(vest.data)
+    material = bpy.data.materials.new("load_vest"); material.use_nodes = True
+    material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.32, .32, .32, 1)
+    material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .85
+    vest.data.materials.clear(); vest.data.materials.append(material)
+    # Pouches, each a rounded box on the vest's surface where it sits.
+    shell = [(vest.matrix_world @ v.co) for v in vest.data.vertices]
+    tree = kdtree.KDTree(len(shell))
+    for i, c in enumerate(shell):
+        tree.insert(c, i)
+    tree.balance()
+    def surface(x, z, front):
+        near = [c for c in shell if abs(c.x - x) < .025 and abs(c.z - z) < .025 and (c.y < 0) == front]
+        return min(c.y for c in near) if front else max(c.y for c in near)
+    pouches = bmesh.new()
+    def pouch(x, z, w, h, d, front=True, tilt=0.0):
+        from mathutils import Euler, Matrix
+        y = surface(x, z, front)
+        centre = Vector((x, y - d / 2 + .002 if front else y + d / 2 - .002, z))
+        made = bmesh.ops.create_cube(pouches, size=1, matrix=Matrix.Translation(centre) @ Euler((tilt, 0, 0)).to_matrix().to_4x4() @ Matrix.Diagonal((w, d, h, 1)))
+        verts = made["verts"]
+        edges = list({e for v in verts for e in v.link_edges})
+        bmesh.ops.bevel(pouches, geom=verts + edges, offset=min(w, h, d) * .22, segments=2, affect="EDGES")
+        # A flap over the top of each pouch.
+        flap = bmesh.ops.create_cube(pouches, size=1, matrix=Matrix.Translation(centre + Vector((0, -d * .06 if front else d * .06, h / 2 - .008))) @ Matrix.Diagonal((w * 1.04, d * 1.1, .018, 1)))
+        bmesh.ops.bevel(pouches, geom=flap["verts"] + list({e for v in flap["verts"] for e in v.link_edges}), offset=.004, segments=1, affect="EDGES")
+    for x in (-.075, 0, .075):
+        pouch(x, 1.15, .066, .115, .042)
+    pouch(.07, 1.33, .07, .07, .03)
+    pouch(0, 1.24, .2, .3, .05, front=False)
+    pouch_obj = bpy.data.objects.new("Human.load_vest_pouches", bpy.data.meshes.new("load_vest_pouches"))
+    pouches.to_mesh(pouch_obj.data); pouches.free()
+    bpy.context.collection.objects.link(pouch_obj)
+    pouch_obj.parent = vest.parent
+    # Each pouch vertex follows the nearest point of the vest.
+    names = [g.name for g in vest.vertex_groups]
+    for name in names:
+        pouch_obj.vertex_groups.new(name=name)
+    source = vest.data.vertices
+    for v in pouch_obj.data.vertices:
+        _, index, _ = tree.find(v.co)
+        for g in source[index].groups:
+            pouch_obj.vertex_groups[names[g.group]].add([v.index], g.weight, "REPLACE")
+    pouch_obj.modifiers.new("Armature", "ARMATURE").object = vest.parent
+    for poly in pouch_obj.data.polygons:
+        poly.use_smooth = True
+    pmat = bpy.data.materials.new("load_vest_pouch"); pmat.use_nodes = True
+    pmat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.27, .27, .27, 1)
+    pmat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .88
+    pouch_obj.data.materials.append(pmat)
+    bm.free()
+    return vest
+
+
 def mathutils_vector(t):
     return Vector(t)
 
@@ -407,6 +537,8 @@ for person in people:
         add_headset(body, body.parent if body.parent and body.parent.type == "ARMATURE" else next(o for o in bpy.data.objects if o.type == "ARMATURE"))
     if person.get("shorts"):
         cut_shorts(person["shorts"])
+    if person.get("vest") == "load":
+        add_load_vest(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
     if person.get("headscarf"):
         add_headscarf(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human")

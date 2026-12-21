@@ -7,9 +7,12 @@ factions, district NPCs, range figures, the first-person body — keeps the buil
 ## What a figure is
 
 `public/models/people/<id>.glb`, built by `scripts/characters` (see its README): a MakeHuman
-man (CC0 body, skin, eyes, brows, lashes, hair, shirt and trousers, boots) wearing Mindfront's
-tactical vest and a patrol cap or fishing hat (CC BY, credited in the terms dialog), or a combat helmet
-modelled in Blender for the game (the forces' round covered helmet, Black Kite's slab-sided one). About 22,000 triangles
+man (CC0 body, skin, eyes, brows, lashes, hair, shirt and trousers, boots) wearing a patrol cap or
+fishing hat (Mindfront's, CC BY, credited in the terms dialog) or a combat helmet modelled in Blender for
+the game (the forces' round covered helmet, Black Kite's high-cut one). Black Kite and the named bots wear
+Mindfront's tactical vest, a plate carrier; the armed forces a lighter load-bearing vest modelled for the
+game: front and back panels on shoulder straps, open under the arms, three magazine pouches, a utility
+pouch and a hydration pack, with the shirt pressed flat beneath it. About 22,000 triangles
 and 1 MB each, meshopt-compressed, WebP textures. Before export the skeleton is bent onto the
 rig's rest joints (`CHARACTER_DIMENSIONS`): arms hanging, every bone's head on its joint.
 
@@ -53,6 +56,6 @@ reduced effects, the built figure.
 ## Not yet
 
 Faction silhouettes (the forces' bedroll and gaiters; Black Kite's collar, face wrap, shoulder
-guards and kite mast), Blur's shorts, level of detail for far figures, and models for the
+guards and kite mast), level of detail for far figures, and models for the
 first-person body and the other factions. Characters also take the
 district look's wall shading, which suits box figures better than these.
