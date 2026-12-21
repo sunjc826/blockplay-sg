@@ -7,6 +7,7 @@
  * it through `namedBotLook`, so the figure on its card is the one you meet.
  */
 import type { CharacterDrive, CharacterGesture, CharacterLook } from './character-rig';
+import { namedFigure } from './character-models';
 
 export interface BotStyle {
   /** Laid over the look its role, rank and side give it. */
@@ -52,7 +53,8 @@ export const BOT_STYLES: Readonly<Record<string, BotStyle>> = {
 export function namedBotLook(name: string | undefined, base: CharacterLook): CharacterLook {
   const style = name ? BOT_STYLES[name] : undefined;
   if (!style) return base;
-  const look = { ...base, ...style.look };
+  // A named bot's own model, once it has one; until then the soldier model its side gives it.
+  const look = { ...base, ...style.look, figure: namedFigure(name!) ?? base.figure, figureSkin: !!namedFigure(name!) };
   // Camouflage printed on a hat only fits the hat it was cut for.
   if (style.look.headwear && base.camo) look.camo = { ...base.camo, headwear: style.look.headwear === 'boonie' && !style.look.headwearColor };
   return look;

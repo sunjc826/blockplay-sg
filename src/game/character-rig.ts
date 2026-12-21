@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bailoutRoll } from './bailout-roll';
 import { footCycle, footSample, GAIT, gaitShape, hipsFromFeet, idleWeight, spring, stepSpring, trailOvertake, type GaitShape } from './gait-motion';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
 import { figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
@@ -55,6 +56,8 @@ export interface CharacterLook {
    * `skinned` and the model has loaded. The built body stays, unseen, for bullets to strike.
    */
   figure?: string;
+  /** Tint a model's skin towards `skin` (a named bot's own complexion); otherwise the model keeps its own. */
+  figureSkin?: boolean;
 }
 
 export interface CharacterDrive {
@@ -359,7 +362,7 @@ const noRaycast = () => {};
  * bound at the joints' rest (where the model's skeleton was put before export).
  */
 function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: string, root: THREE.Group, jointList: THREE.Object3D[],
-  head: THREE.Object3D, resources: { dispose(): void }[]) {
+  head: THREE.Object3D, chest: THREE.Object3D, resources: { dispose(): void }[]) {
   root.updateMatrixWorld(true);
   const rootInverse = root.matrixWorld.clone().invert();
   const inverses = jointList.map(joint => new THREE.Matrix4().multiplyMatrices(rootInverse, joint.matrixWorld).invert());
@@ -371,6 +374,15 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     if (part.kind === 'vest') printFigure(material, 'vest', { top: look.vest ?? look.top, bottom: look.vest ?? look.top }, .2);
     if (part.kind === 'helmet') printFigure(material, 'helmet', { top: hat, bottom: hat }, .14, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
     if (part.kind === 'shoes') printFigure(material, 'shoes', { top: look.shoes, bottom: look.shoes }, .12);
+    if (part.kind === 'hat') printFigure(material, 'hat', { top: hat, bottom: hat }, .3, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
+    if (part.kind === 'hair' || part.kind === 'brows') printFigure(material, part.kind, { top: look.hair, bottom: look.hair }, part.kind === 'hair' ? .22 : .3);
+    if (part.kind === 'glasses') { material.color.set(look.eyewear ?? '#141516'); material.roughness = .25; material.metalness = .5; }
+    if (part.kind === 'skin' && look.figureSkin && figure.skinMean) {
+      // Towards the look's complexion, keeping the texture's own variation: its colour over the texture's median.
+      const want = new THREE.Color(look.skin);
+      material.color.setRGB(...([want.r, want.g, want.b].map((v, i) => Math.min(2.5, Math.max(.3, v / Math.max(figure.skinMean![i], 1e-3)))) as [number, number, number]));
+    }
+    if (part.kind === 'skin' && look.gloves) gloveSkin(material, look.gloves);
     return material;
   };
   for (const part of figure.parts) {
@@ -392,6 +404,85 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     const ring = new THREE.Mesh(geometry, material);
     ring.position.set(band.x, band.y, band.z); ring.name = `${name}-figure-band`; ring.raycast = noRaycast; ring.userData.figureSkin = true;
     head.add(ring);
+  }
+  addFigureKit(figure, look, name, chest, head, resources);
+}
+
+/** Gloves painted over the skin texture where the skin follows a hand (the template's `figureHand`). */
+function gloveSkin(material: THREE.MeshStandardMaterial, color: string) {
+  const glove = { value: new THREE.Color(color) };
+  material.onBeforeCompile = shader => {
+    shader.uniforms.figureGlove = glove;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float figureHand;\nvarying float vFigureHand;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFigureHand = figureHand;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 figureGlove;\nvarying float vFigureHand;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor.rgb = mix(diffuseColor.rgb, figureGlove * (.75 + .5 * dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), smoothstep(.55, .75, vFigureHand));`);
+    material.roughness = .8;
+  };
+  material.customProgramCacheKey = () => 'figure-gloved-skin';
+}
+
+/**
+ * What a look carries over the model's own clothes, fitted to its measured chest and neck: plates
+ * over the vest, a backpack, a lanyard with its card, a towel round the neck.
+ */
+function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, head: THREE.Object3D, resources: { dispose(): void }[]) {
+  const fit = figure.fit;
+  const piece = (geometry: THREE.BufferGeometry, color: string, roughness: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, on = chest, metalness = 0) => {
+    const material = new THREE.MeshStandardMaterial({ color, roughness, metalness }); resources.push(geometry, material);
+    const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz);
+    mesh.name = `${name}-figure-kit`; mesh.raycast = noRaycast; mesh.userData.figureSkin = true; on.add(mesh);
+    return mesh;
+  };
+  if (look.eyewear) {
+    // Sunglasses: two rounded lenses bent round the face on a 9 cm radius, a bridge, and arms back to the ears.
+    const { eyes } = fit, r = .09, front = eyes.z - .014, half = Math.max(.028, eyes.span * .62);
+    const bend = (geometry: THREE.BufferGeometry) => {
+      const p = geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) { const a = p.getX(i) / r; p.setXYZ(i, r * Math.sin(a), p.getY(i), r * (1 - Math.cos(a))); }
+      geometry.computeVertexNormals(); return geometry;
+    };
+    const lensShape = (cx: number) => {
+      const shape = new THREE.Shape(), w = .026, h = .017;
+      shape.moveTo(cx - w, h * .6); shape.quadraticCurveTo(cx - w, h, cx - w * .4, h); shape.lineTo(cx + w * .6, h);
+      shape.quadraticCurveTo(cx + w, h, cx + w, h * .3); shape.quadraticCurveTo(cx + w * .95, -h, cx + w * .1, -h);
+      shape.quadraticCurveTo(cx - w, -h * .9, cx - w, h * .6);
+      return shape;
+    };
+    const lenses = bend(new THREE.ShapeGeometry([lensShape(-half), lensShape(half)], 8));
+    const glass = new THREE.MeshStandardMaterial({ color: look.eyewear, roughness: .08, metalness: .9, side: THREE.DoubleSide });
+    resources.push(lenses, glass);
+    const lensMesh = new THREE.Mesh(lenses, glass); lensMesh.position.set(0, eyes.y, front);
+    lensMesh.name = `${name}-figure-kit`; lensMesh.raycast = noRaycast; lensMesh.userData.figureSkin = true; head.add(lensMesh);
+    piece(bend(new THREE.BoxGeometry(half * 2 - .05, .004, .004)), '#1a1b1d', .4, 0, eyes.y + .012, front, 0, 0, 0, head, .6);
+    const reach = half + .026, temple = new THREE.Vector3(r * Math.sin(reach / r), 0, r * (1 - Math.cos(reach / r)));
+    for (const side of [-1, 1]) piece(new THREE.BoxGeometry(.004, .005, .11), '#1a1b1d', .4, side * temple.x, eyes.y + .008, front + temple.z + .055, 0, 0, 0, head, .6);
+  }
+  if (look.plates) {
+    const plate = `#${new THREE.Color(look.vest ?? look.top).multiplyScalar(.8).getHexString()}`;
+    piece(new RoundedBoxGeometry(.27, .31, .035, 3, .012), plate, .75, 0, .1, fit.chestFront - .012, -.05);
+    piece(new RoundedBoxGeometry(.28, .32, .035, 3, .012), plate, .75, 0, .08, fit.chestBack + .012, .04);
+  }
+  if (look.backpack) piece(new RoundedBoxGeometry(.3, .4, .16, 3, .03), look.backpack, .85, 0, .0, fit.chestBack + .085 + (look.plates ? .03 : 0), .06);
+  const { neck } = fit;
+  if (look.lanyard) {
+    // A cord from behind the neck, round both sides and down to a card on the chest.
+    const front = fit.chestFront - .006, cardY = .15;
+    for (const side of [-1, 1]) {
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, neck.y + .01, neck.z + neck.rz + .004), new THREE.Vector3(side * (neck.rx + .006), neck.y, neck.z),
+        new THREE.Vector3(side * (neck.rx + .01), neck.y - .05, neck.z - neck.rz - .01), new THREE.Vector3(side * .02, cardY + .05, front)]);
+      piece(new THREE.TubeGeometry(curve, 16, .0035, 5), look.lanyard, .7, 0, 0, 0);
+    }
+    piece(new THREE.BoxGeometry(.055, .075, .004), '#eef0ea', .5, 0, cardY, front - .002);
+    piece(new THREE.BoxGeometry(.055, .014, .005), look.lanyard, .6, 0, cardY + .03, front - .003);
+  }
+  if (look.towel) {
+    // Round the back of the neck, the ends hanging down the chest.
+    const collar = new THREE.TorusGeometry(1, .32, 8, 20, Math.PI * 1.25);
+    collar.rotateX(Math.PI / 2); collar.rotateY(Math.PI * .125 - Math.PI / 2); collar.scale(neck.rx + .03, .09, neck.rz + .03);
+    piece(collar, look.towel, .95, 0, neck.y - .02, neck.z);
+    for (const side of [-1, 1]) piece(new RoundedBoxGeometry(.075, .2, .02, 2, .008), look.towel, .95, side * (neck.rx + .015), neck.y - .13, fit.chestFront - .01, -.12, 0, side * .1);
   }
 }
 
@@ -914,7 +1005,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       const mesh = createSkinnedFigure(pieces, jointList, markMaterial, resources);
       mesh.name = `${name}-marks`; mesh.raycast = () => {}; mesh.userData.figureSkin = true; root.add(mesh);
     }
-    addFigureModel(figure, look, name, root, jointList, joints.head, resources);
+    addFigureModel(figure, look, name, root, jointList, joints.head, joints.chest, resources);
   }
   // A roll of field dressing in the left hand, shown only while it is being applied.
   let dressing: THREE.Mesh | null = null;

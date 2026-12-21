@@ -8,12 +8,20 @@ factions, district NPCs, range figures, the first-person body — keeps the buil
 
 `public/models/people/<id>.glb`, built by `scripts/characters` (see its README): a MakeHuman
 man (CC0 body, skin, eyes, brows, lashes, hair, shirt and trousers, boots) wearing Mindfront's
-tactical vest and KZ45 helmet (CC BY, credited in the terms dialog). About 22,000 triangles
+tactical vest and a KZ45 helmet, patrol cap or fishing hat (CC BY, credited in the terms dialog). About 22,000 triangles
 and 1 MB each, meshopt-compressed, WebP textures. Before export the skeleton is bent onto the
 rig's rest joints (`CHARACTER_DIMENSIONS`): arms hanging, every bone's head on its joint.
 
-`FIGURE_MODELS` lists each faction's models; `figureModelFor` picks one per soldier by the same
-seed as the rest of its look, so a soldier keeps one face.
+`FIGURE_MODELS` lists each faction's models by headwear — helmets for both sides, boonies for both
+(marksmen), patrol caps for Black Kite's patrols — and `figureModelFor` picks one per soldier by the
+same seed as the rest of its look, so a soldier keeps one face. A headwear without models falls back to
+the helmets.
+
+The twelve named bots each have a model of their own (`named-<name>`, `NAMED_FIGURES`), worn on either
+side and loaded the first time one turns up: built to their `BOT_STYLES` with MakeHuman's own build,
+hair and complexion, their caps, boonies, short sleeves, or a headscarf made from the model's head and
+shoulders. `namedBotLook` sets `figureSkin`, so their skin is tinted towards the look's complexion from
+the texture's median colour stored at export.
 
 ## How it is drawn
 
@@ -28,6 +36,10 @@ mid-back half on spine and half on chest), and the measurements the rig needs.
   luminance), shirt above the waist and trousers below; vest, helmet and boots recoloured;
 - sews the badges and identification marks (`sew`) onto the model's vest and sleeves at the
   measured surfaces, and puts the role band round the helmet shell;
+- tints hair and brows to the look's hair, paints gloves over the hands (where the skin follows a hand
+  joint), recolours caps, boonies and scarves, and adds what the look carries, fitted to the measured
+  face, neck and chest: sunglasses (two lenses bent round the face), a lanyard and card, a towel, a
+  backpack, and plates over the vest;
 - keeps the built body and gear, not drawn, for shots: impacts and the arena's raycasts strike
   the same shapes as before. The model's own meshes (`userData.figureSkin`) never take a ray.
 
@@ -38,6 +50,6 @@ reduced effects, the built figure.
 ## Not yet
 
 Faction silhouettes (the forces' bedroll and gaiters; Black Kite's collar, face wrap, shoulder
-guards and kite mast), caps and boonies (everyone wears the helmet), level of detail for far
-figures, and models for the first-person body and the other factions. Characters also take the
+guards and kite mast), Blur's shorts, level of detail for far figures, and models for the
+first-person body and the other factions. Characters also take the
 district look's wall shading, which suits box figures better than these.

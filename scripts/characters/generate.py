@@ -82,6 +82,60 @@ def retarget(armature):
 os.makedirs(out_dir, exist_ok=True)
 
 
+def skin_mean(body):
+    """The skin texture's average colour (linear), where it is opaque: the game tints skin from it towards a look's own."""
+    import numpy as np
+    for slot in body.material_slots:
+        if not slot.material or not slot.material.use_nodes:
+            continue
+        for node in slot.material.node_tree.nodes:
+            if node.type == "TEX_IMAGE" and node.image and node.image.size[0] > 0:
+                px = np.array(node.image.pixels[:], dtype=np.float32).reshape(-1, 4)
+                px = px[px[:, 3] > .5][:, :3]
+                if len(px):
+                    srgb = np.median(px, axis=0)
+                    lin = np.where(srgb <= .04045, srgb / 12.92, ((srgb + .055) / 1.055) ** 2.4)
+                    # On the object: the glTF exporter keeps an object's custom properties as extras, not a material's.
+                    body["figureSkinMean"] = [float(v) for v in lin]
+                    return
+    print("SKIN_MEAN_MISSING", body.name)
+
+
+def add_headscarf(body):
+    """A headscarf from the body's own head, neck and shoulders, lifted off the skin, with the face left open."""
+    import bmesh
+    scarf = body.copy(); scarf.data = body.data.copy(); scarf.name = "Human.headscarf"
+    bpy.context.collection.objects.link(scarf)
+    for mod in list(scarf.modifiers):
+        if mod.type != "ARMATURE":
+            scarf.modifiers.remove(mod)
+    groups = {g.name: g.index for g in scarf.vertex_groups}
+    def weight(v, name):
+        index = groups.get(name)
+        return next((g.weight for g in v.groups if g.group == index), 0.0) if index is not None else 0.0
+    head_z = HEAD  # the head bone's height (Blender z is the game's y)
+    keep = set()
+    for v in scarf.data.vertices:
+        x, y, z = v.co
+        upper = weight(v, "head") + weight(v, "neck_01")
+        shoulders = (weight(v, "spine_03") + weight(v, "clavicle_l") + weight(v, "clavicle_r")) > .3 and z > SHOULDER_Y - .06 and abs(x) < .2
+        # The opening: chin to just above the brows, so the scarf frames the face over the forehead.
+        face = y < -.035 and head_z - .045 < z < head_z + .112 and abs(x) < .07
+        # Only the body itself: the base mesh also carries helper shells (hair, tights, joint cubes) that the mask hides.
+        if weight(v, "body") > 0 and (upper > .3 or shoulders) and not face:
+            keep.add(v.index)
+    bm = bmesh.new(); bm.from_mesh(scarf.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context="VERTS")
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * .012
+    bm.to_mesh(scarf.data); bm.free()
+    material = bpy.data.materials.new("headscarf"); material.use_nodes = True
+    material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.3, .3, .3, 1)
+    scarf.data.materials.clear(); scarf.data.materials.append(material)
+    return scarf
+
+
 def clear():
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -126,6 +180,8 @@ for person in people:
     RigService.apply_pose_as_rest_pose(armature)
     if GAME:
         retarget(armature)
+    if person.get("headscarf"):
+        add_headscarf(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human")
     lowest = min((body.matrix_world @ v.co).z for v in body.data.vertices if body.vertex_groups.get("body") and any(g.group == body.vertex_groups["body"].index for g in v.groups))
     print("LOWEST", person["name"], round(lowest, 4))
@@ -136,7 +192,8 @@ for person in people:
     print("PERSON", person["name"], "objects", [(o.name, len(o.data.polygons), [m.type for m in o.modifiers]) for o in meshes])
     if GAME:
         # Game budget: simplify the dressing (weights follow the collapse), keep the face, halve big textures.
-        ratios = {"Human": .55, "casualsuit": .25, "worksuit": .25, "tactical_vest": .12, "helmet": .12, "shoes": .4, "short0": .6}
+        skin_mean(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
+        ratios = {"Human": .55, "headscarf": 1.0, "patrol_cap": .3, "fishing_hat": .3, "casualsuit": .25, "worksuit": .25, "tactical_vest": .12, "helmet": .12, "shoes": .4, "short0": .6}
         for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
             ratio = ratios["Human"] if obj.name == "Human" else next((r for key, r in ratios.items() if key != "Human" and key in obj.name), None)
             if ratio:
@@ -153,6 +210,6 @@ for person in people:
                 f = limit / max(w, h); image.scale(int(w * f), int(h * f))
     path = os.path.join(out_dir, person["name"] + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=False, export_apply=True, export_skins=True,
-                              export_yup=True, export_animations=False, export_image_format="WEBP" if GAME else "JPEG", export_jpeg_quality=85, export_image_quality=82,
+                              export_yup=True, export_animations=False, export_extras=True, export_image_format="WEBP" if GAME else "JPEG", export_jpeg_quality=85, export_image_quality=82,
                               **({"export_meshopt_compression_enable": True} if GAME else {}))
     print("WROTE", path, os.path.getsize(path))

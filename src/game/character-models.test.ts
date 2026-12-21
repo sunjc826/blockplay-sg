@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { arenaCharacterLook } from './character-looks';
-import { boneJoints, FIGURE_JOINTS, FIGURE_MODELS, figureGeometry, figureModelFor, measureFigure, partKind, setFigureTemplate, type FigurePart, type FigureTemplate } from './character-models';
+import { boneJoints, FIGURE_JOINTS, FIGURE_MODELS, figureGeometry, figureModelFor, figureTemplateFrom, measureFigure, NAMED_FIGURES, namedFigure, partKind, setFigureTemplate, type FigurePart, type FigureTemplate } from './character-models';
+import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { createCharacterRig, SKINNED_FIGURE_BOUNDS } from './character-rig';
 
 /** A stand-in model: a slab of "suit" weighted across the body, a "vest", and a "helmet" on the head. */
@@ -44,6 +45,10 @@ describe('figure models', () => {
     expect(partKind('Human.male_casualsuit01')).toBe('suit');
     expect(partKind('Human.short04')).toBe('hair');
     expect(partKind('Human.body')).toBe('skin');
+    expect(partKind('Human.mindfront_patrol_cap')).toBe('hat');
+    expect(partKind('Human.mindfront_fishing_hat_01')).toBe('hat');
+    expect(partKind('headscarf Human.headscarf')).toBe('hat');
+    expect(partKind('Human.long01')).toBe('hair');
   });
 
   it('turns a model to face -z and sums its bones onto the joints, four at most and normalised', () => {
@@ -62,11 +67,49 @@ describe('figure models', () => {
     expect(weightsOf(1)).toEqual({ spine: .5, chest: .5 });
   });
 
-  it('chooses a model per faction by seed, and none for factions without', () => {
-    for (const [faction, models] of Object.entries(FIGURE_MODELS)) expect(models).toContain(figureModelFor(faction, 7));
+  it('chooses a model per faction by seed and headwear, and none for factions without', () => {
+    for (const [faction, set] of Object.entries(FIGURE_MODELS)) for (const [headwear, models] of Object.entries(set)) expect(models).toContain(figureModelFor(faction, 7, headwear));
+    // A headwear a side has no model for falls back to its helmets.
+    expect(FIGURE_MODELS['armed-forces'].helmet).toContain(figureModelFor('armed-forces', 3, 'cap'));
+    expect(arenaCharacterLook({ bot: true, role: 'sniper', id: 'm', faction: 'mercenaries' }).figure).toBe('kite-boonie');
     expect(figureModelFor('freedom-force', 7)).toBeUndefined();
     expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'mercenaries' }).figure).toMatch(/^kite-/);
     expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'freedom-force' }).figure).toBeUndefined();
+  });
+
+  it('gives every named bot its own model, tinted to its own complexion, and nobody else one', () => {
+    expect([...NAMED_FIGURES].sort()).toEqual(Object.keys(BOT_STYLES).sort());
+    const base = arenaCharacterLook({ bot: true, role: 'rifle', id: 'n', faction: 'armed-forces' });
+    const badang = namedBotLook('Badang', base);
+    expect(badang.figure).toBe('named-badang'); expect(badang.figureSkin).toBe(true);
+    expect(namedFigure('Nobody')).toBeUndefined();
+    expect(namedBotLook(undefined, base).figure).toBe(base.figure);
+  });
+
+  it('marks how much each skin vertex follows a hand, for gloves', () => {
+    const scene = new THREE.Group(), skin = syntheticTemplate('hands').parts[0];
+    const bones = FIGURE_JOINTS.map(name => { const bone = new THREE.Bone(); bone.name = name === 'handL' ? 'hand_l' : name === 'hips' ? 'pelvis' : name; return bone; });
+    const mesh = new THREE.SkinnedMesh(skin.geometry.clone(), new THREE.MeshStandardMaterial({ name: 'Human.body' }));
+    const si = mesh.geometry.getAttribute('skinIndex') as THREE.BufferAttribute, sw = mesh.geometry.getAttribute('skinWeight') as THREE.BufferAttribute;
+    for (let i = 0; i < si.count; i++) { si.setXYZW(i, FIGURE_JOINTS.indexOf('handL'), 0, 0, 0); sw.setXYZW(i, i % 2 ? 1 : 0, i % 2 ? 0 : 1, 0, 0); }
+    mesh.bind(new THREE.Skeleton(bones)); scene.add(mesh, bones[0]);
+    const part = figureTemplateFrom('hands', scene).parts.find(p => p.kind === 'skin')!;
+    const hand = part.geometry.getAttribute('figureHand');
+    expect(hand.getX(1)).toBeCloseTo(1); expect(hand.getX(0)).toBeCloseTo(0);
+  });
+
+  it('carries what the look carries: shades, lanyard, towel, backpack and plates', () => {
+    setFigureTemplate(syntheticTemplate('kit-figure'));
+    const look = { ...arenaCharacterLook({ bot: true, role: 'rifle', id: 'kit', faction: 'armed-forces' }), figure: 'kit-figure',
+      eyewear: '#c8a02a', lanyard: '#b3261e', towel: '#e8e2d0', backpack: '#3fae6b', plates: true, gloves: '#f4f0e4' };
+    const rig = createCharacterRig(look, 'kit', { skinned: true });
+    let kit = 0; rig.root.traverse(node => { if (node.name === 'kit-figure-kit') kit++; });
+    // Lenses, bridge, two arms; two cords and a card with its stripe; collar and two ends; a backpack; two plates.
+    expect(kit).toBe(4 + 4 + 3 + 1 + 2);
+    const plain = createCharacterRig({ ...look, eyewear: undefined, lanyard: undefined, towel: undefined, backpack: undefined, plates: false }, 'plain', { skinned: true });
+    let none = 0; plain.root.traverse(node => { if (node.name === 'plain-figure-kit') none++; });
+    expect(none).toBe(0);
+    rig.dispose(); plain.dispose();
   });
 
   it('draws a loaded model on a skinned rig in place of the built body, which stays for shots', () => {

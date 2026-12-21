@@ -60,7 +60,7 @@ export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: str
     vest: palette.vest, plates: heavy || veteran || !recruit && !!faction.caps && actor.bot && seed % 2 === 0,
     backpack: heavy || veteran || !recruit && seed % 3 === 0 ? palette.backpack : undefined,
     accent: arenaRoleColor(actor), weapon: heavy ? 'lmg' : sniper ? 'marksman' : 'rifle',
-    figure: figureModelFor(faction.id, seed),
+    figure: figureModelFor(faction.id, seed, headwear),
   };
 }
 

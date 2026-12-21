@@ -18,7 +18,7 @@ export const FIGURE_JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'upperAr
 export type FigureJoint = typeof FIGURE_JOINTS[number];
 
 /** Rest heights of the rig joints the measurements are taken against (CHARACTER_DIMENSIONS, summed). */
-const CHEST_Y = 1.235, HEAD_Y = 1.585, SHOULDER_X = .172, SHOULDER_Y = 1.47;
+const CHEST_Y = 1.235, NECK_Y = 1.505, HEAD_Y = 1.585, SHOULDER_X = .172, SHOULDER_Y = 1.47;
 
 /** The game joints, and their shares, that carry a MakeHuman game_engine bone. */
 export function boneJoints(bone: string): [FigureJoint, number][] {
@@ -46,14 +46,16 @@ export function boneJoints(bone: string): [FigureJoint, number][] {
   return [['hips', 1]];
 }
 
-export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'shoes';
+export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'hat' | 'glasses' | 'shoes';
 /** What a mesh of the export is, from its material or object name. */
 export function partKind(name: string): FigurePartKind {
   const n = name.toLowerCase();
+  if (/glasses|shades|spectacle/.test(n)) return 'glasses';
   if (/eyebrow/.test(n)) return 'brows';
   if (/eyelash/.test(n)) return 'lashes';
   if (/(low|high)-poly|eye/.test(n)) return 'eyes';
   if (/helmet/.test(n)) return 'helmet';
+  if (/cap\b|_cap|fishing_hat|bucket|boonie|beanie|scarf|veil|hijab|hat_0|_hat/.test(n)) return 'hat';
   if (/vest/.test(n)) return 'vest';
   if (/shoes|boot/.test(n)) return 'shoes';
   if (/suit|shirt|trouser/.test(n)) return 'suit';
@@ -67,10 +69,18 @@ export interface FigureFit {
   chestFront: number; chestBack: number;
   /** How far the sleeve stands out from the upper-arm joint, at the badge's height. */
   sleeve: number;
+  /** Chest-joint frame: the neck's centre (x, z) and half-widths at its base, and the base's height. */
+  neck: { y: number; z: number; rx: number; rz: number };
+  /** Head-joint frame: the eyes' centre height, the front of the eyeballs, and their half-span. */
+  eyes: { y: number; z: number; span: number };
   /** Head-joint frame: centre of the role band round the helmet shell, and its half-widths. */
   band: { x: number; y: number; z: number; rx: number; rz: number } | null;
 }
-export interface FigureTemplate { id: string; parts: FigurePart[]; fit: FigureFit }
+export interface FigureTemplate {
+  id: string; parts: FigurePart[]; fit: FigureFit;
+  /** The skin texture's median colour (linear), measured at export: skin is tinted from it towards a look's own. */
+  skinMean?: [number, number, number];
+}
 
 /**
  * A skinned mesh's geometry in the figure's frame (turned to face -z), with its weights moved
@@ -139,14 +149,23 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
     each('helmet', (x, yy, z) => { if (Math.abs(yy - y) < .006) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
     if (x1 > x0) band = { x: (x0 + x1) / 2, y: y - HEAD_Y, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 };
   }
-  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, band };
+  // The neck's base, just above the shoulders: lanyards and towels hang from it.
+  let nx0 = Infinity, nx1 = -Infinity, nz0 = Infinity, nz1 = -Infinity;
+  each('skin', (x, y, z) => { if (Math.abs(x) < .1 && Math.abs(y - (NECK_Y - .02)) < .015) { nx0 = Math.min(nx0, x); nx1 = Math.max(nx1, x); nz0 = Math.min(nz0, z); nz1 = Math.max(nz1, z); } });
+  const neck = nx1 > nx0 ? { y: NECK_Y - .02 - CHEST_Y, z: (nz0 + nz1) / 2, rx: (nx1 - nx0) / 2, rz: (nz1 - nz0) / 2 } : { y: .25, z: 0, rx: .06, rz: .06 };
+  let ex0 = Infinity, ex1 = -Infinity, ey0 = Infinity, ey1 = -Infinity, ez = Infinity;
+  each('eyes', (x, y, z) => { ex0 = Math.min(ex0, x); ex1 = Math.max(ex1, x); ey0 = Math.min(ey0, y); ey1 = Math.max(ey1, y); ez = Math.min(ez, z); });
+  const eyes = ex1 > ex0 ? { y: (ey0 + ey1) / 2 - HEAD_Y, z: ez, span: (ex1 - ex0) / 2 } : { y: .1, z: -.09, span: .05 };
+  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, band };
 }
 
 /** Builds a template from a loaded glTF scene. */
 export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTemplate {
   scene.updateMatrixWorld(true);
   const parts: FigurePart[] = [];
+  let skinMean: FigureTemplate['skinMean'];
   scene.traverse(object => {
+    if (Array.isArray(object.userData.figureSkinMean)) skinMean = object.userData.figureSkinMean as [number, number, number];
     if (!(object instanceof THREE.SkinnedMesh)) return;
     const source = (Array.isArray(object.material) ? object.material[0] : object.material) as THREE.MeshStandardMaterial;
     const kind = partKind(`${source.name} ${object.name}`);
@@ -155,20 +174,33 @@ export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTem
       roughness: kind === 'skin' ? .62 : kind === 'eyes' ? .2 : .85, metalness: 0 });
     if (source.normalMap) material.normalScale.copy(source.normalScale);
     // Cut-outs, not blending: hair, brows, lashes and the eye's clear cornea.
-    if (kind === 'hair' || kind === 'brows' || kind === 'lashes' || kind === 'eyes') { material.alphaTest = .5; material.side = THREE.DoubleSide; }
+    if (kind === 'hair' || kind === 'brows' || kind === 'lashes' || kind === 'eyes' || kind === 'hat' || kind === 'glasses') { material.alphaTest = .5; material.side = THREE.DoubleSide; }
+    // How much each skin vertex follows a hand: gloves are painted where it does.
+    if (kind === 'skin') {
+      const si = geometry.getAttribute('skinIndex'), sw = geometry.getAttribute('skinWeight'), hand = new Float32Array(si.count);
+      const hands = [FIGURE_JOINTS.indexOf('handL'), FIGURE_JOINTS.indexOf('handR')];
+      for (let i = 0; i < si.count; i++) for (let k = 0; k < 4; k++) if (hands.includes(si.getComponent(i, k))) hand[i] += sw.getComponent(i, k);
+      geometry.setAttribute('figureHand', new THREE.BufferAttribute(hand, 1));
+    }
     parts.push({ kind, geometry, material });
   });
-  return { id, parts, fit: measureFigure(parts) };
+  return { id, parts, fit: measureFigure(parts), skinMean };
 }
 
-/** Which models each faction draws from. Others keep the built figures. */
-export const FIGURE_MODELS: Readonly<Record<string, readonly string[]>> = {
-  'armed-forces': ['af-chinese', 'af-malay'],
-  mercenaries: ['kite-a', 'kite-b'],
+/**
+ * Which models each faction draws from, by what is on the head (the look's `headwear`). A headwear a
+ * faction has no model for falls back to its helmet models. Other factions keep the built figures.
+ */
+export const FIGURE_MODELS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  'armed-forces': { helmet: ['af-chinese', 'af-malay'], boonie: ['af-boonie'] },
+  mercenaries: { helmet: ['kite-a', 'kite-b'], cap: ['kite-cap-a', 'kite-cap-b'], boonie: ['kite-boonie'] },
 };
+/** Named bots with a model of their own (`named-<name>`), worn on either side. */
+export const NAMED_FIGURES: readonly string[] = ['Badang', 'Mahaguru', 'Rajawali', 'Singa', 'Garuda', 'Naga', 'Harimau', 'Buaya', 'Kancil', 'Helang', 'Sotong', 'Blur'];
+export const namedFigure = (name: string) => NAMED_FIGURES.includes(name) ? `named-${name.toLowerCase()}` : undefined;
 /** The model a soldier of `faction` wears, chosen by `seed` so a soldier keeps one face. */
-export function figureModelFor(faction: string, seed: number) {
-  const list = FIGURE_MODELS[faction];
+export function figureModelFor(faction: string, seed: number, headwear = 'helmet') {
+  const set = FIGURE_MODELS[faction], list = set?.[headwear] ?? set?.helmet;
   return list?.length ? list[seed % list.length] : undefined;
 }
 const templates = new Map<string, FigureTemplate>(), loads = new Map<string, Promise<FigureTemplate | null>>();
@@ -193,9 +225,16 @@ export function loadFigureModel(id: string): Promise<FigureTemplate | null> {
   }
   return load;
 }
-/** Starts every soldier model loading; resolves when all have landed or failed. */
+/** No fetching in unit tests, which build arenas without a server. */
+const canFetch = () => import.meta.env.MODE !== 'test' && typeof document !== 'undefined';
+/** Starts every faction's models loading (named bots' load when one turns up); resolves when all have landed or failed. */
 export function preloadFigureModels() {
-  // Unit tests build arenas without a server to fetch from.
-  if (import.meta.env.MODE === 'test' || typeof document === 'undefined') return Promise.resolve();
-  return Promise.all(Object.values(FIGURE_MODELS).flat().map(loadFigureModel)).then(() => undefined);
+  if (!canFetch()) return Promise.resolve();
+  return Promise.all([...new Set(Object.values(FIGURE_MODELS).flatMap(set => Object.values(set).flat()))].map(loadFigureModel)).then(() => undefined);
+}
+/** The template if loaded; otherwise starts it loading (once) and returns undefined. */
+export function figureTemplateOrLoad(id: string) {
+  const template = templates.get(id);
+  if (!template && canFetch()) void loadFigureModel(id);
+  return template;
 }

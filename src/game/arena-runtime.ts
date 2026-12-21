@@ -38,8 +38,8 @@ import { MAX_GRENADES, MAX_GRENADE_EVENTS, validLiveGrenade, validGrenadeEvent, 
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
 import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
-import { arenaCharacterLook, arenaFaction, arenaRoleColor } from './character-looks';
-import { figureModelFor, figureTemplate, preloadFigureModels } from './character-models';
+import { arenaCharacterLook, arenaRoleColor } from './character-looks';
+import { figureTemplateOrLoad, preloadFigureModels } from './character-models';
 import { OVERKILL_FROM, OVERKILL_LIMIT, overkillThrow, overkillTier } from './overkill';
 import { createOverkillEffects } from './overkill-effects';
 import { getArenaFaction, isProxyFaction, PLAYER_FACTION } from './arena-factions';
@@ -415,11 +415,15 @@ export function createHalo(resources: { dispose(): void }[]) {
   const mesh = new THREE.Mesh(geometry, material); mesh.visible = false; mesh.raycast = noRaycast; mesh.renderOrder = 2;
   return { mesh, material, time: 0 };
 }
-/** The soldier model this actor would wear, when models are on and it has loaded: a change rebuilds the figure. */
+/** The model each kind of actor wears (its look decides it), cached by the parts of the actor that decide the look. */
+const figureIds = new Map<string, string>();
+/** The soldier model this actor would wear, when models are on and it has loaded (starting it loading if not): a change rebuilds the figure. */
 function readyFigure(actor: ArenaActor, figures: boolean) {
   if (!figures) return '';
-  const id = figureModelFor(arenaFaction(actor).id, hashString(actor.id ?? actor.role));
-  return id && figureTemplate(id) ? id : '';
+  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}`;
+  let id = figureIds.get(key);
+  if (id === undefined) { id = namedBotLook(namedBot(actor), arenaCharacterLook(actor)).figure ?? ''; figureIds.set(key, id); }
+  return id && figureTemplateOrLoad(id) ? id : '';
 }
 const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}|${readyFigure(actor, figures)}`;
 const noRaycast = () => {};

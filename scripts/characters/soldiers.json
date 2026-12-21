@@ -98,5 +98,109 @@
    "mindfront_tactical_vest_male.mhclo",
    "mindfront_helmet_kz45.mhclo"
   ]
+ },
+ {
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "name": "af-boonie",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.42,
+   "muscle": 0.62,
+   "weight": 0.48,
+   "height": 0.5,
+   "race": {
+    "asian": 0.85,
+    "african": 0.1,
+    "caucasian": 0.05
+   }
+  },
+  "skin": "young_asian_male.mhmat",
+  "hair": "short04.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_fishing_hat_01.mhclo"
+  ]
+ },
+ {
+  "eyebrows": "eyebrow003.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "name": "kite-cap-a",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.5,
+   "muscle": 0.66,
+   "weight": 0.52,
+   "height": 0.5,
+   "race": {
+    "asian": 0.35,
+    "african": 0.15,
+    "caucasian": 0.5
+   }
+  },
+  "skin": "middleage_caucasian_male.mhmat",
+  "hair": "short04.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_patrol_cap.mhclo"
+  ]
+ },
+ {
+  "eyebrows": "eyebrow002.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "name": "kite-cap-b",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.47,
+   "muscle": 0.64,
+   "weight": 0.5,
+   "height": 0.5,
+   "race": {
+    "asian": 0.6,
+    "african": 0.3,
+    "caucasian": 0.1
+   }
+  },
+  "skin": "young_african_male.mhmat",
+  "hair": "short04.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_patrol_cap.mhclo"
+  ]
+ },
+ {
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "name": "kite-boonie",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.5,
+   "muscle": 0.6,
+   "weight": 0.48,
+   "height": 0.5,
+   "race": {
+    "asian": 0.4,
+    "african": 0.3,
+    "caucasian": 0.3
+   }
+  },
+  "skin": "middleage_asian_male.mhmat",
+  "hair": "short04.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_fishing_hat_01.mhclo"
+  ]
  }
 ]
