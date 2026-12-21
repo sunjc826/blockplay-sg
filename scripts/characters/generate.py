@@ -11,7 +11,7 @@ simplified, textures as WebP at most 1024 px, and meshopt compression. Without i
 people.json: a list of {name, phenotype: {gender, age, muscle, weight, height, proportions, race: {asian, african, caucasian}},
 skin, hair, eyebrows, eyelashes, eyes, clothes: [...]}. Asset names are basenames (e.g. "young_asian_male.mhmat").
 """
-import json, os, sys
+import json, math, os, sys
 import bpy
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
@@ -162,7 +162,12 @@ def add_helmet(body, style):
         # theta 0 straight ahead (-Y), pi behind: the helmet's line falls from over the brows to the nape.
         t = abs(theta) / math.pi
         t = t * t * (3 - 2 * t)
-        return HEAD + .118 - .11 * t
+        line = HEAD + .118 - .11 * t
+        if style == "highcut":
+            # Cut away over the ears (where a headset sits), coming down again behind them.
+            ear = math.exp(-((abs(theta) - math.pi * .5) / .42) ** 2)
+            line = HEAD + .12 - .07 * t + .03 * ear
+        return line
     def point(theta, phi):
         x, y = math.sin(phi) * math.sin(theta), -math.sin(phi) * math.cos(theta)
         if style == "slab":
@@ -184,11 +189,13 @@ def add_helmet(body, style):
             bm.faces.new((a[k], b[k], b[k + 1], a[k + 1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     # The brim: the rim extruded outward (more at the front, where it shades the eyes) and a little down.
+    # A high-cut helmet has none, only a rolled edge.
     made = bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary])["geom"]
+    lip = .3 if style == "highcut" else 1.0
     for v in [g for g in made if isinstance(g, bmesh.types.BMVert)]:
         out = Vector((v.co.x - cx, v.co.y - cy, 0)).normalized()
-        front = max(0.0, -out.y)
-        v.co.x += out.x * (.01 + .016 * front); v.co.y += out.y * (.01 + .016 * front); v.co.z -= .006 + .004 * front
+        front = max(0.0, -out.y) * (0 if style == "highcut" else 1)
+        v.co.x += out.x * (.01 + .016 * front) * lip; v.co.y += out.y * (.01 + .016 * front) * lip; v.co.z -= (.006 + .004 * front) * lip
     bm.normal_update()
     mesh = bpy.data.meshes.new("helmet_" + style); bm.to_mesh(mesh); bm.free()
     shell = bpy.data.objects.new("Human.shell_" + style, mesh); bpy.context.collection.objects.link(shell)
@@ -226,12 +233,99 @@ def add_helmet(body, style):
         poly.use_smooth = True
     band_material = bpy.data.materials.new("helmetband"); band_material.use_nodes = True
     band_mesh.materials.append(band_material)
+    if style == "highcut":
+        add_helmet_fittings(armature, point, rim, cx, cy)
     material = bpy.data.materials.new("helmet_" + style); material.use_nodes = True
     # Grey at the shade the game's recolouring expects for a helmet (figure luminance .14).
     material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.14, .14, .14, 1)
     material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .75
     mesh.materials.append(material)
     return shell
+
+
+def rigid_part(name, bm, armature, color, roughness=.6, metallic=0.0):
+    """A finished bmesh as an object carried by the head, with a plain material."""
+    mesh = bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free()
+    obj = bpy.data.objects.new("Human." + name, mesh); bpy.context.collection.objects.link(obj)
+    obj.parent = armature
+    obj.vertex_groups.new(name="head").add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
+    obj.modifiers.new("Armature", "ARMATURE").object = armature
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    material = bpy.data.materials.new(name); material.use_nodes = True
+    bsdf = material.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*color, 1); bsdf.inputs["Roughness"].default_value = roughness; bsdf.inputs["Metallic"].default_value = metallic
+    mesh.materials.append(material)
+    return obj
+
+
+def add_box(bm, centre, size, rotation=None):
+    import bmesh
+    from mathutils import Matrix
+    m = Matrix.Translation(centre) @ (rotation.to_4x4() if rotation else Matrix.Identity(4)) @ Matrix.Diagonal((*size, 1))
+    bmesh.ops.create_cube(bm, size=1, matrix=m)
+
+
+def add_helmet_fittings(armature, point, rim, cx, cy):
+    """A high-cut helmet's side rails and the night-vision mount on its front (dark polymer, not recoloured)."""
+    import bmesh, math
+    from mathutils import Euler
+    bm = bmesh.new()
+    for side in (-1, 1):
+        # A rail along each side, just above the cut-out, following the shell's slope.
+        theta = side * math.pi * .5
+        a, b = point(theta - side * .45, 0), point(theta + side * .45, 0)  # direction only
+        for k in range(5):
+            t = side * (math.pi * .5 + (k - 2) * .16)
+            z = rim(t) + .016
+            p = point_at_height(point, t, z)
+            out = Vector((p.x - cx, p.y - cy, 0)).normalized()
+            add_box(bm, p + out * .004, (.006, .024, .014), Euler((0, 0, math.atan2(out.y, out.x) - math.pi * .5)).to_matrix())
+    # The mount: a shroud plate high on the front.
+    front = point_at_height(point, 0, HEAD + .175)
+    add_box(bm, front + Vector((0, -.006, 0)), (.045, .01, .03), Euler((-.35, 0, 0)).to_matrix())
+    rigid_part("helmetfittings", bm, armature, (.04, .045, .05), .55)
+
+
+def point_at_height(point, theta, z):
+    """The shell's surface point at angle theta and height z (searching its profile)."""
+    lo, hi = 0.0, math.pi
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        if point(theta, mid).z > z:
+            lo = mid
+        else:
+            hi = mid
+    return point(theta, (lo + hi) / 2)
+
+
+def add_headset(body, armature):
+    """Comms headset: an ear cup over each ear and a boom microphone from the left one to the mouth."""
+    import bmesh, math
+    from mathutils import Euler, Matrix
+    groups = {g.name: g.index for g in body.vertex_groups}
+    def weight(v, name):
+        index = groups.get(name)
+        return next((g.weight for g in v.groups if g.group == index), 0.0) if index is not None else 0.0
+    head = [v.co.copy() for v in body.data.vertices if weight(v, "body") > 0 and weight(v, "head") > .5 and HEAD + .02 < v.co.z < HEAD + .1]
+    bm = bmesh.new()
+    ears = {}
+    for side in (-1, 1):
+        rows = [c for c in head if c.x * side > 0]
+        outer = max(rows, key=lambda c: c.x * side)
+        near = [c for c in rows if abs(c.x - outer.x) < .015]
+        centre = Vector((outer.x + side * .016, sum(c.y for c in near) / len(near), sum(c.z for c in near) / len(near)))
+        ears[side] = centre
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=.032, radius2=.028, depth=.028,
+                              matrix=Matrix.Translation(centre) @ Euler((0, math.pi * .5, 0)).to_matrix().to_4x4())
+    # The boom: from the left cup, forward and down to the corner of the mouth.
+    start = ears[1] + Vector((.0, -.02, -.012)); end = Vector((.035, ears[1].y - .11, HEAD + .005))
+    length = (end - start).length; mid = (start + end) / 2
+    direction = (end - start).normalized()
+    rot = Vector((0, 0, 1)).rotation_difference(direction).to_matrix().to_4x4()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=.004, radius2=.004, depth=length, matrix=Matrix.Translation(mid) @ rot)
+    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=.009, matrix=Matrix.Translation(end))
+    rigid_part("headset", bm, armature, (.035, .037, .04), .5)
 
 
 def mathutils_vector(t):
@@ -308,6 +402,9 @@ for person in people:
         retarget(armature)
     if person.get("helmet"):
         add_helmet(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"), person["helmet"])
+    if person.get("headset"):
+        body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human")
+        add_headset(body, body.parent if body.parent and body.parent.type == "ARMATURE" else next(o for o in bpy.data.objects if o.type == "ARMATURE"))
     if person.get("shorts"):
         cut_shorts(person["shorts"])
     if person.get("headscarf"):

@@ -72,7 +72,8 @@
    "shoes04.mhclo",
    "mindfront_tactical_vest_male.mhclo"
   ],
-  "helmet": "slab"
+  "helmet": "highcut",
+  "headset": true
  },
  {
   "name": "kite-b",
@@ -97,7 +98,8 @@
    "shoes04.mhclo",
    "mindfront_tactical_vest_male.mhclo"
   ],
-  "helmet": "slab"
+  "helmet": "highcut",
+  "headset": true
  },
  {
   "eyebrows": "eyebrow001.mhclo",
@@ -149,7 +151,8 @@
    "shoes04.mhclo",
    "mindfront_tactical_vest_male.mhclo",
    "mindfront_patrol_cap.mhclo"
-  ]
+  ],
+  "headset": true
  },
  {
   "eyebrows": "eyebrow002.mhclo",
@@ -175,7 +178,8 @@
    "shoes04.mhclo",
    "mindfront_tactical_vest_male.mhclo",
    "mindfront_patrol_cap.mhclo"
-  ]
+  ],
+  "headset": true
  },
  {
   "eyebrows": "eyebrow001.mhclo",
@@ -201,6 +205,7 @@
    "shoes04.mhclo",
    "mindfront_tactical_vest_male.mhclo",
    "mindfront_fishing_hat_01.mhclo"
-  ]
+  ],
+  "headset": true
  }
 ]

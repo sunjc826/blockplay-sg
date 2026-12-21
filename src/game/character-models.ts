@@ -18,7 +18,7 @@ export const FIGURE_JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'upperAr
 export type FigureJoint = typeof FIGURE_JOINTS[number];
 
 /** Rest heights of the rig joints the measurements are taken against (CHARACTER_DIMENSIONS, summed). */
-const CHEST_Y = 1.235, NECK_Y = 1.505, HEAD_Y = 1.585, SHOULDER_X = .172, SHOULDER_Y = 1.47;
+const CHEST_Y = 1.235, NECK_Y = 1.505, HEAD_Y = 1.585, HIP_X = .1, KNEE_Y = .905 - .421, SHOULDER_X = .172, SHOULDER_Y = 1.47;
 
 /** The game joints, and their shares, that carry a MakeHuman game_engine bone. */
 export function boneJoints(bone: string): [FigureJoint, number][] {
@@ -46,7 +46,7 @@ export function boneJoints(bone: string): [FigureJoint, number][] {
   return [['hips', 1]];
 }
 
-export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'band' | 'hat' | 'glasses' | 'shoes';
+export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'band' | 'hat' | 'glasses' | 'shoes' | 'gear';
 /** What a mesh of the export is, from its material or object name. */
 export function partKind(name: string): FigurePartKind {
   const n = name.toLowerCase();
@@ -54,6 +54,8 @@ export function partKind(name: string): FigurePartKind {
   if (/eyebrow/.test(n)) return 'brows';
   if (/eyelash/.test(n)) return 'lashes';
   if (/(low|high)-poly|eye/.test(n)) return 'eyes';
+  // Kit modelled for the game in its own colour: headsets, helmet rails and mounts.
+  if (/headset|fittings/.test(n)) return 'gear';
   if (/helmetband/.test(n)) return 'band';
   if (/helmet|shell_/.test(n)) return 'helmet';
   if (/cap\b|_cap|fishing_hat|bucket|boonie|beanie|scarf|veil|hijab|hat_0|_hat/.test(n)) return 'hat';
@@ -74,6 +76,8 @@ export interface FigureFit {
   neck: { y: number; z: number; rx: number; rz: number };
   /** Head-joint frame: the eyes' centre height, the front of the eyeballs, and their half-span. */
   eyes: { y: number; z: number; span: number };
+  /** Shin-joint frame (the knee): how far forward the trousers reach at the knee (negative z). */
+  knee: number;
   /** Head-joint frame: points along the top of the helmet from front to back, for a ridge. */
   crest: [number, number, number][];
   /** Head-joint frame: centre of the role band round the helmet shell, and its half-widths. */
@@ -164,7 +168,9 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
   each('helmet', (x, y, z) => { if (Math.abs(x) < .012) { const k = Math.round(z / .02); crestBins.set(k, Math.max(crestBins.get(k) ?? -Infinity, y)); } });
   const crest = [...crestBins].sort((a, b) => a[0] - b[0]).map(([k, y]) => [0, y - HEAD_Y, k * .02] as [number, number, number])
     .filter(([, y]) => y > (Number.isFinite(top) ? top - HEAD_Y - .045 : 0));
-  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, crest, band };
+  let knee = -.06;
+  each('suit', (x, y, z) => { if (Math.abs(Math.abs(x) - HIP_X) < .07 && Math.abs(y - KNEE_Y) < .035) knee = Math.min(knee, z); });
+  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, knee, crest, band };
 }
 
 /** Builds a template from a loaded glTF scene. */
@@ -181,6 +187,8 @@ export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTem
     const material = new THREE.MeshStandardMaterial({ name: `figure-${id}-${kind}`, map: source.map, normalMap: source.normalMap,
       roughness: kind === 'skin' ? .62 : kind === 'eyes' ? .2 : .85, metalness: 0 });
     if (source.normalMap) material.normalScale.copy(source.normalScale);
+    // Untextured parts carry their colour in the material.
+    if (!source.map) { material.color.copy(source.color); material.roughness = source.roughness; material.metalness = source.metalness; }
     // Cloth is seen from inside through sleeve and leg openings (shorts, rolled cuffs).
     if (kind === 'suit') material.side = THREE.DoubleSide;
     // Cut-outs, not blending: hair, brows, lashes and the eye's clear cornea.

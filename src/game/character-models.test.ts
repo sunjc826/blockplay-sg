@@ -49,6 +49,10 @@ describe('figure models', () => {
     expect(partKind('Human.mindfront_fishing_hat_01')).toBe('hat');
     expect(partKind('headscarf Human.headscarf')).toBe('hat');
     expect(partKind('Human.long01')).toBe('hair');
+    expect(partKind('Human.headset')).toBe('gear');
+    expect(partKind('Human.helmetfittings')).toBe('gear');
+    expect(partKind('Human.helmetband')).toBe('band');
+    expect(partKind('Human.shell_highcut')).toBe('helmet');
   });
 
   it('turns a model to face -z and sums its bones onto the joints, four at most and normalised', () => {
@@ -106,6 +110,11 @@ describe('figure models', () => {
     let kit = 0; rig.root.traverse(node => { if (node.name === 'kit-figure-kit') kit++; });
     // Lenses, bridge, two arms; two cords and a card with its stripe; a rolled towel; a backpack; two plates.
     expect(kit).toBe(4 + 4 + 1 + 1 + 2);
+    // Black Kite add knee pads (a pad and its strap at each knee) and, wearing a helmet, its ridge.
+    const kite = createCharacterRig({ ...look, uniform: 'contractor' }, 'kite', { skinned: true });
+    let kiteKit = 0; kite.root.traverse(node => { if (node.name === 'kite-figure-kit') kiteKit++; });
+    expect(kiteKit).toBe(kit + 4 + 1);
+    kite.dispose();
     const plain = createCharacterRig({ ...look, eyewear: undefined, lanyard: undefined, towel: undefined, backpack: undefined, plates: false }, 'plain', { skinned: true });
     let none = 0; plain.root.traverse(node => { if (node.name === 'plain-figure-kit') none++; });
     expect(none).toBe(0);

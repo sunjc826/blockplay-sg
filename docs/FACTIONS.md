@@ -14,6 +14,7 @@ The two local factions use fixed sides. Independent proxy cells use explicit enc
 | Identification | Paired pale horizontal bars on chest, back and both shoulders | A single large pale kite on chest, back and both shoulders |
 | Headwear | Rounded, brimmed, camouflaged helmet; boonie for marksmen | Flat-crowned cap and wraparound shades on patrol; a taller slab-sided helmet with a ridge front to back for heavies and veterans; boonies for marksmen |
 | Badges | Red-over-white flag (left), gold bar (right), name tape (chest) | Orange kite on black (left, chest), orange chevron (right) |
+| On the soldier models ([character models](CHARACTER-MODELS.md)) | A round, brimmed, camouflage-covered combat helmet; boonie for marksmen | Naval special-operations kit: a high-cut helmet with side rails and a night-vision mount for heavies and veterans, a comms headset under every helmet, cap and boonie, knee pads, and a slim plate carrier |
 | Band accent | Leaf green; lime mortar crew, yellow overwatch | Amber, red (tank), lavender (sniper), orange (mortar crew), yellow (overwatch) |
 
 There is no separate militia. The crew roles (`mortar-crew`, `overwatch`)

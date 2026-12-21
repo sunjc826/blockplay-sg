@@ -406,7 +406,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     ring.position.set(band.x, band.y, band.z); ring.name = `${name}-figure-band`; ring.raycast = noRaycast; ring.userData.figureSkin = true;
     head.add(ring);
   }
-  addFigureKit(figure, look, name, chest, head, resources);
+  addFigureKit(figure, look, name, chest, head, [jointList[12], jointList[15]], resources);
 }
 
 /** Gloves painted over the skin texture where the skin follows a hand (the template's `figureHand`). */
@@ -428,7 +428,7 @@ function gloveSkin(material: THREE.MeshStandardMaterial, color: string) {
  * What a look carries over the model's own clothes, fitted to its measured chest and neck: plates
  * over the vest, a backpack, a lanyard with its card, a towel round the neck.
  */
-function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, head: THREE.Object3D, resources: { dispose(): void }[]) {
+function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, head: THREE.Object3D, shins: THREE.Object3D[], resources: { dispose(): void }[]) {
   const fit = figure.fit;
   const piece = (geometry: THREE.BufferGeometry, color: string, roughness: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, on = chest, metalness = 0) => {
     const material = new THREE.MeshStandardMaterial({ color, roughness, metalness }); resources.push(geometry, material);
@@ -436,6 +436,15 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
     mesh.name = `${name}-figure-kit`; mesh.raycast = noRaycast; mesh.userData.figureSkin = true; on.add(mesh);
     return mesh;
   };
+  if (look.uniform === 'contractor') {
+    // Black Kite kneel on hard ground: pads strapped over the trousers at the knee.
+    const pad = `#${new THREE.Color(look.vest ?? look.bottom).multiplyScalar(1.3).getHexString()}`;
+    for (const shin of shins) {
+      const shell = new RoundedBoxGeometry(.088, .1, .03, 3, .012);
+      piece(shell, pad, .55, 0, -.015, fit.knee - .01, -.12, 0, 0, shin);
+      piece(new THREE.BoxGeometry(.092, .016, .05), '#16181c', .8, 0, -.05, fit.knee + .012, 0, 0, 0, shin);
+    }
+  }
   if (look.uniform === 'contractor' && look.headwear === 'helmet' && fit.crest.length > 2) {
     // Black Kite's ridge, front to back along the top of the helmet.
     const path = new THREE.CatmullRomCurve3(fit.crest.map(([x, y, z]) => new THREE.Vector3(x, y + .008, z)));

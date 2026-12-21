@@ -37,7 +37,8 @@ mid-back half on spine and half on chest), and the measurements the rig needs.
   luminance), shirt above the waist and trousers below; vest, helmet and boots recoloured;
 - sews the badges and identification marks (`sew`) onto the model's vest and sleeves at the
   measured surfaces; the helmet's own band strip takes the role accent, and Black Kite's helmet gets its
-  ridge along the measured crest;
+  ridge along the measured crest; Black Kite, kitted like naval special operators, wear comms headsets
+  (modelled with the figure) and knee pads (fitted at the measured knee);
 - tints hair and brows to the look's hair, paints gloves over the hands (where the skin follows a hand
   joint), recolours caps, boonies and scarves, and adds what the look carries, fitted to the measured
   face, neck and chest: sunglasses (two lenses bent round the face), a lanyard and card, a towel, a
