@@ -136,6 +136,108 @@ def add_headscarf(body):
     return scarf
 
 
+def add_helmet(body, style):
+    """
+    A combat helmet: a smooth ellipsoid sized from the model's cranium with room for its padding, cut along the
+    helmet's line (just over the brows, over the tops of the ears, down to the nape), its rim turned out into a brim
+    (deeper at the front), given thickness and carried by the head. "round" is the forces' covered helmet; "slab"
+    Black Kite's, flat-sided with a taller crown (its ridge is added in the game).
+    """
+    import bmesh, math
+    groups = {g.name: g.index for g in body.vertex_groups}
+    def weight(v, name):
+        index = groups.get(name)
+        return next((g.weight for g in v.groups if g.group == index), 0.0) if index is not None else 0.0
+    cranium = [v.co.copy() for v in body.data.vertices if weight(v, "body") > 0 and weight(v, "head") > .5]
+    # Widest at the level of the ears, where the shell has to clear the head.
+    band = [c for c in cranium if HEAD + .04 < c.z < HEAD + .13]
+    cx = (min(c.x for c in band) + max(c.x for c in band)) / 2; cy = (min(c.y for c in band) + max(c.y for c in band)) / 2
+    pad = .024
+    rx = (max(c.x for c in band) - min(c.x for c in band)) / 2 + pad
+    ry = (max(c.y for c in band) - min(c.y for c in band)) / 2 + pad
+    cz = HEAD + .06; rz = max(c.z for c in cranium) + pad - cz
+    if style == "slab":
+        rz *= 1.08; rx *= .94
+    def rim(theta):
+        # theta 0 straight ahead (-Y), pi behind: the helmet's line falls from over the brows to the nape.
+        t = abs(theta) / math.pi
+        t = t * t * (3 - 2 * t)
+        return HEAD + .118 - .11 * t
+    def point(theta, phi):
+        x, y = math.sin(phi) * math.sin(theta), -math.sin(phi) * math.cos(theta)
+        if style == "slab":
+            # Flat sides: the flanks pushed in towards a slab.
+            x = math.copysign(min(abs(x), .62) + max(0, abs(x) - .62) * .1, x)
+        return Vector((cx + x * rx, cy + y * ry, cz + math.cos(phi) * rz))
+    bm = bmesh.new()
+    columns, rows = 56, 18
+    crown = bm.verts.new(Vector((cx, cy, cz + rz)))
+    grid = []
+    for i in range(columns):
+        theta = -math.pi + 2 * math.pi * i / columns
+        last = math.acos(max(-1, min(1, (rim(theta) - cz) / rz)))
+        grid.append([bm.verts.new(point(theta, last * (k + 1) / rows)) for k in range(rows)])
+    for i in range(columns):
+        a, b = grid[i], grid[(i + 1) % columns]
+        bm.faces.new((crown, b[0], a[0]))
+        for k in range(rows - 1):
+            bm.faces.new((a[k], b[k], b[k + 1], a[k + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # The brim: the rim extruded outward (more at the front, where it shades the eyes) and a little down.
+    made = bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary])["geom"]
+    for v in [g for g in made if isinstance(g, bmesh.types.BMVert)]:
+        out = Vector((v.co.x - cx, v.co.y - cy, 0)).normalized()
+        front = max(0.0, -out.y)
+        v.co.x += out.x * (.01 + .016 * front); v.co.y += out.y * (.01 + .016 * front); v.co.z -= .006 + .004 * front
+    bm.normal_update()
+    mesh = bpy.data.meshes.new("helmet_" + style); bm.to_mesh(mesh); bm.free()
+    shell = bpy.data.objects.new("Human.shell_" + style, mesh); bpy.context.collection.objects.link(shell)
+    armature = body.parent if body.parent and body.parent.type == "ARMATURE" else next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    shell.parent = armature
+    head_group = shell.vertex_groups.new(name="head"); head_group.add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
+    shell.modifiers.new("Armature", "ARMATURE").object = armature
+    solid = shell.modifiers.new("Helmet shell", "SOLIDIFY"); solid.thickness = .007; solid.offset = -1
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    # The role band: a strip of the shell's own surface between two heights, lifted 5 mm (closer, the occlusion pass reads it as a crease), coloured in the game.
+    band = bmesh.new()
+    def at_height(theta, z, lift):
+        phi = math.acos(max(-1, min(1, (z - cz) / rz)))
+        p = point(theta, phi); centre = Vector((cx, cy, p.z))
+        return centre + (p - centre) * (1 + lift / max((p - centre).length, 1e-6))
+    low, high = HEAD + .132, HEAD + .158
+    ring = [(band.verts.new(at_height(t, low, .005)), band.verts.new(at_height(t, high, .005)))
+            for t in [-math.pi + 2 * math.pi * i / columns for i in range(columns)]]
+    for i in range(columns):
+        (a0, a1), (b0, b1) = ring[i], ring[(i + 1) % columns]
+        band.faces.new((a0, b0, b1, a1))
+    bmesh.ops.recalc_face_normals(band, faces=band.faces)
+    band_mesh = bpy.data.meshes.new("helmetband"); band.to_mesh(band_mesh); band.free()
+    # Hair under the shell would poke through it: keep only what shows below the helmet's line.
+    for hair in [o for o in bpy.data.objects if o.type == "MESH" and any(k in o.name for k in ("short0", "long0", "ponytail", "braid", "bob0", "afro"))]:
+        hb = bmesh.new(); hb.from_mesh(hair.data)
+        bmesh.ops.delete(hb, geom=[v for v in hb.verts if v.co.z > rim(math.atan2(v.co.x - cx, -(v.co.y - cy))) - .012], context="VERTS")
+        hb.to_mesh(hair.data); hb.free()
+    band_obj = bpy.data.objects.new("Human.helmetband", band_mesh); bpy.context.collection.objects.link(band_obj)
+    band_obj.parent = armature
+    band_obj.vertex_groups.new(name="head").add(list(range(len(band_mesh.vertices))), 1.0, "REPLACE")
+    band_obj.modifiers.new("Armature", "ARMATURE").object = armature
+    for poly in band_mesh.polygons:
+        poly.use_smooth = True
+    band_material = bpy.data.materials.new("helmetband"); band_material.use_nodes = True
+    band_mesh.materials.append(band_material)
+    material = bpy.data.materials.new("helmet_" + style); material.use_nodes = True
+    # Grey at the shade the game's recolouring expects for a helmet (figure luminance .14).
+    material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.14, .14, .14, 1)
+    material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .75
+    mesh.materials.append(material)
+    return shell
+
+
+def mathutils_vector(t):
+    return Vector(t)
+
+
 def cut_shorts(hem):
     """Trousers cut off at `hem` (metres up from the soles) with a turned-up cuff, and the legs below shown again."""
     import bmesh
@@ -204,6 +306,8 @@ for person in people:
     RigService.apply_pose_as_rest_pose(armature)
     if GAME:
         retarget(armature)
+    if person.get("helmet"):
+        add_helmet(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"), person["helmet"])
     if person.get("shorts"):
         cut_shorts(person["shorts"])
     if person.get("headscarf"):
@@ -219,7 +323,7 @@ for person in people:
     if GAME:
         # Game budget: simplify the dressing (weights follow the collapse), keep the face, halve big textures.
         skin_mean(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
-        ratios = {"Human": .55, "headscarf": 1.0, "patrol_cap": .3, "fishing_hat": .3, "casualsuit": .25, "worksuit": .25, "tactical_vest": .12, "helmet": .12, "shoes": .4, "short0": .6}
+        ratios = {"Human": .55, "headscarf": 1.0, "patrol_cap": .3, "fishing_hat": .3, "casualsuit": .25, "worksuit": .25, "tactical_vest": .12, "kz45": .12, "shoes": .4, "short0": .6}
         for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
             ratio = ratios["Human"] if obj.name == "Human" else next((r for key, r in ratios.items() if key != "Human" and key in obj.name), None)
             if ratio:

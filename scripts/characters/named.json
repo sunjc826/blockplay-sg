@@ -277,9 +277,9 @@
   "clothes": [
    "male_casualsuit01.mhclo",
    "shoes04.mhclo",
-   "mindfront_tactical_vest_male.mhclo",
-   "mindfront_helmet_kz45.mhclo"
-  ]
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "helmet": "round"
  },
  {
   "eyebrows": "eyebrow001.mhclo",

@@ -14,9 +14,8 @@ Nothing here is committed but the scripts and the output. On a fresh machine:
    - `add-on-mpfb-v2.0.18.zip` from extensions.blender.org (GPL; a build tool only, never shipped);
    - from https://static.makehumancommunity.org/assets/assetpacks.html:
      `makehuman_system_assets_cc0.zip`, `skins01_cc0.zip`, `skins02_cc0.zip` (CC0),
-     `equipment03_cc-by.zip` (Mindfront's tactical vests, CC BY), `hats04_cc-by.zip`
-     (Mindfront's KZ45 helmet, CC BY) and `hats03_cc-by.zip` (Mindfront's patrol cap and
-     fishing hat, CC BY).
+     `equipment03_cc-by.zip` (Mindfront's tactical vests, CC BY) and `hats03_cc-by.zip`
+     (Mindfront's patrol cap and fishing hat, CC BY).
 3. Install the add-on into a profile of its own, so your Blender settings are untouched:
 
    ```sh
@@ -25,8 +24,7 @@ Nothing here is committed but the scripts and the output. On a fresh machine:
    ```
 
 4. Unzip the CC0 packs, and only `clothes/mindfront_tactical_vest_male`,
-   `clothes/mindfront_tactical_vest_female`, `clothes/mindfront_helmet_kz45`,
-   `clothes/mindfront_patrol_cap` and `clothes/mindfront_fishing_hat_01` from the CC BY packs, into `$BLENDER_USER_RESOURCES/extensions/.user/user_default/mpfb/data`.
+   `clothes/mindfront_tactical_vest_female`, `clothes/mindfront_patrol_cap` and `clothes/mindfront_fishing_hat_01` from the CC BY packs, into `$BLENDER_USER_RESOURCES/extensions/.user/user_default/mpfb/data`.
 
 ## Building
 
@@ -38,7 +36,14 @@ cp /tmp/people/*.glb public/models/people/
 
 `soldiers.json` is each side's models by headwear; `named.json` the twelve named bots, matched by hand to
 their `BOT_STYLES` (build, hair, headwear, short sleeves; `"headscarf": true` builds a scarf from the
-model's own head and shoulders, the face left open). Each export stores its skin texture's median colour
+model's own head and shoulders, the face left open; `"helmet": "round" | "slab"` models a combat
+helmet with its role band, see below; `"shorts": <metres>` cuts the trousers off at that height).
+
+Helmets are modelled here, not downloaded: an ellipsoid sized from the cranium with room for padding,
+widest at the ears, its rim on the helmet's line (over the brows, over the ears, down to the nape) with a
+brim deeper at the front, and a band strip lifted 5 mm off the shell that the game colours with the role
+accent. `round` is the forces' covered helmet; `slab` Black Kite's, narrower, flat-sided and taller, its
+ridge added in the game. Hair under the shell is trimmed to what shows below its line. Each export stores its skin texture's median colour
 on the body (`figureSkinMean`), which the game tints a named bot's skin from.
 
 Each prints `LOWEST`, the soles' height after fitting the rig (about 0.01 m is right). Keep

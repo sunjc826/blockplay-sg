@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Soldier figures built from MakeHuman (CC0) in Blender by `scripts/characters`, with
- * Mindfront's tactical vest and KZ45 helmet (CC-BY). Each GLB's skeleton was moved onto the
+ * Mindfront's tactical vest, patrol cap and fishing hat (CC-BY) and helmets modelled in Blender. Each GLB's skeleton was moved onto the
  * game rig's rest joints before export, so its skin rides the rig's own joints here: every
  * pose, aim and death the rig makes drives the new body unchanged.
  *
@@ -46,7 +46,7 @@ export function boneJoints(bone: string): [FigureJoint, number][] {
   return [['hips', 1]];
 }
 
-export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'hat' | 'glasses' | 'shoes';
+export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'band' | 'hat' | 'glasses' | 'shoes';
 /** What a mesh of the export is, from its material or object name. */
 export function partKind(name: string): FigurePartKind {
   const n = name.toLowerCase();
@@ -54,7 +54,8 @@ export function partKind(name: string): FigurePartKind {
   if (/eyebrow/.test(n)) return 'brows';
   if (/eyelash/.test(n)) return 'lashes';
   if (/(low|high)-poly|eye/.test(n)) return 'eyes';
-  if (/helmet/.test(n)) return 'helmet';
+  if (/helmetband/.test(n)) return 'band';
+  if (/helmet|shell_/.test(n)) return 'helmet';
   if (/cap\b|_cap|fishing_hat|bucket|boonie|beanie|scarf|veil|hijab|hat_0|_hat/.test(n)) return 'hat';
   if (/vest/.test(n)) return 'vest';
   if (/shoes|boot/.test(n)) return 'shoes';
@@ -73,6 +74,8 @@ export interface FigureFit {
   neck: { y: number; z: number; rx: number; rz: number };
   /** Head-joint frame: the eyes' centre height, the front of the eyeballs, and their half-span. */
   eyes: { y: number; z: number; span: number };
+  /** Head-joint frame: points along the top of the helmet from front to back, for a ridge. */
+  crest: [number, number, number][];
   /** Head-joint frame: centre of the role band round the helmet shell, and its half-widths. */
   band: { x: number; y: number; z: number; rx: number; rz: number } | null;
 }
@@ -156,7 +159,12 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
   let ex0 = Infinity, ex1 = -Infinity, ey0 = Infinity, ey1 = -Infinity, ez = Infinity;
   each('eyes', (x, y, z) => { ex0 = Math.min(ex0, x); ex1 = Math.max(ex1, x); ey0 = Math.min(ey0, y); ey1 = Math.max(ey1, y); ez = Math.min(ez, z); });
   const eyes = ex1 > ex0 ? { y: (ey0 + ey1) / 2 - HEAD_Y, z: ez, span: (ex1 - ex0) / 2 } : { y: .1, z: -.09, span: .05 };
-  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, band };
+  // The helmet's centre line, highest point per 2 cm from front to back.
+  const crestBins = new Map<number, number>();
+  each('helmet', (x, y, z) => { if (Math.abs(x) < .012) { const k = Math.round(z / .02); crestBins.set(k, Math.max(crestBins.get(k) ?? -Infinity, y)); } });
+  const crest = [...crestBins].sort((a, b) => a[0] - b[0]).map(([k, y]) => [0, y - HEAD_Y, k * .02] as [number, number, number])
+    .filter(([, y]) => y > (Number.isFinite(top) ? top - HEAD_Y - .045 : 0));
+  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, crest, band };
 }
 
 /** Builds a template from a loaded glTF scene. */

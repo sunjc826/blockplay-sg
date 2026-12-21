@@ -374,6 +374,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     if (part.kind === 'vest') printFigure(material, 'vest', { top: look.vest ?? look.top, bottom: look.vest ?? look.top }, .2);
     if (part.kind === 'helmet') printFigure(material, 'helmet', { top: hat, bottom: hat }, .14, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
     if (part.kind === 'shoes') printFigure(material, 'shoes', { top: look.shoes, bottom: look.shoes }, .12);
+    if (part.kind === 'band') { material.color.set(look.accent ?? hat); material.roughness = .7; material.side = THREE.DoubleSide; }
     if (part.kind === 'hat') printFigure(material, 'hat', { top: hat, bottom: hat }, .3, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
     if (part.kind === 'hair' || part.kind === 'brows') printFigure(material, part.kind, { top: look.hair, bottom: look.hair }, part.kind === 'hair' ? .22 : .3);
     if (part.kind === 'glasses') { material.color.set(look.eyewear ?? '#141516'); material.roughness = .25; material.metalness = .5; }
@@ -396,7 +397,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
   }
   // The role band round the helmet shell.
   const band = figure.fit.band;
-  if (band && look.accent && figure.parts.some(part => part.kind === 'helmet')) {
+  if (band && look.accent && figure.parts.some(part => part.kind === 'helmet') && !figure.parts.some(part => part.kind === 'band')) {
     const geometry = new THREE.CylinderGeometry(1, 1.04, .024, 40, 1, true);
     geometry.scale(band.rx * 1.025, 1, band.rz * 1.025);
     const material = new THREE.MeshStandardMaterial({ color: look.accent, roughness: .7, side: THREE.DoubleSide });
@@ -435,6 +436,11 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
     mesh.name = `${name}-figure-kit`; mesh.raycast = noRaycast; mesh.userData.figureSkin = true; on.add(mesh);
     return mesh;
   };
+  if (look.uniform === 'contractor' && look.headwear === 'helmet' && fit.crest.length > 2) {
+    // Black Kite's ridge, front to back along the top of the helmet.
+    const path = new THREE.CatmullRomCurve3(fit.crest.map(([x, y, z]) => new THREE.Vector3(x, y + .008, z)));
+    piece(new THREE.TubeGeometry(path, 24, .008, 6), `#${new THREE.Color(look.headwearColor ?? look.hair).multiplyScalar(2.4).getHexString()}`, .6, 0, 0, 0, 0, 0, 0, head);
+  }
   if (look.eyewear) {
     // Sunglasses: two rounded lenses bent round the face on a 9 cm radius, a bridge, and arms back to the ears.
     const { eyes } = fit, r = .09, front = eyes.z - .014, half = Math.max(.028, eyes.span * .62);
