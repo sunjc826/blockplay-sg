@@ -21741,3 +21741,23 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   wear the helmet), far-figure LOD, more faces, the first-person body. Characters still take the district look's
   wall shading.
 - Also: the district dressing test's limit raised to 180 s like the lamp test (street-level ground made it time out).
+
+## 2026-12-21: Soldier models, later slices (named bots, helmets, Black Kite kit, forces vest)
+
+- **Named bots**: each of the twelve has its own model (`scripts/characters/named.json`, `NAMED_FIGURES`), built to
+  its `BOT_STYLES`; skin tinted from the export's `figureSkinMean`; shades, lanyard, towel (a rolled tube), backpack
+  and plates fitted to measured face, neck and chest (`addFigureKit`). Blur's trousers are cut to shorts
+  (`"shorts"` in the spec; legs unmasked under the hem, suit drawn double-sided).
+- **Faces**: torso bones are only moved in the retarget, never turned: turning the neck upright tipped every face
+  towards the sky. Check heads close, front and profile, not only distant shots.
+- **Helmets**: modelled in `generate.py` (`add_helmet`): the forces' round covered helmet; Black Kite's high-cut with
+  rails, NVG mount and a headset with boom mic. The band strip is part of the shell (kind `band`, role accent).
+- **Black Kite** (owner asked for naval special forces): high-cut helmets, headsets under every helmet/cap/boonie,
+  knee pads at the measured knee, plate carrier kept.
+- **Forces vest** (owner agreed to a lighter LBS-like vest): `add_load_vest` cuts front/back panels, straps and belt
+  from the body's own torso along straight bisect planes, lifts them 23 mm, solidifies, and presses the shirt to
+  11 mm off the skin under it (torso cloth only: sleeves pulled into the torso otherwise). Pouches take the nearest
+  vest vertex's weights. Names contain "vest", so the runtime recolours them and sews badges on them. A test reads
+  the shipped GLBs' node names to keep forces on the load vest and Black Kite on the carrier.
+- **Known**: from straight behind, a shirt fold at each armpit shows beside the back panel. Backpacks sit 5 cm
+  further back on forces (the measured back includes the hydration pack).
