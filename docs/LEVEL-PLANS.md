@@ -395,7 +395,7 @@ practice range moves to a lawn on the south-east shore. What the ground plan can
 the promenade behind a line of rocks and is not entered. Drawn at the sketch and the ground plan together, from
 general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and asked
 on 2026-12-21 to go on with the next maps, so both threads were posted and the build followed at once. Threads:
-`jurong-lake-town-1-sketch` and `jurong-lake-town-2-ground`. Open
+`jurong-lake-town-1-sketch`, `jurong-lake-town-2-ground`, `jurong-lake-town-3-built` and `jurong-lake-arenas-1`. Open
 `/debug?review=jurong-lake&view=plan&plan=lake-town&level=sketch`.
 
 **Tampines: a town round its market, its Hub and its three malls**

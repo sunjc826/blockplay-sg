@@ -21883,3 +21883,16 @@ large one `forecourt-tree` at 40% then `plaza-tent` at 60%. Numbers are in `docs
 - `hut()` in this scene stops nothing above its roof, and a wall over a way through is in `traversalObstacles`.
 The matches were run in the main checkout with the bot work up to `6c98e2b7` and the playtest fixes of 19 December;
 no bot code was uncommitted (the uncommitted work in the checkout was on soldier models).
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; the gardens, the town centre, the west shore and the Science Centre from the air; the entrance plaza, the
+pagoda's terrace, a mall's court, the plaza, the way through the Science Centre's hall at eye level. Loaded as a player
+does on local Vite with touch emulation: the Open World through `/debug?tool=world&district=jurong-lake` (the
+deployment map, then standing at the garden's entrance), and solo Team Deathmatch on the arenas. Nothing was white or
+untextured, nothing floated and the ground had no holes in what was seen. Not seen at night, frame cost not measured;
+the console's `echo x z > /game/player/position` did not move the player in the Open World, so other places were seen
+only from the arenas' starts and the fixture.
+Threads `jurong-lake-town-3-built` and `jurong-lake-arenas-1` are on the board, stamped with the rebuilt map's key
+(`level-afda853f`; the sketch and the ground plan carry the old level's, `level-3bb9aace`). The plan on the board was
+pushed again after the first build, so it shows the places where they were built. The rebuild went out under a merge
+of `origin/main` (`f44f5ed8`) without `[skip tests]`: another session's commits were under and over it in the
+checkout. The full suite passed on a clean worktree of the rebuild's commit (`8a260183`) and of the arenas' commit.
