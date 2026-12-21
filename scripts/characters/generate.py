@@ -266,10 +266,13 @@ def add_box(bm, centre, size, rotation=None):
     bmesh.ops.create_cube(bm, size=1, matrix=m)
 
 
+OPTICS = False  # set per person: Freedom Force's folded twin optics on the high-cut helmet's mount
+
+
 def add_helmet_fittings(armature, point, rim, cx, cy):
     """A high-cut helmet's side rails and the night-vision mount on its front (dark polymer, not recoloured)."""
     import bmesh, math
-    from mathutils import Euler
+    from mathutils import Euler, Matrix
     bm = bmesh.new()
     for side in (-1, 1):
         # A rail along each side, just above the cut-out, following the shell's slope.
@@ -284,6 +287,13 @@ def add_helmet_fittings(armature, point, rim, cx, cy):
     # The mount: a shroud plate high on the front.
     front = point_at_height(point, 0, HEAD + .175)
     add_box(bm, front + Vector((0, -.006, 0)), (.045, .01, .03), Euler((-.35, 0, 0)).to_matrix())
+    if OPTICS:
+        # Twin night-vision tubes folded up against the shell, on an arm from the mount.
+        add_box(bm, front + Vector((0, -.022, .004)), (.05, .022, .016), Euler((-.35, 0, 0)).to_matrix())
+        for side in (-1, 1):
+            tube = front + Vector((side * .032, -.03, -.004))
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=.017, radius2=.019, depth=.075,
+                                  matrix=Matrix.Translation(tube) @ Euler((-.5, 0, 0)).to_matrix().to_4x4())
     rigid_part("helmetfittings", bm, armature, (.04, .045, .05), .55)
 
 
@@ -458,6 +468,125 @@ def add_load_vest(body):
     return vest
 
 
+def add_mask(body, style):
+    """
+    A face fully covered, for the black-ops sides. A balaclava made from the model's own head and neck lifted off
+    the skin (no hair beneath it), and over the eyes either "goggles" (Freedom Force: a smoked lens wrapped round
+    the eyes on a strap) or "visor" (the Collective: a continuous dark visor from brow to below the nose and a
+    jaw guard under it to the chin). The eyes, brows and lashes are taken away: nothing of the face shows.
+    """
+    import bmesh, math
+    armature = body.parent if body.parent and body.parent.type == "ARMATURE" else next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    eyes = [o for o in bpy.data.objects if o.type == "MESH" and ("low-poly" in o.name or "high-poly" in o.name)]
+    eye_points = [(o.matrix_world @ v.co) for o in eyes for v in o.data.vertices]
+    eye_z = sum(c.z for c in eye_points) / len(eye_points) if eye_points else HEAD + .065
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and any(k in o.name for k in ("low-poly", "high-poly", "eyebrow", "eyelash"))]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    groups = {g.name: g.index for g in body.vertex_groups}
+    def weight(v, name):
+        index = groups.get(name)
+        return next((g.weight for g in v.groups if g.group == index), 0.0) if index is not None else 0.0
+    head = [v.co.copy() for v in body.data.vertices if weight(v, "body") > 0 and weight(v, "head") > .5]
+    lowest = min(c.z for c in head)
+    def ring(z, half=.008):
+        z = max(z, lowest + .02)  # below the chin, the chin's own section
+        row = []
+        while len(row) < 8:
+            row = [c for c in head if abs(c.z - z) < half]; half *= 1.5
+        xs, ys = [c.x for c in row], [c.y for c in row]
+        return (max(xs) - min(xs)) / 2, (min(ys) + max(ys)) / 2, min(ys), max(ys)
+    _, centre_y, _, _ = ring(eye_z)
+    centre = Vector((0, centre_y, eye_z - .02))
+    # The balaclava: head and neck, every vertex that faces out (the mouth's inside faces in, and is left out).
+    mask = body.copy(); mask.data = body.data.copy(); mask.name = "Human.balaclava"
+    bpy.context.collection.objects.link(mask)
+    for mod in list(mask.modifiers):
+        if mod.type != "ARMATURE":
+            mask.modifiers.remove(mod)
+    bm = bmesh.new(); bm.from_mesh(mask.data)
+    deform = bm.verts.layers.deform.active
+    bm.normal_update()
+    def covered(v):
+        d = v[deform]
+        if groups["body"] not in d:
+            return False
+        upper = d.get(groups["head"], 0.0) + d.get(groups.get("neck_01", -1), 0.0)
+        # Down the neck and into the shirt's open front, like a high-necked undershirt: no skin between the two.
+        base = d.get(groups.get("spine_03", -1), 0.0) > .2 and abs(v.co.x) < .12 and v.co.z > NECK - .3
+        # Facing out from the head's centre: the mouth's inside faces in, and is left out (only the head has one).
+        outward = d.get(groups["head"], 0.0) < .5 or (v.co - centre).dot(v.normal) > 0
+        return (upper > .3 and v.co.z > NECK - .1 or base) and outward
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not covered(v)], context="VERTS")
+    bm.normal_update()
+    from mathutils.bvhtree import BVHTree
+    skin = BVHTree.FromBMesh(bm)
+    for v in bm.verts:
+        v.co += v.normal * .007
+    # Cloth over the face: smoothed across the lips, nostrils, eye sockets and ears, then pushed back out
+    # wherever the smoothing sank it under the skin, so nothing of the face pokes through.
+    inner = [v for v in bm.verts if not v.is_boundary]
+    for _ in range(4):
+        for _ in range(30):
+            bmesh.ops.smooth_vert(bm, verts=inner, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for v in bm.verts:
+            loc, normal, _, _ = skin.find_nearest(v.co, .1)
+            if loc is not None:
+                d = (v.co - loc).dot(normal)
+                if d < .006:
+                    v.co += normal * (.006 - d)
+    bm.normal_update()
+    bm.to_mesh(mask.data); bm.free()
+    for poly in mask.data.polygons:
+        poly.use_smooth = True
+    # The skin beneath is taken out of the body (as each garment masks what it covers), so no ear or cheek shows
+    # through; a band is kept just above the balaclava's lower edge.
+    hidden = body.vertex_groups.new(name="Delete.balaclava")
+    body_index = groups["body"]
+    under = [v.index for v in body.data.vertices if any(g.group == body_index for g in v.groups)
+             and weight(v, "head") + weight(v, "neck_01") > .3 and v.co.z > NECK - .07]
+    hidden.add(under, 1.0, "REPLACE")
+    hide = body.modifiers.new("Hide under balaclava", "MASK"); hide.vertex_group = hidden.name; hide.invert_vertex_group = True
+    material = bpy.data.materials.new("balaclava"); material.use_nodes = True
+    material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.3, .3, .3, 1)
+    material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .95
+    mask.data.materials.clear(); mask.data.materials.append(material)
+
+    def band(z0, z1, out, t_max, rows=6, columns=36, taper=0.0, bulge=0.0):
+        """A smooth strip round the face between heights z0 and z1, `out` metres clear of the head's widest and
+        foremost points at each height, from angle -t_max to t_max (0 straight ahead)."""
+        bmb = bmesh.new(); grid = []
+        for k in range(rows + 1):
+            z = z0 + (z1 - z0) * k / rows
+            a, cy, front, _ = ring(min(z, eye_z + .06), .012)
+            # The foremost point over the whole strip (the nose), so it clears the face everywhere.
+            fronts = [ring(z0 + (z1 - z0) * j / 6, .012)[2] for j in range(7)]
+            front = min(fronts)
+            shrink = 1 - taper * (1 - k / rows)
+            mid = 1 + bulge * (1 - (2 * k / rows - 1) ** 2)
+            ra, rb = (a + out) * shrink * mid, (cy - front + out) * shrink * mid
+            row = []
+            for i in range(columns + 1):
+                t = -t_max + 2 * t_max * i / columns
+                row.append(bmb.verts.new(Vector((ra * math.sin(t), cy - rb * math.cos(t), z))))
+            grid.append(row)
+        for k in range(rows):
+            for i in range(columns):
+                bmb.faces.new((grid[k][i], grid[k][i + 1], grid[k + 1][i + 1], grid[k + 1][i]))
+        bmesh.ops.recalc_face_normals(bmb, faces=bmb.faces)
+        if sum((f.calc_center_median() - Vector((0, centre_y, f.calc_center_median().z))).dot(f.normal) for f in bmb.faces) < 0:
+            bmesh.ops.reverse_faces(bmb, faces=bmb.faces)
+        bmesh.ops.solidify(bmb, geom=bmb.faces[:], thickness=.004)
+        return bmb
+    if style == "goggles":
+        rigid_part("goggle_glasses", band(eye_z - .024, eye_z + .02, .016, 1.15, bulge=.03), armature, (.05, .055, .06), .15, .6)
+        rigid_part("goggle_strap", band(eye_z - .012, eye_z + .01, .012, math.pi), armature, (.06, .058, .052), .85)
+    else:
+        rigid_part("visor_glasses", band(eye_z - .036, eye_z + .042, .026, 1.2, rows=8, bulge=.03), armature, (.05, .055, .06), .1, .6)
+        # The jaw guard narrows to the chin, under the visor's lower edge.
+        jaw = band(eye_z - .125, eye_z - .032, .024, 1.15, rows=8, taper=.3, bulge=.04)
+        obj = rigid_part("helmet_jaw", jaw, armature, (.14, .14, .14), .7)
+
+
 def mathutils_vector(t):
     return Vector(t)
 
@@ -530,6 +659,7 @@ for person in people:
     RigService.apply_pose_as_rest_pose(armature)
     if GAME:
         retarget(armature)
+    OPTICS = bool(person.get("optics"))
     if person.get("helmet"):
         add_helmet(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"), person["helmet"])
     if person.get("headset"):
@@ -537,6 +667,8 @@ for person in people:
         add_headset(body, body.parent if body.parent and body.parent.type == "ARMATURE" else next(o for o in bpy.data.objects if o.type == "ARMATURE"))
     if person.get("shorts"):
         cut_shorts(person["shorts"])
+    if person.get("mask"):
+        add_mask(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"), person["mask"])
     if person.get("vest") == "load":
         add_load_vest(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
     if person.get("headscarf"):

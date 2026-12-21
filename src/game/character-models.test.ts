@@ -77,12 +77,14 @@ describe('figure models', () => {
     // A headwear a side has no model for falls back to its helmets.
     expect(FIGURE_MODELS['armed-forces'].helmet).toContain(figureModelFor('armed-forces', 3, 'cap'));
     expect(arenaCharacterLook({ bot: true, role: 'sniper', id: 'm', faction: 'mercenaries' }).figure).toBe('kite-boonie');
-    expect(figureModelFor('freedom-force', 7)).toBeUndefined();
+    expect(figureModelFor('civilians', 7)).toBeUndefined();
     expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'mercenaries' }).figure).toMatch(/^kite-/);
-    expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'freedom-force' }).figure).toBeUndefined();
+    // The black-ops sides wear theirs, faces covered.
+    expect(arenaCharacterLook({ bot: true, role: 'rifle', id: 'x', faction: 'freedom-force' }).figure).toMatch(/^ff-/);
+    expect(arenaCharacterLook({ bot: true, role: 'tank', id: 'x', faction: 'collective-cops' }).figure).toMatch(/^cc-/);
   });
 
-  it('dresses the forces in the light load vest and Black Kite in the plate carrier', () => {
+  it('dresses each side in its own kit: load vest for the forces, carrier for Black Kite, masks for the black-ops sides', () => {
     // The node names in each shipped model's glTF JSON chunk (the first chunk after the 12-byte header).
     const meshes = (id: string) => {
       const glb = readFileSync(`public/models/people/${id}.glb`), length = glb.readUInt32LE(12);
@@ -94,6 +96,16 @@ describe('figure models', () => {
       expect(meshes(id).some(name => /tactical_vest/.test(name)), id).toBe(false);
     }
     for (const id of Object.values(FIGURE_MODELS.mercenaries).flat()) expect(meshes(id).some(name => /tactical_vest/.test(name)), id).toBe(true);
+    // The black-ops sides: faces fully covered, by balaclava and goggles or by visor and jaw guard.
+    for (const id of FIGURE_MODELS['freedom-force'].helmet) expect(['balaclava', 'goggle_glasses', 'goggle_strap'].every(part => meshes(id).some(name => name.endsWith(part))), id).toBe(true);
+    for (const id of FIGURE_MODELS['collective-cops'].helmet) expect(['balaclava', 'visor_glasses', 'helmet_jaw'].every(part => meshes(id).some(name => name.endsWith(part))), id).toBe(true);
+    for (const id of [...FIGURE_MODELS['freedom-force'].helmet, ...FIGURE_MODELS['collective-cops'].helmet]) {
+      expect(meshes(id).some(name => /eyebrow|eyelash|low-poly|short0/.test(name)), id).toBe(false);
+    }
+    expect(partKind('Human.balaclava balaclava')).toBe('mask');
+    expect(partKind('Human.goggle_strap goggle_strap')).toBe('gear');
+    expect(partKind('Human.visor_glasses visor_glasses')).toBe('glasses');
+    expect(partKind('Human.helmet_jaw helmet_jaw')).toBe('helmet');
     expect(partKind('Human.load_vest')).toBe('vest');
     expect(partKind('Human.load_vest_pouches load_vest_pouch')).toBe('vest');
   });

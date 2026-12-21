@@ -1,0 +1,114 @@
+[
+ {
+  "name": "ff-a",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.45,
+   "muscle": 0.72,
+   "weight": 0.5,
+   "height": 0.6,
+   "race": {
+    "caucasian": 0.8,
+    "african": 0.1,
+    "asian": 0.1
+   }
+  },
+  "skin": "young_caucasian_male.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "helmet": "highcut",
+  "mask": "goggles",
+  "headset": true,
+  "optics": true
+ },
+ {
+  "name": "ff-b",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.5,
+   "muscle": 0.66,
+   "weight": 0.55,
+   "height": 0.55,
+   "race": {
+    "african": 0.7,
+    "caucasian": 0.3,
+    "asian": 0
+   }
+  },
+  "skin": "young_african_male.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "helmet": "highcut",
+  "mask": "goggles",
+  "headset": true,
+  "optics": true
+ },
+ {
+  "name": "cc-a",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.42,
+   "muscle": 0.7,
+   "weight": 0.52,
+   "height": 0.55,
+   "race": {
+    "asian": 1,
+    "caucasian": 0,
+    "african": 0
+   }
+  },
+  "skin": "young_asian_male.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "helmet": "round",
+  "mask": "visor"
+ },
+ {
+  "name": "cc-b",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.5,
+   "muscle": 0.64,
+   "weight": 0.56,
+   "height": 0.5,
+   "race": {
+    "asian": 0.9,
+    "caucasian": 0.1,
+    "african": 0
+   }
+  },
+  "skin": "middleage_asian_male.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow001.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "helmet": "round",
+  "mask": "visor"
+ }
+]

@@ -46,16 +46,18 @@ export function boneJoints(bone: string): [FigureJoint, number][] {
   return [['hips', 1]];
 }
 
-export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'band' | 'hat' | 'glasses' | 'shoes' | 'gear';
+export type FigurePartKind = 'skin' | 'eyes' | 'brows' | 'lashes' | 'hair' | 'suit' | 'vest' | 'helmet' | 'band' | 'hat' | 'glasses' | 'shoes' | 'gear' | 'mask';
 /** What a mesh of the export is, from its material or object name. */
 export function partKind(name: string): FigurePartKind {
   const n = name.toLowerCase();
   if (/glasses|shades|spectacle/.test(n)) return 'glasses';
+  // The black-ops sides' balaclava, made from the model's own head.
+  if (/balaclava/.test(n)) return 'mask';
   if (/eyebrow/.test(n)) return 'brows';
   if (/eyelash/.test(n)) return 'lashes';
   if (/(low|high)-poly|eye/.test(n)) return 'eyes';
   // Kit modelled for the game in its own colour: headsets, helmet rails and mounts.
-  if (/headset|fittings/.test(n)) return 'gear';
+  if (/headset|fittings|strap/.test(n)) return 'gear';
   if (/helmetband/.test(n)) return 'band';
   if (/helmet|shell_/.test(n)) return 'helmet';
   if (/cap\b|_cap|fishing_hat|bucket|boonie|beanie|scarf|veil|hijab|hat_0|_hat/.test(n)) return 'hat';
@@ -190,7 +192,7 @@ export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTem
     // Untextured parts carry their colour in the material.
     if (!source.map) { material.color.copy(source.color); material.roughness = source.roughness; material.metalness = source.metalness; }
     // Cloth is seen from inside through sleeve and leg openings (shorts, rolled cuffs).
-    if (kind === 'suit') material.side = THREE.DoubleSide;
+    if (kind === 'suit' || kind === 'mask') material.side = THREE.DoubleSide;
     // Cut-outs, not blending: hair, brows, lashes and the eye's clear cornea.
     if (kind === 'hair' || kind === 'brows' || kind === 'lashes' || kind === 'eyes' || kind === 'hat' || kind === 'glasses') { material.alphaTest = .5; material.side = THREE.DoubleSide; }
     // How much each skin vertex follows a hand: gloves are painted where it does.
@@ -212,7 +214,12 @@ export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTem
 export const FIGURE_MODELS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   'armed-forces': { helmet: ['af-chinese', 'af-malay'], boonie: ['af-boonie'] },
   mercenaries: { helmet: ['kite-a', 'kite-b'], cap: ['kite-cap-a', 'kite-cap-b'], boonie: ['kite-boonie'] },
+  // The black-ops sides, faces covered: Freedom Force in balaclava and goggles, the Collective behind visor and jaw guard.
+  'freedom-force': { helmet: ['ff-a', 'ff-b'] },
+  'collective-cops': { helmet: ['cc-a', 'cc-b'] },
 };
+/** The sides in every arena match, loaded as the arena starts; the others load the first time one turns up. */
+const PRELOADED = ['armed-forces', 'mercenaries'];
 /** Named bots with a model of their own (`named-<name>`), worn on either side. */
 export const NAMED_FIGURES: readonly string[] = ['Badang', 'Mahaguru', 'Rajawali', 'Singa', 'Garuda', 'Naga', 'Harimau', 'Buaya', 'Kancil', 'Helang', 'Sotong', 'Blur'];
 export const namedFigure = (name: string) => NAMED_FIGURES.includes(name) ? `named-${name.toLowerCase()}` : undefined;
@@ -248,7 +255,7 @@ const canFetch = () => import.meta.env.MODE !== 'test' && typeof document !== 'u
 /** Starts every faction's models loading (named bots' load when one turns up); resolves when all have landed or failed. */
 export function preloadFigureModels() {
   if (!canFetch()) return Promise.resolve();
-  return Promise.all([...new Set(Object.values(FIGURE_MODELS).flatMap(set => Object.values(set).flat()))].map(loadFigureModel)).then(() => undefined);
+  return Promise.all([...new Set(PRELOADED.flatMap(faction => Object.values(FIGURE_MODELS[faction]).flat()))].map(loadFigureModel)).then(() => undefined);
 }
 /** The template if loaded; otherwise starts it loading (once) and returns undefined. */
 export function figureTemplateOrLoad(id: string) {

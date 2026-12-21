@@ -34,6 +34,8 @@ export interface CharacterLook {
   headwear?: CharacterHeadwear; headwearColor?: string;
   hairStyle?: 'short' | 'long' | 'bald';
   sleeves?: 'long' | 'short'; shorts?: boolean; gloves?: string;
+  /** A model figure's balaclava, where it wears one. */
+  mask?: string;
   vest?: string; plates?: boolean; backpack?: string;
   /** Persistent faction silhouette; independent of rank, role and HUD colour. */
   uniform?: 'field' | 'contractor' | 'expeditionary' | 'collective';
@@ -378,6 +380,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     if (part.kind === 'hat') printFigure(material, 'hat', { top: hat, bottom: hat }, .3, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
     if (part.kind === 'hair' || part.kind === 'brows') printFigure(material, part.kind, { top: look.hair, bottom: look.hair }, part.kind === 'hair' ? .22 : .3);
     if (part.kind === 'glasses') { material.color.set(look.eyewear ?? '#141516'); material.roughness = .25; material.metalness = .5; }
+    if (part.kind === 'mask') printFigure(material, 'mask', { top: look.mask ?? '#26272a', bottom: look.mask ?? '#26272a' }, .3);
     if (part.kind === 'skin' && look.figureSkin && figure.skinMean) {
       // Towards the look's complexion, keeping the texture's own variation: its colour over the texture's median.
       const want = new THREE.Color(look.skin);
@@ -635,14 +638,45 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
    * A badge sewn flat on a surface whose outward normal is ±x (a sleeve) or -z
    * (the chest) or +z (the back). Pieces are laid out in the badge's own plane: u across, v up.
    */
+  // The front and back the built figure's kit was placed against, and the model's in their place: its vest, or the
+  // plates and pack fitted over it (addFigureKit).
+  const builtFront = look.plates ? -.185 : -.135, builtBack = look.backpack ? .25 : look.plates ? .185 : .135;
+  const figureFront = (model: FigureTemplate) => model.fit.chestFront - (look.plates ? .03 : 0);
+  const figureBack = (model: FigureTemplate) => model.fit.chestBack + (look.backpack ? .195 : look.plates ? .03 : 0);
+  /**
+   * Kit that says which side and which job (the black-ops sides' panels, shells and role kit): built as ever for
+   * shots, and on a model figure drawn too, moved from the built chest's front or back onto the model's.
+   */
+  // A box for carried kit: its edges rounded on a model figure, beside the model's smooth cloth.
+  const kitBox = (w: number, h: number, d: number) => {
+    if (!figure) return box(w, h, d);
+    // Indexed like every other part, so the joint's parts still merge into one.
+    const rounded = new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .22);
+    rounded.setIndex([...Array(rounded.getAttribute('position').count).keys()]);
+    return rounded;
+  };
+  const carry = (bone: THREE.Object3D, geometry: THREE.BufferGeometry, color: string) => {
+    if (figure) {
+      const copy = geometry.clone();
+      if (bone === chest) {
+        copy.computeBoundingBox(); const z = (copy.boundingBox!.min.z + copy.boundingBox!.max.z) / 2;
+        copy.translate(0, 0, z < 0 ? figureFront(figure) - builtFront : figureBack(figure) - builtBack);
+      }
+      const list = marks.get(bone) ?? []; list.push({ geometry: copy, color, fabric: false }); marks.set(bone, list);
+    }
+    add(bone, geometry, color);
+  };
   const sew = (bone: THREE.Object3D, badge: PatchLook, x: number, y: number, z: number, normal: 1 | -1 | 'front' | 'back', w: number, h: number) => {
     const put = figure ? (on: THREE.Object3D, geometry: THREE.BufferGeometry, color: string) => {
       const list = marks.get(on) ?? []; list.push({ geometry, color, fabric: false }); marks.set(on, list);
     } : add;
     if (figure) {
-      if (bone === chest && normal === 'front') z = figure.fit.chestFront;
-      else if (bone === chest && normal === 'back') z = figure.fit.chestBack;
-      else if (typeof normal === 'number') x = normal * figure.fit.sleeve;
+      // On the model's own vest, or on the plates and pack fitted over it; a faction's own marks stand as proud of
+      // their panels and shield as they do on the built figure.
+      const proud = !!look.identification && badge === look.identification;
+      if (bone === chest && normal === 'front') z = figureFront(figure) + (proud ? Math.min(0, z - builtFront) : 0);
+      else if (bone === chest && normal === 'back') z = figureBack(figure) + (proud ? Math.max(0, z - builtBack) : 0);
+      else if (typeof normal === 'number') x = normal * Math.max(figure.fit.sleeve, proud ? Math.abs(x) : 0);
     }
     const piece = (u: number, v: number, pw: number, ph: number, angle: number, color: string, depth: number) => {
       if (normal === 'front' || normal === 'back') put(bone, place(box(pw, ph, depth), x + u, y + v, z + (normal === 'front' ? -1 : 1) * depth / 2, 1, 1, 1, 0, 0, angle), color);
@@ -754,9 +788,9 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const panel = look.panel ?? kit;
   if (expeditionary) {
     // Tapered expeditionary plate with open shoulders and pale outer ribs.
-    add(chest, place(cylinder(.14 * build, .18 * build, .27, 6), 0, .12, -.17, 1, 1, .26), panel);
+    carry(chest, place(cylinder(.14 * build, .18 * build, .27, 6), 0, .12, -.17, 1, 1, .26), panel);
     for (const side of [-1, 1]) {
-      add(chest, place(box(.033, .30, .035), side * .16 * build, .12, -.17, 1, 1, 1, 0, 0, side * -.12), kit);
+      carry(chest, place(kitBox(.033, .30, .035), side * .16 * build, .12, -.17, 1, 1, 1, 0, 0, side * -.12), kit);
       add(head, place(box(.045, .085, .095), side * .126, .085, .015), panel);
     }
     // Folded twin optical pods and a short boom microphone, not active optics.
@@ -771,10 +805,10 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     add(head, place(box(.23, .014, .07), 0, .171, -.115), panel);
     for (const side of [-1, 1]) add(head, place(box(.046, .10, .11), side * .11, .04, -.065, 1, 1, 1, 0, 0, side * .16), panel);
     add(head, place(box(.19, .045, .055), 0, -.005, -.10), panel);
-    add(chest, place(box(.40 * build, .29, .055), 0, .13, -.20), panel);
+    carry(chest, place(kitBox(.40 * build, .29, .055), 0, .13, -.20), panel);
     for (const side of [-1, 1]) {
-      add(hips, place(box(.13, .22, .045), side * .125 * build, -.13, -.12, 1, 1, 1, -.1, 0, side * -.10), panel);
-      add(chest, place(box(.055, .24, .025), side * .19 * build, .12, -.238), kit);
+      carry(hips, place(kitBox(.13, .22, .045), side * .125 * build, -.13, -.12, 1, 1, 1, -.1, 0, side * -.10), panel);
+      carry(chest, place(kitBox(.055, .24, .025), side * .19 * build, .12, -.238), kit);
     }
   }
   if (look.identification) {
@@ -783,30 +817,30 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   }
   if (look.roleKit === 'lancer') {
     // Compact breaching-tool scabbard and chunky explosive/tool pouch.
-    add(hips, place(box(.085, .28, .075), -.20 * build, -.11, .035, 1, 1, 1, 0, 0, -.12), panel);
-    add(hips, place(box(.12, .035, .06), -.22 * build, .04, .035), '#303b44');
-    add(hips, place(box(.12, .12, .09), .20 * build, -.04, -.02), kit);
+    carry(hips, place(kitBox(.085, .28, .075), -.20 * build, -.11, .035, 1, 1, 1, 0, 0, -.12), panel);
+    carry(hips, place(kitBox(.12, .035, .06), -.22 * build, .04, .035), '#303b44');
+    carry(hips, place(kitBox(.12, .12, .09), .20 * build, -.04, -.02), kit);
   }
   if (look.roleKit === 'wayfinder') {
-    add(chest, place(box(.11, .24, .12), .19, .12, .22), panel);
-    add(chest, place(cylinder(.007, .007, .43, 6), .19, .43, .22), '#303b44');
-    add(chest, place(box(.07, .055, .045), .19, .66, .22), panel);
-    add(chest, place(box(.12, .08, .045), -.12, .03, -.23), kit);
+    carry(chest, place(kitBox(.11, .24, .12), .19, .12, .22), panel);
+    carry(chest, place(cylinder(.007, .007, .43, 6), .19, .43, .22), '#303b44');
+    carry(chest, place(kitBox(.07, .055, .045), .19, .66, .22), panel);
+    carry(chest, place(kitBox(.12, .08, .045), -.12, .03, -.23), kit);
   }
   if (look.roleKit === 'bastion') {
     // Slung shield is an equipment study; it has no collision/blocking logic.
-    add(chest, place(box(.27, .57, .045), -.25 * build, .09, .31, 1, 1, 1, 0, 0, -.10), panel);
-    add(chest, place(box(.20, .085, .052), -.25 * build, .23, .31, 1, 1, 1, 0, 0, -.10), '#253d43');
+    carry(chest, place(kitBox(.27, .57, .045), -.25 * build, .09, .31, 1, 1, 1, 0, 0, -.10), panel);
+    carry(chest, place(kitBox(.20, .085, .052), -.25 * build, .23, .31, 1, 1, 1, 0, 0, -.10), '#253d43');
     if (look.identification) sew(chest, look.identification, -.25 * build, .015, .34, 'back', .16, .16);
   }
   if (look.roleKit === 'conductor') {
     // Symmetric raised sensor heads and a hard command-tablet case.
     for (const side of [-1, 1]) {
-      add(chest, place(cylinder(.012, .012, .27, 8), side * .17, .36, .24), kit);
-      add(chest, place(box(.085, .065, .08), side * .17, .51, .24), panel);
-      add(chest, place(box(.045, .027, .008), side * .17, .51, .195), '#253d43');
+      carry(chest, place(cylinder(.012, .012, .27, 8), side * .17, .36, .24), kit);
+      carry(chest, place(kitBox(.085, .065, .08), side * .17, .51, .24), panel);
+      carry(chest, place(kitBox(.045, .027, .008), side * .17, .51, .195), '#253d43');
     }
-    add(hips, place(box(.045, .21, .15), .21 * build, -.05, -.025), panel);
+    carry(hips, place(kitBox(.045, .21, .15), .21 * build, -.05, -.025), panel);
   }
   // Jobs remain readable when a weapon or helmet is hidden by the pose.
   if (look.roleKit === 'gunner') {
@@ -901,8 +935,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     add(upper, place(sphere(.066), 0, -.012, 0), look.top, false, topFabric);
     if (look.sleeves === 'short') { limb(upper, D.upperArm, .066, .052, look.top, 0, .14, topFabric); limb(upper, D.upperArm, .06, .05, look.skin, .14, D.upperArm); }
     else limb(upper, D.upperArm, .066, .054, look.top, 0, D.upperArm, topFabric);
-    if (expeditionary) add(upper, place(sphere(.075, 10, 6), 0, -.025, 0, 1, .7, 1), panel);
-    if (collective) add(upper, place(box(.17, .10, .19), 0, -.015, 0, 1, 1, 1, 0, 0, side * .15), panel);
+    if (expeditionary) carry(upper, place(sphere(.075, 10, 6), 0, -.025, 0, 1, .7, 1), panel);
+    if (collective) carry(upper, place(kitBox(.17, .10, .19), 0, -.015, 0, 1, 1, 1, 0, 0, side * .15), panel);
     if (look.identification) sew(upper, look.identification, -side * (collective ? .091 : .079), -.04, 0, side < 0 ? 1 : -1, .09, .075);
     if (contractor || look.roleKit === 'gunner') {
       // Faceted guards widen the contractor silhouette even on recruits.

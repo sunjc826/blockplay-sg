@@ -39,7 +39,10 @@ independently across district travel during this expedition. There is no
 faction-wide diplomatic escalation or ambient proxy army.
 
 The [design gallery](PROXY-FACTIONS.md) supplies their uniforms and four specialist
-silhouettes. The first slice adapts existing combat AI; shield/sensor mechanics and
+silhouettes. On the [soldier models](CHARACTER-MODELS.md) both are black-ops cells with no face showing:
+Freedom Force in a charcoal balaclava, smoked goggles, a comms headset and a high-cut helmet with folded twin
+night-vision tubes; the Collective behind a balaclava, a continuous dark visor and a jaw guard under their
+round helmet. Their panels, shoulder shells, hip plates and role kit are carried onto the models. The first slice adapts existing combat AI; shield/sensor mechanics and
 proxy weapon art remain future integrations.
 
 ## Rules

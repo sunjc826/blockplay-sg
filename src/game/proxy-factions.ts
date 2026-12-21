@@ -1,5 +1,6 @@
 import { hashString, type CharacterLook } from './character-rig';
 import { PROXY_FACTIONS, type ProxyFactionDesign, type ProxyOperatorDesign } from './proxy-faction-catalog';
+import { figureModelFor } from './character-models';
 export { PROXY_FACTIONS, type ProxyFactionDesign, type ProxyOperatorDesign } from './proxy-faction-catalog';
 
 export function proxyCharacterLook(factionId: ProxyFactionDesign['id'], operatorId: ProxyOperatorDesign['id'], id = 'operator-01'): CharacterLook {
@@ -16,5 +17,8 @@ export function proxyCharacterLook(factionId: ProxyFactionDesign['id'], operator
     uniform: faction.id === 'freedom-force' ? 'expeditionary' : 'collective',
     panel: faction.panel, identification: faction.identification,
     roleKit: operator.id, weapon: operator.weapon,
+    figure: figureModelFor(faction.id, seed, 'helmet'),
+    // Charcoal wool under Freedom Force's goggles (their sand gloves read as skin); the Collective's in their own graphite.
+    mask: faction.id === 'freedom-force' ? '#2b2b29' : palette.gloves,
   };
 }

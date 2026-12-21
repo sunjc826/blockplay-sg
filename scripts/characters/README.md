@@ -31,6 +31,7 @@ Nothing here is committed but the scripts and the output. On a fresh machine:
 ```sh
 BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/generate.py -- scripts/characters/soldiers.json /tmp/people game
 BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/generate.py -- scripts/characters/named.json /tmp/people game
+BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/generate.py -- scripts/characters/proxies.json /tmp/people game
 cp /tmp/people/*.glb public/models/people/
 ```
 
@@ -38,7 +39,9 @@ cp /tmp/people/*.glb public/models/people/
 their `BOT_STYLES` (build, hair, headwear, short sleeves; `"headscarf": true` builds a scarf from the
 model's own head and shoulders, the face left open; `"helmet": "round" | "slab"` models a combat
 helmet with its role band, see below; `"shorts": <metres>` cuts the trousers off at that height;
-`"vest": "load"` models the forces' load-bearing vest, see below).
+`"vest": "load"` models the forces' load-bearing vest, see below; `"mask": "goggles" | "visor"` covers the
+face, and `"optics": true` folds twin night-vision tubes on a high-cut helmet's mount). `proxies.json` is
+the two proxy cells' models.
 
 Helmets are modelled here, not downloaded: an ellipsoid sized from the cranium with room for padding,
 widest at the ears, its rim on the helmet's line (over the brows, over the ears, down to the nape) with a
@@ -52,6 +55,13 @@ front and back panels, shoulder straps and a belt (open under the arms), lifted 
 given thickness; the shirt beneath is pressed to 11 mm off the skin wherever the vest covers it, so its
 folds never show through. Its pouches (`load_vest_pouches`) follow the nearest point of the vest. Both
 have "vest" in their names, so the game recolours them and sews badges onto them.
+
+Masks: the balaclava is the model's own head and neck, down into the shirt's open front, lifted 7 mm and
+smoothed like cloth over the features (then pushed back out wherever it sank under the skin); the skin
+beneath is masked out of the body (`Delete.balaclava`), so nothing pokes through, and the eyes, brows and
+lashes are removed. Goggles, strap, visor and jaw guard are smooth bands round the face, measured from the
+head's sections at each height. Build them with
+`... generate.py -- scripts/characters/proxies.json /tmp/people game`.
 
 Each prints `LOWEST`, the soles' height after fitting the rig (about 0.01 m is right). Keep
 `detailed_helpers` on: MPFB fits the skeleton to each body from its joint helper groups, and
