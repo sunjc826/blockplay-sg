@@ -4,6 +4,90 @@
 > playable footprint to 435.6 × 369.6 game metres while retaining the landmarks
 > and fourteen stamps. See [Marina combat layout](MARINA-COMBAT.md) for current behavior.
 
+## Street level (21 December 2026)
+
+Marina Bay was the last district with flat roads. Its carriageways now lie a kerb below the pavements, as the other
+districts' do ([Streets at street level](STREET-LEVEL.md)), with kerbs, footways, verges, road paint and zebra
+crossings. `src/game/marina-streets.ts` says where the streets are and how each is finished;
+`src/game/marina-street-ground.ts` lays them. Not played, and not seen on a GPU: checked by tests and by renders
+at eye level and from the air.
+
+What each street got, and why:
+
+| Street | Finish | Why |
+| --- | --- | --- |
+| Esplanade Drive (north of the bay) | Grey kerbs, a metre of granite | It runs between the Esplanade's forecourt and the bay promenade, which are its pavements |
+| South road (south of the bay) | Grey kerbs, granite | The promenade's planters and shade trees are already its planted verge; the garden courts are its other pavement |
+| Raffles Avenue (to the Sands corner, and the north road to the Flyer) | Grey kerbs, grass verge with rain trees, granite footway | The waterfront avenue, tree-lined |
+| Bayfront Avenue (behind the Sands) | Black-and-white kerbs, grass verge, granite footway, yellow rain trees on the Sands side | Its reference photographs show the painted kerbs; the gardens' own rain trees line the other side |
+| Bayfront Road (past the mall and the museum) | Grey kerbs, granite, 8 m wide | The tower east of it stands on the old road edge, so the road is narrower and the mall's grass and trees are its verge |
+| Garden road, and the links to it | Grey kerbs, granite | Paved courts both sides |
+| Garden road east of the avenue | Grey kerbs, grass verge with trees, concrete footway | The gardens' edge |
+| Harbour road (the southern promenade) | Grey kerbs, clipped hedge with tembusu, concrete footway | A promenade road lined with planting |
+| Marina Gardens Drive (the east side road) | Black-and-white kerbs, concrete | A service road; its reference shows the painted kerbs |
+| Harbour road's west side | Grey kerbs, concrete | A service road |
+| Marina Boulevard, Raffles Quay | Grey kerbs, granite over the 3 m pavement the plan gave them | Their grass verges, trees and lamps stay where they were |
+
+Twelve zebra crossings, each with dropped kerbs, tactile tiles, zigzags and bollards, none in a junction: the
+Esplanade's forecourt, the mall's passage on Bayfront Road, one at each end of the promenade's planter row on the
+south road, two between the courts on the garden road, the two walks from the Sands into the gardens on Bayfront
+Avenue, the way to the Flyer on Raffles Avenue, both ends of Battery Lane (the Helix Bridge stair is beyond the
+eastern one, on Raffles Quay) and Civic square on the boulevard.
+
+How the ground is put together:
+
+- The lawn the east and south of the district stand on was five boxes a metre deep. It is one sheet now, cut back to
+  the kerbs. Under each crossing's dropped kerbs it is left out, and granite is laid from kerb to back.
+- The flat slabs laid on it (the aprons, the garden courts and their seams, the forecourts, the promenade strip) are
+  still boxes, each cut back to the footway of any straight road it reached. The courts crossed the garden link and
+  lay over the road shoulders; they stop at the footways now.
+- The west bank's paving and lawns are cut back to the kerbs of the two bent streets and come down with their dropped
+  kerbs; its squares and lanes stop at the back of the footways. The two bridges carry their streets a kerb down over
+  the river, and the river's water is left out under the two decks.
+- The gardens' walks stop where the footways begin, and the Shoppes' paving stops at the back of the footways north
+  and south of it.
+- The old road boxes, shoulder bands, centre dashes, kerb lines, kerb blocks, yellow lines, gullies and the zebra
+  stripes that lay in two junctions are gone; the street ground draws all of that.
+
+What moved or was trimmed, because it stood in a carriageway or on a footway:
+
+- The north road stops at the Flyer's forecourt. The length beyond ran through the foot of the Flyer's service core
+  to a dead end. The road is also 1.8 m further north, out from under the gantry to the wheel's hub.
+- The flyover stands 3 m further north: its south piers stood in Raffles Avenue.
+- The first lamp on the north road stood in Bayfront Road and is gone.
+- One garden wall south of the garden road is 1.8 m shorter at its north end, and the west garden kiosk stands 1.5 m
+  further south, clear of the south road's footway.
+- The planter row along the south road is one planter shorter at each end, where its two crossings are. It is the
+  Bayfront arena's wall between the promenade and the road, so no crossing opens a way through the middle of it.
+- Two of Civic square's ring of trees, a bench and a lamp are gone where the boulevard's bend cuts across the
+  square's west rim, and the square's paving stops at the kerb there.
+- The gardens' planting keeps off the last stretch of the garden walk, which runs out onto the garden road.
+
+What changed for play:
+
+- Two arena control points moved, because a point and the station 5.5 m behind it must stand on one level and be
+  reached from both sides: Garden pavilions' west pavilion point stood on the garden road and is now on the court
+  north of it, between two benches (-23, 91); the entrance canopy point (Sands forecourt and Bayfront) is 2.5 m
+  further east, so the way to it from the west does not start on the east link's carriageway.
+- Three sectors measure `broken` where they were `open`, from the verge trees: the barrage approach, the civic
+  district and the Flyer (`src/data/region-sectors.ts`).
+- A vehicle on a road rides a kerb lower, and the arena snapshot check (`validArenaSnapshot`) took any land vehicle
+  below 0.13 m for a bad snapshot. It now reads the ground under the vehicle. This held for every district at street
+  level, and showed here because Marina's bounds are what the arena tests run on.
+- Patrol points and stamps on a carriageway are where they were, a kerb down (the Bay crossing stamp is on Esplanade
+  Drive).
+
+Cost, on the development VM with nothing else running: the first build of the district takes 2.6 s where it took
+1.1 (the street ground is cut once, then kept); later builds take 1.15 s where they took 1.1. The scene has about
+315,000 more triangles (1.33 million, from 1.01): the street ground's kerbs, granite and paint, the cut edges of the
+lawn and the paving, and about fifty verge trees. The number of meshes is unchanged. Frame rate was not measured.
+
+Known faults: outer corners where two roads meet are square, some with a half-metre notch (as in the grid
+districts), and the footways do not turn the outside of a corner; where the boulevard joins the garden road on the
+slant, a few metres of its corner are bare paving where granite should be; the falling rain tree of the garden
+road's event may lie 0.2 m above the carriageway; the real Raffles Avenue and Bayfront Avenue have planted medians,
+which these 9.6 m roads have no room for; the verges on the west bank's two streets stand a metre back from the kerb,
+where the plan put them, not against it.
 
 ## Static reference quality pass (latest)
 

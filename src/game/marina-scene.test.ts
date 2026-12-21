@@ -86,8 +86,9 @@ it('models the reviewed facade and landmark details without expanding the play f
     // and 4,320 jointed pavers before that), so the instanced total sits lower than before the module. A palm is
     // now two instances (trunk, crown), not eleven (trunk and ten fronds).
     // The gardens' avenue went with its hedges, posts and rails, and the east road with most of its kerb blocks
-    // (marina-gardens), which took a few hundred more off.
-    expect(instances.reduce((sum, mesh) => sum + mesh.count, 0)).toBeGreaterThan(10500);
+    // (marina-gardens), which took a few hundred more off. The roads, their dashes, kerb lines, kerb blocks and
+    // yellow lines were boxes too, and are the street ground's now (marina-streets): a few hundred more.
+    expect(instances.reduce((sum, mesh) => sum + mesh.count, 0)).toBeGreaterThan(10000);
     expect(instances.filter(mesh => mesh.name === 'marina-promenade-slabs').reduce((sum, mesh) => sum + mesh.count, 0)).toBe(108 * 8);
     // Counted as draws: a tree crown's undrawn cover shape (tree-wind.ts) is not one.
     // Royal palms come in three shapes, each a trunk draw and a crown draw (palm-models.ts).

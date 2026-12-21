@@ -55,7 +55,7 @@ const KEEP = [{ x: 172, z: -100, r: 22 }, { x: 173, z: -57, r: 19 }, { x: 174.6,
   { x: 196.2, z: 84, r: 17 }, { x: 195.6, z: -78, r: 7 }, { x: 226.8, z: 10.2, r: 7 }, { x: 148.8, z: .6, r: 7 }, { x: 148.8, z: -108.6, r: 7 }];
 const taken = (x: number, z: number, clear: number) => gap(x, z) < clear || inLake(x, z, 1.5) || KEEP.some(k => Math.hypot(k.x - x, k.z - z) < k.r) || (x > 184 && x < 192 && z > 6 && z < 80)
   || g.shelters.some(s => x > s.minX - 2 && x < s.maxX + 2 && z > s.minZ - 2 && z < s.maxZ + 2) || g.hedges.some(h => x > h.minX - 1.5 && x < h.maxX + 1.5 && z > h.minZ - 1.5 && z < h.maxZ + 1.5)
-  || g.supertrees.some(s => Math.hypot(s.x - x, s.z - z) < s.radius + 2) || x < 153 || x > 231 || z < -127 || z > 96 || (Math.abs(z - g.boardwalk.z) < 4 && x > 203);
+  || g.supertrees.some(s => Math.hypot(s.x - x, s.z - z) < s.radius + 2) || x < 153 || x > 231 || z < -127 || z > 89.5 || (Math.abs(z - g.boardwalk.z) < 4 && x > 203);
 /** A repeatable scatter: the same gardens every time. */
 function scatter(seed: number) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 /** How tall each kind of tree is grown here, as a share of its full height (plant-species): a garden's trees, not a forest's. */

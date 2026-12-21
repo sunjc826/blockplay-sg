@@ -211,6 +211,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (value.vehicles !== undefined) {
     if (!Array.isArray(value.vehicles) || value.vehicles.length > VEHICLE_KINDS.length) return false;
     const kinds = new Set<string>(), seated = new Set<string>();
+    // A land vehicle rides 0.13 m off its ground, which on a carriageway lies a kerb below the pavement (kerbed-streets).
     for (const v of value.vehicles) {
       if (!object(v) || (v.despawned !== undefined && (typeof v.despawned !== 'boolean' || v.despawned && v.health !== 0)) || (v.faction !== undefined && (typeof v.faction !== 'string' || !getArenaFaction(v.faction))) || !isVehicleKind(v.kind) || kinds.has(v.kind) ||
         !['x', 'y', 'z', 'yaw', 'speed', 'climb', 'health', 'ammo', 'weaponCooldown', 'gunYaw', 'gunPitch', 'shots'].every(k => finite(v[k])) ||
@@ -221,7 +222,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
         (v.shots as number) < 0 || (v.shots as number) > VEHICLE_COMBAT[v.kind].ammo ||
         (v.ammo as number) < 0 || (v.ammo as number) > VEHICLE_COMBAT[v.kind].ammo ||
         (v.health as number) < 0 || (v.health as number) > VEHICLE_COMBAT[v.kind].health ||
-        (v.y as number) < (isDragonBoat(v.kind) ? MARINA_WATER.surface : .13) || (v.y as number) > 120 || Math.abs(v.speed as number) > 31 || Math.abs(v.climb as number) > 100 ||
+        (v.y as number) < (isDragonBoat(v.kind) ? MARINA_WATER.surface : Math.min(.13, (environment ? environment.bounds.groundHeight?.(v.x as number, v.z as number) ?? 0 : -.2) + .13) - .01) || (v.y as number) > 120 || Math.abs(v.speed as number) > 31 || Math.abs(v.climb as number) > 100 ||
         (v.weaponCooldown as number) < 0 || (v.weaponCooldown as number) > 3 ||
         (v.x as number) < (environment?.bounds.minX ?? -500) || (v.x as number) > (environment?.bounds.maxX ?? 500) ||
         (v.z as number) < (environment?.bounds.minZ ?? -500) || (v.z as number) > (environment?.bounds.maxZ ?? 500) ||

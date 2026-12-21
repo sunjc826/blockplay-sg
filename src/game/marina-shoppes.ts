@@ -113,8 +113,9 @@ export function buildMarinaShoppes() {
     }
   }
 
-  // Ground: paving from the promenade to the hotel, with a darker band every few metres across the street.
-  box(parts.paving, 55.5, -.03, -62.7, 82, .03, 51.9);
+  // Ground: paving from the promenade to the hotel, with a darker band every few metres across the street. It stops
+  // at the back of Esplanade Drive's footway and the south road's (marina-streets).
+  box(parts.paving, 55.5, -.03, -61.4, 82, .03, 50.1);
   const lengths = shoppesLengths();
   for (const l of lengths) {
     const eave = l.height - hump(l), depth = l.hall.maxX - l.hall.minX, length = l.maxZ - l.minZ, floors = eave >= FLOORS[2] + GLASS + .8 ? 3 : 2, frontTop = FLOORS[1] + GLASS + .8;

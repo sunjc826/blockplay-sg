@@ -13,7 +13,9 @@ describe('large matches', () => {
     try {
       const navigator = createVerticalNavigator({ bounds: w.bounds, obstacles: w.obstacles, surfaces: getPhysicalWalkSurfaces(w.scene), traversalObstacles: getTraversalObstacles(w.scene) }, w.environment.navigationAnchors);
       const route = (from: { x: number; z: number }, to: { x: number; z: number }, closed: { minX: number; maxX: number; minZ: number; maxZ: number }[] = []) => {
-        const search = navigator.plan({ ...from, y: 0 }, { ...to, y: 0 }, undefined, closed);
+        // From the ground to the ground: three of the patrol points stand on the south road, a kerb below the pavement.
+        const ground = (p: { x: number; z: number }) => ({ ...p, y: w.bounds.groundHeight?.(p.x, p.z) ?? 0 });
+        const search = navigator.plan(ground(from), ground(to), undefined, closed);
         let step = search.next(); while (!step.done) step = search.next();
         return step.value;
       };

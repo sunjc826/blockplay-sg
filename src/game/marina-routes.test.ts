@@ -12,6 +12,7 @@ import { MARINA_ESPLANADE, MARINA_HELIX, MARINA_LAWN } from './marina-routes';
 import { marinaHelixAt, marinaHelixZ } from './marina-helix';
 import { MARINA_COMBAT_ANCHORS } from './marina-combat';
 import { MARINA_STAMPS } from '../data/region-stamps';
+import { MARINA_KERBED } from './marina-streets';
 import { getFpsDistrict } from './fps-districts';
 import { REGION_SECTORS } from '../data/region-sectors';
 import { WORLD_ZONES } from './world-zones';
@@ -135,7 +136,8 @@ it('leaves every road, spawn, stamp, range target and combat anchor on open grou
   const district = getFpsDistrict('marina-bay');
   for (const p of [MARINA_SPAWN, district.spawn, ...district.targets, ...MARINA_STAMPS]) {
     expect(movement.canOccupy(p.x, 0, p.z, .4, 1.8), JSON.stringify(p)).toBe(true);
-    expect(movement.supportHeight(p.x, p.z, .01, .4, 1.8), JSON.stringify(p)).toBe(0);
+    // A stamp over a road (Bay crossing, on Esplanade Drive) has the carriageway under it, a kerb down.
+    expect(movement.supportHeight(p.x, p.z, .01, .4, 1.8), JSON.stringify(p)).toBeCloseTo(MARINA_KERBED.height(p.x, p.z), 6);
   }
   // Authored ground points are placed at y = 0: none may sit inside a terrace or on a stair.
   const zone = WORLD_ZONES.find(z => z.id === 'marina-bay')!;

@@ -50,6 +50,11 @@ The owner's verdict on the mockup (2026-12-20), which every district follows:
 
 Not every road is kerbed: country lanes (Pulau Ubin, park roads) have none, and stay as they are.
 
+A district whose flat ground is boxes (Marina Bay, `marina-street-ground.ts`): its lawn becomes one sheet through
+`offRoad`; its low slabs stay boxes, each cut back as rectangles to the footways of the straight streets it reaches, so
+the ground cover reads them as before; and a crossing whose footway is narrower than its dropped kerbs reach gets
+granite laid over the whole ramp with `addPaving`. What each of its streets got is in docs/MARINA-EXPANSION.md.
+
 ## Street grids
 
 Districts laid out on a street grid (scene-kit's `streetGrid`: Tuas, Changi, Bukit Timah, Jurong Lake, Upper Thomson,

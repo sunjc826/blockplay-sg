@@ -879,7 +879,8 @@ Where the build departs from the drawing:
 - The lake's shelter stands south of the lake walk, not on the shore.
 - The road went from the Flyer corner, not from the flyover: a stub would have led nowhere. The north road now ends
   at its corner. The black and white kerb and yellow lines from the Marina Gardens Drive reference keep to the
-  stretch of that road that still stands, south of the gardens.
+  stretch of that road that still stands, south of the gardens. (Since then the roads have come to street level and
+  the north road stops at the Flyer's forecourt: [Street level](MARINA-EXPANSION.md#street-level-21-december-2026).)
 - The boardwalk is level with the lawn, not raised.
 
 Not checked: nobody has played it, bots were not watched in the gardens, and vehicles were not driven round the
