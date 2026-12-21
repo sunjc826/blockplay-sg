@@ -150,6 +150,8 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
   // The ground cover lays a low slab that stands on the carriageway (a cover, a painted box) on the road, not on the
   // pavement's level.
   kit.scene.userData.carriageway = field.inside;
+  // What stands along the streets is worked out from the same data once the district is built (street-fixtures.ts).
+  kit.scene.userData.kerbedStreets = streets;
   const PAVE = options.pave ?? .006, ROAD = PAVE - streets.drop, base = options.base;
   const material = <T extends THREE.Material>(m: T) => { kit.material(m); return m; };
   const texture = <T extends THREE.Texture>(t: T) => { kit.texture(t); return t; };

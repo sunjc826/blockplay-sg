@@ -81,7 +81,7 @@ const FINISH: Record<string, StreetFinish & { vergeWidth?: number }> = {
  * meet the boulevard. Orchard Road is one way, with its own lane lines and no centre line. */
 export const ORCHARD_KERBED: KerbedStreets = createKerbedStreets(ORCHARD_STREETS.filter(street => street.kind === 'road').map(street => {
   const finish = FINISH[street.id];
-  return { id: street.id, line: planPath(street), width: street.width, ...finish, footwayWidth: streetPavement(street) - (finish.verge === 'none' ? 0 : finish.vergeWidth ?? 1.5), centre: street.id !== 'boulevard' };
+  return { id: street.id, name: street.name, line: planPath(street), width: street.width, ...finish, footwayWidth: streetPavement(street) - (finish.verge === 'none' ? 0 : finish.vergeWidth ?? 1.5), centre: street.id !== 'boulevard' };
 }), [['boulevard', -62, 0], ['boulevard', -8, 0], ['boulevard', 56, 0]]);
 
 /** A row of buildings whose front follows a street. `front` runs so the buildings stand on the left of travel and

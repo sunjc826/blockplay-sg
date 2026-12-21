@@ -526,7 +526,7 @@ export function buildToaPayohScene() {
       box(x, .5, z, 1.3, 1, 2.6, white); low(x, z, 1.3, 2.6, 1); box(x, 2.5, z, 2, .2, 3.2, [rust, teal, scale2][i]);
       for (const dz of [-1.2, 1.2]) box(x, 1.7, z + dz, .1, 1.5, .1, steel);
     }
-    for (const [x, z] of [[-127.2, -123], [-104.8, -123.5], [-126, -166], [-62, -182], [-100, -166], [-90.6, -118]] as const) { cylinder(x, 3, z, .12, 6, steel); box(x, 6.1, z, .7, .2, .7, white); solid(x, z, .4, .4); }
+    for (const [x, z] of [[-127.2, -123], [-104.8, -123.5], [-126, -166], [-62, -182], [-100, -166], [-90.6, -123]] as const) { cylinder(x, 3, z, .12, 6, steel); box(x, 6.1, z, .7, .2, .7, white); solid(x, z, .4, .4); }
     for (const [x, z] of [[-86, -128], [-86, -152]] as const) planter(x, z, 1.6, 6);
     // The library: a block of four floors with a porch on the square.
     const lib = TOA_PAYOH_LIBRARY, lx = (lib.minX + lib.maxX) / 2;

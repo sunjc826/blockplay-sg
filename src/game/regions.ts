@@ -17,6 +17,7 @@ import { withGroundCover } from './ground-cover';
 import { withWaterBeds } from './water-beds';
 import { withSurfaceOwnership } from './surface-ownership';
 import { withRoofDetail } from './roof-detail';
+import { withStreetFixtures } from './street-fixtures';
 import type * as THREE from 'three';
 import { REGION_NAMES, REGION_IDS, isRegionId, type RegionId } from './region-ids';
 import { createRegionMovement, type Obstacle, type Position2D, type RegionBounds } from './region-collision';
@@ -635,7 +636,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
 // Every district is built with its set pieces, whatever mode builds it.
 for (const id of REGION_IDS) {
   const { build, bounds } = definitions[id];
-  definitions[id] = { ...definitions[id], build: options => withRoofDetail(withAnimals(withWaterBeds(withDistrictBoundaries(id, withSetPieces(id, withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id])), bounds, options?.barricades)), definitions[id])) };
+  definitions[id] = { ...definitions[id], build: options => withRoofDetail(withAnimals(withWaterBeds(withDistrictBoundaries(id, withSetPieces(id, withStreetFixtures(withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id]), definitions[id])), bounds, options?.barricades)), definitions[id])) };
 }
 
 export const REGIONS: readonly RegionDefinition[] = REGION_IDS.map(id => definitions[id]);

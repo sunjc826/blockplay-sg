@@ -27,7 +27,7 @@ export function heartlandStreets(streets: readonly PlanStreet[], finish: Readonl
     const f = finish[street.id];
     if (!f) throw new Error(`No finish for street ${street.id}`);
     const verge = f.verge === 'none' ? 0 : f.vergeWidth ?? 1.5;
-    return { id: street.id, line: options.line?.(street) ?? planPath(street), width: street.width, ...f, footwayWidth: f.footwayWidth ?? Math.max(1.2, streetPavement(street) - KERB_STONE_WIDTH - verge) };
+    return { id: street.id, name: street.name, line: options.line?.(street) ?? planPath(street), width: street.width, ...f, footwayWidth: f.footwayWidth ?? Math.max(1.2, streetPavement(street) - KERB_STONE_WIDTH - verge) };
   }), crossings);
 }
 

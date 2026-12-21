@@ -259,7 +259,8 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
   let rooted: ReturnType<typeof sampleState> | undefined;
   const grass = createGrass(world.scene, bounds, (x, z) => {
     const p = rooted = sampleState(x, z);
-    if (!p.grass || obstaclesAt(x, z).some(o => x > o.minX - .25 && x < o.maxX + .25 && z > o.minZ - .25 && z < o.maxZ + .25)) return null;
+    // Drains and sumps laid in a lawn once the district is built (street-fixtures.ts) say where nothing grows.
+    if (!p.grass || (world.scene.userData.bareGround as ((x: number, z: number) => boolean) | undefined)?.(x, z) || obstaclesAt(x, z).some(o => x > o.minX - .25 && x < o.maxX + .25 && z > o.minZ - .25 && z < o.maxZ + .25)) return null;
     return p.y;
   }, (x, z) => { const p = rooted ?? sampleState(x, z); rooted = undefined; return p.color; }, { sward: world.scene.userData.lawnSward !== false });
   const wetGround = (x: number, z: number) => {

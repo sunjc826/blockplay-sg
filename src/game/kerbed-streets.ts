@@ -17,6 +17,8 @@ import { createRoadField, type RoadField } from './road-field';
 export interface StreetFinish { kerb: 'painted' | 'plain'; verge: 'hedge' | 'grass' | 'none'; footway: 'pavers' | 'concrete' }
 export interface KerbedStreet extends StreetFinish {
   id: string;
+  /** Its name, for its plate at the corners. */
+  name?: string;
   /** The street's middle line, already smoothed. */
   line: readonly PlanPoint[];
   /** Kerb to kerb. */

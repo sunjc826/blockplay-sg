@@ -97,9 +97,9 @@ function short(line: readonly PlanPoint[], by: number): PlanPoint[] {
  * meeting it and run on. */
 const WEST: Record<string, { from?: number }> = { boulevard: { from: 4.5 }, 'raffles-quay': { from: 1.5 } };
 const streets: KerbedStreet[] = [
-  ...STRAIGHT.map(({ road, piece, until = [road, piece], from, to, name: _name, ...street }): KerbedStreet => ({ ...street, line: stepped(marinaPoint(AUTHORED_ROADS[road].points[piece - 1]), marinaPoint(AUTHORED_ROADS[until[0]].points[until[1]]), from, to) })),
+  ...STRAIGHT.map(({ road, piece, until = [road, piece], from, to, ...street }): KerbedStreet => ({ ...street, line: stepped(marinaPoint(AUTHORED_ROADS[road].points[piece - 1]), marinaPoint(AUTHORED_ROADS[until[0]].points[until[1]]), from, to) })),
   // The west bank's streets keep the 3 m pavement of the plan, kerb stone and all, in granite.
-  ...MARINA_WEST_STREETS.map((street): KerbedStreet => ({ id: street.id, line: short(street.path, WEST[street.id]?.from ?? 0), width: street.width, ...GRANITE, footwayWidth: street.pavement })),
+  ...MARINA_WEST_STREETS.map((street): KerbedStreet => ({ id: street.id, name: street.name, line: short(street.path, WEST[street.id]?.from ?? 0), width: street.width, ...GRANITE, footwayWidth: street.pavement })),
 ];
 
 /**

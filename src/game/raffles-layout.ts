@@ -179,7 +179,7 @@ const CROSSING_POINTS: readonly CrossingPoint[] = [
 ];
 /** The streets at street level (kerbed-streets): carriageways a kerb below the pavements, and the crossings. */
 export const RAFFLES_STREETS: KerbedStreets = createKerbedStreets(RAFFLES_ROADS.map(road => ({
-  id: road.id, line: rafflesRoadLine(road), width: road.width, kerb: road.kerb, verge: road.verge ? 'hedge' : 'none', footway: road.footway,
+  id: road.id, name: road.name, line: rafflesRoadLine(road), width: road.width, kerb: road.kerb, verge: road.verge ? 'hedge' : 'none', footway: road.footway,
 })), CROSSING_POINTS);
 /** Each street's carriageway, kerb to kerb, run on past an end that meets another street. */
 export const rafflesCarriageway = (road: RafflesRoad) => RAFFLES_STREETS.carriageway(RAFFLES_ROADS.indexOf(road));

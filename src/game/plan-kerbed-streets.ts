@@ -33,7 +33,7 @@ function runOut(line: readonly PlanPoint[], edge: Edge, by: number): PlanPoint[]
 export function planKerbedStreet(street: PlanStreet, finish: PlanStreetFinish, edge: Edge, apron = 28): KerbedStreet {
   const { vergeWidth, centre, width = street.width, ...edges } = finish, verge = edges.verge === 'none' ? 0 : vergeWidth ?? 1.5;
   const footway = streetPavement(street) + (street.width - width) / 2 - verge;
-  return { id: street.id, line: runOut(planPath(street), edge, apron), width, ...edges, ...(verge ? { vergeWidth: verge } : {}), footwayWidth: Math.max(1, footway), centre: centre ?? width >= 8 };
+  return { id: street.id, name: street.name, line: runOut(planPath(street), edge, apron), width, ...edges, ...(verge ? { vergeWidth: verge } : {}), footwayWidth: Math.max(1, footway), centre: centre ?? width >= 8 };
 }
 
 /** The plan's roads that have a finish, kerbed, with the district's crossings. */

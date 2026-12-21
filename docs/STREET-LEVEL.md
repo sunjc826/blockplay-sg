@@ -66,3 +66,6 @@ and manhole covers. Its `lay` puts down the district's flat ground (the base, la
 kerbs and round the water, and `furnish` plants the verge trees and stands the bollards, clear of what
 `grid-street-clearance.ts` keeps clear (spawns, sector anchors, the practice range and its helicopter). Each district's
 scene says in a comment what its streets got and why.
+
+What stands along these streets (traffic lights, name plates, zebra beacons, railings, hydrants) and their drains come
+by themselves: see [street detail](STREET-DETAIL.md).

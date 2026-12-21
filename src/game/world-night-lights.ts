@@ -3,6 +3,7 @@ import { nightFacadeAttributes } from './night-facades';
 import type { Obstacle, RegionBounds } from './region-collision';
 import { footprintRayInterval } from './region-collision';
 import type { RegionRoad } from './regions';
+import type { KerbedStreets } from './kerbed-streets';
 import type { LightingState } from './world-lighting';
 import { getTraversalObstacles, getWalkSurfaces, surfaceHeight, type WalkSurface } from './vertical-routes';
 import { createMovingLights, movingLightsChunk, MOVING_LIGHTS_DECLARATIONS, type LightSource } from './moving-lights';
@@ -67,7 +68,7 @@ const segmentDistance = (x: number, z: number, ax: number, az: number, bx: numbe
  * placement is testable without a scene.
  */
 export function placeStreetLamps(roads: readonly RegionRoad[], roadWidth: number, obstacles: readonly Obstacle[], bounds: RegionBounds,
-  options: { spacing?: number; ground?: (x: number, z: number) => number | null } = {}): StreetLamp[] {
+  options: { spacing?: number; ground?: (x: number, z: number) => number | null; /** Where no lamp may stand: the mouth of a zebra, a drain. */ keepClear?: (x: number, z: number) => boolean } = {}): StreetLamp[] {
   const spacing = options.spacing ?? LAMP_SPACING, offset = roadWidth / 2 + 1.4, lamps: StreetLamp[] = [];
   const segments = roadSegments(roads), blocked = footprints(obstacles);
   let side = 1;
@@ -84,7 +85,7 @@ export function placeStreetLamps(roads: readonly RegionRoad[], roadWidth: number
         const x = a.x + ux * s + nx * offset, z = a.z + uz * s + nz * offset;
         if (x < bounds.minX + 2 || x > bounds.maxX - 2 || z < bounds.minZ + 2 || z > bounds.maxZ - 2) continue;
         if (blocked(x, z, .9) || segments.some(([ax, az, bx, bz]) => segmentDistance(x, z, ax, az, bx, bz) < roadWidth / 2 + .6)) continue;
-        if (lamps.some(l => Math.hypot(l.x - x, l.z - z) < spacing * .45)) continue;
+        if (options.keepClear?.(x, z) || lamps.some(l => Math.hypot(l.x - x, l.z - z) < spacing * .45)) continue;
         const y = options.ground ? options.ground(x, z) : 0;
         if (y === null) continue;
         lamps.push({ x, z, y, dx: -nx, dz: -nz, height: LAMP_HEIGHT, reach: LAMP_REACH });
@@ -692,7 +693,7 @@ export function createNightLights(scene: THREE.Scene, options: { roads: readonly
     }
     return raised && y === base ? null : y;
   };
-  const streets = placeStreetLamps(options.roads, options.roadWidth, options.obstacles, bounds, { ground });
+  const streets = placeStreetLamps(options.roads, options.roadWidth, options.obstacles, bounds, { ground, keepClear: (x, z) => !!(scene.userData.kerbedStreets as KerbedStreets | undefined)?.crossingAt(x, z, .3) || !!(scene.userData.bareGround as ((x: number, z: number) => boolean) | undefined)?.(x, z) });
   const lamps = [...streets, ...placePathLamps(streets, options.roads, options.roadWidth, options.obstacles, bounds, { ground })];
   const baked = bakeLampMap(lamps, bounds, [...options.obstacles, ...getTraversalObstacles(scene)]);
   const map = new THREE.DataTexture(baked.data, baked.width, baked.height, THREE.RGBAFormat);
