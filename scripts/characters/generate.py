@@ -704,3 +704,26 @@ for person in people:
                               export_yup=True, export_animations=False, export_extras=True, export_image_format="WEBP" if GAME else "JPEG", export_jpeg_quality=85, export_image_quality=82,
                               **({"export_meshopt_compression_enable": True} if GAME else {}))
     print("WROTE", path, os.path.getsize(path))
+    if GAME:
+        # The far model, drawn past a few dozen metres: every part simplified hard (from the full mesh, by the
+        # ratio below), brows and lashes left out, textures at most 256 px. Parts not listed keep their own.
+        far_ratios = [("load_vest_pouches", .5), ("load_vest", .12), ("balaclava", .2), ("headscarf", .25), ("Human.shell_", .2),
+                      ("goggle", .5), ("visor", .5), ("helmet_jaw", .5), ("casualsuit", .07), ("worksuit", .07), ("tactical_vest", .045),
+                      ("shoes", .12), ("patrol_cap", .12), ("fishing_hat", .12), ("short0", .35)]
+        for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
+            if any(k in obj.name for k in ("eyebrow", "eyelash")):
+                bpy.data.objects.remove(obj, do_unlink=True); continue
+            ratio = .11 if obj.name == "Human" else next((r for key, r in far_ratios if key in obj.name), None)
+            if ratio is None:
+                continue
+            mod = obj.modifiers.get("Game decimate") or obj.modifiers.new("Game decimate", "DECIMATE")
+            mod.ratio = ratio
+        for image in bpy.data.images:
+            w, h = image.size
+            if max(w, h) > 256:
+                f = 256 / max(w, h); image.scale(max(1, int(w * f)), max(1, int(h * f)))
+        far = os.path.join(out_dir, person["name"] + "-far.glb")
+        bpy.ops.export_scene.gltf(filepath=far, export_format="GLB", use_selection=False, export_apply=True, export_skins=True,
+                                  export_yup=True, export_animations=False, export_extras=True, export_image_format="WEBP", export_image_quality=80,
+                                  export_meshopt_compression_enable=True)
+        print("WROTE", far, os.path.getsize(far))

@@ -63,6 +63,9 @@ lashes are removed. Goggles, strap, visor and jaw guard are smooth bands round t
 head's sections at each height. Build them with
 `... generate.py -- scripts/characters/proxies.json /tmp/people game`.
 
+Every game build also writes `<name>-far.glb`, the far model: each part decimated hard from the full mesh
+(`far_ratios`), brows and lashes left out, textures at most 256 px. Copy both.
+
 Each prints `LOWEST`, the soles' height after fitting the rig (about 0.01 m is right). Keep
 `detailed_helpers` on: MPFB fits the skeleton to each body from its joint helper groups, and
 without them every skeleton lands on the default body's joints.

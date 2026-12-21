@@ -61,9 +61,22 @@ The weapon is the rig's own. The arena starts loading the models when it starts,
 wears its model from the frame it has landed (the avatar key includes it); until then, and on
 reduced effects, the built figure.
 
+## Far away
+
+Each model has a far version, `<id>-far.glb` (about 6,000 triangles and 200 KB: every part simplified hard,
+no brows or lashes, textures at 256 px), loaded with it. The rig puts both in a `THREE.LOD` and three draws
+the far one past `FIGURE_FAR_DISTANCE` (28 m), with a little hysteresis so a figure on the line does not
+flicker. A model without a far file is drawn near at every range.
+
+## Light
+
+Everything drawn for a model is marked `userData.lookFigure`. The district look's patch
+(`createNightExposure`) gives those materials the night exposure, sky light, bounce, fog and grade, but none
+of the surface variation made for walls and ground (wall panels, edge highlights, streaks, blotches) and no
+darker foot of a wall up their legs; they compile to programs of their own (`|figure` in the cache key).
+Built box figures keep the full look.
+
 ## Not yet
 
 Faction silhouettes (the forces' bedroll and gaiters; Black Kite's collar, face wrap, shoulder
-guards and kite mast), level of detail for far figures, and models for the
-first-person body and the other factions. Characters also take the
-district look's wall shading, which suits box figures better than these.
+guards and kite mast) and a model for the first-person body.

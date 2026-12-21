@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { arenaCharacterLook } from './character-looks';
 import { boneJoints, FIGURE_JOINTS, FIGURE_MODELS, figureGeometry, figureModelFor, figureTemplateFrom, measureFigure, NAMED_FIGURES, namedFigure, partKind, setFigureTemplate, type FigurePart, type FigureTemplate } from './character-models';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
-import { createCharacterRig, SKINNED_FIGURE_BOUNDS } from './character-rig';
+import { createCharacterRig, FIGURE_FAR_DISTANCE, SKINNED_FIGURE_BOUNDS } from './character-rig';
 
 /** A stand-in model: a slab of "suit" weighted across the body, a "vest", and a "helmet" on the head. */
 function syntheticTemplate(id: string): FigureTemplate {
@@ -107,6 +107,11 @@ describe('figure models', () => {
     expect(partKind('Human.visor_glasses visor_glasses')).toBe('glasses');
     expect(partKind('Human.helmet_jaw helmet_jaw')).toBe('helmet');
     expect(partKind('Human.load_vest')).toBe('vest');
+    // Every model has its far version, lighter than itself.
+    for (const id of [...Object.values(FIGURE_MODELS).flatMap(set => Object.values(set).flat()), ...NAMED_FIGURES.map(name => namedFigure(name)!)]) {
+      const near = readFileSync(`public/models/people/${id}.glb`).length, far = readFileSync(`public/models/people/${id}-far.glb`).length;
+      expect(far, id).toBeLessThan(near * .5);
+    }
     expect(partKind('Human.load_vest_pouches load_vest_pouch')).toBe('vest');
   });
 
@@ -176,6 +181,29 @@ describe('figure models', () => {
       mesh.skeleton.update();
       const p = mesh.geometry.getAttribute('position');
       for (let i = 0; i < p.count; i += 7) { mesh.applyBoneTransform(i, v.fromBufferAttribute(p, i)); expect(SKINNED_FIGURE_BOUNDS.containsPoint(v)).toBe(true); }
+    }
+    rig.dispose();
+  });
+
+  it('draws a far model past a few dozen metres, and the near one closer', () => {
+    const near = syntheticTemplate('lod-figure'), far = syntheticTemplate('lod-figure-far');
+    setFigureTemplate({ ...near, far: far.parts });
+    const look = { ...arenaCharacterLook({ bot: true, role: 'rifle', id: 'lod', faction: 'armed-forces' }), figure: 'lod-figure' };
+    const rig = createCharacterRig(look, 'lod', { skinned: true });
+    const lod = rig.root.getObjectByName('lod-figure-lod') as THREE.LOD;
+    expect(lod).toBeInstanceOf(THREE.LOD);
+    expect(lod.levels.map(level => level.distance)).toEqual([0, FIGURE_FAR_DISTANCE]);
+    const [nearGroup, farGroup] = lod.levels.map(level => level.object);
+    expect(nearGroup.children.map(mesh => mesh.name)).toEqual(['lod-figure-suit', 'lod-figure-vest', 'lod-figure-helmet']);
+    expect(farGroup.children.map(mesh => mesh.name)).toEqual(['lod-figure-suit-far', 'lod-figure-vest-far', 'lod-figure-helmet-far']);
+    // Both are the model's own: never shot, lit as people.
+    for (const mesh of [...nearGroup.children, ...farGroup.children]) {
+      expect(mesh.userData.figureSkin).toBe(true); expect(((mesh as THREE.Mesh).material as THREE.Material).userData.lookFigure).toBe(true);
+    }
+    const camera = new THREE.PerspectiveCamera(); rig.root.updateMatrixWorld(true);
+    for (const [distance, nearShown] of [[5, true], [FIGURE_FAR_DISTANCE * 1.5, false], [10, true]] as const) {
+      camera.position.set(0, 1.6, distance); camera.updateMatrixWorld(true); lod.update(camera);
+      expect(nearGroup.visible).toBe(nearShown); expect(farGroup.visible).toBe(!nearShown);
     }
     rig.dispose();
   });

@@ -87,6 +87,8 @@ export interface FigureFit {
 }
 export interface FigureTemplate {
   id: string; parts: FigurePart[]; fit: FigureFit;
+  /** The far model's parts (`<id>-far.glb`), drawn past `FIGURE_FAR_DISTANCE`; measurements stay the near model's. */
+  far?: FigurePart[];
   /** The skin texture's median colour (linear), measured at export: skin is tinted from it towards a look's own. */
   skinMean?: [number, number, number];
 }
@@ -241,8 +243,11 @@ export function loadFigureModel(id: string): Promise<FigureTemplate | null> {
       const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
         import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/people/${id}.glb`);
+      const url = (name: string) => `${import.meta.env.BASE_URL}models/people/${name}.glb`;
+      // The far model with it: a soldier wears both from the start, so nothing is rebuilt when it lands. A model without one is drawn near at every range.
+      const [gltf, far] = await Promise.all([loader.loadAsync(url(id)), loader.loadAsync(url(`${id}-far`)).catch(() => null)]);
       const template = figureTemplateFrom(id, gltf.scene);
+      if (far) template.far = figureTemplateFrom(`${id}-far`, far.scene).parts;
       templates.set(id, template);
       return template;
     })().catch(error => { console.warn('Figure model failed to load', id, error); return null; });

@@ -389,15 +389,24 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     if (part.kind === 'skin' && look.gloves) gloveSkin(material, look.gloves);
     return material;
   };
-  for (const part of figure.parts) {
+  const skin = (part: FigurePart, parent: THREE.Object3D, suffix = '') => {
     const mesh = new THREE.SkinnedMesh(part.geometry, dress(part));
     mesh.bind(skeleton, IDENTITY);
-    mesh.name = `${name}-figure-${part.kind}`;
+    mesh.name = `${name}-figure-${part.kind}${suffix}`;
     mesh.boundingSphere = SKINNED_FIGURE_BOUNDS.clone();
     // Shots strike the built body; a model's own skinned triangles would be posed on the CPU for every ray.
     mesh.raycast = noRaycast; mesh.userData.figureSkin = true;
-    root.add(mesh);
-  }
+    parent.add(mesh);
+  };
+  if (figure.far?.length) {
+    // Near and far models, chosen each frame by the camera's distance (three updates a LOD as it renders).
+    const near = new THREE.Group(), far = new THREE.Group(), lod = new THREE.LOD();
+    near.name = `${name}-figure-near`; far.name = `${name}-figure-far`; lod.name = `${name}-figure-lod`;
+    for (const part of figure.parts) skin(part, near);
+    for (const part of figure.far) skin(part, far, '-far');
+    lod.addLevel(near, 0); lod.addLevel(far, FIGURE_FAR_DISTANCE, .1);
+    lod.raycast = noRaycast; root.add(lod);
+  } else for (const part of figure.parts) skin(part, root);
   // The role band round the helmet shell.
   const band = figure.fit.band;
   if (band && look.accent && figure.parts.some(part => part.kind === 'helmet') && !figure.parts.some(part => part.kind === 'band')) {
@@ -516,6 +525,8 @@ interface SkinnedPiece { joint: THREE.Object3D; index: number; geometry: THREE.B
  * taken from whatever pose it had when first culled. Checked in the tests.
  */
 export const SKINNED_FIGURE_BOUNDS = new THREE.Sphere(new THREE.Vector3(0, .75, .35), 2.1);
+/** Metres from the camera past which a model figure is drawn from its far model. */
+export const FIGURE_FAR_DISTANCE = 28;
 const IDENTITY = new THREE.Matrix4();
 const rayProxy = new THREE.Mesh(), rayHits: THREE.Intersection[] = [], raySphere = new THREE.Sphere();
 const figureInverse = new THREE.Matrix4(), jointToFigure = new THREE.Matrix4();
