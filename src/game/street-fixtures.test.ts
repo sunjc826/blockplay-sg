@@ -7,6 +7,7 @@ import { buildStreetFixtures, LIGHT_SLOTS, lightSlots } from './street-fixtures'
 import { DRAIN, drainStyle, plateText, planStreetFixtures, streetJunctions } from './street-fixtures-plan';
 import { linkwayLines } from './street-linkways';
 import { getRegion } from './regions';
+import { hitSurface } from './fps-surfaces';
 import { createNightLights } from './world-night-lights';
 import type { RegionId } from './region-ids';
 
@@ -79,6 +80,22 @@ describe('street fixtures', () => {
     for (const o of rails) expect(o.maxY! - o.minY!).toBeCloseTo(1);
     let triangles = 0; built.root.traverse(o => { if (o instanceof THREE.Mesh) triangles += o.geometry.getAttribute('position').count / 3; });
     expect(triangles).toBeLessThan(90000); expect(built.root.children.length).toBeLessThan(60);
+    built.dispose();
+  });
+
+  it('stops a round on a pole or a bar, lets it between two bars, and keeps the mark to the part', () => {
+    const plan = planStreetFixtures('toa-payoh', TOA_PAYOH_KERBED, open), built = buildStreetFixtures(plan, TOA_PAYOH_KERBED.height); built.root.updateMatrixWorld(true);
+    const shoot = (from: THREE.Vector3, to: THREE.Vector3) => new THREE.Raycaster(from, to.clone().sub(from).normalize(), 0, from.distanceTo(to) + .5).intersectObject(built.root, true)[0];
+    const s = plan.signals[0], y = TOA_PAYOH_KERBED.height(s.x, s.z) + .7, pole = shoot(new THREE.Vector3(s.x + s.dx * 3, y, s.z + s.dz * 3), new THREE.Vector3(s.x, y, s.z));
+    expect(pole.object.name).toBe('street-posts'); expect(pole.face).toBeTruthy(); expect(hitSurface(pole)).toBe('metal');
+    expect(pole.object.userData.markLimit(pole)).toBeLessThan(.09);
+    // Across the first railing, a centimetre at a time at knee height: some rounds stop on a bar, more go between.
+    const [a, b] = plan.railings[0], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, h = TOA_PAYOH_KERBED.height(...a) + .5; let stopped = 0, passed = 0;
+    for (let d = .1; d < l - .1; d += .01) {
+      const x = a[0] + (b[0] - a[0]) * d / l, z = a[1] + (b[1] - a[1]) * d / l, hit = shoot(new THREE.Vector3(x + nx, h, z + nz), new THREE.Vector3(x - nx * .3, h, z - nz * .3));
+      if (hit) { stopped++; expect(hit.object.userData.markLimit(hit)).toBeLessThan(.013); } else passed++;
+    }
+    expect(stopped).toBeGreaterThan(10); expect(passed).toBeGreaterThan(stopped);
     built.dispose();
   });
 

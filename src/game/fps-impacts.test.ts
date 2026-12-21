@@ -152,6 +152,15 @@ it('gives the issued rifle\'s hole the atlas\'s full relief and keeps every cali
 });
 
 describe('impact visibility', () => {
+  it('cuts a mark down to a part too narrow for it, with no chips beside it', () => {
+    const heavy = { ...DEFAULT_IMPACT_PROFILE, spallMarks: 5 }, wall = { x: 0, y: 1, z: 0 }, out = { x: 0, y: 0, z: 1 };
+    const field = createImpactField(); recordImpact(field, wall, out, 'surface', 1, () => .5, undefined, heavy, 'metal'); const full = field.scorches[field.scorches.length - 1].radius;
+    expect(field.scorches.length).toBeGreaterThan(1);
+    const bar = createImpactField(); recordImpact(bar, wall, out, 'surface', 1, () => .5, undefined, heavy, 'metal', .012);
+    expect(bar.scorches).toHaveLength(1); expect(bar.scorches[0].radius).toBe(.012);
+    const post = createImpactField(); recordImpact(post, wall, out, 'surface', 1, () => .5, undefined, heavy, 'metal', 1);
+    expect(post.scorches[post.scorches.length - 1].radius).toBeCloseTo(full);
+  });
   it('gives a rifle strike the whole boost and a heavier one less, never shrinking either', () => {
     expect(visibility(1, IMPACT_VISIBILITY.smokeSize)).toBeCloseTo(IMPACT_VISIBILITY.smokeSize);
     expect(visibility(.8, 2)).toBeCloseTo(1.6);

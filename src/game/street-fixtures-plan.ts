@@ -57,8 +57,10 @@ export interface StreetFixturePlan {
   flats: FlatPiece[]; drains: DrainRun[]; railings: PlanPoint[][];
 }
 export interface FixturePlanOptions {
-  /** Nothing solid stands within `room` of the point, and nobody is put down there. */
+  /** Nothing solid stands within `room` of the point. */
   clear: (x: number, z: number, room: number) => boolean;
+  /** Clear, and not a place the game keeps open: a post or a railing may stand there. */
+  free?: (x: number, z: number, room: number) => boolean;
   /** Lines of covered walkways: a mesh drain runs beside each. */
   linkways?: readonly (readonly PlanPoint[])[];
 }
@@ -91,7 +93,7 @@ export function streetJunctions(streets: KerbedStreets): Junction[] {
 }
 
 export function planStreetFixtures(region: RegionId, streets: KerbedStreets, options: FixturePlanOptions): StreetFixturePlan {
-  const list = streets.streets, field = streets.field(), { clear } = options, junctions = streetJunctions(streets);
+  const list = streets.streets, field = streets.field(), { clear, free = clear } = options, junctions = streetJunctions(streets);
   const plan: StreetFixturePlan = { junctions, signals: [], beacons: [], plates: [], hydrants: [], sumps: [], flats: [], drains: [], railings: [] };
   const nearJunction = (x: number, z: number, room: number) => junctions.some(k => Math.hypot(k.x - x, k.z - z) < room);
   const atCrossing = (x: number, z: number, margin = 0) => !!streets.crossingAt(x, z, margin);
@@ -99,7 +101,7 @@ export function planStreetFixtures(region: RegionId, streets: KerbedStreets, opt
   /** Moves a point off the carriageway along (nx, nz) until it is `off` behind the kerb, and takes the place if it is free. */
   const stand = (x: number, z: number, nx: number, nz: number, off: number, room = .35): FixtureSpot | null => {
     for (let i = 0; i < 60 && field.signed(x, z) < off; i++) { x += nx * .1; z += nz * .1; }
-    if (field.signed(x, z) < off - .05 || !clear(x, z, room) || standing.some(p => Math.hypot(p.x - x, p.z - z) < .8)) return null;
+    if (field.signed(x, z) < off - .05 || !free(x, z, room) || standing.some(p => Math.hypot(p.x - x, p.z - z) < .8)) return null;
     const spot = { x, z }; standing.push(spot); return spot;
   };
 
@@ -133,7 +135,7 @@ export function planStreetFixtures(region: RegionId, streets: KerbedStreets, opt
         for (let i = 0; i <= 6; i++) {
           let [x, z] = at(line + 3.5 + i * 1.8, half - 1);
           for (let n = 0; n < 60 && field.signed(x, z) < .2; n++) { x += lx * .1; z += lz * .1; }
-          if (field.signed(x, z) < .15 || field.signed(x, z) > .6 || atCrossing(x, z, .5) || !clear(x, z, .3)) break;
+          if (field.signed(x, z) < .15 || field.signed(x, z) > .6 || atCrossing(x, z, .5) || !free(x, z, .3)) break;
           points.push([x, z]);
         }
         if (points.length > 3) plan.railings.push(points);
@@ -187,7 +189,7 @@ export function planStreetFixtures(region: RegionId, streets: KerbedStreets, opt
           const [x, z] = put(off);
           // A lid every so often, where people step over it; it stops at crossings, corners and anything in the way.
           if (length >= DRAIN.run + DRAIN.bridge) length = 0;
-          if (length >= DRAIN.run || !own(x, z, off) || atCrossing(x, z, .8) || nearJunction(x, z, half + 5) || !clear(x, z, size.width / 2 + .1)) { const kept = length; close(); length = kept >= DRAIN.run ? kept + 1 : 0; return; }
+          if (length >= DRAIN.run || !own(x, z, off) || atCrossing(x, z, .8) || nearJunction(x, z, half + 5) || !(style === 'deep' ? free : clear)(x, z, size.width / 2 + .1)) { const kept = length; close(); length = kept >= DRAIN.run ? kept + 1 : 0; return; }
           run.push([x, z]); length++;
         });
         close();

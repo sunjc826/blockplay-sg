@@ -13,9 +13,15 @@ Every district with kerbed streets gets it, with nothing to do in its scene: `bu
 - `street-fixtures-plan.ts` (data, no three.js) works out where everything goes from the street lines: it finds the
   junctions, stands posts behind the kerb, and keeps off zebras, spawns, arenas' starts, stairs and anything solid.
 - `street-fixtures.ts` builds it, merged by material in 128 m squares, and adds the colliders.
+- Posts and railings keep out of the places the game needs open (`keptOpen`): spawns, stamps, gateways, sector
+  anchors, helicopter pads and vehicle bays, arenas' starts, capture points and the feet of stairs. The merged meshes
+  tell flight and cover each post's own box (`flightBounds`), or a square of them reads as one solid block. After a
+  change to what stands where, run `node scripts/cast-map-index.mjs`: camps' props move round new posts.
 - `street-linkways.ts` lists the covered walkways that have a mesh drain beside them.
 
-Posts are solid and thin. Railings are solid, a metre high, and can be vaulted. The lights change every 40 seconds for
+Posts are solid and thin. Railings are solid, a metre high and thin enough to vault. Rounds are tested against the real shapes: a
+pole, a sign, a lamp or a railing's bar stops one and takes its mark, and a round between two bars goes on. A mark is
+cut down to the part it is on (`markLimit`, `recordImpact`'s `widest`). The lights change every 40 seconds for
 show only: nothing obeys them. Reduced motion stops the zebras' globes blinking. Lamp posts (`world-night-lights.ts`)
 keep off the zebras' dropped kerbs and the drains, and no grass grows through a drain (`userData.bareGround`).
 

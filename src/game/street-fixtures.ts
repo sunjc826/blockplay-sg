@@ -4,12 +4,16 @@ import type { Obstacle, Position2D } from './region-collision';
 import type { RegionDefinition, RegionWorld } from './regions';
 import type { KerbedStreets } from './kerbed-streets';
 import { getFpsDistrict } from './fps-districts';
+import { HARDPOINT_ARENAS } from './hardpoint';
 import { arenaPoints } from './heartland-streets';
+import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
 import { FIXTURES, planStreetFixtures, type FlatPiece, type StreetFixturePlan } from './street-fixtures-plan';
-import { streetKeepClear } from './street-furniture';
 import { linkwayLines } from './street-linkways';
+import { getVerticalPlaces } from './vertical-places';
 import { getVerticalRoutes } from './vertical-routes';
+import { getWorldZone, WORLD_GATEWAYS } from './world-zones';
+import { zoneSectors } from './zone-sectors';
 
 /**
  * Builds what street-fixtures-plan.ts plans along a district's kerbed streets, and gives the posts and railings their
@@ -111,26 +115,42 @@ function drainMaterial() {
   return material;
 }
 
+/**
+ * The places a district keeps open, each with the room it needs: a post that stood in one would push a pad, a
+ * capture point or a crate off its ground, or stop a car there. Circles, and strips along stairs and ramps.
+ */
+function keptOpen(region: Region, scene: THREE.Scene) {
+  const id = region.id, zone = getWorldZone(id), range = getFpsDistrict(id), spots: { x: number; z: number; r: number }[] = [];
+  const keep = (points: readonly { x: number; z: number }[], r: number) => { for (const { x, z } of points) spots.push({ x, z, r }); };
+  // Room for a car's body.
+  keep([region.spawn, ...region.stamps, zone.spawn, ...zone.encounterSpawns, ...range.targets, ...WORLD_GATEWAYS.flatMap(g => [...(g.from === id ? [g.position] : []), ...(g.to === id ? [g.arrival] : [])])], 3.2);
+  keep(zoneSectors(id).flatMap(sector => [...sector.anchors, ...sector.foodAnchors ?? []]), 3.4);
+  keep([range.spawn, range.vehicles.helicopter], 9.5); keep([range.vehicles.car], 5.5);
+  keep(arenaPoints(id), 1.8);
+  // A capture point's circle, its station and the ways into it.
+  keep(HARDPOINT_ARENAS.filter(arena => arena.area.region === id).flatMap(arena => arena.sites), 9);
+  const strips = [...getVerticalRoutes(scene).flatMap(route => route.points.slice(1).map((b, i) => ({ a: route.points[i], b, r: route.width / 2 + 2.4 }))),
+    ...getVerticalPlaces(scene).flatMap(place => place.connections.map(c => ({ a: c.from, b: c.to, r: c.width / 2 + 2.4 })))];
+  return (x: number, z: number, room: number) => !spots.some(p => Math.hypot(p.x - x, p.z - z) < p.r + room) && !strips.some(({ a, b, r }) => {
+    const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l)) : 0;
+    return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < r + room;
+  });
+}
+
 export function withStreetFixtures<T extends RegionWorld>(world: T, region: Region): T {
   const streets = world.scene.userData.kerbedStreets as KerbedStreets | undefined;
   if (!streets) return world;
-  const ground = region.bounds.groundHeight ?? (() => 0), range = getFpsDistrict(region.id), { bounds } = region;
-  const keep = streetKeepClear(region.id, [region.spawn, ...region.stamps, range.spawn, ...range.targets, ...Object.values(range.vehicles), ...arenaPoints(region.id)]);
+  const ground = region.bounds.groundHeight ?? (() => 0), open = keptOpen(region, world.scene), { bounds } = region;
   // Solid things by 8 m squares.
   const cells = new Map<string, Obstacle[]>(), key = (x: number, z: number) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
   for (const o of world.obstacles) {
     if ((o.minY ?? 0) > 2.4 || (o.maxY ?? 9) < .3) continue;
     for (let x = Math.floor((o.minX - 1.5) / 8); x <= Math.floor((o.maxX + 1.5) / 8); x++) for (let z = Math.floor((o.minZ - 1.5) / 8); z <= Math.floor((o.maxZ + 1.5) / 8); z++) { const k = `${x},${z}`, list = cells.get(k); if (list) list.push(o); else cells.set(k, [o]); }
   }
-  const routes = getVerticalRoutes(world.scene).flatMap(route => route.points.slice(1).map((b, i) => ({ a: route.points[i], b, reach: route.width / 2 + .8 })));
   const clear = (x: number, z: number, room: number) => x > bounds.minX + 3 && x < bounds.maxX - 3 && z > bounds.minZ + 3 && z < bounds.maxZ - 3
-    && !cells.get(key(x, z))?.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
-    && keep(x, z, room + 1.6)
-    && !routes.some(({ a, b, reach }) => {
-      const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l)) : 0;
-      return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < reach + room;
-    });
-  const plan = planStreetFixtures(region.id, streets, { clear, linkways: linkwayLines(region.id) });
+    && !cells.get(key(x, z))?.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room);
+  const free = (x: number, z: number, room: number) => clear(x, z, room) && open(x, z, room);
+  const plan = planStreetFixtures(region.id, streets, { clear, free, linkways: linkwayLines(region.id) });
   const built = buildStreetFixtures(plan, ground);
   // No grass through a drain, a grating or a sump.
   const bare = new Map<string, { x: number; z: number; r: number }[]>(), lay = (x: number, z: number, r: number) => { const k = key(x, z), list = bare.get(k); if (list) list.push({ x, z, r }); else bare.set(k, [{ x, z, r }]); };
@@ -151,12 +171,16 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
   const root = new THREE.Group(); root.name = 'Street fixtures';
   const obstacles: Obstacle[] = [], names = [...new Set(plan.plates.map(p => p.text))].slice(0, Math.floor((SHEET - ICON) / ROW));
   type Layer = 'posts' | 'lamps' | 'signs' | 'flats' | 'drains';
-  const parts = new Map<string, { layer: Layer; list: THREE.BufferGeometry[] }>();
-  const put = (layer: Layer, geometry: THREE.BufferGeometry, x: number, z: number) => {
-    const id = `${layer}:${Math.floor(x / CELL)},${Math.floor(z / CELL)}`, at = parts.get(id) ?? { layer, list: [] };
+  const parts = new Map<string, { layer: Layer; list: THREE.BufferGeometry[]; bounds: THREE.Box3[]; limits: number[] }>();
+  const cellOf = (layer: Layer, x: number, z: number) => { const id = `${layer}:${Math.floor(x / CELL)},${Math.floor(z / CELL)}`, at = parts.get(id) ?? { layer, list: [], bounds: [], limits: [] }; parts.set(id, at); return at; };
+  /** `limit` is the radius of the largest bullet mark the part has room for. */
+  const put = (layer: Layer, geometry: THREE.BufferGeometry, x: number, z: number, limit = 1) => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry; if (flat !== geometry) geometry.dispose();
-    at.list.push(flat); parts.set(id, at);
+    const cell = cellOf(layer, x, z); cell.list.push(flat);
+    for (let i = flat.getAttribute('position').count / 3; i > 0; i--) cell.limits.push(limit);
   };
+  /** From a part's own size: half its middle dimension, less a little, so a mark on a bar or a post stays on it. */
+  const room = (geometry: THREE.BufferGeometry) => { geometry.computeBoundingBox(); const s = geometry.boundingBox!.getSize(new THREE.Vector3()); return [s.x, s.y, s.z].sort((a, b) => a - b)[1] * .42; };
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), tint = new THREE.Color();
   const fill = (geometry: THREE.BufferGeometry, name: string, size: number, value: readonly number[]) => {
     const n = geometry.getAttribute('position').count, array = new Float32Array(n * size); for (let i = 0; i < n; i++) array.set(value, i * size);
@@ -169,8 +193,8 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
       geometry.applyMatrix4(m.compose(new THREE.Vector3(px, py, pz), q.setFromEuler(e.set(rx, ry, rz)), one)).applyMatrix4(frame);
     return {
       y,
-      part: (geometry: THREE.BufferGeometry, paint: Paint, px: number, py: number, pz: number, rx = 0, ry = 0, rz = 0) => {
-        geometry.deleteAttribute('uv'); tint.set(COLORS[paint]); put('posts', fill(place(geometry, px, py, pz, rx, ry, rz), 'color', 3, [tint.r, tint.g, tint.b]), x, z);
+      part: (geometry: THREE.BufferGeometry, paint: Paint, px: number, py: number, pz: number, rx = 0, ry = 0, rz = 0, limit = room(geometry)) => {
+        geometry.deleteAttribute('uv'); tint.set(COLORS[paint]); put('posts', fill(place(geometry, px, py, pz, rx, ry, rz), 'color', 3, [tint.r, tint.g, tint.b]), x, z, limit);
       },
       lamp: (geometry: THREE.BufferGeometry, color: string, slot: number, px: number, py: number, pz: number, rx = 0, ry = 0) => {
         geometry.deleteAttribute('uv'); tint.set(color); put('lamps', fill(fill(place(geometry, px, py, pz, rx, ry), 'color', 3, [tint.r, tint.g, tint.b]), 'lampSlot', 1, [slot]), x, z);
@@ -184,7 +208,10 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     };
   };
   const cylinder = (r: number, h: number, sides = 8, top = r) => new THREE.CylinderGeometry(top, r, h, sides, 1), box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-  const post = (x: number, z: number, y: number, r: number, height: number) => obstacles.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, minY: y, maxY: y + height });
+  const post = (x: number, z: number, y: number, r: number, height: number) => {
+    obstacles.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, minY: y, maxY: y + height });
+    cellOf('posts', x, z).bounds.push(new THREE.Box3(new THREE.Vector3(x - r, y, z - r), new THREE.Vector3(x + r, y + height, z + r)));
+  };
 
   for (const s of plan.signals) {
     const { y, part, lamp } = standing(s.x, s.z, s.dx, s.dz), slot = s.phase * 3;
@@ -202,7 +229,10 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     lamp(new THREE.PlaneGeometry(.2, .2), '#ff3520', 7 + s.phase, -.305, 2.2, 0, 0, -Math.PI / 2); lamp(new THREE.PlaneGeometry(.2, .2), '#1cf08a', slot + 2, -.305, 1.92, 0, 0, -Math.PI / 2);
     if (s.reach) {
       const arm = new THREE.CatmullRomCurve3([[0, 3.4, 0], [0, 4.9, 0], [-.25, 5.55, 0], [-1, 5.85, 0], [-s.reach, 6, 0]].map(p => new THREE.Vector3(...p)));
-      part(new THREE.TubeGeometry(arm, 14, .06, 6), 'pole', 0, 0, 0); head(-s.reach, 5.55, -.1);
+      part(new THREE.TubeGeometry(arm, 14, .06, 6), 'pole', 0, 0, 0, 0, 0, 0, .045); head(-s.reach, 5.55, -.1);
+      // The arm, for anything that flies: out to the post's left as it faces, which is over the road.
+      const ex = s.x + s.dz * s.reach, ez = s.z - s.dx * s.reach;
+      cellOf('posts', s.x, s.z).bounds.push(new THREE.Box3(new THREE.Vector3(Math.min(s.x, ex) - .2, y + 4.8, Math.min(s.z, ez) - .2), new THREE.Vector3(Math.max(s.x, ex) + .2, y + 6.3, Math.max(s.z, ez) + .2)));
     }
     post(s.x, s.z, y, .12, 3.6);
   }
@@ -285,18 +315,25 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     signs: new THREE.MeshStandardMaterial({ map: signs, color: signs ? '#ffffff' : '#0f8a63', roughness: .5 }),
     flats: lying(new THREE.MeshStandardMaterial({ map: pieces, roughness: .85 }), 9), drains: lying(drainMaterial(), 9),
   };
-  const geometries: THREE.BufferGeometry[] = [], pass = boundedRaycast(() => {});
-  for (const { layer, list } of parts.values()) {
+  const geometries: THREE.BufferGeometry[] = [], pass = boundedRaycast(() => {}), undo: (() => void)[] = [];
+  for (const { layer, list, bounds, limits } of parts.values()) {
+    if (!list.length) continue;
     const geometry = mergeGeometries(list, false); list.forEach(g => g.dispose()); if (!geometry) throw new Error(`Street fixtures: ${layer} did not merge`);
     geometries.push(geometry); const mesh = new THREE.Mesh(geometry, materials[layer]); mesh.name = `street-${layer}`;
     mesh.castShadow = layer === 'posts'; mesh.receiveShadow = layer !== 'lamps';
-    // Posts and railings stop a shot by their colliders; nothing here is searched triangle by triangle.
-    mesh.raycast = pass; mesh.userData.fpsEffect = false; root.add(mesh);
+    if (layer === 'flats' || layer === 'drains') { mesh.raycast = pass; mesh.userData.coverApart = true; } else {
+      // A round stops on the post, bar or sign itself and leaves its mark there; between two bars it passes.
+      mesh.userData.impactSurface = 'metal'; undo.push(accelerateMeshRaycast(mesh));
+      mesh.userData.markLimit = (hit: THREE.Intersection) => limits[hit.faceIndex ?? 0] ?? 1;
+      // Merged by the square: what flies and what counts cover are told each post's own shape.
+      mesh.userData.flightBounds = bounds;
+    }
+    root.add(mesh);
   }
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; let shown = '';
   return {
     root, obstacles,
     update(time: number) { const on = lightSlots(time, still), state = on.join(); if (state !== shown) { shown = state; lampOn.value = on; } },
-    dispose() { geometries.forEach(g => g.dispose()); Object.values(materials).forEach(material => material.dispose()); signs?.dispose(); pieces.dispose(); },
+    dispose() { undo.forEach(u => u()); geometries.forEach(g => g.dispose()); Object.values(materials).forEach(material => material.dispose()); signs?.dispose(); pieces.dispose(); },
   };
 }

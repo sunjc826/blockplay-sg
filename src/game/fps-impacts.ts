@@ -111,10 +111,10 @@ function coneDirection(n: ImpactVector, u: ImpactVector, v: ImpactVector, width:
  * Records one impact and everything it throws off. `energy` scales the spray —
  * the engine passes the damage scale a round has left, so a shot that has
  * already punched through a wall lands visibly weaker on the far side.
- * `surface` names what was struck; a target ignores it.
+ * `surface` names what was struck; a target ignores it. `widest` is the largest mark the struck part has room for.
  */
 export function recordImpact(field: ImpactField, point: ImpactVector, normal: ImpactVector, kind: ImpactKind = 'surface',
-  energy = 1, random: () => number = Math.random, style?: string, profile: ImpactProfile = DEFAULT_IMPACT_PROFILE, surface?: SurfaceKind): Impact {
+  energy = 1, random: () => number = Math.random, style?: string, profile: ImpactProfile = DEFAULT_IMPACT_PROFILE, surface?: SurfaceKind, widest = Infinity): Impact {
   const n = unit(normal), scale = Math.max(0.05, Math.min(1.5, Number.isFinite(energy) ? energy : 1));
   const look = kind === 'surface' && surface ? SURFACE_LOOKS[surface] : undefined;
   const authored = sanitizeImpactProfile(profile);
@@ -161,10 +161,11 @@ export function recordImpact(field: ImpactField, point: ImpactVector, normal: Im
   }
   const decal = look ? look.decal : 'crater';
   if (kind === 'surface' && decal) {
-    const radius = authored.holeRadius * (look?.decalScale ?? 1) * (.85 + random() * .3) * (.8 + .2 * Math.sqrt(scale));
+    // On a part narrower than the mark (a railing's bar, a signpost) the mark is cut down to it, with no chips beside it.
+    const full = authored.holeRadius * (look?.decalScale ?? 1) * (.85 + random() * .3) * (.8 + .2 * Math.sqrt(scale)), radius = Math.min(full, widest);
     // Heavy rounds spall the face around the hole: smaller, shallower chips of
     // the same kind, scattered just past its rim in the plane of the surface.
-    const spalls = Math.round(authored.spallMarks * Math.min(1, scale));
+    const spalls = radius < full ? 0 : Math.round(authored.spallMarks * Math.min(1, scale));
     for (let i = 0; i < spalls; i++) {
       const theta = random() * Math.PI * 2, reach = radius * (.9 + random() * .6);
       const along = { x: u.x * Math.cos(theta) + v.x * Math.sin(theta), y: u.y * Math.cos(theta) + v.y * Math.sin(theta), z: u.z * Math.cos(theta) + v.z * Math.sin(theta) };

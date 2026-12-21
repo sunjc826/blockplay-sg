@@ -3634,7 +3634,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // Cosmetic rounds touch interpolated figures, equipment and friendly rigs.
     // Only the host's confirmed wound events may produce arena blood.
     if (arenaRuntime && material === 'flesh') return;
-    effects.impact(hit.point, normal, kind, energy, style, material);
+    // A narrow part of merged street furniture says how large a mark it has room for (street-fixtures.ts).
+    effects.impact(hit.point, normal, kind, energy, style, material, (hit.object.userData.markLimit as ((hit: THREE.Intersection) => number) | undefined)?.(hit));
     const profile = (style ? publishedStyles.get(style)?.impact ?? weaponStyles.find(look => look.id === style)?.impact : undefined) ?? effects.style.impact;
     impactSound(hit.point, material ?? 'metal', energy, profile);
     if (material === 'flesh') bloodSpatter(hit.point, direction, energy);

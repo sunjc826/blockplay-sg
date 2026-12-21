@@ -371,11 +371,12 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     /**
      * `style` names the look of the weapon that fired the round, which for one
      * still in the air need not be the weapon now in hand. `surface` names what
-     * it struck, which picks the debris, dust and mark (see fps-surfaces).
+     * it struck, which picks the debris, dust and mark (see fps-surfaces);
+     * `widest` is the largest mark a narrow part has room for.
      */
-    impact(point: THREE.Vector3, normal: THREE.Vector3, kind: ImpactKind = 'surface', energy = 1, style?: string, surface?: SurfaceKind) {
+    impact(point: THREE.Vector3, normal: THREE.Vector3, kind: ImpactKind = 'surface', energy = 1, style?: string, surface?: SurfaceKind, widest?: number) {
       const source = styleOf(style);
-      recordImpact(field, point, normal, kind, energy, Math.random, source.id, source.impact, surface);
+      recordImpact(field, point, normal, kind, energy, Math.random, source.id, source.impact, surface, widest);
       // A round into or beside a plant shakes it: more for a strike on leaves or wood than for a wall nearby.
       if (kind === 'surface') disturbFoliage(world, point, surface === 'foliage' || surface === 'wood' ? 2.6 : 1.5, Math.min(2.2, .55 + energy * .5));
     },
