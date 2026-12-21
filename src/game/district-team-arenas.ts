@@ -352,6 +352,39 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":180,"z":170,"y":0,"id":"crane-apron","name":"Crane apron","radius":4},{"x":213.5,"z":170,"y":0,"id":"cross-lane","name":"Cross lane","radius":4},{"x":234.5,"z":170,"y":0,"id":"east-stacks","name":"East stacks","radius":4}],
   },
   {
+    // The cruise centre (harbourfront-scene.ts): the forecourt between HarbourFront Centre and the departure hall with
+    // its coaches, trolleys and planters, the hall itself, open at the ground, with its check-in desks, belts and
+    // seats between the columns, and the cruise quay under the gangways with its bollards, benches and planters. The
+    // hall is shut at both ends (the customs block and the baggage hall) and entered from its long sides. One team
+    // starts at its west end and the other at its east, so the fight is across the place and every ring is half way
+    // between them. No match-only cover.
+    id:"harbourfront-cruise",
+    region:"harbourfront",
+    name:"HarbourFront · Cruise Centre",
+    description:"The forecourt, the departure hall and the quay beside the liner. Go between the coaches, through the hall past the check-in desks, or along the quay under the gangways.",
+    bounds:{"minX":-118,"maxX":-22,"minZ":62,"maxZ":134},
+    spawns:{"alpha":[{"x":-103,"z":65},{"x":-103,"z":72},{"x":-103,"z":79},{"x":-103,"z":116},{"x":-103,"z":122},{"x":-103,"z":128}],"bravo":[{"x":-27,"z":65},{"x":-27,"z":72},{"x":-27,"z":79},{"x":-27,"z":116},{"x":-27,"z":122},{"x":-27,"z":128}]},
+    patrols:[{"x":-65,"z":72},{"x":-64,"z":98},{"x":-65,"z":126},{"x":-92,"z":72},{"x":-38,"z":76},{"x":-92,"z":120},{"x":-38,"z":120},{"x":-80,"z":98},{"x":-48,"z":98},{"x":-64,"z":84},{"x":-64,"z":115}],
+    cover:[],
+    sites:[{"x":-65,"z":72,"y":0,"id":"forecourt","name":"Forecourt","radius":4},{"x":-64,"z":98,"y":0,"id":"departure-hall","name":"Departure hall","radius":4},{"x":-65,"z":126,"y":0,"id":"cruise-quay","name":"Cruise quay","radius":4}],
+  },
+  {
+    // The large arena: VivoCity (harbourfront-scene.ts). The mall's court with its galleries, flights and four ways
+    // through, the covered drop-off on HarbourFront Place, the taxi stand under the long stair to the Sentosa Express,
+    // the forecourt on Telok Blangah Road and the promenade under the pergola. One team starts on the forecourt and
+    // the other on the promenade; all three rings are on the line half way between. No match-only cover.
+    id:"harbourfront-vivocity",
+    region:"harbourfront",
+    name:"HarbourFront · VivoCity",
+    size:"large",
+    description:"Eight a side through VivoCity. Hold the drop-off, the mall's court and the taxi stand, at the ground or from the galleries and the Sky Park.",
+    bounds:{"minX":-10,"maxX":122,"minZ":-2,"maxZ":136},
+    spawns:{"alpha":[{"x":8,"z":1},{"x":14,"z":1},{"x":20,"z":1},{"x":26,"z":1},{"x":40,"z":1},{"x":54,"z":1},{"x":84,"z":1},{"x":100,"z":1}],"bravo":[{"x":8,"z":111.6},{"x":14,"z":111.6},{"x":20,"z":111.6},{"x":40,"z":111.6},{"x":52,"z":111.6},{"x":60,"z":111.6},{"x":84,"z":111.6},{"x":96,"z":111.6}]},
+    patrols:[{"x":1,"z":56},{"x":56,"z":56},{"x":114,"z":56},{"x":56,"z":17},{"x":56,"z":95},{"x":16,"z":56},{"x":96,"z":56},{"x":0,"z":20},{"x":0,"z":96},{"x":114,"z":20},{"x":114,"z":100},{"x":40,"z":40},{"x":72,"z":72}],
+    cover:[],
+    sites:[{"x":1,"z":56,"y":0,"id":"drop-off","name":"Mall drop-off","radius":4},{"x":56,"z":56,"y":0,"id":"mall-court","name":"VivoCity court","radius":4},{"x":114,"z":56,"y":0,"id":"taxi-stand","name":"Taxi stand","radius":4}],
+  },
+  {
     id:"sentosa-palms",
     region:"sentosa",
     name:"Sentosa · Palm court",

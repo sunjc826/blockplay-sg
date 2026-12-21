@@ -188,6 +188,26 @@ and two seat walls at the bridge's landing doubled that, and it is still the
 weakest, because either team has to cross a bridge to reach it. Trees are
 kept off the two strips where the teams start.
 
+**HarbourFront · VivoCity** (`harbourfront-vivocity`, 2026-12-22): the mall
+and the ground round it, x -10 to 122, z -2 to 136. VivoCity is two galleries
+of shops round an open court, with a way through at the ground on all four
+sides, a stair up from the court, a flight across it to the second gallery
+and another to the Sky Park on the roof. Steps go up from the promenade to
+the waterfront balcony, and a long stair climbs the east face from the taxi
+stand to the roof. The court's planters, kiosk, cart, seat walls and palms,
+the two cars and the posts under the drop-off's roof, the taxi stand's
+shelter, queue rail and taxis, the station's entrance, the colonnade and the
+café tables under the pergola are the rest of the cover. One team starts on
+the mall's forecourt on Telok Blangah Road and the other on the promenade
+under the pergola, about fifty-five metres from the line of rings. The rings
+are in a row half way between them: under the drop-off on HarbourFront Place,
+in the mall's court and at the taxi stand. It has two events of its own, both on the
+line of rings: the awning beside the taxi stand comes down at 40% of the
+match and the event tent in the court at 60%. Bots have
+played it in tests; nobody has by hand. Results are in
+[HARBOURFRONT.md](HARBOURFRONT.md#arenas). Trees are kept off the strips
+where the teams start.
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on

@@ -100,7 +100,7 @@ the slabs, the harbour's outline, the three decks, the landmarks' lots) and
 Nearly everything south and east of the hill. The spawn is on VivoCity's
 promenade, looking south across the harbour. The stamps (twenty-three), the
 encounter spawns, the sectors (nineteen), their anchors and measured cover
-labels, the arena, the street-prop strips, the map decor, the location card and
+labels, the arenas, the street-prop strips, the map decor, the location card and
 HarbourFront's row of `cast-map-index.json`. The practice range stays on the
 gateway lawn, turned to shoot west from its east end. The two gantries' moving
 trolleys (`district-set-pieces.ts`) moved with the wharf, and the liner's horn
@@ -204,7 +204,7 @@ legacy box-and-blob trees are gone, on Mount Faber's shoulder too.
 
 ## Arenas
 
-All are fought through the place with no match-only cover (LEVEL-DESIGN
+Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
 principle 33).
 
 - **Keppel wharf** (`harbour-gateway`, 4 v 4). The same id as before, redrawn
@@ -216,6 +216,63 @@ principle 33).
   and the other at the yard's south end. Stations: the crane apron, the cross
   lane, the east stacks, in a row across the middle. The inspection canopy
   inside the gate comes down.
+
+- **Cruise Centre** (`harbourfront-cruise`, 4 v 4). The forecourt between
+  HarbourFront Centre and the departure hall, with its coaches, trolleys, a
+  coach shelter and planters; the hall, shut at both ends by the customs block
+  and the baggage hall and entered from its long sides, with check-in desks,
+  belts and seats between its columns; and the cruise quay under the two
+  gangways, with bollards, benches and planters beside the liner. One team
+  starts at the hall's west end and the other at its east, so the fight is
+  across the place and every ring is half way between them. Stations: the
+  forecourt, the departure hall, the cruise quay. The coach shelter comes
+  down.
+- **VivoCity** (`harbourfront-vivocity`, 8 v 8). The mall, its court and
+  galleries, the drop-off and the taxi stand. See
+  [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand beyond standing in
+each as a player. The matches below were run on 2026-12-22 on a clean worktree
+of the build, so with the bot code as committed (`arena-rules.ts`,
+`fps-engine.ts` and `bot-routes.ts` last changed in `8e374acf`). Hardpoint
+matches from seeds of their own, then as many again with the two teams' starts
+swapped: three each way on the small arenas and six each way on the large one.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Keppel wharf | Bravo 2, a draw | Bravo 3, Alpha 0 | the crane apron three fifths, the cross lane about two thirds, the east stacks four fifths |
+| Cruise Centre | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the forecourt about two thirds, the departure hall four fifths, the cruise quay four fifths |
+| VivoCity | Bravo 5, Alpha 1 | Bravo 6, Alpha 0 | the drop-off about half, the mall's court four fifths, the taxi stand three quarters |
+
+Bravo wins most matches from either end on all three, so it is the factions'
+weapons and not the ground, as every district since Kampong Glam has found.
+Four things were changed because of what the matches and the checks showed.
+The cruise centre's hall was first shut only at its west end, by the customs
+block, and the team that started at its open east end won every match by two
+hundred to a dozen from whichever side it was on; the hall is shut at both
+ends now and entered from its long sides, with the same desks, belts and
+seats either side of its middle. The large arena's two events first stood on
+the southern team's side, a rain tree that fell along its start and a tent in
+the court's south half, and the team that started in the north scored three
+times what the southern one did; both events are on the line of rings now, a
+coach bay matches the taxi stand north of its ring, and the losing team now
+scores about sixty points a match from the north and fifty from the south,
+over nine matches each way. (The six in the table were played with the
+court's tent eight metres further east, where its posts shut the flight
+across the court; with it where it stands, three more each way all went to
+Bravo, with the rings held about as often.) The container
+yard's first lanes were too narrow for a ring and its cross lane could be
+seen down from end to end; it has three columns with wider lanes and a stack
+left standing in the cross lane. The wharf arena's east edge was first a
+metre from the district's own, where the district's edge scenery stands
+where a barricade is looked for; it is four metres further in. The drop-off is the weakest
+ring: it stands empty or contested about half the time, with two cars under
+its roof for cover. Bots-only Team Deathmatch, first two minutes, four matches
+an arena each way: the first kill came between twelve and twenty-four seconds in
+and every bot had fired.
+
 
 ## Research and provenance
 

@@ -20,10 +20,10 @@ import type { ZoneSector } from '../game/zone-sectors';
  */
 
 const HARBOURFRONT_SECTORS: readonly ZoneSector[] = [
-  { id: 'quay', name: 'Cruise Bay promenade', cover: 'broken', lootWeight: 1, tierBias: -1, botWeight: 1.5,
+  { id: 'quay', name: 'Cruise Bay promenade', cover: 'open', lootWeight: 1, tierBias: -1, botWeight: 1.5,
     heat: {'armed-forces':{min:0.3,max:0.8},mercenaries:{min:0.05,max:0.45}},
     bounds: { minX: -160, maxX: -2, minZ: 116, maxZ: 136 },
-    anchors: [{ x: -46, z: 127 }, { x: -124, z: 127 }, { x: -30, z: 121 }, { x: -112, z: 129 }, { x: -20, z: 129 }] },
+    anchors: [{ x: -46, z: 127 }, { x: -126, z: 129 }, { x: -30, z: 121 }, { x: -156, z: 129 }, { x: -22, z: 127 }] },
   { id: 'vivocity', name: 'VivoCity', cover: 'dense', lootWeight: 2.5, tierBias: 1, botWeight: 2,
     bounds: { minX: -4, maxX: 124, minZ: -4, maxZ: 110 },
     anchors: [{ x: 56, z: 56 }, { x: 2, z: 17 }, { x: 110, z: 17 }, { x: 30, z: 81 }, { x: 110, z: 89 }] },
@@ -36,10 +36,10 @@ const HARBOURFRONT_SECTORS: readonly ZoneSector[] = [
   { id: 'cruise-centre', name: 'Cruise Centre', cover: 'broken', lootWeight: 2, botWeight: 1.5,
     heat: {'armed-forces':{min:0.45,max:0.95},mercenaries:{min:0.45,max:0.95}},
     bounds: { minX: -128, maxX: -26, minZ: 66, maxZ: 116 },
-    anchors: [{ x: -45, z: 74 }, { x: -110, z: 79 }, { x: -36, z: 79 }, { x: -110, z: 107 }, { x: -44, z: 99 }] },
+    anchors: [{ x: -45, z: 74 }, { x: -110, z: 75 }, { x: -54, z: 79 }, { x: -110, z: 107 }, { x: -48, z: 99 }] },
   { id: 'harbourfront-centre', name: 'HarbourFront Centre', cover: 'dense', lootWeight: 2, botWeight: 1.5,
     bounds: { minX: -88, maxX: -26, minZ: -4, maxZ: 66 },
-    anchors: [{ x: -56, z: 31 }, { x: -85, z: 45 }, { x: -70, z: 63.5 }, { x: -38, z: -2 }, { x: -74, z: -2 }, { x: -56, z: 1 }] },
+    anchors: [{ x: -56, z: 31 }, { x: -85, z: 45 }, { x: -72.5, z: 63.5 }, { x: -38, z: -2 }, { x: -74, z: -2 }, { x: -56, z: 1 }] },
   { id: 'harbourfront-towers', name: 'HarbourFront towers and Maritime Square', cover: 'dense', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -148, maxX: -88, minZ: -4, maxZ: 66 },
     anchors: [{ x: -118, z: 31 }, { x: -138, z: 31 }, { x: -98, z: 39 }, { x: -128, z: 35 }, { x: -92, z: 53 }] },

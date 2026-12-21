@@ -22065,3 +22065,66 @@ above; from the south, the west, the north and the east in the air; the mall and
 the mall's court, the cruise quay, the boardwalk's landing, the marina, the taxi stand and Telok Blangah Road at eye
 level. The plan was looked at on the local review page. Playing it as a player and the remaining arenas follow in the
 next entry.
+
+## 2026-12-22: HarbourFront has three arenas: Keppel wharf, the Cruise Centre, and VivoCity for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `harbourfront-cruise` (4 v 4, named
+Cruise Centre) and `harbourfront-vivocity` (8 v 8, `size: 'large'`), beside `harbour-gateway`, which was redrawn with
+the ground on Keppel wharf. None has match-only cover. Events: `gate-canopy`, `coach-awning`, and for the large one
+`stand-awning` at 40% then `court-tent` at 60%. Numbers are in `docs/HARBOURFRONT.md`. Worth knowing:
+- All three have their rings on the line half way between the starts. The wharf's teams start inside the gate and at
+  the yard's south end; the cruise centre's at the hall's west and east ends; the large arena's on the mall's forecourt
+  on Telok Blangah Road and on the promenade under the pergola.
+- The cruise hall was first shut at its west end only (the customs block). The team that started at the open east end
+  won every match by two hundred to a dozen from whichever side it was on. The hall is shut at both ends now (a
+  baggage hall at the east) and entered from its long sides, and its desks, belts and seats are the same either side
+  of its middle. After that Bravo won all six, three from each end, which is the factions.
+- The large arena's events first stood on the southern team's side: a rain tree that fell along its start and a tent
+  in the court's south half. Over six matches each way the team that started in the north scored about three times
+  what the southern one did. Both events are canopies on the line of rings now, and a coach bay north of the taxi
+  stand's ring matches the taxi shelter south of it; the losing team scores about sixty points a match from the north
+  and fifty from the south over nine matches each way (six before the court's tent moved off the flight, three after).
+  An event is part of the ground: put it half way.
+- A stage canopy's posts are `solid`, so they stop a walker at any height: the court's tent first stood under the
+  flight across the court and `vertical-place-diagnostics.test.ts` could not climb it. It is west of the flights now.
+- The drop-off is the large arena's weakest ring: empty or contested about half the time, with two cars under its
+  roof. The court's is held four fifths and the taxi stand's three quarters.
+- The container yard has three columns of rows with lanes wide enough for a ring, and the cross lane keeps one stack
+  standing in it between the rings, so that nobody sees down it from end to end. `expanded-arenas.test.ts` walks to
+  each ring from seven metres east and west of it, so those points have to be open: the yard's third bay is empty
+  where they fall.
+- The wharf arena's east edge is at x 250, five metres inside the district's, for `arena-barricades.test.ts`.
+- Another session began changing the street code in the main checkout (`street-fixtures`, a `name` on kerbed streets)
+  while these matches were being tuned, so the numbers in the doc were all run again in a clean worktree of the
+  rebuild's own commit.
+- **This commit went out on top of `3bdd2c76` alone.** The other session's street furniture (`2a900719`: traffic
+  lights, name plates, hydrants, railings at junctions) was committed in the main checkout between the two stages
+  and had not been pushed. With it under the arenas' commit, a clean worktree failed on things that are its to
+  settle: a traffic light or a railing stands in a Hardpoint ring on `marina-gardens` (west pavilion) and
+  `geylang-lorongs` (lorong 9) in `levolution.test.ts`, because rings are not in the list it keeps clear of unless
+  an arena also patrols them; and HarbourFront's `st-james` sector measures `broken` with the furniture and `dense`
+  without it (`cover-metrics`), so its label in `region-sectors.ts` will want changing when the furniture lands.
+  The arenas were therefore rebuilt on `3bdd2c76` in a worktree, tested there and pushed from there, and the main
+  checkout then merged `origin/main`.
+The matches were run with the bot code as committed (`arena-rules.ts`, `fps-engine.ts` and `bot-routes.ts` last
+changed in `8e374acf`); none of it was uncommitted where they ran.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; from the south, the west, the north and the east in the air; the mall, the wharf and Mount Faber from the air;
+the spawn, the mall's court, the cruise quay, the cruise hall, the boardwalk's landing, the marina, the taxi stand,
+Seah Im Road and Telok Blangah Road at eye level. Loaded as a player does on local Vite (served from the clean
+worktree) with touch emulation: the Open World through `/debug?tool=world&district=harbourfront` (the deployment map,
+then standing on VivoCity's promenade looking over the harbour at Sentosa, with the boardwalk, the monorail's train and
+the container ship on the left and a cable car overhead), and a solo Team Deathmatch on each of the three arenas (on
+the wharf among the containers under a gantry's legs; on the cruise centre's forecourt, under fire, facing the hall;
+on VivoCity's forecourt facing its shop windows). Nothing was white or untextured, nothing floated and the ground had
+no holes in what was seen. The console's `echo x z > /game/player/position` reports a position by the spawn again a
+moment later, as on Jurong Lake and Woodlands, so the other places were seen only from the arenas' starts and the
+fixture. Not seen at night, frame cost not measured, the galleries and the Sky Park not walked as a player. In the
+deployment map Mount Faber's far hill showed as a rectangle of a different green beyond the trees; its low ground now
+takes the edge scenery's colour.
+Threads `harbourfront-harbour-3-built` and `harbourfront-arenas-1` are on the board, stamped with the rebuilt map's key
+(`level-7fc76629`, the key the main checkout gave when they were posted: it has the other session's street furniture
+in it, and the court's tent eight metres east of where it ended. This build alone is `level-44df6cff`, and a posted
+thread's key cannot be changed. The sketch and the ground plan carry the old level's, `level-285f0b8a`). The plan on the board was pushed again
+after the build. Both stages used `[skip tests]` after the full suite and `tsc` passed on a clean worktree: stage 1 on
+its own tree (pushed as `3bdd2c76`), stage 2 on the head that carries this entry.
