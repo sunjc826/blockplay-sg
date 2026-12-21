@@ -46,6 +46,10 @@ for side, sx in (("l", -1), ("r", 1)):
     })
 
 
+# The torso keeps the pose MakeHuman fitted (a forward lean in the spine and neck): only arms and legs are aimed.
+TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r"}
+
+
 def retarget(armature):
     """Moves every mapped bone onto its game joint (stretching it to the game's limb length), as the new rest pose."""
     bpy.context.view_layer.objects.active = armature
@@ -56,14 +60,18 @@ def retarget(armature):
             continue
         pb, rest = armature.pose.bones[name], armature.data.bones[name]
         head, tail = TARGETS[name]
-        current = pb.matrix.copy()
-        y_axis = (current.to_3x3() @ Vector((0, 1, 0))).normalized()
-        length = (pb.tail - pb.head).length
-        if tail is None:
-            direction, stretch = y_axis, 1.0
+        if name in TORSO:
+            # Moved, never turned or stretched: turning the neck upright tipped every face back towards the sky.
+            rot, stretch = rest.matrix_local.to_3x3().normalized(), 1.0
         else:
-            direction, stretch = (tail - head).normalized(), (tail - head).length / max(length, 1e-6)
-        rot = y_axis.rotation_difference(direction).to_matrix() @ current.to_3x3().normalized()
+            current = pb.matrix.copy()
+            y_axis = (current.to_3x3() @ Vector((0, 1, 0))).normalized()
+            length = (pb.tail - pb.head).length
+            if tail is None:
+                direction, stretch = y_axis, 1.0
+            else:
+                direction, stretch = (tail - head).normalized(), (tail - head).length / max(length, 1e-6)
+            rot = y_axis.rotation_difference(direction).to_matrix() @ current.to_3x3().normalized()
         m = rot.to_4x4() @ Matrix.Diagonal((1.0, stretch, 1.0, 1.0))
         m.translation = head
         pb.matrix = m

@@ -135,7 +135,7 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
   let top = -Infinity; each('helmet', (_x, y) => { top = Math.max(top, y); });
   let band: FigureFit['band'] = null;
   if (Number.isFinite(top)) {
-    const y = top - .055; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const y = top - .085; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     each('helmet', (x, yy, z) => { if (Math.abs(yy - y) < .006) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
     if (x1 > x0) band = { x: (x0 + x1) / 2, y: y - HEAD_Y, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 };
   }
