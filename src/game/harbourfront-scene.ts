@@ -8,7 +8,7 @@ import { STOREY } from './block-module';
 import { withVerticalPlaces } from './vertical-places';
 import { buildBoardwalkConnection } from './boardwalk-connection';
 import { buildCoastalGround, harbourfrontGroundHeight, HARBOURFRONT_RIDGE_STAIR, HARBOURFRONT_RIDGE_REST, HARBOURFRONT_CONTOUR_PATH, coastalBench, COASTAL_GROUND_SOURCES } from './harbourfront-sentosa-ground';
-import { stageCanopy, stageTree } from './stage-props';
+import { stageCanopy } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
 import { buildStreetGround } from './street-ground';
@@ -230,10 +230,10 @@ export function buildHarbourfrontScene() {
     // Keppel wharf's arena: the two strips where its teams start, inside the gate and at the yard's south end.
     { minX: 186, maxX: 244, minZ: 126, maxZ: 131 }, { minX: 194, maxX: 244, minZ: 208, maxZ: 214 },
     // The cruise centre's arena: the two strips where its teams start, west of the forecourt and under the drop-off.
-    { minX: -127, maxX: -121, minZ: 68, maxZ: 120 }, { minX: -30, maxX: -24, minZ: 63, maxZ: 121 },
+    { minX: -106, maxX: -100, minZ: 63, maxZ: 130 }, { minX: -30, maxX: -24, minZ: 63, maxZ: 130 },
     // The large arena: the mall's forecourt on Telok Blangah Road, and the lane across the promenade.
     { minX: 4, maxX: 104, minZ: -2.5, maxZ: 3.2 }, { minX: 4, maxX: 100, minZ: 110.4, maxZ: 113 },
-    ...([[180, 170], [213.5, 170], [234.5, 170], [-76, 72], [-74, 98], [-74, 126], [1, 56], [56, 56], [114, 56]] as const).map(([x, z]) => around(x, z, 6)),
+    ...([[180, 170], [213.5, 170], [234.5, 170], [-65, 72], [-64, 98], [-65, 126], [1, 56], [56, 56], [114, 56]] as const).map(([x, z]) => around(x, z, 6)),
   ];
   /** Ground a tree must keep off: the paved squares, the lawns that stay open, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...HARBOURFRONT_AREAS.map(area => boundsOf(area.outline)), HARBOURFRONT_FIELD, RIDGE,
@@ -551,13 +551,17 @@ export function buildHarbourfrontScene() {
     // The drop-off: a steel roof on posts at the kerb over the mall's west door, a queue rail and planters.
     box(m.minX - 6, 5.2, mc.z, 12, .35, 26, steel, scene, true); overhead({ minX: m.minX - 12, maxX: m.minX, minZ: mc.z - 13, maxZ: mc.z + 13 }, 5, 5.6);
     for (const dz of [-12, 12]) { post(m.minX - 11.2, mc.z + dz, 5.1, steel, .22); post(m.minX - 1, mc.z + dz, 5.1, steel, .22); }
-    box(m.minX - 9.6, .55, mc.z - 9, .16, 1.1, 5, steel); low(m.minX - 9.6, mc.z - 9, .3, 5, 1.1);
+    vehicle(m.minX - 9.4, mc.z - 10, 2, 4.6, 1.3, mat('#8a2f2a')); vehicle(m.minX - 9.4, mc.z + 10, 2, 4.6, 1.3, white);
     planter(m.minX - 6, mc.z - 20, 8, 1.4); planter(m.minX - 6, mc.z + 20, 8, 1.4); bench(m.minX - 2, mc.z - 26, 'z'); rack(m.minX - 6, mc.z + 30); lamp(m.minX - 10.5, mc.z - 30); lamp(m.minX - 10.5, mc.z + 34);
     // The taxi stand: a shelter along the kerb, a queue rail and two taxis.
     box(m.maxX + 13, 3.2, mc.z + 20, 4, .3, 20, steel, scene, true); for (const dz of [10.5, 20, 29.5]) post(m.maxX + 14.6, mc.z + dz, 3.1, steel, .18);
     box(m.maxX + 11.6, .55, mc.z + 20, .16, 1.1, 14, steel); low(m.maxX + 11.6, mc.z + 20, .3, 14, 1.1);
     vehicle(m.maxX + 16.6, mc.z + 14, 2, 4.6, 1.3, mat('#3f6fa8')); vehicle(m.maxX + 16.6, mc.z + 23, 2, 4.6, 1.3, safety);
-    rack(m.maxX + 14, m.minZ + 6, 'z'); rack(m.maxX + 14, m.minZ + 14, 'z'); planter(m.maxX + 14, mc.z - 20, 1.4, 8); bench(m.maxX + 12, mc.z - 10, 'z');
+    rack(m.maxX + 14, m.minZ + 2, 'z'); rack(m.maxX + 14, m.minZ + 8, 'z'); bench(m.maxX + 12, mc.z - 10, 'z');
+    // North of the taxi stand, the coach bay: the same shelter, with a coach standing at it.
+    box(m.maxX + 13, 3.2, mc.z - 20, 4, .3, 20, steel, scene, true); for (const dz of [-29.5, -20, -10.5]) post(m.maxX + 14.6, mc.z + dz, 3.1, steel, .18);
+    box(m.maxX + 11.6, .55, mc.z - 20, .16, 1.1, 14, steel); low(m.maxX + 11.6, mc.z - 20, .3, 14, 1.1);
+    vehicle(m.maxX + 16.8, mc.z - 19, 2.55, 11.5, 3, white);
     // The promenade. A playground on rubber at its west end, seat tiers in an arc where the shore swells out, the
     // park's map board, benches facing the water, racks by the boardwalk's landing and royal palms in a row.
     const play = { x: 10, z: 123 };
@@ -646,11 +650,10 @@ export function buildHarbourfrontScene() {
     // In the arcades: a planter and a bench at each mouth, a kiosk at the crossing's corner.
     planter(hc.x - 2.6, h.minZ + 8, 1.2, 5); planter(hc.x + 2.6, h.maxZ - 8, 1.2, 5); bench(h.minX + 8, hc.z - 2.8); bench(h.maxX - 8, hc.z + 2.8);
     // Between the Centre and the cruise centre: the forecourt. A drop-off canopy on HarbourFront Place's side, coaches,
-    // baggage trolleys, a taxi rank and planters.
-    const f = HARBOURFRONT_CRUISE_HALL;
-    vehicle(h.minX - 28, h.maxZ + 11.5, 11.5, 2.55, 3, white); vehicle(h.maxX - 18, h.maxZ + 6.5, 11.5, 2.55, 3, teal);
-    for (const [x, z] of [[hc.x + 16, h.maxZ + 4], [hc.x + 20, h.maxZ + 13], [f.minX - 5, f.minZ + 6]] as const) { box(x, .6, z, 2.4, 1.2, 1.2, steel, scene, true); box(x, 1.3, z, 2, .5, 1, container[(x | 0) & 3]); low(x, z, 2.4, 1.2, 1.5); }
-    planter(hc.x - 9, h.maxZ + 16.5, 9, 1.4); planter(hc.x + 18, h.maxZ + 3, 1.4, 6); lamp(h.maxX + 1, h.maxZ + 12); lamp(h.minX - 4, h.maxZ + 12); rack(h.minX - 8, h.maxZ + 4, 'z');
+    // baggage trolleys and planters.
+    vehicle(hc.x - 32, h.maxZ + 6.5, 11.5, 2.55, 3, white); vehicle(hc.x + 14, h.maxZ + 6.5, 11.5, 2.55, 3, teal);
+    for (const [x, z] of [[hc.x + 16, h.maxZ + 13], [hc.x + 20, h.maxZ + 17], [hc.x - 38, h.maxZ + 6]] as const) { box(x, .6, z, 2.4, 1.2, 1.2, steel, scene, true); box(x, 1.3, z, 2, .5, 1, container[(x | 0) & 3]); low(x, z, 2.4, 1.2, 1.5); }
+    planter(hc.x - 9, h.maxZ + 20.3, 9, 1.4); planter(hc.x + 18, h.maxZ + 3, 1.4, 6); lamp(h.minX - 4, h.maxZ + 12); rack(h.minX - 8, h.maxZ + 4, 'z');
   }
   // The Singapore Cruise Centre. A departure hall open at the ground: rows of columns under a floor of offices and a
   // run of shallow vaults, with check-in desks, baggage belts and rows of seats between the columns and the customs
@@ -661,13 +664,16 @@ export function buildHarbourfrontScene() {
     for (let n = 0; n < 7; n++) { const cx = f.minX + 4.9 + n * 9.7; for (let s = 0; s <= 6; s++) { const angle = Math.PI * s / 6; box(cx + Math.cos(angle) * 4.8, top + .3 + Math.sin(angle) * 2.6, fc.z, 2.7, .4, fc.d + 1.6, deckWhite); } }
     for (let y = deck + 1.8; y < top; y += 3) for (const z of [f.minZ - .12, f.maxZ + .12]) box(fc.x, y, z, fc.w - 4, 1.8, .24, glass);
     for (let x = f.minX + 1; x <= f.maxX; x += (fc.w - 2) / 7) for (const z of [f.minZ + 1, f.maxZ - 1]) post(x, z, deck, concrete, .4);
-    // The customs block at the west end.
+    // The customs block at the west end and the baggage hall at the east: the hall between them is entered from its
+    // long sides, off the forecourt and off the quay.
     wall({ minX: f.minX, maxX: f.minX + 13, minZ: f.minZ + 3, maxZ: f.maxZ - 3 }, deck, white); box(f.minX + 13.15, 2, fc.z, .3, 2.6, 12, glass);
-    // Check-in desks, belts and seats.
-    for (const x of [f.minX + 22, f.minX + 34]) { box(x, .55, fc.z - 8, 8, 1.1, 1.2, navy, scene, true); low(x, fc.z - 8, 8, 1.2, 1.1); box(x, 2.6, fc.z - 8.4, 8, .8, .2, white); }
-    for (const x of [f.minX + 24, f.maxX - 14]) { box(x, .4, fc.z + 8, 10, .8, 1.6, dark, scene, true); low(x, fc.z + 8, 10, 1.6, .8); }
-    for (const x of [f.maxX - 22, f.maxX - 12]) for (const dz of [-9, -4]) { box(x, .3, fc.z + dz, 6, .6, .8, teal); low(x, fc.z + dz, 6, .8, .9); }
-    hut(f.maxX - 5, fc.z + 9, 4, 4, 3, white, teal);
+    wall({ minX: f.maxX - 13, maxX: f.maxX, minZ: f.minZ + 3, maxZ: f.maxZ - 3 }, deck, white); box(f.maxX - 13.15, 2, fc.z, .3, 2.6, 12, glass);
+    // Check-in desks, belts and seats, the same either side of the hall's middle.
+    for (const dx of [-12, 12]) {
+      box(fc.x + dx, .55, fc.z - 8, 8, 1.1, 1.2, navy, scene, true); low(fc.x + dx, fc.z - 8, 8, 1.2, 1.1); box(fc.x + dx, 2.6, fc.z - 8.4, 8, .8, .2, white);
+      box(fc.x + dx, .4, fc.z + 8, 10, .8, 1.6, dark, scene, true); low(fc.x + dx, fc.z + 8, 10, 1.6, .8);
+    }
+    for (const dz of [-12.6, 12.6]) { box(fc.x, .3, fc.z + dz, 6, .6, .8, teal); low(fc.x, fc.z + dz, 6, .8, .9); }
     sign('SINGAPORE CRUISE CENTRE', fc.x, 9.6, f.minZ - .4, 34, 2, '#2f4a56').rotation.y = Math.PI;
     // The drop-off on HarbourFront Place's side.
     box(f.maxX + 5, 4.4, fc.z - 4, 9, .35, 20, steel, scene, true); for (const dz of [-13, 5]) post(f.maxX + 8.6, fc.z + dz, 4.3, steel, .2); overhead({ minX: f.maxX, maxX: f.maxX + 9.5, minZ: fc.z - 14, maxZ: fc.z + 6 }, 4.2, 4.8);
@@ -691,9 +697,9 @@ export function buildHarbourfrontScene() {
     box(l.x + 34, 30, l.z, .8, 18, .8, deckWhite); for (let i = 0; i < 4; i++) box(l.x + 34, 27 + i * 2.6, l.z, .25, .25, 5, steel);
     // The quay: bollards at the water's edge, lamps, benches facing the ships, planters and racks behind them.
     for (let x = -150; x <= -8; x += 14) bollard(x, 131.2);
-    for (let x = -148; x <= -12; x += 22) { lamp(x, 121.4); if (Math.abs(x + 82) > 8 && Math.abs(x + 48) > 8) bench(x + 8, 128.4); }
-    planter(-112, 122.5, 10, 1.6); planter(-20, 122.5, 10, 1.6); rack(-128, 122.6); rack(-8, 125, 'z');
-    hut(-104, 124, 3.4, 3.4, 2.7, white, navy);
+    for (let x = -150; x <= -12; x += 22) { lamp(x, 121.4); if (Math.abs(x + 82) > 8 && Math.abs(x + 48) > 8) bench(x + 8, 128.4); }
+    planter(-120.5, 122.5, 6, 1.6); planter(-13, 122.5, 8, 1.6); rack(-128, 122.6); rack(-5, 127, 'z');
+    hut(-110, 125, 3.4, 3.4, 2.7, white, navy);
   }
 
   // Keppel Bay. Caribbean at Keppel Bay: two low blocks under pitched roofs with a balcony to every floor, among palms.
@@ -970,9 +976,10 @@ export function buildHarbourfrontScene() {
   // the monorail running on to it and the cable car's far station.
   {
     const far = (name: string, xs: number[], zs: number[], height: (x: number, z: number) => number, tones: [string, string]) => {
-      const positions: number[] = [], colors: number[] = [], indices: number[] = [], a = new THREE.Color(tones[0]), b = new THREE.Color(tones[1]);
+      const positions: number[] = [], colors: number[] = [], indices: number[] = [], a = new THREE.Color(tones[0]), b = new THREE.Color(tones[1]), flat = new THREE.Color('#6e855b');
       zs.forEach((z, j) => xs.forEach((x, i) => {
-        const y = height(x, z), mix = .5 + .5 * Math.sin(x * .13 + z * .21) * Math.cos(x * .07 - z * .11), tone = a.clone().lerp(b, mix);
+        // Low ground takes the colour of the edge scenery's own ground, so the hill has no outline where it meets it.
+        const y = height(x, z), mix = .5 + .5 * Math.sin(x * .13 + z * .21) * Math.cos(x * .07 - z * .11), tone = flat.clone().lerp(a.clone().lerp(b, mix), Math.min(1, Math.max(0, y / 10)));
         positions.push(x, y, z); colors.push(tone.r, tone.g, tone.b);
         if (i + 1 < xs.length && j + 1 < zs.length) { const n = j * xs.length + i; indices.push(n, n + xs.length, n + 1, n + xs.length + 1, n + 1, n + xs.length); }
       }));
@@ -1006,12 +1013,13 @@ export function buildHarbourfrontScene() {
   scene.userData.groundDesign = { type: 'level-quay-and-wooded-ridge', sources: COASTAL_GROUND_SOURCES, surveyed: false };
   // Levolution (docs/LEVOLUTION.md): the inspection canopy inside the wharf's gate comes down.
   stageCanopy(kit, 'gate-canopy', 216, 135, 12, 5);
-  // The coach shelter on the cruise centre's forecourt comes down (the cruise centre's arena); a rain tree by the
-  // boardwalk's landing falls west along the mall's waterfront and the event tent in VivoCity's court comes down (the
-  // large arena).
-  stageCanopy(kit, 'coach-awning', -96, 75.5, 8, 5);
-  stageTree(kit, 'promenade-tree', 100, 108.6, -Math.PI / 2, 12);
-  stageCanopy(kit, 'court-tent', 38, 72, 8, 5);
+  // The coach shelter on the cruise centre's forecourt comes down (the cruise centre's arena); the awning beside the
+  // taxi stand and then the event tent in VivoCity's court come down (the large arena). All three stand on the line
+  // half way between the teams' starts, so that neither side loses more by it.
+  stageCanopy(kit, 'coach-awning', -65, 65, 8, 5);
+  stageCanopy(kit, 'stand-awning', 120.5, 56, 4, 8);
+  // The tent stands clear of the flights that cross the court overhead: its posts stop a walker at any height.
+  stageCanopy(kit, 'court-tent', 32, 56, 8, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = streets.finish(), unclaimed = streetKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, ...arenaPoints('harbourfront')]);

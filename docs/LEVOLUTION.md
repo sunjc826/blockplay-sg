@@ -82,6 +82,10 @@ the arena's own layout gives them something to change, not existing scenery.
 | Chinatown | The market's shutters come down along the south side of Chinatown Complex (Complex market) | `lockdown` | `stageShutters` | x -155 to -85 at z 9 |
 | Woodlands | The shelter on the waterfront's event lawn comes down (Waterfront Park) | `give-way` | `stageCanopy` | (85, -121), 12 × 6 m |
 | Woodlands | The awning on Marsiling station's forecourt comes down (Marsiling Mall) | `give-way` | `stageCanopy` | (-94, 32), 8 × 5 m |
+| HarbourFront | The inspection canopy inside Keppel wharf's gate comes down (Keppel wharf) | `give-way` | `stageCanopy` | (216, 135), 12 × 5 m |
+| HarbourFront | The coach shelter on the cruise centre's forecourt comes down (Cruise Centre) | `give-way` | `stageCanopy` | (-65, 65), 8 × 5 m |
+| HarbourFront | The awning beside the taxi stand comes down (the large arena) | `give-way` | `stageCanopy` | (120.5, 56), 4 × 8 m |
+| HarbourFront | The event tent in VivoCity's court comes down (the large arena) | `give-way` | `stageCanopy` | (32, 56), 8 × 5 m |
 | Woodlands | A rain tree on Causeway Point's forecourt falls west across the plaza's south mouth (the large arena) | `give-way` | `stageTree` | (35, 95.5), 12 m |
 | Woodlands | The event tent in the station's plaza comes down (the large arena) | `give-way` | `stageCanopy` | (14, 53), 8 × 5 m |
 | Yishun | The awning at the shop row's corner of the hawker square comes down (Chong Pang market) | `give-way` | `stageCanopy` | (-149, -104), 12 × 6 m |

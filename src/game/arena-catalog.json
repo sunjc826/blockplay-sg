@@ -144,6 +144,16 @@
     "region": "harbourfront",
     "hardpoint": true
   },
+  "harbourfront-cruise": {
+    "name": "HarbourFront \u00b7 Cruise Centre",
+    "region": "harbourfront",
+    "hardpoint": true
+  },
+  "harbourfront-vivocity": {
+    "name": "HarbourFront \u00b7 VivoCity",
+    "region": "harbourfront",
+    "hardpoint": true
+  },
   "sentosa-palms": {
     "name": "Sentosa \u00b7 Palm court",
     "region": "sentosa",
