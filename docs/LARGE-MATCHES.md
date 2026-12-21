@@ -188,6 +188,31 @@ and two seat walls at the bridge's landing doubled that, and it is still the
 weakest, because either team has to cross a bridge to reach it. Trees are
 kept off the two strips where the teams start.
 
+**Jurong Lake · Jurong Gateway** (`jurong-gateway`, 2026-12-21): the town
+centre round Jurong East station, x 60 to 208, z -152 to -12. Westgate and Jem
+stand either side of the station's plaza: each is two galleries of shops round
+an open court, with a way through at the ground on all four sides, a stair up
+from the court and a flight across it between the galleries. A link bridge
+joins the two first galleries over the plaza and runs on to the station's
+concourse under the tracks, which has a stair down towards Boon Lay Way, and
+two flights of steps go up to the bridge from the plaza. The malls' kiosks,
+carts and planters, the plaza's trees and kiosk, the viaduct's piers and the
+forecourts on Jurong Gateway Road are the rest of the cover. One team starts
+under the viaduct's north side by Boon Lay Way and the other across Jurong
+Gateway Road in front of the bus interchange, about sixty metres from every
+ring. The rings are in a line half way between them: in the plaza, in
+Westgate's court and in Jem's. It has two events of its own: a rain tree on
+Westgate's forecourt falls across the plaza's south mouth at 40% of the match
+and the event tent in the plaza comes down at 60%. Bots have played it in
+tests; nobody has by hand. In six bots' Hardpoint matches, three with the
+starts swapped, Bravo won all six ([JURONG-LAKE.md](JURONG-LAKE.md#arenas)),
+as it does on the small arenas from either end; the plaza's ring was held
+three fifths of its two minutes, Westgate's court about four fifths and Jem's
+a half to three fifths. The malls were first drawn closed on the side towards
+the tracks, which left the northern team nearly twice as far from both courts;
+they are open on all four sides now. Trees are kept off the strips where the
+teams start.
+
 **Toa Payoh · The old blocks** (`toa-payoh-blocks`, 2026-12-19): the Lorong 5
 blocks and the dragon court, x -132 to 110, z -122 to 22: four blocks round a
 court with a covered walk through them, Lorong 4, and the dragon in its sand

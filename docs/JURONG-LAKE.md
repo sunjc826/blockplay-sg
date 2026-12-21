@@ -91,7 +91,7 @@ lots) and `jurong-lake-scene.ts` builds from it.
 
 Nearly everything. The spawn is on the entrance plaza, looking west. The
 stamps (twenty-six), the encounter spawns, the sectors (eighteen), their
-anchors and measured cover labels, the street-prop strips, the two animal
+anchors and measured cover labels, the arenas, the street-prop strips, the two animal
 sites, the map decor, the location card and Jurong Lake's row of
 `cast-map-index.json`. The practice range moved from the old southern park to
 the south lawn. Both checkpoints are where they were: the Tuas one beside Boon
@@ -174,6 +174,70 @@ young jelutong, jelawai jaha, heliconia, torch ginger, footstool and sealing
 wax palms, cycads and tree ferns. The legacy box-and-blob trees and the willow
 blobs are gone; the one that is left is the tree that falls in a match
 (`stageTree`, a prop shared by nine districts).
+
+## Arenas
+
+Four. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
+
+- **Chinese Garden** (`jurong-gardens`, 4 v 4). The same id as before, redrawn
+  with the ground: its barricades stood on what is now Boon Lay Way. The
+  pagoda's island: the terrace and the arcade under the pagoda, the main arch,
+  the tea house, the twin pagodas, the bonsai garden's walled court, the Stone
+  Boat, stone figures, lanterns and clipped shrubs. One team starts on the
+  terrace's north side by the Pagoda Bridge, the other at the head of the
+  Bridge of Double Beauty. Stations: the walk inside the main arch, the west
+  walk below the twin pagodas, the east walk by the Stone Boat. All three lie
+  across the middle of the island. A tree by the terrace falls across the main
+  walk.
+- **Science Centre** (`jurong-science`, 4 v 4). The forecourt of outdoor
+  exhibits between the Omni-Theatre's drum and the hall, the way through the
+  hall with exhibits on plinths, and the plant yard behind it with two
+  chillers, crates and seat walls. One team starts on the lake's side and the
+  other on Jurong Town Hall Road's, so the fight is across the building and
+  every ring is half way between them. Stations: the forecourt, the way
+  through the hall, the plant yard. The event tent on the forecourt comes
+  down.
+- **Lakeside Garden** (`jurong-lakeside`, 4 v 4). The west shore between
+  Lakeside station's forecourt and Clusia Cove: Forest Ramble's towers and
+  steppers, the butterfly garden's hedges and seat walls, a rest shelter, the
+  cove's shelter and seat walls, between Yuan Ching Road and the lake. One
+  team starts by the forecourt, the other south of the cove. Stations: the
+  garden walk, the road-side lawn, the shore lawn, in a row across the
+  butterfly garden. The rest shelter comes down.
+- **Jurong Gateway** (`jurong-gateway`, 8 v 8). The town centre round Jurong
+  East station. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand. The matches below
+were run on 2026-12-21 in the main checkout, with the bot work up to "each
+match rolls its own dice" (`6c98e2b7`) and the playtest fixes of 19 December
+in it; no bot code was uncommitted (the uncommitted work in the checkout was
+on soldier models). Three Hardpoint matches from three seeds, then three more
+with the two teams' starts swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Chinese Garden | Bravo 2, Alpha 1 | Bravo 3, Alpha 0 | the main arch seven tenths, the twin pagodas seven tenths, the Stone Boat about three quarters |
+| Science Centre | Bravo 2, Alpha 1 | Bravo 2, Alpha 1 | the forecourt seven tenths, the way through the hall over four fifths, the plant yard three fifths |
+| Lakeside Garden | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the garden walk about seven tenths, the road-side lawn nineteen in twenty, the shore lawn over four fifths |
+| Jurong Gateway | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the station's plaza three fifths, Westgate's court about four fifths, Jem's court a half to three fifths |
+
+Bravo wins most matches from either end on all four, so it is the factions'
+weapons and not the ground, as every district since Kampong Glam has found.
+Two things were changed because of what the matches showed. The Science
+Centre's first six matches went four to two to whichever team started on the
+road's side, and the plant yard's ring stood empty nearly half the time: the
+yard had one chiller and three crates, all west of its middle. It has a
+chiller each side now, two stone seat walls south of the ring and the ring in
+the middle, and the six matches after that went two to one to Bravo both ways
+round. The large arena's malls were first drawn closed on the side towards the
+tracks, which put both courts' rings sixty metres from one team and a hundred
+and ten from the other; each mall has a way through on all four sides now, and
+the stair that ran along the court's north side stands in a corner. Bots-only
+Team Deathmatch, first two minutes, four matches an arena: the first kill came
+between five and forty-one seconds in and every bot had fired.
 
 ## Research and provenance
 

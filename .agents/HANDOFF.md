@@ -21857,3 +21857,29 @@ Worth knowing before touching it again:
   switches at `FIGURE_FAR_DISTANCE` (28 m). About 19k triangles saved per far figure.
 - Pushed as an empty `[skip tests]` commit (ec1692ae) on the tested tree, because another session had already
   committed on top of it locally.
+
+## 2026-12-21: Jurong Lake has four arenas: the Chinese Garden, the Science Centre, Lakeside Garden, and Jurong Gateway for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `jurong-science` (4 v 4),
+`jurong-lakeside` (4 v 4) and `jurong-gateway` (8 v 8, `size: 'large'`), beside `jurong-gardens`, which was redrawn
+with the ground. None has match-only cover. Events: `garden-tree`, `forecourt-tent`, `ramble-shelter`, and for the
+large one `forecourt-tree` at 40% then `plaza-tent` at 60%. Numbers are in `docs/JURONG-LAKE.md`. Worth knowing:
+- Three of the four have their teams start across the place, not at its ends, with every ring on the line half way
+  between them, as One Punggol does: the Science Centre's teams start on the lake's side and the road's, Lakeside
+  Garden's rings lie in a row across the butterfly garden, and the large arena's teams start north of the malls and
+  south of Jurong Gateway Road.
+- The malls were first closed on the side towards the tracks, with a stair along that side of each court. That left
+  the northern team a hundred and ten metres from the courts' rings and the southern one sixty. Each mall has a way
+  through on all four sides now, the galleries are at 5 m and 10 m with eleven metres of gallery (the court is 30 m by
+  38 m), and the court's stair is fourteen metres long in a corner, as steep as Bishan's.
+- The harness prints a route's length as 0 when a spawn can walk straight to the ring: it is not a failed route.
+- `expanded-arenas.test.ts` walks a route to each ring from seven metres east and west of it, and stands a soldier
+  round the ring at four metres. Two rings thirteen metres apart leave one metre in which a seat wall can stand
+  between them. A bus stop's glass back stood in a ring's circle until the stop was moved.
+- The Science Centre's first six matches went four to two to the team on the road's side and the plant yard's ring
+  stood empty nearly half its time; with a chiller each side, two seat walls and the ring in the middle, the next six
+  went two to one to Bravo both ways round and the yard is held three fifths.
+- Bravo wins most Hardpoint matches on all four from either end; on the large one it won all six.
+- `hut()` in this scene stops nothing above its roof, and a wall over a way through is in `traversalObstacles`.
+The matches were run in the main checkout with the bot work up to `6c98e2b7` and the playtest fixes of 19 December;
+no bot code was uncommitted (the uncommitted work in the checkout was on soldier models).

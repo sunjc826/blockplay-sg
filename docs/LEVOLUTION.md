@@ -71,7 +71,11 @@ the arena's own layout gives them something to change, not existing scenery.
 | --- | --- | --- | --- | --- |
 | Bukit Timah | Rain tree falls south across the open middle | `give-way` | `stageTree` | (90, 56), 14 m |
 | Upper Thomson | Rain tree falls across the cross street | `give-way` | `stageTree` | (-46, 19), 11 m |
-| Jurong Lake | A tree by the pagoda's terrace falls across the Chinese Garden's main walk | `give-way` | `stageTree` | (-106, -36), 12 m |
+| Jurong Lake | A tree by the pagoda's terrace falls east across the Chinese Garden's main walk (Chinese Garden) | `give-way` | `stageTree` | (-109, -37), 12 m |
+| Jurong Lake | The event tent on the Science Centre's forecourt comes down (Science Centre) | `give-way` | `stageCanopy` | (26, 47.5), 8 × 5 m |
+| Jurong Lake | The rest shelter beside the butterfly garden comes down (Lakeside Garden) | `give-way` | `stageCanopy` | (-187, -69), 8 × 5 m |
+| Jurong Lake | A rain tree on Westgate's forecourt falls east across the plaza's south mouth (the large arena) | `give-way` | `stageTree` | (112, -45), 12 m |
+| Jurong Lake | The event tent in the station's plaza comes down (the large arena) | `give-way` | `stageCanopy` | (134, -66), 8 × 5 m |
 | Pulau Ubin | Rain tree falls north into the village crossing | `give-way` | `stageTree` | (-5, 126), 12 m |
 | Chinatown | Roof over the east food street comes down | `give-way` | `stageCanopy` | (11, 80), 14 × 7 m |
 | Chinatown | Rain tree at the mosque's corner falls south across Pagoda Street (Sri Mariamman, and the large arena) | `give-way` | `stageTree` | (118, -27), 13 m |

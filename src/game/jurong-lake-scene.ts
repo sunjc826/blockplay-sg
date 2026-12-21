@@ -7,7 +7,7 @@ import { createSceneKit } from './scene-kit';
 import { STOREY } from './block-module';
 import { withVerticalRoutes } from './vertical-routes';
 import { withVerticalPlaces } from './vertical-places';
-import { stageTree } from './stage-props';
+import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
 import { buildStreetGround } from './street-ground';
@@ -222,7 +222,9 @@ export function buildJurongLakeScene() {
   const boundsOf = (outline: readonly PlanPoint[]): Rect => ({ minX: Math.min(...outline.map(p => p[0])), maxX: Math.max(...outline.map(p => p[0])), minZ: Math.min(...outline.map(p => p[1])), maxZ: Math.max(...outline.map(p => p[1])) });
   // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
   const CLEAR_FOR_MATCHES: readonly Rect[] = [{ minX: -116, maxX: -84, minZ: -80, maxZ: -72 }, { minX: -117, maxX: -79, minZ: 26, maxZ: 35 },
-    ...([[-92, -30], [-125, -18], [-77, -12]] as const).map(([x, z]) => around(x, z, 6))];
+    { minX: -15, maxX: -9, minZ: 32, maxZ: 100 }, { minX: 36, maxX: 42, minZ: 32, maxZ: 100 }, { minX: -216, maxX: -180, minZ: -104, maxZ: -98 }, { minX: -217, maxX: -185, minZ: -5, maxZ: 1 },
+    { minX: 78, maxX: 192, minZ: -146, maxZ: -140 }, { minX: 68, maxX: 126, minZ: -25, maxZ: -19 }, { minX: 146, maxX: 164, minZ: -23, maxZ: -15 },
+    ...([[-92, -30], [-125, -18], [-77, -12], [14, 47.5], [14, 78], [14, 110], [-212, -56], [-198, -54], [-184, -56], [96, -82], [134, -82], [172, -82]] as const).map(([x, z]) => around(x, z, 6))];
   /** Ground a tree must keep off: the paved squares, the range's lawn, the play sand, and where a player arrives. */
   const keepClear: readonly Rect[] = [...JURONG_AREAS.map(area => boundsOf(area.outline)), JURONG_SOUTH_LAWN, around(JURONG_PLAY.x, JURONG_PLAY.z, 10), around(JURONG_COVE.x, JURONG_COVE.z, 10), around(JURONG_LONE_TREE.x, JURONG_LONE_TREE.z, 12),
     around(245, 20, 7), around(233, 20, 5), around(-245, -160, 7), around(-233, -160, 5), around(JURONG_LAKE_SPAWN.x, JURONG_LAKE_SPAWN.z, 6), ...CLEAR_FOR_MATCHES,
@@ -444,6 +446,11 @@ export function buildJurongLakeScene() {
     pavilion({ minX: c.x - 7.5, maxX: c.x - 1.5, minZ: c.z - 7, maxZ: c.z - 2 }, 3, wood, greenTile);
     for (const [dx, dz, yaw] of [[3, -5, .5], [6.4, -1, 1.2], [5.4, 4.4, 2], [0, 6.6, 0]] as const) { turned(c.x + dx, .4, c.z + dz, 4.4, .8, .7, yaw, stone, true); turnedSolid(c.x + dx, c.z + dz, 4.4, .7, yaw, .8); }
     for (const [dx, dz] of [[1, 1]] as const) { cylinder(c.x + dx, .3, c.z + dz, 1.3, .6, blue); low(c.x + dx, c.z + dz, 2.4, 2.4, .6); }
+    // Between the play garden and the cove, the butterfly garden: clipped hedges in short rows either side of the
+    // walk, shoulder high, and two stone seat walls.
+    for (const [z, runs] of [[-63, [[-216.5, -209], [-207, -202.5], [-195.5, -190], [-188, -181.5]]], [-47, [[-217, -209], [-206, -200.5], [-195, -189.5], [-187, -181]]]] as const) for (const [x0, x1] of runs) { box((x0 + x1) / 2, .75, z, x1 - x0, 1.5, 1.2, leaf, scene, true); low((x0 + x1) / 2, z, x1 - x0, 1.2, 1.5); }
+    // The seat walls stand between two rings, clear of the points seven metres either side of each where a route to it is tried (expanded-arenas.test.ts).
+    for (const [x, z] of [[-206.2, -56], [-190, -55]] as const) { box(x, .55, z, .7, 1.1, 5, stone, scene, true); low(x, z, .7, 5, 1.1); }
     // The Lone Tree: a trunk and boughs of recycled iron, not a living tree.
     const t = JURONG_LONE_TREE; cylinder(t.x, 8, t.z, .6, 16, iron); solid(t.x, t.z, 1.4, 1.4);
     for (const [dx, dz, height] of [[-9, -3, 15], [8, 2, 17], [-5, 7, 19], [5, -7, 20]]) {
@@ -582,7 +589,7 @@ export function buildJurongLakeScene() {
     // The station's plaza between them: trees in round planters, benches, bicycle racks and a kiosk, with the link
     // bridge and the concourse's stair overhead.
     const p = JURONG_STATION_PLAZA, px = (p.minX + p.maxX) / 2;
-    for (const z of [-60, -48]) { cylinder(px, .4, z, 2, .8, concrete); low(px, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', px, z, 9); solid(px, z, .9, .9); treeSpots.push([px, z]); }
+    for (const z of [-55, -45.5]) { cylinder(px, .4, z, 2, .8, concrete); low(px, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', px, z, 9); solid(px, z, .9, .9); treeSpots.push([px, z]); }
     hut(px - 7, -71, 3.4, 3.4, 2.7, white, teal); bench(px + 7, -71, 'z'); rack(px + 8.4, -54, 'z'); rack(px - 8.4, -54, 'z');
     planter(px, -108, 9, 1.4);
   }
@@ -640,6 +647,8 @@ export function buildJurongLakeScene() {
     wall({ ...s, maxZ: way.minZ }, 14, pale); wall({ ...s, minZ: way.maxZ }, 14, pale);
     box(sc.x, 9.75, wz, sc.w, 8.5, way.maxZ - way.minZ, pale, scene, true); overhead({ ...s, minZ: way.minZ, maxZ: way.maxZ }, 5.5, 14);
     for (const x of [s.minX + 6, s.maxX - 6]) for (const z of [way.minZ + .6, way.maxZ - .6]) { box(x, 1.5, z, 5, 2.2, .3, glass); box(x, 3.4, z, 6, .6, .4, teal); }
+    // Exhibits on plinths along the way's walls, clear of its middle.
+    for (const [x, z, colour] of [[s.minX + 10, way.minZ + 1.6, gold], [s.maxX - 10, way.minZ + 1.6, rust], [s.minX + 10, way.maxZ - 1.6, blue], [s.maxX - 10, way.maxZ - 1.6, gold]] as const) { box(x, .6, z, 2.4, 1.2, 1.2, stone, scene, true); box(x, 1.7, z, 1, 1, 1, colour); low(x, z, 2.4, 1.2, 2.2); }
     for (let n = 0; n < 4; n++) { const facet = box(sc.x, 15 + n * 2.4, sc.z + n * 2, sc.w - 2 - n * 6, 2.6, sc.d - 4 - n * 9, n % 2 ? steel : pale, scene, true); facet.rotation.y = n * .05; }
     for (let z = s.minZ + 5; z < s.maxZ - 2; z += 8) { if (z > way.minZ - 3 && z < way.maxZ + 3) continue; box(s.minX - .2, 7, z, .5, 10, 5.4, glass); box(s.minX - .6, 12.6, z, 1.2, .8, 6.4, steel); }
     cylinder(o.x, 11, o.z, o.radius, 22, steel);
@@ -653,7 +662,9 @@ export function buildJurongLakeScene() {
     turned(-5, 1.5, 42, 3.4, 3, .3, .5, glass, true); turnedSolid(-5, 42, 3.4, .4, .5);
     cylinder(33, 1.3, 42, 1.5, .4, white).rotation.x = Math.PI / 2 - .3; low(33, 42, 3, .9, 2.7);
     // Behind the hall: the plant yard's chiller, crates and a hedge, between the hall and the south lawn.
-    box(-3, 1.1, 108.6, 4, 2.2, 2.6, concrete, scene, true); solid(-3, 108.6, 4, 2.6); for (const [x, z] of [[20, 112.6], [21.6, 111.2], [-9, 113]] as const) { box(x, .6, z, 1.4, 1.2, 1.4, wood, scene, true); low(x, z, 1.4, 1.4, 1.2); }
+    for (const x of [-3, 32]) { box(x, 1.1, 110, 4, 2.2, 2.6, concrete, scene, true); kit.obstacles.push({ minX: x - 2, maxX: x + 2, minZ: 108.7, maxZ: 111.3, minY: 0, maxY: 2.2 }); }
+    for (const [x, z] of [[4, 116.4], [24, 116.4]] as const) { box(x, .55, z, 5, 1.1, .7, stone, scene, true); low(x, z, 5, .7, 1.1); }
+    for (const [x, z] of [[23, 111.6], [24.6, 110.2], [-9, 113]] as const) { box(x, .6, z, 1.4, 1.2, 1.4, wood, scene, true); low(x, z, 1.4, 1.4, 1.2); }
     planter(14, 16.6, 10, 1.4); planter(26, 106.5, 8, 1.4); bench(-6.6, 62, 'z'); bench(-6.6, 94, 'z'); rack(35.4, 62, 'z'); rack(35.4, 94, 'z');
   }
 
@@ -742,7 +753,7 @@ export function buildJurongLakeScene() {
       if (alongX) busStop(Math.round(best.x), Math.round((best.z + side * reach) * 10) / 10, side, 'x'); else busStop(Math.round((best.x + side * reach) * 10) / 10, Math.round(best.z), side, 'z');
     };
     stop('boon-lay-way', -130, -150, 1); stop('boon-lay-way', -40, -160, -1); stop('boon-lay-way', 96, -150, 1); stop('boon-lay-way', 220, -160, -1);
-    stop('yuan-ching-road', -220, -50, 1); stop('yuan-ching-road', -240, 70, -1); stop('yuan-ching-road', -216, 160, 1);
+    stop('yuan-ching-road', -220, -36, 1); stop('yuan-ching-road', -240, 70, -1); stop('yuan-ching-road', -216, 160, 1);
     stop('jurong-town-hall-road', 40, -60, -1); stop('jurong-town-hall-road', 62, 74, 1); stop('jurong-town-hall-road', 44, 176, -1);
     stop('jurong-gateway-road', 172, -18, 1); stop('jurong-east-street-21', 170, 122, -1); stop('jurong-east-street-21', 90, 134, 1);
   }
@@ -830,6 +841,13 @@ export function buildJurongLakeScene() {
 
   // Levolution (docs/LEVOLUTION.md): a tree by the pagoda's terrace comes down east across the Chinese Garden's main walk.
   stageTree(kit, 'garden-tree', -109, -37, Math.PI / 2, 12);
+  // The event tent on the Science Centre's forecourt comes down (the Science Centre arena); the rest shelter beside
+  // the butterfly garden comes down (Lakeside Garden); a rain tree on Westgate's forecourt falls east across the
+  // plaza's mouth and the event tent in the station's plaza comes down (the large arena).
+  stageCanopy(kit, 'forecourt-tent', 26, 47.5, 8, 5);
+  stageCanopy(kit, 'ramble-shelter', -187, -69, 8, 5);
+  stageTree(kit, 'forecourt-tree', 112, -45, Math.PI / 2, 12);
+  stageCanopy(kit, 'plaza-tent', 134, -66, 8, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = streets.finish(), unclaimed = streetKeepClear('jurong-lake', [JURONG_LAKE_SPAWN, ...JURONG_LAKE_STAMPS, ...arenaPoints('jurong-lake')]);

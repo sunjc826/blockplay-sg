@@ -304,6 +304,21 @@
     "region": "punggol",
     "hardpoint": true
   },
+  "jurong-science": {
+    "name": "Jurong Lake \u00b7 Science Centre",
+    "region": "jurong-lake",
+    "hardpoint": true
+  },
+  "jurong-lakeside": {
+    "name": "Jurong Lake \u00b7 Lakeside Garden",
+    "region": "jurong-lake",
+    "hardpoint": true
+  },
+  "jurong-gateway": {
+    "name": "Jurong Lake \u00b7 Jurong Gateway",
+    "region": "jurong-lake",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",

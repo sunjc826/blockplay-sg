@@ -837,6 +837,53 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":4,"z":-34,"y":0,"id":"town-square","name":"Town square","radius":4},{"x":10,"z":-96,"y":0,"id":"north-lawn","name":"North bank pavilion","radius":4},{"x":2,"z":1,"y":0,"id":"mall-court","name":"Waterway Point court","radius":4}],
   },
   {
+    // The Science Centre on the lake's east shore (jurong-lake-scene.ts): the forecourt of outdoor exhibits between the
+    // Omni-Theatre's drum and the hall, the way through the hall, and the plant yard behind it. One team starts on the
+    // lake's side and the other on Jurong Town Hall Road's, so the fight is across the building and every ring is half
+    // way between them. No match-only cover.
+    id:"jurong-science",
+    region:"jurong-lake",
+    name:"Jurong Lake · Science Centre",
+    description:"The Science Centre between the lake and the road. Go through the hall, round the Omni-Theatre's drum past the exhibits, or behind by the plant yard.",
+    bounds:{"minX":-28,"maxX":46,"minZ":10,"maxZ":118},
+    spawns:{"alpha":[{"x":-11.5,"z":36},{"x":-11.5,"z":46},{"x":-11.5,"z":56},{"x":-11.5,"z":66},{"x":-11.5,"z":86},{"x":-11.5,"z":96}],"bravo":[{"x":39,"z":36},{"x":39,"z":46},{"x":39,"z":56},{"x":39,"z":66},{"x":39,"z":86},{"x":39,"z":96}]},
+    patrols:[{"x":14,"z":47.5},{"x":14,"z":78},{"x":14,"z":110},{"x":-10,"z":24},{"x":38,"z":24},{"x":-10,"z":108},{"x":38,"z":108},{"x":-9,"z":78},{"x":37,"z":78},{"x":-8,"z":56},{"x":37,"z":56}],
+    cover:[],
+    sites:[{"x":14,"z":47.5,"y":0,"id":"omni-forecourt","name":"Omni-Theatre forecourt","radius":4},{"x":14,"z":78,"y":0,"id":"hall-way","name":"Way through the hall","radius":4},{"x":14,"z":110,"y":0,"id":"plant-yard","name":"Plant yard","radius":4}],
+  },
+  {
+    // Lakeside Garden's north end (jurong-lake-scene.ts): the station's forecourt, Forest Ramble's towers and steppers,
+    // the butterfly garden's hedges and seat walls, a rest shelter, and Clusia Cove's shelter and seat walls, between
+    // Yuan Ching Road and the lake. One team starts by the station's forecourt and the other south of the cove; the
+    // rings lie in a row across the butterfly garden half way between them. No match-only cover.
+    id:"jurong-lakeside",
+    region:"jurong-lake",
+    name:"Jurong Lake · Lakeside Garden",
+    description:"The west shore between the station and the cove. Come through the play garden or the cove, along the shore or down the road side, and hold the hedges between.",
+    bounds:{"minX":-224,"maxX":-172,"minZ":-124,"maxZ":8},
+    spawns:{"alpha":[{"x":-213,"z":-101},{"x":-208,"z":-101},{"x":-203,"z":-101},{"x":-193,"z":-101},{"x":-188,"z":-101},{"x":-183,"z":-101}],"bravo":[{"x":-214,"z":-2},{"x":-209,"z":-2},{"x":-204,"z":-2},{"x":-198,"z":-2},{"x":-193,"z":-2},{"x":-188,"z":-2}]},
+    patrols:[{"x":-198,"z":-54},{"x":-212,"z":-56},{"x":-184,"z":-56},{"x":-203,"z":-90},{"x":-190,"z":-84},{"x":-214,"z":-78},{"x":-196,"z":-38},{"x":-186,"z":-30},{"x":-213,"z":-22},{"x":-198,"z":-64},{"x":-198,"z":-46}],
+    cover:[],
+    sites:[{"x":-198,"z":-54,"y":0,"id":"garden-walk","name":"Garden walk","radius":4},{"x":-212,"z":-56,"y":0,"id":"road-lawn","name":"Road-side lawn","radius":4},{"x":-184,"z":-56,"y":0,"id":"shore-lawn","name":"Shore lawn","radius":4}],
+  },
+  {
+    // The large arena: the town centre round Jurong East station (jurong-lake-scene.ts). Westgate and Jem with their
+    // courts, galleries and four ways through each, the station's plaza between them under the link bridge, the
+    // concourse under the tracks and the forecourts on Jurong Gateway Road. One team starts under the viaduct's north
+    // side by Boon Lay Way and the other across Jurong Gateway Road by the bus interchange; all three rings are on the
+    // line half way between. No match-only cover.
+    id:"jurong-gateway",
+    region:"jurong-lake",
+    name:"Jurong Lake · Jurong Gateway",
+    size:"large",
+    description:"Eight a side through Westgate, Jem and the station's plaza. Hold the two courts and the plaza, at the ground or from the galleries and the link bridge.",
+    bounds:{"minX":60,"maxX":208,"minZ":-152,"maxZ":-12},
+    spawns:{"alpha":[{"x":84,"z":-143},{"x":94,"z":-143},{"x":104,"z":-143},{"x":114,"z":-143},{"x":154,"z":-143},{"x":164,"z":-143},{"x":174,"z":-143},{"x":184,"z":-143}],"bravo":[{"x":72,"z":-22},{"x":82,"z":-22},{"x":92,"z":-22},{"x":102,"z":-22},{"x":112,"z":-22},{"x":122,"z":-22},{"x":150,"z":-20},{"x":160,"z":-18}]},
+    patrols:[{"x":134,"z":-82},{"x":96,"z":-82},{"x":172,"z":-82},{"x":96,"z":-118},{"x":172,"z":-118},{"x":96,"z":-46},{"x":172,"z":-46},{"x":134,"z":-100},{"x":128,"z":-46},{"x":66,"z":-82},{"x":203,"z":-82},{"x":128,"z":-124},{"x":134,"z":-58}],
+    cover:[],
+    sites:[{"x":134,"z":-82,"y":0,"id":"station-plaza","name":"Station plaza","radius":4},{"x":96,"z":-82,"y":0,"id":"westgate-court","name":"Westgate court","radius":4},{"x":172,"z":-82,"y":0,"id":"jem-court","name":"Jem court","radius":4}],
+  },
+  {
     id:"ubin-village",
     region:"pulau-ubin",
     name:"Pulau Ubin · Village lanes",
