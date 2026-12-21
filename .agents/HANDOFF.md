@@ -21837,3 +21837,23 @@ Worth knowing before touching it again:
 - The district is at 246 scene children of the guard's 292. The pagoda and the twin pagodas are two merged meshes,
   the moon gates one, the café's umbrellas one; a sign is a child each.
 - Sector anchors and cover labels were generated from the built scene and then measured by the test.
+
+## 2026-12-21: Black-ops models, people lighting, far models
+
+- **Proxy cells on models** (owner: "obscure the faces behind a full mask, both factions are black ops"):
+  `scripts/characters/proxies.json` (ff-a/b, cc-a/b). `add_mask` builds a balaclava from the head and neck, down into
+  the shirt's open front, smoothed like cloth then pushed back off the skin; the skin beneath is masked out of the
+  body (`Delete.balaclava`). Goggles/strap/visor/jaw are bands measured from the head's sections. The facing test that
+  drops the mouth's inside is limited to head vertices (it was dropping the chest under the collar). The reddish V at
+  every model's collar is a label in the shirt texture, not skin.
+- **Carried kit**: the rig's `carry` draws the proxies' panels, shells, hip plates and role kit on the model too,
+  shifted from the built chest front/back (`builtFront`/`builtBack`) to the model's (`figureFront`/`figureBack`:
+  vest, plus plates and pack). Badges use the same, which also fixed badges hidden under plates and packs.
+  `kitBox` rounds them; RoundedBoxGeometry is non-indexed, so it gets an index or mergeGeometries fails.
+- **People lighting**: `userData.lookFigure` on everything drawn for a model; `createNightExposure` leaves out the
+  surface variation and the wall-foot darkening (`LOOK_FIGURE`), with `|figure` in the cache key.
+  `ExposureExtension.figureDeclarations`; bounce-volume's `extend` must add its GLSL there too.
+- **Far models**: every game build writes `<id>-far.glb` (`far_ratios`); `loadFigureModel` loads both; a `THREE.LOD`
+  switches at `FIGURE_FAR_DISTANCE` (28 m). About 19k triangles saved per far figure.
+- Pushed as an empty `[skip tests]` commit (ec1692ae) on the tested tree, because another session had already
+  committed on top of it locally.
