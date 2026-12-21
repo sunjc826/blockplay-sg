@@ -219,7 +219,11 @@ export function buildWoodlandsScene() {
   const boundsOf = (outline: readonly PlanPoint[]): Rect => ({ minX: Math.min(...outline.map(p => p[0])), maxX: Math.max(...outline.map(p => p[0])), minZ: Math.min(...outline.map(p => p[1])), maxZ: Math.max(...outline.map(p => p[1])) });
   // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
   const CLEAR_FOR_MATCHES: readonly Rect[] = [{ minX: -68, maxX: -62, minZ: -153, maxZ: -115 }, { minX: 85, maxX: 91, minZ: -149, maxZ: -118 },
-    ...([[16, -155], [16, -139], [16, -122]] as const).map(([x, z]) => around(x, z, 6))];
+    // Marsiling Mall's arena: the two strips where its teams start, either side of the hawker centre and the station.
+    { minX: -163, maxX: -147, minZ: -24, maxZ: 39 }, { minX: -76, maxX: -70, minZ: -23, maxZ: 39 },
+    // The large arena: under the viaduct's north side, and the lawn south of Avenue 5.
+    { minX: 20, maxX: 84, minZ: 9, maxZ: 13.5 }, { minX: 8, maxX: 82, minZ: 115, maxZ: 120 },
+    ...([[16, -155], [16, -139], [16, -122], [-117, -6], [-116, 19], [-110, 40], [14, 64], [60, 64], [98, 62]] as const).map(([x, z]) => around(x, z, 6))];
   /** Ground a tree must keep off: the paved squares, the field, the play sand, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...WOODLANDS_AREAS.map(area => boundsOf(area.outline)), WOODLANDS_FIELD, WOODLANDS_EVENT_LAWN, around(WOODLANDS_PLAY.x, WOODLANDS_PLAY.z, 10), around(WOODLANDS_SLIDES.x, WOODLANDS_SLIDES.z, 10), around(WOODLANDS_FITNESS.x, WOODLANDS_FITNESS.z, 6),
     around(235, 32, 7), around(223, 32, 5), around(235, -10, 7), around(223, -10, 5), around(0, 130, 7), around(0, 118, 5), around(WOODLANDS_SPAWN.x, WOODLANDS_SPAWN.z, 6), ...CLEAR_FOR_MATCHES,
@@ -480,7 +484,7 @@ export function buildWoodlandsScene() {
       for (const [i, dx] of [-9, -5, -1].entries()) box(x + dx + 4, 2 + i * 2, v.z + 9.5, 4, 4 + i * 4, 5, concrete, scene, true);
       solid(x - 1, v.z + 9.5, 12, 5); box(x + 8.4, 8, v.z + 9.5, 4.4, 16, 4.4, cladding, scene, true); solid(x + 8.4, v.z + 9.5, 4.4, 4.4); box(x + 8.4, 1.4, v.z + 11.8, 2, 2.4, .2, glass);
       hut(x - 12, v.z, 8, 6, 3.4, glass, pale); box(x - 12, 1.5, v.z + 3.15, 4, 2.6, .3, dark);
-      rack(x - 18, v.z + 15, 'x'); rack(x - 11, v.z + 15, 'x'); rack(x + 18, v.z + 15, 'x'); planter(x - 20, v.z - 6, 8, 1.4); planter(x + 19, v.z - 6, 8, 1.4);
+      rack(x - 18, v.z + 15, 'x'); rack(x - 11, v.z + 15, 'x'); planter(x - 20, v.z - 6, 8, 1.4); planter(x + 19, v.z - 6, 8, 1.4);
     }
     for (const t of WOODLANDS_TEL) {
       const c = centre(t.lot);
@@ -557,8 +561,9 @@ export function buildWoodlandsScene() {
     // The station's plaza: trees in round planters, benches, racks and a kiosk, with the link bridge and the
     // concourse's stair overhead and the Thomson-East Coast Line's entrance at its south end.
     const p = WOODLANDS_STATION_PLAZA, px = (p.minX + p.maxX) / 2;
-    for (const z of [60, 72]) { cylinder(px, .4, z, 2, .8, concrete); low(px, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', px, z, 9); solid(px, z, .9, .9); treeSpots.push([px, z]); }
-    hut(px - 9, 76, 3.4, 3.4, 2.7, white, teal); bench(px + 9, 78, 'z'); rack(px + 10, 60, 'z'); rack(px - 10, 62, 'z'); planter(px - 8, 90, 9, 1.4);
+    for (const x of [px - 7, px + 7]) { cylinder(x, .4, 76, 2, .8, concrete); low(x, 76, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', x, 76, 9); solid(x, 76, .9, .9); treeSpots.push([x, 76]); }
+    planter(px - 8.6, 66, 1.4, 5); planter(px + 8.6, 62, 1.4, 5);
+    hut(px - 7.8, 56, 3.4, 3.4, 2.7, white, teal); bench(px + 9, 56, 'z'); rack(px + 10, 60, 'z'); rack(px - 10, 62, 'z');
     // The Civic Centre, west of the plaza: the library's block under two tilted roofs, and the civic square south of
     // it with its row of flags.
     const v = WOODLANDS_CIVIC, vc = centre(v);
@@ -567,8 +572,8 @@ export function buildWoodlandsScene() {
     sign('WOODLANDS CIVIC CENTRE', vc.x, 20, v.maxZ + .4, 28, 1.8, '#3a4a55');
     const q = WOODLANDS_CIVIC_SQUARE, qc = centre(q);
     for (let x = q.minX + 4; x <= q.maxX - 4; x += 6) { cylinder(x, 6, q.maxZ - 2, .18, 12, steel); box(x + 1.4, 10.4, q.maxZ - 2, 2.6, 1.8, .14, rust); solid(x, q.maxZ - 2, .5, .5); }
-    seatWall(qc.x - 8, qc.z - 2, 8, 'x', .6); seatWall(qc.x + 8, qc.z + 4, 8, 'x', .6); planter(q.minX + 2, qc.z, 1.6, 10); bench(qc.x, q.minZ + 2.4); rack(q.maxX - 3, qc.z - 6, 'z');
-    cylinder(qc.x, .3, qc.z + 1, 3, .6, stone); low(qc.x, qc.z + 1, 6, 6, .6); cylinder(qc.x, 1.4, qc.z + 1, .5, 2.2, steel);
+    seatWall(qc.x - 10, qc.z - 3, 6, 'z'); seatWall(qc.x + 10, qc.z - 1, 6, 'z'); planter(q.minX + 2, qc.z, 1.6, 10); bench(qc.x, q.minZ + 2.4); rack(q.maxX - 3, qc.z - 8, 'z');
+    cylinder(qc.x, .3, qc.z + 4, 3, .6, stone); low(qc.x, qc.z + 4, 6, 6, .6); cylinder(qc.x, 1.4, qc.z + 4, .5, 2.2, steel);
   }
   // The bus interchange, north of the tracks: one roof on columns, buses nose to the concourse, queue rails with gaps
   // to board through, a ticket office and a route board.
@@ -602,7 +607,7 @@ export function buildWoodlandsScene() {
     box(hc.x, 6.4, hc.z, hc.w + 3, .6, hc.d + 3, rust, scene, true); box(hc.x, 7.4, hc.z, hc.w - 10, .5, hc.d - 12, white); overhead(h, 6, 7.6);
     for (let x = h.minX + 1; x <= h.maxX; x += (hc.w - 2) / 6) for (const z of [h.minZ + 1, h.maxZ - 1]) post(x, z, 6.1, concrete, .35);
     for (let x = h.minX + 5; x < h.maxX - 4; x += 8.6) { box(x, 1.6, h.minZ + 3.4, 6.4, 3.2, 3.6, white, scene, true); solid(x, h.minZ + 3.4, 6.4, 3.6); box(x, 3.5, h.minZ + 5.4, 6.4, .7, .3, [rust, teal, gold, busRed, navy, greenTile][Math.round((x - h.minX) / 8.6) % 6]); box(x, 1.1, h.minZ + 5.3, 5.6, .2, .5, steel); }
-    for (let x = h.minX + 7; x < h.maxX - 5; x += 6.6) for (const z of [hc.z - .5, hc.z + 9.5]) { if (Math.abs(x - hc.x) < 4) continue; table(x, z); }
+    for (let x = h.minX + 7; x < h.maxX - 5; x += 6.6) for (const z of [hc.z - .5, hc.z + 9.5]) { if (Math.abs(x + 117) < 5.5) continue; table(x, z); }
     box(h.minX + 2, 1, hc.z + 5, 1.2, 2, 4, steel, scene, true); low(h.minX + 2, hc.z + 5, 1.2, 4, 2);
     hut(h.maxX - 3.4, hc.z + 9, 4, 4, 3, white, teal);
     sign('MARSILING MALL', hc.x, 7.4, h.maxZ + 1.7, 20, 1.2, '#7c3a2a');
@@ -624,7 +629,7 @@ export function buildWoodlandsScene() {
     for (const dx of [-1.6, 1.6]) { box(g.x + dx, 1.5, g.z, .14, 3, .14, steel); solid(g.x + dx, g.z, .3, .3); }
     box(g.x, 3, g.z, 3.4, .14, .14, steel); for (const dx of [-.8, .8]) box(g.x + dx, .7, g.z, .6, .08, .3, dark);
     box(g.x + 6, 1.1, g.z + 1, 3, 2.2, 3, gold, scene, true); low(g.x + 6, g.z + 1, 3, 3, 2.2); turned(g.x + 9.4, .8, g.z + 1, 3.6, .14, 1.1, -.5, safety);
-    sign('MARSILING PARK', -118, 1.6, 39.6, 9, .9, '#2f5140'); box(-118, 1, 39.2, 10, 2, .5, stone, scene, true); solid(-118, 39.2, 10, .5);
+    sign('MARSILING PARK', -129, 1.6, 39.6, 9, .9, '#2f5140'); box(-129, 1, 39.2, 10, 2, .5, stone, scene, true); solid(-129, 39.2, 10, .5);
   }
   // Woodlands Stadium: a grandstand of three stepped tiers under a roof on the field's west side, four floodlight
   // masts and a scoreboard. The field carries the practice range.
@@ -739,7 +744,7 @@ export function buildWoodlandsScene() {
     };
     stop('admiralty-road-west', -44, -100, -1); stop('admiralty-road-west', 50, -105, 1); stop('admiralty-road-west', 170, -86, -1);
     stop('woodlands-avenue-3', -140, -33, -1); stop('woodlands-avenue-3', 70, -34, -1); stop('woodlands-avenue-3', 210, -32, 1);
-    stop('woodlands-avenue-5', -124, 107, 1); stop('woodlands-avenue-5', 90, 109, 1); stop('woodlands-avenue-5', 190, 111, -1);
+    stop('woodlands-avenue-5', -124, 107, 1); stop('woodlands-avenue-5', 190, 111, -1);
     stop('woodlands-square', -62, 36, -1); stop('woodlands-avenue-7', 112, -20, 1); stop('woodlands-centre-road', -186, 76, -1);
   }
 
@@ -798,7 +803,11 @@ export function buildWoodlandsScene() {
 
   // Levolution (docs/LEVOLUTION.md): the shelter on the waterfront's event lawn comes down.
   stageCanopy(kit, 'lawn-shelter', 85, -121, 12, 6);
-  void stageTree;
+  // The awning on Marsiling station's forecourt comes down (Marsiling Mall); a rain tree on Causeway Point's forecourt
+  // falls west across the plaza's south mouth and the event tent in the station's plaza comes down (the large arena).
+  stageCanopy(kit, 'forecourt-awning', -94, 32, 8, 5);
+  stageTree(kit, 'square-tree', 35, 95.5, -Math.PI / 2, 12);
+  stageCanopy(kit, 'plaza-tent', 14, 53, 8, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = streets.finish(), unclaimed = streetKeepClear('woodlands', [WOODLANDS_SPAWN, ...WOODLANDS_STAMPS, ...arenaPoints('woodlands')]);

@@ -188,6 +188,30 @@ and two seat walls at the bridge's landing doubled that, and it is still the
 weakest, because either team has to cross a bridge to reach it. Trees are
 kept off the two strips where the teams start.
 
+**Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
+round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
+galleries of shops round an open court, with a way through at the ground on
+all four sides, a stair up from the court and a flight across it between the
+galleries. A link bridge joins its first gallery over the station's plaza to
+the Civic Centre and runs on to the station's concourse under the tracks,
+which has a stair down towards the bus interchange, and two flights of steps
+go up to the bridge from the plaza. The mall's kiosk, cart and planters, the
+plaza's trees, kiosk and planters, the civic square's seat walls, fountain
+and flags, the taxi stand's shelter, queue rail and taxis, and the viaduct's
+piers are the rest of the cover. One team starts under the viaduct's north
+side by the bus interchange and Woods Square and the other on the lawn across
+Woodlands Avenue 5, a little over fifty metres from the line of rings. The
+rings are in a row half way between them: in the plaza, in the mall's court
+and at the taxi stand on Avenue 7's side. It has two events of its own: a
+rain tree on the mall's forecourt falls across the plaza's south mouth at 40%
+of the match and the event tent in the plaza comes down at 60%. Bots have
+played it in tests; nobody has by hand. In six bots' Hardpoint matches, three
+with the starts swapped, Bravo won all six
+([WOODLANDS.md](WOODLANDS.md#arenas)), as it does on the small arenas from
+either end; the plaza's ring was held two fifths of its two minutes, the
+court's three quarters and the taxi stand's nearly all of it. Trees are kept
+off the strips where the teams start.
+
 **Jurong Lake · Jurong Gateway** (`jurong-gateway`, 2026-12-21): the town
 centre round Jurong East station, x 60 to 208, z -152 to -12. Westgate and Jem
 stand either side of the station's plaza: each is two galleries of shops round

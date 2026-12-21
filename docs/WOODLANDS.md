@@ -98,7 +98,7 @@ lots) and `woodlands-scene.ts` builds from it.
 
 Nearly everything. The spawn is on the jetty's plaza, looking north. The
 stamps (twenty-four), the encounter spawns, the sectors (eighteen), their
-anchors and measured cover labels, the arena, the street-prop strips, the map
+anchors and measured cover labels, the arenas, the street-prop strips, the map
 decor, the location card and Woodlands' row of `cast-map-index.json`. The
 practice range moved from the old town green to the stadium's field, shooting
 west. The shuttle's railway moved with the Causeway (`rail-routes.ts`): it
@@ -190,7 +190,7 @@ buses, queue rails, a ticket office and a route board. At Woods Square: a
 planter and benches in the lane. At the stadium: the masts, a scoreboard and
 benches. Under every block: a bench and a notice board, under the longer ones
 a bicycle rack, a shop, and stone tables, letterboxes and a bin point
-(`street-prop-sites.ts`). On the roads: twelve bus stops and trees in the
+(`street-prop-sites.ts`). On the roads: eleven bus stops and trees in the
 verges.
 
 New planting is from the species kits: rain tree, yellow rain tree, tembusu,
@@ -199,8 +199,8 @@ sealing wax palms. The legacy box-and-blob trees are gone.
 
 ## Arenas
 
-One so far; more follow. It is fought through the place with no match-only
-cover (LEVEL-DESIGN principle 33).
+Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
 
 - **Waterfront Park** (`woodlands-park`, 4 v 4). The same id as before, redrawn
   with the ground: its barricades stood on what is now the stadium. The
@@ -211,19 +211,42 @@ cover (LEVEL-DESIGN principle 33).
   of the playground and the other on the event lawn. Stations: the sea wall,
   the kiosk court, the park lawn, in a row down the middle. The shelter on
   the event lawn comes down.
+- **Marsiling Mall** (`woodlands-marsiling`, 4 v 4). The hawker centre's hall
+  with its row of stalls and stone tables, Marsiling station's piers, ticket
+  hall, stairs and lift under the tracks, the station's forecourt and the
+  north end of Marsiling Park. One team starts on Woodlands Centre Road's
+  side and the other on Woodlands Square's, so the fight is across the place
+  and every ring is about half way between them. Stations: the hawker hall,
+  under the tracks, the park's gate. An awning on the forecourt comes down.
+- **Town centre** (`woodlands-centre`, 8 v 8). Causeway Point, the station's
+  plaza and the civic square. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
 
-Bots have played it in tests; nobody has by hand. Three Hardpoint matches from
-three seeds, then three more with the two teams' starts swapped, on
-2026-12-22 in the main checkout with the bot code as committed (`arena-rules.ts`,
-`fps-engine.ts` and `bot-routes.ts` last changed in `8e374acf`; none of it
-was uncommitted): Alpha won two of three as drawn and Bravo all three
-swapped, so Bravo wins most from either end and it is the factions' weapons
-and not the ground. The sea wall's ring is held about a third of its time
-and the kiosk court's and the lawn's about three quarters. The pavilion was
-first the third ring: it stood twice as far from one team as from the other,
-so the three rings are in a row half way between the starts. With the eastern
-team starting at the lawn's far edge the western team won by two hundred to
-nothing; the eastern start is twelve metres further in now.
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand. The matches below
+were run on 2026-12-22 in the main checkout with the bot code as committed
+(`arena-rules.ts`, `fps-engine.ts` and `bot-routes.ts` last changed in
+`8e374acf`; none of it was uncommitted). Three Hardpoint matches from three
+seeds, then three more with the two teams' starts swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Waterfront Park | Alpha 2, Bravo 1 | Bravo 3, Alpha 0 | the sea wall about a third, the kiosk court three quarters, the park lawn three quarters |
+| Marsiling Mall | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the hawker hall about two thirds, under the tracks four fifths, the park's gate over four fifths |
+| Town centre | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the station's plaza two fifths, the mall's court three quarters, the taxi stand nineteen in twenty |
+
+Bravo wins most matches from either end on all three, so it is the factions'
+weapons and not the ground, as every district since Kampong Glam has found.
+Three things were changed because of what the matches and the checks showed.
+The Waterfront Park's third ring was first in the pavilion, which stood twice
+as far from one team as from the other; the three rings are in a row half way
+between the starts now. With its eastern team starting at the event lawn's
+far edge the western team won by two hundred to nothing; the eastern start is
+twelve metres further in. The station's plaza is the weakest ring: it stood
+empty or contested three fifths of the time, and two planters either side of
+it did not change that. Bots-only Team Deathmatch, first two minutes, four
+matches an arena each way: the first kill came between seven and forty-four
+seconds in and every bot had fired.
 
 ## Research and provenance
 

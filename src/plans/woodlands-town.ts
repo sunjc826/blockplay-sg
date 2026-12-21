@@ -226,7 +226,7 @@ export const WOODLANDS_TOWN_PLAN: LevelPlan = {
       { id: 'shops-888-block', name: '888 Plaza', smooth: false, height: 8, outline: box(190, 122, 244, 144) },
       { id: 'lookout-tower', name: 'Lookout tower', smooth: false, height: 14, outline: box(-93, 41, -87, 47) },
       { id: 'te1-entrance', name: 'Woodlands North station', smooth: false, height: 4, outline: box(126, -72, 136, -60) },
-      { id: 'te2-entrance', name: 'Woodlands station', smooth: false, height: 4, outline: box(8, 80, 20, 88) },
+      { id: 'te2-entrance', name: 'Woodlands station', smooth: false, height: 4, outline: box(8, 84, 20, 92) },
       { id: 'te3-entrance', name: 'Woodlands South station', smooth: false, height: 4, outline: box(16, 128, 28, 138) },
       ...SLABS.map(([id, x, z, length, depth, turn, height]): PlanBlock => ({ id, smooth: false, height: height + 3.4, outline: slab(x, z, length, depth, turn) })),
     ],

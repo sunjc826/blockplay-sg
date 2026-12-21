@@ -884,6 +884,38 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":134,"z":-82,"y":0,"id":"station-plaza","name":"Station plaza","radius":4},{"x":96,"z":-82,"y":0,"id":"westgate-court","name":"Westgate court","radius":4},{"x":172,"z":-82,"y":0,"id":"jem-court","name":"Jem court","radius":4}],
   },
   {
+    // Marsiling Mall (woodlands-scene.ts): the hawker centre's hall with its stalls and stone tables, Marsiling
+    // station's piers, ticket hall and stairs under the tracks, the station's forecourt and the north end of Marsiling
+    // Park. One team starts on Woodlands Centre Road's side and the other on Woodlands Square's, so the fight is across
+    // the place and every ring is about half way between them. No match-only cover.
+    id:"woodlands-marsiling",
+    region:"woodlands",
+    name:"Woodlands · Marsiling Mall",
+    description:"The hawker centre, the station and the park's gate. Go through the hall between the tables, under the tracks past the ticket hall, or round by the forecourt.",
+    bounds:{"minX":-166,"maxX":-66,"minZ":-28,"maxZ":50},
+    spawns:{"alpha":[{"x":-157,"z":-21},{"x":-157,"z":-15},{"x":-158,"z":0},{"x":-158,"z":6},{"x":-150,"z":30},{"x":-150,"z":36}],"bravo":[{"x":-73,"z":-20},{"x":-73,"z":-14},{"x":-73,"z":-4},{"x":-73,"z":2},{"x":-73,"z":30},{"x":-73,"z":36}]},
+    patrols:[{"x":-117,"z":-6},{"x":-116,"z":19},{"x":-110,"z":40},{"x":-135,"z":-1.5},{"x":-104,"z":-1.5},{"x":-147,"z":11.5},{"x":-90,"z":11.5},{"x":-146,"z":24},{"x":-86,"z":22},{"x":-132,"z":44},{"x":-100,"z":45},{"x":-125,"z":-24}],
+    cover:[],
+    sites:[{"x":-117,"z":-6,"y":0,"id":"hawker-hall","name":"Hawker hall","radius":4},{"x":-116,"z":19,"y":0,"id":"under-tracks","name":"Under the tracks","radius":4},{"x":-110,"z":40,"y":0,"id":"park-gate","name":"Park gate","radius":4}],
+  },
+  {
+    // The large arena: the town centre round Woodlands station (woodlands-scene.ts). Causeway Point with its court,
+    // galleries and four ways through, the station's plaza under the link bridge, the concourse under the tracks, the
+    // Civic Centre and its square, and the taxi stand on Avenue 7's side. One team starts under the viaduct's north
+    // side by the bus interchange and Woods Square and the other on the lawn across Woodlands Avenue 5; all three
+    // rings are on the line half way between. No match-only cover.
+    id:"woodlands-centre",
+    region:"woodlands",
+    name:"Woodlands · Town centre",
+    size:"large",
+    description:"Eight a side through Causeway Point, the station's plaza and the civic square. Hold the plaza, the mall's court and the taxi stand, at the ground or from the galleries and the link bridge.",
+    bounds:{"minX":-50,"maxX":108,"minZ":4,"maxZ":124},
+    spawns:{"alpha":[{"x":24,"z":11},{"x":32,"z":11},{"x":40,"z":11},{"x":48,"z":11},{"x":56,"z":11},{"x":64,"z":11.5},{"x":72,"z":11.5},{"x":80,"z":11}],"bravo":[{"x":20,"z":117.5},{"x":28,"z":117.5},{"x":36,"z":117.5},{"x":44,"z":117.5},{"x":52,"z":117.5},{"x":70,"z":117.5},{"x":78,"z":117.5},{"x":12,"z":117.5}]},
+    patrols:[{"x":14,"z":64},{"x":60,"z":64},{"x":98,"z":62},{"x":60,"z":35.5},{"x":60,"z":84.5},{"x":14,"z":34},{"x":3,"z":90},{"x":-18,"z":74},{"x":-48,"z":60},{"x":98,"z":36},{"x":98,"z":88},{"x":35.5,"z":60},{"x":60,"z":96}],
+    cover:[],
+    sites:[{"x":14,"z":64,"y":0,"id":"station-plaza","name":"Station plaza","radius":4},{"x":60,"z":64,"y":0,"id":"mall-court","name":"Causeway Point court","radius":4},{"x":98,"z":62,"y":0,"id":"taxi-stand","name":"Taxi stand","radius":4}],
+  },
+  {
     id:"ubin-village",
     region:"pulau-ubin",
     name:"Pulau Ubin · Village lanes",

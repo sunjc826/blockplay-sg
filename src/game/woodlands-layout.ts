@@ -102,7 +102,7 @@ export const WOODLANDS_STATION = { x: 14, name: 'WOODLANDS' };
  * Woodlands South by the road to Upper Thomson. */
 export const WOODLANDS_TEL: readonly { id: string; name: string; lot: Rect; door: 'x' | 'z' }[] = [
   { id: 'te1', name: 'TE1  WOODLANDS NORTH', lot: rect(126, -72, 136, -60), door: 'x' },
-  { id: 'te2', name: 'TE2  WOODLANDS', lot: rect(8, 80, 20, 88), door: 'z' },
+  { id: 'te2', name: 'TE2  WOODLANDS', lot: rect(8, 84, 20, 92), door: 'z' },
   { id: 'te3', name: 'TE3  WOODLANDS SOUTH', lot: rect(16, 128, 28, 138), door: 'x' },
 ];
 

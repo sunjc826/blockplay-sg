@@ -21959,3 +21959,25 @@ Looked at in headless Chrome on a software renderer through `scripts/fixtures/di
 above; the checkpoint, the waterfront, the town centre and Admiralty Park from the air; the jetty's plaza, the
 checkpoint's lanes, the promenade, the mall's court, Marsiling Mall and Marsiling Park at eye level. The plan was looked
 at on the local review page. Playing it as a player and the remaining arenas follow in the next entry.
+
+## 2026-12-22: Woodlands has three arenas: the Waterfront Park, Marsiling Mall, and the town centre for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `woodlands-marsiling` (4 v 4) and
+`woodlands-centre` (8 v 8, `size: 'large'`, named Town centre), beside `woodlands-park`, which was redrawn with the
+ground and is still declared in `arena-match.ts`. None has match-only cover. Events: `lawn-shelter`,
+`forecourt-awning`, and for the large one `square-tree` at 40% then `plaza-tent` at 60%. Numbers are in
+`docs/WOODLANDS.md`. Worth knowing:
+- All three have their rings on the line half way between the starts. Marsiling Mall's teams start on Woodlands Centre
+  Road's side and Woodlands Square's, and the large arena's under the viaduct's north side and on the lawn south of
+  Avenue 5.
+- The hawker hall's tables leave an aisle east of its middle (x -117) so that a ring fits and both teams are about
+  as far from it.
+- The station's plaza is the large arena's weakest ring: empty or contested three fifths of the time, with or without
+  the two planters beside it. The taxi stand's is held nearly all the time.
+- A checkpoint arena was not made: the shuttle's train stands between the lanes and the train checkpoint and stops
+  nothing, so a fight across the railway would go through it, and west of the railway the lanes are one corridor.
+- A bus stop stood in the large arena's southern start; it was taken out (eleven stops now). The Thomson-East Coast
+  Line's entrance in the plaza moved four metres south for the plaza's ring.
+- Bravo wins most Hardpoint matches on all three from either end; on Marsiling Mall and the large one it won all six.
+The matches were run in the main checkout with the bot code as committed (`arena-rules.ts`, `fps-engine.ts` and
+`bot-routes.ts` last changed in `8e374acf`); no bot code was uncommitted.

@@ -319,6 +319,16 @@
     "region": "jurong-lake",
     "hardpoint": true
   },
+  "woodlands-marsiling": {
+    "name": "Woodlands \u00b7 Marsiling Mall",
+    "region": "woodlands",
+    "hardpoint": true
+  },
+  "woodlands-centre": {
+    "name": "Woodlands \u00b7 Town centre",
+    "region": "woodlands",
+    "hardpoint": true
+  },
   "ubin-village": {
     "name": "Pulau Ubin \u00b7 Village lanes",
     "region": "pulau-ubin",
