@@ -71,7 +71,8 @@ it('backs newly reference-informed scene features with accepted image reviews', 
       expect(region.hasGuide, `${region.id} hasGuide`).toBe(['raffles-place', 'queenstown'].includes(region.id));
     } finally { world.dispose(); }
   }
-});
+  // Every district's first build: those at street level cut their street ground then (docs/STREET-LEVEL.md).
+}, 180000);
 
 describe.each(REGIONS.map(region => [region.id] as const))('%s', id => {
   const region = getRegion(id);
