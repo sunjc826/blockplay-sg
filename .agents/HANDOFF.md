@@ -21761,3 +21761,24 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
   the shipped GLBs' node names to keep forces on the load vest and Black Kite on the carrier.
 - **Known**: from straight behind, a shirt fold at each armpit shows beside the back panel. Backpacks sit 5 cm
   further back on forces (the measured back includes the hydration pack).
+
+## 2026-12-21: Marina Bay at street level
+
+- Marina Bay was the last district with flat roads. `marina-streets.ts` (`MARINA_KERBED`, with `AUTHORED_ROADS` moved
+  there) and `marina-street-ground.ts`; `MARINA_BOUNDS.groundHeight` reads `MARINA_KERBED.height`. What each road got
+  and why is in docs/MARINA-EXPANSION.md, "Street level": grass verges with rain trees and granite on Raffles Avenue
+  and Bayfront Avenue; painted kerbs on Bayfront Avenue and Marina Gardens Drive; a hedge with tembusu on the harbour
+  road; granite on the roads between squares; concrete on the service roads. Twelve zebras.
+- The old road boxes, kerb blocks, dashes and yellow lines are gone; the grass boxes are one lawn sheet cut to the
+  kerbs; low boxes are trimmed to the footways; the west bank goes through `offRoad`; the river water is left out under
+  the two decks (it showed through the tarmac).
+- **Level changes worth the owner's eye**: the north road stops at the Flyer forecourt and moved 1.8 m north; the
+  flyover moved 3 m north (its piers stood in Raffles Avenue; `SHAPE_FREEFORM_ZONES` follows); the Garden pavilions'
+  west control point moved to (-23, 91) and the Bayfront entrance canopy to x 74.5; the south road's crossings sit at
+  the ends of the planter row (mid-row they opened a shortcut through the Bayfront arena's wall); sectors
+  `marina-barrage`, `civic-district` and `flyer` relabelled `broken` (about fifty verge trees).
+- `arena-runtime.ts`'s `validArenaSnapshot` now reads the ground under a land vehicle instead of rejecting any below
+  y 0.13; this matters on every street-level district.
+- Cost: first build 1.1 s to 2.6 s, repeat builds unchanged; 1.01 M to 1.33 M triangles. Not played, not on a GPU.
+- Known: square outer corners (as elsewhere); a few metres of bare paving where the boulevard meets the garden road on
+  the slant; whether the garden road's falling rain tree lies 0.2 m above the road is unchecked.
