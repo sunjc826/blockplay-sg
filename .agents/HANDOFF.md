@@ -21981,3 +21981,18 @@ ground and is still declared in `arena-match.ts`. None has match-only cover. Eve
 - Bravo wins most Hardpoint matches on all three from either end; on Marsiling Mall and the large one it won all six.
 The matches were run in the main checkout with the bot code as committed (`arena-rules.ts`, `fps-engine.ts` and
 `bot-routes.ts` last changed in `8e374acf`); no bot code was uncommitted.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; the checkpoint, the waterfront, the town centre and Admiralty Park from the air; the jetty's plaza, the jetty,
+the checkpoint's lanes, the promenade, the mall's court and its Avenue 5 front, Marsiling Mall and Marsiling Park at
+eye level. Loaded as a player does on local Vite with touch emulation: the Open World through
+`/debug?tool=world&district=woodlands` (standing on the jetty's plaza), and a solo Team Deathmatch on each of the three
+arenas. Nothing was white or untextured, nothing floated and the ground had no holes in what was seen. The console's
+`echo x z > /game/player/position` (after `cheats 1`, as separate commands) reports the new position in the Open World,
+but the next frame the player is back by the command post at the spawn, so the other places were seen only from the
+arenas' starts and the fixture. Not seen at night, frame cost not measured. The jetty's two benches look flat on the
+deck in the fixture; not looked into.
+Threads `woodlands-town-3-built` and `woodlands-arenas-1` are on the board, stamped with the rebuilt map's key
+(`level-56e23a81`; the sketch and the ground plan carry the old level's, `level-4a58ad40`). The plan on the board was
+pushed again after the build (the entrance in the plaza moved four metres). Both stages used `[skip tests]` after the
+full suite and `tsc` passed on a clean worktree: stage 1 on its own commit (`671b7be9`), stage 2 on the head that
+carries this entry.

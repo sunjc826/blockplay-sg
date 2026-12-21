@@ -396,7 +396,8 @@ the practice range moves to the stadium's field. What the ground plan cannot sho
 promenade behind a rail or a line of rocks and is not entered. Drawn at the sketch and the ground plan together,
 from general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and
 asked on 2026-12-21 to go on with the next maps, so both threads were posted and the build followed at once.
-Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`. Open
+Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`, then `woodlands-town-3-built` and
+`woodlands-arenas-1` for what was built. Open
 `/debug?review=woodlands&view=plan&plan=town&level=sketch`.
 
 **Jurong Lake: the lake with both gardens in it, and the town round the station**
