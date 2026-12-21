@@ -16,6 +16,15 @@ floors and gold corner spikes. The anonymous park shelter becomes a branching
 iron Lone Tree, with open grass around it. The existing island/causeway remains
 a gameplay compression, not a depiction of the whole Chinese Garden.
 
+December 2026: Jurong Lake was rebuilt from the `lake-town` plan
+([JURONG-LAKE.md](JURONG-LAKE.md)), with the MRT along the north and the
+Chinese and Japanese Gardens as two islands in the lake. Lakeside station is
+now drawn as well as Jurong East. The two reviewed features are built as
+before, on new ground. The bridges, the main arch, the twin pagodas, the Stone
+Boat, the bonsai garden and the rest carry the gardens' names as places in a
+compressed district, drawn from general knowledge; none is a reviewed
+likeness, and pagoda imagery remains unverified.
+
 Sources consulted:
 
 - [NParks: Cloud Pagoda](https://juronglakegardens.nparks.gov.sg/cloud-pagoda/) — seven storeys and garden plateau.

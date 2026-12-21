@@ -284,15 +284,20 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":10,"z":-78,"y":0,"id":"bussorah-mall","name":"Bussorah Street","radius":4},{"x":10,"z":-13.5,"y":0,"id":"mosque-forecourt","name":"Mosque forecourt","radius":4},{"x":10,"z":55,"y":0,"id":"back-court","name":"Back of the mosque","radius":4}],
   },
   {
+    // The Chinese Garden's island (jurong-lake-scene.ts), redrawn with the district in December 2026: the pagoda's
+    // terrace and arcade, the main arch, the tea house, the twin pagodas, the bonsai garden's walled court, the Stone
+    // Boat, stone figures, lanterns and clipped shrubs. One team starts on the terrace's north side by the Pagoda
+    // Bridge, the other at the head of the Bridge of Double Beauty, and the three rings lie across the island half
+    // way between them. Its cover is the place itself: there are no match-only slabs. The same id as before.
     id:"jurong-gardens",
     region:"jurong-lake",
-    name:"Jurong Lake · Southern gardens",
-    description:"A broad garden circuit with staggered cover and long approaches around the grove.",
-    bounds:{"minX":-150,"maxX":28,"minZ":-202,"maxZ":-118},
-    spawns:{"alpha":[{"x":-143,"z":-194},{"x":-143,"z":-180},{"x":-143,"z":-166},{"x":-143,"z":-154},{"x":-143,"z":-140},{"x":-143,"z":-126}],"bravo":[{"x":21,"z":-194},{"x":21,"z":-180},{"x":21,"z":-166},{"x":21,"z":-154},{"x":21,"z":-140},{"x":21,"z":-126}]},
-    patrols:[{"x":-63,"z":-162},{"x":-113,"z":-144},{"x":-9,"z":-184},{"x":-70,"z":-162},{"x":-56,"z":-162},{"x":-120,"z":-144},{"x":-106,"z":-144},{"x":-16,"z":-184},{"x":-2,"z":-184}],
-    cover:[{"x":-75,"z":-169,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-51,"z":-155,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-125,"z":-151,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-101,"z":-144,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-21,"z":-186,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-1,"z":-177,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-91,"z":-162,"width":4,"depth":16,"height":2.5,"color":"#687e73"},{"x":-35,"z":-162,"width":4,"depth":16,"height":2.5,"color":"#687e73"}],
-    sites:[{"x":-63,"z":-162,"y":0,"id":"garden-crossing","name":"Garden crossing","radius":4},{"x":-113,"z":-144,"y":0,"id":"tree-grove","name":"Tree grove","radius":4},{"x":-9,"z":-184,"y":0,"id":"east-path","name":"East path","radius":4}],
+    name:"Jurong Lake · Chinese Garden",
+    description:"The pagoda's island. Fight across the middle of the garden, from the twin pagodas past the main arch to the Stone Boat, with the bonsai court and the pagoda's arcade behind.",
+    bounds:{"minX":-140,"maxX":-56,"minZ":-88,"maxZ":42},
+    spawns:{"alpha":[{"x":-112,"z":-75},{"x":-107,"z":-75.5},{"x":-103,"z":-76},{"x":-97,"z":-76},{"x":-93,"z":-75.5},{"x":-88,"z":-75}],"bravo":[{"x":-114,"z":30},{"x":-110,"z":31},{"x":-106,"z":32},{"x":-101,"z":32},{"x":-96,"z":31.5},{"x":-91,"z":31}]},
+    patrols:[{"x":-92,"z":-30},{"x":-125,"z":-18},{"x":-77,"z":-12},{"x":-100,"z":-41},{"x":-114,"z":6},{"x":-83,"z":10},{"x":-127,"z":8},{"x":-70,"z":-34},{"x":-113,"z":-50},{"x":-87,"z":-50},{"x":-92,"z":20},{"x":-104,"z":-28}],
+    cover:[],
+    sites:[{"x":-92,"z":-30,"y":0,"id":"main-arch","name":"Main arch","radius":4},{"x":-125,"z":-18,"y":0,"id":"twin-pagodas","name":"Twin pagodas","radius":4},{"x":-77,"z":-12,"y":0,"id":"stone-boat","name":"Stone Boat","radius":4}],
   },
   {
     id:"changi-arrival",

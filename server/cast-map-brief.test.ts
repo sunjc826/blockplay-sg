@@ -17,8 +17,8 @@ it.each(REGION_IDS)('describes the public %s registry, including scene-placed fa
   expect(brief.length).toBeLessThan(3000);
   expect(brief).not.toMatch(/botWeight|anchors|initialOwner|lootWeight/);
 });
-it('distinguishes the lake crossing, beach landings, and garden hill routes',() => {
-  expect(mapBrief('jurong-lake')).toContain('causeway');
+it('distinguishes the garden islands, beach landings, and garden hill routes',() => {
+  expect(mapBrief('jurong-lake')).toContain('Cloud Pagoda and main arch [pagoda-island]');
   expect(mapBrief('sentosa')).toContain('Southern beach east landing');
   expect(mapBrief('botanic-gardens')).toMatch(/Rain Forest \[rain-forest\] · E, broken cover/);
 });

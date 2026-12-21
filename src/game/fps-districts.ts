@@ -75,10 +75,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, -47, 156, .77, .52], [4, -41, 153, 1.87, .41], [5, -46, 157, .37, .37], [5, -44, 157, .37, .37]],
   },
   'jurong-lake': {
-    label: 'Jurong FPS', setting: 'lakeside park', spawn: { x: -60, z: -185, yaw: Math.PI, pitch: -.03 },
-    targets: [{ x: -60, z: -150 }, { x: -66, z: -151 }, { x: -54, z: -151 }, { x: -72, z: -156 }, { x: -48, z: -156 }, { x: -74, z: -164 }, { x: -46, z: -164 }, { x: -60, z: -140 }],
-    vehicles: { car: { x: -70, z: -187, yaw: -Math.PI / 2 }, helicopter: { x: -20, z: -170, yaw: 0 } },
-    props: [[3, -62, -189, .77, .52], [4, -56, -186, 1.87, .41], [5, -61, -190, .37, .37], [5, -59, -190, .37, .37]],
+    // The range is on the lawn on the south-east shore, shooting west from its east end.
+    label: 'Jurong FPS', setting: 'lakeside lawn', spawn: { x: 28, z: 168, yaw: Math.PI / 2, pitch: -.03 },
+    targets: [{ x: -2, z: 168 }, { x: -1, z: 174 }, { x: -1, z: 162 }, { x: 4, z: 180 }, { x: 4, z: 156 }, { x: 12, z: 182 }, { x: 12, z: 154 }, { x: -12, z: 168 }],
+    vehicles: { car: { x: 32, z: 156, yaw: -Math.PI / 2 }, helicopter: { x: 30, z: 186, yaw: 0 } },
+    props: [[3, 34, 170, .77, .52], [4, 31, 174, 1.87, .41], [5, 35, 169, .37, .37], [5, 35, 171, .37, .37]],
   },
   changi: {
     label: 'Changi FPS', setting: 'aircraft apron', spawn: { x: 60, z: 198, yaw: 0, pitch: -.03 },

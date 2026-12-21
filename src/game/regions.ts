@@ -32,6 +32,7 @@ import { buildQueenstownScene, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN } from './
 import { buildChinatownScene, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_SPAWN } from './chinatown-scene';
 import { buildKampongGlamScene, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAMPONG_GLAM_SPAWN } from './kampong-glam-scene';
 import { buildJurongLakeScene, JURONG_LAKE_BOUNDS, JURONG_LAKE_MAP_ROADS, JURONG_LAKE_SPAWN } from './jurong-lake-scene';
+import { jurongLakeBands, JURONG_BRIDGES, JURONG_ISLANDS, JURONG_LAKE_OUTLINE } from './jurong-lake-layout';
 import { buildChangiScene, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
 import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
 import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
@@ -340,19 +341,23 @@ const definitions: Record<RegionId, RegionDefinition> = {
     ],    hasGuide: false, build: buildKampongGlamScene, move: kampongGlamMovement.move, canOccupy: kampongGlamMovement.canOccupy,
   },
   'jurong-lake': {
-    id: 'jurong-lake', name: REGION_NAMES['jurong-lake'], shortName: 'Jurong', modeName: 'Jurong 3D', modeSubtitle: 'Garden lake and mall cluster',
-    className: 'jurong-lake-game', badge: 'JURONG LAKE · GAME WORLD', title: 'Jurong · lake, pagoda & malls',
-    subtitle: 'Low-poly game map · authored garden island, causeway and eastern shore', mapTitle: 'LAKE & GARDENS',
-    stampNoun: 'lakeside stamps', exploreNoun: 'the lake and its shore', cameraFar: 1500,
+    id: 'jurong-lake', name: REGION_NAMES['jurong-lake'], shortName: 'Jurong', modeName: 'Jurong 3D', modeSubtitle: 'The lake, the gardens and the town',
+    className: 'jurong-lake-game', badge: 'JURONG LAKE · GAME WORLD', title: 'Jurong · lake, gardens & malls',
+    subtitle: 'Low-poly game map · a lake with the Chinese and Japanese Gardens on two islands, four bridges and a promenade round it, the MRT on its viaduct, Westgate and Jem by Jurong East station', mapTitle: 'LAKE & GARDENS',
+    stampNoun: 'lakeside stamps', exploreNoun: 'the lake and its shore', cameraFar: 1600,
     spawn: JURONG_LAKE_SPAWN, stamps: JURONG_LAKE_STAMPS, bounds: JURONG_LAKE_BOUNDS, mapRoads: JURONG_LAKE_MAP_ROADS,
-    mapPaper: '#d3ddcb', roadStroke: '#8f968c', roadWidth: 14,
+    mapPaper: '#d3ddcb', roadStroke: '#8f968c', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -230, z: -80, width: 200, depth: 200, fill: '#7fb0bd', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -175, z: -25, width: 65, depth: 90, fill: '#93ac74', layer: 'over' },
-      { kind: 'rect', x: -248, z: 112, width: 96, depth: 76, fill: '#9cba7f', layer: 'over' },
-      { kind: 'rect', x: -150, z: -195, width: 180, depth: 70, fill: '#9cba7f', layer: 'over' },
-      { kind: 'line', from: { x: -110, z: 20 }, to: { x: -30, z: 20 }, stroke: '#cdc6b4', width: 10, layer: 'over' },
-      { kind: 'line', from: { x: -245, z: 140 }, to: { x: 245, z: 140 }, stroke: '#b9b2a2', width: 6, layer: 'over' },
+      // The lake as a band down each row of its outline, the two garden islands, the town centre's paving, the range's
+      // lawn, the viaduct and the four bridges.
+      ...jurongLakeBands(JURONG_LAKE_OUTLINE, 12).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#7fb0bd', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      ...JURONG_ISLANDS.flatMap(island => jurongLakeBands(island, 8).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#93ac74', layer: 'under' as const }))),
+      { kind: 'rect', x: 68, z: -116, width: 132, depth: 75, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: 62, z: -20, width: 72, depth: 42, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: -12, z: 18, width: 50, depth: 88, fill: '#c6bfae', layer: 'under' },
+      { kind: 'rect', x: -22, z: 126, width: 62, depth: 82, fill: '#9cba7f', layer: 'under' },
+      { kind: 'line', from: { x: -262, z: -128 }, to: { x: 262, z: -128 }, stroke: '#b9b2a2', width: 6, layer: 'over' },
+      ...JURONG_BRIDGES.filter(b => b.kind !== 'jetty').map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: '#cdc6b4', width: b.width, layer: 'over' as const })),
     ],
     hasGuide: false, build: buildJurongLakeScene, move: jurongLakeMovement.move, canOccupy: jurongLakeMovement.canOccupy,
   },

@@ -379,6 +379,25 @@ once. Threads: `punggol-waterway-town-1-sketch`, `punggol-waterway-town-2-ground
 `punggol-arenas-1`. Open
 `/debug?review=punggol&view=plan&plan=waterway-town&level=sketch`.
 
+**Jurong Lake: the lake with both gardens in it, and the town round the station**
+(`src/plans/jurong-lake-town.ts`, drawn 2026-12-21, **built the same day**: the ground is copied into
+`src/game/jurong-lake-layout.ts`, and what the build does differently is in [JURONG-LAKE.md](JURONG-LAKE.md)).
+Jurong Lake before the build was two straight roads crossing two inside a ring road: a square of water with a square
+island on a straight causeway, the Japanese Garden as a pond in a corner, the Science Centre across the town from the
+lake and the MRT along the south, so the town was upside down. The plan turns the map so that north is up. The lake
+runs north to south with a curved shore and a promenade all the way round, and the Chinese Garden and the Japanese
+Garden are two islands in it, reached by the Pagoda Bridge from the north shore, the White Rainbow Bridge from the
+east, the Bridge of Double Beauty between them and a timber bridge to the west shore. Lakeside Garden is on the west
+shore and the Science Centre and the garden's entrance on the east. The East-West Line runs along the north from
+Lakeside station to Jurong East, where Westgate and Jem stand either side of the station's plaza, with JCube across
+the line and the bus interchange, Jurong Town Hall and IMM to the south. Both checkpoints keep their places, and the
+practice range moves to a lawn on the south-east shore. What the ground plan cannot show is that the lake lies below
+the promenade behind a line of rocks and is not entered. Drawn at the sketch and the ground plan together, from
+general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and asked
+on 2026-12-21 to go on with the next maps, so both threads were posted and the build followed at once. Threads:
+`jurong-lake-town-1-sketch` and `jurong-lake-town-2-ground`. Open
+`/debug?review=jurong-lake&view=plan&plan=lake-town&level=sketch`.
+
 **Tampines: a town round its market, its Hub and its three malls**
 (`src/plans/tampines-town.ts`, drawn 2026-12-16, **built the same day**: the ground is copied into
 `src/game/tampines-layout.ts`, and what the build does differently is in [TAMPINES.md](TAMPINES.md)). Tampines before

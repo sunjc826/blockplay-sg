@@ -8,6 +8,7 @@ import { TAMPINES_SLABS } from './tampines-layout';
 import { TOA_PAYOH_SLABS } from './toa-payoh-layout';
 import { BISHAN_SLABS } from './bishan-layout';
 import { PUNGGOL_SLABS } from './punggol-layout';
+import { JURONG_SLABS } from './jurong-lake-layout';
 
 /** These are furnishing strips attached to existing authored places, not
  * surveyed Singapore coordinates. Read docs/SINGAPORE-PROP-RESEARCH.md for
@@ -104,9 +105,18 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('visitor-rest','Visitor cottage front rest bay','rest',211,33,pi),
   ],
   'jurong-lake': [
-    strip('lakeside-rest','Eastern shore boardwalk, seats facing lake','rest',[-25,-72],[-25,112],22,pi/2),
-    strip('jem-front','JEM public forecourt edge','rest',[36,-105],[90,-105],22,0),
-    strip('westgate-front','Westgate entrance-side cycle parking','cycle-parking',[36,104],[90,104],27),
+    strip('lakeside-rest','East shore promenade, seats facing the lake','rest',[-12.6,-66],[-12.6,-50],16,pi/2),
+    strip('jem-front','Jem public forecourt edge','rest',[152,-44.6],[192,-44.6],20,0),
+    strip('westgate-front','Westgate entrance-side cycle parking','cycle-parking',[73,-46],[81,-46],8),
+    // The longer blocks: tables in the open bay of the void deck, letterboxes by the lobby, bins off the end.
+    ...JURONG_SLABS.filter(slab=>slab.long>=46).flatMap((slab,i)=>{
+      const at=(u:number,v:number)=>slabPoint(slab,u,v),yaw=-slab.turn*Math.PI/180,[mx,mz]=at(-5.5,-2.6),[cx,cz]=at(-slab.long/2-7,0);
+      return [
+        strip(`housing-${i}`,`Block ${slab.number} sheltered bay`,'chess',at(-slab.long/2+13,1.5),at(-slab.long/2+19,1.5),6,yaw),
+        point(`mail-${i}`,`Block ${slab.number} lobby side`,'mail',mx,mz,yaw),
+        point(`collection-${i}`,`Block ${slab.number} exterior collection point`,'estate-collection',cx,cz,yaw),
+      ];
+    }),
   ],
   'punggol': [
     strip('town-square','Town square, facing the waterway','rest',[-22,-39.2],[4,-39.2],13,pi),

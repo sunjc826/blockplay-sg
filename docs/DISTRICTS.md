@@ -11,7 +11,7 @@ navigation tool. Real place names label stylised counterparts.
 | Queenstown | Southwest | 8 | Street View references, reviewed |
 | Chinatown | Central | 11 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image |
 | Kampong Glam | Rochor | 17 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([KAMPONG-GLAM.md](KAMPONG-GLAM.md)) |
-| Jurong Lake | West | 11 | Reviewed details; schematic layout |
+| Jurong Lake | West | 26 | Reviewed details on the Chinese Garden's asphalt walk and Jem's street front; layout redrawn from general knowledge of the place, no new reference ([JURONG-LAKE.md](JURONG-LAKE.md)) |
 | Changi | East | 11 | Reviewed details; schematic layout |
 | Upper Thomson | North-central | 11 | Reviewed details; schematic layout |
 | Punggol | North-east | 25 | Reviewed details on the flats' bands and the mall's street front; layout redrawn from general knowledge of the town, no new reference ([PUNGGOL.md](PUNGGOL.md)) |
@@ -141,8 +141,9 @@ cross street must instead be split, as Changi's terminal is into three halls.
 
 **Water and walls are one-way doors.** A lake, a canal or a seawall is a
 collider like any other, and a continuous one will quietly cut a district in
-two. Jurong's lake is five rectangles that leave exactly one causeway across,
-and its seawall parts at the causeway mouth; Kampong Glam's canal is bridged at
+two. Jurong's lake is rows of rectangles with a gap exactly where each bridge's
+deck lies, so both garden islands can be left two ways
+([JURONG-LAKE.md](JURONG-LAKE.md)); Kampong Glam's canal is bridged at
 every cross street. Prefer arranging the obstacle around the route you intend.
 
 Cast water as a list of spans rather than one rectangle when a road has to get

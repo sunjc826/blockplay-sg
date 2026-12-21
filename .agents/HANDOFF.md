@@ -21782,3 +21782,58 @@ Checked by `vehicle-suspension.test.ts` and the full suite.
 - Cost: first build 1.1 s to 2.6 s, repeat builds unchanged; 1.01 M to 1.33 M triangles. Not played, not on a GPU.
 - Known: square outer corners (as elsewhere); a few metres of bare paving where the boulevard meets the garden road on
   the slant; whether the garden road's falling rain tree lies 0.2 m above the road is unchecked.
+
+## 2026-12-21: Jurong Lake rebuilt from the `lake-town` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); on 2026-12-21 they asked to go on with the next maps, and Jurong Lake is the first. Plan `lake-town`
+(`src/plans/jurong-lake-town.ts`) was drawn at the sketch and the ground plan, both threads were posted
+(`jurong-lake-town-1-sketch`, `jurong-lake-town-2-ground`, stamped with the old level's key, `level-3bb9aace`), and
+the build followed the same day. The ground is in `src/game/jurong-lake-layout.ts` (streets, paved areas, the
+twenty-two blocks as `JURONG_SLABS`, the lake's and the two islands' outlines, the six decks as `JURONG_BRIDGES`,
+the landmarks' lots, `JURONG_LAKE_MAP_ROADS`, `jurongWaterRows`) and `jurong-lake-scene.ts` builds from it.
+`docs/JURONG-LAKE.md` has the place and the departures.
+**The town was upside down and is now the right way up.** The old scene had the MRT along +z, which is south. North is
+-z as everywhere else, and the viaduct runs along the north at z -128 with Lakeside station at x -182 and Jurong East
+at x 134. Neither checkpoint moved: the Tuas one is beside Boon Lay Way on the west edge and the Queenstown one beside
+Jurong Gateway Road on the east edge. The spawn is on the garden's entrance plaza, looking west down the White Rainbow
+Bridge. The practice range is on the south lawn, shooting west.
+New: the lake with a curved shore and a promenade all the way round; the Chinese Garden as an island (the pagoda on an
+arcade you can walk round, the main arch, the tea house, the twin pagodas, a walled bonsai court with three moon
+gates, the Stone Boat) and the Japanese Garden as another (guest house, koi pond, raked gravel, a gate); the Pagoda
+Bridge, the White Rainbow Bridge (vertical route `white-rainbow-bridge`), the Bridge of Double Beauty and a red timber
+bridge; Lakeside Garden (Forest Ramble, Clusia Cove, Rasau Walk across the cove, the café, the boathouse and jetty);
+the garden's entrance; the Science Centre with a way through its hall, and the Omni-Theatre; both stations; Westgate
+and Jem as two galleries round a court each, the link bridge and the station's concourse (the
+`jurong-retail-atriums` vertical place, re-authored); JCube; the bus interchange; Jurong Town Hall; IMM; the J-Walk;
+twenty-two slab blocks, four courts, thirteen bus stops. Gone: the grid and ring road (the district is off
+`kit.streetGrid` and on the heartland street route), the square lake and its causeway, the pond garden in the corner,
+the old malls and science hall, the legacy blob trees and willows. Moved with the ground: the stamps (twenty-six), the
+encounter spawns, the sectors (eighteen), the street-prop strips, both animal sites, the map decor, the location
+card, Jurong Lake's row of `cast-map-index.json`. `jurong-gardens` was redrawn in the same commit, because its
+barricades stood on what is now Boon Lay Way: same id, now named Chinese Garden, on the pagoda's island with no
+match-only cover. Bots' Hardpoint on it, three seeds each way: Bravo 2 to 1 as drawn and 3 to 0 swapped, so the
+factions and not the ground; each ring is held about seven tenths of its time.
+Worth knowing before touching it again:
+- Nobody enters the water. The lake is collision rows (`jurongWaterRows`, two-metre rows across the lake's outline
+  and both islands' at once) with the level decks cut out as rectangles; a deck that runs east to west has its edges
+  on even metres so that the cut is exact. The lake's surface is at -0.55 with its own banks and bed, which makes it
+  "carved" for `water-beds`. The bed lies under open water only: when it ran under the islands the koi pond counted
+  as carved too and Jurong Lake fell out of the test's list of bedded districts. The koi pond is the one that gets a
+  generated bed.
+- `region.canOccupy` (the walk mode, the build probes, the loot walker) tests a walker against every obstacle whatever
+  its `minY`. A wall above a way through is therefore put in `traversalObstacles` (the scene's `overhead`), not in the
+  plain obstacles, or the way is shut to that walker. `hut` gives its obstacle a top for the same reason: a flight of
+  steps crosses over a kiosk in each mall's court.
+- A vertical place's floor over 2.3 m stands on a post at each corner, which a sector anchor must keep off. The scratch
+  generator now asks `createVerticalMovement` as well as `region.canOccupy`.
+- The paratroopers' test wants one patrol spawn with open sky for seven metres round it and no obstacle. A stamp's
+  ring hangs over its stamp and fails the column, so an anchor on a stamp never passes. `OPEN_SKY` in the scene keeps
+  trees and lamps off two places (the grassland beside the Lone Tree, the south lawn) and each has an anchor that is
+  not a stamp.
+- Two scene-wide passes fill the lawns: trees on a 19 m grid, and on the islands a closer planting, clipped shrubs
+  beside the walks and clumps of gingers. All of them go through `free()`, which reads `keepClear`,
+  `CLEAR_FOR_MATCHES`, the stamps and the sectors' anchors.
+- The district is at 246 scene children of the guard's 292. The pagoda and the twin pagodas are two merged meshes,
+  the moon gates one, the café's umbrellas one; a sign is a child each.
+- Sector anchors and cover labels were generated from the built scene and then measured by the test.

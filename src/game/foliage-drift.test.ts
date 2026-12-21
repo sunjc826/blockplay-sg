@@ -102,7 +102,8 @@ describe('build-time foliage declarations', () => {
     ['bukit-timah', (source: DriftSource) => source.y === 28 && source.x < -175 && source.z < -55],
     ['upper-thomson', (source: DriftSource) => source.y > 0],
     ['harbourfront', (source: DriftSource) => source.y > 0],
-    ['jurong-lake', (source: DriftSource) => Math.abs(source.x + 168) < 6 && Math.abs(source.z + 14) < 3],
+    // The gingers and heliconias on the lake's banks, below the town's level.
+    ['jurong-lake', (source: DriftSource) => source.y < -.3 && source.x < 0],
     ['woodlands', (source: DriftSource) => source.x < -150 && source.z < -80],
     ['sentosa', (source: DriftSource) => source.z > 183 && source.height > 9],
     ['kampong-glam', (source: DriftSource) => Math.abs(source.x - 2) < 8 && source.z < -32 && source.z > -122],

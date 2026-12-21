@@ -56,7 +56,7 @@ export const locations = [
   },
   {
     id: 'jurong-lake', name: 'Jurong Lake', subtitle: 'A pagoda across the water', district: 'WEST',
-    description: 'A garden lake with a tiered pagoda on a causeway island, a boardwalk shore and the mall cluster beyond. An authored low-poly world, compressed for play.',
+    description: 'A lake with the Chinese Garden and its pagoda on one island and the Japanese Garden on another, four bridges and a promenade all the way round, and the malls round Jurong East station beyond. An authored low-poly world, compressed for play.',
     lat: 1.3396, lng: 103.7297, heading: 270, color: '#7fb0bd', block: 2,
     tags: ['Garden lake', 'Mall cluster'],
     viewpoints: [

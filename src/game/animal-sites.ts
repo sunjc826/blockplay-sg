@@ -23,7 +23,7 @@ export const ANIMAL_SITES: Partial<Record<RegionId, readonly AnimalSite[]>> = {
     { id: 'forest-squirrel', feature: 'Reservoir secondary-forest floor east of the boardwalk', habitat: 'wooded', kind: 'plantain-squirrel', points: [[-152,63]], yaw: 1.8 },
   ],
   'jurong-lake': [
-    { id: 'lake-bank-monitor', feature: 'Jurong Lake northern grassy shore, outside the island crossing', habitat: 'waterside', kind: 'water-monitor', points: [[-185,-88]], yaw: 1.2 },
-    { id: 'garden-mynas', feature: 'Jurong Lake northeast garden verge', habitat: 'urban', kind: 'javan-myna', points: [[-24,-105],[-22.6,-105.7],[-23.5,-107]], yaw: 2 },
+    { id: 'lake-bank-monitor', feature: 'Jurong Lake west shore, on the grass by the cove', habitat: 'waterside', kind: 'water-monitor', points: [[-194,36]], yaw: 1.2 },
+    { id: 'garden-mynas', feature: 'Jurong Lake east shore lawn north of the garden entrance', habitat: 'urban', kind: 'javan-myna', points: [[-4,-72],[-2.6,-72.7],[-3.5,-74]], yaw: 2 },
   ],
 };
