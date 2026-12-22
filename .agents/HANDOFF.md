@@ -22320,6 +22320,21 @@ Worth knowing before touching it again:
 - The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
   together. The plan's summary is limited to 2,000 characters by `push-plan`.
 
+## First-person hands and arms (2026-12-22)
+
+- **What**: modelled gloves and camo sleeves in place of the plain tubes, for every weapon, reload, climb, swim, throw
+  and item. `scripts/characters/hands.py` builds `public/models/hands/glove.glb` from the same MakeHuman body as the
+  soldiers; `src/game/hand-model.ts` puts it in the game. How it works is in `docs/FIRST-PERSON-BODY.md`.
+- **How it is driven**: the plain hands are still there, hidden, and still carry all the posing and its tests. The model
+  copies their joints each time its matrices update. If the file fails to load, the plain hands show.
+- **Gotchas**: the model's parts are shared between matches and marked `userData.sharedAsset`; anything that disposes a
+  model must skip those, since a closed ImageBitmap never comes back. An arm drawn from shoulder to wrist (reloads, the
+  ammo box) is a unit tube stretched to fit, so it has its own material with the camo measured in metres, and the wrist
+  is turned to meet it (`aimForearm`), or the cuff stands open beside the sleeve.
+- **Not checked**: the owner's RTX 4060. The sleeve is always the player's own faction's camo.
+- **Seen, not fixed**: in the team line-up the left shoulder badges float off the arm and the soldiers don't hold their
+  guns; grass tufts grow through the grey paving under the blocks at Toa Payoh's dragon court.
+
 ## 2026-12-22: Upper Thomson has three arenas: the eating strip, Windsor Nature Park, and Thomson Plaza for eight a side
 
 In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `thomson-windsor` (4 v 4) and
@@ -22349,6 +22364,9 @@ then `door-tree` at 60%. Numbers are in `docs/UPPER-THOMSON.md`. Worth knowing:
   kiosks, tall planters). A parked car is 1.55 m and hides nobody standing.
 - Bravo wins all but one of the eighteen Hardpoint matches from either end; Alpha hardly ever held the strip's
   parking. The losing team's score swings more between seeds than between ends.
+- The fern beds (`UPPER_THOMSON_FERN_BEDS`) are kept clear of trees by the scene. The first full run of this stage
+  failed `vegetation-props.test.ts`: the forest's trees move a little whenever the anchors or the arenas' clear ground
+  do, and they had come to stand on all three beds.
 The matches were run in a clean worktree of the build with the bot code as committed (`arena-rules.ts`,
 `fps-engine.ts` and `bot-routes.ts` as at `5e0a5aa5`); another session had uncommitted changes to `fps-engine.ts` in
 the main checkout at the time.
@@ -22369,22 +22387,7 @@ measured, the tower not climbed as a player. The Hanguana boardwalk's rail was m
 over too few points) and was found in the marsh's render. The bicycle racks and the parked cars are plain slabs and
 read as such from close by; the three falling trees are the old blob tree (`stageTree`).
 Threads `upper-thomson-road-and-reservoir-3-built` and `upper-thomson-arenas-1` are on the board, stamped with the
-rebuilt map's key (`level-f94bb3fb`, read from a clean worktree of this tree; the sketch and the ground plan carry the
+rebuilt map's key (`level-20e64d49`, read from a clean worktree of this tree; the sketch and the ground plan carry the
 old level's, `level-5a769bb0`). Both stages used `[skip tests]` after the full suite and `tsc` passed on a clean
-worktree: stage 1 on its own tree (pushed as `b49d1dbc`), stage 2 on the head that carries this entry. Each full run
-ended with exit 1 from vitest's `Timeout calling "onTaskUpdate"` with every test passing.
-
-## First-person hands and arms (2026-12-22)
-
-- **What**: modelled gloves and camo sleeves in place of the plain tubes, for every weapon, reload, climb, swim, throw
-  and item. `scripts/characters/hands.py` builds `public/models/hands/glove.glb` from the same MakeHuman body as the
-  soldiers; `src/game/hand-model.ts` puts it in the game. How it works is in `docs/FIRST-PERSON-BODY.md`.
-- **How it is driven**: the plain hands are still there, hidden, and still carry all the posing and its tests. The model
-  copies their joints each time its matrices update. If the file fails to load, the plain hands show.
-- **Gotchas**: the model's parts are shared between matches and marked `userData.sharedAsset`; anything that disposes a
-  model must skip those, since a closed ImageBitmap never comes back. An arm drawn from shoulder to wrist (reloads, the
-  ammo box) is a unit tube stretched to fit, so it has its own material with the camo measured in metres, and the wrist
-  is turned to meet it (`aimForearm`), or the cuff stands open beside the sleeve.
-- **Not checked**: the owner's RTX 4060. The sleeve is always the player's own faction's camo.
-- **Seen, not fixed**: in the team line-up the left shoulder badges float off the arm and the soldiers don't hold their
-  guns; grass tufts grow through the grey paving under the blocks at Toa Payoh's dragon court.
+worktree: stage 1 on its own tree (pushed as `b49d1dbc`), stage 2 on the head that carries this entry, on its second
+full run. Each passing run ended with exit 1 from vitest's `Timeout calling "onTaskUpdate"` with every test passing.

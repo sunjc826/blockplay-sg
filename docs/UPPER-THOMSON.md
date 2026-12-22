@@ -220,18 +220,18 @@ two teams' starts swapped.
 | Arena | As drawn | Swapped | Rings held |
 | --- | --- | --- | --- |
 | Eating strip | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the back lane about seven tenths, the shop lane nearly all, the parking about four fifths |
-| Windsor Nature Park | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the trail junction about seven tenths, the Peirce Track three quarters, the boardwalk about three fifths |
+| Windsor Nature Park | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the trail junction about seven tenths, the Peirce Track and the boardwalk about two thirds |
 | Thomson Plaza | Bravo 3, Alpha 0 | Bravo 2, Alpha 1 | the atrium about three fifths, the south door about seven tenths, the hawker hall three quarters |
 
 Bravo wins nearly every match from either end on all three, so it is the
 factions' weapons and not the ground, as every district since Kampong Glam
 has found. The losing team's score swung widely between seeds. On the strip
 Alpha scored under ten points in five of the six matches and 129 in the
-sixth; in the forest about thirty a match from the east and sixty from the
-west; in the plaza about forty-five from the west and eighty from the east,
-where it won one. Three matches each way are too few to call any of these a
-difference between the ends, and earlier runs of the same arenas, before the
-last props went in, leaned the other way on all three.
+sixth; in the forest about twenty a match from either end; in the plaza about
+forty-five from the west and eighty from the east, where it won one. Three
+matches each way are too few to call any of these a difference between the
+ends, and earlier runs of the strip and the plaza, before the last props went
+in, leaned the other way.
 
 Six things were changed because of what the matches, the checks and standing
 in each as a player showed. The strip's tree first stood south of the middle

@@ -129,6 +129,8 @@ export const UPPER_THOMSON_PAVILION = rect(-143, 19, -130, 31);
 export const UPPER_THOMSON_PAVILION_COURT = rect(-147, 14, -124, 40);
 /** The lookout tower in the forest: a deck over the canopy's edge, up one long stair from the east. */
 export const UPPER_THOMSON_TOWER = { x: -218, z: 104, size: 8.4, deck: 5, stairFromX: -200 };
+/** Where native ferns are bedded on the forest floor, off the trails (vegetation-sites.ts): no tree is planted on them. */
+export const UPPER_THOMSON_FERN_BEDS: readonly PlanPoint[] = [[-170, 56], [-205, 60], [-170, -14]];
 /** Lower Peirce Reservoir Park, between Old Upper Thomson Road and the water. */
 export const UPPER_THOMSON_RESERVOIR_PARK = rect(-128, -214, -99, -160);
 export const UPPER_THOMSON_PARK_COURT = rect(-124, -204, -102, -182);
