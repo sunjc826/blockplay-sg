@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aimForearm, dressReachArm, reachCuff, reachWrist } from './hand-model';
 import { RELOAD_POINTS, reloadLength } from './fps-rules';
 import { POUCH_INSERT_START, smoothStep } from './fps-weapon-motion';
 import { reloadDrive } from './fps-reload-energy';
@@ -42,7 +43,7 @@ export function pouchWeaponOffset(progress: number | null, empty: boolean) {
  * from the body; this object owns only its two arm meshes. */
 export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, magazine: THREE.Object3D | undefined, sleeve: THREE.Material) {
   const root = new THREE.Group(); root.name = 'pouch-reload'; model.add(root);
-  const geometry = new THREE.CylinderGeometry(1, 1, 1, 8);
+  const geometry: THREE.BufferGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
   const upper = new THREE.Mesh(geometry, sleeve), forearm = new THREE.Mesh(geometry, sleeve);
   upper.name = 'reload-upper-arm'; forearm.name = 'reload-forearm'; root.add(upper, forearm);
   let source: THREE.Object3D | undefined, carried: THREE.Object3D | undefined;
@@ -51,7 +52,7 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
   const sourcePosition = new THREE.Vector3(), sourceRotation = new THREE.Quaternion(), sourceScale = new THREE.Vector3();
   const from = new THREE.Vector3(), lift = new THREE.Vector3(), to = new THREE.Vector3(), lead = new THREE.Vector3(), control = new THREE.Vector3();
   const centre = new THREE.Vector3(), scale = new THREE.Vector3(), rotation = new THREE.Quaternion(), targetRotation = new THREE.Quaternion();
-  const grip = new THREE.Vector3(), shoulder = new THREE.Vector3(), wrist = new THREE.Vector3(), elbow = new THREE.Vector3(), direction = new THREE.Vector3(), pole = new THREE.Vector3();
+  const grip = new THREE.Vector3(), shoulder = new THREE.Vector3(), wrist = new THREE.Vector3(), elbow = new THREE.Vector3(), direction = new THREE.Vector3(), pole = new THREE.Vector3(), worldElbow = new THREE.Vector3(), cuff = new THREE.Vector3();
   const magazineBounds = magazine ? localBounds(magazine) : new THREE.Box3();
   const wellCentre = magazineBounds.getCenter(new THREE.Vector3()), wellSize = magazineBounds.getSize(new THREE.Vector3());
   const wellPosition = magazine?.position.clone() ?? new THREE.Vector3(), wellRotation = magazine?.quaternion.clone() ?? new THREE.Quaternion();
@@ -67,25 +68,28 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
   function hide() { root.visible = false; if (carried) carried.visible = false; debug = null; }
   function updateArm(input?: PouchReloadSource, force = false) {
     if (!input || !root.visible && !force) return false;
-    root.visible = true;
+    root.visible = true; dressReachArm(upper, forearm);
     model.updateWorldMatrix(true, false); inverse.copy(model.matrixWorld).invert();
     shoulder.copy(input.shoulder).applyMatrix4(input.worldToView);
-    hand.updateWorldMatrix(true, false); wrist.set(0, -.05, .01).applyMatrix4(hand.matrixWorld);
+    hand.updateWorldMatrix(true, false); reachWrist(wrist, [0, -.05, .01]).applyMatrix4(hand.matrixWorld);
     direction.copy(wrist).sub(shoulder); const distance = Math.max(.001, direction.length()); direction.divideScalar(distance);
     const upperLength = Math.max(.31, distance * .54), lowerLength = Math.max(.28, distance * .50);
     const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
     const bend = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
     pole.set(-1, -.3, .4).addScaledVector(direction, -new THREE.Vector3(-1, -.3, .4).dot(direction)).normalize();
     elbow.copy(shoulder).addScaledVector(direction, along).addScaledVector(pole, bend);
-    shoulder.applyMatrix4(inverse); elbow.applyMatrix4(inverse); wrist.applyMatrix4(inverse);
+    worldElbow.copy(elbow); reachCuff(cuff, wrist, elbow);
+    shoulder.applyMatrix4(inverse); elbow.applyMatrix4(inverse); cuff.applyMatrix4(inverse);
     const parentScale = model.getWorldScale(new THREE.Vector3()).x;
-    segment(upper, shoulder, elbow, .043 / parentScale); segment(forearm, elbow, wrist, .034 / parentScale);
+    segment(upper, shoulder, elbow, .043 / parentScale); segment(forearm, elbow, cuff, .034 / parentScale);
     return true;
   }
   hide();
   return {
     get debug() { return debug; },
     updateArm,
+    /** Bends the wrist to the arm last drawn: `stub` is the hand's own forearm, hidden meanwhile. */
+    aimWrist(stub: THREE.Object3D) { aimForearm(stub, worldElbow); },
     /** Map a point on the authored box to the actual box being carried. Bounds
      * mapping handles the rig's differently sized box and the foreground scale. */
     magazineMatrix(target: THREE.Matrix4) {

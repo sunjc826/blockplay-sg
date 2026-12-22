@@ -190,6 +190,7 @@ import { itemById } from './armory-catalog';
 import { DEFAULT_FPS_DEBUG, FPS_REGEN_DELAY, normalizeFpsDebug, readFpsDebug, regenerateActiveHealth, saveFpsDebug, type FpsDebugSettings } from './fps-debug';
 import { pouchWeaponOffset } from './fps-pouch-reload';
 import { readyEnergy, readyViewKick, reloadEnergy } from './fps-reload-energy';
+import { loadHandModel } from './hand-model';
 import { createWeaponHandling } from './fps-viewmodel';
 import { magazineAmmoState } from './magazine-ammo';
 import { aimedSightViewFov, createScopeRenderer, getWeaponSight, magnifiedSightWeight, scopeScreenScale, setSightNightVision } from './weapon-optics';
@@ -429,7 +430,7 @@ export const initialFpsHud: FpsHud = { ratingChange: null, levolutionEvents: [],
 function disposeAssets(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
   roots.forEach(root => root.traverse(o => {
-    if (!(o instanceof THREE.Mesh)) return;
+    if (!(o instanceof THREE.Mesh) || o.userData.sharedAsset) return;
     geometries.add(o.geometry);
     (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
       materials.add(m);
@@ -5950,6 +5951,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // The world above was built in one blocking task, so this is the first the loading screen hears of it.
   options.loadScreen?.report('models', 0);
   let modelsLoaded = 0;
+  const handsLoading = loadHandModel();
   void Promise.all(assetIds.map(async id => {
     const model = practiceRange && id === 'range-target' ? createRangeDummyModel()
       : (await loader.loadAsync(`${import.meta.env.BASE_URL}models/field-kit/${id}.glb`)).scene;
@@ -5957,6 +5959,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!disposed) options.loadScreen?.report('models', ++modelsLoaded / assetIds.length);
     return model;
   })).then(async loaded => {
+    // Before any hand is built or its shaders are warmed, so the plain stand-ins are never seen in a match.
+    await handsLoading;
     if (disposed) return;
     performance.mark('blockplay-load:models');
     // Before the hands dress these two: the rack copies them undressed.

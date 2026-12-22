@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HandModel } from './hand-model';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -98,17 +99,21 @@ export function createViewmodelHand(left: boolean, { glove, pad, sleeve, mesh }:
   const shape = new THREE.Group(); shape.scale.setScalar(HAND_SCALE); shape.position.z = -.02 * (1 - HAND_SCALE); group.add(shape);
   // First finger on the thumb side, so a pinch is that finger and the thumb.
   const side = left ? 1 : -1, w = .066, h = .078, d = .04;
-  mesh(shape, palmGeometry(w, h, d, side), glove);
-  mesh(shape, gloveArmourGeometry(w, h, d, -.05, .004), pad);
+  const plain: THREE.Object3D[] = [], built: Mesher = (...of) => { const part = mesh(...of); plain.push(part); return part; };
+  const palm = built(shape, palmGeometry(w, h, d, side), glove);
+  built(shape, gloveArmourGeometry(w, h, d, -.05, .004), pad);
   const fingers = [0, 1, 2, 3].map(i => {
     const base = new THREE.Group(); base.position.set(side * (.0235 - i * .0157), .034, -.003); shape.add(base);
-    return { base, ...buildFinger(base, mesh, glove, [.058, .064, .06, .048][i], [.0074, .0076, .0072, .0066][i]) };
+    return { base, ...buildFinger(base, built, glove, [.058, .064, .06, .048][i], [.0074, .0076, .0072, .0066][i]) };
   });
   const thumb = new THREE.Group(); thumb.position.set(side * .032, -.004, -.012); shape.add(thumb);
-  const thumbTip = buildThumb(thumb, mesh, glove, .062, .0098);
+  const thumbTip = buildThumb(thumb, built, glove, .062, .0098);
   // A sleeve long enough to leave the frame whatever the pose.
   const arm = new THREE.Group(); arm.position.set(0, -.058, .008); arm.rotation.x = -.22; shape.add(arm);
-  mesh(arm, forearmGeometry(.62), sleeve);
+  built(arm, forearmGeometry(.62), sleeve);
+  // The modelled hand takes over the drawing once it has loaded, following these joints.
+  const model = new HandModel(left, { fingers: fingers.map(({ base, mid, tip }) => ({ knuckle: [base], mid, tip })), thumb, thumbTip, arm, plain });
+  group.add(model); palm.geometry.addEventListener('dispose', () => model.dispose());
   /** 0 open and flat, 1 a closed fist; `pinch` brings the first finger and thumb together on top of that. */
   const setGrip = (closed: number, pinch = 0) => {
     fingers.forEach(({ base, mid, tip }, i) => {

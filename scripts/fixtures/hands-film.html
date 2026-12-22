@@ -4,9 +4,10 @@
 <html><body style="margin:0;background:#111"><script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
 import {createGrenadeViewmodel} from '/src/game/grenade-models.ts';
+import {loadHandModel} from '/src/game/hand-model.ts';
 import {createSupplyViewmodel} from '/src/game/fps-supply-viewmodel.ts';
 import {GRENADE_MIN_WINDUP as W0,GRENADE_READY_SECONDS as R,GRENADE_RECOVERY_SECONDS as AFTER,GRENADE_SWING_SECONDS as S} from '/src/game/fps-grenade-motion.ts';
-const params=new URLSearchParams(location.search),film=params.get('film')||'throw',id=params.get('item')||'grenade-frag',cols=Number(params.get('cols')||6);
+await loadHandModel();const params=new URLSearchParams(location.search),film=params.get('film')||'throw',id=params.get('item')||'grenade-frag',cols=Number(params.get('cols')||6);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#8fa7b3');scene.add(new THREE.HemisphereLight('#e4efff','#576350',2.1));
 const sun=new THREE.DirectionalLight('#fff4dd',2.5);sun.position.set(1,2,1);scene.add(sun);
 const grenade=createGrenadeViewmodel(scene),supply=createSupplyViewmodel(scene);

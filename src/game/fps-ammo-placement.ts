@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aimForearm, dressReachArm, reachCuff, reachWrist } from './hand-model';
 import { createViewmodelHand } from './fps-viewmodel-hand';
 import { localBounds, type PouchReloadSource } from './fps-pouch-reload';
 import type { AmmoPlacement } from './ammo-placement';
@@ -15,7 +16,7 @@ export function createAmmoPlacementViewmodel(parent: THREE.Object3D) {
     geometry.push(g); const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); into.add(mesh); return mesh;
   } });
   hand.arm.visible = false; root.add(hand.group);
-  const armGeometry = new THREE.CylinderGeometry(1, 1, 1, 8); geometry.push(armGeometry);
+  const armGeometry: THREE.BufferGeometry = new THREE.CylinderGeometry(1, 1, 1, 8); geometry.push(armGeometry);
   const upper = new THREE.Mesh(armGeometry, sleeve), forearm = new THREE.Mesh(armGeometry, sleeve); root.add(upper, forearm);
   let original: THREE.Object3D | undefined, carried: THREE.Object3D | undefined;
   let debug: { phase: string; slot: number; source: string; container: string; hand: number[]; magazine: number[] | null; destination: number[] } | null = null;
@@ -57,9 +58,10 @@ export function createAmmoPlacementViewmodel(parent: THREE.Object3D) {
       if (p >= .93) hand.group.position.lerp(home, ease(p, .93, 1));
       hand.group.quaternion.copy(handRotation).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.12, -.18, -.22)));
       hand.setGrip(ease(p, .10, .24) * (1 - ease(p, .93, 1)));
-      const shoulder = input.shoulder.clone().applyMatrix4(input.worldToView), wrist = hand.group.position.clone().add(new THREE.Vector3(0, -.055, .01));
+      const shoulder = input.shoulder.clone().applyMatrix4(input.worldToView), wrist = reachWrist(new THREE.Vector3(), [0, -.055, .01]).applyQuaternion(hand.group.quaternion).add(hand.group.position);
       const elbow = shoulder.clone().lerp(wrist, .5).add(new THREE.Vector3(-.10, -.10, .08));
-      segment(upper, shoulder, elbow, .043); segment(forearm, elbow, wrist, .034);
+      dressReachArm(upper, forearm); segment(upper, shoulder, elbow, .043); segment(forearm, elbow, reachCuff(new THREE.Vector3(), wrist, elbow), .034);
+      aimForearm(hand.arm, root.localToWorld(elbow.clone()));
       debug = { phase: ammoPlacementPhase(p), slot: placement.slot, source: placement.source, container: input.model.name,
         hand: hand.group.position.toArray(), magazine: carried!.visible ? centreNow.toArray() : null, destination: destination.toArray() };
       const weight = ease(p, 0, .12) * (1 - ease(p, .94, 1));
