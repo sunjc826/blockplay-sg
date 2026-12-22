@@ -70,6 +70,8 @@ the arena's own layout gives them something to change, not existing scenery.
 | Map | Event | Archetype | Piece | Where |
 | --- | --- | --- | --- | --- |
 | Bukit Timah | A rain tree at the foot of the station yard's west bank falls along it (Old railway station) | `give-way` | `stageTree` | (86, 182), 11 m |
+| Bukit Timah | A rain tree on Beauty World's forecourt falls north along the main road's pavement (Beauty World) | `give-way` | `stageTree` | (-41, 49), 11 m |
+| Bukit Timah | The steel shelter on the summit comes down (the large arena) | `give-way` | `stageCanopy` | (52, -120), 4.4 × 6 m, 34 m up |
 | Upper Thomson | A rain tree on the eating strip's pavement, opposite the shop lane, falls along the pavement (Eating strip) | `give-way` | `stageTree` | (15.2, -52), 11 m |
 | Upper Thomson | A tree beside the Peirce Track falls west across it (Windsor Nature Park) | `give-way` | `stageTree` | (-150.5, 14), 11 m |
 | Upper Thomson | The event tent on Thomson Plaza's south forecourt comes down (the large arena) | `give-way` | `stageCanopy` | (76, -12), 12 × 6 m |

@@ -204,6 +204,16 @@
     "region": "bukit-timah",
     "hardpoint": true
   },
+  "timah-beauty-world": {
+    "name": "Bukit Timah \u00b7 Beauty World",
+    "region": "bukit-timah",
+    "hardpoint": true
+  },
+  "timah-hill": {
+    "name": "Bukit Timah \u00b7 The hill",
+    "region": "bukit-timah",
+    "hardpoint": true
+  },
   "orchard-boulevard": {
     "name": "Orchard \u00b7 Wisma crossing",
     "region": "orchard",

@@ -31,11 +31,11 @@ function slope(x: number, z: number) {
 }
 const padLevels = BUKIT_TIMAH_HILL_PADS.map(pad => ({ ...pad, y: Math.round(slope(pad.x, pad.z) * 10) / 10 }));
 /** The height each stopping place is levelled at. */
-export const BUKIT_TIMAH_PAD_LEVELS: readonly { id: string; name: string; x: number; z: number; r: number; y: number }[] = padLevels;
+export const BUKIT_TIMAH_PAD_LEVELS: readonly { id: string; name: string; x: number; z: number; r: number; y: number; shelter: boolean }[] = padLevels;
 function hill(x: number, z: number) {
   let h = slope(x, z);
   if (h <= 0) return 0;
-  for (const pad of padLevels) { const d = Math.hypot(x - pad.x, z - pad.z); if (d < pad.r + 12) h += (pad.y - h) * (1 - smooth((d - pad.r) / 12)); }
+  for (const pad of padLevels) { const d = Math.hypot(x - pad.x, z - pad.z); if (d < pad.r + 16) h += (pad.y - h) * (1 - smooth((d - pad.r) / 16)); }
   return h;
 }
 

@@ -320,7 +320,7 @@ export const TOA_PAYOH_STAMPS = [
 export const BUKIT_TIMAH_STAMPS = [
   { name: 'Beauty World forecourt', x: -27, z: 66 },
   { name: 'Cheong Chin Nam Road', x: -101, z: 34 },
-  { name: 'Beauty World arcade', x: -81, z: 57 },
+  { name: 'Beauty World arcade', x: -77, z: 57 },
   { name: 'Bukit Timah Food Centre', x: -37, z: 114 },
   { name: 'Bukit Timah Plaza', x: -19, z: 164 },
   { name: 'Old fire station', x: -76, z: -22 },
@@ -333,7 +333,7 @@ export const BUKIT_TIMAH_STAMPS = [
   { name: 'Hindhede Quarry lookout', x: -74, z: -130 },
   { name: 'Summit Road', x: 18, z: -122 },
   { name: 'Bukit Timah summit', x: 57, z: -116 },
-  { name: 'South View Path', x: 24, z: -74 },
+  { name: 'South View clearing', x: 60, z: -70 },
   { name: 'Kampong Trail', x: 102, z: -52 },
   { name: 'Jungle Fall Path', x: 6, z: -180 },
   { name: 'Black-and-white bungalows', x: 190, z: -71 },

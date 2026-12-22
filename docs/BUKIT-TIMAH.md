@@ -32,8 +32,10 @@ turns away to cross Bukit Timah Road at the truss.
   line is underground) stand either side of the main road.
 - **Beauty World** is west of the junction. Beauty World Centre is four floors
   of shops with the food centre under a canopy on its roof and an arcade
-  through it at the ground, kiosks down the arcade on alternate sides. Across
-  a lane is Bukit Timah Shopping Centre, a slab of flats on a podium of shops.
+  through it at the ground, a kiosk a quarter of the way in from each mouth on
+  opposite sides. Across a lane is Bukit Timah Shopping Centre, a slab of
+  flats on a podium of shops, with a passage through the podium in line with
+  the arcade; vans, bins and crates stand down the lane.
   The forecourt between the centre and the road has planted trees, the taxi
   shelter and the station's west entrance.
 - **Cheong Chin Nam Road**, the eating street, leaves the main road north of
@@ -70,13 +72,17 @@ turns away to cross Bukit Timah Road at the truss.
   shelter, benches and the trig pillar, with the trees cleared from the slope
   below it to the south-west so that it looks out over the town. **Summit
   Road** winds up from the **visitor centre** at the end of Hindhede Drive.
-  The **South View Path** goes up more steeply from the same court, the
-  **Cave Path** comes down the east side to meet the **Kampong Trail**, which
-  joins Jalan Kampong Chantek to Rifle Range Road round the hill's foot, and
-  the **Jungle Fall Path** comes down the north side and over the back of the
-  quarry. Four rain shelters stand on levelled places, timber steps cross the
-  paths where they are steep, and the forest is thick everywhere off them:
-  jelutong, jelawai and tembusu over tree ferns and cycads.
+  The **summit steps** leave it at its first bend and go straight up. The
+  **South View Path** goes up from the same court by a clearing on the hill's
+  south shoulder, the **Cave Path** comes down the east side to meet the
+  **Kampong Trail**, which joins Jalan Kampong Chantek to Rifle Range Road
+  round the hill's foot, and the **Jungle Fall Path** comes down the north
+  side by a second clearing and over the back of the quarry. Four more paths
+  (**Rock**, **Catchment**, **Tiup Tiup** and **Keruing**) go round the hill
+  half way up it, between the two clearings and the rain shelters on Summit
+  Road and the Cave Path. Timber steps cross the paths where they are steep,
+  and the forest is thick everywhere off them: jelutong, jelawai and tembusu
+  over tree ferns and cycads.
 - **Hindhede Quarry** is at the hill's western foot: a lake with a railed
   bank, the quarry's face behind it on the north and the east, a lookout deck
   out over the water from the south bank, and a path all the way round.
@@ -105,7 +111,8 @@ The other districts' ends of the three links did not move. Stamps (twenty-
 four), encounter spawns, sectors (twenty-nine), street-prop strips, the
 macaques' perches, the map decor and the location card moved with the ground.
 The `timah-corridor` arena was redrawn on the station's yard in the same
-commit, because its barricades stood on what is now the junction.
+commit, because its barricades stood on what is now the junction; two more
+arenas followed (see Arenas).
 
 ## The plan, as built
 
@@ -204,10 +211,76 @@ walks across.
   ballast, benches in the shelter, the cafe's tables, racks and lamps.
 - The reserve: the visitor centre's hall and verandah, the reserve's sign
   wall, racks, a car park with cars, lamps; boards where the paths set off;
-  rest benches; five rain shelters; the summit stone and the trig pillar; the
+  rest benches; four rain shelters; the summit stone and the trig pillar; the
   quarry's rail, its lookout with benches, a shelter and a play frame on the
-  lawn south of it.
+  lawn south of it. The summit's shelter is steel: it comes down in a match.
 - Twelve bus stops.
+
+## Arenas
+
+Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
+
+- **Old railway station** (`timah-corridor`, 4 v 4). The same id as before,
+  redrawn with the ground: its barricades stood on what is now the junction.
+  The station's yard six metres over the town: the platform and the kept
+  track, the station's two rooms with the open waiting shelter between them
+  that is walked through, the quarters that are a cafe, the truss's south end
+  and the banks. One team starts at the foot of the station drive on Sixth
+  Avenue's side, below the yard, and the other on the yard's east side behind
+  the station; the rings are in a row along the old line. Stations: the
+  platform, the truss's end, the end of the kept track. A rain tree at the foot
+  of the west bank comes down along it.
+- **Beauty World** (`timah-beauty-world`, 4 v 4). Beauty World Centre's arcade
+  with a kiosk a quarter of the way in from each mouth, the passage through the
+  shopping centre's podium in line with it, the lane between the two with vans,
+  a bin centre, a shed and crates on alternate sides, and the forecourt at the
+  arcade's east mouth with its planters, the taxi shelter and the station's
+  entrance. One team starts in the yard north of the mall, behind Cheong Chin
+  Nam Road's row, and the other south of Jalan Jurong Kechil by the food
+  centre; the rings are in a row along the arcade's line. Stations: the arcade,
+  the lane where the arcade crosses it, the forecourt. A rain tree on the
+  forecourt falls north along the main road's pavement.
+- **The hill** (`timah-hill`, 8 v 8). Bukit Timah Hill on its own ground. See
+  [LARGE-MATCHES.md](LARGE-MATCHES.md).
+### What the bots' matches showed
+
+Bots have played all three in tests; nobody has by hand beyond standing in each
+as a player. The matches below were run on 2026-12-23 in a worktree of the
+build, so with the bot code as committed (`arena-rules.ts`, `fps-engine.ts`
+and `bot-routes.ts` as they stand at `5acbb29a`). Three Hardpoint matches an
+arena from seeds of their own, eight for the station, then as many more with
+the two teams' starts swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Old railway station | Bravo 8, Alpha 0 | Bravo 7, Alpha 1 | the platform about seven tenths, the truss's end about five sixths, the track's end about two thirds |
+| Beauty World | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the arcade about seven tenths, the lane about four fifths, the forecourt about six tenths |
+| The hill | Bravo 2, Alpha 1 | Bravo 3, Alpha 0 | the summit about six tenths, the South View clearing about three quarters, the Jungle Fall clearing about six tenths |
+
+Bravo wins nearly every match from either end on all three, so it is the
+factions' weapons and not the ground, as every district since Kampong Glam has
+found. The losing team's score swings from nothing to over a hundred between
+seeds. At the station three seeds seemed to favour the start on Sixth Avenue's
+side; over eight a side the lean went the other way (Alpha scored about eight a
+match from there and about thirty-six from the yard), which is noise at this
+number of matches. In Team Deathmatch, two matches each way, the first kill
+came between nine and twenty-eight seconds in and every bot fired.
+
+What was changed because of what the matches and the checks showed. The hill's
+teams first started at its foot, a hundred metres and more from the rings; the
+summit and the far clearing stood empty half the time and the west start won
+far more than the east. They start half way up now, about fifty metres either
+side of the summit, and four paths go round the hill at that height to both
+clearings. The station's west starts moved back from Sixth Avenue's zebra, whose
+dropped kerb gives a bot no route; the platform's edge lost its collision, since
+a kerb across a ring fails its clear-ground check; and the ring by the truss
+moved two metres into the yard so that the ground is level seven metres either
+side of it. No start in any of the three can see a start of the other team, and
+on the hill and the station's yard no two patrol points further apart than
+fifty-five metres see each other. Through Beauty World the arcade and the
+passage are in line, and somebody standing on the forecourt can still see
+seventy-odd metres through both, past the kiosks.
 
 ## Research and provenance
 

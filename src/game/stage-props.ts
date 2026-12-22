@@ -77,26 +77,26 @@ export function stageTree(kit: StageKit, id: string, x: number, z: number, headi
 /**
  * A free-standing steel shelter, `width` along x and `depth` along z, whose roof comes down: the overhead
  * cover goes and two roof panels lie on the ground as crouch-height cover, with two posts left as stumps.
- * For the `give-way` archetype.
+ * For the `give-way` archetype. `base` is the height of the ground it stands on, where that is not the town's level.
  */
-export function stageCanopy(kit: StageKit, id: string, x: number, z: number, width = 12, depth = 6) {
+export function stageCanopy(kit: StageKit, id: string, x: number, z: number, width = 12, depth = 6, base = 0) {
   const steel = kit.mat('#8d979b', .4, .5), roof = kit.mat('#c9cfc6', .6, .2), rust = kit.mat('#7d6a55');
   const posts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => ({ x: x + sx * (width / 2 - .4), z: z + sz * (depth / 2 - .4) }));
   kit.stage(id, { tags: ['canopy', 'overhead'] }, () => kit.freeform(() => {
-    for (const p of posts) { kit.box(p.x, 1.6, p.z, .3, 3.2, .3, steel, kit.scene, true); kit.solid(p.x, p.z, .4, .4); }
-    kit.box(x, 3.32, z, width, .24, depth, roof, kit.scene, true);
-    for (const side of [-1, 1]) kit.box(x, 3.12, z + side * (depth / 2 - .4), width - .4, .2, .2, steel);
+    for (const p of posts) { kit.box(p.x, base + 1.6, p.z, .3, 3.2, .3, steel, kit.scene, true); kit.solid(p.x, p.z, .4, .4); }
+    kit.box(x, base + 3.32, z, width, .24, depth, roof, kit.scene, true);
+    for (const side of [-1, 1]) kit.box(x, base + 3.12, z + side * (depth / 2 - .4), width - .4, .2, .2, steel);
   }));
   kit.stageState(id, 'fallen', () => kit.freeform(() => {
     // Two posts are left standing as stumps; the others went with the roof.
-    for (const p of [posts[0], posts[2]]) { kit.box(p.x, .65, p.z, .3, 1.3, .3, rust, kit.scene, true); kit.obstacles.push({ minX: p.x - .2, maxX: p.x + .2, minZ: p.z - .2, maxZ: p.z + .2, minY: 0, maxY: 1.3 }); }
+    for (const p of [posts[0], posts[2]]) { kit.box(p.x, base + .65, p.z, .3, 1.3, .3, rust, kit.scene, true); kit.obstacles.push({ minX: p.x - .2, maxX: p.x + .2, minZ: p.z - .2, maxZ: p.z + .2, minY: base, maxY: base + 1.3 }); }
     const panel = (cx: number, cz: number, w: number, d: number, yaw: number, delay: number) => {
-      const slab = new THREE.Group(); slab.position.set(cx, 0, cz); slab.rotation.y = yaw; kit.scene.add(slab);
+      const slab = new THREE.Group(); slab.position.set(cx, base, cz); slab.rotation.y = yaw; kit.scene.add(slab);
       kit.box(0, .5, 0, w, .22, d, roof, slab, true); kit.box(0, .2, 0, w * .9, .4, d * .2, steel, slab);
       const lean = slab.children[0]; lean.rotation.z = .1;
-      stageFall(slab, { position: [x + (cx - x) * .4, 3.3, z + (cz - z) * .4], yaw: 0, delay }); stageImpact(slab, .8);
+      stageFall(slab, { position: [x + (cx - x) * .4, base + 3.3, z + (cz - z) * .4], yaw: 0, delay }); stageImpact(slab, .8);
       const cos = Math.cos(yaw), sin = Math.sin(yaw), footprint = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([px, pz]) => ({ x: cx + px * cos + pz * sin, z: cz - px * sin + pz * cos }));
-      kit.obstacles.push({ ...bounds(footprint), minY: 0, maxY: .95, footprint, supportsTop: true });
+      kit.obstacles.push({ ...bounds(footprint), minY: base, maxY: base + .95, footprint, supportsTop: true });
     };
     panel(x - width * .24, z - depth * .12, width * .44, depth * .6, .22, 0);
     panel(x + width * .26, z + depth * .14, width * .4, depth * .55, -.35, .25);

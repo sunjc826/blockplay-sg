@@ -6,7 +6,7 @@ import { REGION_SECTORS } from '../data/region-sectors.ts';
 import { createSceneKit } from './scene-kit';
 import { STOREY } from './block-module';
 import { withVerticalPlaces } from './vertical-places';
-import { stageTree } from './stage-props';
+import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
 import { buildStreetGround, quad } from './street-ground';
@@ -18,7 +18,7 @@ import { bukitTimahGroundHeight, buildBukitTimahGround, BUKIT_TIMAH_PAD_LEVELS }
 import { bukitTimahWaterRows, deckRect, houseLot, insideBukitTimahForest, insideBukitTimahQuarry, insideBukitTimahWater, insideOutline, lineDistance, offsetRing, ringDistance, shoreDistance, turnedOutline,
   BUKIT_TIMAH_AREAS, BUKIT_TIMAH_BEAUTY_WORLD, BUKIT_TIMAH_BEAUTY_WORLD_ARCADE, BUKIT_TIMAH_BUNGALOWS, BUKIT_TIMAH_CANAL, BUKIT_TIMAH_CANAL_BANK, BUKIT_TIMAH_COMMUNITY_CLUB, BUKIT_TIMAH_CONDOS, BUKIT_TIMAH_COURTS,
   BUKIT_TIMAH_DECKS, BUKIT_TIMAH_FIELD, BUKIT_TIMAH_FIRE_STATION, BUKIT_TIMAH_FIVE_FOOT, BUKIT_TIMAH_FOOD_CENTRE, BUKIT_TIMAH_FOREST, BUKIT_TIMAH_HILL_FOOT, BUKIT_TIMAH_HINDHEDE_BLOCK, BUKIT_TIMAH_HOUSE, BUKIT_TIMAH_HOUSES, BUKIT_TIMAH_KERBED,
-  BUKIT_TIMAH_LAND, BUKIT_TIMAH_NATURE_PARK, BUKIT_TIMAH_PLATFORM, BUKIT_TIMAH_PLAZA, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_QUARRY_BANK, BUKIT_TIMAH_QUARTERS, BUKIT_TIMAH_RAIL_LEVEL, BUKIT_TIMAH_RAILWAY_STATION, BUKIT_TIMAH_SHOPPING_CENTRE,
+  BUKIT_TIMAH_LAND, BUKIT_TIMAH_NATURE_PARK, BUKIT_TIMAH_PLATFORM, BUKIT_TIMAH_PLAZA, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_QUARRY_BANK, BUKIT_TIMAH_QUARTERS, BUKIT_TIMAH_RAIL_LEVEL, BUKIT_TIMAH_RAILWAY_STATION, BUKIT_TIMAH_SHOPPING_CENTRE, BUKIT_TIMAH_SHOPPING_PASSAGE,
   BUKIT_TIMAH_SHOP_ROWS, BUKIT_TIMAH_SLABS, BUKIT_TIMAH_SLAB_FOOT, BUKIT_TIMAH_STATION_ENTRANCES, BUKIT_TIMAH_STATION_YARD, BUKIT_TIMAH_STREETS, BUKIT_TIMAH_STREET_LAND, BUKIT_TIMAH_SUMMIT, BUKIT_TIMAH_TRUSS, BUKIT_TIMAH_VISITOR_CENTRE,
   type BukitTimahCondo, type BukitTimahShopRow, type BukitTimahSlab, type Rect, type Turned } from './bukit-timah-layout';
 export { BUKIT_TIMAH_KERBED, BUKIT_TIMAH_MAP_ROADS } from './bukit-timah-layout';
@@ -147,7 +147,7 @@ export function buildBukitTimahScene() {
   /** A walk that climbs is laid on the ground it climbs; one on the level town is a flat patch like the squares. */
   const climbs = (id: string) => planPath(BUKIT_TIMAH_STREETS.find(s => s.id === id)!, 4).some(([x, z]) => gy(x, z) > .02 || insideOutline(BUKIT_TIMAH_HILL_FOOT, x, z));
   const CORRIDOR = ['rail-corridor-north', 'rail-corridor', 'rail-corridor-bank', 'rail-corridor-station'], TARMAC = ['summit-road', 'station-drive', 'condo-drive', 'swiss-club-lane', 'swiss-club-lane-east'];
-  const TRAILS = ['south-view-path', 'cave-path', 'kampong-trail', 'jungle-fall-path', 'quarry-path', 'bank-steps'];
+  const TRAILS = ['south-view-path', 'cave-path', 'kampong-trail', 'jungle-fall-path', 'quarry-path', 'bank-steps', 'rock-path', 'catchment-path', 'keruing-path', 'tiup-tiup-path', 'summit-steps', 'kampong-link'];
   const surfaceOf = (id: string) => CORRIDOR.includes(id) ? gravel : TARMAC.includes(id) ? tarmac : TRAILS.includes(id) ? dirt : lane;
   // Leaf litter under the trees off the hill, with the hill's own ground and the quarry holes in it.
   flat(BUKIT_TIMAH_FOREST, litter, .001, [hillHole]);
@@ -174,28 +174,32 @@ export function buildBukitTimahScene() {
   {
     const at: number[] = [], tint: number[] = [], faces: number[] = [];
     const lay = (x: number, z: number) => { const h = gy(x, z); return h + .014 + Math.min(.07, h * .5); };
-    const strip = (line: readonly PlanPoint[], width: number, color: string) => {
-      const c = new THREE.Color(color), across = Math.max(4, Math.ceil(width / .7));
+    const strip = (line: readonly PlanPoint[], width: number, color: string, extra = 0, under: (x: number, z: number) => boolean = () => false) => {
+      const c = new THREE.Color(color), across = Math.max(4, Math.ceil(width / .7)), hidden = (v: number) => under(at[v * 3], at[v * 3 + 2]);
       for (let s = 1; s < line.length; s++) {
         const a = line[s - 1], b = line[s], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, steps = Math.max(1, Math.ceil(length / .7)), nx = -(b[1] - a[1]) / length, nz = (b[0] - a[0]) / length, first = at.length / 3, before = s > 1 ? .5 : 0, after = s < line.length - 1 ? .5 : 0;
         for (let n = 0; n <= steps; n++) for (let k = 0; k <= across; k++) {
           const run = -before + (length + before + after) * n / steps, side = (k / across - .5) * width, x = a[0] + (b[0] - a[0]) * run / length + nx * side, z = a[1] + (b[1] - a[1]) * run / length + nz * side;
-          at.push(x, lay(x, z), z); tint.push(c.r, c.g, c.b);
-          if (n < steps && k < across) { const v = first + n * (across + 1) + k; faces.push(v, v + 1, v + across + 1, v + 1, v + across + 2, v + across + 1); }
+          at.push(x, lay(x, z) + extra, z); tint.push(c.r, c.g, c.b);
         }
+        for (let n = 0; n < steps; n++) for (let k = 0; k < across; k++) { const v = first + n * (across + 1) + k; if (![v, v + 1, v + across + 1, v + across + 2].every(hidden)) faces.push(v, v + 1, v + across + 1, v + 1, v + across + 2, v + across + 1); }
       }
     };
-    const patch = (r: Rect, color: string, extra = 0) => {
-      const c = new THREE.Color(color), nx = Math.ceil((r.maxX - r.minX) / 2), nz = Math.ceil((r.maxZ - r.minZ) / 2), first = at.length / 3;
+    const patch = (r: Rect, color: string, extra = 0, cell = 2) => {
+      const c = new THREE.Color(color), nx = Math.ceil((r.maxX - r.minX) / cell), nz = Math.ceil((r.maxZ - r.minZ) / cell), first = at.length / 3;
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = r.minX + (r.maxX - r.minX) * i / nx, z = r.minZ + (r.maxZ - r.minZ) * j / nz; at.push(x, lay(x, z) + extra, z); tint.push(c.r, c.g, c.b); if (i < nx && j < nz) { const v = first + j * (nx + 1) + i; faces.push(v, v + nx + 1, v + 1, v + 1, v + nx + 1, v + nx + 2); } }
     };
     const colourOf = (id: string) => `#${(surfaceOf(id) as THREE.MeshStandardMaterial).color.getHexString()}`;
-    for (const street of walks) if (climbs(street.id)) strip(planPath(street, 8).filter(([x, z]) => Math.abs(x) < 262 && Math.abs(z) < 216), street.width, colourOf(street.id));
-    // The station's platform and the apron round its buildings; the summit's clearing; each shelter's pad.
+    // Where two meet, the road lies over the gravel and the gravel over a path's earth; a path is left out altogether
+    // where Summit Road covers it, so that no sliver of it shows through on the slope.
+    const summitRoad = planPath(walks.find(s => s.id === 'summit-road')!, 8), underRoad = (x: number, z: number) => lineDistance(summitRoad, x, z) < 2.2;
+    for (const street of walks) if (climbs(street.id)) strip(planPath(street, 8).filter(([x, z]) => Math.abs(x) < 262 && Math.abs(z) < 216), street.width, colourOf(street.id), TARMAC.includes(street.id) ? .022 : CORRIDOR.includes(street.id) ? .011 : 0, TRAILS.includes(street.id) ? underRoad : undefined);
+    // The station's platform and the apron round its buildings; the summit's clearing; each shelter's pad. Those on the
+    // hill are sampled as finely as the paths, so that where their corners go over the slope no path shows through.
     patch({ minX: BUKIT_TIMAH_PLATFORM.minX, maxX: BUKIT_TIMAH_RAILWAY_STATION.maxX + 3, minZ: BUKIT_TIMAH_PLATFORM.minZ - 4, maxZ: BUKIT_TIMAH_PLATFORM.maxZ + 4 }, '#c2bcab', .035);
     patch({ minX: BUKIT_TIMAH_QUARTERS.minX - 6, maxX: BUKIT_TIMAH_QUARTERS.maxX + 2, minZ: BUKIT_TIMAH_QUARTERS.minZ - 8, maxZ: BUKIT_TIMAH_QUARTERS.maxZ + 2 }, '#c2bcab', .035);
-    patch(around(BUKIT_TIMAH_SUMMIT.x, BUKIT_TIMAH_SUMMIT.z, BUKIT_TIMAH_SUMMIT.clearing - 1.5), '#b9b09a', .035);
-    for (const pad of BUKIT_TIMAH_PAD_LEVELS) patch(around(pad.x, pad.z, pad.r - .5), '#b9b09a', .035);
+    patch(around(BUKIT_TIMAH_SUMMIT.x, BUKIT_TIMAH_SUMMIT.z, BUKIT_TIMAH_SUMMIT.clearing - 1.5), '#b9b09a', .035, .7);
+    for (const pad of BUKIT_TIMAH_PAD_LEVELS) patch(around(pad.x, pad.z, pad.r - .5), '#b9b09a', .035, .7);
     const drawn = geo(new THREE.BufferGeometry()); drawn.setIndex(faces);
     drawn.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); drawn.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); drawn.computeVertexNormals();
     const laid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }); ownMaterials.push(laid);
@@ -292,7 +296,13 @@ export function buildBukitTimahScene() {
   // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
   const CLEAR_FOR_MATCHES: readonly Rect[] = [
     // The station's arena: its three rings along the old line, and the two sides where its teams start.
-    around(114, 158, 6), around(110, 136, 6), around(114, 184, 6), { minX: 65.5, maxX: 74.5, minZ: 161.5, maxZ: 175.5 }, { minX: 158, maxX: 164, minZ: 138, maxZ: 178 }];
+    around(114, 158, 6), around(110, 136, 6), around(114, 184, 6), { minX: 65.5, maxX: 74.5, minZ: 161.5, maxZ: 175.5 }, { minX: 158, maxX: 164, minZ: 138, maxZ: 178 },
+    // Beauty World's arena: its three rings along the arcade's line, the yard north of the mall and the lawn south of
+    // Jalan Jurong Kechil where its teams start.
+    around(-102, 57, 6), around(-77, 57, 5), around(-49, 57, 6), { minX: -88, maxX: -74, minZ: 10.5, maxZ: 21.5 }, { minX: -77, maxX: -51, minZ: 93, maxZ: 100.5 },
+    // The hill's arena: the two clearings (the summit's is kept clear already) and the stretches of Summit Road and of
+    // the Cave Path where its teams start.
+    around(60, -70, 8), around(64, -156, 8), { minX: 3, maxX: 20.5, minZ: -121, maxZ: -100 }, { minX: 96, maxX: 115, minZ: -109, maxZ: -88 }];
   /** Ground a tree must keep off: the paved squares, the lawns, the houses, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...BUKIT_TIMAH_AREAS.map(area => boundsOf(area.outline)), BUKIT_TIMAH_FIELD, BUKIT_TIMAH_NATURE_PARK, ...BUKIT_TIMAH_HOUSES.map(h => boundsOf(houseLot(h))),
     around(BUKIT_TIMAH_SPAWN.x, BUKIT_TIMAH_SPAWN.z, 6), ...CLEAR_FOR_MATCHES, ...GATEWAYS.flatMap(([x, z]) => [around(x, z, 7)]), around(S.x, S.z, S.clearing), ...BUKIT_TIMAH_PAD_LEVELS.map(p => around(p.x, p.z, p.r + 1)),
@@ -305,10 +315,10 @@ export function buildBukitTimahScene() {
   const walkLines = walks.map(street => ({ id: street.id, half: street.width / 2, line: planPath(street, 3) }));
   const offWalks = (x: number, z: number, r: number, own?: string) => !walkLines.some(({ id, half, line }) => id !== own && lineDistance(line, x, z) < (own ? half + 1.6 : r));
   const onLand = (x: number, z: number, shore = 2.6) => Math.abs(x) < 251 && Math.abs(z) < 206 && !insideBukitTimahWater(x, z) && shoreDistance(x, z) > shore;
-  /** Open sky kept over King Albert Park green, the summit's clearing, a lawn among Toh Yi's flats and one by the
+  /** Open sky kept over King Albert Park green, a lawn among Toh Yi's flats and one by the
    * junction: nothing tall stands there, so that a parachute has a clear column down (paratrooper-districts.test.ts)
    * and a helicopter can be parked and lift off (range-field.ts). */
-  const OPEN_SKY = [{ x: 217, z: 176, r: 36 }, { x: S.x, z: S.z, r: 12 }, { x: -196, z: -8, r: 13 }, { x: 36, z: 72, r: 13 }] as const;
+  const OPEN_SKY = [{ x: 217, z: 176, r: 36 }, { x: -196, z: -8, r: 13 }, { x: 36, z: 72, r: 13 }] as const;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
   const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
@@ -421,25 +431,44 @@ export function buildBukitTimahScene() {
     }
     const way: Rect = { minX: B.minX, maxX: B.maxX, minZ: A.z - A.half, maxZ: A.z + A.half }, wc = centre(way);
     box(wc.x, (ceiling + top) / 2 + .1, wc.z, wc.w, top - ceiling - .2, wc.d, shopColors[0], scene, true); box(wc.x, ceiling + .06, wc.z, wc.w, .12, wc.d, white); overhead(way, ceiling, top + 4);
-    for (const [dx, side] of [[-11, -1], [3, 1], [13, -1]] as const) hut(wc.x + dx, A.z + side * 2.3, 4.4, 3, 2.7, white, side < 0 ? teal : gold);
+    // A kiosk a quarter of the way in from each mouth, on opposite sides, so that the way through bends round them; the
+    // middle is left clear.
+    for (const [dx, side] of [[-12.4, -1], [12.4, 1]] as const) { hut(wc.x + dx, A.z + side * 2.3, 4.4, 3, 2.7, white, side < 0 ? teal : gold); bench(wc.x + dx * .6, A.z - side * 3.6); }
     // The roof: the food centre under a zinc canopy, behind a parapet.
     box(c.x, top + .5, c.z, c.w + .8, 1, c.d + .8, concrete); box(c.x, top + 4.2, c.z, c.w - 6, .3, c.d - 8, zinc, scene, true);
     for (const dx of [-14, 0, 14]) for (const dz of [-12, 12]) box(c.x + dx, top + 2.6, c.z + dz, .4, 3.2, .4, steel);
     sign('BEAUTY WORLD CENTRE', B.maxX + .5, 12, c.z, 30, 2.4, '#a8322d').rotation.y = Math.PI / 2;
     box(B.maxX + .3, 6.6, c.z + 9, .3, 1.2, 16, teal);
     // The forecourt: planters with trees, benches, racks, the taxi stand's shelter and lamps.
-    for (const [x, z] of [[-50, 44], [-43, 51], [-52, 62]] as const) { round(x, .4, z, 2, .8, concrete); low(x, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', x, z, 9); solid(x, z, .9, .9); treeSpots.push([x, z]); }
-    bench(-52, 70, 'z'); bench(-46, 76); rack(-53, 50, 'z'); lamp(-44, 70); lamp(-52, 40);
-    box(-33, 3.2, 54, 3.4, .3, 12, steel, scene, true).rotation.y = -.73; for (const [x, z] of [[-36, 50], [-30, 58]] as const) post(x, z, 3.1, steel, .18);
+    for (const [x, z] of [[-50, 43], [-53, 66]] as const) { round(x, .4, z, 2, .8, concrete); low(x, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', x, z, 9); solid(x, z, .9, .9); treeSpots.push([x, z]); }
+    bench(-54.6, 73, 'z'); bench(-47, 77.4); rack(-54.6, 46, 'z'); lamp(-26, 70); lamp(-52, 38.6);
+    box(-33, 3.2, 52, 3.4, .3, 12, steel, scene, true).rotation.y = -.73; for (const [x, z] of [[-36, 48], [-30, 56]] as const) post(x, z, 3.1, steel, .18);
   }
-  // Bukit Timah Shopping Centre, across the lane: a podium of shops with a slab of flats on it.
+  // Bukit Timah Shopping Centre, across the lane: a podium of shops with a slab of flats on it. A passage runs through
+  // the podium from Toh Yi Drive to the lane, in line with Beauty World Centre's arcade, with a kiosk in it.
   {
-    const B = BUKIT_TIMAH_SHOPPING_CENTRE, c = centre(B), podium = 8.4, top = 40;
-    wall(B, podium, shopColors[2]); box(c.x, (podium + top) / 2, c.z, c.w - 3, top - podium, c.d - 8, pale, scene, true);
-    for (const x of [B.minX - .14, B.maxX + .14]) { box(x, 1.9, c.z, .3, 3, c.d - 4, shopGlass); box(x, 5.6, c.z, .3, 1.6, c.d - 3, glass); box(x, 3.8, c.z, .4, .7, c.d - 2, navy); }
+    const B = BUKIT_TIMAH_SHOPPING_CENTRE, c = centre(B), W = BUKIT_TIMAH_SHOPPING_PASSAGE, podium = 8.4, top = 40, ceiling = 4.4;
+    for (const half of [{ ...B, maxZ: W.z - W.half }, { ...B, minZ: W.z + W.half }] as Rect[]) {
+      const hc = centre(half); box(hc.x, podium / 2, hc.z, hc.w, podium, hc.d, shopColors[2], scene, true); kit.obstacles.push({ ...half, minY: 0, maxY: podium + 1 });
+      const face = hc.z < W.z ? half.maxZ + .12 : half.minZ - .12;
+      box(hc.x, 1.8, face, hc.w - 3, 2.8, .24, shopGlass); box(hc.x, 3.7, face, hc.w - 2, .6, .3, hc.z < W.z ? gold : navy);
+      for (const x of [B.minX - .14, B.maxX + .14]) { box(x, 1.9, hc.z, .3, 3, hc.d - 3, shopGlass); box(x, 5.6, hc.z, .3, 1.6, hc.d - 2, glass); box(x, 3.8, hc.z, .4, .7, hc.d - 1, navy); }
+    }
+    const way: Rect = { minX: B.minX, maxX: B.maxX, minZ: W.z - W.half, maxZ: W.z + W.half }, wc = centre(way);
+    box(wc.x, (ceiling + podium) / 2 + .1, wc.z, wc.w, podium - ceiling - .2, wc.d, shopColors[2], scene, true); box(wc.x, ceiling + .06, wc.z, wc.w, .12, wc.d, white); overhead(way, ceiling, top);
+    hut(wc.x - 2, W.z - 2.2, 3.4, 2.8, 2.6, white, rust);
+    box(c.x, (podium + top) / 2, c.z, c.w - 3, top - podium, c.d - 8, pale, scene, true); kit.obstacles.push({ minX: B.minX + 1.5, maxX: B.maxX - 1.5, minZ: B.minZ + 4, maxZ: B.maxZ - 4, minY: podium, maxY: top + 2 });
     for (let y = podium + 2.2; y < top - 1; y += 3.2) for (const x of [B.minX + 1.4, B.maxX - 1.4]) { box(x, y, c.z, .3, 1.5, c.d - 10, glass); box(x + (x < c.x ? -.5 : .5), y - 1, c.z, 1, .3, c.d - 9, shopColors[3]); }
     box(c.x, top + .9, c.z, c.w - 6, 1.8, 6, concrete); box(c.x, podium + .5, c.z, c.w + .6, 1, c.d + .6, concrete);
     box(c.x, podium - 1.4, B.minZ - .2, 13, 1.2, .3, navy);
+  }
+  // The lane between the two: the shops' back doors, a delivery van, a bin centre and stacked crates on alternate
+  // sides, so that nobody sees from one end of it to the other, and its middle left clear where the arcade crosses.
+  {
+    const x0 = BUKIT_TIMAH_SHOPPING_CENTRE.maxX, x1 = BUKIT_TIMAH_BEAUTY_WORLD.minX;
+    vehicle(x1 - 1.5, 45, 2.1, 5, 2.2, white); hut(x0 + 2.1, 48.5, 3.4, 3, 2.6, concrete, greenTile);
+    hut(x1 - 2, 69, 3.2, 3.4, 2.6, wood, teal); vehicle(x0 + 1.5, 73, 2.1, 5, 2.2, teal);
+    for (const [x, z, h] of [[x0 + 1, 66, 1.4], [x1 - 1, 49.8, 1.2], [x0 + 1, 42.6, 1.2], [x1 - 1, 76, 1.4]] as const) { box(x, h / 2, z, 1.4, h, 1.4, x < -102 ? greenTile : wood); low(x, z, 1.4, 1.4, h); }
   }
   // Beauty World station. The Downtown Line is underground: a glass entrance under a folded canopy with a blue band
   // stands on each side of Upper Bukit Timah Road, with its pylon and racks of bicycles.
@@ -650,21 +679,26 @@ export function buildBukitTimahScene() {
   // on each levelled place, timber steps cross the steeper paths and rest benches stand beside them. On the summit's
   // clearing: the summit stone, a shelter hut, benches and the old trig pillar.
   {
-    for (const pad of BUKIT_TIMAH_PAD_LEVELS) raised(pad.y, () => { shelter({ minX: pad.x - 3, maxX: pad.x + 3, minZ: pad.z - 2.2, maxZ: pad.z + 2.2 }, 2.8, wood, greenTile); });
+    for (const pad of BUKIT_TIMAH_PAD_LEVELS) raised(pad.y, () => {
+      if (pad.shelter) shelter({ minX: pad.x - 3, maxX: pad.x + 3, minZ: pad.z - 2.2, maxZ: pad.z + 2.2 }, 2.8, wood, greenTile);
+      else { bench(pad.x + 6.4, pad.z + 1, 'z'); bench(pad.x - 2, pad.z + (pad.z > -100 ? -6.6 : 6.6)); board(pad.x - 6.3, pad.z + (pad.z > -100 ? 2.4 : -2.4), 'z'); }
+    });
     raised(S.height, () => {
       // The summit stone: a boulder on a low plinth with the hill's name and height cut on it, at the clearing's
-      // south-east side. The shelter is on the west side and the middle of the clearing is left open: the road and
-      // the three paths all arrive there.
+      // south-east side. The shelter is on the west side (a steel one: it comes down in a match, clear of the
+      // ring), its bench along one side so that the steps up from the road come through under it, and the middle of
+      // the clearing is left open: the road and the three paths all arrive there.
       box(S.x + 5.6, .2, S.z + 5.6, 3.2, .4, 2.6, concrete); turned(S.x + 5.6, 1.3, S.z + 5.6, 2.5, 1.9, 1.7, .7, stone, true).rotation.z = .06; low(S.x + 5.6, S.z + 5.6, 2.8, 2.6, 2.2); sign('BUKIT TIMAH HILL  163.63 M', S.x + 5.0, 1.4, S.z + 4.9, 2.3, .8, '#4a4f48').rotation.y = Math.PI + .7;
-      shelter({ minX: S.x - 9.6, maxX: S.x - 5.4, minZ: S.z - 3, maxZ: S.z + 3 }, 2.9, wood, greenTile, 'z');
+      bench(S.x - 7.9, S.z + 2.2);
       box(S.x + 5.5, .7, S.z - 6.5, .7, 1.4, .7, white); low(S.x + 5.5, S.z - 6.5, .7, .7, 1.4);
       bench(S.x + 7.6, S.z - 4.4, 'z'); board(S.x + 2.6, S.z + 8.4, 'x');
     });
     for (const [x, z, axis, text] of [[-19.4, -92.6, 'z', 'SUMMIT ROAD'], [-19, -80.6, 'x', 'SOUTH VIEW PATH'], [128, -53, 'x', ''], [53.6, -27, 'z', 'KAMPONG TRAIL'], [-38, -190, 'x', ''], [64.8, -108.6, 'z', ''], [154, -37, 'x', ''], [-101, -127.6, 'x', '']] as const) raised(gy(x, z), () => board(x, z, axis, text || undefined));
-    // Timber steps across the paths where they climb steeply, and a bench beside each path now and then.
-    for (const id of ['south-view-path', 'cave-path', 'jungle-fall-path', 'summit-road', 'kampong-trail', 'quarry-path']) {
+    // Timber steps across the paths where they climb steeply, short of the tarmac they meet, and a bench beside each path now and then.
+    const road = walkLines.find(w => w.id === 'summit-road')!, onRoad = (x: number, z: number) => lineDistance(road.line, x, z) < road.half + .8;
+    for (const id of ['south-view-path', 'cave-path', 'jungle-fall-path', 'summit-road', 'kampong-trail', 'quarry-path', 'rock-path', 'catchment-path', 'keruing-path', 'tiup-tiup-path', 'summit-steps']) {
       const walk = walks.find(s => s.id === id)!, line = planPath(walk, 8);
-      if (id !== 'summit-road') along(line, 1.6, 2, (px, pz, _nx, _nz, yaw) => { const here = gy(px, pz), ahead = gy(px + Math.cos(yaw) * .8, pz - Math.sin(yaw) * .8); if (Math.abs(ahead - here) > .32) raised(here, () => { turned(px, .06, pz, .3, .16, walk.width, yaw, wood); }); });
+      if (id !== 'summit-road') along(line, 1.6, 2, (px, pz, _nx, _nz, yaw) => { if (onRoad(px, pz)) return; const here = gy(px, pz), ahead = gy(px + Math.cos(yaw) * .8, pz - Math.sin(yaw) * .8); if (Math.abs(ahead - here) > .32) raised(here, () => { turned(px, .06, pz, .3, .16, walk.width, yaw, wood); }); });
       along(line, 44, 22, (px, pz, nx, nz, yaw, n) => { const s = n % 2 ? 1 : -1, bx = px - nx * (walk.width / 2 + 1.1) * s, bz = pz - nz * (walk.width / 2 + 1.1) * s; if (free(bx, bz, 1.6, 0, id) && Math.hypot(bx - S.x, bz - S.z) > S.clearing + 2) raised(gy(bx, bz), () => { turned(bx, .25, bz, 3, .5, .7, yaw, wood); turnedSolid(bx, bz, 3, .7, yaw, .5); }); });
     }
   }
@@ -751,7 +785,7 @@ export function buildBukitTimahScene() {
     };
     stop('upper-bukit-timah-road', -52, 22, 1); stop('upper-bukit-timah-road', -6, 60, -1); stop('upper-bukit-timah-road', -128, -74, 1); stop('upper-bukit-timah-road', -176, -168, -1);
     stop('bukit-timah-road', 84, 104, -1); stop('bukit-timah-road', 170, 106, -1); stop('bukit-timah-road', 228, 114, -1);
-    stop('jalan-jurong-kechil', -60, 88, -1); stop('jalan-jurong-kechil', -150, 88, 1); stop('jalan-anak-bukit', 2, 146, -1); stop('rifle-range-road', 150, 76, 1); stop('toh-yi-drive', -186, -44, 1);
+    stop('jalan-jurong-kechil', -26, 90, -1); stop('jalan-jurong-kechil', -150, 88, 1); stop('jalan-anak-bukit', 2, 146, -1); stop('rifle-range-road', 150, 76, 1); stop('toh-yi-drive', -186, -44, 1);
   }
 
   // Trees. The hill and the reserve's foot are thick with jelutong, jelawai and tembusu over tree ferns and cycads,
@@ -761,7 +795,7 @@ export function buildBukitTimahScene() {
   {
     const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
     for (const [x, z] of [[-58, -80], [-50, -76], [-76, -92], [-76, -80], [-64, -94.5], [-48, -122], [-58, -121.5], [-20, -108], [-19, -98], [-20, -116]] as const) shade(x, z, 19 + hash(x, z) * 4, 'jelutong-young', false, 6);
-    for (let gx = -140; gx < 256; gx += 7.5) for (let gz = -208; gz < -24; gz += 7.5) {
+    for (let gx = -140; gx < 256; gx += 6.5) for (let gz = -208; gz < -24; gz += 6.5) {
       const tx = gx + (hash(gx, gz) - .5) * 5, tz = gz + (hash(gz, gx) - .5) * 5;
       if (!insideBukitTimahForest(tx, tz) || ringDistance(BUKIT_TIMAH_QUARRY, tx, tz) < 13 && gy(tx, tz) < 1.5 && !insideBukitTimahQuarry(tx, tz) && tx > -90) continue;
       if (BUKIT_TIMAH_BUNGALOWS.some(([bx, bz]) => Math.abs(tx - bx) < 17 && tz > bz - 14 && tz < bz + 26)) continue;
@@ -787,7 +821,7 @@ export function buildBukitTimahScene() {
   }
 
   const pedestrians = ['#e9e7d8', '#6d90a0', '#a8563a', '#57854a'].map(color => mat(color))
-    .flatMap((shirt, index) => [walker(-101, 40 + index * 9, shirt, skin, dark), walker(-60 + index * 8, -60, shirt, skin, dark)]);
+    .flatMap((shirt, index) => [walker(-103.6, 40 + index * 9, shirt, skin, dark), walker(-60 + index * 8, -60, shirt, skin, dark)]);
   const car = kit.car(mat('#7e9488'), glass, mat('#dad5c5'), dark);
   const stamps = stampRings(BUKIT_TIMAH_STAMPS, orange);
   stamps.forEach((ring, i) => { ring.position.y += gy(BUKIT_TIMAH_STAMPS[i].x, BUKIT_TIMAH_STAMPS[i].z); });
@@ -795,8 +829,12 @@ export function buildBukitTimahScene() {
   scene.userData.referenceFeatures = ['hindhede-2024-tall-forked-entrance-canopy', 'bukit-timah-road-2024-dark-open-rail-truss'];
   scene.userData.groundDesign = { type: 'authored-hill-and-railway-bank', surveyed: false, sources: ['docs/BUKIT-TIMAH.md'] };
 
-  // Levolution (docs/LEVOLUTION.md): a rain tree at the foot of the yard's west bank comes down along it (the station's arena).
+  // Levolution (docs/LEVOLUTION.md): a rain tree at the foot of the yard's west bank comes down along it (the station's
+  // arena); a rain tree on Beauty World's forecourt falls north along the main road's pavement, clear of the arcade's
+  // mouth (Beauty World's arena); and the steel shelter on the summit comes down (the hill's arena).
   stageTree(kit, 'corridor-tree', 86, 182, 0, 11);
+  stageTree(kit, 'forecourt-tree', -41, 49, Math.PI, 11);
+  stageCanopy(kit, 'summit-shelter', S.x - 7.9, S.z, 4.4, 6, S.height);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = streets.finish(), unclaimed = streetKeepClear('bukit-timah', [BUKIT_TIMAH_SPAWN, ...BUKIT_TIMAH_STAMPS, ...arenaPoints('bukit-timah')]);

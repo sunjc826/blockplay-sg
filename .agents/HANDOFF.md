@@ -22487,3 +22487,47 @@ Worth knowing before touching it again:
 Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off, from
 above, from the air and at eye level (the list is with the arenas' entry). Pushed with `[skip tests]` after the full
 suite and `tsc` passed on a clean worktree of this tree.
+
+## 2026-12-23: Bukit Timah has three arenas: the old station, Beauty World, and the hill for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `timah-beauty-world` (4 v 4) and
+`timah-hill` (8 v 8, `size: 'large'`), beside `timah-corridor`, which was redrawn with the ground on the old station's
+yard. None has match-only cover. Events: `corridor-tree`, `forecourt-tree`, and for the large one `summit-shelter`.
+Numbers are in `docs/BUKIT-TIMAH.md`. The ground changed with them: the shopping centre got a passage through its
+podium in line with Beauty World Centre's arcade, the lane between the two was widened to ten metres and furnished,
+the arcade's kiosks moved a quarter of the way in from each mouth, the station's west entrance moved south on the
+forecourt, and the hill got its summit steps, four paths round it half way up (Rock, Catchment, Tiup Tiup, Keruing)
+and a clearing on each shoulder in place of two of its shelters. The plan file was regenerated and pushed to the
+board again. Worth knowing:
+- **The hill's first draft started its teams at the hill's foot**, on the visitor centre's court and at the Kampong
+  Trail's east end, a hundred to a hundred and forty metres from the rings. Bots left the summit and the far clearing
+  empty half the time, and the west start won far more than the east. The teams start half way up now, by the
+  shelter on Summit Road and the one on the Cave Path, about fifty metres either side of the summit, and the paths
+  round the hill give each a way to both clearings at its own height.
+- **A ring needs fourteen metres open along x.** `expanded-arenas.test.ts` routes to each ring from seven metres
+  either side of it. The lane between the mall and the shopping centre was six metres wide with a wall each side, so
+  the ring is where the arcade and the new passage cross it.
+- **The platform's edge has no collision.** A kerb a third of a metre high across a ring fails the ring's clear-ground
+  check, which asks for standing room at the ring's own height. It is a strip of stone on the ground now.
+- A start point on a zebra's dropped kerb gets no route (the same as Upper Thomson's strip): the station's west
+  starts are four metres back from Sixth Avenue's crossing.
+- `stageCanopy` takes a `base`, the height of the ground it stands on, for the summit's shelter. `stageTree` does
+  not: the two tree events are on the level town.
+- The navigator joins points by straight walks and a straight walk through the forest meets a trunk, so the hill's
+  patrol points follow the paths. Every start has a route to every ring (`bots.sh <arena> check` in the scratchpad
+  prints their lengths).
+- The scene-children guard: 287 of 292. There is room for about two more signs or one more material.
+- The map brief is at 2,978 of its 3,000 characters with the six new rings in it (`rail`, `eating` and Rifle Range
+  condominium were shortened for that). Anything else named here has to displace something.
+- Where a path meets Summit Road it is not drawn under the tarmac, and its timber steps stop short of it: slivers of
+  earth and planks showed through the road on the slope. The clearings' paving is sampled as finely as the paths, for
+  the same reason at the clearings' edges.
+- Stage 1's first full suite found three real failures that targeted runs had missed: a ring approached over the
+  yard's edge, the map brief's length, and the console's test, which asked for the station's old name. Run the whole
+  suite before calling a stage done; `server/` and `src/lib/` read the districts too.
+- The deploy of the rebuild (`2fbce5e0`) failed once in its Deploy step on a Cloudflare API error (code 10013, assets
+  upload) after the build had passed, and was re-run once with `gh run rerun --failed`.
+Looked at in headless Chrome on a software renderer: the fixture from above, from the air and at eye level on the
+summit, its steps, both clearings, the quarry's deck, the station's yard, the truss, the arcade and Beauty World lane;
+the Open World's spawn on the forecourt; and a solo Team Deathmatch on each arena as a player, from its start. Nobody
+has walked the rest of the district in the game, and nobody has played on a real graphics card.

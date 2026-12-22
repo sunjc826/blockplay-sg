@@ -103,11 +103,13 @@ export const BUKIT_TIMAH_HILL_FOOT: readonly PlanPoint[] = [[-134, -207], [-121,
 /** The summit: its place, its height over the town and the level clearing on it. */
 export const BUKIT_TIMAH_SUMMIT = { x: 60, z: -120, height: 34, clearing: 10 };
 /** Level stopping places on the hill: a rain shelter stands on each. Each is levelled at the height the slope has there. */
-export const BUKIT_TIMAH_HILL_PADS: readonly { id: string; name: string; x: number; z: number; r: number }[] = [
-  { id: 'west-shelter', name: 'Summit Road shelter', x: 9, z: -127, r: 5 },
-  { id: 'south-shelter', name: 'South View shelter', x: 37, z: -91, r: 5 },
-  { id: 'east-shelter', name: 'Cave Path shelter', x: 109, z: -113, r: 5 },
-  { id: 'north-shelter', name: 'Jungle Fall shelter', x: 42, z: -177, r: 5 },
+export const BUKIT_TIMAH_HILL_PADS: readonly { id: string; name: string; x: number; z: number; r: number; shelter: boolean }[] = [
+  { id: 'west-shelter', name: 'Summit Road shelter', x: 9, z: -127, r: 5, shelter: true },
+  { id: 'east-shelter', name: 'Cave Path shelter', x: 109, z: -113, r: 5, shelter: true },
+  // Two clearings where a path crosses a shoulder of the hill, half way round it from each other: open ground with
+  // a bench and a board at its edge.
+  { id: 'south-clearing', name: 'South View clearing', x: 60, z: -70, r: 7.5, shelter: false },
+  { id: 'north-clearing', name: 'Jungle Fall clearing', x: 64, z: -156, r: 7.5, shelter: false },
 ];
 /** The forest: the hill, the reserve's ground between the corridor and its foot, and the wooded grounds east of it. */
 export const BUKIT_TIMAH_FOREST: readonly PlanPoint[] = [[-142, -212], [-128, -168], [-104, -126], [-96, -118], [-72, -120], [-22, -122], [-16, -78], [-24, -50], [-6, -30], [30, -34], [80, -30], [124, -36], [140, -50], [152, -62], [196, -62], [240, -70], [257, -70], [257, -212]];
@@ -147,13 +149,21 @@ export const BUKIT_TIMAH_STREETS: readonly PlanStreet[] = [
   { id: 'rail-corridor-station', kind: 'walk', width: 5, path: [[110, 124.2], [111, 150], [116, 180], [122, 204], [124, 250]] },
   // The reserve: the road up to the summit, the paths off it and the walk round the quarry.
   { id: 'summit-road', name: 'Summit Road', kind: 'walk', width: 5, path: [[-22, -96], [-8, -96], [8, -104], [18, -122], [22, -140], [36, -148], [50, -140], [56, -130], [60, -120]] },
-  { id: 'south-view-path', name: 'South View Path', kind: 'walk', width: 3, path: [[-22, -84], [0, -74], [24, -74], [44, -82], [54, -100], [60, -120]] },
+  { id: 'south-view-path', name: 'South View Path', kind: 'walk', width: 3, path: [[-22, -84], [0, -74], [24, -70], [46, -68], [60, -70], [64, -94], [60, -120]] },
   { id: 'cave-path', name: 'Cave Path', kind: 'walk', width: 3, path: [[60, -120], [82, -118], [104, -104], [120, -82], [130, -58]] },
   { id: 'kampong-trail', name: 'Kampong Trail', kind: 'walk', width: 3, path: [[57, 2], [54, -20], [56, -40], [72, -50], [102, -52], [130, -58], [146, -46], [158, -34]] },
-  { id: 'jungle-fall-path', name: 'Jungle Fall Path', kind: 'walk', width: 3, path: [[60, -120], [52, -146], [34, -168], [6, -180], [-22, -184], [-40, -194]] },
+  { id: 'jungle-fall-path', name: 'Jungle Fall Path', kind: 'walk', width: 3, path: [[60, -120], [64, -138], [64, -156], [52, -174], [28, -180], [4, -182], [-22, -184], [-40, -194]] },
   { id: 'quarry-path', kind: 'walk', width: 3, path: [[-40, -194], [-70, -196], [-100, -186], [-112, -158], [-104, -132], [-84, -121], [-62, -116]] },
+  // A way round the hill half way up it, between the two shelters and the two clearings, and the steps that go
+  // straight up to the summit from the road's first bend.
+  { id: 'rock-path', name: 'Rock Path', kind: 'walk', width: 3, path: [[20, -128], [30, -146], [46, -156], [64, -156]] },
+  { id: 'catchment-path', name: 'Catchment Path', kind: 'walk', width: 3, path: [[104, -104], [100, -126], [86, -146], [64, -156]] },
+  { id: 'tiup-tiup-path', name: 'Tiup Tiup Path', kind: 'walk', width: 3, path: [[10, -106], [24, -90], [42, -76], [60, -70]] },
+  { id: 'keruing-path', name: 'Keruing Path', kind: 'walk', width: 3, path: [[112, -94], [98, -78], [80, -70], [60, -70]] },
+  { id: 'summit-steps', name: 'Summit steps', kind: 'walk', width: 3, path: [[16, -118], [30, -122], [46, -122], [56, -120]] },
+  { id: 'kampong-link', kind: 'walk', width: 3, path: [[72, -50], [70, -60], [62, -66]] },
   // The town's lanes and walks.
-  { id: 'beauty-world-lane', name: 'Beauty World lane', kind: 'walk', width: 6, smooth: false, path: [[-101, 37], [-101, 80]] },
+  { id: 'beauty-world-lane', name: 'Beauty World lane', kind: 'walk', width: 10, smooth: false, path: [[-102, 39.5], [-102, 80]] },
   { id: 'chantek-link', kind: 'walk', width: 3, path: [[58, 13], [50, 28], [38, 38], [28, 39]] },
   { id: 'swiss-club-lane', kind: 'walk', width: 4, path: [[204, -58], [203, -70], [174, -72]] },
   { id: 'swiss-club-lane-east', kind: 'walk', width: 4, smooth: false, path: [[203, -70], [246, -70]] },
@@ -225,9 +235,11 @@ export const BUKIT_TIMAH_SHOP_ROWS: readonly BukitTimahShopRow[] = [
 export const BUKIT_TIMAH_BEAUTY_WORLD = rect(-97, 38, -57, 76);
 export const BUKIT_TIMAH_BEAUTY_WORLD_ARCADE = { z: 57, half: 4.5 };
 /** Bukit Timah Shopping Centre: a slab of flats over a podium of shops, across the lane from Beauty World Centre. */
-export const BUKIT_TIMAH_SHOPPING_CENTRE = rect(-120, 42, -105, 76);
+export const BUKIT_TIMAH_SHOPPING_CENTRE = rect(-121, 42, -107, 76);
+/** The way through the shopping centre's podium from Toh Yi Drive to the lane, in line with Beauty World Centre's arcade. */
+export const BUKIT_TIMAH_SHOPPING_PASSAGE = { z: 57, half: 4 };
 /** Beauty World station's two entrances: one on the forecourt west of the road, one east of it by the fire station. */
-export const BUKIT_TIMAH_STATION_ENTRANCES: readonly Rect[] = [rect(-49, 57, -37, 66), rect(8, 50, 20, 59)];
+export const BUKIT_TIMAH_STATION_ENTRANCES: readonly Rect[] = [rect(-45, 66, -33, 75), rect(8, 50, 20, 59)];
 /** The forecourt between Beauty World Centre and Upper Bukit Timah Road. */
 export const BUKIT_TIMAH_FORECOURT: readonly PlanPoint[] = [[-57, 34], [-52, 34], [-20, 70], [-16, 79], [-57, 79]];
 /** Bukit Timah Market and Food Centre, on the corner of Jalan Jurong Kechil and Jalan Anak Bukit: one roof on columns. */
@@ -260,7 +272,7 @@ export const BUKIT_TIMAH_RANGE = { x: 217, z: 190 };
 export const BUKIT_TIMAH_AREAS: readonly PlanArea[] = [
   { id: 'beauty-world-forecourt', kind: 'plaza', name: 'Beauty World forecourt', smooth: false, outline: BUKIT_TIMAH_FORECOURT },
   { id: 'beauty-world-floor', kind: 'plaza', name: 'Beauty World Centre', smooth: false, outline: box(-98, 36, -57, 79) },
-  { id: 'shopping-centre-floor', kind: 'plaza', name: 'Bukit Timah Shopping Centre', smooth: false, outline: box(-122, 37, -104, 79) },
+  { id: 'shopping-centre-floor', kind: 'plaza', name: 'Bukit Timah Shopping Centre', smooth: false, outline: box(-123, 40, -107, 78) },
   { id: 'food-centre-floor', kind: 'plaza', name: 'Bukit Timah Food Centre', smooth: false, outline: box(-64, 100, -9, 136) },
   { id: 'plaza-forecourt', kind: 'plaza', name: 'Bukit Timah Plaza', smooth: false, outline: box(-74, 138, -24, 188) },
   { id: 'east-entrance-court', kind: 'plaza', name: 'Beauty World station', smooth: false, outline: [[2, 44], [24, 44], [30, 62], [12, 70], [2, 60]] },
@@ -281,7 +293,7 @@ export const BUKIT_TIMAH_SLABS: readonly BukitTimahSlab[] = slabs.map(([id, x, z
 /** The void deck's height, and where things stand at the foot of every slab, along its length from the middle. */
 export const BUKIT_TIMAH_SLAB_FOOT = { deck: 3.4, shopFrom: 8, lobby: [-1.5, 3.5] as const };
 /** The courts between the flats: a playground on rubber, a fitness corner and hedges on two sides. */
-export const BUKIT_TIMAH_COURTS: readonly PlanPoint[] = [[-176, -92]];
+export const BUKIT_TIMAH_COURTS: readonly PlanPoint[] = [[-177.5, -92]];
 
 /** A condominium's tower: a point block, its middle, its side and its height. */
 export interface BukitTimahTower extends Turned { id: string; side: number; height: number }
