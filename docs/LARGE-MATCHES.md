@@ -226,6 +226,25 @@ it in tests; nobody has by hand. Results are in
 [CHANGI.md](CHANGI.md#arenas). Trees are kept off the strips where the teams
 start.
 
+**Upper Thomson · Thomson Plaza** (`thomson-plaza`, 2026-12-22): Thomson Plaza
+and Shunfu Mart, x 40 to 160, z -94 to 74. The plaza is four blocks of shops
+with two arcades through it at the ground that cross in an atrium under a
+glass lantern; a kiosk, an escalator's foot and planters stand in the atrium
+and a shop kiosk in each arm, off its middle. West of it is the forecourt on
+Upper Thomson Road, with the station's entrance, the taxi shelter and trees in
+planters; east of it the loading bay, with a dock under a canopy, two lorries
+and bins. The south door has a canopy and raised planters, and across Bright
+Hill Drive is the hawker centre: one roof on columns, stalls along the north
+side and across both ends, tables either side of an aisle. One team starts
+along Upper Thomson Road's side and the other along Sin Ming Road's, fifty to
+a hundred metres from the rings. The rings are in a row half way between
+them: in the atrium, at the south door and in the hawker hall's aisle. It has
+two events of its own: the event tent on the south forecourt comes down at
+40% of the match and a rain tree by the south door at 60%. The plaza's upper
+floors are not entered. Bots have played it in tests; nobody has by hand.
+Results are in [UPPER-THOMSON.md](UPPER-THOMSON.md#arenas). Trees are kept off
+the strips where the teams start.
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on

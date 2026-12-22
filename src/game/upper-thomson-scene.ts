@@ -240,7 +240,11 @@ export function buildUpperThomsonScene() {
   // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
   const CLEAR_FOR_MATCHES: readonly Rect[] = [
     // The eating strip's arena: its three rings on the shop lane's line, and the two ends where its teams start.
-    around(-18.5, -47, 6), around(-6, -47, 5), around(8, -47, 5.5), { minX: -25, maxX: 15, minZ: -91, maxZ: -87 }, { minX: -25, maxX: 15, minZ: -6.5, maxZ: -2.5 }];
+    around(-18.5, -47, 6), around(-6, -47, 5), around(8, -47, 5.5), { minX: -25, maxX: 15, minZ: -91, maxZ: -87 }, { minX: -25, maxX: 15, minZ: -6.5, maxZ: -2.5 },
+    // Windsor Nature Park's arena: its three rings down the Peirce Track and the boardwalk, and the two strips where its teams start.
+    around(-161, 27, 6), around(-161, -8, 6), around(-161, 62, 6), { minX: -128.6, maxX: -123.4, minZ: 7, maxZ: 48 }, { minX: -198.6, maxX: -193.4, minZ: 7, maxZ: 48 },
+    // The large arena: the south door's ring, the hawker hall's, and the two sides where its teams start.
+    around(100, -13, 6), around(100, 46, 6), { minX: 41, maxX: 47, minZ: -72, maxZ: -20 }, { minX: 43, maxX: 48, minZ: 22, maxZ: 34 }, { minX: 154, maxX: 159.5, minZ: -72, maxZ: -20 }, { minX: 156, maxX: 161, minZ: 22, maxZ: 34 }];
   /** Ground a tree must keep off: the paved squares, the field, the lawns, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...UPPER_THOMSON_AREAS.map(area => boundsOf(area.outline)), UPPER_THOMSON_FIELD, UPPER_THOMSON_RESERVOIR_PARK, UPPER_THOMSON_NURSERY, ...UPPER_THOMSON_PARKING,
     ...UPPER_THOMSON_HOUSES.map(houseLot), around(UPPER_THOMSON_SPAWN.x, UPPER_THOMSON_SPAWN.z, 6), ...CLEAR_FOR_MATCHES,
@@ -334,6 +338,7 @@ export function buildUpperThomsonScene() {
       if (!(shops.id === 'strip-south' && i === 0)) post(front + UPPER_THOMSON_FIVE_FOOT - .25, unit.z - unit.length / 2 + .2, 3.4, zinc, .12);
       // Under the awning: a table against the shopfront before every other shop, a signboard stand or a rack of pots before the rest.
       if (shops.id === 'ridge') { /* The street-prop strip furnishes this row's five-foot way (street-prop-sites.ts). */ }
+      else if ((shops.id === 'strip-north' && i === shops.units - 1) || (shops.id === 'strip-south' && i === 0)) { /* The drinks stalls at the lane's mouth stand here. */ }
       else if (i % 2 === 0) { table(front + 1.3, unit.z - 1); table(front + 1.3, unit.z + 1.6, i % 4 ? stone : white); }
       else if (n % 4 === 1) { box(front + .9, .6, unit.z - .6, 1.1, 1.2, 2.4, terracotta); box(front + .9, 1.4, unit.z - .6, .9, .5, 2.2, leaf); low(front + .9, unit.z - .6, 1.1, 2.4, 1.6); }
       else { box(front + 1, .55, unit.z, .5, 1.1, .9, safety); low(front + 1, unit.z, .5, .9, 1.1); }
@@ -347,9 +352,22 @@ export function buildUpperThomsonScene() {
     const cars = [navy, white, rust, dark, teal, pale];
     const [strip, ridge] = UPPER_THOMSON_PARKING;
     let n = 0;
-    for (const [bay, skip] of [[strip, (z: number) => (z > -54 && z < -40) || Math.abs(z + 30) < 2.6], [ridge, (z: number) => Math.abs(z - 36) < 5]] as const) {
+    for (const [bay, skip] of [[strip, (z: number) => z > -54 && z < -40], [ridge, (z: number) => Math.abs(z - 36) < 5]] as const) {
       const cx = (bay.minX + bay.maxX) / 2;
-      for (let z = bay.minZ + 3; z < bay.maxZ - 1; z += 3.1) { n++; if (skip(z) || n % 4 === 0) continue; vehicle(cx, z, 4.3, 1.9, 1.25, cars[n % cars.length]); }
+      // A delivery van stands among the cars a third of the way from each end of the strip: taller than a car, so
+      // that nobody sees from one end of the parking to the other.
+      for (let z = bay.minZ + 3; z < bay.maxZ - 1; z += 3.1) { n++; if (skip(z) || n % 4 === 0) continue; if (bay === strip && (n === 6 || n === 19)) vehicle(cx, z, 4.9, 2.1, 2.3, white); else vehicle(cx, z, 4.3, 1.9, 1.25, cars[n % cars.length]); }
+    }
+  }
+  // A drinks stall on the five-foot way at each corner of the shop lane's mouth, with a way past it along the
+  // shopfront: the walk under the awning bends round them. Behind the rows, the back lane is broken the same way: a
+  // bin centre and a parked van behind each row and a garden shed in the houses' back gardens, on alternate sides.
+  {
+    const l = UPPER_THOMSON_SHOP_LANE, front = l.maxX;
+    for (const [z, roof] of [[l.minZ - 1.6, teal], [l.maxZ + 1.6, rust]] as const) { hut(front + 2.9, z, 2.2, 2, 2.4, white, roof); box(front + 4.05, 1.3, z, .1, .9, 1.6, glass); }
+    for (const side of [-1, 1]) {
+      const mid = (l.minZ + l.maxZ) / 2;
+      hut(-20.5, mid + side * 16, 3.4, 3, 2.6, concrete, greenTile); vehicle(-16.3, mid + side * 24, 2.1, 5, 2.2, side < 0 ? white : teal); hut(-24.6, mid + side * 30, 3, 3, 2.5, wood, tileBrown);
     }
   }
   // The roofed lane between the two rows: a steel roof at the awning's height, lanterns under it, a drinks stall and
@@ -441,12 +459,16 @@ export function buildUpperThomsonScene() {
     // The south door: a canopy on two columns, raised planters either side of the steps' line, bollards and benches.
     box(A.x, 5.6, P.maxZ + 5, 22, .5, 10, steel, scene, true); overhead({ minX: A.x - 11, maxX: A.x + 11, minZ: P.maxZ, maxZ: P.maxZ + 10 }, 5.3, 6);
     for (const dx of [-10, 10]) post(A.x + dx, P.maxZ + 9.4, 5.4, steel, .3);
-    for (const side of [-1, 1]) { planter(A.x + side * 13, P.maxZ + 3.6, 12, 4.4, 1.4); planter(A.x + side * 26, P.maxZ + 3, 8, 3, 1.1); bench(A.x + side * 8.4, P.maxZ + 15, 'x'); }
+    // The planters beside the door carry tall clipped shrubs, and a ticket kiosk stands further out each side: nobody
+    // sees from one end of the south forecourt to the other.
+    for (const side of [-1, 1]) { planter(A.x + side * 13, P.maxZ + 3.6, 12, 4.4, 2.3); planter(A.x + side * 26, P.maxZ + 3, 8, 3, 1.1); hut(A.x + side * 34, P.maxZ + 10, 3, 5, 2.8, white, side < 0 ? navy : teal); bench(A.x + side * 8.4, P.maxZ + 18.4, 'x'); }
     // In the arcades: a kiosk and an escalator's foot in the atrium, benches and planters down each arm.
-    hut(A.x - 5.2, A.z - 5.2, 3.2, 3.2, 2.6, white, teal); box(A.x + 5, 1.3, A.z + 4.6, 2.2, 2.6, 6, cladding, scene, true).rotation.x = -.3; low(A.x + 5, A.z + 4.6, 2.2, 5.4, 2.4);
+    hut(A.x - 5.2, A.z - 5.2, 3.2, 3.2, 2.6, white, teal); box(A.x + 6.6, 1.3, A.z + 4.6, 2.2, 2.6, 6, cladding, scene, true).rotation.x = -.3; low(A.x + 6.6, A.z + 4.6, 2.2, 5.4, 2.4);
     planter(A.x + 5.6, A.z - 5.8, 4, 1.6); bench(A.x - 5.8, A.z + 5.8, 'z');
-    for (const dz of [-19, 17]) { planter(A.x - 3.6, A.z + dz, 1.4, 5); bench(A.x + 4, A.z + dz + (dz < 0 ? 4 : -4), 'z'); }
-    for (const dx of [-22, 22]) { planter(A.x + dx, A.z - 3.6, 6, 1.4); box(A.x + dx + (dx < 0 ? 7 : -7), .7, A.z + 3.6, 2.6, 1.4, 1.4, gold, scene, true); low(A.x + dx + (dx < 0 ? 7 : -7), A.z + 3.6, 2.6, 1.4, 1.4); }
+    // A shop kiosk stands in each arm, off its middle and on the other side from the next, so that nobody at an arcade's
+    // mouth sees the atrium's middle: the way in bends round it.
+    for (const dz of [-19, 17]) { hut(A.x + (dz < 0 ? -2.6 : 2.6), A.z + dz, 3.4, 5, 2.8, white, dz < 0 ? rust : navy); bench(A.x + (dz < 0 ? 4 : -4), A.z + dz + (dz < 0 ? 5 : -5), 'z'); }
+    for (const dx of [-22, 22]) { hut(A.x + dx, A.z + (dx < 0 ? -2.6 : 2.6), 5, 3.4, 2.8, white, dx < 0 ? teal : gold); box(A.x + dx + (dx < 0 ? 7 : -7), .7, A.z + (dx < 0 ? 3.6 : -3.6), 2.6, 1.4, 1.4, gold, scene, true); low(A.x + dx + (dx < 0 ? 7 : -7), A.z + (dx < 0 ? 3.6 : -3.6), 2.6, 1.4, 1.4); }
     // The forecourt on Upper Thomson Road: the taxi stand's shelter and its rail, planters with trees, a row of flags.
     const f = { minX: 36, maxX: P.minX, minZ: -76, maxZ: -8 };
     box(f.minX + 4, 3.2, A.z + 14, 4, .3, 16, steel, scene, true); for (const dz of [7, 14, 21]) post(f.minX + 2.4, A.z + dz, 3.1, steel, .18);
@@ -476,6 +498,8 @@ export function buildUpperThomsonScene() {
     for (const dx of [-24, 24]) { planter(hc.x + dx, h.maxZ + 4.4, 10, 1.6); bench(hc.x + dx, h.maxZ + 6.6); }
     rack(h.minX - 4, hc.z - 8, 'z'); rack(h.minX - 4, hc.z + 8, 'z'); planter(h.minX - 12, hc.z, 1.6, 14); lamp(h.minX - 8, h.minZ - 2); lamp(h.minX - 8, h.maxZ + 4);
     hut(h.minX - 14, h.maxZ - 2, 3.4, 3.4, 2.7, white, teal);
+    // Two drinks kiosks on the pavement north of the hall, between it and Bright Hill Drive.
+    for (const dx of [-16, 16]) hut(hc.x + dx, h.minZ - 3, 5, 2.4, 2.7, white, dx < 0 ? rust : navy);
   }
   // Thomson Community Club, south of Shunfu Road: a hall under a pitched roof with a covered porch and a court of flags.
   {
@@ -604,20 +628,20 @@ export function buildUpperThomsonScene() {
   // The trails. A board with the trail's name where one sets off or meets another, benches and a rain shelter now and
   // then, and the Hanguana Trail's boardwalk: a timber rail down the side towards the marsh, broken where a seat stands.
   {
-    for (const [x, z, axis, text] of [[-159, 29.4, 'x', 'VENUS LOOP'], [-178, 38, 'z', ''], [-160.6, 16, 'z', ''], [-154.4, 34, 'z', 'HANGUANA TRAIL'], [-108, -116, 'x', ''], [-240, -56, 'x', ''], [-196.6, -70, 'z', 'LOWER PEIRCE'], [-107.6, 124.6, 'x', ''], [-190, 74, 'x', ''], [-241, 56, 'z', ''], [-99, -4, 'z', '']] as const) board(x, z, axis, text || undefined);
-    for (const r of [{ minX: -204, maxX: -198, minZ: 30.6, maxZ: 34.6 }, { minX: -180, maxX: -174, minZ: -52, maxZ: -48 }, { minX: -243, maxX: -237, minZ: -58, maxZ: -54 }, { minX: -150, maxX: -144, minZ: 137, maxZ: 141 }, { minX: -252, maxX: -248, minZ: -8, maxZ: -2 }] as Rect[]) shelter(r, 2.8, wood, greenTile, r.maxX - r.minX > 5 ? 'x' : 'z');
+    for (const [x, z, axis, text] of [[-153, 20.6, 'x', 'VENUS LOOP'], [-178, 38, 'z', ''], [-160.6, 16, 'z', ''], [-154.4, 34, 'z', 'HANGUANA TRAIL'], [-108, -116, 'x', ''], [-240, -56, 'x', ''], [-196.6, -70, 'z', 'LOWER PEIRCE'], [-107.6, 124.6, 'x', ''], [-190, 74, 'x', ''], [-241, 56, 'z', ''], [-99, -4, 'z', '']] as const) board(x, z, axis, text || undefined);
+    for (const r of [{ minX: -211, maxX: -205, minZ: 31.6, maxZ: 35.6 }, { minX: -180, maxX: -174, minZ: -52, maxZ: -48 }, { minX: -243, maxX: -237, minZ: -58, maxZ: -54 }, { minX: -150, maxX: -144, minZ: 137, maxZ: 141 }, { minX: -252, maxX: -248, minZ: -8, maxZ: -2 }] as Rect[]) shelter(r, 2.8, wood, greenTile, r.maxX - r.minX > 5 ? 'x' : 'z');
     for (const id of TRAILS) { const walk = UPPER_THOMSON_STREETS.find(s => s.id === id)!; along(planPath(walk, 2), 46, 20, (px, pz, nx, nz, yaw, n) => { const bx = px - nx * (walk.width / 2 + 1.1) * (n % 2 ? 1 : -1), bz = pz - nz * (walk.width / 2 + 1.1) * (n % 2 ? 1 : -1); if (free(bx, bz, 1.6, 0, id)) { turned(bx, .25, bz, 3, .5, .7, yaw, wood); turnedSolid(bx, bz, 3, .7, yaw, .5); } }); }
-    const line = planPath(UPPER_THOMSON_STREETS.find(s => s.id === 'hanguana-boardwalk')!, 2);
-    for (let i = 4; i + 5 < line.length; i++) {
+    const line = planPath(UPPER_THOMSON_STREETS.find(s => s.id === 'hanguana-boardwalk')!, 8);
+    for (let i = 3; i + 3 < line.length; i++) {
       const [ax, az] = line[i], [bx, bz] = line[i + 1], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax), nx = -(bz - az) / length, nz = (bx - ax) / length, mx = (ax + bx) / 2 + nx * 1.6, mz = (az + bz) / 2 + nz * 1.6;
-      if (i % 6 === 5) continue;
+      if (i % 6 === 5 || Math.hypot((ax + bx) / 2 + 161, (az + bz) / 2 - 62) < 7) continue;
       turned(mx, 1, mz, length + .1, .1, .1, yaw, wood); turned(mx, .55, mz, length + .1, .08, .08, yaw, wood); box(ax + nx * 1.6, .55, az + nz * 1.6, .14, 1.1, .14, wood); turnedSolid(mx, mz, length + .1, .2, yaw, 1.1);
     }
     // The marsh's pool: logs laid round its edge, lily pads, and a seat on the boardwalk's side.
     const m = UPPER_THOMSON_MARSH, rim = UPPER_THOMSON_MARSH_OUTLINE;
     rim.forEach(([x, z], i) => { const [qx, qz] = rim[(i + 1) % rim.length]; turned((x + qx) / 2, .16, (z + qz) / 2, Math.hypot(qx - x, qz - z) + .3, .3, .4, Math.atan2(-(qz - z), qx - x), wood); });
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .25 + i % 4 * .16; cylinder(m.x + Math.cos(a) * m.rx * r, .06, m.z + Math.sin(a) * m.rz * r, .5 + i % 3 * .2, .04, leaf); }
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + .3, x = m.x + Math.cos(a) * (m.rx + 2.2), z = m.z + Math.sin(a) * (m.rz + 2.2); if (free(x, z, .8, 2)) kit.plant(i % 3 ? 'heliconia' : 'torch-ginger', x, z, i % 3 ? 1.7 : 2.4); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + .3, x = m.x + Math.cos(a) * (m.rx + 2.2), z = m.z + Math.sin(a) * (m.rz + 2.2); if (offWalks(x, z, 2.4)) kit.plant(i % 3 ? 'heliconia' : 'torch-ginger', x, z, i % 3 ? 1.7 : 2.4); }
     bench(m.x + m.rx + 3.4, m.z - 2, 'z');
   }
   // The lookout tower: four timber legs, a deck over the canopy's edge under a pitched roof, cross-bracing, and the
@@ -722,10 +746,16 @@ export function buildUpperThomsonScene() {
   scene.userData.districtFeatures = ['zinc-awning-five-foot-way', 'roofed-shop-lane', 'roadside-parking', 'open-sided-kopitiam', 'ceiling-fan-bays', 'rooftop-car-park-deck', 'blue-framed-plaza-facade', 'mall-arcades-and-atrium', 'hawker-centre-hall', 'landed-house-porches', 'void-deck-slab-blocks', 'curved-reservoir-bank', 'reservoir-boardwalk', 'fishing-jetty', 'layered-secondary-forest', 'forest-trail-network', 'marsh-boardwalk', 'forest-lookout-tower', 'plant-nursery'];
   scene.userData.referenceFeatures = ['thomson-shops-road-0:two-storey-pitched-roof-terrace', 'thomson-shops-road-0:continuous-low-awning', 'thomson-plaza-outdoor02-0:white-clad-facade-with-offset-blue-squares'];
 
-  // Levolution (docs/LEVOLUTION.md): a rain tree on the eating strip's pavement comes down across the parking and the
-  // five-foot way (the strip's arena).
-  stageTree(kit, 'street-tree', 12.9, -30, -Math.PI / 2, 11);
-  void stageCanopy;
+  // Levolution (docs/LEVOLUTION.md): a rain tree on the eating strip's pavement, opposite the shop lane, comes down
+  // along the pavement: it lies as far north of the strip's middle as south, so neither team's way is cut more (the
+  // strip's arena).
+  stageTree(kit, 'street-tree', 15.2, -52, 0, 11);
+  // A jelutong beside the Peirce Track falls west across it, between the junction and the track's ring (Windsor
+  // Nature Park); the event tent on the plaza's south forecourt comes down and a rain tree by the south door falls
+  // north towards the planters (the large arena).
+  stageTree(kit, 'trail-tree', -150.5, 14, -Math.PI / 2, 11);
+  stageCanopy(kit, 'forecourt-tent', 76, -12, 12, 6);
+  stageTree(kit, 'door-tree', 124, -8, Math.PI, 11);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = streets.finish(), unclaimed = streetKeepClear('upper-thomson', [UPPER_THOMSON_SPAWN, ...UPPER_THOMSON_STAMPS, ...arenaPoints('upper-thomson')]);

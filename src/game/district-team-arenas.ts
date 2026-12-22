@@ -359,9 +359,44 @@ export const DISTRICT_TEAM_ARENAS = [
     description:"Along the eating strip. Hold the back lane behind the shophouses, the roofed lane between the two rows, or the parking in front of the five-foot way.",
     bounds:{"minX":-26,"maxX":16,"minZ":-92,"maxZ":-2},
     spawns:{"alpha":[{"x":-22.5,"z":-88.8},{"x":-19.5,"z":-88.8},{"x":-16.5,"z":-88.8},{"x":5,"z":-88.8},{"x":8,"z":-88.8},{"x":11,"z":-88.8}],"bravo":[{"x":-22.5,"z":-4.6},{"x":-19.5,"z":-4.6},{"x":-16.5,"z":-4.6},{"x":7.5,"z":-4.6},{"x":10.5,"z":-4.6},{"x":13.5,"z":-4.6}]},
-    patrols:[{"x":-18.5,"z":-47},{"x":-6,"z":-47},{"x":8,"z":-47},{"x":-20,"z":-70},{"x":-20,"z":-26},{"x":5.2,"z":-74},{"x":5.2,"z":-36},{"x":10,"z":-66},{"x":10,"z":-20},{"x":14.6,"z":-47},{"x":8,"z":-12}],
+    patrols:[{"x":-18.5,"z":-47},{"x":-6,"z":-47},{"x":8,"z":-47},{"x":-20,"z":-70},{"x":-20,"z":-26},{"x":5.2,"z":-74},{"x":5.2,"z":-36},{"x":9.2,"z":-61.3},{"x":10,"z":-20},{"x":14.4,"z":-68},{"x":8,"z":-12}],
     cover:[],
     sites:[{"x":-18.5,"z":-47,"y":0,"id":"back-lane","name":"Back lane","radius":4},{"x":-6,"z":-47,"y":0,"id":"shop-lane","name":"Shop lane","radius":4},{"x":8,"z":-47,"y":0,"id":"strip-parking","name":"Strip parking","radius":4}],
+  },
+  {
+    // Windsor Nature Park (upper-thomson-scene.ts): the visitor pavilion on Venus Drive with its map board, racks and
+    // sign wall, the forest's trunks, tree ferns and cycads, the junction where the Venus Loop, the Peirce Track and
+    // the Hanguana Trail's boardwalk meet, the boardwalk's rail, benches and trail boards. One team starts on the
+    // pavilion's side by Venus Drive and the other on the Venus Loop to the west, and the three rings are in a row
+    // half way between them down the Peirce Track and the boardwalk. No match-only cover.
+    id:"thomson-windsor",
+    region:"upper-thomson",
+    name:"Upper Thomson · Windsor Nature Park",
+    description:"In the forest off Venus Drive. Hold the trail junction, the Peirce Track to the north or the Hanguana boardwalk to the south, among the trunks.",
+    bounds:{"minX":-200,"maxX":-122,"minZ":-20,"maxZ":76},
+    spawns:{"alpha":[{"x":-126,"z":10},{"x":-126,"z":13},{"x":-126,"z":29.5},{"x":-126,"z":38.5},{"x":-126,"z":41.5},{"x":-126,"z":44.5}],"bravo":[{"x":-196,"z":10},{"x":-196,"z":13},{"x":-196,"z":24},{"x":-196,"z":38.5},{"x":-196,"z":41.5},{"x":-196,"z":44.5}]},
+    patrols:[{"x":-161,"z":27},{"x":-161,"z":-8},{"x":-161,"z":62},{"x":-136,"z":36.4},{"x":-178,"z":36},{"x":-145,"z":6},{"x":-178,"z":6},{"x":-145,"z":50},{"x":-178,"z":52},{"x":-161,"z":44},{"x":-166,"z":6}],
+    cover:[],
+    sites:[{"x":-161,"z":27,"y":0,"id":"trail-junction","name":"Trail junction","radius":4},{"x":-161,"z":-8,"y":0,"id":"peirce-track","name":"Peirce Track","radius":4},{"x":-161,"z":62,"y":0,"id":"hanguana-boardwalk","name":"Hanguana boardwalk","radius":4}],
+  },
+  {
+    // The large arena: Thomson Plaza and Shunfu Mart (upper-thomson-scene.ts). The plaza's two arcades and the atrium
+    // where they cross, with its kiosk, escalator, planters and carts; the forecourt on Upper Thomson Road with the
+    // station's entrance, the taxi shelter and the planted trees; the loading bay with its lorries, dock and bins;
+    // the south door's canopy and raised planters; Bright Hill Drive; and the hawker centre with its stalls and
+    // tables under one roof. One team starts along Upper Thomson Road's side and the other along Sin Ming Road's;
+    // all three rings are on the line half way between: in the atrium, at the south door and in the hawker hall's
+    // aisle. No match-only cover.
+    id:"thomson-plaza",
+    region:"upper-thomson",
+    name:"Upper Thomson · Thomson Plaza",
+    size:"large",
+    description:"Eight a side through Thomson Plaza and Shunfu Mart. Hold the atrium where the arcades cross, the south door under its canopy and the hawker hall across Bright Hill Drive.",
+    bounds:{"minX":40,"maxX":160,"minZ":-94,"maxZ":74},
+    spawns:{"alpha":[{"x":44,"z":-68},{"x":44,"z":-64},{"x":44,"z":-60},{"x":44,"z":-56},{"x":44,"z":-28},{"x":44,"z":-24},{"x":45.5,"z":26},{"x":45.5,"z":30}],"bravo":[{"x":156.5,"z":-68},{"x":156.5,"z":-64},{"x":156.5,"z":-60},{"x":156.5,"z":-56},{"x":156.5,"z":-28},{"x":156.5,"z":-24},{"x":158.5,"z":26},{"x":158.5,"z":30}]},
+    patrols:[{"x":100,"z":-56},{"x":100,"z":-13},{"x":100,"z":46},{"x":100,"z":-76},{"x":100,"z":-36},{"x":78,"z":-56},{"x":122,"z":-56},{"x":52,"z":-44},{"x":148,"z":-52},{"x":62,"z":-12},{"x":138,"z":-12},{"x":100,"z":13},{"x":84,"z":46},{"x":116,"z":46},{"x":100,"z":68},{"x":62,"z":46},{"x":138,"z":44}],
+    cover:[],
+    sites:[{"x":100,"z":-56,"y":0,"id":"plaza-atrium","name":"Plaza atrium","radius":4},{"x":100,"z":-13,"y":0,"id":"south-door","name":"South door","radius":4},{"x":100,"z":46,"y":0,"id":"hawker-hall","name":"Hawker hall","radius":4}],
   },
   {
     // The west bank precinct (punggol-scene.ts): two blocks of flats on the lawn between the waterway and Punggol

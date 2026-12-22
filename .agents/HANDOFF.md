@@ -22319,3 +22319,57 @@ Worth knowing before touching it again:
   Sin Ming's flats, for the paratroopers' test and the helicopter.
 - The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
   together. The plan's summary is limited to 2,000 characters by `push-plan`.
+
+## 2026-12-22: Upper Thomson has three arenas: the eating strip, Windsor Nature Park, and Thomson Plaza for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `thomson-windsor` (4 v 4) and
+`thomson-plaza` (8 v 8, `size: 'large'`), beside `thomson-crossing`, which was redrawn with the ground along the eating
+strip. None has match-only cover. Events: `street-tree`, `trail-tree`, and for the large one `forecourt-tent` at 40%
+then `door-tree` at 60%. Numbers are in `docs/UPPER-THOMSON.md`. Worth knowing:
+- All three have their rings on the line half way between the starts. The strip's teams start at its Thomson Hills
+  Drive end and its Venus Drive end; the forest's beside the pavilion and on the Venus Loop to the west; the large
+  arena's along Upper Thomson Road's side of the plaza and Sin Ming Road's.
+- `expanded-arenas.test.ts` routes to each ring from seven metres either side of it along x. The strip is forty-two
+  metres wide, so its outer rings are at x -18.5 and 8, and the zebra opposite the shop lane moved north: a start
+  point on its dropped kerb is not on the ground and gets no route.
+- `levolution.test.ts` wants every spawn and patrol point clear in every settled state. A fallen tree's crown is five
+  metres past the end of its trunk and stops a bot; a patrol point under it failed.
+- **A falling tree is ground too.** The strip's tree first fell across the parking and the five-foot way south of the
+  middle, and the northern start won two of three as Alpha and all three as Bravo. It falls along the pavement opposite the shop lane now.
+- The plaza's atrium is its weakest ring, held about three fifths of the time with a kiosk in each arcade arm to
+  break the view down the arcade; it is also the first ring of a match.
+- In the forest the rings are kept clear of trees by `CLEAR_FOR_MATCHES`; a trail board, a rest bench
+  (`THOMSON_FOREST_REST`) and the boardwalk's rail were moved out of them.
+- A Lower Peirce arena was not made: the bank is one corridor between the water and the trees with the jetty and the
+  bay as dead ends.
+- **Standing in the strip's match as a player found what the bots' numbers had not**: shot from the far end of the
+  back lane, nearly eighty metres off, ten seconds in. The back lane, the parking and the five-foot way each ran
+  straight from one start to the other, and so did the plaza's south forecourt and the pavement north of the market.
+  Each now has something taller than a soldier on alternate sides (bin centres, vans, sheds, drinks stalls, ticket
+  kiosks, tall planters). A parked car is 1.55 m and hides nobody standing.
+- Bravo wins all but one of the eighteen Hardpoint matches from either end; Alpha hardly ever held the strip's
+  parking. The losing team's score swings more between seeds than between ends.
+The matches were run in a clean worktree of the build with the bot code as committed (`arena-rules.ts`,
+`fps-engine.ts` and `bot-routes.ts` as at `5e0a5aa5`); another session had uncommitted changes to `fps-engine.ts` in
+the main checkout at the time.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; from the south, the north, the east and the west in the air; the reservoir and the strip from the air; the
+spawn, the strip's parking, five-foot way, shop lane and back lane, the coffee shop, Casuarina Road's row, the houses
+of Soo Chow Garden and Windsor Park, the station, the plaza's forecourt, arcade, atrium and south door, the hawker
+hall, the flats, the green, the nursery, the pavilion, the trail junction, the marsh, the tower, the boardwalk, the
+jetty, the bay and the reservoir park at eye level. Loaded as a player does on local Vite (served from the clean
+worktree) with touch emulation: the Open World through `/debug?tool=world&district=upper-thomson` (standing on the
+five-foot way under the awning by the command post, shop windows with rooms behind them on the left, the flats across
+the road), and a solo Team Deathmatch on each of the three arenas (in the strip's back lane behind the shophouses; on
+the pavilion's court with the forest all round; on the plaza's forecourt facing its shop windows and its sign).
+Nothing was white or untextured, nothing floated and the ground had no holes in what was seen. The console's
+`echo x z > /game/player/position` reports the spawn's position again a moment later, as on the last four districts,
+so the other places were seen only from the arenas' starts and the fixture. Not seen at night, frame cost not
+measured, the tower not climbed as a player. The Hanguana boardwalk's rail was missing from the first build (a loop
+over too few points) and was found in the marsh's render. The bicycle racks and the parked cars are plain slabs and
+read as such from close by; the three falling trees are the old blob tree (`stageTree`).
+Threads `upper-thomson-road-and-reservoir-3-built` and `upper-thomson-arenas-1` are on the board, stamped with the
+rebuilt map's key (`level-f94bb3fb`, read from a clean worktree of this tree; the sketch and the ground plan carry the
+old level's, `level-5a769bb0`). Both stages used `[skip tests]` after the full suite and `tsc` passed on a clean
+worktree: stage 1 on its own tree (pushed as `b49d1dbc`), stage 2 on the head that carries this entry. Each full run
+ended with exit 1 from vitest's `Timeout calling "onTaskUpdate"` with every test passing.

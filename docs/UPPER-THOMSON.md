@@ -97,7 +97,7 @@ encounter spawns, sectors (twenty), street-prop strips, planting sites, the
 squirrel, the macaques' perches, the map decor and the location card moved with
 the ground. The `thomson-crossing` arena was redrawn along the eating strip in
 the same commit, because its barricades stood on what is now Windsor Park's
-houses.
+houses; two more arenas followed (see Arenas).
 
 ## The plan, as built
 
@@ -159,13 +159,16 @@ level, not part of the carriageway.
 ## What stands in the places
 
 - The strip: tables and stools, pot racks and signboard stands under the
-  awning; the awning's posts; parked cars; a drinks stall, crates and a table
-  in the roofed lane; bins and air conditioners behind.
+  awning; the awning's posts; parked cars and two delivery vans; a drinks stall
+  at each corner of the shop lane's mouth; a stall, crates and a table in the
+  roofed lane; bins, air conditioners, two bin centres, two vans and two garden
+  sheds behind.
 - The plaza: planters with rain trees, benches, racks, lamps and the taxi
-  shelter on the forecourt; a kiosk, an escalator's foot, planters, benches and
+  shelter on the forecourt; tall planters and two ticket kiosks at the south
+  door; a kiosk, an escalator's foot, planters, benches and
   carts in the arcades; pallets, bins and lorries in the loading bay.
-- The market: stalls with signboards and counters, stone tables, tray racks, a
-  drinks kiosk, planters, benches and racks on its forecourt.
+- The market: stalls with signboards and counters, stone tables, tray racks,
+  three drinks kiosks, planters, benches and racks on its forecourt.
 - The houses: porches with cars under every other one, front walls, hedges and
   gate posts.
 - The flats: void-deck columns, lift lobbies, notice boards, benches, racks
@@ -176,6 +179,92 @@ level, not part of the carriageway.
 - The reservoir: the timber rail round the bank, gingers and heliconias on the
   slope, benches on the decks, the park's shelters, racks, toilets and cars.
 - Ten bus stops.
+
+## Arenas
+
+Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
+
+- **Eating strip** (`thomson-crossing`, 4 v 4). The same id as before, redrawn
+  with the ground: its barricades stood on what is now Windsor Park's houses.
+  The parking in front of the shophouses with its cars, the five-foot way under
+  the awning with its tables, pot racks and posts, the roofed lane between the
+  two rows with its stall and crates, the back lane with the shops' bins, and
+  the coffee shop on the Venus Drive corner. One team starts at the Thomson
+  Hills Drive end and the other at the Venus Drive end, and the rings are in a
+  row across the strip half way between them. Stations: the back lane, the shop
+  lane, the strip's parking. A rain tree on the pavement opposite the shop lane
+  comes down along the pavement.
+- **Windsor Nature Park** (`thomson-windsor`, 4 v 4). The forest off Venus
+  Drive: the pavilion with its map board, racks and sign wall, the trunks of
+  the jelutong and the tembusu, tree ferns and cycads, the junction where the
+  Venus Loop, the Peirce Track and the Hanguana Trail's boardwalk meet, the
+  boardwalk's rail, benches and trail boards. One team starts beside the
+  pavilion and the other on the Venus Loop to the west, and the rings are in a
+  row down the Peirce Track and the boardwalk between them. Stations: the trail
+  junction, the Peirce Track, the Hanguana boardwalk. A tree beside the Peirce
+  Track falls across it.
+- **Thomson Plaza** (`thomson-plaza`, 8 v 8). The plaza's arcades and atrium,
+  its forecourt and loading bay, the south door, Bright Hill Drive and Shunfu
+  Mart's hawker hall. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand beyond standing in
+each as a player. The matches below were run on 2026-12-22 on a clean worktree
+of the build, so with the bot code as committed (`arena-rules.ts`,
+`fps-engine.ts` and `bot-routes.ts` as they stand at `5e0a5aa5`). Three
+Hardpoint matches an arena from seeds of their own, then three more with the
+two teams' starts swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Eating strip | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the back lane about seven tenths, the shop lane nearly all, the parking about four fifths |
+| Windsor Nature Park | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the trail junction about seven tenths, the Peirce Track three quarters, the boardwalk about three fifths |
+| Thomson Plaza | Bravo 3, Alpha 0 | Bravo 2, Alpha 1 | the atrium about three fifths, the south door about seven tenths, the hawker hall three quarters |
+
+Bravo wins nearly every match from either end on all three, so it is the
+factions' weapons and not the ground, as every district since Kampong Glam
+has found. The losing team's score swung widely between seeds. On the strip
+Alpha scored under ten points in five of the six matches and 129 in the
+sixth; in the forest about thirty a match from the east and sixty from the
+west; in the plaza about forty-five from the west and eighty from the east,
+where it won one. Three matches each way are too few to call any of these a
+difference between the ends, and earlier runs of the same arenas, before the
+last props went in, leaned the other way on all three.
+
+Six things were changed because of what the matches, the checks and standing
+in each as a player showed. The strip's tree first stood south of the middle
+and fell across the parking and the five-foot way: the team that started north
+then won two of three as Alpha and scored half as much from the south, because
+the southern team's way up the strip was cut for the second half. It stands
+opposite the shop lane now and falls along the pavement, as far north of the
+middle as south. The strip's two outer rings each moved a little inwards,
+because a ring has to be reached from seven metres either side of it and the
+arena is only forty-two metres wide; the zebra opposite the lane moved ten
+metres north so that the parking's ring is not approached over its dropped
+kerb. The plaza's atrium stood empty over half the time, with a straight view
+down each arcade to its middle: a shop kiosk now stands in each arm, off the
+middle and on alternate sides, and the atrium is still the weakest ring there
+(it is also the first of the match, which stands empty while the teams walk
+to it). In the forest a trail board and a rest bench stood in the junction's
+ring and the boardwalk's rail crossed its ring; the board and the bench moved
+and the rail is open there. And playing the strip as a player showed what the
+bots' numbers had not: a soldier at one end of the back lane was shot from the
+other end, nearly eighty metres away, ten seconds into the match. The back
+lane, the parking and the five-foot way each ran straight from one start to
+the other. A bin centre, a parked van and a garden shed now stand on alternate
+sides of the back lane behind each row, a delivery van stands among the cars
+a third of the way from each end of the parking, and a drinks stall stands on
+the five-foot way at each corner of the shop lane's mouth, so that the walk
+under the awning bends round it. The plaza's south forecourt and the pavement
+north of the market had the same fault between the large arena's starts: the
+planters beside the south door now carry tall shrubs, a ticket kiosk stands
+further out each side, and two drinks kiosks stand north of the hall. Alpha
+hardly ever held the strip's parking from either end. Bots-only Team
+Deathmatch, first two minutes, four matches an arena, two each way, run
+before those last props: the first kill came between nine and twenty-six
+seconds in and every bot had fired.
 
 ## Research and provenance
 
