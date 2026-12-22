@@ -33,6 +33,8 @@ BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Application
 BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/generate.py -- scripts/characters/named.json /tmp/people game
 BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/generate.py -- scripts/characters/proxies.json /tmp/people game
 cp /tmp/people/*.glb public/models/people/
+# The first-person hands (docs/FIRST-PERSON-BODY.md), about a minute.
+BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/characters/hands.py -- public/models/hands/glove.glb
 ```
 
 `soldiers.json` is each side's models by headwear; `named.json` the twelve named bots, matched by hand to

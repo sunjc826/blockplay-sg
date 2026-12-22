@@ -82,9 +82,10 @@ export function dressCarriedWeapon(root: THREE.Object3D, weapon: EquippedWeapon)
   const undress = dressWeapon(root, weapon), strip = applyWeaponSurface(root);
   return () => { strip(); undress(); };
 }
+/** Releases everything a model draws with, its texture images included. Meshes marked `sharedAsset` draw with something kept for the next match (the modelled hands). */
 export function disposeModel(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
-  root.traverse(o => { if (o instanceof THREE.Mesh) { geometries.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { materials.add(m); Object.values(m).forEach(v => { if (v instanceof THREE.Texture) textures.add(v); }); }); } });
+  root.traverse(o => { if (o instanceof THREE.Mesh && !o.userData.sharedAsset) { geometries.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { materials.add(m); Object.values(m).forEach(v => { if (v instanceof THREE.Texture) textures.add(v); }); }); } });
   geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => { t.dispose(); if (typeof ImageBitmap !== 'undefined' && t.source.data instanceof ImageBitmap) t.source.data.close(); });
 }
 function armorAccent(item: ShopItem) {

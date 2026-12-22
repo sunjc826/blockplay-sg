@@ -305,10 +305,11 @@ const FIGURE_WAIST = 1.0;
 /**
  * Paints a model part in its faction's colours over the cloth's own shading: the texture's
  * luminance against `luma` (its typical value) keeps folds, seams and pouches; the colour
- * comes from `top` above `split` and `bottom` below, with `pattern` printed where asked.
+ * comes from `top` above `split` and `bottom` below, with `pattern` printed where asked. `metres` is
+ * the size of the geometry's own unit, for a part built to be stretched.
  */
-function printFigure(material: THREE.MeshStandardMaterial, kind: string, colors: { top: string; bottom: string }, luma: number,
-  camo?: { pattern: CamoPattern; on: 'all' | 'top' }) {
+export function printFigure(material: THREE.MeshStandardMaterial, kind: string, colors: { top: string; bottom: string }, luma: number,
+  camo?: { pattern: CamoPattern; on: 'all' | 'top' }, metres: readonly [number, number, number] = [1, 1, 1]) {
   const uniforms = {
     figTop: { value: new THREE.Color(colors.top) }, figBottom: { value: new THREE.Color(colors.bottom) }, figLuma: { value: luma },
     camoA: { value: new THREE.Color(camo?.pattern.colors[0] ?? colors.top) }, camoB: { value: new THREE.Color(camo?.pattern.colors[1] ?? colors.top) },
@@ -318,7 +319,7 @@ function printFigure(material: THREE.MeshStandardMaterial, kind: string, colors:
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFigure;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFigure = position;');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFigure = position * vec3(${metres.map(size => size.toFixed(4)).join(', ')});`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
 ${style === 'digital' ? '#define CAMO_DIGITAL' : ''}${style === 'plain' ? '#define CAMO_PLAIN' : ''}${topOnly ? '\n#define CAMO_TOP_ONLY' : ''}
 uniform vec3 figTop, figBottom, camoA, camoB, camoC;
@@ -356,7 +357,7 @@ vec3 figureCloth(vec3 base, bool printed) {
     diffuseColor.rgb = figureCloth(upper ? figTop : figBottom, printed) * shade;
   }`);
   };
-  material.customProgramCacheKey = () => `figure-${kind}-${style}${topOnly ? '-top' : ''}`;
+  material.customProgramCacheKey = () => `figure-${kind}-${style}${topOnly ? '-top' : ''}-${metres.join()}`;
 }
 const noRaycast = () => {};
 /**

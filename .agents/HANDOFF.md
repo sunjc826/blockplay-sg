@@ -22319,3 +22319,18 @@ Worth knowing before touching it again:
   Sin Ming's flats, for the paratroopers' test and the helicopter.
 - The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
   together. The plan's summary is limited to 2,000 characters by `push-plan`.
+
+## First-person hands and arms (2026-12-22)
+
+- **What**: modelled gloves and camo sleeves in place of the plain tubes, for every weapon, reload, climb, swim, throw
+  and item. `scripts/characters/hands.py` builds `public/models/hands/glove.glb` from the same MakeHuman body as the
+  soldiers; `src/game/hand-model.ts` puts it in the game. How it works is in `docs/FIRST-PERSON-BODY.md`.
+- **How it is driven**: the plain hands are still there, hidden, and still carry all the posing and its tests. The model
+  copies their joints each time its matrices update. If the file fails to load, the plain hands show.
+- **Gotchas**: the model's parts are shared between matches and marked `userData.sharedAsset`; anything that disposes a
+  model must skip those, since a closed ImageBitmap never comes back. An arm drawn from shoulder to wrist (reloads, the
+  ammo box) is a unit tube stretched to fit, so it has its own material with the camo measured in metres, and the wrist
+  is turned to meet it (`aimForearm`), or the cuff stands open beside the sleeve.
+- **Not checked**: the owner's RTX 4060. The sleeve is always the player's own faction's camo.
+- **Seen, not fixed**: in the team line-up the left shoulder badges float off the arm and the soldiers don't hold their
+  guns; grass tufts grow through the grey paving under the blocks at Toa Payoh's dragon court.

@@ -9,6 +9,7 @@ import { createBipodMotion, type BipodMotionInput } from './weapon-bipod';
 import { MACHINE_GUN_LAYOUT } from './machine-gun-layout';
 import { ENEMY_WEAPON_LAYOUT, isEnemyWeaponId } from './enemy-weapon-layout';
 import { buildFinger, buildThumb, forearmGeometry, gloveArmourGeometry, palmGeometry } from './fps-viewmodel-hand';
+import { HandModel } from './hand-model';
 import { updateMagazineAmmo } from './magazine-ammo';
 import { beltPouchTime, createBeltReload } from './fps-belt-reload';
 import { boltStroke, createLooseParts, RECIPROCATING } from './loose-parts';
@@ -33,6 +34,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   // The animation drives each `grip-finger-N` about x, as it did when a finger was
   // one rigid piece; `curlFingers` turns that into a knuckle and two joints that
   // close towards the palm (−z), so a held grip reads as fingers wrapped round it.
+  const models: HandModel[] = [];
   const jointed = new Map<THREE.Object3D, { joint: THREE.Group; bend: THREE.Group; mid: THREE.Group; tip: THREE.Group }[]>();
   const hand = (left: boolean) => {
     const group = new THREE.Group(); group.name = left ? 'reload-hand-left' : 'reload-hand-right'; additions.add(group);
@@ -40,18 +42,23 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     // The palm stays the hand's first child; the rest goes in `shape`.
     const palm = mesh(group, palmGeometry(.062, .077, .044, left ? 1 : -1), glove, 0, 0, .022 * (HAND - 1)); palm.scale.setScalar(HAND);
     const shape = new THREE.Group(); shape.scale.copy(palm.scale); shape.position.copy(palm.position); group.add(shape);
-    mesh(shape, gloveArmourGeometry(.062, .077, .044, -.05, .005, .024), pad);
+    const plain: THREE.Object3D[] = [palm], built: typeof mesh = (...of) => { const part = mesh(...of); plain.push(part); return part; };
+    built(shape, gloveArmourGeometry(.062, .077, .044, -.05, .005, .024), pad);
     jointed.set(group, [0, 1, 2, 3].map(i => {
       const joint = new THREE.Group(); joint.name = `grip-finger-${i}`; joint.position.set(-.023 + i * .015, .025, -.005); shape.add(joint);
       const bend = new THREE.Group(); joint.add(bend);
       // The thumb is at −x on the right hand and +x on the left, so the first finger is at that end.
       const order = left ? 3 - i : i;
-      return { joint, bend, ...buildFinger(bend, mesh, glove, [.058, .064, .06, .048][order], [.0064, .0064, .0062, .0058][order]) };
+      return { joint, bend, ...buildFinger(bend, built, glove, [.058, .064, .06, .048][order], [.0064, .0064, .0062, .0058][order]) };
     }));
     const thumb = new THREE.Group(); thumb.name = 'grip-thumb'; thumb.position.set(left ? .035 : -.035, -.002, -.014); thumb.rotation.z = left ? -.55 : .55; shape.add(thumb);
-    buildThumb(thumb, mesh, glove, .052, .0092);
+    const thumbTip = buildThumb(thumb, built, glove, .052, .0092);
     // Long enough that the elbow end stays out of frame through a reload or an inspect.
-    const forearm = mesh(shape, forearmGeometry(FOREARM, .024, .04), sleeve, 0, -.0531, .0059); forearm.rotation.x = -.28; forearm.name = 'hand-forearm-stub';
+    const forearm = new THREE.Group(); forearm.position.set(0, -.0531, .0059); shape.add(forearm); forearm.rotation.x = -.28; forearm.name = 'hand-forearm-stub';
+    built(forearm, forearmGeometry(FOREARM, .024, .04), sleeve);
+    // The modelled hand takes over the drawing once it has loaded, following these joints.
+    const fingers = jointed.get(group)!.map(({ joint, bend, mid, tip }) => ({ knuckle: [joint, bend], mid, tip }));
+    const model = new HandModel(left, { fingers: left ? fingers.reverse() : fingers, thumb, thumbTip, arm: forearm, plain }); group.add(model); models.push(model);
     return group;
   };
   const curlFingers = (group: THREE.Object3D, clasp = 0, trigger = 0, tight = 0) => jointed.get(group)!.forEach(({ joint, bend, mid, tip }, i) => {
@@ -358,6 +365,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       }
       // The CIS 50's spade grips are thin, and fired with the thumbs: every finger closes right round them.
       const rightHeld = holdGrip(right), leftHeld = holdGrip(left), spade = index === 4;
+      if (connected && stub) pouchReload.aimWrist(stub);
       curlFingers(right, 0, spade ? 0 : rightHeld, spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
       control.position.z = controlZ + stroke + boltBack;
       control.rotation.z = controlRoll - (cycle?.lift ?? (manualBolt ? motion.action : 0)) * .9;
@@ -365,6 +373,6 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     dispose() {
       pistolSlide.forEach(({ part, z }) => { part.position.z = z; });
       pouchReload.dispose(); beltReload?.dispose(); looseParts.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
-      additions.removeFromParent(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); },
+      models.forEach(m => m.dispose()); additions.removeFromParent(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); },
   };
 }

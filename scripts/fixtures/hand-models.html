@@ -3,6 +3,7 @@
      ?weapon=0..4 through the hip camera, &yaw=&pitch= to orbit the gun (radians), &zoom= to close in on the grip, &reload=0..1 for a reload frame.
      ?free=1 shows the two free hands instead, &grip=0..1 &pinch=0..1.
      ?swim=0..1 shows the swimming hands through the eye at that fraction of a stroke, &tread=seconds for treading water instead, &back=1 the backward stroke, &armed=1 the left hand alone.
+     &plain=1 keeps the plain hands the model stands in for.
      ?mantle=0..1 shows the climb through the eye at that fraction of it, &lift= ledge height, &vault=1, &look= pitch. -->
 <style>body{margin:0;background:#83969e}canvas{display:block}</style>
 <script type="module">
@@ -13,8 +14,9 @@ import {buildServiceWeapon} from '/src/game/service-weapon-models.ts';
 import {createWeaponHandling} from '/src/game/fps-viewmodel.ts';
 import {createViewmodelHand} from '/src/game/fps-viewmodel-hand.ts';
 import {dressWeapon} from '/src/game/armory-visuals.ts';
+import {loadHandModel} from '/src/game/hand-model.ts';
 import {createProfile,resolveLoadout} from '/src/game/armory-state.ts';
-const q=new URLSearchParams(location.search),n=(k,d=0)=>Number(q.get(k)??d);
+const q=new URLSearchParams(location.search);if(!q.has('plain'))await loadHandModel();const n=(k,d=0)=>Number(q.get(k)??d);
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#83969e');scene.add(new THREE.HemisphereLight('#e4efff','#576350',2.1));const key=new THREE.DirectionalLight('#fff4dd',2.5);key.position.set(1,2,1);scene.add(key);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.01,10);
@@ -43,7 +45,7 @@ if(q.has('mantle')){
 }else{
   const index=n('weapon'),spec=FPS_WEAPONS[index];
   document.title=spec.id;const model=index<2?(await new GLTFLoader().loadAsync('/models/field-kit/'+spec.id+'.glb')).scene:buildServiceWeapon(spec.id);
-  dressWeapon(model,resolveLoadout(createProfile()).weapons[index]??spec);const handling=createWeaponHandling(model,index);handling.update(q.has('reload')?n('reload'):null,false);
+  dressWeapon(model,resolveLoadout(createProfile()).weapons[index]??spec);const handling=createWeaponHandling(model,index);handling.update(q.has('reload')?n('reload'):null,q.has('empty'));
   const rig=new THREE.Group();rig.add(model);rig.position.set(.20,-.32,-.78);rig.rotation.set(n('pitch'),n('yaw'),0);scene.add(rig);
   if(q.has('side')){const h=model.getObjectByName(q.get('hand')==='left'?'reload-hand-left':'reload-hand-right').getWorldPosition(new THREE.Vector3()),d={R:[1,.15,.25],L:[-1,.15,.25],T:[.01,1,.2],F:[0,.1,-1],B:[.25,.5,1]}[q.get('side')],r=n('dist',.45);
     if(q.has('both')){h.lerp(model.getObjectByName('reload-hand-left').getWorldPosition(new THREE.Vector3()),.5);}
