@@ -22531,3 +22531,13 @@ Looked at in headless Chrome on a software renderer: the fixture from above, fro
 summit, its steps, both clearings, the quarry's deck, the station's yard, the truss, the arcade and Beauty World lane;
 the Open World's spawn on the forecourt; and a solo Team Deathmatch on each arena as a player, from its start. Nobody
 has walked the rest of the district in the game, and nobody has played on a real graphics card.
+
+## 2026-12-23: One map's tests, and one full suite at the end of the map overhaul
+
+The owner asked why a map takes so long. Over the last four, a third of the agents' time went on waiting for the full
+suite: thirty-one to sixty-one minutes a run, two to five runs a map, and nearly half of each run is three files that
+play bot matches on every arena in the game. `pnpm test:maps <district>` (`scripts/test-maps.mjs`) now leaves out the
+tests whose titles name only other maps or arenas. A new test that runs once per map or arena should keep the id or
+name in its title, or it will run for every map. The owner also decided that the districts still to be rebuilt are
+pushed on that run and `pnpm typecheck`, with `[skip tests]`, and that the full suite waits until Pulau Ubin is done
+(CLAUDE.md, "Before pushing"). Until then nothing has checked the other maps' own tests against the shared code.

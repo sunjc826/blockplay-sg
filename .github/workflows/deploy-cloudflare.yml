@@ -103,7 +103,7 @@ jobs:
       # The suite takes over twenty minutes here and, with every test passing, has still failed the run on the
       # runner's own reporting timeout ("Timeout calling onTaskUpdate"). So a push may say it has already been
       # run: `[skip tests]` anywhere in the head commit's message, or the box ticked on a run started by hand.
-      # Only for a commit whose full suite passed on a clean checkout of that same commit; see docs/CLOUDFLARE.md.
+      # docs/CLOUDFLARE.md, "Skipping the tests", says which commits may use it.
       # The typecheck, the build and the check of the live site still run.
       - name: See whether the tests have already been run
         id: tests
@@ -114,7 +114,7 @@ jobs:
         run: |
           if [ "$SKIP_INPUT" = "true" ] || printf '%s' "$HEAD_MESSAGE" | grep -qF '[skip tests]'; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::pnpm test was skipped for this deploy: the push says the suite already passed on this commit."
+            echo "::warning::pnpm test was skipped for this deploy: the push says this commit was tested before it was pushed."
           fi
       - run: pnpm test
         if: steps.order.outputs.skip != 'true' && steps.tests.outputs.skip != 'true'
