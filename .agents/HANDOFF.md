@@ -22332,8 +22332,7 @@ Worth knowing before touching it again:
   ammo box) is a unit tube stretched to fit, so it has its own material with the camo measured in metres, and the wrist
   is turned to meet it (`aimForearm`), or the cuff stands open beside the sleeve.
 - **Not checked**: the owner's RTX 4060. The sleeve is always the player's own faction's camo.
-- **Seen, not fixed**: in the team line-up the left shoulder badges float off the arm and the soldiers don't hold their
-  guns; grass tufts grow through the grey paving under the blocks at Toa Payoh's dragon court.
+- **Seen, not fixed**: grass tufts grow through the grey paving under the blocks at Toa Payoh's dragon court.
 
 ## 2026-12-22: Upper Thomson has three arenas: the eating strip, Windsor Nature Park, and Thomson Plaza for eight a side
 
@@ -22391,3 +22390,19 @@ rebuilt map's key (`level-20e64d49`, read from a clean worktree of this tree; th
 old level's, `level-5a769bb0`). Both stages used `[skip tests]` after the full suite and `tsc` passed on a clean
 worktree: stage 1 on its own tree (pushed as `b49d1dbc`), stage 2 on the head that carries this entry, on its second
 full run. Each passing run ended with exit 1 from vitest's `Timeout calling "onTaskUpdate"` with every test passing.
+
+## Badges on the cloth, and hands on the guns (2026-12-22)
+
+- **What**: badges and side markings used to hang in the air beside the arms, chest and pack of every model figure, and
+  the hands lay open beside the weapon. Badges are now laid on the cloth and bend with it, packs touch the back, fingers
+  close round the grip and the fore-end, and a slung rifle hangs from a strap. In the line-up and in matches.
+- **How**: `src/game/figure-sewing.ts` (badges, strap), `addGrips` and `splitForBending` in `character-models.ts`, the
+  rest in `character-rig.ts`. The two gotchas (arms bound half a turn round; long triangles swallowing a badge) are in
+  `docs/CHARACTER-MODELS.md`.
+- **Changed looks**: on soldiers without plates the big chest and back marks are smaller, to fit the model's vest; short
+  sleeves carry the side's mark only, with no room for flag or rank.
+- **Checked** on `scripts/fixtures/match-lineup.html`: every stand, all twelve named bots, the four factions, thirteen
+  match poses and the three weapon shapes. Not checked: frame cost, the owner's RTX 4060.
+- **Seen, not fixed**: the headscarves of `named-rajawali` and `named-kancil` are painted onto the bare head,
+  ears and all, and show through at the collar; the swimming stroke swings the arms behind the body; bot intros still
+  use the old block figures.

@@ -158,7 +158,8 @@ material, while `customProgramCacheKey` shares one compiled program per style
 across every figure.
 
 Badges are flat boxes sewn onto the outside of each upper arm and the left
-breast. Large faction markings also sit high on the chest and on the outermost
+breast; on a model figure they are laid over its own cloth instead and bend with
+it (`docs/CHARACTER-MODELS.md`). Large faction markings also sit high on the chest and on the outermost
 backpack or rear plate. Sleeve rank badges sit below the faction markings.
 Faction and role equipment are merged into the existing bone meshes, adding
 no mesh draw calls. The arm IK keeps each upper arm's local +x on the elbow
