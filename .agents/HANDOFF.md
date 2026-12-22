@@ -22128,3 +22128,19 @@ in it, and the court's tent eight metres east of where it ended. This build alon
 thread's key cannot be changed. The sketch and the ground plan carry the old level's, `level-285f0b8a`). The plan on the board was pushed again
 after the build. Both stages used `[skip tests]` after the full suite and `tsc` passed on a clean worktree: stage 1 on
 its own tree (pushed as `3bdd2c76`), stage 2 on the head that carries this entry.
+
+## 2026-12-22: Street detail: signals, plates, beacons, railings and drains in every kerbed district
+
+- **What** (docs/STREET-DETAIL.md): `street-fixtures-plan.ts` (data) and `street-fixtures.ts` (geometry, colliders)
+  furnish every district from its `KerbedStreets`, which `buildStreetGround` leaves on `scene.userData.kerbedStreets`.
+  Owner approved the look from a mockup, then asked for Singapore's several kinds of drain from real photographs, and
+  for poles and railings to stop bullets and take marks.
+- **Drains**: gratings flush in the footpath are the usual kind (the path is the drain's lid), not rows of slabs. Open
+  drains are a shader on a flat strip, not a cut in the ground.
+- **Gotchas**: a merged mesh without `flightBounds` reads as one solid box to flight, facility siting and cover (it
+  broke 78 tests); posts must keep out of `keptOpen`; moving any post can move camp props, so run
+  `node scripts/cast-map-index.mjs` last, after merging anyone else's arenas too.
+- **Cost**: at most 0.1 ms a frame on the VM's Metal GPU, 18 to 36 more draws; the Queenstown bot match simulates about
+  8% slower (86 s against 79 s). Not seen on the owner's RTX 4060. Vaulting the railings has not been played.
+- **Next**: shophouse walls (air-conditioners, downpipes, hung signs) by hand, Chinatown first; direction signs;
+  bus-stop poles; names for the grid districts' roads.
