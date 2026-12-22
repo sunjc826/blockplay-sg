@@ -190,7 +190,7 @@ describe('play and host', () => {
     expect(pushed.at(-1)).toBe('/play/team-deathmatch/bishan-court');
     expect(await run('play hardpoint bishan/shelter-court')).toBe('Loading Bishan · Shelter court · Hardpoint');
     expect(pushed.at(-1)).toBe('/play/hardpoint/bishan-court');
-    expect(await run('play ffa bukit/rail')).toBe('Loading Bukit Timah · Rail approach · Free-for-all');
+    expect(await run('play ffa bukit/old')).toBe('Loading Bukit Timah · Old railway station · Free-for-all');
     expect(pushed.at(-1)).toBe('/play/free-for-all/timah-corridor');
     expect(await run('play tdm bishan/rooftop')).toBe('Bishan has no Team Deathmatch zone called "rooftop". It has: shelter-court, junction-8, river-park');
     expect(await run('play chess bishan')).toBe('The mode is one of: world, training, tdm, hardpoint, ffa');

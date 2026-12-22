@@ -74,7 +74,7 @@ const NPC_CONFIGS: readonly NpcConfig[] = [
   { zoneId: 'geylang', sectorId: 'quay-stalls', name: 'Riverside stallholder', role: 'Hawker', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-curry-puff' } },
   { zoneId: 'tampines', sectorId: 'round-market', name: 'Round Market stallholder', role: 'Rice vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-chicken-rice' } },
   { zoneId: 'toa-payoh', sectorId: 'lorong-hawker', name: 'Lorong hawker', role: 'Rice vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-chicken-rice' } },
-  { zoneId: 'bukit-timah', sectorId: 'beauty-world', name: 'Beauty World stallholder', role: 'Kopi vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-kaya-toast' } },
+  { zoneId: 'bukit-timah', sectorId: 'food-centre', name: 'Beauty World stallholder', role: 'Kopi vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-kaya-toast' } },
   { zoneId: 'orchard', sectorId: 'somerset-plaza', name: 'Somerset café attendant', role: 'Café vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-kaya-toast' } },
 
   { zoneId: 'marina-bay', sectorId: 'civic-district', name: 'Bay route marshal', role: 'Route guide', anchor: 'sector', anchorIndex: 0,

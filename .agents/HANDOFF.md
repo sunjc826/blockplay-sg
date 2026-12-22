@@ -22406,3 +22406,128 @@ full run. Each passing run ended with exit 1 from vitest's `Timeout calling "onT
 - **Seen, not fixed**: the headscarves of `named-rajawali` and `named-kancil` are painted onto the bare head,
   ears and all, and show through at the collar; the swimming stroke swings the arms behind the body; bot intros still
   use the old block figures.
+
+## 2026-12-22: Bukit Timah rebuilt from the `hill-and-corridor` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); on 2026-12-21 and 22 they asked to go on with the next maps, and Upper Thomson was the one before
+this. Plan `hill-and-corridor` (`src/plans/bukit-timah-hill-and-corridor.ts`) was drawn at the sketch and the ground
+plan, both threads were posted (`bukit-timah-hill-and-corridor-1-sketch`, `bukit-timah-hill-and-corridor-2-ground`,
+stamped with the old level's key, `level-c43fffa4`, from a clean worktree), and the build followed at once. The ground
+is in `src/game/bukit-timah-layout.ts` (roads, walks, paved areas, the quarry's and the canal's outlines, the two decks,
+the hill's foot, the station's yard, the shop rows, the houses, the slabs, the condominiums, the landmarks' lots,
+`BUKIT_TIMAH_MAP_ROADS`, `bukitTimahWaterRows`), its heights are in `src/game/bukit-timah-ground.ts`, and
+`bukit-timah-scene.ts` builds from both. `docs/BUKIT-TIMAH.md` has the place and the departures.
+**The hill is kept, and it is ground now.** The brief asked for the hill to stay a real climb. It was a vertical place
+of terraces and earth ramps (`bukit-timah-climb`), which can only slope along the map's two axes; it is now a height
+grid like HarbourFront's ridge and Bishan's valley (`bukitTimahGroundHeight`, added to the kerbed streets' height in
+`BUKIT_TIMAH_BOUNDS.groundHeight`), so that Summit Road can wind and the paths can bend. The summit is 34 m over the
+town (the old top deck was 28). The same module carries the railway's bank and the station's yard, 6 m up, and the
+truss's deck is the one vertical place left (`bukit-timah-truss`), level with the ground at both ends.
+**The map turned.** The hill was on the west edge and the corridor ran straight down the middle. The hill is in the
+north now, where it is (due north of Beauty World), Upper Bukit Timah Road comes down from the north-west to a
+junction, and all three gateways moved to the ends of the roads that lead to their districts (`world-zones.ts`; table
+in `docs/BUKIT-TIMAH.md`): the Botanic Gardens' to (240, 101) on Bukit Timah Road, Queenstown's to (-6, 198) on Jalan
+Anak Bukit and Toa Payoh's to (240, -46) on Rifle Range Road. The other districts' ends did not move. The bounds are
+unchanged (510 by 420). The spawn is on Beauty World's forecourt, looking up the road's line to the hill. The
+practice range is on King Albert Park green, shooting north.
+New: twelve roads that bend, two of them with four lanes painted through `markings`; the Beauty World junction with
+the station's two entrances; Beauty World Centre with an arcade through it; Bukit Timah Shopping Centre; five rows of
+shophouses with five-foot ways under their upper floors; the food centre's hawker hall; Bukit Timah Plaza; the old
+fire station; the community club; five slab blocks and a court; three walled condominiums with gates, guardhouses and
+pools, and a long block by Hindhede Drive; forty-seven landed houses, each turned to its own road; three
+black-and-white bungalows; the Rail Corridor as gravel with six signals, on a bank to the truss; the old station on
+its yard with a kept track, and its quarters as a cafe; the canal in a channel with a footbridge; King Albert Park
+green; the hill (about seven hundred trees of the species kit, each rooted at the slope's height) with Summit Road,
+six paths, the visitor centre, four levelled places, the summit's clearing and Hindhede Quarry's lake under its face
+with a lookout deck; twelve bus stops. Gone: the grid and ring road (the district is off `kit.streetGrid` and on the
+heartland street route), the terraced ridge, the station's half-metre apron (`bukit-timah-station-garden`,
+`BUKIT_TIMAH_STATION_ACCESS`), the market hall with its clerestory, the two boxes of canal, the legacy blob and forked
+trees. Moved with the ground: the stamps (twenty-four), the encounter spawns, the sectors (twenty-nine), the
+street-prop strips, the macaques' perches, the map decor, the location card, Bukit Timah's row of
+`cast-map-index.json`. `timah-corridor` was redrawn in the same commit, because its barricades stood on what is now
+the junction: same id, now named Old railway station, with no match-only cover; its event is still `corridor-tree`,
+now at the foot of the yard's west bank.
+Worth knowing before touching it again:
+- **Roads keep off the height grid.** Every kerbed road lies on the level town and the hill's and the bank's ground
+  begin behind the pavements (`bukit-thomson-ground.test.ts` checks it). The town's flat sheet has the hill's foot and
+  the yard cut out of it, each set in by a few metres; a vertex of the height grid at the town's level lies 6 cm under
+  the sheet, which covers the join.
+- **Things on the hill and the yard are built at a lift.** `raised(y, build)` in the scene lifts every box, cylinder,
+  sign, low obstacle and overhead built inside it; trees and palms take the ground's height themselves. Walks that
+  climb are one draped mesh sampled from the height grid (`climbs(id)` decides), and the flat ones go through
+  `offRoad` as before.
+- **Rows and houses are turned to their road.** `along` and `facing` in the layout place a lot on a road's side and
+  turn it; the scene's `frame(t)` gives `put`, `stand` and `roof` in that lot's own axes. A house is left out where
+  its lot would stand on another road, another lot or a paved square, so the count follows the roads.
+- Nobody enters the water. The quarry and the canal are closed outlines inside the district with collision rows and
+  the decks cut out; each has its own bank and bed at -0.55, which makes it "carved" for `water-beds`.
+- The quarry's face has a line of collision along its foot and a rail along its top; the strip between the bank's
+  rail and the face can be walked.
+- The truss's side guards are traversal obstacles, not scene obstacles: the flat (2D) movement that cars and the
+  reach checks use would otherwise find the road under the deck blocked. `street-level.test.ts` skips a sample under
+  a walk surface more than 2 m over the road for the same reason: the ground cover reads the deck there.
+- The navigator needs anchors on the hill. It joins points by straight walks, and a straight walk through the forest
+  hits a trunk; patrol points along the paths are what carry a bot up.
+- The scene-children guard: 283 of 292 with twenty signs and about forty materials. Every `sign()` is a mesh of its
+  own and every `mat()` a batch.
+- `level-design.test.ts` keeps its check of earth-backed outlines on a test piece of its own, since no district uses
+  one now, and has a new test that walks Summit Road from the court to the summit.
+- The map brief the cast gets (`server/cast-map-brief.ts`) has a limit of 3,000 characters, and thirty-one sectors with
+  long ids went over it by six hundred: the ids are one word each now, Chun Tin Road's sector takes in Yuk Tong Avenue
+  and Jalan Kampong Chantek's takes in Chantek Hill. A new sector or a longer id here will meet the limit again.
+- The station's rings need the yard level seven metres either side of them along x; the one by the truss stands two
+  metres into the yard for that.
+- The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
+  together. The plan's summary is limited to 2,000 characters by `push-plan`.
+- `water-beds.test.ts` no longer lists Bukit Timah among the districts with a generated bed: the old canal's boxes
+  were what got one, and both waters now have beds of their own.
+- A street-prop site has to be ten and a half metres from every road's line, ten from the spawn and every stamp, and
+  clear of the practice range's box; the first three sites placed nothing and `street-props.test.ts` said so.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off, from
+above, from the air and at eye level (the list is with the arenas' entry). Pushed with `[skip tests]` after the full
+suite and `tsc` passed on a clean worktree of this tree.
+
+## 2026-12-23: Bukit Timah has three arenas: the old station, Beauty World, and the hill for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `timah-beauty-world` (4 v 4) and
+`timah-hill` (8 v 8, `size: 'large'`), beside `timah-corridor`, which was redrawn with the ground on the old station's
+yard. None has match-only cover. Events: `corridor-tree`, `forecourt-tree`, and for the large one `summit-shelter`.
+Numbers are in `docs/BUKIT-TIMAH.md`. The ground changed with them: the shopping centre got a passage through its
+podium in line with Beauty World Centre's arcade, the lane between the two was widened to ten metres and furnished,
+the arcade's kiosks moved a quarter of the way in from each mouth, the station's west entrance moved south on the
+forecourt, and the hill got its summit steps, four paths round it half way up (Rock, Catchment, Tiup Tiup, Keruing)
+and a clearing on each shoulder in place of two of its shelters. The plan file was regenerated and pushed to the
+board again. Worth knowing:
+- **The hill's first draft started its teams at the hill's foot**, on the visitor centre's court and at the Kampong
+  Trail's east end, a hundred to a hundred and forty metres from the rings. Bots left the summit and the far clearing
+  empty half the time, and the west start won far more than the east. The teams start half way up now, by the
+  shelter on Summit Road and the one on the Cave Path, about fifty metres either side of the summit, and the paths
+  round the hill give each a way to both clearings at its own height.
+- **A ring needs fourteen metres open along x.** `expanded-arenas.test.ts` routes to each ring from seven metres
+  either side of it. The lane between the mall and the shopping centre was six metres wide with a wall each side, so
+  the ring is where the arcade and the new passage cross it.
+- **The platform's edge has no collision.** A kerb a third of a metre high across a ring fails the ring's clear-ground
+  check, which asks for standing room at the ring's own height. It is a strip of stone on the ground now.
+- A start point on a zebra's dropped kerb gets no route (the same as Upper Thomson's strip): the station's west
+  starts are four metres back from Sixth Avenue's crossing.
+- `stageCanopy` takes a `base`, the height of the ground it stands on, for the summit's shelter. `stageTree` does
+  not: the two tree events are on the level town.
+- The navigator joins points by straight walks and a straight walk through the forest meets a trunk, so the hill's
+  patrol points follow the paths. Every start has a route to every ring (`bots.sh <arena> check` in the scratchpad
+  prints their lengths).
+- The scene-children guard: 287 of 292. There is room for about two more signs or one more material.
+- The map brief is at 2,978 of its 3,000 characters with the six new rings in it (`rail`, `eating` and Rifle Range
+  condominium were shortened for that). Anything else named here has to displace something.
+- Where a path meets Summit Road it is not drawn under the tarmac, and its timber steps stop short of it: slivers of
+  earth and planks showed through the road on the slope. The clearings' paving is sampled as finely as the paths, for
+  the same reason at the clearings' edges.
+- Stage 1's first full suite found three real failures that targeted runs had missed: a ring approached over the
+  yard's edge, the map brief's length, and the console's test, which asked for the station's old name. Run the whole
+  suite before calling a stage done; `server/` and `src/lib/` read the districts too.
+- The deploy of the rebuild (`2fbce5e0`) failed once in its Deploy step on a Cloudflare API error (code 10013, assets
+  upload) after the build had passed, and was re-run once with `gh run rerun --failed`.
+Looked at in headless Chrome on a software renderer: the fixture from above, from the air and at eye level on the
+summit, its steps, both clearings, the quarry's deck, the station's yard, the truss, the arcade and Beauty World lane;
+the Open World's spawn on the forecourt; and a solo Team Deathmatch on each arena as a player, from its start. Nobody
+has walked the rest of the district in the game, and nobody has played on a real graphics card.

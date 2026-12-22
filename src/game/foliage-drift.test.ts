@@ -99,7 +99,8 @@ describe('build-time foliage declarations', () => {
 
   it.each([
     ['orchard', (source: DriftSource) => Math.abs(source.z - 13.5) < 7 && Math.abs(source.x) < 180],
-    ['bukit-timah', (source: DriftSource) => source.y === 28 && source.x < -175 && source.z < -55],
+    // The forest on the hill, rooted at the slope's own height.
+    ['bukit-timah', (source: DriftSource) => source.y > 20 && source.z < -60],
     ['upper-thomson', (source: DriftSource) => source.y > 0],
     ['harbourfront', (source: DriftSource) => source.y > 0],
     // The gingers and heliconias on the lake's banks, below the town's level.

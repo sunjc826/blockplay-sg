@@ -10,8 +10,13 @@ mall entrance have different ground and seating requirements.
 ([UPPER-THOMSON.md](UPPER-THOMSON.md)) and is flat off its streets. What this document says
 of its wooded bank, its three rest stops on the rise and Thomson Plaza's entrance landing
 describes the district as it stood until then; `upper-thomson-ground.ts` is deleted. The
-rest benches are beside Windsor Nature Park's trails at the ground's level. Bukit Timah's
-half is unchanged.
+rest benches are beside Windsor Nature Park's trails at the ground's level.
+
+**Later in December 2026:** Bukit Timah was rebuilt from the `hill-and-corridor` level plan
+([BUKIT-TIMAH.md](BUKIT-TIMAH.md)). Its hill is ground with its own heights
+(`bukit-timah-ground.ts`) and no longer the reserve ridge's contours, and the station stands
+on a yard at the truss's height without the half-unit apron and its two approaches. What
+this document says of both describes the district as it stood until then.
 
 ## Bukit Timah: reserve hill and a level heritage node
 

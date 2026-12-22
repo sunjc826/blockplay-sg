@@ -1,7 +1,7 @@
 # Singapore arenas
 
 Free for All, Team Deathmatch and Hardpoint each offer an arena in every Singapore
-region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines, Toa Payoh, Bishan, Punggol, Jurong Lake, Woodlands, HarbourFront, Changi and Upper Thomson. Both solo and hosted matches start with the island arena picker; select
+region, with more than one in Marina Bay, Orchard, Raffles Place, Queenstown, Chinatown, Kampong Glam, Geylang, Yishun, Little India, Katong / Joo Chiat, Tampines, Toa Payoh, Bishan, Punggol, Jurong Lake, Woodlands, HarbourFront, Changi, Upper Thomson and Bukit Timah. Both solo and hosted matches start with the island arena picker; select
 a region, load its arena, then choose loadout and settings.
 
 These are authored combat slices of the existing compressed Singapore scenes,
@@ -67,7 +67,9 @@ No new reference imagery or audio was generated for this expansion.
 | Geylang / Serai market | The market hall with its stall blocks, stairs and food floor, and the bazaar beside it: two lines of stalls, two across the walk, two carts and a dining tent that comes down. No match-only cover. | Bazaar walk → Market, west end → Market, east end |
 | Geylang / Malay village | Timber houses on stilts under coconut palms: the yards between them, the ground under their floors, a woodshed, a lean-to, a well and Joo Chiat Road down one side. An old tree comes down. No match-only cover. | Middle yard → North yard → South yard |
 | Geylang / Geylang Road | The large arena: eight a side down Geylang Road from Lorong 14 to Lorong 24A, with the mosque's forecourt, the kopitiam corner and the temple's forecourt ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Kopitiam corner → Temple forecourt → Masjid forecourt |
-| Bukit Timah / Rail approach | Follow the rail corridor or cross its side courts, with cover at the approaches. | Rail crossing → North path → Station approach |
+| Bukit Timah / Beauty World | Beauty World Centre's arcade with its two kiosks, the passage through the shopping centre's podium, the lane between the two with its vans, bins and crates, and the forecourt at the arcade's east mouth. No match-only cover. | Arcade → Beauty World lane → Forecourt |
+| Bukit Timah / The hill | The large arena: eight a side on Bukit Timah Hill, from Summit Road on one side and the Cave Path on the other, for the summit and a clearing on each shoulder ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Summit → South View clearing → Jungle Fall clearing |
+| Bukit Timah / Old railway station | Redrawn with the district in December 2026, under the same id (`timah-corridor`): the old station's yard with its platform and kept track, the two rooms and the waiting shelter that is walked through, the quarters and the truss's south end. No match-only cover. | Station platform → Truss end → Track end |
 | Orchard / Wisma crossing | From the boulevard into Wisma Atria: the road that floods, the station entrance, the open atrium with its galleries and bookshop, and Orchard Link beside it. No match-only cover. Orchard has three arenas ([ORCHARD.md](ORCHARD.md#arenas)). | Boulevard → Wisma atrium → Orchard Link |
 | Orchard / Emerald Hill | The foot of Emerald Hill: Peranakan Place, a bent lane between terrace porches, the alley behind the east row and the gardens it opens into. An old tree comes down across the hill steps. No match-only cover. | Peranakan Place → Garden gate → Hill gardens |
 | Orchard / Mall belt | The large arena: eight a side through ION Orchard and Wisma Atria, with Orchard Link and a gallery bridge between them ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | ION atrium → Orchard Link → Wisma atrium |

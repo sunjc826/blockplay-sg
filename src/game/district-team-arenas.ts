@@ -534,15 +534,54 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":0,"z":36,"y":0,"id":"kopitiam","name":"Kopitiam corner","radius":4},{"x":55.5,"z":28.5,"y":0,"id":"temple","name":"Temple forecourt","radius":4},{"x":-56,"z":26,"y":0,"id":"masjid","name":"Masjid forecourt","radius":4}],
   },
   {
+    // The old railway station on its yard (bukit-timah-scene.ts): the platform and the kept track, the station's two
+    // rooms with the open waiting shelter between them that is walked through, the quarters that are now a cafe, the
+    // truss's south end and the banks of the yard. One team starts at the foot of the station drive on Sixth Avenue's
+    // side and the other on the yard's east side behind the station; the three rings are in a row along the old line.
+    // No match-only cover.
     id:"timah-corridor",
     region:"bukit-timah",
-    name:"Bukit Timah · Rail approach",
-    description:"Follow the rail corridor or cross its side courts, with cover at the approaches.",
-    bounds:{"minX":30,"maxX":137,"minZ":4,"maxZ":106},
-    spawns:{"alpha":[{"x":59,"z":12},{"x":65,"z":12},{"x":75,"z":12},{"x":93,"z":12},{"x":111,"z":12},{"x":129,"z":12}],"bravo":[{"x":37,"z":98},{"x":57,"z":98},{"x":75,"z":98},{"x":93,"z":98},{"x":105,"z":98},{"x":129,"z":98}]},
-    patrols:[{"x":65,"z":42},{"x":43,"z":22},{"x":115,"z":82},{"x":58,"z":42},{"x":72,"z":42},{"x":36,"z":22},{"x":50,"z":22},{"x":108,"z":82},{"x":122,"z":82}],
-    cover:[{"x":53,"z":35,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"},{"x":103,"z":75,"width":7,"depth":2.5,"height":2.5,"color":"#687e73"},{"x":127,"z":89,"width":7,"depth":2.5,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":65,"z":42,"y":-0.2,"id":"rail-crossing","name":"Rail crossing","radius":4},{"x":43,"z":22,"y":0,"id":"north-path","name":"North path","radius":4},{"x":115,"z":82,"y":0,"id":"station-approach","name":"Station approach","radius":4}],
+    name:"Bukit Timah · Old railway station",
+    description:"On the old station's yard. Hold the platform, the truss's end to the north or the end of the kept track to the south.",
+    bounds:{"minX":58,"maxX":172,"minZ":124,"maxZ":204},
+    spawns:{"alpha":[{"x":68,"z":164},{"x":68,"z":167},{"x":68,"z":170},{"x":68,"z":173},{"x":72,"z":165.5},{"x":72,"z":171.5}],"bravo":[{"x":161,"z":146},{"x":161,"z":150},{"x":161,"z":154},{"x":161,"z":162},{"x":161,"z":166},{"x":161,"z":170}]},
+    patrols:[{"x":114,"z":158},{"x":110,"z":136},{"x":114,"z":184},{"x":104,"z":146},{"x":104,"z":172},{"x":126,"z":136},{"x":128,"z":158},{"x":140,"z":150},{"x":140,"z":168},{"x":96,"z":166},{"x":80,"z":166},{"x":136,"z":186}],
+    cover:[],
+    sites:[{"x":114,"z":158,"y":6,"id":"platform","name":"Station platform","radius":4},{"x":110,"z":136,"y":6,"id":"truss-end","name":"Truss end","radius":4},{"x":114,"z":184,"y":6,"id":"track-end","name":"Track end","radius":4}],
+  },
+  {
+    // Beauty World (bukit-timah-scene.ts): Beauty World Centre's arcade with its two kiosks, the passage through the
+    // shopping centre's podium, the lane between the two with its vans, bins and crates, and the forecourt at the
+    // arcade's east mouth with its planters, the taxi shelter and the station's entrance. One team starts in the yard
+    // north of the mall, behind Cheong Chin Nam Road's row, and the other south of Jalan Jurong Kechil by the food
+    // centre; the three rings are in a row along the arcade's line, half way between them. No match-only cover.
+    id:"timah-beauty-world",
+    region:"bukit-timah",
+    name:"Bukit Timah · Beauty World",
+    description:"Through Beauty World Centre. Hold the arcade, the lane where it crosses to the west or the forecourt at its east mouth.",
+    bounds:{"minX":-130,"maxX":-20,"minZ":4,"maxZ":102},
+    spawns:{"alpha":[{"x":-85,"z":13.5},{"x":-81,"z":13.5},{"x":-77,"z":13.5},{"x":-85,"z":18.5},{"x":-81,"z":18.5},{"x":-77,"z":18.5}],"bravo":[{"x":-74,"z":95},{"x":-70,"z":98.5},{"x":-66,"z":95},{"x":-62,"z":98.5},{"x":-58,"z":95},{"x":-54,"z":98.5}]},
+    patrols:[{"x":-102,"z":57},{"x":-77,"z":57},{"x":-49,"z":57},{"x":-102,"z":43},{"x":-102,"z":74},{"x":-94,"z":57},{"x":-60,"z":57},{"x":-46,"z":42},{"x":-51,"z":74},{"x":-76,"z":30},{"x":-112,"z":57},{"x":-125,"z":57},{"x":-80,"z":78.6},{"x":-62,"z":78.6}],
+    cover:[],
+    sites:[{"x":-77,"z":57,"y":0,"id":"arcade","name":"Arcade","radius":4},{"x":-102,"z":57,"y":0,"id":"lane","name":"Beauty World lane","radius":4},{"x":-49,"z":57,"y":0,"id":"forecourt","name":"Forecourt","radius":4}],
+  },
+  {
+    // The large arena: Bukit Timah Hill (bukit-timah-scene.ts). The forest on the hill's own ground: Summit Road and
+    // its steps, the Cave Path, the South View and Jungle Fall paths and the four paths that go round the hill half
+    // way up it, the trunks of the jelutong and the tembusu, tree ferns, rain shelters, rest benches and boards, the
+    // summit's clearing with its stone, its pillar and its steel shelter, and a clearing on each shoulder. One team
+    // starts on Summit Road by its first shelter and the other on the Cave Path by its own, as high as each other
+    // either side of the summit; the summit and the two clearings lie in a row between them. No match-only cover.
+    id:"timah-hill",
+    region:"bukit-timah",
+    name:"Bukit Timah · The hill",
+    description:"On Bukit Timah Hill, from Summit Road on one side and the Cave Path on the other. Hold the summit, the South View clearing or the Jungle Fall clearing, among the trees.",
+    size:"large",
+    bounds:{"minX":-14,"maxX":134,"minZ":-192,"maxZ":-42},
+    spawns:{"alpha":[{"x":5.8,"z":-105.2},{"x":10.2,"z":-102.8},{"x":8.2,"z":-109.6},{"x":12.6,"z":-107.2},{"x":10.7,"z":-113.9},{"x":15.1,"z":-111.5},{"x":13.1,"z":-118.3},{"x":17.5,"z":-115.9}],"bravo":[{"x":103,"z":-106},{"x":99,"z":-103},{"x":105.9,"z":-102},{"x":101.9,"z":-99},{"x":108.9,"z":-97.9},{"x":104.9,"z":-94.9},{"x":111.8,"z":-93.9},{"x":107.8,"z":-90.9}]},
+    patrols:[{"x":60,"z":-120},{"x":60,"z":-70},{"x":64,"z":-156},{"x":18,"z":-122},{"x":22,"z":-140},{"x":36,"z":-148},{"x":50,"z":-140},{"x":56,"z":-130},{"x":30,"z":-122},{"x":46,"z":-122},{"x":24,"z":-90},{"x":42,"z":-76},{"x":30,"z":-146},{"x":46,"z":-156},{"x":64,"z":-138},{"x":82,"z":-118},{"x":104,"z":-104},{"x":100,"z":-126},{"x":86,"z":-146},{"x":98,"z":-78},{"x":80,"z":-70},{"x":64,"z":-94},{"x":46,"z":-68},{"x":120,"z":-82},{"x":8,"z":-104}],
+    cover:[],
+    sites:[{"x":60,"z":-120,"y":34,"id":"summit","name":"Summit","radius":4},{"x":60,"z":-70,"y":16.9,"id":"south-clearing","name":"South View clearing","radius":4},{"x":64,"z":-156,"y":22.3,"id":"north-clearing","name":"Jungle Fall clearing","radius":4}],
   },
   {
     // Across the boulevard and into Wisma Atria: the road that floods, the station entrance, the mall's open atrium with

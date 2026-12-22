@@ -69,7 +69,9 @@ the arena's own layout gives them something to change, not existing scenery.
 
 | Map | Event | Archetype | Piece | Where |
 | --- | --- | --- | --- | --- |
-| Bukit Timah | Rain tree falls south across the open middle | `give-way` | `stageTree` | (90, 56), 14 m |
+| Bukit Timah | A rain tree at the foot of the station yard's west bank falls along it (Old railway station) | `give-way` | `stageTree` | (86, 182), 11 m |
+| Bukit Timah | A rain tree on Beauty World's forecourt falls north along the main road's pavement (Beauty World) | `give-way` | `stageTree` | (-41, 49), 11 m |
+| Bukit Timah | The steel shelter on the summit comes down (the large arena) | `give-way` | `stageCanopy` | (52, -120), 4.4 × 6 m, 34 m up |
 | Upper Thomson | A rain tree on the eating strip's pavement, opposite the shop lane, falls along the pavement (Eating strip) | `give-way` | `stageTree` | (15.2, -52), 11 m |
 | Upper Thomson | A tree beside the Peirce Track falls west across it (Windsor Nature Park) | `give-way` | `stageTree` | (-150.5, 14), 11 m |
 | Upper Thomson | The event tent on Thomson Plaza's south forecourt comes down (the large arena) | `give-way` | `stageCanopy` | (76, -12), 12 × 6 m |
@@ -805,7 +807,7 @@ Features come from the scene notes; exact placement on each map is still open.
 | Orchard | Boulevard flood in monsoon rain | `flash-flood` | The carriageway slows everyone; canopies become the fast routes |
 | Punggol | Waterway surge | `flash-flood` | The channel banks drown; crossings become choke points |
 | Queenstown | Stalled train: it stops on the viaduct with doors open | `derailment` | A raised walkway and firing line above the estate green |
-| Bukit Timah | Tree fall across the rail corridor in a squall | `tree-fall` | Vault-height cover; the corridor's long sightline is broken |
+| Bukit Timah | Tree fall at the foot of the station's yard in a squall | `tree-fall` | Vault-height cover on the way round the yard's west bank |
 | Upper Thomson | Tree fall along the eating strip's pavement | `tree-fall` | The pavement opposite the shop lane is cut; the parking and the back lane matter more |
 | Pulau Ubin | Tide: the jetty approach floods and drains on a timer | `tide` | The jetty route comes and goes |
 | Sentosa | Span drop: the suspension bridge is cut | `span-drop` | One crossing left; the beach approach becomes the flank |

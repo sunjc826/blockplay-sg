@@ -245,6 +245,23 @@ floors are not entered. Bots have played it in tests; nobody has by hand.
 Results are in [UPPER-THOMSON.md](UPPER-THOMSON.md#arenas). Trees are kept off
 the strips where the teams start.
 
+**Bukit Timah · The hill** (`timah-hill`, 2026-12-22): Bukit Timah Hill on its
+own ground, x -14 to 134, z -192 to -42. The summit is thirty-four metres over
+the town; the teams start about fourteen metres up, one on Summit Road by its
+first shelter and the other on the Cave Path by its own, about fifty metres
+either side of the summit. Summit Road winds up to it and the summit steps go
+straight; the Cave Path, the South View Path and the Jungle Fall Path come in
+from the east, the south and the north, and four more paths go round the hill
+half way up between the two starts and a clearing on each shoulder. The rings
+are in a row across the hill: on the summit's clearing, which has the summit
+stone, the trig pillar and a steel shelter, and on the two clearings. Off the
+paths it is forest: trunks stop a round and nobody sees far. Its event is the
+summit's shelter, which comes down half way through the match. Bots find their
+way by the points along the paths, since a straight walk through the trees
+meets a trunk. Bots have played it in tests; nobody has by hand. Results are in
+[BUKIT-TIMAH.md](BUKIT-TIMAH.md#arenas). Trees are kept off the clearings and
+the stretches of path where the teams start.
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on
