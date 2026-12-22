@@ -179,6 +179,16 @@
     "region": "sentosa",
     "hardpoint": true
   },
+  "sentosa-fort": {
+    "name": "Sentosa \u00b7 Fort Siloso",
+    "region": "sentosa",
+    "hardpoint": true
+  },
+  "sentosa-imbiah": {
+    "name": "Sentosa \u00b7 Imbiah",
+    "region": "sentosa",
+    "hardpoint": true
+  },
   "geylang-lorongs": {
     "name": "Geylang \u00b7 Lorong crossings",
     "region": "geylang",

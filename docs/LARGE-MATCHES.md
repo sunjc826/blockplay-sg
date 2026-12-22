@@ -262,6 +262,20 @@ meets a trunk. Bots have played it in tests; nobody has by hand. Results are in
 [BUKIT-TIMAH.md](BUKIT-TIMAH.md#arenas). Trees are kept off the clearings and
 the stretches of path where the teams start.
 
+**Sentosa · Imbiah** (`sentosa-imbiah`, 2026-12-23): Imbiah's wooded hill, x
+-136 to 24, z -98 to 58, twenty-six metres over the beach at its summit. The
+rings are in a row across it: under the cable car station's open platform on
+the north-east shoulder, on the summit's clearing beside the lookout deck, and
+at the luge's start on the south-west shoulder. One team starts by the nature
+trail's shelter on the west and the other on the terrace over the beach on the
+east, each about fifty-five metres from the summit. The nature trail, the
+hilltop walk, Imbiah Road, the steps, the beach trail and the Dragon Trail join
+them. Off the paths it is forest, and trunks stop a round. The station's
+pillars and hut, the lookout's posts, the shelters, the luge carts and
+the planters are the rest of the cover. Its event is a steel shade on the
+summit, which comes down a little after half way. Bots have played it in tests;
+nobody has by hand. Results are in [SENTOSA.md](SENTOSA.md#arenas).
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on

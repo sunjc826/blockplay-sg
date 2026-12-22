@@ -476,6 +476,39 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":4,"z":117,"y":0,"id":"palawan-court","name":"Palawan court","radius":4},{"x":-9,"z":140,"y":0.33,"id":"bridge-sand","name":"Sand by the bridge","radius":4},{"x":0,"z":190.8,"y":1.33,"id":"palawan-islet","name":"Palawan islet","radius":4}],
   },
   {
+    // Fort Siloso's hill (sentosa-scene.ts): three batteries of coastal guns behind low parapets in a row from south to
+    // north, the upper one nine metres over the other two, with the drive round its east side, the sea path round its
+    // west, steps between them and the tunnel level through the hill under the upper guns. One team starts on the sea
+    // path and the other on the slope below the drive. Its cover is the guns, the parapets, the magazines, the shell
+    // crates and the trees: there are no match-only slabs.
+    id:"sentosa-fort",
+    region:"sentosa",
+    name:"Sentosa · Fort Siloso",
+    description:"Fort Siloso's hill, from the sea path on one side and the drive on the other. Hold the upper battery, the lower guns or the strait guns, over the top or through the tunnel under them.",
+    bounds:{"minX":-248,"maxX":-146,"minZ":-182,"maxZ":-62},
+    spawns:{"alpha":[{"x":-238,"z":-108},{"x":-239,"z":-114},{"x":-239,"z":-122},{"x":-238,"z":-128},{"x":-236,"z":-134},{"x":-235,"z":-102}],"bravo":[{"x":-158,"z":-108},{"x":-157,"z":-113},{"x":-157,"z":-119},{"x":-158,"z":-125},{"x":-160,"z":-130},{"x":-160,"z":-103}]},
+    patrols:[{"x":-204,"z":-112},{"x":-185,"z":-85},{"x":-194,"z":-157},{"x":-206,"z":-104},{"x":-200,"z":-90},{"x":-172,"z":-110},{"x":-168,"z":-130},{"x":-172,"z":-143},{"x":-181,"z":-153},{"x":-205,"z":-153},{"x":-209,"z":-137},{"x":-216,"z":-164},{"x":-229,"z":-155},{"x":-234,"z":-148},{"x":-238,"z":-128},{"x":-237,"z":-109},{"x":-230,"z":-92},{"x":-217,"z":-81},{"x":-201,"z":-79},{"x":-170,"z":-97},{"x":-175,"z":-93},{"x":-164,"z":-118},{"x":-171,"z":-118},{"x":-183,"z":-118},{"x":-204,"z":-118},{"x":-226,"z":-118}],
+    cover:[],
+    sites:[{"x":-204,"z":-118,"y":17,"id":"upper-battery","name":"Upper battery","radius":4},{"x":-185,"z":-85,"y":7.8,"id":"lower-battery","name":"Lower guns","radius":4},{"x":-194,"z":-157,"y":7.8,"id":"strait-battery","name":"Strait guns","radius":4}],
+  },
+  {
+    // The large arena: Imbiah's hill (sentosa-scene.ts). The cable car station's open hall, the summit's clearing under
+    // its lookout deck and the luge's start stand in a row across it, joined by Imbiah Road and the hilltop walk, with
+    // the nature trail and the Dragon Trail coming up from the west and the beach trail and the steps from the east.
+    // One team starts by the nature trail's shelter and the other on the terrace over the beach. Its cover is the
+    // place itself, the forest's trunks among it: there are no match-only slabs.
+    id:"sentosa-imbiah",
+    region:"sentosa",
+    name:"Sentosa · Imbiah",
+    description:"Over Imbiah's wooded hill, from the nature trail on one side and the beach trail on the other. Hold the summit, the cable car station or the start of the luge.",
+    size:"large",
+    bounds:{"minX":-136,"maxX":24,"minZ":-98,"maxZ":58},
+    spawns:{"alpha":[{"x":-103,"z":-45.5},{"x":-107,"z":-45},{"x":-100,"z":-43},{"x":-96,"z":-41.6},{"x":-94,"z":-46},{"x":-97,"z":-47.6},{"x":-101,"z":-48.6},{"x":-105,"z":-49}],"bravo":[{"x":-10,"z":22},{"x":-13,"z":20.5},{"x":-8,"z":25},{"x":-4,"z":24},{"x":-6,"z":28.6},{"x":-2,"z":29.4},{"x":-10,"z":18.4},{"x":-15.4,"z":18.4}]},
+    patrols:[{"x":-48,"z":-14},{"x":-28.6,"z":-59},{"x":-85,"z":14.4},{"x":-116,"z":-48},{"x":-96,"z":-42},{"x":-82,"z":-36},{"x":-65,"z":-26},{"x":-55,"z":-19},{"x":-92,"z":-58},{"x":-88,"z":-66},{"x":-74,"z":-77},{"x":-58,"z":-80},{"x":-42,"z":-76},{"x":-18,"z":-70},{"x":-48,"z":-52},{"x":-58,"z":-41},{"x":-57,"z":-27},{"x":-59,"z":-5},{"x":-73,"z":5},{"x":-104,"z":6},{"x":-120,"z":8},{"x":-106,"z":44},{"x":-84,"z":50},{"x":-36,"z":0},{"x":-28,"z":8},{"x":-20,"z":14},{"x":-12,"z":19},{"x":-6,"z":24},{"x":0,"z":44},{"x":-28,"z":-18},{"x":-12,"z":-21}],
+    cover:[],
+    sites:[{"x":-48,"z":-14,"y":26,"id":"summit","name":"Imbiah lookout","radius":4},{"x":-28.6,"z":-59,"y":13,"id":"cable-station","name":"Cable car station","radius":4},{"x":-85,"z":14.4,"y":12.5,"id":"luge-start","name":"Luge start","radius":4}],
+  },
+  {
     // Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road: two lanes of terrace houses under five-foot ways,
     // the back lane between them, and the yard where Lorong Bachok crosses, with its durian lorry, drinks stall and
     // substation. One team starts on Sims Avenue by Lorong 15 and the other on Geylang Road by Lorong 9. Its cover
