@@ -13,7 +13,7 @@ interface BoundaryProfile { style: BoundaryStyle; open?: readonly BoundarySide[]
 export const BOUNDARY_PROFILES: Record<RegionId, BoundaryProfile> = {
   'marina-bay': { style: 'city' }, 'raffles-place': { style: 'city', open: ['north', 'east'] },
   queenstown: { style: 'estate' }, chinatown: { style: 'heritage' }, 'kampong-glam': { style: 'heritage' },
-  'jurong-lake': { style: 'forest' }, changi: { style: 'industrial' }, 'upper-thomson': { style: 'forest' },
+  'jurong-lake': { style: 'forest' }, changi: { style: 'industrial', open: ['north', 'east'] }, 'upper-thomson': { style: 'forest' },
   punggol: { style: 'estate', coast: { north: [-255, 255] } },
   harbourfront: { style: 'forest', open: ['south'] }, sentosa: { style: 'forest', open: ['north', 'south'] },
   geylang: { style: 'heritage' }, tuas: { style: 'industrial', open: ['west'] },

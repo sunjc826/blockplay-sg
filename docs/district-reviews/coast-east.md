@@ -51,3 +51,13 @@ general knowledge with no new reference. The harbour has one curved shore, the m
 the cruise centre, the towers, the wharf and the streets all moved, so the positions and collision described above for
 HarbourFront are those of September and no longer stand. VivoCity's reviewed balcony rails and its colonnade and
 pergola are kept, on the mall's waterfront face. Nothing else in the rebuilt district is a reviewed likeness.
+
+## December 2026: Changi rebuilt
+
+Changi was rebuilt from the `airport-and-point` level plan on 2026-12-22 ([CHANGI.md](../CHANGI.md)), from general
+knowledge with no new reference. The map was turned the right way up: the village, the ferry jetty and the sea are in
+the north, the sea runs down the east side, and the airport is south of them with a terminal on three sides of Jewel.
+Every footprint and checkpoint moved, so the positions and collision described above for Changi are those of
+September and no longer stand. Jewel's reviewed triangular glazing is kept on a dome a little smaller, and the
+tower's pale fluted shaft, blue strip and radome on a new site. Nothing else in the rebuilt district is a reviewed
+likeness.

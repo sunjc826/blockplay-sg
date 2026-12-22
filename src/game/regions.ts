@@ -35,6 +35,7 @@ import { buildKampongGlamScene, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAM
 import { buildJurongLakeScene, JURONG_LAKE_BOUNDS, JURONG_LAKE_MAP_ROADS, JURONG_LAKE_SPAWN } from './jurong-lake-scene';
 import { jurongLakeBands, JURONG_BRIDGES, JURONG_ISLANDS, JURONG_LAKE_OUTLINE } from './jurong-lake-layout';
 import { buildChangiScene, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
+import { changiWaterBands, CHANGI_DECKS, CHANGI_FIELD, CHANGI_JEWEL, CHANGI_SKYTRAIN, CHANGI_TERMINALS, CHANGI_VIADUCT } from './changi-layout';
 import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
 import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
 import { buildHarbourfrontScene, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
@@ -365,19 +366,26 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildJurongLakeScene, move: jurongLakeMovement.move, canOccupy: jurongLakeMovement.canOccupy,
   },
   changi: {
-    id: 'changi', name: REGION_NAMES['changi'], shortName: 'Changi', modeName: 'Changi 3D', modeSubtitle: 'Glazed dome and the apron',
-    className: 'changi-game', badge: 'CHANGI · GAME WORLD', title: 'Changi · the dome & the apron',
-    subtitle: 'Low-poly game map · authored glazed roof, terminal frontage and stands', mapTitle: 'DOME & APRON',
-    stampNoun: 'landside stamps', exploreNoun: 'the dome and the apron', cameraFar: 1600,
+    id: 'changi', name: REGION_NAMES['changi'], shortName: 'Changi', modeName: 'Changi 3D', modeSubtitle: 'The airport and the point',
+    className: 'changi-game', badge: 'CHANGI · GAME WORLD', title: 'Changi · airport, village & coast',
+    subtitle: 'Low-poly game map · Jewel\'s dome with the three terminal halls round it, the apron behind its fence, and Changi Village on its point with the ferry jetty, the creek, the boardwalk and the beach', mapTitle: 'AIRPORT & POINT',
+    stampNoun: 'Changi stamps', exploreNoun: 'the airport and the point', cameraFar: 1700,
     spawn: CHANGI_SPAWN, stamps: CHANGI_STAMPS, bounds: CHANGI_BOUNDS, mapRoads: CHANGI_MAP_ROADS,
-    mapPaper: '#d8ddd8', roadStroke: '#8f9691', roadWidth: 14,
+    mapPaper: '#d8ddd8', roadStroke: '#8f9691', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: 252, z: -120, width: 28, depth: 260, fill: '#7fb0bd', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: 202, z: -120, width: 52, depth: 260, fill: '#ddd2a8', layer: 'over' },
-      { kind: 'rect', x: -260, z: 145, width: 520, depth: 60, fill: '#8f9490', layer: 'over' },
-      { kind: 'rect', x: -220, z: -200, width: 440, depth: 30, fill: '#ddd8ca', layer: 'over' },
-      { kind: 'rect', x: -141, z: -116, width: 172, depth: 172, radius: 86, fill: '#9fc3ce', layer: 'over' },
-      { kind: 'rect', x: -262, z: -90, width: 60, depth: 240, fill: '#9cba7f', layer: 'over' },
+      // The sea as a band down each row, the apron, the beach park's lawn, Jewel's dome, the three terminal halls,
+      // the departure viaduct's three legs, the Skytrain and the three decks.
+      ...changiWaterBands(6).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#7fb0bd', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      { kind: 'rect', x: -176, z: -106, width: 376, depth: 84, fill: '#a9aba6', layer: 'under' },
+      { kind: 'rect', x: 36, z: -22, width: 164, depth: 200, fill: '#a9aba6', layer: 'under' },
+      { kind: 'rect', x: CHANGI_FIELD.minX, z: CHANGI_FIELD.minZ, width: CHANGI_FIELD.maxX - CHANGI_FIELD.minX, depth: CHANGI_FIELD.maxZ - CHANGI_FIELD.minZ, fill: '#9cba7f', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      { kind: 'rect', x: CHANGI_JEWEL.x - CHANGI_JEWEL.radius, z: CHANGI_JEWEL.z - CHANGI_JEWEL.radius, width: CHANGI_JEWEL.radius * 2, depth: CHANGI_JEWEL.radius * 2, radius: CHANGI_JEWEL.radius, fill: '#9fc3ce', layer: 'over' },
+      ...CHANGI_TERMINALS.map(t => ({ kind: 'rect' as const, x: t.lot.minX, z: t.lot.minZ, width: t.lot.maxX - t.lot.minX, depth: t.lot.maxZ - t.lot.minZ, fill: '#ddd8ca', layer: 'over' as const })),
+      ...CHANGI_VIADUCT.legs.map(leg => leg.maxZ - leg.minZ > leg.maxX - leg.minX
+        ? { kind: 'line' as const, from: { x: (leg.minX + leg.maxX) / 2, z: leg.minZ }, to: { x: (leg.minX + leg.maxX) / 2, z: leg.maxZ }, stroke: '#b9b2a2', width: 8, layer: 'over' as const }
+        : { kind: 'line' as const, from: { x: leg.minX, z: (leg.minZ + leg.maxZ) / 2 }, to: { x: leg.maxX, z: (leg.minZ + leg.maxZ) / 2 }, stroke: '#b9b2a2', width: 8, layer: 'over' as const }),
+      { kind: 'line', from: { x: CHANGI_SKYTRAIN.from, z: CHANGI_SKYTRAIN.z }, to: { x: CHANGI_SKYTRAIN.to, z: CHANGI_SKYTRAIN.z }, stroke: '#c0ccd2', width: 2, layer: 'over' },
+      ...CHANGI_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: b.kind === 'jetty' ? '#cdc6b4' : '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
     hasGuide: false, build: buildChangiScene, move: changiMovement.move, canOccupy: changiMovement.canOccupy,
   },

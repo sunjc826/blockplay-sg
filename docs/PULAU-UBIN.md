@@ -9,7 +9,7 @@ places. This is a compressed game landscape, not a surveyed island or route map.
 ## Travel in the game
 
 In Open World, travel to Changi and follow the Pulau Ubin route marker to the
-Changi Point landing at **X 267, Z 180**. Approach on foot. The HUD shows
+Changi Point landing at **X -14, Z -216**, the end of the ferry terminal's jetty. Approach on foot. The HUD shows
 **T · Board bumboat to Pulau Ubin** within four metres. Press T, or tap the
 boarding prompt on touch, to cross. The existing living-player, on-foot,
 ground-level and proximity guards apply. The boat is scenery at a fast-travel
@@ -23,9 +23,9 @@ and carried equipment travel with you. Supplies retain their existing seeded
 contents across return visits. No fares, queues, schedules or ticket sales are
 simulated. The normal district selector can also start an expedition on Ubin.
 
-The new mainland landing is a separate, signed Changi Point/Changi Village
-counterpart at the edge of the existing Changi map. Airport-to-village distances
-are compressed. Its new geometry has no accepted photographic-reference claim;
+The mainland landing is Changi Point Ferry Terminal's jetty, on the point beside
+Changi Village in the north of the Changi map as rebuilt in December 2026
+([CHANGI.md](CHANGI.md)). Airport-to-village distances are compressed. Its new geometry has no accepted photographic-reference claim;
 Changi’s existing reviewed features remain scoped to their previous evidence.
 
 ## The island

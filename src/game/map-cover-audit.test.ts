@@ -26,11 +26,12 @@ it('Changi: shots pass through railing gaps but hit top rails and posts on both 
     accelerateInstancedRaycasts(world.scene);
     const cover = createSceneCover(world.scene), direction = { x: 1, y: 0, z: 0 };
     for (const floor of [4.8, 9.6]) {
-      const from = { x: -111, y: floor + .6, z: -75 };
+      // West of the west gallery's outer rail, between two of its posts.
+      const from = { x: -112, y: floor + .6, z: 41 };
       expect(arenaWallDistance(from, direction, getTraversalObstacles(world.scene))).toBeLessThan(2);
       expect(cover.distance(from, direction, 2)).toBe(2);
       expect(cover.distance({ ...from, y: floor + 1.08 }, direction, 2)).toBeLessThan(2);
-      expect(cover.distance({ ...from, z: -74 }, direction, 2)).toBeLessThan(2);
+      expect(cover.distance({ ...from, z: 42 }, direction, 2)).toBeLessThan(2);
     }
   } finally { world.dispose(); }
 });

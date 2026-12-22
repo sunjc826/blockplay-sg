@@ -12,7 +12,7 @@ navigation tool. Real place names label stylised counterparts.
 | Chinatown | Central | 11 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image |
 | Kampong Glam | Rochor | 17 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([KAMPONG-GLAM.md](KAMPONG-GLAM.md)) |
 | Jurong Lake | West | 26 | Reviewed details on the Chinese Garden's asphalt walk and Jem's street front; layout redrawn from general knowledge of the place, no new reference ([JURONG-LAKE.md](JURONG-LAKE.md)) |
-| Changi | East | 11 | Reviewed details; schematic layout |
+| Changi | East | 26 | Reviewed details on Jewel's glazing and the control tower; layout redrawn from general knowledge of the place, no new reference ([CHANGI.md](CHANGI.md)) |
 | Upper Thomson | North-central | 11 | Reviewed details; schematic layout |
 | Punggol | North-east | 25 | Reviewed details on the flats' bands and the mall's street front; layout redrawn from general knowledge of the town, no new reference ([PUNGGOL.md](PUNGGOL.md)) |
 | HarbourFront | South | 23 | Reviewed detail on VivoCity's waterfront face; layout redrawn from general knowledge of the place, no new reference ([HARBOURFRONT.md](HARBOURFRONT.md)) |
@@ -137,7 +137,8 @@ displayed road must be drivable end to end; geometry must batch and dispose.
 centreline, or the road test fails. A deliberate median is allowed — the test
 checks that a lane is drivable, not that the centreline itself is empty, because
 Queenstown's viaduct piers stand in its carriageway. A building that spans a
-cross street must instead be split, as Changi's terminal is into three halls.
+cross street must instead be split, as Changi's terminal was into three halls
+before its December 2026 rebuild moved the district off the grid.
 
 **Water and walls are one-way doors.** A lake, a canal or a seawall is a
 collider like any other, and a continuous one will quietly cut a district in

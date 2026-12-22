@@ -67,9 +67,9 @@ export const locations = [
   },
   {
     id: 'changi', name: 'Changi', subtitle: 'Under the glass and rain', district: 'EAST',
-    description: 'A glazed dome with water falling through its oculus, a terminal frontage under a departure viaduct, a control tower and an apron. Authored and compressed for play.',
+    description: 'Jewel\'s glass dome over the Rain Vortex with a terminal hall on three sides, the departure viaduct, the control tower and the apron behind its fence; and Changi Village on its point with the hawker centre, the bumboat jetty for Pulau Ubin, the creek, the Coastal Boardwalk and Changi Beach. Authored and compressed for play.',
     lat: 1.3601, lng: 103.9896, heading: 200, color: '#8fb7c4', block: 1,
-    tags: ['Glazed dome', 'Apron views'],
+    tags: ['Glazed dome', 'Village and jetty'],
     viewpoints: [
       { label: 'Jewel', lat: 1.3601, lng: 103.9896, heading: 200 },
       { label: 'Terminal 3', lat: 1.3560, lng: 103.9865, heading: 20 },

@@ -143,9 +143,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     }),
   ],
   'changi': [
-    strip('coastal-rest','Coastal pedestrian strip facing sea','rest',[237,-101],[237,109],25,-pi/2),
-    strip('arrival-garden','Arrival garden path edge','rest',[-232,-80],[-232,109],27,-pi/2),
-    point('village-arrival','Changi Point landing waiting apron','rest',237,195,pi),
+    strip('lane-dining','Changi Village lane, tables outside the coffee shops','outdoor-dining',[-104,-155],[-72,-155],16,pi),
+    strip('hawker-return','Changi Village Hawker Centre, west end','tray-return',[-56,-172],[-56,-160],12,pi/2),
+    strip('ferry-rest','Changi Point Ferry Terminal waiting plaza','rest',[-8,-185],[2,-185],10,pi),
+    strip('cargo-service','Changi Airfreight Centre loading apron','loading',[-206,-84],[-206,-40],22,pi/2),
   ],
   'upper-thomson': [
     strip('coffee-return','Existing coffee shop dining edge','tray-return',[-110,-58],[-78,-58],32,pi),

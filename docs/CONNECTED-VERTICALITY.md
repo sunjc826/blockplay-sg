@@ -30,7 +30,7 @@ Reviewers should follow alternate routes, inspect their entrances from street le
 | Bishan, Toa Payoh | Housing/community gallery circuits, open ground courts and separate stair approaches |
 | Chinatown, Geylang | Open markets with complete upper food/dining circuits |
 | Kampong Glam, Tampines | Two retail/community concourses around open atriums and courts |
-| Changi | Two Jewel viewing circuits around the forest and waterfall |
+| Changi | Two Jewel galleries round the forest valley and the Rain Vortex, with a flight across the valley each way and a link bridge over Airport Boulevard into Terminal 2 and Terminal 3 (re-authored with the December 2026 rebuild, [CHANGI.md](CHANGI.md)) |
 | Jurong, HarbourFront, Punggol | Open mall podiums, linked retail floors and accessible roof space where authored |
 | Woodlands | Two open multilevel car parks with opposing routes |
 | Tuas | Connected equipment decks around the existing industrial columns |

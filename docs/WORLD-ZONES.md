@@ -169,16 +169,17 @@ populations and the shared capture/vehicle systems.
 ## Pulau Ubin ferry
 
 Pulau Ubin connects to the mainland through a bumboat gateway in Changi. The
-marked Changi Point landing is at X 267, Z 180; walk there and press T within
-4 m to board. Arrival is at Ubin’s village jetty (X 0, Z 193). The return boat
-boards at X 0, Z 205 and lands back at Changi (X 255, Z 180). The game crossing
+marked Changi Point landing is at X -14, Z -216, the end of the ferry terminal's
+jetty; walk there and press T within 4 m to board. Arrival is at Ubin’s village
+jetty (X 0, Z 193). The return boat boards at X 0, Z 205 and lands back at
+Changi on the jetty (X -14, Z -206). The game crossing
 is free and instantaneous; no wait for passengers is simulated. Exit a vehicle
 before boarding. Health, armour, ammunition and carried gear use the same
 checkpoint persistence as land travel, and supplies do not reroll on return.
 
-The landing is an authored Changi Village/Changi Point counterpart placed in
-the existing compressed Changi map. It is not a claim that the real ferry
-leaves from the airport. The district selector still allows starting directly
+The landing is Changi Point Ferry Terminal's jetty, on the point beside Changi
+Village in the north of the rebuilt Changi map ([CHANGI.md](CHANGI.md)); the
+airport is south of it, compressed to a few hundred metres away. The district selector still allows starting directly
 on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 
 ## Checkpoints
@@ -195,8 +196,8 @@ on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 | Kampong Glam → Chinatown | 9, -187 | 150, 188 |
 | Queenstown → Jurong Lake | -235, 22 | 233, 20 |
 | Jurong Lake → Queenstown | 245, 20 | -223, 22 |
-| Kampong Glam → Changi | 8, 178.5 | -243, -30 |
-| Changi → Kampong Glam | -255, -30 | 9.5, 158 |
+| Kampong Glam → Changi | 8, 178.5 | -223, -30 |
+| Changi → Kampong Glam | -235, -30 | 9.5, 158 |
 
 These positions lie on the authored Marina inner road, Raffles Market road and Queenstown Commonwealth road. Each trigger has a four-metre radius. Arrival is twelve metres inside the destination's reverse checkpoint and faces into the district, preventing immediate return travel. Marina's checkpoint is roughly 65 metres from its default spawn; crossing the CBD between checkpoints is a longer exposed journey.
 

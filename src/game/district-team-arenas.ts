@@ -300,15 +300,20 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-92,"z":-30,"y":0,"id":"main-arch","name":"Main arch","radius":4},{"x":-125,"z":-18,"y":0,"id":"twin-pagodas","name":"Twin pagodas","radius":4},{"x":-77,"z":-12,"y":0,"id":"stone-boat","name":"Stone Boat","radius":4}],
   },
   {
+    // Terminal 2 (changi-scene.ts): the arrival kerb under the departure viaduct with its trolleys, planters and the
+    // link bridge overhead, the hall with its rows of check-in desks and belts, shut at both ends and entered
+    // between its columns from the kerb or through two gates in the glass from the apron, and the stand beyond with
+    // a wide-body at its jet bridge, containers, a baggage train and steps. Each team starts either side of the hall
+    // at one end, so every ring is half way between them. No match-only cover.
     id:"changi-arrival",
     region:"changi",
-    name:"Changi · Arrival garden",
-    description:"Fight between the arrival planting and terminal edge, using compact cover to cross the long garden walk.",
-    bounds:{"minX":-265,"maxX":-175,"minZ":-85,"maxZ":45},
-    spawns:{"alpha":[{"x":-258,"z":-77},{"x":-242,"z":-77},{"x":-252,"z":-65},{"x":-198,"z":-77},{"x":-192,"z":-77},{"x":-184,"z":-77}],"bravo":[{"x":-258,"z":37},{"x":-242,"z":37},{"x":-228,"z":37},{"x":-212,"z":37},{"x":-198,"z":37},{"x":-184,"z":37}]},
-    patrols:[{"x":-226,"z":-19},{"x":-240,"z":17},{"x":-190,"z":-55},{"x":-233,"z":-19},{"x":-219,"z":-19},{"x":-253,"z":17},{"x":-239,"z":17},{"x":-197,"z":-55},{"x":-183,"z":-55}],
-    cover:[{"x":-238,"z":-26,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"},{"x":-214,"z":-12,"width":7,"depth":2.5,"height":2.5,"color":"#687e73"},{"x":-258,"z":10,"width":7,"depth":2.5,"height":2.5,"color":"#a07d61"},{"x":-234,"z":24,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":-226,"z":-19,"y":0,"id":"garden-walk","name":"Garden walk","radius":4},{"x":-240,"z":17,"y":0,"id":"arrival-walk","name":"Arrival walk","radius":4},{"x":-190,"z":-55,"y":-0.2,"id":"terminal-edge","name":"Terminal edge","radius":4}],
+    name:"Changi · Terminal 2",
+    description:"Across Terminal 2. Hold the arrival kerb under the viaduct, the check-in rows in the hall, or the aircraft stand beyond the glass.",
+    bounds:{"minX":16,"maxX":148,"minZ":14,"maxZ":134},
+    spawns:{"alpha":[{"x":22,"z":16.5},{"x":26,"z":16.5},{"x":30,"z":16.5},{"x":96,"z":16.5},{"x":104,"z":16.5},{"x":112,"z":16.5}],"bravo":[{"x":22,"z":131.5},{"x":26,"z":131.5},{"x":30,"z":131.5},{"x":94,"z":131.5},{"x":98,"z":128},{"x":94,"z":126}]},
+    patrols:[{"x":26,"z":74},{"x":70,"z":74},{"x":106,"z":70},{"x":26,"z":40},{"x":26,"z":108},{"x":62,"z":40},{"x":62,"z":110},{"x":100,"z":36},{"x":100,"z":108},{"x":48,"z":56},{"x":76,"z":96}],
+    cover:[],
+    sites:[{"x":26,"z":74,"y":0,"id":"arrival-kerb","name":"Arrival kerb","radius":4},{"x":70,"z":74,"y":0,"id":"check-in","name":"Check-in hall","radius":4},{"x":106,"z":70,"y":0,"id":"aircraft-stand","name":"Aircraft stand","radius":4}],
   },
   {
     id:"thomson-crossing",

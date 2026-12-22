@@ -22144,3 +22144,70 @@ its own tree (pushed as `3bdd2c76`), stage 2 on the head that carries this entry
   8% slower (86 s against 79 s). Not seen on the owner's RTX 4060. Vaulting the railings has not been played.
 - **Next**: shophouse walls (air-conditioners, downpipes, hung signs) by hand, Chinatown first; direction signs;
   bus-stop poles; names for the grid districts' roads.
+
+## 2026-12-22: Changi rebuilt from the `airport-and-point` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); on 2026-12-21 and 22 they asked to go on with the next maps, Jurong Lake, Woodlands, HarbourFront and
+now Changi. Plan `airport-and-point` (`src/plans/changi-airport-and-point.ts`) was drawn at the sketch and the ground
+plan, both threads were posted (`changi-airport-and-point-1-sketch`, `changi-airport-and-point-2-ground`, stamped with
+the old level's key, `level-474bde23`, read from the live site), and the build followed at once. The ground is in
+`src/game/changi-layout.ts` (streets, paved areas, the shore and the sea's outline, the three decks as
+`CHANGI_DECKS`, the apron and its fence, the aircraft, the landmarks' lots, `CHANGI_MAP_ROADS`, `changiWaterRows`) and
+`changi-scene.ts` builds from it. `docs/CHANGI.md` has the place and the departures.
+**The map was the wrong way up and nothing kept its place.** The terminals were along the north edge and the sea down
+the east with no village. Now the sea is along the north and down the whole east side, Changi Village and the ferry
+jetty are on the point in the north, and the airport is south of them with a terminal on three sides of Jewel. All six
+gateways moved (`world-zones.ts`; table in `docs/CHANGI.md`): Pulau Ubin's to the end of the jetty at (-14, -216),
+Punggol's and Tampines' to the west edge at (-235, -150) and (-235, -112), Kampong Glam's stays on the west edge at
+(-235, -30), Geylang's and Katong's are on the south edge at (-205, 200) and (190, 200). The other districts' ends
+did not move. The bounds are 520 by 450 (they were 560 by 480). `district-boundaries.ts` opens the north and east
+edges; the land wraps round both ends of the shore so the water meets no walled edge. The spawn is inside Jewel on
+the east approach, looking west at the Rain Vortex. The practice range is on Changi Beach Park's lawn, shooting north.
+New: the sea with one curved shore and Changi Creek; Jewel a little smaller (radius 62) with the forest valley's four
+terraces, kiosks and two galleries (the `jewel-forest-levels` vertical place, re-authored, with a link bridge over
+Airport Boulevard into Terminals 2 and 3 and a stair down into each hall); three terminal halls open at the kerb with
+check-in rows; the departure viaduct in three legs with two ramps; the Skytrain's beam and train; the control tower on
+its court; the station's glass hall; Crowne Plaza; the coach stand; the apron behind a chain-link fence with five
+gates, five aircraft, jet bridges, baggage trains, containers and light masts; Changi Airfreight Centre; the fire
+station; a car park; Changi Village's hawker centre, bus terminal, two shop rows and lane; Village Hotel Changi;
+Changi Point Ferry Terminal and its jetty with bumboats; the creek's footbridge; the Coastal Boardwalk and Changi
+Sailing Club; Changi Beach Park with shelters, barbecue pits, a playground and a fitness corner down the whole
+north-east and east shore; seven bus stops. Gone: the grid and ring road (the district is off `kit.streetGrid` and on
+the heartland street route), the three terminal boxes along the north edge, the apron strip along the south, the
+station box, the hotel slab, the sand strip and the ferry shed, the legacy blob trees. Moved with the ground: the
+stamps (twenty-six), the encounter spawns, the sectors (nineteen), the street-prop strips, the planting sites, the map
+decor, the location card, Changi's row of `cast-map-index.json`. `changi-arrival` was redrawn in the same commit,
+because its barricades stood on what is now Terminal 3's forecourt: same id, now named Terminal 2, with no match-only
+cover; its event is still `arrival-canopy`, now the taxi queue's shelter on Terminal 2's kerb.
+Worth knowing before touching it again:
+- Nobody enters the water. The sea is one closed outline (`CHANGI_SEA`: the shore, then out past the horizon to the
+  north and east between the lines the edge scenery's ground follows at the north-west and south-east corners), with
+  collision rows inside the bounds and the three decks cut out as rectangles. The footbridge and the boardwalk run
+  along x, so their edges are on even metres where the rows meet. Its surface is at -0.55 with its own banks and bed,
+  which makes it "carved" for `water-beds`. The Rain Vortex's basin is the water that gets a generated bed and keeps
+  Changi in the test's list of bedded districts.
+- **The sea's sheet is a band of quads along the shore plus one sheet beyond it**, not one sheet cut to the shore.
+  `water-beds` reads a water from a sample of two dozen of its faces; a sheet cut to a long shore is one sliver to
+  every shore point, each lying over the top of the bank where a ray down finds nothing, and with enough of them the
+  sea is taken for water with no bed and given a generated one of 110,000 faces against the guard's 40,000.
+- **The rocks' mesh has `userData.flightBounds = []` and its foot at -0.8.** One mesh's bounding box runs the length
+  of the rocks. `flight-obstacles` makes a wall for a helicopter of any mesh taller than half a metre (with the
+  rocks' vertices laid for the whole outline it covered the district and no helicopter could be parked anywhere),
+  and `ground-cover` takes a mesh under 0.61 m high and 1.21 m deep for a slab of ground (with the crest lowered it
+  became the ground under every street). Only the rocks' own stretch has vertices now.
+- A link bridge over a road is a walk surface, and `street-level.test.ts` samples each carriageway at every second
+  point of its smoothed line: a floor over one of those points reads as ground 4.8 m up. The bridges are at z 76,
+  between two sampled points of Airport Boulevard on each leg. The same test walks across each street at the middle
+  of its line; the zebras keep off those (Changi Village Road's, Nicoll Drive's, the boulevard's and Lorong
+  Bekukong's each moved).
+- `server/learned-map.test.ts` walks a pilot from eight metres north of Changi's range spawn to the range chest, which
+  `rangeResupplyPoint` puts on the spawn's left. With the range shooting west the chest stood south of the spawn
+  with its long side across the pilot's way and the pilot stopped against it; the range shoots north.
+- The dome's glass is a collider at its radius. A stair up to the galleries that starts within a walker's width of
+  it fails `vertical-place-diagnostics.test.ts`; the two start twelve metres out from the galleries.
+- Sector anchors and cover labels were generated from the built scene and then measured by the test. `OPEN_SKY`
+  keeps trees off the beach park's lawn, a lawn south of the apron (an anchor that is not a stamp, for the
+  paratroopers' test) and a lawn by the Kampong Glam checkpoint.
+- The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
+  together.

@@ -15,8 +15,8 @@ export const VEGETATION_SITES: Partial<Record<RegionId,readonly StreetPropSite[]
     site('square-fern-bowls','Katong Square wing, under the upper floor: tended moist fern bowl','fern-pot',-92,146),
   ],
   changi:[
-    ...[-67,-43,-19,5].map((z,i)=>site(`jewel-fern-${i}`,'Jewel garden-edge containers: tended fern bowls in humid filtered light, clear of radial approaches','fern-pot',-77,z)),
-    ...[-80,-30,20].map((z,i)=>site(`coastal-almond-${i}`,'Changi coastal sandy planting strip inland of the pedestrian rest strip: sunny, salt-exposed tree site','coastal-tree',221,z)),
+    ...[-1,1].flatMap((sx,i)=>[-1,1].map((sz,j)=>site(`jewel-fern-${i*2+j}`,'Jewel forest valley terrace edge: tended fern bowls in humid filtered light, clear of the four approaches','fern-pot',-70+sx*26,74+sz*13))),
+    ...[-80,-30,20].map((z,i)=>site(`coastal-almond-${i}`,'Changi coast park connector, landward side: sunny, salt-exposed tree site between the road and the sand','coastal-tree',219.5,z)),
   ],
   bishan:[
     site('park-umbrella-west','Bishan river-park west lawn: broad shade canopy set back from path and flood channel','shade-tree',-158,-92),

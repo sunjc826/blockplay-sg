@@ -82,10 +82,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 34, 170, .77, .52], [4, 31, 174, 1.87, .41], [5, 35, 169, .37, .37], [5, 35, 171, .37, .37]],
   },
   changi: {
-    label: 'Changi FPS', setting: 'aircraft apron', spawn: { x: 60, z: 198, yaw: 0, pitch: -.03 },
-    targets: [{ x: 60, z: 172 }, { x: 54, z: 173 }, { x: 66, z: 173 }, { x: 48, z: 178 }, { x: 72, z: 178 }, { x: 46, z: 186 }, { x: 74, z: 186 }, { x: 60, z: 162 }],
-    vehicles: { car: { x: 50, z: 200, yaw: -Math.PI / 2 }, helicopter: { x: 100, z: 190, yaw: 0 } },
-    props: [[3, 58, 200, .77, .52], [4, 64, 197, 1.87, .41], [5, 59, 201, .37, .37], [5, 61, 201, .37, .37]],
+    // The range is on Changi Beach Park's lawn, shooting north towards the beach from its south side.
+    label: 'Changi FPS', setting: 'beach park lawn', spawn: { x: 107, z: -145, yaw: 0, pitch: -.03 },
+    targets: [{ x: 107, z: -171 }, { x: 101, z: -170 }, { x: 113, z: -170 }, { x: 95, z: -165 }, { x: 119, z: -165 }, { x: 93, z: -157 }, { x: 121, z: -157 }, { x: 107, z: -181 }],
+    vehicles: { car: { x: 97, z: -143, yaw: -Math.PI / 2 }, helicopter: { x: 135, z: -153, yaw: 0 } },
+    props: [[3, 105, -143, .77, .52], [4, 111, -146, 1.87, .41], [5, 106, -142, .37, .37], [5, 108, -142, .37, .37]],
   },
   'upper-thomson': {
     label: 'Thomson FPS', setting: 'park lawn', spawn: { x: 192, z: -30, yaw: 0, pitch: -.03 },

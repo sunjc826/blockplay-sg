@@ -400,6 +400,25 @@ Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`, then `woodland
 `woodlands-arenas-1` for what was built. Open
 `/debug?review=woodlands&view=plan&plan=town&level=sketch`.
 
+**Changi: the airport round Jewel, and Changi Village on its point, with the sea to the north and east**
+(`src/plans/changi-airport-and-point.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
+`src/game/changi-layout.ts`, and what the build does differently is in [CHANGI.md](CHANGI.md)). Changi before the
+build was three straight roads crossing two inside a ring road, with the terminals in a row along the north edge, the
+apron along the south, the dome alone on a lawn, the sea a strip down the east edge and no village; it was the wrong
+way up. The plan turns it round. The sea runs along the north and down the east side. Changi Village is on its
+point in the north with the hawker centre, two rows of shops, the bus terminal, the ferry terminal and the bumboats'
+jetty, Changi Creek and its footbridge, the Coastal Boardwalk to the west and Changi Beach Park to the east. The
+airport is south of it: Jewel in the middle with Terminals 1, 2 and 3 on three sides, Airport Boulevard looping
+between them under the departure viaduct, the Skytrain and two link bridges, the tower and the station to the south,
+and the apron behind a fence to the north and east. Loyang Avenue, Changi Village Road, Nicoll Drive and Changi Coast
+Road join the two round the airfield, and Airport Cargo Road on the west. Every checkpoint moves with the ground.
+What the ground plan cannot show is that the sea lies below a wall, a rail or rocks and is not entered, and that the
+terminals are halls open at the kerb. Drawn at the sketch and the ground plan together, from general knowledge with
+no reference image captured. The owner approved the build in advance on 2026-12-16 and asked on 2026-12-21 and 22 to
+go on with the next maps, so both threads were posted and the build followed at once. Threads:
+`changi-airport-and-point-1-sketch` and `changi-airport-and-point-2-ground`, then `changi-airport-and-point-3-built`
+and `changi-arenas-1` for what was built. Open `/debug?review=changi&view=plan&plan=airport-and-point&level=sketch`.
+
 **HarbourFront: one curved harbour shore from Keppel Bay to the wharf, with the town behind it under Mount Faber**
 (`src/plans/harbourfront-harbour.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
 `src/game/harbourfront-layout.ts`, and what the build does differently is in [HARBOURFRONT.md](HARBOURFRONT.md)).
