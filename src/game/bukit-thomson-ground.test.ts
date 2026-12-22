@@ -1,10 +1,11 @@
 import { afterAll, expect, it } from 'vitest';
-import * as THREE from 'three';
 import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS } from './upper-thomson-scene';
 import { insideUpperThomsonForest, UPPER_THOMSON_KERBED, UPPER_THOMSON_STREETS, UPPER_THOMSON_TOWER } from './upper-thomson-layout';
 import { planPath } from './level-plan';
 import { getVerticalPlaces } from './vertical-places';
 import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS } from './bukit-timah-scene';
+import { offsetRing, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_RAIL_LEVEL, BUKIT_TIMAH_STREETS, BUKIT_TIMAH_SUMMIT, BUKIT_TIMAH_TRUSS } from './bukit-timah-layout';
+import { bukitTimahGroundHeight } from './bukit-timah-ground';
 import { createVerticalMovement } from './vertical-movement';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { sceneFlightObstacles } from './flight-obstacles';
@@ -46,20 +47,27 @@ it('keeps the trails\' rest benches on the ground beside them, clear of the walk
   for (const stamp of UPPER_THOMSON_STAMPS) for (const radius of [.38,.65]) expect(tm.canOccupy(stamp.x,stamp.name === 'Fishing jetty' || stamp.name === 'Boardwalk bay' ? 0 : UPPER_THOMSON_BOUNDS.groundHeight(stamp.x, stamp.z),stamp.z,radius,1.8), stamp.name).toBe(true);
 });
 
-it('connects both low station approaches to the public waiting shelter', () => {
-  walk(bm,[{x:84,y:0,z:100},{x:84,y:0,z:102},{x:84,y:.5,z:114},
-    {x:84,y:.5,z:130},{x:100,y:.5,z:130},{x:84,y:.5,z:130},
-    {x:84,y:.5,z:146},{x:84,y:0,z:158},{x:84,y:0,z:160}]);
-  for (const [x,z] of [[96.13,130.21],[87.27,118.13],[87.27,141.13]]) {
-    const ray=new THREE.Raycaster(new THREE.Vector3(x,.8,z),new THREE.Vector3(0,-1,0),0,.4);
-    const floor=ray.intersectObject(timah.scene,true).filter(hit=>hit.face!.normal.y>.99);
-    expect(floor).toHaveLength(1); expect(floor[0].point.y).toBeCloseTo(.5);
-  }
+it('carries the Rail Corridor up its bank, over the truss and onto the station\'s yard at one level', () => {
+  const ground = (x: number, z: number) => BUKIT_TIMAH_BOUNDS.groundHeight(x, z), T = BUKIT_TIMAH_TRUSS, level = BUKIT_TIMAH_RAIL_LEVEL;
+  const bank = planPath(BUKIT_TIMAH_STREETS.find(street => street.id === 'rail-corridor-bank')!, 8).filter((_, i) => i % 2 === 0).map(([x, z]) => ({ x, y: ground(x, z), z }));
+  // The bank starts at the town's level and is level with the truss for its last stretch.
+  expect(bank[0].y).toBeCloseTo(0, 6); expect(ground(T.x, T.northZ - 4)).toBeCloseTo(level, 6);
+  walk(bm, [...bank.slice(0, -1), { x: T.x, y: level, z: T.northZ - 2 }, { x: T.x, y: level, z: T.northZ + 4 }, { x: T.x, y: level, z: (T.northZ + T.southZ) / 2 }, { x: T.x, y: level, z: T.southZ - 4 }, { x: T.x, y: level, z: T.southZ + 3 }, { x: T.x + 1, y: level, z: 150 }]);
+  // Under the deck the road is a kerb below its pavements, and a body on it has the deck over its head.
+  expect(ground(T.x, 100)).toBeCloseTo(-.2); expect(bm.canOccupy(T.x, ground(T.x, 100), 100)).toBe(true);
+  expect(bm.supportHeight(T.x, 100, 3)).toBeCloseTo(-.2);
+  // The platform, the waiting shelter between the station's two rooms and the yard behind it are one level.
+  walk(bm, [{ x: 117, y: level, z: 158 }, { x: 128, y: level, z: 158 }, { x: 142, y: level, z: 158 }]);
 });
 
-it('keeps the steep reserve hill beyond the road instead of ramping up its carriageway', () => {
-  // The carriageway lies a kerb below the pavement (docs/STREET-LEVEL.md), and the trailhead starts at the footway.
-  expect(bm.supportHeight(-175,40,4)).toBeCloseTo(-.2);
-  walk(bm,[{x:-157,y:-.2,z:42},{x:-157,y:0,z:30},{x:-157,y:2,z:25},{x:-157,y:4,z:20}]);
-  expect(bm.canOccupy(-175,1,25)).toBe(false);
+it('keeps every road on the level town and stands the summit over it', () => {
+  for (const street of BUKIT_TIMAH_STREETS) if (street.kind === 'road') for (const [x, z] of planPath(street, 3)) expect(bukitTimahGroundHeight(x, z), `${street.id} ${x},${z}`).toBe(0);
+  expect(bukitTimahGroundHeight(BUKIT_TIMAH_SUMMIT.x, BUKIT_TIMAH_SUMMIT.z)).toBeCloseTo(BUKIT_TIMAH_SUMMIT.height, 3);
+  // Nobody stands inside the hill, and the ground carries a body wherever it is.
+  expect(bm.canOccupy(20, 2, -120)).toBe(false);
+  expect(bm.supportHeight(20, -120, 40)).toBeCloseTo(bukitTimahGroundHeight(20, -120), 4);
+  // The quarry's face is shut along its foot: nobody walks up it from the bank.
+  const face = offsetRing(BUKIT_TIMAH_QUARRY, 4.2).filter(([x, z]) => x > -60 && z < -150);
+  expect(face.length).toBeGreaterThan(3);
+  for (const [x, z] of face) expect(bm.canOccupy(x, bukitTimahGroundHeight(x, z), z), `${x},${z}`).toBe(false);
 });

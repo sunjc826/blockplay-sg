@@ -49,6 +49,7 @@ import { woodlandsWaterBands, WOODLANDS_CAUSEWAY, WOODLANDS_DECKS, WOODLANDS_PON
 import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
 import { buildToaPayohScene, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
 import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
+import { bukitTimahBands, deckRect as bukitTimahDeckRect, BUKIT_TIMAH_BEAUTY_WORLD, BUKIT_TIMAH_CANAL, BUKIT_TIMAH_DECKS, BUKIT_TIMAH_FIELD, BUKIT_TIMAH_FOOD_CENTRE, BUKIT_TIMAH_FOREST, BUKIT_TIMAH_PLAZA, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_RAILWAY_STATION, BUKIT_TIMAH_STREETS, BUKIT_TIMAH_TRUSS } from './bukit-timah-layout';
 import { buildBishanScene, BISHAN_BOUNDS, BISHAN_MAP_ROADS, BISHAN_SPAWN } from './bishan-scene';
 import { BISHAN_RIVER } from './bishan-layout';
 import { PUNGGOL_SHORE, PUNGGOL_WATERWAY } from './punggol-layout';
@@ -584,21 +585,23 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildToaPayohScene, move: toaPayohMovement.move, canOccupy: toaPayohMovement.canOccupy,
   },
   'bukit-timah': {
-    id: 'bukit-timah', name: REGION_NAMES['bukit-timah'], shortName: 'Bukit Timah', modeName: 'Bukit Timah 3D', modeSubtitle: 'The ridge and the rail corridor',
-    className: 'bukit-timah-game', badge: 'BUKIT TIMAH · GAME WORLD', title: 'Bukit Timah · ridge & corridor',
-    subtitle: 'Low-poly game map · compressed forest ridge, railway heritage node and canal', mapTitle: 'RIDGE & CORRIDOR',
-    stampNoun: 'ridge stamps', exploreNoun: 'the ridge and the corridor', cameraFar: 1500,
+    id: 'bukit-timah', name: REGION_NAMES['bukit-timah'], shortName: 'Bukit Timah', modeName: 'Bukit Timah 3D', modeSubtitle: 'The hill and the rail corridor',
+    className: 'bukit-timah-game', badge: 'BUKIT TIMAH · GAME WORLD', title: 'Bukit Timah · hill, corridor & Beauty World',
+    subtitle: 'Low-poly game map · Bukit Timah Hill with its summit road, forest paths and quarry lake, the Rail Corridor over its truss to the old station, and Beauty World\'s shophouses, mall and food centre at the junction', mapTitle: 'HILL & CORRIDOR',
+    stampNoun: 'hill stamps', exploreNoun: 'the hill and the corridor', cameraFar: 1500,
     spawn: BUKIT_TIMAH_SPAWN, stamps: BUKIT_TIMAH_STAMPS, bounds: BUKIT_TIMAH_BOUNDS, mapRoads: BUKIT_TIMAH_MAP_ROADS,
-    mapPaper: '#d8ddcc', roadStroke: '#8d938a', roadWidth: 14,
+    mapPaper: '#d8ddcc', roadStroke: '#8d938a', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: 30, z: -56, width: 88, depth: 24, fill: '#5f939c', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: 142, z: -56, width: 73, depth: 24, fill: '#5f939c', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -210, z: -70, width: 70, depth: 90, fill: '#6f9457', layer: 'over', fpsFill: '#33512f', fpsLayer: 'over' },
-      { kind: 'rect', x: -222, z: -160, width: 70, depth: 56, fill: '#5d8449', layer: 'over', fpsFill: '#2c4a2a', fpsLayer: 'over' },
-      { kind: 'rect', x: -87, z: -48, width: 64, depth: 46, fill: '#cfc0a2', layer: 'over' },
-      { kind: 'rect', x: 143, z: 57, width: 64, depth: 56, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'line', from: { x: 60, z: -190 }, to: { x: 60, z: 190 }, stroke: '#91a56f', width: 9, layer: 'over' },
-      { kind: 'rect', x: 89, z: 112, width: 18, depth: 36, fill: '#a56547', layer: 'over' },
+      // The forest as a band down each row, the quarry's lake and the canal over it, the green, the Rail Corridor's
+      // line with its truss, the mall, the food centre, the plaza, the old station and the two decks.
+      ...bukitTimahBands(BUKIT_TIMAH_FOREST, 8).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#7fa06c', layer: 'under' as const, fpsFill: '#33512f', fpsLayer: 'under' as const })),
+      ...[BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_CANAL].flatMap(water => bukitTimahBands(water, 2)).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#6f9fae', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      { kind: 'rect', x: BUKIT_TIMAH_FIELD.minX, z: BUKIT_TIMAH_FIELD.minZ, width: BUKIT_TIMAH_FIELD.maxX - BUKIT_TIMAH_FIELD.minX, depth: BUKIT_TIMAH_FIELD.maxZ - BUKIT_TIMAH_FIELD.minZ, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      ...BUKIT_TIMAH_STREETS.filter(street => street.id.startsWith('rail-corridor')).flatMap(street => street.path.slice(1).map((to, i) => ({ kind: 'line' as const, from: { x: Math.max(-250, Math.min(250, street.path[i][0])), z: Math.max(-206, Math.min(206, street.path[i][1])) }, to: { x: Math.max(-250, Math.min(250, to[0])), z: Math.max(-206, Math.min(206, to[1])) }, stroke: '#b3a987', width: 5, layer: 'over' as const }))),
+      { kind: 'line', from: { x: BUKIT_TIMAH_TRUSS.x, z: BUKIT_TIMAH_TRUSS.northZ }, to: { x: BUKIT_TIMAH_TRUSS.x, z: BUKIT_TIMAH_TRUSS.southZ }, stroke: '#4a5754', width: BUKIT_TIMAH_TRUSS.width, layer: 'over' },
+      ...[BUKIT_TIMAH_BEAUTY_WORLD, BUKIT_TIMAH_FOOD_CENTRE, BUKIT_TIMAH_PLAZA].map(lot => ({ kind: 'rect' as const, x: lot.minX, z: lot.minZ, width: lot.maxX - lot.minX, depth: lot.maxZ - lot.minZ, fill: '#c3bcab', layer: 'over' as const })),
+      { kind: 'rect', x: BUKIT_TIMAH_RAILWAY_STATION.minX, z: BUKIT_TIMAH_RAILWAY_STATION.minZ, width: BUKIT_TIMAH_RAILWAY_STATION.maxX - BUKIT_TIMAH_RAILWAY_STATION.minX, depth: BUKIT_TIMAH_RAILWAY_STATION.maxZ - BUKIT_TIMAH_RAILWAY_STATION.minZ, fill: '#a56547', layer: 'over' },
+      ...BUKIT_TIMAH_DECKS.map(b => { const r = bukitTimahDeckRect(b); return { kind: 'line' as const, from: { x: b.at, z: r.minZ }, to: { x: b.at, z: r.maxZ }, stroke: '#b08a5c', width: b.width, layer: 'over' as const }; }),
     ],
     hasGuide: false, build: buildBukitTimahScene, move: bukitTimahMovement.move, canOccupy: bukitTimahMovement.canOccupy,
   },

@@ -147,10 +147,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 168, 94, .77, .52], [4, 174, 91, 1.87, .41], [5, 169, 95, .37, .37], [5, 171, 95, .37, .37]],
   },
   'bukit-timah': {
-    label: 'Bukit Timah FPS', setting: 'avenue green', spawn: { x: 175, z: 103, yaw: 0, pitch: -.03 },
-    targets: [{ x: 175, z: 75 }, { x: 169, z: 76 }, { x: 181, z: 76 }, { x: 163, z: 81 }, { x: 187, z: 81 }, { x: 161, z: 89 }, { x: 189, z: 89 }, { x: 175, z: 65 }],
-    vehicles: { car: { x: 166, z: 107, yaw: -Math.PI / 2 }, helicopter: { x: 188, z: 109, yaw: 0 } },
-    props: [[3, 173, 109, .77, .52], [4, 179, 106, 1.87, .41], [5, 174, 110, .37, .37], [5, 176, 110, .37, .37]],
+    // The range is on King Albert Park green, east of the old station, shooting north from its south side.
+    label: 'Bukit Timah FPS', setting: 'park green', spawn: { x: 217, z: 190, yaw: 0, pitch: -.03 },
+    targets: [{ x: 217, z: 160 }, { x: 211, z: 161 }, { x: 223, z: 161 }, { x: 205, z: 166 }, { x: 229, z: 166 }, { x: 203, z: 174 }, { x: 231, z: 174 }, { x: 217, z: 150 }],
+    vehicles: { car: { x: 208, z: 194, yaw: -Math.PI / 2 }, helicopter: { x: 227, z: 202, yaw: 0 } },
+    props: [[3, 215, 196, .77, .52], [4, 221, 193, 1.87, .41], [5, 216, 197, .37, .37], [5, 218, 197, .37, .37]],
   },
   bishan: {
     label: 'Bishan FPS', setting: 'town field', spawn: { x: 185, z: 130, yaw: 0, pitch: -.03 },

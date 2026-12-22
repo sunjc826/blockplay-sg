@@ -534,15 +534,20 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":0,"z":36,"y":0,"id":"kopitiam","name":"Kopitiam corner","radius":4},{"x":55.5,"z":28.5,"y":0,"id":"temple","name":"Temple forecourt","radius":4},{"x":-56,"z":26,"y":0,"id":"masjid","name":"Masjid forecourt","radius":4}],
   },
   {
+    // The old railway station on its yard (bukit-timah-scene.ts): the platform and the kept track, the station's two
+    // rooms with the open waiting shelter between them that is walked through, the quarters that are now a cafe, the
+    // truss's south end and the banks of the yard. One team starts at the foot of the station drive on Sixth Avenue's
+    // side and the other on the yard's east side behind the station; the three rings are in a row along the old line.
+    // No match-only cover.
     id:"timah-corridor",
     region:"bukit-timah",
-    name:"Bukit Timah · Rail approach",
-    description:"Follow the rail corridor or cross its side courts, with cover at the approaches.",
-    bounds:{"minX":30,"maxX":137,"minZ":4,"maxZ":106},
-    spawns:{"alpha":[{"x":59,"z":12},{"x":65,"z":12},{"x":75,"z":12},{"x":93,"z":12},{"x":111,"z":12},{"x":129,"z":12}],"bravo":[{"x":37,"z":98},{"x":57,"z":98},{"x":75,"z":98},{"x":93,"z":98},{"x":105,"z":98},{"x":129,"z":98}]},
-    patrols:[{"x":65,"z":42},{"x":43,"z":22},{"x":115,"z":82},{"x":58,"z":42},{"x":72,"z":42},{"x":36,"z":22},{"x":50,"z":22},{"x":108,"z":82},{"x":122,"z":82}],
-    cover:[{"x":53,"z":35,"width":7,"depth":2.5,"height":2.5,"color":"#8c8170"},{"x":103,"z":75,"width":7,"depth":2.5,"height":2.5,"color":"#687e73"},{"x":127,"z":89,"width":7,"depth":2.5,"height":2.5,"color":"#a07d61"}],
-    sites:[{"x":65,"z":42,"y":-0.2,"id":"rail-crossing","name":"Rail crossing","radius":4},{"x":43,"z":22,"y":0,"id":"north-path","name":"North path","radius":4},{"x":115,"z":82,"y":0,"id":"station-approach","name":"Station approach","radius":4}],
+    name:"Bukit Timah · Old railway station",
+    description:"On the old station's yard. Hold the platform, the truss's end to the north or the end of the kept track to the south.",
+    bounds:{"minX":58,"maxX":172,"minZ":124,"maxZ":204},
+    spawns:{"alpha":[{"x":68,"z":164},{"x":68,"z":167},{"x":68,"z":170},{"x":68,"z":173},{"x":72,"z":165.5},{"x":72,"z":171.5}],"bravo":[{"x":161,"z":146},{"x":161,"z":150},{"x":161,"z":154},{"x":161,"z":162},{"x":161,"z":166},{"x":161,"z":170}]},
+    patrols:[{"x":114,"z":158},{"x":110,"z":136},{"x":114,"z":184},{"x":104,"z":146},{"x":104,"z":172},{"x":126,"z":136},{"x":128,"z":158},{"x":140,"z":150},{"x":140,"z":168},{"x":96,"z":166},{"x":80,"z":166},{"x":136,"z":186}],
+    cover:[],
+    sites:[{"x":114,"z":158,"y":6,"id":"platform","name":"Station platform","radius":4},{"x":110,"z":136,"y":6,"id":"truss-end","name":"Truss end","radius":4},{"x":114,"z":184,"y":6,"id":"track-end","name":"Track end","radius":4}],
   },
   {
     // Across the boulevard and into Wisma Atria: the road that floods, the station entrance, the mall's open atrium with

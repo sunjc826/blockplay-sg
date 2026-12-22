@@ -400,6 +400,27 @@ Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`, then `woodland
 `woodlands-arenas-1` for what was built. Open
 `/debug?review=woodlands&view=plan&plan=town&level=sketch`.
 
+**Bukit Timah: the hill in the north, the Rail Corridor over its truss and Beauty World at the junction**
+(`src/plans/bukit-timah-hill-and-corridor.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
+`src/game/bukit-timah-layout.ts`, its heights are in `src/game/bukit-timah-ground.ts`, and what the build does
+differently is in [BUKIT-TIMAH.md](BUKIT-TIMAH.md)). Bukit Timah before the build was two straight roads crossing three
+inside a ring road, with the hill as a stepped ramp on the west edge, the Rail Corridor a straight strip under a truss
+nobody could get onto, and the station, the market hall and three bungalows alone on lawns. The plan brings Upper
+Bukit Timah Road down from the north-west to the Beauty World junction, where Bukit Timah Road goes on east, Jalan
+Jurong Kechil west and Jalan Anak Bukit south. The Rail Corridor runs beside the road at the hill's foot, climbs a
+bank, crosses Bukit Timah Road and the canal on the truss and reaches the old station on a yard at the same height.
+The hill fills the north and rises to a summit: the visitor centre at the end of Hindhede Drive, Hindhede Quarry's
+lake under its face, Summit Road and four paths. West of the junction are Beauty World Centre with an arcade through
+it, Bukit Timah Shopping Centre, the station's entrances and Cheong Chin Nam Road's shophouses; south of it the food
+centre and Bukit Timah Plaza; round them Toh Yi's flats, four condominiums, landed houses on bending roads, three
+black-and-white bungalows and King Albert Park green. Every checkpoint moves to the road that leads to its district.
+What the ground plan cannot show is how high the hill and the bank stand, the trees, the five-foot ways, and that the
+quarry and the canal lie below their banks behind rails. Drawn at the sketch and the ground plan together, from
+general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and asked
+on 2026-12-21 and 22 to go on with the next maps, so both threads were posted and the build followed at once.
+Threads: `bukit-timah-hill-and-corridor-1-sketch` and `bukit-timah-hill-and-corridor-2-ground`. Open
+`/debug?review=bukit-timah&view=plan&plan=hill-and-corridor&level=sketch`.
+
 **Upper Thomson: the road down the middle, the estates beside it and the reservoir forest to the west**
 (`src/plans/upper-thomson-road-and-reservoir.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
 `src/game/upper-thomson-layout.ts`, and what the build does differently is in [UPPER-THOMSON.md](UPPER-THOMSON.md)).

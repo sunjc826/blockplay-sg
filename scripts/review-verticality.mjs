@@ -32,7 +32,7 @@ const detailViews = {
     { view: 'place:smith-shop-2:loft-street-window', pose: { position: [-31.1,4.65,62], target: [-31.1,4.5,80] } },
   ],
   'bukit-timah': [
-    { view: 'place:bukit-timah-climb:ridge-trail', pose: { position: [-160,5.65,21], target: [-159,12.5,-2] } },
+    { view: 'place:bukit-timah-truss:deck', pose: { position: [110,7.65,82], target: [110,7.5,120] } },
   ],
 };
 async function connect(url) {

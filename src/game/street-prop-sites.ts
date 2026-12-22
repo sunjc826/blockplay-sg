@@ -217,9 +217,9 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('mall-rest','Library square edge','rest',[-124,-183.5],[-100,-183.5],12,0),
   ],
   'bukit-timah': [
-    strip('market-apron','Market hall front apron','kopitiam',[-73,2],[-37,2],7),
-    strip('rail-rest','Railway station visitor approach','rest',[109,58],[109,114],22,pi/2),
-    strip('beauty-world-shops','Beauty World-inspired retail front edge','shopfront',[151,-10],[207,-10],12),
+    point('food-centre-return','Bukit Timah Food Centre, west end of the hall','tray-return',-54.5,122,pi/2),
+    point('trail-cycles','Reserve visitor centre court','cycle-parking',-25,-112),
+    strip('station-rest','Old railway station yard, east lawn','rest',[152,140],[152,158],9,pi/2),
   ],
   'bishan': [
     strip('park-path','River park connector edge by the pavilion','rest',[-60,-79.6],[-38,-79.6],22,pi),

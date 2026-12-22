@@ -176,10 +176,10 @@ export const locations = [
     ],
   },
   {
-    id: 'bukit-timah', name: 'Bukit Timah', subtitle: 'The ridge and the old line', district: 'NORTH-WEST',
-    description: 'A forested ridge over the western half, the old rail corridor crossing the road on a steel truss, black-and-white bungalows on their piers, a market hall at the junction and the storm canal behind. Authored and compressed for play.',
+    id: 'bukit-timah', name: 'Bukit Timah', subtitle: 'The hill and the old line', district: 'NORTH-WEST',
+    description: 'Bukit Timah Hill under forest, with a road and paths up to its summit and the quarry lake at its foot; the Rail Corridor crossing Bukit Timah Road on its steel truss to the old station; and Beauty World\'s shophouses, mall and food centre at the junction, with condominiums and landed houses round them. Authored and compressed for play.',
     lat: 1.3290, lng: 103.8020, heading: 300, color: '#84a37a', block: 1,
-    tags: ['Forested ridge', 'Rail corridor'],
+    tags: ['Forested hill', 'Rail corridor'],
     viewpoints: [
       { label: 'Bukit Timah Road', lat: 1.3290, lng: 103.8020, heading: 300 },
       { label: 'Rail corridor', lat: 1.3340, lng: 103.7830, heading: 180 },

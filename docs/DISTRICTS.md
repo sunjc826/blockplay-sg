@@ -22,7 +22,7 @@ navigation tool. Real place names label stylised counterparts.
 | Woodlands | North | 24 | Reviewed detail on Causeway Point's street front; layout redrawn from general knowledge of the place, no new reference ([WOODLANDS.md](WOODLANDS.md)) |
 | Tampines | East | 16 | Reviewed details on the Hub; layout redrawn from general knowledge of the town, no new reference ([TAMPINES.md](TAMPINES.md)) |
 | Toa Payoh | Central-north | 22 | Reviewed detail on the Town Park's path; layout redrawn from general knowledge of the town, no new reference ([TOA-PAYOH.md](TOA-PAYOH.md)) |
-| Bukit Timah | North-west | 11 | Reviewed details; schematic layout |
+| Bukit Timah | North-west | 24 | Reviewed details on the reserve's entrance canopy and the rail truss; layout redrawn from general knowledge of the place, no new reference ([BUKIT-TIMAH.md](BUKIT-TIMAH.md)) |
 | Bishan | Central-north | 20 | Reviewed details on the park pavilion and the station; layout redrawn from general knowledge of the town, no new reference ([BISHAN.md](BISHAN.md)) |
 | Orchard Road | Central | 15 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([ORCHARD.md](ORCHARD.md)) |
 | Yishun | North | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |

@@ -9,7 +9,7 @@ import { getRegion } from './regions';
 import type { RegionId } from './region-ids';
 import { CROSSING, type KerbedStreets } from './kerbed-streets';
 import { createVerticalMovement } from './vertical-movement';
-import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
+import { getTraversalObstacles, getWalkSurfaces, surfaceContains, surfaceHeight } from './vertical-routes';
 import type { RegionBounds } from './region-collision';
 import { ORCHARD_KERBED } from './orchard-layout';
 import { ORCHARD_BOUNDS } from './orchard-scene';
@@ -144,8 +144,10 @@ for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pave
   });
   it('grows no grass on the carriageway', () => {
     const sample = world.scene.userData.groundCover.sample as (x: number, z: number) => { y: number; grass: boolean };
-    const grassy: string[] = [];
-    for (const p of across(w => [0, w / 2 - .5, -(w / 2 - .5)])) { const s = sample(p.x, p.z); if (s.grass || s.y - base(p.x, p.z) > -.15) grassy.push(`${p.road} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${s.y.toFixed(3)} ${s.grass}`); }
+    const grassy: string[] = [], decks = getWalkSurfaces(world.scene);
+    // Where a bridge carries a walk over the road (Bukit Timah's rail truss) the ground cover reads the deck, not the road under it.
+    const bridged = (x: number, z: number) => decks.some(s => surfaceContains(s, x, z) && surfaceHeight(s, x, z) > base(x, z) + 2);
+    for (const p of across(w => [0, w / 2 - .5, -(w / 2 - .5)])) { if (bridged(p.x, p.z)) continue; const s = sample(p.x, p.z); if (s.grass || s.y - base(p.x, p.z) > -.15) grassy.push(`${p.road} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${s.y.toFixed(3)} ${s.grass}`); }
     expect(grassy).toEqual([]);
   });
   it('lets a player step down off a kerb, across a street and up again', () => {

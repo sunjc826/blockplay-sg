@@ -7,6 +7,9 @@ import { createRegionMovement, overlapsObstacle } from './region-collision';
 import { verticalVehicleObstacles } from './vertical-vehicle-obstacles';
 import { elevatedLootAnchors, createVerticalNavigator } from './vertical-navigation';
 import { arenaWallDistance } from './arena-rules';
+import { withVerticalPlaces } from './vertical-places';
+import { planPath } from './level-plan';
+import { BUKIT_TIMAH_STREETS } from './bukit-timah-layout';
 
 function inDistrict(id: 'chinatown' | 'orchard' | 'bukit-timah', check: (world: ReturnType<ReturnType<typeof getRegion>['build']>, movement: ReturnType<typeof createVerticalMovement>) => void) {
   const region=getRegion(id), world=region.build();
@@ -79,19 +82,35 @@ describe('level design routes',()=>{
       }
     }
   }));
-  it('uses terrain outlines for feet, vehicles and loot rather than the bounding rectangle',()=>inDistrict('bukit-timah',(world,movement)=>{
-    const surfaces=getWalkSurfaces(world.scene), surface=surfaces.find(s=>s.id.endsWith('/hill-contour-28'))!;
-    expect(surfaceContains(surface,-188,-69)).toBe(false);
-    expect(movement.supportHeight(-188,-69,28)).toBe(0);
-    expect(movement.supportHeight(-171,-62,28)).toBe(28);
-    const cars=createRegionMovement(getRegion('bukit-timah').bounds);
-    const projection=verticalVehicleObstacles({surfaces:[surface],traversalObstacles:[]});
-    expect(cars.canOccupy(-188,-69,.1,projection)).toBe(true);
-    expect(cars.canOccupy(-171,-62,.1,projection)).toBe(false);
-    for(const p of elevatedLootAnchors([surface],movement)) expect(surfaceContains(surface,p.x,p.z)).toBe(true);
-    // From Bukit Timah Road, a kerb below the pavement (docs/STREET-LEVEL.md), up the trailhead.
-    walk(movement,[{x:-157,y:-.2,z:42},{x:-157,y:0,z:30},{x:-160,y:4,z:20},{x:-159,y:12,z:0},{x:-164,y:12,z:-10},{x:-162,y:20,z:-30},{x:-155,y:20,z:-40},{x:-163,y:28,z:-60}]);
-    const navigator=createVerticalNavigator({bounds:getRegion('bukit-timah').bounds,obstacles:world.obstacles,surfaces,traversalObstacles:getTraversalObstacles(world.scene)});
-    expect(navigator.route({x:-157,y:-.2,z:42},{x:-163,y:28,z:-60}).length).toBeGreaterThan(1);
+  it('uses terrain outlines for feet, vehicles and loot rather than the bounding rectangle',()=>{
+    // An earth-backed deck with a tapered outline, as Bukit Timah's old ridge was built: the outline, not its bounding
+    // rectangle, is what feet, vehicles and loot go by.
+    const outline=[{x:-190,z:-60},{x:-156,z:-60},{x:-156,z:-70},{x:-181,z:-70}];
+    const world=withVerticalPlaces({scene:new THREE.Scene(),obstacles:[],dispose(){}} as unknown as Parameters<typeof withVerticalPlaces>[0],[{id:'tapered-earth',name:'Tapered earth deck',note:'A test piece.',
+      floors:[{id:'top',x:-173,z:-65,y:28,width:34,depth:10,foundation:'solid',rails:false,outline}],connections:[]}]);
+    try {
+      const bounds={minX:-255,maxX:255,minZ:-210,maxZ:210}, surfaces=getWalkSurfaces(world.scene), surface=surfaces.find(s=>s.id.endsWith('/top'))!;
+      const movement=createVerticalMovement({bounds,obstacles:[],surfaces,traversalObstacles:getTraversalObstacles(world.scene)});
+      expect(surfaceContains(surface,-188,-69)).toBe(false);
+      expect(movement.supportHeight(-188,-69,28)).toBe(0);
+      expect(movement.supportHeight(-171,-62,28)).toBe(28);
+      const cars=createRegionMovement(bounds);
+      const projection=verticalVehicleObstacles({surfaces:[surface],traversalObstacles:[]});
+      expect(cars.canOccupy(-188,-69,.1,projection)).toBe(true);
+      expect(cars.canOccupy(-171,-62,.1,projection)).toBe(false);
+      for(const p of elevatedLootAnchors([surface],movement)) expect(surfaceContains(surface,p.x,p.z)).toBe(true);
+    } finally { world.dispose(); }
+  });
+  it('climbs Bukit Timah Hill by Summit Road from the visitor centre to the summit, on the ground all the way',()=>inDistrict('bukit-timah',(world,movement)=>{
+    const bounds=getRegion('bukit-timah').bounds, ground=(x:number,z:number)=>bounds.groundHeight!(x,z);
+    const road=planPath(BUKIT_TIMAH_STREETS.find(street=>street.id==='summit-road')!,8).map(([x,z])=>({x,y:ground(x,z),z}));
+    expect(road[0].y).toBe(0); expect(road.at(-1)!.y).toBeCloseTo(34,1);
+    // A real climb: it gains height over every stretch of the road, and nowhere is it a wall.
+    for(let i=8;i<road.length;i+=8) expect(road[i].y,`${road[i].x},${road[i].z}`).toBeGreaterThan(road[i-8].y);
+    for(let i=1;i<road.length;i++) expect(Math.abs(road[i].y-road[i-1].y)/Math.hypot(road[i].x-road[i-1].x,road[i].z-road[i-1].z)).toBeLessThan(.8);
+    walk(movement,road);
+    // A bot finds its way up from the court by the points a patrol is given along the road.
+    const navigator=createVerticalNavigator({bounds,obstacles:world.obstacles,surfaces:getWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene)},road.filter((_,i)=>i%6===0));
+    expect(navigator.route({x:-36,y:0,z:-90},road.at(-1)!).length).toBeGreaterThan(3);
   }));
 });

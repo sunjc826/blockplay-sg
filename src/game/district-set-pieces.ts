@@ -400,7 +400,7 @@ const MARINA_WATER = -0.4;
 /** [x, z, look down from]: probing from just above the perch keeps tree canopies overhead out of it. */
 const MACAQUE_PERCHES: Partial<Record<RegionId, readonly (readonly [number, number, number])[]>> = {
   'upper-thomson': [[-150, -183, 3], [-156, -183, 3], [-144, -177, 3], [-225, -80, 3], [-219, -86, 3], [-139, 25, 9], [-134, 25, 9], [-218, 104, 14]],
-  'bukit-timah': [[92, 118, 9], [104, 118, 9], [98, 142, 9], [90, 128, 3], [106, 136, 3], [96, 124, 3]],
+  'bukit-timah': [[-38, -104, 9], [-44, -108, 9], [-32, -112, 9], [-77.5, -130, 3], [-70.5, -134, 3], [-90, -123, 6]],
 };
 export const MACAQUE = { sit: 22, move: 7, troop: 5 } as const;
 /** Macaque `n` at `time`: which perch it sits on, or the hop between two; deterministic, so peers agree. */
