@@ -39,8 +39,9 @@ is redistributed with the game.
 - Bishan: a wide-crowned rain tree in the west park lawn, away from the path and
   flood channel. Both sites moved with the December 2026 rebuild of the park: the
   west one stands north of the lotus pond's loop, the east one beyond Recycle Hill.
-- Upper Thomson: native ferns on a flat portion of the existing wooded shoulder.
-  Other candidates fail access/road checks; the slope is not levelled to fit them.
+- Upper Thomson: native ferns on the forest floor beside Windsor Nature Park's trails,
+  off the walking routes. The three sites moved with the December 2026 rebuild, which
+  made the forest flat.
 - Pulau Ubin: a cultivated money plant at the village edge; native sea apple and
   ferns at the visitor-cottage woodland margin. Mangrove water, boardwalks and
   forest clearings receive no ornamental pot scatter.

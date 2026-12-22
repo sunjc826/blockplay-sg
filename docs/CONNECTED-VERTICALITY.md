@@ -34,7 +34,8 @@ Reviewers should follow alternate routes, inspect their entrances from street le
 | Jurong, HarbourFront, Punggol | Open mall podiums, linked retail floors and accessible roof space where authored |
 | Woodlands | Two open multilevel car parks with opposing routes |
 | Tuas | Connected equipment decks around the existing industrial columns |
-| Bukit Timah, Upper Thomson | Earth-backed contours with branching climbs and alternative descents |
+| Bukit Timah | Earth-backed contours with branching climbs and alternative descents |
+| Upper Thomson | A timber lookout tower in the forest, up one stair (re-authored with the district in December 2026: the wooded rise and the plaza's landing are gone, [UPPER-THOMSON.md](UPPER-THOMSON.md)) |
 | Sentosa | Resort galleries and roof, plus a climbable fort hillside and rampart |
 
 These are compressed architectural and terrain adaptations of the existing scenes. They do not claim surveyed interior layouts, public access to real roofs, or new reference acceptance. Existing accepted landmark features remain documented separately. No capture plans, reference budgets or Google requests were changed.

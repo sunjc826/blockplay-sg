@@ -22261,3 +22261,61 @@ Threads `changi-airport-and-point-3-built` and `changi-arenas-1` are on the boar
 the other and pushed together, with `[skip tests]` on the head, after the full suite and `tsc` passed on a clean
 worktree of the head that carries this entry; stage 1's own commit had the tests that name Changi and `tsc` run on a
 clean worktree of it, not the full suite.
+
+## 2026-12-22: Upper Thomson rebuilt from the `road-and-reservoir` plan
+
+Next of the districts the owner approved in advance ("they are sufficient for an end to end improvement without my
+intervention"); on 2026-12-21 and 22 they asked to go on with the next maps, Jurong Lake, Woodlands, HarbourFront,
+Changi and now Upper Thomson. Plan `road-and-reservoir` (`src/plans/upper-thomson-road-and-reservoir.ts`) was drawn at
+the sketch and the ground plan, both threads were posted (`upper-thomson-road-and-reservoir-1-sketch`,
+`upper-thomson-road-and-reservoir-2-ground`, stamped with the old level's key, `level-5a769bb0`, from a clean
+worktree), and the build followed at once. The ground is in `src/game/upper-thomson-layout.ts` (streets, trails,
+paved areas, the reservoir's outline and the marsh pool, the two decks as `UPPER_THOMSON_DECKS`, the forest's
+outline, the shop rows, the forty-five houses, the twelve slabs, the landmarks' lots, `UPPER_THOMSON_MAP_ROADS`,
+`upperThomsonWaterRows`) and `upper-thomson-scene.ts` builds from it. `docs/UPPER-THOMSON.md` has the place and the
+departures.
+**North was already up and the reservoir already west, but the road turned.** Upper Thomson Road ran east and west
+across a causeway between two pools; it runs north and south down the middle now, and all six gateways moved to the
+ends of the roads that lead to their districts (`world-zones.ts`; table in `docs/UPPER-THOMSON.md`): Yishun's to
+(57, -206), Woodlands' to (-78, -206) on Old Upper Thomson Road, Punggol's to (240, -86) on Sin Ming Avenue, Bishan's
+to (240, 16) on Bright Hill Drive, Toa Payoh's to (38, 206) and Orchard's to (-98, 204) on Lornie Road. The other
+districts' ends did not move. The bounds are unchanged (520 by 440). The spawn is on the eating strip's five-foot way
+at the mouth of the shop lane, looking north. The practice range is on the neighbourhood green, shooting north.
+New: Upper Thomson Road with bends, and ten more roads; the eating strip as two rows of shophouses with a roofed lane
+between them, a five-foot way under one awning, parking in front, a back lane and the coffee shop on the corner;
+Casuarina Road's row and Thomson Ridge's; forty-five landed houses with porches, walls and hedges; Upper Thomson
+station's entrance; Thomson Plaza with two arcades crossing in an atrium, a forecourt and a loading bay; Shunfu Mart's
+hawker hall; twelve slab blocks and four courts; Thomson Community Club; the neighbourhood green; a plant nursery;
+the forest (about five hundred trees of the species kit, on leaf litter) with Windsor Nature Park's pavilion, seven
+trails, the Hanguana Trail's boardwalk, a marsh pool, a lookout tower (the `thomson-forest-lookout` vertical place)
+and five rain shelters; Lower Peirce Reservoir as one curved sheet with a railed bank, a boardwalk, a bay deck, a
+fishing jetty and the reservoir park; ten bus stops. Gone: the grid and ring road (the district is off
+`kit.streetGrid` and on the heartland street route), the two water boxes and the causeway, the bund, the boardwalk
+rise (`reservoir-boardwalk` vertical route), the forest's sloping ground (`upper-thomson-ground.ts` is deleted and
+`bukit-thomson-ground.test.ts` tests the tower and the trails instead), Thomson Plaza's entrance landing
+(`thomson-plaza-entrance`), the old mall box, the station box, the food centre, the legacy blob trees. Moved with the
+ground: the stamps (twenty-nine), the encounter spawns, the sectors (twenty), the street-prop strips, the fern sites,
+the squirrel, the macaques' perches, the forest rest benches (`THOMSON_FOREST_REST`, now at the ground's level), the
+map decor, the location card, Upper Thomson's row of `cast-map-index.json`. `thomson-crossing` was redrawn in the same
+commit, because its barricades stood on what is now Windsor Park's houses: same id, now named Eating strip, with no
+match-only cover; its event is still `street-tree`, now on the strip's pavement.
+Worth knowing before touching it again:
+- Nobody enters the water. The reservoir is one closed outline wholly inside the district
+  (`UPPER_THOMSON_LAKE`), with collision rows and the two decks cut out as rectangles. Its surface is at -0.55 with
+  its own bank and bed, which makes it "carved" for `water-beds`; its sheet is a band of quads along the bank plus
+  one sheet inside it, as Changi's sea is. The marsh pool is the water that gets a generated bed and keeps Upper
+  Thomson in the test's list of bedded districts; the forest's leaf litter has both waters cut out of it.
+- The far bank is a strip eight metres wide between the water and the district's edge. It can be walked, so the
+  `boardwalk-jetty` sector stops at x -250: an anchor on the strip had made a command camp with two patrol points.
+- The scene-children guard: the first build had 329 children against the limit of 292. Every `sign()` is a mesh of
+  its own and every `mat()` call a batch (two, if it is used with and without shadows). The shops' signboards are
+  coloured boxes, only four trail boards carry a name, and the palette was cut to about forty materials: 239 now.
+- A stamp or an encounter point on a five-foot way does not fit at a car's width between the tables and the posts.
+  The strip's are in the lane's mouth and on the parking's gap.
+- The old street-prop strips stay where they were until `street-prop-sites.ts` is edited: one of them left a crate
+  in the back lane's ring.
+- Sector anchors and cover labels were generated from the built scene and then measured by the test. `OPEN_SKY`
+  keeps trees off the neighbourhood green, the reservoir park's lawn, a clearing on the Peirce Track and a lawn among
+  Sin Ming's flats, for the paratroopers' test and the helicopter.
+- The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
+  together. The plan's summary is limited to 2,000 characters by `push-plan`.

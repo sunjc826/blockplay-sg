@@ -89,10 +89,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 105, -143, .77, .52], [4, 111, -146, 1.87, .41], [5, 106, -142, .37, .37], [5, 108, -142, .37, .37]],
   },
   'upper-thomson': {
-    label: 'Thomson FPS', setting: 'park lawn', spawn: { x: 192, z: -30, yaw: 0, pitch: -.03 },
-    targets: [{ x: 192, z: -60 }, { x: 186, z: -59 }, { x: 198, z: -59 }, { x: 180, z: -64 }, { x: 204, z: -64 }, { x: 178, z: -72 }, { x: 206, z: -72 }, { x: 192, z: -50 }],
-    vehicles: { car: { x: 183, z: -26, yaw: -Math.PI / 2 }, helicopter: { x: 202, z: -18, yaw: 0 } },
-    props: [[3, 190, -24, .77, .52], [4, 196, -27, 1.87, .41], [5, 191, -23, .37, .37], [5, 193, -23, .37, .37]],
+    // The range is on the neighbourhood green south of Shunfu Road, shooting north from its south side.
+    label: 'Thomson FPS', setting: 'neighbourhood green', spawn: { x: 120, z: 186, yaw: 0, pitch: -.03 },
+    targets: [{ x: 120, z: 156 }, { x: 114, z: 157 }, { x: 126, z: 157 }, { x: 108, z: 162 }, { x: 132, z: 162 }, { x: 106, z: 170 }, { x: 134, z: 170 }, { x: 120, z: 146 }],
+    vehicles: { car: { x: 111, z: 190, yaw: -Math.PI / 2 }, helicopter: { x: 130, z: 198, yaw: 0 } },
+    props: [[3, 118, 192, .77, .52], [4, 124, 189, 1.87, .41], [5, 119, 193, .37, .37], [5, 121, 193, .37, .37]],
   },
   punggol: {
     // The range is on the school field, shooting west from its east end.

@@ -23,6 +23,14 @@ not whole-district acceptance.
   causeway is a gameplay connection, not a mapped real road.
 - “Springleaf green” becomes “Thomson neighbourhood green”: there is no model of
   Springleaf in that sector. Keep its stable internal ID for saved game data.
+- December 2026: the district was rebuilt from the `road-and-reservoir` level plan
+  ([UPPER-THOMSON.md](UPPER-THOMSON.md)), from general knowledge with no new
+  reference. Every footprint and checkpoint moved, so the positions above are
+  September's and no longer stand. The shophouses' pitched roofs and long awning
+  and the plaza's white front with its blue squares were rebuilt as they were.
+  The causeway is gone: the reservoir is Lower Peirce, one sheet of water in the
+  north-west, and the road is Upper Thomson Road running north and south. The
+  green is south of Shunfu Road and keeps the `springleaf` ID.
 
 ## Bishan
 

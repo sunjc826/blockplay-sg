@@ -37,6 +37,7 @@ import { jurongLakeBands, JURONG_BRIDGES, JURONG_ISLANDS, JURONG_LAKE_OUTLINE } 
 import { buildChangiScene, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
 import { changiWaterBands, CHANGI_DECKS, CHANGI_FIELD, CHANGI_JEWEL, CHANGI_SKYTRAIN, CHANGI_TERMINALS, CHANGI_VIADUCT } from './changi-layout';
 import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
+import { upperThomsonWaterBands, UPPER_THOMSON_DECKS, UPPER_THOMSON_FIELD, UPPER_THOMSON_FOREST, UPPER_THOMSON_HAWKER, UPPER_THOMSON_LAKE, UPPER_THOMSON_MARSH_OUTLINE, UPPER_THOMSON_PLAZA } from './upper-thomson-layout';
 import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
 import { buildHarbourfrontScene, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
 import { cableX, harbourfrontWaterBands, HARBOURFRONT_DECKS, HARBOURFRONT_FIELD, HARBOURFRONT_GREEN, HARBOURFRONT_VIADUCT } from './harbourfront-layout';
@@ -390,19 +391,20 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildChangiScene, move: changiMovement.move, canOccupy: changiMovement.canOccupy,
   },
   'upper-thomson': {
-    id: 'upper-thomson', name: REGION_NAMES['upper-thomson'], shortName: 'Thomson', modeName: 'Thomson 3D', modeSubtitle: 'Eating strip and reservoir',
-    className: 'upper-thomson-game', badge: 'UPPER THOMSON · GAME WORLD', title: 'Upper Thomson · strip & reservoir',
-    subtitle: 'Low-poly game map · shop row, Thomson Plaza and compressed forest edge', mapTitle: 'STRIP & RESERVOIR',
-    stampNoun: 'Thomson stamps', exploreNoun: 'the strip and the reservoir', cameraFar: 1500,
+    id: 'upper-thomson', name: REGION_NAMES['upper-thomson'], shortName: 'Thomson', modeName: 'Thomson 3D', modeSubtitle: 'The road and the reservoir',
+    className: 'upper-thomson-game', badge: 'UPPER THOMSON · GAME WORLD', title: 'Upper Thomson · strip, estates & reservoir',
+    subtitle: 'Low-poly game map · the eating strip\'s shophouses, Thomson Plaza and Shunfu Mart along Upper Thomson Road, landed houses and flats either side, and the forest\'s trails to Lower Peirce Reservoir and its boardwalk', mapTitle: 'ROAD & RESERVOIR',
+    stampNoun: 'Thomson stamps', exploreNoun: 'the road and the reservoir', cameraFar: 1500,
     spawn: UPPER_THOMSON_SPAWN, stamps: UPPER_THOMSON_STAMPS, bounds: UPPER_THOMSON_BOUNDS, mapRoads: UPPER_THOMSON_MAP_ROADS,
-    mapPaper: '#d5ddcd', roadStroke: '#8f968c', roadWidth: 14,
+    mapPaper: '#d5ddcd', roadStroke: '#8f968c', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -215, z: -120, width: 47, depth: 106, fill: '#6f9fae', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -215, z: 14, width: 47, depth: 106, fill: '#6f9fae', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -158, z: -136, width: 26, depth: 272, fill: '#6f9457', layer: 'over', fpsFill: '#33512f', fpsLayer: 'over' },
-      { kind: 'rect', x: 41, z: -118, width: 88, depth: 96, fill: '#c3bcab', layer: 'over' },
-      { kind: 'rect', x: 169, z: -150, width: 46, depth: 300, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'line', from: { x: -146, z: -70 }, to: { x: -146, z: 70 }, stroke: '#d8cfb6', width: 5, layer: 'over' },
+      // The forest as a band down each row, the reservoir and the marsh's pool over it, the neighbourhood green, the
+      // plaza, the market and the two decks.
+      ...upperThomsonWaterBands(UPPER_THOMSON_FOREST, 8).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#8fae7a', layer: 'under' as const, fpsFill: '#33512f', fpsLayer: 'under' as const })),
+      ...[UPPER_THOMSON_LAKE, UPPER_THOMSON_MARSH_OUTLINE].flatMap(water => upperThomsonWaterBands(water, 4)).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#6f9fae', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      { kind: 'rect', x: UPPER_THOMSON_FIELD.minX, z: UPPER_THOMSON_FIELD.minZ, width: UPPER_THOMSON_FIELD.maxX - UPPER_THOMSON_FIELD.minX, depth: UPPER_THOMSON_FIELD.maxZ - UPPER_THOMSON_FIELD.minZ, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      ...[UPPER_THOMSON_PLAZA, UPPER_THOMSON_HAWKER].map(lot => ({ kind: 'rect' as const, x: lot.minX, z: lot.minZ, width: lot.maxX - lot.minX, depth: lot.maxZ - lot.minZ, fill: '#c3bcab', layer: 'over' as const })),
+      ...UPPER_THOMSON_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
     hasGuide: false, build: buildUpperThomsonScene, move: upperThomsonMovement.move, canOccupy: upperThomsonMovement.canOccupy,
   },

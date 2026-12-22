@@ -6,6 +6,13 @@ The [Queenstown principles](QUEENSTOWN-LANDSCAPE.md#design-principles) are appli
 selectively: a reserve climb, a low heritage-station apron, a wooded bank and a
 mall entrance have different ground and seating requirements.
 
+**December 2026:** Upper Thomson was rebuilt from the `road-and-reservoir` level plan
+([UPPER-THOMSON.md](UPPER-THOMSON.md)) and is flat off its streets. What this document says
+of its wooded bank, its three rest stops on the rise and Thomson Plaza's entrance landing
+describes the district as it stood until then; `upper-thomson-ground.ts` is deleted. The
+rest benches are beside Windsor Nature Park's trails at the ground's level. Bukit Timah's
+half is unchanged.
+
 ## Bukit Timah: reserve hill and a level heritage node
 
 The existing irregular reserve ridge and its connected higher contours remain.

@@ -149,10 +149,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('cargo-service','Changi Airfreight Centre loading apron','loading',[-206,-84],[-206,-40],22,pi/2),
   ],
   'upper-thomson': [
-    strip('coffee-return','Existing coffee shop dining edge','tray-return',[-110,-58],[-78,-58],32,pi),
-    strip('shop-pots','Thomson shopfront edge','shopfront',[-89,-18],[-20,-18],12),
-    strip('shop-deliveries','Thomson rear shop service edge','loading',[-89,-45],[-20,-45],23,pi),
-    point('trail-cycles','Reservoir trail approach','cycle-parking',-168,8),
+    strip('coffee-return','Coffee shop, open south side on Venus Drive','tray-return',[-10,-6],[2,-6],12,pi),
+    strip('shop-pots','Thomson Ridge shophouses, five-foot way','shopfront',[7.2,22],[7.2,50],14,-pi/2),
+    strip('shop-deliveries','Eating strip back lane, behind the north row','loading',[-15.6,-84],[-15.6,-56],14,pi/2),
+    point('trail-cycles','Windsor Nature Park pavilion court','cycle-parking',-144,16.6),
   ],
   'geylang': [
     strip('serai-dining-west','Geylang Serai market dining aisle, beside the west stair','hawker',[185,-9],[197,-9],6,pi/2),

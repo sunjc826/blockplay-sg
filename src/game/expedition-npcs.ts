@@ -68,7 +68,7 @@ const NPC_CONFIGS: readonly NpcConfig[] = [
   { zoneId: 'chinatown', sectorId: 'smith-street', name: 'Smith Street stallholder', role: 'Hawker', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-curry-puff' } },
   { zoneId: 'chinatown', sectorId: 'chinatown-complex', name: 'Chinatown Complex stallholder', role: 'Rice vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-chicken-rice' } },
   { zoneId: 'upper-thomson', sectorId: 'coffee-corner', name: 'Thomson stallholder', role: 'Kopi vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-kaya-toast' } },
-  { zoneId: 'upper-thomson', sectorId: 'thomson-station', name: 'Food-centre stallholder', role: 'Rice vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-chicken-rice' } },
+  { zoneId: 'upper-thomson', sectorId: 'shunfu-mart', name: 'Food-centre stallholder', role: 'Rice vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-chicken-rice' } },
   { zoneId: 'geylang', sectorId: 'serai-market', name: 'Geylang Serai stallholder', role: 'Snack vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-curry-puff' } },
   { zoneId: 'geylang', sectorId: 'kopitiam', name: 'Lorong stallholder', role: 'Kopi vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-kaya-toast' } },
   { zoneId: 'geylang', sectorId: 'quay-stalls', name: 'Riverside stallholder', role: 'Hawker', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-curry-puff' } },

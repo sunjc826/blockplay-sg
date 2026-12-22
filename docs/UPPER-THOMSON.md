@@ -1,0 +1,189 @@
+# Upper Thomson: the road, the estates beside it and the reservoir forest
+
+Upper Thomson was rebuilt in December 2026 from the `road-and-reservoir` level
+plan (`src/plans/upper-thomson-road-and-reservoir.ts`). The owner approved the
+build in advance on 2026-12-16 ("they are sufficient for an end to end
+improvement without my intervention") and asked on 2026-12-21 and 22 to go on
+with the next maps, so the sketch and the ground plan were posted to the review
+board and the build followed at once without waiting for a verdict. It is
+drawn from general knowledge of the place. No new reference image was captured
+for it; the two reviewed images from September 2026 still inform the
+shophouses' roofs and awning and Thomson Plaza's south front.
+
+Before the rebuild the district was three straight roads crossing three inside
+a ring road. The reservoir was two rectangles of water on the west edge with
+the main road between them on a causeway, the forest was a strip of blob trees
+six wide with one trail on a low rise, the eating strip was a row of shops
+facing a second row across a coffee shop, and the mall, the station box and the
+food centre stood alone on lawns. The road the district is named for ran east
+and west.
+
+## The place
+
+North is up and the reservoir is in the west, as before. What changed is the
+road: Upper Thomson Road now runs from the north edge to the south with bends
+in it, and everything else hangs off it.
+
+- **Upper Thomson Road** has painted kerbs and a plain footway. Old Upper
+  Thomson Road leaves it in the north and winds north-west past the reservoir
+  park; Sin Ming Avenue, Bright Hill Drive and Shunfu Road go east; Thomson
+  Hills Drive, Venus Drive and Lornie Road go west. Sin Ming Road joins the
+  three eastern roads, Soo Chow Garden Road and Windsor Park Road run through
+  the landed estates.
+- **The eating strip** is on the west side between Thomson Hills Drive and
+  Venus Drive: two rows of two-storey shophouses under red pitched roofs, one
+  long low zinc awning over a five-foot way with tables against the shopfronts
+  and a clear lane outside them, signboards over the shopfronts, and cars
+  parked nose-in beyond the awning's posts. A **roofed lane** ten metres wide
+  runs between the two rows from the road to the **back lane**, where the
+  shops' doors, air conditioners and bins are. The **coffee shop** is on the
+  Venus Drive corner: open on two sides under a zinc roof, stalls along its
+  back wall, round tables and ceiling fans.
+- **Casuarina Road's row** (the prata shops) is north of Thomson Hills Drive
+  and **Thomson Ridge's**, three storeys, south of Venus Drive.
+- **The landed estates.** Forty-five houses in rows along the estates' roads:
+  Thomson Hills in the north-west, Soo Chow Garden behind the strip and
+  Windsor Park south of Venus Drive. Each has two storeys under a pitched tile
+  roof, a car porch, a low front wall with a gateway and hedges down the sides
+  of its garden. Windsor Park has a playground court in its middle.
+- **Upper Thomson station** (TE8) is a glass entrance with a brown band on the
+  plaza's forecourt. The line is underground and nobody goes down.
+- **Thomson Plaza** is four blocks of shops under three more floors and a
+  rooftop car park. Two arcades cross it, north to south and west to east, and
+  meet in an atrium under a glass lantern. Its south front is white cladding
+  with three blue-framed squares off to one side (the reviewed view); the
+  south door has a canopy and raised planters, the west side a forecourt with a
+  taxi shelter, the east side a loading bay with two lorries.
+- **Shunfu Mart** is across Bright Hill Drive: a hawker centre under one roof
+  on columns, stalls along its north side and across each end, stone tables
+  and an aisle down the middle.
+- **The flats.** Twelve slab blocks with void decks: Sin Ming's north of Sin
+  Ming Avenue and east of Sin Ming Road, Shunfu's round the market. Three have
+  a court between them.
+- **The neighbourhood green** south of Shunfu Road carries the practice range.
+  **Thomson Community Club** is east of it and a **plant nursery** is on the
+  Lornie Road corner: beds of pots under shade nets, palms in tubs and a shed.
+- **The forest** fills the west from the houses' back fences to the district's
+  edge: young jelutong, jelawai and tembusu over tree ferns and cycads, thick
+  everywhere off the trails. **Windsor Nature Park's pavilion** stands at the
+  bend of Venus Drive. From it the **Venus Loop** goes west, the **Squirrel
+  Trail** south and back to Venus Drive, the **Hanguana Trail's boardwalk**
+  past a **marsh pool**, a spur to the **lookout tower** (a timber deck five
+  metres up, by one stair), and the **Peirce Track** north to the reservoir. A
+  track behind the Soo Chow Garden houses and the Casuarina Track join the
+  estates to the same trails.
+- **Lower Peirce Reservoir** is one sheet of water with a curved bank in the
+  north-west. The **boardwalk** follows its south-east bank behind a timber
+  rail, with a **bay** decked out over the water at its south end and a
+  **fishing jetty** at the **reservoir park**, which has shelters, a toilet
+  block, a small car park and the park's sign wall on Old Upper Thomson Road.
+  The far bank is a strip of tall trees against the district's edge.
+
+## What moved with the ground
+
+| | Before | Now |
+|---|---|---|
+| Spawn | The old strip, looking west | The five-foot way at the shop lane's mouth, looking north along the strip |
+| Yishun checkpoint | North edge, middle | Upper Thomson Road's north end (57, -206) |
+| Woodlands checkpoint | East edge | Old Upper Thomson Road's north end (-78, -206) |
+| Punggol checkpoint | South edge | Sin Ming Avenue's east end (240, -86) |
+| Bishan checkpoint | West edge, north | Bright Hill Drive's east end (240, 16) |
+| Toa Payoh checkpoint | North edge | Upper Thomson Road's south end (38, 206) |
+| Orchard checkpoint | West edge, on the causeway | Lornie Road's south end (-98, 204) |
+| Practice range | The east lawn | The neighbourhood green, shooting north |
+
+The other districts' ends of the six links did not move. Stamps (twenty-nine),
+encounter spawns, sectors (twenty), street-prop strips, planting sites, the
+squirrel, the macaques' perches, the map decor and the location card moved with
+the ground. The `thomson-crossing` arena was redrawn along the eating strip in
+the same commit, because its barricades stood on what is now Windsor Park's
+houses.
+
+## The plan, as built
+
+Where the build departs from the drawing, or stops short of it:
+
+- Nobody goes into the water. The reservoir is collision from bank to bank,
+  with the jetty and the bay cut out of it. A soldier's eyes may not go below
+  the town's level, so water to wade could be only half a metre deep.
+- The reservoir is half a metre below its bank. Lower than 0.6 m, the game's
+  water would treat it as a pool and give it a tiled floor. The marsh pool is
+  at the ground's level and gets the generated bed.
+- The whole reservoir is inside the district, far bank and all, so that its
+  water never meets the edge scenery. The real one is over a kilometre long.
+- The district is flat. The low wooded rise beside the old trail went with the
+  street grid: the heartland street route lays its ground at one level, and
+  the forest's interest is its trails, the tower and the boardwalks instead.
+  `upper-thomson-ground.ts` is gone.
+- The jetty and the bay each run along one axis, so that the gap in the
+  water's collision is exactly the deck.
+- Thomson Plaza's raised entrance landing (a low terrace with steps and a side
+  ramp) was not rebuilt: the south door is at the arcade's level, between
+  raised planters. Its upper floors and the car park are not entered.
+- The shophouses, the plaza, the market, the club, the houses and the pavilion
+  are square to the map. The roads, the bank, the trails and the flats bend or
+  turn; these do not.
+- The five-foot way is under an awning in front of the shops, as in the
+  reviewed photograph, not under their upper floor.
+- Upper Thomson Road is drawn with one lane each way. Before the rebuild the
+  main road had four.
+- The real Thomson Plaza is south of the station and the real Shunfu Mart is
+  further east; Lower Peirce is three kilometres north of MacRitchie's
+  Windsor Nature Park. All are compressed onto one road.
+- The station is an entrance only. Buses, lorries and cars stand still.
+- The far bank of the reservoir can be reached through the trees, though no
+  trail leads there.
+
+## Street level
+
+The district moved off the street grid (`kit.streetGrid`) and onto the
+heartland street route (`heartland-streets.ts`, `buildStreetGround`), like
+Woodlands, Jurong Lake, HarbourFront and Changi. Every road is a kerb below its
+pavements. The finishes are ones already in use:
+
+| Road | Kerb | Verge | Footway |
+|---|---|---|---|
+| Upper Thomson Road | painted | none | concrete |
+| Sin Ming Avenue | painted | none | concrete |
+| Bright Hill Drive | plain | hedge | pavers |
+| Shunfu Road, Sin Ming Road | plain | grass | concrete |
+| Thomson Hills Drive, Soo Chow Garden Road, Windsor Park Road | plain | grass | concrete |
+| Old Upper Thomson Road, Venus Drive, Lornie Road | plain | none | concrete |
+
+There are twenty-four zebras, where the shop lane, the station, the plaza's
+door, the market, the estates' lanes, the trails and the reservoir park meet a
+road. None is at the middle of its street's line, where `street-level.test.ts`
+walks across. The parking in front of the shops is tarmac at the pavement's
+level, not part of the carriageway.
+
+## What stands in the places
+
+- The strip: tables and stools, pot racks and signboard stands under the
+  awning; the awning's posts; parked cars; a drinks stall, crates and a table
+  in the roofed lane; bins and air conditioners behind.
+- The plaza: planters with rain trees, benches, racks, lamps and the taxi
+  shelter on the forecourt; a kiosk, an escalator's foot, planters, benches and
+  carts in the arcades; pallets, bins and lorries in the loading bay.
+- The market: stalls with signboards and counters, stone tables, tray racks, a
+  drinks kiosk, planters, benches and racks on its forecourt.
+- The houses: porches with cars under every other one, front walls, hedges and
+  gate posts.
+- The flats: void-deck columns, lift lobbies, notice boards, benches, racks
+  and shops under the longer blocks; playground courts under shade sails.
+- The forest: boards where trails meet (four with a name on them), benches,
+  five rain shelters, the boardwalk's rail towards the marsh, logs round the
+  pool, the tower.
+- The reservoir: the timber rail round the bank, gingers and heliconias on the
+  slope, benches on the decks, the park's shelters, racks, toilets and cars.
+- Ten bus stops.
+
+## Research and provenance
+
+`scene.userData.referenceFeatures` still lists three features, all from the
+September 2026 pass (`docs/ALL-DISTRICTS-REVIEW.md`,
+`docs/NORTH-CENTRAL-REVIEW.md`): the shophouses' two storeys under pitched red
+roofs, their continuous low awning, and Thomson Plaza's white-clad front with
+its offset blue squares. Each was rebuilt on the new ground as it was. The
+plaza's entrance landing, which was adapted from the same photograph but never
+listed, was not rebuilt. Everything else, including where each place stands,
+is authored from general knowledge and is not a survey.

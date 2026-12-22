@@ -28,21 +28,10 @@ export const BUKIT_TIMAH_STATION_ACCESS: VerticalPlace = {
   fixtures:[...trailBench(86.6,120,.5,Math.PI/2),...trailBench(86.6,140,.5,Math.PI/2)],
 };
 
+/** Timber benches at three stopping places on Windsor Nature Park's trails (upper-thomson-layout.ts). */
 export const THOMSON_FOREST_REST: VerticalPlace = {
-  id:'thomson-forest-rest-stops',name:'Wooded path rest stops',
-  note:'Two small stopping places on the low forest shoulder; retained road and reservoir boardwalk are separate routes.',
+  id:'thomson-forest-rest-stops',name:'Forest trail rest stops',
+  note:'Three small stopping places beside the trails, at the ground\'s level; authored, not a survey of the park\'s benches.',
   floors:[],connections:[],
-  fixtures:[...trailBench(-138,60,1.2),...trailBench(-150.5,96,2)],
-};
-
-/** The cached Soo Chow Garden Road photo shows a raised entrance, central
- * steps and a longer side approach. Exact game dimensions remain authored. */
-export const THOMSON_PLAZA_ACCESS: VerticalPlace = {
-  id:'thomson-plaza-entrance', name:'Thomson Plaza entrance landing',
-  note:'A low sheltered landing with a direct stair and longer side ramp, adapted from the reviewed exterior photo.',
-  floors:[{id:'entrance-landing',x:85,z:-17.5,y:.6,width:24,depth:9,foundation:'solid',supports:false,rails:false,color:'#c9c4b3'}],
-  connections:[
-    {id:'side-ramp',from:{x:50,z:-17,y:0},to:{x:73,z:-17,y:.6},width:4,foundation:'solid',rails:false,color:'#c9c4b3'},
-    {id:'front-steps',from:{x:85,z:-9,y:0},to:{x:85,z:-13,y:.6},width:6,stairs:true,rails:false,color:'#c9c4b3'},
-  ],
+  fixtures:[...trailBench(-166,24.6,0),...trailBench(-189.6,52,0,Math.PI/2),...trailBench(-161,-22,0,Math.PI/2)],
 };

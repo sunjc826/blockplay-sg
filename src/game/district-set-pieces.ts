@@ -399,7 +399,7 @@ const MARINA_WATER = -0.4;
 /** Where macaques sit: railings, roof edges, platform ends. Heights are found by looking down onto the scene. */
 /** [x, z, look down from]: probing from just above the perch keeps tree canopies overhead out of it. */
 const MACAQUE_PERCHES: Partial<Record<RegionId, readonly (readonly [number, number, number])[]>> = {
-  'upper-thomson': [[-180, 72.4, 4], [-172, 72.4, 4], [-164, 72.4, 4], [-176, -59.6, 4], [-166, -59.6, 4], [-104, -82, 12], [-94, -82, 12], [-84, -82, 12]],
+  'upper-thomson': [[-150, -183, 3], [-156, -183, 3], [-144, -177, 3], [-225, -80, 3], [-219, -86, 3], [-139, 25, 9], [-134, 25, 9], [-218, 104, 14]],
   'bukit-timah': [[92, 118, 9], [104, 118, 9], [98, 142, 9], [90, 128, 3], [106, 136, 3], [96, 124, 3]],
 };
 export const MACAQUE = { sit: 22, move: 7, troop: 5 } as const;

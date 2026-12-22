@@ -349,15 +349,19 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-72,"z":98,"y":0,"id":"forest-valley","name":"Forest valley","radius":4},{"x":-72,"z":38,"y":0,"id":"north-gallery","name":"North gallery","radius":4},{"x":-73,"z":142,"y":0,"id":"tower-court","name":"Tower court","radius":4}],
   },
   {
+    // The eating strip (upper-thomson-scene.ts): the parking under the trees with its cars, the five-foot way under
+    // the zinc awning with its tables and posts, the roofed lane between the two rows of shophouses, the back lane
+    // with its bins behind them, and the coffee shop on the Venus Drive corner. The teams start at the two ends of
+    // the strip, so every ring is half way between them on the shop lane's line. No match-only cover.
     id:"thomson-crossing",
     region:"upper-thomson",
-    name:"Upper Thomson · Terrace crossing",
-    description:"Shopfronts and terrace corners frame a fast cross-street fight with a longer route behind the houses.",
-    bounds:{"minX":-115,"maxX":12,"minZ":-18,"maxZ":66},
-    spawns:{"alpha":[{"x":-108,"z":-10},{"x":-108,"z":2},{"x":-108,"z":22},{"x":-108,"z":30},{"x":-108,"z":44},{"x":-108,"z":58}],"bravo":[{"x":4,"z":-10},{"x":4,"z":4},{"x":4,"z":18},{"x":4,"z":28},{"x":4,"z":56},{"x":-18,"z":58}]},
-    patrols:[{"x":-48,"z":4},{"x":-92,"z":12},{"x":-8,"z":42},{"x":-55,"z":4},{"x":-41,"z":4},{"x":-99,"z":12},{"x":-85,"z":12},{"x":-15,"z":42},{"x":-1,"z":42}],
-    cover:[{"x":-60,"z":-3,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-36,"z":12.5,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-80,"z":19,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-20,"z":35,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":-48,"z":4,"y":-0.2,"id":"cross-street","name":"Cross street","radius":4},{"x":-92,"z":15,"y":0,"id":"shop-approach","name":"Shop approach","radius":4},{"x":-8,"z":42,"y":0,"id":"terrace-turn","name":"Terrace turn","radius":4}],
+    name:"Upper Thomson · Eating strip",
+    description:"Along the eating strip. Hold the back lane behind the shophouses, the roofed lane between the two rows, or the parking in front of the five-foot way.",
+    bounds:{"minX":-26,"maxX":16,"minZ":-92,"maxZ":-2},
+    spawns:{"alpha":[{"x":-22.5,"z":-88.8},{"x":-19.5,"z":-88.8},{"x":-16.5,"z":-88.8},{"x":5,"z":-88.8},{"x":8,"z":-88.8},{"x":11,"z":-88.8}],"bravo":[{"x":-22.5,"z":-4.6},{"x":-19.5,"z":-4.6},{"x":-16.5,"z":-4.6},{"x":7.5,"z":-4.6},{"x":10.5,"z":-4.6},{"x":13.5,"z":-4.6}]},
+    patrols:[{"x":-18.5,"z":-47},{"x":-6,"z":-47},{"x":8,"z":-47},{"x":-20,"z":-70},{"x":-20,"z":-26},{"x":5.2,"z":-74},{"x":5.2,"z":-36},{"x":10,"z":-66},{"x":10,"z":-20},{"x":14.6,"z":-47},{"x":8,"z":-12}],
+    cover:[],
+    sites:[{"x":-18.5,"z":-47,"y":0,"id":"back-lane","name":"Back lane","radius":4},{"x":-6,"z":-47,"y":0,"id":"shop-lane","name":"Shop lane","radius":4},{"x":8,"z":-47,"y":0,"id":"strip-parking","name":"Strip parking","radius":4}],
   },
   {
     // The west bank precinct (punggol-scene.ts): two blocks of flats on the lawn between the waterway and Punggol

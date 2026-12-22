@@ -20,7 +20,7 @@ export const ANIMAL_SITES: Partial<Record<RegionId, readonly AnimalSite[]>> = {
     { id: 'river-family', feature: 'Bishan river above the bend, clear of footbridges and stepping stones', habitat: 'water', kind: 'smooth-coated-otter', points: [[-10,-63.5],[-12,-64.9],[-14,-63]], yaw: 0 },
   ],
   'upper-thomson': [
-    { id: 'forest-squirrel', feature: 'Reservoir secondary-forest floor east of the boardwalk', habitat: 'wooded', kind: 'plantain-squirrel', points: [[-152,63]], yaw: 1.8 },
+    { id: 'forest-squirrel', feature: 'Windsor Nature Park forest floor east of the Hanguana Trail boardwalk', habitat: 'wooded', kind: 'plantain-squirrel', points: [[-140,100]], yaw: 1.8 },
   ],
   'jurong-lake': [
     { id: 'lake-bank-monitor', feature: 'Jurong Lake west shore, on the grass by the cove', habitat: 'waterside', kind: 'water-monitor', points: [[-194,36]], yaw: 1.2 },

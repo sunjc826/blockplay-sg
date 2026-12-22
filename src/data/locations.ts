@@ -78,7 +78,7 @@ export const locations = [
   },
   {
     id: 'upper-thomson', name: 'Upper Thomson', subtitle: 'Kopi, then the forest', district: 'NORTH-CENTRAL',
-    description: 'A low-rise eating strip under zinc awnings, with a reservoir causeway, a pile boardwalk and a suspension bridge through the canopy behind it. Authored and compressed for play.',
+    description: 'A low-rise eating strip of shophouses under one long awning, Thomson Plaza and Shunfu Mart across the road, landed houses on bending roads, and the forest behind them: Windsor Nature Park\'s trails and Lower Peirce Reservoir with its boardwalk. Authored and compressed for play.',
     lat: 1.3540, lng: 103.8340, heading: 200, color: '#8fae8a', block: 2,
     tags: ['Eating strip', 'Reservoir forest'],
     viewpoints: [

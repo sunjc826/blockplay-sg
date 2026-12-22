@@ -39,7 +39,7 @@ iconic species such as pangolins are not represented as everyday street animals.
 | Bishan | Northern river-park lawn | 2 zebra doves | Open lawn below the walking path. |
 | Bishan | Naturalised southern river grass shelf | 1 monitor | Basking ground beside fresh water. |
 | Bishan | The river above the bend | 3 otters | Small family swimming clear of bridge approaches and stepping stones. |
-| Upper Thomson | Reservoir secondary-forest floor | 1 squirrel | Tree-associated ground east of the boardwalk, outside its route. |
+| Upper Thomson | Windsor Nature Park forest floor | 1 squirrel | Tree-associated ground east of the Hanguana Trail's boardwalk, outside its route (moved with the December 2026 rebuild). |
 | Jurong Lake | Northern grassy shore | 1 monitor | Bank habitat away from the island crossing. |
 | Jurong Lake | Northeast garden verge | 3 mynas | Open garden ground separated from roads. |
 

@@ -1,14 +1,14 @@
 import { afterAll, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS } from './upper-thomson-scene';
+import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS } from './upper-thomson-scene';
+import { insideUpperThomsonForest, UPPER_THOMSON_KERBED, UPPER_THOMSON_STREETS, UPPER_THOMSON_TOWER } from './upper-thomson-layout';
+import { planPath } from './level-plan';
+import { getVerticalPlaces } from './vertical-places';
 import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS } from './bukit-timah-scene';
-import { upperThomsonGroundHeight, thomsonTrailX } from './upper-thomson-ground';
 import { createVerticalMovement } from './vertical-movement';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { sceneFlightObstacles } from './flight-obstacles';
 import { canFly } from './vehicle-rules';
-import { getWorldZone } from './world-zones';
-import { zoneSectors } from './zone-sectors';
 import { UPPER_THOMSON_STAMPS } from '../data/region-stamps';
 
 const thomson = buildUpperThomsonScene(), timah = buildBukitTimahScene();
@@ -29,32 +29,21 @@ function walk(m: typeof tm, points: {x:number;y:number;z:number}[]) {
   }
 }
 
-it('matches the connected forest mesh at cross slopes and flat stopping places', () => {
-  const ground = thomson.scene.getObjectByName('Thomson connected forest shoulder')!;
-  for (let z = 17.31; z < 132; z += 7.13) for (let x = -157.27; x < -130; x += 2.31) {
-    const y = upperThomsonGroundHeight(x,z);
-    const hit = new THREE.Raycaster(new THREE.Vector3(x,4,z),new THREE.Vector3(0,-1,0),0,5).intersectObject(ground)[0];
-    expect(hit).toBeDefined(); expect(hit.point.y).toBeCloseTo(y,5);
-    expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(2);
-  }
-  for (const [z,y] of [[60,1.2],[96,2]]) for(const x of [-152,-146,-136]) expect(upperThomsonGroundHeight(x,z)).toBeCloseTo(y);
-});
-
-it('walks the winding woodland path and lateral bank continuously in both directions', () => {
-  // To the estate road's footway: the road beyond lies a kerb down (docs/STREET-LEVEL.md).
-  walk(tm,Array.from({length:59},(_,i) => { const z=14+i*2,x=thomsonTrailX(z); return {x,z,y:upperThomsonGroundHeight(x,z)}; }));
-  walk(tm,Array.from({length:29},(_,i) => { const x=-129-i,z=70; return {x,z,y:upperThomsonGroundHeight(x,z)}; }));
-});
-
-it('leaves the street grid and shop frontage level, with low airspace above the bank', () => {
-  for (const road of UPPER_THOMSON_MAP_ROADS) for(let i=1;i<road.points.length;i++) {
-    const a=road.points[i-1],b=road.points[i];
-    for(let n=0;n<=20;n++) expect(upperThomsonGroundHeight(a.x+(b.x-a.x)*n/20,a.z+(b.z-a.z)*n/20)).toBe(0);
-  }
-  expect(upperThomsonGroundHeight(-50,-12)).toBe(0);
+it('walks Windsor Nature Park\'s trails on level ground and climbs the lookout tower by its one stair', () => {
+  // The district is flat off its streets: the forest's rise went with the December 2026 rebuild (docs/UPPER-THOMSON.md).
+  // A walk that ends at a zebra stands on its dropped kerb there.
+  for (const street of UPPER_THOMSON_STREETS) if (street.kind === 'walk') for (const [x, z] of planPath(street, 3)) if (!UPPER_THOMSON_KERBED.crossingAt(x, z, 1)) expect(UPPER_THOMSON_BOUNDS.groundHeight(x, z), `${street.id} ${x},${z}`).toBeCloseTo(0, 6);
+  const t = UPPER_THOMSON_TOWER;
+  walk(tm,[{x:t.stairFromX+2,y:0,z:t.z},{x:t.stairFromX,y:0,z:t.z},{x:t.x+t.size/2,y:t.deck,z:t.z},{x:t.x,y:t.deck,z:t.z}]);
   const flight=sceneFlightObstacles(thomson.scene);
-  expect(canFly(-146,2.13,90,flight,UPPER_THOMSON_BOUNDS)).toBe(true);
-  expect(canFly(-146,1.13,90,flight,UPPER_THOMSON_BOUNDS)).toBe(false);
+  expect(canFly(-200,14,-8,flight,UPPER_THOMSON_BOUNDS)).toBe(true);
+});
+
+it('keeps the trails\' rest benches on the ground beside them, clear of the walks', () => {
+  const place = getVerticalPlaces(thomson.scene).find(p => p.id === 'thomson-forest-rest-stops')!;
+  expect(place.fixtures!.length).toBeGreaterThan(0);
+  for (const f of place.fixtures!) { expect(f.y).toBeLessThan(1.2); expect(insideUpperThomsonForest(f.x, f.z), `${f.x},${f.z}`).toBe(true); }
+  for (const stamp of UPPER_THOMSON_STAMPS) for (const radius of [.38,.65]) expect(tm.canOccupy(stamp.x,stamp.name === 'Fishing jetty' || stamp.name === 'Boardwalk bay' ? 0 : UPPER_THOMSON_BOUNDS.groundHeight(stamp.x, stamp.z),stamp.z,radius,1.8), stamp.name).toBe(true);
 });
 
 it('connects both low station approaches to the public waiting shelter', () => {
@@ -65,28 +54,6 @@ it('connects both low station approaches to the public waiting shelter', () => {
     const ray=new THREE.Raycaster(new THREE.Vector3(x,.8,z),new THREE.Vector3(0,-1,0),0,.4);
     const floor=ray.intersectObject(timah.scene,true).filter(hit=>hit.face!.normal.y>.99);
     expect(floor).toHaveLength(1); expect(floor[0].point.y).toBeCloseTo(.5);
-  }
-});
-
-it('reaches the same sheltered Plaza landing by direct steps and the longer side ramp', () => {
-  walk(tm,[{x:85,y:0,z:-8.5},{x:85,y:0,z:-9},{x:85,y:.6,z:-13},{x:85,y:.6,z:-17}]);
-  walk(tm,[{x:49,y:0,z:-17},{x:50,y:0,z:-17},{x:73,y:.6,z:-17},{x:85,y:.6,z:-17}]);
-  for (const [x,z] of [[84.27,-16.71],[85.17,-21.12]]) {
-    const ray=new THREE.Raycaster(new THREE.Vector3(x,.9,z),new THREE.Vector3(0,-1,0),0,.4);
-    const floor=ray.intersectObject(thomson.scene,true).filter(hit=>hit.face!.normal.y>.99);
-    expect(floor).toHaveLength(1); expect(floor[0].point.y).toBeCloseTo(.6);
-  }
-});
-
-it('keeps Plaza loot, encounters and the exploration stop on clear ground beside the landing', () => {
-  const sector = zoneSectors('upper-thomson').find(s => s.id === 'thomson-plaza')!;
-  const inForecourt = (p: {x:number;z:number}) => p.x >= sector.bounds.minX && p.x <= sector.bounds.maxX &&
-    p.z >= sector.bounds.minZ && p.z <= sector.bounds.maxZ;
-  const points = [...sector.anchors, ...getWorldZone('upper-thomson').encounterSpawns.filter(inForecourt),
-    UPPER_THOMSON_STAMPS.find(s => s.name === 'Thomson Plaza forecourt')!];
-  for (const p of points) for (const radius of [.38,.65]) {
-    expect(tm.canOccupy(p.x,0,p.z,radius,1.8), JSON.stringify(p)).toBe(true);
-    expect(tm.supportHeight(p.x,p.z,0,radius,1.8), JSON.stringify(p)).toBe(0);
   }
 });
 

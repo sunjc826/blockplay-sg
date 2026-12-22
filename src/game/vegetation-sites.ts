@@ -23,7 +23,7 @@ export const VEGETATION_SITES: Partial<Record<RegionId,readonly StreetPropSite[]
     site('park-umbrella-east','Bishan river-park east lawn: open-grown shade tree, with fern supported in branch fork','shade-tree',232,-86),
   ],
   'upper-thomson':[
-    ...[[-151,35],[-151,92],[-136,126]].map(([x,z],i)=>site(`forest-fern-${i}`,'Reservoir forest trail planted shoulder: moist semi-shade under existing canopy, off the walking route','forest-ferns',x,z)),
+    ...[[-166,42],[-146,80],[-172,118]].map(([x,z],i)=>site(`forest-fern-${i}`,'Windsor Nature Park forest floor beside the trails: moist semi-shade under the canopy, off the walking route','forest-ferns',x,z)),
   ],
   'pulau-ubin':[
     site('village-money-plant','Kampong provisions veranda outer edge: cultivated pot tended by the shop','climbing-pot',-77,123),

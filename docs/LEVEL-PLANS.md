@@ -400,6 +400,27 @@ Threads: `woodlands-town-1-sketch` and `woodlands-town-2-ground`, then `woodland
 `woodlands-arenas-1` for what was built. Open
 `/debug?review=woodlands&view=plan&plan=town&level=sketch`.
 
+**Upper Thomson: the road down the middle, the estates beside it and the reservoir forest to the west**
+(`src/plans/upper-thomson-road-and-reservoir.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
+`src/game/upper-thomson-layout.ts`, and what the build does differently is in [UPPER-THOMSON.md](UPPER-THOMSON.md)).
+Upper Thomson before the build was three straight roads crossing three inside a ring road, with the reservoir as two
+rectangles of water on the west edge, the forest a strip of trees beside them, one row of shops facing another, and
+the mall, the station and the food centre alone on lawns; the road it is named for ran east and west. The plan runs
+Upper Thomson Road down the middle with bends in it. West of it are the eating strip's shophouses in two rows with a
+roofed lane between them, a five-foot way under one awning and parking in front, the coffee shop on the Venus Drive
+corner, Casuarina Road's row and Thomson Ridge's, the landed houses of Thomson Hills, Soo Chow Garden and Windsor
+Park on roads that bend, and a plant nursery; then the forest, with Windsor Nature Park's pavilion, its trails, the
+Hanguana Trail's boardwalk past a marsh, a lookout tower, and Lower Peirce Reservoir in the north-west with a
+boardwalk along its bank, a fishing jetty and the reservoir park. East of the road are the station, Thomson Plaza
+with two arcades through it, Shunfu Mart, the flats of Sin Ming and Shunfu, a community club and the neighbourhood
+green. Every checkpoint moves to the road that leads to its district. What the ground plan cannot show is the
+awnings, tables and parked cars, that the forest stands thick off its trails, and that the reservoir lies below a
+rail and is not entered; the forest's low rise is not in the plan. Drawn at the sketch and the ground plan together,
+from general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and
+asked on 2026-12-21 and 22 to go on with the next maps, so both threads were posted and the build followed at once.
+Threads: `upper-thomson-road-and-reservoir-1-sketch` and `upper-thomson-road-and-reservoir-2-ground`. Open
+`/debug?review=upper-thomson&view=plan&plan=road-and-reservoir&level=sketch`.
+
 **Changi: the airport round Jewel, and Changi Village on its point, with the sea to the north and east**
 (`src/plans/changi-airport-and-point.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
 `src/game/changi-layout.ts`, and what the build does differently is in [CHANGI.md](CHANGI.md)). Changi before the

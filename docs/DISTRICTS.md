@@ -13,7 +13,7 @@ navigation tool. Real place names label stylised counterparts.
 | Kampong Glam | Rochor | 17 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([KAMPONG-GLAM.md](KAMPONG-GLAM.md)) |
 | Jurong Lake | West | 26 | Reviewed details on the Chinese Garden's asphalt walk and Jem's street front; layout redrawn from general knowledge of the place, no new reference ([JURONG-LAKE.md](JURONG-LAKE.md)) |
 | Changi | East | 26 | Reviewed details on Jewel's glazing and the control tower; layout redrawn from general knowledge of the place, no new reference ([CHANGI.md](CHANGI.md)) |
-| Upper Thomson | North-central | 11 | Reviewed details; schematic layout |
+| Upper Thomson | North-central | 29 | Reviewed details on the shophouses' roofs and awning and Thomson Plaza's south front; layout redrawn from general knowledge of the place, no new reference ([UPPER-THOMSON.md](UPPER-THOMSON.md)) |
 | Punggol | North-east | 25 | Reviewed details on the flats' bands and the mall's street front; layout redrawn from general knowledge of the town, no new reference ([PUNGGOL.md](PUNGGOL.md)) |
 | HarbourFront | South | 23 | Reviewed detail on VivoCity's waterfront face; layout redrawn from general knowledge of the place, no new reference ([HARBOURFRONT.md](HARBOURFRONT.md)) |
 | Sentosa | Island | 11 | Reviewed details; schematic layout |
@@ -151,8 +151,8 @@ Cast water as a list of spans rather than one rectangle when a road has to get
 through it. Punggol's waterway bends, so its collision is rows of rectangles
 that fill its outline (`punggolWaterRows`), with each level deck's rectangle
 left out of them: that gap is what makes a bridge a real crossing instead of
-scenery ([PUNGGOL.md](PUNGGOL.md)). Upper Thomson's reservoir is two pools with the
-road between them. Anything drawn along the bank — a bund, reeds, a promenade
+scenery ([PUNGGOL.md](PUNGGOL.md)). Upper Thomson's reservoir is one closed outline with
+its jetty and its boardwalk's bay cut out the same way ([UPPER-THOMSON.md](UPPER-THOMSON.md)). Anything drawn along the bank — a bund, reeds, a promenade
 rail — has to stop at the same gaps, or it re-closes what the water left open.
 
 Water does not have to be a rectangle, or a wall. Bishan's river bends across
