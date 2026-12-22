@@ -2,7 +2,7 @@
 <!--
   The ways of standing in the line-up before a match (match-lineup), each soldier from the front, both sides and behind.
   ?set=stands (default: every carry, one faction) | named (the named bots in their poses) | factions (one stand, every faction) | poses (one soldier as in a match: aiming, moving, prone, swimming…) | weapons (aiming each weapon)
-  ?faction=armed-forces|mercenaries|freedom-force|collective-cops   ?at=index (start from this soldier)   ?count=4 (rows)   ?close=1 (the upper body) | R | L (that hand)
+  ?faction=armed-forces|mercenaries|freedom-force|collective-cops   ?at=index (start from this soldier)   ?count=4 (rows)   ?close=1 (the upper body) | F (the head) | R | L (that hand)
 -->
 <script type="module">
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ const POSES={aim:{aim:1},walk:{velocity:{x:0,z:-1.6},aim:.2},run:{velocity:{x:0,
 const all=set==='weapons'?['rifle','marksman','lmg'].map(weapon=>({...member('aim',faction),pose:POSES.aim,weapon})):set==='poses'?Object.keys(POSES).map(name=>({...member(name,faction),pose:POSES[name],actor:{...member(name,faction).actor,role:params.get('role')??'assault'}})):set==='named'?Object.keys(BOT_STYLES).map(name=>member(name,faction,name)):set==='factions'?['armed-forces','mercenaries','freedom-force','collective-cops'].map(f=>member(params.get('id')??'bot-1',f)):stands();
 const members=all.slice(at,at+count),looks=members.map(m=>({...namedBotLook(m.named,arenaCharacterLook(m.actor)),...(m.weapon?{weapon:m.weapon}:{})}));
 await Promise.all(looks.map(look=>look.figure&&loadFigureModel(look.figure)));
-const VIEWS=[0,1.57,3.14,-1.57],W=440,H=close?440:560;
+const VIEWS=close==='F'?[0,.75,1.57,3.14]:[0,1.57,3.14,-1.57],W=440,H=close?440:560;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W*VIEWS.length,H*members.length);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setClearColor('#8f9b9d');document.body.append(renderer.domElement);
 renderer.setScissorTest(true);
 members.forEach((m,row)=>{
@@ -29,7 +29,7 @@ members.forEach((m,row)=>{
   for(let t=0;t<2.2;t+=1/60)rig.update(1/60,drive);
   VIEWS.forEach((yaw,col)=>{
     const camera=new THREE.PerspectiveCamera(close?20:24,W/H,.05,50),d=/[RL]/.test(close)?.9:close?2.6:4.6,y=close?1.32:.95;
-    camera.position.set(-Math.sin(yaw)*d,y+.12,-Math.cos(yaw)*d);camera.lookAt(0,y,0);if(/[RL]/.test(close)){rig.root.updateMatrixWorld(true);const h=rig.joints[`hand${close}`].localToWorld(new THREE.Vector3(0,-.06,0));camera.position.set(h.x-Math.sin(yaw)*d,h.y+.15,h.z-Math.cos(yaw)*d);camera.lookAt(h);}sun.position.set(-Math.sin(yaw-.6)*4,5,-Math.cos(yaw-.6)*4);
+    camera.position.set(-Math.sin(yaw)*d,y+.12,-Math.cos(yaw)*d);camera.lookAt(0,y,0);if(close==='F'){camera.fov=9;camera.updateProjectionMatrix();rig.root.updateMatrixWorld(true);const h=rig.joints.head.getWorldPosition(new THREE.Vector3());camera.position.set(h.x-Math.sin(yaw)*2.6,h.y+.1,h.z-Math.cos(yaw)*2.6);camera.lookAt(h);}if(/[RL]/.test(close)){rig.root.updateMatrixWorld(true);const h=rig.joints[`hand${close}`].localToWorld(new THREE.Vector3(0,-.06,0));camera.position.set(h.x-Math.sin(yaw)*d,h.y+.15,h.z-Math.cos(yaw)*d);camera.lookAt(h);}sun.position.set(-Math.sin(yaw-.6)*4,5,-Math.cos(yaw-.6)*4);
     renderer.setViewport(col*W,(members.length-1-row)*H,W,H);renderer.setScissor(col*W,(members.length-1-row)*H,W,H);renderer.render(scene,camera);
   });
 });

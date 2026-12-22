@@ -23,15 +23,15 @@ const ARM_RADIUS = .055;
 
 interface Cloth { points: Float32Array; weights: Float32Array; count: number }
 const cloths = new WeakMap<FigureTemplate, Map<string, Cloth>>();
-/** The triangles of the suit and vest that belong to one arm, or to the trunk. */
-function cloth(figure: FigureTemplate, part: 'upperArmL' | 'upperArmR' | 'trunk'): Cloth {
+/** The triangles of the suit and vest that belong to one arm, or to the trunk (`worn` is that with the whole of a headscarf over it). */
+function cloth(figure: FigureTemplate, part: 'upperArmL' | 'upperArmR' | 'trunk' | 'worn'): Cloth {
   let parts = cloths.get(figure); if (!parts) cloths.set(figure, parts = new Map());
   const known = parts.get(part); if (known) return known;
   const points: number[] = [], weights: number[] = [], own = FIGURE_JOINTS.indexOf(part as typeof FIGURE_JOINTS[number]);
   const arms = FIGURE_JOINTS.map((name, index) => /Arm|forearm|hand/.test(name) ? index : -1).filter(index => index >= 0);
   for (const { kind, geometry } of figure.parts) {
-    // The trunk's skin shows at the collar: what is laid over the chest lies over that too.
-    if (kind !== 'suit' && kind !== 'vest' && !(kind === 'skin' && own < 0)) continue;
+    // The trunk's skin shows at the collar, and a headscarf falls over it: what is laid over the chest lies over those too.
+    if (kind !== 'suit' && kind !== 'vest' && !((kind === 'skin' || kind === 'hat') && own < 0)) continue;
     const position = geometry.getAttribute('position'), index = geometry.index, si = geometry.getAttribute('skinIndex'), sw = geometry.getAttribute('skinWeight');
     const total = index ? index.count : position.count;
     for (let i = 0; i + 2 < total; i += 3) {
@@ -40,6 +40,8 @@ function cloth(figure: FigureTemplate, part: 'upperArmL' | 'upperArmR' | 'trunk'
       });
       const shares = blend.map(all => (own >= 0 ? [own] : arms).reduce((sum, joint) => sum + all[joint], 0));
       if (own >= 0 ? Math.min(...shares) < .15 : Math.max(...shares) > .25) continue;
+      // A headscarf's fall turns with the head: only its part on the chest is cloth to sew on or lay a sling over.
+      if (kind === 'hat' && part !== 'worn' && Math.min(...blend.map(all => all[CHEST])) < .8) continue;
       corners.forEach((v, k) => { points.push(position.getX(v), position.getY(v), position.getZ(v)); weights.push(...blend[k]); });
     }
   }
@@ -63,6 +65,12 @@ function strike(from: Cloth, origin: THREE.Vector3, direction: THREE.Vector3) {
   const weights = new Float32Array(JOINTS), share = bary.toArray();
   for (let k = 0; k < 3; k++) for (let j = 0; j < JOINTS; j++) weights[j] += share[k] * from.weights[(face * 3 + k) * JOINTS + j];
   return { far: best, weights };
+}
+
+/** How far forward (-z) the cloth over the trunk stands at a point, in the figure's frame; `fallback` where there is none. */
+export function clothFront(figure: FigureTemplate, x: number, y: number, fallback: number) {
+  const found = strike(cloth(figure, 'worn'), new THREE.Vector3(x, y, -.5), new THREE.Vector3(0, 0, 1));
+  return found ? found.far - .5 : fallback;
 }
 
 /** A place on the body a badge is laid out over: across `u`, up `v`, both in metres from its middle, `lift` off the cloth. */

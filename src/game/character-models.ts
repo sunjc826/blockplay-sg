@@ -216,10 +216,14 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
     each('helmet', (x, yy, z) => { if (Math.abs(yy - y) < .006) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
     if (x1 > x0) band = { x: (x0 + x1) / 2, y: y - HEAD_Y, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 };
   }
-  // The neck's base, just above the shoulders: lanyards and towels hang from it.
-  let nx0 = Infinity, nx1 = -Infinity, nz0 = Infinity, nz1 = -Infinity;
-  each('skin', (x, y, z) => { if (Math.abs(x) < .1 && Math.abs(y - (NECK_Y - .02)) < .015) { nx0 = Math.min(nx0, x); nx1 = Math.max(nx1, x); nz0 = Math.min(nz0, z); nz1 = Math.max(nz1, z); } });
-  const neck = nx1 > nx0 ? { y: NECK_Y - .02 - CHEST_Y, z: (nz0 + nz1) / 2, rx: (nx1 - nx0) / 2, rz: (nz1 - nz0) / 2 } : { y: .25, z: 0, rx: .06, rz: .06 };
+  // The neck's base, just above the shoulders: lanyards and towels hang from it. A headscarf hides it, and they hang
+  // from where that is drawn in under the chin.
+  const girth = (kind: FigurePartKind, height: number) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    each(kind, (x, y, z) => { if (Math.abs(x) < .1 && Math.abs(y - height) < .015) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
+    return x1 > x0 ? { y: height - CHEST_Y, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 } : undefined;
+  };
+  const neck = girth('hat', NECK_Y + .015) ?? girth('skin', NECK_Y - .02) ?? { y: .25, z: 0, rx: .06, rz: .06 };
   let ex0 = Infinity, ex1 = -Infinity, ey0 = Infinity, ey1 = -Infinity, ez = Infinity;
   each('eyes', (x, y, z) => { ex0 = Math.min(ex0, x); ex1 = Math.max(ex1, x); ey0 = Math.min(ey0, y); ey1 = Math.max(ey1, y); ez = Math.min(ez, z); });
   const eyes = ex1 > ex0 ? { y: (ey0 + ey1) / 2 - HEAD_Y, z: ez, span: (ex1 - ex0) / 2 } : { y: .1, z: -.09, span: .05 };

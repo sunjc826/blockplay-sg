@@ -17,6 +17,8 @@ from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from bl_ext.user_default.mpfb.services.rigservice import RigService
 from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from headscarf import add_headscarf
 
 args = sys.argv[sys.argv.index("--") + 1:]
 people, out_dir = json.load(open(args[0])), args[1]
@@ -99,41 +101,6 @@ def skin_mean(body):
                     body["figureSkinMean"] = [float(v) for v in lin]
                     return
     print("SKIN_MEAN_MISSING", body.name)
-
-
-def add_headscarf(body):
-    """A headscarf from the body's own head, neck and shoulders, lifted off the skin, with the face left open."""
-    import bmesh
-    scarf = body.copy(); scarf.data = body.data.copy(); scarf.name = "Human.headscarf"
-    bpy.context.collection.objects.link(scarf)
-    for mod in list(scarf.modifiers):
-        if mod.type != "ARMATURE":
-            scarf.modifiers.remove(mod)
-    groups = {g.name: g.index for g in scarf.vertex_groups}
-    def weight(v, name):
-        index = groups.get(name)
-        return next((g.weight for g in v.groups if g.group == index), 0.0) if index is not None else 0.0
-    head_z = HEAD  # the head bone's height (Blender z is the game's y)
-    keep = set()
-    for v in scarf.data.vertices:
-        x, y, z = v.co
-        upper = weight(v, "head") + weight(v, "neck_01")
-        shoulders = (weight(v, "spine_03") + weight(v, "clavicle_l") + weight(v, "clavicle_r")) > .3 and z > SHOULDER_Y - .06 and abs(x) < .2
-        # The opening: chin to just above the brows, so the scarf frames the face over the forehead.
-        face = y < -.035 and head_z - .045 < z < head_z + .112 and abs(x) < .07
-        # Only the body itself: the base mesh also carries helper shells (hair, tights, joint cubes) that the mask hides.
-        if weight(v, "body") > 0 and (upper > .3 or shoulders) and not face:
-            keep.add(v.index)
-    bm = bmesh.new(); bm.from_mesh(scarf.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context="VERTS")
-    bm.normal_update()
-    for v in bm.verts:
-        v.co += v.normal * .012
-    bm.to_mesh(scarf.data); bm.free()
-    material = bpy.data.materials.new("headscarf"); material.use_nodes = True
-    material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.3, .3, .3, 1)
-    scarf.data.materials.clear(); scarf.data.materials.append(material)
-    return scarf
 
 
 def add_helmet(body, style):
@@ -672,7 +639,7 @@ for person in people:
     if person.get("vest") == "load":
         add_load_vest(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
     if person.get("headscarf"):
-        add_headscarf(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
+        add_headscarf(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"), person["headscarf"])
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human")
     lowest = min((body.matrix_world @ v.co).z for v in body.data.vertices if body.vertex_groups.get("body") and any(g.group == body.vertex_groups["body"].index for g in v.groups))
     print("LOWEST", person["name"], round(lowest, 4))
@@ -684,7 +651,7 @@ for person in people:
     if GAME:
         # Game budget: simplify the dressing (weights follow the collapse), keep the face, halve big textures.
         skin_mean(next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Human"))
-        ratios = {"Human": .55, "headscarf": 1.0, "patrol_cap": .3, "fishing_hat": .3, "casualsuit": .25, "worksuit": .25, "tactical_vest": .12, "kz45": .12, "shoes": .4, "short0": .6}
+        ratios = {"Human": .55, "patrol_cap": .3, "fishing_hat": .3, "casualsuit": .25, "worksuit": .25, "tactical_vest": .12, "kz45": .12, "shoes": .4, "short0": .6}
         for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
             ratio = ratios["Human"] if obj.name == "Human" else next((r for key, r in ratios.items() if key != "Human" and key in obj.name), None)
             if ratio:

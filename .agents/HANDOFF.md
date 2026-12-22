@@ -22605,3 +22605,19 @@ such a piece by .0002 of a radian before it is batched, which the ground cover t
 alone; the bars' plank decks stay flat. The pools stand brim-full behind a stone edge. `sentosa.test.ts` casts a ray at
 every such obstacle. **Bukit Timah's scene has the same bench and planter helpers**, and other districts may; none has
 been checked or changed. The note above that an obstacle under a piece saves it is wrong.
+
+## 2026-12-23: Rajawali and Kancil in proper headscarves, and as women
+
+Owner approved the before/after sheet. Their profiles are Mdm Rosnah, 58, and Nurul Aisyah, 22; both had been built on
+men's bodies, with a scarf that was the scalp puffed out a centimetre, ears and all.
+- `scripts/characters/headscarf.py` drapes a sheet of cloth (numpy only): taut over the skull and a bun, its hem taken in
+  under the vest along a neckline traced on the model. `"headscarf": "sport"` (Kancil) stays taut; `"bawal"` (Rajawali)
+  is cut fuller, pinned under the chin and dropped, so its folds are real ones. The skin and the shirt's collar beneath
+  are cut away: a collar left in stood through the cloth.
+- In the game the scarf counts as cloth: chest marks lie over it (`figure-sewing.ts`), the neck a lanyard hangs from is
+  measured round it, and a lanyard's cords follow the front of what is worn. The sling ignores the part that turns with
+  the head, or it hooks up over the scarf.
+- The triangle counts are about what they were (24,100 and 21,500 near; 6,400 and 5,800 far).
+- `match-lineup.html` has `&close=F` for heads. Looked at standing, aiming, running and prone, and Rajawali's far model.
+- **Seen, not fixed**: the scarf's edge is a little uneven along the vest's straps close up. The bot intros still use the
+  block figures. Swimmers' arms stroke behind their backs.
