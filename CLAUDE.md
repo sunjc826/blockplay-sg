@@ -35,7 +35,8 @@ stands down if the live site is already its commit or a later one
 
 ```sh
 pnpm install   # only when the lockfile changed
-pnpm test      # vitest, ~11s
+pnpm test      # vitest, every map: over half an hour on this machine
+pnpm test:maps sentosa # one map's tests, plus those not about a map
 pnpm typecheck # tsc --noEmit
 ```
 
@@ -44,6 +45,12 @@ the runner's own reporting timeout. Once the full suite has passed on a clean ch
 pushed, `[skip tests]` in the head commit's message skips it on the runner (docs/CLOUDFLARE.md, "Skipping the tests").
 Not for a commit that was only tested alongside another session's uncommitted edits, and say in the summary that it
 was used.
+
+**The map overhaul is an exception** (owner, 2026-12-23). For the districts still to be rebuilt (Sentosa, Tuas, Botanic
+Gardens, Pulau Ubin), a push needs `pnpm test:maps <district>` and `pnpm typecheck` to pass on a clean checkout of the
+exact commit, not the full suite, and may use `[skip tests]`. Name the districts at the other end of any gateway that
+moved, and any other map whose shared code was changed. The commit message says that only the map's tests were run. The
+full suite runs once, after Pulau Ubin, and whatever it finds is fixed then. Delete this paragraph after that.
 
 `pnpm build` before any change touching the Vite config, entrypoints or
 Cloudflare worker. Browser smokes (`pnpm test:browser`, `pnpm test:fps:districts`,

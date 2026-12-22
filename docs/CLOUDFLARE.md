@@ -73,6 +73,16 @@ this checkout is shared, and another session's uncommitted edits would
 otherwise be tested with it), and say in the summary that it was used. The
 owner allowed this on 2026-12-16.
 
+**One map's tests.** `pnpm test:maps <district>` (`scripts/test-maps.mjs`) leaves
+out the tests whose titles name only other maps or their arenas, and runs the
+rest: that map's own, those not about a map, and those that loop over every map
+inside one test. It takes several districts, and test files after `--`. In a
+worktree with a linked `node_modules`, where pnpm refuses to run, use
+`node --experimental-strip-types scripts/test-maps.mjs <district>`. It does not
+stand in for the full suite, except for the districts still being rebuilt: on
+2026-12-23 the owner let those be pushed with `[skip tests]` on their own maps'
+tests, with one full run after the last of them (CLAUDE.md, "Before pushing").
+
 Between the build and the upload it runs `pnpm shaders:capture`, which loads
 the range from `dist` in headless Chrome on the software renderer and writes
 `dist/shader-warm.json`: the shader programs the menu compiles ahead of a range
