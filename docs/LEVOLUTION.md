@@ -99,6 +99,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Kampong Glam | An old tree by the Istana's gate falls west across the path (Istana grounds) | `give-way` | `stageTree` | (-108, -34), 13 m |
 | Kampong Glam | A tree behind the mosque falls west along the court (the large arena) | `give-way` | `stageTree` | (42, 54), 12 m |
 | Changi | The taxi queue's shelter on Terminal 2's kerb comes down (Terminal 2) | `give-way` | `stageCanopy` | (26.5, 92), 6 × 5 m |
+| Changi | The awning over the village lane's tables comes down (Changi Village) | `give-way` | `stageCanopy` | (-76, -160.6), 8 × 3.6 m |
+| Changi | The event tent inside Jewel's north door comes down (the large arena) | `give-way` | `stageCanopy` | (-61, 26), 8 × 5 m |
+| Changi | The shelter on the control tower's court comes down (the large arena) | `give-way` | `stageCanopy` | (-90, 146), 8 × 5 m |
 | Tampines | Shutters close the west ground concourse | `lockdown` | `stageShutters` | x 6 to 24.5 at z -35 |
 | Geylang | Substation fails, lights out (Lorong crossings) | `substation` | `stageSubstation` | (-77, -49.4) |
 | Geylang | The bazaar's dining tent comes down (Serai market) | `give-way` | `stageCanopy` | (202, -35.5), 10 × 8 m |

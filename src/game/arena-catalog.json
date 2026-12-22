@@ -129,6 +129,16 @@
     "region": "changi",
     "hardpoint": true
   },
+  "changi-village": {
+    "name": "Changi \u00b7 Changi Village",
+    "region": "changi",
+    "hardpoint": true
+  },
+  "changi-jewel": {
+    "name": "Changi \u00b7 Jewel",
+    "region": "changi",
+    "hardpoint": true
+  },
   "thomson-crossing": {
     "name": "Upper Thomson \u00b7 Terrace crossing",
     "region": "upper-thomson",

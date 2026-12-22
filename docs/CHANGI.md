@@ -190,11 +190,11 @@ detail was made.
 All of it is the district's own and is there in the open world as in a match.
 In Jewel: the four terraces' ferns, palms and gingers, the basin's steps, two
 kiosks by each door, benches round the valley's floor, planters on the
-galleries and an event tent inside the south door. Under the viaduct: rows of
+galleries and an event tent inside the north door. Under the viaduct: rows of
 baggage trolleys, planters, benches, the taxi stand's queue rail, shelter and
 two taxis, and the viaduct's own piers. In each hall: check-in desks with
 their belts and signs, seats by the glass, trolleys and a flight board. On
-the tower's court: planters, seat walls, flags and lamps. At the station:
+the tower's court: planters, seat walls, a shelter, a kiosk, flags and lamps. At the station:
 racks, planters and a bench. At Crowne Plaza and Village Hotel Changi: a
 canopy at the door and planters. On the coach stand: three coaches, a
 shelter, queue rails, benches and a rack. On the apron: the fence, five gates
@@ -220,6 +220,75 @@ tembusu on the lawns and along the roads, royal palms down Airport Boulevard,
 coconut palms along the beach and the boardwalk, tree ferns, sealing wax and
 footstool palms and torch ginger in Jewel, and gingers and heliconias on the
 rocks. The legacy box-and-blob trees are gone.
+
+## Arenas
+
+Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
+
+- **Terminal 2** (`changi-arrival`, 4 v 4). The same id as before, redrawn
+  with the ground: its barricades stood on what is now Terminal 3's forecourt.
+  The arrival kerb under the departure viaduct, with its piers, trolleys,
+  planters, information kiosks, two cars set down and the link bridge
+  overhead; the hall, shut at both ends by its office blocks and entered
+  between its columns from the kerb or through two gates in the glass from
+  the apron, with rows of check-in desks and their belts; and the stand
+  beyond, with a wide-body at its jet bridge, containers, a baggage train and
+  steps. Each team starts either side of the hall at one end, north or
+  south, so every ring is half way between them. Stations: the arrival kerb,
+  the check-in hall, the aircraft stand. The taxi queue's shelter on the kerb
+  comes down.
+- **Changi Village** (`changi-village`, 4 v 4). The lane between the two rows
+  of shops with its coffee shop tables, awning and covered walks; the hawker
+  centre under its one roof, stalls down both sides and tables between; the
+  bus terminal with two buses under its canopy; and the pavement beside
+  Lorong Bekukong. One team starts behind the shops on the sea's side and the
+  other on Changi Village Road's pavement, and the rings are in a row between
+  them. Stations: the village lane, the hawker centre, Lorong Bekukong. The
+  awning over the lane's tables comes down.
+- **Jewel** (`changi-jewel`, 8 v 8). The dome, its forest valley and
+  galleries, the plazas outside its west and east doors and the control
+  tower's court. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all of them in tests; nobody has by hand beyond standing in
+each as a player. The matches below were run on 2026-12-22 on a clean worktree
+of the build, so with the bot code as committed (`arena-rules.ts`,
+`fps-engine.ts` and `bot-routes.ts` as they stand at `41f41caa`). Three
+Hardpoint matches an arena from seeds of their own, then three more with the
+two teams' starts swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Terminal 2 | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the arrival kerb a little under half, the check-in hall two thirds, the aircraft stand three quarters |
+| Changi Village | Bravo 2, Alpha 1 | Bravo 2, Alpha 1 | the village lane about half, the hawker centre nearly all, Lorong Bekukong nine tenths |
+| Jewel | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the forest valley about three fifths, the north gallery two thirds, the tower's court about half |
+
+Bravo wins most matches from either end on all three, so it is the factions'
+weapons and not the ground, as every district since Kampong Glam has found.
+On Terminal 2 the losing team scored about eighty points a match from either
+end; in the village the two ends gave the same split; on Jewel the loser
+scored about thirty a match from the west and seven from the east, over three
+matches each way, which is too few to call. Five things were changed because
+of what the matches and the checks showed. The large arena first ran from
+Terminal 3's kerb to Terminal 2's with rings on Terminal 1's kerb, north of
+the basin and on the tower's court: the teams started a hundred metres and
+more from the rings and Terminal 1's ring stood empty four fifths of its
+time. It is the dome and its plazas now, with the starts outside the west and
+east doors. Its rings were then moved a few metres until both teams' ways to
+each were the same length, because the dome's doors are not quite opposite
+the starts. The village's hawker and Lorong Bekukong rings moved a few metres
+north after the road's side won every match by a wide margin. Terminal 2's
+check-in ring first had a column in it, and its flight board, which stood on
+the floor beside the ring, now hangs from the roof. Terminal 2's kerb is a
+hundred metres of straight pavement and its ring stood empty half the time;
+two kiosks, two planters set crossways and two cars break the view, and it is
+still the weakest ring there. On Jewel the tower's court is the weakest: an
+open court outside the south door, held about half the time with two more
+planters and a kiosk added. Bots-only Team Deathmatch, first two minutes,
+four matches an arena, two each way: the first kill came between eight and
+twenty-three seconds in and every bot had fired.
 
 ## Research and provenance
 

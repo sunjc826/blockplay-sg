@@ -208,6 +208,24 @@ played it in tests; nobody has by hand. Results are in
 [HARBOURFRONT.md](HARBOURFRONT.md#arenas). Trees are kept off the strips
 where the teams start.
 
+**Changi · Jewel** (`changi-jewel`, 2026-12-22): Jewel and its plazas, x -146
+to 4, z 6 to 150. Under the dome is the forest valley: four planted terraces
+between the four approaches, the stepped basin under the Rain Vortex in the
+middle, kiosks by each door, and two galleries round the valley with a stair
+up from its floor on the west and the east and a flight across it between
+the galleries each way. Outside the west and east doors are the plazas under
+the link bridges and the Skytrain's beam, and outside the south door the
+control tower's court with its planters, seat walls and flags. One team
+starts on the west plaza and the other on the east, sixty to a hundred
+metres from the rings. The rings are in a row half way between them: under
+the north gallery, in the valley south of the basin and on the tower's court.
+It has two events of its own: the event tent inside the north door comes
+down at 40% of the match and the shelter on the tower's court at 60%. The
+link bridges run on past the arena's edge to the terminals. Bots have played
+it in tests; nobody has by hand. Results are in
+[CHANGI.md](CHANGI.md#arenas). Trees are kept off the strips where the teams
+start.
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on

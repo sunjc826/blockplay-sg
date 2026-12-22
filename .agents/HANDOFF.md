@@ -22211,3 +22211,53 @@ Worth knowing before touching it again:
   paratroopers' test) and a lawn by the Kampong Glam checkpoint.
 - The plan file is generated from the layout (the scratch generator is not committed); edit the layout and the plan
   together.
+
+## 2026-12-22: Changi has three arenas: Terminal 2, Changi Village, and Jewel for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `changi-village` (4 v 4) and
+`changi-jewel` (8 v 8, `size: 'large'`), beside `changi-arrival`, which was redrawn with the ground on Terminal 2.
+None has match-only cover. Events: `arrival-canopy` (the taxi queue's shelter on Terminal 2's kerb), `lane-awning`,
+and for the large one `valley-tent` at 40% then `court-shelter` at 60%. Numbers are in `docs/CHANGI.md`. Worth
+knowing:
+- All three have their rings on the line half way between the starts. Terminal 2's teams start either side of the
+  hall at its north and south ends; the village's behind the shops on the sea's side and on Changi Village Road's
+  pavement; the large arena's on the plazas outside Jewel's west and east doors.
+- The large arena was first drawn from Terminal 3's kerb to Terminal 2's, with a ring on Terminal 1's kerb. The teams
+  started over a hundred metres from the rings and that ring stood empty four fifths of its time. It is the dome and
+  its plazas now. The link bridges run on past its edge to the terminals.
+- Jewel's doors are not quite opposite the starts: with the rings on the dome's own middle line the east team's way
+  to each was eight metres shorter, and four metres west of it the west team's was. They are two metres west of it,
+  where the bots' routes from the two sides are the same length (`createVerticalNavigator`, the check in the
+  scratch harness).
+- The forest valley is the large arena's first ring, because it is the nearest to both starts; the first ring of a
+  match stands empty while the teams walk to it.
+- Terminal 2's check-in ring is in the gap the islands of desks leave under the link bridge's stair; the flight
+  board hangs from the roof so that it is not in the ring. The kerb's ring is the weakest of the three there.
+- The hawker centre's ring is south of its middle and its southern pair of centre tables was taken out for it. The
+  village's rings were moved north after the road's side won by a wide margin.
+- Bravo wins most Hardpoint matches on all three from either end: all six on Terminal 2 and on Jewel, four of six
+  in the village.
+The matches were run in a clean worktree of the build with the bot code as committed (`arena-rules.ts`,
+`fps-engine.ts` and `bot-routes.ts` as at `41f41caa`); another session had uncommitted changes to `fps-engine.ts` in
+the main checkout at the time, and the same matches run there gave different scores.
+Looked at in headless Chrome on a software renderer through `scripts/fixtures/district-layout.html`, shadows off: from
+above; from the south, the north, the east and the west in the air; the village and the apron from the air; the
+spawn, Jewel's north door, the village lane, the hawker centre, the ferry terminal and its jetty, the creek's
+footbridge, the beach, the boardwalk, the coast's park connector, Terminal 1's kerb, Terminal 2's kerb and hall, an
+aircraft stand, the tower's court, the sailing club, the airfreight sheds and the coach stand at eye level. Loaded as
+a player does on local Vite (served from the clean worktree) with touch emulation: the Open World through
+`/debug?tool=world&district=changi` (standing inside Jewel by its command post, looking at the Rain Vortex with the
+galleries either side), and a solo Team Deathmatch on each of the three arenas (on Terminal 2's kerb under the
+viaduct, facing the hall's office block with rooms behind its windows; behind the village's shops with a coffee shop
+and a bakery behind the glass and an airliner overhead; on Jewel's west plaza facing the dome's mullions). Nothing
+was white or untextured, nothing floated and the ground had no holes in what was seen. The console's
+`echo x z > /game/player/position` reports the new position and the player is back by the spawn a moment later, as on
+the last three districts, so the other places were seen only from the arenas' starts and the fixture. Not seen at
+night, frame cost not measured, the galleries and the link bridges not walked as a player. The aircraft's wings are
+plain slabs and read as such from close by.
+Threads `changi-airport-and-point-3-built` and `changi-arenas-1` are on the board, stamped with the rebuilt map's key
+(`level-aac926a6`, read from a clean worktree of this tree; the sketch and the ground plan carry the old level's,
+`level-474bde23`). The plan on the board was pushed again after the build. The two stages were committed one after
+the other and pushed together, with `[skip tests]` on the head, after the full suite and `tsc` passed on a clean
+worktree of the head that carries this entry; stage 1's own commit had the tests that name Changi and `tsc` run on a
+clean worktree of it, not the full suite.

@@ -316,6 +316,39 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":26,"z":74,"y":0,"id":"arrival-kerb","name":"Arrival kerb","radius":4},{"x":70,"z":74,"y":0,"id":"check-in","name":"Check-in hall","radius":4},{"x":106,"z":70,"y":0,"id":"aircraft-stand","name":"Aircraft stand","radius":4}],
   },
   {
+    // Changi Village (changi-scene.ts): the lane between the two rows of shops with its kopitiam tables, planters
+    // and covered walks, the hawker centre under its one roof with stalls down both sides and tables between, the
+    // bus terminal with two buses under its canopy, and the pavement beside Lorong Bekukong. One team starts on the
+    // sea's side and the other on Changi Village Road's, and the rings are in a row between them. No match-only cover.
+    id:"changi-village",
+    region:"changi",
+    name:"Changi · Changi Village",
+    description:"The village on the point. Go down the lane between the shop rows, through the hawker centre past its stalls and tables, or round by the bus terminal.",
+    bounds:{"minX":-118,"maxX":2,"minZ":-200,"maxZ":-128},
+    spawns:{"alpha":[{"x":-104,"z":-187},{"x":-96,"z":-187},{"x":-88,"z":-187},{"x":-62,"z":-187},{"x":-18,"z":-183},{"x":-12,"z":-183}],"bravo":[{"x":-104,"z":-131.5},{"x":-96,"z":-131.5},{"x":-88,"z":-131.5},{"x":-62,"z":-131.5},{"x":-18,"z":-131.5},{"x":-14,"z":-131.5}]},
+    patrols:[{"x":-88,"z":-158},{"x":-40,"z":-164},{"x":-16,"z":-162},{"x":-62,"z":-158},{"x":-62,"z":-176},{"x":-62,"z":-142},{"x":-114,"z":-158},{"x":-40,"z":-150},{"x":-40,"z":-182},{"x":-16,"z":-146},{"x":-16,"z":-178}],
+    cover:[],
+    sites:[{"x":-88,"z":-158,"y":0,"id":"village-lane","name":"Village lane","radius":4},{"x":-40,"z":-164,"y":0,"id":"hawker-centre","name":"Hawker centre","radius":4},{"x":-16,"z":-162,"y":0,"id":"bekukong","name":"Lorong Bekukong","radius":4}],
+  },
+  {
+    // The large arena: Jewel (changi-scene.ts). The dome with its forest valley, the basin under the Rain Vortex,
+    // the four planted terraces, the kiosks by each door, two galleries and the flights across between them, the
+    // plazas outside the west and east doors under the link bridges and the Skytrain, and the control tower's court
+    // outside the south door. One team starts on the west plaza and the other on the east; all three rings are on
+    // the line half way between: under the north gallery, in the valley south of the basin and on the tower's court.
+    // No match-only cover.
+    id:"changi-jewel",
+    region:"changi",
+    name:"Changi · Jewel",
+    size:"large",
+    description:"Eight a side through Jewel. Hold the north gallery, the forest valley under the Rain Vortex and the tower's court, at the ground or from the galleries.",
+    bounds:{"minX":-146,"maxX":4,"minZ":6,"maxZ":150},
+    spawns:{"alpha":[{"x":-138,"z":32},{"x":-138,"z":40},{"x":-138,"z":60},{"x":-138,"z":68},{"x":-138,"z":80},{"x":-138,"z":88},{"x":-138,"z":100},{"x":-138,"z":108}],"bravo":[{"x":-2,"z":32},{"x":-2,"z":40},{"x":-2,"z":60},{"x":-2,"z":68},{"x":-2,"z":80},{"x":-2,"z":88},{"x":-2,"z":100},{"x":-2,"z":108}]},
+    patrols:[{"x":-72,"z":98},{"x":-72,"z":38},{"x":-73,"z":142},{"x":-72,"z":20},{"x":-112,"z":74},{"x":-28,"z":74},{"x":-104,"z":40},{"x":-36,"z":108},{"x":-104,"z":108},{"x":-36,"z":40},{"x":-120,"z":140},{"x":-20,"z":140},{"x":-70,"z":128}],
+    cover:[],
+    sites:[{"x":-72,"z":98,"y":0,"id":"forest-valley","name":"Forest valley","radius":4},{"x":-72,"z":38,"y":0,"id":"north-gallery","name":"North gallery","radius":4},{"x":-73,"z":142,"y":0,"id":"tower-court","name":"Tower court","radius":4}],
+  },
+  {
     id:"thomson-crossing",
     region:"upper-thomson",
     name:"Upper Thomson · Terrace crossing",
