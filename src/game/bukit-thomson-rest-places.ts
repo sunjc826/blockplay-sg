@@ -33,5 +33,5 @@ export const THOMSON_FOREST_REST: VerticalPlace = {
   id:'thomson-forest-rest-stops',name:'Forest trail rest stops',
   note:'Three small stopping places beside the trails, at the ground\'s level; authored, not a survey of the park\'s benches.',
   floors:[],connections:[],
-  fixtures:[...trailBench(-166,24.6,0),...trailBench(-189.6,52,0,Math.PI/2),...trailBench(-161,-22,0,Math.PI/2)],
+  fixtures:[...trailBench(-170,22.6,0),...trailBench(-189.6,52,0,Math.PI/2),...trailBench(-161,-22,0,Math.PI/2)],
 };

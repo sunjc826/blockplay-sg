@@ -151,7 +151,7 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
   'upper-thomson': [
     strip('coffee-return','Coffee shop, open south side on Venus Drive','tray-return',[-10,-6],[2,-6],12,pi),
     strip('shop-pots','Thomson Ridge shophouses, five-foot way','shopfront',[7.2,22],[7.2,50],14,-pi/2),
-    strip('shop-deliveries','Eating strip back lane, behind the north row','loading',[-15.6,-84],[-15.6,-56],14,pi/2),
+    point('shop-deliveries','Eating strip back lane, behind the north row','loading',-15.6,-82,pi/2),
     point('trail-cycles','Windsor Nature Park pavilion court','cycle-parking',-144,16.6),
   ],
   'geylang': [

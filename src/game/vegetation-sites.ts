@@ -1,6 +1,7 @@
 import type { RegionId } from './region-ids';
 import type { StreetPropSite, Furnishing } from './street-prop-sites';
 import { QUEENSTOWN_HDB_BLOCKS } from './queenstown-housing-layout';
+import { UPPER_THOMSON_FERN_BEDS } from './upper-thomson-layout';
 
 /** Authored microhabitats, not claims about plants at surveyed addresses.
  * No fill target. Failed sites stay empty; see SINGAPORE-VEGETATION.md. */
@@ -23,7 +24,7 @@ export const VEGETATION_SITES: Partial<Record<RegionId,readonly StreetPropSite[]
     site('park-umbrella-east','Bishan river-park east lawn: open-grown shade tree, with fern supported in branch fork','shade-tree',232,-86),
   ],
   'upper-thomson':[
-    ...[[-166,42],[-146,80],[-172,118]].map(([x,z],i)=>site(`forest-fern-${i}`,'Windsor Nature Park forest floor beside the trails: moist semi-shade under the canopy, off the walking route','forest-ferns',x,z)),
+    ...UPPER_THOMSON_FERN_BEDS.map(([x,z],i)=>site(`forest-fern-${i}`,'Windsor Nature Park forest floor beside the trails: moist semi-shade under the canopy, off the walking route','forest-ferns',x,z)),
   ],
   'pulau-ubin':[
     site('village-money-plant','Kampong provisions veranda outer edge: cultivated pot tended by the shop','climbing-pot',-77,123),

@@ -144,6 +144,16 @@
     "region": "upper-thomson",
     "hardpoint": true
   },
+  "thomson-windsor": {
+    "name": "Upper Thomson \u00b7 Windsor Nature Park",
+    "region": "upper-thomson",
+    "hardpoint": true
+  },
+  "thomson-plaza": {
+    "name": "Upper Thomson \u00b7 Thomson Plaza",
+    "region": "upper-thomson",
+    "hardpoint": true
+  },
   "punggol-green": {
     "name": "Punggol \u00b7 Precinct green",
     "region": "punggol",

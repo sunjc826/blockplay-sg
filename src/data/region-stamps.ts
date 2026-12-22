@@ -128,7 +128,7 @@ export const UPPER_THOMSON_STAMPS = [
   { name: 'Thomson Hills', x: -40, z: -129 },
   { name: 'Windsor Nature Park', x: -136, z: 36.4 },
   { name: 'Venus Loop junction', x: -156, z: 26 },
-  { name: 'Hanguana Trail boardwalk', x: -156, z: 74 },
+  { name: 'Hanguana Trail boardwalk', x: -153.6, z: 74 },
   { name: 'Forest lookout tower', x: -194, z: 104 },
   { name: 'Squirrel Trail', x: -152, z: 132 },
   { name: 'Peirce Track', x: -172, z: -40 },

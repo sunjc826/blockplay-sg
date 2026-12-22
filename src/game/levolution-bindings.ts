@@ -16,7 +16,7 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     parts: { crane: 'stacking-crane-east', first: 'container-stack-c', second: 'container-stack-d' },
     triggers: [{ kind: 'blast', role: 'crane', health: 300 }, { kind: 'clock', at: .6 }] },
   // Trees: a squall is not needed, only time or a blast at the roots.
-  ...([['timah-corridor', 'corridor-tree'], ['thomson-crossing', 'street-tree'], ['jurong-gardens', 'garden-tree'], ['ubin-village', 'village-tree'], ['gardens-cool-house', 'lawn-tree'],
+  ...([['timah-corridor', 'corridor-tree'], ['thomson-crossing', 'street-tree'], ['thomson-windsor', 'trail-tree'], ['jurong-gardens', 'garden-tree'], ['ubin-village', 'village-tree'], ['gardens-cool-house', 'lawn-tree'],
     ['raffles-square', 'square-tree'], ['raffles-riverfront', 'square-tree'], ['raffles-boat-quay', 'quay-tree'], ['raffles-change-alley', 'alley-tree'], ['queenstown-green', 'green-tree'], ['queenstown-town-centre', 'court-tree'], ['queenstown-stirling', 'court-tree'], ['queenstown-strathmore', 'lane-tree'], ['kampong-istana', 'istana-tree'], ['marina-gardens', 'garden-tree'], ['orchard-emerald', 'hill-tree'], ['chinatown-temple', 'pagoda-tree'], ['yishun-interchange', 'avenue-tree'], ['geylang-village', 'village-tree'], ['toa-payoh-central', 'mall-tree']] as const).map(([arena, part]): LevolutionBinding => ({
     id: `${arena}-tree`, arena, archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
     parts: { piece: part }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .5 }] })),
@@ -86,6 +86,11 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     parts: { piece: 'valley-tent' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
   { id: 'changi-jewel-canopy', arena: 'changi-jewel', archetype: 'give-way', name: 'Court shelter', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: 'court-shelter' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
+  // The large Upper Thomson arena has two events of its own: the event tent on the plaza's south forecourt first, then a rain tree by the south door.
+  { id: 'thomson-plaza-canopy', arena: 'thomson-plaza', archetype: 'give-way', name: 'Event tent', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
+    parts: { piece: 'forecourt-tent' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
+  { id: 'thomson-plaza-tree', arena: 'thomson-plaza', archetype: 'give-way', name: 'Rain tree', banner: 'TREE COMING DOWN · GET CLEAR', cause: 'Falling tree',
+    parts: { piece: 'door-tree' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
   // The large HarbourFront arena has two events of its own: the awning beside the taxi stand first, then the event tent in VivoCity's court.
   { id: 'harbourfront-vivocity-awning', arena: 'harbourfront-vivocity', archetype: 'give-way', name: 'Stand awning', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: 'stand-awning' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },

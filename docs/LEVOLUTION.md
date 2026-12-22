@@ -70,7 +70,10 @@ the arena's own layout gives them something to change, not existing scenery.
 | Map | Event | Archetype | Piece | Where |
 | --- | --- | --- | --- | --- |
 | Bukit Timah | Rain tree falls south across the open middle | `give-way` | `stageTree` | (90, 56), 14 m |
-| Upper Thomson | A rain tree on the eating strip's pavement falls west across the parking and the five-foot way (Eating strip) | `give-way` | `stageTree` | (12.9, -30), 11 m |
+| Upper Thomson | A rain tree on the eating strip's pavement, opposite the shop lane, falls along the pavement (Eating strip) | `give-way` | `stageTree` | (15.2, -52), 11 m |
+| Upper Thomson | A tree beside the Peirce Track falls west across it (Windsor Nature Park) | `give-way` | `stageTree` | (-150.5, 14), 11 m |
+| Upper Thomson | The event tent on Thomson Plaza's south forecourt comes down (the large arena) | `give-way` | `stageCanopy` | (76, -12), 12 × 6 m |
+| Upper Thomson | A rain tree by the plaza's south door falls north towards the planters (the large arena) | `give-way` | `stageTree` | (124, -8), 11 m |
 | Jurong Lake | A tree by the pagoda's terrace falls east across the Chinese Garden's main walk (Chinese Garden) | `give-way` | `stageTree` | (-109, -37), 12 m |
 | Jurong Lake | The event tent on the Science Centre's forecourt comes down (Science Centre) | `give-way` | `stageCanopy` | (26, 47.5), 8 × 5 m |
 | Jurong Lake | The rest shelter beside the butterfly garden comes down (Lakeside Garden) | `give-way` | `stageCanopy` | (-187, -69), 8 × 5 m |
@@ -803,7 +806,7 @@ Features come from the scene notes; exact placement on each map is still open.
 | Punggol | Waterway surge | `flash-flood` | The channel banks drown; crossings become choke points |
 | Queenstown | Stalled train: it stops on the viaduct with doors open | `derailment` | A raised walkway and firing line above the estate green |
 | Bukit Timah | Tree fall across the rail corridor in a squall | `tree-fall` | Vault-height cover; the corridor's long sightline is broken |
-| Upper Thomson | Tree fall across the eating strip's parking | `tree-fall` | The parking and the five-foot way are cut; the back lane matters more |
+| Upper Thomson | Tree fall along the eating strip's pavement | `tree-fall` | The pavement opposite the shop lane is cut; the parking and the back lane matter more |
 | Pulau Ubin | Tide: the jetty approach floods and drains on a timer | `tide` | The jetty route comes and goes |
 | Sentosa | Span drop: the suspension bridge is cut | `span-drop` | One crossing left; the beach approach becomes the flank |
 | Jurong Lake | Garden bridge drop | `span-drop` | The garden circuit stops being a loop |
