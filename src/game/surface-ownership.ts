@@ -65,7 +65,8 @@ export function withSurfaceOwnership<T extends RegionWorld>(world: T): T {
       for(const key of keys){const bin=bins.get(key)??[];bin.push(face);bins.set(key,bin);}
     }
   }
-  const local=new THREE.Matrix4(),matrix=new THREE.Matrix4(),point=new THREE.Vector3();
+  // A piece keeps its own colour when it is cut out of its batch, and so do the pieces that close up behind it.
+  const local=new THREE.Matrix4(),matrix=new THREE.Matrix4(),point=new THREE.Vector3(),tone=new THREE.Color();
   for(const [mesh,instances] of parts) {
     const variants=new Map<THREE.BufferGeometry,number[]>();
     for(const part of instances.values()) {
@@ -112,11 +113,11 @@ export function withSurfaceOwnership<T extends RegionWorld>(world: T): T {
     for(const [geometry,indices] of variants) {
       const batch=new THREE.InstancedMesh(geometry,mesh.material,indices.length);batch.name=mesh.name;batch.userData={...mesh.userData};
       batch.position.copy(mesh.position);batch.quaternion.copy(mesh.quaternion);batch.scale.copy(mesh.scale);batch.castShadow=mesh.castShadow;batch.receiveShadow=mesh.receiveShadow;
-      indices.forEach((index,i)=>{mesh.getMatrixAt(index,local);batch.setMatrixAt(i,local);removed.add(index);});
+      indices.forEach((index,i)=>{mesh.getMatrixAt(index,local);batch.setMatrixAt(i,local);if(mesh.instanceColor){mesh.getColorAt(index,tone);batch.setColorAt(i,tone);}removed.add(index);});
       batch.computeBoundingBox();batch.computeBoundingSphere();mesh.parent!.add(batch);batches.push(batch);
     }
-    let count=0;for(let i=0;i<mesh.count;i++)if(!removed.has(i)){mesh.getMatrixAt(i,local);mesh.setMatrixAt(count++,local);}
-    mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();
+    let count=0;for(let i=0;i<mesh.count;i++)if(!removed.has(i)){mesh.getMatrixAt(i,local);if(mesh.instanceColor){mesh.getColorAt(i,tone);mesh.setColorAt(count,tone);}mesh.setMatrixAt(count++,local);}
+    mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();
     if(!count)mesh.removeFromParent();
   }
   world.scene.userData.surfaceOwnership={cuts,variants:geometries.size,batches:batches.length};

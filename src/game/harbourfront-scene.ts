@@ -1009,7 +1009,7 @@ export function buildHarbourfrontScene() {
     'highway-viaduct', 'ridge-terraces', 'hawker-hall', 'bus-interchange-hall', 'warehouse-loading-doors', 'tiered-roof-mosque', 'void-deck-columns', 'covered-linkways', 'bent-roads', 'far-hill-and-island'];
   scene.userData.referenceFeatures = ['vivocity-white-waterfront-balcony-rails', 'vivocity-restaurant-colonnade-pergola'];
 
-  const ground = buildCoastalGround('harbourfront'); scene.add(ground.mesh);
+  const ground = buildCoastalGround(); scene.add(ground.mesh);
   scene.userData.groundDesign = { type: 'level-quay-and-wooded-ridge', sources: COASTAL_GROUND_SOURCES, surveyed: false };
   // Levolution (docs/LEVOLUTION.md): the inspection canopy inside the wharf's gate comes down.
   stageCanopy(kit, 'gate-canopy', 216, 135, 12, 5);

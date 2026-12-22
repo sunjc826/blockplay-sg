@@ -22541,3 +22541,30 @@ tests whose titles name only other maps or arenas. A new test that runs once per
 name in its title, or it will run for every map. The owner also decided that the districts still to be rebuilt are
 pushed on that run and `pnpm typecheck`, with `[skip tests]`, and that the full suite waits until Pulau Ubin is done
 (CLAUDE.md, "Before pushing"). Until then nothing has checked the other maps' own tests against the shared code.
+
+## 2026-12-23: Sentosa rebuilt as the resort shore, two hills and three curved beaches
+
+The build of the `island` plan, whole, in one commit. `sentosa-layout.ts` holds the ground as the plan draws it,
+`sentosa-ground.ts` Imbiah and Fort Siloso's hill as sampled ground and the sand with its lagoon and landing lanes,
+`sentosa-scene.ts` everything on it, and `docs/SENTOSA.md` what differs from the drawing and what moved. The fort's
+terraces are out of `harbourfront-sentosa-ground.ts`, which is HarbourFront's ridge alone now. Worth knowing:
+- **A bug in shared code, fixed: `surface-ownership.ts` lost the colours of a tinted batch.** When a coplanar piece of
+  an InstancedMesh was cut, the cut piece was drawn white and the colours of the pieces after it moved up one. It showed
+  as white floors on the Skywalk and the battery. It can only change colours, and only where a vertical place's floor
+  overlaps something at its own height, but that is every district, and only Sentosa's and HarbourFront's tests have
+  been run on it besides its own.
+- `naval-landing-sites.ts` is loaded by the server on its own, so the two lanes are plain numbers there;
+  `sentosa-beach.test.ts` holds them to the shore the layout draws.
+- `ground-cover.ts` flattens any low untilted box onto the ground. A pontoon or a kerb that should stand up needs an
+  obstacle under it or more than 1.21 m of height.
+- A stair that meets a landing of its own needs a slope of about .4: at .5 a wide walker taking long steps is stopped
+  by the landing's edge (`vertical-place-diagnostics.test.ts`).
+- One mesh along the whole shore reads as one box to a helicopter (`flight-obstacles.ts`); the strait's rocks list
+  their stretches in `flightBounds`.
+- The sand's level strip starts at z 134 off Palawan. A Hardpoint station stands five and a half metres north of its
+  ring, so a ring on the sand or the islet has to be level that far north of it as well.
+- The water smokes (`sentosa-beach-smoke`, `dynamic-caustics-smoke`, `surface-caustics-capture`) look at x -80 now,
+  where the shore is at z 190.
+- The scene-children guard: 283 of 292.
+The owner's rule of 23 December applies: Sentosa's and HarbourFront's own tests (`scripts/test-maps.mjs`) and the
+typecheck before the push, `[skip tests]`, and no full suite. The commit's message says what was run on it.

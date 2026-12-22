@@ -41,7 +41,9 @@ import { upperThomsonWaterBands, UPPER_THOMSON_DECKS, UPPER_THOMSON_FIELD, UPPER
 import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
 import { buildHarbourfrontScene, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
 import { cableX, harbourfrontWaterBands, HARBOURFRONT_DECKS, HARBOURFRONT_FIELD, HARBOURFRONT_GREEN, HARBOURFRONT_VIADUCT } from './harbourfront-layout';
-import { buildSentosaScene, SENTOSA_BOUNDS, SENTOSA_MAP_ROADS, SENTOSA_SPAWN } from './sentosa-scene';
+import { buildSentosaScene, SENTOSA_BOUNDS, SENTOSA_SPAWN } from './sentosa-scene';
+import { RAIL_ROUTES } from './rail-routes';
+import { sentosaBands, SENTOSA_BLOCKS, SENTOSA_FIELD, SENTOSA_FORT_FOOT, SENTOSA_IMBIAH_FOOT, SENTOSA_ISLETS, SENTOSA_MAP_ROADS, SENTOSA_PARK_LAGOON, SENTOSA_SEA, SENTOSA_SKYWALK, SENTOSA_SOUTH_SHORE, SENTOSA_STRAIT, SENTOSA_STREETS, SENTOSA_WEST_WOOD } from './sentosa-layout';
 import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
 import { buildTuasScene, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
 import { buildWoodlandsScene, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
@@ -456,22 +458,24 @@ const definitions: Record<RegionId, RegionDefinition> = {
   sentosa: {
     id: 'sentosa', name: REGION_NAMES['sentosa'], shortName: 'Sentosa', modeName: 'Sentosa 3D', modeSubtitle: 'Across the strait to the beaches',
     className: 'sentosa-game', badge: 'SENTOSA · GAME WORLD', title: 'Sentosa · the resort island',
-    subtitle: 'Low-poly game map · authored landing, monorail, battery and beach strip', mapTitle: 'ISLAND & BEACHES',
+    subtitle: 'Low-poly game map · the resort shore, Imbiah\'s wooded hill and cable car, Fort Siloso with its tunnel and Skywalk, three beaches and the cove', mapTitle: 'ISLAND & BEACHES',
     stampNoun: 'island stamps', exploreNoun: 'the island and its beaches', cameraFar: 1600,
     spawn: SENTOSA_SPAWN, stamps: SENTOSA_STAMPS, bounds: SENTOSA_BOUNDS, mapRoads: SENTOSA_MAP_ROADS,
-    mapPaper: '#d9dcc9', roadStroke: '#93968b', roadWidth: 14,
+    mapPaper: '#d3dcc0', roadStroke: '#93968b', roadWidth: 9,
     decor: [
-      { kind: 'rect', x: 103, z: -209, width: 10, depth: 32, fill: '#b08a5c', layer: 'over', fpsFill: '#9c7c57', fpsLayer: 'over' },
-      { kind: 'rect', x: -215, z: 196, width: 430, depth: 14, fill: '#5f9fb5', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -215, z: -210, width: 315, depth: 20, fill: '#5f9fb5', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: 116, z: -210, width: 99, depth: 20, fill: '#5f9fb5', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -215, z: 185, width: 430, depth: 12, fill: '#ded0a6', layer: 'over' },
-      { kind: 'rect', x: -121, z: 53, width: 62, depth: 44, fill: '#6fa8bd', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
-      { kind: 'line', from: { x: -124, z: 75 }, to: { x: -56, z: 75 }, stroke: '#a07f58', width: 8, layer: 'over', fpsStroke: '#a07f58', fpsLayer: 'over' },
-      { kind: 'rect', x: -8, z: -86, width: 76, depth: 82, fill: '#d6cdb6', layer: 'over' },
-      { kind: 'rect', x: -128, z: -88, width: 76, depth: 86, fill: '#93a374', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'rect', x: 120, z: 40, width: 90, depth: 70, fill: '#9fb37c', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
-      { kind: 'line', from: { x: -200, z: -145 }, to: { x: 200, z: -145 }, stroke: '#cfc8b6', width: 5, layer: 'over' },
+      // The strait, the sand, the sea over it with the islets and the lagoon as bands down each row, the two hills and
+      // the wood under everything, then the golf lawn, the buildings, the Express's line, the boardwalk and the bridge.
+      ...[SENTOSA_IMBIAH_FOOT, SENTOSA_FORT_FOOT, SENTOSA_WEST_WOOD].flatMap(wood => sentosaBands(wood, 8)).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#7fa06c', layer: 'under' as const, fpsFill: '#33512f', fpsLayer: 'under' as const })),
+      ...sentosaBands([...SENTOSA_SOUTH_SHORE, ...SENTOSA_SOUTH_SHORE.map(([x, z]) => [x, z - 20] as const).reverse()], 4).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#e3d6ad', layer: 'under' as const, fpsFill: '#7d7358', fpsLayer: 'under' as const })),
+      ...[SENTOSA_STRAIT, SENTOSA_SEA, SENTOSA_PARK_LAGOON].flatMap(water => sentosaBands(water, 4)).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#5f9fb5', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      ...SENTOSA_ISLETS.filter(i => i.z < 210).map(i => ({ kind: 'rect' as const, x: i.x - i.rx * .8, z: i.z - i.rz * .75, width: i.rx * 1.6, depth: Math.min(210 - i.z, i.rz * .75) + i.rz * .75, fill: '#e3d6ad', layer: 'under' as const, fpsFill: '#7d7358', fpsLayer: 'under' as const })),
+      { kind: 'rect', x: SENTOSA_FIELD.minX, z: SENTOSA_FIELD.minZ, width: SENTOSA_FIELD.maxX - SENTOSA_FIELD.minX, depth: SENTOSA_FIELD.maxZ - SENTOSA_FIELD.minZ, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      ...SENTOSA_BLOCKS.map(b => ({ kind: 'rect' as const, x: b.lot.minX, z: b.lot.minZ, width: b.lot.maxX - b.lot.minX, depth: b.lot.maxZ - b.lot.minZ, fill: '#c3bcab', layer: 'over' as const })),
+      ...SENTOSA_STREETS.filter(street => ['imbiah-road', 'fort-drive', 'garden-walk', 'siloso-promenade', 'palawan-promenade', 'waterfront-walk'].includes(street.id)).flatMap(street => street.path.slice(1).map((to, i) => ({ kind: 'line' as const, from: { x: street.path[i][0], z: street.path[i][1] }, to: { x: to[0], z: to[1] }, stroke: '#cbb48a', width: 4, layer: 'over' as const }))),
+      { kind: 'line', from: { x: SENTOSA_SKYWALK.x, z: SENTOSA_SKYWALK.fromZ }, to: { x: SENTOSA_SKYWALK.x, z: SENTOSA_SKYWALK.toZ }, stroke: '#a07f58', width: 4, layer: 'over' },
+      { kind: 'line', from: { x: RAIL_ROUTES.sentosa.cross, z: -208 }, to: { x: RAIL_ROUTES.sentosa.cross, z: RAIL_ROUTES.sentosa.max }, stroke: '#8d9399', width: 3, layer: 'over' },
+      { kind: 'line', from: { x: 0, z: 140 }, to: { x: 0, z: 184 }, stroke: '#a07f58', width: 3, layer: 'over', fpsStroke: '#a07f58', fpsLayer: 'over' },
+      { kind: 'rect', x: 101, z: -209, width: 14, depth: 22, fill: '#b08a5c', layer: 'over', fpsFill: '#9c7c57', fpsLayer: 'over' },
     ],
     hasGuide: false, build: buildSentosaScene, move: sentosaMovement.move, canOccupy: sentosaMovement.canOccupy,
   },

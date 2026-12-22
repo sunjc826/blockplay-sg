@@ -462,15 +462,18 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":1,"z":56,"y":0,"id":"drop-off","name":"Mall drop-off","radius":4},{"x":56,"z":56,"y":0,"id":"mall-court","name":"VivoCity court","radius":4},{"x":114,"z":56,"y":0,"id":"taxi-stand","name":"Taxi stand","radius":4}],
   },
   {
+    // Palawan Beach from its court under Beach Station to the islet at the far end of the suspension bridge: bars and
+    // kiosks behind the promenade, umbrellas, deckchairs, palms and lifeguard posts on the sand, and a lagoon shallow
+    // enough to wade. The teams start behind the two headlands. Its cover is the place itself (sentosa-scene.ts).
     id:"sentosa-palms",
     region:"sentosa",
-    name:"Sentosa · Palm court",
-    description:"Push between the palms or flank along the resort edge, with cover breaking the open lawn.",
-    bounds:{"minX":112,"maxX":221,"minZ":26,"maxZ":128},
-    spawns:{"alpha":[{"x":119,"z":34},{"x":119,"z":52},{"x":119,"z":68},{"x":119,"z":86},{"x":119,"z":102},{"x":119,"z":120}],"bravo":[{"x":213,"z":34},{"x":213,"z":52},{"x":213,"z":68},{"x":213,"z":86},{"x":213,"z":102},{"x":213,"z":120}]},
-    patrols:[{"x":163,"z":74},{"x":139,"z":48},{"x":193,"z":102},{"x":156,"z":74},{"x":170,"z":74},{"x":132,"z":48},{"x":146,"z":48},{"x":186,"z":102},{"x":200,"z":102}],
-    cover:[{"x":151,"z":67,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":175,"z":81,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":151,"z":55,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":181,"z":95,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":205,"z":109,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"}],
-    sites:[{"x":163,"z":74,"y":0,"id":"palm-court","name":"Palm court","radius":4},{"x":139,"z":48,"y":0,"id":"west-walk","name":"West walk","radius":4},{"x":193,"z":102,"y":0,"id":"beach-approach","name":"Beach approach","radius":4}],
+    name:"Sentosa · Palawan Beach",
+    description:"Palawan's bay from its court to the islet. Hold the court, the sand by the bridge and the islet across the lagoon, over the bridge or through the shallows.",
+    bounds:{"minX":-72,"maxX":72,"minZ":104,"maxZ":204},
+    spawns:{"alpha":[{"x":-52,"z":112},{"x":-59,"z":116.6},{"x":-52,"z":119},{"x":-55,"z":122},{"x":-61,"z":113},{"x":-62,"z":119}],"bravo":[{"x":54.6,"z":113},{"x":58,"z":116},{"x":54.4,"z":119},{"x":57,"z":122},{"x":63,"z":114},{"x":64,"z":120}]},
+    patrols:[{"x":4,"z":118},{"x":0,"z":134},{"x":0,"z":192},{"x":-30,"z":130},{"x":32,"z":130},{"x":-44,"z":144},{"x":46,"z":143},{"x":-20,"z":112},{"x":24,"z":126}],
+    cover:[],
+    sites:[{"x":4,"z":117,"y":0,"id":"palawan-court","name":"Palawan court","radius":4},{"x":-9,"z":140,"y":0.33,"id":"bridge-sand","name":"Sand by the bridge","radius":4},{"x":0,"z":190.8,"y":1.33,"id":"palawan-islet","name":"Palawan islet","radius":4}],
   },
   {
     // Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road: two lanes of terrace houses under five-foot ways,

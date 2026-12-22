@@ -18,7 +18,7 @@ function renderedFloor(x: number, z: number) {
 describe('Sentosa training lawn ground alignment', () => {
   it('matches the rendered turf to gameplay at the player, targets and both vehicle spawns', () => {
     for (const p of [district.spawn, ...district.targets, ...Object.values(district.vehicles),
-      { x: 121, z: 41 }, { x: 209, z: 109 }]) {
+      { x: 104, z: 28 }, { x: 150, z: 84 }]) {
       expect(renderedFloor(p.x, p.z), `${p.x},${p.z}`).toBeCloseTo(ground(p.x, p.z), 6);
     }
   });
@@ -54,7 +54,7 @@ describe('Sentosa training lawn ground alignment', () => {
         let visible = 0;
         for (let i = 0; i < effects.splashes.geometry.drawRange.count; i++) {
           const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-          if (x < 155 || x > 175 || z < 92 || z > 109) continue;
+          if (x < 117 || x > 137 || z < 68 || z > 85) continue;
           expect(y).toBeGreaterThan(renderedFloor(x, z)!);
           visible++;
         }

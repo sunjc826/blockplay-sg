@@ -633,14 +633,15 @@ Sentosa's southern beach has a pale sand bed, a wet shore band and a walkable
 20–60 cm shelf. Its exact terrain triangles also supply movement height; the
 opaque inland lawn ends before the shelf. Shade umbrellas and loungers sit on
 the dry strip, and two deeper channels preserve the existing naval landing
-lanes and ramp endpoints. Offshore water continues into the fog. A static 512×256 byte depth map (128 KiB)
+lanes and ramp endpoints. Since the December 2026 rebuild the shore is three
+curved bays and the sand follows it (`sentosa-ground.ts`). Offshore water continues into the fog. A static 512×256 byte depth map (128 KiB)
 sampled from the same sand triangles lets the wave solver absorb energy in the
 shallows and cap wave height to available depth. Surface displacement, normals
 and foam fade smoothly over the last 55 cm of depth; dry sand carries no waves.
 Solid Marina quay boundaries retain their reflected-wave behavior. This is an
 authored gameplay beach, not surveyed bathymetry. Deep water stays blocked;
-Sentosa does not gain Marina's swimming system. Visit the southern perimeter
-road and the **SOUTH BEACH · SHALLOWS** sign; Ultra, sunny noon and a downward
+Sentosa does not gain Marina's swimming system. Visit any of the three
+beaches; Ultra, sunny noon and a downward
 view make the sand caustics clearest. `scripts/sentosa-beach-smoke.mjs` checks
 sun/rain/night, waves, quality fallbacks, resize and the real FPS engine.
 

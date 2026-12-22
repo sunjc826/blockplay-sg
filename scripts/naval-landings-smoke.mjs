@@ -16,7 +16,7 @@ try{
   const phone=results.length===9;if(phone)await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   const r=await evaluate(`window.reviewNaval(${JSON.stringify(scenario)},${friendly})`);results.push({...r,phone});assert.equal(r.glError,0);assert(r.accepted);
   if(scenario==='ramping'){assert.equal(r.state,'ramping');assert(r.ramp>0&&r.ramp<1);assert(r.craftVisible);}
-  if(scenario==='unloading'){assert(r.infantry.length>0);assert(r.infantry.some(a=>a.z>193&&a.z<198));assert(r.renderedRamp<0);}
+  if(scenario==='unloading'){assert(r.infantry.length>0);assert(r.infantry.some(a=>a.z>r.foot&&a.z<r.foot+5));assert(r.renderedRamp<0);}
   if(scenario==='depart'){assert.equal(r.passengers,0);assert.equal(r.state,'leaving');assert.equal(r.infantry.length,4);}
   if(scenario==='complete'){assert.equal(r.state,'departed');assert(!r.craftVisible);}
   if(scenario==='blocked'){assert.equal(r.infantry.length,0);assert.equal(r.passengers,0);}
@@ -46,7 +46,7 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await new Promise(r=>setTimeout(r,350));shot=await send('Page.captureScreenshot',{format:'png'});await fs.writeFile(new URL('engine-map-phone.png',output),Buffer.from(shot.data,'base64'));
  await evaluate('window.engine.toggleMap()');
- await waitFor('window.hud?.arena?.transports?.some(t=>t.mode === "sea" && t.state === "unloading" && t.ramp === 1) && window.hud?.arena?.actors?.some(a=>a.bot && !a.transport && a.z>185 && a.z<198)');
+ await waitFor('window.hud?.arena?.transports?.some(t=>t.mode === "sea" && t.state === "unloading" && t.ramp === 1) && window.hud?.arena?.actors?.some(a=>a.bot && !a.transport && [[-178,158],[126,165.4]].some(([x,shore])=>Math.abs(a.x-x)<13&&a.z>shore-12&&a.z<shore+1))');
  const before=await evaluate('({elapsed:hud.arena.elapsed,clocks:hud.arena.reinforcementClocks})');
  await evaluate('window.engine.dispose()');
  const saved=await evaluate('window.infrastructure.get("sentosa")');for(const family of ['naval','external'])for(const faction of ['mercenaries','armed-forces'])assert(Math.abs(saved.reinforcementClocks[family][faction]-before.clocks[family][faction])<.5);

@@ -52,6 +52,18 @@ describe('one owner for coincident map surfaces', () => {
     bodies.dispose();panels.dispose();world.dispose();expect(dispose).toHaveBeenCalledTimes(variants.length);
   });
 
+  it('keeps each piece of a tinted batch its own colour when some are cut',()=>{
+    const {world,geometry,wall,trim}=fixture();
+    const floors=new THREE.InstancedMesh(geometry,wall,3),tones=['#a07f58','#506266','#bcb6a8'];
+    tones.forEach((color,i)=>{floors.setMatrixAt(i,new THREE.Matrix4().makeScale(12,6,4).setPosition(i*20,3,0));floors.setColorAt(i,new THREE.Color(color));});
+    const panel=new THREE.Mesh(geometry,trim);panel.scale.set(4,2,1);panel.position.set(0,3,1.5);
+    world.scene.add(floors,panel);withSurfaceOwnership(world);world.scene.updateMatrixWorld(true);
+    const seen=new Map<number,string>(),matrix=new THREE.Matrix4(),tone=new THREE.Color();
+    world.scene.traverse(object=>{if(object instanceof THREE.InstancedMesh)for(let i=0;i<object.count;i++){object.getMatrixAt(i,matrix);object.getColorAt(i,tone);seen.set(Math.round(matrix.elements[12]/20),`#${tone.getHexString()}`);}});
+    expect([0,1,2].map(i=>seen.get(i))).toEqual(tones);
+    floors.dispose();world.dispose();
+  });
+
   it('uses a tilted roof end outline and keeps interpolated vertex data finite',()=>{
     const {world,geometry,wall,trim}=fixture();
     const body=new THREE.Mesh(geometry,wall);body.scale.set(12,6,4);body.position.y=3;

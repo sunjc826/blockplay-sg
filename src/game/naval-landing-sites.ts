@@ -9,14 +9,19 @@ export interface NavalLandingSite {
   ramp: { from: Position2D & { y: number }; to: Position2D & { y: number }; width: number };
   rally: Position2D;
 }
-const beachLane = (x: number, side: string): NavalLandingSite => ({
+/** Sentosa's two lanes: how far along the beach, and where the sand meets the water there. Plain numbers, since the
+ * server loads this file by itself; sentosa-beach.test.ts holds them to the shore that sentosa-layout.ts draws. */
+const SENTOSA_LANES = [{ x: -178, shore: 158 }, { x: 126, shore: 165.4 }] as const;
+/** A lane straight in from the south to where the water meets the sand at `shore`: the craft beaches with its bow at
+ * the edge, drops its ramp on the dry sand and the party forms up further in. */
+const beachLane = ({ x, shore }: { x: number; shore: number }, side: string): NavalLandingSite => ({
   id: `sentosa-${side}`, name: `Southern beach ${side}`, factions: ['mercenaries', 'armed-forces'],
-  water: { minX: -215, maxX: 215, minZ: 196, maxZ: 350 }, waterY: .14,
-  entry: { x, z: 330 }, berth: { x, z: 202 },
-  ramp: { from: { x, z: 198, y: .74 }, to: { x, z: 193, y: .33 }, width: 2.4 },
-  rally: { x, z: 171 },
+  water: { minX: x - 13, maxX: x + 13, minZ: shore, maxZ: 350 }, waterY: .14,
+  entry: { x, z: 330 }, berth: { x, z: shore + 5 },
+  ramp: { from: { x, z: shore + 1, y: .74 }, to: { x, z: shore - 4, y: .33 }, width: 2.4 },
+  rally: { x, z: shore - 14 },
 });
-export const SENTOSA_LANDING_SITES: readonly NavalLandingSite[] = [beachLane(-155, 'west'), beachLane(155, 'east')];
+export const SENTOSA_LANDING_SITES: readonly NavalLandingSite[] = [beachLane(SENTOSA_LANES[0], 'west'), beachLane(SENTOSA_LANES[1], 'east')];
 export const districtNavalSites = (region: string): readonly NavalLandingSite[] => region === 'sentosa' ? SENTOSA_LANDING_SITES : [];
 
 /** Entire straight hull lane must stay within authored open water. */

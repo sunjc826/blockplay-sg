@@ -39,16 +39,12 @@ it('lands on the rotated Somerset rim without gaining support in an empty corner
   });
 });
 
-it('lands on every beach club lounger and the deck between rows', () => {
+it('lands on the Tanjong club\'s pool loungers in Sentosa', () => {
   inDistrict('sentosa', move => {
-    expect(move.supportHeight(2, 56, 1)).toBeCloseTo(.9);
-    expect(move.canOccupy(30, .9, 61)).toBe(false);
-    for (const x of [4, 17, 30, 43, 56]) {
-      for (const [z, top] of [[81, 1.42], [87, .90], [93, 1.42]]) {
-        const landing = move.move({ x, z, y: 2.2, velocityY: -1 }, 0, 0, 1);
-        expect(landing.grounded).toBe(true);
-        expect(landing.y).toBeCloseTo(top);
-      }
+    for (const [x, z, top] of [[130, 123.8, .45], [134, 123.8, .45], [131, 137.2, .45]]) {
+      const landing = move.move({ x, z, y: 2.4, velocityY: -1 }, 0, 0, 1);
+      expect(landing.grounded, `${x},${z}`).toBe(true);
+      expect(landing.y, `${x},${z}`).toBeCloseTo(top);
     }
   });
 });

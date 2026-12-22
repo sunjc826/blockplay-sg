@@ -168,5 +168,4 @@ across the whole district, so a street that has to stop short — at a quay, a
 shore, a rail corridor — cannot come from it. Lay that one by hand and give
 `mapRoads` the partial segment; HarbourFront's middle street did this until its
 December 2026 rebuild moved the district off the grid. Keeping
-the water clear of the grid entirely is simpler where the layout allows it:
-Sentosa's two seas sit outside the perimeter loop for exactly that reason.
+the water clear of the grid entirely is simpler where the layout allows it.

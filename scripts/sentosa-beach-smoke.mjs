@@ -19,17 +19,17 @@ try{
  await send('Runtime.enable');await send('Log.enable');await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source: `for(const type of ['pointerdown','pointermove'])window.addEventListener(type,e=>{if(e.pointerType==='mouse')e.stopImmediatePropagation();},true);`});await send('Emulation.setDeviceMetricsOverride',{width:1200,height:800,deviceScaleFactor:1,mobile:false});
  for(const weather of ['day','night','rain']){
   await load('?sentosa&time='+(weather==='night'?'night':'noon')+(weather==='rain'?'&weather=monsoon':''));
-  await evaluate('window.move(0,2,196,0,-.2,204)');results[weather]=await evaluate('window.shallowDiff()');await screenshot('shelf-'+weather);
+  await evaluate('window.move(-80,2,189,-80,-0.2,197)');results[weather]=await evaluate('window.shallowDiff()');await screenshot('shelf-'+weather);
   assert.equal(results[weather].state.refraction,1);assert.equal(results[weather].state.glError,0);
   if(weather==='day'){
    assert(results.day.changed>1000,'Visible caustics on the shallow sand');
-   await evaluate('window.move(-40,9,185,10,0,208)');await screenshot('beach-overview');await evaluate('window.move(0,4,207,20,1,189)');await screenshot('beach-shore');
-   await evaluate('window.move(0,1.4,204,0,-.4,207)');await screenshot('wading');
+   await evaluate('window.move(-120,9,178,-70,0,201)');await screenshot('beach-overview');await evaluate('window.move(-80,4,200,-60,1,182)');await screenshot('beach-shore');
+   await evaluate('window.move(-80,1.4,197,-80,-0.4,200)');await screenshot('wading');
    const warm=await evaluate('window.draw()');for(let i=0;i<3;i++){assert.equal((await evaluate('window.draw({detail:"high"})')).refraction,0);assert.equal((await evaluate('window.draw({detail:"ultra"})')).refraction,1);}assert.equal((await evaluate('window.draw()')).textures,warm.textures);
    assert.equal((await evaluate('window.draw({reduced:true})')).refraction,0);await evaluate('window.draw({reduced:false})');
-   await evaluate('window.waveReset();window.waveImpact(0,204,1.5);window.waveAdvance(.3)');results.waves=await evaluate('window.waveRead(0,204)');assert(results.waves.energy>0);assert.equal(results.waves.glError,0);await screenshot('shelf-ripple');
+   await evaluate('window.waveReset();window.waveImpact(-80,197,1.5);window.waveAdvance(.3)');results.waves=await evaluate('window.waveRead(-80,197)');assert(results.waves.energy>0);assert.equal(results.waves.glError,0);await screenshot('shelf-ripple');
    await evaluate('window.density(2)');assert.equal((await evaluate('window.draw()')).glError,0);await screenshot('shelf-retina');await evaluate('window.density(1)');
-   assert.equal((await evaluate('window.move(0,0,204,0,-1,207)')).refraction,0,'Underwater disables screen-space refraction');
+   assert.equal((await evaluate('window.move(-80,0,197,-80,-1,200)')).refraction,0,'Underwater disables screen-space refraction');
   }else if(weather==='night')assert.equal(results.night.changed,0,'No caustics at night');
   else assert(results.rain.mean<results.day.mean*.2,'Storm suppresses caustics');
  }
@@ -42,15 +42,15 @@ try{
  const start=await evaluate("(()=>{const r=document.getElementById('start').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};})()");
  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...start,id:1}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await wait("window.hud?.phase==='playing'&&document.querySelector('#world canvas').dataset.waterRefraction==='true'");
- await evaluate("window.engine.setInput('w',true)");await wait('window.hud.z>204');await evaluate("window.engine.setInput('w',false)");
+ await evaluate("window.engine.setInput('w',true)");await wait('window.hud.z>197');await evaluate("window.engine.setInput('w',false)");
  await screenshot('live-wading');
  await evaluate("window.engine.setInput('fire',true)");await wait('window.hud.shots>=2');await evaluate("window.engine.setInput('fire',false)");
  await wait("JSON.parse(document.querySelector('#world canvas').dataset.waterWaves).impulses>0");await screenshot('live-splash');
  results.gameplay=await evaluate("({x:window.hud.x,z:window.hud.z,swimming:window.hud.swimming,shots:window.hud.shots,waves:JSON.parse(document.querySelector('#world canvas').dataset.waterWaves)})");
  assert(!results.gameplay.swimming,'Shelf uses supported wading');
  await evaluate("window.engine.setInput('w',true)");await new Promise(r=>setTimeout(r,2500));await evaluate("window.engine.setInput('w',false)");
- const limit=await evaluate('window.hud.z');assert(limit<209,'Deep water remains blocked');assert(limit>207,'Can reach the end of the shelf');
- await evaluate("window.engine.setInput('s',true)");await wait('window.hud.z<195');await evaluate("window.engine.setInput('s',false)");await screenshot('live-back-on-sand');
+ const limit=await evaluate('window.hud.z');assert(limit<203,'Deep water remains blocked');assert(limit>200,'Can reach the end of the shelf');
+ await evaluate("window.engine.setInput('s',true)");await wait('window.hud.z<188');await evaluate("window.engine.setInput('s',false)");await screenshot('live-back-on-sand');
  await evaluate('window.engine.dispose()');
  assert.deepEqual(errors,[]);console.log('PASS Sentosa shelf depth, caustics, sun/rain/night, wave impulses, High/reduced/underwater fallbacks, retina, resource lifetime, FPS wading/return, deep-water stop and live bullet waves.');
 }finally{results.errors=errors;await fs.writeFile(new URL('results.json',output),JSON.stringify(results,null,2));try{await evaluate('window.dispose()');}catch{}ws.close();await fetch(chrome+'/json/close/'+tab.id);}

@@ -161,7 +161,7 @@ moves at 58% of their speed. Nobody is hurt. Each starts on the clock only.
 | Punggol | The waterway comes over its south bank | the promenade west of Punggol Road and the lawn behind it, x -200 to -132, z -32 to -6 |
 | Toa Payoh | A water main bursts | both sides of the playground alike, z -80 to -72 and z -28 to -20 |
 | Katong | A water main bursts | Koon Seng Road between the two pastel rows, x -30 to 26, z -60 to -49 |
-| Sentosa | The tide comes in | the beach side, x 126 to 206, z 112 to 126 |
+| Sentosa | The tide comes in | Palawan's promenade and the back of its court, x -26 to 30, z 108 to 126 |
 
 - Every flood is either across both teams' way to each other or the same on both
   sides, so neither is favoured. A test holds that no spawn is in or beside the

@@ -256,7 +256,7 @@ the two teams' starts swapped.
 | --- | --- | --- | --- |
 | Old railway station | Bravo 8, Alpha 0 | Bravo 7, Alpha 1 | the platform about seven tenths, the truss's end about five sixths, the track's end about two thirds |
 | Beauty World | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the arcade about seven tenths, the lane about four fifths, the forecourt about six tenths |
-| The hill | Bravo 2, Alpha 1 | Bravo 3, Alpha 0 | the summit about six tenths, the South View clearing about three quarters, the Jungle Fall clearing about six tenths |
+| The hill | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the summit about two thirds, the South View clearing about three quarters, the Jungle Fall clearing about six tenths |
 
 Bravo wins nearly every match from either end on all three, so it is the
 factions' weapons and not the ground, as every district since Kampong Glam has

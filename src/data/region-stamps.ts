@@ -193,17 +193,18 @@ export const HARBOURFRONT_STAMPS = [
 ];
 
 export const SENTOSA_STAMPS = [
-  { name: 'Boardwalk landing', x: 108, z: -150 },
-  { name: 'Sentosa monorail', x: 60, z: -130 },
-  { name: 'Fort ramparts approach', x: -122, z: 20 },
-  { name: 'Resort forecourt', x: 30, z: 8 },
-  { name: 'Hotel podium', x: 165, z: 8 },
-  { name: 'Palawan beach approach', x: -90, z: 32 },
-  { name: 'Beach club deck', x: 30, z: 32 },
-  { name: 'Palm grove', x: -187, z: 8 },
-  { name: 'Siloso beach', x: 0, z: 192 },
-  { name: 'Fort Siloso Skywalk', x: -187, z: -20 },
-  { name: 'Island spine', x: -30, z: 100 },
+  { name: 'Boardwalk landing', x: 108, z: -174 },
+  { name: 'Globe plaza', x: 24, z: -159 },
+  { name: 'Oceanarium passage', x: -30, z: -141 },
+  { name: 'Studio park', x: 157, z: -88 },
+  { name: 'Imbiah lookout', x: -48, z: -14 },
+  { name: 'Cable car station', x: -30, z: -60 },
+  { name: 'Fort Siloso battery', x: -204, z: -110 },
+  { name: 'Fort Siloso Skywalk', x: -190, z: -12 },
+  { name: 'Siloso beach', x: -150, z: 134 },
+  { name: 'Palawan islet', x: 0, z: 192 },
+  { name: 'Tanjong beach', x: 112, z: 150 },
+  { name: 'Cove marina', x: 218, z: 79 },
 ];
 
 export const GEYLANG_STAMPS = [

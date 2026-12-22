@@ -111,7 +111,7 @@ export const locations = [
   },
   {
     id: 'sentosa', name: 'Sentosa', subtitle: 'One boardwalk across', district: 'ISLAND',
-    description: 'A boardwalk landing across the strait, a monorail down the spine, a resort podium and hotel pair, a headland battery and the beach strip beyond. Authored and compressed for play.',
+    description: 'The resort shore where the boardwalk lands, Imbiah\'s wooded hill with its lookout and cable car, Fort Siloso\'s guns and tunnel on their own hill, and Siloso, Palawan and Tanjong beaches curving round the south to the marina at Sentosa Cove. Authored and compressed for play.',
     lat: 1.2494, lng: 103.8303, heading: 180, color: '#e0c489', block: 1,
     tags: ['Resort island', 'Beach strip'],
     viewpoints: [
