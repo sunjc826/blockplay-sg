@@ -42,8 +42,10 @@ mid-back half on spine and half on chest), and the measurements the rig needs.
 - binds every part to the rig's joints at rest, so all of the rig's poses drive it;
 - prints the uniform from the look: its camouflage over the cloth's own shading (texture
   luminance), shirt above the waist and trousers below; vest, helmet and boots recoloured;
-- sews the badges and identification marks (`sew`) onto the model's vest and sleeves at the
-  measured surfaces; the helmet's own band strip takes the role accent, and Black Kite's helmet gets its
+- sews the badges and identification marks (`sew`) onto the model's own cloth: `figure-sewing.ts` casts rays onto
+  the vest and sleeve triangles, drapes each badge over what they hit and gives it that cloth's skin weights, so it
+  lies on the arm and bends with it. Over a plate or a pack it lies flat on that instead (`wornFace`). They are one
+  skinned mesh, `<name>-sewn`. The helmet's own band strip takes the role accent, and Black Kite's helmet gets its
   ridge along the measured crest; Black Kite, kitted like naval special operators, wear comms headsets
   (modelled with the figure) and knee pads (fitted at the measured knee);
 - tints hair and brows to the look's hair, paints gloves over the hands (where the skin follows a hand
@@ -57,7 +59,24 @@ mid-back half on spine and half on chest), and the measurements the rig needs.
 - keeps the built body and gear, not drawn, for shots: impacts and the arena's raycasts strike
   the same shapes as before. The model's own meshes (`userData.figureSkin`) never take a ray.
 
-The weapon is the rig's own. The arena starts loading the models when it starts, and a figure
+The weapon is the rig's own. Both hands are put on it by where the palm goes (`hold`): the right closed on the pistol
+grip, the left under the fore-end. The rig has no finger joints, so `addGrips` folds each hand once from the file's
+own finger bones and keeps it as a morph target per hand; the rig closes a hand that holds something, opens one that
+gestures and half curls one at rest. A slung weapon hangs from a strap (`slingStrap`), shown only while it is slung;
+it runs in under any plate.
+
+Two things to know when posing or adding to a model:
+
+- the arm solver leaves every posed arm turned half round about its own length from the rest pose, so the model's
+  upper arms and forearms are bound turned (`HALF_TURN`). Code that sets an arm's or a hand's rotation itself has to
+  turn it too, or the shoulder cloth wrings and the thumbs point outwards;
+- a panel modelled as a few long triangles stays flat between its corners while a badge on it bends, and swallows the
+  badge. `splitForBending` splits such triangles in the vest as the model loads.
+
+Review page: `scripts/fixtures/match-lineup.html`, each soldier from the front, both sides and behind (`?set=stands`,
+`named`, `factions`, `poses` or `weapons`; `&close=1` for the upper body, `R` or `L` for that hand).
+
+The arena starts loading the models when it starts, and a figure
 wears its model from the frame it has landed (the avatar key includes it); until then, and on
 reduced effects, the built figure.
 

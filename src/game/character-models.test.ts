@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { arenaCharacterLook } from './character-looks';
-import { boneJoints, FIGURE_JOINTS, FIGURE_MODELS, figureGeometry, figureModelFor, figureTemplateFrom, measureFigure, NAMED_FIGURES, namedFigure, partKind, setFigureTemplate, type FigurePart, type FigureTemplate } from './character-models';
+import { addGrips, boneJoints, FIGURE_GRIPS, FIGURE_JOINTS, FIGURE_MODELS, figureGeometry, figureModelFor, figureTemplateFrom, measureFigure, NAMED_FIGURES, namedFigure, partKind, setFigureTemplate, splitForBending, type FigurePart, type FigureTemplate } from './character-models';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
 import { createCharacterRig, FIGURE_FAR_DISTANCE, SKINNED_FIGURE_BOUNDS } from './character-rig';
 
@@ -163,7 +163,7 @@ describe('figure models', () => {
     const figure = meshes.filter(mesh => mesh.name.includes('-figure-'));
     expect(figure.map(mesh => mesh.name.replace('model-figure-', ''))).toEqual(['suit', 'vest', 'helmet']);
     expect((rig.skinned!.material as THREE.Material).visible).toBe(false);
-    expect(meshes.find(mesh => mesh.name === 'model-marks')).toBeTruthy();
+    expect(meshes.find(mesh => mesh.name === 'model-sewn')).toBeTruthy();
     // The model's own triangles never take a ray; the built body's do.
     const ray = new THREE.Raycaster(new THREE.Vector3(0, 1.3, -3), new THREE.Vector3(0, 0, 1));
     const hits = ray.intersectObject(rig.root, true);
@@ -218,5 +218,101 @@ describe('figure models', () => {
     let figureMeshes = 0; perJoint.root.traverse(node => { if (node.name.includes('-figure-')) figureMeshes++; });
     expect(figureMeshes).toBe(0);
     waiting.dispose(); perJoint.dispose();
+  });
+
+  /** The rig's sewn badges, each vertex where it is drawn. */
+  const sewnPoints = (rig: ReturnType<typeof createCharacterRig>) => {
+    let mesh: THREE.SkinnedMesh | undefined; rig.root.traverse(node => { if (node.name.endsWith('-sewn')) mesh = node as THREE.SkinnedMesh; });
+    rig.root.updateMatrixWorld(true); mesh!.skeleton.update();
+    const p = mesh!.geometry.getAttribute('position');
+    return Array.from({ length: p.count }, (_, i) => mesh!.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(p, i)));
+  };
+
+  it('lays badges on the cloth, not off it at a guessed distance', () => {
+    setFigureTemplate(syntheticTemplate('sewn-figure'));
+    const look = { ...arenaCharacterLook({ bot: true, role: 'rifle', id: 'sewn', faction: 'armed-forces' }), figure: 'sewn-figure', plates: false, backpack: undefined };
+    const rig = createCharacterRig(look, 'sewn', { skinned: true }), rest = rig.root.getObjectByName('sewn-sewn') as THREE.SkinnedMesh;
+    const p = rest.geometry.getAttribute('position'); let front = 0, back = 0;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i); if (Math.abs(x) > .15) continue;
+      // The synthetic vest is a slab 17 cm deep either way.
+      if (z < 0) front = Math.min(front, z); else back = Math.max(back, z);
+    }
+    expect(front).toBeLessThan(-.17); expect(front).toBeGreaterThan(-.18);
+    expect(back).toBeGreaterThan(.17); expect(back).toBeLessThan(.18);
+    rig.dispose();
+  });
+
+  it('moves a badge with the cloth when the soldier moves', () => {
+    setFigureTemplate(syntheticTemplate('moving-figure'));
+    const look = { ...arenaCharacterLook({ bot: true, role: 'rifle', id: 'moving', faction: 'armed-forces' }), figure: 'moving-figure' };
+    const rig = createCharacterRig(look, 'moving', { skinned: true }), before = sewnPoints(rig);
+    for (let i = 0; i < 40; i++) rig.update(.05, { aim: 1, crouch: 1 });
+    const after = sewnPoints(rig);
+    expect(after.some((point, i) => point.distanceTo(before[i]) > .1)).toBe(true);
+    for (const point of after) expect(SKINNED_FIGURE_BOUNDS.containsPoint(point)).toBe(true);
+    rig.dispose();
+  });
+
+  it('hangs a slung rifle from a strap, and shows none while the rifle is in the hands', () => {
+    setFigureTemplate(syntheticTemplate('sling-figure'));
+    const look = { ...arenaCharacterLook({ bot: true, role: 'rifle', id: 'sling', faction: 'armed-forces' }), figure: 'sling-figure' };
+    const rig = createCharacterRig(look, 'sling', { skinned: true }), strap = rig.root.getObjectByName('sling-figure-sling')!;
+    for (let i = 0; i < 40; i++) rig.update(.05, { aim: 1 });
+    expect(strap.visible).toBe(false);
+    for (let i = 0; i < 40; i++) rig.update(.05, { aim: 0, carry: 'sling' });
+    expect(strap.visible).toBe(true);
+    for (let i = 0; i < 40; i++) rig.update(.05, { aim: 1 });
+    expect(strap.visible).toBe(false);
+    rig.dispose();
+  });
+
+  it('closes each hand by folding its fingers to the palm, and leaves the rest of the skin alone', () => {
+    // The left hand hanging down in the file's frame, facing +z: palm inwards, thumb ahead.
+    const bones: THREE.Bone[] = [], bone = (name: string, x: number, y: number, z: number) => { const made = new THREE.Bone(); made.name = name; made.position.set(x, y, z); made.updateMatrixWorld(true); bones.push(made); };
+    for (const [side, sign] of [['l', 1], ['r', -1]] as const) {
+      bone(`hand_${side}`, sign * .17, .88, 0);
+      for (const [finger, z] of [['index', .04], ['middle', .015], ['ring', -.005], ['pinky', -.025]] as const) for (const [joint, y] of [[1, .78], [2, .75], [3, .73]] as const) bone(`${finger}_0${joint}_${side}`, sign * .165, y, z);
+      for (const [joint, y, z] of [[1, .85, .03], [2, .84, .05], [3, .82, .07]] as const) bone(`thumb_0${joint}_${side}`, sign * .15, y, z);
+    }
+    const names = bones.map(item => item.name), at = ['middle_03_l', 'middle_03_r', 'hand_l'].map(name => names.indexOf(name));
+    const source = new THREE.BufferGeometry();
+    source.setAttribute('position', new THREE.Float32BufferAttribute([.165, .71, .015, -.165, .71, .015, .17, .87, 0], 3));
+    source.setAttribute('normal', new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0, 1, 0, 0], 3));
+    source.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(at.flatMap(index => [index, 0, 0, 0]), 4));
+    source.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    const geometry = figureGeometry(source, names, new THREE.Matrix4());
+    addGrips(geometry, source, bones);
+    const [left, right] = [FIGURE_GRIPS.L, FIGURE_GRIPS.R].map(index => geometry.morphAttributes.position![index]);
+    // In the figure's frame the left hand is at -x: its fingertip comes up and in towards the body, the right's likewise.
+    expect(left.getX(0)).toBeGreaterThan(.02); expect(left.getY(0)).toBeGreaterThan(.02);
+    expect(right.getX(1)).toBeLessThan(-.02); expect(right.getY(1)).toBeCloseTo(left.getY(0));
+    // Each target closes one hand only, and the back of the hand stays.
+    expect(left.getX(1)).toBe(0); expect(right.getX(0)).toBe(0); expect(left.getY(2)).toBe(0);
+  });
+
+  it('gives a long panel the points to bend, without changing its shape or opening a crack', () => {
+    const flat = new THREE.PlaneGeometry(.2, .3), count = 4, chest = FIGURE_JOINTS.indexOf('chest'), spine = FIGURE_JOINTS.indexOf('spine');
+    // The top two corners ride the chest, the bottom two the spine.
+    flat.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([chest, chest, spine, spine].flatMap(joint => [joint, 0, 0, 0]), 4));
+    flat.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => [1, 0, 0, 0]).flat(), 4));
+    const split = splitForBending(flat), p = split.getAttribute('position'), index = split.index!, w = split.getAttribute('skinWeight');
+    expect(p.count).toBeGreaterThan(count);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let area = 0; const edges = new Map<string, number>();
+    for (let i = 0; i < index.count; i += 3) {
+      const corners = [0, 1, 2].map(k => index.getX(i + k)); [a, b, c].forEach((point, k) => point.fromBufferAttribute(p, corners[k]));
+      const normal = b.clone().sub(a).cross(c.clone().sub(a)); area += normal.length() / 2; expect(normal.z).toBeGreaterThan(0);
+      corners.forEach((v, k) => { const key = [v, corners[(k + 1) % 3]].sort((x, y) => x - y).join(); edges.set(key, (edges.get(key) ?? 0) + 1); });
+    }
+    expect(area).toBeCloseTo(.06);
+    // Every edge used once lies on the panel's outline: no crack inside.
+    for (const [key, uses] of edges) if (uses === 1) {
+      const [u, v] = key.split(',').map(Number), side = (axis: 'getX' | 'getY', at: number) => Math.abs(Math.abs(p[axis](u)) - at) < 1e-6 && Math.abs(p[axis](u) - p[axis](v)) < 1e-6;
+      expect(side('getX', .1) || side('getY', .15)).toBe(true);
+    }
+    for (let i = 0; i < w.count; i++) expect(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i)).toBeCloseTo(1);
+    // A part that moves as one is left as it was.
+    const stiff = new THREE.PlaneGeometry(.2, .3); stiff.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(16).fill(0), 4)); stiff.setAttribute('skinWeight', flat.getAttribute('skinWeight'));
+    expect(splitForBending(stiff).getAttribute('position').count).toBe(count);
   });
 });

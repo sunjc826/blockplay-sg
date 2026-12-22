@@ -5,7 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
-import { figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
+import { FIGURE_GRIPS, FIGURE_REST, figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
+import { sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
 import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
 
 /**
@@ -360,15 +361,33 @@ vec3 figureCloth(vec3 base, bool printed) {
   material.customProgramCacheKey = () => `figure-${kind}-${style}${topOnly ? '-top' : ''}-${metres.join()}`;
 }
 const noRaycast = () => {};
+/** A model figure's backpack: how deep it is, how it stands off the back it hangs on, and its lean. */
+const PACK = { depth: .16, gap: .002, tilt: .06 } as const;
+/** The plates over its vest, front and back: how high on the chest their middles are, and their lean. */
+const PLATE = { depth: .035, gap: .012, front: { y: .1, tilt: -.05 }, back: { y: .08, tilt: .04 } } as const;
+/** An expeditionary shoulder's soft pad: a squashed ball over the top of the arm. */
+const SHOULDER_PAD = { r: .075, y: -.025, squash: .7 } as const;
+/** The outer face of the pack or plate worn at one side of a model's chest, `y` up from the chest's joint, and how it leans. */
+function wornFace(figure: FigureTemplate, look: CharacterLook, facing: 'front' | 'back', y: number) {
+  if (facing === 'back' && look.backpack) return { z: figure.fit.chestBack + PACK.gap + PACK.depth + (look.plates ? .03 : 0) + y * Math.tan(PACK.tilt), tilt: PACK.tilt };
+  const plate = PLATE[facing], out = facing === 'front' ? -1 : 1, from = facing === 'front' ? figure.fit.chestFront : figure.fit.chestBack;
+  return { z: from + out * (PLATE.gap + PLATE.depth / 2) + (y - plate.y) * Math.tan(plate.tilt), tilt: plate.tilt };
+}
+const HALF_TURN = new THREE.Matrix4().makeRotationY(Math.PI), HALF_TURN_QUATERNION = new THREE.Quaternion(0, 1, 0, 0);
 /**
  * A model's parts on the rig's joints: each is skinned to the joints by the template's weights,
  * bound at the joints' rest (where the model's skeleton was put before export).
  */
 function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: string, root: THREE.Group, jointList: THREE.Object3D[],
-  head: THREE.Object3D, chest: THREE.Object3D, resources: { dispose(): void }[]) {
+  head: THREE.Object3D, chest: THREE.Object3D, sewn: THREE.BufferGeometry[], closing: THREE.SkinnedMesh[], resources: { dispose(): void }[]) {
   root.updateMatrixWorld(true);
   const rootInverse = root.matrixWorld.clone().invert();
-  const inverses = jointList.map(joint => new THREE.Matrix4().multiplyMatrices(rootInverse, joint.matrixWorld).invert());
+  // The arm solver's hinge points across the body, which turns every posed arm half round from its rest. The model's arm
+  // is turned back, or the cloth wrings at the shoulder and the inside of the sleeve faces out.
+  const inverses = jointList.map(joint => {
+    const inverse = new THREE.Matrix4().multiplyMatrices(rootInverse, joint.matrixWorld).invert();
+    return /^(upperArm|forearm)[LR]$/.test(joint.name.replace(/^.*-/, '')) ? inverse.premultiply(HALF_TURN) : inverse;
+  });
   const skeleton = new THREE.Skeleton(jointList as THREE.Bone[], inverses); resources.push(skeleton);
   const hat = look.headwearColor ?? look.hair;
   const dress = (part: FigurePart) => {
@@ -397,6 +416,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     mesh.boundingSphere = SKINNED_FIGURE_BOUNDS.clone();
     // Shots strike the built body; a model's own skinned triangles would be posed on the CPU for every ray.
     mesh.raycast = noRaycast; mesh.userData.figureSkin = true;
+    if (part.geometry.morphAttributes.position) closing.push(mesh);
     parent.add(mesh);
   };
   if (figure.far?.length) {
@@ -408,6 +428,13 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     lod.addLevel(near, 0); lod.addLevel(far, FIGURE_FAR_DISTANCE, .1);
     lod.raycast = noRaycast; root.add(lod);
   } else for (const part of figure.parts) skin(part, root);
+  // Badges and markings, sewn to the cloth and moving with it.
+  const badges = sewn.length ? mergeGeometries(sewn, false) : null; sewn.forEach(geometry => geometry.dispose());
+  if (badges) {
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), mesh = new THREE.SkinnedMesh(badges, material); resources.push(badges, material);
+    mesh.bind(skeleton, IDENTITY); mesh.name = `${name}-sewn`; mesh.boundingSphere = SKINNED_FIGURE_BOUNDS.clone();
+    mesh.raycast = noRaycast; mesh.userData.figureSkin = true; root.add(mesh);
+  }
   // The role band round the helmet shell.
   const band = figure.fit.band;
   if (band && look.accent && figure.parts.some(part => part.kind === 'helmet') && !figure.parts.some(part => part.kind === 'band')) {
@@ -489,10 +516,10 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
   }
   if (look.plates) {
     const plate = `#${new THREE.Color(look.vest ?? look.top).multiplyScalar(.8).getHexString()}`;
-    piece(new RoundedBoxGeometry(.27, .31, .035, 3, .012), plate, .75, 0, .1, fit.chestFront - .012, -.05);
-    piece(new RoundedBoxGeometry(.28, .32, .035, 3, .012), plate, .75, 0, .08, fit.chestBack + .012, .04);
+    piece(new RoundedBoxGeometry(.27, .31, PLATE.depth, 3, .012), plate, .75, 0, PLATE.front.y, fit.chestFront - PLATE.gap, PLATE.front.tilt);
+    piece(new RoundedBoxGeometry(.28, .32, PLATE.depth, 3, .012), plate, .75, 0, PLATE.back.y, fit.chestBack + PLATE.gap, PLATE.back.tilt);
   }
-  if (look.backpack) piece(new RoundedBoxGeometry(.3, .4, .16, 3, .03), look.backpack, .85, 0, .0, fit.chestBack + .085 + (look.plates ? .03 : 0), .06);
+  if (look.backpack) piece(new RoundedBoxGeometry(.3, .4, PACK.depth, 3, .03), look.backpack, .85, 0, .0, fit.chestBack + PACK.gap + PACK.depth / 2 + (look.plates ? .03 : 0), PACK.tilt);
   const { neck } = fit;
   if (look.lanyard) {
     // A cord from behind the neck, round both sides and down to a card on the chest.
@@ -515,6 +542,16 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
       new THREE.Vector3(wide, neck.y - .01, neck.z - deep * .5), new THREE.Vector3(.075, neck.y - .08, front + .01), new THREE.Vector3(.07, neck.y - .2, front)]);
     piece(new THREE.TubeGeometry(path, 48, .017, 8), look.towel, .95, 0, 0, 0);
   }
+}
+
+/** The sling a model figure's weapon hangs on at the hip, there to be seen while it hangs. */
+function addSling(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, weapon: THREE.Object3D, resources: { dispose(): void }[]) {
+  const pose = CARRY.sling, hung = new THREE.Matrix4().compose(new THREE.Vector3(...pose.at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose.turn, 'YXZ')), new THREE.Vector3(1, 1, 1));
+  const end = (z: number) => new THREE.Vector3(.026, .03, z).applyMatrix4(hung).add(new THREE.Vector3(0, FIGURE_REST.chestY, 0));
+  const geometry = slingStrap(figure, end(.27), end(WEAPONS[look.weapon!].fore)).translate(0, -FIGURE_REST.chestY, 0);
+  const material = new THREE.MeshStandardMaterial({ color: '#1d2019', roughness: .95, side: THREE.DoubleSide }); resources.push(geometry, material);
+  const strap = new THREE.Mesh(geometry, material); strap.name = `${name}-figure-sling`; strap.raycast = noRaycast; strap.userData.figureSkin = true; strap.userData.heat = weapon.userData.heat; strap.visible = false;
+  chest.add(strap); return strap;
 }
 
 interface SkinnedPiece { joint: THREE.Object3D; index: number; geometry: THREE.BufferGeometry }
@@ -588,6 +625,37 @@ export function hashString(text: string) {
   return hash >>> 0;
 }
 
+/** The shapes a badge is made of, in its own plane: across, up, width, height, turn, colour, and whether it is the device on the cloth. */
+function patchPieces(badge: PatchLook, w: number, h: number, piece: (u: number, v: number, width: number, height: number, angle: number, color: string, device: boolean) => void) {
+  const cloth = false, device = true, { field, mark } = badge;
+  piece(0, 0, w, h, 0, field, cloth);
+  if (badge.design === 'flag') piece(0, h / 4, w, h / 2, 0, mark, device);
+  if (badge.design === 'bar') piece(0, 0, w, h * .28, 0, mark, device);
+  if (badge.design === 'bars') for (const v of [-.22, .22]) piece(0, h * v, w * .8, h * .16, 0, mark, device);
+  if (badge.design === 'diamond') piece(0, 0, Math.min(w, h) * .5, Math.min(w, h) * .5, Math.PI / 4, mark, device);
+  if (badge.design === 'wing') {
+    piece(0, 0, w * .12, h * .7, 0, mark, device);
+    for (const side of [-1, 1]) for (let row = 0; row < 2; row++) piece(side * w * .23, h * (.17 - row * .28), w * .42, h * .12, side * .3, mark, device);
+  }
+  if (badge.design === 'gate') {
+    for (const side of [-1, 1]) piece(side * w * .28, 0, w * .16, h * .7, 0, mark, device);
+    piece(0, h * .27, w * .7, h * .16, 0, mark, device);
+  }
+  if (badge.design === 'chevron') for (const s of [-1, 1]) piece(s * w * .17, h * .05, w * .44, h * .2, s * .62, mark, device);
+  // Rank stripes: one chevron per grade, stacked point up.
+  if (badge.design === 'chevrons') {
+    const count = Math.max(1, Math.min(3, badge.count ?? 1));
+    for (let i = 0; i < count; i++) for (const s of [-1, 1]) piece(s * w * .17, h * .26 * ((count - 1) / 2 - i), w * .46, h * .14, s * .62, mark, device);
+  }
+  // A star's badge in place of rank stripes: one pip per level of talent, in rows of three at most.
+  if (badge.design === 'stars') {
+    const count = Math.max(1, Math.min(5, badge.count ?? 1)), rows = count > 3 ? [count - 3, 3] : [count], pip = Math.min(w, h) * .19;
+    rows.forEach((row, r) => { for (let i = 0; i < row; i++) piece(w * .3 * (i - (row - 1) / 2), h * .28 * ((rows.length - 1) / 2 - r), pip, pip, Math.PI / 4, mark, device); });
+  }
+  // A name tape: two dark strokes for the lettering.
+  if (badge.design === 'tape') for (const [u, length] of [[-w * .22, w * .34], [w * .2, w * .28]]) piece(u, 0, length, h * .3, 0, mark, device);
+}
+
 export interface CharacterRigOptions {
   /**
    * Draw the body as one skinned mesh (plus one for eyewear) whose bones are
@@ -654,7 +722,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   // plates and pack fitted over it (addFigureKit).
   const builtFront = look.plates ? -.185 : -.135, builtBack = look.backpack ? .25 : look.plates ? .185 : .135;
   const figureFront = (model: FigureTemplate) => model.fit.chestFront - (look.plates ? .03 : 0);
-  const figureBack = (model: FigureTemplate) => model.fit.chestBack + (look.backpack ? .195 : look.plates ? .03 : 0);
+  const figureBack = (model: FigureTemplate) => model.fit.chestBack + (look.backpack ? PACK.gap + PACK.depth : 0) + (look.plates ? .03 : 0);
+  const sewn: THREE.BufferGeometry[] = [];
   /**
    * Kit that says which side and which job (the black-ops sides' panels, shells and role kit): built as ever for
    * shots, and on a model figure drawn too, moved from the built chest's front or back onto the model's.
@@ -686,41 +755,28 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       // On the model's own vest, or on the plates and pack fitted over it; a faction's own marks stand as proud of
       // their panels and shield as they do on the built figure.
       const proud = !!look.identification && badge === look.identification;
-      if (bone === chest && normal === 'front') z = figureFront(figure) + (proud ? Math.min(0, z - builtFront) : 0);
-      else if (bone === chest && normal === 'back') z = figureBack(figure) + (proud ? Math.max(0, z - builtBack) : 0);
-      else if (typeof normal === 'number') x = normal * Math.max(figure.fit.sleeve, proud ? Math.abs(x) : 0);
+      const bare = typeof normal === 'number' && look.uniform === 'expeditionary';
+      // What a side wears on its chest and shoulders carries its mark; its back and a plain shoulder pad are laid over like cloth.
+      if (!proud || normal === 'back' || bare) {
+        const height = FIGURE_REST.chestY + y, facing = normal === 'front' || normal === 'back' ? normal : undefined;
+        const worn = facing === 'front' ? look.plates : look.plates || look.backpack;
+        // A short sleeve ends above where a long one carries its lower badge, and has room only for its side's mark.
+        if (!facing && look.sleeves === 'short' && look.uniform && y < -.1) return;
+        const spot: SewingSpot = !facing ? { on: 'sleeve', side: bone === upperArmL ? -1 : 1, y: FIGURE_REST.shoulderY + y, ...(proud ? { pad: SHOULDER_PAD } : {}) }
+          : worn ? { on: 'plate', facing, x, y: height, ...wornFace(figure, look, facing, y) }
+          : { on: facing, x, y: height };
+        const place = sewingPlace(figure, spot, w, h);
+        patchPieces(badge, w, h, (u, v, pw, ph, angle, color, device) => sewn.push(sewnPiece(place, u, v, pw, ph, facing ? angle : -angle, device ? .0055 : .0035, color)));
+        return;
+      }
+      if (normal === 'front') z = figureFront(figure) + Math.min(0, z - builtFront);
+      else x = normal * Math.max(figure.fit.sleeve, Math.abs(x));
     }
     const piece = (u: number, v: number, pw: number, ph: number, angle: number, color: string, depth: number) => {
       if (normal === 'front' || normal === 'back') put(bone, place(box(pw, ph, depth), x + u, y + v, z + (normal === 'front' ? -1 : 1) * depth / 2, 1, 1, 1, 0, 0, angle), color);
       else put(bone, place(box(depth, ph, pw), x + normal * depth / 2, y + v, z + u, 1, 1, 1, angle), color);
     };
-    const cloth = .008, device = .012, { field, mark } = badge;
-    piece(0, 0, w, h, 0, field, cloth);
-    if (badge.design === 'flag') piece(0, h / 4, w, h / 2, 0, mark, device);
-    if (badge.design === 'bar') piece(0, 0, w, h * .28, 0, mark, device);
-    if (badge.design === 'bars') for (const v of [-.22, .22]) piece(0, h * v, w * .8, h * .16, 0, mark, device);
-    if (badge.design === 'diamond') piece(0, 0, Math.min(w, h) * .5, Math.min(w, h) * .5, Math.PI / 4, mark, device);
-    if (badge.design === 'wing') {
-      piece(0, 0, w * .12, h * .7, 0, mark, device);
-      for (const side of [-1, 1]) for (let row = 0; row < 2; row++) piece(side * w * .23, h * (.17 - row * .28), w * .42, h * .12, side * .3, mark, device);
-    }
-    if (badge.design === 'gate') {
-      for (const side of [-1, 1]) piece(side * w * .28, 0, w * .16, h * .7, 0, mark, device);
-      piece(0, h * .27, w * .7, h * .16, 0, mark, device);
-    }
-    if (badge.design === 'chevron') for (const s of [-1, 1]) piece(s * w * .17, h * .05, w * .44, h * .2, s * .62, mark, device);
-    // Rank stripes: one chevron per grade, stacked point up.
-    if (badge.design === 'chevrons') {
-      const count = Math.max(1, Math.min(3, badge.count ?? 1));
-      for (let i = 0; i < count; i++) for (const s of [-1, 1]) piece(s * w * .17, h * .26 * ((count - 1) / 2 - i), w * .46, h * .14, s * .62, mark, device);
-    }
-    // A star's badge in place of rank stripes: one pip per level of talent, in rows of three at most.
-    if (badge.design === 'stars') {
-      const count = Math.max(1, Math.min(5, badge.count ?? 1)), rows = count > 3 ? [count - 3, 3] : [count], pip = Math.min(w, h) * .19;
-      rows.forEach((row, r) => { for (let i = 0; i < row; i++) piece(w * .3 * (i - (row - 1) / 2), h * .28 * ((rows.length - 1) / 2 - r), pip, pip, Math.PI / 4, mark, device); });
-    }
-    // A name tape: two dark strokes for the lettering.
-    if (badge.design === 'tape') for (const [u, length] of [[-w * .22, w * .34], [w * .2, w * .28]]) piece(u, 0, length, h * .3, 0, mark, device);
+    patchPieces(badge, w, h, (u, v, pw, ph, angle, color, device) => piece(u, v, pw, ph, angle, color, device ? .012 : .008));
   };
 
   const combat = !!look.vest || look.headwear === 'helmet';
@@ -755,7 +811,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     // Over the plates, the carrier or the shirt, whichever is outermost.
     const front = look.plates && look.vest ? -.185 : look.vest ? -.135 : -.118;
     const tape = look.patches.chest.design === 'tape';
-    sew(chest, look.patches.chest, -.085 * build, tape ? .2 : .19, front, 'front', tape ? .1 : .055, tape ? .026 : .055);
+    sew(chest, look.patches.chest, -.085 * build, tape ? figure ? .215 : .2 : .19, front, 'front', tape ? .1 : .055, tape ? .026 : .055);
   }
   if (look.backpack) {
     add(chest, place(box(.3 * build, .36, .14), 0, .1, .18), look.backpack);
@@ -792,9 +848,12 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   if (field || contractor) {
     const badge: PatchLook = { design: contractor ? 'diamond' : 'bars', field: idField, mark: idMark };
     const front = look.plates ? -.19 : -.14;
-    sew(chest, badge, 0, .19, front - .025, 'front', .15, .12);
+    // A model's collar is open at the throat: the mark sits below it, and above the pouches.
+    if (figure && !look.plates) sew(chest, badge, -.03, .135, front, 'front', .14, .12);
+    else sew(chest, badge, 0, .19, front - .025, 'front', .15, .12);
     const back = look.backpack ? .255 : look.plates ? .19 : .14;
-    sew(chest, badge, 0, .065, back + .025, 'back', .23, .20);
+    if (figure && !look.plates && !look.backpack) sew(chest, badge, 0, .02, back, 'back', .16, .14);
+    else sew(chest, badge, 0, .065, back + .025, 'back', .23, .20);
   }
   const expeditionary = look.uniform === 'expeditionary', collective = look.uniform === 'collective';
   const panel = look.panel ?? kit;
@@ -824,7 +883,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     }
   }
   if (look.identification) {
-    sew(chest, look.identification, 0, .19, collective ? -.23 : -.225, 'front', .15, .12);
+    sew(chest, look.identification, 0, .19, collective ? -.23 : figure ? -.205 : -.225, 'front', .15, .12);
     sew(chest, look.identification, 0, .09, look.backpack ? .295 : .19, 'back', .22, .17);
   }
   if (look.roleKit === 'lancer') {
@@ -947,7 +1006,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     add(upper, place(sphere(.066), 0, -.012, 0), look.top, false, topFabric);
     if (look.sleeves === 'short') { limb(upper, D.upperArm, .066, .052, look.top, 0, .14, topFabric); limb(upper, D.upperArm, .06, .05, look.skin, .14, D.upperArm); }
     else limb(upper, D.upperArm, .066, .054, look.top, 0, D.upperArm, topFabric);
-    if (expeditionary) carry(upper, place(sphere(.075, 10, 6), 0, -.025, 0, 1, .7, 1), panel);
+    if (expeditionary) carry(upper, place(sphere(SHOULDER_PAD.r, 10, 6), 0, SHOULDER_PAD.y, 0, 1, SHOULDER_PAD.squash, 1), panel);
     if (collective) carry(upper, place(kitBox(.17, .10, .19), 0, -.015, 0, 1, 1, 1, 0, 0, side * .15), panel);
     if (look.identification) sew(upper, look.identification, -side * (collective ? .091 : .079), -.04, 0, side < 0 ? 1 : -1, .09, .075);
     if (contractor || look.roleKit === 'gunner') {
@@ -1012,12 +1071,22 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       add(weapon, place(cylinder(.024, .024, .28, 12), 0, .12, -.1, 1, 1, 1, Math.PI / 2), '#141819', true);
       add(weapon, place(cylinder(.032, .028, .05, 12), 0, .12, -.25, 1, 1, 1, Math.PI / 2), '#141819', true);
     } else add(weapon, place(box(.04, .045, .09), 0, .115, -.08), '#141819', true);
-    grip = new THREE.Object3D(); grip.position.set(.005, .0, .055); weapon.add(grip);
-    fore = new THREE.Object3D(); fore.position.set(-.01, -.015, spec.fore + .03); weapon.add(fore);
+    // Where each wrist goes, and how the hand on it is turned: fingers down local -y, the palm facing across the body,
+    // the thumb ahead. The right closes on the pistol grip from behind, its thumb up; the left lies under the fore-end,
+    // palm up, its fingers round the far side.
+    const hold = (palmAt: THREE.Vector3, palm: THREE.Vector3, turn: THREE.Quaternion) => {
+      const wrist = new THREE.Object3D(); wrist.quaternion.copy(turn); wrist.position.copy(palmAt).sub(palm.applyQuaternion(turn)); weapon!.add(wrist); return wrist;
+    };
+    grip = hold(new THREE.Vector3(0, -.035, .018), new THREE.Vector3(-.026, -.085, -.004), new THREE.Quaternion().setFromAxisAngle(X_AXIS, 1.2));
+    const fingers = new THREE.Vector3(.62, -.12, -.78).normalize(), palmUp = new THREE.Vector3(.1, 1, 0).addScaledVector(fingers, -fingers.dot(new THREE.Vector3(.1, 1, 0))).normalize(), down = fingers.clone().negate();
+    fore = hold(new THREE.Vector3(-.004, .006, spec.fore - .045), new THREE.Vector3(.024, -.078, 0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palmUp, down, new THREE.Vector3().crossVectors(palmUp, down))));
     muzzle = new THREE.Object3D(); muzzle.name = 'rig-muzzle'; muzzle.position.set(0, .05, spec.muzzle); weapon.add(muzzle);
   }
 
   const jointList = Object.values(joints);
+  let strap: THREE.Mesh | null = null;
+  /** The model's skin, whose hands close, and how far each has. */
+  const closing: THREE.SkinnedMesh[] = [], closed = [0, 0];
   let skinned: THREE.SkinnedMesh | null = null;
   for (const [bones, material] of [[parts, skinMaterial], [gear, gearMaterial]] as const) {
     const pieces: SkinnedPiece[] = [];
@@ -1069,7 +1138,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       const mesh = createSkinnedFigure(pieces, jointList, markMaterial, resources);
       mesh.name = `${name}-marks`; mesh.raycast = () => {}; mesh.userData.figureSkin = true; root.add(mesh);
     }
-    addFigureModel(figure, look, name, root, jointList, joints.head, joints.chest, resources);
+    addFigureModel(figure, look, name, root, jointList, joints.head, joints.chest, sewn, closing, resources);
+    if (weapon && look.weapon) strap = addSling(figure, look, name, chest, weapon, resources);
     // A person is lit as a person: the district look's wall and ground surface variation stays off them.
     root.traverse(node => {
       if (!node.userData.figureSkin || !(node instanceof THREE.Mesh)) return;
@@ -1450,6 +1520,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         foot.quaternion.slerp(tmpQuat2.multiply(footLevel), motion);
       }
     }
+    if (strap) strap.visible = !!weapon?.visible && !down && (carryKind === 'sling' && carryEase > .6 || motionHands > .6);
     root.updateWorldMatrix(false, true);
 
     // Arms: on the weapon when carried, otherwise relaxed or gesturing.
@@ -1490,10 +1561,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       if (held && weapon) {
         upper.updateMatrixWorld(true);
         lower.getWorldQuaternion(tmpQuat2).invert();
-        weapon.getWorldQuaternion(tmpQuat).multiply(footLevel.setFromEuler(footEuler.set(side > 0 ? -1.75 : -1.35, 0, side > 0 ? .1 : -.5)));
+        (side > 0 ? grip! : fore!).getWorldQuaternion(tmpQuat);
         hand.quaternion.copy(tmpQuat2.multiply(tmpQuat));
       } else {
-        hand.rotation.set(gesture === 'wave' && side > 0 ? .2 * gestureBlend : -.05, 0, side * -.08);
+        // Turned back from the arm's half turn, so the thumb points ahead and the palm to the thigh.
+        hand.rotation.set(gesture === 'wave' && side > 0 ? .2 * gestureBlend : -.05, 0, side * -.08); hand.quaternion.multiply(HALF_TURN_QUATERNION);
         const turn = side < 0 ? CLIP.handTurnL : CLIP.handTurnR;
         // A clip that says how the hand is turned says it in the chest's frame; most say nothing.
         if (motion && Math.abs(motionFrame[turn]) + Math.abs(motionFrame[turn + 1]) + Math.abs(motionFrame[turn + 2]) + Math.abs(motionFrame[turn + 3]) > .5) {
@@ -1502,17 +1574,25 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
           hand.quaternion.slerp(tmpQuat2.multiply(tmpQuat), motion);
         }
       }
+      if (closing.length) {
+        // Closed on the weapon, open in a gesture, half curled at rest.
+        const index = side < 0 ? FIGURE_GRIPS.L : FIGURE_GRIPS.R, open = gestureBlend > .5 && !offHand || shield > .5;
+        const want = held ? side > 0 ? 1 : .8 : open || motionHands > .5 ? .12 : .42;
+        closed[index] = dt > 0 ? smooth(closed[index], want, 10, dt) : want;
+        for (const mesh of closing) mesh.morphTargetInfluences![index] = closed[index];
+      }
       if (shield > .001) {
         // Open palm across the eyes instead of retaining the rifle-grip wrist angle.
-        hand.quaternion.slerp(tmpQuat.setFromEuler(footEuler.set(-.25, 0, -.3)), shield);
+        hand.quaternion.slerp(tmpQuat.setFromEuler(footEuler.set(-.25, 0, -.3)).multiply(HALF_TURN_QUATERNION), shield);
       }
     }
     if(drive.swimming && !down){
       const stroke=time*3.5;
       for(const [side,sign] of [['L',-1],['R',1]] as const){
         const phase=stroke+(side==='L'?0:Math.PI);
-        joints[`upperArm${side}`].rotation.set(-1.1+Math.sin(phase)*.55,0,sign*(.5+Math.cos(phase)*.18));
-        joints[`forearm${side}`].rotation.set(-.65+Math.cos(phase)*.25,0,0);
+        // The same half turn the arm solver leaves in an arm, so the elbow bends the other way about it.
+        joints[`upperArm${side}`].rotation.set(-1.1+Math.sin(phase)*.55,0,sign*(.5+Math.cos(phase)*.18)); joints[`upperArm${side}`].quaternion.multiply(HALF_TURN_QUATERNION);
+        joints[`forearm${side}`].rotation.set(.65-Math.cos(phase)*.25,0,0);
         joints[`thigh${side}`].rotation.x=Math.sin(phase)*.18;
       }
     }

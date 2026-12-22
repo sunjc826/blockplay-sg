@@ -19,6 +19,8 @@ export type FigureJoint = typeof FIGURE_JOINTS[number];
 
 /** Rest heights of the rig joints the measurements are taken against (CHARACTER_DIMENSIONS, summed). */
 const CHEST_Y = 1.235, NECK_Y = 1.505, HEAD_Y = 1.585, HIP_X = .1, KNEE_Y = .905 - .421, SHOULDER_X = .172, SHOULDER_Y = 1.47;
+/** The same, for what is fitted over a model (figure-sewing). */
+export const FIGURE_REST = { chestY: CHEST_Y, shoulderX: SHOULDER_X, shoulderY: SHOULDER_Y } as const;
 
 /** The game joints, and their shares, that carry a MakeHuman game_engine bone. */
 export function boneJoints(bone: string): [FigureJoint, number][] {
@@ -93,13 +95,15 @@ export interface FigureTemplate {
   skinMean?: [number, number, number];
 }
 
+/** From the file's frame to the figure's: turned to face -z. */
+const TURNED = new THREE.Matrix4().makeRotationY(Math.PI);
 /**
  * A skinned mesh's geometry in the figure's frame (turned to face -z), with its weights moved
  * onto the game joints: at most four per vertex, the largest kept, summing to one.
  */
 export function figureGeometry(geometry: THREE.BufferGeometry, boneNames: readonly string[], toFigure: THREE.Matrix4) {
   const out = new THREE.BufferGeometry(), count = geometry.getAttribute('position').count;
-  const turn = new THREE.Matrix4().makeRotationY(Math.PI).multiply(toFigure), normalTurn = new THREE.Matrix3().getNormalMatrix(turn);
+  const turn = TURNED.clone().multiply(toFigure), normalTurn = new THREE.Matrix3().getNormalMatrix(turn);
   const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal'), uv = geometry.getAttribute('uv');
   const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3), uvs = new Float32Array(count * 2), v = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
@@ -135,6 +139,57 @@ export function figureGeometry(geometry: THREE.BufferGeometry, boneNames: readon
   return out;
 }
 
+/** The two ways a hand closes, as morph targets on the skin: the left's and the right's (`FIGURE_GRIPS` indexes them). */
+export const FIGURE_GRIPS = { L: 0, R: 1 } as const;
+/** How far each joint of a finger folds towards the palm in a closed hand, knuckle first, in radians. The index is on the trigger. */
+const FOLD: Readonly<Record<string, readonly number[]>> = { index: [.62, .8, .45], middle: [1.02, 1.12, .65], ring: [1.08, 1.12, .65], pinky: [1.1, 1.08, .65] };
+/**
+ * The rig has no finger joints, so a closed hand is worked out once from the model's own finger bones and kept as a
+ * morph target for either hand: fingers folded about the grip, the thumb laid across them.
+ */
+export function addGrips(geometry: THREE.BufferGeometry, source: THREE.BufferGeometry, bones: readonly THREE.Object3D[]) {
+  const at = new Map(bones.map((bone, index) => [bone.name, { index, point: new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld).applyMatrix4(TURNED) }]));
+  if (!at.has('middle_01_l') || !at.has('hand_r')) return;
+  const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal'), count = position.count;
+  const si = source.getAttribute('skinIndex'), sw = source.getAttribute('skinWeight'), positions: THREE.BufferAttribute[] = [], normals: THREE.BufferAttribute[] = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), moved = new THREE.Vector3(), turned = new THREE.Vector3();
+  for (const side of ['l', 'r']) {
+    const point = (name: string) => at.get(`${name}_${side}`)?.point ?? new THREE.Vector3();
+    const along = point('middle_01').clone().sub(point('hand')).normalize(), across = point('pinky_01').clone().sub(point('index_01'));
+    // Towards the palm: the hands are each other's mirror.
+    const palm = new THREE.Vector3().crossVectors(across, along).multiplyScalar(side === 'l' ? 1 : -1).normalize();
+    const moves = new Map<number, THREE.Matrix4>();
+    const fold = (finger: string, axis: THREE.Vector3, angles: readonly number[]) => {
+      const total = new THREE.Matrix4();
+      angles.forEach((angle, joint) => {
+        const bone = at.get(`${finger}_0${joint + 1}_${side}`); if (!bone) return;
+        const { x, y, z } = bone.point;
+        total.multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationAxis(axis, angle)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z));
+        moves.set(bone.index, total.clone());
+      });
+    };
+    for (const [finger, angles] of Object.entries(FOLD)) {
+      const way = point(`${finger}_02`).clone().sub(point(`${finger}_01`)).normalize();
+      fold(finger, new THREE.Vector3().crossVectors(way, palm).normalize(), angles);
+    }
+    const thumb = point('thumb_03').clone().sub(point('thumb_01')).normalize();
+    fold('thumb', new THREE.Vector3().crossVectors(thumb, along).normalize(), [.12, .35, .5]);
+    const p = new Float32Array(count * 3), q = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      v.fromBufferAttribute(position, i); if (normal) n.fromBufferAttribute(normal, i); moved.set(0, 0, 0); turned.set(0, 0, 0);
+      for (let k = 0; k < 4; k++) {
+        const w = sw.getComponent(i, k), move = w > 0 ? moves.get(si.getComponent(i, k)) : undefined; if (!move) continue;
+        const to = v.clone().applyMatrix4(move).sub(v); moved.addScaledVector(to, w);
+        if (normal) turned.addScaledVector(n.clone().transformDirection(move).sub(n), w);
+      }
+      moved.toArray(p, i * 3); turned.toArray(q, i * 3);
+    }
+    positions.push(new THREE.BufferAttribute(p, 3)); if (normal) normals.push(new THREE.BufferAttribute(q, 3));
+  }
+  geometry.morphAttributes.position = positions; if (normals.length) geometry.morphAttributes.normal = normals;
+  geometry.morphTargetsRelative = true;
+}
+
 /** The vest, sleeve and helmet measurements, taken from parts already in the figure's frame. */
 export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: THREE.BufferGeometry }[]): FigureFit {
   const each = (kind: FigurePartKind, visit: (x: number, y: number, z: number) => void) => {
@@ -144,7 +199,8 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
     }
   };
   // Badges: the front at chest + .19 (the rig's own placement), the back at chest + .065.
-  let front = -.14, back = .14, sleeve = .06;
+  // Nothing is assumed: the men are slimmer than the built figure, and kit placed on its sizes hangs in the air.
+  let front = Infinity, back = -Infinity, sleeve = -Infinity;
   const torso = parts.some(part => part.kind === 'vest') ? 'vest' : 'suit';
   each(torso, (x, y, z) => {
     if (Math.abs(x) > .06) return;
@@ -174,7 +230,65 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
     .filter(([, y]) => y > (Number.isFinite(top) ? top - HEAD_Y - .045 : 0));
   let knee = -.06;
   each('suit', (x, y, z) => { if (Math.abs(Math.abs(x) - HIP_X) < .07 && Math.abs(y - KNEE_Y) < .035) knee = Math.min(knee, z); });
+  if (!Number.isFinite(front)) front = -.14; if (!Number.isFinite(back)) back = .14; if (!Number.isFinite(sleeve)) sleeve = .06;
   return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, knee, crest, band };
+}
+
+/**
+ * Splits the long edges of a vest that a bending back pulls at unevenly. A stiff panel is modelled as a few long
+ * triangles, which stay flat between their corners while what is sewn on them (figure-sewing) bends with the joints.
+ * An edge is split by its own two ends alone, so both triangles along it split alike and no crack opens.
+ */
+export function splitForBending(geometry: THREE.BufferGeometry, longest = .05, uneven = .12, passes = 3) {
+  const { index } = geometry; if (!index) return geometry;
+  const names = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].filter(name => geometry.getAttribute(name));
+  const data = new Map(names.map(name => { const from = geometry.getAttribute(name); return [name, { size: from.itemSize, values: Array.from({ length: from.count * from.itemSize }, (_, i) => from.getComponent(Math.floor(i / from.itemSize), i % from.itemSize)) }]; }));
+  const position = data.get('position')!.values, joints = data.get('skinIndex')!.values, weights = data.get('skinWeight')!.values;
+  const blend = (a: number, b: number) => {
+    const sum = new Map<number, number>();
+    for (const v of [a, b]) for (let k = 0; k < 4; k++) { const w = weights[v * 4 + k]; if (w > 0) sum.set(joints[v * 4 + k], (sum.get(joints[v * 4 + k]) ?? 0) + w / 2); }
+    return sum;
+  };
+  const splits = (a: number, b: number) => {
+    if (Math.hypot(position[a * 3] - position[b * 3], position[a * 3 + 1] - position[b * 3 + 1], position[a * 3 + 2] - position[b * 3 + 2]) <= longest) return false;
+    let apart = 0; for (const joint of blend(a, b).keys()) {
+      const at = (v: number) => { let w = 0; for (let k = 0; k < 4; k++) if (joints[v * 4 + k] === joint) w += weights[v * 4 + k]; return w; };
+      apart = Math.max(apart, Math.abs(at(a) - at(b)));
+    }
+    return apart > uneven;
+  };
+  let faces = Array.from({ length: index.count }, (_, i) => index.getX(i));
+  for (let pass = 0; pass < passes; pass++) {
+    const middles = new Map<string, number>(), next: number[] = [];
+    const middle = (a: number, b: number) => {
+      if (!splits(a, b)) return -1;
+      const key = a < b ? `${a} ${b}` : `${b} ${a}`, known = middles.get(key); if (known !== undefined) return known;
+      const made = position.length / 3;
+      for (const [name, { size, values }] of data) if (name !== 'skinIndex' && name !== 'skinWeight') {
+        const between = Array.from({ length: size }, (_, k) => (values[a * size + k] + values[b * size + k]) / 2), long = name === 'normal' ? Math.hypot(...between) || 1 : 1;
+        values.push(...between.map(value => value / long));
+      }
+      const top = [...blend(a, b)].sort((x, y) => y[1] - x[1]).slice(0, 4), total = top.reduce((sum, [, w]) => sum + w, 0) || 1;
+      for (let k = 0; k < 4; k++) { joints.push(top[k]?.[0] ?? 0); weights.push((top[k]?.[1] ?? 0) / total); }
+      middles.set(key, made); return made;
+    };
+    for (let i = 0; i < faces.length; i += 3) {
+      let corners = [faces[i], faces[i + 1], faces[i + 2]], cuts = corners.map((v, k) => middle(v, corners[(k + 1) % 3]));
+      const count = cuts.filter(cut => cut >= 0).length;
+      // Turned so that one cut is on the first edge, and two leave the third edge whole.
+      while (count && count < 3 && (count === 1 ? cuts[0] < 0 : cuts[2] >= 0)) { corners = [corners[1], corners[2], corners[0]]; cuts = [cuts[1], cuts[2], cuts[0]]; }
+      const [a, b, c] = corners, [ab, bc, ca] = cuts;
+      if (count === 0) next.push(a, b, c);
+      else if (count === 1) next.push(a, ab, c, ab, b, c);
+      else if (count === 2) next.push(ab, b, bc, a, ab, bc, a, bc, c);
+      else next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+    }
+    faces = next; if (!middles.size) break;
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, { size, values }] of data) out.setAttribute(name, name === 'skinIndex' ? new THREE.Uint16BufferAttribute(values, size) : new THREE.Float32BufferAttribute(values, size));
+  out.setIndex(faces); out.computeBoundingSphere();
+  return out;
 }
 
 /** Builds a template from a loaded glTF scene. */
@@ -203,10 +317,15 @@ export function figureTemplateFrom(id: string, scene: THREE.Object3D): FigureTem
       const hands = [FIGURE_JOINTS.indexOf('handL'), FIGURE_JOINTS.indexOf('handR')];
       for (let i = 0; i < si.count; i++) for (let k = 0; k < 4; k++) if (hands.includes(si.getComponent(i, k))) hand[i] += sw.getComponent(i, k);
       geometry.setAttribute('figureHand', new THREE.BufferAttribute(hand, 1));
+      // From far off nobody can tell a closed hand from an open one.
+      if (!id.endsWith('-far')) addGrips(geometry, object.geometry, object.skeleton.bones);
     }
     parts.push({ kind, geometry, material });
   });
-  return { id, parts, fit: measureFigure(parts), skinMean };
+  // Measured as modelled, then given the points a panel needs to bend.
+  const fit = measureFigure(parts);
+  for (const part of parts) if (part.kind === 'vest') part.geometry = splitForBending(part.geometry);
+  return { id, parts, fit, skinMean };
 }
 
 /**
