@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { afterAll, expect, it } from 'vitest';
 import { getRegion } from './regions';
 import { SENTOSA_BATTERY, SENTOSA_ISLETS, SENTOSA_LOOKOUT, SENTOSA_PLATFORM, SENTOSA_SKYWALK, SENTOSA_STATIONS, SENTOSA_STATION_BRIDGE, SENTOSA_STREETS, SENTOSA_TUNNEL } from './sentosa-layout';
@@ -61,4 +62,13 @@ it('crosses Sentosa\'s suspension bridge to Palawan\'s islet and climbs both loo
   const islet = SENTOSA_ISLETS[0];
   walk([on(0, 136), on(0, 137.2), { x: 0, y: 2.6, z: 143 }, { x: 0, y: 2.6, z: 173.4 }, on(0, 181.4), on(0, islet.z)]);
   for (const s of [-1, 1]) walk([on(s * .6, islet.z), on(s * 3, islet.z + 1.7), on(s * 5, islet.z + 1.7), { x: s * 12.9, y: 4.5, z: islet.z + 1.7 }, { x: s * 16, y: 4.5, z: islet.z + 1.7 }]);
+});
+
+it('gives every piece a material of its own, not the plain white one a missing colour falls back to', () => {
+  const plain: string[] = [];
+  world.scene.traverse(o => {
+    if (!(o instanceof THREE.Mesh) || o.name === 'street-lamps') return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m instanceof THREE.MeshBasicMaterial && m.color.getHex() === 0xffffff && !m.map) plain.push(`${o.geometry.type} ${o.getWorldPosition(new THREE.Vector3()).toArray().map(v => v.toFixed(1))}`);
+  });
+  expect(plain).toEqual([]);
 });
