@@ -9,7 +9,9 @@ fidelity claims accompany this change.
 station stops, acceleration and dwell times. Track decks and train animations
 consume the same definitions. Every service remains visible, brakes to rest at
 each stop, waits, and reverses at its terminal without resetting its position.
-Queenstown and Sentosa serve their central station in both directions.
+Queenstown and Sentosa serve their central station in both directions. Sentosa's
+route was turned with the district's December 2026 rebuild: it comes over the
+strait beside the boardwalk and runs north to south to Beach Station.
 
 `src/game/rail-stations.ts` adds terminal platforms, shelter, signs and buffers.
 Existing central station architecture remains; platforms leave the train lane

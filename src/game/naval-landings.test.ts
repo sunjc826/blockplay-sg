@@ -12,6 +12,8 @@ import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { validatedNavalSites } from './naval-route-validation';
 import { REGION_IDS } from './region-ids';
 
+/** Where the west lane's ramp comes down on the sand, and how far up the beach the water's edge is. */
+const WEST = SENTOSA_LANDING_SITES[0], SAND = WEST.ramp.to.z;
 const advance = (a: ArenaSimulation, seconds: number) => { for (let t = 0; t < seconds - 1e-8; t += .05) a.step(Math.min(.05, seconds - t)); };
 const gun = [{ damage: 200, interval: .06, capacity: 100, reload: 1, ballistics: { velocity: 1500, drop: 0 } }];
 const ride = (a: ArenaSimulation) => a.snapshot().transports!.find(t => t.mode === 'sea')!;
@@ -71,11 +73,11 @@ describe('host-owned landing parties', () => {
     expect(ride(arena).z).toBeGreaterThan(env.bounds.maxZ);
     advance(arena, 15); expect(ride(arena).state).toBe('ramping'); expect(ride(arena).ramp).toBeCloseTo(.5);
     advance(arena, 1.3);
-    const crossing = infantry(arena)[0]; expect(crossing.z).toBeGreaterThan(193); expect(crossing.y).toBeGreaterThan(2.08);
+    const crossing = infantry(arena)[0]; expect(crossing.z).toBeGreaterThan(SAND); expect(crossing.y).toBeGreaterThan(2.08);
     expect(crossing.shield).toBeUndefined(); expect(validArenaSnapshot(arena.snapshot(), env)).toBe(true);
     advance(arena, 10); expect(infantry(arena)).toHaveLength(4); expect(ride(arena).passengers).toBe(0);
     expect(new Set(infantry(arena).map(a => a.id)).size).toBe(4);
-    expect(infantry(arena).every(a => a.z < 193)).toBe(true);
+    expect(infantry(arena).every(a => a.z < SAND)).toBe(true);
     advance(arena, 20); expect(ride(arena).state).toBe('departed'); expect(ride(arena).visible).toBe(false);
     expect(arena.snapshot().actors.some(a => a.id === ride(arena).driver)).toBe(false);
     expect(validArenaSnapshot(arena.snapshot(), env)).toBe(true);
@@ -113,10 +115,10 @@ describe('host-owned landing parties', () => {
   });
   it('evacuates only through the dry ramp when the coxswain dies at the beach', () => {
     const ctx = setup(); advance(ctx.arena, 15.2); const t = ride(ctx.arena);
-    shooter(ctx, { x: t.x + 18, y: 1.75, z: 194 });
+    shooter(ctx, { x: t.x + 18, y: 1.75, z: SAND + 1 });
     expect(fire(ctx, transportDriverPoint(t)).hitId).toBe(t.driver); advance(ctx.arena, 10);
     expect(ride(ctx.arena)).toMatchObject({ driverAlive: false, state: 'stopped', passengers: 0 });
-    expect(infantry(ctx.arena)).toHaveLength(4); expect(infantry(ctx.arena).every(a => a.z < 196)).toBe(true);
+    expect(infantry(ctx.arena)).toHaveLength(4); expect(infantry(ctx.arena).every(a => a.z < WEST.ramp.from.z)).toBe(true);
   });
   it('can dispatch a friendly and hostile boat on separate lanes', () => {
     const { arena, env } = setup({ facilities: { sites: [] }, heat: { defaults: { mercenaries: { min: 0, max: 0 }, 'armed-forces': { min: 1, max: 1 } }, sectors: [] }, savedReinforcementClocks: { naval: { mercenaries: 0, 'armed-forces': 0 }, external: { mercenaries: 0, 'armed-forces': 0 } } }, false);
@@ -135,7 +137,7 @@ describe('host-owned landing parties', () => {
   });
   it('stops offshore when the coxswain dies, never evacuating into water', () => {
     const ctx = setup(); advance(ctx.arena, 8); const t = ride(ctx.arena);
-    shooter(ctx, { x: t.x + .65, y: 1.75, z: 180 });
+    shooter(ctx, { x: t.x + .65, y: 1.75, z: SAND - 13 });
     expect(fire(ctx, transportDriverPoint(t)).hitId).toBe(t.driver);
     const stopped = ride(ctx.arena).z; advance(ctx.arena, 25);
     expect(ride(ctx.arena)).toMatchObject({ driverAlive: false, state: 'stopped', passengers: 4, z: stopped });

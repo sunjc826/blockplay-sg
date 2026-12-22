@@ -101,9 +101,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     }),
   ],
   'sentosa': [
-    strip('beach-club-tables','Beach club bar deck beside the lounger rows','outdoor-dining',[8,75],[52,75],8,0,.92),
-    strip('beach-rest','Beach pedestrian edge','rest',[-152,112],[-46,112],26,pi),
-    strip('resort-front','Resort retail frontage','shopfront',[2,-13],[58,-13],12),
+    strip('siloso-tables','Siloso Bar tables on the grass above the sand','outdoor-dining',[-168,126.2],[-156,126.2],6,0),
+    strip('beach-rest','Palawan promenade seats over the lagoon','rest',[-40,133],[-18,127],22,pi),
+    strip('plaza-shops','Globe plaza shop fronts','shopfront',[7,-131],[35,-131],14),
+    point('landing-rest','Boardwalk landing seat','rest',119,-184,pi),
   ],
   'botanic-gardens': [
     point('gate-rest','Tanglin Gate court bench bay','rest',100,246,pi),

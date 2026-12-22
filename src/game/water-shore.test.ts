@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createWaterDepthMap } from './water-shore';
 import { sentosaBeachHeight, SENTOSA_BEACH } from './sentosa-beach';
+import { seaDistance } from './sentosa-layout';
 
 describe('shore bathymetry', () => {
   it('resolves the dry beach, gradual shallows and deep landing channels from the rendered terrain', () => {
@@ -15,11 +16,13 @@ describe('shore bathymetry', () => {
       expect(depth).toBeCloseTo(THREE.MathUtils.clamp(b.surface-sentosaBeachHeight(wx,wz)!,0,4),1);
       return depth;
     };
-    expect(sample(0,195)).toBe(0);
-    const shallows=[197,198,200,204,208].map(z=>sample(0,z));
+    expect(sample(-30,150)).toBe(0);
+    // Straight out from the west side of Palawan's bay, and in the middle of Tanjong's landing lane.
+    let shore=120;while(seaDistance(-60,shore)<0)shore+=.1;
+    const shallows=[2.4,4,6.4,10,14].map(out=>sample(-60,shore+out));
     for(let i=1;i<shallows.length;i++)expect(shallows[i]).toBeGreaterThan(shallows[i-1]);
-    expect(sample(155,204)).toBeGreaterThan(2.5);
-    expect(sample(0,260)).toBe(4);
+    expect(sample(126,176)).toBeGreaterThan(2.5);
+    expect(sample(0,300)).toBe(4);
     expect(map.minFilter).toBe(THREE.LinearFilter);map.dispose();
   });
   it('treats an unspecified floor as open water and caps the stored range', () => {

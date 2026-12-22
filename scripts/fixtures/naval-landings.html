@@ -44,15 +44,15 @@ window.reviewNaval=(scenario='unloading',friendly=false)=>{
  else if(scenario==='depart')advance(28);
  else if(scenario==='complete')advance(46);
  else if(scenario==='blocked'){advance(15.1);Object.assign(spawn,sites[0].ramp.to);arena.addPlayer('blocker','Blocker',0,0,gun,undefined,true);advance(15);}
- else if(scenario==='driver'){advance(10);const t=boat();shooter({x:t.x+.65,z:180});fire(transportDriverPoint(t));advance(8);}
- else if(scenario==='destroyed'){advance(15.1);const t=boat();shooter({x:t.x+20,z:194});for(let i=0;i<5;i++)fire(transportPoint(boat(),0,.2,0));advance(3);}
+ else if(scenario==='driver'){advance(10);const t=boat();shooter({x:t.x+.65,z:sites.find(s=>s.id===event.landing).ramp.to.z-16});fire(transportDriverPoint(t));advance(8);}
+ else if(scenario==='destroyed'){advance(15.1);const t=boat();shooter({x:t.x+20,z:sites.find(s=>s.id===event.landing).ramp.to.z-2});for(let i=0;i<5;i++)fire(transportPoint(boat(),0,.2,0));advance(3);}
  const t=boat(),site=sites.find(s=>s.id===event.landing),s=arena.snapshot();
  if(scenario==='approach'){camera.position.set(site.entry.x+18,9,site.berth.z+30);camera.lookAt(t.x,t.y+1,t.z);}
  else{camera.position.set(site.berth.x+11,6,site.berth.z-15);camera.lookAt(site.berth.x,1.6,site.berth.z-2);}
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);renderer.setSize(innerWidth,innerHeight);render(.01,true);
  let craft,visibleInfantry=0;scene.traverse(o=>{if(o.name==='Landing craft'&&o.visible)craft=o;if(o.userData.arenaActorId&&o.visible&&!s.actors.find(a=>a.id===o.userData.arenaActorId)?.transport)visibleInfantry++;});
  document.querySelector('#status').textContent=`${friendly?'Friendly':'Hostile'} · ${scenario} · ${t.state} · ${t.passengers} aboard · ${s.actors.filter(a=>a.bot&&!a.transport&&a.alive).length} ashore`;
- return{scenario,friendly,time:s.elapsed,state:t.state,health:t.health,passengers:t.passengers,driverAlive:t.driverAlive,ramp:t.ramp,renderedRamp:craft?.getObjectByName('bow-ramp')?.rotation.x,
+ return{scenario,friendly,foot:site.ramp.to.z,time:s.elapsed,state:t.state,health:t.health,passengers:t.passengers,driverAlive:t.driverAlive,ramp:t.ramp,renderedRamp:craft?.getObjectByName('bow-ramp')?.rotation.x,
   infantry:s.actors.filter(a=>a.bot&&!a.transport&&a.alive).map(a=>({x:a.x,y:a.y,z:a.z,faction:a.faction})),visibleInfantry,craftVisible:!!craft,glError:renderer.getContext().getError(),accepted:true};
 };
 window.reviewNaval();

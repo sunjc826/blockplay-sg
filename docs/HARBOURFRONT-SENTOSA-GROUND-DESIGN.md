@@ -1,5 +1,10 @@
 # HarbourFront and Sentosa: coastal ground and stopping places
 
+Both districts have been rebuilt since ([HARBOURFRONT.md](HARBOURFRONT.md),
+[SENTOSA.md](SENTOSA.md)). Sentosa's fort terraces described below are gone:
+its two hills are in `sentosa-ground.ts`, and `harbourfront-sentosa-ground.ts`
+is HarbourFront's ridge alone. This is kept as the record of the first pass.
+
 Research and implementation: 31 October 2026. These maps remain compressed
 gameplay interpretations. The relative heights and routes below are authored,
 not a survey or a claim about current furniture positions.

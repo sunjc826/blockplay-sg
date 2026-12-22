@@ -39,7 +39,7 @@ try {
  const start=await evaluate("(()=>{const r=document.getElementById('start').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};})()");
  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...start,id:1}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await wait("window.hud?.phase==='playing'&&!!window.proofWater");
- await evaluate("window.engine.setInput('w',true)");await wait('window.hud.z>202');await evaluate("window.engine.setInput('w',false)");await new Promise(r=>setTimeout(r,500));await screenshot(label+'-before');
+ await evaluate("window.engine.setInput('w',true)");await wait('window.hud.z>195');await evaluate("window.engine.setInput('w',false)");await new Promise(r=>setTimeout(r,500));await screenshot(label+'-before');
  const recording=await evaluate(`(async()=>{
   const canvas=document.querySelector('#world canvas'),stream=canvas.captureStream(30),chunks=[];
   const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9',videoBitsPerSecond:7000000});

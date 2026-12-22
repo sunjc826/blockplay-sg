@@ -25,7 +25,7 @@ setGraphicsSettings({waterDetail:'ultra',rainDetail:'low',grassDetail:'low',wate
 if(real){
  world=sentosa?getRegion('sentosa').build():buildMarinaScene();scene=world.scene;world.stamps.forEach(o=>o.visible=false);
  camera.position.set(-30,2,29);camera.lookAt(0,0,-24);
- if(sentosa){camera.position.set(0,2,194);camera.lookAt(0,0,204);}
+ if(sentosa){camera.position.set(-80,2,187);camera.lookAt(-80,0,197);}
  const region=getRegion(sentosa?'sentosa':'marina-bay');
  atmosphere=createWorldAtmosphere(scene,region.stamps,world.obstacles,false,renderer);
  night=createNightLights(scene,{roads:region.mapRoads,roadWidth:region.roadWidth,bounds:region.bounds,obstacles:world.obstacles});

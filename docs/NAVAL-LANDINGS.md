@@ -178,7 +178,9 @@ Suggested code boundaries:
 
 ## Playing the Sentosa pilot
 
-Open World in Sentosa enables two southern beach lanes, west and east. Each
+Open World in Sentosa enables two southern beach lanes, west (Siloso) and east
+(Tanjong); both moved with the shore when the district was rebuilt in December
+2026 ([SENTOSA.md](SENTOSA.md)). Each
 faction may send up to four troops after 150 seconds, subject to casualties,
 headcount, clear routes and its shared 80-second external dispatch gate. No boat
 launches while that side is at full strength. Command-post ownership does not

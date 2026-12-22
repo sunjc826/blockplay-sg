@@ -110,10 +110,10 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 238, 32, .77, .52], [4, 235, 36, 1.87, .41], [5, 239, 31, .37, .37], [5, 239, 33, .37, .37]],
   },
   sentosa: {
-    label: 'Sentosa FPS', setting: 'island lawn', spawn: { x: 165, z: 100, yaw: 0, pitch: -.03 },
-    targets: [{ x: 165, z: 70 }, { x: 159, z: 71 }, { x: 171, z: 71 }, { x: 153, z: 76 }, { x: 177, z: 76 }, { x: 151, z: 84 }, { x: 179, z: 84 }, { x: 165, z: 60 }],
-    vehicles: { car: { x: 156, z: 104, yaw: -Math.PI / 2 }, helicopter: { x: 178, z: 106, yaw: 0 } },
-    props: [[3, 163, 106, .77, .52], [4, 169, 103, 1.87, .41], [5, 164, 107, .37, .37], [5, 166, 107, .37, .37]],
+    label: 'Sentosa FPS', setting: 'golf lawn', spawn: { x: 127, z: 76, yaw: 0, pitch: -.03 },
+    targets: [{ x: 127, z: 46 }, { x: 121, z: 47 }, { x: 133, z: 47 }, { x: 115, z: 52 }, { x: 139, z: 52 }, { x: 113, z: 60 }, { x: 141, z: 60 }, { x: 127, z: 36 }],
+    vehicles: { car: { x: 118, z: 80, yaw: -Math.PI / 2 }, helicopter: { x: 140, z: 82, yaw: 0 } },
+    props: [[3, 125, 82, .77, .52], [4, 131, 79, 1.87, .41], [5, 126, 83, .37, .37], [5, 128, 83, .37, .37]],
   },
   geylang: {
     label: 'Geylang FPS', setting: 'field by the monastery', spawn: { x: 97, z: -134, yaw: 0, pitch: -.03 },

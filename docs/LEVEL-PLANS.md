@@ -461,6 +461,21 @@ go on with the next maps, so both threads were posted and the build followed at 
 `changi-airport-and-point-1-sketch` and `changi-airport-and-point-2-ground`, then `changi-airport-and-point-3-built`
 and `changi-arenas-1` for what was built. Open `/debug?review=changi&view=plan&plan=airport-and-point&level=sketch`.
 
+**Sentosa: the resort shore, two hills and three curved beaches**
+(`src/plans/sentosa-island.ts`, drawn 2026-12-23, **built the same day**: the ground is copied into
+`src/game/sentosa-layout.ts`, and what the build does differently is in [SENTOSA.md](SENTOSA.md)).
+Sentosa before the build was four straight roads in a ring: the monorail ran straight across the north, the fort was
+a ramp of terraces, the lagoon was a box and the beach one straight strip. The plan keeps the boardwalk's landing and
+puts Resorts World either side of it, the studio park behind, Imbiah's wooded hill in the middle with the cable car,
+the luge and a lookout, and Fort Siloso on a hill of its own at the north-west end with a tunnel through it and the
+Skywalk to it. Siloso, Palawan and Tanjong are three bays with islets off them. The Sentosa Express runs north to
+south to the beach, the cove and its marina are in the east, and the golf lawn carries the practice range. What the
+ground plan cannot show is how high the hills stand. Drawn at the sketch and the ground plan together, from general
+knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and asked on
+2026-12-21 and 22 to go on with the next maps, so both threads were posted and the build followed at once.
+Threads: `sentosa-island-1-sketch` and `sentosa-island-2-ground`, then `sentosa-island-3-built` and
+`sentosa-arenas-1` for what was built. Open `/debug?review=sentosa&view=plan&plan=island&level=sketch`.
+
 **HarbourFront: one curved harbour shore from Keppel Bay to the wharf, with the town behind it under Mount Faber**
 (`src/plans/harbourfront-harbour.ts`, drawn 2026-12-22, **built the same day**: the ground is copied into
 `src/game/harbourfront-layout.ts`, and what the build does differently is in [HARBOURFRONT.md](HARBOURFRONT.md)).

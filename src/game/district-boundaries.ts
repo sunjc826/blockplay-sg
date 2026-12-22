@@ -15,7 +15,7 @@ export const BOUNDARY_PROFILES: Record<RegionId, BoundaryProfile> = {
   queenstown: { style: 'estate' }, chinatown: { style: 'heritage' }, 'kampong-glam': { style: 'heritage' },
   'jurong-lake': { style: 'forest' }, changi: { style: 'industrial', open: ['north', 'east'] }, 'upper-thomson': { style: 'forest' },
   punggol: { style: 'estate', coast: { north: [-255, 255] } },
-  harbourfront: { style: 'forest', open: ['south'] }, sentosa: { style: 'forest', open: ['north', 'south'] },
+  harbourfront: { style: 'forest', open: ['south'] }, sentosa: { style: 'forest', open: ['north', 'south'], coast: { west: [136, 255], east: [84, 255] } },
   geylang: { style: 'heritage' }, tuas: { style: 'industrial', open: ['west'] },
   woodlands: { style: 'estate', open: ['north'], coast: { west: [-225, -150], east: [-225, -156] } }, tampines: { style: 'estate' }, 'toa-payoh': { style: 'estate' },
   'bukit-timah': { style: 'forest' }, bishan: { style: 'estate' }, orchard: { style: 'city' },
