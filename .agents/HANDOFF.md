@@ -22568,3 +22568,22 @@ terraces are out of `harbourfront-sentosa-ground.ts`, which is HarbourFront's ri
 - The scene-children guard: 283 of 292.
 The owner's rule of 23 December applies: Sentosa's and HarbourFront's own tests (`scripts/test-maps.mjs`) and the
 typecheck before the push, `[skip tests]`, and no full suite. The commit's message says what was run on it.
+
+## 2026-12-23: Sentosa has three arenas: Palawan Beach, Fort Siloso, and Imbiah for eight a side
+
+In `district-team-arenas.ts`, the catalog, the event bindings and the arena tables: `sentosa-fort` (4 v 4) and
+`sentosa-imbiah` (8 v 8, `size: 'large'`), beside `sentosa-palms`, which was redrawn with the ground. None has
+match-only cover. Events: `battery-shade`, `summit-shade`, and the tide on Palawan as before. Numbers are in
+`docs/SENTOSA.md`. Worth knowing:
+- A ring next to a place's own furniture fails on one post: the lower guns' magazine, the strait battery's gun, the
+  luge's carts and board and the summit's benches all moved a metre or three to clear a ring or its approach.
+- The rings on the upper battery stand on a floor over the tunnel, so a check that asks the ground's height there
+  gets the tunnel's floor. Ask at the ring's own `y`.
+- A weapon crate on an upper floor has its rounds put beside it without a check, so a post within a metre and a half of
+  a floor's quarter points fails `vertical-navigation-world.test.ts`. The fort's shade moved off them.
+- `nav.route` answers with the end point alone when a straight walk will do, so a route of one point is a good one.
+- The browser smokes: naval landings passes on a software renderer. The beach smoke needs a hardware renderer (the
+  water's refraction is off on SwiftShader) and passes on Metal; it looks along the shore from x -70 now, since an islet
+  behind the water puts its outline into the caustics measurement. `naval-landings` finds the ramp's foot from the lane.
+  The two crossing smokes had lost their hold on the engine when the game's `catch` got a name, and have it back; the
+  boardwalk one passes on Metal.

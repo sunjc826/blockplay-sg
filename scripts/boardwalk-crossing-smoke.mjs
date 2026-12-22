@@ -12,7 +12,8 @@ assert(source.includes("({ zone: initialZone, revision: 0 })"));
 source = source.replace('({ zone: initialZone, revision: 0 })', '({ zone: initialZone, spawn: window.fixtureEntry.spawn, checkpoint: window.fixtureEntry.checkpoint, revision: 0 })');
 source = source.replace('useState(initialFpsHud);', 'useState(initialFpsHud); window.boardwalkHud = hud;');
 source = source.replace('onTravel: (transition, checkpoint) => {', 'onTravel: (transition, checkpoint) => { window.crossings.push({transition, checkpoint});');
-source = source.replace('    } catch {', '      window.boardwalkEngine = engine.current;\n    } catch {');
+source = source.replace(/    \} catch( \(error\))? \{/, '      window.boardwalkEngine = engine.current;\n$&');
+assert(source.includes('window.boardwalkEngine'));
 await fs.writeFile(new URL('ExpeditionGame.tsx', output), source);
 await fs.writeFile(new URL('fixture.html', output), `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>.fps-game .fps-viewport{height:100vh!important;min-height:0!important}</style></head><body style="margin:0"><div id="root"></div>
 <script type="module">import R from '/@react-refresh';R.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;</script>

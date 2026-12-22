@@ -153,7 +153,49 @@ principle 33).
   the suspension bridge or by wading the lagoon, with a lookout to climb either
   side of the ring. The tide comes up over the promenade and the back of the
   court before half time.
+- **Fort Siloso** (`sentosa-fort`, 4 v 4). The fort's hill, seventeen metres
+  high, with the three batteries in a row along it from south to north. One
+  team starts on the sea path round the hill's west side and the other at the
+  hill's foot below the drive. Stations: the upper battery, the lower guns and
+  the strait guns. The drive and the sea path go round to the two lower ones,
+  steps go up between them, and the tunnel runs level through the hill under
+  the upper battery. Cover is the guns, the parapets, the magazines, the shell
+  crates and the trees. A steel shade beside the upper battery's magazine
+  comes down.
+- **Imbiah** (`sentosa-imbiah`, 8 v 8). Imbiah's wooded hill. See
+  [LARGE-MATCHES.md](LARGE-MATCHES.md).
 
+### What the bots' matches showed
+
+Bots have played all three in tests; nobody has by hand beyond standing in each
+as a player. The matches below were run on 2026-12-23 in a worktree of the
+build, so with the bot code as committed (`arena-rules.ts`, `fps-engine.ts`
+and `bot-routes.ts` as they stand at `eb6cc785`). Three Hardpoint matches an
+arena from seeds of their own, then three more with the two teams' starts
+swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Palawan Beach | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the court about half the time, the sand about seven tenths, the islet about six tenths |
+| Fort Siloso | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the upper battery about seven tenths, the lower guns about three quarters, the strait guns about half |
+| Imbiah | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the summit about seven tenths, the cable car station about three quarters, the luge's start about half |
+
+Bravo wins from either end, as every district since Kampong Glam has found, so
+that is the factions' weapons and not the ground. Before the shade on the
+fort's upper battery was moved a metre and a half, the same three seeds gave
+Alpha two narrow wins from the sea path, so a match there can turn on little.
+In Team Deathmatch, two matches each way, the first kill came between
+thirteen and twenty-five seconds in and every bot fired.
+
+What was changed because of what the matches and the checks showed. Palawan's
+teams first started out on the open sand and could see each other across the
+bay; they start on the lawns behind the bars now, with a hedge and a row of
+changing cabins between. The court and the islet stood empty about two thirds
+of the time until the teams were moved in. The lower guns' magazine and the
+strait battery's gun moved to the edge of their batteries, since they stood in
+the rings. No start in any of the three
+can see a start of the other team. On Imbiah the longest view between two
+patrol points is about seventy metres, down the hill's south side.
 ## Research and provenance
 
 `scene.userData.referenceFeatures` lists the same three features as before, all

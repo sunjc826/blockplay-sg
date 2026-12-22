@@ -16,7 +16,8 @@ for (const name of ['FpsGame', 'ExpeditionGame']) {
   if(name==='ExpeditionGame') source = source.replace('const [scene, setScene]', 'window.fleetCache = infrastructure; const [scene, setScene]');
   source = source.replace('onTravel: (transition, checkpoint) => {', 'onTravel: (transition, checkpoint) => { window.crossings.push({transition,checkpoint});');
   source = source.replace('    catch {', '    catch {');
-  source = source.replace('    return () => { engine.current?.dispose();', '    window.engine = engine.current; return () => { engine.current?.dispose();');
+  source = source.replace(/    return \(\) => \{ (?=if \(engine\.current\)|engine\.current\?\.dispose)/, '    window.engine = engine.current; $&');
+  assert(source.includes('window.engine = engine.current'));
   await fs.writeFile(new URL(`${name}.tsx`, output), source);
 }
 await fs.writeFile(new URL('fixture.html', output), `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>.fps-game .fps-viewport{height:100vh!important;min-height:0!important}</style></head><body style="margin:0"><div id="root"></div>

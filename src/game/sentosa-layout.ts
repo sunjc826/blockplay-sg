@@ -161,7 +161,7 @@ export const SENTOSA_STREETS: readonly PlanStreet[] = [
   { id: 'beach-trail', name: 'Beach trail', kind: 'walk', width: 3, path: [[-48, -14], [-28, 8], [-6, 24], [0, 44], [-14, 64], [-22, 94]] },
   { id: 'luge-trail', name: 'Siloso trail', kind: 'walk', width: 3, path: [[-86, 14], [-104, 6], [-120, 8], [-132, 4]] },
   // Fort Siloso: the drive up to the guns, the tunnel walk, steps between the batteries and the sea path.
-  { id: 'fort-drive', name: 'Fort drive', kind: 'walk', width: 5, path: [[-147, -76.6], [-157, -82], [-168, -92], [-172, -110], [-168, -130], [-176, -148], [-194, -158], [-208, -148], [-208, -133]] },
+  { id: 'fort-drive', name: 'Fort drive', kind: 'walk', width: 5, path: [[-147, -76.6], [-157, -82], [-168, -92], [-172, -110], [-168, -130], [-176, -148], [-194, -158], [-208, -148], [-208, -130.5]] },
   { id: 'fort-tunnel', name: 'Fort tunnel', kind: 'walk', width: 5, smooth: false, path: [[-170.5, -118], [-237, -118]] },
   { id: 'fort-steps', name: 'Battery steps', kind: 'walk', width: 3, path: [[-185, -84], [-200, -90], [-207, -98], [-206, -104]] },
   { id: 'fort-lower-walk', kind: 'walk', width: 3, path: [[-171, -100], [-178, -90], [-185, -84]] },

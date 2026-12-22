@@ -6,7 +6,7 @@ import { REGION_SECTORS } from '../data/region-sectors.ts';
 import { createSceneKit } from './scene-kit';
 import { STOREY } from './block-module';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
-import { stageFlood } from './stage-props';
+import { stageCanopy, stageFlood } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
 import { buildStreetGround } from './street-ground';
@@ -279,7 +279,7 @@ export function buildSentosaScene() {
   const kerbDistance = (x: number, z: number) => Math.min(...roadLines.map(({ half, line }) => lineDistance(line, x, z) - half));
   function boundsOf(outline: readonly PlanPoint[]): Rect { return { minX: Math.min(...outline.map(p => p[0])), maxX: Math.max(...outline.map(p => p[0])), minZ: Math.min(...outline.map(p => p[1])), maxZ: Math.max(...outline.map(p => p[1])) }; }
   // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
-  const CLEAR_FOR_MATCHES: readonly Rect[] = [around(-9, 139, 7), around(4, 117, 5.5)];
+  const CLEAR_FOR_MATCHES: readonly Rect[] = [around(-9, 139, 7), around(4, 117, 5.5), around(-158.5, -117, 7), around(-160, -128, 5), around(-160, -105, 5)];
   /** Ground a tree must keep off: the paved squares, the lawns, the villas, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...SENTOSA_AREAS.map(area => boundsOf(area.outline)).filter(r => r.minX < 185 || r.minZ < 60), SENTOSA_FIELD, ...SENTOSA_VILLAS.map(h => boundsOf(villaLot(h))), ...SENTOSA_BLOCKS.map(b => b.lot),
     around(SENTOSA_SPAWN.x, SENTOSA_SPAWN.z, 6), ...CLEAR_FOR_MATCHES, { minX: 98, maxX: 118, minZ: -210, maxZ: -160 }, around(SENTOSA_LOOKOUT.x, SENTOSA_LOOKOUT.z, SENTOSA_LOOKOUT.clearing), around(SENTOSA_BATTERY.x, SENTOSA_BATTERY.z, SENTOSA_BATTERY.clearing),
@@ -525,7 +525,7 @@ export function buildSentosaScene() {
     box(c.x, 4.7, c.z, 15.2, .6, 14, concrete, scene, true); overhead(r, 4.4, 11); for (const s of [-1, 1]) { box(c.x + s * 7.5, 5.7, c.z, .16, 1.2, 14, glass); } box(c.x, 5.7, r.maxZ - .1, 15, 1.2, .16, glass);
     for (const s of [-1, 1]) { const plane = box(c.x + s * 4.3, 10.9, c.z, 9, .4, 16.4, coral, scene, true); plane.rotation.z = -s * .22; }
     for (const s of [-1, 1]) { round(c.x + s * 2.6, 8.6, c.z + 1, 2.1, .4, dark); box(c.x + s * 2.6, 6.6, c.z + 3.4, 2, 2.2, 2, s < 0 ? coral : sky, scene, true); }
-    hut(c.x - 5, c.z - 3.4, 3.2, 2.8, 2.7, white, teal); bench(c.x + 5.4, c.z + 4.6); planter(c.x - 5.6, c.z + 4.8, 2.6, 1.3); sign('IMBIAH CABLE CAR', c.x, 3.7, r.minZ - .3, 12, 1.1, '#a8492e').rotation.y = Math.PI;
+    hut(c.x - 5, c.z - 3.4, 3.2, 2.8, 2.7, white, teal); bench(c.x + 5, c.z + 9); planter(c.x - 5.6, c.z + 4.8, 2.6, 1.3); sign('IMBIAH CABLE CAR', c.x, 3.7, r.minZ - .3, 12, 1.1, '#a8492e').rotation.y = Math.PI;
   });
   {
     for (let n = 0; n < 22; n++) for (const dx of [-2.6, 2.6]) { const a = cableAt(n / 22), b = cableAt((n + 1) / 22); beam([a.x + dx, a.y + 2.2, a.z], [b.x + dx, b.y + 2.2, b.z], .08, steel); }
@@ -540,15 +540,15 @@ export function buildSentosaScene() {
     sign('IMBIAH LOOKOUT', DECK.x, 2.6, DECK.z - 2.9, 6, .8, '#426445').rotation.y = Math.PI; bench(DECK.x, DECK.z + 1.4);
     box(-41, .5, -23.6, 2, 1, 1.4, stone); low(-41, -23.6, 2, 1.4, 1.05); box(-41, 1.06, -23.6, 1.7, .1, 1.1, teal);
     for (const [x, z] of [[-37.4, -20.4], [-36.4, -8.6]] as const) { round(x, .6, z, .12, 1.2, dark); box(x, 1.4, z, .4, .4, .9, gold); low(x, z, .5, .5, 1.6); }
-    bench(-52.5, -25, 'x'); bench(-44, -25, 'x'); planter(-59.4, -13, 1.4, 4.4); planter(-36.8, -12.6, 1.4, 3.6); round(-60, 4.6, -9, .1, 9.2, white); box(-58.9, 8.3, -9, 2.2, 1.4, .06, coral); solid(-60, -9, .4, .4);
+    bench(-53.4, -24.6, 'x'); bench(-43, -24.6, 'x'); planter(-59.4, -13, 1.4, 4.4); planter(-36.8, -12.6, 1.4, 3.6); round(-60, 4.6, -9, .1, 9.2, white); box(-58.9, 8.3, -9, 2.2, 1.4, .06, coral); solid(-60, -9, .4, .4);
   });
   raised(padLevel('luge-start'), () => {
     const p = SENTOSA_PAD_LEVELS.find(q => q.id === 'luge-start')!;
-    shelter({ minX: p.x - 6.4, maxX: p.x - .4, minZ: p.z - 8.4, maxZ: p.z - 4.4 }, 2.9, wood, coral); for (let i = 0; i < 5; i++) { const x = p.x + 1.4 + i * 1.3; box(x, .3, p.z + 5.2, .7, .35, 1.3, cloth[i % 4]); box(x, .62, p.z + 5.7, .6, .4, .12, dark); } low(p.x + 4, p.z + 5.2, 6.2, 1.4, .8);
+    shelter({ minX: p.x - 6.4, maxX: p.x - .4, minZ: p.z - 8.4, maxZ: p.z - 4.4 }, 2.9, wood, coral); for (let i = 0; i < 5; i++) { const x = p.x + 1.4 + i * 1.3; box(x, .3, p.z + 6, .7, .35, 1.3, cloth[i % 4]); box(x, .62, p.z + 6.5, .6, .4, .12, dark); } low(p.x + 4, p.z + 6, 6.2, 1.4, .8);
     // The start gate, over the track where it leaves the level.
     const gx = p.x - 5.7, gz = p.z + 3.4, yaw = Math.atan2(-6, 10); for (const s of [-1, 1]) { const x = gx + s * 3.3 * .514, z = gz + s * 3.3 * .857; box(x, 1.9, z, .3, 3.8, .3, steel); solid(x, z, .4, .4); }
     turned(gx, 3.9, gz, .3, .9, 7, -yaw, teal, true); sign('LUGE', gx + .2, 3.9, gz - .12, 4, .8, '#2f6b78').rotation.y = -yaw + Math.PI / 2;
-    board(p.x + 7.4, p.z + 1.6, 'z'); bench(p.x + .6, p.z + 7.8);
+    board(p.x + 8.2, p.z - 3.4, 'z'); bench(p.x + .6, p.z + 7.8);
   });
   for (const id of ['east-lookout', 'west-shelter']) { const p = SENTOSA_PAD_LEVELS.find(q => q.id === id)!; raised(p.y, () => { const east = id === 'east-lookout'; shelter(east ? { minX: p.x - .4, maxX: p.x + 5, minZ: p.z - 6, maxZ: p.z - 2.2 } : { minX: p.x - 2.6, maxX: p.x + 2.6, minZ: p.z + 2.4, maxZ: p.z + 6.4 }, 2.8, wood, teal); board(east ? p.x - 4.6 : p.x + 5.2, east ? p.z + 2.8 : p.z - 2.4, 'z'); if (east) bench(p.x + 4.6, p.z + 2.4, 'z'); else bench(p.x + 4.6, p.z + 5.4, 'z'); }); }
   {
@@ -595,8 +595,8 @@ export function buildSentosaScene() {
     box(-194.6, 1.3, -124.2, 3.4, 2.6, 3, rampart, scene, true); box(-194.6, 2.75, -124.2, 4, .3, 3.6, concrete); low(-194.6, -124.2, 3.4, 3, 2.9); box(-194.6, 1, -122.64, 1.2, 2, .12, gun); for (let i = 0; i < 4; i++) round(-201.4 + i * .5, .5, -109, .18, 1, gold); low(-200.6, -109, 2.2, .6, 1); box(-207, .4, -127.4, 1.6, .8, 1, wood); low(-207, -127.4, 1.6, 1, .8);
     round(-199, 6, -108.6, .12, 12, white); solid(-199, -108.6, .4, .4); box(-197.4, 10.8, -108.6, 3, 1.9, .06, coral); board(-203.4, -106.4, 'x');
   });
-  raised(padLevel('lower-battery'), () => { const p = SENTOSA_PAD_LEVELS.find(q => q.id === 'lower-battery')!; coastGun(p.x - 1, p.z + 5, Math.PI + .3); parapet(p.x, p.z, 8.4, .5, 2.7); box(p.x - .6, 1.2, p.z - 6.6, 3, 2.4, 2.6, rampart, scene, true); box(p.x - .6, 2.5, p.z - 6.6, 3.6, .24, 3.2, concrete); low(p.x - .6, p.z - 6.6, 3, 2.6, 2.6); box(p.x - 5.6, .4, p.z - 3.6, 1.6, .8, 1, wood); low(p.x - 5.6, p.z - 3.6, 1.6, 1, .8); });
-  raised(padLevel('north-battery'), () => { const p = SENTOSA_PAD_LEVELS.find(q => q.id === 'north-battery')!; coastGun(p.x + 1, p.z - 4.8, 0); parapet(p.x, p.z, 8.4, -2.25, -.5); box(p.x - 5.8, 1.2, p.z + 5, 3, 2.4, 2.6, rampart, scene, true); box(p.x - 5.8, 2.5, p.z + 5, 3.6, .24, 3.2, concrete); low(p.x - 5.8, p.z + 5, 3, 2.6, 2.6); box(p.x + 5.6, .4, p.z + 3.6, 1.6, .8, 1, wood); low(p.x + 5.6, p.z + 3.6, 1.6, 1, .8); });
+  raised(padLevel('lower-battery'), () => { const p = SENTOSA_PAD_LEVELS.find(q => q.id === 'lower-battery')!; coastGun(p.x - 1, p.z + 5, Math.PI + .3); parapet(p.x, p.z, 8.4, .5, 2.7); box(p.x + 6.2, 1.2, p.z + 3, 3, 2.4, 2.6, rampart, scene, true); box(p.x + 6.2, 2.5, p.z + 3, 3.6, .24, 3.2, concrete); low(p.x + 6.2, p.z + 3, 3, 2.6, 2.6); box(p.x - 5.6, .4, p.z - 3.6, 1.6, .8, 1, wood); low(p.x - 5.6, p.z - 3.6, 1.6, 1, .8); });
+  raised(padLevel('north-battery'), () => { const p = SENTOSA_PAD_LEVELS.find(q => q.id === 'north-battery')!; coastGun(p.x + 5.4, p.z - 4.4, -.35); parapet(p.x, p.z, 8.4, -2.25, -.5); box(p.x - 5.8, 1.2, p.z + 5, 3, 2.4, 2.6, rampart, scene, true); box(p.x - 5.8, 2.5, p.z + 5, 3.6, .24, 3.2, concrete); low(p.x - 5.8, p.z + 5, 3, 2.6, 2.6); box(p.x + 5.6, .4, p.z + 3.6, 1.6, .8, 1, wood); low(p.x + 5.6, p.z + 3.6, 1.6, 1, .8); });
   {
     // The tunnel: walls that hold the hill back, higher than a man can climb, a lintel over each mouth and a low ceiling
     // under the battery; lamps, shell crates against one wall and a side door to the old magazine.
@@ -605,6 +605,8 @@ export function buildSentosaScene() {
       box(x + 1.5, (top + T.level) / 2 - .3, z, 3.05, top - T.level + .6, .9, rampart, scene, true); kit.obstacles.push({ minX: x, maxX: x + 3, minZ: z - .45, maxZ: z + .45, minY: T.level - .5, maxY: top });
     }
     for (const x of [T.from + .1, T.to - .1]) { box(x, B.height - .9, T.z, .9, 3.6, T.half * 2 + 1.4, rampart, scene, true); kit.obstacles.push({ minX: x - .45, maxX: x + .45, minZ: T.z - T.half - .7, maxZ: T.z + T.half + .7, minY: B.height - 2.7, maxY: B.height + .9 }); box(x + (x < B.x ? -.5 : .5), T.level + 3.6, T.z, .2, .6, 3.4, stone); }
+    // A strip of stone along each joint between the battery's paving and the floor over the tunnel.
+    for (const side of [-1, 1]) box(B.x, B.height - .68, T.z + side * (T.half + .4), T.to - T.from - 1, 1.4, .3, stone);
     raised(T.level, () => { box(B.x, 3.9, T.z, T.to - T.from - .8, .24, T.half * 2, concrete); overhead({ minX: T.from, maxX: T.to, minZ: T.z - T.half, maxZ: T.z + T.half }, 3.7, B.height - T.level - .3); for (let x = T.from + 4; x < T.to; x += 6) box(x, 3.66, T.z, 1.2, .16, .3, cream); for (const [x, side] of [[-211, 1], [-197, -1]] as const) { box(x, .55, T.z + side * 1.9, 1.8, 1.1, 1, wood); low(x, T.z + side * 1.9, 1.8, 1, 1.1); } box(B.x, 1.1, T.z - T.half + .24, 1.4, 2.2, .14, gun); });
     // The guard court on Siloso Road: gate posts, the guardhouse with a verandah, two field guns on show and the sign.
     for (const z of [-82.6, -73.2]) { box(-152.6, 1.3, z, .9, 2.6, .9, stone); solid(-152.6, z, .9, .9); } sign('FORT SILOSO', -151.9, 1.6, -69.2, 6.4, 1.2, '#5c6b3f').rotation.y = Math.PI / 2; box(-152.2, 1.2, -69.2, .4, 2.4, 7, stone); solid(-152.2, -69.2, .5, 7);
@@ -800,6 +802,10 @@ export function buildSentosaScene() {
   captureRainReceivers(scene);
   // Levolution (docs/LEVOLUTION.md): the tide comes up over Palawan's promenade and court, between the two teams' ends.
   stageFlood(kit, 'beach-tide', [{ minX: -26, maxX: 30, minZ: 108, maxZ: 126 }], '#68bdb6');
+  // A steel shade beside the magazine on the fort's upper battery comes down (the fort's arena), and one between the
+  // benches on the north side of Imbiah's summit (the large arena).
+  stageCanopy(kit, 'battery-shade', B.x + 10.1, B.z - .6, 4, 5, B.height);
+  stageCanopy(kit, 'summit-shade', S.x - .2, S.z - 9.6, 5.2, 4.4, S.height);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and
   // whatever is there already.

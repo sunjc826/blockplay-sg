@@ -19,7 +19,7 @@ try{
  await send('Runtime.enable');await send('Log.enable');await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source: `for(const type of ['pointerdown','pointermove'])window.addEventListener(type,e=>{if(e.pointerType==='mouse')e.stopImmediatePropagation();},true);`});await send('Emulation.setDeviceMetricsOverride',{width:1200,height:800,deviceScaleFactor:1,mobile:false});
  for(const weather of ['day','night','rain']){
   await load('?sentosa&time='+(weather==='night'?'night':'noon')+(weather==='rain'?'&weather=monsoon':''));
-  await evaluate('window.move(-80,2,189,-80,-0.2,197)');results[weather]=await evaluate('window.shallowDiff()');await screenshot('shelf-'+weather);
+  await evaluate('window.move(-70,2,189,-62,-0.2,193)');results[weather]=await evaluate('window.shallowDiff()');await screenshot('shelf-'+weather);
   assert.equal(results[weather].state.refraction,1);assert.equal(results[weather].state.glError,0);
   if(weather==='day'){
    assert(results.day.changed>1000,'Visible caustics on the shallow sand');
