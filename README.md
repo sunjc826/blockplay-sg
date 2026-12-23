@@ -80,4 +80,5 @@ Built with React, TypeScript, Vite and Three.js.
 - [Districts](docs/DISTRICTS.md) — what each world is, how they differ in provenance, and how to add one.
 - [Public multiplayer rooms](docs/PUBLIC-ROOMS.md) — global listings, passwords, online relay and test deployment.
 - [Open world](docs/WORLD-ZONES.md), [LAN arena](docs/LAN-ARENA.md) and [Armory](docs/ARMORY.md) — mode-specific details.
+- [Video game tropes](docs/TROPES.md) — a list of ideas to pick from, sorted by theme, with what the game already has and what to leave out. Nothing in it is built.
 - [Agent workspace notes](.agents/README.md) — planning, handoff, experiments and continuing development.

@@ -22646,3 +22646,12 @@ live match) and `levolution-review` pass. `street-props-smoke` does not, and not
 `bench`, which Marina no longer has, and waits for ever. Tuas's and Queenstown's pages from the same smoke load alone.
 **Seen, not fixed**: in `levolution-smoke`'s pictures the player's own sleeve is plain white, while the same arena opened
 from its own address has the camouflage. The smoke turns down the graphics settings; nobody has looked for the cause.
+
+## 2026-12-23: Tropes planning document
+
+`docs/TROPES.md` sorts ideas from a wide pass over TV Tropes into what the game has, what it could take, what to leave
+out, six decisions for the owner and an order to build in. Nothing in it is built or agreed. Worth knowing:
+- The owner asked for it before going on with exploding and interactive props, which are first in its order. The props get
+  a mockup for the owner to see before anything is built, and how deadly the gas cylinder is has not been answered.
+- TV Tropes answers 403 to automated readers. The owner's own Chrome opened it; use that only when they ask.
+- A remembered rival touches an idea the owner had put off (docs/BOT-AI-PLAN.md), so ask before starting it.
