@@ -509,6 +509,38 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-48,"z":-14,"y":26,"id":"summit","name":"Imbiah lookout","radius":4},{"x":-28.6,"z":-59,"y":13,"id":"cable-station","name":"Cable car station","radius":4},{"x":-85,"z":14.4,"y":12.5,"id":"luge-start","name":"Luge start","radius":4}],
   },
   {
+    // The block between Tuas Crescent and Pioneer Road (tuas-scene.ts): the machine workshop with its lathes and
+    // presses, the steel workshop with its plate racks and welding bays, and the lorry yard between them, side by side
+    // and joined by doors in the halls' long walls. One team starts on the crescent's side and the other on the loading
+    // units' side; there is a ring in the middle of each. Its cover is the place itself: there are no match-only slabs.
+    id:"tuas-workshops",
+    region:"tuas",
+    name:"Tuas · Workshops",
+    description:"Two long workshops with a lorry yard between them. Hold the machine shop, the yard and the steel shop, through the halls or across by their side doors.",
+    bounds:{"minX":-1,"maxX":107,"minZ":-95,"maxZ":-16},
+    spawns:{"alpha":[{"x":4,"z":-91},{"x":10,"z":-91},{"x":33,"z":-89.6},{"x":72,"z":-91},{"x":96,"z":-89.6},{"x":99,"z":-92.5}],"bravo":[{"x":12,"z":-25},{"x":24,"z":-28},{"x":40,"z":-28},{"x":66,"z":-28},{"x":84,"z":-28},{"x":98,"z":-28}]},
+    patrols:[{"x":23,"z":-60},{"x":53,"z":-60},{"x":85.6,"z":-60},{"x":23,"z":-82},{"x":23,"z":-42},{"x":53,"z":-84},{"x":53,"z":-34},{"x":84,"z":-82},{"x":84,"z":-36},{"x":5,"z":-70},{"x":5,"z":-40},{"x":103.6,"z":-60},{"x":48,"z":-60},{"x":70,"z":-59}],
+    cover:[],
+    sites:[{"x":23,"z":-60,"y":0,"id":"machine-shop","name":"Machine workshop","radius":4},{"x":53,"z":-60,"y":0,"id":"lorry-yard","name":"Lorry yard","radius":4},{"x":85.6,"z":-60,"y":0,"id":"steel-shop","name":"Steel workshop","radius":4}],
+  },
+  {
+    // The large arena: the shipyard round Dry Dock 1 (tuas-scene.ts). The plate yard north of the dock, the dock's floor
+    // under the ship on its blocks, and the floor beyond her bow, in a row down the middle. The docksides stand over the
+    // floor on both sides with stairs up and down and gangways across to the ship's deck, and a way goes through under
+    // them amidships. One team starts by the slipway and the other east of the fabrication hall. Its cover is the yard's
+    // own plate, pipe, boxes and keel blocks: there are no match-only slabs.
+    id:"tuas-shipyard",
+    region:"tuas",
+    name:"Tuas · Shipyard",
+    description:"Eight a side through the shipyard. Hold the plate yard, the floor under the ship and the end of the dock, by the floor, the docksides or the ship's own deck.",
+    size:"large",
+    bounds:{"minX":82,"maxX":250,"minZ":57,"maxZ":193},
+    spawns:{"alpha":[{"x":100,"z":104},{"x":100,"z":111},{"x":100,"z":118},{"x":100,"z":128},{"x":100,"z":140},{"x":100,"z":154},{"x":100,"z":162},{"x":100,"z":168}],"bravo":[{"x":236.4,"z":100},{"x":236.4,"z":107},{"x":236.4,"z":114},{"x":236.4,"z":126},{"x":236.4,"z":134},{"x":236.4,"z":140},{"x":236.4,"z":153},{"x":236.4,"z":165}]},
+    patrols:[{"x":165,"z":76},{"x":165,"z":131},{"x":165,"z":176},{"x":128,"z":74},{"x":202,"z":74},{"x":127,"z":112},{"x":127,"z":150},{"x":203,"z":112},{"x":203,"z":150},{"x":100,"z":140},{"x":236.4,"z":130},{"x":222,"z":178},{"x":108,"z":186},{"x":140,"z":96},{"x":190,"z":96},{"x":219,"z":130},{"x":154,"z":96},{"x":176,"z":152},{"x":154.4,"z":152}],
+    cover:[],
+    sites:[{"x":165,"z":76,"y":0,"id":"plate-yard","name":"Plate yard","radius":4},{"x":165,"z":131,"y":0,"id":"under-the-ship","name":"Under the ship","radius":4},{"x":165,"z":176,"y":0,"id":"dock-end","name":"Dock end","radius":4}],
+  },
+  {
     // Lorong 9 and Lorong 15 between Sims Avenue and Geylang Road: two lanes of terrace houses under five-foot ways,
     // the back lane between them, and the yard where Lorong Bachok crosses, with its durian lorry, drinks stall and
     // substation. One team starts on Sims Avenue by Lorong 15 and the other on Geylang Road by Lorong 9. Its cover

@@ -147,7 +147,8 @@ describe('Tuas container yard', () => {
   it('stages both gantries and all four stacks, each with its other states kept out of the world', () => {
     const w = buildTeamDeathmatchWorld('container-yard');
     try {
-      const parts = getStageParts(w.scene);
+      // The district's other arenas have stage parts of their own.
+      const parts = getStageParts(w.scene).filter(p => /^(container|stacking)-/.test(p.id));
       expect(parts.map(p => p.id).sort()).toEqual(['container-stack-a', 'container-stack-b', 'container-stack-c', 'container-stack-d', 'stacking-crane-east', 'stacking-crane-west']);
       for (const part of parts) {
         expect(part.object.parent).toBe(w.scene);

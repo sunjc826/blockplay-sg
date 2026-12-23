@@ -76,6 +76,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Bukit Timah | The steel shelter on the summit comes down (the large arena) | `give-way` | `stageCanopy` | (52, -120), 4.4 × 6 m, 34 m up |
 | Sentosa | The steel shade beside the magazine on the upper battery comes down (Fort Siloso) | `give-way` | `stageCanopy` | (-193.9, -118.6), 4 × 5 m, 17 m up |
 | Sentosa | The steel shade on the north side of Imbiah's summit comes down (the large arena) | `give-way` | `stageCanopy` | (-48.2, -23.6), 5.2 × 4.4 m, 26 m up |
+| Tuas | The awning over the lorry yard comes down (Workshops) | `give-way` | `stageCanopy` | (61.5, -66), 8 × 6 m |
+| Tuas | The awning at the dry dock's mouth comes down first (the large arena) | `give-way` | `stageCanopy` | (165, 89), 10 × 6 m |
+| Tuas | The welders' shelter beyond the ship's bow comes down later (the large arena) | `give-way` | `stageCanopy` | (165, 184.2), 8 × 4 m |
 | Upper Thomson | A rain tree on the eating strip's pavement, opposite the shop lane, falls along the pavement (Eating strip) | `give-way` | `stageTree` | (15.2, -52), 11 m |
 | Upper Thomson | A tree beside the Peirce Track falls west across it (Windsor Nature Park) | `give-way` | `stageTree` | (-150.5, 14), 11 m |
 | Upper Thomson | The event tent on Thomson Plaza's south forecourt comes down (the large arena) | `give-way` | `stageCanopy` | (76, -12), 12 × 6 m |

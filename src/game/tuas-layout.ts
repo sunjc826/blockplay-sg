@@ -130,7 +130,7 @@ export const TUAS_QUAY_CRANES = { xs: [-94, -22, 28] as const, land: 161, sea: 1
 export const TUAS_SHIP = { x: -58, z: 199, long: 150, wide: 26 };
 // The shipyard. The dock's floor is at the town's level and its sides stand over it, reached by stairs.
 export const TUAS_DOCK = { x: 165, half: 18, minZ: 98, maxZ: 188, side: 12, level: 4.4, gate: 4, portal: rect(135, 125, 195, 135) };
-export const TUAS_HULL = { x: 165, half: 8.8, minZ: 108, maxZ: 162, keel: 3.2, deck: 8.9 };
+export const TUAS_HULL = { x: 165, half: 8.8, minZ: 108, maxZ: 162, keel: 3.2, deck: 8.3 };
 export const TUAS_SLIP = { x: 111, half: 9, minZ: 112, maxZ: 190 };
 
 export interface TuasBlock { id: string; name: string; lot: Rect; height: number }

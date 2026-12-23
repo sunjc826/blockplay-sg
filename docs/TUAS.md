@@ -41,7 +41,8 @@ to the east.
 - **The factories** and a warehouse close the north-east, and the **laydown
   yard** lies open in the bend of the crescent. It carries the practice range.
 - **The tank farm** has four tanks inside a bund wall broad enough to walk
-  along, with steps up and over. The **process plant** beside it has two working
+  along, with steps up and over, and a pipe
+  bridge from its middle to the plant. The **process plant** beside it has two working
   decks between its columns and vessels, pipe racks through it, a control room
   and the **flare stack**. A canteen and a fuel station fill the bend of the
   viaduct.
@@ -80,8 +81,6 @@ Where the build departs from the drawing, or stops short of it:
   marina's clubhouse, the pipe shop, the loading units and the terrace units are
   not entered. The two workshops, the fabrication hall, the dry dock, the tank
   farm, the plant and the station are.
-- The pipe bridge drawn between the plant and the tank farm is a rack overhead.
-  The way across on foot is at the ground and from the bund's steps.
 - The dry dock is not dug into the ground. Its floor is level with the yard and
   its two sides stand over it, so it is a real dock's section built upwards. The
   open end is to the north and the gate to the sea is at the south.
@@ -112,3 +111,81 @@ and onto the heartland street route (`heartland-streets.ts`,
 | Tuas South Boulevard | plain | none | concrete |
 
 There are twenty-two zebras. Drains are the `channel` style, as before.
+
+## What stands in the places
+
+- The container port: lorries with boxes, reach stackers, boxes set down on both
+  aprons, refrigerated boxes on racks, empties, a chassis on stands, barriers,
+  drums, light masts, a weighbridge and a gatehouse.
+- The shipyard: racks of plate and pipe, spools, reels, gas bottles, generators,
+  skips, keel blocks, staging, a cherry picker, half-built sections of a hull,
+  spare anchors, a propeller, buoys and chain.
+- The workshops: lathes, presses, plate racks, welding bays behind screens, a
+  half-made frame, pallets and drums; lorries, a forklift, cable reels and a skip
+  in the yard.
+- The tank farm and the plant: pumps, pipes on sleepers, a loading gantry with a
+  road tanker under it, a foam cart, exchangers on saddles, a sphere and cooling
+  towers.
+- The laydown yard: pipes, plates, reels, girders and a crawler crane with its
+  boom laid out.
+- Rain trees, yellow rain trees and tembusu from the species kits down the
+  avenues, and coconut palms by the marina and the seawall.
+
+## Arenas
+
+All are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33).
+
+- **Container yard** (`container-yard`, 4 v 4). The same id as before, redrawn on
+  the port with its best idea kept: both rail gantries come down through the
+  blocks of boxes under them. The teams start at the two ends of the blocks.
+  Stations: the lane between the middle blocks, the lorry apron on the gate's
+  side and the apron on the quay's side.
+- **Workshops** (`tuas-workshops`, 4 v 4). The machine workshop, the lorry yard
+  and the steel workshop side by side, with a station in the middle of each. The
+  teams start on Tuas Crescent's side and by the loading units, so all three
+  stations are half way. Doors in the halls' long walls join them, and an awning
+  over the yard comes down.
+- **Shipyard** (`tuas-shipyard`, 8 v 8). Round the dry dock and under the ship in
+  it. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all three in tests; nobody has by hand beyond standing in each
+as a player. The matches below were run on 2026-12-23 in a worktree of the
+build, so with the bot code as committed (`arena-rules.ts`, `fps-engine.ts`
+and `bot-routes.ts` as they stand at `e7aca8c5`). Three Hardpoint matches an
+arena from seeds of their own, then three more with the two teams' starts
+swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Container yard | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the gantry crossing about half the time, the lorry apron about four fifths, the quay apron about half |
+| Workshops | Bravo 2, Alpha 1 | Bravo 2, Alpha 1 | the machine shop about seven tenths, the yard and the steel shop about three quarters |
+| Shipyard | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the plate yard a little under half, under the ship about three quarters, the dock's end about nine tenths |
+
+Bravo wins on the container yard and the shipyard from either end, as in every
+district since Kampong Glam, so that is the factions' weapons and not the
+ground. The workshops are closer than any arena so far. There the team from the
+crescent's side mostly holds the machine shop and the team from the loading
+units mostly holds the steel shop, whichever team it is, and the yard goes
+either way. In Team Deathmatch, two matches each way, the first kill came
+between six and twenty-five seconds in and every bot fired.
+
+What was changed because of what the checks showed. The container yard's teams
+first started across the ends of both aprons and could see each other the length
+of the yard; they start behind the blocks now. Its two apron stations moved
+towards the middle, and two reach stackers moved out of the lane. No start in
+any of the three can see a start of the other team. Every stair in the district
+was made a little longer, since the steeper ones stopped a walker with a wide
+load, and the ship's deck came down half a metre so that her gangways are easier.
+
+## Research and provenance
+
+`scene.userData.referenceFeatures` lists the same two features as before, from
+the images of 2024 reviewed in September 2026 (`docs/ALL-DISTRICTS-REVIEW.md`):
+Tuas Link's pale concrete elevation with its green louvers, and Tuas Avenue 12's
+tall roadside trees over a grass verge. Each was rebuilt on the new ground, as
+were the workshops' shutters, blue recesses and pale fins. Everything else,
+including where each place stands and every height, is authored from general
+knowledge and is not a survey.

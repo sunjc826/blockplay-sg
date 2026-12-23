@@ -6,6 +6,7 @@ import { REGION_SECTORS } from '../data/region-sectors.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageFall, stageImpact, stageTip } from './stage-parts';
+import { stageCanopy } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { buildStreetGround } from './street-ground';
 import { streetKeepClear } from './street-furniture';
@@ -291,11 +292,9 @@ export function buildTuasScene() {
   const roadLines = roads.map(street => ({ id: street.id, half: street.width / 2 + streetPavement(street), line: planPath(street, 4) }));
   const kerbDistance = (x: number, z: number) => Math.min(...roadLines.map(({ half, line }) => lineDistance(line, x, z) - half));
   const boundsOf = (outline: readonly PlanPoint[]): Rect => ({ minX: Math.min(...outline.map(p => p[0])), maxX: Math.max(...outline.map(p => p[0])), minZ: Math.min(...outline.map(p => p[1])), maxZ: Math.max(...outline.map(p => p[1])) });
-  // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
-  const CLEAR_FOR_MATCHES: readonly Rect[] = [];
   const treeSpots: PlanPoint[] = [];
-  /** Ground a tree must keep off: the paved yards, the gateway and where a player arrives. */
-  const keepClear: readonly Rect[] = [around(243, 6, 7), around(231, 6, 5), around(TUAS_SPAWN.x, TUAS_SPAWN.z, 7), ...CLEAR_FOR_MATCHES];
+  /** Ground a tree must keep off: the gateway, the practice range's helicopter, where a player arrives and what the arenas use. */
+  const keepClear: readonly Rect[] = [...arenaPoints('tuas').map(p => around(p.x, p.z, 2)), around(243, 6, 7), around(231, 6, 5), around(173, 2, 14), around(TUAS_SPAWN.x, TUAS_SPAWN.z, 7)];
   /** Where patrols, posts and loot are sent: nothing is planted or stood within a car's width of one. */
   const anchors = REGION_SECTORS['tuas'].flatMap(sector => sector.anchors);
   const nearAnchor = (x: number, z: number, r = 5) => anchors.some(p => Math.hypot(p.x - x, p.z - z) < r);
@@ -808,7 +807,7 @@ export function buildTuasScene() {
       }
     };
     units(block('terrace-north'), 1, 0); units(block('terrace-south'), -1, 2);
-    sign('TERRACE WORKSHOPS', 56, 7.9, -155.6, 20, 1, '#3b555d');
+    sign('TERRACE WORKSHOPS', 56, 7.9, -155.3, 20, 1, '#3b555d');
     const L = TUAS_LORRY_PARK;
     lorry(9, L.minZ + 6.5, 'x', -1, 'container', 0); lorry(9, L.minZ + 11.5, 'x', -1, 'box', 1); lorry(9, L.minZ + 21.5, 'x', -1, 'flat', 2); lorry(9, L.minZ + 31.5, 'x', -1, 'container', 4); lorry(35, L.minZ + 6.5, 'x', 1, 'tank', 0); lorry(35, L.minZ + 16.5, 'x', 1, 'container', 1); lorry(35, L.minZ + 26.5, 'x', 1, 'box', 3);
     sign('LORRY PARK', -4.6, 3.4, -132, 9, 1.1, '#4a5560').rotation.y = -Math.PI / 2; for (const dz of [-4, 4]) post(-4.4, -132 + dz, 3.8, steel, .12); hut(-3, -118, 3, 3, 2.7, white, blue);
@@ -852,6 +851,8 @@ export function buildTuasScene() {
     bottles(98, -56, 'z'); drums(70.6, -68, 4, 2); genset(97.4, -47, 'z');
     // The yard between.
     lorry(43.4, -66, 'z', 1, 'box', 3); lorry(62.4, -49, 'z', -1, 'flat', 0); cargo(62.6, -80.6, 'z', 1, 1, 0, 6.1); cargo(43.6, -40.6, 'z', 1, 4, 0, 6.1); pallets(53, -51, 1.5, 0); pallets(53, -53, 1.2, 2); pallets(53, -68, 1.5, 1); pallets(55, -68, 1.1, 0); forklift(57, -72, 'x', -1); skip(50, -82, 'x', 2); drums(47, -77, 4, 1); reel(59, -40, 'x'); reel(56, -40, 'x'); lamp(41, -53); lamp(65, -62.6); barrier(48, -46.6, 'x'); barrier(57.4, -61.4 + 14, 'x');
+    // The awning over the yard's east bay, by the steel shop's side door: it comes down (levolution-bindings.ts).
+    stageCanopy(kit, 'lorry-awning', 61.5, -66, 8, 6);
     // The units, with a dock at lorry-bed height along their north side, buffers and shutters.
     wall(u, 9, works); box(uc.x, 9.3, uc.z, u.maxX - u.minX + 1.2, .6, u.maxZ - u.minZ + 1.2, stone); box(uc.x, .6, u.minZ - 1.8, 50, 1.2, 3.6, concrete, scene, true); top(uc.x, u.minZ - 1.8, 50, 3.6, 1.2); box(uc.x, 5.2, u.minZ - 2.4, 52, .3, 5, blue, scene, true); overhead(rect(uc.x - 26, u.minZ - 5, uc.x + 26, u.minZ), 5, 5.5);
     for (let x = u.minX + 5; x < u.maxX - 2; x += 8.8) { box(x, 3, u.minZ - .1, 5.4, 3.6, .24, galv); for (let y = 1.5; y < 4.8; y += .5) box(x, y, u.minZ - .24, 5.4, .08, .1, steel); for (const dx of [-1.6, 1.6]) box(x + dx, .8, u.minZ - 3.7, .4, .7, .24, dark); box(x, 6.8, u.maxZ + .1, 6, 2.6, .24, glass); box(x, 2, u.maxZ + .1, 5, 3.4, .24, [blue, rust, louver][Math.round(x) % 3]); box(x + 4.4, 4.5, u.maxZ + .4, .5, 9, .9, pale); }
@@ -971,7 +972,7 @@ export function buildTuasScene() {
     const mid = (H.minZ + H.maxZ) / 2, length = H.maxZ - H.minZ, wide = H.half * 2;
     box(D.x, (H.keel + H.deck) / 2 + .7, mid, wide, H.deck - H.keel - 1.6, length, hull, scene, true); box(D.x, H.keel + .8, mid, wide - 2.4, 1.6, length - 2, boot, scene, true); box(D.x, H.keel + 1.7, mid, wide + .06, .5, length + .06, white);
     kit.obstacles.push({ minX: D.x - H.half, maxX: D.x + H.half, minZ: H.minZ, maxZ: H.maxZ, minY: H.keel, maxY: H.deck - .3 });
-    { const bow = box(D.x, 6.9, H.maxZ, wide * .7, 4, wide * .7, hull, scene, true); bow.rotation.y = Math.PI / 4; overhead(rect(D.x - 6, H.maxZ, D.x + 6, H.maxZ + 7), 4.8, 9.6); box(D.x, 9.5, H.maxZ + 1, 9, 1.2, .3, white); }
+    { const bow = box(D.x, 6.3, H.maxZ, wide * .7, 4, wide * .7, hull, scene, true); bow.rotation.y = Math.PI / 4; overhead(rect(D.x - 6, H.maxZ, D.x + 6, H.maxZ + 7), 4.2, 9); box(D.x, 8.9, H.maxZ + 1, 9, 1.2, .3, white); }
     // Her stern, at the dock's open end: the shaft, a bronze propeller and the rudder behind it.
     { const z = H.minZ - 1.6; const shaft = cylinder(D.x, 4.2, z + .8, .4, 2.6, steel); shaft.rotation.x = Math.PI / 2; const bronze = mat('#b98a45', .4, .7); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4, blade = box(D.x + Math.cos(a) * 1.2, 4.2 + Math.sin(a) * 1.2, z, 2, .9, .16, bronze); blade.rotation.z = a; } box(D.x, 5, z - 1.8, .4, 4, 1.8, boot, scene, true); }
     // The keel blocks, left out round the middle where the way through the docksides crosses under her.
@@ -991,8 +992,10 @@ export function buildTuasScene() {
     sign('DRY DOCK 1', D.x - D.half - 6, 3, D.minZ - .3, 10, 1.4, '#2c4450').rotation.y = Math.PI; sign('DRY DOCK 1', D.x + D.half + 6, 3, D.minZ - .3, 10, 1.4, '#2c4450').rotation.y = Math.PI;
     // On the dock's floor: staging against her sides, plates, bottles and a cherry picker.
     for (const [x, z] of [[154.6, 143], [175.4, 113.4]] as const) { for (const dz of [-5, 0, 5]) for (const dx of [-.8, .8]) box(x + dx, 4, z + dz, .12, 8, .12, steel); for (const y of [2.3, 4.6, 7]) box(x, y, z, 1.8, .12, 10.4, wood, scene, true); for (const dz of [-5, 0, 5]) low(x, z + dz, 1.8, .3, 8); }
-    platePile(151, 166, 3, 5, 1.1); platePile(179, 109.4, 3, 5, 1.1); bottles(180.6, 145, 'z'); bottles(149.4, 120, 'z'); genset(178, 168.4, 'z'); genset(152, 111.6, 'z'); pallets(172, 171, 1.4, 1); pallets(158, 170.4, 1.4, 0); drums(177.4, 157, 4, 2); drums(152.6, 133.4 - 9, 4, 1); platePile(165, 183, 6, 2.4, 1); skip(165, 102.6, 'x', 4);
+    platePile(151, 166, 3, 5, 1.1); platePile(179, 109.4, 3, 5, 1.1); bottles(180.6, 145, 'z'); bottles(149.4, 120, 'z'); genset(178, 168.4, 'z'); genset(152, 111.6, 'z'); pallets(172, 171, 1.4, 1); pallets(158, 170.4, 1.4, 0); drums(177.4, 157, 4, 2); drums(152.6, 133.4 - 9, 4, 1); skip(165, 102.6, 'x', 4);
     { const [x, z] = [177.6, 139]; box(x, .8, z, 2, 1, 3.2, safety, scene, true); for (const dz of [-1.1, 1.1]) box(x, .4, z + dz, 2.2, .8, .8, dark); beam(new THREE.Vector3(x, 1.3, z - 1), new THREE.Vector3(x - .6, 6.2, z + 2.6), .2, safety); box(x - .9, 6.6, z + 2.8, 1.4, 1.1, 1.2, hazard); low(x, z, 2.2, 3.4, 1.5); }
+    // The welders' shelter beyond her bow and the awning at the dock's mouth: both come down (levolution-bindings.ts).
+    stageCanopy(kit, 'welding-shelter', 165, 184.2, 8, 4); stageCanopy(kit, 'dock-awning', 165, 89, 10, 6);
     // The goliath crane over the dock.
     for (const x of [130.4, 199.6]) { for (const dz of [-5, 5]) { box(x, 15, 146 + dz, 1.6, 30, 1.6, hazard, scene, true); solid(x, 146 + dz, 2, 2); box(x, .5, 146 + dz, 1.8, 1, 3.8, dark); } box(x, 12, 146, 1.2, 1.4, 10, hazard); box(x, 29.4, 146, 2, 2, 13, hazard, scene, true); box(x, .06, 144, .3, .1, 84, steel); }
     for (const dz of [-2.4, 2.4]) box(D.x, 32, 146 + dz, 76, 3.2, 1.2, hazard, scene, true); box(172, 30.6, 146, 5, 2, 6, dark); for (const dz of [-1, 1]) cylinder(172, 24, 146 + dz, .08, 12, steel); box(172, 18, 146, 4, .8, 1, safety); sign('TUAS SHIPYARD', D.x, 32, 149.2, 30, 2.4, '#8f3524'); sign('TUAS SHIPYARD', D.x, 32, 142.8, 30, 2.4, '#8f3524').rotation.y = Math.PI;
@@ -1123,12 +1126,12 @@ export function buildTuasScene() {
         { id: 'pipe-bridge', x: -98.5, z: cz, y: 6, width: 29, depth: 4, color: plate },
       ],
       connections: [
-        { id: 'north-steps', from: { x: cx, y: 0, z: b.minZ - 3.4 }, to: { x: cx, y: B.level, z: b.minZ }, width: 2.6, stairs: true },
-        { id: 'south-steps', from: { x: -137, y: 0, z: b.maxZ + 3.4 }, to: { x: -137, y: B.level, z: b.maxZ }, width: 2.6, stairs: true },
-        { id: 'west-steps', from: { x: b.minX - 3.4, y: 0, z: cz }, to: { x: b.minX, y: B.level, z: cz }, width: 2.6, stairs: true },
-        { id: 'east-steps', from: { x: b.maxX + 3.4, y: 0, z: 29 }, to: { x: b.maxX, y: B.level, z: 29 }, width: 2.6, stairs: true },
-        ...[-152, -142].flatMap(x => [-1, 1].map(s => ({ id: `inner-${x < -147 ? 'west' : 'east'}-${s < 0 ? 'north' : 'south'}`, from: { x, y: 0, z: cz + s * (w / 2 + 3.4) }, to: { x, y: B.level, z: cz + s * w / 2 }, width: 2.6, stairs: true }))),
-        { id: 'bridge-stair', from: { x: -122, y: B.level, z: cz }, to: { x: -113, y: 6, z: cz }, width: 2.6, stairs: true },
+        { id: 'north-steps', from: { x: cx, y: 0, z: b.minZ - 3.8 }, to: { x: cx, y: B.level, z: b.minZ }, width: 2.6, stairs: true },
+        { id: 'south-steps', from: { x: -137, y: 0, z: b.maxZ + 3.8 }, to: { x: -137, y: B.level, z: b.maxZ }, width: 2.6, stairs: true },
+        { id: 'west-steps', from: { x: b.minX - 3.8, y: 0, z: cz }, to: { x: b.minX, y: B.level, z: cz }, width: 2.6, stairs: true },
+        { id: 'east-steps', from: { x: b.maxX + 3.8, y: 0, z: 29 }, to: { x: b.maxX, y: B.level, z: 29 }, width: 2.6, stairs: true },
+        ...[-152, -142].flatMap(x => [-1, 1].map(s => ({ id: `inner-${x < -147 ? 'west' : 'east'}-${s < 0 ? 'north' : 'south'}`, from: { x, y: 0, z: cz + s * (w / 2 + 3.8) }, to: { x, y: B.level, z: cz + s * w / 2 }, width: 2.6, stairs: true }))),
+        { id: 'bridge-stair', from: { x: -123.3, y: B.level, z: cz }, to: { x: -113, y: 6, z: cz }, width: 2.6, stairs: true },
       ],
     },
     {
@@ -1136,27 +1139,27 @@ export function buildTuasScene() {
       floors: [
         { id: 'working-north', x: -65, z: 13, y: 6, width: 38, depth: 10, color: plate }, { id: 'working-south', x: -65, z: 37, y: 6, width: 38, depth: 10, color: plate },
         { id: 'working-west', x: -81, z: 25, y: 6, width: 6, depth: 14, color: plate }, { id: 'working-east', x: -49, z: 25, y: 6, width: 6, depth: 14, color: plate },
-        { id: 'upper-north', x: -57.5, z: 13, y: 12, width: 23, depth: 10, color: plate },
+        { id: 'upper-north', x: -57, z: 13, y: 12, width: 22, depth: 10, color: plate },
       ],
       connections: [
-        { id: 'north-stair', from: { x: -49, y: 0, z: -5 }, to: { x: -49, y: 6, z: 8 }, width: 3, stairs: true },
-        { id: 'south-stair', from: { x: -80, y: 0, z: 55 }, to: { x: -80, y: 6, z: 42 }, width: 3, stairs: true },
-        { id: 'upper-stair', from: { x: -81.4, y: 6, z: 9.7 }, to: { x: -69, y: 12, z: 9.7 }, width: 2.6, stairs: true },
-        { id: 'upper-east-stair', from: { x: -47.6, y: 6, z: 30.4 }, to: { x: -47.6, y: 12, z: 18 }, width: 2.6, stairs: true },
+        { id: 'north-stair', from: { x: -49, y: 0, z: -6 }, to: { x: -49, y: 6, z: 8 }, width: 3, stairs: true },
+        { id: 'south-stair', from: { x: -80, y: 0, z: 56 }, to: { x: -80, y: 6, z: 42 }, width: 3, stairs: true },
+        { id: 'upper-stair', from: { x: -81.9, y: 6, z: 9.7 }, to: { x: -68, y: 12, z: 9.7 }, width: 2.6, stairs: true },
+        { id: 'upper-east-stair', from: { x: -47.6, y: 6, z: 32 }, to: { x: -47.6, y: 12, z: 18 }, width: 2.6, stairs: true },
       ],
       fixtures: [{ x: -66, y: 6.8, z: 38, width: 5, height: 1.6, depth: 2, color: '#d8a02a', solid: true }, { x: -72, y: 6.7, z: 14.6, width: 2, height: 1.4, depth: 3, color: '#596d73', solid: true }, { x: -57, y: 12.8, z: 14, width: 4, height: 1.6, depth: 2, color: '#596d73', solid: true }, { x: -54, y: 6.6, z: 35, width: 1.6, height: 1.2, depth: 1.6, color: '#c4472e', solid: true }],
     },
     {
       id: 'tuas-link-levels', name: 'Tuas Link platforms and concourse', note: 'Two platforms on the viaduct and the concourse over them, with a stair up from the forecourt, one between the levels each side and one down to the expressway. Authored; the station\'s inside was not in the reviewed image.',
       floors: [
-        { id: 'platform-west', x: -49.5, z: -118, y: link.platform, width: 5, depth: 60, color: platformColour, supports: false }, { id: 'platform-east', x: -36.5, z: -117, y: link.platform, width: 5, depth: 58, color: platformColour, supports: false },
-        { id: 'stair-landing', x: -54.75, z: -115, y: link.platform, width: 5.5, depth: 6, color: platformColour }, { id: 'concourse', x: -43, z: -126, y: link.concourse, width: 18, depth: 28, color: platformColour, supports: false }, { id: 'concourse-landing', x: -54.75, z: -134, y: link.concourse, width: 5.5, depth: 6, color: platformColour },
+        { id: 'platform-west', x: -49.5, z: -118, y: link.platform, width: 5, depth: 60, color: platformColour, supports: false }, { id: 'platform-east', x: -36.5, z: -115.5, y: link.platform, width: 5, depth: 55, color: platformColour, supports: false },
+        { id: 'stair-landing', x: -54.75, z: -115, y: link.platform, width: 5.5, depth: 6, color: platformColour }, { id: 'concourse', x: -43, z: -126, y: link.concourse, width: 18, depth: 28, color: platformColour, supports: false }, { id: 'concourse-landing', x: -54.75, z: -135, y: link.concourse, width: 5.5, depth: 6, color: platformColour },
       ],
       connections: [
-        { id: 'forecourt-stair', from: { x: -55.5, y: 0, z: -90 }, to: { x: -55.5, y: link.platform, z: -112 }, width: 3.4, stairs: true },
-        { id: 'concourse-stair', from: { x: -55.5, y: link.platform, z: -118 }, to: { x: -55.5, y: link.concourse, z: -131 }, width: 3.4, stairs: true },
-        { id: 'east-platform-stair', from: { x: -37.4, y: link.platform, z: -99 }, to: { x: -37.4, y: link.concourse, z: -112 }, width: 3, stairs: true },
-        { id: 'expressway-stair', from: { x: -36.5, y: 0, z: -168 }, to: { x: -36.5, y: link.platform, z: -146 }, width: 3, stairs: true },
+        { id: 'forecourt-stair', from: { x: -55.5, y: 0, z: -86.2 }, to: { x: -55.5, y: link.platform, z: -112 }, width: 3.4, stairs: true },
+        { id: 'concourse-stair', from: { x: -55.5, y: link.platform, z: -118 }, to: { x: -55.5, y: link.concourse, z: -132 }, width: 3.4, stairs: true },
+        { id: 'east-platform-stair', from: { x: -37.4, y: link.platform, z: -98 }, to: { x: -37.4, y: link.concourse, z: -112 }, width: 3, stairs: true },
+        { id: 'expressway-stair', from: { x: -36.5, y: 0, z: -168.7 }, to: { x: -36.5, y: link.platform, z: -143 }, width: 3, stairs: true },
       ],
       fixtures: [{ x: -43, y: link.concourse + .6, z: -128, width: 4, height: 1.2, depth: 1.4, color: '#1d593e', solid: true }, { x: -49.5, y: link.platform + .35, z: -100, width: 1, height: .7, depth: 4, color: '#1d593e', solid: true }, { x: -36.5, y: link.platform + .35, z: -128, width: 1, height: .7, depth: 4, color: '#1d593e', solid: true }],
     },
@@ -1170,8 +1173,8 @@ export function buildTuasScene() {
       id: 'quay-crane-decks', name: 'Quay crane decks', note: 'A working deck across each quay crane\'s landward legs, up a stair from the apron and down one towards the quay\'s edge. Authored.',
       floors: Q.xs.map((x, i) => ({ id: `crane-deck-${i + 1}`, x, z: 163.8, y: crane, width: 15, depth: 3.2, color: plate })),
       connections: Q.xs.flatMap((x, i) => { const out = i === 0 ? -1 : 1; return [
-        { id: `crane-stair-${i + 1}`, from: { x: x + out * 18, y: 0, z: 163.8 }, to: { x: x + out * 7.5, y: crane, z: 163.8 }, width: 2.6, stairs: true },
-        { id: `crane-quay-stair-${i + 1}`, from: { x: x - out * 4, y: 0, z: 175.6 }, to: { x: x - out * 4, y: crane, z: 165.4 }, width: 2.6, stairs: true }]; }),
+        { id: `crane-stair-${i + 1}`, from: { x: x + out * 19.3, y: 0, z: 163.8 }, to: { x: x + out * 7.5, y: crane, z: 163.8 }, width: 2.6, stairs: true },
+        { id: `crane-quay-stair-${i + 1}`, from: { x: x - out * 4, y: 0, z: 177.2 }, to: { x: x - out * 4, y: crane, z: 165.4 }, width: 2.6, stairs: true }]; }),
     },
     {
       id: 'dry-dock', name: 'Dry dock and the ship in it', note: 'The docksides over the dock\'s floor, joined across the gate and over the way through amidships, and the deck of the ship on the blocks, reached by a gangway from each side. Authored, not surveyed.',
@@ -1185,11 +1188,11 @@ export function buildTuasScene() {
       ],
       connections: [
         ...([[dockWest, 'west', -1], [dockEast, 'east', 1]] as const).flatMap(([x, side, s]) => [
-          { id: `${side}-north-stair`, from: { x, y: 0, z: D.minZ - 9.2 }, to: { x, y: L, z: D.minZ }, width: 4, stairs: true },
-          { id: `${side}-yard-stair`, from: { x: x + s * (D.side / 2 + 9.2), y: 0, z: 176 }, to: { x: x + s * D.side / 2, y: L, z: 176 }, width: 3.4, stairs: true },
-          ...[102, 178].map((z, i) => ({ id: `${side}-dock-stair-${i ? 'south' : 'north'}`, from: { x: x - s * (D.side / 2 + 9.2), y: 0, z }, to: { x: x - s * D.side / 2, y: L, z }, width: 3, stairs: true }))]),
-        { id: 'gangway-west', from: { x: D.x - D.half, y: L, z: 152 }, to: { x: D.x - H.half, y: H.deck, z: 152 }, width: 2.6 },
-        { id: 'gangway-east', from: { x: D.x + D.half, y: L, z: 122 }, to: { x: D.x + H.half, y: H.deck, z: 122 }, width: 2.6 },
+          { id: `${side}-north-stair`, from: { x, y: 0, z: D.minZ - 10.4 }, to: { x, y: L, z: D.minZ }, width: 4, stairs: true },
+          { id: `${side}-yard-stair`, from: { x: x + s * (D.side / 2 + 10.4), y: 0, z: 176 }, to: { x: x + s * D.side / 2, y: L, z: 176 }, width: 3.4, stairs: true },
+          ...[102, 178].map((z, i) => ({ id: `${side}-dock-stair-${i ? 'south' : 'north'}`, from: { x: x - s * (D.side / 2 + 10.4), y: 0, z }, to: { x: x - s * D.side / 2, y: L, z }, width: 3, stairs: true }))]),
+        { id: 'gangway-west', from: { x: D.x - D.half, y: L, z: 151 }, to: { x: D.x - H.half, y: H.deck, z: 151 }, width: 2.6 },
+        { id: 'gangway-east', from: { x: D.x + D.half, y: L, z: 123 }, to: { x: D.x + H.half, y: H.deck, z: 123 }, width: 2.6 },
       ],
     },
   ]);

@@ -10,7 +10,7 @@ describe('Levolution on the review board', () => {
     const tuas = getRegion('tuas').build(), quiet = new THREE.Scene();
     try {
       const arenas = districtStageArenas('tuas', tuas.scene);
-      expect(arenas.map(a => a.area.id)).toEqual(['container-yard']);
+      expect(arenas.map(a => a.area.id)).toEqual(['container-yard', 'tuas-workshops', 'tuas-shipyard']);
       expect(arenas[0].events.map(e => e.binding.id)).toEqual(['container-yard-west', 'container-yard-east']);
       expect(districtStageArenas('tuas', quiet)).toEqual([]);
     } finally { tuas.dispose(); }

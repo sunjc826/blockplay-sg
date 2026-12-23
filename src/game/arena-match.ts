@@ -64,8 +64,8 @@ export const TDM_AREAS: readonly TeamDeathmatchArea[] = [
   { id:'container-yard', name:ARENA_CATALOG['container-yard'].name, region:ARENA_CATALOG['container-yard'].region as WorldZoneId,
     description:'Thread the lanes between the container blocks, or go wide along the lorry apron or under the quay cranes. Both gantries can come down.',
     bounds:{minX:-134,maxX:18,minZ:91,maxZ:179},
-    spawns:{alpha:points([[-126,110],[-126,118],[-126,126],[-126,134],[-126,142],[-126,150]]),bravo:points([[10,150],[10,142],[10,134],[10,126],[10,118],[10,110]])},
-    patrols:points([[-108,107],[-76,104],[-98,119],[-22,104],[-92,130],[-58,130],[-24,130],[-94,156],[-18,141],[-40,156],[-8,153],[-58,168]]),
+    spawns:{alpha:points([[-131,126],[-131,130],[-131,134],[-127,126],[-127,132],[-127,138]]),bravo:points([[14,134],[14,130],[14,126],[10,134],[10,128],[10,122]])},
+    patrols:points([[-108,107],[-69.6,104],[-98,119],[-22,104],[-92,130],[-58,130],[-24,130],[-94,156],[-18,141],[-46.4,156],[-8,153],[-58,168]]),
     cover:[] },
   // Woodlands Waterfront Park (woodlands-scene.ts), redrawn with the district in December 2026: the jetty's plaza on the
   // sea wall, the pavilion at the jetty's foot, the lawn south of them, the ship playground and the event lawn, between

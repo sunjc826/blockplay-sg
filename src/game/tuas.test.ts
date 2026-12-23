@@ -29,8 +29,8 @@ function walk(route: readonly (readonly [number, number, number])[], radii = [.3
 
 it('climbs a dockside, crosses the ship by both gangways and comes down to walk under her on the dock\'s floor', () => {
   const L = TUAS_DOCK.level, deck = TUAS_HULL.deck;
-  walk([[141, 0, 86], [141, 0, 88.8], [141, L, 98], [140.6, L, 102], [140.6, L, 130], [140.6, L, 152], [147, L, 152], [156.2, deck, 152], [159, deck, 152], [159, deck, 137], [172.6, deck, 137], [172.6, deck, 122], [173.8, deck, 122], [183, L, 122],
-    [189.4, L, 122], [189.4, L, 178], [183, L, 178], [173.8, 0, 178], [168, 0, 178], [168, 0, 135], [168, 0, 104], [168, 0, 96]]);
+  walk([[141, 0, 85], [141, 0, 87.6], [141, L, 98], [140.6, L, 102], [140.6, L, 130], [140.6, L, 151], [147, L, 151], [156.2, deck, 151], [159, deck, 151], [159, deck, 137], [172.6, deck, 137], [172.6, deck, 123], [173.8, deck, 123], [183, L, 123],
+    [189.4, L, 123], [189.4, L, 178], [183, L, 178], [172.6, 0, 178], [168, 0, 178], [168, 0, 135], [168, 0, 104], [168, 0, 96]]);
 });
 
 it('goes under both docksides and the ship from one side of the yard to the other', () => {
@@ -39,17 +39,17 @@ it('goes under both docksides and the ship from one side of the yard to the othe
 
 it('walks the bund, the pipe bridge and the process plant\'s two levels down to the yard', () => {
   const B = TUAS_BUND, b = B.level, z = B.cross + 1;
-  walk([[-147, 0, B.lot.minZ - 5], [-147, 0, B.lot.minZ - 3.4], [-147, b, B.lot.minZ], [-147, b, z], [-122, b, z], [-113, 6, z], [-84, 6, z], [-82.8, 6, 13], [-82.8, 6, 9.7], [-81.4, 6, 9.7], [-69, 12, 9.7], [-62, 12, 9.7], [-47.6, 12, 11], [-47.6, 12, 18], [-47.6, 6, 30.4], [-47.6, 6, 40.6], [-80, 6, 40.6], [-80, 6, 42], [-80, 0, 55], [-80, 0, 58]]);
+  walk([[-147, 0, B.lot.minZ - 5], [-147, 0, B.lot.minZ - 3.8], [-147, b, B.lot.minZ], [-147, b, z], [-123.3, b, z], [-113, 6, z], [-84, 6, z], [-82.8, 6, 13], [-82.8, 6, 9.7], [-81.9, 6, 9.7], [-68, 12, 9.7], [-62, 12, 9.7], [-47.6, 12, 11], [-47.6, 12, 18], [-47.6, 6, 32], [-47.6, 6, 40.6], [-80, 6, 40.6], [-80, 6, 42], [-80, 0, 56], [-80, 0, 58]]);
 });
 
 it('takes a passenger up to Tuas Link\'s platforms, over its concourse and down to the expressway', () => {
   const p = TUAS_LINK.platform, c = TUAS_LINK.concourse;
-  walk([[-55.5, 0, -88], [-55.5, 0, -90], [-55.5, p, -112], [-55.5, p, -118], [-55.5, c, -131], [-55.5, c, -134], [-37.4, c, -134], [-37.4, c, -112], [-37.4, p, -99], [-37.4, p, -97], [-35, p, -97], [-35, p, -116], [-35, p, -134], [-36.5, p, -144], [-36.5, p, -146], [-36.5, 0, -168]]);
+  walk([[-55.5, 0, -84.4], [-55.5, 0, -86.2], [-55.5, p, -112], [-55.5, p, -118], [-55.5, c, -132], [-55.5, c, -134], [-37.4, c, -134], [-37.4, c, -112], [-37.4, p, -98], [-37.4, p, -96], [-35, p, -96], [-35, p, -116], [-35, p, -134], [-36.5, p, -141], [-36.5, p, -143], [-36.5, 0, -168.7]]);
 });
 
 it('climbs to the workshop offices and each quay crane\'s deck', () => {
   walk([[26, 0, -78.8], [24.4, 0, -78.8], [15.2, 4, -78.8], [12, 4, -80]]); walk([[82, 0, -41.2], [83.6, 0, -41.2], [92.8, 4, -41.2], [95, 4, -40]]);
-  TUAS_QUAY_CRANES.xs.forEach((x, i) => { const out = i ? 1 : -1; walk([[x + out * 19, 0, 163.8], [x + out * 18, 0, 163.8], [x + out * 7.5, 5, 163.8], [x - out * 4, 5, 163.8], [x - out * 4, 5, 165.4], [x - out * 4, 0, 175.6], [x - out * 4, 0, 177]]); });
+  TUAS_QUAY_CRANES.xs.forEach((x, i) => { const out = i ? 1 : -1; walk([[x + out * 20.4, 0, 163.8], [x + out * 19.3, 0, 163.8], [x + out * 7.5, 5, 163.8], [x - out * 4, 5, 163.8], [x - out * 4, 5, 165.4], [x - out * 4, 0, 177.2]]); });
 });
 
 it('leaves every road and walk clear from one end to the other', () => {
