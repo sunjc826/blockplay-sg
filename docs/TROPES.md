@@ -38,9 +38,8 @@ the main menu) already shows it to players.
 - **Sore.** About you. It grows when you kill the bot again and again, and faster if you rub it in: a taunt from the
   callout wheel, or crouching up and down over the body, within a few seconds of the kill. Today a taunt is taken up by
   the proudest enemy, whoever you had just killed; it should go to the one on the floor.
-- **Full of itself.** About nobody in particular. It grows on a run of kills, on killing the same person repeatedly, and
-  on a big lead. The bot stops using cover, stands over a body in the open, switches to its pistol to show off, and types
-  more.
+- **Full of itself.** About nobody in particular. It comes from things going well, and it looks different on each of
+  them. Some show off, some get greedy, some get lazy, one gets kinder. See the second table below.
 
 **How it cools down.** Nobody stays angry for good, because there are four ways out and the last two need nothing from
 the player.
@@ -52,16 +51,17 @@ the player.
    after that halves it again, whether the bot was in it or not. The angriest bot is calm again in about three matches.
 4. **Time passes.** After a week away it has forgotten.
 
-Being full of itself needs no such rules. One death ends it, on the spot, usually with something embarrassing in chat.
+Being full of itself ends inside the match, but not the same way for everybody. Dying does it for most. Others need
+something of their own: a miss, being seen, being ignored, nobody left to watch.
 
 **Coming to find you.** By default the other side has a star only four times in ten, one of six names, so left alone a
 sore bot would hardly ever meet you while it still cared. A sore one is therefore likelier to be given its usual place
 on the other side in your next matches, a star's or a dud's. It never adds an extra one, and never brings one the
 player's own settings rule out. The four strongest are ruled out until the player allows them.
 
-**What it does to how they play.** Hot heads get bolder, pick you out over nearer targets and chase you, and shoot worse
-for it, as now. Cool heads go the other way: quieter, more careful, a little steadier, and never better than the next
-star up. No extra health, speed or damage for anybody.
+**When they are sore.** Hot heads get bolder, pick you out over nearer targets and chase you, and shoot worse for it, as
+now. Cool heads go the other way: quieter, more careful, a little steadier, and never better than the next star up. No
+extra health, speed or damage for anybody.
 
 | Name | What gets to them | What they do | What settles it |
 | --- | --- | --- | --- |
@@ -78,9 +78,43 @@ star up. No extra health, speed or damage for anybody.
 | Badang | Losing a fight up close | Comes through the front door at you, again | Winning one |
 | Mahaguru | Being killed at all, which is rare | Stops marking your shots and takes you seriously | The end of the match |
 
-**Where the player sees it.** A line on the bot's card on The Pros, such as "Sore at you. Two more matches, or one good
-kill", with a face to match. The same line on the name card before a match, so you know who has come for you and why. And
-a small mark beside the name on the scoreboard while it lasts.
+**When they are full of themselves.** The owner asked for this to vary, so that they do not all come out of one mould.
+Every one of them has its own cause, its own bad habit, and its own way of being brought down. The habit leaves an
+opening, and learning whose opening is whose is the point of knowing them by name.
+
+| Name | What sets it off | What they do | The opening it leaves | What ends it |
+| --- | --- | --- | --- | --- |
+| Sotong | Two kills in one life | Cannot believe it. Stops to tell everybody, forgets to reload | Standing still with an empty gun | The first loud noise |
+| Blur | Any kill at all | Runs ahead of his team, fires from too far, crouches over the body | Alone, and soon out of rounds | Dying. It turns straight into sore. |
+| Kancil | Kills by somebody who never saw her | Teases. Hits you once and runs off, then does it again | She does not finish you, and uses the same way out | Being caught once |
+| Helang | Clean kills from far away | Gets picky. Waits for the perfect shot and lets easier ones go | Stares down one lane; come from the side | A miss |
+| Harimau | Leading his own team | Goes in without waiting for anyone, throws every grenade he has, gives orders | Nobody behind him | Two deaths. The first was the team's fault. |
+| Buaya | Somebody answering him in chat | Would rather talk. Steps out to be seen, stops to type | He is typing | Being ignored |
+| Garuda | A long time up high without being hit | Gets comfortable. Same roof, standing up straight, no hurry | You know exactly where he is | A shot that only just misses |
+| Naga | Two kills from behind | Comes closer than it needs to before it shoots, and follows you for longer | Near enough to be heard | Being looked at |
+| Rajawali | Her team well ahead | Turns generous. Holds her fire so that the weakest teammate gets the kill | She gives you a second you should not have had | The other side catching up |
+| Singa | A good kill with people there to see it | The full show: jumps while shooting, takes out the pistol, crouches over the body | All of it, in the open | Dying in front of them, or having nobody watching |
+| Badang | Winning fights up close | Stops using cover and walks. Will not step back from anyone | Slow and in plain sight; stay far away | Losing one up close |
+| Mahaguru | Winning by a lot | Makes it a lesson. Single shots to the head only, and marks you for effort | He lets you shoot first | Being hit by that shot |
+
+Crouching over a body belongs to Blur and Singa. If everybody did it, it would say nothing about anybody.
+
+**So that one character does not repeat either.** Each has two or three habits like the one above, and draws one when the
+mood comes. It does not come every time its cause does, it comes stronger in some matches than in others, and nobody
+does the same thing twice running. Sore and full of itself can also follow each other, as Blur's always do.
+
+**The ordinary bots.** They differ today by role, by rank and by how bold they were drawn. A small habit each would help
+them too: one reloads after every shot fired, one always goes round the left, one hoards grenades, one will not leave a
+friend. Nothing announced, only something you might notice. Worth doing after the twelve.
+
+**What is new for bots.** They already kneel, lie down, go round, follow, throw grenades and type. I did not find them
+jumping for show, changing to a pistol, or holding their fire for a teammate, so those need writing. Crouching over a
+body also needs the game to remember where the last one fell.
+
+**Where the player sees it.** A line on the bot's card on The Pros in that bot's own terms, such as "Sore at you. Two
+more matches, or one good kill", with a face to match. The same line on the name card before a match, so you know who has
+come for you and why. A mark beside the name on the scoreboard shows that it is in a mood, not which one: working that
+out is part of the game. Once you have seen a habit, its line is filled in on the card for good.
 
 **Kept simple at first.** Matches only, since the open world has no named bots. The memory is about the player on this
 device, in the browser, beside the records, with a button to clear it. In a hosted match it is the host's. It is not sent
