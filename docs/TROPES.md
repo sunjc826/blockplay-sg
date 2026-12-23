@@ -51,8 +51,8 @@ the player.
    after that halves it again, whether the bot was in it or not. The angriest bot is calm again in about three matches.
 4. **Time passes.** After a week away it has forgotten.
 
-Being full of itself ends inside the match, but not the same way for everybody. Dying does it for most. Others need
-something of their own: a miss, being seen, being ignored, nobody left to watch.
+Being full of itself ends inside the match, but not the same way for everybody. Dying does it for a few. The rest need
+something of their own: a miss, being seen, being ignored, the score closing up.
 
 **Coming to find you.** By default the other side has a star only four times in ten, one of six names, so left alone a
 sore bot would hardly ever meet you while it still cared. A sore one is therefore likelier to be given its usual place
