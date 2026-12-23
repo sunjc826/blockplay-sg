@@ -22663,3 +22663,33 @@ leave out. Nothing in it is built. The owner answered it the same day, and the d
 - Still the owner's to decide: three questions near the end of the document. A knife for everybody is agreed (V suggested), and the build order is there too. The first batch of props gets a mockup for
   the owner to see before it is built.
 - TV Tropes answers 403 to automated readers. The owner's own Chrome opened it; use that only when they ask.
+
+## 2026-12-23: The Botanic Gardens' second pass, from the `garden-rooms` plan, with three arenas
+
+`docs/BOTANIC-GARDENS.md` has what was kept, what changed and why, the measurements before and after, and the bots'
+numbers. The plan is data in `botanic-gardens-layout.ts` now, beside `botanic-gardens-ground.ts` (folds, pads, banks) and
+`botanic-gardens-scene.ts` (everything that stands on it). Threads `botanic-rooms-1-sketch`, `botanic-rooms-2-ground`,
+`botanic-rooms-3-built` and `botanic-arenas-1`; the ground-plan thread runs a few words over the limit. Arenas:
+`gardens-cool-house` (the same id, redrawn round the glasshouse, its tree still falls), `gardens-tanglin-gate` (4 v 4) and
+`gardens-palm-valley` (8 v 8). Worth knowing before touching it again:
+- **A ring's approach is tested seven metres either side along x at the ring's own height.** Ground a centimetre higher there
+  gives no route, so each ring has a pad in `BOTANIC_PADS` that reaches past it.
+- **A stair that starts on a cross slope fails one way only** in `vertical-place-diagnostics.test.ts`; level its foot with a pad.
+- The same test counts an upper floor as reached only over a two-metre lattice (odd x and odd z here), so an inside stair
+  needs a clear row of the lattice in front of its foot.
+- **A level surface of 64 square metres or more upstairs is taken for a floor that crates can lie on**
+  (`elevatedLootAnchors`), and on a three-metre walkway the rounds beside a crate then hang over the rail. The canopy walk is
+  laid in lengths under that size; only its lookout takes loot.
+- The practice range's ground must be bare for nine metres round its start: a path there sits ten centimetres too high.
+- The sector cover test takes heights from sea level, so nothing on a hill counts: the forest went from `broken` to `open`
+  with more in it than before. Read `botanic-gardens.test.ts` for the lawns instead.
+- Obstacles overhead or upstairs go in the scene's `over` list (`traversalObstacles`).
+- Low pieces are tipped by a hair in `beforeBatch` so that `ground-cover.ts` does not lay them flat; that file is still to be
+  fixed for every district after Pulau Ubin.
+The owner's rule of 23 December applies: the Gardens', Orchard's and Bukit Timah's tests (`scripts/test-maps.mjs`) and the
+typecheck before the push, `[skip tests]`, and no full suite. The first run of them found five real failures, all fixed
+before anything was pushed.
+Live first as `a9c97dbb`; the commit with this entry adds leaves to the hedges, which had looked like painted walls from a
+player's height. On that same code `level-plan`, `district-boundaries`, `levolution` (Tuas's gantries, the one it plays) and
+`levolution-review` pass. `street-props-smoke` was not run: it waits for ever on a Marina Bay bench that is gone, as the Tuas
+entry says. No smoke plays the Gardens' own three falling pieces; the shared tests cover them.
