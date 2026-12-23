@@ -60,7 +60,7 @@ export function buildBukitTimahScene() {
   const wood = mat('#7a6046'), plank = wood, leaf = mat('#4a7242'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const zinc = stone, steel = roundMetalBars(mat('#adb5b8', .3, .55)), glass = mat('#6d90a0', .24, .3);
   const teal = mat('#2f6b6b'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), gold = mat('#c59a34', .42, .55), brown = wood;
-  const greenTile = mat('#3f6b4c'), fireRed = mat('#b03a2e'), timber = mat('#33302b'), trussSteel = timber, poolBlue = glass, ballast = stone;
+  const greenTile = mat('#3f6b4c'), fireRed = mat('#b03a2e'), timber = mat('#33302b'), trussSteel = timber, ballast = stone;
   const shopColors = ['#e0d3ae', '#a9c2b4', '#d9bfa2', '#9fb4c6', '#cfa79b', '#d8cf9e'].map(color => mat(color));
   const panels = [shopColors[2], pale, shopColors[3], pale, rust];
   const shopGlass = mat('#6a8f9c', .24, .3);
@@ -93,7 +93,7 @@ export function buildBukitTimahScene() {
     within: (x, z) => Math.abs(x) < 253 && Math.abs(z) < 208,
   });
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
-  const litter = layer('#6f7f52', 1), turf = layer('#93ac74', 2), square = layer('#c2bcab', 2), pavement = layer('#bab5a8', 3), lane = layer('#d2c9b2', 4), gravel = layer('#b9b09a', 4), dirt = layer('#a8987a', 4), rubber = layer('#b06a4a', 4), tarmac = layer('#575d61', 5);
+  const litter = layer('#6f7f52', 1), turf = layer('#93ac74', 2), square = layer('#c2bcab', 2), pavement = layer('#bab5a8', 3), lane = layer('#d2c9b2', 4), gravel = layer('#b9b09a', 4), dirt = layer('#a8987a', 4), rubber = layer('#b06a4a', 4), tarmac = layer('#575d61', 5), poolBlue = layer('#5aa3b4', 5); poolBlue.roughness = .24;
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
   const rectOutline = (r: Rect): PlanPoint[] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
   const centre = (r: Rect) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, w: r.maxX - r.minX, d: r.maxZ - r.minZ });
@@ -161,6 +161,8 @@ export function buildBukitTimahScene() {
   for (const [i, h] of BUKIT_TIMAH_HOUSES.entries()) { const H = BUKIT_TIMAH_HOUSE, side = i % 2 ? 1 : -1; flat(([[side * 2.6 - 2.3, H.deep / 2], [side * 2.6 + 2.3, H.deep / 2], [side * 2.6 + 2.3, H.deep / 2 + H.garden + 3.6], [side * 2.6 - 2.3, H.deep / 2 + H.garden + 3.6]] as const).map(([u, v]) => slabPoint(h, u, v)), pavement, .006); }
   // Each condominium's drive, from the road's footway in through its gate.
   for (const c of BUKIT_TIMAH_CONDOS) { const g = c.gate, x0 = g.x + g.out * 7.4, x1 = g.x - g.out * 12; flat([[Math.min(x0, x1), g.z - 3.2], [Math.max(x0, x1), g.z - 3.2], [Math.max(x0, x1), g.z + 3.2], [Math.min(x0, x1), g.z + 3.2]], tarmac, .016); }
+  // Each condominium's pool and the deck round it, over its lawn.
+  for (const { pool } of BUKIT_TIMAH_CONDOS) { flat(rectOutline({ minX: pool.minX - 2.5, maxX: pool.maxX + 2.5, minZ: pool.minZ - 2.5, maxZ: pool.maxZ + 2.5 }), square, .008); flat(rectOutline(pool), poolBlue, .02); }
   // The five-foot ways and the back yards of the shop rows.
   for (const row of BUKIT_TIMAH_SHOP_ROWS) flat(turnedOutline(row, row.units * row.unit + 1, row.deep, 2.4, 2.6), pavement, .006);
   for (const street of walks) if (!climbs(street.id)) flat(planRibbon(planPath(street), street.width), surfaceOf(street.id), .012);
@@ -318,7 +320,7 @@ export function buildBukitTimahScene() {
   /** Open sky kept over King Albert Park green, a lawn among Toh Yi's flats and one by the
    * junction: nothing tall stands there, so that a parachute has a clear column down (paratrooper-districts.test.ts)
    * and a helicopter can be parked and lift off (range-field.ts). */
-  const OPEN_SKY = [{ x: 217, z: 176, r: 36 }, { x: -196, z: -8, r: 13 }, { x: 36, z: 72, r: 13 }] as const;
+  const OPEN_SKY = [{ x: 217, z: 176, r: 36 }, { x: -196, z: -8, r: 13 }, { x: 36, z: 72, r: 13 }, { x: -225, z: -168, r: 14 }] as const;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
   const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
@@ -613,9 +615,10 @@ export function buildBukitTimahScene() {
     for (const dz of [-4.5, 4.5]) { box(gate.x, 1.3, gate.z + dz, .8, 2.6, .8, stone); solid(gate.x, gate.z + dz, .8, .8); }
     hut(gate.x - gate.out * 3.4, gate.z - 6.6, 3, 3, 2.7, white, navy); box(gate.x - gate.out * 1.8, 1, gate.z - 2.4, .16, .16, 3.8, fireRed); low(gate.x - gate.out * 1.8, gate.z - 2.4, .2, 3.8, 1.1); box(gate.x - gate.out * 1.8, .55, gate.z - 4.2, .3, 1.1, .3, white);
     { const panel = sign(c.name.toUpperCase(), gate.x + gate.out * .2, 1.2, gate.z + 9, 8.6, .9, '#36434a'); panel.rotation.y = gate.out * Math.PI / 2; }
-    // The pool: water in a tiled basin flush with its deck, loungers and a clubhouse.
+    // The pool: a white kerb round the water laid with its deck above, loungers and a clubhouse.
     const p = c.pool, pc = centre(p);
-    box(pc.x, .08, pc.z, pc.w + 5, .16, pc.d + 5, pale); box(pc.x, .13, pc.z, pc.w, .1, pc.d, poolBlue); low(pc.x, pc.z, pc.w, pc.d, .4);
+    for (const side of [-1, 1]) { box(pc.x, .15, pc.z + side * (pc.d / 2 + .2), pc.w + .8, .3, .4, white); box(pc.x + side * (pc.w / 2 + .2), .15, pc.z, .4, .3, pc.d, white); }
+    low(pc.x, pc.z, pc.w + .8, pc.d + .8, .3);
     for (let i = 0; i < 3; i++) { box(p.minX - 1.4, .3, p.minZ + 2 + i * 3, 1.9, .3, .7, white); low(p.minX - 1.4, p.minZ + 2 + i * 3, 1.9, .7, .45); }
     hut(pc.x, p.maxZ + 6, Math.min(12, pc.w), 5, 3.4, tone, teal);
     for (const t of c.towers) {

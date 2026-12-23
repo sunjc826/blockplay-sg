@@ -130,6 +130,8 @@ import { impactSurfaceNormal } from './fps-impact-normal';
 import { hitSurface } from './fps-surfaces';
 import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
+import { bodySolid, stepPastBodies } from './body-blocking';
+import { livePropBody, livePropPoint, meetLiveProp, type LivePropState } from './live-props';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
 import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
@@ -1779,7 +1781,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     expedition?.onEquipment(copyProfile(fieldProfile)); options.onLoadout?.(equipment);
   }
   function reset() {
-    world.streetProps?.reset();
+    world.streetProps?.reset(); world.liveProps?.reset(); propStates.clear(); propHeard.clear();
     weaponSwitch = null; rig.scale.set(1, 1, 1);
     mapReturnStance = null; mapCaptureUntil = 0;
     gunshotSpaces.clear();
@@ -3912,7 +3914,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (grenadeHeld.swingAt !== null && was < grenadeHeld.swingAt && grenadeHeld.cooked >= grenadeHeld.swingAt) handsSound('hands-grenade-throw', .25);
       if (grenadeHeld.cooked >= itemById(grenadeHeld.id)!.grenade!.fuse || grenadeHeld.swingAt !== null && grenadeHeld.cooked >= grenadeHeld.swingAt + GRENADE_SWING_SECONDS) releaseGrenade(); } }
     const snapshotTime = hud.arena?.elapsed ?? 0, now = arenaRuntime ? Math.max(snapshotTime, eventClock) : localGrenades.clock;
-    grenadeVisuals.update(activeGrenades(), activeGrenadeEvents(), now, arenaRuntime ? snapshotTime : now);
+    grenadeVisuals.update(activeGrenades(), activeGrenadeEvents(), now, arenaRuntime ? snapshotTime : now); updateLiveProps(now);
     for (const bounce of grenadeBounces(activeGrenades(), grenadeMotion)) worldSound('combat-grenade-bounce', bounce.position, .5 + .5 * bounce.strength, 28);
     for (const event of activeGrenadeEvents()) {
       if (heardClouds.has(event.serial)) continue;
@@ -4199,6 +4201,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         roundDirection.set(step.to.x - step.from.x, step.to.y - step.from.y, step.to.z - step.from.z).normalize();
         roundRay.set(roundOrigin.set(step.from.x, step.from.y, step.from.z), roundDirection);
         roundRay.near = 0; roundRay.far = step.distance;
+        // The host stops rounds at its props, so this screen's copy stops there too, unless it meets something nearer.
+        const prop = propSites.length ? meetLiveProp(propSites, propStates, Math.max(hud.arena?.elapsed ?? 0, eventClock), step.from, roundDirection, step.distance) : undefined;
+        if (prop) roundRay.far = prop.distance;
         // A round never strikes whoever fired it: their own figure or their own vehicle.
         // The vehicle list is a handful of roots searched recursively; otherwise
         // the frame's index gives a flat list of just what lies near the ray.
@@ -4250,6 +4255,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           // Stopped once it has struck more surfaces than it could pass through.
           if (segmentHits.length > round.pierced) { rounds.splice(i, 1); continue; }
           round.pierced -= segmentHits.length;
+        }
+        if (prop) {
+          const at = roundOrigin.clone().addScaledVector(roundDirection, prop.distance), soft = !['gas', 'drum', 'extinguisher'].includes(propSites[prop.i].kind);
+          // No mark: it would hang in the air once the thing has moved.
+          effects.impact(at, roundDirection.clone().negate(), 'surface', .7, weaponStyles[round.weapon]?.id, soft ? 'dirt' : 'metal', 0); impactSound(at, soft ? 'dirt' : 'metal', .8, effects.style.impact);
+          rounds.splice(i, 1); continue;
         }
       }
       if (step.expired) rounds.splice(i, 1);
@@ -4538,6 +4549,36 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!figureFrustum.intersectsSphere(figureSphere)) return FIGURE_POSE.none;
     return camera.position.distanceToSquared(figureSphere.center) > figureFullPose ? FIGURE_POSE.half : FIGURE_POSE.full;
   }
+  /** Whoever stopped the last step, told to the host so that a teammate knows to move over. */
+  let leaningOn: string | undefined;
+  function solidPeople() {
+    const self = hud.arenaSelf, actors = hud.arena?.actors;
+    const things: { x: number; y: number; z: number; id?: string; gap?: number; top?: number }[] = [];
+    propSites.forEach((site, i) => { if (Math.abs(site.x - position.x) < 3 && Math.abs(site.z - position.z) < 3) { const b = livePropBody(site, propStates.get(i)); if (b) things.push(b); } });
+    if (!self || !actors || vehicles.active || mountedHorse() || swimming() || prone || !bodySolid(self)) return things;
+    for (const a of actors) if (a.id !== self.id && Math.abs(a.x - position.x) < 3 && Math.abs(a.z - position.z) < 3 && bodySolid(a)) things.push(a);
+    return things;
+  }
+  /** The street props this match's host keeps, and what has become of them. */
+  const propSites = options.arena?.environment?.liveProps ?? [], propHeard = new Set<string>();
+  let propStates = new Map<number, LivePropState>();
+  // Dust is drawn unlit, so it is told how bright the sky and the sun or moon are here: their strength and how pale they are.
+  const dustTint = new THREE.Color(), paleness = (hex: string) => { dustTint.set(hex); return dustTint.r * .21 + dustTint.g * .72 + dustTint.b * .07; };
+  world.liveProps?.lightBy(at => {
+    const { key, ambient, lighting } = atmosphere.light;
+    return Math.min(1, Math.max(.02, ambient / .58 * paleness(lighting.skyFill) * .6 + key / 1.12 * paleness(lighting.keyColor) * .5) + nightLights.lightAt(at) * .4);
+  });
+  function updateLiveProps(now: number) {
+    if (!propSites.length || !world.liveProps) return;
+    propStates = new Map((hud.arena?.props ?? []).map(s => [s.i, s]));
+    world.liveProps.update(propSites, propStates, now);
+    for (const s of propStates.values()) {
+      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`; if (!site || propHeard.has(key)) continue; propHeard.add(key);
+      // A cylinder hisses from the first hole; clouds make their own sound as they burst.
+      if (site.kind === 'gas' && s.phase === 'leak' && now - s.at < 1) worldSound('combat-smoke-hiss', livePropPoint(site, s, now), 1, 40);
+    }
+    if (propHeard.size > 512) propHeard.clear();
+  }
   function updateArena(dt: number) {
     if (!arenaRuntime) return;
     aimFigureDetail();
@@ -4549,6 +4590,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       ...(horse && horse.zone === region && equipment.mobilityAid === WHITE_HORSE ? { horse: { x: horse.mounted ? position.x : horse.x, y: horse.mounted ? vertical : horse.y, z: horse.mounted ? position.z : horse.z, yaw: horse.mounted ? yaw : horse.yaw, mounted: horse.mounted, gallop: galloping() } } : {}),
       ...(localLift?{liftOffset:Math.max(.55,Math.min(2.65,relativeFeet+eyeHeight()))}:{}),
       waterFire: merlionOperating() && trigger && hud.phase==='playing',
+      ...(leaningOn ? { against: leaningOn } : {}),
       ...(actualAim && swimming() ? { aiming: true } : {}),
       ...(vehicles.active ? { vehicleControls: sharedVehicleControls() } : {}),
       prone, weapon: hud.weapon, playing: hud.phase === 'playing', reloading: loadout[hud.weapon].reloadRemaining > 0,
@@ -5562,7 +5604,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
         const reachWater = riding && playerMovement.isWater(position.x + delta.x, position.z + delta.z);
-        const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : delta.x, reachWater ? 0 : delta.z, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
+        // People are solid: stopped head on, sliding past at an angle. Not while a lift carries the body.
+        const past = stepPastBodies({ x: position.x, y: vertical + 1.75, z: position.z }, delta.x, delta.z, solidPeople());
+        leaningOn = past.by && Math.hypot(past.dx, past.dz) < Math.hypot(delta.x, delta.z) * .5 ? past.by.id : undefined;
+        const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : past.dx, reachWater ? 0 : past.dz, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
           [...vehicles.footObstacles().slice(world.obstacles.length),...liftCollision()], INFANTRY_GRAVITY);
         moving ||= Math.hypot(next.x - position.x, next.z - position.z) > .0001;
         carry.set((next.x - position.x) / Math.max(dt, 1e-4), 0, (next.z - position.z) / Math.max(dt, 1e-4));

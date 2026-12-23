@@ -22744,3 +22744,67 @@ card.
 - **The review board is full.** Storing Ubin's flat map (130 KB) made four older ones give way, as `mergeReviews` is written
   to do: three of Marina Bay (`level-cdebb363`, `level-ce954a1d`, `level-e60b88a0`) and one of Queenstown (`level-d234b0c`),
   all from mid-December. Their threads are still there, without "Map then". The next new map will push out more.
+
+## 2026-12-23: Overtime (step 2 of the tropes plan)
+
+A match that is level when its clock runs out plays on for up to `OVERTIME.seconds` (60), and whoever goes ahead wins: the
+next kill in TDM, the next point in Hardpoint, whatever breaks the tie at the top in Free for All. Still level after that is
+a draw. The snapshot carries `overtime: true`; the validator takes it only once the clock has run out, and takes a longer
+`elapsed` only with it. The weapon crate is cleared at the whistle. In Hardpoint the last station stays live and part-earned
+points are dropped, so one whole second alone on it wins.
+- Encik calls it (`overtime`, three new recordings, not yet confirmed by ear), and the feed and a box under the score say it.
+- A test that waits for a level match to finish has to wait the extra minute.
+- The box was checked with the real stylesheets on a page of its own, wide and phone, both ways up. **No browser match was
+  played into overtime**: the software renderer did not reach it in the time allowed on a busy machine.
+- A dev server in a worktree whose `node_modules` is a link shares, and rebuilds, `node_modules/.vite` for every other
+  session. Give it its own `cacheDir`.
+
+## 2026-12-23: People are solid (step 4 of the tropes plan)
+
+`src/game/body-blocking.ts` is the whole rule: a body stops somebody else's own step and never pushes them. Friend, enemy,
+player and bot alike, .6 m between middles. Not in anybody's way: the dead, prone, swimming, riding, in a lift, or still
+under a spawn shield, and such a person walks through others too.
+- The player's own game stops them (`fps-engine.ts`); the host checks with a smaller gap (`BODY.hostGap`), because a guest
+  steers by positions a moment old and must not be pulled back for it.
+- Bots turn to pass whoever is ahead, both keeping left when they meet head on, and drop a route point somebody stands on.
+- `ArenaInput.against` names whoever a player is walking into. A teammate bot leaned on for .35 s steps aside, wherever
+  there is room. This is what a bot that blocks on purpose (step 8) will refuse to do.
+- Measured on eight real arenas, 150 s each: bodies held bots up for 1.5 s in all, never longer than .7 s at a time, all of
+  it at the ledge at Fort Siloso (-191, -114), where climbers arriving together can still overlap for a moment. Matches are
+  not repeatable from run to run, so compare totals, not single events.
+- Not played by hand, and not tried between two real machines.
+
+## 2026-12-23: The invisible knee-high blocks, on every map
+
+The owner asked for this once Pulau Ubin was done. `withGroundCover` lowers low level pieces to the ground, so that paving cannot
+bury a wheel, and it took benches, planters, stone tables, column bases and Changi's sea wall for paving: they were drawn flat
+while their obstacles still stood. 636 obstacles on 13 maps had nothing to see in them.
+
+- A low piece is now left alone when an obstacle that reaches its top holds the whole of it, to within a quarter of a metre.
+  Tiles and paint under 5 cm thick are still laid flat.
+- `ground-cover.test.ts` checks every map for a knee-high obstacle with nothing drawn in it. It failed on eleven maps before.
+- Bukit Timah's three condominium pools were a different fault: the lawn lay over them. Pool and deck are drawn above it now,
+  with a kerb, and two of the pools are moved off their drives.
+- Sentosa, Tuas, the Botanic Gardens and Pulau Ubin still tip their low pieces a hair out of level in `beforeBatch`. That is
+  left in: it also keeps up pieces with no obstacle of their own, such as a car's underside.
+- Seen and not changed: Raffles Place has a 9 m square obstacle with no top at (0, 183), under the market's clock tower, where
+  the floor looks open.
+
+The map overhaul's exception to the full suite is out of `CLAUDE.md`, as it said to be once Pulau Ubin had landed.
+
+## 2026-12-24: Live props (step 6 of the tropes plan, taken before the knife)
+
+Gas cylinders, water drums, extinguishers and sacks that everybody in a match shares; rules and numbers in
+`docs/STREET-PROPS.md`, "Live props". 190 of them in 17 districts, in the arenas with food, markets, workshops and
+kampongs. Marina Bay, Orchard, Sentosa, HarbourFront, Queenstown's other arenas and the like have none yet.
+- `ArenaEnvironment.liveProps` is the list a snapshot's `props` count in: only those inside the arena's bounds.
+- Their bursts are hidden grenades (`PROP_BURSTS`), so blasts, sight, bots and validation work as for any grenade. Nobody can
+  throw one.
+- Eight arenas were played for 150 s with and without them: none to about four go off, kills and distance walked stay level,
+  and no bot stood stuck at one. Matches are not repeatable, so compare totals.
+- Played in a real browser match at Lorong 8 market by day and night: the drum, extinguisher, flour and gas were shot and did what
+  they should. Two things only that showed: dust glowed at night, being drawn unlit (fixed), and a player who is moved by a
+  script is pulled back by the host unless moved in steps.
+- That match ran headless on the VM's own GPU (`--use-angle=metal --enable-gpu`) from a production build; the software renderer
+  never reaches a match in time.
+- Not tried between two real machines. Smoke grenades are still drawn unlit and glow at night as the dust did.

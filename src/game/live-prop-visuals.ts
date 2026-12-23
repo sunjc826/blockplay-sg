@@ -1,0 +1,123 @@
+/** Draws the street's live props from what the host says happened to them (live-props). Nothing here decides anything. */
+import * as THREE from 'three';
+import { PROP_BURSTS } from './grenade-catalog';
+import { drumLevel, livePropPoint, LIVE_PROP, LIVE_PROPS, type LivePropSite, type LivePropState } from './live-props';
+import { createLivePropModels, DUST, fbm } from './live-prop-models';
+import { batchStreetProps } from './street-prop-batches';
+
+const PUFF = 64, PATCH = 128, DRUM_RADIUS = .292;
+const wobble = (i: number, k = 0) => { const n = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
+function texture(size: number, alpha: (u: number, v: number) => number, shade: (u: number, v: number) => number) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1, i = (y * size + x) * 4; data[i] = data[i + 1] = data[i + 2] = Math.max(0, Math.min(1, shade(u, v))) * 255; data[i + 3] = Math.max(0, Math.min(1, alpha(u, v))) * 255; }
+  const map = new THREE.DataTexture(data, size, size); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.needsUpdate = true; return map;
+}
+interface Shown { state: LivePropState; root: THREE.Group; update(now: number): void; shade(level: number): void; dispose(): void }
+
+export function createLivePropVisuals(scene: THREE.Scene, sites: readonly LivePropSite[]) {
+  const models = createLivePropModels(), root = new THREE.Group(); root.name = 'Live props'; root.userData.fpsEffect = true;
+  const standing = sites.map((site, i) => { const m = models.whole(site.kind, i); m.position.set(site.x, site.y + LIVE_PROPS[site.kind].base, site.z); m.rotation.y = site.yaw; m.userData.fpsEffect = true; root.add(m); return m; });
+  const batch = batchStreetProps(standing, 'Live prop instances', true);
+  for (const site of sites) if (site.kind === 'extinguisher') { const s = models.sign(); s.position.set(site.x - Math.sin(site.yaw) * .085, site.y + 1.62, site.z - Math.cos(site.yaw) * .085); s.rotation.y = site.yaw; s.castShadow = false; root.add(s); }
+  root.add(batch.root); scene.add(root);
+  const puffMaps = [0, 1].map(k => texture(PUFF, (u, v) => { const n = fbm(u * 2.6 + k * 9 + 5, v * 2.6 + k * 5 + 5), a = Math.max(0, Math.min(1, (1 - Math.hypot(u, v)) * 1.9 - (1 - n) * .95)); return a * a * (3 - 2 * a); }, (u, v) => .88 + (fbm(u * 2.6 + k * 9 + 5, v * 2.6 + k * 5 + 5) - .5) * .35 + v * .08));
+  const blot = texture(PATCH, (u, v) => (.72 - Math.hypot(u, v) + (fbm(u * 3 + 9, v * 3 + 4) - .47) * .7) / .22, () => 1);
+  const flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), disc = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), dot = new THREE.CircleGeometry(.011, 8);
+  const water = new THREE.MeshStandardMaterial({ color: '#5d7f86', roughness: .06 }), stream = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: .08, transparent: true, opacity: .62, depthWrite: false }), black = new THREE.MeshBasicMaterial({ color: '#06090c' });
+  // An open drum shows its water, whether or not anybody has shot it.
+  const surfaces = sites.map((site, i) => { if (site.kind !== 'drum' || !(i % 2)) return undefined; const m = new THREE.Mesh(disc, water); m.position.set(site.x, site.y + LIVE_PROP.water, site.z); m.scale.setScalar(.262); root.add(m); return m; });
+  const shown = new Map<number, Shown>(), dirty: THREE.Group[] = [];
+  const hide = (i: number, hidden: boolean) => { const scale = hidden ? 0 : 1; if (standing[i].scale.x !== scale) { standing[i].scale.setScalar(scale); dirty.push(standing[i]); } };
+  /** Everything that belongs to one spent or leaking prop, and goes with it. */
+  function kit() {
+    const group = new THREE.Group(), own: { dispose(): void }[] = [], dust: { m: THREE.SpriteMaterial; base?: THREE.Color }[] = []; root.add(group); let lit = 1;
+    return { group, own,
+      /** Dust and smoke take no light of their own, so they are told how much there is. */
+      shade(level: number) { if (Math.abs(level - lit) < .01) return; lit = level; for (const d of dust) d.m.color.copy(d.base ??= d.m.color.clone()).multiplyScalar(level); },
+      puff(add = false) { const m = new THREE.SpriteMaterial({ map: puffMaps[own.length % 2], transparent: true, depthWrite: false, rotation: wobble(own.length, 3) * 6.3, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !add }); own.push(m); if (!add) dust.push({ m }); const s = new THREE.Sprite(m); group.add(s); return s; },
+      patch(colour: string, opacity: number, radius: number, gloss = .95) { const m = new THREE.MeshStandardMaterial({ map: blot, color: colour, roughness: gloss, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); own.push(m); const p = new THREE.Mesh(flat, m); p.position.y = .012; p.scale.setScalar(radius); p.receiveShadow = true; group.add(p); return p; },
+      dispose() { group.removeFromParent(); own.forEach(o => o.dispose()); } };
+  }
+  function cloud(k: ReturnType<typeof kit>, site: LivePropSite, start: number, height: number) {
+    const effect = PROP_BURSTS.find(b => b.id === LIVE_PROPS[site.kind].burst)?.grenade?.effects.find(e => e.kind === 'cloud'); if (effect?.kind !== 'cloud') return () => {};
+    const [light, dark] = DUST[site.kind]!.map(c => new THREE.Color(c)), R = effect.radius;
+    const puffs = Array.from({ length: 34 }, (_, n) => { const s = k.puff(), a = n * 2.39996, r = Math.sqrt((n + .5) / 34) * R * .78, size = R * (.5 + wobble(n, 4) * .35), y = Math.max(size * .4, wobble(n, 1) * Math.sqrt(Math.max(.08, 1 - (r / R) ** 2)) * R * .95); s.material.color.copy(dark).lerp(light, Math.min(1, .3 + y / R * .7 + wobble(n, 2) * .2)); return { s, x: Math.cos(a) * r, y, z: Math.sin(a) * r, size }; });
+    return (now: number) => {
+      const age = now - start, grow = 1 - Math.exp(-age * 3.2), fade = Math.min(1, Math.max(0, (effect.seconds - age) / 2));
+      for (const p of puffs) { p.s.visible = fade > 0 && age >= 0; if (!p.s.visible) continue; p.s.position.set(p.x * grow, height * (1 - grow) + p.y * grow + age * .03, p.z * grow); p.s.scale.setScalar(p.size * (.25 + grow * .75) * (1 + (1 - fade) * .35)); p.s.material.opacity = .8 * fade; }
+    };
+  }
+  function leakingGas(site: LivePropSite, state: LivePropState, i: number): Shown {
+    const k = kit(), body = models.whole('gas', i); body.rotation.y = site.yaw; k.group.add(body); hide(i, true);
+    const [angle, height] = state.holes![0], flies = !!state.to, out = flies ? (state.heading ?? 0) + Math.PI : angle, dx = Math.sin(out), dz = Math.cos(out);
+    const jet = Array.from({ length: 20 }, (_, n) => { const smoke = n > 16, s = k.puff(!smoke), t = smoke ? .85 + (n - 17) * .2 : n / 17; if (smoke) s.material.color.set('#5a544e'); else if (t < .12) s.material.color.set('#7fb2ff'); else s.material.color.setHSL(.105 - t * .075, 1, .56 - t * .16); return { s, t, smoke }; });
+    return { state, root: k.group, shade: k.shade, dispose: k.dispose, update(now) {
+      const at = livePropPoint(site, state, now), shake = Math.min(1, (now - state.at) / LIVE_PROP.fuse); k.group.position.set(at.x, at.y, at.z);
+      body.position.set(Math.sin(now * 61) * .006 * (1 + shake), 0, Math.cos(now * 53) * .006 * (1 + shake));
+      // Knocked flying it lies on its side, tail first.
+      if (flies) { body.quaternion.setFromAxisAngle(new THREE.Vector3(dz, 0, -dx), Math.PI / 2 * Math.min(1, (now - state.at) * 5)); body.position.y = .16 * Math.min(1, (now - state.at) * 5); }
+      const long = .75 + shake * .5, y = flies ? .17 : height, base = flies ? .55 : .16;
+      jet.forEach(({ s, t, smoke }, n) => { const flick = wobble(n, Math.floor(now * 24)), reach = base + t * long; s.position.set(dx * reach + (flick - .5) * t * .12, y + t * t * .22 + (smoke ? (t - .8) * .8 : 0) + (flick - .5) * t * .08, dz * reach + (wobble(n, Math.floor(now * 24) + 7) - .5) * t * .12); s.scale.setScalar((.05 + t * .3) * (.85 + flick * .3) * (smoke ? 1.3 : 1)); s.material.opacity = smoke ? .3 : t < .12 ? .85 : .7 * (1 - t * .55); });
+    } };
+  }
+  function leakingDrum(site: LivePropSite, state: LivePropState, i: number): Shown {
+    const k = kit(), holes = state.holes!; k.group.position.set(site.x, site.y, site.z);
+    const mean = holes.reduce((v, [a]) => v.add(new THREE.Vector3(Math.sin(a), 0, Math.cos(a))), new THREE.Vector3()).divideScalar(holes.length);
+    const puddle = k.patch('#26282a', .6, .1, .08); puddle.position.set(mean.x * .75, .012, mean.z * .75);
+    const jets = holes.map(([a, h]) => { const hole = new THREE.Mesh(dot, black), r = DRUM_RADIUS + .003 - Math.abs(h - .46) * .06; hole.position.set(Math.sin(a) * r, h, Math.cos(a) * r); hole.rotation.y = a; const mesh = new THREE.Mesh(new THREE.BufferGeometry(), stream), splash = k.puff(); mesh.frustumCulled = false; splash.material.color.set('#eef6f8'); k.group.add(hole, mesh); return { a, h, mesh, splash, speed: -1 }; });
+    k.own.push({ dispose: () => jets.forEach(j => j.mesh.geometry.dispose()) });
+    return { state, root: k.group, shade: k.shade, dispose: k.dispose, update(now) {
+      const level = drumLevel(holes, now); if (surfaces[i]) surfaces[i]!.position.y = site.y + level;
+      puddle.scale.setScalar(.25 + Math.sqrt(LIVE_PROP.water - level) * 1.35);
+      for (const j of jets) {
+        const speed = level - j.h > .008 ? Math.sqrt(2 * 9.8 * (level - j.h)) * .75 : 0, fall = Math.sqrt(2 * j.h / 9.8), end = DRUM_RADIUS + speed * fall; j.mesh.visible = j.splash.visible = speed > 0; if (!speed) continue;
+        if (Math.abs(speed - j.speed) > .05) { j.speed = speed; j.mesh.geometry.dispose(); j.mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, n) => { const t = fall * n / 8, d = DRUM_RADIUS + speed * t; return new THREE.Vector3(Math.sin(j.a) * d, Math.max(.01, j.h - 4.9 * t * t), Math.cos(j.a) * d); })), 12, .0075, 5); }
+        j.splash.position.set(Math.sin(j.a) * end, .05, Math.cos(j.a) * end); j.splash.scale.setScalar(.16 + wobble(j.h, Math.floor(now * 20)) * .1); j.splash.material.opacity = .55;
+      }
+    } };
+  }
+  function spent(site: LivePropSite, state: LivePropState, i: number): Shown {
+    const k = kit(), body = models.spent(site.kind), heading = state.heading ?? 0; hide(i, true); if (surfaces[i]) surfaces[i]!.visible = false; k.group.add(body); k.group.position.set(site.x, site.y, site.z);
+    const done = (update: (now: number) => void): Shown => ({ state, root: k.group, shade: k.shade, dispose: k.dispose, update });
+    if (site.kind === 'gas') {
+      const at = livePropPoint(site, state, state.at + 99); k.group.position.set(at.x, at.y, at.z); body.rotation.y = wobble(i) * 6; const scorch = k.patch('#0d0b0a', .9, 1.5); scorch.rotation.y = wobble(i, 2) * 6;
+      const fires = Array.from({ length: 12 }, (_, n) => { const s = k.puff(true); s.material.color.setHSL(.06 + wobble(n) * .05, 1, .5); return { s, a: Math.floor(n / 3) * 2.1 + wobble(Math.floor(n / 3)), r: .3 + wobble(Math.floor(n / 3), 1) * .35, up: n % 3 }; }), smoke = Array.from({ length: 7 }, () => { const s = k.puff(); s.material.color.set('#4a4541'); return s; });
+      return done(now => { const age = now - state.at, burn = Math.max(0, Math.min(1, (9 - age) / 4)), haze = Math.max(0, Math.min(1, (16 - age) / 6));
+        fires.forEach(({ s, a, r, up }, n) => { s.visible = burn > 0; const f = wobble(n, Math.floor(now * 14)); s.position.set(Math.sin(a) * r + (f - .5) * .03, .06 + up * .07 * burn, Math.cos(a) * r); s.scale.setScalar((.2 - up * .045) * (.6 + burn * .4) * (.85 + f * .3)); s.material.opacity = .75 * burn; });
+        smoke.forEach((s, n) => { s.visible = haze > 0; const t = ((now * .28 + n / 7) % 1); s.position.set(Math.sin(n * 4) * .08 + t * t * .3, .2 + t * 1.7, Math.cos(n * 4) * .08); s.scale.setScalar(.22 + t * .55); s.material.opacity = .3 * haze * (1 - t) * Math.min(1, t * 6); }); });
+    }
+    if (site.kind === 'drum') {
+      const drained = LIVE_PROP.water - drumLevel(state.holes, state.at), H = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)), axle = H.clone().cross(new THREE.Vector3(0, 1, 0)), tilt = new THREE.Quaternion(), roll = new THREE.Quaternion();
+      const mean = (state.holes ?? []).reduce((v, [a]) => v.add(new THREE.Vector3(Math.sin(a), 0, Math.cos(a))), new THREE.Vector3()).divideScalar(Math.max(1, state.holes?.length ?? 0)); const first = k.patch('#26282a', .6, .25 + Math.sqrt(drained) * 1.35, .08); first.position.set(mean.x * .75, .012, mean.z * .75);
+      const spill = k.patch('#26282a', .6, .1, .08), left = LIVE_PROP.water - drained;
+      return done(now => { const age = Math.max(0, now - state.at), fall = Math.min(1, age / .45) ** 2, p = livePropPoint(site, state, now), x = p.x - site.x, z = p.z - site.z;
+        tilt.setFromAxisAngle(H, Math.PI / 2 * fall); roll.setFromAxisAngle(axle, -Math.hypot(x, z) / DRUM_RADIUS); body.quaternion.copy(roll).multiply(tilt); body.position.set(x - axle.x * .47 * fall, DRUM_RADIUS * fall, z - axle.z * .47 * fall);
+        spill.position.set(x + axle.x * .5, .013, z + axle.z * .5); spill.scale.setScalar(Math.max(.01, Math.sqrt(left) * 1.35 * Math.min(1, Math.max(0, age - .3)))); });
+    }
+    const [light] = DUST[site.kind]!, extinguisher = site.kind === 'extinguisher', powder = k.patch(light, .8, extinguisher ? 1.1 : .85), burst = cloud(k, site, state.at, extinguisher ? 1.1 : .5); k.group.rotation.y = site.yaw;
+    powder.position.z = extinguisher ? .35 : .15;
+    return done(now => { burst(now); if (extinguisher) { const t = Math.min(1, (now - state.at) / .42); body.position.set(-.2 * t, LIVE_PROPS.extinguisher.base * (1 - t * t) + .075 * t, .3 * t); body.rotation.set(0, .4 * t, -Math.PI / 2 * t); } });
+  }
+  let light: (at: THREE.Vector3) => number = () => 1;
+  function restore(i: number) { shown.get(i)?.dispose(); shown.delete(i); hide(i, false); const s = surfaces[i]; if (s) { s.visible = true; s.position.y = sites[i].y + LIVE_PROP.water; } }
+  const same = (a: LivePropState, b: LivePropState) => a.phase === b.phase && a.at === b.at && (a.holes?.length ?? 0) === (b.holes?.length ?? 0);
+  return {
+    sites,
+    /** How bright it is at a point, 0 to 1. */
+    lightBy(at: (point: THREE.Vector3) => number) { light = at; },
+    /** `live` is the host's own list of props, which may be only those of this scene inside its arena; states count in it. */
+    update(live: readonly LivePropSite[], states: ReadonlyMap<number, LivePropState>, now: number) {
+      const wanted = new Set<number>();
+      for (const state of states.values()) {
+        const i = sites.indexOf(live[state.i]); if (i < 0) continue; wanted.add(i);
+        const old = shown.get(i); if (!old || !same(old.state, state)) { old?.dispose(); shown.set(i, state.phase === 'gone' ? spent(sites[i], state, i) : sites[i].kind === 'gas' ? leakingGas(sites[i], state, i) : leakingDrum(sites[i], state, i)); }
+      }
+      for (const i of [...shown.keys()]) if (!wanted.has(i)) restore(i);
+      for (const s of shown.values()) { s.update(now); s.shade(light(s.root.position)); }
+      if (dirty.length) batch.sync(dirty.splice(0));
+    },
+    reset() { for (const i of [...shown.keys()]) restore(i); if (dirty.length) batch.sync(dirty.splice(0)); },
+    dispose() { for (const s of shown.values()) s.dispose(); shown.clear(); batch.dispose(); root.removeFromParent(); models.dispose(); [...puffMaps, blot, flat, disc, dot, water, stream, black].forEach(o => o.dispose()); },
+  };
+}
+export type LivePropVisuals = ReturnType<typeof createLivePropVisuals>;

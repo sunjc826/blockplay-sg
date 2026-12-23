@@ -69,6 +69,28 @@ renders. `scripts/fixtures/street-props.html?region=chinatown&prop=crate` is a
 local world review fixture; `&site=complex-dining-0&focus=first` frames a specific furnishing bay. Unit tests additionally cover every district,
 placement exclusions and ballistic-cover isolation.
 
+## Live props
+
+Everything above is scenery on one player's screen. Live props (`src/game/live-props.ts`) belong to the match: the host decides
+what happens to them, so everybody sees the same thing and it can hurt. They are gas cylinders, water drums, fire
+extinguishers, and sacks of rice, flour, cement, turmeric and chilli.
+
+- **Gas**: a hole hisses fire for three seconds and then it goes off; a second hit after a moment sets it off at once. A hit
+  on the valve sends it skidding. The blast kills up close, hurts further out, sets people alight, does not hurt the
+  shooter's team mates, and is stopped by walls. A drum's water, a swim or the extinguisher's powder puts a burning person out.
+- **Drum**: leaks from each hole down to that hole; enough holes, or a blast, and it goes over and rolls.
+- **Extinguisher, flour, cement, spice**: a cloud that blocks sight for players and bots alike. **Rice** only spills.
+- They stop rounds and stand in the way. A spent one comes back after 90 seconds, once nobody is within 18 metres.
+
+`live-prop-sites.ts` says where they stand, `live-prop-sites.test.ts` checks each is on the ground, reachable and clear of the
+spawns, and `scripts/fixtures/live-prop-places.html?region=chinatown` pictures every one in its place. Look at that page
+after moving any: the test cannot tell a stall from a parked bus. `scripts/fixtures/live-props.html` shows every state.
+In modes with no host, such as the range, they are scenery.
+
+What the models rest on: the cylinder follows photographs of Esso cylinders in Singapore, without the brand, its size taken
+from similar ones elsewhere; the drum a product photograph from outside Singapore; the extinguisher a photograph of one on a
+wall in Indonesia; the rice sack a photograph of a Songhe gunny. The flour and cement sacks and the sign are inferred.
+
 ## Species-specific vegetation
 
 The library includes ten plant variants covering seven Singapore species.

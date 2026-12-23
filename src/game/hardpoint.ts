@@ -59,14 +59,14 @@ export function controlOccupancy(site:ControlSite,actors:readonly ControlActor[]
 }
 /** Authority accumulates uncontested occupation time, never kills or head count. */
 export function createHardpoint(sites:readonly ControlSite[]=SMITH_CONTROL_SITES,area:HardpointAreaId='smith-street') {
-  const held={alpha:0,bravo:0};
+  const held={alpha:0,bravo:0};let extra=0;
   const scores=()=>({alpha:Math.min(HARDPOINT_RULES.scoreLimit,Math.floor(held.alpha+1e-7)),bravo:Math.min(HARDPOINT_RULES.scoreLimit,Math.floor(held.bravo+1e-7))});
   return {
     step(from:number,to:number,actors:readonly ControlActor[],onHold?:(actor:ControlActor,seconds:number)=>void) {
       if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from)return;
-      let cursor=Math.max(0,from),end=Math.min(to,HARDPOINT_RULES.duration);
+      let cursor=Math.max(0,from),end=Math.min(to,HARDPOINT_RULES.duration+extra);
       while(cursor<end-1e-8 && held.alpha<HARDPOINT_RULES.scoreLimit && held.bravo<HARDPOINT_RULES.scoreLimit) {
-        const {site,remaining}=controlAt(cursor,sites),seconds=Math.min(end-cursor,remaining);
+        const {site,remaining}=controlAt(cursor,sites),seconds=cursor<HARDPOINT_RULES.duration?Math.min(end-cursor,remaining):end-cursor;
         const {owner}=controlOccupancy(site,actors);
         if(owner){const earned=Math.min(seconds,HARDPOINT_RULES.scoreLimit-held[owner]);held[owner]+=earned;for(const actor of actors)if(actor.team===owner&&inControlSite(actor,site))onHold?.(actor,earned);}
         cursor+=seconds;
@@ -77,7 +77,9 @@ export function createHardpoint(sites:readonly ControlSite[]=SMITH_CONTROL_SITES
       return {area,active:site.id,next:remaining<=HARDPOINT_RULES.previewSeconds&&elapsed<HARDPOINT_RULES.duration?next.id:null,remaining:Math.round(remaining*100)/100,...controlOccupancy(site,actors),scores:scores()};
     },
     scores,
-    reset(){held.alpha=held.bravo=0;},
+    /** The clock ran out on level points: the last station stays live, and both start their next point from nothing. */
+    overtime(seconds:number){extra=seconds;held.alpha=Math.floor(held.alpha+1e-7);held.bravo=Math.floor(held.bravo+1e-7);},
+    reset(){held.alpha=held.bravo=extra=0;},
   };
 }
 export function controlGoal(site:ControlSite,slot:number) {

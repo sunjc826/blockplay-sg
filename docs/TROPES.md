@@ -461,12 +461,13 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
 Each one goes live by itself, so that it can be played before the next begins.
 
 1. **A teammate's shot makes you flinch.** Built: half an enemy's flinch, and a second and a half before the next.
-2. **Overtime.** Small.
+2. **Overtime.** Built: the next kill, or in Hardpoint the next point, and a draw after a minute. Encik calls it.
 3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
    piece is being built, and nothing is built from it before that.
-4. **People are solid**, and bots walk round each other.
+4. **People are solid**, and bots walk round each other. Built (`src/game/body-blocking.ts`).
 5. **The knife**, and bodies that stay long enough to be reached.
-6. **The first props**, as changed by what the owner said about the mockup.
+6. **The first props**. Built as drawn ([Live props](STREET-PROPS.md#live-props)). Bots keep away from a hissing cylinder but
+   do not yet shoot one on purpose.
 7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.
 8. **Moods and bad habits** for the twelve, a few at a time. Quitting, blocking and the knife run are in here.
 9. **Bots that go to a place and hold it.** Hardpoint needs it now.

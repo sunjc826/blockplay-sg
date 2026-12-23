@@ -110,6 +110,10 @@ and ten-second preview. Hardpoints require ground-level infantry; galleries do
 not capture the ground-floor objectives. Each new arena has six authored spawn
 candidates per team, with at least four outside every objective's exclusion zone.
 
+A match level at the end of its clock plays on for up to a minute (`OVERTIME` in `arena-match.ts`), and whoever goes
+ahead wins: the next kill in TDM, the next point in Hardpoint, and in Free for All whatever breaks the tie at the top.
+No weapon crate is out during overtime.
+
 ## Central weapon drop
 
 The first crate appears at 0:20 at the arena’s central crossing. It keeps the same

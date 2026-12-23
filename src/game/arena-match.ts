@@ -9,6 +9,8 @@ export type ArenaTeam = 'alpha' | 'bravo';
 export const ARENA_TEAMS = ['alpha', 'bravo'] as const;
 export const TEAM_NAMES = { alpha: 'Alpha', bravo: 'Bravo' } as const;
 export const TDM_RULES = { teamSize: 4, scoreLimit: 30, duration: 300, respawnSeconds: 3, shieldSeconds: 3 } as const;
+/** A level score at the end of the clock plays on for up to this long. The first to go ahead wins; nobody by then is a draw. */
+export const OVERTIME = { seconds: 60 } as const;
 export const FFA_RULES = { killLimit: 15, duration: 180 } as const;
 /**
  * A large arena (docs/LARGE-MATCHES.md) plays the same three modes with twice the people: eight a side, or sixteen
@@ -111,4 +113,6 @@ export function validArenaMatch(value: unknown): value is ArenaMatch {
 }
 export const sameArenaMatch = (a: ArenaMatch, b: ArenaMatch) => a.mode===b.mode && a.area===b.area;
 export const teamFaction = (team: ArenaTeam) => team === 'alpha' ? 'armed-forces' : 'mercenaries';
+/** What settles overtime, in a few words for the feed and the HUD. */
+export const overtimeRule = (mode: ArenaMatch['mode']) => mode === 'hardpoint' ? 'Next point wins' : mode === 'team-deathmatch' ? 'Next kill wins' : 'Break the tie to win';
 export function teamWinner(scores: Record<ArenaTeam,number>) { return scores.alpha===scores.bravo ? 'Draw' : TEAM_NAMES[scores.alpha>scores.bravo?'alpha':'bravo']; }

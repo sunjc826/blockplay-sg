@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createArena, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
-import { ARENA_TEAMS, TDM_AREAS, TDM_RULES, type TeamDeathmatchArea } from './arena-match';
+import { ARENA_TEAMS, OVERTIME, TDM_AREAS, TDM_RULES, type TeamDeathmatchArea } from './arena-match';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
 import { createRegionMovement } from './region-collision';
 import { createVerticalMovement } from './vertical-movement';
@@ -99,9 +99,28 @@ it('waits when every spawn is obstructed, then retries without awarding a point'
   Object.assign(obstruction,{minX:-1,maxX:1,minZ:-1,maxZ:1});tick(a,.6);
   expect(actor(a,'one')).toMatchObject({alive:true,health:100});expect(actor(a,'one').shield).toBeGreaterThan(0);
 });
-it('draws on equal team scores at five minutes and rejects mismatched snapshots',()=>{
-  const {a,environment}=setup();tick(a,301);
-  expect(a.snapshot()).toMatchObject({elapsed:300,finished:true,winner:'Draw'});
+it('plays on from a level score, and the next kill wins',()=>{
+  const {a,environment,fire}=setup();
+  tick(a,TDM_RULES.duration-1);expect(a.snapshot().overtime).toBeUndefined();
+  // Claiming overtime before the clock has run out is refused, and so is running over without it.
+  expect(validArenaSnapshot({...a.snapshot(),overtime:true},environment)).toBe(false);
+  tick(a,5);const over=a.snapshot();
+  expect(over).toMatchObject({overtime:true,finished:false});expect(over.elapsed).toBeGreaterThan(TDM_RULES.duration);
+  expect(over.feed.some(event=>event.text==='Overtime · Next kill wins')).toBe(true);
+  expect(over.weaponDrops?.some(drop=>drop.id.startsWith('central'))).toBe(false);
+  expect(validArenaSnapshot(over,environment)).toBe(true);
+  const {overtime:_,...plain}=over;expect(validArenaSnapshot(plain as typeof over,environment)).toBe(false);
+  a.setPlayerVitals('two',{health:1});expect(fire('one','two').killed).toBe(true);tick(a,.1);
+  expect(a.snapshot()).toMatchObject({finished:true,winner:'Alpha',teamDeathmatch:{scores:{alpha:1,bravo:0}}});
+  a.reset();expect(a.snapshot().overtime).toBeUndefined();expect(a.snapshot().finished).toBe(false);
+});
+it('needs no overtime when a side is ahead at the whistle',()=>{
+  const {a,fire}=setup();tick(a,3.1);a.setPlayerVitals('two',{health:1});expect(fire('one','two').killed).toBe(true);
+  tick(a,TDM_RULES.duration);expect(a.snapshot()).toMatchObject({elapsed:TDM_RULES.duration,finished:true,winner:'Alpha'});expect(a.snapshot().overtime).toBeUndefined();
+});
+it('draws when a minute of overtime settles nothing, and rejects mismatched snapshots',()=>{
+  const {a,environment}=setup();tick(a,TDM_RULES.duration+OVERTIME.seconds+1);
+  expect(a.snapshot()).toMatchObject({elapsed:TDM_RULES.duration+OVERTIME.seconds,finished:true,winner:'Draw',overtime:true});
   expect(validArenaSnapshot(a.snapshot(),environment)).toBe(true);
   for(const mutate of [(s:ReturnType<typeof a.snapshot>)=>{s.teamDeathmatch!.area='smith-street';},(s:ReturnType<typeof a.snapshot>)=>{s.teamDeathmatch!.scores.alpha=NaN;},(s:ReturnType<typeof a.snapshot>)=>{delete s.actors[0].team;},(s:ReturnType<typeof a.snapshot>)=>{s.actors[0].team='bravo';}]) {
     const s=a.snapshot();mutate(s);expect(validArenaSnapshot(s,environment)).toBe(false);

@@ -148,7 +148,7 @@ Where the build departs from the drawing, or stops short of it:
   entered, nor are the shopping centre, the plaza, the fire station, the
   station's two rooms or any house. The Downtown Line's station is two
   entrances. Buses, cars and the track's signals stand still.
-- The condominiums' pools are tiled basins, not water.
+- The condominiums' pools are painted flat inside a white kerb, not water you can wade into.
 - The old market hall with its raised clerestory is not rebuilt. The food
   centre is a hawker hall under one flat roof.
 - The mall, the shopping centre, the food centre, the plaza, the club, the

@@ -46,12 +46,6 @@ pushed, `[skip tests]` in the head commit's message skips it on the runner (docs
 Not for a commit that was only tested alongside another session's uncommitted edits, and say in the summary that it
 was used.
 
-**The map overhaul is an exception** (owner, 2026-12-23). For the districts still to be rebuilt (Sentosa, Tuas, Botanic
-Gardens, Pulau Ubin), a push needs `pnpm test:maps <district>` and `pnpm typecheck` to pass on a clean checkout of the
-exact commit, not the full suite, and may use `[skip tests]`. Name the districts at the other end of any gateway that
-moved, and any other map whose shared code was changed. The commit message says that only the map's tests were run. The
-full suite runs once, after Pulau Ubin, and whatever it finds is fixed then. Delete this paragraph after that.
-
 `pnpm build` before any change touching the Vite config, entrypoints or
 Cloudflare worker. Browser smokes (`pnpm test:browser`, `pnpm test:fps:districts`,
 `pnpm test:pwa` — that one needs `pnpm build` first, and serves `dist` itself —

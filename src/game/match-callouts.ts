@@ -18,6 +18,7 @@ export type MatchMode = 'tdm' | 'ffa' | 'hardpoint';
 const PRIORITY: Partial<Record<MatchCallEvent, number>> = {
   'win': 10, 'loss': 10, 'draw': 10, 'ffa-win': 10, 'ffa-podium': 10, 'ffa-loss': 10,
   'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8,
+  'overtime': 9,
   'hp-lost': 7, 'near-loss': 7,
   'hp-online': 6, 'one-minute': 6, 'near-win': 6, 'hp-next-market': 6, 'hp-next-east': 6, 'hp-next-south': 6,
   'team-lead': 4, 'ffa-lead': 4, 'streak-killed': 4,
@@ -68,12 +69,12 @@ type Lead = 'us' | 'them' | 'tied';
  * hardpoint state and the streak snapshot.
  */
 export function createMatchAnnouncer() {
-  let tick = -1, finished = false, lead: Lead = 'tied', oneMinute = false, nearWin = false, nearLoss = false;
+  let tick = -1, finished = false, lead: Lead = 'tied', oneMinute = false, overtime = false, nearWin = false, nearLoss = false;
   let hpActive: string | null = null, hpNext: string | null = null, hpOwner: ArenaTeam | null = null, hpContested = false;
   let ready = new Set<StreakId>(), effects = new Map<string, NonNullable<ArenaSnapshot['streaks']>['effects'][number]>();
   let primed = false;
   function reset() {
-    tick = -1; finished = false; lead = 'tied'; oneMinute = nearWin = nearLoss = false;
+    tick = -1; finished = false; lead = 'tied'; oneMinute = overtime = nearWin = nearLoss = false;
     hpActive = hpNext = null; hpOwner = null; hpContested = false; ready = new Set(); effects = new Map(); primed = false;
   }
   return {
@@ -111,6 +112,7 @@ export function createMatchAnnouncer() {
       if (!nearWin && ours >= limit - NEAR[mode]) { nearWin = true; say('near-win'); }
       if (!nearLoss && theirs >= limit - NEAR[mode] && theirs > ours) { nearLoss = true; say('near-loss'); }
       if (!oneMinute && (mode === 'tdm' ? sized.duration : mode === 'ffa' && snapshot.freeForAll ? sized.ffaDuration : MATCH_DURATION[mode]) - snapshot.elapsed <= 60) { oneMinute = true; say('one-minute'); }
+      if (snapshot.overtime && !overtime) { overtime = true; say('overtime'); }
 
       const hp = snapshot.hardpoint;
       if (hp && self.team) {

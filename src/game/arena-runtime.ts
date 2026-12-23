@@ -12,7 +12,7 @@ import { validScoreSnapshot } from './match-score';
 import { isStreakId, validStreakSnapshot, type StreakId } from './match-streaks';
 import { isCentralWeapon, MAX_MATCH_DROPS, validMatchDrop, validMatchPickup } from './match-weapon-drops';
 import { HARDPOINT_RULES, validHardpointSnapshot } from './hardpoint';
-import { TDM_RULES, matchRules, teamFaction, type HardpointAreaId } from './arena-match';
+import { OVERTIME, TDM_RULES, matchRules, teamFaction, type HardpointAreaId } from './arena-match';
 import { looksLikeSlide } from './fps-slide';
 import { looksLikeDive } from './fps-dive';
 import { getBuildingLifts } from './building-lifts';
@@ -35,6 +35,7 @@ import { createSceneCover } from './scene-cover';
 import type { SimClient } from './sim-client';
 import { validGrenadeConditions } from './grenade-effects';
 import { MAX_GRENADES, MAX_GRENADE_EVENTS, validLiveGrenade, validGrenadeEvent, validThrowGrenade, type ThrowGrenade } from './grenade-system';
+import { validLiveProps } from './live-props';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
 import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
@@ -108,6 +109,7 @@ export function validArenaInput(value: unknown): value is ArenaInput {
     (value.reloading === undefined || typeof value.reloading === 'boolean') &&
     (value.liftOffset === undefined || finite(value.liftOffset) && value.liftOffset>=.5 && value.liftOffset<=2.75) &&
     (value.waterFire === undefined || typeof value.waterFire==='boolean') &&
+    (value.against === undefined || typeof value.against === 'string' && value.against.length <= 80) &&
     (value.horse === undefined || validArenaHorse(value.horse)) &&
     (value.prone === undefined || typeof value.prone === 'boolean') &&
     (value.aiming === undefined || typeof value.aiming === 'boolean') &&
@@ -120,8 +122,9 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (object(value) && value.merlion !== undefined && !validMerlionState(value.merlion)) return false;
   if (object(value) && value.levolution !== undefined && (!environment?.levolution || !finite(value.elapsed) || !validLevolutionSnapshot(value.levolution, environment.levolution.events, value.elapsed))) return false;
   if (object(value) && value.facilities !== undefined && !validFacilitySnapshot(value.facilities)) return false;
-  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
+  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (value.overtime === true ? OVERTIME.seconds : 0) + (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
     typeof value.finished !== 'boolean' || typeof value.winner !== 'string' || value.winner.length > 80 || !Array.isArray(value.actors) || value.actors.length > MAX_ARENA_ACTORS || !Array.isArray(value.feed) || value.feed.length > 8) return false;
+  if (object(value) && value.props !== undefined && !validLiveProps(value.props, environment?.liveProps ?? [], value.elapsed as number)) return false;
   const tdm=environment?.teamDeathmatch, teamArea=tdm??environment?.hardpoint?.area;
   if (environment?.freeForAll ? !object(value.freeForAll) || value.freeForAll.area!==environment.freeForAll.id : value.freeForAll!==undefined) return false;
   if(environment?.freeForAll && (value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)) return false;
@@ -134,6 +137,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     for(const team of ['alpha','bravo'])if(value.actors.filter(a=>object(a)&&a.team===team).length!==matchRules(teamArea).teamSize)return false;
   }
   const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : tdm ? matchRules(tdm).duration : environment?.freeForAll ? matchRules(environment.freeForAll).ffaDuration : ARENA_DURATION;
+  if (value.overtime !== undefined && (value.overtime !== true || environment?.endless || environment?.passive || value.elapsed < matchDuration - 1e-6)) return false;
   if (value.weaponDrops !== undefined && (environment?.endless || !Array.isArray(value.weaponDrops) || value.weaponDrops.length > MAX_MATCH_DROPS
     || !value.weaponDrops.every(d => validMatchDrop(d, value.elapsed as number, matchDuration)
       && d.x >= (environment?.bounds.minX ?? -500) && d.x <= (environment?.bounds.maxX ?? 500)
