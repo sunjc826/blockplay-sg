@@ -361,11 +361,10 @@ export function buildSentosaScene() {
     const ladder = box(x, 1.1, z - 1.9, .9, 2.6, .12, wood); ladder.rotation.x = -.42; round(x + 1.7, 3, z + 1.4, .05, 6, white); box(x + 2.2, 5.6, z + 1.4, 1, .6, .06, sun); box(x - 1.32, 3, z, .12, .7, .7, orange);
     low(x, z, 2.6, 2.6, 4.1);
   });
-  /** A beach volleyball court: two posts, a net and a rope round it. */
+  /** A beach volleyball court: two posts and a net. The sand slopes too much for straight lines. */
   const volleyball = (x: number, z: number, axis: 'x' | 'z' = 'x') => raised(gy(x, z), () => {
     for (const s of [-1, 1]) { const [px, pz] = axis === 'x' ? [x, z + s * 4.2] : [x + s * 4.2, z]; round(px, 1.25, pz, .08, 2.5, steel); solid(px, pz, .3, .3); }
     const [w, d] = axis === 'x' ? [.05, 8.4] : [8.4, .05]; for (const y of [2.35, 2.05, 1.75, 1.5]) box(x, y, z, w, .05, d, y > 2.3 ? white : dark);
-    for (const [ox, oz, ow, od] of axis === 'x' ? [[-8, 0, .1, 8.4], [8, 0, .1, 8.4], [0, -4.2, 16, .1], [0, 4.2, 16, .1]] : [[0, -8, 8.4, .1], [0, 8, 8.4, .1], [-4.2, 0, .1, 16], [4.2, 0, .1, 16]]) box(x + ox, .015, z + oz, ow, .03, od, teal);
   });
   /** An outdoor shower: a post with two heads on a slab, and a foot tap. */
   const shower = (x: number, z: number) => raised(gy(x, z), () => { box(x, .06, z, 2.2, .12, 2.2, concrete); box(x, 1.2, z, .3, 2.4, .3, teal); box(x, 2.3, z, 1.4, .1, .1, steel); solid(x, z, .4, .4); });
@@ -444,9 +443,9 @@ export function buildSentosaScene() {
   hotel(SENTOSA_PLAZA_HOTEL, 44, 'PLAZA HOTEL', 'west', terra);
   hotel(SENTOSA_GARDEN_HOTEL, 28, 'GARDEN HOTEL', 'south', teal);
   SENTOSA_SHORE_HOTELS.forEach((r, i) => hotel(r, i ? 32 : 38, i ? 'STRAIT HOTEL' : 'SHORE HOTEL', 'south', i ? teal : terra));
-  /** A pool in a tiled deck a hand high, with loungers down two sides and an umbrella at each corner. */
+  /** A pool brim-full behind a stone edge, in a tiled deck, with loungers down two sides and an umbrella at each corner. */
   function swimmingPool(r: Rect) {
-    const c = centre(r); box(c.x, .08, c.z, c.w + 4, .16, c.d + 4, cream); box(c.x, .13, c.z, c.w, .12, c.d, pool); low(c.x, c.z, c.w, c.d, .4);
+    const c = centre(r); box(c.x, .08, c.z, c.w + 4, .16, c.d + 4, cream); box(c.x, .2, c.z, c.w + .8, .4, c.d + .8, stone); box(c.x, .36, c.z, c.w, .12, c.d, pool); low(c.x, c.z, c.w + .8, c.d + .8, .42);
     for (let x = r.minX + 2; x < r.maxX - 1; x += 4) { const n = Math.round((x - r.minX) / 4); lounger(x, r.minZ - 3.2, n); if (x + 2 < r.maxX) lounger(x + 1, r.maxZ + 3.2, n + 1); }
     for (const [i, [x, z]] of ([[r.minX - 2.4, r.minZ - 2.4], [r.maxX + 2.4, r.maxZ + 2.4], [r.maxX + 2.4, r.minZ - 2.4]] as const).entries()) umbrella(x, z, i);
   }
@@ -846,6 +845,12 @@ export function buildSentosaScene() {
       const casting = new Set<string>(), plain = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh && !Array.isArray(child.material) && (child.geometry.type === 'BoxGeometry' || child.geometry.type === 'CylinderGeometry'));
       const key = (mesh: THREE.Mesh) => `${mesh.geometry.uuid}:${(mesh.material as THREE.Material).uuid}`;
       for (const mesh of plain) if (mesh.castShadow) casting.add(key(mesh));
+      // The ground cover lays every low level piece flat on the ground, for paving's sake (ground-cover.ts). A bench, a
+      // planter, a lounger or a car's underside has to stand, and a piece the least bit out of level is left alone.
+      const size = new THREE.Box3();
+      for (const mesh of plain) if (mesh.material !== plank && Math.abs(mesh.rotation.x) + Math.abs(mesh.rotation.z) < 1e-6) {
+        size.setFromObject(mesh); if (size.max.y > .24 && size.max.y <= .61) mesh.rotation.z = 2e-4;
+      }
       for (const mesh of plain) if (casting.has(key(mesh))) mesh.castShadow = true;
     },
     animate(time: number) {

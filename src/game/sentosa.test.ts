@@ -72,3 +72,15 @@ it('gives every piece a material of its own, not the plain white one a missing c
   });
   expect(plain).toEqual([]);
 });
+
+it('shows every low thing that stops a step: a bench, a lounger or a pool is not laid flat by the ground cover', () => {
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), unseen: string[] = [];
+  const low = world.obstacles.filter(o => o.supportsTop && (o.minY ?? 0) < .01 && o.maxY !== undefined && o.maxY > .4 && o.maxY < .61 && Math.abs(ground((o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2)) < .02);
+  expect(low.length).toBeGreaterThan(60);
+  for (const o of low) {
+    const x = (o.minX + o.maxX) / 2 + .05, z = (o.minZ + o.maxZ) / 2 + .05;
+    ray.set(new THREE.Vector3(x, o.maxY! + .1, z), down); ray.far = .3;
+    if (!ray.intersectObjects(world.scene.children, true).length) unseen.push(`${x.toFixed(1)}, ${z.toFixed(1)}, ${o.maxY}`);
+  }
+  expect(unseen).toEqual([]);
+});

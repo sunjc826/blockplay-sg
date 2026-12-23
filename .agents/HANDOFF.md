@@ -22596,3 +22596,12 @@ ten pool loungers. `sentosa.test.ts` now fails on any such piece; other district
 Palawan's hedges sat on troughs that `ground-cover.ts` flattened, so they hung over a gap, and one stood on the footway;
 they grow from the lawn now. The suspension bridge's stays end in posts in the ground. Large white domes in a match are
 smoke grenades, not the map.
+
+**Every low piece in Sentosa had been laid flat.** `ground-cover.ts` puts any level box or cylinder that tops out under
+.61 m on the ground, whether or not it has an obstacle, unless a walk surface lies at its top. So the benches, the pool
+loungers, the planters' troughs, the parked cars' undersides and the kerb along the strait were strips on the paving
+with an invisible block over them, and the hotel pools had a block .4 m above their water. `sentosa-scene.ts` now tips
+such a piece by .0002 of a radian before it is batched, which the ground cover takes for a tilted member and leaves
+alone; the bars' plank decks stay flat. The pools stand brim-full behind a stone edge. `sentosa.test.ts` casts a ray at
+every such obstacle. **Bukit Timah's scene has the same bench and planter helpers**, and other districts may; none has
+been checked or changed. The note above that an obstacle under a piece saves it is wrong.
