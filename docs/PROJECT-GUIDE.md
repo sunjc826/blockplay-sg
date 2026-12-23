@@ -405,6 +405,9 @@ off under reduced motion; the aim part is not. Nothing flinches in a vehicle.
 Bots flinch too (`BOT_FLINCH` in `arena-bot-combat.ts`): a hit widens their
 next rounds' spread by up to 3.4x, easing back over 0.45 s, and holds their
 next shot at least 0.12 s, so whoever lands first has the better of a duel.
+A teammate's round takes no health but makes you flinch as well, bots included
+(`FRIENDLY_FLINCH`): half as hard as an enemy's, and then not again for 1.5 s,
+however long the trigger is held. It shows no damage arc and starts no grudge.
 
 A separate visual shoulder spring gives the gun and attached hands a sharp
 backward punch, a small forward return overshoot and a faster receiver shudder.

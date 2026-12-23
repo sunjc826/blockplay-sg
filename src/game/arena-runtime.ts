@@ -178,6 +178,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||
+      (actor.jolt !== undefined && !(object(actor.jolt) && finite(actor.jolt.x) && finite(actor.jolt.z) && finite(actor.jolt.serial) && finite(actor.jolt.strength) && actor.jolt.strength > 0 && actor.jolt.strength <= 1)) ||
       (actor.hurtFrom !== undefined && !(object(actor.hurtFrom) && finite(actor.hurtFrom.x) && finite(actor.hurtFrom.z) && finite(actor.hurtFrom.serial) && (actor.hurtFrom.blast === undefined || actor.hurtFrom.blast === true) && (actor.hurtFrom.by === undefined || typeof actor.hurtFrom.by === 'string' && actor.hurtFrom.by.length <= 100) && (actor.hurtFrom.cause === undefined || typeof actor.hurtFrom.cause === 'string' && actor.hurtFrom.cause.length <= 80))) || (actor.variant !== undefined && (typeof actor.variant !== 'string' || actor.variant.length > 40)) || !validWeaponIndex(actor.weapon) || typeof actor.alive !== 'boolean' || typeof actor.bot !== 'boolean' || typeof actor.faction !== 'string' || !getArenaFaction(actor.faction) || typeof actor.role !== 'string' || actor.role.length > 32 ||
       (actor.x as number) < (actor.transport ? -5000 : environment?.bounds.minX ?? -500) || (actor.x as number) > (actor.transport ? 5000 : environment?.bounds.maxX ?? 500) ||
       (actor.z as number) < (actor.transport ? -5000 : environment?.bounds.minZ ?? -500) || (actor.z as number) > (actor.transport ? 5000 : environment?.bounds.maxZ ?? 500) || (actor.y as number) < 0 || (actor.y as number) > (actor.transport ? 405 : 124) ||
@@ -324,7 +325,7 @@ interface Avatar {
   parachute: THREE.Group;
   reveal: THREE.Mesh;
   shots: number; flash: number; maxHealth: number; resources: { dispose(): void }[];
-  alive: boolean; lastHealth: number; lastHurt: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
+  alive: boolean; lastHealth: number; lastHurt: number; lastJolt: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
   /** Seconds since it last fired, was hit or had somebody in its sights, and the carry its weapon comes down to once that is long enough. */
   calm: number; carry: CharacterCarry;
   previous: THREE.Vector3; velocity: THREE.Vector3;
@@ -501,7 +502,7 @@ function createAvatar(actor: ArenaActor, figures = false): Avatar {
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
   return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
-    alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
+    alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, lastJolt: actor.jolt?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /**
  * Stands one figure of each kind at `at`, for building their shaders before the
@@ -795,7 +796,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     updateWaterStatus(avatar,actor);
     if(avatar.bubble)avatar.bubble.sprite.position.y=avatar.waterStatus?.sprite.visible?3.1:2.72;
     avatar.health.visible = actor.alive; if (avatar.label) avatar.label.visible = actor.alive;
-    if (!root.visible) { avatar.shots = actor.shots; avatar.lastHealth = actor.health + actor.armor; avatar.lastHurt = actor.hurtFrom?.serial ?? 0; return; }
+    if (!root.visible) { avatar.shots = actor.shots; avatar.lastHealth = actor.health + actor.armor; avatar.lastHurt = actor.hurtFrom?.serial ?? 0; avatar.lastJolt = actor.jolt?.serial ?? 0; return; }
     avatar.groundTimer -= dt;
     if (actor.ground !== undefined) avatar.ground = actor.ground;
     else if (avatar.groundTimer <= 0) { avatar.groundTimer = .12; avatar.ground = groundBelow(actor.x, actor.z, actor.y); }
@@ -828,13 +829,16 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (actor.shots > avatar.shots) { avatar.flash = 0.085; avatar.fireTimer = 1.6; rig.fire(); }
     // Plates count: a round the armour takes still rocks whoever wears it. Gas and other small ticks do not.
     const vitals = actor.health + actor.armor, hurt = actor.hurtFrom, fresh = !!hurt && hurt.serial !== avatar.lastHurt;
-    const strength = actor.alive ? flinchStrength(avatar.lastHealth - vitals, avatar.maxHealth, fresh && !!hurt.blast) : 0;
+    const wounded = actor.alive ? flinchStrength(avatar.lastHealth - vitals, avatar.maxHealth, fresh && !!hurt.blast) : 0;
+    // A teammate's round takes nothing off them, so it says for itself how hard it landed. A real hit outranks it.
+    const jolt = !wounded && actor.alive && actor.jolt && actor.jolt.serial !== avatar.lastJolt ? actor.jolt : undefined;
+    const strength = jolt?.strength ?? wounded, from = jolt ?? (fresh ? hurt : undefined);
     if (strength > 0) {
       // Where it came from in the body's frame, clockwise from straight ahead (-z), when this hit says.
-      const dx = fresh ? hurt.x - root.position.x : 0, dz = fresh ? hurt.z - root.position.z : 0;
-      rig.flinch(strength, fresh && Math.hypot(dx, dz) > .05 ? Math.atan2(dx * cos - dz * sin, -(dx * sin + dz * cos)) : undefined);
+      const dx = from ? from.x - root.position.x : 0, dz = from ? from.z - root.position.z : 0;
+      rig.flinch(strength, from && Math.hypot(dx, dz) > .05 ? Math.atan2(dx * cos - dz * sin, -(dx * sin + dz * cos)) : undefined);
     }
-    avatar.shots = actor.shots; avatar.lastHealth = vitals; avatar.lastHurt = hurt?.serial ?? 0;
+    avatar.shots = actor.shots; avatar.lastHealth = vitals; avatar.lastHurt = hurt?.serial ?? 0; avatar.lastJolt = actor.jolt?.serial ?? 0;
     avatar.fireTimer = Math.max(0, avatar.fireTimer - dt); avatar.flash = Math.max(0, avatar.flash - dt);
     // Nothing fired, nothing taken and nobody in the sights for a while: the weapon comes down to a carry.
     avatar.calm = avatar.fireTimer > 0 || strength > 0 || actor.aiming || !actor.alive ? 0 : avatar.calm + dt;

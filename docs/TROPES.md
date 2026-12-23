@@ -17,7 +17,8 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Bad manners borrowed from real players | **Yes**, always on, with no setting to turn them off. Quitting and blocking a teammate are in. So is Naga in disguise. |
 | People blocking each other's way | **Yes.** |
 | Flinching when a teammate shoots you | **Yes.** No damage, only the flinch, so that bots can annoy each other with it. |
-| A knife | **Yes**, for players as well as bots. |
+| A knife | **Yes**, for players as well as bots, on **V**. |
+| Weapons worth crossing the map for | **Later**, once the design of the open world itself has been gone over. |
 | Stamp passport | **Not yet.** The open world is about taking and holding ground today, not wandering, so a reason to collect does not fit it. |
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
@@ -174,7 +175,7 @@ teammates should learn to watch your body. It is a quick jab with no blood, in k
 
 What it needs, in order:
 
-1. **A knife**, for players as well. **Agreed.** The key suggested is **V**, which only changes seats in a vehicle and does
+1. **A knife**, for players as well. **Agreed.** The key is **V**, which only changes seats in a vehicle and does
    nothing on foot. Tap it for a jab and the gun comes straight back; hold it to keep the knife out, as these bots do. Touch
    screens need a button. With this, Naga's and Blur's versions work.
 2. **Bodies that stay.** They vanish in under two seconds, too soon for anybody to reach one. Harimau's version needs one
@@ -227,6 +228,8 @@ device, in the browser, beside the records, with a button to clear it. In a host
 to the server.
 
 ## Weapons worth crossing the map for
+
+**Put off by the owner** until the game's design has been overhauled. Kept here for then.
 
 The owner's idea, from extraction shooters: put more weapons in the open world, so that more of the map is fought over. It
 answers a wider complaint of theirs, that a big map is wasted on capturing zones alone.
@@ -446,7 +449,7 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
 
 ## What the owner has to decide
 
-1. **What happens to a gun you win in the open world?** Keep it for the expedition, or carry it out to keep it for a
+1. **What happens to a gun you win in the open world?** Not needed until the weapon sites come back. Keep it for the expedition, or carry it out to keep it for a
    while. I would start with the first and add the second.
 2. **May a cool-headed bot get slightly better when it is sore?** Otherwise anger only ever makes them worse, and beating
    somebody over and over is always safe. I would allow a little, never as much as the next star up.
@@ -457,7 +460,7 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
 
 Each one goes live by itself, so that it can be played before the next begins.
 
-1. **A teammate's shot makes you flinch.** Small.
+1. **A teammate's shot makes you flinch.** Built: half an enemy's flinch, and a second and a half before the next.
 2. **Overtime.** Small.
 3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
    piece is being built, and nothing is built from it before that.
@@ -466,10 +469,12 @@ Each one goes live by itself, so that it can be played before the next begins.
 6. **The first props**, as changed by what the owner said about the mockup.
 7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.
 8. **Moods and bad habits** for the twelve, a few at a time. Quitting, blocking and the knife run are in here.
-9. **Bots that go to a place and hold it.** Hardpoint needs it now, and the weapon sites cannot work without it.
-10. **Weapon sites**, in one district with plenty of empty ground first, then everywhere.
+9. **Bots that go to a place and hold it.** Hardpoint needs it now.
 
-After those: carrying guns out, small habits for the ordinary bots, being down but not dead, music in layers, and Encik's
+Weapon sites were tenth. The owner has put them off until the game's design has been overhauled, and carrying guns out goes
+with them.
+
+After those: small habits for the ordinary bots, being down but not dead, music in layers, and Encik's
 new lines.
 
 ## What was read
