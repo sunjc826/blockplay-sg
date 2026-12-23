@@ -69,7 +69,8 @@ north-west lawn, the modelled planting and the lawn sward.
   twenty-four small woods with undergrowth, some sixty outcrops of rock, an avenue
   along the ring road, and beds, hedges and walls where the real gardens have them.
 - Hedges stand in stone troughs: the stone stops a round and the hedge above it
-  only hides. Shrubs, ginger and heliconia hide and stop nothing.
+  only hides, and has leaves so that it looks as if it does. Shrubs, ginger and
+  heliconia hide and stop nothing.
 - The landmarks are finished: rooms to go into, and upper floors in the Botany
   Centre, Holttum Hall, both black-and-white houses, the Cool House, the canopy
   walk and the top of the waterfall.

@@ -174,11 +174,16 @@ export function buildBotanicGardensScene() {
     }
   }
   /** A clipped hedge standing in a stone trough: the stone stops a round, the hedge above it only hides. */
+  /** Leaves over the faces and the top of a clipped hedge, so that it reads as planting and not as a painted wall. */
+  const clipped = (x: number, z: number, len: number, yaw: number, y: number, h: number, d: number) => {
+    const n = Math.max(1, Math.round(len / .8));
+    for (let i = 0; i < n; i++) { const [px, pz] = spot(x, z, yaw, ((i + .5) / n - .5) * len, 0), turn = hash(px, pz, 57); leafShape(k.freeform(() => { const leaves = blob(px, y, pz, len / n * 1.05, h * (.7 + turn * .08), d, hedge); leaves.rotation.y = yaw; return leaves; })); }
+  };
   const hedgeRow = (line: readonly PlanPoint[], h = 1.9, curved = false) => run(line, (x, z, len, yaw, y) => {
-    piece(x, y + .2, z, len, 1.1, 1, stone, yaw, true); piece(x, y + .7 + (h - .7) / 2, z, len, h - .7, .8, hedge, yaw, true); stop(x, z, len, 1, y - .5, y + h, yaw, false, false);
+    piece(x, y + .2, z, len + .03, 1.1, 1, stone, yaw, true); piece(x, y + .68 + (h - .76) / 2, z, len + .03, h - .8, .56, hedge, yaw, true); clipped(x, z, len, yaw, y + 1.3, h - .8, .62); stop(x, z, len, 1, y - .5, y + h, yaw, false, false);
   }, .9, 2.4, curved);
   /** A low box hedge, knee to waist high: something to crouch behind that stops nothing. */
-  const edging = (line: readonly PlanPoint[], h = .8, curved = false) => run(line, (x, z, len, yaw, y) => { piece(x, y + h / 2 - .2, z, len, h + .4, .6, hedge, yaw); stop(x, z, len, .6, y - .5, y + h, yaw); }, .7, 2.4, curved);
+  const edging = (line: readonly PlanPoint[], h = .8, curved = false) => run(line, (x, z, len, yaw, y) => { piece(x, y + h / 2 - .23, z, len + .03, h + .34, .42, hedge, yaw); clipped(x, z, len, yaw, y + h * .5, h * .86, .46); stop(x, z, len, .6, y - .5, y + h, yaw); }, .7, 2.4, curved);
   /** A garden wall of dressed stone with a coping, chest high to whoever stands above it. */
   const parapet = (line: readonly PlanPoint[], h = 1.05, curved = false) => run(line, (x, z, len, yaw, y) => {
     piece(x, y + h / 2 - .7, z, len, h + 1.4, .5, stone, yaw, true); piece(x, y + h + .06, z, len, .12, .7, cream, yaw); stop(x, z, len, .6, y - 1, y + h + .12, yaw);
