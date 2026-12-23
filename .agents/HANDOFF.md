@@ -22660,3 +22660,12 @@ by stance and by round. Worth knowing:
 - Helicopter handling is unchanged: no ground effect. That is a balance choice for the owner.
 - `scripts/fps-smoke.mjs` and `fps-effects-smoke.mjs` wait for a "Marina FPS" menu card that is gone, so they cannot start.
 - A vitest name filter also matches the old copies in `.claude/worktrees`; add `--exclude '**/.claude/**'`.
+
+## 2026-12-23: Tropes planning document
+
+`docs/TROPES.md` sorts ideas from a wide pass over TV Tropes into what the game has, what it could take, what to leave
+out, six decisions for the owner and an order to build in. Nothing in it is built or agreed. Worth knowing:
+- The owner asked for it before going on with exploding and interactive props, which are first in its order. The props get
+  a mockup for the owner to see before anything is built, and how deadly the gas cylinder is has not been answered.
+- TV Tropes answers 403 to automated readers. The owner's own Chrome opened it; use that only when they ask.
+- A remembered rival touches an idea the owner had put off (docs/BOT-AI-PLAN.md), so ask before starting it.
