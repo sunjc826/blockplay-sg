@@ -17,10 +17,11 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3,-157,-199,.77,.52],[4,-151,-202,1.87,.41],[5,-156,-198,.37,.37],[5,-154,-198,.37,.37]],
   },
   'pulau-ubin': {
-    label: 'Ubin FPS', setting: 'forest clearing', spawn: { x: 80, z: 0, yaw: 0, pitch: -.03 },
-    targets: [{x:80,z:-30},{x:74,z:-29},{x:86,z:-29},{x:68,z:-24},{x:92,z:-24},{x:66,z:-16},{x:94,z:-16},{x:80,z:-40}],
-    vehicles: { car: { x: 70, z: 4, yaw: -Math.PI/2 }, helicopter: { x: 110, z: 0, yaw: 0 } },
-    props: [[3,78,6,.77,.52],[4,84,3,1.87,.41],[5,79,7,.37,.37],[5,81,7,.37,.37]],
+    // On the old plantation's field, shooting north.
+    label: 'Ubin FPS', setting: 'old plantation field', spawn: { x: 84, z: 18, yaw: 0, pitch: -.03 },
+    targets: [{x:84,z:-12},{x:78,z:-11},{x:90,z:-11},{x:72,z:-6},{x:96,z:-6},{x:70,z:2},{x:98,z:2},{x:84,z:-22}],
+    vehicles: { car: { x: 74, z: 22, yaw: -Math.PI/2 }, helicopter: { x: 95, z: 14, yaw: 0 } },
+    props: [[3,82,24,.77,.52],[4,88,21,1.87,.41],[5,83,25,.37,.37],[5,85,25,.37,.37]],
   },
   'katong-joo-chiat': {
     // On Telok Kurau field, shooting north.

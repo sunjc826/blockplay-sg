@@ -474,6 +474,19 @@ advance, so both threads were posted and the build followed at once. Threads: `b
 `botanic-rooms-2-ground`, then `botanic-rooms-3-built` and `botanic-arenas-1` for what was built. Open
 `/debug?review=botanic-gardens&view=plan&plan=garden-rooms&level=sketch`.
 
+**Pulau Ubin: an island you go round**
+(`src/plans/pulau-ubin-kampong-island.ts`, drawn 2026-12-23, **built the same day**: the ground is in
+`src/game/pulau-ubin-layout.ts` and `pulau-ubin-ground.ts`, and what the build does differently is in
+[PULAU-UBIN.md](PULAU-UBIN.md)).
+Ubin before the build was a flat field in a square of straight roads, with two rows of houses, one round quarry and a
+boardwalk drawn as a rectangle. The plan keeps the jetty, the ferry and the idea of going round, and draws the rest
+again: a shore with bays, a creek and points, a village street and a kampong whose lanes bend, two quarries, a hill you
+climb, ponds, rough trails in the west, and a boardwalk that loops out over the flats. Drawn at the sketch and the
+ground plan together, from general knowledge with no reference image captured. The owner had approved the build in
+advance, so both threads were posted and the build followed at once. Threads: `ubin-island-1-sketch` and
+`ubin-island-2-ground`, then `ubin-island-3-built` and `ubin-arenas-1` for what was built. Open
+`/debug?review=pulau-ubin&view=plan&plan=kampong-island&level=sketch`.
+
 **Tuas: the strait, the port and the end of the line**
 (`src/plans/tuas-shore.ts`, drawn 2026-12-23, **built the same day**: the ground is copied into
 `src/game/tuas-layout.ts`, and what the build does differently is in [TUAS.md](TUAS.md)).

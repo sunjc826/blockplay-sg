@@ -22708,3 +22708,17 @@ Live first as `a9c97dbb`; the commit with this entry adds leaves to the hedges, 
 player's height. On that same code `level-plan`, `district-boundaries`, `levolution` (Tuas's gantries, the one it plays) and
 `levolution-review` pass. `street-props-smoke` was not run: it waits for ever on a Marina Bay bench that is gone, as the Tuas
 entry says. No smoke plays the Gardens' own three falling pieces; the shared tests cover them.
+
+## 2026-12-23: Pulau Ubin's second pass, from the `kampong-island` plan
+
+`docs/PULAU-UBIN.md` has what was built. The plan is data in `pulau-ubin-layout.ts`; `pulau-ubin-ground.ts` has the heights and
+draws the ground and the lanes, `pulau-ubin-props.ts` the small things people leave about, and `pulau-ubin-scene.ts` puts it
+together. Threads `ubin-island-1-sketch` and `ubin-island-2-ground` hold the plan. Worth knowing before touching it again:
+- **Boards at a slant fall between the points the reach tests walk on** (every two metres, in four directions, 1.35 m clear).
+  The boardwalk is 5.6 m wide for that, with a platform at each hard turn, and the water's collision is in half-metre rows there.
+- **A helicopter is only parked where the ground is at height nought**, so the plantation field is level and there are six
+  mown clearings (`UBIN_LANDINGS`) by the shore. Without them the practice range has no motor pools on this map.
+- An island's sheet of sea runs in under its banks, where `water-beds.ts` finds no floor and lays a second bed over the first.
+  `material.userData.modelledBed` tells it that the district has carved its own.
+- Where two lanes cross, the lower one is left out (`covered`), or its worn edge shows through the upper in chips.
+- A stair with a wider walker needs level ground past its foot on both sides: houses on stilts have deeper pads.

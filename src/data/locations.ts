@@ -235,7 +235,7 @@ export const locations = [
   },
   {
     id: 'pulau-ubin', name: 'Pulau Ubin', subtitle: 'A bumboat away', district: 'NORTHEAST ISLAND',
-    description: 'A village jetty, kampong houses, granite quarry, forest loop and wetland boardwalk. Take the marked bumboat crossing from Changi. Authored and compressed for play.',
+    description: 'A jetty and its village street, kampong lanes, two flooded quarries under Puaka Hill, the trails of the west and Chek Jawa\'s boardwalks and tower. Take the marked bumboat crossing from Changi. Authored and compressed for play.',
     lat: 1.4050, lng: 103.9700, heading: 0, color: '#8fa782', block: 1,
     tags: ['Island trails', 'Bumboat crossing'],
     viewpoints: [{ label: 'Village jetty', lat: 1.4011, lng: 103.9700, heading: 0 }],

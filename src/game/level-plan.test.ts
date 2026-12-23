@@ -5,6 +5,7 @@ import { buildPlanMassing, disposePlanGroup, planFloor } from './level-plan-scen
 import { getRegion } from './regions';
 import { LEVEL_PLANS, plansFor } from '../plans';
 import type { ReviewThread } from './level-review';
+import type { RegionId } from './region-ids';
 
 const bounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
 const small: LevelPlan = {
@@ -23,7 +24,8 @@ describe('level plans', () => {
   it('every registered plan is sound and sits inside its district', () => {
     for (const plan of LEVEL_PLANS) expect(planProblems(plan, getRegion(plan.district).bounds), `${plan.district}/${plan.id}`).toEqual([]);
     expect(new Set(LEVEL_PLANS.map(p => `${p.district}/${p.id}`)).size).toBe(LEVEL_PLANS.length);
-    expect(plansFor('marina-bay').length).toBeGreaterThan(0); expect(plansFor('pulau-ubin')).toEqual([]);
+    expect(plansFor('marina-bay').length).toBeGreaterThan(0); // Every district has a plan now, so the empty answer is asked of a name that is no district.
+    expect(plansFor('nowhere' as RegionId)).toEqual([]);
   });
   it('reports what would make a plan draw wrongly', () => {
     expect(planProblems(small, bounds)).toEqual([]);

@@ -584,9 +584,9 @@ one vertex-coloured mesh, fine on the slopes and coarse on the flat (about
 1,000–34,000 triangles), drawn but never struck by a ray. Bedded today: Raffles
 Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang,
 Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin and
-Sentosa's north strait. Pulau Ubin's island polygon has holes under its quarry
-and wetland pool, so those get beds too; the wetland asks for a 14 cm one
-(`k.water(colour, { depth })`) because trees stand in it. The Botanic Gardens'
+Sentosa's north strait. Pulau Ubin's terrain runs on under its bay, creek,
+ponds and quarries as their bed, and a floor laid level with it carries the open sea beyond the map, so
+nothing is generated there. The Botanic Gardens'
 lakes lie over terrain, so the terrain itself is cut (`LAKE_BASIN` in
 `botanic-gardens-ground.ts`: level for 3.2 m in from a shore or islet, then down
 to 1.5 m); water-beds finds that floor within 4 m, adds no bed and only makes
