@@ -4,7 +4,10 @@ Every playable district is an expedition zone; [districts](DISTRICTS.md) lists t
 
 The design borrows the connected-area structure of survival shooters. Singapore locations, equipment and world content remain the project's own. The links compress travel distances; they are not a surveyed route between real streets.
 
-## Physical crossing pilot: HarbourFront ↔ Sentosa
+## Crossings one walks through
+
+Two links are crossed without pressing T: HarbourFront and Sentosa, described here, and since 2026-12-24 the road between
+Bukit Timah and Toa Payoh, which behaves the same. How such roads are made is in [PASSAGES.md](PASSAGES.md).
 
 In Open world or Training, follow the Sentosa Boardwalk from the HarbourFront quay to its
 southern playable edge, or follow the boardwalk north from Sentosa. Walk through
@@ -14,7 +17,8 @@ separate from drivable roads. The matching shelter, staggered windbreaks, deck,
 rails and signs are fictional connecting scenery, not surveyed bridge geometry
 or additional reference-informed landmark claims.
 
-The two districts still load separately. A short loading fade covers the change;
+The next district is made ready while the border is near, and takes over without
+a loading screen; if it is not ready in time, a short loading fade covers the change and
 the next district resumes without a deployment intro or an Enter click. The
 expedition retains its WebGL canvas and renderer so desktop pointer capture and
 fullscreen can survive. Lateral position, viewing direction, health, armor,
@@ -25,8 +29,8 @@ load releases mouse capture and offers the existing retry/menu path.
 
 The boundary is directional: standing near it does nothing, continuing into the
 destination does not bounce back, and deliberately walking back crosses again.
-This prototype supports infantry on the pedestrian boardwalk. Vehicles and
-following squads do not transfer. Other district links retain their explicit
+Cars and helicopters cross with whoever is in them; enemies and squads on foot do
+not follow. Other district links retain their explicit
 checkpoint interactions; ferry behavior remains unchanged. Public transport as
 a general fast-travel system is undecided and is not introduced by this pilot.
 

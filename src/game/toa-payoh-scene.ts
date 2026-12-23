@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,10 +11,11 @@ import { TOA_PAYOH_GROUND_PLACES, addToaPayohSocialDetails, toaPayohGroundHeight
 import { stageCanopy, stageFlood, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint, waterRows } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
+import { clearOfPassages } from './passages';
 import { insideToaPayohWater, toaPayohRing, TOA_PAYOH_AMPHITHEATRE, TOA_PAYOH_AREAS, TOA_PAYOH_CLUB, TOA_PAYOH_COURTS, TOA_PAYOH_DRAGON, TOA_PAYOH_DRAGON_PRECINCT, TOA_PAYOH_FOOD_CENTRE, TOA_PAYOH_GRANDSTAND, TOA_PAYOH_HARD_COURT, TOA_PAYOH_HUB, TOA_PAYOH_HUB_ATRIUM, TOA_PAYOH_HUB_CORNER, TOA_PAYOH_HUB_PODIUM, TOA_PAYOH_HUB_TOWERS, TOA_PAYOH_INTERCHANGE, TOA_PAYOH_KERBED, TOA_PAYOH_LAND, TOA_PAYOH_LIBRARY, TOA_PAYOH_LOOKOUT, TOA_PAYOH_MARKET_CAR_PARK, TOA_PAYOH_MARKET_HALL, TOA_PAYOH_MONASTERY, TOA_PAYOH_MONASTERY_HALLS, TOA_PAYOH_OPERA_STAGE, TOA_PAYOH_PAGODA, TOA_PAYOH_PARK, TOA_PAYOH_PAVILION, TOA_PAYOH_POINT_BLOCKS, TOA_PAYOH_POND, TOA_PAYOH_POOLS, TOA_PAYOH_POOL_DECK, TOA_PAYOH_POOL_STAND, TOA_PAYOH_RANGE, TOA_PAYOH_SCHOOL, TOA_PAYOH_SCHOOL_FIELD, TOA_PAYOH_SHOP_ROWS, TOA_PAYOH_SLABS, TOA_PAYOH_SLAB_FOOT, TOA_PAYOH_SPORTS_HALL, TOA_PAYOH_STATION, TOA_PAYOH_STREETS, TOA_PAYOH_STREET_LAND, TOA_PAYOH_TEMPLE, TOA_PAYOH_TRACK, TOA_PAYOH_Y_BLOCK, type Rect, type ToaPayohSlab } from './toa-payoh-layout';
 export { TOA_PAYOH_MAP_ROADS } from './toa-payoh-layout';
 
@@ -33,7 +35,9 @@ export { TOA_PAYOH_STAMPS } from '../data/region-stamps.ts';
  * data in toa-payoh-layout.ts. The dragon court, the lookout, the park's paver path and the Y-shaped block stand as
  * they did. Everything new is drawn from general knowledge (docs/TOA-PAYOH.md).
  */
-export function buildToaPayohScene() {
+export function buildToaPayohScene() { return takeAllSteps(buildToaPayohSteps()); }
+/** The district's building, able to stop between its sections (district-standby.ts). */
+export function* buildToaPayohSteps() {
   const kit = createSceneKit({ look: 'heartland',
     background: '#ccd8dc', fogNear: 290, fogFar: 880,
     sun: { x: 120, y: 205, z: -130 }, shadow: { extent: 260, far: 670 },
@@ -51,6 +55,7 @@ export function buildToaPayohScene() {
   const orange = mat('#f0a044'), skin = mat('#b18c71'), terra = mat('#b0644a');
   const ochre = mat('#d9b86a'), jade = mat('#3f7d5c'), vermilion = mat('#b23a2c');
   const bands = ['#e3d9c0', '#b7c6bc', '#d9c3a6', '#a9bccb', '#cfc3a4'].map(color => mat(color));
+  yield;
   // Every shop under the flats, down the mall and in the Hub's podium is a run of shop units (world-night-lights).
   const shopGlass = mat('#6a8f9c', .24, .3);
   shopGlass.userData.nightShopWindow = ['kopitiam', 'provisionShop', 'clinic', 'salon', 'tuition', 'bakery'];
@@ -60,7 +65,7 @@ export function buildToaPayohScene() {
   // grass and, like the grass, stops at the kerb (toa-payoh-layout.ts). Nothing here collides. Flat layers a few
   // centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TOA_PAYOH_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TOA_PAYOH_KERBED, {
     key: 'toa-payoh', land: TOA_PAYOH_STREET_LAND, tarmac: mat('#565c5f', .9), water: insideToaPayohWater,
     within: (x, z) => Math.abs(x) < 253 && Math.abs(z) < 208,
   });
@@ -68,14 +73,16 @@ export function buildToaPayohScene() {
   const turf = layer('#9db476', 1), square = layer('#c9c2b0', 2), pavement = layer('#bdbcae', 3), lane = layer('#ddd6c4', 4), rubber = layer('#4c8ca0', 4), tarmac = layer('#565c5f', 5), track = layer('#b5553f', 6);
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
   const rectOutline = (r: Rect): PlanPoint[] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
+  yield;
   // The land is one sheet with the pond and the two pools cut out of it, so nothing lies under the water and each
   // gets a modelled bed.
   {
     const land = shapeOf(TOA_PAYOH_LAND); land.holes.push(shapeOf(TOA_PAYOH_POND), ...TOA_PAYOH_POOLS.map(pool => shapeOf(rectOutline(pool))));
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7d9661'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7d9661'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
+  yield;
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
   function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number, holes: readonly (readonly PlanPoint[])[] = []) {
@@ -89,51 +96,66 @@ export function buildToaPayohScene() {
   flat(rectOutline(TOA_PAYOH_TRACK), turf, .002);
   for (const area of TOA_PAYOH_AREAS) flat(planOutline(area), square, .004, area.id === 'pool-deck' ? TOA_PAYOH_POOLS.map(rectOutline) : []);
   for (const [x, z] of TOA_PAYOH_COURTS) flat([[x - 9, z - 7], [x + 9, z - 7], [x + 9, z + 7], [x - 9, z + 7]], rubber, .014);
+  yield;
   // Under every block and shop row the void deck is paved, with an apron a metre wide round it.
   for (const block of [...TOA_PAYOH_SLABS, ...TOA_PAYOH_POINT_BLOCKS, ...TOA_PAYOH_SHOP_ROWS]) flat(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => slabPoint(block, a * (block.long / 2 + 1), b * (block.deep / 2 + (b > 0 && block.deep === 13 ? 2.4 : 1)))), pavement, .006);
   for (const street of TOA_PAYOH_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, .012);
+  yield;
   // The bus bays with their apron on Lorong 6 and the market's car park are tarmac; the club's hard court is painted.
   flat([[TOA_PAYOH_INTERCHANGE.minX, TOA_PAYOH_INTERCHANGE.minZ + 4], [TOA_PAYOH_INTERCHANGE.maxX, TOA_PAYOH_INTERCHANGE.minZ + 4], [TOA_PAYOH_INTERCHANGE.maxX, -113.5], [TOA_PAYOH_INTERCHANGE.minX, -113.5]], tarmac, .016);
   flat(rectOutline(TOA_PAYOH_MARKET_CAR_PARK), tarmac, .016);
   flat(rectOutline(TOA_PAYOH_HARD_COURT), rubber, .014);
-  [...pieces].forEach(([material, parts], i) => {
-    const mesh = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
+  for (const [i, [material, parts]] of [...pieces].entries()) {
+    const mesh = new THREE.Mesh(geo(yield* streets.offRoadSteps(`layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
     mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
     ownRaycasts.push(lazyRaycast(mesh));
-  });
+    yield 'ground';
+  }
+  yield;
   /** A box turned on the spot. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: THREE.Material, shadow = false) => { const mesh = box(x, y, z, w, h, d, material, scene, shadow); mesh.rotation.y = yaw; return mesh; };
+  yield;
   /** A convex outline that stops a walker, up to `maxY` when it is given. */
   const footprint = (corners: readonly PlanPoint[], maxY?: number) => {
     const points = corners.map(([x, z]) => ({ x, z }));
     kit.obstacles.push({ minX: Math.min(...points.map(q => q.x)), maxX: Math.max(...points.map(q => q.x)), minZ: Math.min(...points.map(q => q.z)), maxZ: Math.max(...points.map(q => q.z)), footprint: points, ...(maxY === undefined ? {} : { minY: 0, maxY }) });
   };
+  yield;
   /** Something low to crouch behind: `h` metres tall, and a shot goes over it. */
   const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
+  yield;
   /** Upper floors over open ground: they stop a flight and a climb, not a walk. */
   const overhead = (r: Rect, minY: number, maxY: number) => (scene.userData.traversalObstacles ??= []).push({ ...r, minY, maxY });
+  yield;
   /** A wall or a block by its rectangle, standing on the ground. */
   const wall = (r: Rect, h: number, material: THREE.Material, shadow = true) => { box((r.minX + r.maxX) / 2, h / 2, (r.minZ + r.maxZ) / 2, r.maxX - r.minX, h, r.maxZ - r.minZ, material, scene, shadow); solid((r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, r.maxX - r.minX, r.maxZ - r.minZ); };
+  yield;
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
+  yield;
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
   const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  yield;
   /** A bench of timber slats, knee high. */
   const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  yield;
   /** A small building you cannot enter: a kiosk, a bin centre, a ticket office. */
   const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+  yield;
   /** A parked car: `along` is the axis it points down. */
   const parked = (x: number, z: number, along: 'x' | 'z', paint: THREE.Material) => {
     const [w, d] = along === 'x' ? [4.4, 1.8] : [1.8, 4.4];
     box(x, .75, z, w, 1, d, paint, scene, true); box(x, 1.5, z, along === 'x' ? 2.4 : 1.6, .6, along === 'x' ? 1.6 : 2.4, dark); low(x, z, w, d, 1.5);
   };
+  yield;
   /** A bus standing in its bay. */
   const busRed = mat('#c8443a');
   const bus = (x: number, z: number, along: 'x' | 'z') => {
     const [w, d] = along === 'x' ? [11.5, 2.55] : [2.55, 11.5];
     box(x, 1.75, z, w, 2.9, d, busRed, scene, true); box(x, 2.2, z, w + .1, 1, d + .1, dark); box(x, .25, z, w - (along === 'x' ? 2.5 : .15), .5, d - (along === 'x' ? .15 : 2.5), dark); solid(x, z, w, d);
   };
+  yield;
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z, and a vent strip on the ridge. */
   const pitched = (r: Rect, eaves: number, rise: number, ridge: 'x' | 'z', tile: THREE.Material, over = 1.5) => {
     const cx = (r.minX + r.maxX) / 2, cz = (r.minZ + r.maxZ) / 2, w = r.maxX - r.minX, d = r.maxZ - r.minZ;
@@ -146,6 +168,7 @@ export function buildToaPayohScene() {
     // A fascia along each eave, so the roof has an edge when it is seen from the ground.
     for (const side of [-1, 1]) { if (ridge === 'x') box(cx, eaves + .1, cz + side * (half - .2), w + over * 2, .6, .4, tile); else box(cx + side * (half - .2), eaves + .1, cz, .4, .6, d + over * 2, tile); }
   };
+  yield;
   /** How far a point is from the nearest carriageway's kerb: negative on a road or its pavement. */
   const roadLines = roads.map(street => ({ half: street.width / 2 + streetPavement(street), line: planPath(street, 4) }));
   const kerbDistance = (x: number, z: number) => Math.min(...roadLines.map(({ half, line }) => {
@@ -159,6 +182,7 @@ export function buildToaPayohScene() {
   const inside = (outline: readonly PlanPoint[], x: number, z: number) => { let hit = false; for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const a = outline[i], b = outline[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; } return hit; };
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
   const boundsOf = (outline: readonly PlanPoint[]): Rect => ({ minX: Math.min(...outline.map(p => p[0])), maxX: Math.max(...outline.map(p => p[0])), minZ: Math.min(...outline.map(p => p[1])), maxZ: Math.max(...outline.map(p => p[1])) });
+  yield;
   /** Ground a tree must keep off: the dragon court, the park's pond, walks and lookout, the Y-shaped block, the
    * paved squares, the arenas' rings, the fields, the practice range and where a player arrives. */
   const parkPaths: readonly Rect[] = [{ minX: -222, maxX: -214, minZ: -91, maxZ: -1 }, { minX: -217, maxX: -148, minZ: -91, maxZ: -35 }, { minX: -190, maxX: -170, minZ: -32, maxZ: -8 }];
@@ -169,11 +193,12 @@ export function buildToaPayohScene() {
     TOA_PAYOH_SCHOOL_FIELD, TOA_PAYOH_TRACK, { minX: TOA_PAYOH_SPAWN.x - 5, maxX: TOA_PAYOH_SPAWN.x + 5, minZ: TOA_PAYOH_SPAWN.z - 5, maxZ: TOA_PAYOH_SPAWN.z + 5 }];
   const treeSpots: PlanPoint[] = [];
   const walkLines = TOA_PAYOH_STREETS.filter(street => street.kind === 'walk').map(street => planPath(street, 3));
+  yield;
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. Refused where it would stand
    * on a road, in the water, against a building, on a stamp or within reach of another tree. */
   const shade = (x: number, z: number, height: number, species: 'rain-tree' | 'yellow-rain-tree' | 'tembusu' | 'jelutong-young' = 'rain-tree', force = false) => {
     x = Math.round(x * 10) / 10; z = Math.round(z * 10) / 10;
-    if (!force && (Math.abs(x) > 248 || Math.abs(z) > 204 || kerbDistance(x, z) < 1.5 || insideToaPayohWater(x, z) || keepClear.some(r => within(r, x, z, 1))
+    if (!force && (!clearOfPassages('toa-payoh', x, z, 2.5) || Math.abs(x) > 248 || Math.abs(z) > 204 || kerbDistance(x, z) < 1.5 || insideToaPayohWater(x, z) || keepClear.some(r => within(r, x, z, 1))
       || kit.obstacles.some(o => x > o.minX - 2.5 && x < o.maxX + 2.5 && z > o.minZ - 2.5 && z < o.maxZ + 2.5)
       || TOA_PAYOH_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) || treeSpots.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 9)
       || walkLines.some(line => line.some(([px, pz]) => Math.hypot(px - x, pz - z) < 3.2)))) return false;
@@ -434,6 +459,7 @@ export function buildToaPayohScene() {
   earlySlab(50, -86, 92, 30); earlySlab(50, -18, 80, 27, -1);
   for (const dx of [-24, 24]) for (const dz of [-16, 16]) shade(TOA_PAYOH_DRAGON.x + dx, TOA_PAYOH_DRAGON.z + dz, 9, 'rain-tree', true);
   kit.freeform(() => lookoutTower(TOA_PAYOH_LOOKOUT.x, TOA_PAYOH_LOOKOUT.z));
+  yield;
   // May 2016 exterior: a straight, narrow paver path under the park trees.
   // Ground-place ownership replaces the old decorative paving slab.
   for (let z = -87; z <= -9; z += 2) {
@@ -502,6 +528,7 @@ export function buildToaPayohScene() {
     sign('HDB HUB', hub.maxX + .4, 15.5, -180, 16, 2.8, '#1d5c66').rotation.y = Math.PI / 2;
     sign('TOA PAYOH BUS INTERCHANGE', (bays.minX + bays.maxX) / 2, 8.3, bays.maxZ + 3.9, 34, 1.1, '#8f3526');
   }
+  yield;
   // The station: a glass canopy over the way down to the trains, at the foot of the mall. The stair well is a waist-high
   // wall round a pit, and the lift is a solid shaft.
   {
@@ -514,6 +541,7 @@ export function buildToaPayohScene() {
     sign('NS19  TOA PAYOH', cx, 5.9, r.minZ - .2, 11, 1.2, '#b8322a').rotation.y = Math.PI;
     sign('NS19  TOA PAYOH', cx, 5.9, r.maxZ + .2, 11, 1.2, '#b8322a');
   }
+  yield;
   // The mall: shop rows down its east side and a second row behind a back lane, trees in round planters down the
   // middle, benches, lamps and pushcarts; and at its head the library square with a fountain and the amphitheatre steps.
   shopRow(TOA_PAYOH_SHOP_ROWS[0], 'BLK 185', rust); shopRow(TOA_PAYOH_SHOP_ROWS[1], 'BLK 187', teal);
@@ -619,6 +647,7 @@ export function buildToaPayohScene() {
     for (const z of [r.maxZ + 16, r.maxZ + 21]) { box(r.maxX + 4, .5, z, 1.4, 1, 3.6, vermilion); low(r.maxX + 4, z, 1.4, 3.6, 1); }
     sign('TOA PAYOH UNITED TEMPLE', cx, 5.4, r.maxZ + .4, 26, 1.5, '#7a2318');
   }
+  yield;
   // The community club and its hard court: hoops at both ends, a bench down one side and a low wall on the road side.
   {
     const r = TOA_PAYOH_CLUB, c = TOA_PAYOH_HARD_COURT, cx = (r.minX + r.maxX) / 2, hz = (c.minZ + c.maxZ) / 2;
@@ -726,6 +755,7 @@ export function buildToaPayohScene() {
     box(-186, .7, 28.6, 12, 1.4, .7, stone, scene, true); low(-186, 28.6, 12, .7, 1.4);
     sign('TOA PAYOH STADIUM', -186, 2.4, 28.2, 14, 1.4, '#8f3526').rotation.y = Math.PI;
   }
+  yield;
   // The swimming complex: two pools let into a paved deck, a stand under a canopy, a diving tower, lifeguard chairs
   // and hedges round the deck. The sports hall stands behind it.
   {
@@ -783,8 +813,10 @@ export function buildToaPayohScene() {
       travelled -= length;
     }
   }
+  yield;
   // And on the lawns between the flats, where a block's long side faces open grass.
   for (const [i, slab] of TOA_PAYOH_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
+  yield;
   // And where the plan left a lawn with nothing on it: round the Y-shaped block, east of the dragon court, behind the
   // point blocks and along the district's edges.
   for (const [x, z] of [[-104, 62], [-36, 86], [-84, 30], [122, -60], [124, -24], [120, -92], [-62, -168], [-22, -170], [-60, -126], [118, 66], [120, 140], [250, 20], [250, 110], [-246, 190], [-246, 60], [-244, -150], [-244, -190], [80, -202], [250, -100], [0, 110], [70, 122], [-150, 110], [10, -110], [70, -112]] as const) shade(x, z, 10, (x + z) % 2 ? 'tembusu' : 'rain-tree');
@@ -803,19 +835,21 @@ export function buildToaPayohScene() {
   for (const z of [-156.5, -149.5]) { box(214.5, .4, z, 1.6, .8, 1.6, white); low(214.5, z, 1.6, 1.6, .8); }
   stageTree(kit, 'mall-tree', -125.4, -160.5, Math.PI / 2, 13);
   stageTree(kit, 'lorong-4-tree', -30.5, -52, Math.PI / 2, 12);
+  yield;
   // A burst main floods the courtyard on both sides of the playground alike; the raised playground stays dry.
   stageFlood(kit, 'courtyard-flood', [{ minX: 4, maxX: 96, minZ: -80, maxZ: -72 }, { minX: 4, maxX: 96, minZ: -28, maxZ: -20 }]);
+  yield;
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols and whatever is there already.
   const streetGround = streets.finish(), unclaimed = streetKeepClear('toa-payoh', [TOA_PAYOH_SPAWN, ...TOA_PAYOH_STAMPS, ...arenaPoints('toa-payoh')]);
-  const fits = (x: number, z: number, r: number) => Math.abs(x) < 248 && Math.abs(z) < 204 && !insideToaPayohWater(x, z) && !keepClear.some(k => within(k, x, z, 1))
+  const fits = (x: number, z: number, r: number) => Math.abs(x) < 248 && Math.abs(z) < 204 && clearOfPassages('toa-payoh', x, z, r) && !insideToaPayohWater(x, z) && !keepClear.some(k => within(k, x, z, 1))
     && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
-  const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
+  const world = withVerticalPlaces(withVerticalRoutes(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {

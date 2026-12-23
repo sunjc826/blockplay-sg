@@ -104,7 +104,8 @@ over without refilling. Practice still uses session-only supplies: it does not
 spend saved Armory inventory or carry its free resupplies into Open world.
 The equipment box stays at the destination's normal range start. The district
 selector follows the crossing; choosing a district manually starts a new session.
-This crossing is available between HarbourFront and Sentosa; other range
+This crossing is available between HarbourFront and Sentosa and, along the road
+of [PASSAGES.md](PASSAGES.md), between Bukit Timah and Toa Payoh; other range
 borders, multiplayer and the tutorial are unchanged.
 
 `node scripts/training-crossing-smoke.mjs` checks the actual GameMenu and FpsGame

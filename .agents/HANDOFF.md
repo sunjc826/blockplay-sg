@@ -22818,3 +22818,19 @@ next district"). HarbourFront and Sentosa are the only pair with such a border s
   `match-weapon-drops.test.ts`. Not looked into; a push that runs the tests will be stopped by them.
 - Next: the twelve links that bring you in on the wrong side, starting with Bukit Timah to Toa Payoh; open-air passages as
   well as covered ones; links that make no sense may go; enemies do not follow. The owner reviews these in the game.
+
+## 2026-12-24: A road between Bukit Timah and Toa Payoh
+
+The second walkable link, and the first in the open air; `docs/PASSAGES.md` says how it works and how to add another.
+- Rifle Range Road and Jalan Toa Payoh meet at the border, each with a bend between planted banks. Each district draws the
+  first 72 m of the other's real road past its edge with the same code, so the view does not jump at the crossing.
+- Links changed with it: Toa Payoh's road is now on its west side, Bishan's two links have swapped sides (Upper Thomson west,
+  Toa Payoh south), and Upper Thomson to Toa Payoh is gone, being through Bishan now.
+- Fixed on the way, for Sentosa as well: a vehicle crossing at speed in a slow frame struck the edge of the district it was
+  leaving, and lost over half its hull. Vehicles may now go 12 m past the edge where a road leads out (`RegionBounds.ways`).
+- On this Mac's virtual graphics the longest frame at a crossing on foot is 0.1 to 0.18 s. Not measured on a real graphics card.
+- Known differences: lamps and small street furniture past the border appear only once it is crossed; far blocks are plain.
+- The full suite was not run. The eight failures from `05a5f65f` noted above are still there.
+- Next: the other links that arrive on the wrong side (Botanic Gardens to Bukit Timah and to Orchard, Changi to Geylang and to
+  Katong, HarbourFront to Queenstown, Marina Bay to Raffles Place, Orchard to Toa Payoh, Punggol to Upper Thomson), and taking
+  out Changi to Kampong Glam.

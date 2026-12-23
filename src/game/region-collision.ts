@@ -1,7 +1,9 @@
 /** Shared axis-aligned collision core. Every region supplies only its bounds. */
 export interface Obstacle { minX: number; maxX: number; minZ: number; maxZ: number; maxY?: number; minY?: number; footprint?: readonly Position2D[]; water?: boolean; /** Explicit solid prop top; decorative roofs and water never supply footing. */ supportsTop?: boolean }
 export interface Position2D { x: number; z: number }
-export interface RegionBounds { minX: number; maxX: number; minZ: number; maxZ: number; groundHeight?: (x: number, z: number) => number }
+/** Where a road runs on over the edge into the next district: which side, where along it and how far to each side. */
+export interface WayOut { axis: 'x' | 'z'; direction: 1 | -1; at: number; halfWidth: number }
+export interface RegionBounds { minX: number; maxX: number; minZ: number; maxZ: number; groundHeight?: (x: number, z: number) => number; ways?: readonly WayOut[] }
 
 /** Convex authored footprints retain a bounding box for the spatial index. */
 export function insideFootprint(points: readonly Position2D[], x: number, z: number) {

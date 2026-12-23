@@ -886,7 +886,7 @@ const TOA_PAYOH_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: 50, z: -36 }, { x: 92, z: -66 }, { x: 8, z: -66 }, { x: 92, z: -8 }, { x: 8, z: -8 }] },
   { id: 'town-park', name: 'Town Park, pond and lookout', cover: 'dense', lootWeight: 1.5, botWeight: 1, tierBias: -1,
     bounds: { minX: -248, maxX: -136, minZ: -98, maxZ: -4 },
-    anchors: [{ x: -180, z: -9 }, { x: -228, z: -50 }, { x: -143, z: -30 }, { x: -200, z: -92.5 }, { x: -232, z: -20 }] },
+    anchors: [{ x: -180, z: -9 }, { x: -228, z: -50 }, { x: -143, z: -30 }, { x: -200, z: -92.5 }, { x: -240, z: -38 }] },
   { id: 'hdb-hub', name: 'HDB Hub and bus interchange', cover: 'dense', lootWeight: 2.5, botWeight: 2,
     bounds: { minX: -214, maxX: -128, minZ: -198, maxZ: -113 },
     anchors: [{ x: -172, z: -152 }, { x: -180, z: -141 }, { x: -205, z: -155 }, { x: -134, z: -155 }, { x: -160, z: -116 }] },

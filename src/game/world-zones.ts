@@ -1,5 +1,6 @@
 import { marinaPoint, MARINA_LAYOUT_SCALE } from './marina-layout.ts';
 import type { VehicleKind } from './vehicle-rules';
+import type { WayOut } from './region-collision';
 import { isRegionId, type RegionId } from './region-ids.ts';
 
 /** Connected authored districts. Coordinates are local game metres, not GPS. */
@@ -155,18 +156,16 @@ export const WORLD_GATEWAYS: readonly WorldGateway[] = [
   { id: 'tampines-to-changi', from: 'tampines', to: 'changi', name: 'Changi checkpoint', position: { x: 235, z: -60 }, radius: 4, arrival: { x: -223, z: -112, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'geylang-to-tampines', from: 'geylang', to: 'tampines', name: 'Tampines checkpoint', position: { x: 247, z: -102.5 }, radius: 4, arrival: { x: -223, z: -100, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'tampines-to-geylang', from: 'tampines', to: 'geylang', name: 'Geylang checkpoint', position: { x: -235, z: -100 }, radius: 4, arrival: { x: 236, z: -103, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'upper-thomson-to-toa-payoh', from: 'upper-thomson', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: 38, z: 206 }, radius: 4, arrival: { x: 0, z: -168, yaw: Math.PI, pitch: 0 } },
-  { id: 'toa-payoh-to-upper-thomson', from: 'toa-payoh', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: 0, z: -180 }, radius: 4, arrival: { x: 38, z: 194, yaw: 0, pitch: 0 } },
   { id: 'orchard-to-toa-payoh', from: 'orchard', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: 250, z: -134 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
   { id: 'toa-payoh-to-orchard', from: 'toa-payoh', to: 'orchard', name: 'Orchard checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: 236, z: -137, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'queenstown-to-bukit-timah', from: 'queenstown', to: 'bukit-timah', name: 'Bukit Timah checkpoint', position: { x: 0, z: -185 }, radius: 4, arrival: { x: -2, z: 186, yaw: 0, pitch: 0 } },
   { id: 'bukit-timah-to-queenstown', from: 'bukit-timah', to: 'queenstown', name: 'Queenstown checkpoint', position: { x: -6, z: 198 }, radius: 4, arrival: { x: 0, z: -173, yaw: Math.PI, pitch: 0 } },
-  { id: 'toa-payoh-to-bukit-timah', from: 'toa-payoh', to: 'bukit-timah', name: 'Bukit Timah checkpoint', position: { x: 230, z: 0 }, radius: 4, arrival: { x: 228, z: -46, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'bukit-timah-to-toa-payoh', from: 'bukit-timah', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: 240, z: -46 }, radius: 4, arrival: { x: 218, z: 0, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'toa-payoh-to-bishan', from: 'toa-payoh', to: 'bishan', name: 'Bishan checkpoint', position: { x: -230, z: 0 }, radius: 4, arrival: { x: -218, z: -74, yaw: -Math.PI / 2, pitch: 0 } },
-  { id: 'bishan-to-toa-payoh', from: 'bishan', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: -230, z: -74 }, radius: 4, arrival: { x: -218, z: 0, yaw: -Math.PI / 2, pitch: 0 } },
-  { id: 'upper-thomson-to-bishan', from: 'upper-thomson', to: 'bishan', name: 'Bishan checkpoint', position: { x: 240, z: 16 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
-  { id: 'bishan-to-upper-thomson', from: 'bishan', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: 228, z: 16, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'toa-payoh-to-bukit-timah', from: 'toa-payoh', to: 'bukit-timah', name: 'Road to Bukit Timah', position: { x: -252, z: -18 }, radius: 4, arrival: { x: 251.85, z: -44, yaw: Math.PI / 2, pitch: 0 }, vehicles: ['car', 'helicopter'], border: { axis: 'x', direction: -1, halfWidth: 8 } },
+  { id: 'bukit-timah-to-toa-payoh', from: 'bukit-timah', to: 'toa-payoh', name: 'Road to Toa Payoh', position: { x: 252, z: -44 }, radius: 4, arrival: { x: -251.85, z: -18, yaw: -Math.PI / 2, pitch: 0 }, vehicles: ['car', 'helicopter'], border: { axis: 'x', direction: 1, halfWidth: 8 } },
+  { id: 'toa-payoh-to-bishan', from: 'toa-payoh', to: 'bishan', name: 'Bishan checkpoint', position: { x: 0, z: -180 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
+  { id: 'bishan-to-toa-payoh', from: 'bishan', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: 0, z: -168, yaw: Math.PI, pitch: 0 } },
+  { id: 'upper-thomson-to-bishan', from: 'upper-thomson', to: 'bishan', name: 'Bishan checkpoint', position: { x: 240, z: 16 }, radius: 4, arrival: { x: -218, z: -74, yaw: -Math.PI / 2, pitch: 0 } },
+  { id: 'bishan-to-upper-thomson', from: 'bishan', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: -230, z: -74 }, radius: 4, arrival: { x: 228, z: 16, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'changi-to-kampong-glam', from: 'changi', to: 'kampong-glam', name: 'Kampong Glam checkpoint', position: { x: -235, z: -30 }, radius: 4, arrival: { x: 9.5, z: 158, yaw: 0, pitch: 0 } },
 ];
 
@@ -182,9 +181,13 @@ export function getWorldZone(id: WorldZoneId): WorldZone {
 
 /** Player-facing travel action shared by the HUD and travel guide. */
 export function worldGatewayAction(gateway: WorldGateway): string {
-  if (gateway.border) return `Follow the boardwalk to ${getWorldZone(gateway.to).name}`;
+  if (gateway.border) return `Follow the ${gateway.name.startsWith('Road') ? 'road' : 'boardwalk'} to ${getWorldZone(gateway.to).name}`;
   return `${gateway.kind === 'ferry' ? 'Board bumboat' : 'Travel'} to ${getWorldZone(gateway.to).name}`;
 }
+
+/** The openings in a district's edge that a vehicle may drive or fly out through. */
+export const waysOut = (zone: WorldZoneId): WayOut[] => WORLD_GATEWAYS.flatMap(({ from, position, border, vehicles }) =>
+  from === zone && border && vehicles ? [{ axis: border.axis, direction: border.direction, at: border.axis === 'x' ? position.z : position.x, halfWidth: border.halfWidth }] : []);
 
 /** Crossing a plane outwards, rather than proximity, commits a physical route.
  * Paired routes share an orientation; retain lateral position, overshoot and view.
