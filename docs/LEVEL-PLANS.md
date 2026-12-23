@@ -461,6 +461,20 @@ go on with the next maps, so both threads were posted and the build followed at 
 `changi-airport-and-point-1-sketch` and `changi-airport-and-point-2-ground`, then `changi-airport-and-point-3-built`
 and `changi-arenas-1` for what was built. Open `/debug?review=changi&view=plan&plan=airport-and-point&level=sketch`.
 
+**Tuas: the strait, the port and the end of the line**
+(`src/plans/tuas-shore.ts`, drawn 2026-12-23, **built the same day**: the ground is copied into
+`src/game/tuas-layout.ts`, and what the build does differently is in [TUAS.md](TUAS.md)).
+Tuas before the build was a square grid of roads with the sea as a strip down one side, a dry dock that could only be
+looked at and the railway running off the east edge. The plan gives it its coast: the checkpoint and the Second Link in
+the north-west, a marina behind a breakwater, a seawall road round the reclaimed corner, then the container port and a
+shipyard along the south. Tuas Link moves to the middle, on a viaduct that comes in beside Pioneer Road and bends north.
+The tank farm and the process plant stand beside each other west of it, with a dormitory to the north, and workshops,
+factories and the laydown yard with the practice range lie to the east. Drawn at the sketch and the ground plan together,
+from general knowledge with no reference image captured. The owner approved the build in advance on 2026-12-16 and asked
+on 2026-12-23 to go on with the next maps, so both threads were posted and the build followed at once.
+Threads: `tuas-shore-1-sketch` and `tuas-shore-2-ground`, then `tuas-shore-3-built` and `tuas-arenas-1` for what was
+built. Open `/debug?review=tuas&view=plan&plan=industrial-shore&level=sketch`.
+
 **Sentosa: the resort shore, two hills and three curved beaches**
 (`src/plans/sentosa-island.ts`, drawn 2026-12-23, **built the same day**: the ground is copied into
 `src/game/sentosa-layout.ts`, and what the build does differently is in [SENTOSA.md](SENTOSA.md)).

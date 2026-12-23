@@ -47,6 +47,9 @@ Sources consulted:
 
 ## Tuas
 
+The district was rebuilt in December 2026 on a new shore and new streets ([TUAS.md](TUAS.md)). What follows is the
+September pass; the features named in it were rebuilt, and the placement it calls a collage is gone.
+
 The uniform four-storey quarters block is replaced by a long industrial
 workshop with loading doors, roller slats, clerestory glazing and canopies;
 its sector becomes the workshop apron. Tuas Link gains the distinguishing

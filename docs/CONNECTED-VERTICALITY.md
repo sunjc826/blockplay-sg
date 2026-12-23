@@ -33,7 +33,7 @@ Reviewers should follow alternate routes, inspect their entrances from street le
 | Changi | Two Jewel galleries round the forest valley and the Rain Vortex, with a flight across the valley each way and a link bridge over Airport Boulevard into Terminal 2 and Terminal 3 (re-authored with the December 2026 rebuild, [CHANGI.md](CHANGI.md)) |
 | Jurong, HarbourFront, Punggol | Open mall podiums, linked retail floors and accessible roof space where authored |
 | Woodlands | Two open multilevel car parks with opposing routes |
-| Tuas | Connected equipment decks around the existing industrial columns |
+| Tuas | The tank farm's bund wall, the process plant's two working decks, Tuas Link's concourse and platform, the offices over the workshop floors, the decks on the quay cranes and the dry dock's floor with stairs down both sides (re-authored with the district in December 2026, [TUAS.md](TUAS.md)) |
 | Bukit Timah | The rail truss's deck over Bukit Timah Road, walked across between the railway's banks (re-authored with the district in December 2026: the hill is ground with its own heights now and the earth-backed contours are gone, [BUKIT-TIMAH.md](BUKIT-TIMAH.md)) |
 | Upper Thomson | A timber lookout tower in the forest, up one stair (re-authored with the district in December 2026: the wooded rise and the plaza's landing are gone, [UPPER-THOMSON.md](UPPER-THOMSON.md)) |
 | Sentosa | The Express's three platforms and the footbridge to the hill, the Fort Siloso Skywalk's tower and deck, the battery's floor over the tunnel, Imbiah's lookout deck, Palawan's suspension bridge and two lookouts (re-authored with the district in December 2026: both hills are ground with their own heights now, [SENTOSA.md](SENTOSA.md)) |

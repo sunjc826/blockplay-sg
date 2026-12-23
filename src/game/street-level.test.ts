@@ -62,7 +62,7 @@ interface District {
 }
 const DISTRICTS: District[] = [
   { region: 'orchard', streets: ORCHARD_KERBED, bounds: ORCHARD_BOUNDS, pave: -0.018 },
-  { region: 'tuas', streets: TUAS_KERBED, bounds: TUAS_BOUNDS, pave: -0.006 },
+  { region: 'tuas', streets: TUAS_KERBED, bounds: TUAS_BOUNDS, pave: .006 },
   { region: 'changi', streets: CHANGI_KERBED, bounds: CHANGI_BOUNDS, pave: .006 },
   { region: 'bukit-timah', streets: BUKIT_TIMAH_KERBED, bounds: BUKIT_TIMAH_BOUNDS, pave: -0.006 },
   { region: 'jurong-lake', streets: JURONG_LAKE_KERBED, bounds: JURONG_LAKE_BOUNDS, pave: .006 },

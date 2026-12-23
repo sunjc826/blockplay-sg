@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { RegionId } from './region-ids';
 import type { RegionWorld } from './regions';
 import { aimDirection, createFountainJets, createLaserBeams, createLightString, fountainHeight, laserAim, laserColour, paletteAt, showStep, supertreeLights, supertreeProgramme } from './marina-bay-show';
+import { TUAS_FLARE, TUAS_YARD } from './tuas-layout';
 
 /**
  * District set pieces: the machinery of a working city carrying on through
@@ -197,9 +198,9 @@ function harbourfront(kit: Kit): SetPiece {
 // ---------------------------------------------------------------- Tuas
 
 function tuas(kit: Kit): SetPiece {
-  const cranes = [97, 165].map((x, i) => crane(kit, { x, z: -40, a: -11, b: 11, top: 21.6, lift: 15, colour: i ? '#c4882a' : '#4f7a46', long: 'z', offset: i * 17, part: `stacking-crane-${i ? 'east' : 'west'}` }));
+  const cranes = TUAS_YARD.cranes.map((x, i) => crane(kit, { x, z: TUAS_YARD.z, a: -11, b: 11, top: 21.6, lift: 15, colour: i ? '#c4882a' : '#4f7a46', long: 'z', offset: i * 17, part: `stacking-crane-${i ? 'east' : 'west'}` }));
   // The flare: tongues of flame over the stack tip, never quite still.
-  const flare = kit.group(); flare.position.set(-96, 62.4, 72);
+  const flare = kit.group(); flare.position.set(TUAS_FLARE.x, 62.4, TUAS_FLARE.z);
   const tongues = ['#ff7a1a', '#ffb23a', '#fff0b0'].map((c, i) => {
     const m = new THREE.Mesh(kit.keep(new THREE.ConeGeometry(3.6 - i * .9, 16 - i * 3.6, 8)), kit.glow(c, { transparent: true, opacity: .85 - i * .1, depthWrite: false }));
     m.position.y = 7 - i * 1.2; m.raycast = noRaycast; flare.add(m); return m;

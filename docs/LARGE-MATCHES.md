@@ -276,6 +276,20 @@ the planters are the rest of the cover. Its event is a steel shade on the
 summit, which comes down a little after half way. Bots have played it in tests;
 nobody has by hand. Results are in [SENTOSA.md](SENTOSA.md#arenas).
 
+**Tuas · Shipyard** (`tuas-shipyard`, 2026-12-23): the shipyard round the dry
+dock, x 82 to 250, z 57 to 193. The rings are in a row down its middle: in the
+plate yard north of the dock, on the dock's floor under the ship, and on the
+floor beyond her bow. The docksides stand four metres over the floor on both
+sides, with stairs from the yard and down to the floor at each end, a way
+through under them amidships, and gangways across to the ship's deck. One team
+starts by the slipway and the other east of the fabrication hall, each about
+seventy metres from the ship. Plate and pipe in racks, loose boxes, the keel
+blocks, the staging and the hall's half-built sections are the cover. The awning
+at the dock's mouth comes down first and the welders' shelter at its far end
+later. It is the large arena the pilot table below had down for the container
+yard and the quay: the yard stays a small arena. Bots have played it in tests;
+nobody has by hand. Results are in [TUAS.md](TUAS.md#arenas).
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on
@@ -434,7 +448,7 @@ event) still stands.
 | --- | --- | --- | --- |
 | Marina Bay | **Bayfront**: Sands forecourt and Garden pavilions joined by the promenade between them | 160 × 178 m, 28,000 m² | Both small arenas and both events sit inside it already; the cannonball floods one end and the tree falls at the other |
 | Geylang | **Lorongs**, as it is | 182 × 110 m, 20,000 m² | Already the right size, so the mode can be tried before any arena is drawn. (The district was rebuilt on 2026-12-16: the lorongs arena is a small one now and the large one is Geylang Road, above.) |
-| Tuas | **Container yard and the quay** beyond its north apron | about 144 × 170 m | Long lanes and tall stacks suit ten a side; both gantries are already in it |
+| Tuas | **Container yard and the quay** beyond its north apron | about 144 × 170 m | Long lanes and tall stacks suit ten a side; both gantries are already in it. (Drawn round the shipyard instead when the district was rebuilt on 2026-12-23, above.) |
 
 The other districts follow one at a time, each drawn on the review board first.
 Five of today's arenas are over 12,000 m² and may only need their edges moved.

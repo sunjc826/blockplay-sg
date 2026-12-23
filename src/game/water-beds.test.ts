@@ -112,6 +112,6 @@ describe('water beds', () => {
       }
       world.dispose();
     }
-    expect(bedded).toEqual(['raffles-place', 'jurong-lake', 'changi', 'upper-thomson', 'punggol', 'harbourfront', 'geylang', 'tuas', 'woodlands', 'tampines', 'toa-payoh', 'bishan', 'yishun', 'pulau-ubin', 'botanic-gardens']);
+    expect(bedded).toEqual(['raffles-place', 'jurong-lake', 'changi', 'upper-thomson', 'punggol', 'harbourfront', 'geylang', 'woodlands', 'tampines', 'toa-payoh', 'bishan', 'yishun', 'pulau-ubin', 'botanic-gardens']);
   }, 120_000);
 });

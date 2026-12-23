@@ -82,9 +82,9 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     strip('textile-pots','Arab Street textile frontage','shopfront',[83.6,-90],[84.4,-42],11,-pi/2),
   ],
   'tuas': [
-    strip('workshop-apron','Workshop shutter-side staging strip; truck aisle left clear','workshop',[101,-173],[173,-173],18,pi),
-    strip('container-service','Container yard perimeter service strip','loading',[85,-67],[183,-67],14,pi),
-    point('terminus-cycles','Terminus access-side parking bay','cycle-parking',220,145),
+    strip('workshop-apron','Terrace workshops, by the lorry park shutters; the lane is left clear','workshop',[16,-153],[40,-153],12,pi),
+    strip('container-service','Container port, the quay beyond the last block','loading',[-156,172],[-144,172],12,pi),
+    point('terminus-cycles','Tuas Link forecourt parking bay','cycle-parking',-55.4,-148),
   ],
   'harbourfront': [
     strip('mall-dining','VivoCity waterfront restaurant frontage','outdoor-dining',[26,109.4],[84,109.4],29,pi),

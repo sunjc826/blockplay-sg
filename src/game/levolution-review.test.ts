@@ -10,7 +10,7 @@ describe('Levolution on the review board', () => {
     const tuas = getRegion('tuas').build(), quiet = new THREE.Scene();
     try {
       const arenas = districtStageArenas('tuas', tuas.scene);
-      expect(arenas.map(a => a.area.id)).toEqual(['container-yard']);
+      expect(arenas.map(a => a.area.id)).toEqual(['container-yard', 'tuas-workshops', 'tuas-shipyard']);
       expect(arenas[0].events.map(e => e.binding.id)).toEqual(['container-yard-west', 'container-yard-east']);
       expect(districtStageArenas('tuas', quiet)).toEqual([]);
     } finally { tuas.dispose(); }
@@ -66,7 +66,7 @@ describe('Levolution on the review board', () => {
       const notes = world.scene.getObjectByName('Levolution review overlays')!, dressing = world.scene.getObjectByName('Arena dressing')!;
       expect(notes.children.length).toBeGreaterThan(20); expect(dressing.children.length).toBeGreaterThan(20);
       world.scene.updateMatrixWorld(true);
-      const ray = new THREE.Raycaster(new THREE.Vector3(97, 80, -20), new THREE.Vector3(0, -1, 0)), hit = districtSurfaceHit(world.scene, ray, region.bounds)!;
+      const ray = new THREE.Raycaster(new THREE.Vector3(-92, 80, 150), new THREE.Vector3(0, -1, 0)), hit = districtSurfaceHit(world.scene, ray, region.bounds)!;
       for (let o: THREE.Object3D | null = hit.object; o; o = o.parent) expect(o === notes || o === dressing).toBe(false);
       review.overlays(events, 0, { ring: false, crush: false, colliders: false, dust: false, dressing: false });
       expect(world.scene.getObjectByName('Arena dressing')).toBeUndefined();

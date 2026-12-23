@@ -122,10 +122,10 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     props: [[3, 95, -128, .77, .52], [4, 101, -131, 1.87, .41], [5, 96, -127, .37, .37], [5, 98, -127, .37, .37]],
   },
   tuas: {
-    label: 'Tuas FPS', setting: 'laydown yard', spawn: { x: 137, z: 165, yaw: 0, pitch: -.03 },
-    targets: [{ x: 137, z: 135 }, { x: 131, z: 136 }, { x: 143, z: 136 }, { x: 125, z: 141 }, { x: 149, z: 141 }, { x: 123, z: 149 }, { x: 151, z: 149 }, { x: 137, z: 125 }],
-    vehicles: { car: { x: 128, z: 169, yaw: -Math.PI / 2 }, helicopter: { x: 150, z: 172, yaw: 0 } },
-    props: [[3, 135, 171, .77, .52], [4, 141, 168, 1.87, .41], [5, 136, 172, .37, .37], [5, 138, 172, .37, .37]],
+    label: 'Tuas FPS', setting: 'laydown yard', spawn: { x: 160, z: -4, yaw: 0, pitch: -.03 },
+    targets: [{ x: 160, z: -34 }, { x: 154, z: -33 }, { x: 166, z: -33 }, { x: 148, z: -28 }, { x: 172, z: -28 }, { x: 146, z: -20 }, { x: 174, z: -20 }, { x: 160, z: -44 }],
+    vehicles: { car: { x: 151, z: 0, yaw: -Math.PI / 2 }, helicopter: { x: 173, z: 2, yaw: 0 } },
+    props: [[3, 158, 2, .77, .52], [4, 164, -1, 1.87, .41], [5, 159, 3, .37, .37], [5, 161, 3, .37, .37]],
   },
   woodlands: {
     // The range is on the stadium's field, shooting west from its east end.

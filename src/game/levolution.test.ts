@@ -147,7 +147,8 @@ describe('Tuas container yard', () => {
   it('stages both gantries and all four stacks, each with its other states kept out of the world', () => {
     const w = buildTeamDeathmatchWorld('container-yard');
     try {
-      const parts = getStageParts(w.scene);
+      // The district's other arenas have stage parts of their own.
+      const parts = getStageParts(w.scene).filter(p => /^(container|stacking)-/.test(p.id));
       expect(parts.map(p => p.id).sort()).toEqual(['container-stack-a', 'container-stack-b', 'container-stack-c', 'container-stack-d', 'stacking-crane-east', 'stacking-crane-west']);
       for (const part of parts) {
         expect(part.object.parent).toBe(w.scene);
@@ -186,7 +187,7 @@ describe('Tuas container yard', () => {
         for (const leg of legs) { expect(leg.maxY).toBeLessThanOrEqual(1.6); expect(leg.maxZ - leg.minZ).toBeGreaterThan(20); }
       }
       // The two halves are the same layout turned half a turn about the yard's middle.
-      const centre = { x: (80 + 182) / 2, z: -40 }, turned = (o: Obstacle) => `${(2 * centre.x - (o.minX + o.maxX) / 2).toFixed(2)},${(2 * centre.z - (o.minZ + o.maxZ) / 2).toFixed(2)}`, at = (o: Obstacle) => `${((o.minX + o.maxX) / 2).toFixed(2)},${((o.minZ + o.maxZ) / 2).toFixed(2)}`;
+      const centre = { x: -58, z: 130 }, turned = (o: Obstacle) => `${(2 * centre.x - (o.minX + o.maxX) / 2).toFixed(2)},${(2 * centre.z - (o.minZ + o.maxZ) / 2).toFixed(2)}`, at = (o: Obstacle) => `${((o.minX + o.maxX) / 2).toFixed(2)},${((o.minZ + o.maxZ) / 2).toFixed(2)}`;
       const west = ['stacking-crane-west', 'container-stack-a', 'container-stack-b'].flatMap(id => { const p = parts.find(q => q.id === id)!; return [...stageObstacles(p, p.states.fallen ? 'fallen' : 'toppled')]; });
       const east = ['stacking-crane-east', 'container-stack-c', 'container-stack-d'].flatMap(id => { const p = parts.find(q => q.id === id)!; return [...stageObstacles(p, p.states.fallen ? 'fallen' : 'toppled')]; });
       expect(west.map(turned).sort()).toEqual(east.map(at).sort());

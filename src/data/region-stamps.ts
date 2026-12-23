@@ -234,17 +234,19 @@ export const GEYLANG_STAMPS = [
 ];
 
 export const TUAS_STAMPS = [
-  { name: 'Tank farm', x: -45, z: 18 },
-  { name: 'Dry dock', x: -182, z: 18 },
-  { name: 'Container stacks', x: 137, z: 18 },
-  { name: 'Flare stack', x: -96, z: 60 },
-  { name: 'Pipe rack crossing', x: -45, z: 140 },
-  { name: 'Laydown yard', x: 137, z: 115 },
-  { name: 'Coast road', x: -235, z: -40 },
-  { name: 'Benoi truck park', x: 0, z: -168 },
-  { name: 'Transmission line', x: 200, z: 18 },
-  { name: 'Industrial workshop apron', x: 137, z: -180 },
-  { name: 'Tuas Link station approach', x: 235, z: 44 },
+  { name: 'Tuas Link', x: -49, z: -112 },
+  { name: 'Tuas Checkpoint', x: -190, z: -160 },
+  { name: 'Tuas Marina', x: -202, z: -90 },
+  { name: 'Seawall road', x: -229, z: -4 },
+  { name: 'Dormitory court', x: -107, z: -110 },
+  { name: 'Tank farm bund', x: -130, z: -31.6 },
+  { name: 'Process plant', x: -64, z: 3 },
+  { name: 'Machine workshop', x: 23, z: -60 },
+  { name: 'Terrace workshops', x: 60, z: -144 },
+  { name: 'Laydown yard', x: 145, z: 3 },
+  { name: 'Container port', x: -58, z: 130 },
+  { name: 'Slipway', x: 111, z: 138 },
+  { name: 'Dry Dock 1', x: 165, z: 174 },
 ];
 
 export const WOODLANDS_STAMPS = [

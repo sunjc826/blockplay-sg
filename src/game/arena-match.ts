@@ -56,13 +56,17 @@ export const TDM_AREAS: readonly TeamDeathmatchArea[] = [
     spawns:{alpha:points([[-61,50],[-61,60],[-61,75],[-61,85],[-61,100],[-61,110]]),
       bravo:points([[35,50],[35,60],[35,75],[35,85],[35,100],[35,110]])},
     patrols:points([[-40,65],[0,65],[-40,80],[0,80],[-40,95],[0,95],[-61,80],[35,80]]) },
+  // Tuas's container port (tuas-scene.ts), redrawn with the district in December 2026: four blocks of boxes under two
+  // rail gantries, the apron the lorries use on the gate's side and the one between the blocks and the quay cranes. The
+  // teams start at the two ends of the blocks. The rings are in the lane between the middle blocks and one on each
+  // apron, each on the side no gantry falls on. The boxes, the lorries and the stackers are its cover: there are no
+  // match-only slabs. The same id as before.
   { id:'container-yard', name:ARENA_CATALOG['container-yard'].name, region:ARENA_CATALOG['container-yard'].region as WorldZoneId,
-    description:'Thread the container stacks or take the long loading aprons. Cross lanes beneath the gantries.',
-    bounds:{minX:55,maxX:199,minZ:-82,maxZ:2},
-    spawns:{alpha:points([[60,-74],[60,-64],[60,-54],[60,-26],[60,-16],[60,-6]]),bravo:points([[194,-74],[194,-64],[194,-54],[194,-26],[194,-16],[194,-6]])},
-    patrols:points([[80,-65],[114,-65],[148,-65],[182,-65],[97,-40],[131,-40],[165,-40],[80,-15],[114,-15],[148,-15],[182,-15]]),
-    cover:[{x:74,z:-68,width:3,depth:8,height:2.5,color:'#526b70'},{x:180,z:-12,width:3,depth:8,height:2.5,color:'#936744'}],
-    layout:coverLayout('container-yard',[[82,-72,'stores'],[174,-72,'stores'],[82,-8,'stores'],[174,-8,'stores'],[104,-58,'barricade'],[156,-22,'barricade']]) },
+    description:'Thread the lanes between the container blocks, or go wide along the lorry apron or under the quay cranes. Both gantries can come down.',
+    bounds:{minX:-134,maxX:18,minZ:91,maxZ:179},
+    spawns:{alpha:points([[-131,126],[-131,130],[-131,134],[-127,126],[-127,132],[-127,138]]),bravo:points([[14,134],[14,130],[14,126],[10,134],[10,128],[10,122]])},
+    patrols:points([[-108,107],[-69.6,104],[-98,119],[-22,104],[-92,130],[-58,130],[-24,130],[-94,156],[-18,141],[-46.4,156],[-8,153],[-58,168]]),
+    cover:[] },
   // Woodlands Waterfront Park (woodlands-scene.ts), redrawn with the district in December 2026: the jetty's plaza on the
   // sea wall, the pavilion at the jetty's foot, the lawn south of them, the ship playground and the event lawn, between
   // the promenade and Admiralty Road West. One team starts west of the playground and the other on the event lawn; the

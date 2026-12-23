@@ -179,6 +179,16 @@
     "region": "sentosa",
     "hardpoint": true
   },
+  "tuas-workshops": {
+    "name": "Tuas \u00b7 Workshops",
+    "region": "tuas",
+    "hardpoint": true
+  },
+  "tuas-shipyard": {
+    "name": "Tuas \u00b7 Shipyard",
+    "region": "tuas",
+    "hardpoint": true
+  },
   "sentosa-fort": {
     "name": "Sentosa \u00b7 Fort Siloso",
     "region": "sentosa",
