@@ -22653,6 +22653,8 @@ from its own address has the camouflage. The smoke turns down the graphics setti
 leave out. Nothing in it is built. The owner answered it the same day, and the document opens with those answers:
 - Agreed: overtime; a gas cylinder that kills up close and does some damage and burns further out; named bots that
   remember a player who keeps killing them, with moods that cool down, shown on The Pros.
+- Agreed: those bots also get bad habits borrowed from real players, different for each, always on. Two need groundwork:
+  quitting and rejoining (a leaver is replaced at once today), and blocking a teammate (people walk through each other).
 - Not yet, which the owner was careful to say is not a no: the stamp passport, hold-out and other mass or scripted modes, a
   secret in each district. The game has not grown to fit them. The document says what each is waiting for.
 - First instead, because the big map is under-used by capturing zones alone: weapons in the open world that both sides fight over. Soldiers ignore weapon crates today and only go
