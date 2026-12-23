@@ -22719,3 +22719,14 @@ The second commit adds the arenas: `ubin-village` redrawn (its rain tree still f
 - A lane laid over folded ground cuts into the ridges between its own points; `ridge` in `pulau-ubin-ground.ts` lifts it.
 - A start that looks down a long straight road sees the other team's: check with a ray from every start to every other.
 The owner's rule of 23 December applies: Ubin's, Changi's and the shared tests and the typecheck, `[skip tests]`, no full suite.
+
+Both commits are live (`bc37ee81`, `c950e048`), each run green the first time. Threads `ubin-island-3-built` and
+`ubin-arenas-1` are on the board. The level-plan, district-boundaries, levolution and levolution-review smokes passed on
+`c950e048`; the street-props, touch, PWA and frame-rate smokes were not run, and nobody has seen the island on a real graphics
+card.
+- **The board's script and the browser give Ubin different fingerprints** (`level-fd9822a5` in Node 22, `level-4e1b2140` in
+  Chrome and on the live site). A few props land up to three millimetres apart and one of them rounds to another decimetre. A
+  thread that `push` stamps by itself will read as an earlier level: write the browser's key in the file, and its map too.
+- **The review board is full.** Storing Ubin's flat map (130 KB) made four older ones give way, as `mergeReviews` is written
+  to do: three of Marina Bay (`level-cdebb363`, `level-ce954a1d`, `level-e60b88a0`) and one of Queenstown (`level-d234b0c`),
+  all from mid-December. Their threads are still there, without "Map then". The next new map will push out more.
