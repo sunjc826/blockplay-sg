@@ -103,12 +103,49 @@ Crouching over a body belongs to Blur and Singa. If everybody did it, it would s
 mood comes. It does not come every time its cause does, it comes stronger in some matches than in others, and nobody
 does the same thing twice running. Sore and full of itself can also follow each other, as Blur's always do.
 
+**Borrowed from real players.** The owner's idea: shooters are famous for certain bad behaviour, and it is funnier from a
+bot than from a stranger. These are the second and third habits to draw from. Some come with either mood, some are simply
+how that one is.
+
+| What players do | Who does it here | How it looks |
+| --- | --- | --- |
+| Baiting: letting a teammate go first and die, then taking the kill | Buaya | Always one step behind somebody. Thanks them for it afterwards. |
+| Kill stealing | Singa | Finishes whoever a teammate has nearly killed, and celebrates it as his own |
+| Playing for his own score and ignoring the objective | Blur | Never on the Hardpoint station, and types that nobody is on the station |
+| Hogging the best weapon | Harimau | Leaves any fight for the central crate, and says it is his |
+| Rushing with no plan at all | Badang | Runs straight in and does not stop, whoever is there |
+| Camping | Garuda, Helang, Naga | A roof, a lane and a dark corner. Three kinds, so that finding one does not tell you how to find the next. |
+| Jumping about all the time | Kancil | Hops down every corridor. Hard to hit, until you see that the hops are even. |
+| Telling others how to play | Mahaguru | One line after your death on what you did wrong. It is usually right. |
+| The insincere compliment | Buaya, Garuda | "Unlucky." "So close." "Good try." |
+| Blaming lag, the team, cheats | Blur, Harimau | Typed already. New: Blur calls you a cheat to a teammate, who says no, you are just better. |
+| Quitting in a rage | Blur | Types that he is leaving and stands facing a wall. Ten seconds later he is back and says nothing about it. |
+| Being away from the keyboard | Sotong | Stands still at the start. "sorry i was in the toilet" |
+| Standing in the doorway | Sotong, Rajawali | He has not noticed. She is making sure you are all right. Both move the moment you walk at them. |
+| Reloading after every shot | Sotong, and some ordinary bots | You can hear when to go |
+| Strong player pretending to be new | Naga | Comes in under an ordinary name and rating. The board gives it away after the third kill. |
+| Running down the clock when ahead | Mahaguru | His side stops coming to you. You have to go to them. |
+
+Rajawali is there for the opposite: she is the one who says well played to both sides, and tells the others to stop it.
+
+**Rules, so that it stays funny.**
+
+- On the other side, a habit leaves an opening. On your side, it never costs you the match: it is short, it is rare, and
+  it stops when you are in trouble.
+- One of these at a time in a match, or it turns from a character into noise.
+- They go for how somebody plays, never for who somebody is. A study of insults in *Valorant* clips found how a person
+  plays to be the commonest opening, and their gender the next. The first is fair game here and the second never is.
+- Nothing that is only misery: no waiting at your spawn, no trapping you, no team kills, no spoiling a match on purpose,
+  no really leaving. No threats, no hate, nothing that follows a player out of the match.
+- The Bot chat setting still decides what is typed. A setting for habits as well, so they can be turned off, would be
+  fair to people who come here to get away from all this.
+
 **The ordinary bots.** They differ today by role, by rank and by how bold they were drawn. A small habit each would help
 them too: one reloads after every shot fired, one always goes round the left, one hoards grenades, one will not leave a
 friend. Nothing announced, only something you might notice. Worth doing after the twelve.
 
-**What is new for bots.** They already kneel, lie down, go round, follow, throw grenades and type. I did not find them
-jumping for show, changing to a pistol, or holding their fire for a teammate, so those need writing. Crouching over a
+**What is new for bots.** They already kneel, lie down, go round, follow, throw grenades, go for the crate and type. I
+did not find them jumping, changing to a pistol, or holding their fire for a teammate, so those need writing. Crouching over a
 body also needs the game to remember where the last one fell.
 
 **Where the player sees it.** A line on the bot's card on The Pros in that bot's own terms, such as "Sore at you. Two
@@ -373,3 +410,18 @@ Opened on 2026-12-23. TV Tropes refuses automated readers, so the owner's own br
 
 Some rows use a plain description where no trope page was opened for the idea, such as shooting out lights, alarms and
 Gun Game. "Builds on" was checked against the code and docs of that day. The sizes are estimates.
+
+**On how players behave badly**, read the same day for [the bots' habits](#bots-that-remember-you):
+
+- The [Disruption and Harms in Online Gaming Framework](https://thrivingingames.org/wp-content/uploads/2020/12/FPA-Framework.pdf)
+  by the Fair Play Alliance and the ADL (the part that sorts and describes behaviour). It is the source for most of what
+  to leave alone.
+- [Types of players in online shooters](https://whatculture.com/gaming/10-types-of-gamers-you-see-in-fps-online-play),
+  [things players cannot resist doing](https://gamingbolt.com/15-things-we-cant-resist-doing-in-multiplayer-games/),
+  [Counter-Strike's unwritten rules](https://www.hotspawn.com/counter-strike/news/cs2-unwritten-rules-explained),
+  [odd habits](https://svg.com/106846/bizarre-habits-gamers-picked-years) and
+  [excuses](https://whatculture.com/amp/gaming/10-excuses-gamers-make-for-sucking-at-games). These are lists for fun, not research.
+- [Where crouching over a body comes from](https://inverse.com/gaming/how-a-simple-video-game-mechanic-became-esports-most-controversial-insult),
+  and the [study of insults in Valorant](https://languagedlife.ucla.edu/?p=1404), which is small: ten clips of women playing.
+- Several other pages would not open, Kotaku's and PC Gamer's among them. The compliment, the toilet and the doorway
+  owe as much to common knowledge as to any of these.
