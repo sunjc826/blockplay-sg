@@ -22621,3 +22621,28 @@ men's bodies, with a scarf that was the scalp puffed out a centimetre, ears and 
 - `match-lineup.html` has `&close=F` for heads. Looked at standing, aiming, running and prone, and Rajawali's far model.
 - **Seen, not fixed**: the scarf's edge is a little uneven along the vest's straps close up. The bot intros still use the
   block figures. Swimmers' arms stroke behind their backs.
+
+## 2026-12-23: Tuas rebuilt from the `industrial-shore` plan, with three arenas
+
+`docs/TUAS.md` has what was built, what departs from the plan and the bots' numbers. The ground is data in
+`tuas-layout.ts`, the scene is `tuas-scene.ts`, and Tuas was the last district on `kit.streetGrid`. Threads
+`tuas-shore-1-sketch`, `tuas-shore-2-ground`, `tuas-shore-3-built` and `tuas-arenas-1`. Arenas: `container-yard` (the same
+id, on the port now, both gantries still fall), `tuas-workshops` (4 v 4) and `tuas-shipyard` (8 v 8). Worth knowing:
+- **A stair steeper than about .435 stops a wide walker** (`vertical-place-diagnostics.test.ts`): in the last .65 m it
+  has more than a step left to climb. A run of 2.35 times the rise passes. A walkway 2.6 m wide has to have its middle on
+  an odd z (or an even x) here, or the test's two-metre lattice misses it.
+- Loot is only reached on the flat, so no sector anchor may lie inside the tank farm's bund.
+- Two materials' boxes with their feet on the same plane are cut into pieces by the surface pass, each a draw of its
+  own. `beforeBatch` in the scene sinks each material's feet by a hair of its own; that took 325 scene children to 230.
+- An obstacle without a `maxY` blocks every floor above it. Under a deck use one with a height.
+- The bots' workshops matches are the closest of any arena so far: two to one either way round.
+- Teleporting in the Open World (`/game/player/position`) still does not hold. What works for a screenshot of another
+  place is to swap the zone's spawn in the served `world-zones.ts` with a request route in Playwright.
+- `level-plan.test.ts` and its smoke use Pulau Ubin as the district with no plan now; that has to move again after it.
+The owner's rule of 23 December applies: Tuas's and Jurong Lake's own tests (`scripts/test-maps.mjs`) and the typecheck
+before the push, `[skip tests]`, and no full suite. The commits' messages say what was run on them.
+Live as `7096b07e`. Smokes run on that commit: `level-plan`, `district-boundaries`, `levolution` (both gantries down in a
+live match) and `levolution-review` pass. `street-props-smoke` does not, and not because of Tuas: it asks Marina Bay for a
+`bench`, which Marina no longer has, and waits for ever. Tuas's and Queenstown's pages from the same smoke load alone.
+**Seen, not fixed**: in `levolution-smoke`'s pictures the player's own sleeve is plain white, while the same arena opened
+from its own address has the camouflage. The smoke turns down the graphics settings; nobody has looked for the cause.

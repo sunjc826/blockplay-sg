@@ -18,7 +18,7 @@ navigation tool. Real place names label stylised counterparts.
 | HarbourFront | South | 23 | Reviewed detail on VivoCity's waterfront face; layout redrawn from general knowledge of the place, no new reference ([HARBOURFRONT.md](HARBOURFRONT.md)) |
 | Sentosa | Island | 11 | Reviewed details; schematic layout |
 | Geylang | East-central | 23 | Reviewed details; layout redrawn from general knowledge of the streets, no reference image ([GEYLANG.md](GEYLANG.md)) |
-| Tuas | Far west | 11 | Reviewed details; schematic layout |
+| Tuas | Far west | 13 | Reviewed details on Tuas Link's concrete and louvers and Tuas Avenue 12's trees; layout redrawn from general knowledge of the place, no new reference ([TUAS.md](TUAS.md)) |
 | Woodlands | North | 24 | Reviewed detail on Causeway Point's street front; layout redrawn from general knowledge of the place, no new reference ([WOODLANDS.md](WOODLANDS.md)) |
 | Tampines | East | 16 | Reviewed details on the Hub; layout redrawn from general knowledge of the town, no new reference ([TAMPINES.md](TAMPINES.md)) |
 | Toa Payoh | Central-north | 22 | Reviewed detail on the Town Park's path; layout redrawn from general knowledge of the town, no new reference ([TOA-PAYOH.md](TOA-PAYOH.md)) |
