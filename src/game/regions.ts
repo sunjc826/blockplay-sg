@@ -1,4 +1,6 @@
 import { withStreetProps, type StreetPropSystem } from './district-street-props';
+import { withLiveProps } from './district-live-props';
+import type { LivePropVisuals } from './live-prop-visuals';
 import { withAnimals } from './district-animals';
 import { MARINA_CAMP_DECKS } from './marina-water';
 import { MARINA_LAYOUT_SCALE as MARINA_SCALE } from './marina-layout';
@@ -74,6 +76,8 @@ export interface RegionSpawn { readonly x: number; readonly z: number; readonly 
 export interface RegionWorld {
   scene: THREE.Scene;
   streetProps?: StreetPropSystem;
+  /** Cylinders, drums, extinguishers and sacks (live-props). */
+  liveProps?: LivePropVisuals;
   obstacles: Obstacle[];
   car: THREE.Object3D;
   stamps: THREE.Object3D[];
@@ -662,7 +666,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
 // Every district is built with its set pieces, whatever mode builds it.
 for (const id of REGION_IDS) {
   const { build, bounds } = definitions[id];
-  definitions[id] = { ...definitions[id], build: options => withRoofDetail(withAnimals(withWaterBeds(withDistrictBoundaries(id, withSetPieces(id, withStreetFixtures(withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id]), definitions[id])), bounds, options?.barricades)), definitions[id])) };
+  definitions[id] = { ...definitions[id], build: options => withLiveProps(id, withRoofDetail(withAnimals(withWaterBeds(withDistrictBoundaries(id, withSetPieces(id, withStreetFixtures(withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id]), definitions[id])), bounds, options?.barricades)), definitions[id]))) };
 }
 
 export const REGIONS: readonly RegionDefinition[] = REGION_IDS.map(id => definitions[id]);

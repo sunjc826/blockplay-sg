@@ -9,13 +9,14 @@ import type { TeamDeathmatchArea } from './arena-match';
 import type { ArenaEnvironment } from './arena-rules';
 import { resolveLevolution } from './levolution';
 import { LEVOLUTION_BINDINGS } from './levolution-bindings';
+import { livePropsWithin } from './district-live-props';
 import { getStageParts, stagePartData } from './stage-parts';
 
 export function buildTeamCombatWorld(area:TeamDeathmatchArea,rules:Pick<ArenaEnvironment,'teamDeathmatch'|'hardpoint'|'freeForAll'>) {
   const region=getRegion(area.region), world=region.build();
   const bounds={...area.bounds,groundHeight:region.bounds.groundHeight}, move=createRegionMovement(bounds).move;
   const spawns=[...area.spawns.alpha,...area.spawns.bravo];
-  const environment: ArenaEnvironment={bounds,move,spawns,navigationAnchors:[...spawns,...area.patrols],...rules};
+  const environment: ArenaEnvironment={bounds,move,spawns,navigationAnchors:[...spawns,...area.patrols],liveProps:livePropsWithin(world,bounds),...rules};
   const cover=installTeamArenaCover(world,bounds,area.cover??[]);
   environment.navigationAnchors=[...environment.navigationAnchors??[],...cover.anchors];
   const installed=area.layout ? installStructureLayout(world,area.layout) : undefined;

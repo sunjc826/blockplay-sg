@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { itemById } from './armory-catalog';
+import { isPropBurst } from './grenade-catalog';
 import { buildGrenadeModel } from './grenade-models';
 import { grenadePayloads, grenadePops, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 /** Snapshot driven props, dense cloud volumes, warning rings and ember shower. */
@@ -45,6 +46,8 @@ export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vec
           });
         }
       }
+      // A prop's own dust is drawn with the prop (live-prop-visuals).
+      if (isPropBurst(event.id)) continue;
       for (const p of grenadePayloads(event)) {
         if (p.type !== 'cloud' && p.type !== 'marker') continue;
         if (age < p.from || age > p.until) continue;

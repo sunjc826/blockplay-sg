@@ -19,18 +19,21 @@ export const BODY = {
 } as const;
 /** Lying down, swimming, riding, in a lift or just respawned: not in anybody's way. */
 export const bodySolid = (b: Body) => b.alive && !b.prone && !b.swimming && !b.vehicle && !b.transport && b.lift === undefined && !b.horse?.mounted && !((b.shield ?? 0) > 0);
-type Spot = { x: number; y: number; z: number };
+/** A thing in the way may ask for its own distance, and is stepped over from above its `top`. */
+type Spot = { x: number; y: number; z: number; gap?: number; top?: number };
+const roomFor = (b: Spot, gap: number) => b.gap === undefined ? gap : b.gap * gap / BODY.gap;
+const over = (from: Spot, b: Spot) => Math.abs(b.y - from.y) >= BODY.height || b.top !== undefined && from.y - 1.75 >= b.top - .05;
 const EPS = 1e-6;
 /** The part of a step that the people in the way allow: stopped head on, sliding past at an angle. `by` is who stopped it most. */
 export function stepPastBodies<T extends Spot>(from: Spot, dx: number, dz: number, bodies: Iterable<T>, gap: number = BODY.gap): { dx: number; dz: number; by?: T } {
   const wanted = Math.hypot(dx, dz);
   if (wanted < EPS) return { dx, dz };
   let near: T[] | undefined;
-  for (const b of bodies) if (Math.abs(b.x - from.x) < gap + wanted && Math.abs(b.z - from.z) < gap + wanted && Math.abs(b.y - from.y) < BODY.height) (near ??= []).push(b);
+  for (const b of bodies) { const g = roomFor(b, gap); if (Math.abs(b.x - from.x) < g + wanted && Math.abs(b.z - from.z) < g + wanted && !over(from, b)) (near ??= []).push(b); }
   if (!near) return { dx, dz };
   let x = from.x + dx, z = from.z + dz, by: T | undefined, most = 0;
   // Whoever is already closer than the gap may stay that close, but no closer.
-  const limit = (b: T) => Math.min(gap, Math.hypot(from.x - b.x, from.z - b.z));
+  const limit = (b: T) => Math.min(roomFor(b, gap), Math.hypot(from.x - b.x, from.z - b.z));
   for (let pass = 0; pass < 3; pass++) for (const b of near) {
     const keep = limit(b), d = Math.hypot(x - b.x, z - b.z);
     if (d >= keep - EPS) continue;
@@ -50,9 +53,9 @@ export function steerPastBodies(from: Spot, dx: number, dz: number, bodies: Iter
   let nearest: number = BODY.ahead, side = 0;
   for (const b of bodies) {
     const rx = b.x - from.x, rz = b.z - from.z, ahead = rx * fx + rz * fz;
-    if (ahead <= 0 || ahead >= nearest || Math.abs(b.y - from.y) >= BODY.height) continue;
+    if (ahead <= 0 || ahead >= nearest || over(from, b)) continue;
     // How far to the walker's left the other one stands; with -z ahead, left is -x.
-    const left = rx * fz - rz * fx, clear = gap + .1;
+    const left = rx * fz - rz * fx, clear = roomFor(b, gap) + .1;
     if (Math.abs(left) >= clear) continue;
     nearest = ahead; side = (left > .08 ? -1 : 1) * (1 - Math.abs(left) / clear * .5);
   }

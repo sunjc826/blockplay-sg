@@ -20,6 +20,17 @@ const item = (id: string, name: string, tier: ShopItem['tier'], requiredLevel: n
   grenade: { fuse, throwSpeed, bounce: .3, effects, ...extra }, description, flavorText,
 });
 export const OICW_AMMUNITION: ShopItem = { ...item('oicw', '20 mm launcher round', 'Mythic', 1, 0, .15, 70, 3, [blast(220, 7, .5)], 'Integral launcher ammunition. Bursts on the first thing or body it meets: 220 damage, 7 m blast, half of it through plates; fired from Peace Offering and Win-Win Cooperation, not thrown by hand.', { trigger: 'impact', bounce: 0 }), source: 'enemy', specialist: true };
+/** What the props in the street burst into (live-props). Nobody carries, throws or buys these. */
+export const PROP_BURSTS: readonly ShopItem[] = ([
+  // Kills within about two and a half metres, armour or not; burns whoever is left a little beyond the blast.
+  item('prop-gas', 'Gas cylinder', 'Issued', 1, 0, 15, 1, 1, [{ kind: 'blast', blast: { damage: 240, radius: 6.5, minScale: .08, vehicleScale: .5, stance: true }, shred: .5 }, condition('burning', 7.5, 3)], 'Hisses when it is hit, then goes off.'),
+  item('prop-powder', 'Fire extinguisher', 'Issued', 1, 0, 6, 1, 1, [cloud(3.6, 8, '#e9ecec')], 'A cloud of dry powder.'),
+  item('prop-flour', 'Flour sack', 'Issued', 1, 0, 25, 1, 1, [cloud(2.8, 7, '#f1ecdf')], 'A cloud of flour.'),
+  item('prop-cement', 'Cement bag', 'Issued', 1, 0, 50, 1, 1, [cloud(3.2, 8, '#a9a59b')], 'A cloud of cement dust.'),
+  item('prop-turmeric', 'Sack of turmeric', 'Issued', 1, 0, 25, 1, 1, [cloud(2.8, 7, '#d99a1c')], 'A cloud of turmeric.'),
+  item('prop-chilli', 'Sack of chilli powder', 'Issued', 1, 0, 25, 1, 1, [cloud(2.8, 7, '#b3341c')], 'A cloud of chilli powder.'),
+] as ShopItem[]).map(i => ({ ...i, source: 'enemy' as const, specialist: true }));
+export const isPropBurst = (id: string) => id.startsWith('grenade-prop-');
 export const GRENADE_CATALOG: readonly ShopItem[] = [
   item('frag', 'Frag grenade', 'Issued', 1, 110, .4, 14, 3.5, [blast(100, 6)], 'Scored steel fragments: 100 damage, 6 m blast.'),
   item('smoke', 'Smoke grenade', 'Issued', 1, 0, .45, 14, 1.5, [cloud(6, 25)], 'White smoke activates on landing after the fuse, blocking sight within 6 m for 25 s.', { trigger: 'ground' }),

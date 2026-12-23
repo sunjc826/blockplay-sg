@@ -1,6 +1,6 @@
 /** Short lived grenade conditions. Refreshes keep the strongest and longest. */
 export const GRENADE_CONDITIONS = {
-  'water-eyes': 'Water in eyes', dazed: 'Dazed', deafened: 'Deafened', retching: 'Retching', 'streaming-eyes': 'Streaming eyes', 'at-attention': 'At attention',
+  'water-eyes': 'Water in eyes', dazed: 'Dazed', deafened: 'Deafened', retching: 'Retching', 'streaming-eyes': 'Streaming eyes', 'at-attention': 'At attention', burning: 'On fire',
 } as const;
 export type GrenadeConditionKind = keyof typeof GRENADE_CONDITIONS;
 export interface GrenadeCondition { kind: GrenadeConditionKind; strength: number; seconds: number }
@@ -31,6 +31,6 @@ export const grenadeConditionViews = (active: ActiveGrenadeConditions) => (Objec
 export type GrenadeConditionView = ReturnType<typeof grenadeConditionViews>[number];
 export function validGrenadeConditions(value: unknown): value is ActiveGrenadeConditions {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  return Object.entries(value).length <= 6 && Object.entries(value).every(([kind, e]) => Object.prototype.hasOwnProperty.call(GRENADE_CONDITIONS, kind) && e && typeof e === 'object' &&
+  return Object.entries(value).length <= 7 && Object.entries(value).every(([kind, e]) => Object.prototype.hasOwnProperty.call(GRENADE_CONDITIONS, kind) && e && typeof e === 'object' &&
     [e.strength, e.remaining, e.seconds].every(n => typeof n === 'number' && Number.isFinite(n) && n > 0) && e.strength <= 1 && e.remaining <= e.seconds && e.seconds <= 10);
 }

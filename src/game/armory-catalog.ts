@@ -1,6 +1,6 @@
 import { MOBILITY_CATALOG } from './mobility-aids';
 import { UPPER_TIER_WEAPONS, ultimateEditions } from './upper-tier-weapons';
-import { GRENADE_CATALOG, OICW_AMMUNITION, type GrenadeSpec } from './grenade-catalog';
+import { GRENADE_CATALOG, OICW_AMMUNITION, PROP_BURSTS, type GrenadeSpec } from './grenade-catalog';
 import { ENEMY_ULTRA_CATALOG } from './enemy-ultra-catalog';
 import type { BipodKind } from './weapon-support';
 import type { WeaponAccessories } from './weapon-accessories';
@@ -129,6 +129,7 @@ const m16LongServiceAction: InternalPart = { id: 'm16-senior-action', name: 'Lon
 
 const baseCatalog: readonly ShopItem[] = [
   OICW_AMMUNITION,
+  ...PROP_BURSTS,
   { id: 'm16-service', name: 'M16 · Hand-Me-Down', family: 18, category: 'weapon', tier: 'Field', price: 1200, currency: 'credits',
     build: [{ id: 'm16-field-barrel', name: 'Field barrel', description: 'Adds two points of damage to the rental configuration.', damage: 2 }],
     description: 'An Armed Forces service rifle with carry-handle iron sights and a 30-round magazine. It fires faster than the SAR 21. The opening shots climb nearly straight, then sustained fire pulls the sights to the right.',

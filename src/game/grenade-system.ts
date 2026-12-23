@@ -74,6 +74,12 @@ export function createGrenadeSystem(trace: GrenadeTrace, burst: (burst: GrenadeB
     const g: LiveGrenade = { ...flight, serial: ++serial, id: input.id, caller, landing: predictGrenadeLanding(flight, spec, trace) };
     live.push(g); return true;
   }
+  /** Something other than a grenade goes off here: a prop (live-props). */
+  function place(id: string, caller: string, point: CombatVector, heading: number) {
+    if (!itemById(id)?.grenade || !finiteGrenadePoint(point)) return;
+    if (events.length >= MAX_GRENADE_EVENTS) resolved.delete(events.shift()!.serial);
+    events.push({ serial: ++serial, id, caller, point: { ...point }, heading, start: clock, seed: (serial * 2654435761) >>> 0 });
+  }
   function step(dt: number) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     clock += dt;
@@ -113,7 +119,7 @@ export function createGrenadeSystem(trace: GrenadeTrace, burst: (burst: GrenadeB
     ...live.map(g => ({ point: g.landing, radius: grenadeDangerRadius(itemById(g.id)!.grenade!) + 2 })),
     ...events.flatMap(e => grenadePayloads(e).flatMap(p => p.type === 'marker' && clock - e.start <= p.until ? [{ point: { ...p.center, y: e.point.y }, radius: p.radius }] : [])),
   ]; }
-  return { throwGrenade, step, areas, dangers, removeCaller(caller: string) {
+  return { throwGrenade, place, step, areas, dangers, removeCaller(caller: string) {
     for (let i = live.length - 1; i >= 0; i--) if (live[i].caller === caller) live.splice(i, 1);
     for (let i = events.length - 1; i >= 0; i--) if (events[i].caller === caller) { resolved.delete(events[i].serial); events.splice(i, 1); }
   }, get live() { return live; }, get events() { return events; }, get clock() { return clock; },

@@ -22777,3 +22777,20 @@ while their obstacles still stood. 636 obstacles on 13 maps had nothing to see i
   the floor looks open.
 
 The map overhaul's exception to the full suite is out of `CLAUDE.md`, as it said to be once Pulau Ubin had landed.
+
+## 2026-12-24: Live props (step 6 of the tropes plan, taken before the knife)
+
+Gas cylinders, water drums, extinguishers and sacks that everybody in a match shares; rules and numbers in
+`docs/STREET-PROPS.md`, "Live props". 190 of them in 17 districts, in the arenas with food, markets, workshops and
+kampongs. Marina Bay, Orchard, Sentosa, HarbourFront, Queenstown's other arenas and the like have none yet.
+- `ArenaEnvironment.liveProps` is the list a snapshot's `props` count in: only those inside the arena's bounds.
+- Their bursts are hidden grenades (`PROP_BURSTS`), so blasts, sight, bots and validation work as for any grenade. Nobody can
+  throw one.
+- Eight arenas were played for 150 s with and without them: none to about four go off, kills and distance walked stay level,
+  and no bot stood stuck at one. Matches are not repeatable, so compare totals.
+- Played in a real browser match at Lorong 8 market by day and night: the drum, extinguisher, flour and gas were shot and did what
+  they should. Two things only that showed: dust glowed at night, being drawn unlit (fixed), and a player who is moved by a
+  script is pulled back by the host unless moved in steps.
+- That match ran headless on the VM's own GPU (`--use-angle=metal --enable-gpu`) from a production build; the software renderer
+  never reaches a match in time.
+- Not tried between two real machines. Smoke grenades are still drawn unlit and glow at night as the dust did.
