@@ -123,6 +123,7 @@ how that one is.
 | The insincere compliment | Buaya, Garuda | "Unlucky." "So close." "Good try." |
 | Blaming lag, the team, cheats | Blur, Harimau | Typed already. New: Blur calls you a cheat to a teammate, who says no, you are just better. |
 | Quitting in a rage | Blur, Harimau | Really leaves, then comes back so as not to be banned. See below. |
+| Running up to finish somebody with a knife | Harimau, Naga, Blur | Stops shooting, takes out the knife and comes for you, or for your body. See below. |
 | Blocking a teammate | Harimau, Mahaguru, Singa, Blur | Stands in the way of somebody on his own side who annoys him. See below. |
 | Being away from the keyboard | Sotong | Stands still at the start. "sorry i was in the toilet" |
 | Standing in the doorway | Sotong, Rajawali | He has not noticed. She is making sure you are all right. Both step aside the moment you walk at them. |
@@ -159,7 +160,28 @@ Between bots it is something to watch: Harimau in front of Blur, and both of the
 own side, to spoil their aim. Harimau does it to whoever is not moving, Singa to whoever has just taken his kill, and
 Blur does it by accident and says so. The one who was shot may answer in kind, once.
 
-**What both need in the game itself.** These two are rules for everybody, players included, not only for the named bots.
+**Running up with a knife.** The owner's idea: shoot somebody, run up to the body, and knife them while they are down.
+Three of them do it, each in his own way:
+
+- **Harimau**, only to somebody he is sore at. He shoots you, runs all the way over and stabs the body, and that is what
+  settles it for him.
+- **Naga** does not wait for you to fall. With you nearly dead and your back turned, it puts the gun away and walks up.
+- **Blur** sees that you are hurt, takes out the knife and charges from much too far. You still have a rifle.
+
+The opening is the same for all three: a knife in the hand means no gun in it, and a run across open ground. Your
+teammates should learn to watch your body. It is a quick jab with no blood, in keeping with the rest of the game.
+
+What it needs, in order:
+
+1. **A knife**, for players as well, since bots should not have what players do not. That is the close attack in
+   [What the owner has to decide](#what-the-owner-has-to-decide). With it, Naga's and Blur's versions work.
+2. **Bodies that stay.** They vanish in under two seconds, too soon for anybody to reach one. Harimau's version needs one
+   to lie there for longer, and you to see what he does to it.
+3. **Being down but not dead.** Nobody is today: at no health you die. It is
+   [planned for playing together](MULTIPLAYER.md), where a teammate can pick you up. Once it exists, knifing somebody who is down
+   really takes something from them, and the run becomes a race against the teammate coming to help.
+
+**What blocking and shooting a teammate need in the game itself.** These two are rules for everybody, players included, not only for the named bots.
 
 - **People are solid.** Today everyone walks straight through everyone else. Once they do not, two people cannot stand
   in one spot and a doorway can be held. The danger is a whole team stuck in a corridor, or two bots pushing at each
@@ -428,7 +450,8 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
    somebody over and over is always safe. I would allow a little, never as much as the next star up.
 3. **Should weather and dark blind the bots too?** It is fairer and makes night worth choosing, and it makes night
    easier against bots than it is now.
-4. **A close attack: yes or no?** It would be new for everyone, on every device, and needs a key.
+4. **A close attack: yes or no?** It would be new for everyone, on every device, and needs a key. The bots who run up
+   with a knife depend on it, so it would be a knife rather than a rifle butt.
 
 ## An order that would work
 
