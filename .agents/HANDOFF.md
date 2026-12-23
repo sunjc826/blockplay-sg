@@ -22635,7 +22635,7 @@ id, on the port now, both gantries still fall), `tuas-workshops` (4 v 4) and `tu
 - Two materials' boxes with their feet on the same plane are cut into pieces by the surface pass, each a draw of its
   own. `beforeBatch` in the scene sinks each material's feet by a hair of its own; that took 325 scene children to 230.
 - An obstacle without a `maxY` blocks every floor above it. Under a deck use one with a height.
-- The bots' workshops matches are the closest of any arena so far: two to one either way round.
+- The bots' workshops matches went two to one either way round; Bravo won the other two arenas from both ends.
 - Teleporting in the Open World (`/game/player/position`) still does not hold. What works for a screenshot of another
   place is to swap the zone's spawn in the served `world-zones.ts` with a request route in Playwright.
 - `level-plan.test.ts` and its smoke use Pulau Ubin as the district with no plan now; that has to move again after it.
