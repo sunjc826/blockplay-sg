@@ -10,6 +10,7 @@ import { buildPulauUbinScene, PULAU_UBIN_BOUNDS, PULAU_UBIN_MAP_ROADS, PULAU_UBI
 import { PULAU_UBIN_STAMPS } from '../data/region-stamps';
 import { buildBotanicGardensScene, BOTANIC_GARDENS_BOUNDS, BOTANIC_GARDENS_BUILDINGS, BOTANIC_GARDENS_MAP_ROADS, BOTANIC_GARDENS_PATHS, BOTANIC_GARDENS_SPAWN } from './botanic-gardens-scene';
 import { SWAN_LAKE, SYMPHONY_LAKE } from './botanic-gardens-ground';
+import { BOTANIC_GROVES } from './botanic-gardens-layout';
 import { BOTANIC_GARDENS_STAMPS } from '../data/region-stamps';
 import { withSetPieces, type SetPieceCue } from './district-set-pieces';
 import { withDistrictBoundaries } from './district-boundaries';
@@ -159,7 +160,8 @@ const definitions: Record<RegionId, RegionDefinition> = {
     spawn: BOTANIC_GARDENS_SPAWN, stamps: BOTANIC_GARDENS_STAMPS, bounds: BOTANIC_GARDENS_BOUNDS, mapRoads: BOTANIC_GARDENS_MAP_ROADS,
     mapPaper: '#b9cba0', roadStroke: '#8f918a', roadWidth: 11,
     decor: [
-      { kind: 'rect', x: 84, z: -110, width: 114, depth: 220, fill: '#8fae7c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      { kind: 'rect', x: 84, z: -110, width: 114, depth: 220, radius: 16, fill: '#8fae7c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
+      ...BOTANIC_GROVES.map((g): RegionMapShape => ({ kind: 'rect', x: g.x - g.rx, z: g.z - g.rz, width: g.rx * 2, depth: g.rz * 2, radius: Math.min(g.rx, g.rz), fill: '#9dba86', layer: 'under', fpsFill: '#46614a', fpsLayer: 'under' })),
       ...[SWAN_LAKE, SYMPHONY_LAKE].map((lake): RegionMapShape => ({ kind: 'rect', x: lake.cx - lake.rx, z: lake.cz - lake.rz, width: lake.rx * 2, depth: lake.rz * 2, radius: lake.rz, fill: '#5d8f86', layer: 'under' })),
       ...BOTANIC_GARDENS_PATHS.flatMap(path => path.points.slice(1).map((to, i): RegionMapShape => ({ kind: 'line', from: path.points[i], to, stroke: '#ded3b6', width: path.width, layer: 'under' }))),
       ...Object.values(BOTANIC_GARDENS_BUILDINGS).map((f): RegionMapShape => ({ kind: 'rect', x: f.x - f.w / 2, z: f.z - f.d / 2, width: f.w, depth: f.d, fill: '#d8cfb8', layer: 'over' })),

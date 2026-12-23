@@ -7,7 +7,7 @@ import type { KerbedStreets } from './kerbed-streets';
 
 /**
  * The Botanic Gardens' ground: two hills, a rain forest ridge and Palm Valley falling north between
- * them to Symphony Lake (docs/level-reviews/botanic-gardens-plan.json). Positions follow the plan;
+ * them to Symphony Lake (docs/level-reviews/botanic-gardens-plan.json), with low folds in the lawns. Positions follow the plan;
  * every height is authored, since no official levels are published. One sampled grid serves the
  * drawn mesh and the height the game walks on, so the two cannot drift apart.
  */
@@ -24,7 +24,9 @@ export const SYMPHONY_LAKE: Lake = { cx: 24, cz: -206, rx: 56, rz: 32 };
 export const STAGE_ISLET: LandDisc = { x: -12, z: -184, r: 15, y: .9 };
 export const GAZEBO_LANDING: LandDisc = { x: -100, z: 226, r: 8, y: .4 };
 export const SWAN_ISLAND: LandDisc = { x: -112, z: 176, r: 9, y: .8 };
-const DISCS = [STAGE_ISLET, GAZEBO_LANDING, SWAN_ISLAND];
+/** Points of the bank that run out into the water, so that neither shore is a plain oval. */
+const BANKS: readonly LandDisc[] = [{ x: -156, z: 158, r: 11, y: .4 }, { x: -58, z: 212, r: 10, y: .4 }, { x: -62, z: 156, r: 9, y: .4 }, { x: 70, z: -228, r: 11, y: .4 }, { x: 58, z: -178, r: 9, y: .4 }, { x: -20, z: -228, r: 10, y: .4 }];
+const ISLETS: readonly LandDisc[] = [STAGE_ISLET, GAZEBO_LANDING, SWAN_ISLAND], DISCS = [...ISLETS, ...BANKS];
 
 /** Level ground under a building: its footprint and the height it stands at. */
 export const BOTANIC_PADS = {
@@ -34,7 +36,35 @@ export const BOTANIC_PADS = {
   cornerStair: { x: 100, z: -176, w: 5, d: 12, y: 4 },
   bandstand: { x: -1, z: 89, w: 14, d: 14, y: 6 },
   plaza: { x: 11, z: 16, w: 82, d: 28, y: 6 },
+  orchidGate: { x: -36, z: 13, w: 12, d: 18, y: 6 },
+  /** The Orchid Garden's court on the lowest terrace, and the lawns the large arena's other two rings lie on. */
+  orchidCourt: { x: -62, z: -42, w: 17, d: 15, y: 4.2 },
+  valleyLawn: { x: 16, z: -46, w: 18, d: 14, y: 4.7 },
+  forestLawn: { x: 100, z: -50, w: 23, d: 14, y: 6.3 },
+  forestClearing: { x: 156, z: 63, w: 18, d: 13, y: 5 },
+  /** The ring at the ravine's mouth (district-team-arenas.ts), where the valley's edge would otherwise lift one side a hair. */
+  ravineMouth: { x: -92, z: -152, w: 16, d: 8, y: 0 },
+  /** Level feet for two of the canopy walk's stairs. */
+  valleyStairFoot: { x: 67.8, z: -13, w: 2, d: 3, y: 4.25 },
+  walkStairFoot: { x: 112, z: -3.4, w: 3, d: 2, y: 6.05 },
+  mistHouse: { x: -172, z: -50, w: 11, d: 17, y: 8 },
 } as const;
+
+/**
+ * Low folds in the lawns: a rise you can sit behind, with grass on it. Each is an oval `rx` by `rz` metres from its
+ * middle to its edge and `h` high, on ground that is otherwise level or an even slope.
+ */
+export const BOTANIC_FOLDS: readonly { x: number; z: number; rx: number; rz: number; h: number }[] = [
+  { x: -4, z: 144, rx: 15, rz: 9, h: 1.7 }, { x: -20, z: 178, rx: 8, rz: 14, h: 1.3 }, { x: 44, z: 148, rx: 11, rz: 9, h: 1.6 }, { x: -2, z: 206, rx: 9, rz: 7, h: 1.2 },
+  { x: 122, z: 134, rx: 13, rz: 9, h: 1.7 }, { x: 178, z: 184, rx: 11, rz: 10, h: 1.7 }, { x: 146, z: 168, rx: 7, rz: 13, h: 1.4 }, { x: 52, z: 124, rx: 12, rz: 7, h: 1.3 },
+  { x: -22, z: -34, rx: 9, rz: 8, h: 1.4 }, { x: 40, z: -26, rx: 11, rz: 8, h: 1.5 }, { x: -40, z: -72, rx: 9, rz: 9, h: 1.3 }, { x: 56, z: -58, rx: 9, rz: 11, h: 1.4 }, { x: 16, z: -96, rx: 9, rz: 7, h: 1 },
+  { x: -12, z: -102, rx: 11, rz: 8, h: 1.5 }, { x: 34, z: -92, rx: 12, rz: 7, h: 1.4 }, { x: 8, z: -114, rx: 10, rz: 6, h: 1.2 },
+  { x: 6, z: -142, rx: 15, rz: 6, h: 1.1 }, { x: 34, z: -134, rx: 12, rz: 7, h: 1.4 }, { x: -44, z: -146, rx: 14, rz: 7, h: 1.4 }, { x: -46, z: -164, rx: 11, rz: 6, h: 1.1 },
+  { x: -72, z: -198, rx: 10, rz: 9, h: 1.7 }, { x: -96, z: -224, rx: 11, rz: 12, h: 1.6 }, { x: -62, z: -124, rx: 8, rz: 9, h: 1.2 }, { x: -84, z: -128, rx: 8, rz: 12, h: 1.5 },
+  { x: 128, z: -152, rx: 13, rz: 9, h: 1.7 }, { x: 172, z: -140, rx: 9, rz: 9, h: 1.4 }, { x: 88, z: -138, rx: 12, rz: 8, h: 1.5 },
+];
+/** The mound behind the Ginger Garden's waterfall: up from the ring road, level at the top, and cut off behind the rock face. */
+export const WATERFALL_TOP = { x: -152, z: 65, half: 10, y: 5.5, back: 56, crest: 58.4 } as const;
 
 const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 /** Piecewise profile with eased joins, so a terrace meets its bank without a crease. */
@@ -73,13 +103,20 @@ function authored(x: number, z: number) {
   h = Math.max(h, floor * (1 - smooth(outside / 24)));
   // Corner House slope.
   h = Math.max(h, 4 * smooth((1 - Math.hypot((x - 106) / 34, (z + 192) / 30)) / .4));
+  for (const fold of BOTANIC_FOLDS) h += fold.h * smooth(1 - Math.hypot((x - fold.x) / fold.rx, (z - fold.z) / fold.rz));
+  {
+    const T = WATERFALL_TOP, side = Math.max(0, Math.abs(x - T.x) - T.half), up = smooth((z - 41) / (T.back - 41)), cut = z <= T.crest ? 1 : Math.max(0, 1 - (z - T.crest) / 2.6);
+    h = Math.max(h, T.y * up * (1 - smooth(side / 12)) * cut);
+  }
   for (const pad of Object.values(BOTANIC_PADS)) {
     const d = Math.max(0, Math.abs(x - pad.x) - pad.w / 2 - 2, Math.abs(z - pad.z) - pad.d / 2 - 2);
     if (d < 7) h += (pad.y - h) * (1 - smooth(d / 7));
   }
   const road = distanceToRing(x, z);
   if (road < 20) h += (ringHeight(x) - h) * (1 - smooth((road - 7) / 13));
-  for (const disc of DISCS) h = Math.max(h, disc.y * (1 - smooth((Math.hypot(x - disc.x, z - disc.z) - disc.r + 3) / 3)));
+  for (const disc of ISLETS) h = Math.max(h, disc.y * (1 - smooth((Math.hypot(x - disc.x, z - disc.z) - disc.r + 3) / 3)));
+  // A bank slopes evenly into the water, so that its edge is a line and not the steps of the grid.
+  for (const disc of BANKS) h = Math.max(h, Math.min(disc.y, (disc.r - .3 - Math.hypot(x - disc.x, z - disc.z)) * .09));
   return h * smooth((Math.min(BOTANIC_EDGE.x - Math.abs(x), BOTANIC_EDGE.z - Math.abs(z)) - 8) / 16);
 }
 /** How deep the lakes are cut, and how far in from a shore or an islet the bed stays level before it falls away. */
@@ -141,7 +178,7 @@ export function lakeSpans(lake: Lake, row = 5) {
 }
 
 /** A ribbon laid on the ground: a path, the ring road, or (with `square`) a paved floor exactly `width` deep. Later ribbons lie over earlier ones. */
-export interface GroundRibbon { points: readonly { x: number; z: number }[]; width: number; color: string; square?: boolean }
+export interface GroundRibbon { points: readonly { x: number; z: number }[]; width: number; color: string; square?: boolean; /** Ends in half rounds. */ round?: boolean; /** Metres over the ground, where the usual one will not do. */ lift?: number }
 
 /** The ground and everything paved on it. With `streets` (the town roads at its edge, botanic-gardens-streets.ts), the
  * grid is cut back to their kerbs, its cells by the kerbs a second mesh of the same ground (terrain-kerb-cut), and the
@@ -151,9 +188,10 @@ export function buildBotanicGround(ribbons: readonly GroundRibbon[], streets?: K
   const lawn = new THREE.Color('#7f9c5c'), high = new THREE.Color('#6c8a50'), forest = new THREE.Color('#5d7446'), bed = new THREE.Color('#6f7f5a'), silt = new THREE.Color('#565c49');
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) {
     const x = BOTANIC_EXTENT.minX + i * stepX, z = BOTANIC_EXTENT.minZ + j * stepZ, y = heights[j * COLUMNS + i];
-    const shaded = x > 84 && x < 198 && Math.abs(z) < 112 && distanceToRing(x, z) > 8;
+    // The leaf litter under the forest gives way to lawn along a ragged line.
+    const ragged = Math.sin(x * .23 + z * .11) * 3 + Math.sin(z * .31 - x * .07) * 2.6, shaded = smooth((Math.min(x - 84, 198 - x, 112 - Math.abs(z)) + ragged) / 9) * smooth((distanceToRing(x, z) - 7) / 5);
     const wet = inLake(SWAN_LAKE, x, z, 2) || inLake(SYMPHONY_LAKE, x, z, 2);
-    const color = wet && y < .3 ? bed.clone().lerp(silt, Math.min(1, -y / LAKE_BASIN.depth)) : shaded ? forest : lawn.clone().lerp(high, Math.min(1, y / 11));
+    const color = wet && y < .3 ? bed.clone().lerp(silt, Math.min(1, -y / LAKE_BASIN.depth)) : lawn.clone().lerp(high, Math.min(1, y / 11)).lerp(forest, shaded);
     positions.push(x, y, z); colors.push(color.r, color.g, color.b);
     if (i < COLUMNS - 1 && j < ROWS - 1) { const n = j * COLUMNS + i; indices.push(n, n + COLUMNS, n + 1, n + COLUMNS + 1, n + 1, n + COLUMNS); }
   }
@@ -178,18 +216,31 @@ export function buildBotanicGround(ribbons: readonly GroundRibbon[], streets?: K
   // Paths and the ring road are draped a hand's width above the ground, sampled every metre so they follow it.
   const at: number[] = [], tint: number[] = [], faces: number[] = [];
   ribbons.forEach((ribbon, order) => {
-    const color = new THREE.Color(ribbon.color), lift = ribbon.square ? .14 : order ? .1 : .06, across = Math.max(4, Math.ceil(ribbon.width / 1.5)), over = ribbon.square ? 0 : ribbon.width / 2;
-    for (let s = 1; s < ribbon.points.length; s++) {
-      const a = ribbon.points[s - 1], b = ribbon.points[s], length = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.max(1, Math.ceil(length));
-      const nx = -(b.z - a.z) / length, nz = (b.x - a.x) / length, first = at.length / 3;
-      // Each stretch overruns its ends by half a width, which closes the notch on the outside of a bend.
-      for (let n = 0; n <= steps; n++) for (let k = 0; k <= across; k++) {
-        const along = -over + (length + over * 2) * n / steps, side = (k / across - .5) * ribbon.width;
-        const x = a.x + (b.x - a.x) * along / length + nx * side, z = a.z + (b.z - a.z) * along / length + nz * side;
-        at.push(x, botanicGroundHeight(x, z) + lift, z); tint.push(color.r, color.g, color.b);
-        if (n < steps && k < across) { const v = first + n * (across + 1) + k; faces.push(v, v + 1, v + across + 1, v + 1, v + across + 2, v + across + 1); }
-      }
+    const color = new THREE.Color(ribbon.color), lift = ribbon.lift ?? (ribbon.square ? .14 : order ? .1 : .06), across = Math.max(4, Math.ceil(ribbon.width / 1.5));
+    // One strip along the whole line, a row of points every metre or so square to it, so that a bend has no notch in it.
+    const rows: [x: number, z: number, nx: number, nz: number][] = [];
+    ribbon.points.forEach((p, s) => {
+      const a = ribbon.points[Math.max(0, s - 1)], c = ribbon.points[Math.min(ribbon.points.length - 1, s + 1)], turn = Math.hypot(c.x - a.x, c.z - a.z) || 1, nx = -(c.z - a.z) / turn, nz = (c.x - a.x) / turn;
+      const last = rows.at(-1);
+      if (last) for (let n = 1, steps = Math.max(1, Math.ceil(Math.hypot(p.x - last[0], p.z - last[1]))), [x, z, lx, lz] = last; n <= steps; n++) {
+        const t = n / steps, ux = lx + (nx - lx) * t, uz = lz + (nz - lz) * t, unit = Math.hypot(ux, uz) || 1;
+        rows.push([x + (p.x - x) * t, z + (p.z - z) * t, ux / unit, uz / unit]);
+      } else rows.push([p.x, p.z, nx, nz]);
+    });
+    // A path ends in a half round, a floor or a road square.
+    if (ribbon.round) for (const end of [0, 1]) {
+      const [x, z, nx, nz] = end ? rows.at(-1)! : rows[0], out = end ? 1 : -1, half = ribbon.width / 2;
+      const cap = [.35, .65, .87, .98].map(t => [x + nz * out * half * t, z - nx * out * half * t, nx * Math.sqrt(1 - t * t), nz * Math.sqrt(1 - t * t)] as [number, number, number, number]);
+      if (end) rows.push(...cap); else rows.unshift(...cap.reverse());
     }
+    const first = at.length / 3;
+    rows.forEach(([x, z, nx, nz], n) => {
+      for (let k = 0; k <= across; k++) {
+        const side = (k / across - .5) * ribbon.width, px = x + nx * side, pz = z + nz * side;
+        at.push(px, botanicGroundHeight(px, pz) + lift, pz); tint.push(color.r, color.g, color.b);
+        if (n < rows.length - 1 && k < across) { const v = first + n * (across + 1) + k; faces.push(v, v + 1, v + across + 1, v + 1, v + across + 2, v + across + 1); }
+      }
+    });
   });
   const drawn = new THREE.BufferGeometry(); drawn.setIndex(faces);
   drawn.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));

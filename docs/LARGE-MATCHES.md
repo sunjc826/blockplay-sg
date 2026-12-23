@@ -290,6 +290,19 @@ later. It is the large arena the pilot table below had down for the container
 yard and the quay: the yard stays a small arena. Bots have played it in tests;
 nobody has by hand. Results are in [TUAS.md](TUAS.md#arenas).
 
+**Botanic Gardens · Palm Valley** (`gardens-palm-valley`, 2026-12-23): the
+valley from the Orchid Garden's lowest terrace to the edge of the rain forest,
+x -92 to 132, z -126 to 32. The rings are in a row across its middle: the Orchid
+Garden's court, the lawn among the palm beds, and a glade under the first big
+trees. One team starts on Orchid Plaza at the head of the valley and the other at
+the top of Symphony Lawn, each about sixty metres from that row and strung out
+across the width. Stone beds of palms, the low wall along the valley's step,
+outcrops, folds in the lawn, the terraces' parapets and screens and the forest's
+trunks are the cover. Burkill Hall's hill looks down on one end and the canopy
+walk's lookout on the other. The shelter on the east lawn comes down a little
+after half way. Bots have played it in tests; nobody has by hand. Results are in
+[BOTANIC-GARDENS.md](BOTANIC-GARDENS.md#arenas).
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on

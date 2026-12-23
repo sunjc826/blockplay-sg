@@ -76,6 +76,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Bukit Timah | The steel shelter on the summit comes down (the large arena) | `give-way` | `stageCanopy` | (52, -120), 4.4 × 6 m, 34 m up |
 | Sentosa | The steel shade beside the magazine on the upper battery comes down (Fort Siloso) | `give-way` | `stageCanopy` | (-193.9, -118.6), 4 × 5 m, 17 m up |
 | Sentosa | The steel shade on the north side of Imbiah's summit comes down (the large arena) | `give-way` | `stageCanopy` | (-48.2, -23.6), 5.2 × 4.4 m, 26 m up |
+| Botanic Gardens | The tree on the lawn north of the Cool House comes down across it (Cool House) | `give-way` | `stageTree` | (-146, -190), 12 m |
+| Botanic Gardens | The awning in the gallery court comes down (Botany Centre) | `give-way` | `stageCanopy` | (64, 193), 9 × 6 m |
+| Botanic Gardens | The shelter on Palm Valley's east lawn comes down (the large arena) | `give-way` | `stageCanopy` | (60, -71), 10 × 6 m, on the hill |
 | Tuas | The awning over the lorry yard comes down (Workshops) | `give-way` | `stageCanopy` | (61.5, -66), 8 × 6 m |
 | Tuas | The awning at the dry dock's mouth comes down first (the large arena) | `give-way` | `stageCanopy` | (165, 89), 10 × 6 m |
 | Tuas | The welders' shelter beyond the ship's bow comes down later (the large arena) | `give-way` | `stageCanopy` | (165, 184.2), 8 × 4 m |

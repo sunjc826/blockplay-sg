@@ -395,7 +395,17 @@
     "hardpoint": true
   },
   "gardens-cool-house": {
-    "name": "Botanic Gardens \u00b7 Cool House lawn",
+    "name": "Botanic Gardens \u00b7 Cool House",
+    "region": "botanic-gardens",
+    "hardpoint": true
+  },
+  "gardens-tanglin-gate": {
+    "name": "Botanic Gardens \u00b7 Botany Centre",
+    "region": "botanic-gardens",
+    "hardpoint": true
+  },
+  "gardens-palm-valley": {
+    "name": "Botanic Gardens \u00b7 Palm Valley",
     "region": "botanic-gardens",
     "hardpoint": true
   }

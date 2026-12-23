@@ -20,5 +20,5 @@ it.each(REGION_IDS)('describes the public %s registry, including scene-placed fa
 it('distinguishes the garden islands, beach landings, and garden hill routes',() => {
   expect(mapBrief('jurong-lake')).toContain('Cloud Pagoda and main arch [pagoda-island]');
   expect(mapBrief('sentosa')).toContain('Southern beach east landing');
-  expect(mapBrief('botanic-gardens')).toMatch(/Rain Forest \[rain-forest\] · E, broken cover/);
+  expect(mapBrief('botanic-gardens')).toMatch(/Rain Forest \[rain-forest\] · E, open cover/);
 });
