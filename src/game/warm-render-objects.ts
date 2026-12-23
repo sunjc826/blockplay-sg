@@ -68,3 +68,36 @@ export function compileSettled(renderer: THREE.WebGLRenderer, scene: THREE.Objec
     if (renderer.extensions.get('KHR_parallel_shader_compile') !== null) check(); else setTimeout(check, 10);
   });
 }
+
+/** Vertices first drawn together at most, for things whose material has been drawn before: what is left is their upload. */
+const WARM_VERTICES = 40_000, WARM_OBJECTS = 40;
+/** The layer first draws are made on, so that nothing else of the scene is drawn with them. */
+const WARM_LAYER = 30;
+type Drawn = THREE.Object3D & { material: THREE.Material | THREE.Material[]; geometry?: THREE.BufferGeometry };
+/**
+ * Everything drawable under a scene in groups small enough to draw for the first time within a frame of play: one
+ * thing for each new material, which costs a program its first use and its pipeline, and the rest by size.
+ */
+export function warmBatches(scene: THREE.Object3D): THREE.Object3D[][] {
+  const first: Drawn[][] = [], rest: Drawn[][] = [], seen = new Set<string>(), sizes = new Map<Drawn[], number>();
+  scene.traverse(object => {
+    const drawn = object as Drawn; if (!drawn.material) return;
+    const mesh = drawn as unknown as THREE.InstancedMesh, layout = `${!!mesh.isInstancedMesh}${!!mesh.instanceColor}${!!(drawn as unknown as THREE.SkinnedMesh).isSkinnedMesh}${drawn.castShadow}${drawn.receiveShadow}${Object.keys(drawn.geometry?.attributes ?? {})}`;
+    const fresh = (Array.isArray(drawn.material) ? drawn.material : [drawn.material]).map(material => material.uuid + layout).filter(key => !seen.has(key));
+    if (fresh.length) { fresh.forEach(key => seen.add(key)); first.push([drawn]); return; }
+    const size = drawn.geometry?.attributes.position?.count ?? 0, last = rest.at(-1);
+    if (last && last.length < WARM_OBJECTS && sizes.get(last)! + size <= WARM_VERTICES) { last.push(drawn); sizes.set(last, sizes.get(last)! + size); }
+    else { const batch = [drawn]; rest.push(batch); sizes.set(batch, size); }
+  });
+  return [...first, ...rest];
+}
+/** Draws with nothing of the scene in view but `shown` and the lights, wherever they are and whatever hides them. */
+export function withOnlyDrawn(scene: THREE.Scene, view: THREE.Camera, shown: readonly THREE.Object3D[], draw: () => void) {
+  const layers = new Map<THREE.Object3D, number>(), hidden = new Set<THREE.Object3D>(), mask = view.layers.mask, matrices = scene.matrixWorldAutoUpdate;
+  const show = (object: THREE.Object3D) => { layers.set(object, object.layers.mask); object.layers.enable(WARM_LAYER); };
+  shown.forEach(object => { show(object); for (let at = object.parent; at; at = at.parent) if (!at.visible) { hidden.add(at); at.visible = true; } });
+  scene.traverseVisible(object => { if ((object as THREE.Light).isLight && !layers.has(object)) show(object); });
+  view.layers.set(WARM_LAYER); scene.matrixWorldAutoUpdate = false;
+  try { draw(); }
+  finally { view.layers.mask = mask; scene.matrixWorldAutoUpdate = matrices; layers.forEach((was, object) => { object.layers.mask = was; }); hidden.forEach(object => { object.visible = false; }); }
+}

@@ -53,8 +53,17 @@ const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(),
 /** The outermost cloth a ray meets: how far along it, and its weights. */
 function strike(from: Cloth, origin: THREE.Vector3, direction: THREE.Vector3) {
   let best = Infinity, face = -1; ray.set(origin, direction);
-  const p = from.points;
+  const p = from.points, still = [direction.x === 0, direction.y === 0, direction.z === 0], at = [origin.x, origin.y, origin.z];
+  // Most rays run along an axis: a triangle wholly to one side of one cannot be met, and there are thousands.
+  const beside = (i: number) => {
+    for (let axis = 0; axis < 3; axis++) if (still[axis]) {
+      const u = p[i * 9 + axis], v = p[i * 9 + 3 + axis], w = p[i * 9 + 6 + axis], here = at[axis];
+      if (u > here && v > here && w > here || u < here && v < here && w < here) return true;
+    }
+    return false;
+  };
   for (let i = 0; i < from.count; i++) {
+    if (beside(i)) continue;
     a.fromArray(p, i * 9); b.fromArray(p, i * 9 + 3); c.fromArray(p, i * 9 + 6);
     if (!ray.intersectTriangle(a, b, c, false, hit)) continue;
     const far = hit.distanceTo(origin); if (far < best) { best = far; face = i; }
@@ -164,6 +173,14 @@ export function sewnPiece(place: SewingPlace, u: number, v: number, width: numbe
  * the vest, so it runs in under any plate worn over that.
  */
 export function slingStrap(figure: FigureTemplate, stock: THREE.Vector3, fore: THREE.Vector3, width = .034) {
+  // A squad is a few figures many times over, and each is met again in the next district. The caller's copy is its own.
+  let known = straps.get(figure); if (!known) straps.set(figure, known = new Map());
+  const key = [...stock.toArray(), ...fore.toArray(), width].join(' ');
+  let made = known.get(key); if (!made) known.set(key, made = layStrap(figure, stock, fore, width));
+  return made.clone();
+}
+const straps = new WeakMap<FigureTemplate, Map<string, THREE.BufferGeometry>>();
+function layStrap(figure: FigureTemplate, stock: THREE.Vector3, fore: THREE.Vector3, width: number) {
   const trunk = cloth(figure, 'trunk'), way = new THREE.Vector3(), origin = new THREE.Vector3(), y = FIGURE_REST.chestY;
   const points: THREE.Vector3[] = [], outs: THREE.Vector3[] = [];
   const add = (point: THREE.Vector3, out: THREE.Vector3) => { points.push(point); outs.push(out.normalize()); };

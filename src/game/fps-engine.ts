@@ -10,7 +10,7 @@ import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-a
 import { buildWhiteHorse } from './mobility-models';
 import type { wallPeekCommentary } from './streamer-wall-peek';
 import { sectorTravelPoint, sectorApproach, placeTravelPoint } from './pilot-sector';
-import { compileSettled, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
+import { compileSettled, warmBatches, withOnlyDrawn, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
 import { createAmmoPlacementQueue, type AmmoPlacement, type AmmoPlacementSource } from './ammo-placement';
 import { createPickupViewmodel } from './fps-pickup-viewmodel';
 import { createAmmoPlacementViewmodel } from './fps-ammo-placement';
@@ -79,7 +79,7 @@ import { createSceneCover } from './scene-cover';
 import { createGameplayRayIndex } from './gameplay-ray-index';
 import { skipHiddenMatrixUpdates } from './visible-matrices';
 import { NAVAL as NAVAL_LANDING } from './naval-landings';
-import { validatedNavalSites } from './naval-route-validation';
+import { navalSiteSteps } from './naval-route-validation';
 import { SENTOSA_LANDING_SITES } from './naval-landing-sites';
 import { createObjectiveBeacons, objectiveHint, type ObjectiveHint } from './objective-beacons';
 import { captureObjectives } from './expedition-objectives';
@@ -108,7 +108,7 @@ import { initialUtilityChoice, utilityGroup, utilityOption, utilityOptions, UTIL
 import { applyGrenadeConditions, advanceGrenadeConditions, arenaConditionModifiers, grenadeConditionViews, type ActiveGrenadeConditions, type GrenadeConditionView } from './grenade-effects';
 import { resolveBlast } from './combat-blast';
 import { bipodRecoilMultiplier } from './weapon-support';
-import { createWorldAtmosphere } from './world-atmosphere';
+import { worldAtmosphereSteps } from './world-atmosphere';
 import { createWetSurfaces } from './wet-surfaces';
 import { createNightLights, nightLevel } from './world-night-lights';
 import { DISTRICT_INTERIORS } from './district-interiors';
@@ -175,9 +175,10 @@ import { BARK_RANGE } from './npc-barks';
 import { ORDER_TUNING } from './squad-orders';
 import type { BattlefieldSize } from './battlefield';
 import { createSoloSession, type LanSession } from './lan-peer';
-import { buildDistrictWorld } from './district-world';
+import { buildDistrictWorld, districtWorldSteps } from './district-world';
 import { prepareExpeditionDistrict } from './expedition-district';
 import { loadNavigationBake } from './navigation-bake-loader';
+import { takeAllSteps, type Steps } from './district-standby';
 import { gpuCaughtUp, yieldToPaint, type PlayLoadScreen } from './play-load-stages';
 import { getFpsDistrict } from './fps-districts';
 import { createExpeditionMarkers } from './expedition-visuals';
@@ -306,6 +307,8 @@ export interface FpsExpeditionOptions {
   zone: WorldZoneId; spawn?: ZoneSpawn; checkpoint?: FpsCheckpoint; profile: ArmoryProfile; loot: ExpeditionLoot;
   onTravel: (transition: WorldTransition, checkpoint: FpsCheckpoint) => void; onEquipment: (profile: ArmoryProfile) => void;
   onVendorPurchase: (catalogId: string, price: number) => VendorPurchaseResult;
+  /** Whether a vehicle has room to arrive in a district that already waits beyond its border, or undefined when none does. */
+  arrivalClear?: (to: WorldZoneId, state: VehicleState) => boolean | undefined;
 }
 /**
  * How long a trigger press is remembered, in seconds. The trigger is read once
@@ -443,13 +446,33 @@ function disposeAssets(roots: THREE.Object3D[]) {
   textures.forEach(t => { t.dispose(); if (typeof ImageBitmap !== 'undefined' && t.source.data instanceof ImageBitmap) t.source.data.close(); });
 }
 
-export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: { armoryProfile?: () => ArmoryProfile; surface?: FpsSurface; rangeTravel?: FpsRangeTravelOptions; rangeDrill?: RangeDrillId; tutorial?: boolean; deploymentIntro?: boolean; region?: WorldZoneId; playerPilot?: PlayerPilot; onLoadout?: (equipment: ResolvedLoadout) => void; onRentalTime?: (elapsedMs: number) => void; loadout?: ResolvedLoadout; combat?: boolean; /** Training with passive bots: the district's own free-for-all, in which no bot fires and nothing is paid. */ passiveBots?: boolean; arena?: FpsArenaOptions; expedition?: FpsExpeditionOptions; onComplete?: (reward: ExerciseReward) => void; onElimination?: (id: string, bounty?: RaiderBounty) => void; onConsume?: (id: string) => void; onFullscreen?: () => void; loadScreen?: PlayLoadScreen;
+/** The kit that is worn and seen, without money, experience, supplies or the hours left on a rental. */
+const kitOf = ({ rentals: _rentals, credits: _credits, tokens: _tokens, xp: _xp, consumables: _consumables, quickItem: _quick, utilityChoices: _utilities, stowedSupplies: _stowed, encikTone: _tone, ...kit }: ArmoryProfile) => JSON.stringify(kit);
+/** What a waiting engine is given when the player reaches it: where they stand and all they carry. */
+export interface FpsArrival { spawn: ZoneSpawn; checkpoint: FpsCheckpoint; profile: ArmoryProfile; startingProfile: ArmoryProfile }
+/** For an engine built ahead of its player (district-standby.ts). It draws, hears and says nothing until `arrive`. */
+export interface FpsStandby { run<T>(steps: Steps<T>): Promise<T>; onReady?: () => void }
+export interface FpsEngineOptions { armoryProfile?: () => ArmoryProfile; surface?: FpsSurface; rangeTravel?: FpsRangeTravelOptions; rangeDrill?: RangeDrillId; tutorial?: boolean; deploymentIntro?: boolean; region?: WorldZoneId; playerPilot?: PlayerPilot; onLoadout?: (equipment: ResolvedLoadout) => void; onRentalTime?: (elapsedMs: number) => void; loadout?: ResolvedLoadout; combat?: boolean; /** Training with passive bots: the district's own free-for-all, in which no bot fires and nothing is paid. */ passiveBots?: boolean; arena?: FpsArenaOptions; expedition?: FpsExpeditionOptions; onComplete?: (reward: ExerciseReward) => void; onElimination?: (id: string, bounty?: RaiderBounty) => void; onConsume?: (id: string) => void; onFullscreen?: () => void; loadScreen?: PlayLoadScreen;
   /** Read per callout, so a level-up mid-exercise is heard immediately. */
   encik?: () => EncikAddress;
   /** A match's simulation worker stopped mid-match. The match cannot go on; the caller starts it again (the worker is not tried twice). */
   onSimulationLost?: () => void;
   /** Shown on the start card once loaded: why this game is starting again. */
-  notice?: string } = {}) {
+  notice?: string;
+  /** At the start of each frame that will be drawn, before anything of it is: when the next district is built. */
+  beforeFrame?: () => void;
+}
+export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: FpsEngineOptions = {}) { return takeAllSteps(fpsEngineSteps(host, onHud, options)); }
+/** The engine's set-up, able to stop between one piece and the next, or for good before it is finished. */
+export function* fpsEngineSteps(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: FpsEngineOptions = {}, standby?: FpsStandby) {
+  const running: (() => void)[] = []; let built = false;
+  try { const engine = yield* setUpFpsEngine(host, onHud, options, standby, running); built = true; return engine; }
+  finally { if (!built) running.forEach(stop => stop()); }
+}
+/** `running`: how to stop what goes on by itself, for a set-up that is given up half way. */
+function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: FpsEngineOptions, standby: FpsStandby | undefined, running: (() => void)[]) {
+  /** Whether this engine has the screen, the controls and the sound. */
+  let engaged = !standby;
   const expedition = options.expedition;
   /**
    * The per-frame JSON state on the canvas (movement, magazines, shake, rain...)
@@ -460,7 +483,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // Its arena options are made below, once the district is built.
   const sparring = !!options.passiveBots && !expedition && !options.arena && !options.tutorial;
   const rangeTravel = !expedition && !options.arena && !options.tutorial && !sparring ? options.rangeTravel : undefined;
-  const checkpoint = expedition?.checkpoint ?? rangeTravel?.checkpoint;
+  let checkpoint = expedition?.checkpoint ?? rangeTravel?.checkpoint;
   const tdm = !expedition && options.arena?.match?.mode === 'team-deathmatch' ? options.arena.match : undefined;
   const hardpoint = !expedition && options.arena?.match?.mode==='hardpoint' ? hardpointArena(options.arena.match.area) : undefined;
   const teamMatch=!!tdm || !!hardpoint;
@@ -472,7 +495,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   /** The lane at the firing point, then, on a practice range, the field targets out in the district. */
   let targetPositions: readonly ZonePosition[] = laneTargets;
   const practiceRange = !expedition && !options.arena && !options.tutorial && !sparring;
-  const usage = meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
+  const startMeter = () => meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
+  let usage = engaged ? startMeter() : undefined;
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
   let rangeDirector = !expedition && !options.arena && !sparring ? createRangeDirector(drillMode, targetPositions.length, Math.floor(Math.random() * 0xffffffff)) : null;
   let rangeEndedEarly = false;
@@ -480,7 +504,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const currentLifeAccess = (profile: ArmoryProfile) => ({ ...profile, owned: [...profile.owned, ...Object.keys(profile.rentals)] });
   const copyProfile = (profile: ArmoryProfile): ArmoryProfile => JSON.parse(JSON.stringify(profile));
   let fieldProfile = copyProfile(expedition?.profile ?? options.arena?.profile ?? options.armoryProfile?.() ?? createProfile());
-  const startingProfile = copyProfile(expedition?.startingProfile ?? fieldProfile);
+  let startingProfile = copyProfile(expedition?.startingProfile ?? fieldProfile);
   // District travel keeps weapon choices, but never reissues the entry-time rental balance.
   startingProfile.rentals = { ...fieldProfile.rentals };
   let respawnProfile = expireRentals(startingProfile), rentalTimeSpent = 0;
@@ -488,9 +512,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const undress: (() => void)[] = [];
   const fpsSurface = options.surface ?? createFpsSurface(host), { renderer } = fpsSurface;
   // Sun shadows follow the camera (fps-sun-shadows) and stay off on software renderers.
-  renderer.shadowMap.enabled = false; renderer.autoClear = false;
+  if (engaged) { renderer.shadowMap.enabled = false; renderer.autoClear = false; }
   const canvas = renderer.domElement; canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', `${expedition ? getWorldZone(expedition.zone).name + ' expedition' : district.label + (hardpoint?' Hardpoint':tdm ? ' Team Deathmatch' : freeForAll ? ' Free for All' : ' range')}. WASD to move, mouse to look, click to fire.`);
+  const label = `${expedition ? getWorldZone(expedition.zone).name + ' expedition' : district.label + (hardpoint?' Hardpoint':tdm ? ' Team Deathmatch' : freeForAll ? ' Free for All' : ' range')}. WASD to move, mouse to look, click to fire.`;
+  if (engaged) canvas.setAttribute('aria-label', label);
   // Settings › Advanced › Background simulation: the worker starts building its own copy of the map here, before
   // the engine builds the drawn one, so the two builds run side by side and loading waits for neither twice.
   const simWorld: import('./sim-worker').SimWorldSpec | undefined = expedition ? { kind: 'expedition', zone: expedition.zone, spawn: expedition.spawn } : !options.arena ? undefined
@@ -498,9 +523,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     // The whole-district free-for-all (the LAN and public default), when nothing but the district itself shapes its rules.
     : freeForAll && !options.tutorial && !options.arena.environment ? { kind: 'district', zone: region } : undefined;
   // An expedition is given its solo session below.
-  const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld) : undefined;
+  performance.mark('blockplay-load:start');
+  const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld, !!standby) : undefined;
+  running.push(() => simStarting?.dispose());
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
-    : ffa ? buildFreeForAllWorld(ffa.id) : buildDistrictWorld(region, expedition?.spawn, { barricades: freeForAll && !sparring });
+    : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...options.arena.lobby}}}};
   if (sparring) {
@@ -509,22 +536,27 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     options = { ...options, arena: { session: createSoloSession('Trainee'), profile: copyProfile(options.armoryProfile?.() ?? createProfile()), botCount: PASSIVE_BOT_COUNT, composition: 'mixed',
       environment: { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors, passive: true } } };
   }
+  performance.mark('blockplay-load:world');
+  yield 'engine 1';
   const world = zoneWorld; world.stamps.forEach(o => o.visible = false);
   // A third of the scene is hidden at any time (pooled effects, figures' spare parts); the renderer's
   // every-frame matrix pass skips it. Explicit forced updates still reach everything.
   skipHiddenMatrixUpdates(world.scene);
   // Before night lights and shadows patch the materials: see instanced-materials.
   separateInstancedMaterials(world.scene);
-  const atmosphere = createWorldAtmosphere(world.scene, getRegion(region).stamps, world.obstacles, !!options.arena && options.arena.session.role !== 'solo', renderer, options.tutorial, world.bounds.groundHeight);
+  const atmosphere = yield* worldAtmosphereSteps(world.scene, getRegion(region).stamps, world.obstacles, !!options.arena && options.arena.session.role !== 'solo', renderer, options.tutorial, world.bounds.groundHeight);
+  yield 'engine 2';
   // Streetlamps, their pools and lit windows, for dusk and night.
   const nightLights = createNightLights(world.scene, { roads: getRegion(region).mapRoads, roadWidth: getRegion(region).roadWidth, bounds: world.bounds, obstacles: world.obstacles, interiors: DISTRICT_INTERIORS[region] });
   const sunShadows = createSunShadows(renderer, world.scene);
+  yield 'engine 3';
   let playerMovement = createSwimmingMovement({ bounds:world.bounds,obstacles:world.obstacles,surfaces:getPhysicalWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene) });
   let footMovement = createVerticalMovement({ bounds: world.bounds, obstacles: world.obstacles, surfaces: getPhysicalWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
   const expeditionSession = expedition ? createSoloSession('Explorer') : null;
   if (expedition && zoneWorld && expeditionSession) options = { ...options, arena: { session: expeditionSession, profile: fieldProfile, botCount: zoneWorld.zone.botCount, composition: zoneWorld.zone.composition, environment: zoneWorld.environment, initialVitals: expedition.checkpoint } };
   // Shared with the simulation worker, which prepares its own copy of the district the same way.
   const expeditionDistrict = expedition ? prepareExpeditionDistrict(world, expedition.zone) : undefined;
+  yield 'engine 4';
   const npcs = expeditionDistrict?.npcs ?? [];
   const infrastructure = expeditionDistrict?.infrastructure;
   const fleetSpawns: VehicleSpawns = infrastructure?.fleetSpawns ?? { ...district.vehicles, ...(region === 'marina-bay' && !options.tutorial ? DRAGON_BOAT_SPAWNS : {}) };
@@ -574,13 +606,16 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   let focusedRack: RangeArmoryEntry | null = null, rackCardKey = '', rackCard: LootCard | null = null;
   const rackLook = new THREE.Vector3();
+  yield 'engine 5';
   const proxyVisuals = createProxyOperationVisuals(world.scene);
   const facilityVisuals = expeditionDistrict?.structureVisuals ?? null;
   const objectiveBeacons = expedition ? createObjectiveBeacons(world.scene, facilitySites) : null;
   const facilityCover = createSceneCover(world.scene);
   if (options.arena?.environment && (options.arena.environment.paratroopers || options.arena.environment.proxies)) options.arena.environment.dropColumnClear = createDropColumnCheck(facilityCover);
+  yield 'engine 6';
   const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const vehicles = createFpsVehicles(world.scene, world.obstacles, equipment.vehicleSkins, { enabled: !boundedMatch, spawns: fleetSpawns, bounds: world.bounds, deriveFlightObstacles: region !== 'marina-bay', reducedMotion: () => !!motionPreference?.matches, exitFloor: (x, z) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x,z)??0)+MAX_STEP_HEIGHT, .38, 1.8) });
+  yield 'engine 7';
   // Targets and parking for the two hulls out in the rest of the district: see range-field.
   const rangeField = practiceRange ? (() => {
     const ground = (x: number, z: number) => world.bounds.groundHeight?.(x, z) ?? 0, flight = vehicles.flightObstacles(), solid = [...world.obstacles, ...vehicles.drivingObstacles];
@@ -596,7 +631,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   }
   const rangeMotorPools = rangeField ? createRangeMotorPools(world.scene, rangeField.pools, (x, z) => world.bounds.groundHeight?.(x, z) ?? 0) : null;
   /** Hulls that left this district with the player stay gone. */
-  const departedHulls: readonly VehicleKind[] = checkpoint?.vehicleDepartures?.[region]?.kinds ?? [];
+  let departedHulls: readonly VehicleKind[] = checkpoint?.vehicleDepartures?.[region]?.kinds ?? [];
   let motorPoolClock = 0;
   /** Brings a hull left far behind to the parking place nearest the player, and reissues one that was lost. */
   function tendMotorPools(dt: number) {
@@ -626,7 +661,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     npcs.every(n => Math.hypot(n.x - x, n.z - z) > 3) && Object.values(fleetSpawns).every(v => Math.hypot(v.x - x, v.z - z) > 8) &&
     facilitySites.every(f => Math.hypot(f.x - x, f.z - z) > (f.initialOwner === 'mercenaries' ? 35 : 8)),
     (x, z) => onGround(x, z, vehicles.footObstacles())) : [];
-  if (options.arena?.environment?.navalSites?.length) options.arena.environment.navalSites = validatedNavalSites(world.scene, options.arena.environment.navalSites, world.bounds, footMovement);
+  if (options.arena?.environment?.navalSites?.length) options.arena.environment.navalSites = yield* navalSiteSteps(world.scene, options.arena.environment.navalSites, world.bounds, footMovement);
+  yield 'engine 8';
   const deploymentIntro = createDeploymentIntro();
   let deploymentRoof: number | null = null, readySound = 0;
   const briefing = createBriefingClock();
@@ -662,6 +698,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const firstPersonVehicle = () => vehicleView === 'first-person' || ads || touchAim;
   const camera = new THREE.PerspectiveCamera(65, 1, WORLD_CAMERA_NEAR, 800); camera.rotation.order = 'YXZ';
   const occlusion = createWorldOcclusion(renderer, world.scene, camera);
+  yield 'engine 9';
   const viewScene = new THREE.Scene(), viewCamera = new THREE.PerspectiveCamera(65, 1, 0.01, 3);
   // Every carried gun, the grenade and supply hands live here; nearly all of it is hidden. Reads of
   // weapon parts go through getWorldPosition/updateWorldMatrix, which refresh their own chain.
@@ -690,7 +727,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // capture, smaller scenery and a longer reach than the renderer's defaults.
   const opticReflections = createOpticReflectionRenderer(renderer, { far: 250, minSize: 1, minTarget: 512 });
   const rig = new THREE.Group(); viewScene.add(rig);
+  yield 'engine 10';
   const playerBody = createFpsBody(world.scene);
+  yield 'engine 11';
   // Hands and the supply in them; `apply` lands its effect at the commit point and says whether it could.
   const supplyHands = createSupplyViewmodel(viewScene);
   const mantleHands = createMantleHands(viewScene);
@@ -745,6 +784,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // variant flares, traces and ejects in its own accent without the engine
   // knowing anything beyond "weapon 0" and "weapon 1". See fps-effect-styles.
   const weaponStyles = specs.map(effectStyleForWeapon);
+  yield 'engine 12';
   // Muzzle flare, brass, sparks, dust, scorches and tracers, pooled and batched.
   // Its whole world-space tree carries `fpsEffect`, so gameplay rays skip it.
   const effects = createFpsEffects(world.scene, viewScene, { style: weaponStyles[0], reduced: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches });
@@ -773,6 +813,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (footMovement.canOccupy(x, y, z, .38, 1.8) && Math.abs((footMovement.supportHeight(x, z, y + .1, .38, 1.8) ?? 100) - y) < .1) { position = { x, z }; vertical = y; velocityY = 0; return; }
     }
   }
+  yield 'engine 13';
   // Combat events are drawn from the descriptors the authority publishes.
   const eventRay = new THREE.Raycaster();
   const combatVisuals = createCombatEventVisuals(world.scene, (origin, direction, far) => {
@@ -793,6 +834,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   // Scenery in the sky beyond the district: never a threat, never sent between peers (ambient-sky).
   // Roost sampling runs before the first render, so static world transforms must be ready.
   world.scene.updateMatrixWorld(true);
+  yield 'engine 14';
   const birdRay = new THREE.Raycaster(), birdFrom = new THREE.Vector3(), birdDirection = new THREE.Vector3();
   const birdSurfaces = () => gameplayCandidates().filter(o => o !== vehicles.root && !o.userData.arenaActorId);
   const ambientSky = createAmbientSky(world.scene, { seed: Math.floor(Math.random() * 2 ** 32), risk: options.arena?.environment?.combatEvents?.risk ?? 'low', sea: COASTAL_SEA[region],
@@ -820,10 +862,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let debug = debugAvailable ? readFpsDebug() : { ...DEFAULT_FPS_DEBUG }, recoveryDelay = 0;
   const keys = new Set<string>(); const hud: FpsHud = { ...initialFpsHud, weapon: equipment.carriedFamilies[0], carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), debug, debugAvailable, quickItem: equipment.quickItem?.name || '', quickType: equipment.quickItem ? equipment.quickItem.supplyType === 'food' ? 'FOOD' : 'UTILITY' : '', quickCount: equipment.quickCount, health: 100 * debug.healthMultiplier, maxHealth: 100 * debug.healthMultiplier, armor: equipment.armor, expeditionZone: expedition?.zone ?? null,
     credits: fieldProfile.credits, tokens: fieldProfile.tokens };
+  yield 'engine 15';
   hud.npcs = npcs.map(npc => ({ ...npc }));
   if (expedition && zoneWorld) hud.fieldLoot = expedition.loot.enterZone({ id: expedition.zone, spawn: zoneWorld.zone.spawn, bounds: zoneWorld.bounds, obstacles: vehicles.footObstacles(), canStand: (x, z, radius) => footMovement.canOccupy(x, world.bounds.groundHeight?.(x,z) ?? 0, z, radius, 1.8), elevatedAnchors: elevatedLootAnchors(getWalkSurfaces(world.scene), footMovement), anchors: zoneWorld.zone.encounterSpawns, sectors: zoneSectors(expedition.zone) });
   const matchDrops = !expedition && !!options.arena;
   let markers = expedition ? createExpeditionMarkers(world.scene, expedition.zone, hud.fieldLoot, npcs) : null;
+  yield 'engine 16';
   let pickupSeen = 0, armorPickupSeen = 0;
   const renderedDrops = new Set<string>();
   const lootGround = expedition ? createLootGround(world.scene) : undefined;
@@ -1233,8 +1277,9 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     return hud.arenaSelf?.lift===lift.id&&sample.moving?`SkyPark express · ${sample.up?'Ascending':'Descending'} · ${Math.ceil(sample.remaining)}s`:sample.open&&Math.abs(vertical-sample.y)<.5?`Lift open · step inside · departs in ${Math.ceil(sample.remaining)}s`:'SkyPark express · wait behind the doors';
   }
   const publish = () => {
+    if (!engaged) return;
     if (disposed) return;
-    usage.sample(hud.phase === 'playing', FPS_WEAPONS[hud.weapon]?.id ?? '');
+    usage?.sample(hud.phase === 'playing', FPS_WEAPONS[hud.weapon]?.id ?? '');
     const merlion = merlionState(), player = merlionPlayer();
     hud.merlion = merlion && player?.alive ? {
       state: { ...merlion }, operating: merlion.operator === player.id,
@@ -1764,6 +1809,14 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (hud.phase !== 'playing' || launcher === undefined || !equipment.carriedFamilies.includes(rifle) || vehicles.active && !vehicles.canUseFirearm || supplyUse || grenadeHeld || loadout[hud.weapon].reloadRemaining > 0 || loadout[hud.weapon].cooldown > 0) return;
     switchWeapon(hud.weapon === rifle ? launcher : rifle);
   }
+  /** Puts the guns, their dress and the vehicles' paint in step with equipment that has changed as a whole. */
+  function wearEquipment() {
+    vehicles.setSkins(equipment.vehicleSkins);
+    hud.weapon = equipment.carriedFamilies[0];
+    keepShadersLinked(); undress.splice(0).forEach(dispose => dispose());
+    weapons.forEach((model, family) => { undress.push(dressCarriedWeapon(model, specs[family])); model.visible = family === hud.weapon; weaponStyles[family] = effectStyleForWeapon(specs[family]); });
+    effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id)); effects.setStyles(weaponStyles, hud.weapon);
+  }
   /** Rentals run to the end of a life/game; equipment never changes mid-fight. */
   function settleEquipmentRentals() {
     const next = expireLoadoutRentals(equipment); if (next === equipment) return;
@@ -2169,9 +2222,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   function commitTravel(transition: WorldTransition, physical = false, ferry = false, recovery = false) {
     const travel = expedition ?? rangeTravel;
     if (!travel || travelPending || hud.phase !== 'playing' || hud.health <= 0) return;
-    if (recovery) comms.add('system', 'Simulation', 'Background simulation stopped. The district restarted without it.');
+    if (heldCrossing) { /* Said when it was first asked. */ }
+    else if (recovery) comms.add('system', 'Simulation', 'Background simulation stopped. The district restarted without it.');
     else comms.add('system', 'Travel', ferry ? `Taking the bumboat to ${getWorldZone(transition.to).name}.` : `Moving to ${getWorldZone(transition.to).name}.`);
-    if (!recovery && hud.arena?.proxies?.operation?.cargo==='carried') comms.add('system','Proxy cargo','Cargo forfeited on leaving the district. Personal favor is retained.');
+    if (!recovery && !heldCrossing && hud.arena?.proxies?.operation?.cargo==='carried') comms.add('system','Proxy cargo','Cargo forfeited on leaving the district. Personal favor is retained.');
     stopReload();
     const checkpoint: FpsCheckpoint = { ...(hud.secondWind ? { secondWind: { ...hud.secondWind } } : {}), horse: horse && { ...horse }, comms: comms.snapshot(), pilot: pilotEnabled, pilotStrategy: strategyMode === 'streamer' ? 'local' : strategyMode, encikVoice: hud.encikVoice, vision: visionState.on, utilityCooldowns: Object.fromEntries(Object.keys(supplies).flatMap(id => fullAt(id) > hud.elapsed ? [[id, fullAt(id) - hud.elapsed]] : [])), fieldSupplies: { ...looted }, health: hud.health, armor: hud.armor, weapon: hud.weapon, magazineInventory: loadout[equipment.carriedFamilies[0]]?.magazineInventory, ammunition: loadout.map(state => ({ ...state, magazineInventory: undefined, reserveMagazine: undefined, cooldown: 0, reloadRemaining: 0 })) };
     checkpoint.maidTravelSeconds = maid?.travelSeconds(playerFeet()) ?? maidArrivalSeconds;
@@ -2814,19 +2868,37 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   const lockerror = () => { if (!capturePromisePending) captureFailed(); };
   const contextmenu = (event: Event) => event.preventDefault();
   const visibility = () => { if (document.hidden) pause(); };
-  window.addEventListener('keydown', pilotEscape, true);
-  window.addEventListener('keydown', mapKeydown, true);
-  window.addEventListener('keydown', proxyKeydown, true);
-  canvas.addEventListener('keydown', keydown); window.addEventListener('keyup', keyup);
-  window.addEventListener('pointerdown', pointerSource, true); window.addEventListener('pointermove', pointerSource, true);
-  canvas.addEventListener('pointerdown', pointerdown); canvas.addEventListener('pointermove', pointermove);
-  window.addEventListener('pointerup', pointerup); canvas.addEventListener('pointercancel', releasePointer); canvas.addEventListener('lostpointercapture', releasePointer);
-  overviewSurface.addEventListener('pointerleave', leaveOverview);
-  window.addEventListener('blur', leaveOverview);
-  canvas.addEventListener('contextmenu', contextmenu); document.addEventListener('mousemove', mousemove);
-  canvas.addEventListener('mousedown', mousedown); window.addEventListener('mouseup', mouseup); canvas.addEventListener('wheel', scrollWheel, { passive: false });
-  document.addEventListener('pointerlockchange', lockchange); document.addEventListener('pointerlockerror', lockerror);
-  window.addEventListener('blur', pause); document.addEventListener('visibilitychange', visibility);
+  function listen() {
+    window.addEventListener('keydown', pilotEscape, true);
+    window.addEventListener('keydown', mapKeydown, true);
+    window.addEventListener('keydown', proxyKeydown, true);
+    canvas.addEventListener('keydown', keydown); window.addEventListener('keyup', keyup);
+    window.addEventListener('pointerdown', pointerSource, true); window.addEventListener('pointermove', pointerSource, true);
+    canvas.addEventListener('pointerdown', pointerdown); canvas.addEventListener('pointermove', pointermove);
+    window.addEventListener('pointerup', pointerup); canvas.addEventListener('pointercancel', releasePointer); canvas.addEventListener('lostpointercapture', releasePointer);
+    overviewSurface.addEventListener('pointerleave', leaveOverview);
+    window.addEventListener('blur', leaveOverview);
+    canvas.addEventListener('contextmenu', contextmenu); document.addEventListener('mousemove', mousemove);
+    canvas.addEventListener('mousedown', mousedown); window.addEventListener('mouseup', mouseup); canvas.addEventListener('wheel', scrollWheel, { passive: false });
+    document.addEventListener('pointerlockchange', lockchange); document.addEventListener('pointerlockerror', lockerror);
+    window.addEventListener('blur', pause); document.addEventListener('visibilitychange', visibility);
+  }
+  function unlisten() {
+    window.removeEventListener('keydown', pilotEscape, true);
+    canvas.removeEventListener('keydown', keydown); window.removeEventListener('keyup', keyup);
+    window.removeEventListener('pointerdown', pointerSource, true); window.removeEventListener('pointermove', pointerSource, true);
+    canvas.removeEventListener('pointerdown', pointerdown); canvas.removeEventListener('pointermove', pointermove);
+    window.removeEventListener('pointerup', pointerup); canvas.removeEventListener('pointercancel', releasePointer); canvas.removeEventListener('lostpointercapture', releasePointer);
+    overviewSurface.removeEventListener('pointerleave', leaveOverview);
+    window.removeEventListener('blur', leaveOverview);
+    canvas.removeEventListener('contextmenu', contextmenu); document.removeEventListener('mousemove', mousemove);
+    canvas.removeEventListener('mousedown', mousedown); window.removeEventListener('mouseup', mouseup); canvas.removeEventListener('wheel', scrollWheel);
+    document.removeEventListener('pointerlockchange', lockchange); document.removeEventListener('pointerlockerror', lockerror);
+    window.removeEventListener('keydown', mapKeydown, true);
+    window.removeEventListener('keydown', proxyKeydown, true);
+    window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility);
+  }
+  if (engaged) listen();
 
   function startPilot() {
     if (disposed || !['ready', 'paused', 'playing'].includes(hud.phase) || vehicles.active) return;
@@ -4621,11 +4693,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if (vehicles.mounted && !restoreVehicleLook) {
           yaw = vehicles.mounted.yaw + seatFacing(vehicles.mounted.kind, vehicles.seat ?? 0); pitch = -.06;
         }
-        restoreVehicleLook = false;
+        // Arriving in the seat one crossed in is not boarding: what is held stays held.
+        const boarding = !(restoreVehicleLook && vehicles.mounted); if (vehicles.mounted) restoreVehicleLook = false;
         velocityY = 0;
         vertical = !vehicles.active && frame.self ? Math.max(world.bounds.groundHeight?.(frame.self.x, frame.self.z) ?? 0, frame.self.y - 1.75) : 0;
         if (frame.self) position = { x: frame.self.x, z: frame.self.z };
-        clearInput();
+        if (boarding) clearInput();
       }
       if (vehicles.mounted) position = { x: vehicles.mounted.x, z: vehicles.mounted.z };
     }
@@ -4750,17 +4823,15 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           fieldProfile = respawnEquipment(fieldProfile, respawnProfile);
           equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
           supplies = withLooted(equipment.supplies);
-          vehicles.setSkins(equipment.vehicleSkins);
-          hud.weapon = equipment.carriedFamilies[0];
-          keepShadersLinked(); undress.splice(0).forEach(dispose => dispose());
-          weapons.forEach((model, family) => { undress.push(dressCarriedWeapon(model, specs[family])); model.visible = family === hud.weapon; weaponStyles[family] = effectStyleForWeapon(specs[family]); });
-          effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id)); effects.setStyles(weaponStyles, hud.weapon);
+          wearEquipment();
           expedition?.onEquipment(copyProfile(fieldProfile)); options.onLoadout?.(equipment);
         }
         if (previousSelf && !previousSelf.alive) radioCall('respawn');
         pilot.reset(); strategicPlanner?.reset();
         position = { x: frame.self.x, z: frame.self.z }; vertical = Math.max(world.bounds.groundHeight?.(frame.self.x, frame.self.z) ?? 0, frame.self.y - 1.75); velocityY = 0;
-        yaw = frame.self.yaw; pitch = frame.self.pitch; loadout = createPooledLoadout(specs, equipment.carriedFamilies); clearInput(); supplyUse = null;
+        yaw = frame.self.yaw; pitch = frame.self.pitch; loadout = createPooledLoadout(specs, equipment.carriedFamilies); supplyUse = null;
+        // Told late by a simulation on a worker, an arrival still in play keeps the keys held across the border.
+        if (!checkpointPending || hud.phase !== 'playing') clearInput();
         if (checkpointPending) {
           maidArrivalSeconds = checkpointPending.maidTravelSeconds ?? 0;
           loadout = createPooledLoadout(specs, equipment.carriedFamilies, checkpointPending);
@@ -5346,18 +5417,20 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
 
   const resize = () => {
     const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
-    renderer.setSize(width, height); occlusion.setSize(); camera.aspect = viewCamera.aspect = width / height;
+    if (engaged) renderer.setSize(width, height);
+    occlusion.setSize(); camera.aspect = viewCamera.aspect = width / height;
     camera.updateProjectionMatrix(); viewCamera.updateProjectionMatrix();
   };
   // Render scale applies at once: a surface kept from the last district may predate a change.
   let pixelRatio = fpsPixelRatio();
-  renderer.setPixelRatio(pixelRatio);
+  if (engaged) renderer.setPixelRatio(pixelRatio);
   const unsubscribeGraphics = subscribeGraphics(() => {
     const next = fpsPixelRatio();
     if (disposed || next === pixelRatio) return;
-    pixelRatio = next; renderer.setPixelRatio(pixelRatio); resize();
+    pixelRatio = next; if (engaged) renderer.setPixelRatio(pixelRatio); resize();
   });
   const observer = new ResizeObserver(resize); observer.observe(host); resize();
+  running.push(() => { unsubscribeGraphics(); observer.disconnect(); });
   // A frame skipped under the cap runs nothing; the next one takes the whole time step.
   const frameLimiter = createFrameLimiter();
   let captureCanvas: HTMLCanvasElement | undefined, pendingCapture: (() => void) | undefined;
@@ -5382,9 +5455,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     });
   }
   const animate = (now: number) => {
-    if (disposed) return;
+    if (disposed || !engaged) return;
     if (!frameLimiter(now, getGraphicsSettings().frameCap)) { frame = requestAnimationFrame(renderFrame); return; }
     beginProfiledFrame(now, renderer);
+    options.beforeFrame?.();
     const realDt = Math.max((now - lastTime) / 1000, 0), dt = Math.min(realDt, 0.05); lastTime = now;
     if (hud.phase === 'playing' && hud.arenaSelf?.alive !== false && !document.hidden) {
       const spent = Math.min(realDt, .25) * 1000;
@@ -5476,12 +5550,15 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if ((expedition || rangeTravel) && previousHull && vehicles.mounted && !heldCrossing) {
           const crossing = resolveVehicleCrossing(region, previousHull, vehicles.mounted, { yaw, pitch });
           if (crossing) {
-            const destination = buildDistrictWorld(crossing.transition.to);
-            try {
+            const room = expedition?.arrivalClear?.(crossing.transition.to, crossing.state);
+            // Held for the crew's answer, the game goes on: only a crossing that is made ends this frame here.
+            if (room) { commitTravel(crossing.transition, true); if (travelPending) return; }
+            else if (room === false) vehicles.setNotice('Crossing blocked: reverse and realign with the vehicle lane.');
+            else { const destination = buildDistrictWorld(crossing.transition.to); try {
               const flight = [...sceneFlightObstacles(destination.scene), ...getTraversalObstacles(destination.scene)].map(o => ({ ...o, minY: o.minY ?? 0, maxY: o.maxY ?? Infinity }));
-              if (vehicleArrivalClear(crossing.state, destination.obstacles, flight, destination.bounds)) { commitTravel(crossing.transition, true); return; }
-              vehicles.setNotice('Crossing blocked: reverse and realign with the vehicle lane.');
-            } finally { destination.dispose(); }
+              if (vehicleArrivalClear(crossing.state, destination.obstacles, flight, destination.bounds)) { commitTravel(crossing.transition, true); if (travelPending) return; }
+              else vehicles.setNotice('Crossing blocked: reverse and realign with the vehicle lane.');
+            } finally { destination.dispose(); } }
           }
         }
       } else {
@@ -5886,7 +5963,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     afterGameFrame = listener;
     renderFrame = listener ? drawObservedFrame : animate;
   }
-  frame = requestAnimationFrame(renderFrame);
+  if (engaged) frame = requestAnimationFrame(renderFrame);
+  yield 'engine 17';
 
   /**
    * Compiles every shader the exercise can draw while it is still loading.
@@ -5999,7 +6077,107 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const at = programs.indexOf(program); if (at >= 0) { programs[at] = programs[programs.length - 1]; programs.pop(); program.destroy(); }
     }
   }
+  type WarmPlace = readonly [scene: THREE.Scene, view: THREE.Camera, target: THREE.WebGLRenderTarget | null];
+  /** Draws in this district's light, which must be its own while its programs are made, and the played one's again for its own frame. */
+  function litApart() {
+    const exposure = renderer.toneMappingExposure, shadows = renderer.shadowMap.enabled;
+    return (draw: () => void) => { lightView(0); try { draw(); } finally { renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.toneMappingExposure = exposure; renderer.shadowMap.enabled = shadows; } };
+  }
+  function* compileAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void, asked: Set<THREE.Material>): Steps {
+    for (const [scene, view, target] of places) for (const child of [...scene.children]) {
+      if (!child.parent) continue;
+      lit(() => { renderer.setRenderTarget(target); renderer.compile(child, view, scene).forEach(m => asked.add(m)); });
+      yield `compile ${child.name || child.type}`;
+    }
+    // Linked in the background where the driver can; drawing with a program before then would wait for it.
+    const programs = (renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
+    if (renderer.extensions.get('KHR_parallel_shader_compile') !== null) {
+      const until = performance.now() + 60_000;
+      while (performance.now() < until && !programs.every(program => program.isReady())) yield 'frame';
+    }
+  }
+  function* drawAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void): Steps {
+    for (const [scene, view, target] of places) for (const batch of warmBatches(scene)) {
+      withWarmRenderObjects(batch, () => withOnlyDrawn(scene, view, batch, () => withShadowCastersUnculled(world.scene, () => lit(() => {
+        if (scene === world.scene && sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
+        renderer.setRenderTarget(target); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, view);
+      }))));
+      yield `draw ${batch.length} ${batch[0].name || batch[0].parent?.name || batch[0].type}`;
+    }
+  }
+  /** Equipment that changed while this engine waits, put on before the player comes for it. */
+  function* changeKit(profile: ArmoryProfile): Steps {
+    if (kitOf(profile) === kitOf(fieldProfile)) return;
+    // Remembered only when it is all on: an arrival before then finds the old kit written down, and puts on the new.
+    equipment = resolveLoadout(profile, { deferRentalExpiry: true }); specs = equipment.weapons;
+    wearEquipment(); yield 'dress'; patchMaterials(); yield 'patch';
+    const lit = litApart(), hands = [[viewScene, viewCamera, null]] as const;
+    yield* compileAhead(hands, lit, new Set()); keepShadersLinked(); yield* drawAhead(hands, lit); keepShadersLinked();
+    fieldProfile = copyProfile(profile);
+  }
+  /** `warmShaders` for an engine still waiting: the same programs, uploads and pipelines, a few objects at a time. */
+  function* warmAhead(): Steps {
+    accelerateInstancedRaycasts(world.scene); yield 'raycasts';
+    weapons.forEach(weapon => { const sight = getWeaponSight(weapon); if (sight) scopeRenderer.prepare(sight); }); yield 'sights';
+    combatVisuals.prewarm(); yield 'blasts';
+    playerBody.update(0, equipment, loadout, { x: position.x, y: vertical, z: position.z, yaw, visible: false, activeFamily: hud.weapon }); yield 'body';
+    const lit = litApart();
+    camera.position.set(position.x, (world.bounds.groundHeight?.(position.x, position.z) ?? 0) + 1.75, position.z); camera.rotation.set(0, yaw, 0); camera.updateMatrixWorld(true);
+    // As a frame of play does it: the sky's light is part of every program lit by it.
+    lit(() => atmosphere.update(1 / 60, camera)); yield 'sky'; lit(() => {}); yield 'light';
+    const ahead = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 6);
+    const removeFigures = standInFigures(world.scene, ahead); yield 'figures';
+    const removeDrops = markers?.standInDrops(ahead); yield 'drops';
+    patchMaterials(); yield 'patch';
+    sunShadows.scan(); yield 'casters';
+    world.scene.updateMatrixWorld(true); yield 'matrices';
+    const offscreen = occlusion.supported ? occlusion.sampleTarget() : new THREE.WebGLRenderTarget(1, 1), asked = new Set<THREE.Material>();
+    // The world goes into the occlusion's own picture where there is one, the gun and hands on the canvas over it. A
+    // pipeline belongs to a kind of target, so one made for another kind would be made again on the first real frame.
+    const places = [[world.scene, camera, offscreen], [viewScene, viewCamera, null]] as const;
+    try { yield* compileAhead(places, lit, asked); yield* rest(); } finally { offscreen.dispose(); removeFigures?.(); removeDrops?.(); }
+    function* rest(): Steps {
+      keepShadersLinked();
+      yield* drawAhead(places, lit);
+      lit(() => scopeRenderer.warm(world.scene, camera)); yield 'scope';
+      lit(() => opticReflections.warm(world.scene, camera)); yield 'optics';
+      lit(() => { occlusion.render(atmosphere.light.occlusion); viewOcclusion.prepare(atmosphere.light.occlusion); }); yield 'occlusion';
+      keepShadersLinked(); roundIndex.refresh(); yield 'rounds';
+      prepareAudio(); yield 'sound';
+      gunshotSpaces.at('own', { x: position.x, y: vertical + eyeHeight(), z: position.z }, true);
+    }
+  }
+  /** Set once everything but the player is here. */
+  let waiting = false, giveArrival: (arrival: FpsArrival) => void = () => {};
+  const arrival = new Promise<FpsArrival>(resolve => { giveArrival = resolve; });
+  /** The player is here: take what they carry, then the screen, the controls and the sound. */
+  function takeArrival({ spawn: at, checkpoint: carried, profile, startingProfile: starting }: FpsArrival) {
+    if (!expedition || !options.arena) return;
+    checkpoint = checkpointPending = expedition.checkpoint = carried; expedition.spawn = at;
+    const sameKit = kitOf(profile) === kitOf(fieldProfile);
+    fieldProfile = copyProfile(profile); startingProfile = copyProfile(starting); startingProfile.rentals = { ...fieldProfile.rentals };
+    respawnProfile = expireRentals(startingProfile); equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
+    options.arena.profile = fieldProfile; options.arena.initialVitals = carried;
+    const { environment } = options.arena, gone = carried.vehicleDepartures?.[region];
+    if (environment) { environment.playerSpawn = at; environment.departedCrew = gone?.crew; environment.departedVehicles = gone?.kinds; }
+    departedHulls = gone?.kinds ?? []; vehicles.omit(departedHulls);
+    if (!sameKit) wearEquipment();
+    vehicleView = carried.vehicleTravel?.view ?? 'third-person'; restoreVehicleLook = !!carried.vehicleTravel?.crew;
+    visionState.on = !!carried.vision && !!equipment.vision;
+    resumeCrossing = !!carried.continuation; resumePilot = !!carried.pilot;
+    crossingKeys.clear(); for (const key of carried.continuation?.keys ?? []) crossingKeys.add(key); crossingStick = carried.continuation?.stick ?? null;
+    comms.restore(carried.comms ?? []); hud.encikVoice = carried.encikVoice ?? true;
+    hud.credits = fieldProfile.credits; hud.tokens = fieldProfile.tokens;
+    maidArrivalSeconds = carried.maidTravelSeconds ?? 0; looted = heldSupplies(carried.fieldSupplies ?? {}); supplies = withLooted(equipment.supplies);
+    readyAt = validUtilityTimers(carried.utilityCooldowns, 0); syncBelt();
+    if (carried.pilotStrategy && carried.pilotStrategy !== strategyMode) engine.setPilotStrategy(carried.pilotStrategy);
+    inputMode = carried.continuation?.inputMode ?? 'mouse'; lastPointerType = inputMode; horse = carried.horse && { ...carried.horse };
+    position = { x: at.x, z: at.z }; yaw = at.yaw; pitch = at.pitch;
+    engaged = true; usage = startMeter(); lastTime = performance.now();
+    canvas.setAttribute('aria-label', label); listen(); resize(); frame = requestAnimationFrame(renderFrame);
+  }
   const assetIds = expedition ? ['sar21-inspired', 'ultimax-inspired'] : ['sar21-inspired', 'ultimax-inspired', 'range-target', 'supply-crate', 'sandbag-wall', 'traffic-cone'];
+  performance.mark('blockplay-load:built');
   // The world above was built in one blocking task, so this is the first the loading screen hears of it.
   options.loadScreen?.report('models', 0);
   let modelsLoaded = 0;
@@ -6021,9 +6199,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     markers?.lendPlatform(0, loaded[0].clone(true)); markers?.lendPlatform(1, loaded[1].clone(true));
     rangeArmory?.fill([loaded[0], loaded[1]]);
     rangeArmory?.setCarried(carriedVariants(equipment));
-    weapons.push(loaded[0], loaded[1], ...FPS_WEAPONS.slice(2).map(spec => {
-      const model = buildServiceWeapon(spec.id)!; templates.push(model); return model;
-    })); weapons.forEach((w, i) => { undress.push(dressCarriedWeapon(w, specs[i])); handling.push(createWeaponHandling(w, i)); rig.add(w); w.visible = i === hud.weapon; });
+    const arm = function* (): Steps {
+      weapons.push(loaded[0], loaded[1]);
+      for (const spec of FPS_WEAPONS.slice(2)) { const model = buildServiceWeapon(spec.id)!; templates.push(model); weapons.push(model); yield; }
+      for (const [i, w] of weapons.entries()) { undress.push(dressCarriedWeapon(w, specs[i])); handling.push(createWeaponHandling(w, i)); rig.add(w); w.visible = i === hud.weapon; yield; }
+    };
+    if (standby) await standby.run(arm()); else takeAllSteps(arm());
+    if (disposed) return;
     playerBody.setWeaponModels(weapons);
     effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id));
     effects.setStyles(weaponStyles, hud.weapon);
@@ -6084,6 +6266,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     const bakedNavigation = await navigationBake;
     performance.mark('blockplay-load:navigation');
     if (disposed) return;
+    if (standby) {
+      await standby.run(warmAhead());
+      if (disposed) return;
+      waiting = true; standby.onReady?.();
+      takeArrival(await arrival);
+    }
     if (options.arena) {
       if (options.arena.environment) options.arena.environment.bakedNavigation = bakedNavigation;
       // A match rolls its own dice: from one fixed start every match of an arena opened the same way, the same bots down the same lane.
@@ -6106,7 +6294,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       reportSimulationThread(remote ? remote.stats : options.arena.session.role === 'guest' ? undefined : 'main');
       // Development probe: the drawn scene's answer to cover rays, to compare with the worker's (`blockplaySimCover`).
       if (import.meta.env.DEV) (globalThis as { blockplayMainCover?: unknown }).blockplayMainCover = (rays: Parameters<typeof facilityCover.probe>[0]) => ({ elapsed: hud.elapsed, ...facilityCover.probe(rays) });
-      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
+      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, figuresPerFrame: standby ? 2 : undefined, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
       if (expedition) arenaRuntime.setFieldSupplies(supplies);
       canvas.dataset.navigationGraph = JSON.stringify(arenaRuntime.navigationGraphStatus());
       if (checkpoint?.vehicleTravel?.crew && !arenaRuntime.restoreVehicleTravel(checkpoint.vehicleTravel.crew)) throw new Error('Vehicle crew could not enter the destination district');
@@ -6121,7 +6309,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     // Bullets, bots' sight lines and event landings all cast through the district's instanced scenery.
     performance.mark('blockplay-load:simulation');
-    canvas.dataset.raycastTrees = String(accelerateInstancedRaycasts(world.scene));
+    if (!standby) canvas.dataset.raycastTrees = String(accelerateInstancedRaycasts(world.scene));
+    if (!standby) {
     // Painted first, so the bar is already on the compositor when compiling blocks the page.
     options.loadScreen?.report('shaders');
     await yieldToPaint();
@@ -6134,6 +6323,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     drawWorld = true;
     await yieldToPaint();
     await gpuCaughtUp(renderer.getContext() as WebGL2RenderingContext);
+    } else { drawWorld = true; arenaRuntime?.warmCover(); }
     if (disposed) return;
     performance.mark('blockplay-load:ready');
     hud.phase = 'ready'; if (options.notice) hud.message = options.notice; updateCameras(0, false, false); publish();
@@ -6166,7 +6356,22 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     onHud({ ...initialFpsHud, inputMode, phase: 'error', message: 'The browser lost the 3D graphics context. Retry to reload the scene.' });
   }
   canvas.addEventListener('webglcontextlost', contextLost);
+  let visitKept = false;
+  /** What the district is left with, for the next visit: kept once, as its player goes. */
+  function rememberVisit() {
+    const infrastructure = visitKept ? undefined : arenaRuntime?.getWorldState();
+    if (expedition && infrastructure) { visitKept = true; expedition.infrastructure?.set(expedition.zone, infrastructure); }
+  }
   const engine = {
+    /** Built and warm, waiting for its player. */
+    get waiting() { return waiting && !engaged; },
+    /** For an engine still waiting: the steps that put on equipment changed since it was built. */
+    changeKit,
+    /** Whether a vehicle arriving as `state` would stand or fly clear here. */
+    arrivalClear: (state: VehicleState) => vehicleArrivalClear(state, world.obstacles, vehicles.flightObstacles(), world.bounds),
+    arrive: (arrival: FpsArrival) => giveArrival(arrival),
+    /** Lets go of the screen and the controls at once; `dispose` can then wait for a quieter moment. */
+    leave() { rememberVisit(); engaged = false; cancelAnimationFrame(frame); unlisten(); stopCastAudio(); },
     useStreak, confirmStreak, cancelStreak: () => { cancelStreak(); publish(); },
     configureStreaks: (ids: StreakId[]) => arenaRuntime?.configureStreaks(ids) ?? false,
     setTutorialStep(step: number, reposition = false) {
@@ -6251,44 +6456,35 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     toggleVision: () => useVision('toggle'), cycleVisionPalette: () => useVision('palette'), pressVision: () => useVision('button'),
     toggleEncikVoice() { hud.encikVoice = !hud.encikVoice; if (!hud.encikVoice) stopVoice(); publish(); },
     toggleSound() { hud.muted = !hud.muted; if (hud.muted) { stopCastAudio(); stopVoice(); impactAudio.clear(); casingAudio.clear(); bulletFlybys.clear(); gunshots.clear(); emptyFireAudio.clear(); reloadAudio.clear(); } if (hud.phase === 'playing') { canvas.focus({ preventScroll: true }); if (!hud.muted) initAudio(); } publish(); },
-    dispose() {
+    dispose() { takeAllSteps(engine.putAway()); },
+    /** `dispose`, able to stop between its pieces: another district may be in play meanwhile. */
+    *putAway(): Steps {
       if (disposed) return;
-      usage.end();
+      // Another engine may have the renderer by now, and its settings with it.
+      const onScreen = engaged; engaged = false;
+      usage?.end();
       if (horseModel) { horseModel.root.removeFromParent(); disposeAssets([horseModel.root]); }
       canvas.removeEventListener('webglcontextlost', contextLost);
       stopCastAudio(); castStops.clear();
       options.onRentalTime?.(0);
-      const infrastructure = arenaRuntime?.getWorldState();
-      if (expedition && infrastructure) expedition.infrastructure?.set(expedition.zone, infrastructure);
+      rememberVisit();
       facilityVisuals?.dispose(); installedStructures.dispose(); objectiveBeacons?.dispose();
-      disposed = true; releaseShadersOfThisGame(); pendingCapture?.(); simStarting?.dispose(); rangeFigures?.dispose(); pilot.reset(); strategicPlanner?.reset(); encikAudio.dispose(); cancelAnimationFrame(frame); observer.disconnect(); unsubscribeGraphics(); clearInput();
+      disposed = true; releaseShadersOfThisGame(); yield 'put away'; pendingCapture?.(); simStarting?.dispose(); rangeFigures?.dispose(); pilot.reset(); strategicPlanner?.reset(); encikAudio.dispose(); cancelAnimationFrame(frame); observer.disconnect(); unsubscribeGraphics(); clearInput();
       if (!options.surface && document.pointerLockElement === canvas) document.exitPointerLock();
-      window.removeEventListener('keydown', pilotEscape, true);
-      canvas.removeEventListener('keydown', keydown); window.removeEventListener('keyup', keyup);
-      window.removeEventListener('pointerdown', pointerSource, true); window.removeEventListener('pointermove', pointerSource, true);
-      canvas.removeEventListener('pointerdown', pointerdown); canvas.removeEventListener('pointermove', pointermove);
-      window.removeEventListener('pointerup', pointerup); canvas.removeEventListener('pointercancel', releasePointer); canvas.removeEventListener('lostpointercapture', releasePointer);
-      overviewSurface.removeEventListener('pointerleave', leaveOverview);
-      window.removeEventListener('blur', leaveOverview);
-      canvas.removeEventListener('contextmenu', contextmenu); document.removeEventListener('mousemove', mousemove);
-      canvas.removeEventListener('mousedown', mousedown); window.removeEventListener('mouseup', mouseup); canvas.removeEventListener('wheel', scrollWheel);
-      document.removeEventListener('pointerlockchange', lockchange); document.removeEventListener('pointerlockerror', lockerror);
-      window.removeEventListener('keydown', mapKeydown, true);
-      window.removeEventListener('keydown', proxyKeydown, true);
-      window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility);
+      unlisten();
       // First, so every mesh has its own material back before anything else restores or disposes them.
-      maidModel?.dispose();
-      vision.dispose(); lens.dispose(); frameBlur.dispose(); overview.dispose();
-      wetView.dispose();merlionVisuals.dispose();
-      void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); nightLights.dispose(); atmosphere.dispose(); playerBody.dispose(); world.dispose();
+      maidModel?.dispose(); yield 'put away';
+      vision.dispose(); lens.dispose(); frameBlur.dispose(); overview.dispose(); yield 'put away';
+      wetView.dispose();merlionVisuals.dispose(); yield 'put away';
+      void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
       proxyVisuals.dispose();
       stageView?.dispose();
-      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); combatVisuals.dispose(); combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
+      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
-      targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose();
-      rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose();
-      scopeRenderer.dispose(); opticReflections.dispose(); viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(); occlusion.dispose();
+      targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose(); yield 'put away';
+      rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose(); yield 'put away';
+      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
       swimHands.dispose();
       renderer.setRenderTarget(null); renderer.renderLists.dispose();
       if (!options.surface) fpsSurface.dispose();

@@ -146,6 +146,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     get waterRefractionEnabled() { return waterSurface.enabled; },
     get rainReflectionsEnabled() { return rainReflectionsEnabled; },
     /** Call when the canvas's size or pixel ratio changes. */
+    /** One pixel of the same kind as the picture the world is drawn into, for making its pipelines ahead of time. The caller's to dispose. */
+    sampleTarget: () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: SCENE_SAMPLES, depthTexture: new THREE.DepthTexture(1, 1) }),
     setSize() {
       if (!sceneTarget) return;
       renderer.getDrawingBufferSize(size);

@@ -9,11 +9,12 @@
  * meshes; the pavement-level ones are marked as ground paving so the ground cover leaves their levels alone. The
  * district's own ground (lawns, squares, the base it is laid on) must stop at the kerb: hand it to `offRoad`.
  */
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PlanPoint } from './level-plan';
 import { createRoadField } from './road-field';
-import { cutBands, drapeTriangles, flatGeometry, joinCuts, kerbFaceGeometry, meshTriangles, outlineTriangles, type FlatTriangles } from './kerbed-ground';
+import { cutBands, cutBandSteps, drapeTriangles, flatGeometry, joinCuts, kerbFaceGeometry, meshTriangles, outlineTriangles, type FlatTriangles } from './kerbed-ground';
 import { CROSSING, crossingFrame, onLine, stations, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
@@ -145,7 +146,9 @@ export interface StreetGroundOptions {
  * the pavers and hands back what the scene places itself (verge trees and crossing bollards, which have colliders)
  * and an undo for the raycast broadphases.
  */
-export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, options: StreetGroundOptions) {
+export function buildStreetGround(...of: Parameters<typeof streetGroundSteps>) { return takeAllSteps(streetGroundSteps(...of)); }
+/** `buildStreetGround`, able to stop between its pieces: cut for the first time, a district's ground takes most of a second. */
+export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets, options: StreetGroundOptions) {
   const field = streets.field(), dense: THREE.Mesh[] = [], list = streets.streets, crossings = streets.crossings, key = options.key;
   // The ground cover lays a low slab that stands on the carriageway (a cover, a painted box) on the road, not on the
   // pavement's level.
@@ -162,6 +165,10 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
     saved.set(id, Object.entries(geometry.attributes).map(([k, a]) => [k, (a.array as Float32Array).slice(), a.itemSize]));
     return geometry;
   };
+  function* rememberedSteps(name: string, make: () => Steps<THREE.BufferGeometry>): Steps<THREE.BufferGeometry> {
+    if (saved.has(`${key}:${name}`)) return remembered(name, () => new THREE.BufferGeometry());
+    const made = yield* make(); return remembered(name, () => made);
+  }
   const add = (geometry: THREE.BufferGeometry, m: THREE.Material, paving = true, parent: THREE.Object3D = kit.scene, hit = true) => {
     const mesh = new THREE.Mesh(kit.geo(geometry), m); mesh.receiveShadow = true; if (paving) mesh.userData.groundPaving = true;
     if (hit) dense.push(mesh); else mesh.raycast = boundedRaycast(() => {});
@@ -199,6 +206,7 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
     return at;
   };
 
+  yield 'street field';
   // Tarmac kerb to kerb, a kerb down, with its own bed under it.
   add(remembered('tarmac', () => {
     const parts = list.flatMap((_, i) => { const t = drape(outlineTriangles(streets.carriageway(i))); return [flatGeometry(t, ROAD, { lift: base }), flatGeometry(t, ROAD - .04, { lift: base })]; });
@@ -208,14 +216,17 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
   // The land, cut into bands along the kerb line: carriageway, the kerb stones, and the rest. Worked out only when
   // the geometry has not been kept from an earlier build.
   let cutLand: { road: FlatTriangles; stones: FlatTriangles; rest: FlatTriangles; kerbLine: number[] } | undefined;
-  const land = () => {
-    if (cutLand) return cutLand;
-    const cut = cutBands(outlineTriangles(options.land), field, [0, KERB_STONE], { maxEdge: CUT, fine });
+  const land = () => cutLand ?? takeAllSteps(landSteps());
+  function* landSteps() {
+    const cut = yield* cutBandSteps(outlineTriangles(options.land), field, [0, KERB_STONE], { maxEdge: CUT, fine });
     // The kerb line, joined into straight runs, the carriageway on the right walking each; kept fine at crossings,
     // and everywhere on a slope, so the kerb's face follows the ground.
     const keep = base ? () => true : (x: number, z: number) => !!streets.crossingAt(x, z, .5);
     return cutLand = { road: cut.bands[0].triangles, stones: cut.bands[1].triangles, rest: cut.bands[2].triangles, kerbLine: joinCuts(cut.cuts[0], .01, keep) };
-  };
+  }
+  yield 'tarmac';
+  if (!saved.has(`${key}:kerbs`)) yield* landSteps();
+  yield 'street land';
   const approach = (x: number, z: number) => crossings.some(c => { const f = crossingFrame(c, x, z); return Math.abs(f.along) < CROSSING.half + 13 && Math.abs(f.across) < c.half + 1; });
 
   // A district paved wall to wall: plain concrete. Its depth bias is nil; it marks it as laid ground, which the surface
@@ -267,7 +278,8 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
     for (const outside of [before, after]) if (outside.length >= 3) pieces.push([fan(outside), false]);
     return pieces;
   };
-  if (!saved.has(`${key}:pavers`)) list.forEach((road, index) => {
+  if (!saved.has(`${key}:pavers`)) for (const [index, road] of list.entries()) {
+    yield 'footway';
     const line = road.line, half = road.width / 2, verge = vergeOf(index), footway = footwayOf(index);
     const own = (triangles: FlatTriangles, into: (t: number[]) => void) => {
       for (let o = 0; o < triangles.length; o += 6) {
@@ -288,7 +300,8 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
       });
       if (footways) own(strips(KERB_STONE + verge, KERB_STONE + verge + footway), t => footways.push(...t));
     } else if (footways) own(strips(KERB_STONE, KERB_STONE + footway), t => footways.push(...t));
-  });
+  }
+  yield 'footways';
 
   // Kerb stones, their face down to the road and the verges' soil: one piece, painted black and white in metre
   // blocks along the streets that have it (a texture of two texels), grey elsewhere.
@@ -306,6 +319,7 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
     }), m);
   }
 
+  yield 'kerbs';
   // Paint on the road: double yellow lines (left off on a crossing's approach), the centre line, zebras, zigzags,
   // tactile tiles on the crossings' landings, and gully gratings at the kerb. One piece, coloured by the corner.
   const roadPaint = remembered('paint', () => {
@@ -420,6 +434,17 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
     bollards.push({ x: c.x + c.tx * u - c.tz * v, z: c.z + c.tz * u + c.tx * v });
   }
 
+  function* offRoadSteps(name: string, geometry: THREE.BufferGeometry, drapeIt = true) {
+    const cut = yield* rememberedSteps(name, function* () {
+      const { triangles, heights } = meshTriangles(geometry), cut = (yield* cutBandSteps(triangles, field, [0], { maxEdge: GROUND_CUT, fine, tags: heights })).bands[1];
+      // Each piece keeps its own height; only the dropped kerbs lower it, and the cut is already fine there.
+      if (!drapeIt) return flatGeometry(cut.triangles, t => cut.tags[t]);
+      return flatGeometry(cut.triangles, t => cut.tags[t], { lift: streets.kerbDrop });
+    });
+    // Laid ground: the surface ownership pass leaves it to the ground cover, as it does the street ground's own.
+    cut.userData.laidGround = true;
+    geometry.dispose(); return cut;
+  }
   return {
     /** The pavement's level and the carriageway's. */
     pave: PAVE, road: ROAD,
@@ -431,17 +456,8 @@ export function buildStreetGround(kit: StreetGroundKit, streets: KerbedStreets, 
      * A flat piece of the district's own ground (lawns, squares, the base), cut back to the kerb. Each triangle keeps
      * the height it was laid at; with `drapeIt` it is also lowered with the dropped kerbs.
      */
-    offRoad(name: string, geometry: THREE.BufferGeometry, drapeIt = true) {
-      const cut = remembered(name, () => {
-        const { triangles, heights } = meshTriangles(geometry), cut = cutBands(triangles, field, [0], { maxEdge: GROUND_CUT, fine, tags: heights }).bands[1];
-        // Each piece keeps its own height; only the dropped kerbs lower it, and the cut is already fine there.
-        if (!drapeIt) return flatGeometry(cut.triangles, t => cut.tags[t]);
-        return flatGeometry(cut.triangles, t => cut.tags[t], { lift: streets.kerbDrop });
-      });
-      // Laid ground: the surface ownership pass leaves it to the ground cover, as it does the street ground's own.
-      cut.userData.laidGround = true;
-      geometry.dispose(); return cut;
-    },
+    offRoad(name: string, geometry: THREE.BufferGeometry, drapeIt = true) { return takeAllSteps(offRoadSteps(name, geometry, drapeIt)); },
+    offRoadSteps,
     finish() {
       const pavers = paverTexture(); if (pavers) texture(pavers);
       const m = offset(material(new THREE.MeshStandardMaterial({ color: pavers ? '#ffffff' : '#a6a7a3', map: pavers, roughness: .85 })), 2);

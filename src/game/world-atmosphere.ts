@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
 import { setTreeWeather, treeWindTime } from './tree-wind';
 import { gustFactor, gustWave } from './wind-gusts';
@@ -10,7 +11,7 @@ import { CELEBRATIONS, DEFAULT_ENVIRONMENT, WEATHER, resolveEnvironment, type Ce
 import { dayLighting, nightExposureAmount, singaporeDayOfYear, type LightingState } from './world-lighting';
 import { createSkyLight, type Rgb } from './world-sky-light';
 import type { WaterMaterial } from './water';
-import { createNightExposure, skyVisibility } from './night-exposure';
+import { nightExposureSteps, skyVisibility } from './night-exposure';
 import { createRainEffects, createRainSurface } from './rain-effects';
 import { createWetSurfaces } from './wet-surfaces';
 import { leafWetness } from './leaf-shading';
@@ -32,7 +33,9 @@ const GRASS_LAYOUT_BUDGET = 1.2;
  * A scene with `userData.districtLook` also gets its gradient sky, clouds, height haze, baked
  * daytime indirect light and colour grade (`district-look`); other districts are unchanged.
  */
-export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x: number; z: number }[], obstacles: readonly Obstacle[], multiplayer = false, renderer?: THREE.WebGLRenderer, tutorialDaylight = false, groundHeight?: (x: number, z: number) => number) {
+export function createWorldAtmosphere(...of: Parameters<typeof worldAtmosphereSteps>) { return takeAllSteps(worldAtmosphereSteps(...of)); }
+/** `createWorldAtmosphere`, able to stop between its pieces (district-standby.ts). */
+export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x: number; z: number }[], obstacles: readonly Obstacle[], multiplayer = false, renderer?: THREE.WebGLRenderer, tutorialDaylight = false, groundHeight?: (x: number, z: number) => number) {
   const originalBackground = scene.background, originalFog = scene.fog;
   const coarsePointer = typeof matchMedia !== 'undefined' ? matchMedia('(pointer: coarse)') : null;
   const background = originalBackground instanceof THREE.Color ? originalBackground.clone() : new THREE.Color('#b9dcea');
@@ -58,7 +61,9 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
   const gtaoCapable = !!renderer && !softwareRenderer(renderer) && renderer.capabilities.isWebGL2;
   // Baked bounced sunlight, where the district asks for it and the look lights indirectly at all.
   const bounce = look?.extension && scene.userData.bounceLight ? createBounceVolume() : null;
-  const exposure = createNightExposure(scene, bounce && look?.extension ? bounce.extend(look.extension) : look?.extension, groundHeight);
+  yield 'look';
+  const exposure = yield* nightExposureSteps(scene, bounce && look?.extension ? bounce.extend(look.extension) : look?.extension, groundHeight);
+  yield 'exposure';
   const sunIrradiance = new THREE.Color(), keyColor = new THREE.Color(), groundColor = new THREE.Color(), lensSky = new THREE.Color();
   let lookDay = 0;
   // The sky light replaces the hemisphere's lighting; the hemisphere keeps being driven so its colours and intensity feed the sky.

@@ -1,6 +1,7 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import { walkableBox } from './walkable-box';
 import { treePart, batchTrees, animateTrees } from './tree-wind';
-import { captureFoliageDrift } from './ambient-drift';
+import { foliageDriftSteps } from './ambient-drift';
 import { createPalmKit, type PalmKit } from './palm-models';
 import type { PalmSpecies } from './palm-species';
 import { createPlantKit, type PlantKit } from './plant-models';
@@ -474,14 +475,14 @@ export function createSceneKit(options: SceneKitOptions) {
    * colours drift is drawn in. With `receiveShadows`, meshes batch whether or not
    * they took shadows, and every batch takes them.
    */
-  function finish<Stamp extends THREE.Object3D = THREE.Mesh>({ car: carGroup, stamps, animate, beforeBatch, foliageColors, receiveShadows = false }: {
-    car: THREE.Object3D; stamps: Stamp[]; animate: (time: number) => void;
-    beforeBatch?: () => void; foliageColors?: readonly string[]; receiveShadows?: boolean;
-  }): RegionWorld & { stamps: Stamp[] } {
+  type Finish<Stamp> = { car: THREE.Object3D; stamps: Stamp[]; animate: (time: number) => void; beforeBatch?: () => void; foliageColors?: readonly string[]; receiveShadows?: boolean };
+  const finish = <Stamp extends THREE.Object3D = THREE.Mesh>(parts: Finish<Stamp>) => takeAllSteps(finishSteps(parts));
+  /** `finish`, able to stop between its pieces. */
+  function* finishSteps<Stamp extends THREE.Object3D = THREE.Mesh>({ car: carGroup, stamps, animate, beforeBatch, foliageColors, receiveShadows = false }: Finish<Stamp>): Steps<RegionWorld & { stamps: Stamp[] }> {
     beforeBatch?.();
-    captureFoliageDrift(scene, foliageColors);
+    yield* foliageDriftSteps(scene, foliageColors); yield 'foliage';
     scene.userData.authoredMeshCount = scene.children.filter(child => child instanceof THREE.Mesh).length;
-    const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m));
+    const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m)); yield 'trees';
     for (const child of [...scene.children]) {
       if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material) || (stamps as THREE.Object3D[]).includes(child)) continue;
       const key = `${child.geometry.uuid}:${child.material.uuid}:${child.castShadow}${receiveShadows ? '' : `:${child.receiveShadow}`}`;
@@ -519,6 +520,6 @@ export function createSceneKit(options: SceneKitOptions) {
     };
   }
 
-  return { scene, sun, obstacles, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
+  return { scene, sun, obstacles, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, finishSteps, freeform, stage, stageState, THREE };
 }
 export type SceneKit = ReturnType<typeof createSceneKit>;

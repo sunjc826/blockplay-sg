@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { Direction } from './world-lighting';
 import { DAY_SKY_RAYS } from './district-look';
@@ -216,23 +217,25 @@ export function skyVisibility(amount: number) { return SKY_FLOOR + (1 - SKY_FLOO
  * Nine height slices preserve street, sheltered and elevated-space differences. RG = sky / moon visibility.
  * B, for districts with a look (`district-look`), is daytime sky visibility, baked on demand in bounded steps.
  */
-export function bakeNightExposure(blockers: NightBlocker[], bounds: THREE.Box3, direction: Direction, ground?: (x: number, z: number) => number) {
+export function bakeNightExposure(...of: Parameters<typeof nightExposureBake>) { return takeAllSteps(nightExposureBake(...of)); }
+/** `bakeNightExposure`, able to stop between rows of cells. */
+export function* nightExposureBake(blockers: NightBlocker[], bounds: THREE.Box3, direction: Direction, ground?: (x: number, z: number) => number) {
   const query = createExposureQuery(blockers);
   const width = Math.max(2, Math.min(MAX_CELLS, Math.ceil((bounds.max.x - bounds.min.x) / CELL)));
   const depth = Math.max(2, Math.min(MAX_CELLS, Math.ceil((bounds.max.z - bounds.min.z) / CELL)));
   const data = new Uint8Array(width * depth * EXPOSURE_HEIGHTS.length * 4);
   const point = { x: 0, y: 0, z: 0 };
-  function fill(moonOnly: boolean, moon: Direction) {
+  function* fill(moonOnly: boolean, moon: Direction): Steps {
     if (!blockers.length) { for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = 255; return; }
-    for (let layer = 0; layer < EXPOSURE_HEIGHTS.length; layer++) for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
+    for (let layer = 0; layer < EXPOSURE_HEIGHTS.length; layer++) for (let z = 0; z < depth; z++) { yield 'night light'; for (let x = 0; x < width; x++) {
       point.x = bounds.min.x + (x + .5) / width * (bounds.max.x - bounds.min.x);
       point.y = EXPOSURE_HEIGHTS[layer]; point.z = bounds.min.z + (z + .5) / depth * (bounds.max.z - bounds.min.z);
       const i = ((layer * depth + z) * width + x) * 4;
       if (!moonOnly) data[i] = Math.round(query.sky(point) * 255);
       data[i + 1] = Math.round(query.moon(point, moon) * 255);
-    }
+    } }
   }
-  fill(false, direction);
+  yield* fill(false, direction);
   // A: the ground's height under each cell (the same in every layer), so a look measures wall feet from the ground they stand on.
   for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
     const h = ground ? ground(bounds.min.x + (x + .5) / width * (bounds.max.x - bounds.min.x), bounds.min.z + (z + .5) / depth * (bounds.max.z - bounds.min.z)) : 0;
@@ -316,7 +319,7 @@ export function bakeNightExposure(blockers: NightBlocker[], bounds: THREE.Box3, 
       if (!filled.length) break;
     }
   }
-  return { width, depth, data, sample, prepareMoon, prepareDay, updateMoon: (moon: Direction) => fill(true, moon) };
+  return { width, depth, data, sample, prepareMoon, prepareDay, updateMoon: (moon: Direction) => takeAllSteps(fill(true, moon)) };
 }
 
 const levels = EXPOSURE_HEIGHTS;
@@ -375,12 +378,14 @@ export const DAY_BAKE_BUDGET_MS = 4;
  */
 /** How many controllers have patched each material so far. */
 const patchTurns = new WeakMap<THREE.Material, number>();
-export function createNightExposure(scene: THREE.Scene, extension?: ExposureExtension, ground?: (x: number, z: number) => number) {
+export function createNightExposure(...of: Parameters<typeof nightExposureSteps>) { return takeAllSteps(nightExposureSteps(...of)); }
+export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExtension, ground?: (x: number, z: number) => number) {
   const blockers = collectNightBlockers(scene), bounds = new THREE.Box3();
   for (const b of blockers) bounds.union(b.box);
   if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-100, 0, -100), new THREE.Vector3(100, 100, 100));
   bounds.expandByScalar(4);
-  const field = bakeNightExposure(blockers, bounds, { x: 0, y: 1, z: 0 }, ground);
+  yield 'night blockers';
+  const field = yield* nightExposureBake(blockers, bounds, { x: 0, y: 1, z: 0 }, ground);
   const texture = new THREE.DataTexture(field.data, field.width, field.depth * levels.length);
   texture.minFilter = texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true;
   const uniforms = { nightExposureMap: { value: texture }, nightExposureBounds: { value: new THREE.Vector4(bounds.min.x, bounds.min.z, 1/(bounds.max.x-bounds.min.x), 1/(bounds.max.z-bounds.min.z)) },

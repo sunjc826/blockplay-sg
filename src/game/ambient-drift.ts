@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { WorldDetail } from './environment-quality';
 
@@ -119,14 +120,18 @@ export function registerFoliageDrift<T extends THREE.Mesh>(mesh: T, ground: numb
 
 /** Capture once, after terrain/compaction transforms and before batching removes the crowns.
  * Flutter tags identify crowns/fronds, leaving trunks and rigid scenery out. */
-export function captureFoliageDrift(scene: THREE.Scene, leafColors?: readonly string[]) {
+export function captureFoliageDrift(scene: THREE.Scene, leafColors?: readonly string[]) { takeAllSteps(foliageDriftSteps(scene, leafColors)); }
+/** `captureFoliageDrift`, able to stop between trees. */
+export function* foliageDriftSteps(scene: THREE.Scene, leafColors?: readonly string[]): Steps {
   const leafSources: DriftSource[] = [];
-  let seen = 0;
-  scene.traverse(object => {
-    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh) return;
+  let seen = 0, vertices = 0;
+  const all: THREE.Object3D[] = []; scene.traverse(object => { all.push(object); });
+  for (const object of all) {
+    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh) continue;
     const part = object.userData.treePart;
     const ground = object.userData.driftGround ?? (part?.flutter > 0 ? part.root.y : undefined);
-    if (ground === undefined) return;
+    if (ground === undefined) continue;
+    if ((vertices += object.geometry.getAttribute('position').count) > 4000) { vertices = 0; yield 'foliage'; }
     for (const source of foliageDriftSources(object, ground)) {
       seen++;
       if (leafSources.length < MAX_DRIFT_SOURCES) leafSources.push(source);
@@ -137,7 +142,7 @@ export function captureFoliageDrift(scene: THREE.Scene, leafColors?: readonly st
         if (slot < MAX_DRIFT_SOURCES) leafSources[slot] = source;
       }
     }
-  });
+  }
   if (leafSources.length) scene.userData.foliageDrift = { leafSources, leafColors } satisfies FoliageDriftDeclaration;
   else delete scene.userData.foliageDrift;
 }
@@ -151,7 +156,7 @@ export function foliageDriftSources(mesh: THREE.Mesh, ground: number): DriftSour
   for (let i = 0; i < positions.count; i++) {
     point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
     if (point.y <= ground + .1) continue;
-    const key = `${point.x.toFixed(4)}:${point.y.toFixed(4)}:${point.z.toFixed(4)}`;
+    const key = `${Math.round(point.x * 1e4)}:${Math.round(point.y * 1e4)}:${Math.round(point.z * 1e4)}`;
     unique.set(key, { x: point.x, y: ground, z: point.z, height: point.y - ground });
   }
   const points = [...unique.values()];

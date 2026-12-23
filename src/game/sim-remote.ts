@@ -28,7 +28,8 @@ export interface WorkerSimulationStart { props?: SimWorkerInit['props'];
  * does not answer in time. Once started, a worker that fails or falls silent while it should be stepping is
  * terminated and reported through `onLost`.
  */
-export function prepareWorkerSimulation(world: SimWorldSpec): { start(init: WorkerSimulationStart): Promise<SimClient>; dispose(): void } {
+/** `patient`: `start` may be a long time coming, so only then does its time limit begin. */
+export function prepareWorkerSimulation(world: SimWorldSpec, patient = false): { start(init: WorkerSimulationStart): Promise<SimClient>; dispose(): void } {
   let worker: Worker;
   try { worker = new Worker(new URL('./sim-worker.ts', import.meta.url), { type: 'module' }); }
   catch (error) { return { start: () => Promise.reject(new Error(`Simulation worker could not be made: ${String((error as Error)?.message ?? error)}`)), dispose() {} }; }
@@ -37,12 +38,14 @@ export function prepareWorkerSimulation(world: SimWorldSpec): { start(init: Work
   worker.onerror = event => onFail(`Simulation worker failed: ${event.message || 'it could not be loaded'}`);
   worker.onmessageerror = () => onFail('Simulation worker sent a message that could not be read');
   worker.onmessage = event => { if (event.data?.type === 'failed') onFail(event.data.error); };
-  const startTimer = setTimeout(() => onFail('Simulation worker did not start in time'), START_LIMIT_MS);
+  const limit = () => setTimeout(() => onFail('Simulation worker did not start in time'), START_LIMIT_MS);
+  let startTimer = patient ? undefined : limit();
   try { worker.postMessage({ type: 'prepare', world }); } catch (error) { onFail(`Simulation worker could not be given the district: ${String(error)}`); }
   const start = (init: WorkerSimulationStart) => new Promise<SimClient>((resolve, reject) => {
     if (stopped) { reject(new Error('Simulation worker was stopped before it started')); return; }
     const environment: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(init.environment ?? {})) if (!REBUILT.has(key) && typeof value !== 'function') environment[key] = plain(value);
+    startTimer ??= limit();
     let started = false, running = false, heard = false, silent = 0, lostFor: string | null = null, tellLost: ((reason: string) => void) | null = null;
     let unsubscribe = () => {};
     const end = stop; stop = () => { clearTimeout(startTimer); clearInterval(watchdog); unsubscribe(); end(); };
