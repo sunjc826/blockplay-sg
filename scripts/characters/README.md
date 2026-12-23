@@ -38,8 +38,8 @@ BLENDER_USER_RESOURCES=~/Documents/makehuman-assets/blender-profile /Application
 ```
 
 `soldiers.json` is each side's models by headwear; `named.json` the twelve named bots, matched by hand to
-their `BOT_STYLES` (build, hair, headwear, short sleeves; `"headscarf": true` builds a scarf from the
-model's own head and shoulders, the face left open; `"helmet": "round" | "slab"` models a combat
+their `BOT_STYLES` (build, hair, headwear, short sleeves; `"headscarf": "bawal" | "sport"` drapes a
+tudung over the head and neck, see below; `"helmet": "round" | "slab"` models a combat
 helmet with its role band, see below; `"shorts": <metres>` cuts the trousers off at that height;
 `"vest": "load"` models the forces' load-bearing vest, see below; `"mask": "goggles" | "visor"` covers the
 face, and `"optics": true` folds twin night-vision tubes on a high-cut helmet's mount). `proxies.json` is
@@ -57,6 +57,12 @@ front and back panels, shoulder straps and a belt (open under the arms), lifted 
 given thickness; the shirt beneath is pressed to 11 mm off the skin wherever the vest covers it, so its
 folds never show through. Its pouches (`load_vest_pouches`) follow the nearest point of the vest. Both
 have "vest" in their names, so the game recolours them and sews badges onto them.
+
+Headscarves (`headscarf.py`) are a sheet of cloth pinned round the face. It is pulled taut over the skull (ears
+pressed flat, a bun behind) and down to the vest's neckline, which is traced on the model itself, and its hem goes in
+under the vest. `sport` stays taut. `bawal` is then cut fuller, gathered to a pin under the chin and dropped, so its
+folds are the cloth's own; its peak stands over the brow. The skin and the shirt's collar beneath are taken away, so
+nothing shows through. About half a minute a scarf, and the same result every run.
 
 Masks: the balaclava is the model's own head and neck, down into the shirt's open front, lifted 7 mm and
 smoothed like cloth over the features (then pushed back out wherever it sank under the skin); the skin

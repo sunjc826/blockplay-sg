@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { arenaCharacterLook } from './character-looks';
 import { addGrips, boneJoints, FIGURE_GRIPS, FIGURE_JOINTS, FIGURE_MODELS, figureGeometry, figureModelFor, figureTemplateFrom, measureFigure, NAMED_FIGURES, namedFigure, partKind, setFigureTemplate, splitForBending, type FigurePart, type FigureTemplate } from './character-models';
 import { BOT_STYLES, namedBotLook } from './bot-looks';
+import { BOT_PROFILES } from './bot-profiles';
 import { createCharacterRig, FIGURE_FAR_DISTANCE, SKINNED_FIGURE_BOUNDS } from './character-rig';
 
 /** A stand-in model: a slab of "suit" weighted across the body, a "vest", and a "helmet" on the head. */
@@ -241,6 +242,40 @@ describe('figure models', () => {
     expect(front).toBeLessThan(-.17); expect(front).toBeGreaterThan(-.18);
     expect(back).toBeGreaterThan(.17); expect(back).toBeLessThan(.18);
     rig.dispose();
+  });
+
+  it('lays a badge over a headscarf that falls on the chest, and hangs a lanyard outside it', () => {
+    const plain = syntheticTemplate('no-scarf'), geometry = new THREE.BoxGeometry(.16, .4, .4, 2, 16, 2).translate(0, 1.45, 0), count = geometry.getAttribute('position').count;
+    const chest = FIGURE_JOINTS.indexOf('chest'), indices = new Uint16Array(count * 4).fill(0), weights = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) { indices[i * 4] = chest; weights[i * 4] = 1; }
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(indices, 4)); geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
+    const parts = [...plain.parts, { kind: 'hat' as const, geometry, material: new THREE.MeshStandardMaterial() }];
+    setFigureTemplate({ id: 'scarf-figure', parts, fit: measureFigure(parts) });
+    // The neck is measured round the scarf, 16 cm across, not left at its default.
+    expect(measureFigure(parts).neck.rx).toBeCloseTo(.08);
+    const look = { ...arenaCharacterLook({ bot: true, role: 'rifle', id: 'scarf', faction: 'armed-forces' }), figure: 'scarf-figure', plates: false, backpack: undefined };
+    const rig = createCharacterRig(look, 'scarf', { skinned: true }), sewn = rig.root.getObjectByName('scarf-sewn') as THREE.SkinnedMesh;
+    const p = sewn.geometry.getAttribute('position'); let front = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < .05) front = Math.min(front, p.getZ(i));
+    // The scarf stands 20 cm forward and the vest 17.
+    expect(front).toBeLessThan(-.2);
+    rig.dispose();
+  });
+
+  it('builds the named women as women, each in a headscarf of her own', () => {
+    const people = JSON.parse(readFileSync('scripts/characters/named.json', 'utf8')) as { name: string; phenotype: { gender: number }; skin: string; headscarf?: string }[];
+    // The profiles say who is a woman; the models once did not.
+    const women = Object.entries(BOT_PROFILES).filter(([, profile]) => /^Mdm|^Nurul|\bbinte\b/.test(profile.realName)).map(([name]) => name);
+    expect(women).toEqual(['Rajawali', 'Kancil']);
+    for (const person of people) {
+      const woman = women.some(name => namedFigure(name) === person.name);
+      expect(person.phenotype.gender, person.name).toBe(woman ? 0 : 1); expect(/female/.test(person.skin), person.name).toBe(woman);
+      expect(Boolean(person.headscarf), person.name).toBe(woman);
+    }
+    for (const name of women) for (const far of ['', '-far']) {
+      const file = readFileSync(`public/models/people/${namedFigure(name)}${far}.glb`), json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8')) as { nodes: { name: string }[] };
+      expect(json.nodes.some(node => partKind(node.name) === 'hat' && /headscarf/.test(node.name)), `${name}${far}`).toBe(true);
+    }
   });
 
   it('moves a badge with the cloth when the soldier moves', () => {

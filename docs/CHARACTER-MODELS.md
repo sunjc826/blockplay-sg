@@ -27,8 +27,9 @@ the first time one turns up.
 
 The twelve named bots each have a model of their own (`named-<name>`, `NAMED_FIGURES`), worn on either
 side and loaded the first time one turns up: built to their `BOT_STYLES` with MakeHuman's own build,
-hair and complexion, their caps, boonies, short sleeves, or a headscarf made from the model's head and
-shoulders. `namedBotLook` sets `figureSkin`, so their skin is tinted towards the look's complexion from
+hair and complexion, their caps, boonies, short sleeves, or a headscarf (`scripts/characters/headscarf.py`: a sheet of
+cloth pinned round the face, let fall and tucked in under the vest; Rajawali's a square one with a peak, Kancil's a
+close sports one). Those two are women, on women's bodies. `namedBotLook` sets `figureSkin`, so their skin is tinted towards the look's complexion from
 the texture's median colour stored at export.
 
 ## How it is drawn

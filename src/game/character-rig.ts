@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
 import { FIGURE_GRIPS, FIGURE_REST, figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
-import { sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
+import { clothFront, sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
 import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
 
 /**
@@ -526,7 +526,8 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
     const front = fit.chestFront - .006, cardY = .15;
     for (const side of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, neck.y + .01, neck.z + neck.rz + .004), new THREE.Vector3(side * (neck.rx + .006), neck.y, neck.z),
-        new THREE.Vector3(side * (neck.rx + .01), neck.y - .05, neck.z - neck.rz - .01), new THREE.Vector3(side * .02, cardY + .05, front)]);
+        ...[[.052, .75], [.038, .4]].map(([x, up]) => { const y = cardY + .05 + (neck.y - cardY - .05) * up; return new THREE.Vector3(side * x, y, Math.min(clothFront(figure, side * x, FIGURE_REST.chestY + y, front), neck.z) - .005); }),
+        new THREE.Vector3(side * .02, cardY + .05, Math.min(front, clothFront(figure, side * .02, FIGURE_REST.chestY + cardY + .05, front) - .005))]);
       piece(new THREE.TubeGeometry(curve, 16, .0035, 5), look.lanyard, .7, 0, 0, 0);
     }
     piece(new THREE.BoxGeometry(.055, .075, .004), '#eef0ea', .5, 0, cardY, front - .002);

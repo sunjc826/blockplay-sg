@@ -55,25 +55,27 @@
   "eyes": "low-poly.mhclo",
   "name": "named-rajawali",
   "phenotype": {
-   "gender": 1,
-   "age": 0.5,
-   "muscle": 0.62,
-   "weight": 0.55,
+   "gender": 0.0,
+   "age": 0.72,
+   "muscle": 0.5,
+   "weight": 0.62,
    "height": 0.5,
    "race": {
     "asian": 0.7,
     "african": 0.2,
     "caucasian": 0.1
-   }
+   },
+   "cupsize": 0.4,
+   "firmness": 0.5
   },
-  "skin": "middleage_asian_male.mhmat",
+  "skin": "middleage_asian_female.mhmat",
   "hair": "",
   "clothes": [
    "male_casualsuit01.mhclo",
    "shoes04.mhclo",
-   "mindfront_tactical_vest_male.mhclo"
+   "mindfront_tactical_vest_female.mhclo"
   ],
-  "headscarf": true
+  "headscarf": "bawal"
  },
  {
   "eyebrows": "eyebrow006.mhclo",
@@ -209,25 +211,27 @@
   "eyes": "low-poly.mhclo",
   "name": "named-kancil",
   "phenotype": {
-   "gender": 1,
-   "age": 0.32,
-   "muscle": 0.45,
-   "weight": 0.28,
-   "height": 0.4,
+   "gender": 0.0,
+   "age": 0.4,
+   "muscle": 0.5,
+   "weight": 0.42,
+   "height": 0.45,
    "race": {
     "asian": 0.7,
     "african": 0.2,
     "caucasian": 0.1
-   }
+   },
+   "cupsize": 0.4,
+   "firmness": 0.5
   },
-  "skin": "young_asian_male.mhmat",
+  "skin": "toigo_light_skin_female_bronze.mhmat",
   "hair": "",
   "clothes": [
    "male_casualsuit01.mhclo",
    "shoes04.mhclo",
-   "mindfront_tactical_vest_male.mhclo"
+   "mindfront_tactical_vest_female.mhclo"
   ],
-  "headscarf": true
+  "headscarf": "sport"
  },
  {
   "eyebrows": "eyebrow002.mhclo",
