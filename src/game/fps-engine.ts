@@ -146,6 +146,7 @@ import { SKIP_ENERGY, waterImpactStrength, waterRicochet } from './fps-splashes'
 import { isWaterObject, rippleWater } from './water';
 import { setWaterSwimmer } from './water-waves';
 import { setFoliageBodies, type FoliageBody } from './foliage-disturbance';
+import { CAR_BODY, FALCON_ROTOR, gunBlast, roundAir, setAirSources, shotPassed, type RoundAir, type RotorSource, type SlipstreamSource } from './airflow';
 import { createFpsEffects, type ImpactKind } from './fps-effects';
 import { assistCone, assistLook, assistTrack, nearestOnFigure, ASSIST_RANGE } from './aim-assist';
 import { getAimAssist } from './aim-assist-setting';
@@ -1122,6 +1123,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     prone = stance.prone;
     if (stance.crouch && !keyboardCrouch.active) keyboardCrouch.toggle();
   };
+  const turningRotors: RotorSource[] = [], movingBodies: SlipstreamSource[] = [];
   const grassBodies: FoliageBody[] = [], grassBodyPool: FoliageBody[] = [];
   const grassBody = (slot: number, x: number, y: number, z: number, radius: number) => Object.assign(grassBodyPool[slot] ??= { x: 0, y: 0, z: 0, radius: 0 }, { x, y, z, radius });
   const swimming = () => !vehicles.active && vertical<=.35 && playerMovement.isWater(position.x,position.z);
@@ -4144,6 +4146,18 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     }
     return id;
   }
+  /** The air each kind of round moves, by bore, speed and muzzle: worked out once. */
+  const roundAirs = new Map<string, RoundAir>();
+  function airOfRound(calibre: number, velocity: number, muzzle?: MuzzleDevice) {
+    const key = `${calibre}/${velocity}/${muzzle ?? ''}`; let air = roundAirs.get(key);
+    if (!air) roundAirs.set(key, air = roundAir(calibre, velocity, muzzle));
+    return air;
+  }
+  const roundCalibre = (round: InFlightRound) => round.calibre ?? specs[round.weapon].caliberMm;
+  /** Someone else's gun, whose round has just been seen: its muzzle is about an arm's length down the shot from the eye behind it. */
+  function otherGunBlast(from: { x: number; y: number; z: number }, direction: { x: number; y: number; z: number }, key: string, calibre: number, velocity: number, muzzle?: MuzzleDevice) {
+    gunBlast(world.scene, key, { x: from.x + direction.x * .6, y: from.y + direction.y * .6 - .12, z: from.z + direction.z * .6 }, direction, airOfRound(calibre, velocity, muzzle));
+  }
   // Both ordinary flight and initial snapshot catch-up use cover-clipped paths.
   const passRay = new THREE.Raycaster(), passFrom = new THREE.Vector3(), passDirection = new THREE.Vector3();
   function hearRoundPass(round: InFlightRound, from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }) {
@@ -4194,6 +4208,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         if (round.vehicleDamage !== undefined) {
           const hit = firstVisibleHit(roundRay, from, false, false, recursive);
           world.streetProps?.shoot(step.from, hit?.point ?? step.to);
+          shotPassed(world.scene, round.id, step.from, hit?.point ?? step.to, round.ballistics.velocity, airOfRound(roundCalibre(round), round.ballistics.velocity));
           hearRoundPass(round, step.from, hit?.point ?? step.to);
           effects.smokeTrail(step.from, hit?.point ?? step.to, round.travelled - step.distance + (hit?.distance ?? step.distance));
           if (hit) { vehicleImpact(hit, roundDirection, round.skipVehicle ?? 'car', round.vehicleDamage); rounds.splice(i, 1); struck = true; continue; }
@@ -4206,6 +4221,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         const stopped = segmentHits.length > round.pierced || isWaterHit(lastHit);
         const stop = round.cosmetic ? segmentHits[0] : stopped ? lastHit : undefined;
         world.streetProps?.shoot(step.from, stop?.point ?? step.to);
+        shotPassed(world.scene, round.id, step.from, stop?.point ?? step.to, round.ballistics.velocity, airOfRound(roundCalibre(round), round.ballistics.velocity));
         hearRoundPass(round, step.from, stop?.point ?? step.to);
         effects.smokeTrail(step.from, stop?.point ?? step.to, round.travelled - step.distance + (stop?.distance ?? step.distance));
         if (segmentHits.length && round.cosmetic) {
@@ -4290,7 +4306,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     ambientSky.startle(shot.base, .8, shot.direction);
     // The round leaves from the turret base, so a muzzle poked through a wall still meets the wall; it flies like any other.
     if (rounds.length < MAX_ROUNDS_IN_FLIGHT) rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shot.base.clone(), shot.direction.clone(), shot.ballistics),
-      { range: shot.range, skipVehicle: shot.kind, vehicleDamage: shot.damage }));
+      { range: shot.range, skipVehicle: shot.kind, vehicleDamage: shot.damage, calibre: VEHICLE_COMBAT[shot.kind].caliberMm }));
+    gunBlast(world.scene, `vehicle:${shot.kind}`, shot.origin, shot.direction, airOfRound(VEHICLE_COMBAT[shot.kind].caliberMm, shot.ballistics.velocity));
     publish();
   }
   /** What a vehicle gun's round does where it lands, off the arena. */
@@ -4405,6 +4422,8 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     shoulderMotion.shot(specs[hud.weapon], recoilMultiplier);
     canvas.dataset.recoilMultiplier = recoilMultiplier.toFixed(3);
     effects.fire({ recoil: specs[hud.weapon].recoil, eject: specs[hud.weapon].action === 'bolt' ? null : weapons[hud.weapon].getObjectByName(`${FPS_WEAPONS[hud.weapon].id}__socket_eject`), camera, carry });
+    // The lower the gun is held the more of its blast the grass takes, and a bigger round has more of it.
+    gunBlast(world.scene, 'self', muzzlePoint, ray.ray.direction, airOfRound(specs[hud.weapon].caliberMm, specs[hud.weapon].ballistics.velocity, specs[hud.weapon].accessories?.muzzle));
     if (isLauncherMode(hud.weapon)) {
       if (arenaRuntime) arenaRuntime.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
       else localGrenades.throwGrenade('self', { id: OICW_GRENADE, origin: shotOrigin, direction: ray.ray.direction, under: false, cooked: 0 });
@@ -4469,9 +4488,11 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
           otherShot(attackOrigin, 5.56, 36, 0, undefined, `target:${attack.target}`);
           // Counter-fire aims at the stored point; dodging makes a real near miss.
           const direction = attack.aim.clone().sub(attackOrigin).normalize();
+          otherGunBlast(attackOrigin, direction, `target:${attack.target}`, 5.56, 727);
           passRay.set(attackOrigin, direction); passRay.near = .07; passRay.far = 100;
           const stop = firstVisibleHit(passRay, gameplayCandidates().filter(o => o !== targets[attack.target].root));
           const end = stop?.point ?? passRay.ray.at(100, new THREE.Vector3());
+          shotPassed(world.scene, ++roundSerial, attackOrigin, end, 727, airOfRound(5.56, 727));
           const closest = Math.max(0, playerPoint().sub(attackOrigin).dot(direction));
           bulletFlybys.pass(attack, attackOrigin, end, camera.position, 495, panTo, closest / 495);
         }
@@ -4630,6 +4651,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       const adopted = adoptPublishedRounds(frame.snapshot?.rounds ?? [], seenRounds,
         { self: options.arena.session.id, viewer: camera.position, range: REMOTE_TRACER_RANGE, room: MAX_ROUNDS_IN_FLIGHT - rounds.length, nextId: () => ++roundSerial, styleFor: publishedStyle });
       adopted.forEach(hearCaughtUpRound); rounds.push(...adopted);
+      for (const round of adopted) {
+        const key = round.skipVehicle ? `vehicle:${round.skipVehicle}` : `actor:${round.skipActor ?? 'raid'}`, muzzle = round.skipVehicle ? undefined : frame.snapshot?.actors.find(a => a.id === round.skipActor)?.muzzle;
+        otherGunBlast(round.origin, round.direction, key, roundCalibre(round), round.ballistics.velocity, muzzle);
+      }
     }
     if (options.arena && frame.snapshot) for (const shot of gunfireReports(frame.snapshot.actors, heardShots, options.arena.session.id, camera.position)) otherShot(shot.from, shot.calibre, shot.power, shot.after, shot.muzzle, shot.emitter, shot.weaponId);
     if (frame.snapshot && frame.self?.alive && hud.phase === 'playing' && !conditions.deafened && !vehicles.active) {
@@ -5686,6 +5711,12 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       if (v && !v.despawned && Math.hypot(v.x - position.x, v.z - position.z) < 60) grassBodies.push(grassBody(grassBodies.length, v.x, v.y, v.z, kind === 'car' ? 2.8 : 4.5));
     }
     setFoliageBodies(world.scene, grassBodies);
+    // Every rotor turning here, and whatever is driving, whoever or whatever has the controls, moves the air (airflow.ts).
+    turningRotors.length = movingBodies.length = 0;
+    if (vehicles.rotorTurning) { const at = vehicles.models.helicopter.position; turningRotors.push({ id: 'falcon', x: at.x, y: at.y + FALCON_ROTOR.hub, z: at.z, radius: FALCON_ROTOR.radius, power: 1 }); }
+    { const car = vehicles.models.car; if (car.visible) movingBodies.push({ id: 'humvee', x: car.position.x, y: car.position.y, z: car.position.z, ...CAR_BODY }); }
+    turningRotors.push(...combatVisuals.rotors, ...streakVisuals.rotors); movingBodies.push(...combatVisuals.bodies);
+    setAirSources(world.scene, turningRotors, movingBodies);
     world.animate(hud.elapsed);
     markers?.update(realDt, camera.position);
     rangeFigures?.update(realDt, camera.position);
@@ -5793,6 +5824,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         reduced: getEnvironmentSettings().reducedEffects || !!motionPreference?.matches });
       else lens.clear();
       if (debugDatasets) canvas.dataset.waterRipples = String(atmosphere.root.userData.waterRipples ?? 0);
+      if (debugDatasets) canvas.dataset.airflow = JSON.stringify(atmosphere.root.userData.airflow ?? {});
       const lensTag = getGraphicsSettings().lensEffects ? `${lens.status.flare.toFixed(2)}:${lens.status.dust.toFixed(2)}:${lens.status.drops}` : 'off';
       if (lensTag !== canvas.dataset.lens) canvas.dataset.lens = lensTag;
       let iffFrame: IffFrame = EMPTY_IFF_FRAME;

@@ -26,6 +26,8 @@ export interface InFlightRound {
   skipActor?: string; skipVehicle?: import('./vehicle-rules').VehicleKind;
   /** A vehicle gun's round off the arena, which damages as the vehicle's gun does. */
   vehicleDamage?: number;
+  /** Its bore in mm, when it did not come from `weapon` in this player's hands. */
+  calibre?: number;
   /** The effect style its strike is drawn in, when not the style of `weapon` in this player's hands. */
   style?: string;
 }
@@ -80,7 +82,7 @@ export function adoptPublishedRounds(views: readonly PublishedRound[], seen: Set
     if (adopted.length >= options.room || Math.hypot(view.origin.x - options.viewer.x, view.origin.y - options.viewer.y, view.origin.z - options.viewer.z) > options.range) continue;
     const round = createRound(options.nextId(), 0, { ...view.origin }, { ...view.direction }, { velocity: view.velocity, drop: view.drop }, 0, true);
     round.audiblePass = view.shooter !== options.self;
-    round.range = view.limit;
+    round.range = view.limit; round.calibre = view.calibre;
     if (view.shooter) round.skipActor = view.shooter;
     if (view.vehicle) round.skipVehicle = view.vehicle;
     const style = options.styleFor?.(view); if (style) round.style = style;

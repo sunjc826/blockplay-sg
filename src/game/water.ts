@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { LightingState } from './world-lighting';
 import { waterWaveField, waterNormalField } from './water-surface-field';
+import { airflowDeclarations, BLAST_LIFE, idleAirUniforms } from './airflow';
 
 /**
  * Open water: a surface a round can splash into rather than a floor it chips.
@@ -234,6 +235,86 @@ const fragmentShader = /* glsl */ `
     return mix(mix(waterHash(cell),waterHash(cell+vec2(1,0)),f.x),
       mix(waterHash(cell+vec2(0,1)),waterHash(cell+vec2(1,1)),f.x),f.y);
   }
+  ${airflowDeclarations}
+  uniform float uWind, uGustTime;
+  // Broken white water: thin curling lines, not patches, blurred to their mean far off.
+  float spume(vec2 p, float footprint) {
+    float line=1.0-abs(2.4*(foamNoise(p)*.6+foamNoise(p*2.7+5.3)*.4)-1.2), bits=foamNoise(p*4.1+line);
+    return mix(.22,smoothstep(.62,1.0,line)*(.25+.75*smoothstep(.3,.75,bits)),1.0-smoothstep(.15,.7,footprint*2.0));
+  }
+  // Moving air on the water. A helicopter low over it: cat's-paws racing outward, chopped fine
+  // under the disc, and torn to white streaks where the wash runs hardest.
+  // Returns the slope it adds, and in z the foam.
+  vec3 blownWater(vec2 p, float footprint) {
+    vec3 result=vec3(0.0);
+    for (int i=0; i<airDownCount; i++) {
+      vec3 point=vec3(p.x,vBaseHeight,p.y), air=downAir(i,point);
+      float sheet=length(air.xz);
+      if (sheet<.004) continue;
+      vec2 away=downAway(i,point);
+      float d=length(away), r=d/airRadii[i];
+      vec2 dir=away/max(.05,d);
+      // Noise by direction, not by angle, so there is no seam behind the hull. Two copies of the
+      // streaks slide outward and hand over to each other, so they never stretch.
+      float turn=fract(uTime*1.6), other=fract(uTime*1.6+.5);
+      float streak=mix(foamNoise(dir*(17.0+.7*d-3.0*turn)),foamNoise(dir*(17.0+.7*d-3.0*other)+31.7),abs(2.0*turn-1.0));
+      float gust=foamNoise(dir*2.3+vec2(d*.22-uTime*1.9,uTime*.31));
+      float force=sheet*(.5+.8*gust);
+      float run=d+.7*foamNoise(p*.9)+.5*streak;
+      float crest=sin(run*3.4-uTime*15.0)*(1.0-smoothstep(.9,3.0,3.4*footprint))
+        +.6*sin(run*7.9-uTime*27.0+gust*4.0)*(1.0-smoothstep(.9,3.0,7.9*footprint));
+      result.xy+=dir*crest*force*.17;
+      result.xy+=windSlope(p*5.3+vec2(uTime*1.9,-uTime*1.6))*force*.16*(1.0-smoothstep(.05,.3,footprint));
+      // White water in thin streaks drawn outward, thickest where the wash turns along the surface.
+      float band=smoothstep(.35,.95,r)*(1.0-smoothstep(1.3,3.4,r));
+      result.z+=force*force*band*(.05+smoothstep(.45,.8,streak)*(.12+.85*spume(p*2.3-dir*uTime*.6,footprint)));
+    }
+    // Something fast on a bridge or a bank ruffles the water beside it.
+    for (int i=0; i<airBodyCount; i++) {
+      vec3 air=slipAir(i,vec3(p.x,vBaseHeight,p.y));
+      float push=length(air.xz);
+      if (push>.004) result.xy+=(windSlope(p*4.1-air.xz*uTime*.6)*.16+air.xz*.1*sin(dot(p,airShapes[i].xy)*4.0-uTime*13.0))*push*(1.0-smoothstep(.06,.35,footprint));
+    }
+    // A blast's front crosses it as one hard ring with torn water behind.
+    for (int i=0; i<airBlastCount; i++) {
+      vec4 blast=airBlasts[i]; vec2 size=airBlastSizes[i];
+      vec3 away=vec3(p.x,vBaseHeight,p.y)-blast.xyz;
+      float share=length(away)/size.x, front=1.0-exp(-blast.w*5.0);
+      if (share>=1.0) continue;
+      float left=size.y*(1.0-share)*(1.0-blast.w/${BLAST_LIFE.toFixed(2)});
+      float edge=exp(-pow((share-front)*size.x*.9,2.0)), wake=smoothstep(-.02,.14,front-share)*exp(-max(0.0,front-share)*5.0);
+      vec2 dir=away.xz/max(.05,length(away.xz));
+      result.xy+=dir*left*(edge*.3+wake*.1*sin(share*size.x*4.0-uTime*16.0));
+      result.xy+=windSlope(p*4.7+uTime*1.3)*wake*left*.12*(1.0-smoothstep(.06,.35,footprint));
+      float froth=spume(p*1.9,footprint);
+      result.z+=left*(edge*(.06+.3*froth)+wake*.3*froth);
+    }
+    // Gas from a gun held low over it, and the scratch a flat shot leaves.
+    for (int i=0; i<airGunCount; i++) {
+      vec3 air=gunAir(i,vec3(p.x,vBaseHeight,p.y));
+      float push=length(air);
+      if (push<.004) continue;
+      result.xy+=(air.xz*.16*sin(length(p-airGuns[i].xz)*14.0-uTime*30.0)+windSlope(p*7.0+uTime)*.14*push)*(1.0-smoothstep(.03,.2,footprint));
+      result.z+=push*push*.16*spume(p*8.0,footprint*3.0);
+    }
+    for (int i=0; i<airShotCount; i++) result.xy+=shotAir(i,vec3(p.x,vBaseHeight,p.y)).xz*.14*(1.0-smoothstep(.05,.3,footprint));
+    return result;
+  }
+  // The weather's wind on the water: cat's-paws in the gust fronts the trees and
+  // the rain meet (wind-gusts.ts), and in a squall the first white horses.
+  vec3 windWater(vec2 p, float footprint) {
+    vec2 down=vec2(.984,.177);
+    float front=dot(p,down)-uGustTime*7.0, wave=.5+.5*sin(front*.045+1.5*sin(front*.017+uGustTime*.11));
+    float paw=smoothstep(.3,.75,foamNoise(vec2(front*.09,dot(p,vec2(-.177,.984))*.05)+uGustTime*.05));
+    float ruffle=min(1.0,uWind*.28)*(.25+.35*paw+.9*wave*wave*wave*(.5+.5*paw));
+    vec3 result=vec3(windSlope(p*3.3-down*uGustTime*1.7)*.085*ruffle*(1.0-smoothstep(.08,.45,footprint)),0.0);
+    result.xy+=down*sin(dot(p,down)*2.9+foamNoise(p*.6)*4.0-uGustTime*5.2)*.05*ruffle*(1.0-smoothstep(1.0,3.0,2.9*footprint));
+    if (uWind>2.0) {
+      float cap=foamNoise(vec2(front*1.3+uGustTime*6.6,dot(p,vec2(-.177,.984))*.6));
+      result.z=smoothstep(.8,.95,cap)*smoothstep(.45,1.1,ruffle)*smoothstep(2.0,6.0,uWind)*(.1+.8*spume(p*2.7,footprint));
+    }
+    return result;
+  }
   float viewDepth(float depth) {
     return uCameraRange.x*uCameraRange.y /
       (uCameraRange.y-depth*(uCameraRange.y-uCameraRange.x));
@@ -308,6 +389,14 @@ const fragmentShader = /* glsl */ `
       float amount=uRain*(.5+seed*.5)*(1.0-smoothstep(20.0,65.0,distance(cameraPosition.xz,p)));
       slope += delta/max(d,.001)*ring*amount*.08*shoreline;
       rainFoam += ring*amount*.035;
+    }
+    if (uWind > .05) {
+      vec3 breeze = windWater(p, waterFootprint);
+      slope += breeze.xy * shoreline; foam += breeze.z;
+    }
+    if (airDownCount + airBodyCount + airBlastCount + airGunCount + airShotCount > 0) {
+      vec3 blown = blownWater(p, waterFootprint);
+      slope += blown.xy * shoreline; foam += blown.z;
     }
     foam = (foam + rainFoam) * shoreline;
     vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -442,6 +531,8 @@ export type WaterMaterial = THREE.ShaderMaterial & {
     waveCoverage?: (x: number, z: number, radius: number) => boolean;
     setTime: (seconds: number) => void;
     setRain: (intensity: number, reduced: boolean) => void;
+    /** The weather's wind (0 to 7) and the clock its gust fronts run on. */
+    setWind: (wind: number, gustTime: number) => void;
     setLighting: (lighting: LightingState, sky: THREE.Color, horizon: THREE.Color, sunlight: number, blend: number) => void;
     resetLighting: () => void;
   };
@@ -485,7 +576,7 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
       uSurfaceLight: { value: 1 },
       uGlintStrength: { value: 2.4 },
       uGlintColor: { value: new THREE.Color(1, .96, .86) },
-      uRipples: { value: ripples },
+      uRipples: { value: ripples }, ...idleAirUniforms(), uWind: { value: 0 }, uGustTime: { value: 0 },
     }]),
     vertexShader, fragmentShader, fog: true, lights: true, transparent: !options.opaque, depthWrite: !!options.opaque,
   }) as WaterMaterial;
@@ -503,6 +594,7 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
   };
   material.userData.setTime = seconds => { material.uniforms.uTime.value = seconds; };
   material.userData.setRain = (intensity, reduced) => { material.uniforms.uRain.value = reduced ? 0 : THREE.MathUtils.clamp(intensity,0,1); };
+  material.userData.setWind = (wind, gustTime) => { material.uniforms.uWind.value = THREE.MathUtils.clamp(wind,0,7); material.uniforms.uGustTime.value = gustTime; };
   const daySky = new THREE.Color(options.sky), dayHorizon = new THREE.Color(options.horizon);
   const daySun = options.sun.clone().normalize();
   const targetSky = new THREE.Color(), targetHorizon = new THREE.Color(), targetGlint = new THREE.Color();
@@ -527,7 +619,7 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
     u.uSun.value.set(lighting.key.x, lighting.key.y, lighting.key.z);
   };
   material.userData.resetLighting = () => {
-    u.uRain.value=0;u.uReflectionReady.value=0;u.uRefractionReady.value=0;u.uUltra.value=0;u.uWaveReady.value=0;
+    u.uRain.value=0;u.uWind.value=0;u.uReflectionReady.value=0;u.uRefractionReady.value=0;u.uUltra.value=0;u.uWaveReady.value=0;
     u.uSky.value.copy(daySky); u.uHorizon.value.copy(dayHorizon); u.uSun.value.copy(daySun);
     u.uSurfaceLight.value = 1; u.uGlintStrength.value = 2.4; u.uGlintColor.value.setRGB(1, .96, .86);
     u.uCausticLight.value = 1;

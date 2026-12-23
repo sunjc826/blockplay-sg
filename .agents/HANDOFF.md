@@ -22647,6 +22647,20 @@ live match) and `levolution-review` pass. `street-props-smoke` does not, and not
 **Seen, not fixed**: in `levolution-smoke`'s pictures the player's own sleeve is plain white, while the same arena opened
 from its own address has the camouflage. The smoke turns down the graphics settings; nobody has looked for the cause.
 
+## 2026-12-23: Moving air from rotors, vehicles, blasts and gunfire
+
+`airflow.ts` is one field per scene that anything can feed; plants, grass, water, mist and leaves read it (the guide's
+"Moving air"). The owner asked for helicopters over water and plants, then for every cause of airflow, then for gunfire
+by stance and by round. Worth knowing:
+- `downwashAt`, `slipstreamAt` and `gunJetAt` are hand-kept copies of the shader functions beside them. Change both.
+- `roundAir` sizes a round by its powder charge (cube root for reach), with the lobbed launcher grenades nearly nothing.
+  Other people's jets come from the host's published rounds, so only guns whose rounds are drawn blow on the grass.
+- Trains are found by a name ending in `-train` on the first frame, because set pieces are added after the atmosphere.
+- Jets and cargo planes are left out: they pass at 85 m or more.
+- Helicopter handling is unchanged: no ground effect. That is a balance choice for the owner.
+- `scripts/fps-smoke.mjs` and `fps-effects-smoke.mjs` wait for a "Marina FPS" menu card that is gone, so they cannot start.
+- A vitest name filter also matches the old copies in `.claude/worktrees`; add `--exclude '**/.claude/**'`.
+
 ## 2026-12-23: Tropes planning document
 
 `docs/TROPES.md` sorts ideas from a wide pass over TV Tropes into what the game has, what it could take and what to

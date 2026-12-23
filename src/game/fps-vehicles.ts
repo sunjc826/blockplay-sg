@@ -305,6 +305,8 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     /** Explosions for the combat renderer: the hull going up, its cook-offs and any hard crash. */
     takeHullBlasts() { return hullBlasts.splice(0); },
     takeHullBurns() { return hullBurns.splice(0); },
+    /** True while someone is flying the helicopter: its rotor is turning, and moving the air. */
+    get rotorTurning() { return rotorSpinning && states.helicopter.health > 0 && !states.helicopter.despawned; },
     get active() { return active; },
     get mounted() { return active ? states[active] : null; },
     hud(player: { x: number; z: number }, names: Record<string, string> = {}) {

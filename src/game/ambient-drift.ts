@@ -108,6 +108,9 @@ export interface FoliageDriftDeclaration {
   leafColors?: readonly string[];
 }
 
+/** Fallen-leaf greens and browns, where a district names none of its own. */
+export const DRIFT_LEAF_COLORS: readonly string[] = ['#5f8a3a', '#7a9a3c', '#a8923e', '#8a6a3a', '#4e7a3a'];
+
 /** Bounds the periodic nearby-source scan even in a dense forest. */
 export const MAX_DRIFT_SOURCES = 16384;
 
@@ -161,7 +164,7 @@ export function foliageDriftSources(mesh: THREE.Mesh, ground: number): DriftSour
 
 /** A pointed blade folded along its midrib, with an asymmetric outline and a short stem.
  * Twelve triangles, matching the dust cube, keep both in the same merged draw. */
-function leafGeometry() {
+export function leafGeometry() {
   const rim = [
     [0, 0, .065], [-.014, .001, .041], [-.029, 0, .015], [-.032, -.003, -.012],
     [-.021, -.002, -.039], [0, 0, -.055], [.018, -.003, -.039],
@@ -178,7 +181,7 @@ function leafGeometry() {
 }
 
 export function createAmbientDrift(scene: THREE.Scene, options: Partial<FoliageDriftDeclaration> & { moteColor?: string } = {}) {
-  const leafColors = (options.leafColors ?? ['#5f8a3a', '#7a9a3c', '#a8923e', '#8a6a3a', '#4e7a3a']).map(c => new THREE.Color(c));
+  const leafColors = (options.leafColors ?? DRIFT_LEAF_COLORS).map(c => new THREE.Color(c));
   const moteColor = new THREE.Color(options.moteColor ?? '#fff1cf');
   const count = DRIFT_COUNT.ultra;
   // One merged mesh: folded leaf blades and cubes shrunk to dust specks.

@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Moving air on any district's water, trees and grass (src/game/airflow.ts).
+     ?region=marina-bay  &time=noon  &weather=sunny  &detail=high (low, ultra)  &reduced=1
+     window.air.fly({x,y,z,yaw,vx,vz}) puts the Falcon there, still or moving, and drive({...}) the Humvee; null takes either away.
+     window.air.fire({x,y,z}, {x,y,z}, calibre, muzzleSpeed, device) shoots; blast({x,y,z}, reach, strength) bursts.
+     window.air.step(seconds, frames) advances and renders; at(cam, look) moves the camera; play() runs in real time.
+     window.air.find() lists open water, grass and planted places. -->
+<html><body style="margin:0;background:#000"><script type="module">
+const params=new URLSearchParams(location.search),detail=params.get('detail')??'high';
+localStorage.setItem('blockplay-sg-environment-v1', JSON.stringify({weather:params.get('weather')??'sunny',celebration:'none',timeOfDay:params.get('time')??'noon',reducedEffects:params.get('reduced')==='1',shadows:false,occlusion:true}));
+const {getRegion}=await import('/src/game/regions.ts');
+const THREE=await import(performance.getEntriesByType('resource').map(e=>e.name).find(n=>/deps\/three\.js/.test(n)));
+const {separateInstancedMaterials}=await import('/src/game/instanced-materials.ts');
+const {createWorldAtmosphere}=await import('/src/game/world-atmosphere.ts');
+const {createWorldOcclusion}=await import('/src/game/world-occlusion.ts');
+const {setGraphicsSettings}=await import('/src/game/graphics-settings.ts');
+const {buildVehicleModel}=await import('/src/game/vehicle-models.ts');
+const {setAirSources,downwashes,gunBlast,shotPassed,roundAir,airBlast,FALCON_ROTOR,CAR_BODY}=await import('/src/game/airflow.ts');
+const {disturbFoliage}=await import('/src/game/foliage-disturbance.ts');
+const {muzzleBallistics}=await import('/src/game/fps-ballistics.ts');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.autoClear=false;document.body.append(renderer.domElement);
+setGraphicsSettings({waterDetail:detail,grassDetail:detail,rainDetail:'low',waterReflections:detail==='ultra',smaa:false,godRays:'off',bloom:false,rainReflections:false});
+const region=getRegion(params.get('region')??'marina-bay'),world=region.build();separateInstancedMaterials(world.scene);
+const atmosphere=createWorldAtmosphere(world.scene,[],world.obstacles,false,renderer,false,world.bounds?.groundHeight);
+const camera=new THREE.PerspectiveCamera(Number(params.get('fov')??60),innerWidth/innerHeight,.08,900),occlusion=createWorldOcclusion(renderer,world.scene,camera);
+const falcon=buildVehicleModel('helicopter'),rotor=falcon.getObjectByName('main-rotor'),tail=falcon.getObjectByName('tail-rotor');falcon.visible=false;world.scene.add(falcon);
+const car=buildVehicleModel('car');car.visible=false;world.scene.add(car);
+let clock=40,wall=Date.now(),flight=null,trip=null,shots=[],serial=0;
+function at(cam,look){camera.position.set(...cam);camera.lookAt(...look);camera.updateMatrixWorld(true);}
+function fly(next){flight=next&&{yaw:0,vx:0,vz:0,...next};falcon.visible=!!flight;}
+function drive(next){trip=next&&{yaw:0,vx:0,vz:0,...next};car.visible=!!trip;}
+function fire(from,direction,calibre=5.56,speed=970,device){const d=new THREE.Vector3(direction.x,direction.y,direction.z).normalize(),velocity=muzzleBallistics(speed).velocity,air=roundAir(calibre,velocity,device);
+  gunBlast(world.scene,'self',from,d,air);shots.push({id:++serial,at:new THREE.Vector3(from.x,from.y,from.z),d,velocity,air,left:120});return air;}
+function blast(at,reach=16,strength=2.2){disturbFoliage(world.scene,at,reach,5.5);airBlast(world.scene,at,reach,strength);}
+function advance(dt){
+  clock+=dt;wall+=dt*1000;
+  if(flight){flight.x+=flight.vx*dt;flight.z+=flight.vz*dt;falcon.position.set(flight.x,flight.y,flight.z);falcon.rotation.y=flight.yaw;rotor.rotation.y+=dt*34;tail.rotation.x+=dt*51;}
+  if(trip){trip.x+=trip.vx*dt;trip.z+=trip.vz*dt;car.position.set(trip.x,trip.y,trip.z);car.rotation.y=trip.yaw;}
+  for(const s of shots){const to=s.at.clone().addScaledVector(s.d,Math.min(s.left,s.velocity*dt));shotPassed(world.scene,s.id,s.at,to,s.velocity,s.air);s.left-=s.velocity*dt;s.at=to;}shots=shots.filter(s=>s.left>0);
+  setAirSources(world.scene,flight?[{id:'falcon',x:flight.x,y:flight.y+FALCON_ROTOR.hub,z:flight.z,radius:FALCON_ROTOR.radius,power:1}]:[],trip?[{id:'car',x:trip.x,y:trip.y,z:trip.z,...CAR_BODY}]:[]);
+  world.animate(clock);atmosphere.update(dt,camera,wall);
+}
+function draw(){renderer.toneMappingExposure=atmosphere.light.lighting.exposure;renderer.setRenderTarget(null);renderer.clear();occlusion.render(true);}
+function step(seconds=0,frames=1){for(let i=0;i<frames;i++){advance(seconds/frames);if(detail==='ultra'&&i<frames-1)draw();}draw();
+  return {calls:renderer.info.render.calls,...atmosphere.root.userData.airflow,wash:downwashes(world.scene).map(w=>[w.hub.toArray(),w.flow.toArray()].map(v=>v.map(n=>+n.toFixed(2)))),glError:renderer.getContext().getError()};}
+/** Open water by what a ray straight down meets, and the planting the district declares. */
+function find(step=12){
+  const plants=(world.scene.userData.foliageDrift?.leafSources??[]).map(s=>[+s.x.toFixed(1),+(s.y+s.height).toFixed(1),+s.z.toFixed(1)]);
+  const water=[],grass=[],ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),b=region.bounds;world.scene.updateMatrixWorld();
+  for(let x=b.minX+4;x<b.maxX;x+=step)for(let z=b.minZ+4;z<b.maxZ;z+=step){ray.set(new THREE.Vector3(x,150,z),down);const hit=ray.intersectObjects(world.scene.children,true).find(h=>h.object.visible&&!h.object.userData.fpsEffect);if(!hit)continue;
+    const m=[hit.object.material].flat()[0];if(m.userData?.setRain)water.push([x,+hit.point.y.toFixed(2),z]);else if(hit.point.y<2&&m.color&&m.color.g>m.color.r*1.25&&m.color.g>m.color.b*1.25)grass.push([x,+hit.point.y.toFixed(2),z]);}
+  return {plants:plants.filter((_,i)=>i%Math.ceil(plants.length/30||1)===0),water:water.filter((_,i)=>i%Math.ceil(water.length/40||1)===0),grass:grass.filter((_,i)=>i%Math.ceil(grass.length/40||1)===0)};
+}
+at([0,6,30],[0,2,0]);for(let i=0;i<80;i++)atmosphere.update(.25,camera,wall+=250);draw();
+let playing=0;
+window.air={world,camera,renderer,atmosphere,THREE,at,fly,drive,fire,blast,step,advance,find,
+  play(){let last=performance.now();const frame=now=>{advance(Math.min(.1,(now-last)/1000));last=now;draw();playing=requestAnimationFrame(frame)};playing=requestAnimationFrame(frame);},
+  stop(){cancelAnimationFrame(playing);},ready:true};
+</script></body></html>

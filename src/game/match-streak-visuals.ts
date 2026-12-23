@@ -1,4 +1,5 @@
 import { PRECISION_STRIKE } from './precision-strike';
+import type { RotorSource } from './airflow';
 import * as THREE from 'three';
 import type { ArenaActor, ArenaPoint, ArenaRaider } from './arena-rules';
 import { BARRAGE, STREAKS, SUPPLY_DROP, barragePoints, type StreakId, type StreakSnapshot } from './match-streaks';
@@ -118,8 +119,11 @@ export function createStreakVisuals(scene: THREE.Scene, boom: (at: THREE.Vector3
     }
     root.add(group); return group;
   }
-  const reset = () => { for (const entry of entries.values()) root.remove(entry.group); entries.clear(); preview.visible = false; previewLine.forEach(zone => zone.visible = false); };
+  /** The drones' rotors, for the air they move (airflow.ts). */
+  const rotors: RotorSource[] = [];
+  const reset = () => { rotors.length = 0; for (const entry of entries.values()) root.remove(entry.group); entries.clear(); preview.visible = false; previewLine.forEach(zone => zone.visible = false); };
   return {
+    rotors: rotors as readonly RotorSource[],
     preview(at: ArenaPoint | null, kind: StreakId | null, valid: boolean, yaw = 0) {
       preview.visible = !!at && !!kind;
       if (at && kind) { preview.position.set(at.x, at.y + .06, at.z); const radius = kind === 'strike' ? PRECISION_STRIKE.radius : kind === 'barrage' ? BARRAGE.radius : kind === 'jammer' ? 20 : kind === 'interceptor' ? 6 : kind === 'supply' ? SUPPLY_DROP.reach : 1; preview.scale.set(radius, radius, 1); preview.material = valid ? friendly : invalid; }
@@ -127,7 +131,7 @@ export function createStreakVisuals(scene: THREE.Scene, boom: (at: THREE.Vector3
       previewLine.forEach((zone, i) => { zone.visible = !!line[i]; if (line[i]) { zone.position.set(line[i].x, at!.y + .06, line[i].z); zone.material = valid ? friendly : invalid; } });
     },
     update(snapshot: StreakSnapshot | undefined, actors: readonly ArenaActor[], self: ArenaActor | null, now: number) {
-      const alive = new Set<string>();
+      const alive = new Set<string>(); rotors.length = 0;
       for (const e of snapshot?.effects ?? []) {
         if (e.kind === 'hunter') continue;
         alive.add(e.id); let entry = entries.get(e.id);
@@ -145,6 +149,8 @@ export function createStreakVisuals(scene: THREE.Scene, boom: (at: THREE.Vector3
           for (let i = entry.shots; i < e.shots; i++) { boom(new THREE.Vector3(points[i].x, e.y, points[i].z)); const zone = entry.group.getObjectByName(`zone-${i}`); if (zone) zone.visible = false; }
         }
         if (e.kind === 'recon') entry.group.position.y += Math.sin(now * 2) * .08;
+        // Four small rotors each, whose washes have run together by the time they reach anything.
+        if (e.kind === 'recon' || e.kind === 'gunship') { const p = entry.group.position; rotors.push({ id: e.id, x: p.x, y: p.y + .2, z: p.z, ...(e.kind === 'recon' ? { radius: .8, power: .6 } : { radius: 2.4, power: .85 }) }); }
         entry.group.children.forEach(child => { if (child.name === 'rotor') child.rotation.y = now * 40; });
         if (e.shots > entry.shots && e.aim) {
           const direction = new THREE.Vector3(e.aim.x - e.x, e.aim.y - e.y, e.aim.z - e.z);
