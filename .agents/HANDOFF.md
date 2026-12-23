@@ -22587,3 +22587,12 @@ match-only cover. Events: `battery-shade`, `summit-shade`, and the tide on Palaw
   behind the water puts its outline into the caustics measurement. `naval-landings` finds the ramp's foot from the lane.
   The two crossing smokes had lost their hold on the engine when the game's `catch` got a name, and have it back; the
   boardwalk one passes on Metal.
+
+## 2026-12-23: Sentosa's plain white umbrella and loungers, floating hedges and bridge stays
+
+Found by standing in the Open World by day and by night. A colour picked from a list with `x % 4` is undefined when x
+is negative, and a mesh with no material is drawn as unlit white, which glows at night: one umbrella at a Siloso bar and
+ten pool loungers. `sentosa.test.ts` now fails on any such piece; other districts' scenes have not been checked for it.
+Palawan's hedges sat on troughs that `ground-cover.ts` flattened, so they hung over a gap, and one stood on the footway;
+they grow from the lawn now. The suspension bridge's stays end in posts in the ground. Large white domes in a match are
+smoke grenades, not the map.

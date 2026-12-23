@@ -352,7 +352,7 @@ export function buildSentosaScene() {
     box(x, 1.2, z - 1.7, w - 4.4, 2, .5, wood, scene, true); low(x, z - 1.7, w - 4.4, .5, 2.2); for (let i = 0; i < 5; i++) box(x - (w - 6) / 2 + i * (w - 6) / 4, 1.5, z - 1.4, .7, .5, .2, cloth[i % 4]);
     for (let u = -(w - 4) / 2; u <= (w - 4) / 2; u += 1.4) { round(x + u, .42, z + 1.8, .22, .84, coral); low(x + u, z + 1.8, .45, .45, .85); }
     sign(name, x, 3.3, z + d / 2 + .9, w - 3, .8, ['#2f6b78', '#a8492e', '#5b6b2f', '#7a4318'][n % 4]);
-    for (const [dx, dz] of [[-w / 2 - 2.6, 1.4], [w / 2 + 2.6, -1]] as const) if (gy(x + dx, z + dz) - lift < .1) umbrella(x + dx, z + dz, n + Math.round(dx));
+    for (const [dx, dz] of [[-w / 2 - 2.6, 1.4], [w / 2 + 2.6, -1]] as const) if (gy(x + dx, z + dz) - lift < .1) umbrella(x + dx, z + dz, n + (dx < 0 ? 0 : 1));
   });
   /** A lifeguard's lookout: a hut on legs with a ladder, a flag and a ring buoy. */
   const lifeguard = (x: number, z: number) => raised(gy(x, z), () => {
@@ -447,7 +447,7 @@ export function buildSentosaScene() {
   /** A pool in a tiled deck a hand high, with loungers down two sides and an umbrella at each corner. */
   function swimmingPool(r: Rect) {
     const c = centre(r); box(c.x, .08, c.z, c.w + 4, .16, c.d + 4, cream); box(c.x, .13, c.z, c.w, .12, c.d, pool); low(c.x, c.z, c.w, c.d, .4);
-    for (let x = r.minX + 2; x < r.maxX - 1; x += 4) { lounger(x, r.minZ - 3.2, Math.round(x)); if (x + 2 < r.maxX) lounger(x + 1, r.maxZ + 3.2, Math.round(x) + 1); }
+    for (let x = r.minX + 2; x < r.maxX - 1; x += 4) { const n = Math.round((x - r.minX) / 4); lounger(x, r.minZ - 3.2, n); if (x + 2 < r.maxX) lounger(x + 1, r.maxZ + 3.2, n + 1); }
     for (const [i, [x, z]] of ([[r.minX - 2.4, r.minZ - 2.4], [r.maxX + 2.4, r.maxZ + 2.4], [r.maxX + 2.4, r.minZ - 2.4]] as const).entries()) umbrella(x, z, i);
   }
   {
@@ -636,8 +636,8 @@ export function buildSentosaScene() {
     // Changing cabins in two short rows at the back of the sand, and pedal boats and kayaks drawn up on it for hire: what
     // there is to stand behind between the bars and the bridge.
     for (const [cx, cz, side] of [[-36, 133, 1], [38.4, 133.4, -1]] as const) for (let i = 0; i < 3; i++) { const x = cx + i * 2.5 * side, z = cz + i * 1.1; raised(gy(x, z), () => { box(x, 1.25, z, 2.1, 2.5, 2.1, i % 2 ? white : sky, scene, true); box(x, 2.62, z, 2.5, .16, 2.5, plank); box(x, 1.1, z + 1.07, 1.1, 1.9, .06, cloth[i % 4]); solid(x, z, 2.1, 2.1); }); }
-    // Clipped hedges in brick beds round the lawns behind the two bars.
-    for (const [x, z, long] of [[-49, 112.4, 5.4], [-49, 120.6, 5.8], [51.4, 111.6, 5], [51.4, 119.6, 5.8]] as const) { box(x, .3, z, 1.5, .6, long, stone); box(x, 1.25, z, 1.2, 1.4, long - .3, leaf, scene, true); low(x, z, 1.5, long, 1.95); }
+    // Clipped hedges round the lawns behind the two bars.
+    for (const [x, z, long] of [[-49, 115.4, 4.4], [-49, 121.6, 4.4], [51.4, 114.9, 4.4], [51.4, 121, 4.4]] as const) { for (let i = 0; i < 4; i++) { const h = 1.9 + (i * 7 % 3) * .09; box(x + (i % 2 ? .06 : -.06), h / 2, z - long / 2 + (i + .5) * long / 4, 1.25, h, long / 4 + .04, leaf, scene, true); } low(x, z, 1.4, long, 1.95); }
     for (const [cx, cz, side] of [[-25.6, 147.4, 1], [24.8, 147, -1]] as const) {
       raised(gy(cx, cz), () => { for (const u of [-1.7, 1.7]) box(cx + u, .85, cz, .12, 1.7, 1, wood); for (let k = 0; k < 3; k++) { box(cx, .3 + k * .55, cz, 4.2, .34, .7, cloth[(k + (side > 0 ? 0 : 2)) % 4], scene, true); for (const u of [-2.3, 2.3]) box(cx + u, .34 + k * .55, cz, .5, .22, .42, cloth[(k + (side > 0 ? 0 : 2)) % 4]); } low(cx, cz, 4.8, .9, 1.75); });
       for (let i = 0; i < 2; i++) { const x = cx + side * (7.6 + i * 3.6), z = cz - 1.6 - i * .7; raised(gy(x, z), () => { for (const u of [-.75, .75]) box(x + u, .3, z, .5, .6, 3, i ? sun : coral, scene, true); box(x, .72, z, 1.9, .24, 2.4, white); box(x, 1.05, z + .5, 1.6, .5, .16, sky); box(x, .95, z - .9, .7, .4, .7, dark); low(x, z, 2.1, 3, 1.25); }); }
@@ -650,7 +650,7 @@ export function buildSentosaScene() {
     for (const s of [-2.1, 2.1]) {
       const n = 17, z0 = BRIDGE.from + 1, span = BRIDGE.to - BRIDGE.from - 2, sag = (t: number) => 3.9 + 3.8 * (2 * t - 1) ** 2;
       for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; beam([s, sag(a), z0 + a * span], [s, sag(b), z0 + b * span], .1, wood); if (i) beam([s, sag(a), z0 + a * span], [s * .74, BRIDGE.y - .1, z0 + a * span], .04, wood); }
-      beam([s, 7.6, z0], [s * 1.5, .3, z0 - 7], .1, wood); beam([s, 7.6, z0 + span], [s * 1.5, 1, z0 + span + 6], .1, wood);
+      for (const [from, to] of [[z0, z0 - 7], [z0 + span, z0 + span + 6]]) { const foot = gy(s * 1.5, to); beam([s, 7.6, from], [s * 1.5, foot + .5, to], .1, wood); round(s * 1.5, foot + .1, to, .2, 1.6, wood); }
     }
     for (let z = BRIDGE.from + 1; z < BRIDGE.to; z += 1) box(0, BRIDGE.y + .02, z, 2.9, .05, .5, z % 2 ? plank : wood);
     // The lookouts' upper tiers and roofs, over the platforms that are climbed to.
