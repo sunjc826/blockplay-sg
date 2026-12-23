@@ -464,7 +464,7 @@ Each one goes live by itself, so that it can be played before the next begins.
 2. **Overtime.** Built: the next kill, or in Hardpoint the next point, and a draw after a minute. Encik calls it.
 3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
    piece is being built, and nothing is built from it before that.
-4. **People are solid**, and bots walk round each other.
+4. **People are solid**, and bots walk round each other. Built (`src/game/body-blocking.ts`).
 5. **The knife**, and bodies that stay long enough to be reached.
 6. **The first props**, as changed by what the owner said about the mockup.
 7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.

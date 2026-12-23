@@ -13,6 +13,7 @@ import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
 import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
 import { BULLET_OVERKILL, OVERKILL_TAGS, overkillTier, publishedOverkill } from './overkill';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
@@ -248,6 +249,8 @@ export interface ArenaInput {
   /** How far through using a supply the player is (0..1), so everyone else sees them patching up or eating. */
   supply?: number;
   waterFire?: boolean;
+  /** Whoever this player is walking into, stopped by them (body-blocking). */
+  against?: string;
   /** Eye position relative to the shared car floor; avoids consuming walking budget on lift travel. */
   liftOffset?: number;
 }
@@ -500,6 +503,8 @@ interface InternalActor {
   /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
   heard?: { point?: ArenaPoint; until: number; checked: number };
   /** Bots: seconds the scenery has been taking back a walk they have no route for, and until when they route instead. */
+  /** Somebody of its own side keeps walking into this bot: who, for how long, and then which way it steps aside. */
+  pressed?: { by: string; time: number; at: number; until: number; x: number; z: number };
   blocked?: { time: number; until: number; last: number; tries: number; side: number; dodge: number };
   /** Enlisted by a transport beyond the starting garrison; `reserve` until it first steps off one, and left out of snapshots. */
   recruit?: boolean; reserve?: boolean;
@@ -1012,7 +1017,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
     delete entry.actor.secondWind;
-    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.joltedAt = undefined; delete entry.actor.jolt; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
+    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.pressed = undefined; entry.joltedAt = undefined; delete entry.actor.jolt; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
     entry.grenadeSupplies ??= {}; entry.lastContact = undefined;
@@ -1345,10 +1350,43 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const solids = [...obstacles, ...vehicles.filter(v => !v.despawned && v.y < 2).map(vehicleBounds)].filter(o => (o.maxY ?? 200) > feet + 1e-5 && (o.minY??0)<y+.05);
     solids.push(...liveLiftBodies().filter(o=>(o.minY??0)<y+.05&&(o.maxY??0)>feet));
     if (traversalWorld) solids.push(...traversalWorld.traversalObstacles.filter(o => o.maxY > feet + 1e-5 && o.minY < y + .05));
-    let position = move(actor, (target.x - actor.x) * scale, (target.z - actor.z) * scale, radius, solids);
+    // Other people are solid too. The player's own game stops them at arm's length; this only keeps them out of each other.
+    const free = riding ? { dx: (target.x - actor.x) * scale, dz: (target.z - actor.z) * scale } : stepPastBodies(actor, (target.x - actor.x) * scale, (target.z - actor.z) * scale, solidPeople(entry), BODY.hostGap);
+    const leaned = typeof input.against === 'string' ? members.get(input.against) : undefined;
+    if (leaned && distance(leaned.actor, actor) < 1.2) pressAgainst(leaned, entry, input.yaw);
+    let position = move(actor, free.dx, free.dz, radius, solids);
     if (traversal && !traversal.canOccupy(position.x, Math.max(bounds.groundHeight?.(position.x, position.z) ?? 0, feet), position.z, radius, bodyHeight,liveLiftBodies())) position = { x: actor.x, z: actor.z };
     entry.movementBudget = Math.max(0, entry.movementBudget - Math.hypot(position.x - actor.x, y - actor.y, position.z - actor.z));
     Object.assign(actor, position, { y, yaw: input.yaw % (Math.PI * 2), pitch: clamp(input.pitch, -1.5, 1.5) });
+  }
+  const inTheWay = (m: InternalActor) => !m.reserve && !((m.shieldUntil ?? 0) > elapsed) && bodySolid(m.actor);
+  /** Everybody `entry` cannot walk through. Nobody is, to somebody who is not in the way themselves. */
+  function solidPeople(entry: InternalActor) {
+    if (!inTheWay(entry)) return [];
+    const { x, z } = entry.actor, people: ArenaActor[] = [];
+    for (const m of members.values()) if (m !== entry && Math.abs(m.actor.x - x) < 3 && Math.abs(m.actor.z - z) < 3 && inTheWay(m)) people.push(m.actor);
+    return people;
+  }
+  /** `by` is walking into a bot of its own side. Kept up, the bot steps out of the way, to whichever side has the room. */
+  function pressAgainst(entry: InternalActor, by: InternalActor, yaw: number) {
+    const a = entry.actor;
+    if (!a.bot || !a.alive || entry.anchor || hostile(a, by.actor)) return;
+    if (!entry.pressed || entry.pressed.by !== by.actor.id && elapsed >= entry.pressed.until || elapsed - entry.pressed.at > .3 && elapsed >= entry.pressed.until) entry.pressed = { by: by.actor.id, time: 0, at: elapsed, until: 0, x: 0, z: 0 };
+    const p = entry.pressed;
+    if (elapsed < p.until || p.by !== by.actor.id) return;
+    p.time += elapsed - p.at; p.at = elapsed;
+    if (p.time < BODY.patience) return;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), left = (a.x - by.actor.x) * fz - (a.z - by.actor.z) * fx >= 0 ? 1 : -1;
+    const people = solidPeople(entry), feet = { x: a.x, y: Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75), z: a.z };
+    let best = { room: 0, x: fx, z: fz };
+    // To the side it is already on, to the other, or on ahead of whoever is coming.
+    for (const [x, z] of [[fz * left, -fx * left], [-fz * left, fx * left], [fx, fz]]) {
+      const step = stepPastBodies(a, x * .7, z * .7, people), to = traversal ? traversal.move({ ...feet, velocityY: 0 }, step.dx, step.dz, .05, .4, 1.8, botMovementObstacles()) : move(a, step.dx, step.dz, .4, groundObstacles);
+      const room = 'y' in to && Math.abs((to as ArenaPoint).y - feet.y) > .6 ? 0 : Math.hypot(to.x - a.x, to.z - a.z);
+      if (room > best.room + .15) best = { room, x, z };
+    }
+    if (best.room > 0) { p.until = elapsed + BODY.yield; p.x = best.x; p.z = best.z; }
+    p.time = 0;
   }
   function reloadPlayer(id: string, weapon: number, capacity?: number) {
     const entry = members.get(id);
@@ -4515,6 +4553,22 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const vehicleSolids = botMovementObstacles();
     const beforeMove={x:actor.x,z:actor.z};
+    // People are solid: out of a teammate's way when they keep walking into it, round anybody else, and never through them.
+    const wantedX = dxStep, wantedZ = dzStep;
+    if (!riding && !entry.anchor) {
+      if (entry.pressed && elapsed < entry.pressed.until && !exit) { dxStep = entry.pressed.x * BODY.yieldSpeed * dt; dzStep = entry.pressed.z * BODY.yieldSpeed * dt; }
+      if (Math.hypot(dxStep, dzStep) > 1e-6) {
+        const people = solidPeople(entry);
+        if (people.length) {
+          // Somebody is standing on the next point of its route: near enough counts.
+          const next = entry.navigation?.path[0];
+          if (next && !next.climb && Math.hypot(next.x - actor.x, next.z - actor.z) < 1.1 && people.some(p => Math.hypot(p.x - next.x, p.z - next.z) < BODY.gap)) entry.navigation!.path.shift();
+          const round = steerPastBodies(actor, dxStep, dzStep, people), step = stepPastBodies(actor, round.dx, round.dz, people);
+          if (step.by && Math.hypot(step.dx, step.dz) < Math.hypot(dxStep, dzStep) * .5) { const other = members.get((step.by as ArenaActor).id); if (other) pressAgainst(other, entry, Math.atan2(-dxStep, -dzStep)); }
+          dxStep = step.dx; dzStep = step.dz;
+        }
+      }
+    }
     if (riding) { dxStep=0; dzStep=0; }
     else if (entry.anchor) Object.assign(actor, { x: entry.anchor.x, z: entry.anchor.z });
     else if (traversal) {
@@ -4522,7 +4576,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       Object.assign(actor, { x: step.x, z: step.z, y: step.y + 1.75 }); entry.velocityY = step.velocityY;
     } else Object.assign(actor, move(actor, dxStep, dzStep, .4, [...groundObstacles, ...vehicleSolids]));
     if (navigator && !visible && !riding && !entry.anchor && !ordered && !committed && !mission && !entry.navigation?.path.length && !entry.navigation?.pending) {
-      const intended=Math.hypot(dxStep,dzStep),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z),blocked=entry.blocked??={time:0,until:0,last:-Infinity,tries:0,side:1,dodge:0};
+      const intended=Math.hypot(wantedX,wantedZ),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z),blocked=entry.blocked??={time:0,until:0,last:-Infinity,tries:0,side:1,dodge:0};
       blocked.time=intended>.02 && actual<intended*BOT_TACTICS.blocked.progress ? blocked.time+dt : 0;
       if (blocked.time>BOT_TACTICS.blocked.after) {
         // First a route. Blocked again soon after, there was none to be had from here (hard against a wall or a

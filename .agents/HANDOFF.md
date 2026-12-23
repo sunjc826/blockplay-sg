@@ -22744,3 +22744,18 @@ points are dropped, so one whole second alone on it wins.
   played into overtime**: the software renderer did not reach it in the time allowed on a busy machine.
 - A dev server in a worktree whose `node_modules` is a link shares, and rebuilds, `node_modules/.vite` for every other
   session. Give it its own `cacheDir`.
+
+## 2026-12-23: People are solid (step 4 of the tropes plan)
+
+`src/game/body-blocking.ts` is the whole rule: a body stops somebody else's own step and never pushes them. Friend, enemy,
+player and bot alike, .6 m between middles. Not in anybody's way: the dead, prone, swimming, riding, in a lift, or still
+under a spawn shield, and such a person walks through others too.
+- The player's own game stops them (`fps-engine.ts`); the host checks with a smaller gap (`BODY.hostGap`), because a guest
+  steers by positions a moment old and must not be pulled back for it.
+- Bots turn to pass whoever is ahead, both keeping left when they meet head on, and drop a route point somebody stands on.
+- `ArenaInput.against` names whoever a player is walking into. A teammate bot leaned on for .35 s steps aside, wherever
+  there is room. This is what a bot that blocks on purpose (step 8) will refuse to do.
+- Measured on eight real arenas, 150 s each: bodies held bots up for 1.5 s in all, never longer than .7 s at a time, all of
+  it at the ledge at Fort Siloso (-191, -114), where climbers arriving together can still overlap for a moment. Matches are
+  not repeatable from run to run, so compare totals, not single events.
+- Not played by hand, and not tried between two real machines.

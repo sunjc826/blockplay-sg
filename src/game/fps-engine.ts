@@ -130,6 +130,7 @@ import { impactSurfaceNormal } from './fps-impact-normal';
 import { hitSurface } from './fps-surfaces';
 import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
+import { bodySolid, stepPastBodies } from './body-blocking';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
 import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
@@ -4517,6 +4518,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
     if (!figureFrustum.intersectsSphere(figureSphere)) return FIGURE_POSE.none;
     return camera.position.distanceToSquared(figureSphere.center) > figureFullPose ? FIGURE_POSE.half : FIGURE_POSE.full;
   }
+  /** Whoever stopped the last step, told to the host so that a teammate knows to move over. */
+  let leaningOn: string | undefined;
+  function solidPeople() {
+    const self = hud.arenaSelf, actors = hud.arena?.actors;
+    if (!self || !actors || vehicles.active || mountedHorse() || swimming() || prone || !bodySolid(self)) return [];
+    return actors.filter(a => a.id !== self.id && Math.abs(a.x - position.x) < 3 && Math.abs(a.z - position.z) < 3 && bodySolid(a));
+  }
   function updateArena(dt: number) {
     if (!arenaRuntime) return;
     aimFigureDetail();
@@ -4528,6 +4536,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
       ...(horse && horse.zone === region && equipment.mobilityAid === WHITE_HORSE ? { horse: { x: horse.mounted ? position.x : horse.x, y: horse.mounted ? vertical : horse.y, z: horse.mounted ? position.z : horse.z, yaw: horse.mounted ? yaw : horse.yaw, mounted: horse.mounted, gallop: galloping() } } : {}),
       ...(localLift?{liftOffset:Math.max(.55,Math.min(2.65,relativeFeet+eyeHeight()))}:{}),
       waterFire: merlionOperating() && trigger && hud.phase==='playing',
+      ...(leaningOn ? { against: leaningOn } : {}),
       ...(actualAim && swimming() ? { aiming: true } : {}),
       ...(vehicles.active ? { vehicleControls: sharedVehicleControls() } : {}),
       prone, weapon: hud.weapon, playing: hud.phase === 'playing', reloading: loadout[hud.weapon].reloadRemaining > 0,
@@ -5537,7 +5546,10 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
         const reachWater = riding && playerMovement.isWater(position.x + delta.x, position.z + delta.z);
-        const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : delta.x, reachWater ? 0 : delta.z, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
+        // People are solid: stopped head on, sliding past at an angle. Not while a lift carries the body.
+        const past = stepPastBodies({ x: position.x, y: vertical + 1.75, z: position.z }, delta.x, delta.z, solidPeople());
+        leaningOn = past.by && Math.hypot(past.dx, past.dz) < Math.hypot(delta.x, delta.z) * .5 ? past.by.id : undefined;
+        const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : past.dx, reachWater ? 0 : past.dz, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
           [...vehicles.footObstacles().slice(world.obstacles.length),...liftCollision()], INFANTRY_GRAVITY);
         moving ||= Math.hypot(next.x - position.x, next.z - position.z) > .0001;
         carry.set((next.x - position.x) / Math.max(dt, 1e-4), 0, (next.z - position.z) / Math.max(dt, 1e-4));
