@@ -40,7 +40,7 @@ it('goes into the visitor cottage, up to its rooms and out on the balcony', () =
   walk([[x, 0, z + d / 2 + 2], [x, y, z + d / 2 - 1.4], [x - 1, y, z - 2], [x - 8, y, z - 3], [x - 8.1, y, z - d / 2 + 1.5], [x - 7.2, y, z - d / 2 + 1.5], [x + 1.3, up, z - d / 2 + 1.5], [x + 2.4, up, z - d / 2 + 1.5], [x + 2.4, up, z + 1], [x, up, z + d / 2 - 1.4], [x, up, z + d / 2 + 1.2]]);
 });
 it('climbs the viewing tower to its deck', () => {
-  const { x, z } = UBIN_PLATFORMS.tower, a = z - 3.2, b = z - .1, w = x - 4.5, e = x + 3;
+  const x = UBIN_PLATFORMS.tower.x + 6, z = UBIN_PLATFORMS.tower.z, a = z - 3.2, b = z - .1, w = x - 4.5, e = x + 3;
   walk([[w - 1.4, 0, a], [w, 0, a], [e, 3, a], [e + 1.4, 3, a], [e + 1.4, 3, b], [e, 3, b], [w, 6, b], [w - 1.4, 6, b], [w - 1.4, 6, a], [w, 6, a], [e, 9, a], [e + 1.4, 9, a], [e + 1.4, 9, b], [e, 9, b], [w, 12, b], [w - 1.4, 12, b], [w - 1.4, 12, z + 3.4], [x + 3, 12, z + 3.4]]);
 });
 it('takes the steps down the quarry face and the lookout over its west rim', () => {
@@ -75,6 +75,11 @@ it('keeps bare ground out of the open: nowhere off the field is more than a shor
     all++; if (!solid.some(o => Math.hypot(Math.max(0, o.minX - x, x - o.maxX), Math.max(0, o.minZ - z, z - o.maxZ)) < 12)) far++;
   }
   expect(far / all).toBeLessThan(.04);
+});
+it('grows no grass in the water, on the quarries\' stone or on the sand', () => {
+  const bare = world.scene.userData.bareGround as (x: number, z: number) => boolean;
+  for (const [x, z] of [[222, 112], [-110, -88], [-120, -60], [-72, 50], [-134, 60], [PUAKA_TOP.x, PUAKA_TOP.z]]) expect(bare(x, z), `${x}, ${z}`).toBe(true);
+  for (const [x, z] of [[4, 60], [84, 0], [-30, 88], [110, -60]]) expect(bare(x, z), `${x}, ${z}`).toBe(false);
 });
 it('gives every piece a material of its own, not the plain white one a missing colour falls back to', () => {
   const plain: string[] = [];

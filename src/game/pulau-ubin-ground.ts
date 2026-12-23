@@ -64,7 +64,8 @@ const PADS: readonly Pad[] = [
   { x: -104.6, z: -33.4, w: 6, d: 5, ease: 3 }, { x: -165.6, z: -66.4, w: 7.5, d: 7, ease: 3 },
   ...UBIN_LANDINGS.map(l => ({ ...l, y: 0, ease: 6 })),
   // Level yards where a match has a ring.
-  { x: 0, z: 50.5, w: 19, d: 11, y: 1.4, ease: 3 },
+  { x: 0, z: 50.5, w: 19, d: 11, y: 1.4, ease: 3 }, { x: 8, z: 18.25, w: 18, d: 11.5, y: 3.8, ease: 2.5 }, { x: 16, z: -18.5, w: 18, d: 14 },
+  { x: -122, z: -23, w: 18, d: 12 }, { x: -124, z: 10, w: 18, d: 12 }, { x: 178, z: 41, w: 19, d: 15 }, { x: 167, z: 9.5, w: 18, d: 14, y: 5.6 },
 ];
 const PAD_LEVELS = PADS.map(p => p.y ?? Math.round(natural(p.x, p.z) * 10) / 10);
 export const ubinPadLevel = (x: number, z: number) => { const i = PADS.findIndex(p => inLot(p, x, z)); return i < 0 ? undefined : PAD_LEVELS[i]; };
@@ -133,8 +134,10 @@ export function buildUbinGround(ribbons: readonly UbinRibbon[], shade: (x: numbe
 
   // Lanes are draped a hand's width over the ground, a row of points every metre, so that they follow it and bend without a notch.
   const at: number[] = [], tint: number[] = [], faces: number[] = [], noise = (x: number, z: number) => Math.sin(x * .83 + 2.1 * Math.sin(z * .47)) * .5 + Math.sin(z * 1.31 + x * .29) * .5;
+  /** How far a straight piece laid from here to its neighbours would cut into a ridge between them. */
+  const ridge = (x: number, z: number, y: number) => { let rise = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) rise = Math.max(rise, ubinGroundHeight(x + dx * .6, z + dz * .6) - (y + ubinGroundHeight(x + dx * 1.2, z + dz * 1.2)) / 2); return Math.min(.16, rise * 1.2); };
   for (const ribbon of ribbons) {
-    const color = new THREE.Color(ribbon.color), lift = ribbon.lift ?? .1, across = Math.max(4, Math.ceil(ribbon.width / (ribbon.ruts ? .7 : 1.2))), rows: [number, number, number, number][] = [];
+    const color = new THREE.Color(ribbon.color), lift = ribbon.lift ?? .1, across = Math.max(4, Math.ceil(ribbon.width / (ribbon.ruts ? .7 : .9))), rows: [number, number, number, number][] = [];
     ribbon.points.forEach((p, s) => {
       const a = ribbon.points[Math.max(0, s - 1)], c = ribbon.points[Math.min(ribbon.points.length - 1, s + 1)], turn = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / turn, nz = (c[0] - a[0]) / turn, last = rows.at(-1);
       if (last) for (let n = 1, steps = Math.max(1, Math.ceil(Math.hypot(p[0] - last[0], p[1] - last[1]))), [x, z, lx, lz] = last; n <= steps; n++) { const t = n / steps, ux = lx + (nx - lx) * t, uz = lz + (nz - lz) * t, unit = Math.hypot(ux, uz) || 1; rows.push([x + (p[0] - x) * t, z + (p[1] - z) * t, ux / unit, uz / unit]); }
@@ -144,7 +147,7 @@ export function buildUbinGround(ribbons: readonly UbinRibbon[], shade: (x: numbe
     const first = at.length / 3, under: boolean[] = [];
     rows.forEach(([x, z, nx, nz]) => { for (let k = 0; k <= across; k++) {
       const edge = k === 0 || k === across ? (ribbon.ragged ?? 0) * noise(x + (k ? 40 : 0), z) : 0, side = (k / across - .5) * (ribbon.width + edge * 2), px = x + nx * side, pz = z + nz * side, off = Math.abs(side) / (ribbon.width / 2), track = ribbon.ruts ? off > .3 && off < .62 ? 1.07 : off < .2 ? .9 : 1 : 1, light = (.95 + .09 * noise(px * .7, pz * .7) + .04 * noise(px * 2.3, pz * 1.9)) * track;
-      at.push(px, ubinGroundHeight(px, pz) + lift, pz); tint.push(color.r * light, color.g * light, color.b * light * (track < 1 ? .86 : 1));
+      const y = ubinGroundHeight(px, pz); at.push(px, y + ridge(px, pz, y) + lift, pz); tint.push(color.r * light, color.g * light, color.b * light * (track < 1 ? .86 : 1));
       under.push(ribbon.covered?.(px, pz) ?? false);
     } });
     for (let n = 0; n < rows.length - 1; n++) for (let k = 0; k < across; k++) { const own = n * (across + 1) + k, v = first + own; if (!(under[own] && under[own + 1] && under[own + across + 1] && under[own + across + 2])) faces.push(v, v + 1, v + across + 1, v + 1, v + across + 2, v + across + 1); }

@@ -394,6 +394,21 @@
     "region": "pulau-ubin",
     "hardpoint": true
   },
+  "ubin-quarry": {
+    "name": "Pulau Ubin \u00b7 Quarry works",
+    "region": "pulau-ubin",
+    "hardpoint": true
+  },
+  "ubin-chek-jawa": {
+    "name": "Pulau Ubin \u00b7 Chek Jawa",
+    "region": "pulau-ubin",
+    "hardpoint": true
+  },
+  "ubin-kampong": {
+    "name": "Pulau Ubin \u00b7 Kampong lanes",
+    "region": "pulau-ubin",
+    "hardpoint": true
+  },
   "gardens-cool-house": {
     "name": "Botanic Gardens \u00b7 Cool House",
     "region": "botanic-gardens",
