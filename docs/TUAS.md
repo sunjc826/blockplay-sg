@@ -164,9 +164,10 @@ swapped.
 | Workshops | Bravo 2, Alpha 1 | Bravo 2, Alpha 1 | the machine shop about seven tenths, the yard and the steel shop about three quarters |
 | Shipyard | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the plate yard a little under half, under the ship about three quarters, the dock's end about nine tenths |
 
-Bravo wins on the container yard and the shipyard from either end, as in every
-district since Kampong Glam, so that is the factions' weapons and not the
-ground. The workshops are closer than any arena so far. There the team from the
+Bravo wins on the container yard and the shipyard from either end, as on most
+arenas since Kampong Glam, which points to the factions' weapons more than to
+the ground. The workshops are closer, two to one either way round, as Changi
+Village, the Science Centre and Toa Payoh's old blocks were. There the team from the
 crescent's side mostly holds the machine shop and the team from the loading
 units mostly holds the steel shop, whichever team it is, and the yard goes
 either way. In Team Deathmatch, two matches each way, the first kill came
