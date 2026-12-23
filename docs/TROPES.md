@@ -14,9 +14,13 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Gas cylinder | **Yes.** Kills up close. Further out it does some damage and burns. |
 | Overtime | **Yes.** |
 | One officer who remembers you | **Yes, but as the named bots**: [Bots that remember you](#bots-that-remember-you). |
-| Stamp passport | **No.** The open world is about taking and holding ground, not wandering, so a reason to collect does not fit it. |
-| Last stand, and other scripted or mass events | **No.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
-| A secret in every district | **No.** In its place, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
+| Stamp passport | **Not yet.** The open world is about taking and holding ground today, not wandering, so a reason to collect does not fit it. |
+| Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
+| A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
+| The open world as it is | The map is too big for a simple mode of capturing zones, and much of it goes unused. |
+
+"Not yet" means the game has not grown to fit the idea, not that the idea is bad. What each one is waiting for is under
+[Not yet](#not-yet).
 
 ## Bots that remember you
 
@@ -84,7 +88,8 @@ to the server.
 
 ## Weapons worth crossing the map for
 
-The owner's idea, from extraction shooters: put more weapons in the open world, so that more of the map is fought over.
+The owner's idea, from extraction shooters: put more weapons in the open world, so that more of the map is fought over. It
+answers a wider complaint of theirs, that a big map is wasted on capturing zones alone.
 
 **Why it does not happen today.** A district has two to five weapon crates. They are placed once, do not come back, and
 are not announced. More to the point, **only the player wants them**: soldiers walk past a weapon crate, and leave their
@@ -224,8 +229,8 @@ The idea of one officer in the open world who remembers you became [the named bo
 
 ## Exploring and collecting
 
-The owner turned down the passport this section was built round, because the open world is about ground and not about
-wandering. What is left are small things that stand by themselves.
+The passport this section was built round is [waiting](#not-yet) until there is more reason to move about the map. What is
+left are small things that stand by themselves.
 
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
@@ -268,6 +273,19 @@ This area is the fullest already, so there is little to add. The [armoury roadma
 | Weapon records | **Kills and distance kept for each gun**, shown when you inspect it. | The inspect view | Small |
 | Rocket Jump, Recoil Boost | **Extinguishers and blasts that push you** where you could not jump. Private matches first. | The host's movement rules | Medium |
 
+## Not yet
+
+Good ideas the game has not grown to fit. Each says what would have to change first, so it can be picked up again then.
+
+| Idea | What it is | What it is waiting for |
+| --- | --- | --- |
+| A stamp passport | Over 400 stamps in 24 districts, kept, with a page for each district and something to wear for finishing one | A reason to be all over the map. Weapon sites that move would send people to places they never see now, and a record of where you have been starts to mean something. |
+| Last stand | You and three others hold a real place against waves | Bots cheap enough to come in crowds, a simpler kind that only has to rush. Or a small one that comes out of play: waiting at a helipad for your pickup while everybody comes for the gun you carry is already a last stand. |
+| Escape | The tide or the haze closes in and you leave by the last boat | The same, and a round in the open world with an end to it. |
+| Secrets | A hidden room or a local joke in each district for those who look | People looking. It follows once more of the map is worth crossing. |
+
+The first step towards all four is the same one: the [weapon sites](#weapons-worth-crossing-the-map-for).
+
 ## What to leave out
 
 | Trope | Why not |
@@ -282,9 +300,6 @@ This area is the fullest already, so there is little to add. The [armoury roadma
 | Weak escorts who wander | Same reason. |
 | Daily streaks, passes, adverts for rewards | They punish people for not playing. |
 | Notes and diaries to pick up everywhere | A few true lines at the place itself do this better. |
-| A collecting passport | The owner's answer: the open world is about taking ground, not wandering. |
-| Hold-out waves, scripted escapes, mass battles | The owner's answer: the fights here grow out of the bots' own choices, and these bots cost too much to run in crowds. |
-| Hidden secrets in each district | The owner's answer: weapons to fight over use the map better. |
 | More medals | There are plenty. Another would make each of them worth less. |
 | A boss that is only a pile of health | Commanders should be beaten by flanking and timing. |
 | Losing everything at death | Wrong mood for a game people open in a browser for ten minutes. |

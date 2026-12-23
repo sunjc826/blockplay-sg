@@ -22653,9 +22653,9 @@ from its own address has the camouflage. The smoke turns down the graphics setti
 leave out. Nothing in it is built. The owner answered it the same day, and the document opens with those answers:
 - Agreed: overtime; a gas cylinder that kills up close and does some damage and burns further out; named bots that
   remember a player who keeps killing them, with moods that cool down, shown on The Pros.
-- Turned down: the stamp passport, hold-out and other mass or scripted modes, a secret in each district. Do not offer
-  these again.
-- In their place: weapons in the open world that both sides fight over. Soldiers ignore weapon crates today and only go
+- Not yet, which the owner was careful to say is not a no: the stamp passport, hold-out and other mass or scripted modes, a
+  secret in each district. The game has not grown to fit them. The document says what each is waiting for.
+- First instead, because the big map is under-used by capturing zones alone: weapons in the open world that both sides fight over. Soldiers ignore weapon crates today and only go
   for supply drops, so more crates alone would change nothing. The match's central weapon crate is the pattern to copy.
 - Still the owner's to decide: four questions near the end of the document. The first batch of props gets a mockup for
   the owner to see before it is built.
