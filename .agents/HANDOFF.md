@@ -22674,6 +22674,6 @@ leave out. Nothing in it is built. The owner answered it the same day, and the d
   secret in each district. The game has not grown to fit them. The document says what each is waiting for.
 - First instead, because the big map is under-used by capturing zones alone: weapons in the open world that both sides fight over. Soldiers ignore weapon crates today and only go
   for supply drops, so more crates alone would change nothing. The match's central weapon crate is the pattern to copy.
-- Still the owner's to decide: four questions near the end of the document. The first batch of props gets a mockup for
+- Still the owner's to decide: three questions near the end of the document. A knife for everybody is agreed (V suggested), and the build order is there too. The first batch of props gets a mockup for
   the owner to see before it is built.
 - TV Tropes answers 403 to automated readers. The owner's own Chrome opened it; use that only when they ask.

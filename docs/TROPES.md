@@ -17,6 +17,7 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Bad manners borrowed from real players | **Yes**, always on, with no setting to turn them off. Quitting and blocking a teammate are in. So is Naga in disguise. |
 | People blocking each other's way | **Yes.** |
 | Flinching when a teammate shoots you | **Yes.** No damage, only the flinch, so that bots can annoy each other with it. |
+| A knife | **Yes**, for players as well as bots. |
 | Stamp passport | **Not yet.** The open world is about taking and holding ground today, not wandering, so a reason to collect does not fit it. |
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
@@ -173,8 +174,9 @@ teammates should learn to watch your body. It is a quick jab with no blood, in k
 
 What it needs, in order:
 
-1. **A knife**, for players as well, since bots should not have what players do not. That is the close attack in
-   [What the owner has to decide](#what-the-owner-has-to-decide). With it, Naga's and Blur's versions work.
+1. **A knife**, for players as well. **Agreed.** The key suggested is **V**, which only changes seats in a vehicle and does
+   nothing on foot. Tap it for a jab and the gun comes straight back; hold it to keep the knife out, as these bots do. Touch
+   screens need a button. With this, Naga's and Blur's versions work.
 2. **Bodies that stay.** They vanish in under two seconds, too soon for anybody to reach one. Harimau's version needs one
    to lie there for longer, and you to see what he does to it.
 3. **Being down but not dead.** Nobody is today: at no health you die. It is
@@ -405,7 +407,7 @@ This area is the fullest already, so there is little to add. The [armoury roadma
 
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
-| Quick Melee | **A rifle butt or a shove** at arm's length. There is no close attack today, so an empty magazine face to face has no answer. | Reload and arm animations | Medium, pick |
+| Quick Melee | **A knife. Agreed**, for players and bots. There is no close attack today, so an empty magazine face to face has no answer. | Reload and arm animations | Medium |
 | Lethal Joke Item | **A slipper** you can throw. Hardly hurts, and the kill feed never lets them forget it. | Grenade throwing | Medium |
 | Sound-Coded | **A different click for the last five rounds**, so you hear it coming. | Weapon sounds | Small |
 | Weapon records | **Kills and distance kept for each gun**, shown when you inspect it. | The inspect view | Small |
@@ -450,17 +452,25 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
    somebody over and over is always safe. I would allow a little, never as much as the next star up.
 3. **Should weather and dark blind the bots too?** It is fairer and makes night worth choosing, and it makes night
    easier against bots than it is now.
-4. **A close attack: yes or no?** It would be new for everyone, on every device, and needs a key. The bots who run up
-   with a knife depend on it, so it would be a knife rather than a rifle butt.
 
 ## An order that would work
 
-1. **Overtime.** Small and agreed.
-2. **Props, first batch**, after a mockup the owner has seen. The shared groundwork goes in here.
-3. **Bots that remember you.** Memory, cooling down and the line on The Pros first; then what each of the twelve does.
-4. **Getting bots to go to a place and hold it.** Hardpoint needs it now and the weapon sites cannot work without it.
-5. **Weapon sites**, first in one district with plenty of empty ground, then everywhere. Carrying guns out comes after.
-6. **Music in layers**, name cards and Encik's new lines, beside any of these.
+Each one goes live by itself, so that it can be played before the next begins.
+
+1. **A teammate's shot makes you flinch.** Small.
+2. **Overtime.** Small.
+3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
+   piece is being built, and nothing is built from it before that.
+4. **People are solid**, and bots walk round each other.
+5. **The knife**, and bodies that stay long enough to be reached.
+6. **The first props**, as changed by what the owner said about the mockup.
+7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.
+8. **Moods and bad habits** for the twelve, a few at a time. Quitting, blocking and the knife run are in here.
+9. **Bots that go to a place and hold it.** Hardpoint needs it now, and the weapon sites cannot work without it.
+10. **Weapon sites**, in one district with plenty of empty ground first, then everywhere.
+
+After those: carrying guns out, small habits for the ordinary bots, being down but not dead, music in layers, and Encik's
+new lines.
 
 ## What was read
 
