@@ -12,11 +12,11 @@ for (const name of ['FpsGame', 'ExpeditionGame']) {
   source = source.replace('({ zone: initialZone, revision: 0 })', '({ zone: initialZone, revision: 0, ...window.entry })');
   source = source.replace('useState(initialFpsHud)', '(useState(initialFpsHud))');
   if (name === 'FpsGame') source = source.replace('const debug = useDebugMode();', 'window.hud = hud; const debug = useDebugMode();');
-  else source = source.replace('const eliminationCallback = useRef(onElimination);', 'window.hud = hud; const eliminationCallback = useRef(onElimination);');
+  else source = source.replace('const eliminationCallback = useRef(onElimination);', 'window.hud = hud; if (hud.phase === "loading") window.sawLoading = true; const eliminationCallback = useRef(onElimination);');
   if(name==='ExpeditionGame') source = source.replace('const [scene, setScene]', 'window.fleetCache = infrastructure; const [scene, setScene]');
   source = source.replace('onTravel: (transition, checkpoint) => {', 'onTravel: (transition, checkpoint) => { window.crossings.push({transition,checkpoint});');
   source = source.replace('    catch {', '    catch {');
-  source = source.replace(/    return \(\) => \{ (?=if \(engine\.current\)|engine\.current\?\.dispose)/, '    window.engine = engine.current; $&');
+  source = source.replace(/    return \(\) => \{\s+(?=if \(engine\.current\)|engine\.current\?\.dispose|const old = engine\.current)/, '    window.engine = engine.current; $&');
   assert(source.includes('window.engine = engine.current'));
   await fs.writeFile(new URL(`${name}.tsx`, output), source);
 }
@@ -27,7 +27,7 @@ import React from 'react';import {createRoot} from 'react-dom/client';import Tra
 import {createProfile} from '/src/game/armory-state.ts';import {createVehicle} from '/src/game/vehicle-rules.ts';import {createSharedVehicle} from '/src/game/vehicle-seats.ts';import {createArena} from '/src/game/arena-rules.ts';import {createRegionMovement} from '/src/game/region-collision.ts';import {DebugMode} from '/src/lib/debug-mode.ts';import {setEnvironmentSettings} from '/src/game/environment-settings.ts';import '/src/styles.css';
 setEnvironmentSettings({weather:'sunny',celebration:'none',timeOfDay:'noon'});
 const root=createRoot(document.querySelector('#root')),profile=createProfile(),noop=()=>{},vendor=()=>({purchased:false,profile,message:'Fixture'});let revision=0;
-window.mountCase=(mode='training',kind='car',zone='harbourfront',desktop=false)=>{
+window.mountCase=(mode='training',kind='car',zone='harbourfront',desktop=false)=>{window.mountedAt=performance.now();
  const direction=zone==='harbourfront'?1:-1,x=zone==='harbourfront'?109:108,seam=zone==='harbourfront'?210:-205,yaw=direction>0?Math.PI:0;
  const state={...createVehicle(kind,{x,z:seam-direction*3,yaw}),y:kind==='car'?.13:15,health:103,ammo:51};
  let crew;
@@ -53,6 +53,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(expression,timeout=120000){const start=Date.now();while(Date.now()-start<timeout){if(await evaluate(expression))return;await delay(80);}throw Error('Waiting for '+expression);}
 const zone=z=>`(document.querySelector('.fps-game')?.dataset.mapZone||document.querySelector('.fps-game')?.dataset.zone)==='${z}'`;
 async function record(label){const r=await evaluate(`({label:${JSON.stringify(label)},phase:hud.phase,zone:document.querySelector('.fps-game').dataset.mapZone||document.querySelector('.fps-game').dataset.zone,vehicle:hud.vehicle,health:hud.vehicleHealth,ammo:hud.vehicleAmmo,seat:hud.vehicleSeat,seats:hud.vehicleSeats,altitude:hud.altitude,x:hud.x,z:hud.z,yaw:hud.yaw,pitch:hud.pitch,view:hud.vehicleView,crew:expectedCrew.map(m=>hud.arena?.actors.find(a=>a.id===m.id))})`);results.push(r);console.log(JSON.stringify(r));}
+async function standing(){const at=n=>`(performance.getEntriesByName('blockplay-standby:${n}').at(-1)?.startTime??0)`;await wait(`${at('ready')}>${at('start')}&&${at('start')}>mountedAt`,180000);await evaluate('window.sawLoading=false');}
 async function checkCrew(){assert.equal(await evaluate('hud.vehicleSeats.filter(s=>s.occupied).length'),4);for(const m of await evaluate('expectedCrew')){const actual=await evaluate(`hud.arena.actors.find(a=>a.id===${JSON.stringify(m.id)})`);for(const k of Object.keys(m))assert.equal(actual[k],m[k],`${m.id}.${k}`);}}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await fs.writeFile(new URL(name+'.png',output),Buffer.from(r.data,'base64'));}
 try{
@@ -60,7 +61,8 @@ try{
  if(process.env.FPS_MOBILE!=='1')await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
  if(process.env.FPS_MOBILE==='1'){await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true});}
  await wait('typeof window.mountCase==="function"');
- for(const mode of ['training','world'])for(const kind of ['car','helicopter']){
+ if(process.env.FPS_WORKER==='1')await evaluate('window.blockplayWorkerSim=true');
+ for(const mode of (process.env.FPS_MODES||'training,world').split(','))for(const kind of ['car','helicopter']){
   await evaluate(`mountCase('${mode}','${kind}','harbourfront',${process.env.FPS_DESKTOP==='1'})`);
   if(process.env.FPS_DESKTOP==='1'){
    await wait(`hud?.phase==='ready' && hud.vehicle==='${kind}'`);
@@ -69,9 +71,15 @@ try{
   }
   await wait(`hud?.phase==='playing' && hud.vehicle==='${kind}'`);
   if(mode==='world')await checkCrew();
-  await evaluate('window.firstCanvas=document.querySelector("canvas");engine.setInput("w",true)');
-  if(kind==='helicopter')await evaluate('engine.setInput(" ",true)');
+  // In the Open World the far side is built while this one is played: once it waits, a crossing shows no loading.
+  if(mode==='world'&&process.env.FPS_MOBILE!=='1')await standing();
+  // Climbing before it sets off: a hull that already touches the border cannot start to.
+  await evaluate('window.firstCanvas=document.querySelector("canvas")');
+  if(kind==='helicopter'){const from=await evaluate('hud.altitude');await evaluate('engine.setInput(" ",true)');await wait(`hud.altitude>${from}+2`,20000);}
+  await evaluate('engine.setInput("w",true)');
   await wait(`${zone('sentosa')} && hud.phase==='playing'`);
+  // A simulation on a worker is started for whoever arrives, so there the wait is short but shown.
+  if(mode==='world'&&process.env.FPS_MOBILE!=='1'&&process.env.FPS_WORKER!=='1')assert.equal(await evaluate('sawLoading'),false,'the crossing shows no loading');
   await wait('hud.vehicleSpeed > crossings[0].checkpoint.vehicleTravel.state.speed*3.6+.2',20000);
   await evaluate('engine.setInput("w",false)');
   if(kind==='helicopter'){assert(await evaluate('crossings[0].checkpoint.vehicleTravel.state.climb>0'));assert(await evaluate('crossings[0].checkpoint.continuation.keys.includes(" ")'));await evaluate('engine.setInput(" ",false)');}

@@ -127,8 +127,9 @@ export function createSunShadows(renderer: THREE.WebGLRenderer, scene: THREE.Sce
       light.target.updateMatrixWorld();
       renderer.shadowMap.needsUpdate = true;
     },
-    dispose() {
-      renderer.shadowMap.enabled = false;
+    /** `leaveRenderer`: the renderer is drawing another world by now, which has set its own shadows. */
+    dispose(leaveRenderer = false) {
+      if (!leaveRenderer) renderer.shadowMap.enabled = false;
       if (light) { light.castShadow = false; light.shadow.map?.dispose(); light.shadow.map = null; }
       cells.dispose();
       instancedDepth.forEach(m => m.dispose());

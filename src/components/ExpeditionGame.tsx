@@ -26,7 +26,9 @@ import FpsVisionChip from './FpsVisionChip';
 import { cloudOpacity, visionKeyLabel } from '../game/vision-devices';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Compass, Maximize, Minimize, Pause, Play, X } from 'lucide-react';
-import { createFpsEngine, initialFpsHud, type FpsCheckpoint, type FpsEngine } from '../game/fps-engine';
+import { createFpsEngine, initialFpsHud, type FpsCheckpoint, type FpsEngine, type FpsEngineOptions } from '../game/fps-engine';
+import { takeAllSteps } from '../game/district-standby';
+import { createExpeditionStandby, standbySuits, type ExpeditionStandby } from '../game/expedition-standby';
 import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps-surface';
 import { resolveLoadout, type ArmoryProfile, type VendorPurchaseResult } from '../game/armory-state';
 import { createExpeditionLoot } from '../game/expedition-loot';
@@ -95,39 +97,71 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   const activeRun = useRef(false);
   if (hud.arenaStarted) activeRun.current = true;
   useNavigationGuard(!debug && activeRun.current, { title: 'End this expedition?', detail: 'Your current expedition, field equipment and district progress will be lost. Credits, XP and Store purchases already saved are kept.', onRequest: () => engine.current?.pause() });
+  const hudNow = useRef(hud); hudNow.current = hud;
+  const standby = useRef<ExpeditionStandby | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
+  /** The district walked out of, let go once the new one has had its first moments. */
+  const letGo = () => { const old = leaving.current; leaving.current = null; if (old) takeAllSteps(old.steps); };
   useEffect(() => {
-    setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
-    try {
-      if (surface.current?.renderer.getContext().isContextLost()) {
-        surface.current.dispose();
-        surface.current = null;
-      }
-      surface.current ??= createFpsSurface(host.current!);
-      engine.current = createFpsEngine(host.current!, setHud, {
-        surface: surface.current,
-        loadScreen,
-        loadout: resolveLoadout(fieldProfileRef.current, { deferRentalExpiry: true }),
-        expedition: {
-          autoRespawn: autoRespawn.current, zone: scene.zone, spawn: scene.spawn, checkpoint: scene.checkpoint,
-          profile: fieldProfileRef.current, startingProfile: nextProfileRef.current, loot, infrastructure, proxyCampaign,
-          onTravel: (transition, checkpoint) => {
-            setHud(current => ({ ...current, phase: 'loading' }));
-            setScene(current => ({ zone: transition.to, spawn: transition.spawn, checkpoint, revision: current.revision + 1 }));
-          },
-          onEquipment: next => { fieldProfileRef.current = next; setFieldProfile(next); },
-          onVendorPurchase,
+    /** An engine for a district as entered at `spawn`, whether at once or while its player is still on the way. */
+    const engineOptions = (entry: Pick<ExpeditionScene, 'zone' | 'spawn' | 'checkpoint'>): FpsEngineOptions => ({
+      surface: surface.current!,
+      loadout: resolveLoadout(fieldProfileRef.current, { deferRentalExpiry: true }),
+      expedition: {
+        autoRespawn: autoRespawn.current, zone: entry.zone, spawn: entry.spawn, checkpoint: entry.checkpoint,
+        profile: fieldProfileRef.current, startingProfile: nextProfileRef.current, loot, infrastructure, proxyCampaign,
+        onTravel: (transition, checkpoint) => {
+          if (!checkpoint.continuation || !standby.current?.ready(transition.to)) setHud(current => ({ ...current, phase: 'loading' }));
+          setScene(current => ({ zone: transition.to, spawn: transition.spawn, checkpoint, revision: current.revision + 1 }));
         },
-        onConsume,
-        onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current?.(id, bounty); },
-        onFullscreen: () => { void fullscreenAction.current(); },
-      });
-    } catch (error) {
-      console.error('District startup failed', error);
-      if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
-      setHud(current => ({ ...current, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The district could not load. Retry to load it again.' }));
+        onEquipment: next => { fieldProfileRef.current = next; setFieldProfile(next); },
+        onVendorPurchase, arrivalClear: (to, state) => standby.current?.arrivalClear(to, state),
+      },
+      onConsume,
+      onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current?.(id, bounty); },
+      onFullscreen: () => { void fullscreenAction.current(); },
+      beforeFrame: () => {
+        // What a district remembers of a visit is written as it is let go, so the way back is not built before then.
+        const old = leaving.current;
+        if (old) {
+          const start = performance.now();
+          while (start > old.from && performance.now() - start < 4) if (old.steps.next().done) { leaving.current = null; break; }
+          return;
+        }
+        const { x, z, phase } = hudNow.current;
+        standby.current?.frame(entry.zone, { x, z }, phase === 'playing');
+      },
+    });
+    const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.zone) : null;
+    if (crossed) {
+      engine.current = crossed;
+      crossed.arrive({ spawn: scene.spawn!, checkpoint: scene.checkpoint!, profile: fieldProfileRef.current, startingProfile: nextProfileRef.current });
+    } else {
+      letGo(); standby.current?.drop();
+      setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
+      try {
+        if (surface.current?.renderer.getContext().isContextLost()) {
+          surface.current.dispose();
+          surface.current = null;
+        }
+        surface.current ??= createFpsSurface(host.current!);
+        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), loadScreen });
+      } catch (error) {
+        console.error('District startup failed', error);
+        if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
+        setHud(current => ({ ...current, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The district could not load. Retry to load it again.' }));
+      }
     }
-    return () => { engine.current?.dispose(); engine.current = null; };
+    if (standbySuits()) standby.current ??= createExpeditionStandby({
+      profile: () => fieldProfileRef.current,
+      options: gateway => ({ host: host.current!, onHud: setHud, options: engineOptions({ zone: gateway.to, spawn: { ...gateway.arrival }, checkpoint: { health: 100, armor: 0, weapon: 0, ammunition: [] } }) }),
+    });
+    return () => {
+      const old = engine.current; engine.current = null; if (!old) return;
+      letGo(); old.leave();
+      leaving.current = { steps: old.putAway(), from: performance.now() + 1500 };
+    };
   }, [scene, loot, infrastructure, startingProfile, onVendorPurchase, onConsume]);
+  useEffect(() => () => { letGo(); standby.current?.dispose(); standby.current = null; }, []);
   useEffect(() => () => { surface.current?.dispose(); surface.current = null; }, []);
   useEffect(() => { engine.current?.setPilotDestination(destination); }, [destination, scene]);
   useEffect(() => { if (suspended) engine.current?.pause(); }, [suspended]);

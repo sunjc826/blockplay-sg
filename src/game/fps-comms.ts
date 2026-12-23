@@ -13,6 +13,8 @@ export function createFpsComms(seed: readonly CommsEntry[] = []) {
       return entry;
     },
     snapshot(): readonly CommsEntry[] { return entries; },
+    /** Takes up a log begun elsewhere, in place of this one. */
+    restore(from: readonly CommsEntry[]) { entries = from.slice(-COMMS_HISTORY_LIMIT).map(entry => ({ ...entry })); sequence = Math.max(sequence, ...entries.map(entry => entry.id)); },
     clear() { entries = []; },
   };
 }

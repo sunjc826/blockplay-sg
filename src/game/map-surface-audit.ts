@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 
 export interface SurfaceFace {
@@ -7,26 +8,31 @@ export interface SurfaceFace {
 
 /** Actual static triangles facing a principal axis, including rotated and
  * instanced geometry. Independently animated props are excluded. */
-export function mapSurfaceFaces(scene: THREE.Object3D) {
+export function mapSurfaceFaces(scene: THREE.Object3D) { return takeAllSteps(mapSurfaceFaceSteps(scene)); }
+/** `mapSurfaceFaces`, able to stop between triangles. */
+export function* mapSurfaceFaceSteps(scene: THREE.Object3D): Steps<SurfaceFace[]> {
   const faces: SurfaceFace[] = [], matrix = new THREE.Matrix4(), local = new THREE.Matrix4();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), normal = new THREE.Vector3();
   const ab = new THREE.Vector3(), ac = new THREE.Vector3();
   scene.updateMatrixWorld(true);
-  scene.traverseVisible(object => {
-    if (!(object instanceof THREE.Mesh) || object.userData.fpsEffect || object.userData.baseX !== undefined) return;
+  const seen: THREE.Object3D[] = []; scene.traverseVisible(object => { seen.push(object); });
+  let read = 0;
+  for (const object of seen) {
+    if (!(object instanceof THREE.Mesh) || object.userData.fpsEffect || object.userData.baseX !== undefined) continue;
     let root: THREE.Object3D = object;
     while (root.parent && root.parent !== scene) root = root.parent;
-    if (root !== object && !['Connected elevated places', 'Walkable elevated routes'].includes(root.name)) return;
-    if (Array.isArray(object.material) || object.material.transparent || object.material.polygonOffset || !object.material.visible) return;
+    if (root !== object && !['Connected elevated places', 'Walkable elevated routes'].includes(root.name)) continue;
+    if (Array.isArray(object.material) || object.material.transparent || object.material.polygonOffset || !object.material.visible) continue;
     // Ground a district's street ground has cut back to the kerb (street-ground `offRoad`): laid ground, like paving.
-    if (object.geometry.userData.laidGround) return;
+    if (object.geometry.userData.laidGround) continue;
     const position = object.geometry.getAttribute('position'), index = object.geometry.index;
-    if (!position) return;
+    if (!position) continue;
     const count = object instanceof THREE.InstancedMesh ? object.count : 1;
     for (let instance = 0; instance < count; instance++) {
       if (object instanceof THREE.InstancedMesh) { object.getMatrixAt(instance, local); matrix.multiplyMatrices(object.matrixWorld, local); }
       else matrix.copy(object.matrixWorld);
       for (let f = 0; f < (index?.count ?? position.count) / 3; f++) {
+        if (++read % 4000 === 0) yield 'faces';
         const points = [a,b,c];
         points.forEach((p,i) => p.fromBufferAttribute(position, index ? index.getX(f*3+i) : f*3+i).applyMatrix4(matrix));
         normal.crossVectors(ab.copy(b).sub(a), ac.copy(c).sub(a)).normalize();
@@ -39,7 +45,7 @@ export function mapSurfaceFaces(scene: THREE.Object3D) {
         faces.push({ axis, sign: Math.sign(normal.getComponent(axis)), height: a.getComponent(axis), minU: Math.min(...points.map(p=>p.getComponent(u))), maxU: Math.max(...points.map(p=>p.getComponent(u))), minV: Math.min(...points.map(p=>p.getComponent(v))), maxV: Math.max(...points.map(p=>p.getComponent(v))), mesh: object, instance: object instanceof THREE.InstancedMesh ? instance : undefined, material: object.material, triangle: f, polygon });
       }
     }
-  });
+  }
   return faces;
 }
 

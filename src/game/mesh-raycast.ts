@@ -1,53 +1,61 @@
 import * as THREE from 'three';
 import { boundedRaycast } from './ray-bounds-tree';
 
-interface TriangleNode { box: THREE.Box3; left?: TriangleNode; right?: TriangleNode; mesh?: THREE.Mesh; faces?: number[] }
+interface TriangleNode { box: THREE.Box3; start: number; end: number; left?: TriangleNode; right?: TriangleNode; mesh?: THREE.Mesh; faces?: Uint32Array }
+const LEAF_FACES = 64;
 /**
- * Built in its own function so the per-triangle bounds below are released when it returns:
- * the raycast closure lives as long as the mesh, and a dense ground has hundreds of
- * thousands of triangles.
+ * The mesh's triangles in halves of halves. A branch is divided the first time a ray reaches it: a dense ground has
+ * hundreds of thousands of triangles, dividing them all took a third of a second, and most are never aimed at. All
+ * it keeps is the order of the faces; their bounds are read from the mesh as they are needed.
  */
-function buildTriangleTree(mesh: THREE.Mesh, geometries: THREE.BufferGeometry[]): TriangleNode {
+function createTriangleTree(mesh: THREE.Mesh, geometries: THREE.BufferGeometry[]) {
   const source=mesh.geometry,position=source.getAttribute('position'),index=source.index;
   const vertex=(face:number,corner:number)=>index ? index.getX(face*3+corner) : face*3+corner;
-  const count=Math.floor((index?.count ?? position.count)/3),point=new THREE.Vector3();
-  // min xyz, max xyz per triangle, and its centre: flat, not a Box3 and a Vector3 each.
-  const bounds=new Float64Array(count*6),centres=new Float64Array(count*3);
-  for(let face=0;face<count;face++) {
-    const o=face*6;bounds[o]=bounds[o+1]=bounds[o+2]=Infinity;bounds[o+3]=bounds[o+4]=bounds[o+5]=-Infinity;
-    for(let c=0;c<3;c++) {
-      point.fromBufferAttribute(position,vertex(face,c));
-      bounds[o]=Math.min(bounds[o],point.x);bounds[o+1]=Math.min(bounds[o+1],point.y);bounds[o+2]=Math.min(bounds[o+2],point.z);
-      bounds[o+3]=Math.max(bounds[o+3],point.x);bounds[o+4]=Math.max(bounds[o+4],point.y);bounds[o+5]=Math.max(bounds[o+5],point.z);
+  const count=Math.floor((index?.count ?? position.count)/3),order=new Uint32Array(count);
+  for(let face=0;face<count;face++)order[face]=face;
+  const component=[(v:number)=>position.getX(v),(v:number)=>position.getY(v),(v:number)=>position.getZ(v)];
+  const node=(start:number,end:number):TriangleNode=>{
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(let i=start;i<end;i++)for(let c=0;c<3;c++) {
+      const v=vertex(order[i],c);
+      for(let axis=0;axis<3;axis++){const at=component[axis](v);if(at<min[axis])min[axis]=at;if(at>max[axis])max[axis]=at;}
     }
-    for(let axis=0;axis<3;axis++)centres[face*3+axis]=(bounds[o+axis]+bounds[o+3+axis])*.5;
-  }
-  const size=new THREE.Vector3();
-  const build=(faces:number[]):TriangleNode=>{
-    const box=new THREE.Box3();
-    for(const face of faces) {
-      const o=face*6;
-      box.min.set(Math.min(box.min.x,bounds[o]),Math.min(box.min.y,bounds[o+1]),Math.min(box.min.z,bounds[o+2]));
-      box.max.set(Math.max(box.max.x,bounds[o+3]),Math.max(box.max.y,bounds[o+4]),Math.max(box.max.z,bounds[o+5]));
-    }
-    if(faces.length<=64) {
-      const geometry=new THREE.BufferGeometry();
-      for(const [name,attribute] of Object.entries(source.attributes))geometry.setAttribute(name,attribute);
-      geometry.setIndex(faces.flatMap(f=>[vertex(f,0),vertex(f,1),vertex(f,2)]));
-      geometry.boundingBox=box.clone();geometry.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
-      geometries.push(geometry);return {box,faces,mesh:new THREE.Mesh(geometry,mesh.material)};
-    }
-    box.getSize(size);const axis=size.x>=size.y&&size.x>=size.z?0:size.y>=size.z?1:2;
-    faces.sort((a,b)=>centres[a*3+axis]-centres[b*3+axis]);const half=faces.length>>1;
-    return {box,left:build(faces.slice(0,half)),right:build(faces.slice(half))};
+    return {box:new THREE.Box3(new THREE.Vector3(...min),new THREE.Vector3(...max)),start,end};
   };
-  return build(Array.from({length:count},(_,i)=>i));
+  const size=new THREE.Vector3();
+  /** Gives a node its halves, or its triangles when they are few. */
+  const open=(at:TriangleNode)=>{
+    const {start,end,box}=at;
+    if(end-start<=LEAF_FACES) {
+      const faces=order.slice(start,end),geometry=new THREE.BufferGeometry();
+      for(const [name,attribute] of Object.entries(source.attributes))geometry.setAttribute(name,attribute);
+      geometry.setIndex([...faces].flatMap(f=>[vertex(f,0),vertex(f,1),vertex(f,2)]));
+      geometry.boundingBox=box.clone();geometry.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+      geometries.push(geometry);at.faces=faces;at.mesh=new THREE.Mesh(geometry,mesh.material);return;
+    }
+    box.getSize(size);const get=component[size.x>=size.y&&size.x>=size.z?0:size.y>=size.z?1:2];
+    // Twice the centre between the least and the greatest corner, which orders the same as the centre.
+    const keys=new Float64Array(end-start);
+    for(let i=start;i<end;i++){const a=get(vertex(order[i],0)),b=get(vertex(order[i],1)),c=get(vertex(order[i],2));keys[i-start]=Math.min(a,b,c)+Math.max(a,b,c);}
+    const half=(end-start)>>1;
+    // Only which half each belongs to matters, not the order within it.
+    for(let low=0,high=keys.length-1;low<high;) {
+      const pivot=keys[(low+high)>>1];let i=low,j=high;
+      while(i<=j) {
+        while(keys[i]<pivot)i++;while(keys[j]>pivot)j--;
+        if(i<=j){const key=keys[i],face=order[start+i];keys[i]=keys[j];order[start+i]=order[start+j];keys[j]=key;order[start+j]=face;i++;j--;}
+      }
+      if(half<=j)high=j;else if(half>=i)low=i;else break;
+    }
+    at.left=node(start,start+half);at.right=node(start+half,end);
+  };
+  return {root:node(0,count),open};
 }
 /** Exact native Three hits, with a static triangle broadphase for dense ground meshes. */
 export function accelerateMeshRaycast(mesh: THREE.Mesh) {
   if (Array.isArray(mesh.material)) throw new Error('Triangle broadphase requires a single material');
   const geometries:THREE.BufferGeometry[]=[];
-  const root=buildTriangleTree(mesh,geometries),inverse=new THREE.Matrix4(),local=new THREE.Ray();
+  const {root,open}=createTriangleTree(mesh,geometries),inverse=new THREE.Matrix4(),local=new THREE.Ray();
   const indexedGeometry = mesh.geometry, indexedPosition = mesh.geometry.getAttribute('position');
   const indexedVersion = 'version' in indexedPosition ? indexedPosition.version : indexedPosition.data.version;
   const previous=mesh.raycast;
@@ -55,6 +63,7 @@ export function accelerateMeshRaycast(mesh: THREE.Mesh) {
     inverse.copy(mesh.matrixWorld).invert();local.copy(ray.ray).applyMatrix4(inverse);
     const visit=(node:TriangleNode)=>{
       if(!local.intersectsBox(node.box))return;
+      if(!node.mesh&&!node.left)open(node);
       if(node.mesh) {
         node.mesh.matrixWorld.copy(mesh.matrixWorld);const first=hits.length;
         node.mesh.raycast(ray,hits);

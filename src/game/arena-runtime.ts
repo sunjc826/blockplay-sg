@@ -78,6 +78,8 @@ export interface ArenaRuntimeOptions {
   reducedEffects?: () => boolean;
   /** New figures stood in the scene this frame, before they are first drawn. */
   onFiguresAdded?: () => void;
+  /** Figures made in one frame at most, the nearest first: for a district entered in the middle of play. All at once without it. */
+  figuresPerFrame?: number;
   /**
    * How often to pose the figure standing at this point: `FIGURE_POSE.full`
    * every frame, `half` every other frame, `none` not at all (its clocks still
@@ -924,10 +926,16 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (!ownCorpse) ownCorpseShown = false;
     let figuresAdded = false;
     const figures = !options.reducedEffects?.();
-    for (const actor of snapshot?.actors ?? []) {
+    let figuresLeft = options.figuresPerFrame ?? Infinity, shownActors = snapshot?.actors ?? [];
+    if (self && shownActors.filter(actor => !avatars.has(actor.id)).length > figuresLeft) {
+      const away = (actor: { x: number; z: number }) => Math.hypot(actor.x - self.x, actor.z - self.z);
+      shownActors = [...shownActors].sort((a, b) => away(a) - away(b));
+    }
+    for (const actor of shownActors) {
       if (actor.id === session.id && !ownCorpse) continue;
       activeIds.add(actor.id);
       let avatar = avatars.get(actor.id);
+      if (!avatar && figuresLeft-- <= 0) continue;
       if (avatar && avatar.key !== avatarKey(actor, figures)) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); avatars.delete(actor.id); avatar = undefined; }
       if (!avatar) { avatar = createAvatar(actor, figures); avatars.set(actor.id, avatar); scene.add(avatar.root); avatar.root.position.set(actor.x, actor.y - 1.75, actor.z); avatar.previous.copy(avatar.root.position); figuresAdded = true; }
       if (actor.id === session.id && !avatar.rig.down) { setAvatarDown(avatar, true); avatar.root.position.y = actor.swimming ? actor.y - 1.75 : actor.ground ?? groundBelow(actor.x, actor.z, actor.y); avatar.previous.copy(avatar.root.position); }

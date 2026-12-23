@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import { withStreetProps, type StreetPropSystem } from './district-street-props';
 import { withLiveProps } from './district-live-props';
 import type { LivePropVisuals } from './live-prop-visuals';
@@ -19,7 +20,7 @@ import { withSetPieces, type SetPieceCue } from './district-set-pieces';
 import { withDistrictBoundaries } from './district-boundaries';
 import { withGroundCover } from './ground-cover';
 import { withWaterBeds } from './water-beds';
-import { withSurfaceOwnership } from './surface-ownership';
+import { surfaceOwnershipSteps } from './surface-ownership';
 import { withRoofDetail } from './roof-detail';
 import { withStreetFixtures } from './street-fixtures';
 import type * as THREE from 'three';
@@ -43,9 +44,9 @@ import { changiWaterBands, CHANGI_DECKS, CHANGI_FIELD, CHANGI_JEWEL, CHANGI_SKYT
 import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
 import { upperThomsonWaterBands, UPPER_THOMSON_DECKS, UPPER_THOMSON_FIELD, UPPER_THOMSON_FOREST, UPPER_THOMSON_HAWKER, UPPER_THOMSON_LAKE, UPPER_THOMSON_MARSH_OUTLINE, UPPER_THOMSON_PLAZA } from './upper-thomson-layout';
 import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
-import { buildHarbourfrontScene, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
+import { buildHarbourfrontScene, buildHarbourfrontSteps, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
 import { cableX, harbourfrontWaterBands, HARBOURFRONT_DECKS, HARBOURFRONT_FIELD, HARBOURFRONT_GREEN, HARBOURFRONT_VIADUCT } from './harbourfront-layout';
-import { buildSentosaScene, SENTOSA_BOUNDS, SENTOSA_SPAWN } from './sentosa-scene';
+import { buildSentosaScene, buildSentosaSteps, SENTOSA_BOUNDS, SENTOSA_SPAWN } from './sentosa-scene';
 import { RAIL_ROUTES } from './rail-routes';
 import { sentosaBands, SENTOSA_BLOCKS, SENTOSA_FIELD, SENTOSA_FORT_FOOT, SENTOSA_IMBIAH_FOOT, SENTOSA_ISLETS, SENTOSA_MAP_ROADS, SENTOSA_PARK_LAGOON, SENTOSA_SEA, SENTOSA_SKYWALK, SENTOSA_SOUTH_SHORE, SENTOSA_STRAIT, SENTOSA_STREETS, SENTOSA_WEST_WOOD } from './sentosa-layout';
 import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
@@ -122,6 +123,8 @@ export interface RegionDefinition {
   /** Regions with a reviewed, source-linked learning catalog show the guide panel. */
   readonly hasGuide: boolean;
   readonly build: (options?: RegionBuildOptions) => RegionWorld;
+  /** `build`, able to stop between its pieces: how a district is made while another is played (district-standby.ts). */
+  readonly steps: (options?: RegionBuildOptions) => Steps<RegionWorld>;
   readonly move: (position: Position2D, dx: number, dz: number, radius: number, obstacles: readonly Obstacle[]) => Position2D;
   readonly canOccupy: (x: number, z: number, radius: number, obstacles: readonly Obstacle[]) => boolean;
 }
@@ -156,7 +159,7 @@ const little_indiaMovement = createRegionMovement(LITTLE_INDIA_BOUNDS);
 const katong_joo_chiatMovement = createRegionMovement(KATONG_JOO_CHIAT_BOUNDS);
 const pulauUbinMovement = createRegionMovement(PULAU_UBIN_BOUNDS);
 const botanicGardensMovement = createRegionMovement(BOTANIC_GARDENS_BOUNDS);
-const definitions: Record<RegionId, RegionDefinition> = {
+const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pick<RegionDefinition, 'steps'>>> = {
   'botanic-gardens': {
     id: 'botanic-gardens', name: REGION_NAMES['botanic-gardens'], shortName: 'Gardens', modeName: 'Botanic Gardens 3D', modeSubtitle: 'Hills, a valley and two lakes',
     className: 'botanic-gardens-game', badge: 'BOTANIC GARDENS · GAME WORLD', title: 'Botanic Gardens · hills, valley & lakes',
@@ -463,7 +466,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
       { kind: 'line', from: { x: cableX(-212), z: -212 }, to: { x: cableX(212), z: 212 }, stroke: '#c0ccd2', width: 2, layer: 'over' },
       ...HARBOURFRONT_DECKS.map(b => ({ kind: 'line' as const, from: { x: b.at, z: b.from }, to: { x: b.at, z: Math.min(b.to, 214) }, stroke: b.kind === 'jetty' ? '#cdc6b4' : '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
-    hasGuide: false, build: buildHarbourfrontScene, move: harbourfrontMovement.move, canOccupy: harbourfrontMovement.canOccupy,
+    hasGuide: false, build: buildHarbourfrontScene, steps: buildHarbourfrontSteps, move: harbourfrontMovement.move, canOccupy: harbourfrontMovement.canOccupy,
   },
   sentosa: {
     id: 'sentosa', name: REGION_NAMES['sentosa'], shortName: 'Sentosa', modeName: 'Sentosa 3D', modeSubtitle: 'Across the strait to the beaches',
@@ -487,7 +490,7 @@ const definitions: Record<RegionId, RegionDefinition> = {
       { kind: 'line', from: { x: 0, z: 140 }, to: { x: 0, z: 184 }, stroke: '#a07f58', width: 3, layer: 'over', fpsStroke: '#a07f58', fpsLayer: 'over' },
       { kind: 'rect', x: 101, z: -209, width: 14, depth: 22, fill: '#b08a5c', layer: 'over', fpsFill: '#9c7c57', fpsLayer: 'over' },
     ],
-    hasGuide: false, build: buildSentosaScene, move: sentosaMovement.move, canOccupy: sentosaMovement.canOccupy,
+    hasGuide: false, build: buildSentosaScene, steps: buildSentosaSteps, move: sentosaMovement.move, canOccupy: sentosaMovement.canOccupy,
   },
   geylang: {
     id: 'geylang', name: REGION_NAMES['geylang'], shortName: 'Geylang', modeName: 'Geylang 3D', modeSubtitle: 'Geylang Road, its lorongs and Geylang Serai',
@@ -663,16 +666,29 @@ const definitions: Record<RegionId, RegionDefinition> = {
   },
 };
 
+function* whole(build: () => RegionWorld): Steps<RegionWorld> { return build(); }
 // Every district is built with its set pieces, whatever mode builds it.
 for (const id of REGION_IDS) {
-  const { build, bounds } = definitions[id];
-  definitions[id] = { ...definitions[id], build: options => withLiveProps(id, withRoofDetail(withAnimals(withWaterBeds(withDistrictBoundaries(id, withSetPieces(id, withStreetFixtures(withStreetProps(withSurfaceOwnership(withGroundCover(build(), bounds)), definitions[id]), definitions[id])), bounds, options?.barricades)), definitions[id]))) };
+  const authored = definitions[id] as RegionDefinition, { bounds } = authored, sections = definitions[id].steps;
+  const steps = function* (options?: RegionBuildOptions): Steps<RegionWorld> {
+    let world: RegionWorld = yield* sections ? sections() : whole(authored.build); yield 'scenery';
+    world = withGroundCover(world, bounds); yield 'ground cover';
+    world = yield* surfaceOwnershipSteps(world); yield 'surface ownership';
+    world = withStreetProps(world, authored); yield 'street props';
+    world = withStreetFixtures(world, authored); yield 'street fixtures';
+    world = withSetPieces(id, world); yield 'set pieces';
+    world = withDistrictBoundaries(id, world, bounds, options?.barricades); yield 'boundaries';
+    world = withWaterBeds(world); yield 'water beds'; world = withAnimals(world, authored); yield 'animals';
+    world = withRoofDetail(world); yield 'roof detail';
+    return withLiveProps(id, world);
+  };
+  definitions[id] = { ...authored, steps, build: options => takeAllSteps(steps(options)) };
 }
 
-export const REGIONS: readonly RegionDefinition[] = REGION_IDS.map(id => definitions[id]);
+export const REGIONS: readonly RegionDefinition[] = REGION_IDS.map(id => definitions[id] as RegionDefinition);
 
 export function getRegion(id: RegionId): RegionDefinition {
-  const region = definitions[id];
+  const region = definitions[id] as RegionDefinition | undefined;
   if (!region) throw new Error(`Unknown region: ${String(id)}`);
   return region;
 }

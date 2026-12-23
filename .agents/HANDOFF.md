@@ -22808,3 +22808,27 @@ kampongs. Marina Bay, Orchard, Sentosa, HarbourFront, Queenstown's other arenas 
 - That match ran headless on the VM's own GPU (`--use-angle=metal --enable-gpu`) from a production build; the software renderer
   never reaches a match in time.
 - Not tried between two real machines. Smoke grenades are still drawn unlit and glow at night as the dust did.
+
+## 2026-12-24: Walking to Sentosa without a loading screen
+
+The first part of the owner's request for seamless map links. The district beyond the nearest walkable border is built and
+warmed while the present one is played, and takes the player over at the crossing (docs/PROJECT-GUIDE.md, "Walking into the
+next district"). HarbourFront and Sentosa are the only pair with such a border so far.
+- On this Mac's virtual graphics, with a production-like build, the longest frame at a crossing went from several seconds to
+  about 0.1 s on foot, also with a weapon changed after the far side was ready. Cars and helicopters cross without the loading
+  screen too, but their frames were not timed. Building the far side takes about 11 s on a first
+  visit and 6 to 8 s after, with a few frames of up to 0.45 s in it. **Not measured on a real graphics card.**
+- Loads that still show the loading screen are a little quicker too (figures sewn once, steps that were done twice).
+- Phones, tablets and devices reporting under 8 GB keep the ordinary load.
+- `offRoad` and the like are handed about without their object: a helper turned into steps must not lean on `this`. Only the
+  real build, which builds every district for its routes, showed that; it takes three minutes and is worth it.
+- Fixed on the way: driving across with the background simulation on stopped the game for good; one invisible ceiling 30 m
+  wide hung over the whole boardwalk, where only the Sentosa Express's beam is.
+- With the background simulation on, a crossing still shows a second or two of loading, as it starts for whoever arrives.
+- Headless Chrome's graphics process often dies on this machine (`AppleParavirtCommandBuffer endCurrentChunk`). It did before
+  this work as well; restart the browser and run again.
+- **Eight tests fail on `main` since `05a5f65f` (people solid to each other)**, and pass on the commit before it: the
+  ten-second sprint at every delay in `arena-network.test.ts`, where a guest is now corrected, and the respawn choices in
+  `match-weapon-drops.test.ts`. Not looked into; a push that runs the tests will be stopped by them.
+- Next: the twelve links that bring you in on the wrong side, starting with Bukit Timah to Toa Payoh; open-air passages as
+  well as covered ones; links that make no sense may go; enemies do not follow. The owner reviews these in the game.

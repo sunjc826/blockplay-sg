@@ -1,4 +1,5 @@
 import { livePropsWithin } from './district-live-props';
+import { takeAllSteps } from './district-standby';
 import { districtParatroopers } from './paratroopers';
 import { districtNavalSites } from './naval-landing-sites';
 import { getRegion, type RegionBuildOptions } from './regions';
@@ -27,9 +28,10 @@ export function patrolSpawns(id: WorldZoneId): readonly ZonePosition[] {
 }
 
 /** Build exactly one district. The caller disposes it before entering another. */
-export function buildDistrictWorld(id: WorldZoneId, arrival?: ZoneSpawn, options?: RegionBuildOptions) {
+export function buildDistrictWorld(id: WorldZoneId, arrival?: ZoneSpawn, options?: RegionBuildOptions) { return takeAllSteps(districtWorldSteps(id, arrival, options)); }
+export function* districtWorldSteps(id: WorldZoneId, arrival?: ZoneSpawn, options?: RegionBuildOptions) {
   const zone = getWorldZone(id), region = getRegion(id);
-  const world = region.build(options);
+  const world = yield* region.steps(options);
   const { bounds, move } = region;
   const navigationAnchors = [...patrolSpawns(id), ...zoneSectors(id).flatMap(s=>s.anchors), ...region.mapRoads.flatMap(road => road.points.flatMap((p,i) => {
     const next=road.points[i+1]; if (!next) return [p];
