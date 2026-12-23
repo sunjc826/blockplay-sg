@@ -93,11 +93,13 @@ describe('water beds', () => {
         const under = Math.max(bedHeight(world.scene, x, z) ?? -Infinity, hits.slice(surface + 1).find(hit => !isWaterObject(hit.object))?.point.y ?? -Infinity);
         return { bedded: water.material.userData.bedded === true, depth: hits[surface].point.y - under };
       };
-      // Pulau Ubin's quarry and wetland pool are cut out of the island; the Botanic Gardens' lakes out of the terrain.
+      // Pulau Ubin's quarries, creek and mangrove bay lie over the beds cut in its terrain, as the Botanic Gardens' lakes do.
       if (region.id === 'pulau-ubin') {
-        const quarry = inland(-107, -95), wetland = inland(170, 90);
+        const quarry = inland(-110, -88), bay = inland(212, 122);
         expect(quarry.bedded).toBe(true); expect(quarry.depth).toBeGreaterThan(1.5);
-        expect(wetland.bedded).toBe(true); expect(wetland.depth).toBeCloseTo(.14, 2);
+        expect(bay.bedded).toBe(true); expect(bay.depth).toBeGreaterThan(1); expect(bay.depth).toBeLessThan(1.7);
+        // Its whole sea floor is its own, out to the horizon: nothing is laid over it.
+        expect(beds).toHaveLength(0);
       }
       if (region.id === 'botanic-gardens') {
         for (const [x, z] of [[-80, 190], [40, -210]]) { const lake = inland(x, z); expect(lake.bedded).toBe(true); expect(lake.depth).toBeGreaterThan(1.4); expect(lake.depth).toBeLessThan(1.7); }
@@ -112,6 +114,6 @@ describe('water beds', () => {
       }
       world.dispose();
     }
-    expect(bedded).toEqual(['raffles-place', 'jurong-lake', 'changi', 'upper-thomson', 'punggol', 'harbourfront', 'geylang', 'woodlands', 'tampines', 'toa-payoh', 'bishan', 'yishun', 'pulau-ubin', 'botanic-gardens']);
+    expect(bedded).toEqual(['raffles-place', 'jurong-lake', 'changi', 'upper-thomson', 'punggol', 'harbourfront', 'geylang', 'woodlands', 'tampines', 'toa-payoh', 'bishan', 'yishun', 'botanic-gardens']);
   }, 120_000);
 });

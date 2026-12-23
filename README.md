@@ -58,7 +58,7 @@ Built with React, TypeScript, Vite and Three.js.
 - [Cloudflare deployment](docs/CLOUDFLARE.md) — game hosting, companion API, secrets and GitHub builds.
 - [Usage counts](docs/CLOUDFLARE.md#usage-counts) — the anonymous play and visit-length totals the public site keeps, and how to read them.
 - [Adventure companions](docs/ADVENTURE.md) — objective changes, educational guides and voice.
-- [Pulau Ubin and its ferry crossing](docs/PULAU-UBIN.md) — island trails and travel from Changi.
+- [Pulau Ubin and its ferry crossing](docs/PULAU-UBIN.md) — the island as rebuilt: the jetty and its village, the kampong, two quarries under Puaka Hill, Ketam's trails and Chek Jawa's boardwalks, the arenas, and travel from Changi.
 - [Botanic Gardens](docs/BOTANIC-GARDENS.md) — graded hills, Palm Valley and two lakes, with garden rooms, houses to go into and a canopy walk through the rain forest.
 - [Little India and Katong/Joo Chiat](docs/HERITAGE-DISTRICTS.md) — the later heritage districts and their schematic scope.
 - [Little India, as rebuilt](docs/LITTLE-INDIA.md) — Serangoon Road on the slant, its rows and lanes, the four arenas, and where the build departs from the plan.

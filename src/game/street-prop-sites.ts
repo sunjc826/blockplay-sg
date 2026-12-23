@@ -111,10 +111,10 @@ export const STREET_PROP_SITES: Record<RegionId,readonly StreetPropSite[]> = {
     point('gate-cycles','Tanglin Gate court cycle racks','cycle-parking',-4,246),
   ],
   'pulau-ubin': [
-    strip('village-kopi','Kopi and provisions shop veranda','kopitiam',[-63,127],[-43,127],6),
-    strip('village-provisions','Village shop side delivery area','loading',[-77,105],[-77,117],12,pi/2),
-    point('village-cycles','Village bicycle rental frontage','cycle-parking',48,128),
-    point('visitor-rest','Visitor cottage front rest bay','rest',211,33,pi),
+    strip('village-kopi','Village street shops, kopitiam forecourt','kopitiam',[-72,102.6],[-52,102.6],6),
+    strip('village-provisions','Lane behind the west shops, delivery side','loading',[-92,84],[-92,92],8,pi/2),
+    point('village-cycles','Arrival square bicycle rental frontage','cycle-parking',-24,146),
+    point('visitor-rest','Visitor cottage front rest bay','rest',222,29,pi),
   ],
   'jurong-lake': [
     strip('lakeside-rest','East shore promenade, seats facing the lake','rest',[-12.6,-66],[-12.6,-50],16,pi/2),

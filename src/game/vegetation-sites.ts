@@ -27,8 +27,8 @@ export const VEGETATION_SITES: Partial<Record<RegionId,readonly StreetPropSite[]
     ...UPPER_THOMSON_FERN_BEDS.map(([x,z],i)=>site(`forest-fern-${i}`,'Windsor Nature Park forest floor beside the trails: moist semi-shade under the canopy, off the walking route','forest-ferns',x,z)),
   ],
   'pulau-ubin':[
-    site('village-money-plant','Kampong provisions veranda outer edge: cultivated pot tended by the shop','climbing-pot',-77,123),
-    site('visitor-sea-apple','Visitor cottage coastal woodland margin: native evergreen tree, outside boardwalk access','native-tree',235,-5),
-    site('visitor-fern-bed','Visitor cottage inland garden edge: moist native fern bed, outside tidal mangroves','forest-ferns',232,13),
+    site('village-money-plant','Village shops, outer edge of the verandah: cultivated pot tended by the shop','climbing-pot',-46,99.6),
+    site('visitor-sea-apple','Visitor cottage coastal woodland margin: native evergreen tree, outside boardwalk access','native-tree',236,0),
+    site('visitor-fern-bed','Visitor cottage inland garden edge: moist native fern bed, outside tidal mangroves','forest-ferns',234,16),
   ],
 };

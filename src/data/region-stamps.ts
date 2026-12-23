@@ -474,17 +474,19 @@ export const KATONG_JOO_CHIAT_STAMPS = [
 ];
 
 export const PULAU_UBIN_STAMPS = [
-  { name: 'Ubin village approach', x: 0, z: 135 },
-  { name: 'Bumboat landing', x: 0, z: 193 },
-  { name: 'Kampong provisions', x: -35, z: 130 },
-  { name: 'Forest loop junction', x: -50, z: 0 },
-  { name: 'Quarry shore', x: -175, z: -90 },
-  { name: 'Quarry lookout trailhead', x: -180, z: -30 },
-  { name: 'Northern forest lane', x: 60, z: -140 },
-  { name: 'East woodland bend', x: 190, z: -20 },
-  { name: 'Visitor cottage approach', x: 215, z: 45 },
-  { name: 'Wetland boardwalk', x: 205, z: 100 },
-  { name: 'Southern grove', x: 70, z: 145 },
+  { name: 'Village crossing', x: -6, z: 106 },
+  { name: 'Bumboat landing', x: 0, z: 188 },
+  { name: 'Wayang court', x: -80, z: 138 },
+  { name: 'Kampong well', x: 0, z: 52 },
+  { name: 'Pekan Quarry ledge', x: -74, z: 71.5 },
+  { name: 'Ubin Quarry works', x: -118, z: -58 },
+  { name: 'Puaka Hill top', x: -47, z: -88 },
+  { name: 'Ketam trail', x: -190, z: -58 },
+  { name: 'Prawn ponds', x: -177, z: 112 },
+  { name: 'North beach camp', x: 84, z: -148 },
+  { name: 'Inland forest ridge', x: 118, z: -88 },
+  { name: 'Visitor cottage approach', x: 212, z: 32 },
+  { name: 'Chek Jawa boardwalk', x: 236, z: 98 },
 ];
 
 export const BOTANIC_GARDENS_STAMPS = [

@@ -28,7 +28,7 @@ navigation tool. Real place names label stylised counterparts.
 | Yishun | North | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
 | Little India | Rochor | 13 | Researched landmarks; layout redrawn from general knowledge of the streets, no reviewed photograph claims ([LITTLE-INDIA.md](LITTLE-INDIA.md)) |
 | Katong / Joo Chiat | East coast | 23 | Researched landmarks; layout redrawn from general knowledge of the streets, no reference image and no reviewed photograph claims ([KATONG-JOO-CHIAT.md](KATONG-JOO-CHIAT.md)) |
-| Pulau Ubin | Northeast island | 11 | Researched landmarks; schematic geometry, no reviewed photograph claims |
+| Pulau Ubin | Northeast island | 13 | Researched landmarks; rebuilt December 2026 from the `kampong-island` plan; authored geometry, no reviewed photograph claims |
 | Botanic Gardens | Tanglin | 11 | Positions from the official visitor map and NParks pages; authored heights; no reviewed photograph claims |
 
 ## Reference coverage
