@@ -14,6 +14,7 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Gas cylinder | **Yes.** Kills up close. Further out it does some damage and burns. |
 | Overtime | **Yes.** |
 | One officer who remembers you | **Yes, but as the named bots**: [Bots that remember you](#bots-that-remember-you). |
+| Bad manners borrowed from real players | **Yes**, always on, with no setting to turn them off. Quitting and blocking a teammate are in. So is Naga in disguise. |
 | Stamp passport | **Not yet.** The open world is about taking and holding ground today, not wandering, so a reason to collect does not fit it. |
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
@@ -119,26 +120,51 @@ how that one is.
 | Telling others how to play | Mahaguru | One line after your death on what you did wrong. It is usually right. |
 | The insincere compliment | Buaya, Garuda | "Unlucky." "So close." "Good try." |
 | Blaming lag, the team, cheats | Blur, Harimau | Typed already. New: Blur calls you a cheat to a teammate, who says no, you are just better. |
-| Quitting in a rage | Blur | Types that he is leaving and stands facing a wall. Ten seconds later he is back and says nothing about it. |
+| Quitting in a rage | Blur, Harimau | Really leaves, then comes back so as not to be banned. See below. |
+| Blocking a teammate | Harimau, Mahaguru, Singa, Blur | Stands in the way of somebody on his own side who annoys him. See below. |
 | Being away from the keyboard | Sotong | Stands still at the start. "sorry i was in the toilet" |
-| Standing in the doorway | Sotong, Rajawali | He has not noticed. She is making sure you are all right. Both move the moment you walk at them. |
+| Standing in the doorway | Sotong, Rajawali | He has not noticed. She is making sure you are all right. Both step aside the moment you walk at them. |
 | Reloading after every shot | Sotong, and some ordinary bots | You can hear when to go |
-| Strong player pretending to be new | Naga | Comes in under an ordinary name and rating. The board gives it away after the third kill. |
+| Strong player pretending to be new | Naga | Comes in under an ordinary name and rating. The board gives it away after the third kill. **Agreed.** |
 | Running down the clock when ahead | Mahaguru | His side stops coming to you. You have to go to them. |
 
 Rajawali is there for the opposite: she is the one who says well played to both sides, and tells the others to stop it.
 
+**Quitting, and coming back.** The match says that Blur has left. His name goes grey on the board and his side is one
+short. Half a minute or so later he has joined again: "ok ok i back", "cannot get ban again". Harimau leaves because
+the team does not deserve him, and returns as if to rescue it. It takes a run of deaths to set off, happens once in a
+match at most, and never in the last minute. He comes back sooner if his side is losing ground without him.
+
+Today a player who leaves is replaced by a bot at once, and a match insists on full teams. So he has to stay on the
+list, marked as away, rather than be removed. In a hosted match the others see the same thing.
+
+**Blocking a teammate.** One bot is unhappy with somebody on its own side, a player or another bot, and gets in their
+way. Which kind of teammate annoys it depends on who it is:
+
+- **Harimau**, when you play badly. He plants himself in the doorway: you are not going out there again like that.
+- **Mahaguru**, when you play badly. He stands in front of you until he has finished explaining.
+- **Singa**, when you play too well. He steps into your view so that people look at him.
+- **Blur**, when you play too well. He is supposed to be the one carrying.
+
+People walk straight through each other in this game today, so standing in a doorway stops nobody. A round, though,
+already stops at a teammate without hurting them, so stepping in front of your gun works as it is. For the doorway, the
+one doing the blocking becomes solid to the one being blocked, and to nobody else, so that he cannot jam the whole team.
+
+It lasts a few seconds, once or twice in a match. It never starts while you are hurt or being shot at, and stops at once
+if that changes. There is always a way to end it early: shoot him, which does no harm, and he jumps aside and complains.
+Between bots it is something to watch: Harimau in front of Blur, and both of them typing.
+
 **Rules, so that it stays funny.**
 
-- On the other side, a habit leaves an opening. On your side, it never costs you the match: it is short, it is rare, and
-  it stops when you are in trouble.
+- On the other side, a habit leaves an opening. On your side, it may annoy you but should not lose you the match: it is
+  short, it is rare, and it stops when you are in trouble.
 - One of these at a time in a match, or it turns from a character into noise.
 - They go for how somebody plays, never for who somebody is. A study of insults in *Valorant* clips found how a person
   plays to be the commonest opening, and their gender the next. The first is fair game here and the second never is.
-- Nothing that is only misery: no waiting at your spawn, no trapping you, no team kills, no spoiling a match on purpose,
-  no really leaving. No threats, no hate, nothing that follows a player out of the match.
-- The Bot chat setting still decides what is typed. A setting for habits as well, so they can be turned off, would be
-  fair to people who come here to get away from all this.
+- Nothing that is only misery: no waiting at your spawn, no losing on purpose, no shutting you in with no way out. No
+  threats, no hate, nothing that follows a player out of the match.
+- Killing teammates does not come up, because a team's rounds do not hurt its own side.
+- Habits are always on. The Bot chat setting still decides what is typed.
 
 **The ordinary bots.** They differ today by role, by rank and by how bold they were drawn. A small habit each would help
 them too: one reloads after every shot fired, one always goes round the left, one hoards grenades, one will not leave a
@@ -146,7 +172,8 @@ friend. Nothing announced, only something you might notice. Worth doing after th
 
 **What is new for bots.** They already kneel, lie down, go round, follow, throw grenades, go for the crate and type. I
 did not find them jumping, changing to a pistol, or holding their fire for a teammate, so those need writing. Crouching over a
-body also needs the game to remember where the last one fell.
+body also needs the game to remember where the last one fell. Leaving needs a place on the team that can be empty for a
+while, and blocking needs one person who is solid to another.
 
 **Where the player sees it.** A line on the bot's card on The Pros in that bot's own terms, such as "Sore at you. Two
 more matches, or one good kill", with a face to match. The same line on the name card before a match, so you know who has
