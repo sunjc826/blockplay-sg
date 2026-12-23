@@ -11,6 +11,7 @@ import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { hostile } from './arena-factions';
 import { validArenaSnapshot } from './arena-runtime';
 import { shootAndLand } from './arena-test-shots';
+import { FRIENDLY_FLINCH } from './fps-flinch';
 
 const tick=(a:ArenaSimulation,n:number)=>{for(let t=0;t<n-1e-6;t+=.05)a.step(Math.min(.05,n-t));};
 const actor=(a:ArenaSimulation,id:string)=>a.snapshot().actors.find(a=>a.id===id)!;
@@ -56,6 +57,25 @@ it('blocks friendly fire, protects fresh enemies, and awards only enemy eliminat
   expect(a.snapshot().teamDeathmatch?.scores).toEqual({alpha:1,bravo:0});
   a.reset();expect(a.snapshot().teamDeathmatch?.scores).toEqual({alpha:0,bravo:0});
   expect(a.snapshot().actors.every(a=>a.kills===0&&a.deaths===0&&a.alive)).toBe(true);
+});
+it('makes a teammate flinch without hurting them, and gives them a rest before the next',()=>{
+  const {a,fire}=setup();
+  // Fresh from a spawn they are left alone, as they are by the enemy.
+  fire('one','three');expect(actor(a,'three').jolt).toBeUndefined();
+  tick(a,3.1);const before=actor(a,'three');
+  expect(fire('one','three')).toMatchObject({damage:0,killed:false});
+  const hit=actor(a,'three'),shooter=actor(a,'one');
+  expect(hit).toMatchObject({health:before.health,armor:before.armor,jolt:{strength:FRIENDLY_FLINCH.share}});
+  expect(hit.jolt!.x).toBeCloseTo(shooter.x,0);expect(hit.jolt!.z).toBeCloseTo(shooter.z,0);
+  // Not a wound: nothing for the damage arcs, the death recap or a grudge to read.
+  expect(hit.hurtFrom).toBeUndefined();
+  tick(a,.2);fire('one','three');expect(actor(a,'three').jolt!.serial).toBe(hit.jolt!.serial);
+  tick(a,FRIENDLY_FLINCH.rest);fire('one','three');expect(actor(a,'three').jolt!.serial).not.toBe(hit.jolt!.serial);
+  // The enemy is hurt as ever, and is not jolted as well.
+  fire('one','two');expect(actor(a,'two').jolt).toBeUndefined();
+  const snapshot=a.snapshot();expect(validArenaSnapshot(snapshot,setup().environment)).toBe(true);
+  const spoiled=structuredClone(snapshot);spoiled.actors.find(m=>m.id==='three')!.jolt!.strength=9;
+  expect(validArenaSnapshot(spoiled,setup().environment)).toBe(false);
 });
 it('ends at thirty team eliminations without using individual kill limits',()=>{
   const {a,fire}=setup();

@@ -22658,9 +22658,10 @@ leave out. Nothing in it is built. The owner answered it the same day, and the d
 - Agreed as rules for everybody: people are solid to each other, and a teammate's round makes you flinch without damage.
 - Not yet, which the owner was careful to say is not a no: the stamp passport, hold-out and other mass or scripted modes, a
   secret in each district. The game has not grown to fit them. The document says what each is waiting for.
-- First instead, because the big map is under-used by capturing zones alone: weapons in the open world that both sides fight over. Soldiers ignore weapon crates today and only go
+- Put off until the game's design is overhauled, though the owner likes it, because the big map is under-used by capturing zones alone: weapons in the open world that both sides fight over. Soldiers ignore weapon crates today and only go
   for supply drops, so more crates alone would change nothing. The match's central weapon crate is the pattern to copy.
-- Still the owner's to decide: three questions near the end of the document. A knife for everybody is agreed (V suggested), and the build order is there too. The first batch of props gets a mockup for
+- Still the owner's to decide: three questions near the end of the document. A knife for everybody is agreed, on V, and the build order is there too.
+  First of it, a teammate's round making you flinch, is built (`FRIENDLY_FLINCH`, published as the actor's `jolt`). The first batch of props gets a mockup for
   the owner to see before it is built.
 - TV Tropes answers 403 to automated readers. The owner's own Chrome opened it; use that only when they ask.
 

@@ -30,6 +30,13 @@ export const FLINCH = {
   minimumDamage: 3,
 } as const;
 
+/**
+ * A round from the victim's own side does no damage but still makes them jump, players and bots alike. Smaller than a
+ * hostile one, because bots fire past each other all day, and with a rest after each so that a held trigger cannot
+ * keep a teammate from ever aiming.
+ */
+export const FRIENDLY_FLINCH = { /** Share of the flinch the same round would give an enemy. */ share: .5, /** Seconds before another can land. */ rest: 1.5 } as const;
+
 export interface FlinchPose { pitch: number; yaw: number; roll: number }
 const ZERO: FlinchPose = { pitch: 0, yaw: 0, roll: 0 };
 
