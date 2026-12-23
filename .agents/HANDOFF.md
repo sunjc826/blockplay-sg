@@ -22759,3 +22759,21 @@ under a spawn shield, and such a person walks through others too.
   it at the ledge at Fort Siloso (-191, -114), where climbers arriving together can still overlap for a moment. Matches are
   not repeatable from run to run, so compare totals, not single events.
 - Not played by hand, and not tried between two real machines.
+
+## 2026-12-23: The invisible knee-high blocks, on every map
+
+The owner asked for this once Pulau Ubin was done. `withGroundCover` lowers low level pieces to the ground, so that paving cannot
+bury a wheel, and it took benches, planters, stone tables, column bases and Changi's sea wall for paving: they were drawn flat
+while their obstacles still stood. 636 obstacles on 13 maps had nothing to see in them.
+
+- A low piece is now left alone when an obstacle that reaches its top holds the whole of it, to within a quarter of a metre.
+  Tiles and paint under 5 cm thick are still laid flat.
+- `ground-cover.test.ts` checks every map for a knee-high obstacle with nothing drawn in it. It failed on eleven maps before.
+- Bukit Timah's three condominium pools were a different fault: the lawn lay over them. Pool and deck are drawn above it now,
+  with a kerb, and two of the pools are moved off their drives.
+- Sentosa, Tuas, the Botanic Gardens and Pulau Ubin still tip their low pieces a hair out of level in `beforeBatch`. That is
+  left in: it also keeps up pieces with no obstacle of their own, such as a car's underside.
+- Seen and not changed: Raffles Place has a 9 m square obstacle with no top at (0, 183), under the market's clock tower, where
+  the floor looks open.
+
+The map overhaul's exception to the full suite is out of `CLAUDE.md`, as it said to be once Pulau Ubin had landed.

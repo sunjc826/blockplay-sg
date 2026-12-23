@@ -306,10 +306,10 @@ export const BUKIT_TIMAH_CONDOS: readonly BukitTimahCondo[] = [
     gate: { x: 164, z: 44, axis: 'z', out: -1 } },
   // Up the road in the north-west, beyond Toh Yi.
   // Between the corridor and Jalan Kampong Chantek's end, under the hill.
-  { id: 'chantek', name: 'Chantek Hill condominium', grounds: rect(8, -27, 51, 22), pool: rect(36, -2, 46, 14),
+  { id: 'chantek', name: 'Chantek Hill condominium', grounds: rect(8, -27, 51, 22), pool: rect(36, -21, 45, -6),
     towers: [{ id: 'ch-1', x: 24, z: -12, turn: 0, side: 18, height: 39 }, { id: 'ch-2', x: 24, z: 12, turn: 0, side: 14, height: 30 }],
     gate: { x: 51, z: 8, axis: 'z', out: 1 } },
-  { id: 'hillview', name: 'Hillview condominium', grounds: rect(-250, -206, -212, -136), pool: rect(-244, -176, -232, -158),
+  { id: 'hillview', name: 'Hillview condominium', grounds: rect(-250, -206, -212, -136), pool: rect(-246.5, -171, -241, -158),
     towers: [{ id: 'hv-1', x: -231, z: -190, turn: 0, side: 20, height: 51 }, { id: 'hv-2', x: -232, z: -146, turn: 0, side: 16, height: 42 }],
     gate: { x: -212, z: -170, axis: 'z', out: 1 } },
 ];

@@ -61,6 +61,21 @@ describe('shared soil and grass',()=>{
     world.dispose();expect(disposeGeometry).toHaveBeenCalledOnce();expect(disposeMaterial).toHaveBeenCalledOnce();expect(cover.grass.mesh.parent).toBeNull();
   });
 
+  it('leaves a low piece standing when it is what an obstacle is there for, and still lays tiles and kerbless caps flat',()=>{
+    const {world}=fixture(),geometry=new THREE.BoxGeometry(1,1,1),wood=new THREE.MeshStandardMaterial({color:'#7a6046'});
+    const piece=(x:number,w:number,h:number,d:number,y:number)=>{const m=new THREE.Mesh(geometry,wood);m.scale.set(w,h,d);m.position.set(x,y,0);world.scene.add(m);return m;};
+    const bench=piece(-40,2,.45,.6,.225),base=piece(-50,1.7,.6,1.7,.3),tile=piece(-60,2.9,.02,2.9,.31),slab=piece(-70,6,.4,6,.2),beside=piece(-80,2,.4,2,.2);
+    const block=(x:number,w:number,d:number,maxY?:number)=>world.obstacles.push({minX:x-w/2,maxX:x+w/2,minZ:-d/2,maxZ:d/2,maxY});
+    block(-40,2,.6,.45);block(-50,1.4,1.4);block(-60,9,9);block(-70,1,1);block(-78,1,1,.4);
+    withGroundCover(world,bounds);
+    try{
+      expect(bench.position.y).toBe(.225);expect(base.position.y).toBe(.3);
+      const top=(x:number)=>new THREE.Raycaster(new THREE.Vector3(x,2,.9),new THREE.Vector3(0,-1,0)).intersectObjects(world.scene.children,true)[0].point.y;
+      expect(tile.position.y).toBeLessThan(.02);expect(top(-60)).toBeLessThan(.03);expect(top(-70)).toBeLessThan(.03);expect(top(-80)).toBeLessThan(.03);
+      expect(slab.position.y).toBeLessThan(0);expect(beside.position.y).toBeLessThan(0);
+    }finally{world.dispose();geometry.dispose();wood.dispose();}
+  });
+
   it('bounds density, follows world cells, excludes disallowed ground, and never casts even after the sun scan',()=>{
     const scene=new THREE.Scene();scene.add(new THREE.DirectionalLight());
     const grass=createGrass(scene,bounds,(x)=>x<0?2:null),camera=new THREE.PerspectiveCamera();camera.position.set(-20,3.75,0);
@@ -97,6 +112,19 @@ for(const id of REGION_IDS) it(`${id}: range ground, wheels, skids, rain and gra
       expect(hit!.point.y-y,`${p.x},${p.z} height`).toBeLessThanOrEqual(.025);
       expect(rain(p.x,p.z)+.025,`${p.x},${p.z} rain`).toBeGreaterThan(hit!.point.y);
     }
+    // Whatever stops you at the knee can be seen: a bench, a kerb, a pool's rim somewhere in every low obstacle.
+    const unseen:string[]=[],down=new THREE.Vector3(0,-1,0);
+    for(const o of world.obstacles){
+      const x=(o.minX+o.maxX)/2,z=(o.minZ+o.maxZ)/2,y=ground(x,z);
+      if(o.water||o.maxY===undefined||(o.minY??y)>y+.05||o.maxY-y<.25||o.maxY-y>.65)continue;
+      let seen=false;
+      for(let i=0;i<49&&!seen;i++){
+        const u=.03+(i*4%7)/6*.94,v=.03+Math.floor(i*4%49/7)/6*.94;
+        seen=new THREE.Raycaster(new THREE.Vector3(o.minX+u*(o.maxX-o.minX),o.maxY+.3,o.minZ+v*(o.maxZ-o.minZ)),down,0,o.maxY-y+.2).intersectObjects(world.scene.children,true).length>0;
+      }
+      if(!seen)unseen.push(`${x.toFixed(1)},${z.toFixed(1)}`);
+    }
+    expect(unseen,'low obstacles with nothing drawn').toEqual([]);
     const camera=new THREE.PerspectiveCamera();camera.position.set(d.spawn.x,1.75,d.spawn.z);cover.grass.update(camera,1,false);
     expect(cover.grass.mesh.castShadow).toBe(false);
     // Paved ranges may have no grass immediately beside the start; the mask

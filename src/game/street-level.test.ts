@@ -114,6 +114,8 @@ for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pave
   it('shows the tarmac where the carriageway is and the pavement beside it, all along every street', () => {
     const misses: string[] = [], road = d.pave - d.streets.drop;
     for (const p of across(w => [0, w / 2 - .25, -(w / 2 - .25)])) {
+      // A bus standing at its stop has its own underside over the road.
+      if (world.obstacles.some(o => !o.water && (o.minY ?? 0) < 1 && p.x > o.minX && p.x < o.maxX && p.z > o.minZ && p.z < o.maxZ)) continue;
       const hit = look(p.x, p.z);
       if (!hit || Math.abs(hit.point.y - base(p.x, p.z) - road) > .015) misses.push(`${p.road} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${hit?.point.y} ${hit?.object.name}`);
     }

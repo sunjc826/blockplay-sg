@@ -141,6 +141,16 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
   const point = new THREE.Vector3();
   let corrected = 0;
   world.scene.updateMatrixWorld(true);
+  const solidAt = index<Obstacle>(world.obstacles);
+  // A bench, planter or kerb you bump into is not a ground cap, however low. Lowering it would leave its obstacle
+  // standing with nothing to see. It is one when an obstacle that reaches its top holds the whole of the piece.
+  const furniture = (piece: THREE.Box3) => {
+    const x = (piece.min.x + piece.max.x) / 2, z = (piece.min.z + piece.max.z) / 2, slack = .25;
+    // A tile or a stripe of paint is still a cap, whatever it lies inside of.
+    if (piece.max.y - ground(x, z) < .2 || piece.max.y - piece.min.y < .05) return false;
+    return solidAt(x, z).some(o => !o.water && (o.minY ?? -Infinity) < piece.max.y && (o.maxY ?? Infinity) > piece.max.y - .06
+      && piece.min.x > o.minX - slack && piece.max.x < o.maxX + slack && piece.min.z > o.minZ - slack && piece.max.z < o.maxZ + slack);
+  };
   const protectedSurface = (x: number, z: number, y: number) => surfaces.some(s => surfaceContains(s, x, z) && Math.abs(surfaceHeight(s, x, z) - y) < .035);
   const detail = (source: THREE.Material, turf = green(source)) => {
     let material = materials.get(source);
@@ -196,6 +206,7 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
       if (box.max.y > .61 || box.max.y < -.2 || box.min.y > (h < .08 ? .6 : .35) || h > 1.21 || w < .08 || d < .08 || w * d < .25) continue;
       // Tilted structural members are not ground overlays.
       if (h > .001 && (Math.abs(transform.elements[1]) > 1e-5 || Math.abs(transform.elements[9]) > 1e-5)) continue;
+      if (!water && furniture(box)) continue;
       const x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2;
       const protectedFloor = water || protectedSurface(x, z, box.max.y);
       const color = (material as THREE.MeshStandardMaterial).color;
