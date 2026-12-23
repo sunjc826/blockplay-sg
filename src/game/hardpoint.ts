@@ -27,7 +27,7 @@ function arena(id:HardpointAreaId, controlSites:readonly ControlSite[]):Hardpoin
 }
 export const HARDPOINT_ARENAS:readonly HardpointArena[] = [
   {area:HARDPOINT_AREA,sites:SMITH_CONTROL_SITES,layout:HARDPOINT_LAYOUT},
-  arena('container-yard',sites([['gantry','Gantry crossing',131,-40],['loading','North loading apron',114,-75],['dispatch','South dispatch apron',148,-14]])),
+  arena('container-yard',sites([['gantry','Gantry crossing',-58,130],['loading','Lorry apron',-76,104],['dispatch','Quay apron',-40,156]])),
   arena('woodlands-park',sites([['sea-wall','Sea wall',16,-155],['kiosk-court','Kiosk court',16,-139],['park-lawn','Park lawn',16,-122]])),
   arena('bishan-court',sites([['shelter','Shade court',-60,-140],['north','North lawn',-60,-170],['avenue','Avenue 1',-60,-107.5,-.2]])),
   arena('tampines-hub',sites([['centre','Centre court',55,-40,.7],['concourse','North concourse',55,-70,.18],['arrival','South arrival',55,-10,.18]])),

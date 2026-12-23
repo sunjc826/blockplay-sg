@@ -35,7 +35,9 @@ levolution-stage.ts     renderer: swaps a part's meshes, drops tagged meshes int
    every combination of settled events: spawns and patrol points clear, every
    spawn connected, every Hardpoint ring clear and reachable by both teams.
 
-**Tuas, container yard: both gantries come down.** Scaled up on 2026-11-21 after the
+**Tuas, container yard: both gantries come down.** The yard moved to the port with the
+district's rebuild in December 2026 ([TUAS.md](TUAS.md)); the parts and what they do are
+the same. Scaled up on 2026-11-21 after the
 owner found the first version (one stack losing its middle) too small to notice.
 Two events, `container-yard-west` and `container-yard-east`, both `gantry-collapse`:
 

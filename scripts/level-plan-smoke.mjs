@@ -73,7 +73,7 @@ await press('.lr-show-switch', 'Today'); await wait(`!!document.querySelector('[
 await go('review=marina-bay&view=plan&level=ground'); await wait(`!!document.querySelector('[data-plan-layer=basin]')`, 'an old ground-plan link');
 await go('review=marina-bay&view=plan&level=walk'); await wait(`document.querySelector('.level-plan')?.dataset.level === 'walk'`, 'an old walk link');
 // A district with no plan has nothing to switch.
-await go('review=tuas'); await wait(`document.querySelector('.lr-built-key')?.dataset.builtState==='ready'`, "Tuas's map"); assert.equal(await count('.lr-show-switch'), 0);
+await go('review=pulau-ubin'); await wait(`document.querySelector('.lr-built-key')?.dataset.builtState==='ready'`, "Pulau Ubin's map"); assert.equal(await count('.lr-show-switch'), 0);
 assert.deepEqual(errors, []);
 await send('Target.closeTarget', { targetId }); ws.close();
 console.log(`Level plan smoke passed at ${width}x${height}. Screenshots in .cache/level-plan/.`);

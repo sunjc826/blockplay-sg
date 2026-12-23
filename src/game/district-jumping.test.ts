@@ -51,7 +51,7 @@ it('lands on the Tanjong club\'s pool loungers in Sentosa', () => {
 
 it('grounds a standing player on delivery pallets and on the seat of an estate bench', () => {
   inDistrict('tuas', move => {
-    const landing = move.move({ x: 101, z: -173, y: 1, velocityY: -1 }, 0, 0, .8);
+    const landing = move.move({ x: 16, z: -153, y: 1, velocityY: -1 }, 0, 0, .8);
     expect(landing.grounded).toBe(true);
     expect(landing.y).toBeCloseTo(.4375);
   });

@@ -46,6 +46,7 @@ import { RAIL_ROUTES } from './rail-routes';
 import { sentosaBands, SENTOSA_BLOCKS, SENTOSA_FIELD, SENTOSA_FORT_FOOT, SENTOSA_IMBIAH_FOOT, SENTOSA_ISLETS, SENTOSA_MAP_ROADS, SENTOSA_PARK_LAGOON, SENTOSA_SEA, SENTOSA_SKYWALK, SENTOSA_SOUTH_SHORE, SENTOSA_STRAIT, SENTOSA_STREETS, SENTOSA_WEST_WOOD } from './sentosa-layout';
 import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
 import { buildTuasScene, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
+import { tuasWaterBands, TUAS_BLOCKS, TUAS_DECKS, TUAS_DOCK, TUAS_HULL, TUAS_LAYDOWN, TUAS_LORRY_PARK, TUAS_SHIP, TUAS_TANKS, TUAS_VIADUCT_LINE, TUAS_YARD } from './tuas-layout';
 import { buildWoodlandsScene, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
 import { woodlandsWaterBands, WOODLANDS_CAUSEWAY, WOODLANDS_DECKS, WOODLANDS_POND, WOODLANDS_STRAITS, WOODLANDS_VIADUCT } from './woodlands-layout';
 import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
@@ -505,22 +506,25 @@ const definitions: Record<RegionId, RegionDefinition> = {
     hasGuide: false, build: buildGeylangScene, move: geylangMovement.move, canOccupy: geylangMovement.canOccupy,
   },
   tuas: {
-    id: 'tuas', name: REGION_NAMES['tuas'], shortName: 'Tuas', modeName: 'Tuas 3D', modeSubtitle: 'Tanks, gantries and the dry dock',
+    id: 'tuas', name: REGION_NAMES['tuas'], shortName: 'Tuas', modeName: 'Tuas 3D', modeSubtitle: 'The port, the shipyard and the seawall',
     className: 'tuas-game', badge: 'TUAS · GAME WORLD', title: 'Tuas · the industrial west',
-    subtitle: 'Low-poly game map · authored tank farm, process plant, dock and container yard', mapTitle: 'PLANT & WHARF',
-    stampNoun: 'works stamps', exploreNoun: 'the plants and the wharf', cameraFar: 1700,
+    subtitle: 'Low-poly game map · the checkpoint and the Second Link, a container port and a dry dock along the south shore, the tank farm and the process plant, the workshops, and Tuas Link at the end of the line', mapTitle: 'PORT & SHIPYARD',
+    stampNoun: 'works stamps', exploreNoun: 'the port and the shipyard', cameraFar: 1700,
     spawn: TUAS_SPAWN, stamps: TUAS_STAMPS, bounds: TUAS_BOUNDS, mapRoads: TUAS_MAP_ROADS,
-    mapPaper: '#d6d5cb', roadStroke: '#8d918d', roadWidth: 16,
+    mapPaper: '#d6d5cb', roadStroke: '#8d918d', roadWidth: 10,
     decor: [
-      { kind: 'rect', x: -280, z: -230, width: 32, depth: 460, fill: '#4d8ba0', layer: 'under', fpsFill: '#2f5a63', fpsLayer: 'under' },
-      { kind: 'rect', x: -210, z: -88, width: 56, depth: 96, fill: '#7d8894', layer: 'over', fpsFill: '#3a4a56', fpsLayer: 'over' },
-      { kind: 'rect', x: -113, z: -82, width: 110, depth: 40, fill: '#cac6b6', layer: 'over' },
-      { kind: 'rect', x: -113, z: -38, width: 76, depth: 40, fill: '#cac6b6', layer: 'over' },
-      { kind: 'rect', x: 62, z: -50, width: 150, depth: 20, fill: '#b58a5a', layer: 'over' },
-      { kind: 'rect', x: 62, z: 100, width: 150, depth: 80, fill: '#b9b4a6', layer: 'over', fpsFill: '#4a4f44', fpsLayer: 'over' },
-      { kind: 'rect', x: 82, z: -170, width: 110, depth: 20, fill: '#c8c2b2', layer: 'over' },
-      { kind: 'line', from: { x: -110, z: 140 }, to: { x: 20, z: 140 }, stroke: '#9aa2a4', width: 6, layer: 'over' },
-      { kind: 'line', from: { x: 200, z: -200 }, to: { x: 200, z: 200 }, stroke: '#b0b8ba', width: 4, layer: 'over' },
+      // The sea as a band down each row, the laydown yard, the dock's floor between its docksides, the buildings, the
+      // tanks, the container blocks, the railway's viaduct, the ways out over the water and the two ships.
+      ...tuasWaterBands(6).map(([x, z, width, depth]) => ({ kind: 'rect' as const, x, z, width, depth, fill: '#7fb0bd', layer: 'under' as const, fpsFill: '#2f5a63', fpsLayer: 'under' as const })),
+      ...[TUAS_LAYDOWN, TUAS_LORRY_PARK].map(r => ({ kind: 'rect' as const, x: r.minX, z: r.minZ, width: r.maxX - r.minX, depth: r.maxZ - r.minZ, fill: '#c2bdb0', layer: 'under' as const })),
+      ...[-1, 1].map(side => ({ kind: 'rect' as const, x: side < 0 ? TUAS_DOCK.x - TUAS_DOCK.half - TUAS_DOCK.side : TUAS_DOCK.x + TUAS_DOCK.half, z: TUAS_DOCK.minZ, width: TUAS_DOCK.side, depth: TUAS_DOCK.maxZ + TUAS_DOCK.gate - TUAS_DOCK.minZ, fill: '#a7a498', layer: 'over' as const })),
+      ...TUAS_BLOCKS.map(({ lot }) => ({ kind: 'rect' as const, x: lot.minX, z: lot.minZ, width: lot.maxX - lot.minX, depth: lot.maxZ - lot.minZ, fill: '#d0cbbd', layer: 'over' as const })),
+      ...TUAS_TANKS.map(([x, z, r]) => ({ kind: 'rect' as const, x: x - r, z: z - r, width: r * 2, depth: r * 2, radius: r, fill: '#dcdcd4', layer: 'over' as const })),
+      ...TUAS_YARD.stacks.map(x => ({ kind: 'rect' as const, x: x - 11.2, z: TUAS_YARD.z - 6.2, width: 22.4, depth: 12.4, fill: '#b58a5a', layer: 'over' as const })),
+      ...TUAS_VIADUCT_LINE.slice(1).map(([x, z], i) => ({ kind: 'line' as const, from: { x: Math.min(258, TUAS_VIADUCT_LINE[i][0]), z: TUAS_VIADUCT_LINE[i][1] }, to: { x: Math.min(258, x), z }, stroke: '#b9b2a2', width: 7, layer: 'over' as const })),
+      ...TUAS_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: Math.max(-280, b.from), z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: b.kind === 'bridge' ? '#a9aba6' : '#b08a5c', width: b.width, layer: 'over' as const })),
+      { kind: 'rect', x: TUAS_SHIP.x - TUAS_SHIP.long / 2, z: TUAS_SHIP.z - TUAS_SHIP.wide / 2, width: TUAS_SHIP.long, depth: TUAS_SHIP.wide, radius: 6, fill: '#4d6470', layer: 'over' },
+      { kind: 'rect', x: TUAS_HULL.x - TUAS_HULL.half, z: TUAS_HULL.minZ, width: TUAS_HULL.half * 2, depth: TUAS_HULL.maxZ - TUAS_HULL.minZ, radius: 5, fill: '#4d6470', layer: 'over' },
     ],
     hasGuide: false, build: buildTuasScene, move: tuasMovement.move, canOccupy: tuasMovement.canOccupy,
   },

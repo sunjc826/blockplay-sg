@@ -133,7 +133,7 @@ export const locations = [
   },
   {
     id: 'tuas', name: 'Tuas', subtitle: 'Where the island runs out', district: 'FAR WEST',
-    description: 'A tank farm behind its bunds, a process plant of columns and pipe racks under a flare, a dry dock with a hull in it, and automated container stacks along the strait. Authored and compressed for play.',
+    description: 'Tuas Checkpoint and the Second Link over the strait, a container port under its gantries, a dry dock you can walk into with a ship on the blocks, the tank farm and the process plant under its flare, workshops, a dormitory, and the seawall road where the anglers stand. Authored and compressed for play.',
     lat: 1.3210, lng: 103.6360, heading: 250, color: '#9aa7ab', block: 1,
     tags: ['Heavy industry', 'Container wharf'],
     viewpoints: [

@@ -579,7 +579,7 @@ ground-level surface (so a strait and the boundary sea beyond it share a floor),
 with a kerb behind the slab's rim; a raised pool gets a 35 cm tiled basin. It is
 one vertex-coloured mesh, fine on the slopes and coarse on the flat (about
 1,000–34,000 triangles), drawn but never struck by a ray. Bedded today: Raffles
-Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang, Tuas,
+Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang,
 Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin and
 Sentosa's north strait. Pulau Ubin's island polygon has holes under its quarry
 and wetland pool, so those get beds too; the wetland asks for a 14 cm one
