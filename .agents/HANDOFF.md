@@ -22730,3 +22730,17 @@ card.
 - **The review board is full.** Storing Ubin's flat map (130 KB) made four older ones give way, as `mergeReviews` is written
   to do: three of Marina Bay (`level-cdebb363`, `level-ce954a1d`, `level-e60b88a0`) and one of Queenstown (`level-d234b0c`),
   all from mid-December. Their threads are still there, without "Map then". The next new map will push out more.
+
+## 2026-12-23: Overtime (step 2 of the tropes plan)
+
+A match that is level when its clock runs out plays on for up to `OVERTIME.seconds` (60), and whoever goes ahead wins: the
+next kill in TDM, the next point in Hardpoint, whatever breaks the tie at the top in Free for All. Still level after that is
+a draw. The snapshot carries `overtime: true`; the validator takes it only once the clock has run out, and takes a longer
+`elapsed` only with it. The weapon crate is cleared at the whistle. In Hardpoint the last station stays live and part-earned
+points are dropped, so one whole second alone on it wins.
+- Encik calls it (`overtime`, three new recordings, not yet confirmed by ear), and the feed and a box under the score say it.
+- A test that waits for a level match to finish has to wait the extra minute.
+- The box was checked with the real stylesheets on a page of its own, wide and phone, both ways up. **No browser match was
+  played into overtime**: the software renderer did not reach it in the time allowed on a busy machine.
+- A dev server in a worktree whose `node_modules` is a link shares, and rebuilds, `node_modules/.vite` for every other
+  session. Give it its own `cacheDir`.

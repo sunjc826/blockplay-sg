@@ -8,7 +8,7 @@ import { createVerticalNavigator } from './vertical-navigation';
 import { getPhysicalWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createSceneCover } from './scene-cover';
 import { accelerateInstancedRaycasts } from './instanced-raycast';
-import { validArenaMatch } from './arena-match';
+import { OVERTIME, validArenaMatch } from './arena-match';
 const [market,east,south]=SMITH_CONTROL_SITES;
 const player=(team:'alpha'|'bravo',site=market):ControlActor=>({...site,y:1.75,alive:true,team});
 it('scores occupation time, independent of head count, with empty and contested zones frozen',()=>{
@@ -38,6 +38,18 @@ it('caps scoring at 200 and never scores outside the match duration',()=>{
  h.reset();h.step(359.5,400,[player('bravo',south)]);h.step(400,450,[player('bravo')]);expect(h.scores().bravo).toBe(0);
  expect(validArenaMatch({mode:'hardpoint',area:'smith-street'})).toBe(true);expect(validArenaMatch({mode:'hardpoint',area:'dragon-courtyard'})).toBe(true);
 });
+it('keeps the last station live in overtime, and asks for a whole new point',()=>{
+ const h=createHardpoint(),alpha=player('alpha',south),bravo=player('bravo',south);
+ h.step(300,300.9,[alpha]);h.step(301,301.2,[bravo]);expect(h.scores()).toEqual({alpha:0,bravo:0});
+ h.overtime(OVERTIME.seconds);
+ // Alpha was a tenth of a second from a point when the whistle went; it counts for nothing now.
+ h.step(360,360.5,[alpha]);expect(h.scores()).toEqual({alpha:0,bravo:0});
+ h.step(360.5,365,[alpha,bravo]);expect(h.scores()).toEqual({alpha:0,bravo:0});
+ h.step(365,366,[bravo]);expect(h.scores()).toEqual({alpha:0,bravo:1});
+ expect(h.snapshot(366,[bravo])).toMatchObject({active:'south',next:null,owner:'bravo'});
+ h.step(420,430,[bravo]);expect(h.scores().bravo).toBe(1);
+ h.reset();h.step(360,370,[alpha]);expect(h.scores().alpha).toBe(0);
+});
 it('installs clear capture zones with two approaches, connected team spawns and real physical cover',()=>{
  const w=buildHardpointWorld();try{
   w.stamps.forEach(s=>s.visible=false);accelerateInstancedRaycasts(w.scene);
@@ -62,7 +74,7 @@ it('plays a full real-district match: all objectives, combat, early rotations, s
   const terrain={bounds:w.bounds,obstacles:w.obstacles,surfaces:getPhysicalWalkSurfaces(w.scene),traversalObstacles:getTraversalObstacles(w.scene)},cover=createSceneCover(w.scene);
   const a=createArena(w.obstacles,0,'mixed',w.environment,undefined,terrain,cover.distance,undefined,cover.sightDistance);
   const scored=new Set<string>(),teams=new Set<string>(),rotated=new Set<string>();let respawns=0;let before=a.snapshot();
-  for(let i=0;i<7201&&!before.finished;i++){
+  for(let i=0;i<7201+OVERTIME.seconds*20&&!before.finished;i++){
    a.step(.05);const s=a.snapshot(),hp=s.hardpoint!;
    if(hp.owner){scored.add(hp.active);teams.add(hp.owner);}
    if(hp.next&&s.actors.some(b=>b.bot&&b.objective===hp.next))rotated.add(hp.next);
@@ -96,8 +108,8 @@ it('keeps kills out of objective scores and ends a scoreless match in a draw',as
  const dx=to.x-from.x,dy=to.y-.6-from.y,dz=to.z-from.z,d=Math.hypot(dx,dy,dz);firing=true;
  expect(shootAndLand(a,'one',from,{x:dx/d,y:dy/d,z:dz/d},0).killed).toBe(true);firing=false;
  expect(a.snapshot().hardpoint?.scores).toEqual({alpha:0,bravo:0});a.removePlayer('one');
- for(let i=0;i<1441;i++)a.step(.25);
- expect(a.snapshot()).toMatchObject({elapsed:360,finished:true,winner:'Draw',hardpoint:{scores:{alpha:0,bravo:0}}});
+ for(let i=0;i<1441+OVERTIME.seconds*4;i++)a.step(.25);
+ expect(a.snapshot()).toMatchObject({elapsed:360+OVERTIME.seconds,finished:true,winner:'Draw',hardpoint:{scores:{alpha:0,bravo:0}}});
  expect(a.snapshot().actors.filter(a=>a.team==='alpha')).toHaveLength(4);
 });
 

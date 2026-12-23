@@ -12,6 +12,7 @@ export const MATCH_LINES = {
   'team-behind': ['Enemy took the lead! Wake up, section!', 'We’re behind! Regroup and push back.', 'They’re ahead now. Tighten up, move together!'],
   'ffa-lead': ['You’re in front! Now everybody coming for you.', 'Top of the board! Watch your back.', 'You got the lead! Don’t get greedy.'],
   'ffa-lead-lost': ['Lost the lead! Go and take it back.', 'Somebody overtook you! Faster, faster!', 'You’re not on top anymore. Fix it!'],
+  'overtime': ['Overtime! First to go ahead wins!', 'Nobody book out yet! Overtime, one more minute!', 'Still level, ah? Overtime! Get in front and it’s yours!'],
   'one-minute': ['One minute left! Make it count!', 'Last minute! Everything you got!', 'Sixty seconds! No more waiting around!'],
   'near-win': ['Almost there! Finish the job!', 'Nearly at the limit! Close it out!', 'So close already. Don’t throw it away!'],
   'near-loss': ['They’re about to win it! Stop them now!', 'Enemy nearly at the limit! Everybody push!', 'Last chance! Don’t let them close it out!'],

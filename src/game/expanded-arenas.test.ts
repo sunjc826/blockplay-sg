@@ -11,7 +11,7 @@ import { createArena } from './arena-rules';
 import { validArenaSnapshot } from './arena-runtime';
 import { createSceneCover } from './scene-cover';
 import { accelerateInstancedRaycasts } from './instanced-raycast';
-import { ARENA_TEAMS, TDM_AREAS, validArenaMatch } from './arena-match';
+import { ARENA_TEAMS, OVERTIME, TDM_AREAS, validArenaMatch } from './arena-match';
 
 /** Districts with more than one arena, and the ids they must be. Anything else is still one arena to a district. */
 const SECOND_ARENAS:Record<string,string[]>={'pulau-ubin':['ubin-chek-jawa','ubin-kampong','ubin-quarry','ubin-village'],'botanic-gardens':['gardens-cool-house','gardens-palm-valley','gardens-tanglin-gate'],tuas:['container-yard','tuas-shipyard','tuas-workshops'],sentosa:['sentosa-fort','sentosa-imbiah','sentosa-palms'],'bukit-timah':['timah-beauty-world','timah-corridor','timah-hill'],'upper-thomson':['thomson-crossing','thomson-plaza','thomson-windsor'],changi:['changi-arrival','changi-jewel','changi-village'],harbourfront:['harbour-gateway','harbourfront-cruise','harbourfront-vivocity'],woodlands:['woodlands-centre','woodlands-marsiling','woodlands-park'],'jurong-lake':['jurong-gardens','jurong-gateway','jurong-lakeside','jurong-science'],punggol:['punggol-green','punggol-hawker','punggol-point','punggol-waterway'],bishan:['bishan-court','bishan-junction','bishan-river'],'toa-payoh':['dragon-courtyard','toa-payoh-blocks','toa-payoh-central','toa-payoh-market'],tampines:['tampines-central','tampines-hub','tampines-market','tampines-square'],'katong-joo-chiat':['katong-court','katong-east-coast','katong-food-centre'],geylang:['geylang-lorongs','geylang-road','geylang-serai','geylang-village'],'marina-bay':['marina-bayfront','marina-gardens','sands-forecourt'],orchard:['orchard-belt','orchard-boulevard','orchard-emerald'],'raffles-place':['raffles-boat-quay','raffles-change-alley','raffles-riverfront','raffles-square'],queenstown:['queenstown-green','queenstown-stirling','queenstown-strathmore','queenstown-town-centre'],chinatown:['chinatown-complex','chinatown-lanes','chinatown-temple','smith-street'],yishun:['yishun-chong-pang','yishun-courts','yishun-interchange','yishun-northpoint','yishun-town'],'little-india':['little-india-lanes','little-india-serangoon','little-india-tekka','little-india-temple'],'kampong-glam':['kampong-bazaar','kampong-courts','kampong-istana','kampong-mosque']};
@@ -76,7 +76,8 @@ it.each(HARDPOINT_ARENAS.slice(1))('$area.name bots contest every rotation and r
     // This checks the map, so every bot carries the same rewards. With each bot's own random three,
     // the tightest courts (Bishan, Woodlands, Punggol, Kampong Glam) leave a station unheld in one match.
     for(const actor of snapshot.actors)expect(arena.configureStreaks(actor.id,defaultStreaks('hardpoint'))).toBe(true);
-    for(let i=0;i<7200&&!snapshot.finished;i++) {
+    // A level score plays on for a minute more.
+    for(let i=0;i<7200+OVERTIME.seconds*20&&!snapshot.finished;i++) {
       arena.step(.05);snapshot=arena.snapshot();
       const hp=snapshot.hardpoint!;
       if(hp.owner){scored.add(hp.active);teams.add(hp.owner);}

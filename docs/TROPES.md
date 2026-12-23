@@ -461,7 +461,7 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
 Each one goes live by itself, so that it can be played before the next begins.
 
 1. **A teammate's shot makes you flinch.** Built: half an enemy's flinch, and a second and a half before the next.
-2. **Overtime.** Small.
+2. **Overtime.** Built: the next kill, or in Hardpoint the next point, and a draw after a minute. Encik calls it.
 3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
    piece is being built, and nothing is built from it before that.
 4. **People are solid**, and bots walk round each other.

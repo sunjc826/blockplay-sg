@@ -2,7 +2,7 @@
 
 Enter **Matches → Team Deathmatch → Solo vs bots or Create room**. Public rooms retain the four-human limit; the authority fills each team to four with assault bots. Alpha uses green armed-forces uniforms; Bravo uses navy contractor uniforms. Both teams' bots draw from the same role, rank and weapon rules.
 
-The first team to 30 opponent eliminations wins. At five minutes the higher team score wins; equal scores draw, without a deaths tiebreak. Scores belong to the match and survive player departures and bot replacement. Respawns take three seconds, replenish the existing infantry loadout, and grant three seconds of protection that ends on firing or throwing a grenade. Friendly fire is off; self/environment deaths award no team point. Existing Armory gear and progression remain available.
+The first team to 30 opponent eliminations wins. At five minutes the higher team score wins. Equal scores go to overtime (`OVERTIME`): the next kill wins, and after a minute without one it is a draw. Deaths are no tiebreak. Scores belong to the match and survive player departures and bot replacement. Respawns take three seconds, replenish the existing infantry loadout, and grant three seconds of protection that ends on firing or throwing a grenade. Friendly fire is off; self/environment deaths award no team point. Existing Armory gear and progression remain available.
 
 ## Initial areas
 

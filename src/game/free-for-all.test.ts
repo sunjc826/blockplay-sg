@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { REGION_IDS } from './region-ids';
-import { matchRules, FFA_AREAS, validArenaMatch, sameArenaMatch } from './arena-match';
+import { OVERTIME, matchRules, FFA_AREAS, validArenaMatch, sameArenaMatch } from './arena-match';
 import { buildFreeForAllWorld } from './free-for-all-world';
 import { createArena, ARENA_KILL_LIMIT } from './arena-rules';
 import { hostile } from './arena-factions';
@@ -43,7 +43,7 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
     }
     let respawned=false;const dead=new Set<string>();
     // A large arena's match is longer (matchRules).
-    const length=matchRules(area).ffaDuration;
+    const length=matchRules(area).ffaDuration+OVERTIME.seconds;
     for(let i=0;i<length*20&&!snapshot.finished;i++){
       a.step(.05);snapshot=a.snapshot();
       for(const actor of snapshot.actors){if(!actor.alive)dead.add(actor.id);else if(dead.has(actor.id))respawned=true;}
