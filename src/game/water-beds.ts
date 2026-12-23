@@ -102,7 +102,8 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
         if (hit) { floored++; if (hit.distance <= WATER_BED.clearance) blocked++; }
       }
     }
-    if (blocked > tried * .25) solid.add(material); else if (floored > tried * .6) carved.add(material);
+    // An island's sheet runs in under its banks, where a ray finds no floor: the district says it has carved the bed itself (`modelledBed`).
+    if (blocked > tried * .25) solid.add(material); else if (material.userData.modelledBed || floored > tried * .6) carved.add(material);
   }
   const beds = faces.filter(face => !solid.has(face.material) && !(carved.has(face.material) && !raised(face.y)));
   if (![...meshes.keys()].some(material => !solid.has(material))) return world;

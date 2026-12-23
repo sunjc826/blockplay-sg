@@ -10,6 +10,7 @@ import { buildPulauUbinScene, PULAU_UBIN_BOUNDS, PULAU_UBIN_MAP_ROADS, PULAU_UBI
 import { PULAU_UBIN_STAMPS } from '../data/region-stamps';
 import { buildBotanicGardensScene, BOTANIC_GARDENS_BOUNDS, BOTANIC_GARDENS_BUILDINGS, BOTANIC_GARDENS_MAP_ROADS, BOTANIC_GARDENS_PATHS, BOTANIC_GARDENS_SPAWN } from './botanic-gardens-scene';
 import { SWAN_LAKE, SYMPHONY_LAKE } from './botanic-gardens-ground';
+import { PEKAN_QUARRY, PEKAN_QUARRY_WATER, UBIN_BUILDINGS, UBIN_DECKS, UBIN_HOUSES, UBIN_LANES, UBIN_PLATFORMS, UBIN_PONDS, UBIN_QUARRY, UBIN_QUARRY_WATER, UBIN_SHORE, outlineBands } from './pulau-ubin-layout';
 import { BOTANIC_GROVES } from './botanic-gardens-layout';
 import { BOTANIC_GARDENS_STAMPS } from '../data/region-stamps';
 import { withSetPieces, type SetPieceCue } from './district-set-pieces';
@@ -170,17 +171,19 @@ const definitions: Record<RegionId, RegionDefinition> = {
   },
   'pulau-ubin': {
     id: 'pulau-ubin', name: REGION_NAMES['pulau-ubin'], shortName: 'Ubin', modeName: 'Pulau Ubin 3D', modeSubtitle: 'A bumboat away',
-    className: 'pulau-ubin-game', badge: 'PULAU UBIN · GAME WORLD', title: 'Pulau Ubin · village, quarry & wetlands',
-    subtitle: 'Authored island · forest loop and a Changi bumboat crossing', mapTitle: 'VILLAGE, QUARRY & WETLANDS',
+    className: 'pulau-ubin-game', badge: 'PULAU UBIN · GAME WORLD', title: 'Pulau Ubin · village, quarries & mangroves',
+    subtitle: 'Authored island · kampong lanes, Puaka Hill and a Changi bumboat crossing', mapTitle: 'VILLAGE, QUARRIES & CHEK JAWA',
     stampNoun: 'island stamps', exploreNoun: 'Pulau Ubin', cameraFar: 1500,
     spawn: PULAU_UBIN_SPAWN, stamps: PULAU_UBIN_STAMPS, bounds: PULAU_UBIN_BOUNDS, mapRoads: PULAU_UBIN_MAP_ROADS,
-    mapPaper: '#b8c8a3', roadStroke: '#b09b73', roadWidth: 10,
+    mapPaper: '#4f8c93', roadStroke: '#b98a5c', roadWidth: 6,
     decor: [
-      { kind: 'rect', x: -150, z: -130, width: 85, depth: 70, fill: '#4f807b', layer: 'over' },
-      { kind: 'rect', x: 145, z: 65, width: 50, depth: 50, fill: '#7c8e70', layer: 'over' },
-      { kind: 'rect', x: -8, z: 155, width: 16, depth: 55, fill: '#80604b', layer: 'over' },
-      ...([[-52,112,30],[44,112,30],[-64,72,26],[54,72,26],[214,20,24]] as const).map(([x,z,width]): RegionMapShape =>
-        ({ kind:'rect',x:x-width/2,z:z-8,width,depth:16,fill:'#b5a68a',layer:'over' })),
+      ...outlineBands(UBIN_SHORE, 4).map((b): RegionMapShape => ({ kind: 'rect', ...b, fill: '#93ab72', layer: 'under', fpsFill: '#46614a', fpsLayer: 'under' })),
+      ...[UBIN_QUARRY, PEKAN_QUARRY].flatMap(ring => outlineBands(ring, 3)).map((b): RegionMapShape => ({ kind: 'rect', ...b, fill: '#b3ab98', layer: 'under' })),
+      ...[UBIN_QUARRY_WATER, PEKAN_QUARRY_WATER, ...UBIN_PONDS].flatMap(ring => outlineBands(ring, 3)).map((b): RegionMapShape => ({ kind: 'rect', ...b, fill: '#4f8f88', layer: 'under' })),
+      ...UBIN_LANES.filter(l => l.kind !== 'laterite').flatMap(l => l.points.slice(1).map((to, i): RegionMapShape => ({ kind: 'line', from: { x: l.points[i][0], z: l.points[i][1] }, to: { x: to[0], z: to[1] }, stroke: '#d3bd93', width: l.width, layer: 'under' }))),
+      ...UBIN_DECKS.flatMap(d => d.line.slice(1).map((to, i): RegionMapShape => ({ kind: 'line', from: { x: d.line[i][0], z: d.line[i][1] }, to: { x: to[0], z: to[1] }, stroke: '#8d7253', width: d.width, layer: 'over' }))),
+      ...Object.values(UBIN_PLATFORMS).map((f): RegionMapShape => ({ kind: 'rect', x: f.x - f.w / 2, z: f.z - f.d / 2, width: f.w, depth: f.d, fill: '#8d7253', layer: 'over' })),
+      ...[...Object.values(UBIN_BUILDINGS), ...UBIN_HOUSES].map((f): RegionMapShape => ({ kind: 'rect', x: f.x - f.w / 2, z: f.z - f.d / 2, width: f.w, depth: f.d, fill: '#d8c7a0', layer: 'over' })),
     ],
     hasGuide: false, build: buildPulauUbinScene, move: pulauUbinMovement.move, canOccupy: pulauUbinMovement.canOccupy,
   },

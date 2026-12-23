@@ -72,6 +72,7 @@ import { advanceGroundMotion, createMovementMotion, type MovementMotion } from '
 import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
+import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
 import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
@@ -127,6 +128,8 @@ export interface ArenaActor {
   healing?: number;
   /** Where the last thing that hurt this actor came from; `serial` changes with every hit. */
   hurtFrom?: { x: number; z: number; serial: number; blast?: boolean; /** Players only: who and what did it, for the death recap. */ by?: string; cause?: string };
+  /** The last round from their own side to land: no damage, only a flinch of `strength` 0 to 1 (fps-flinch, FRIENDLY_FLINCH). */
+  jolt?: { x: number; z: number; serial: number; strength: number };
   /** While down: the damage left over by what killed them, where it was enough to show (overkill). */
   overkill?: number;
   /** Players: how many times Ah Ma's tingkat has kept them up (food-effects), so their engine can say so. */
@@ -452,6 +455,8 @@ interface InternalActor {
   aimFocus?: BotAimFocus;
   /** Bots: the last hit's flinch, which throws the aim for a moment (BOT_FLINCH). */
   flinch?: BotFlinch;
+  /** When a teammate's round last made this actor flinch (FRIENDLY_FLINCH). */
+  joltedAt?: number;
   /** A bot's turn to fire on a player, held while it keeps a shot; see BOT_AIM.shooters. */
   turn?: { target: string; until: number };
   /** A bot's rank this life, and the name it goes by after its rank's title. */
@@ -1005,7 +1010,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
     delete entry.actor.secondWind;
-    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
+    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.joltedAt = undefined; delete entry.actor.jolt; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
     entry.grenadeSupplies ??= {}; entry.lastContact = undefined;
@@ -1556,6 +1561,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     return { hitId: victim.actor.id, killed, damage: damage - blocked };
   }
+  /** A round from their own side: no damage, no grudge and no alarm, only a flinch, with a rest before the next. */
+  function joltTeammate(victim: InternalActor, damage: number, source: ArenaPoint) {
+    if (finished || !victim.actor.alive || preparingPlayers.has(victim.actor.id) || elapsed < (victim.shieldUntil ?? 0)) return;
+    if (elapsed - (victim.joltedAt ?? -Infinity) < FRIENDLY_FLINCH.rest) return;
+    const strength = flinchStrength(damage, victim.healthMax) * FRIENDLY_FLINCH.share;
+    if (!(strength > 0)) return;
+    victim.joltedAt = elapsed;
+    victim.actor.jolt = { x: source.x, z: source.z, serial: ++hurtSerial, strength };
+    if (!victim.actor.bot) return;
+    const felt = strength * (victim.talent?.nerve ?? 1);
+    victim.flinch = addBotFlinch(victim.flinch, felt, elapsed); victim.reaction = Math.max(victim.reaction, BOT_FLINCH.delay * felt);
+  }
   function wound(victim: InternalActor, origin: ArenaPoint, ray: ArenaPoint, distance: number, damage: number, attacker?: InternalActor, cause?: string, from?: ArenaPoint, calibre = 5.56) {
     const before = victim.actor.health;
     const result = hurtActor(victim, damage, attacker, cause, from, false, false, calibre);
@@ -1751,8 +1768,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (transport) return { ...hurtTransport(transport, damage, entry), stopped: true };
     if (raider) return { ...hurtRaider(raider, damage, entry), stopped: true };
     if (hull) { const before = hull.health, taken = damage * hullShare(hull.kind, calibre); damageHull(hull, taken, entry); return { hitId: `vehicle-${hull.kind}`, killed: before > 0 && hull.health === 0, damage: Math.min(before, taken), stopped: true }; }
-    // A round that finds one of the shooter's own side stops there and does no harm.
-    if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) return { ...EMPTY_SHOT, stopped: true };
+    // A round that finds one of the shooter's own side stops there and does no harm beyond making them jump.
+    if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, damage, source); return { ...EMPTY_SHOT, stopped: true }; }
     if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true };
     if (!victim) return { ...EMPTY_SHOT, stopped: true };
     shotInFlight = { headshot, range: (flown ?? 0) + nearest };
@@ -5175,7 +5192,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (m.reportTo === transfer.playerId) m.reportTo = id;
       m.actor.squad = `${v.faction ?? m.actor.faction}-travelling-crew`;
       m.patrol = { x: v.x, z: v.z }; m.patrolTime = 0; m.lastAt = undefined;
-      m.lastHurt += elapsed - transfer.elapsed; m.flinch = undefined;
+      m.lastHurt += elapsed - transfer.elapsed; m.flinch = undefined; m.joltedAt = undefined;
       if (m.heal) m.heal.started += elapsed - transfer.elapsed;
       m.vehicleBoardAfter = elapsed + WORLD_VEHICLES.boardCooldown;
       members.set(m.actor.id, m);

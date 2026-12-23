@@ -38,10 +38,10 @@ it('supports both ferry landings and their safe arrivals on the actual ground', 
 it('keeps Ubin water impassable while leaving its boardwalk and jetty accessible', () => {
   const region = getRegion('pulau-ubin'), world = region.build();
   try {
-    for (const p of [{ x: 0, z: 193 }, { x: 205, z: 100 }, { x: 170, z: 125 }]) {
+    for (const p of [{ x: 0, z: 193 }, { x: 236, z: 101 }, { x: 186, z: 74 }]) {
       expect(region.canOccupy(p.x, p.z, 1.35, world.obstacles), JSON.stringify(p)).toBe(true);
     }
-    for (const p of [{ x: 0, z: 220 }, { x: 230, z: 130 }, { x: 170, z: 90 }, { x: -100, z: -95 }]) {
+    for (const p of [{ x: 0, z: 220 }, { x: 212, z: 122 }, { x: 170, z: 90 }, { x: -110, z: -88 }, { x: -140, z: 60 }]) {
       expect(region.canOccupy(p.x, p.z, .4, world.obstacles), JSON.stringify(p)).toBe(false);
     }
   } finally { world.dispose(); }

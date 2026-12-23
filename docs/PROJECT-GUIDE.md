@@ -405,6 +405,9 @@ off under reduced motion; the aim part is not. Nothing flinches in a vehicle.
 Bots flinch too (`BOT_FLINCH` in `arena-bot-combat.ts`): a hit widens their
 next rounds' spread by up to 3.4x, easing back over 0.45 s, and holds their
 next shot at least 0.12 s, so whoever lands first has the better of a duel.
+A teammate's round takes no health but makes you flinch as well, bots included
+(`FRIENDLY_FLINCH`): half as hard as an enemy's, and then not again for 1.5 s,
+however long the trigger is held. It shows no damage arc and starts no grudge.
 
 A separate visual shoulder spring gives the gun and attached hands a sharp
 backward punch, a small forward return overshoot and a faster receiver shudder.
@@ -581,9 +584,9 @@ one vertex-coloured mesh, fine on the slopes and coarse on the flat (about
 1,000–34,000 triangles), drawn but never struck by a ray. Bedded today: Raffles
 Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang,
 Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin and
-Sentosa's north strait. Pulau Ubin's island polygon has holes under its quarry
-and wetland pool, so those get beds too; the wetland asks for a 14 cm one
-(`k.water(colour, { depth })`) because trees stand in it. The Botanic Gardens'
+Sentosa's north strait. Pulau Ubin's terrain runs on under its bay, creek,
+ponds and quarries as their bed, and a floor laid level with it carries the open sea beyond the map, so
+nothing is generated there. The Botanic Gardens'
 lakes lie over terrain, so the terrain itself is cut (`LAKE_BASIN` in
 `botanic-gardens-ground.ts`: level for 3.2 m in from a shore or islet, then down
 to 1.5 m); water-beds finds that floor within 4 m, adds no bed and only makes

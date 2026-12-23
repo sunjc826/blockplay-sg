@@ -72,8 +72,14 @@ await press('.lr-show-switch', 'Today'); await wait(`!!document.querySelector('[
 // Links from before the plan moved onto the map still open the right thing.
 await go('review=marina-bay&view=plan&level=ground'); await wait(`!!document.querySelector('[data-plan-layer=basin]')`, 'an old ground-plan link');
 await go('review=marina-bay&view=plan&level=walk'); await wait(`document.querySelector('.level-plan')?.dataset.level === 'walk'`, 'an old walk link');
-// A district with no plan has nothing to switch.
-await go('review=pulau-ubin'); await wait(`document.querySelector('.lr-built-key')?.dataset.builtState==='ready'`, "Pulau Ubin's map"); assert.equal(await count('.lr-show-switch'), 0);
+// A district with no plan has nothing to switch. Every district has one now, so the list of plans is served empty for this page.
+await cdp('Fetch.enable', { patterns: [{ urlPattern: '*/src/plans/index.ts*' }] });
+let emptied = 0;
+ws.addEventListener('message', event => {
+  const m = JSON.parse(event.data); if (m.method !== 'Fetch.requestPaused') return;
+  emptied++; void cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from('export const LEVEL_PLANS = []; export const plansFor = () => [];').toString('base64') });
+});
+await go('review=pulau-ubin'); await wait(`document.querySelector('.lr-built-key')?.dataset.builtState==='ready'`, "Pulau Ubin's map"); assert.equal(await count('.lr-show-switch'), 0); assert.ok(emptied > 0, 'the list of plans was served empty');
 assert.deepEqual(errors, []);
 await send('Target.closeTarget', { targetId }); ws.close();
 console.log(`Level plan smoke passed at ${width}x${height}. Screenshots in .cache/level-plan/.`);

@@ -851,7 +851,7 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
   let roundId = randomRoundId(), attackTimer = 3, hurtTime = 0;
   // Arcs around the crosshair towards whatever hit you; `hurtSerial` is the last arena hit seen.
   const hitDirections = createHitDirections(), hitOverlay = createHitDirectionOverlay(host);
-  let hurtSerial = -1;
+  let hurtSerial = -1, joltSerial = -1;
   const viewer = () => ({ x: position.x, z: position.z, yaw });
   let pendingAttack: { target: number; activation: number; remaining: number; aim: THREE.Vector3 } | null = null;
   const attackRay = new THREE.Raycaster(), attackOrigin = new THREE.Vector3();
@@ -4688,6 +4688,13 @@ export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => vo
         else if (hurtSerial >= 0 && !struck.blast && equipment.insert.deflect > 0) { playTake('combat-hurt-deflect', .7, { pan: panTo({ x: struck.x, y: camera.position.y, z: struck.z }) * .5 }); comms.add('system', 'Inserts', DEFLECT_LINE); }
         hurtSerial = struck.serial;
       } else if (!struck) hurtSerial = 0;
+      // A round from your own side: the aim jumps and there is a thud, with no arc or alarm, since nothing was lost.
+      const jolt = frame.self.jolt;
+      if (jolt && joltSerial >= 0 && jolt.serial !== joltSerial && frame.self.alive && !vehicles.active && hud.phase === 'playing') {
+        flinch.hit(jolt.strength, hitBearing(viewer(), jolt));
+        playTake('combat-hurt-armor', .4, { pan: panTo({ x: jolt.x, y: camera.position.y, z: jolt.z }) * .5 });
+      }
+      joltSerial = jolt?.serial ?? 0;
       if (expedition && !frame.self.alive && document.pointerLockElement === canvas) document.exitPointerLock();
       if (frame.self.alive && deathScene) endDeathScene();
       if (!frame.self.alive && previousSelf?.alive) {

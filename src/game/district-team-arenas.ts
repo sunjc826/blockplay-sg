@@ -1137,15 +1137,19 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":14,"z":64,"y":0,"id":"station-plaza","name":"Station plaza","radius":4},{"x":60,"z":64,"y":0,"id":"mall-court","name":"Causeway Point court","radius":4},{"x":98,"z":62,"y":0,"id":"taxi-stand","name":"Taxi stand","radius":4}],
   },
   {
+    // Ubin's own village (pulau-ubin-scene.ts): the street between its shop rows, the lane behind them with the kampong
+    // well, and the square the jetty comes in to. One team starts at the street's west end and the other at its east, and
+    // the three rings lie on the line half way between. The rain tree by the crossing comes down over the jetty road.
+    // No match-only cover.
     id:"ubin-village",
     region:"pulau-ubin",
-    name:"Pulau Ubin · Village lanes",
-    description:"Village houses create four corner pockets around the crossing, with long flanks outside the porches.",
-    bounds:{"minX":-87,"maxX":84,"minZ":45,"maxZ":153},
-    spawns:{"alpha":[{"x":-80,"z":53},{"x":-80,"z":71},{"x":-80,"z":89},{"x":-80,"z":109},{"x":-80,"z":127},{"x":-80,"z":145}],"bravo":[{"x":76,"z":53},{"x":76,"z":71},{"x":76,"z":89},{"x":76,"z":109},{"x":76,"z":127},{"x":76,"z":145}]},
-    patrols:[{"x":0,"z":97},{"x":-30,"z":137},{"x":0,"z":61},{"x":-7,"z":97},{"x":7,"z":97},{"x":-37,"z":137},{"x":-23,"z":137},{"x":-7,"z":61},{"x":7,"z":61}],
-    cover:[{"x":-12,"z":90,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":12,"z":104,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-42,"z":130,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-18,"z":144,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-15,"z":61,"width":3,"depth":10,"height":2.5,"color":"#8c8170"},{"x":15,"z":61,"width":3,"depth":10,"height":2.5,"color":"#8c8170"}],
-    sites:[{"x":0,"z":97,"y":0,"id":"village-crossing","name":"Village crossing","radius":4},{"x":-30,"z":137,"y":0,"id":"jetty-approach","name":"Jetty approach","radius":4},{"x":0,"z":61,"y":0,"id":"forest-approach","name":"Forest approach","radius":4}],
+    name:"Pulau Ubin · Village street",
+    description:"Fight through the shop rows and out over the street, hold the well among the kampong houses, or take the square by the jetty. The corner shophouse has rooms upstairs, and the rain tree beside it does not stand for the whole match.",
+    bounds:{"minX":-76,"maxX":76,"minZ":40,"maxZ":162},
+    spawns:{"alpha":[{"x":-68,"z":103},{"x":-66,"z":109},{"x":-60,"z":106},{"x":-68,"z":116},{"x":-60,"z":114},{"x":-72,"z":110}],"bravo":[{"x":66,"z":103},{"x":70,"z":108},{"x":60,"z":104},{"x":70,"z":116},{"x":72,"z":96},{"x":74,"z":102}]},
+    patrols:[{"x":-4,"z":105},{"x":0,"z":51},{"x":0,"z":153},{"x":-34,"z":102},{"x":36,"z":105},{"x":-12,"z":80},{"x":10,"z":81},{"x":-30,"z":148},{"x":30,"z":149},{"x":-28,"z":50},{"x":38,"z":54}],
+    cover:[],
+    sites:[{"x":-4,"z":105,"y":0,"id":"village-crossing","name":"Village crossing","radius":4},{"x":0,"z":51,"y":1.4,"id":"kampong-well","name":"Kampong well","radius":4},{"x":0,"z":153,"y":0,"id":"jetty-square","name":"Jetty square","radius":4}],
   },
   {
     // The Cool House and what lies round it (botanic-gardens-scene.ts): the glasshouse with its bank and deck, the hedged
