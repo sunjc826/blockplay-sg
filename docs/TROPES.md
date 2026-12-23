@@ -15,6 +15,8 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Overtime | **Yes.** |
 | One officer who remembers you | **Yes, but as the named bots**: [Bots that remember you](#bots-that-remember-you). |
 | Bad manners borrowed from real players | **Yes**, always on, with no setting to turn them off. Quitting and blocking a teammate are in. So is Naga in disguise. |
+| People blocking each other's way | **Yes.** |
+| Flinching when a teammate shoots you | **Yes.** No damage, only the flinch, so that bots can annoy each other with it. |
 | Stamp passport | **Not yet.** The open world is about taking and holding ground today, not wandering, so a reason to collect does not fit it. |
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
@@ -146,13 +148,29 @@ way. Which kind of teammate annoys it depends on who it is:
 - **Singa**, when you play too well. He steps into your view so that people look at him.
 - **Blur**, when you play too well. He is supposed to be the one carrying.
 
-People walk straight through each other in this game today, so standing in a doorway stops nobody. A round, though,
-already stops at a teammate without hurting them, so stepping in front of your gun works as it is. For the doorway, the
-one doing the blocking becomes solid to the one being blocked, and to nobody else, so that he cannot jam the whole team.
+Stepping in front of your gun works already, because a round stops at a teammate. The doorway needs people to be solid,
+which is the next piece below.
 
 It lasts a few seconds, once or twice in a match. It never starts while you are hurt or being shot at, and stops at once
-if that changes. There is always a way to end it early: shoot him, which does no harm, and he jumps aside and complains.
+if that changes. There is always a way to end it early: shoot him. He flinches, jumps aside and complains.
 Between bots it is something to watch: Harimau in front of Blur, and both of them typing.
+
+**Shooting a teammate to annoy them.** The same grudge, the other way round: one round into the back of somebody on its
+own side, to spoil their aim. Harimau does it to whoever is not moving, Singa to whoever has just taken his kill, and
+Blur does it by accident and says so. The one who was shot may answer in kind, once.
+
+**What both need in the game itself.** These two are rules for everybody, players included, not only for the named bots.
+
+- **People are solid.** Today everyone walks straight through everyone else. Once they do not, two people cannot stand
+  in one spot and a doorway can be held. The danger is a whole team stuck in a corridor, or two bots pushing at each
+  other for ever. So a teammate gives way when you keep walking at them, unless they are blocking you on purpose, and
+  bots walk round each other. Nobody is solid for a moment after coming back to life, in case two arrive together.
+- **A teammate's round makes you flinch.** The flinch exists, for players and bots both, but only a hostile round sets it
+  off. A friendly one would jerk the aim in the same way and take no health. Held down, a machine gun would keep somebody
+  from ever aiming, so one flinch is followed by a second or two when friendly rounds do nothing. Bots fire past each
+  other all the time, so a smaller flinch than an enemy's is the place to start.
+
+Both change how every fight plays, so they are worth trying on their own before any bot is taught to misuse them.
 
 **Rules, so that it stays funny.**
 
@@ -163,7 +181,7 @@ Between bots it is something to watch: Harimau in front of Blur, and both of the
   plays to be the commonest opening, and their gender the next. The first is fair game here and the second never is.
 - Nothing that is only misery: no waiting at your spawn, no losing on purpose, no shutting you in with no way out. No
   threats, no hate, nothing that follows a player out of the match.
-- Killing teammates does not come up, because a team's rounds do not hurt its own side.
+- Killing teammates does not come up, because a team's rounds take no health from its own side.
 - Habits are always on. The Bot chat setting still decides what is typed.
 
 **The ordinary bots.** They differ today by role, by rank and by how bold they were drawn. A small habit each would help
@@ -173,7 +191,7 @@ friend. Nothing announced, only something you might notice. Worth doing after th
 **What is new for bots.** They already kneel, lie down, go round, follow, throw grenades, go for the crate and type. I
 did not find them jumping, changing to a pistol, or holding their fire for a teammate, so those need writing. Crouching over a
 body also needs the game to remember where the last one fell. Leaving needs a place on the team that can be empty for a
-while, and blocking needs one person who is solid to another.
+while.
 
 **Where the player sees it.** A line on the bot's card on The Pros in that bot's own terms, such as "Sore at you. Two
 more matches, or one good kill", with a face to match. The same line on the name card before a match, so you know who has
