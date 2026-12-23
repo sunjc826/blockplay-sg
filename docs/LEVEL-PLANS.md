@@ -461,6 +461,19 @@ go on with the next maps, so both threads were posted and the build followed at 
 `changi-airport-and-point-1-sketch` and `changi-airport-and-point-2-ground`, then `changi-airport-and-point-3-built`
 and `changi-arenas-1` for what was built. Open `/debug?review=changi&view=plan&plan=airport-and-point&level=sketch`.
 
+**Botanic Gardens: garden rooms on the hills that were there**
+(`src/plans/botanic-gardens-rooms.ts`, drawn 2026-12-23, **built the same day**: the ground is in
+`src/game/botanic-gardens-layout.ts` and `botanic-gardens-ground.ts`, and what the build does differently is in
+[BOTANIC-GARDENS.md](BOTANIC-GARDENS.md)).
+A second pass and not a clean slate. The November map had its hills, its valley, its lakes and its landmarks in the
+right places, but straight paths, bare lawns and landmarks that were shells. The plan keeps the shape of the land and
+redraws what lies on it: curved walks, hedged gardens, small woods and folds in the lawns, rooms inside the houses, a
+canopy walk through the rain forest and a way up to the top of the waterfall. Drawn at the sketch and the ground plan
+together, from general knowledge with no reference image captured. As with Tuas, the owner had approved the build in
+advance, so both threads were posted and the build followed at once. Threads: `botanic-rooms-1-sketch` and
+`botanic-rooms-2-ground`, then `botanic-rooms-3-built` and `botanic-arenas-1` for what was built. Open
+`/debug?review=botanic-gardens&view=plan&plan=garden-rooms&level=sketch`.
+
 **Tuas: the strait, the port and the end of the line**
 (`src/plans/tuas-shore.ts`, drawn 2026-12-23, **built the same day**: the ground is copied into
 `src/game/tuas-layout.ts`, and what the build does differently is in [TUAS.md](TUAS.md)).

@@ -40,7 +40,7 @@ bounded previews, acceptance/rejection records and feature corrections. The
 
 [Yishun](YISHUN.md), [Little India](LITTLE-INDIA.md) and [Katong/Joo Chiat](KATONG-JOO-CHIAT.md),
 and [Pulau Ubin](PULAU-UBIN.md) were added later with researched landmark selection and schematic geometry.
-The [Botanic Gardens](BOTANIC-GARDENS.md) followed as a first pass built from a level plan, on graded ground.
+The [Botanic Gardens](BOTANIC-GARDENS.md) followed from a level plan, on graded ground, with a second pass in December 2026.
 These five additions have no accepted photographic-reference features or
 reviewed learning cards. Yishun’s exaggerated danger is fictional game tuning.
 

@@ -1148,15 +1148,47 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":0,"z":97,"y":0,"id":"village-crossing","name":"Village crossing","radius":4},{"x":-30,"z":137,"y":0,"id":"jetty-approach","name":"Jetty approach","radius":4},{"x":0,"z":61,"y":0,"id":"forest-approach","name":"Forest approach","radius":4}],
   },
   {
+    // The Cool House and what lies round it (botanic-gardens-scene.ts): the glasshouse with its bank and deck, the hedged
+    // Healing Garden on its west, the mouth of the ravine and the wood on its east, and the lawn on its north where the
+    // tree comes down. One team starts by Tyersall Avenue and the other in the grove by Symphony Lake. No match-only cover.
     id:"gardens-cool-house",
     region:"botanic-gardens",
-    name:"Botanic Gardens · Cool House lawn",
-    description:"An open lawn north of the glasshouse: the Cool House closes its south side and is the only hard cover.",
-    bounds:{"minX":-196,"maxX":-106,"minZ":-252,"maxZ":-150},
-    spawns:{"alpha":[{"x":-190,"z":-246},{"x":-190,"z":-230},{"x":-190,"z":-214},{"x":-190,"z":-198},{"x":-174,"z":-238},{"x":-174,"z":-222}],"bravo":[{"x":-112,"z":-246},{"x":-112,"z":-230},{"x":-112,"z":-214},{"x":-112,"z":-198},{"x":-128,"z":-238},{"x":-128,"z":-222}]},
-    patrols:[{"x":-164,"z":-226},{"x":-128,"z":-212},{"x":-128,"z":-186},{"x":-171,"z":-226},{"x":-157,"z":-226},{"x":-135,"z":-212},{"x":-121,"z":-212},{"x":-134,"z":-186},{"x":-122,"z":-186}],
-    cover:[{"x":-140,"z":-210,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-156,"z":-222,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"},{"x":-138,"z":-230,"width":2.5,"depth":7,"height":2.5,"color":"#a07d61"},{"x":-152,"z":-238,"width":2.5,"depth":7,"height":2.5,"color":"#8c8170"},{"x":-160,"z":-202,"width":2.5,"depth":7,"height":2.5,"color":"#687e73"}],
-    sites:[{"x":-164,"z":-226,"y":0,"id":"north-lawn","name":"North lawn","radius":4},{"x":-128,"z":-212,"y":0,"id":"house-approach","name":"Cool House approach","radius":4},{"x":-128,"z":-186,"y":0,"id":"cool-house","name":"Cool House front","radius":4}],
+    name:"Botanic Gardens · Cool House",
+    description:"Go through the glasshouse or over its deck, round by the hedges of the Healing Garden, or up the rocks at the ravine's mouth. The tree on the north lawn does not stand for the whole match.",
+    bounds:{"minX":-194,"maxX":-48,"minZ":-218,"maxZ":-112},
+    spawns:{"alpha":[{"x":-188,"z":-186},{"x":-188,"z":-180},{"x":-186,"z":-160},{"x":-182,"z":-187},{"x":-190,"z":-164},{"x":-184,"z":-170}],"bravo":[{"x":-66,"z":-198},{"x":-72,"z":-204},{"x":-72,"z":-196},{"x":-66,"z":-190},{"x":-60,"z":-174},{"x":-56,"z":-168}]},
+    patrols:[{"x":-128,"z":-194},{"x":-156,"z":-136},{"x":-92,"z":-152},{"x":-128,"z":-166},{"x":-156,"z":-168},{"x":-110,"z":-190},{"x":-118,"z":-128},{"x":-160,"z":-188},{"x":-134,"z":-150},{"x":-76,"z":-176},{"x":-94,"z":-119}],
+    cover:[],
+    sites:[{"x":-128,"z":-194,"y":0,"id":"north-lawn","name":"North lawn","radius":4},{"x":-156,"z":-136,"y":0,"id":"healing-garden","name":"Healing Garden","radius":4},{"x":-92,"z":-152,"y":0,"id":"ravine-mouth","name":"Ravine mouth","radius":4}],
+  },
+  {
+    // The Botany Centre inside Tanglin Gate: its open ground floor with a room on each side, the upper floors with their
+    // bridge, the paved court between it, Holttum Hall and the Green Gallery, and the wedding lawn behind them. One team
+    // starts by the valley walk and the other under the trees past the north block. No match-only cover.
+    id:"gardens-tanglin-gate",
+    region:"botanic-gardens",
+    name:"Botanic Gardens · Botany Centre",
+    description:"Under the Botany Centre, through the court behind it and across a lawn laid for a wedding. The library and the herbarium upstairs look down on two of the three rings and are joined by a bridge.",
+    bounds:{"minX":-10,"maxX":164,"minZ":134,"maxZ":234},
+    spawns:{"alpha":[{"x":0,"z":214},{"x":-6,"z":194},{"x":2,"z":196},{"x":2,"z":188},{"x":2,"z":178},{"x":4,"z":170}],"bravo":[{"x":150,"z":214},{"x":150,"z":204},{"x":148,"z":196},{"x":148,"z":188},{"x":148,"z":178},{"x":148,"z":166}]},
+    patrols:[{"x":66,"z":214},{"x":78,"z":191},{"x":74,"z":150},{"x":47,"z":214},{"x":80.5,"z":211},{"x":36,"z":190},{"x":104,"z":184},{"x":52,"z":160},{"x":98,"z":160},{"x":66,"z":228},{"x":112,"z":215}],
+    cover:[],
+    sites:[{"x":66,"z":214,"y":0,"id":"arcade","name":"Botany Centre arcade","radius":4},{"x":78,"z":191,"y":0,"id":"gallery-court","name":"Gallery court","radius":4},{"x":74,"z":150,"y":0,"id":"wedding-lawn","name":"Wedding lawn","radius":4}],
+  },
+  {
+    // The large arena: Palm Valley from the orchid terraces to the edge of the rain forest. The Orchid Garden's court, the
+    // lawn among the palm beds and a glade under the first big trees, all half way down the valley's sides. One team starts
+    // on Orchid Plaza and the other at the head of Symphony Lawn, each across the whole width. No match-only cover.
+    id:"gardens-palm-valley",
+    region:"botanic-gardens",
+    name:"Botanic Gardens · Palm Valley",
+    size:"large",
+    description:"Eight a side across the valley. Hold the Orchid Garden's court, the lawn between the palm beds and the glade at the forest's edge, from the terraces, behind the stone beds or up on the canopy walk's lookout.",
+    bounds:{"minX":-92,"maxX":132,"minZ":-126,"maxZ":32},
+    spawns:{"alpha":[{"x":-26,"z":15},{"x":-16,"z":15},{"x":-10,"z":15},{"x":0,"z":15},{"x":14,"z":14},{"x":28,"z":14},{"x":36,"z":14},{"x":46,"z":15}],"bravo":[{"x":-12,"z":-110},{"x":-4,"z":-110},{"x":4,"z":-110},{"x":20,"z":-109},{"x":28,"z":-122},{"x":44,"z":-110},{"x":52,"z":-108},{"x":60,"z":-108}]},
+    patrols:[{"x":16,"z":-46},{"x":-62,"z":-42},{"x":95,"z":-50},{"x":-20,"z":-46},{"x":56,"z":-46},{"x":6,"z":-76},{"x":30,"z":-80},{"x":-84,"z":-44},{"x":118,"z":-46},{"x":-50,"z":-84},{"x":84,"z":-78},{"x":0,"z":-10},{"x":44,"z":-8},{"x":86,"z":-24}],
+    cover:[],
+    sites:[{"x":16,"z":-46,"y":4.7,"id":"valley-lawn","name":"Palm Valley lawn","radius":4},{"x":-62,"z":-42,"y":4.2,"id":"orchid-court","name":"Orchid court","radius":4},{"x":95,"z":-50,"y":6.3,"id":"forest-glade","name":"Forest glade","radius":4}],
   },
 ] satisfies readonly (TeamDeathmatchArea & {sites:readonly ControlSite[]})[];
 
