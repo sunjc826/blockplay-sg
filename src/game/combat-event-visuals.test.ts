@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createCombatEventVisuals } from './combat-event-visuals';
 import type { ArenaRaider } from './arena-rules';
+import { airCounts, DRONE_ROTOR } from './airflow';
 
 function setup(reduced = false) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
@@ -30,6 +31,14 @@ describe('things that blow up when they die', () => {
     frame(raider('gunship', 'orbit'));
     expect(frame(raider('gunship', 'down')).map(b => b.size)).toEqual([1]);
     expect(frame(raider('gunship', 'wreck', .5)).map(b => b.size)).toEqual([1.4]);
+    visuals.dispose();
+  });
+  it('moves the air with each burst and with a drone\'s rotors for as long as it flies', () => {
+    const { scene, visuals } = setup(), camera = new THREE.PerspectiveCamera();
+    visuals.update(1 / 60, [], 0, camera, [raider('drone', 'cruise', 3)]);
+    expect(visuals.rotors).toEqual([expect.objectContaining({ id: 'e', radius: DRONE_ROTOR.radius, power: DRONE_ROTOR.power })]);
+    visuals.update(1 / 60, [], 0, camera, []); expect(visuals.rotors).toHaveLength(0);
+    visuals.blast(new THREE.Vector3(0, .15, 0)); expect(airCounts(scene).blasts).toBe(1);
     visuals.dispose();
   });
   it('carries a hull blast along on its momentum, with a bigger payload than a shell', () => {

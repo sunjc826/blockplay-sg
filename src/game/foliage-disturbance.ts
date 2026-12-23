@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { airflowDeclarations, airGrassLean, airMoving, airTreeSway, airUniforms } from './airflow';
 
 /**
- * What has just shaken the plants: bullet strikes and blasts ("hits"), and the
- * bodies pushing through grass. One small set of uniforms per scene, read by
+ * What has just shaken the plants: bullet strikes and blasts ("hits"), the
+ * bodies pushing through grass, and the air rotors and vehicles move (airflow.ts). One small set of uniforms per scene, read by
  * the tree shader (tree-wind.ts) and the grass shader (ground-cover.ts), so a
  * frame costs a clock write and, while something is ringing, a short loop per
  * foliage vertex. With nothing ringing the loops run zero times.
@@ -94,7 +95,7 @@ export function updateFoliageDisturbance(scene: THREE.Scene, dt: number, reduced
   }
   field.count.value = kept;
   // Keep the clock small enough for a float uniform to resolve a frame.
-  if (!kept && field.clock.value > 600) field.clock.value = 0;
+  if (!kept && field.clock.value > 600 && !airMoving(scene)) field.clock.value = 0;
 }
 
 /** Who is standing or driving in the grass this frame: feet height and how wide a swathe they press. */
@@ -107,7 +108,7 @@ export function setFoliageBodies(scene: THREE.Scene, bodies: readonly FoliageBod
 
 export function foliageUniforms(scene: THREE.Scene) {
   const field = foliageField(scene);
-  return { foliageClock: field.clock, foliageHits: field.hits, foliageHitTimes: field.times, foliageHitCount: field.count, foliageBodies: field.bodies, foliageBodyCount: field.bodyCount };
+  return { foliageClock: field.clock, foliageHits: field.hits, foliageHitTimes: field.times, foliageHitCount: field.count, foliageBodies: field.bodies, foliageBodyCount: field.bodyCount, ...airUniforms(scene) };
 }
 
 export const foliageDeclarations = /* glsl */`
@@ -123,7 +124,7 @@ vec2 foliageHitLevel(int i, vec3 point) {
   float near = 1.0 - smoothstep(foliageHits[i].w * .35, foliageHits[i].w, distance(point, foliageHits[i].xyz));
   return vec2(foliageHitTimes[i].y * near * exp(-age * 2.4), age);
 }
-`;
+` + airflowDeclarations;
 
 /**
  * Tree parts: thrown away from the hit, then ringing back through rest and
@@ -143,7 +144,7 @@ for (int i = 0; i < ${MAX_FOLIAGE_HITS}; i++) {
   treeOffset.xz += shakeDir * shakeHold * shakeRing * .085;
   treeOffset += vec3(.5, 1.0, .5) * sin(shake.y * 31.0 + dot(treePoint, vec3(3.3, 2.1, 2.7))) * treeFlutter * min(shake.x, 3.0) * .03;
 }
-`;
+` + airTreeSway;
 
 /**
  * Grass: `grassLean` (tip travel as a share of blade height, world x/z) and
@@ -169,4 +170,4 @@ for (int i = 0; i < ${MAX_FOLIAGE_HITS}; i++) {
   grassLean += shakeAway / max(.05, length(shakeAway)) * shakeLie * (1.0 + .3 * sin(shake.y * 10.0));
   grassFlat = max(grassFlat, shakeLie * .7);
 }
-`;
+` + airGrassLean;

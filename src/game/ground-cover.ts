@@ -409,7 +409,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
   type Defined = THREE.MeshStandardMaterial & { defines: Record<string, string> };
   // GRASS_WIDTH is a blade's mean width in metres before the instance scales it; GRASS_PIXELS the least it is drawn at.
   (material as Defined).defines = { STANDARD: '', GRASS_BLOOM: '', GRASS_WIDTH: '.03', GRASS_PIXELS: '2.0' };
-  material.customProgramCacheKey = () => 'ground-grass-v8';
+  material.customProgramCacheKey = () => 'ground-grass-v9';
   const mesh = new THREE.InstancedMesh(geometry,material,26000); mesh.name = 'Nearby grass tufts'; mesh.count = 0;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.castShadow = false; mesh.receiveShadow = true;
   mesh.userData.noShadowCast = true; mesh.userData.fpsEffect = true; mesh.raycast = () => {};
@@ -439,7 +439,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
       transformed.xz *= grassSpread;
       transformed.y *= grassFade * grassLush;`);
   };
-  farMaterial.customProgramCacheKey = () => 'ground-grass-far-v8';
+  farMaterial.customProgramCacheKey = () => 'ground-grass-far-v9';
   const farMesh = new THREE.InstancedMesh(farGeometry, farMaterial, 26000); farMesh.name = 'Distant grass tufts'; farMesh.count = 0;
   farMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); farMesh.receiveShadow = true;
   farMesh.userData.noShadowCast = true; farMesh.userData.fpsEffect = true; farMesh.raycast = () => {};
@@ -462,7 +462,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
         float grassFade = clamp((swardThin * 1.1 - swardPick) * 10.0, 0.0, 1.0);`)
         .replace('transformed.y *= grassFade * grassLush;', 'grassSpread = min(2.2, inversesqrt(max(swardThin, .2))); transformed.xz *= smoothstep(0.0, .5, grassFade) * grassSpread; transformed.y *= grassFade * mix(1.0, grassLush, .3);');
     };
-    swardMaterial.customProgramCacheKey = () => 'ground-grass-sward-v6';
+    swardMaterial.customProgramCacheKey = () => 'ground-grass-sward-v7';
     sward = new THREE.InstancedMesh(swardGeometry(new THREE.Color().setRGB(.7, .74, .7), new THREE.Color().setRGB(1.3, 1.24, .98)), swardMaterial, SWARD_CAPACITY);
     sward.geometry.setAttribute('swardPick', new THREE.InstancedBufferAttribute(new Float32Array(SWARD_CAPACITY), 1).setUsage(THREE.DynamicDrawUsage));
     sward.name = 'Lawn sward'; sward.count = 0; sward.visible = false;

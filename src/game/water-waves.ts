@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { primaryWaterSurface, waterSurfaceLevel } from './water';
+import { downwashes } from './airflow';
 import { createWaterCoverageMap, waterShoreShader } from './water-shore';
 import { boatWakeCoverage, boatWaveFade, createBoatWake, type WaterBoat } from './boat-wake';
 import { WATER_WAVES, createSwimmerWake, waterImpactPulse, waterWaveOrigin, waterWaveSteps, type WaterImpulse, type WaterSwimmer } from './water-wave-state';
@@ -97,6 +98,19 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     if (pending.length >= WATER_WAVES.maxImpulses-8) return;
     const fade = boatWaveFade(event.x,event.z,origin);
     if (fade > 0 && impulse({ ...event, height: event.height*fade, foam: (event.foam??0)*fade },delay)) boatImpulses++;
+  };
+  let washDue = 0, washBeat = 0;
+  /** Downwash beats the surface in at scattered points under the rotor; the waves it sends out are the solver's own. */
+  const washImpulses = (elapsed: number) => {
+    const washes = downwashes(scene).filter(w => w.flow.w > .06 && Math.abs(w.flow.z-level) < .3);
+    if (!washes.length || elapsed <= 0) { washDue = 0; return; }
+    washDue = Math.min(8, washDue + elapsed*70);
+    for (; washDue >= 1; washDue--) {
+      const { hub, flow, radius } = washes[washBeat % washes.length], drop = hub.y-flow.z, seed = Math.sin(++washBeat*127.1)*43758.5453, pick = seed-Math.floor(seed);
+      const angle = washBeat*2.399963, out = radius*(.25+1.05*Math.sqrt(pick));
+      const x = hub.x+flow.x*drop+Math.cos(angle)*out, z = hub.z+flow.y*drop+Math.sin(angle)*out, fade = boatWaveFade(x,z,origin);
+      if (fade > 0 && pending.length < WATER_WAVES.maxImpulses-8) impulse({ x, z, radius: Math.min(.4+.45*pick,radius*.3), height: (washBeat%3 ? -.05 : .035)*flow.w*fade, foam: .07*flow.w*fade }, -elapsed*pick);
+    }
   };
   const onRipple = (x: number, z: number, strength: number) => {
     originalHook?.(x,z,strength);
@@ -209,6 +223,7 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
           if (!trail) { trail = createBoatWake(); boatWakes.set(boat.id,trail); }
           trail.update(boat,reset ? WATER_WAVES.step : time-(lastTime ?? time),boatImpulse);
         }
+        if (!reset) washImpulses(time-(lastTime ?? time));
         const steps = reset ? 0 : schedule.steps;
         const passes = Math.max(steps, shift.lengthSq() > 0 ? 1 : 0);
         for (let i=0;i<passes;i++) {

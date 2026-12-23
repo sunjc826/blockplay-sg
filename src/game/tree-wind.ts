@@ -90,7 +90,7 @@ function patch(material: THREE.Material, uniforms: WindState) {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + declarations)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + deformation);
   };
-  material.customProgramCacheKey = function() { return key.call(this) + '|tree-wind-v4'; };
+  material.customProgramCacheKey = function() { return key.call(this) + '|tree-wind-v5'; };
 }
 
 /**

@@ -3,6 +3,8 @@ import { setTreeWeather, treeWindTime } from './tree-wind';
 import { gustFactor, gustWave } from './wind-gusts';
 import { createLightning } from './lightning';
 import { updateFoliageDisturbance } from './foliage-disturbance';
+import { advanceAirflow, airCounts, applyAirflow, registerSlipstream, takeBlasts } from './airflow';
+import { createAirflowEffects } from './airflow-effects';
 import * as THREE from 'three';
 import type { Obstacle } from './region-collision';
 import { getEnvironmentSettings } from './environment-settings';
@@ -103,6 +105,13 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
   const shelterHit = { height: 0, normal: new THREE.Vector3(0, 1, 0), object: undefined as THREE.Object3D | undefined };
   const wetSurfaces = createWetSurfaces(scene);
   const ripples = createWaterRipples(scene,water,receivers.water,rainSurface);
+  // What lies under a rotor or a burst: the topmost surface, or, below a bridge or a roof, the water or ground beneath it.
+  const washSurface = (x: number, z: number, below: number) => { const top = rainSurface(x, z); return top <= below ? top : Math.min(below, waterAt(x, z) ?? rainGround(x, z)); };
+  let trainsFound = false;
+  const airflow = createAirflowEffects(root, scene, {
+    water: (x, z) => { const y = waterAt(x, z); return y !== null && rainSurface(x, z) <= y + .15 ? y : null; },
+    ground: (x, z) => waterAt(x, z) ?? rainGround(x, z),
+  }, foliage);
   const celebrationRoot = new THREE.Group(); root.add(celebrationRoot);
   const bulbGeometry = new THREE.SphereGeometry(.2, 6, 4);
   const lanternGeometry = new THREE.SphereGeometry(.48, 8, 6);
@@ -188,6 +197,9 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
       fog.near += (preset.fogNear - fog.near) * blend; fog.far += (preset.fogFar - fog.far) * blend;
       wetness += (preset.rain - wetness) * blend; wind += (preset.wind - wind) * blend;
       setTreeWeather(scene, wind, reduced); updateFoliageDisturbance(scene, step, reduced);
+      // The set pieces add their trains after this is made.
+      if (!trainsFound) { trainsFound = true; scene.traverse(o => { if (o.name.endsWith('-train')) registerSlipstream(scene, o); }); }
+      advanceAirflow(scene, step, exposurePoint, washSurface, reduced);
       haze += ((active.weather === 'haze' ? 1 : 0) - haze) * blend; sunlight += (preset.sun - sunlight) * blend;
       sunRays.direction = lighting.key; sunRays.color = lighting.keyColor; sunRays.elevation = lighting.elevation;
       sunRays.sunlight = sunlight; sunRays.reduced = reduced; sunRays.moon = moonRayAmount(lighting.elevation);
@@ -222,7 +234,12 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
         fog.color.copy(look.horizon);
         scene.userData.colorGrade = blendGrade(lookOptions.grade, lighting.shift, night, Math.max(0, Math.min(1, (.6 - sunlight) / .45)));
       }
-      for (const material of water) { material.userData.setLighting(lighting, background, fog.color, preset.sun + lightning, blend); material.userData.setRain(wetness, reduced); }
+      for (const material of water) { material.userData.setLighting(lighting, background, fog.color, preset.sun + lightning, blend); material.userData.setRain(wetness, reduced); material.userData.setWind(reduced ? 0 : wind, gustClock); applyAirflow(scene, material); }
+      takeBlasts(scene, (x, y, z, reach, strength) => {
+        airflow.burst(x, y, z, reach, strength);
+        const surface = waterAt(x, z);
+        if (surface !== null && Math.abs(y - surface) < reach * .4) for (const material of water) material.userData.ripple(x, z, Math.min(3, strength * 1.4));
+      });
       if (skyLight && skyFill) {
         const fill = Math.max(1e-4, skyFill.intensity);
         skyLight.update({ sky: rgb(skyFill.color), horizon: rgb(background), ground: rgb(skyFill.groundColor), key: rgb(sunLight?.color ?? skyFill.color),
@@ -247,8 +264,10 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
       // Rain takes the air's colour, which darkens with the hour; at night it is dimmed further, all but dark except where a street lamp catches it.
       rainEffects.setLight(1 - .6 * night, scene.userData.lampLight);
       rainEffects.update(step, exposurePoint, wetness, wind, reduced, getGraphicsSettings().rainDetail, gustClock, fog.color);
+      const { waterDetail, grassDetail } = getGraphicsSettings();
+      airflow.update(step, { reduced, water: waterDetail, plants: grassDetail, mobile: driftWeather.mobile, tint: fog.color });
       wetSurfaces.update(step, wetness); leafWetness.value = wetSurfaces.wetness;
-      ripples.update(camera,getGraphicsSettings().waterDetail,reduced,wetness);root.userData.waterRipples=ripples.mesh.count;
+      ripples.update(camera,getGraphicsSettings().waterDetail,reduced,wetness);root.userData.waterRipples=ripples.mesh.count;root.userData.airflow={...airflow.counts,...airCounts(scene)};
       wetGround.wetness = wetSurfaces.wetness; wetGround.time = time; wetGround.rain = reduced ? 0 : wetness;
       root.userData.rain = { ...rainEffects.counts, radius: rainEffects.radius, spray: rainEffects.sprayCount, lampStreaks: rainEffects.lampStreaks, gust: air.gust, lightning: root.userData.lightning ?? 0 };
       sparks.visible = !reduced && CELEBRATIONS[active.celebration].fireworks && places.length > 0;
@@ -269,7 +288,7 @@ export function createWorldAtmosphere(scene: THREE.Scene, anchors: readonly { x:
       drift?.dispose();
       if (originalSunRays === undefined) delete scene.userData.sunRays; else scene.userData.sunRays = originalSunRays;
       bulbs.forEach(mesh => mesh.dispose());
-      bolts.dispose(); rainEffects.dispose(); ripples.dispose(); vehicleRain.dispose(); wetSurfaces.dispose(); leafWetness.value = 0; delete scene.userData.wetGround;
+      bolts.dispose(); airflow.dispose(); rainEffects.dispose(); ripples.dispose(); vehicleRain.dispose(); wetSurfaces.dispose(); leafWetness.value = 0; delete scene.userData.wetGround;
       skyLight?.dispose(); if (skyFill) skyFill.visible = true;
       look?.dispose(); bounce?.dispose(); delete scene.userData.colorGrade;
       exposure.dispose();

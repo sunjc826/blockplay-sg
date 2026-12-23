@@ -1,5 +1,6 @@
 import { batchRigidMeshes } from './rigid-batches';
 import { helicopterGunPoint } from './helicopter-crew';
+import { airBlast, DRONE_ROTOR, FALCON_ROTOR, TRUCK_BODY, type RotorSource, type SlipstreamSource } from './airflow';
 import { buildLandingCraft } from './landing-craft-model';
 import type { ArenaTransport } from './combat-transports';
 import * as THREE from 'three';
@@ -256,6 +257,9 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     if (slot) { slot.owner = owner; slot.model.visible = true; used.add(slot); }
     return slot;
   }
+  /** Rotors turning and lorries on the road this frame, for the air they move (airflow.ts). */
+  const rotors: RotorSource[] = [], bodies: SlipstreamSource[] = [];
+  const rotorAt = (id: string, model: THREE.Object3D, rotor: { radius: number; hub: number }, power: number) => rotors.push({ id, x: model.position.x, y: model.position.y + rotor.hub, z: model.position.z, radius: rotor.radius, power });
   /** Last frame's raider states and shot counts, so a change can be drawn once. */
   const seenTransports = new Map<string, { health: number; state: string }>();
   const seenRaiders = new Map<string, { state: string; shots: number }>();
@@ -321,6 +325,8 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     const scale = options.reduced() ? .45 : 1;
     // Plants within reach are thrown back and grass is laid flat (foliage-disturbance.ts).
     disturbFoliage(scene, at, 7 + 9 * Math.min(1.5, size), 2 + 3.5 * Math.min(1.5, size));
+    // The same gust crosses water and carries off loose leaves (airflow.ts).
+    airBlast(scene, at, 7 + 9 * Math.min(1.5, size), .8 + 1.4 * Math.min(1.5, size));
     const surface = cast(at.clone().add(new THREE.Vector3(0, .1, 0)), down, 60);
     const floor = surface?.y ?? at.y - 60, groundedBlast = !!surface && at.y - floor < .8;
     for (let i = 0; i < Math.round(12 * scale); i++) add(fire, FIRE, particle(at, 5 * size, 4 * size, .42, 1.1 * size, 3.5 * size, fireHot));
@@ -424,6 +430,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
           const fresh = !v.extra; v.extra ??= { spin: 0 };
           if (fresh) v.model.position.set(r.x, r.y, r.z); else v.model.position.lerp(position.set(r.x, r.y, r.z), 1 - Math.exp(-14 * dt));
           v.model.rotation.set(r.state === 'dive' ? -.7 : r.state === 'down' ? clock * 7 : 0, r.yaw, 0);
+          rotorAt(r.event, v.model, DRONE_ROTOR, r.state === 'down' ? .2 : DRONE_ROTOR.power);
           const light = v.model.getObjectByName('drone-light');
           // Slow blink circling, frantic once locked, steady in the dive.
           if (light) light.visible = r.state === 'dive' || Math.sin(clock * (r.state === 'lock' ? 50 : 9)) > 0;
@@ -468,7 +475,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
       }
     }
     let shells = 0, ropeLines = 0, ropers = 0, bombs = 0, puffs = 0;
-    used.clear();
+    used.clear(); rotors.length = bodies.length = 0;
     const reduced = options.reduced();
     const live = new Set<string>(), ropeArray = ropeGeometry.getAttribute('position') as THREE.BufferAttribute;
     markers.forEach(m => { m.mesh.visible = false; });
@@ -496,6 +503,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
             const rotor = v.model.getObjectByName('main-rotor'), tail = v.model.getObjectByName('tail-rotor');
             if (rotor && live.state !== 'wreck' && live.state !== 'landed') rotor.rotation.y += dt * 38;
             if (tail && live.state !== 'wreck' && live.state !== 'landed') tail.rotation.x += dt * 60;
+            if (live.state !== 'wreck' && live.state !== 'landed') rotorAt(event.id, v.model, FALCON_ROTOR, 1);
             const turret = v.model.getObjectByName('vehicle-turret');
             if (turret && live.aim) {
               const mount = helicopterGunPoint(live), dx = live.aim.x - mount.x, dy = live.aim.y - mount.y, dz = live.aim.z - mount.z;
@@ -666,6 +674,8 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
       if (ramp) { const k = active?.ramp ?? 0; ramp.rotation.x = Math.PI / 2 + (-Math.atan2(.41, 5) - Math.PI / 2) * k; ramp.scale.z = .28 + .72 * k; }
       if (wake) { wake.visible = pose.effort > .3 && (active?.health ?? 1) > 0; wake.scale.x = 1 + Math.sin(clock * 5) * .06; }
     }
+    if (payload.mode === 'air' && pose.effort > 0) rotorAt(event.id, v.model, FALCON_ROTOR, pose.effort > .5 ? 1 : pose.effort);
+    if (payload.mode === 'land') bodies.push({ id: event.id, x: v.model.position.x, y: v.model.position.y, z: v.model.position.z, ...TRUCK_BODY });
     if (v.rotor) v.rotor.rotation.y += dt * 38 * pose.effort;
     if (v.tail) v.tail.rotation.x += dt * 60 * pose.effort;
     v.model.updateMatrixWorld(true);
@@ -677,13 +687,14 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     for (const mode of ['land', 'air', 'sea'] as const) vehicle(mode, '');
   }
   function reset() {
-    fire.length = smoke.length = debris.length = sparks.length = craters.length = emitters.length = 0; landings.clear(); seenRaiders.clear(); seenTransports.clear(); flash.intensity = 0; freshFlash = false;
+    fire.length = smoke.length = debris.length = sparks.length = craters.length = emitters.length = rotors.length = bodies.length = 0; landings.clear(); seenRaiders.clear(); seenTransports.clear(); flash.intensity = 0; freshFlash = false;
     for (const mesh of [fireMesh, smokeMesh, debrisMesh, sparkMesh, craterMesh]) mesh.count = 0;
     for (const mode of ['land', 'air', 'sea'] as const) for (const v of fleet[mode]) { v.owner = ''; v.model.visible = false; }
     for (const list of Object.values(props)) for (const p of list) { p.owner = ''; p.model.visible = false; p.extra = undefined; }
   }
   return {
     update, blast, hullBlast, hullBurn, spot, landingOf, reset, prewarm,
+    rotors: rotors as readonly RotorSource[], bodies: bodies as readonly SlipstreamSource[],
     /** Live pool sizes, for smokes and tests. */
     get counts() {
       const shown = (kind: keyof typeof props) => props[kind].filter(p => p.owner).length;
