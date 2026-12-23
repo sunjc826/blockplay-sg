@@ -1,25 +1,119 @@
 # Video game tropes this game could use
 
 A wide pass over the video game pages of [TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Main/VideoGameTropes),
-made on 2026-12-23, to find ideas worth having here. **Nothing in this document is built or agreed.** It is a list to
-pick from. What the game already does is listed first, so that nothing below is an old idea under a new name.
+made on 2026-12-23, to find ideas worth having here. **Nothing in this document is built.** The owner has answered some
+of it, below; the rest is a list to pick from. What the game already does is listed first, so that nothing below is an old idea under a new name.
 
 Twenty-nine pages were opened, most of them indexes that give each trope one line. The ideas come from those lines and
 from knowing this game, not from reading every trope's own page. [What was read](#what-was-read) says where the gaps are.
 
-## The ones to do first
+## What the owner said (2026-12-23)
 
-1. **Interactive props** ([Props](#props-and-hazards)). Gas cylinder, water drum, fire extinguisher and sacks. This is
-   the exploding barrel idea, widened. It changes every fight on every map.
-2. **A stamp passport that is kept** ([Exploring](#exploring-and-collecting)). The districts already have over 400 stamps
-   between them and forget them all when you leave. It is the most value for the least work here.
-3. **Music that follows the danger** ([Mood](#mood-sound-and-jokes)). Play has no music at all today. The open world
-   already measures how hot each sector is.
-4. **Overtime instead of a draw** ([Modes](#modes-and-objectives)). Small, and it gives close matches an ending.
-5. **One Black Kite rival who comes back** ([Enemies](#enemies-and-rivals)). It gives the open world somebody to hate.
-6. **Last stand** ([Modes](#modes-and-objectives)). A hold-out mode. It suits bots better than most objectives do.
-7. **A secret in every district, and Encik noticing silly things** ([Mood](#mood-sound-and-jokes)). Cheap, can be added a
-   few at a time, and only this game could have them.
+| Idea | Answer |
+| --- | --- |
+| Gas cylinder | **Yes.** Kills up close. Further out it does some damage and burns. |
+| Overtime | **Yes.** |
+| One officer who remembers you | **Yes, but as the named bots**: [Bots that remember you](#bots-that-remember-you). |
+| Stamp passport | **No.** The open world is about taking and holding ground, not wandering, so a reason to collect does not fit it. |
+| Last stand, and other scripted or mass events | **No.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
+| A secret in every district | **No.** In its place, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
+
+## Bots that remember you
+
+The owner's idea: a named bot you keep killing remembers it, comes for you next time, and plays differently because of
+it. Different characters are bothered by different things. One that thinks too well of itself starts playing badly. The
+player can see all of this on the bots' own page.
+
+**What is there to build on.** The twelve named bots already have a temper and bravado. Killed by the same enemy twice
+running, a hot-tempered one gets bolder, aims worse and goes back to where it was shot from. That is forgotten when the
+match ends. The browser already keeps how often you and each of them have killed each other, and The Pros (`/roster`, in
+the main menu) already shows it to players.
+
+**Two feelings, kept apart.**
+
+- **Sore.** About you. It grows when you kill the bot again and again, and faster if you rub it in: a taunt from the
+  callout wheel, or crouching up and down over the body, within a few seconds of the kill. Today a taunt is taken up by
+  the proudest enemy, whoever you had just killed; it should go to the one on the floor.
+- **Full of itself.** About nobody in particular. It grows on a run of kills, on killing the same person repeatedly, and
+  on a big lead. The bot stops using cover, stands over a body in the open, switches to its pistol to show off, and types
+  more.
+
+**How it cools down.** Nobody stays angry for good, because there are four ways out and the last two need nothing from
+the player.
+
+1. **It gets even.** Killing you takes most of the soreness off, as it does today.
+2. **It meets you again and it is settled.** If it comes out ahead of you in the next match, it is square, says so, and
+   starts again from nothing.
+3. **Matches pass.** Only half of what it feels at the end of a match is carried out of it, and every finished match
+   after that halves it again, whether the bot was in it or not. The angriest bot is calm again in about three matches.
+4. **Time passes.** After a week away it has forgotten.
+
+Being full of itself needs no such rules. One death ends it, on the spot, usually with something embarrassing in chat.
+
+**Coming to find you.** By default the other side has a star only four times in ten, one of six names, so left alone a
+sore bot would hardly ever meet you while it still cared. A sore one is therefore likelier to be given its usual place
+on the other side in your next matches, a star's or a dud's. It never adds an extra one, and never brings one the
+player's own settings rule out. The four strongest are ruled out until the player allows them.
+
+**What it does to how they play.** Hot heads get bolder, pick you out over nearer targets and chase you, and shoot worse
+for it, as now. Cool heads go the other way: quieter, more careful, a little steadier, and never better than the next
+star up. No extra health, speed or damage for anybody.
+
+| Name | What gets to them | What they do | What settles it |
+| --- | --- | --- | --- |
+| Sotong | Dying to you repeatedly | Is scared of you. Goes the other way, hides, apologises | "Nice shot" |
+| Blur | Everything | Runs straight at you, firing too early | Killing you once. Then he is unbearable. |
+| Kancil | Being caught from behind, her own trick | Goes the long way round to do it back | Getting you from behind |
+| Helang | Being beaten at long range | Finds a long lane and waits for you in it | One clean shot |
+| Harimau | Killed and then taunted | Hunts you across the map and blames his team | Getting you, and telling everybody |
+| Buaya | Being ignored | Enjoys taunts. They make him cocky, not angry, so taunting him is a way to bait him | Losing interest by himself |
+| Garuda | Being shot off his high ground | Takes a different roof and stops showing himself | The next match |
+| Naga | Very little, but it lasts longest | Follows you, and says nothing about it | It takes one match longer than the others |
+| Rajawali | Never sore | Learns the spot you shot her from and keeps her team out of it | Nothing to settle |
+| Singa | Being made to look small in front of people | Shows off harder, in the open. The easiest to push into playing badly | An audience and one good kill |
+| Badang | Losing a fight up close | Comes through the front door at you, again | Winning one |
+| Mahaguru | Being killed at all, which is rare | Stops marking your shots and takes you seriously | The end of the match |
+
+**Where the player sees it.** A line on the bot's card on The Pros, such as "Sore at you. Two more matches, or one good
+kill", with a face to match. The same line on the name card before a match, so you know who has come for you and why. And
+a small mark beside the name on the scoreboard while it lasts.
+
+**Kept simple at first.** Matches only, since the open world has no named bots. The memory is about the player on this
+device, in the browser, beside the records, with a button to clear it. In a hosted match it is the host's. It is not sent
+to the server.
+
+## Weapons worth crossing the map for
+
+The owner's idea, from extraction shooters: put more weapons in the open world, so that more of the map is fought over.
+
+**Why it does not happen today.** A district has two to five weapon crates. They are placed once, do not come back, and
+are not announced. More to the point, **only the player wants them**: soldiers walk past a weapon crate, and leave their
+own work only for a supply drop. A crate nobody else wants is not a fight. Adding more of the same would not change that.
+
+**The pattern to copy is in the game already.** In matches a [central weapon crate](TEAM-ARENAS.md#central-weapon-drop)
+is announced, shown on the map and takes three seconds to open with nobody hostile near, and bots go for it under the
+same rules. The open world needs that in several places at once.
+
+- **Three weapon sites open at a time**, away from the command posts, in parts of the district with nothing to capture.
+  The map says what kind of gun is there, so you decide whether it is worth the walk.
+- **Both sides send people.** A squad gets a weapon site as its objective the way it now gets a post. No soldiers are
+  added, so it costs about what the open world costs today. That is the difference from Last stand.
+- **They use what they take.** The soldier who opens it carries that gun, shows on the map as having it, and drops it
+  when killed. So the fight moves with the gun.
+- **The sites move.** An emptied one closes, and a while later another opens in a different part of the district, so the
+  busy spot keeps changing.
+- **The place suits the gun.** A .50 among the containers at Tuas, a marksman's rifle on a hotel roof, something short
+  and loud in the wet market. The better the gun, the more open the ground you cross for it. Sectors already carry the
+  settings for how good and how exposed each part of a district is.
+
+**Taking it out.** What makes extraction shooters tense is that you only own what you carry away. Three ways to go:
+
+1. **Keep it for the expedition**, as with anything found today. Nothing to decide about the shop.
+2. **Carry it out to keep it for a while.** Bring the gun to a helipad your side holds and wait for the pickup, with the
+   enemy told where. Get away and it is yours free for the next few expeditions. Die first and somebody else has it.
+3. **Risk your own guns too**, the full extraction rule.
+
+I would build the first, play it, then add the second. The third takes away things people levelled up and paid for.
 
 ## What the game already has
 
@@ -29,6 +123,8 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Announcer Chatter, Enemy Chatter, Trash Talk | Encik, squad barks, bot chat, the AI commentary cast |
 | The Rival, inside one match | Named bots with tempers, paired rivalries, a short grudge against whoever shot them, a death recap that names your nemesis |
 | Wanted level | Faction heat in each sector |
+| Quad Damage, a pickup both sides want | The central weapon crate in every match ([rules](TEAM-ARENAS.md#central-weapon-drop)) |
+| Contested cargo | The proxy factions' prototype crate, with a choice of who gets it ([operations](PROXY-OPERATIONS.md)) |
 | Boss squads | Elite sweep and Command hunt ([combat events](COMBAT-EVENTS.md#rare-black-kite-squads)) |
 | Relationship Values | Favour with the two proxy factions, for one expedition |
 | Take Over Areas | Posts, depots, garages and helipads that change hands |
@@ -42,7 +138,7 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Practice range, Training Dummy | Range drills, passive bots, the tutorial |
 | Scope glint, Crosshair Aware | The rooftop sniper's glint, marked rings for shells |
 
-Checked in the code and not found: music during play, saved stamps, saved best times, achievements, a photo mode,
+Checked in the code and not found: music during play, saved best times, achievements, a photo mode,
 overtime, a melee attack, player emotes, a final-kill replay, civilians who react to fighting, and any mode besides Free
 for All, Team Deathmatch and Hardpoint.
 
@@ -67,7 +163,7 @@ the host's movement first.
 
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
-| Exploding Barrels | **Gas cylinders** behind kopitiams and hawker stalls. The first hit makes one hiss and shoot flame, which is the warning; then it goes. Hit the valve and it skids off. **Fuel drums** at Tuas and the workshops leave a patch of fire. | The shared blast code, which already lets one blast set off another | Medium, pick |
+| Exploding Barrels | **Gas cylinders** behind kopitiams and hawker stalls. The first hit makes one hiss and shoot flame, which is the warning; then it goes. **Agreed:** it kills up close, and further out does some damage and sets you alight for a moment. Hit the valve and it skids off. **Fuel drums** at Tuas and the workshops leave a patch of fire. | The shared blast code, which already lets one blast set off another | Medium |
 | Exploding Barrels, turned round | **Water drums** at building sites, gardens and back lanes. Water runs out from the height of the bullet hole. It wets the ground, puts out fires, and the drum is lighter and easier to knock over once empty. | Splashes and wet ground | Medium |
 | Geo Effects, smoke | **Fire extinguishers, flour, cement and spice sacks** burst into a cloud that blocks sight for a few seconds. Turmeric in Little India, flour in a bakery, cement at Tuas. | Smoke clouds, which bots already respect | Medium |
 | Steam Vent | A shot **hydrant** throws up a jet that pushes people and hides what is behind it. A **kopi urn** or a wok gives a short puff of steam. | Hydrants already stand on the kerbed streets | Medium |
@@ -89,15 +185,14 @@ The first four rows are the first batch. They need the same groundwork, so the l
 
 One thing to settle before any new objective: **bots seldom get to the Hardpoint station**. One replay of Bishan had it
 empty for 337 of 360 seconds ([notes](BOT-AI-PLAN.md#hardpoint-bots-seldom-reach-the-station-found-on-the-way)). A mode
-that needs bots to walk somewhere and stay there will fail the same way until that is fixed. Hold-out modes ask less of
-them, because the bots only have to come to you.
+that needs bots to walk somewhere and stay there will fail the same way until that is fixed. The weapon sites above need
+the same thing of them.
 
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
-| Tiebreaker Round | **Overtime.** A level score at the whistle plays on until the next kill, or in Hardpoint until one team holds the station alone. Encik gets to shout. | Matches that end in a draw today | Medium, pick |
-| Hold the Line, Multi-Mook Melee | **Last stand.** You and three others keep a real place against waves: the void deck, the Round Market, Fort Siloso. Harder squads each wave, a breather to rebuild between them, and a wave count to beat. | Enemy squads and ranks, paratroopers, supply drops | Large |
 | Capture the Flag | **Take their mascot.** One arena at a time, with something heavy and local to carry, such as a lion dance head. | Team arenas. Needs the bot fix first. | Large |
 | Weapon ladder (Gun Game) | Every kill moves you to the next gun, ending on something silly. Needs no objective and suits the large armoury. | Free for All | Medium |
+| Tiebreaker Round | **Overtime. Agreed.** A level score at the whistle plays on until the next kill wins it, or in Hardpoint until one team holds the station alone. If nobody manages it in a minute, it is a draw. Encik gets to shout. | Matches that end in a draw today | Medium |
 | Escort Mission, done kindly | **Walk the cargo lorry** through a district. It moves only while you are near it, it is tough, and it never wanders off. | Event lorries, road routes | Large |
 | Rescue | **Get somebody out** of a held building to a checkpoint or a helicopter. They can follow orders and are not made of glass. | Squad orders, passengers | Large |
 | Straight for the Commander | **Hunt one officer.** Kill them and the posts nearby stop getting reinforcements for a while. | Command hunt, facilities | Medium |
@@ -105,9 +200,8 @@ them, because the bots only have to come to you.
 | Sniper Duel, Sniping Mission | **Two rooftops, one shot each.** Also a good drill. | Rooftop sniper, glint, bullet drop | Medium |
 | Time Trial, Pass Through the Rings | **Set routes against the clock**: a run over Marina's roofs, a drive up Bukit Timah, a boat round the bay, a helicopter through gates. | Vehicles and mantling. Best times would have to be saved. | Medium |
 | Product Delivery | **Deliver supper.** Hot food from one hawker centre to another before it goes cold, through a war. The food's own effect fades as you go. | Food, checkpoints, district travel | Medium |
-| Escape Sequence | **The tide or the haze closes in** and you leave by the last boat. One big moment, not a regular mode. | Map events, the ferry | Large |
 | Video Game Raids | A long job for four with parts for each. The co-op plan has to come first. | [Multiplayer plan](MULTIPLAYER.md), phase 1 | Large |
-| Combat Resuscitation | **Downed and picked up** by a teammate. Already planned for co-op, and Last stand would want it. | Same plan | Medium |
+| Combat Resuscitation | **Downed and picked up** by a teammate. Already planned for co-op. | Same plan | Medium |
 | Challenge Run | **House rules** for private matches: pistols only, heads only, low gravity, everyone gets a durian. | Match settings | Medium |
 | Quest Giver, Repeatable Quest | **Locals with small jobs**: find my cat, chase off the men on level 3, bring kopi. One or two in each district. | Food sellers and people you can already talk to | Medium |
 
@@ -115,7 +209,6 @@ them, because the bots only have to come to you.
 
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
-| Arch-Enemy, Recurring Boss, "Get Back Here!" Boss | **One Black Kite officer who remembers you.** They turn up in different districts, get away when beaten the first times, and bring it up later: the scar, the bridge, the day you ran. After enough meetings there is a last fight. One person, written properly. | Command hunt, bot characters, barks | Large, pick |
 | Boss Subtitles, Boss Warning Siren | A **name card and a sound** when a commander arrives. | The event banner | Small |
 | Shield-Bearing Mook | A **riot shield** that has to be flanked, or blown aside. Also a job for the proxy faction's shield specialist, who has the art and no ability yet. | [Proxy factions](PROXY-FACTIONS.md) | Medium |
 | Shoot the Medic First | An enemy **medic** who gets others back up, plainly marked, so there is a right person to shoot. | Bots already heal | Medium |
@@ -127,29 +220,24 @@ them, because the bots only have to come to you.
 | Mook Debut | A **short look** at each new kind of enemy the first time you meet it. | Barks and banners | Small |
 | Weather and dark | **Rain hides footsteps, night and haze shorten sight**, for bots as for you. Weather already shortens what your minimap picks up, but I found nothing in how bots see or hear that reads it. | Bot senses | Medium, pick |
 
-About the rival: remembering a player from one match to the next was
-[put off](BOT-AI-PLAN.md) because it needs a fixed cast, each with a memory. One officer in the open world is a much
-smaller thing than that, but it is the same door, so it needs a yes. Keep it to one written character. The well-known
-system that builds a whole army of rivals, in the *Shadow of Mordor* games, is reported to be patented. I have not read
-the patent, and nothing here should copy how it works.
+The idea of one officer in the open world who remembers you became [the named bots](#bots-that-remember-you).
 
 ## Exploring and collecting
 
+The owner turned down the passport this section was built round, because the open world is about ground and not about
+wandering. What is left are small things that stand by themselves.
+
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
-| Collection Sidequest, Completion Meter | **A stamp passport.** Stamps are kept, one page to a district, with an ink stamp drawn for each place and a count for the island. Finishing a page gives something to wear from that district. | Over 400 stamps in 24 districts | Medium |
 | First-Person Snapshooter | **A camera.** Hide the display, set the time and weather, choose a frame, save the picture. A postcard frame with the district's name would do well when shared. | World conditions, the finished-frame effects | Medium |
-| Camera Sniper | **Photograph the animals**: otters, monitor lizard, myna, one of each in the passport. Photographs only, no hunting. | Animals already in the districts | Medium |
+| Camera Sniper | **Photograph the animals**: otters, monitor lizard, myna. Photographs only, no hunting. | Animals already in the districts | Medium |
 | Revisit Reward | **Things that are only there sometimes**: otters at dawn, the pasar malam at night, lanterns in season. | Time of day, holiday mode | Medium |
-| Lore Codex | **A short true note** on a place when its stamp is taken. Two sentences, never needed to play. | Place cards and guides, already written | Small |
+| Lore Codex | **A short true note** on a place when you first reach it. Two sentences, never needed to play. | Place cards and guides, already written | Small |
 | Achievement System | **A short list of funny ones**, not a hundred dull ones. "Reserved": shoot a tissue packet off a table. | Match and expedition events | Medium |
-| Cosmetic Award, And Your Reward Is Clothes | What all of the above pays out: **clothes, badges, wraps and stamps. Never power**, so nobody has to collect things to keep up. | The armoury's cosmetic items | Small |
-| Battle Trophy | The rival's cap, a commander's patch, **on show in your inventory**. | Badges on uniforms | Medium |
+| Cosmetic Award, And Your Reward Is Clothes | What all of the above pays out: **clothes, badges and wraps. Never power**, so nobody has to do them to keep up. | The armoury's cosmetic items | Small |
 | Style ranking, Speed Run Reward | **Best times and best scores** for drills and routes, saved. | Range drills | Small |
 | Play Every Day, done kindly | **A district of the day** with a small bonus. Nothing is lost by missing it. | District list | Small |
 | Model Museum | Open the **bot, faction and model galleries** to players, not only from the debug pages. | They exist | Small |
-| Secret Level | **One hidden room** you would only find by looking: a bunker under Fort Siloso, a rooftop garden. | District scenes | Medium |
-| Last Lousy Point | A warning. Mark the last few stamps on the map, so that nobody walks Tuas for an hour looking for one. | | |
 
 ## Mood, sound and jokes
 
@@ -157,7 +245,6 @@ the patent, and nothing here should copy how it works.
 | --- | --- | --- | --- |
 | Variable Mix | **Music in layers.** Quiet and thin when a sector is calm, drums as it heats up, full when an elite squad lands, then down again. Off by a slider. | Faction heat. New music is needed, and it falls under the licence the menu music already uses. | Medium |
 | Songs in the Key of Panic | **Matches stay silent until the last minute.** Footsteps matter too much before that. | Encik's one-minute call | Small |
-| Easter Egg | **One local joke in each district.** A choped table, a lift that smells, a cat asleep on a car, a lost slipper that is in every district somewhere. | District scenes and props | Small each |
 | Developers' Foresight | **Encik notices.** Shooting the tissue packet, driving into the reservoir, standing still for five minutes, dying to a durian. | Announcer lines, as captions until recorded | Small each |
 | Musical Gameplay | The **last kill** of a match lands on a beat, or the music cuts out for it. | The win and lose stings | Small |
 | Play of the game | **Replay the last kill** from the killer's eyes. | Snapshots, the death camera. The history it needs is not kept today. | Large |
@@ -177,7 +264,6 @@ This area is the fullest already, so there is little to add. The [armoury roadma
 | --- | --- | --- | --- |
 | Quick Melee | **A rifle butt or a shove** at arm's length. There is no close attack today, so an empty magazine face to face has no answer. | Reload and arm animations | Medium, pick |
 | Lethal Joke Item | **A slipper** you can throw. Hardly hurts, and the kill feed never lets them forget it. | Grenade throwing | Medium |
-| Power-Up on the map | **One contested pickup** in the middle of large matches, on a timer everybody hears. Good for bringing people together. | Supply drops | Medium, pick |
 | Sound-Coded | **A different click for the last five rounds**, so you hear it coming. | Weapon sounds | Small |
 | Weapon records | **Kills and distance kept for each gun**, shown when you inspect it. | The inspect view | Small |
 | Rocket Jump, Recoil Boost | **Extinguishers and blasts that push you** where you could not jump. Private matches first. | The host's movement rules | Medium |
@@ -195,36 +281,32 @@ This area is the fullest already, so there is little to add. The [armoury roadma
 | A fail for being seen | The part of stealth missions everybody hates. Being seen should make it loud, not over. |
 | Weak escorts who wander | Same reason. |
 | Daily streaks, passes, adverts for rewards | They punish people for not playing. |
-| Notes and diaries to pick up everywhere | A few true lines at a stamp do this better. |
+| Notes and diaries to pick up everywhere | A few true lines at the place itself do this better. |
+| A collecting passport | The owner's answer: the open world is about taking ground, not wandering. |
+| Hold-out waves, scripted escapes, mass battles | The owner's answer: the fights here grow out of the bots' own choices, and these bots cost too much to run in crowds. |
+| Hidden secrets in each district | The owner's answer: weapons to fight over use the map better. |
 | More medals | There are plenty. Another would make each of them worth less. |
 | A boss that is only a pile of health | Commanders should be beaten by flanking and timing. |
 | Losing everything at death | Wrong mood for a game people open in a browser for ten minutes. |
 
 ## What the owner has to decide
 
-1. **How deadly is a gas cylinder?** It could kill up close, hurt badly but never kill from full health, or mostly burn
-   and push. I would let it kill up close, because the hiss gives fair warning.
-2. **Overtime: until the next kill, or a fixed extra minute?** I would take the next kill, with a limit so it cannot go
-   on for ever.
-3. **May one enemy remember you?** This is the idea that was put off, cut down to a single officer. I would say yes, in
-   the open world only.
-4. **Should weather and dark blind the bots too?** It is fairer and makes night worth choosing, and it makes night
+1. **What happens to a gun you win in the open world?** Keep it for the expedition, or carry it out to keep it for a
+   while. I would start with the first and add the second.
+2. **May a cool-headed bot get slightly better when it is sore?** Otherwise anger only ever makes them worse, and beating
+   somebody over and over is always safe. I would allow a little, never as much as the next star up.
+3. **Should weather and dark blind the bots too?** It is fairer and makes night worth choosing, and it makes night
    easier against bots than it is now.
-5. **A close attack: yes or no?** It would be new for everyone, on every device, and needs a key.
-6. **One strong pickup in large matches?** It pulls people together, and it also rewards the team already winning.
+4. **A close attack: yes or no?** It would be new for everyone, on every device, and needs a key.
 
 ## An order that would work
 
-1. **Props, first batch**, after a mockup the owner has seen. The shared groundwork goes in here.
-2. **Passport, saved best times and the notes at stamps.** One piece of saved data for all three.
-3. **Overtime, the last-minute music, name cards and Encik's new lines.** Small things that improve every match.
-4. **Open-world music in layers**, and the first few secrets.
-5. **Fix Hardpoint's bots.** Every later objective stands on it.
-6. **The rival.**
-7. **Last stand**, with picking people up if the co-op plan has got that far.
-8. **The camera**, then gestures, then one mini-game.
-
-Secrets and Encik's lines can go in beside any of these, a couple at a time, whenever a district is being worked on.
+1. **Overtime.** Small and agreed.
+2. **Props, first batch**, after a mockup the owner has seen. The shared groundwork goes in here.
+3. **Bots that remember you.** Memory, cooling down and the line on The Pros first; then what each of the twelve does.
+4. **Getting bots to go to a place and hold it.** Hardpoint needs it now and the weapon sites cannot work without it.
+5. **Weapon sites**, first in one district with plenty of empty ground, then everywhere. Carrying guns out comes after.
+6. **Music in layers**, name cards and Encik's new lines, beside any of these.
 
 ## What was read
 
