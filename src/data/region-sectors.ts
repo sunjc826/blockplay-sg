@@ -1411,7 +1411,7 @@ export const PULAU_UBIN_SECTORS: readonly ZoneSector[] = [
     bounds: { minX:196,maxX:245,minZ:-7,maxZ:60 },
     anchors: [{x:205,z:22}, {x:212,z:32}, {x:224,z:40}, {x:216,z:52}],
   },
-  { id: 'durian', name: 'Durian road', cover: 'dense', lootWeight: 2, tierBias: 0, botWeight: 1,
+  { id: 'durian', name: 'Durian road', cover: 'broken', lootWeight: 2, tierBias: 0, botWeight: 1,
     bounds: { minX:80,maxX:166,minZ:39,maxZ:99 },
     anchors: [{x:94,z:97}, {x:112,z:84}, {x:124,z:62}, {x:84,z:44}, {x:146,z:48}],
   },

@@ -54,7 +54,7 @@ export const UBIN_LANES: readonly Lane[] = [
   lane('rim-path', 'trail', 3.4, [[-62, -130], [-90, -121], [-124, -121], [-156, -112], [-172, -88], [-172, -58], [-168, -40], [-164, -26]]),
   lane('west-ramp', 'laterite', 5, [[-164, -26], [-166, -42], [-154, -55], [-138, -56]], { levels: [null, 4, .8, 0] }), lane('east-ramp', 'laterite', 5, [[-90, -24], [-73, -34], [-82, -53], [-98, -56]], { levels: [null, 4.2, .8, 0] }), lane('works-floor', 'laterite', 5, [[-138, -56], [-118, -58], [-98, -56]], { levels: [0, 0, 0] }),
   lane('beach-path', 'trail', 3.2, [[52, -150], [60, -172], [90, -172], [104, -152], [108, -134]]), lane('point-path', 'trail', 3.2, [[140, -132], [150, -152], [178, -152], [194, -134], [176, -118]]), lane('west-point-path', 'trail', 3.2, [[-206, -98], [-214, -122], [-198, -138], [-186, -120]]), lane('north-point-path', 'trail', 3.2, [[-116, -138], [-110, -162], [-84, -164], [-80, -148]]), lane('stream-path', 'trail', 3.2, [[-44, -144], [-42, -168], [-24, -160], [-20, -130]]),
-  lane('cottage-path', 'concrete', 3.4, [[212, 32], [224, 40], [216, 54]]), lane('tower-path', 'trail', 3.2, [[176, 54], [186, 56]]),
+  lane('glade-path', 'trail', 3.4, [[136, 8], [154, 13], [172, 9], [190, 12], [206, 4]]), lane('cottage-path', 'concrete', 3.4, [[212, 32], [224, 40], [216, 54]]), lane('tower-path', 'trail', 3.2, [[176, 54], [186, 56]]),
 ];
 /** Everything over the water: level decks at the height of the shore, cut out of the water's collision. */
 export interface Deck { id: string; name?: string; width: number; line: readonly PlanPoint[]; rails?: boolean }
@@ -63,13 +63,14 @@ export const UBIN_DECKS: readonly Deck[] = [
   { id: 'jetty', name: 'Ubin Jetty', width: 14, line: [[0, 160], [0, 211]] }, { id: 'west-boards', width: 4, line: [[-20, 171], [-6, 171]] }, { id: 'east-boards', width: 4, line: [[6, 171], [22, 171]] },
   deck('coastal-boards', 5.6, [[216, 52], [218.5, 74], [222, 89.5], [235, 97.5], [238, 112], [237, 128], [232, 142], [213, 149.5], [190, 152], [168, 140], [150, 122], [138, 113]], { name: 'Coastal boardwalk', rails: true }),
   deck('mangrove-boards', 5.6, [[185, 54], [186, 74], [196, 92], [194, 105], [183, 111.5], [166, 112], [148, 106]], { name: 'Mangrove boardwalk', rails: true }), deck('link-boards', 5.6, [[196, 92], [214, 97.5], [237, 103]], { rails: true }),
+  deck('grove-boards', 5.6, [[153, 89], [164, 96], [178, 93]], { rails: true }), deck('tower-boards', 5.6, [[219, 70], [211.5, 74], [210, 83], [202, 88]], { rails: true }),
   { id: 'cottage-jetty', width: 4, line: [[236, 24], [262, 24]], rails: true },
   { id: 'west-bridge', width: 7, line: [[-119, 92], [-152, 90]], rails: true }, { id: 'mouth-bridge', width: 4, line: [[-116, 130], [-146, 134.6]], rails: true },
 ];
 /** Platforms standing in the water: eating places, and the boardwalks' resting places. */
 export const UBIN_PLATFORMS = {
   westKitchen: { x: -34, z: 164, w: 28, d: 18 }, eastKitchen: { x: 36, z: 165, w: 28, d: 18 },
-  tower: { x: 196, z: 90, w: 17, d: 15 }, seaShelter: { x: 236, z: 114, w: 12, d: 12 }, coveShelter: { x: 190, z: 152, w: 14, d: 10 }, mangroveShelter: { x: 166, z: 113, w: 12, d: 9 }, southBay: { x: 230.5, z: 142.5, w: 10, d: 13 }, bendBay: { x: 193, z: 104, w: 9, d: 9 },
+  tower: { x: 190, z: 90, w: 30, d: 15 }, seaShelter: { x: 236, z: 114, w: 12, d: 12 }, coveShelter: { x: 190, z: 152, w: 14, d: 10 }, mangroveShelter: { x: 166, z: 113, w: 12, d: 9 }, southBay: { x: 230.5, z: 142.5, w: 10, d: 13 }, bendBay: { x: 193, z: 104, w: 9, d: 9 },
 } as const satisfies Record<string, Lot>;
 export const UBIN_BUILDINGS = {
   // The village: rows of shops under one long verandah each, the corner shophouse with rooms upstairs, the stage, the temple.

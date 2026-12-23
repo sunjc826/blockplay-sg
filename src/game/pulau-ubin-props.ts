@@ -182,7 +182,12 @@ export function createUbinKit(k: SceneKit) {
   const reed = (x: number, z: number, h: number, y = ground(x, z)) => { leafShape(k.freeform(() => blob(x, y + h * .45, z, h * .15, h * .55, h * .15, reeds))); };
   function rock(x: number, z: number, r: number, h: number, y = ground(x, z), m: THREE.Material = pick([M.granite, M.grey, M.stained], Math.floor(hash(x, z, 30) * 3))) { const yaw = hash(x, z, 31) * Math.PI * 2; mesh(boulder, m, x, y + h * .3, z, r, h * .8, r * .88, yaw); stop(x, z, r * 1.6, r * 1.4, y - .5, y + h * .93, yaw); }
   /** A block of cut granite: sheer on every side, as the quarrymen left it. `foot` is how far down it goes. */
-  function block(x: number, z: number, w: number, h: number, d: number, yaw: number, y = ground(x, z), foot = .6, m: THREE.Material = pick([M.granite, M.granite, M.grey, M.stained], Math.floor(hash(x, z, 33) * 4))) { piece(x, y + (h - foot) / 2, z, w, h + foot, d, m, yaw, true); stop(x, z, w, d, y - foot, y + h, yaw); }
+  function block(x: number, z: number, w: number, h: number, d: number, yaw: number, y = ground(x, z), foot = .6, m: THREE.Material = pick([M.granite, M.granite, M.grey, M.stained], Math.floor(hash(x, z, 33) * 4))) {
+    // A tall face is in courses, each set back a little and none a storey and a half high: one piece that size is given lit windows at night.
+    const courses = Math.ceil((h + foot) / 6.4), high = (h + foot) / courses;
+    for (let i = 0; i < courses; i++) piece(x, y - foot + high * (i + .5), z, w - i * .22, high, d - i * .3, courses > 1 && hash(x, z, 90 + i) < .4 ? M.grey : m, yaw, true);
+    stop(x, z, w, d, y - foot, y + h, yaw);
+  }
   /** A fallen trunk, chest high to a crouching figure. */
   function log(x: number, z: number, length: number, yaw: number) {
     const [ax, az] = spot(x, z, yaw, -length / 2, 0), [bx, bz] = spot(x, z, yaw, length / 2, 0); beam([ax, ground(ax, az) + .34, az], [bx, ground(bx, bz) + .34, bz], .46, M.dark);

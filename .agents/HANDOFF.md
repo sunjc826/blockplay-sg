@@ -22708,3 +22708,14 @@ together. Threads `ubin-island-1-sketch` and `ubin-island-2-ground` hold the pla
   `material.userData.modelledBed` tells it that the district has carved its own.
 - Where two lanes cross, the lower one is left out (`covered`), or its worn edge shows through the upper in chips.
 - A stair with a wider walker needs level ground past its foot on both sides: houses on stilts have deeper pads.
+
+The second commit adds the arenas: `ubin-village` redrawn (its rain tree still falls), `ubin-quarry` and `ubin-chek-jawa`
+(4 v 4) and `ubin-kampong` (8 v 8), each with its own piece that comes down. The bots' results and the measurements are in
+`docs/PULAU-UBIN.md`. It also puts right what only showed at night and in the running game:
+- **A single upright block seven metres high and 4.5 m deep is given lit windows at night**, whatever it is made of
+  (`buildingSized` in `world-night-lights.ts`). The quarry's faces are in courses, each under that height.
+- **Grass grows on all of a district's own ground, under water too.** `scene.userData.bareGround` says where it must not; Ubin's
+  covers the sand, the sea, the quarries and the bare hilltop. The district viewer does not draw grass, so look in the game.
+- A lane laid over folded ground cuts into the ridges between its own points; `ridge` in `pulau-ubin-ground.ts` lifts it.
+- A start that looks down a long straight road sees the other team's: check with a ray from every start to every other.
+The owner's rule of 23 December applies: Ubin's, Changi's and the shared tests and the typecheck, `[skip tests]`, no full suite.

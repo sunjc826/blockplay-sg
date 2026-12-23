@@ -303,6 +303,19 @@ walk's lookout on the other. The shelter on the east lawn comes down a little
 after half way. Bots have played it in tests; nobody has by hand. Results are in
 [BOTANIC-GARDENS.md](BOTANIC-GARDENS.md#arenas).
 
+**Pulau Ubin · Kampong lanes** (`ubin-kampong`, 2026-12-23): the kampong
+between Pekan Quarry and the old plantation, x -104 to 112, z -40 to 84. The
+rings are one behind another up its middle: at the well among the houses, on
+the path through the fruit trees above it, and in the clearing under Puaka
+Hill. One team starts over the small quarry and the other in the durian trees by
+the field, each about eighty metres from that line and strung out along it. The
+houses can be walked through, in at the verandah and out at the back, the
+ground rises and dips by three metres, and the lanes bend round it. Zinc and
+paling fences, hedges, bean rows, firewood, wells and the houses' stilts are the
+cover. The fruit shed on the orchard path comes down a little after half way.
+Bots have played it in tests; nobody has by hand. Results are in
+[PULAU-UBIN.md](PULAU-UBIN.md#arenas).
+
 **Woodlands · Town centre** (`woodlands-centre`, 2026-12-22): the town centre
 round Woodlands station, x -50 to 108, z 4 to 124. Causeway Point is two
 galleries of shops round an open court, with a way through at the ground on

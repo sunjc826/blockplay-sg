@@ -64,6 +64,89 @@ logs, banks and granite blocks stop a round.
 Every deck, ledge and trail can be left at both ends, but for the two jetties: the
 big one ends at the boat, and the cottage's is a short one to look out from.
 
+### Measured, before and after
+
+`pnpm analyse:layout` counts solid things only, on a level plane at eye height.
+
+| | October's field | Now |
+| --- | --- | --- |
+| Built on | 2.9% | 2.8% |
+| Raised ground to stand on | 0.7% | 2.6% |
+| In sight from an average spot (north, middle, south) | 75.6% (72.8, 78.0, 73.8) | 45.0% (50.8, 43.9, 39.1) |
+| Clear distance round a soldier, mean and median | 99 and 100 m | 68 and 69 m |
+
+The island went from the most open district by a wide margin to about the middle
+of the open ones, level with the Botanic Gardens, with no more buildings than
+before. The count misses what the folds of the ground, the ferns and the leaves
+hide, and it reads heights from sea level, so nothing standing on a hill counts
+either. The sector labels have the same blind spot: Puaka Hill, the kampong and
+the lower lanes read `open` with houses and trees all over them, because they lie
+higher than the shore. By the same test the village's rows, Pekan Quarry, the north
+beach, the cottage, the coconut shore and the mangroves are `dense`, the jetty
+`open`, and the rest `broken`. Every sector but the cottage read `open` before.
+
+### Where it departs from the plan
+
+- The prawn ponds are two, not three. A mown clearing lies where the third was drawn.
+- The plantation field is level, and the six mown clearings were not on the plan:
+  a helicopter only stands on ground at height nought.
+- The boardwalk is 5.6 m wide, broader than the real one, with a small platform at
+  each hard turn, so that two people pass and nobody catches on a corner.
+- Ubin Quarry's faces are cut blocks in courses, not one rough cliff.
+
+## Arenas
+
+All four are fought through the place with no match-only cover (LEVEL-DESIGN
+principle 33). No start in any of them can see a start of the other team.
+
+- **Village street** (`ubin-village`, 4 v 4). The same id as before, over new
+  ground, with its best idea kept: the rain tree by the corner shophouse still
+  comes down. Stations: the crossing in the middle of the street, the well among the
+  kampong houses and the square by the jetty. The shops are walked through.
+- **Quarry works** (`ubin-quarry`, 4 v 4). The old works on Ubin Quarry's floor,
+  the road along the rim above it and the head of the creek in the trees behind.
+  Two ramps and a flight of steps join floor and rim.
+- **Chek Jawa** (`ubin-chek-jawa`, 4 v 4). The fork in the durian road, a glade in
+  the forest and the deck under the viewing tower among the mangroves.
+- **Kampong lanes** (`ubin-kampong`, 8 v 8). The well, the orchard path and the
+  clearing under Puaka Hill, one behind another half way across. See
+  [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+### What the bots' matches showed
+
+Bots have played all four in tests; nobody has by hand beyond standing in each as
+a player. The matches below were run on 2026-12-23 in a worktree of the build, so
+with the bot code as committed (`arena-rules.ts`, `fps-engine.ts` and
+`bot-routes.ts` as they stand at `bc37ee81`). Three Hardpoint matches an arena from
+seeds of their own, four for the village, then as many with the two teams' starts
+swapped.
+
+| Arena | As drawn | Swapped | Rings held |
+| --- | --- | --- | --- |
+| Village street | Bravo 4, Alpha 0 | Bravo 3, Alpha 1 | the crossing about half, the well about three fifths, the square a little over a third |
+| Quarry works | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the works floor about a third, the rim road a little over half, the creek head three quarters |
+| Chek Jawa | Bravo 3, Alpha 0 | Bravo 2, Alpha 1 | the fork about three fifths, the tower's deck two fifths, the glade two thirds |
+| Kampong lanes | Bravo 3, Alpha 0 | Bravo 3, Alpha 0 | the well a little over half, the orchard path and the clearing about three quarters |
+
+Bravo wins from either end, as on most arenas since Kampong Glam, which points to
+the factions' weapons more than to the ground: in two-minute Team Deathmatches the
+scores were 26 to 35 and 14 to 45 at Kampong lanes, 16 to 25 and 17 to 28 at the
+quarry, 16 to 29 and 14 to 31 at Chek Jawa and 15 to 31 and 13 to 38 in the
+village, as drawn and swapped, over three or four matches each. The first kill came
+between ten and thirty-five seconds in, and every bot fired. In the large arena
+whoever starts by the field does better at the well, and whoever starts over the
+small quarry does better at the clearing. The works floor stands empty two thirds of the
+time: it is the longest walk from the creek head, which is the ring before it.
+
+What was changed because of what the checks showed. The village's western team
+started in the street and could see the other team straight down it; it starts
+behind the shops now. At Chek Jawa both teams started on the durian road with the
+same fault, and one was much nearer the tower than the other; they start off the
+road to either side of the forest, as far from the tower as each other, and the
+fork's and the glade's rings moved to half way between them. The square's ring in
+the village moved ten metres inland, where it is held nearly twice as much of the
+time as it was by the water.
+
 ## Real-world access and research
 
 In real life, boats leave **Changi Point Ferry Terminal beside Changi Village**,
@@ -89,7 +172,7 @@ capture allowances and earlier acceptance/rejection records are unchanged.
 
 `src/game/pulau-ubin.test.ts` walks into the shophouse, the cottage, the tower, the
 stage, the quarry and all fourteen houses, up and down again. It checks that every
-lane and boardwalk is clear from end to end and within a walk, that nothing is left
-in the plain white a missing colour falls back to, and that nothing low enough to
-trip on is hidden. The shared district tests check water exclusion, vehicles,
+lane and boardwalk is clear from end to end and within a walk, that no grass
+grows on stone, sand or water, that nothing is left in the plain white a missing
+colour falls back to, and that nothing low enough to trip on is hidden. The shared district tests check water exclusion, vehicles,
 supplies, cover labels and batching, and `ferry-travel.test.ts` both landings.
