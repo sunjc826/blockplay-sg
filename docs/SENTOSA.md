@@ -125,7 +125,7 @@ There are twenty zebras. All the roads lie on level ground at the hills' feet.
 ## What stands in the places
 
 - The beaches: seven thatched bars with counters, stools, shelves and tables
-  under umbrellas; changing cabins, pedal boats, stacked kayaks, clipped hedges; deckchairs, three volleyball courts, four lifeguard posts,
+  under umbrellas; changing cabins, pedal boats, stacked kayaks, clipped hedges; deckchairs, five volleyball nets, four lifeguard posts,
   showers, tram stops, a surfboard rack, kayaks and bicycle racks; coconut palms
   from the species kit along the sand.
 - The plaza and the landing: stalls, tubs with royal palms, benches, lamps,
