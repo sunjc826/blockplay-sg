@@ -628,6 +628,23 @@ in flight carries its remaining budget and its decayed damage between frames,
 so piercing works the same whether the shot was instant or travelling. The
 arena host still resolves only the nearest surface.
 
+## The knife
+
+Everybody carries one, bots included; it takes no slot and weighs nothing. The owner's rule (2026-12-24): **two jabs from the
+front, one from behind**, whatever armour the other person has on.
+
+- **V** jabs and the gun comes straight back; held, the knife stays out and the trigger jabs, until a weapon is chosen or R is
+  pressed. In a vehicle V still changes seat. Touch has a button left of crouch; on a controller, hold Y.
+- It reaches two metres, not through walls or thin cover, and one jab hits one person. A teammate only flinches. With the
+  knife out there is no shooting, reloading or aiming, and no extra speed. Jabs are .75 s apart.
+- With the knife out and an enemy's back in reach, it turns over in the hand: a stroke now will be the one from behind. The
+  screen asks the same question as the host, `knifeStroke` in `knife.ts`, so what the hand shows is what the host will do,
+  give or take the moment in between.
+- Bots jab when they are in reach with an empty gun or at somebody's back.
+- Numbers are in `KNIFE`; the hand, the model and the timing are in `knife-viewmodel.ts`. `scripts/fixtures/knife.html` and
+  `knife-figure.html` draw every stage of both strokes, from inside and outside.
+- The practice range with dummies has no match host yet, so there is no knife there.
+
 ## Supplies
 
 The elastic bandage and white smoke grenade are free issued utilities, packed by default. Other utilities rent for one, two or four hours of active play. The two-hour term saves 10% and the four-hour term saves 20%. A stun grenade costs 190, 342 or 608 CR. Choose **Rent & equip** to pack it immediately. Each packed utility adds its weight once.

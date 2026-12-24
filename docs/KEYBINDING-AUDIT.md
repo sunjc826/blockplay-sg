@@ -59,6 +59,7 @@ Current behavior comes from `fps-engine.ts`, `utility-belt.ts` and
 | Scoreboard | Available in the arena pause menu; Tab is swallowed outside callouts | Hold Tab for arena scores | Keep Tab/Shift+Tab paging while the callout wheel is open. No inventory exists, so don't label Tab as inventory. |
 | Vision / palette | H / J | N / J | Implemented: N for night vision / thermal, J for palette. State remains visible with hints off. |
 | Rail laser/light / offset optic | B / X | B laser, L light, X offset optic | Implemented independent emitter controls. Missing equipment makes its key a no-op. |
+| Knife | None | V on foot: tap to jab, hold to keep it out | Implemented. V had done nothing on foot; 4 is a streak reward. |
 | Vehicle seat / view | V / L | V seat, C camera | Implemented. Helicopter descent is Ctrl; C no longer descends. Space climbs and Shift boosts. |
 | Fullscreen / menu | F / Escape | Fullscreen menu button or native browser shortcut; keep Escape menu | F consumes a prominent gameplay key. Browser fullscreen shortcuts differ by platform, so the visible button remains the dependable option. |
 
