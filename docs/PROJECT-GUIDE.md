@@ -549,9 +549,8 @@ scene-kit's `water(color)`; pass `{ falls: true }` for a waterfall or water stai
 ends a shot's list of
 struck surfaces, so nothing behind or beneath it is reached. `fps-splashes`
 decides what happens there. Below a critical grazing angle of 6° the round skips:
-it is mirrored about the surface with most of its climb bled off, keeps half its
-damage, and flies on. Hitscan casts a fresh ray and in-flight rounds restart their
-arc (`skipRound`), each up to twice. Any steeper and the water takes it. Either
+it sprays forward, for show only: the match host ends every round at the water.
+Any steeper and the water takes it. Either
 way the surface throws spray instead of sparks, dust or a scorch: a crown of
 droplets, a central jet for a plunging round (a skim sprays forward instead),
 and two foam rings. Droplets are integrated in fixed 1/60 s substeps so a slow

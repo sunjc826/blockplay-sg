@@ -161,7 +161,7 @@ scheduled ──► warning ──► active ──► aftermath ──► done
 ### 4. Blasts: one resolver for everything that explodes
 
 `damageHull` in `arena-rules.ts` already does a blast: linear falloff from
-`vehicleBlastDamage`, a line-of-sight check against boxes and rendered cover
+the hull, a line-of-sight check against boxes and rendered cover
 (`clearBlast`), crew killed outright, chained hull damage. Extract it:
 
 ```ts

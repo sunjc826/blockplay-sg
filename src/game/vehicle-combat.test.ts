@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createVehicle, driveVehicle, flyVehicle } from './vehicle-rules';
 import { FPS_WEAPONS } from './fps-rules';
-import { damageVehicle, fireVehicleWeapon, hullShare, VEHICLE_COMBAT, vehicleBlastDamage, vehicleCollisionDamage, vehicleDamageStage, vehicleExitDamage } from './vehicle-combat';
+import { damageVehicle, fireVehicleWeapon, hullShare, VEHICLE_COMBAT, vehicleCollisionDamage, vehicleDamageStage, vehicleExitDamage } from './vehicle-combat';
 
 it.each(['car', 'helicopter'] as const)('%s has finite ammunition, cooldown, and no firing after destruction', kind => {
   const v = createVehicle(kind), spec = VEHICLE_COMBAT[kind];
@@ -23,11 +23,9 @@ it('advances through damage stages and emits destruction only once', () => {
   const heli = createVehicle('helicopter'); damageVehicle(heli, 2000);
   expect(flyVehicle(heli, 1, 1, 1, true, .05, []).state.y).toBe(heli.y);
 });
-it('rejects invalid damage and falls off blast damage to zero at the radius', () => {
+it('rejects invalid damage and forgives a bump', () => {
   const v = createVehicle('car'); for (const n of [-1, NaN, Infinity]) damageVehicle(v, n);
-  expect(v.health).toBe(720); expect(vehicleBlastDamage('car', 0)).toBe(240);
-  expect(vehicleBlastDamage('car', 4.5)).toBe(120); expect(vehicleBlastDamage('car', 9)).toBe(0);
-  expect(vehicleBlastDamage('car', 20)).toBe(0); expect(vehicleCollisionDamage(4)).toBe(0);
+  expect(v.health).toBe(720); expect(vehicleCollisionDamage(4)).toBe(0);
   expect(vehicleCollisionDamage(20)).toBeGreaterThan(vehicleCollisionDamage(10));
 });
 

@@ -182,5 +182,8 @@ knives, vehicles and the Merlion, wherever they are met. What is added to `arena
   another district is played: one long step is a visible freeze. Bystanders stand by `district.spawn`, not the arrival, or they
   block the border path. `range-start.test.ts` holds every district's firing point and border arrival to where they were meant.
 
-**Still to do:** the tutorial settles its own hits in the `!arenaRuntime` branches of `fps-engine.ts`. Once it has moved too,
-those branches go.
+- **The recruit course** ([TUTORIAL.md](TUTORIAL.md)) is hosted the same way: `onRange` in `fps-engine.ts` is either of them, `practiceRange`
+  only the range with its gun wall, resupply, drills and rewards. Its dummies are `bare` (no armour). Skipping a lesson moves the
+  player with `placePlayer`, or the host would walk them back.
+
+With both moved, every game has a host, and the engine has no rules of its own for hits, blasts, meals, healing or vehicles.

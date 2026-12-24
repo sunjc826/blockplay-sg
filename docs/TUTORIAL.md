@@ -4,6 +4,8 @@ Open **Tutorial** from the main menu, or visit `/tutorial`. The course uses the
 same FPS engine, keyboard bindings, weapon handling and touch controls as play.
 Its 150 × 210 m training compound stays sunny at midday without changing saved weather
 or display preferences. It uses a fresh issued loadout and no incoming fire.
+The firing bay's three dummies are the range's, without armour, and the course runs on the match host as the range does
+([RANGE-DRILLS.md](RANGE-DRILLS.md), "The range runs on the match host"), so guns, grenades and the knife behave as they do in a match.
 Course hits, supplies and completion never change the player's armory profile.
 
 The eleven lessons teach looking, walking, sprinting, jumping a low hurdle,

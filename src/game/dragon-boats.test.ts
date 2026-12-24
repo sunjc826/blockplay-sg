@@ -8,7 +8,7 @@ import { getTraversalObstacles, getWalkSurfaces } from './vertical-routes';
 import { createArena, type ArenaSimulation } from './arena-rules';
 import { validArenaSnapshot } from './arena-runtime';
 import { createFpsVehicles } from './fps-vehicles';
-import { fireVehicleWeapon, vehicleBlastDamage } from './vehicle-combat';
+import { fireVehicleWeapon } from './vehicle-combat';
 import { buildDragonBoatModel, animateDragonBoat } from './dragon-boat-model';
 import { disposeModel } from './armory-visuals';
 import { shootAndLand } from './arena-test-shots';
@@ -69,7 +69,7 @@ describe('Marina campsite and dragon boats',()=>{
     for(const v of [{...initial,x:0,z:12},{...initial,x:35,z:-45}]){let next=v;for(let i=0;i<500;i++){next=paddleVehicle(next,1,0,false,.05).state;expect(canPaddle(next.x,next.z,next.yaw)).toBe(true);}expect(next.speed).toBe(0);}
     expect(canPaddle(initial.x,initial.z,0,[{minX:-18,maxX:-16,minZ:20,maxZ:28}])).toBe(false);
     expect(paddleVehicle(initial,1,1,false,10)).toEqual(paddleVehicle(initial,1,1,false,.05));
-    expect(fireVehicleWeapon(initial)).toBe(false);expect(vehicleBlastDamage(initial.kind,0)).toBe(0);
+    expect(fireVehicleWeapon(initial)).toBe(false);
   });
   it('boards and crosses using shared authority, validates four hulls, keeps an open-water crew aboard and unloads at camp',()=>{
     const {world,traversal}=worldSetup();

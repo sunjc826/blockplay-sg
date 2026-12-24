@@ -4,7 +4,7 @@ import { createBotRecorder, reportBotMatch, saveBotMatch } from './bot-records';
 import { applyRatingChange, createRatingRecorder, getPlayerRating, savePlayerRating, type RatingChange } from './player-rating';
 import { isCrudeChat } from './bot-characters';
 import { restoreUtility, spendUtility, utilityCapacity, utilityChannel, utilityCharges, utilityNextIn, utilityRecharge, validUtilityTimers, type UtilityTimers } from './utility-recharge';
-import { SECOND_WIND, advanceSecondWind, hitSecondWind, validSecondWind, type SecondWind } from './second-wind';
+import { advanceSecondWind, validSecondWind, type SecondWind } from './second-wind';
 import { besideHorse, horseGait, HORSE_HEIGHT, HORSE_RADIUS, RIDER_EYE, type HorseLocation } from './horse-mount';
 import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-aids';
 import { buildWhiteHorse } from './mobility-models';
@@ -33,9 +33,9 @@ import { hardpointArena } from './hardpoint';
 import { buildFreeForAllWorld } from './free-for-all-world';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
 import { ffaArea, tdmArea, type ArenaMatch } from './arena-match';
-import { RANGE_ARMOR_TIERS, rangeDamageDps, createRangeDamageMeter, type RangeArmorTier, type RangeDamageMeter } from './range-damage';
+import { rangeDamageDps, createRangeDamageMeter, type RangeArmorTier, type RangeDamageMeter } from './range-damage';
 import { createRangeDamageLabel } from './range-damage-label';
-import { cloneRangeDummy, createRangeDummyModel, RANGE_DUMMY_BASE_DEPTH, RANGE_DUMMY_HIPS, rangeDummyZone } from './range-dummy';
+import { cloneRangeDummy, createRangeDummyModel, RANGE_DUMMY_BASE_DEPTH, RANGE_DUMMY_HIPS } from './range-dummy';
 import { effectsOutput } from '../lib/effects-volume';
 import { namedObject } from './named-object';
 import { needsAmmoRefill, refillAmmo } from './ammo-refill';
@@ -58,7 +58,7 @@ import { createProxyCampaign, PROXY_IDS, proxyName, type ProxyAction, type Proxy
 import { createProxyOperationVisuals } from './proxy-operation-visuals';
 import { applyRespawnLoadout, type RespawnLoadoutSelection } from './respawn-loadout';
 import { createDropColumnCheck } from './paratrooper-route-validation';
-import { createRangeDirector, rangeTargetRise, rangeTargetHeight, rangeTargetDrop, validRangeDrill, RANGE_DESPAWN_SECONDS, RANGE_DURATION, type RangeDrillId, type RangeDrillView } from './range-drills';
+import { rangeTargetRise, rangeTargetHeight, rangeTargetDrop, validRangeDrill, RANGE_DESPAWN_SECONDS, RANGE_DURATION, type RangeDrillId, type RangeDrillView } from './range-drills';
 import { resupplyEquipment, rangeEquipmentStock } from './equipment-resupply';
 import { respawnEquipment } from './respawn-equipment';
 import { createRangeResupply, rangeResupplyPoint, rangeResupplyObstacle } from './range-resupply';
@@ -89,9 +89,9 @@ import { buildTutorialWorld } from './tutorial-world';
 import { TUTORIAL_DISTRICT, tutorialCheckpoint, COURSE_STEPS } from './tutorial-course';
 import { takeConfirmedImpacts } from './confirmed-impacts';
 import { createKeyboardCrouch, fpsControlKey, fpsInteractionTarget, fpsKeyAction } from './fps-keybindings';
-import { OICW_GRENADE, cycleWeaponFamily, isLauncherMode, launcherOf, physicalWeaponFamilies, primaryWeaponFamily } from './weapon-modes';
+import { cycleWeaponFamily, isLauncherMode, launcherOf, physicalWeaponFamilies, primaryWeaponFamily } from './weapon-modes';
 import { createWeaponDevices, fittedWeaponDevices, toggleWeaponDevice, toggleWeaponRail } from './weapon-device-state';
-import { createGrenadeSystem, grenadePayloads, grenadeSmokeBetween, type GrenadeBurst, type LiveGrenade, type GrenadeEvent } from './grenade-system';
+import { grenadePayloads, grenadeSmokeBetween, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 import { createGrenadeViewmodel } from './grenade-models';
 import { KNIFE, knifeStroke } from './knife';
 import { advanceKnife, createKnifeHold, createKnifeViewmodel, KNIFE_STROKE, startKnifeStroke } from './knife-viewmodel';
@@ -107,8 +107,7 @@ import { GRENADE_MIN_WINDUP, GRENADE_PIN_OUT, GRENADE_READY_SECONDS, GRENADE_REC
 import { createGrenadeVisuals } from './grenade-visuals';
 import { grenadeDangerRadius, grenadeWhistleLine } from './grenade-catalog';
 import { initialUtilityChoice, utilityGroup, utilityOption, utilityOptions, UTILITY_HOLD_MS, type UtilityGroup, type UtilityOption } from './utility-wheel';
-import { applyGrenadeConditions, advanceGrenadeConditions, arenaConditionModifiers, grenadeConditionViews, type ActiveGrenadeConditions, type GrenadeConditionView } from './grenade-effects';
-import { resolveBlast } from './combat-blast';
+import { arenaConditionModifiers, grenadeConditionViews, type ActiveGrenadeConditions, type GrenadeConditionView } from './grenade-effects';
 import { bipodRecoilMultiplier } from './weapon-support';
 import { worldAtmosphereSteps } from './world-atmosphere';
 import { createWetSurfaces } from './wet-surfaces';
@@ -139,15 +138,15 @@ import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { meterPlay } from '../lib/telemetry';
-import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
+import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, movementInput, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
 import { firstVisibleHit, isVisibleHit, visibleHits } from './fps-raycast';
 import { roundPath, throughCover } from './round-through';
 import { sectorAt, zoneSectors } from './zone-sectors';
-import { adoptPublishedRounds, advanceRound, createRound, needsFlight, skipRound, MAX_ROUNDS_IN_FLIGHT, MAX_SKIPS, type InFlightRound, type PublishedRound } from './fps-projectiles';
+import { adoptPublishedRounds, advanceRound, createRound, needsFlight, MAX_ROUNDS_IN_FLIGHT, type InFlightRound, type PublishedRound } from './fps-projectiles';
 import { MAX_WEAPON_RANGE, weaponRange } from './weapon-range';
-import { SKIP_ENERGY, waterImpactStrength, waterRicochet } from './fps-splashes';
+import { waterImpactStrength, waterRicochet } from './fps-splashes';
 import { isWaterObject, rippleWater } from './water';
 import { setWaterSwimmer } from './water-waves';
 import { setFoliageBodies, type FoliageBody } from './foliage-disturbance';
@@ -159,7 +158,7 @@ import { getReloadStyle } from './reload-style-setting';
 import { advanceRecoil, compensateRecoil, createRecoil, recoilPose, recoilView, recordRecoilShot, resetRecoil, takeAimPush } from './fps-recoil';
 import { effectStyleForWeapon, resolveEffectStyle, type EffectStyle } from './fps-effect-styles';
 import type { ImpactProfile } from './fps-impact-profile';
-import { spendRentalTime, tickLoadoutRentals, expireLoadoutRentals, expireRentals, applyArmorDamage, claimElimination, createProfile, encikAddress, resolveLoadout, rewardAmount, completionXp, type ResolvedLoadout, type ExerciseReward, type ArmoryProfile, type VendorPurchaseResult } from './armory-state';
+import { spendRentalTime, tickLoadoutRentals, expireLoadoutRentals, expireRentals, claimElimination, createProfile, encikAddress, resolveLoadout, rewardAmount, completionXp, type ResolvedLoadout, type ExerciseReward, type ArmoryProfile, type VendorPurchaseResult } from './armory-state';
 import { registerElimination, ELIMINATION_XP, ELIMINATION_CREDITS, type KillChain } from './progression';
 import { sceneFlightObstacles } from './flight-obstacles';
 import { resolveVehicleCrossing, vehicleArrivalClear } from './vehicle-crossing';
@@ -169,7 +168,7 @@ import { createFpsVehicles, vehicleModelSteps } from './fps-vehicles';
 import { minimapContactRange, MINIMAP_CONTACT_RANGE, type MinimapMarker } from './minimap';
 import { MINIMAP_SIGHT_SECONDS, minimapMarkers, minimapSightings, type MinimapCloud } from './fps-minimap-contacts';
 import type { VehicleKind } from './vehicle-rules';
-import { hullShare, VEHICLE_COMBAT, vehicleBlastDamage, type VehicleDamageStage } from './vehicle-combat';
+import { VEHICLE_COMBAT, type VehicleDamageStage } from './vehicle-combat';
 import { dressCarriedWeapon } from './armory-visuals';
 import { createArenaRuntime, FIGURE_POSE, standInFigures, standInFigureSteps, type FigurePose } from './arena-runtime';
 import type { ArenaActor, ArenaBark, ArenaEnvironment, ArenaHeat, ArenaSnapshot, ArenaVitals } from './arena-rules';
@@ -193,7 +192,7 @@ import { createFrameLimiter, getGraphicsSettings, SHADOW_MAP_SIZE, subscribeGrap
 import type { ExpeditionLoot, FieldLoot } from './expedition-loot';
 import { nearestNpc, npcInteractionPrompt, type ExpeditionNpc } from './expedition-npcs';
 import { itemById } from './armory-catalog';
-import { DEFAULT_FPS_DEBUG, FPS_REGEN_DELAY, normalizeFpsDebug, readFpsDebug, regenerateActiveHealth, saveFpsDebug, type FpsDebugSettings } from './fps-debug';
+import { DEFAULT_FPS_DEBUG, normalizeFpsDebug, readFpsDebug, saveFpsDebug, type FpsDebugSettings } from './fps-debug';
 import { pouchWeaponOffset } from './fps-pouch-reload';
 import { readyEnergy, readyViewKick, reloadEnergy } from './fps-reload-energy';
 import { loadHandModel } from './hand-model';
@@ -238,7 +237,7 @@ import { FIGURE_MODELS, preloadFigureModels } from './character-models';
 import { characterBounds, characterPoints, createIffTracker, projectIffFrame, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
 import { rangeFigureSteps, type RangeFigures } from './range-figures';
 import { rangeFieldSteps, reclaimRangeHull } from './range-field';
-import { RANGE_FIRE, rangeDrillView, type RangeSetup, type RangeView } from './range-host';
+import { RANGE_FIRE, rangeDrillView, rangeDummyTier, type RangeSetup, type RangeView } from './range-host';
 import { createRangeMotorPools } from './range-motor-pools';
 import { clearVehicleSpawn } from './world-vehicles';
 import { HEAT_CALLS } from './faction-heat';
@@ -261,7 +260,7 @@ import { addPoses, createFlinch, flinchStrength } from './fps-flinch';
 import { advanceSupplyUse, startSupplyUse, supplyProfile, supplyProgress, SUPPLY_MOVE_SCALE, type SupplyProfile, type SupplyStyle, type SupplyUse } from './fps-healing';
 import { createSupplyViewmodel } from './fps-supply-viewmodel';
 import { heldSupplies, pickUtility, utilityBelt, utilityKind, utilitySlot, UTILITY_SLOTS, type UtilityKind, type UtilitySlotView } from './utility-belt';
-import { advanceFoodEffects, aimSpeedScale, applyFoodEffects, cycleRate, damageDealtScale, damageTakenScale, foodEffectViews, footSpeedScale, loadRelief, recoilScale, reloadRate, survivesWithAhMa, type ActiveFoodEffects, type FoodEffectView } from './food-effects';
+import { aimSpeedScale, cycleRate, foodEffectViews, footSpeedScale, loadRelief, recoilScale, reloadRate, type ActiveFoodEffects, type FoodEffectView } from './food-effects';
 import { ammoBlocked, ammoTarget, utilityPickup, focusLoot, lootCard, withinReach, type CarriedGun, type LootCard } from './loot-focus';
 import { armorPickup, type ArmorPickupAction } from './armor-pickup';
 import { createSunShadows } from './fps-sun-shadows';
@@ -513,12 +512,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** The lane at the firing point, then, on a practice range, the field targets out in the district. */
   let targetPositions: readonly ZonePosition[] = laneTargets;
   const practiceRange = !expedition && !options.arena && !options.tutorial && !sparring;
+  /** Alone on the match host with dummies to shoot at: a practice range, or the recruit course. */
+  const onRange = practiceRange || !!options.tutorial;
   const startMeter = () => meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : practiceRange || sparring ? 'training' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
   let usage = engaged ? startMeter() : undefined;
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
-  /** The course's own targets. A practice range's stand on the match host (range-host.ts), which says how they are. */
-  const rangeDirector = options.tutorial ? createRangeDirector('classic', targetPositions.length, Math.floor(Math.random() * 0xffffffff)) : null;
-  /** What the host was told to stand up at a practice range, once the district is built. */
+  /** What the match host was told to stand up (range-host.ts), once the place is built. It says how the dummies are. */
   let rangeSetup: RangeSetup | null = null;
   let rangeShots = 0;
   /** The appearance of each dummy last counted as put down. */
@@ -553,12 +552,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...options.arena.lobby}}}};
-  if (sparring || practiceRange) {
+  if (sparring || onRange) {
     // The district as the open world patrols it, without its events, transports or factions. The range has nobody in it but the player.
     // Named by what is left out, so that whatever a district gains later is here too.
     const { endless: _endless, battlefield: _battlefield, combatEvents: _events, reinforcements: _transports, navalSites: _naval, paratroopers: _drops, heat: _heat, ...grounds } = zoneWorld.environment!;
     options = { ...options, arena: { session: createSoloSession('Trainee'), profile: copyProfile(options.armoryProfile?.() ?? createProfile()), botCount: sparring ? PASSIVE_BOT_COUNT : 0, composition: 'mixed',
-      environment: { ...grounds, passive: true, ...(practiceRange ? { playerSpawn: spawn, departedVehicles: checkpoint?.vehicleDepartures?.[region]?.kinds } : {}) } } };
+      environment: { ...grounds, passive: true, ...(onRange ? { playerSpawn: spawn, departedVehicles: checkpoint?.vehicleDepartures?.[region]?.kinds } : {}) } } };
   }
   performance.mark('blockplay-load:world');
   yield 'engine 1';
@@ -792,9 +791,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const propBoxes: Obstacle[] = [];
   /** Your section and some onlookers at a practice range: friendlies and neutrals for an IFF reader. */
   let rangeFigures: RangeFigures | null = null;
-  const targetGeometry = new THREE.CircleGeometry(0.265, 32);
-  const headGeometry = new THREE.CircleGeometry(0.115, 20);
-  const targetMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+
   // How each equipped weapon's shots look, resolved from the armoury: a premium
   // variant flares, traces and ejects in its own accent without the engine
   // knowing anything beyond "weapon 0" and "weapon 1". See fps-effect-styles.
@@ -874,13 +871,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const seenEvents = new Set<string>(), openedSupplies = new Set<string>();
   let eventClock = -1, shake = 0, lockBeep = 0, blackout = 0;
   const debugAvailable = !options.arena || options.arena.session.role === 'solo';
-  let debug = debugAvailable ? readFpsDebug() : { ...DEFAULT_FPS_DEBUG }, recoveryDelay = 0;
+  let debug = debugAvailable ? readFpsDebug() : { ...DEFAULT_FPS_DEBUG };
   const keys = new Set<string>(); const hud: FpsHud = { ...initialFpsHud, weapon: equipment.carriedFamilies[0], carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), debug, debugAvailable, quickItem: equipment.quickItem?.name || '', quickType: equipment.quickItem ? equipment.quickItem.supplyType === 'food' ? 'FOOD' : 'UTILITY' : '', quickCount: equipment.quickCount, health: 100 * debug.healthMultiplier, maxHealth: 100 * debug.healthMultiplier, armor: equipment.armor, expeditionZone: expedition?.zone ?? null,
     credits: fieldProfile.credits, tokens: fieldProfile.tokens };
   yield 'engine 15';
   hud.npcs = npcs.map(npc => ({ ...npc }));
   if (expedition && zoneWorld) hud.fieldLoot = expedition.loot.enterZone({ id: expedition.zone, spawn: zoneWorld.zone.spawn, bounds: zoneWorld.bounds, obstacles: vehicles.footObstacles(), canStand: (x, z, radius) => footMovement.canOccupy(x, world.bounds.groundHeight?.(x,z) ?? 0, z, radius, 1.8), elevatedAnchors: elevatedLootAnchors(getWalkSurfaces(world.scene), footMovement), anchors: zoneWorld.zone.encounterSpawns, sectors: zoneSectors(expedition.zone) });
-  const matchDrops = !expedition && !practiceRange && !!options.arena;
+  const matchDrops = !expedition && !onRange && !!options.arena;
   let markers = expedition ? createExpeditionMarkers(world.scene, expedition.zone, hud.fieldLoot, npcs) : null;
   yield 'engine 16';
   let pickupSeen = 0, armorPickupSeen = 0;
@@ -938,7 +935,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.armor = Math.max(0, Math.min(equipment.armor, carried.armor));
     if (equipment.insert.secondWind && validSecondWind(carried.secondWind)) {
       hud.secondWind = { ...carried.secondWind };
-      recoveryDelay = Math.max(0, FPS_REGEN_DELAY - (SECOND_WIND.delay - hud.secondWind.delay));
       advanceSecondWind(hud, hud.maxHealth, 0);
     }
     if (equipment.carriedFamilies.includes(carried.weapon)) hud.weapon = carried.weapon;
@@ -1122,7 +1118,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   syncBelt();
   /** Other people's rounds are drawn only when they start this close. */
   const REMOTE_TRACER_RANGE = MAX_WEAPON_RANGE;
-  const roundRay = new THREE.Raycaster(), roundOrigin = new THREE.Vector3(), roundDirection = new THREE.Vector3(), splashPoint = new THREE.Vector3();
+  const roundRay = new THREE.Raycaster(), roundOrigin = new THREE.Vector3(), roundDirection = new THREE.Vector3();
   let streamerWallhacks = false;
   const coveredDistances = new Map<string, number>();
   let strategyMode: FpsHud['pilotStrategy'] = expedition?.checkpoint?.pilotStrategy ?? 'local';
@@ -1235,7 +1231,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       return;
     }
     if ((hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active) && mountedHorse()) parkHorse();
-    if ((!options.arena || hud.arenaSelf?.alive) && (!horse || horseArrival) && hud.phase === 'playing' && !vehicles.active && grounded()) {
+    if (hud.arenaSelf?.alive && (!horse || horseArrival) && hud.phase === 'playing' && !vehicles.active && grounded()) {
       const ride = horseArrival && safeSpot(position.x, vertical, position.z, HORSE_RADIUS, HORSE_HEIGHT) !== undefined;
       const point = ride ? { ...position, y: vertical } : besideHorse(position.x, vertical, position.z, yaw, (x, y, z) => {
         const floor = safeSpot(x, y, z, HORSE_RADIUS, HORSE_HEIGHT);
@@ -1330,9 +1326,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       canWork = Math.hypot(dx, dz) <= 4 && facilityCover.distance({ ...position, y: vertical + eyeHeight() }, { x: dx / length, y: dy / length, z: dz / length }, length) >= length - .1;
     }
     hud.facilityPrompt = canWork && nearby ? `E · ${facilityPrompt(nearby)}` : '';
-    hud.rangeDrill = hud.arena?.range ? rangeDrillView(hud.arena.range, laneTargets.length, hud.elapsed) : null;
+    hud.rangeDrill = practiceRange && hud.arena?.range ? rangeDrillView(hud.arena.range, laneTargets.length, hud.elapsed) : null;
     // Refresh changing DPS at the HUD cadence, not once per render frame.
-    if (practiceRange) targets.forEach(target => {
+    if (onRange) targets.forEach(target => {
       if (target.root.visible) target.label?.update(target.meter, hud.elapsed, target.health === 0);
     });
     updateRackFocus();
@@ -1393,7 +1389,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** Share the scene's visibility checks, including allies, at HUD update cadence. */
   let minimapSeen: ReadonlySet<string> = new Set(), minimapSeenAt = -Infinity, minimapSeenRange = 0;
   const contactMarkers = (range: number): MinimapMarker[] => {
-    if (!options.arena || !hud.arenaSelf) return [];
+    if (!hud.arenaSelf) return [];
     // Sight lines are checked a few times a second; who is drawn, and where, every publish.
     const now = performance.now() / 1000;
     if (now - minimapSeenAt < MINIMAP_SIGHT_SECONDS && now >= minimapSeenAt && range === minimapSeenRange) return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
@@ -1420,17 +1416,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function refillHealth() {
     if (!debugAvailable || disposed || hud.health <= 0) return;
-    delete hud.secondWind; hud.health = hud.maxHealth; arenaRuntime?.setVitals({ health: hud.health }); recoveryDelay = 0; publish();
+    delete hud.secondWind; hud.health = hud.maxHealth; arenaRuntime?.setVitals({ health: hud.health }); publish();
   }
   /** Debug: set health outright, up to the maximum. Nothing, or less, takes the player out by their own hand. */
   function debugSetHealth(value: number) {
     if (!debugAvailable || disposed || hud.health <= 0 || !Number.isFinite(value)) return false;
     if (value <= 0) {
       if (hud.phase !== 'playing' && hud.phase !== 'paused') return false; // The console pauses a solo game while it is open.
-      // A match counts the death itself; elsewhere the hurt is dealt here, again if Ah Ma's soup caught the first.
-      if (arenaRuntime) return !!hud.arenaSelf && arenaRuntime.eliminateActor(hud.arenaSelf.id, -value);
-      for (let tries = 0; hud.health > 0 && tries < 3; tries++) hurtPlayer(1e9, undefined, true);
-      publish(); return hud.health <= 0;
+      return !!hud.arenaSelf && !!arenaRuntime?.eliminateActor(hud.arenaSelf.id, -value);
     }
     hud.health = Math.min(hud.maxHealth, Math.max(1, value)); arenaRuntime?.setVitals({ health: hud.health }); publish(); return true;
   }
@@ -1779,7 +1772,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const ammo = itemById('kit-ammo')!;
       if (reserveRoom(loadout[hud.weapon]) && applyQuickItem(ammo, reload)) return;
     }
-    if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive) && (!vehicles.active || vehicles.canUseFirearm) && beginReload(loadout[hud.weapon], hud.weapon, specs)) {
+    if (hud.phase === 'playing' && hud.arenaSelf?.alive && (!vehicles.active || vehicles.canUseFirearm) && beginReload(loadout[hud.weapon], hud.weapon, specs)) {
       burstLeft = 0;
       emptyReload[hud.weapon] = loadout[hud.weapon].reloadEmpty === true;
       reloadGate = armReloadGate(trigger, sprintIntent); pullBuffer = 0;
@@ -1869,14 +1862,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     arenaRuntime?.reset();
     hud.objectiveHints = false; hud.objectiveMarkers = [];
     capturePending = false; hud.phase = 'ready'; hud.hits = 0; hud.shots = 0; hud.landed = 0; hud.elapsed = 0; hud.message = '';
-    localGrenades.reset(); seenGrenadeCues.clear(); grenadeVisuals.reset(); grenadeHeld = null; grenadePicker = null; conditions = {}; grenadeLastAt = -Infinity;
+    seenGrenadeCues.clear(); grenadeVisuals.reset(); grenadeHeld = null; grenadePicker = null; conditions = {}; grenadeLastAt = -Infinity;
     cancelStreak(); streakVisuals.reset(); combatVisuals.reset(); seenEvents.clear(); openedSupplies.clear(); eventClock = -1; shake = 0; blackout = 0; hud.combatBanner = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null;
     delete hud.secondWind;
     hud.health = hud.maxHealth; hud.armor = equipment.armor; hud.incoming = false; hud.hurt = false; hud.earned = 0; hud.earnedXp = 0; hud.lastDamage = 0; hud.callout = ''; hud.chain = 0;
     killChain = { count: 0, lastAt: -Infinity }; calloutTime = 0; stopVoice(); encik.reset(); matchAnnouncer.reset(); matchCalls.clear(); comms.clear(); hud.encikCallout = null;
-    rangeDirector?.reset(Math.floor(Math.random() * 0xffffffff)); rangeShots = 0; rangeFell.clear(); rangeCompletionAge = 0;
+    rangeShots = 0; rangeFell.clear(); rangeCompletionAge = 0;
     looted = {}; supplies = { ...equipment.supplies };
-    if (practiceRange) arenaRuntime?.wearRange(equipment, supplies); else arenaRuntime?.setFieldSupplies(supplies);
+    if (onRange) arenaRuntime?.wearRange(equipment, supplies); else arenaRuntime?.setFieldSupplies(supplies);
     roundId = randomRoundId(); hurtTime = 0; hitDirections.clear(); supplyUse = null; foodEffects = {}; recoveryPicker = null; hud.recoveryPicker = null;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     clearHorse();
@@ -1892,28 +1885,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (interactHorse() || mountedHorse()) return;
     if (grenadeHeld || merlionOperating()) return;
     if (hud.phase !== 'playing' || hud.arenaSelf?.alive === false || (!vehicles.active && vertical > .35)) return;
-    if (arenaRuntime) {
-      arenaRuntime.vehicleAction(vehicles.active ? 'exit' : 'enter', vehicles.active ?? vehicles.nearest(position));
-      // Shared boarding can be rejected or delayed; reset input only when the
-      // authoritative vehicle/seat transition is adopted in updateArena.
-      canvas.focus({ preventScroll: true }); return;
-    }
-    const change = vehicles.interact(position);
-    if (change) {
-      clearInput(); actualAim = false; stopReload();
-      position = { x: change.x, z: change.z }; vertical = change.y; velocityY = 0; resetMovementMotion(bodyMotion, eyeHeight()); resetWeaponRecoil(); carry.set(0, 0, 0);
-      if (change.entered) { yaw = change.yaw; pitch = -.06; }
-      else {
-        pitch = -.03;
-        if (change.exitDamage > 0) {
-          hud.message = 'Bailed out at speed · impact injury';
-          hurtPlayer(change.exitDamage, undefined, true);
-          if (hud.health > 0) bailoutAge = 0;
-        }
-      }
-      updateCameras(0, false, false);
-    }
-    canvas.focus({ preventScroll: true }); publish();
+    arenaRuntime?.vehicleAction(vehicles.active ? 'exit' : 'enter', vehicles.active ?? vehicles.nearest(position));
+    // Shared boarding can be rejected or delayed; reset input only when the
+    // authoritative vehicle/seat transition is adopted in updateArena.
+    canvas.focus({ preventScroll: true });
   }
   /** Whether there is a knife to draw: on foot, in a match or the open world, with nothing else in hand. */
   const knifeAllowed = () => !!arenaRuntime && hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !vehicles.active && !swimming() && !mountedHorse() && !merlionOperating() && !arenaConditionModifiers(conditions).frozen && !mantle.active;
@@ -1948,11 +1923,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function switchVehicleSeat() {
     if (hud.phase !== 'playing' || !vehicles.active) return;
-    if (arenaRuntime) arenaRuntime.vehicleAction('switch'); else {
-      vehicles.switchSeat();
-      if (vehicles.mounted) { yaw = vehicles.mounted.yaw + seatFacing(vehicles.mounted.kind, vehicles.seat ?? 0); pitch = -.06; }
-      updateCameras(0, false, false);
-    }
+    arenaRuntime?.vehicleAction('switch');
     clearInput(); canvas.focus({ preventScroll: true }); publish();
   }
   /**
@@ -2307,11 +2278,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (mountedHorse()) return;
     if(merlionOperating())return;
     if (swimming()) return;
-    if (arenaConditionModifiers(conditions).frozen) return; if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive)) { canvas.focus({ preventScroll: true }); if (!vehicles.active && (slide.active || stance() === 'stand')) bufferJump(bodyMotion); } }
+    if (arenaConditionModifiers(conditions).frozen) return; if (hud.phase === 'playing' && hud.arenaSelf?.alive) { canvas.focus({ preventScroll: true }); if (!vehicles.active && (slide.active || stance() === 'stand')) bufferJump(bodyMotion); } }
   function setInput(key: string, held: boolean) {
     if (mountedHorse() && held && ['z', 'control', 'c'].includes(key)) return;
     if (held && (hud.proxyMenu || hud.mapExpanded && !mapMovementKeys.has(key))) return;
-    if (hud.phase !== 'playing' || (options.arena && !hud.arenaSelf?.alive)) return;
+    if (hud.phase !== 'playing' || !hud.arenaSelf?.alive) return;
     if (merlionOperating() && key !== 'fire') return;
     if (key === 'reserve-transfer') {
       if (!held) cancelCarrierTransfer();
@@ -2352,7 +2323,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function setMoveAxis(stick: StickVector | null) {
     if (hud.proxyMenu && stick) return;
     if (resumeCrossing && hud.phase === 'loading') { crossingStick = stick && stick.magnitude > 0 ? { ...stick } : null; return; }
-    if (hud.phase !== 'playing' || (options.arena && !hud.arenaSelf?.alive)) { moveStick = null; return; }
+    if (hud.phase !== 'playing' || !hud.arenaSelf?.alive) { moveStick = null; return; }
     moveStick = stick && stick.magnitude > 0 ? stick : null;
   }
   /**
@@ -2683,9 +2654,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (wheel && key === 'tab') { setCalloutPage(wheel.page + (event.shiftKey ? -1 : 1)); return; }
     if (wheel && /^[1-8]$/.test(key)) { const callout = CALLOUT_PAGES[wheel.page].callouts[Number(key) - 1]; if (callout && !event.repeat) sendCallout(callout.id); return; }
     if (hud.streakPlacement && key === 'escape') { cancelStreak(); return; }
-    if (['4','5','6'].includes(key) && !wheel && !expedition && !practiceRange && options.arena) { if (!event.repeat) useStreak(Number(key) - 4); return; }
+    if (['4','5','6'].includes(key) && !wheel && !expedition && !onRange && options.arena) { if (!event.repeat) useStreak(Number(key) - 4); return; }
     if (key === 'tab') {
-      if (!event.repeat && !event.ctrlKey && !expedition && !practiceRange && options.arena && hud.arenaConnected && !recoveryPicker && !grenadePicker) {
+      if (!event.repeat && !event.ctrlKey && !expedition && !onRange && options.arena && hud.arenaConnected && !recoveryPicker && !grenadePicker) {
         hud.scoreboardHeld = true;
         publish();
       }
@@ -3002,7 +2973,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (figure && t.dummy) points.push(t.dummy.localToWorld(new THREE.Vector3().copy(RANGE_DUMMY_HIPS)));
       subjects.push({ id: `target-${i}-${t.activation}`, root: t.root, radius: .24, points });
     }
-    const now = arenaRuntime ? hud.arena?.elapsed ?? 0 : localGrenades.clock;
+    const now = hud.arena?.elapsed ?? 0;
     return subjects.map(subject => ({ ...subject, points: subject.points.filter(p => !grenadeSmokeBetween(activeGrenadeEvents(), now, camera.position, p)) })).filter(subject => subject.points.length > 0);
   }
   /**
@@ -3029,12 +3000,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     targets.forEach((target, i) => {
       if (!target.alive || !target.root.visible) return;
       const points = [target.hitZone.getWorldPosition(new THREE.Vector3())];
-      if (practiceRange) points.push(target.headZone.getWorldPosition(new THREE.Vector3()));
-      subjects.push({ id: `target-${i}-${target.activation}`, side: 'enemy', root: target.root, points, bounds: out => practiceRange
+      if (onRange) points.push(target.headZone.getWorldPosition(new THREE.Vector3()));
+      subjects.push({ id: `target-${i}-${target.activation}`, side: 'enemy', root: target.root, points, bounds: out => onRange
         ? out.setFromObject(target.hinge)
         : out.setFromObject(target.hitZone).expandByPoint(target.root.localToWorld(iffHeadTop.set(0, 1.86, .026))) });
     });
-    const now = arenaRuntime ? hud.arena?.elapsed ?? 0 : localGrenades.clock;
+    const now = hud.arena?.elapsed ?? 0;
     // Smoke hides a figure from the reader as it does from the eye.
     return subjects.map(subject => ({ ...subject, points: subject.points.filter(p => !grenadeSmokeBetween(activeGrenadeEvents(), now, camera.position, p)) }));
   }
@@ -3386,7 +3357,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Heavier carry costs time to settle the sights as well as ground speed.
     aimProgress = THREE.MathUtils.damp(aimProgress, aiming ? 1 : 0, 15 * (aiming ? movement().aimSpeed * aimSpeedScale(foodEffects) * arenaConditionModifiers(conditions).aim : 1), dt);
     const aim = smoothStep(aimProgress);
-    rig.visible = !galloping() && (!options.arena || hud.arenaSelf?.alive !== false) && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
+    rig.visible = !galloping() && hud.arenaSelf?.alive !== false && (!vehicles.active || firstPersonVehicle()) && (!swimming() || swimmingSidearm(hud.weapon));
     const poseStance = stance(), crouching = poseStance !== 'stand' && !slide.active;
     slideWeight = THREE.MathUtils.damp(slideWeight, slide.active ? 1 : 0, slide.active ? 14 : 8, dt);
     diveFlight = THREE.MathUtils.damp(diveFlight, dive.flying ? 1 : 0, dive.flying ? 9 : 14, dt);
@@ -3795,43 +3766,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
     return skip;
   }
-  const skipRay = new THREE.Raycaster(), skipDirection = new THREE.Vector3(), skipOrigin = new THREE.Vector3();
-  /**
-   * An instant round that skimmed water carries on along the skip, weaker,
-   * and may strike something — or skim again — further out.
-   */
-  function skipInstantShot(from: THREE.Vector3, direction: { x: number; y: number; z: number }, travelled: number, energy: number, weapon: number, hitTargets?: ReadonlySet<number>) {
-    const rangeLimit = weaponRange(specs[weapon]);
-    let skips = 0, at = from, heading: { x: number; y: number; z: number } | null = direction;
-    while (heading && skips++ < MAX_SKIPS && travelled < rangeLimit) {
-      skipDirection.set(heading.x, heading.y, heading.z);
-      // Off the surface by a hair, or the new ray starts inside the water it left.
-      skipRay.set(skipOrigin.copy(at).addScaledVector(skipDirection, .05).setY(skipOrigin.y + .01), skipDirection);
-      skipRay.near = 0; skipRay.far = rangeLimit - travelled; energy *= SKIP_ENERGY;
-      const hits = stopAtWater(visibleHits(skipRay, gameplayCandidates(), 1, false, false, true, hitTargets)), hit = hits[0];
-      if (!hit) return;
-      const range = travelled + hit.distance;
-      energy = resolveSurfaces(hits, weapon, () => range, energy);
-      applySplash(hit.point, weapon, range, energy, hit.object.userData.fpsTarget);
-      if (!isWaterHit(hit)) { strike(hit, skipDirection, energy, weaponStyles[weapon]?.id); return; }
-      heading = meetWater(hit, skipDirection, energy, weapon); at = hit.point.clone(); travelled = range;
-    }
-  }
-  function damageTarget(index: number, weapon: number, range: number, zone: string | undefined, scale = 1, rawDamage?: number) {
-    const target = targets[index];
-    if (!target?.alive || scale <= 0) return;
-    // Falloff reads how far the round actually travelled, which for one in flight
-    // is its whole arc rather than the length of its final segment.
-    const damage = Math.max(1, Math.round((rawDamage ?? hitDamage(specs[weapon], range, zone)) * scale * damageDealtScale(foodEffects)));
-    hud.landed++;
-    hud.lastDamage = Math.min(target.health, damage); target.health = Math.max(0, target.health - damage);
-    target.bar.scale.x = target.health / target.maxHealth; hitTime = .20; hud.hitKind = target.health === 0 ? 'kill' : 'hit'; confirmHit(hud.hitKind, zone === 'head');
-    if (target.health > 0) return;
-    if (rangeDirector && !rangeDirector.eliminate(index, target.activation, hud.elapsed)) return;
-    target.alive = false; target.root.visible = false; target.bar.visible = false;
-    target.root.userData.fpsEffect = true; target.collider.maxY = target.floor; hud.hits++;
-    targetDown(index);
-  }
   /** A target is down: the chain, the callout and what it pays. */
   function targetDown(index: number) {
     const chain = registerElimination(killChain, hud.elapsed); killChain = chain; hud.chain = chain.count; if (chain.count >= 2 && !hud.muted) playTake('world-streak', .7);
@@ -3842,12 +3776,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** People and pieces of thin cover a shot goes on through. */
   const pierceBudget = (weapon: number) => findTrait(specs[weapon].traits, 'penetration')?.surfaces ?? 0;
-  /**
-   * Resolves every surface a shot passes through, decaying its damage per
-   * surface. Returns the damage scale left over, so a round still in flight can
-   * carry it into the next segment.
-   */
-  const dummyPoint = new THREE.Vector3();
   /** Whoever a hit belongs to, however many meshes they are drawn with: a target, or somebody in a match. */
   const hitBody = (hit: THREE.Intersection): string | number | undefined => {
     for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) { if (typeof node.userData.fpsTarget === 'number') return node.userData.fpsTarget; if (node.userData.arenaActorId) return node.userData.arenaActorId; }
@@ -3864,45 +3792,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       throughRay.set(hit.point.clone().addScaledVector(cast.ray.direction, -.05), cast.ray.direction); throughRay.near = 0; throughRay.far = 2;
       return throughCover(roundIndex.query(throughRay), hit.point, cast.ray.direction, other => isVisibleHit(other) && hitBody(other) === undefined);
     }, met);
-  }
-  function resolveSurfaces(hits: THREE.Intersection[], weapon: number, rangeAt: (hit: THREE.Intersection) => number, scale: number, hitTargets?: Set<number>) {
-    const decay = findTrait(specs[weapon].traits, 'penetration')?.decay ?? 1;
-    const struckVehicles = new Set<VehicleKind>();
-    for (const hit of hits) {
-      const kind = vehicles.hitKind(hit.object);
-      if (kind && !struckVehicles.has(kind)) {
-        struckVehicles.add(kind);
-        const damage = Math.min(vehicles.states[kind].health, hitDamage(specs[weapon], rangeAt(hit)) * scale * hullShare(kind, specs[weapon].caliberMm));
-        vehicles.damage(kind, damage);
-        if (damage > 0) { hud.lastDamage = Math.round(damage); hitTime = .2; hud.hitKind = 'hit'; confirmHit('hit'); }
-      }
-      const target = hit.object.userData.fpsTarget;
-      if (typeof target === 'number') {
-        hitTargets?.add(target);
-        const dummy = targets[target]?.dummy;
-        damageTarget(target, weapon, rangeAt(hit), hit.object.userData.fpsZone ?? (dummy ? rangeDummyZone(dummy.worldToLocal(dummyPoint.copy(hit.point))) : undefined), scale);
-      }
-      scale *= decay;
-    }
-    return scale;
-  }
-  /**
-   * Damages everything else standing near where a shot stopped. The directly
-   * struck target is excluded, since it already took the round itself.
-   */
-  function applySplash(point: THREE.Vector3, weapon: number, range: number, scale: number, direct?: number) {
-    const splash = findTrait(specs[weapon].traits, 'splash');
-    if (!splash || scale <= 0) return;
-    for (const kind of VEHICLE_KINDS) {
-      const v = vehicles.states[kind], share = splashScale(point.distanceTo(new THREE.Vector3(v.x, v.y + 1.3, v.z)), splash.radius, splash.minScale);
-      if (share > 0) vehicles.damage(kind, hitDamage(specs[weapon], range) * scale * share);
-    }
-    targets.forEach((target, index) => {
-      if (!target.alive || index === direct) return;
-      target.hitZone.getWorldPosition(splashPoint);
-      const share = splashScale(splashPoint.distanceTo(point), splash.radius, splash.minScale);
-      if (share > 0) damageTarget(index, weapon, range, undefined, scale * share);
-    });
   }
   /** Raises a supply: the weapon goes down and `apply` runs at the commit point, unless the use is stopped first. */
   function beginSupply(name: string, id: string, profile: SupplyProfile, apply: () => boolean, fromBelt = false) {
@@ -3927,40 +3816,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const heard = !!cue && handsSound(cue.group, cue.pan, cue.level);
     if (step.commit) { if (!heard) supplySound(use.profile.style); if (!use.apply()) { supplyUse = null; publish(); return; } }
     if (step.done) { supplyUse = null; publish(); }
-  }
-  const grenadeRay = new THREE.Raycaster();
-  function traceGrenade(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }) {
-    const origin = new THREE.Vector3(from.x, from.y, from.z), delta = new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z), distance = delta.length();
-    if (distance < 1e-8) return null;
-    grenadeRay.set(origin, delta.normalize()); grenadeRay.near = 0; grenadeRay.far = distance;
-    const hit = firstVisibleHit(grenadeRay, gameplayCandidates().filter(o => !o.userData.arenaActorId), false, true);
-    if (hit) return { point: hit.point, normal: hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : delta.clone().negate() };
-    if (to.y < .08) { const t = (from.y - .08) / Math.max(1e-8, from.y - to.y); return { point: { x: from.x + (to.x - from.x) * t, y: .08, z: from.z + (to.z - from.z) * t }, normal: { x: 0, y: 1, z: 0 } }; }
-    return null;
-  }
-  const localGrenades = createGrenadeSystem(traceGrenade, (b: GrenadeBurst) => {
-    if (b.blast && ['grenade-red-smoke', 'grenade-oranges'].includes(b.id)) { const hit = traceGrenade({ x: b.point.x, y: 160, z: b.point.z }, { x: b.point.x, y: -10, z: b.point.z }); if (hit) b = { ...b, point: { ...hit.point, y: hit.point.y + .15 } }; }
-    if (b.blast) {
-      const bodies = targets.flatMap((t, i) => t.alive ? [{ item: i, point: t.hitZone.getWorldPosition(new THREE.Vector3()) }] : []);
-      bodies.push({ item: -1, point: new THREE.Vector3(position.x, vertical + eyeHeight() * .6, position.z) });
-      for (const hit of resolveBlast(b.point, b.blast, bodies, grenadeClear)) {
-        if (hit.item === -1) hurtPlayer(hit.damage, undefined, false, b.shred, b.point, true);
-        else damageTarget(hit.item, hud.weapon, 0, undefined, 1 / damageDealtScale(foodEffects), hit.damage);
-      }
-      for (const kind of VEHICLE_KINDS) { const v = vehicles.states[kind], point = { x: v.x, y: v.y + 1, z: v.z };
-        for (const h of resolveBlast(b.point, b.blast, [{ item: kind, point, vehicle: true }], grenadeClear)) vehicles.damage(h.item, h.damage); }
-    }
-    if (b.id === 'grenade-whistle') return;
-    const here = { x: position.x, y: vertical + eyeHeight(), z: position.z }, d = Math.hypot(here.x - b.point.x, here.y - b.point.y, here.z - b.point.z);
-    if (d <= (b.radius ?? b.blast?.radius ?? 0) && grenadeClear(b.point, here, d)) {
-      const away = b.facing && (-Math.sin(yaw) * (b.point.x - here.x) - Math.cos(yaw) * (b.point.z - here.z)) < 0;
-      applyGrenadeConditions(conditions, b.conditions.map(c => ({ ...c, seconds: c.seconds * (away ? .5 : 1) })), true);
-    }
-  });
-  function grenadeClear(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, distance: number) {
-    if (distance < .1) return true;
-    grenadeRay.set(new THREE.Vector3(from.x, from.y, from.z), new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z).normalize()); grenadeRay.near = .04; grenadeRay.far = Math.max(.04, distance - .3);
-    return !firstVisibleHit(grenadeRay, gameplayCandidates().filter(o => o !== vehicles.root && !targets.some(t => t.root === o) && !o.userData.arenaActorId));
   }
   function readyGrenade() {
     if (galloping() || weaponSwitch || swimming() || grenadeHeld || vehicles.active || hud.arenaSelf?.alive === false || performance.now() / 1000 - grenadeLastAt < .9) return;
@@ -3999,7 +3854,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       readyAt[held.id] = spendUtility(held.id, fullAt(held.id), hud.elapsed);
       hud.message = `${itemById(held.id)!.name} thrown.`; publish();
     };
-    if (arenaRuntime) arenaRuntime.throwGrenade(input, settled); else settled(localGrenades.throwGrenade('self', input));
+    arenaRuntime?.throwGrenade(input, settled);
   }
 
   function chooseGrenade(id: string | null) {
@@ -4030,17 +3885,16 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const tapped = grenadeKeyAt !== null && performance.now() - grenadeKeyAt < UTILITY_HOLD_MS; grenadeKeyAt = null;
     if (grenadePicker) closeGrenadePicker(true); else if (tapped) useSelectedUtility('combat');
   }
-  function activeGrenades(): readonly LiveGrenade[] { return arenaRuntime ? hud.arena?.grenades ?? [] : localGrenades.live; }
-  function activeGrenadeEvents(): readonly GrenadeEvent[] { return arenaRuntime ? hud.arena?.grenadeEvents ?? [] : localGrenades.events; }
+  function activeGrenades(): readonly LiveGrenade[] { return hud.arena?.grenades ?? []; }
+  function activeGrenadeEvents(): readonly GrenadeEvent[] { return hud.arena?.grenadeEvents ?? []; }
   function stepGrenadePlayer(dt: number) {
     if (grenadeKeyAt !== null && performance.now() - grenadeKeyAt >= UTILITY_HOLD_MS) { grenadeKeyAt = null; openGrenadePicker(); }
-    if (!arenaRuntime && hud.phase === 'playing') { advanceGrenadeConditions(conditions, dt); localGrenades.step(dt); }
     if (grenadeHeld && hud.phase === 'playing') { grenadeHeld.ready += dt; if (grenadeFireHeld && grenadeHeld.ready >= GRENADE_READY_SECONDS && !arenaConditionModifiers(conditions).frozen) grenadeHeld.pinned = true; if (grenadeHeld.pinned) { const was = grenadeHeld.cooked; grenadeHeld.cooked += dt;
       if (was < GRENADE_PIN_OUT && grenadeHeld.cooked >= GRENADE_PIN_OUT && grenadeHands.parts(grenadeHeld.id).pin) handsSound('hands-grenade-pin', -.15);
       if (grenadeHeld.swingAt !== null && was < grenadeHeld.swingAt && grenadeHeld.cooked >= grenadeHeld.swingAt) handsSound('hands-grenade-throw', .25);
       if (grenadeHeld.cooked >= itemById(grenadeHeld.id)!.grenade!.fuse || grenadeHeld.swingAt !== null && grenadeHeld.cooked >= grenadeHeld.swingAt + GRENADE_SWING_SECONDS) releaseGrenade(); } }
-    const snapshotTime = hud.arena?.elapsed ?? 0, now = arenaRuntime ? Math.max(snapshotTime, eventClock) : localGrenades.clock;
-    grenadeVisuals.update(activeGrenades(), activeGrenadeEvents(), now, arenaRuntime ? snapshotTime : now); updateLiveProps(now);
+    const snapshotTime = hud.arena?.elapsed ?? 0, now = Math.max(snapshotTime, eventClock);
+    grenadeVisuals.update(activeGrenades(), activeGrenadeEvents(), now, snapshotTime); updateLiveProps(now);
     for (const bounce of grenadeBounces(activeGrenades(), grenadeMotion)) worldSound('combat-grenade-bounce', bounce.position, .5 + .5 * bounce.strength, 28);
     for (const event of activeGrenadeEvents()) {
       if (heardClouds.has(event.serial)) continue;
@@ -4070,15 +3924,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           const d = Math.hypot(position.x - p.center.x, position.z - p.center.z);
           if (d < p.radius && effect?.kind === 'cloud') {
             if (effect.blocksSight !== false) hud.cloudCover = { kind: p.dps ? 'gas' : 'smoke', amount: Math.min(1, (p.radius - d) / 2) };
-            if (!arenaRuntime && p.dps) { const roof = effect.overhead && traceGrenade({ x: position.x, y: vertical + eyeHeight(), z: position.z }, { x: position.x, y: vertical + eyeHeight() + 40, z: position.z }); hurtPlayer(p.dps * dt * (roof ? .2 : 1), undefined, true); }
           }
         }
       }
-    }
-    if (!arenaRuntime && hud.phase === 'playing') for (const { effect, point } of localGrenades.areas()) {
-      if (!('radius' in effect) || Math.hypot(position.x - point.x, position.z - point.z) > effect.radius || Math.abs(vertical + eyeHeight() - point.y) > 6) continue;
-      if (effect.kind === 'condition') applyGrenadeConditions(conditions, [{ kind: effect.condition, strength: effect.strength, seconds: effect.seconds }], true);
-      if (effect.kind === 'rally' && (!effect.sky || !traceGrenade({ x: position.x, y: vertical + eyeHeight(), z: position.z }, { x: position.x, y: vertical + eyeHeight() + 40, z: position.z }))) applyFoodEffects(foodEffects, effect.effects);
     }
     if (seenGrenadeCues.size > 2048) seenGrenadeCues.clear();
     if (conditions.deafened) hud.mapJammed = true;
@@ -4115,7 +3963,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function applyQuickItem(supply: NonNullable<ResolvedLoadout['quickItem']>, onApplied?: () => void) {
     if (!supplies[supply.id] || !supply.effect || supply.effect.reserve && !reserveRoom(loadout[hud.weapon])) return false;
-    const { health = 0, armor = 0, reserve = 0, ammoRefill } = supply.effect;
+    const { health = 0, reserve = 0, ammoRefill } = supply.effect;
     if (ammoRefill && !needsAmmoRefill(loadout[hud.weapon], specs[hud.weapon])) return false;
     // In an arena the host heals, refills the inserts and starts the meal (it
     // owns health, and a guest's supplies); the reserve is this engine's own.
@@ -4126,12 +3974,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       pendingUtility.delete(supply.id);
       if (!accepted) { hud.message = 'Utility unavailable.'; publish(); return; }
       readyAt[supply.id] = spendUtility(supply.id, fullAt(supply.id), hud.elapsed);
-      if (!arenaRuntime) {
-        if (health) { hud.health = Math.min(hud.maxHealth, hud.health + health); recoveryDelay = 0; }
-        if (armor) hud.armor = Math.min(equipment.armor, hud.armor + armor);
-        if (supply.foodEffects?.length) applyFoodEffects(foodEffects, supply.foodEffects);
-      }
-      if (health) { recoveryDelay = 0; advanceSecondWind(hud, hud.maxHealth, 0); }
+      if (health) advanceSecondWind(hud, hud.maxHealth, 0);
       if (reserve || ammoRefill) ammoPlacementSource = 'pack';
       if (reserve) addReserveMagazines(loadout[family], 2);
       if (ammoRefill) refillAmmo(loadout[family], specs[family]);
@@ -4140,29 +3983,25 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       publish();
     };
     pendingUtility.add(supply.id);
-    if (arenaRuntime) arenaRuntime.useSupply(supply.id, applied);
-    else applied(true);
+    arenaRuntime?.useSupply(supply.id, applied);
     return true;
   }
-  /** Stands the targets as their drill has them: the course's own, or a practice range's as the host last said. */
+  /** Stands the dummies as the host last said they are. */
   function updateRangeTargets(now = hud.elapsed) {
-    const view = hud.arena?.range, slots = rangeDirector?.slots ?? view?.dummies;
-    if (!slots) return;
-    if (rangeDirector && hud.phase === 'playing') rangeDirector.step(hud.elapsed, targetPositions.flatMap((p, i) => Math.hypot(p.x - position.x, p.z - position.z) >= 4 ? [i] : []));
-    const finished = rangeDirector ? rangeDirector.finished : view!.finished;
+    const view = hud.arena?.range;
+    if (!view) return;
     targets.forEach((target, i) => {
-      const slot = slots[i], dummy = view?.dummies[i]; if (!slot) return;
-      if (dummy) { target.health = dummy.health; target.armor = dummy.armor; target.meter = dummy.meter; target.activation = dummy.activation; target.bar.scale.x = dummy.health / target.maxHealth; target.root.rotation.y = dummy.yaw; }
-      else if (target.activation !== slot.activation) { target.activation = slot.activation; target.health = target.maxHealth; target.bar.scale.x = 1; }
-      target.alive = slot.phase === 'active' && !finished;
-      const rise = rangeTargetRise(slot, now), drop = practiceRange ? rangeTargetDrop(slot, now) : null;
+      const dummy = view.dummies[i]; if (!dummy) return;
+      target.health = dummy.health; target.armor = dummy.armor; target.meter = dummy.meter; target.activation = dummy.activation; target.bar.scale.x = dummy.health / target.maxHealth; target.root.rotation.y = dummy.yaw;
+      target.alive = dummy.phase === 'active' && !view.finished;
+      const rise = rangeTargetRise(dummy, now), drop = rangeTargetDrop(dummy, now);
       // A field target a long way off is not drawn: there are dozens, and each is several draws.
       target.root.visible = (rise > 0 || drop !== null) && (i < laneTargets.length || Math.hypot(target.root.position.x - camera.position.x, target.root.position.z - camera.position.z) < 260);
       target.root.position.y = target.floor + (drop !== null ? .13 : .13 - (1 - rise) * 2.3);
       target.hinge.rotation.x = drop === null ? 0 : -Math.PI / 2 * (motionPreference?.matches ? 1 : drop);
       target.root.userData.fpsEffect = drop !== null;
       target.bar.visible = drop === null;
-      target.collider.maxY = target.floor + rangeTargetHeight(slot, hud.elapsed);
+      target.collider.maxY = target.floor + rangeTargetHeight(dummy, hud.elapsed);
     });
   }
   /** What has happened to the range's dummies since the last frame: those put down, those shooting back, and the drill's end. */
@@ -4317,7 +4156,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Rounds only ever strike visible objects, so hidden ones can keep their matrices.
     if (!drawn) world.scene.updateMatrixWorld();
     roundIndex.refresh();
-    let struck = false;
     for (let i = rounds.length - 1; i >= 0; i--) {
       const round = rounds[i], step = advanceRound(round, dt, round.range ?? weaponRange(specs[round.weapon]));
       if (step.distance > 1e-6) {
@@ -4333,20 +4171,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         const recursive = !!round.skipVehicle, skipActor = round.skipActor;
         const from = round.skipVehicle ? vehicleCandidates(round.skipVehicle) : roundIndex.query(roundRay,
           skipActor ? root => !gameplayRoot(root) || (!!skipActor && root.userData.arenaActorId === skipActor) : undefined);
-        if (round.vehicleDamage !== undefined) {
-          const hit = firstVisibleHit(roundRay, from, false, false, recursive);
-          world.streetProps?.shoot(step.from, hit?.point ?? step.to);
-          hearRoundPass(round, step.from, hit?.point ?? step.to);
-          effects.smokeTrail(step.from, hit?.point ?? step.to, round.travelled - step.distance + (hit?.distance ?? step.distance));
-          if (hit) { vehicleImpact(hit, roundDirection, round.skipVehicle ?? 'car', round.vehicleDamage); rounds.splice(i, 1); struck = true; continue; }
-          if (step.expired) rounds.splice(i, 1);
-          continue;
-        }
-        const hitTargets = round.hitTargets;
         // Still coming out of the cover it met on an earlier stretch.
         const flown = round.travelled - step.distance; if (round.clear) roundRay.near = Math.min(roundRay.far, Math.max(0, round.clear - flown));
         const path = round.pierced > 0 ? piercedPath(roundRay, round.pierced, from, recursive, round.met ??= new Set()) : undefined;
-        const segmentHits = stopAtWater(path?.struck ?? visibleHits(roundRay, from, 1, false, false, recursive, hitTargets));
+        const segmentHits = stopAtWater(path?.struck ?? visibleHits(roundRay, from, 1, false, false, recursive));
         if (path && path.clear > -Infinity) round.clear = flown + path.clear;
         const lastHit = segmentHits[segmentHits.length - 1];
         const stopped = path ? path.stopped : segmentHits.length > 0;
@@ -4354,30 +4182,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         world.streetProps?.shoot(step.from, stop?.point ?? step.to);
         hearRoundPass(round, step.from, stop?.point ?? step.to);
         effects.smokeTrail(step.from, stop?.point ?? step.to, round.travelled - step.distance + (stop?.distance ?? step.distance));
-        if (segmentHits.length && round.cosmetic) {
-          // The arena host has the real round: this one only shows where it went.
+        if (segmentHits.length) {
+          // The host has the real round: this one only shows where it went.
           const look = round.style ?? weaponStyles[round.weapon]?.id;
           for (const hit of segmentHits) if (isWaterHit(hit)) meetWater(hit, roundDirection, 1, round.weapon, round.style ? publishedStyles.get(round.style)?.impact : undefined); else strike(hit, roundDirection, 1, look);
-          if (stopped) { rounds.splice(i, 1); continue; }
-          round.pierced -= segmentHits.length;
-        }
-        if (segmentHits.length && !round.cosmetic) {
-          // travelled already covers the arc up to this segment's start.
-          const start = round.travelled - step.distance;
-          round.scale = resolveSurfaces(segmentHits, round.weapon, hit => start + hit.distance, round.scale, hitTargets);
-          const last = segmentHits[segmentHits.length - 1];
-          applySplash(last.point, round.weapon, start + last.distance, round.scale, last.object.userData.fpsTarget);
-          if (isWaterHit(last)) {
-            struck = true;
-            const skip = meetWater(last, roundDirection, round.scale, round.weapon);
-            // Restarted just above the surface so its first new segment does not
-            // begin inside the water it is leaving.
-            const exit = { x: last.point.x + (skip?.x ?? 0) * .05, y: last.point.y + .01 + (skip?.y ?? 0) * .05, z: last.point.z + (skip?.z ?? 0) * .05 };
-            if (!skip || !skipRound(round, exit, skip, SKIP_ENERGY)) rounds.splice(i, 1);
-            continue;
-          }
-          for (const hit of segmentHits) strike(hit, roundDirection, round.scale, weaponStyles[round.weapon]?.id);
-          struck = true;
           if (stopped) { rounds.splice(i, 1); continue; }
           round.pierced -= segmentHits.length;
         }
@@ -4391,26 +4199,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (step.expired) rounds.splice(i, 1);
     }
     effects.trails(rounds);
-    if (struck) { resolveVehicleDestruction(); publish(); }
   }
-  /** `caliberMm` when a round did it, which the inserts' rating and luck answer to (armor-inserts). */
-  /** `from` is where it came from, for the flinch's direction; piercing damage (gas, a bailout) does not flinch. */
-  function hurtPlayer(amount: number, caliberMm?: number, piercing = false, shred = 0, from?: { x: number; z: number }, blast = false) {
-    if (hud.health <= 0 || amount <= 0) return;
-    const damage = piercing ? { health: Math.max(0, hud.health - amount * damageTakenScale(foodEffects)), armor: hud.armor, deflected: false } : applyArmorDamage(hud.health, hud.armor, amount * (1 - shred) * damageTakenScale(foodEffects), equipment.absorption, { insert: equipment.insert, caliberMm, roll: caliberMm === undefined ? undefined : Math.random() });
-    if (damage.deflected) { playTake('combat-hurt-deflect', .7); comms.add('system', 'Inserts', DEFLECT_LINE); return; }
-    const ahMa = survivesWithAhMa(foodEffects, Math.max(0, damage.health - amount * shred * damageTakenScale(foodEffects)));
-    hurtSound({ health: hud.health, armor: hud.armor }, { health: ahMa.health, armor: damage.armor });
-    const lost = hud.health + hud.armor - ahMa.health - damage.armor;
-    const eligibleLoss = damage.armor < hud.armor ? hud.health - Math.max(damage.health, ahMa.health) : 0;
-    hud.health = ahMa.health; hud.armor = damage.armor; hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY;
-    if (equipment.insert.secondWind) hitSecondWind(hud, hud.maxHealth, eligibleLoss);
-    feelDamage(lost, blast, ahMa.health > 0);
-    if (!piercing) flinchFrom(lost, from, blast);
-    if (ahMa.saved) { hud.message = ahMaLine(hud.health); comms.add('system', 'Ah Ma', hud.message); arenaRuntime?.setVitals({ health: hud.health }); }
-    if (!hud.health) { hud.phase = 'defeated'; clearInput(); radioCall('death'); if (document.pointerLockElement === canvas) document.exitPointerLock(); }
-  }
-  const blastRay = new THREE.Raycaster(), vehicleRay = new THREE.Raycaster();
+  const vehicleRay = new THREE.Raycaster();
   const vehicleAimPoint = new THREE.Vector3();
   let vehicleAimTimer = 0;
   function vehicleCandidates(kind: VehicleKind) {
@@ -4432,73 +4222,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.vehicleAimX = (projected.x + 1) * 50; hud.vehicleAimY = (1 - projected.y) * 50;
     hud.vehicleAimVisible = projected.z >= -1 && projected.z <= 1 && Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1;
   }
-  function shootVehicle() {
-    const mounted = vehicles.mounted;
-    if (!mounted || !vehicles.canFire || arenaRuntime || mounted.weaponCooldown > 0 || mounted.ammo <= 0) return;
-    aimVehicle();
-    const shot = vehicles.fire(); if (!shot) return;
-    pullBuffer = 0;
-    hud.shots++; shotSound(VEHICLE_COMBAT[mounted.kind], shot.base); feel('fire', .8);
-    ambientSky.startle(shot.base, .8, shot.direction);
-    // The round leaves from the turret base, so a muzzle poked through a wall still meets the wall; it flies like any other.
-    if (rounds.length < MAX_ROUNDS_IN_FLIGHT) rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shot.base.clone(), shot.direction.clone(), shot.ballistics),
-      { range: shot.range, skipVehicle: shot.kind, vehicleDamage: shot.damage }));
-    publish();
-  }
-  /** What a vehicle gun's round does where it lands, off the arena. */
-  function vehicleImpact(hit: THREE.Intersection, direction: THREE.Vector3, kind: VehicleKind, damage: number) {
-    const style = publishedStyle({ calibre: VEHICLE_COMBAT[kind].caliberMm, power: damage });
-    const struck = vehicles.hitKind(hit.object);
-    if (struck) vehicles.damage(struck, damage * hullShare(struck, VEHICLE_COMBAT[kind].caliberMm));
-    if (typeof hit.object.userData.fpsTarget === 'number') damageTarget(hit.object.userData.fpsTarget, hud.weapon, hit.distance, undefined, 1, damage);
-    if (isWaterHit(hit)) meetWater(hit, direction, 1, undefined, publishedStyles.get(style)?.impact);
-    else strike(hit, direction, kind === 'car' ? 1 : 1.6, style);
-  }
-  function resolveVehicleDestruction() {
-    let events = vehicles.takeDestructions();
-    const hadDestruction = events.length > 0;
-    while (events.length) {
-      for (const event of events) {
-        world.scene.updateMatrixWorld(true);
-        const clearBlast = (point: THREE.Vector3) => {
-          const delta = point.clone().sub(event.point), distance = delta.length();
-          if (distance < .1) return true;
-          blastRay.set(event.point, delta.normalize()); blastRay.near = .1; blastRay.far = distance;
-          return !firstVisibleHit(blastRay, gameplayCandidates().filter(o => o !== vehicles.root && !targets.some(t => t.root === o)));
-        };
-        if (audio && soundBuffer && !hud.muted && audio.state === 'running') {
-          const sound = audio.createBufferSource(), gain = audio.createGain(); sound.buffer = soundBuffer;
-          sound.playbackRate.value = .16; gain.gain.value = .55; sound.connect(gain).connect(effectsOutput(audio)); sound.start();
-          sound.onended = () => { sound.disconnect(); gain.disconnect(); };
-        }
-        // Destruction is lethal to the crew, including while airborne.
-        if (event.occupied) { hud.message = 'Vehicle destroyed with you aboard.'; hurtPlayer(hud.health + hud.armor + 1); }
-        else {
-          const point = playerPoint(), amount = vehicleBlastDamage(event.kind, point.distanceTo(event.point));
-          if (amount > 0 && clearBlast(point)) {
-            if (vehicles.active) vehicles.damage(vehicles.active, amount); else hurtPlayer(amount, undefined, false, 0, event.point, true);
-          }
-        }
-        for (const kind of VEHICLE_KINDS) {
-          if (kind === event.kind || kind === vehicles.active) continue;
-          const v = vehicles.states[kind], point = new THREE.Vector3(v.x, v.y + 1.3, v.z);
-          const amount = vehicleBlastDamage(event.kind, point.distanceTo(event.point));
-          if (amount > 0 && clearBlast(point)) vehicles.damage(kind, amount);
-        }
-        targets.forEach((target, index) => {
-          if (!target.alive) return;
-          const point = target.hitZone.getWorldPosition(new THREE.Vector3()), amount = vehicleBlastDamage(event.kind, point.distanceTo(event.point));
-          if (amount > 0 && clearBlast(point)) damageTarget(index, hud.weapon, 0, undefined, 1, amount);
-        });
-      }
-      events = vehicles.takeDestructions();
-    }
-    if (hadDestruction) { publish(); }
-  }
   function shoot() {
     if(galloping() || merlionOperating() || weaponSwitch)return;
     if(swimming() && !swimmingCanFire(hud.weapon,carry.length())) return;
-    if (vehicles.active && !vehicles.canUseFirearm || (options.arena && !hud.arenaSelf?.alive)) return;
+    if (vehicles.active && !vehicles.canUseFirearm || !hud.arenaSelf?.alive) return;
     const state = loadout[hud.weapon], weapon = specs[hud.weapon];
     if (canDryFire(state, weapon, dryFireSpent)) {
       burstLeft = 0; dryFireSpent = true; triggerSpent = true; pullBuffer = 0;
@@ -4513,14 +4240,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const recoilDamage = unsupportedRecoilDamage(specs[hud.weapon], prone, grounded(), stance() === 'crouch' && !slide.active);
     if (recoilDamage) {
       hud.message = `Unsupported .50 recoil: ${recoilDamage} damage before armor. Z / Prone to deploy the mount.`;
-      if (!arenaRuntime) {
-        const damage = applyArmorDamage(hud.health, hud.armor, recoilDamage, equipment.absorption);
-        hurtSound({ health: hud.health, armor: hud.armor }, damage);
-        const eligibleLoss = damage.blocked > 0 ? hud.health - damage.health : 0;
-        hud.health = damage.health; hud.armor = damage.armor; hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY;
-        if (equipment.insert.secondWind) hitSecondWind(hud, hud.maxHealth, eligibleLoss);
-        if (!hud.health) { hud.phase = 'defeated'; clearInput(); radioCall('death'); if (document.pointerLockElement === canvas) document.exitPointerLock(); }
-      }
     }
     world.scene.updateMatrixWorld(true); ray.setFromCamera(center, camera);
     // A lit laser marks where the muzzle points, which sway, recoil and a turn can carry off the crosshair.
@@ -4558,48 +4277,29 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     canvas.dataset.recoilMultiplier = recoilMultiplier.toFixed(3);
     effects.fire({ recoil: specs[hud.weapon].recoil, eject: specs[hud.weapon].action === 'bolt' ? null : weapons[hud.weapon].getObjectByName(`${FPS_WEAPONS[hud.weapon].id}__socket_eject`), camera, carry });
     if (isLauncherMode(hud.weapon)) {
-      if (arenaRuntime) arenaRuntime.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
-      else localGrenades.throwGrenade('self', { id: OICW_GRENADE, origin: shotOrigin, direction: ray.ray.direction, under: false, cooked: 0 });
+      arenaRuntime?.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
       publish(); return;
     }
     // Every carried gun's round flies. In the arena the host flies the real one
     // and decides what it hit; this side flies a copy along the same arc to draw.
     if (needsFlight(specs[hud.weapon].ballistics)) {
-      if (arenaRuntime) {
-        arenaRuntime.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
-      }
-      if (rounds.length < MAX_ROUNDS_IN_FLIGHT && !(arenaRuntime && vehicles.active))
-        rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), specs[hud.weapon].ballistics, pierceBudget(hud.weapon), !!arenaRuntime), { range: rangeLimit }, vehicles.active ? { skipVehicle: vehicles.active } : {}));
+      arenaRuntime?.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
+      if (rounds.length < MAX_ROUNDS_IN_FLIGHT && !vehicles.active)
+        rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), specs[hud.weapon].ballistics, pierceBudget(hud.weapon)), { range: rangeLimit }));
       publish(); return;
     }
-    const candidates = shotCandidates;
-    // The arena host resolves its own shot, so it only needs the nearest surface.
-    const hits = stopAtWater(!arenaRuntime && pierceBudget(hud.weapon) ? piercedPath(ray, pierceBudget(hud.weapon), candidates, true).struck : visibleHits(ray, candidates, 1));
-    const hit = hits[0], struck = hits[hits.length - 1];
-    const hitTargets = isWaterHit(struck) ? new Set<number>() : undefined;
-    // What the round has left when it stops, which scales the spray it throws.
-    let energy = 1;
-    if (arenaRuntime) {
-      let hitActor = false;
-      for (let object: THREE.Object3D | null = hit?.object ?? null; object; object = object.parent) if (object.userData.arenaActorId) hitActor = true;
-      if (hit && hitBody(hit) !== undefined) hitActor = true;
-      arenaRuntime.shoot(shotOrigin, ray.ray.direction, hud.weapon, hit ? Math.min(rangeLimit, hit.distance + (hitActor ? 0.7 : 0)) : rangeLimit, prone);
-    } else {
-      energy = resolveSurfaces(hits, hud.weapon, hit => hit.distance, 1, hitTargets);
-      const last = hits[hits.length - 1];
-      if (last) applySplash(last.point, hud.weapon, last.distance, energy, last.object.userData.fpsTarget);
-    }
+    // The host resolves the shot, so it only needs the nearest surface.
+    const struck = stopAtWater(visibleHits(ray, shotCandidates, 1))[0];
+    const hitActor = !!struck && hitBody(struck) !== undefined;
+    arenaRuntime?.shoot(shotOrigin, ray.ray.direction, hud.weapon, struck ? Math.min(rangeLimit, struck.distance + (hitActor ? 0.7 : 0)) : rangeLimit, prone);
     const end = struck?.point ?? ray.ray.at(rangeLimit, new THREE.Vector3());
     effects.beam(muzzlePoint, end);
-    if (isWaterHit(struck)) {
-      const skip = meetWater(struck, ray.ray.direction, energy, hud.weapon);
-      // The arena host resolves its own shots, so there the skip is spray only.
-      if (skip && !arenaRuntime) skipInstantShot(struck.point, skip, struck.distance, energy, hud.weapon, hitTargets);
-    } else if (struck) strike(struck, ray.ray.direction, energy, weaponStyles[hud.weapon]?.id);
+    // A skip off the water is spray only here.
+    if (isWaterHit(struck)) meetWater(struck, ray.ray.direction, 1, hud.weapon);
+    else if (struck) strike(struck, ray.ray.direction, 1, weaponStyles[hud.weapon]?.id);
     publish();
   }
 
-  function playerPoint() { return vehicles.mounted ? new THREE.Vector3(position.x, vehicles.mounted.y + 1.65, position.z) : camera.position.clone(); }
   function sharedVehicleControls(): VehicleControls {
     const keys = drivingKeys();
     return { forward: Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown')),
@@ -4632,7 +4332,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const self = hud.arenaSelf, actors = hud.arena?.actors;
     const things: { x: number; y: number; z: number; id?: string; gap?: number; top?: number }[] = [];
     propSites.forEach((site, i) => { if (Math.abs(site.x - position.x) < 3 && Math.abs(site.z - position.z) < 3) { const b = livePropBody(site, propStates.get(i)); if (b) things.push(b); } });
-    if (practiceRange) for (const t of targets) if (t.alive && Math.abs(t.root.position.x - position.x) < 3 && Math.abs(t.root.position.z - position.z) < 3)
+    if (onRange) for (const t of targets) if (t.alive && Math.abs(t.root.position.x - position.x) < 3 && Math.abs(t.root.position.z - position.z) < 3)
       things.push({ x: t.root.position.x, y: t.floor + 1.75, z: t.root.position.z, gap: .7, top: t.collider.maxY });
     if (!self || !actors || vehicles.active || mountedHorse() || swimming() || prone || !bodySolid(self)) return things;
     for (const a of actors) if (a.id !== self.id && Math.abs(a.x - position.x) < 3 && Math.abs(a.z - position.z) < 3 && bodySolid(a)) things.push(a);
@@ -4795,8 +4495,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (frame.self) deathTracker.observe(frame.self, previousSelf, deathFrame);
     if (frame.self) {
       if (vehicles.active) hud.shots = frame.self.shots;
-      if (!practiceRange) hud.hits = frame.self.kills; hud.health = frame.self.health; hud.secondWind = frame.self.secondWind; hud.armor = frame.self.armor;
-      if (previousSelf && frame.self.health < previousSelf.health) { hurtTime = .4; recoveryDelay = FPS_REGEN_DELAY; }
+      if (!onRange) hud.hits = frame.self.kills; hud.health = frame.self.health; hud.secondWind = frame.self.secondWind; hud.armor = frame.self.armor;
+      if (previousSelf && frame.self.health < previousSelf.health) hurtTime = .4;
       const struck = frame.self.hurtFrom;
       if (previousSelf?.alive) hurtSound(previousSelf, frame.self, struck && struck.serial !== hurtSerial ? struck : undefined);
       if (struck && struck.serial !== hurtSerial) {
@@ -4815,7 +4515,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       joltSerial = jolt?.serial ?? 0;
       if (expedition && !frame.self.alive && document.pointerLockElement === canvas) document.exitPointerLock();
       if (frame.self.alive && deathScene) endDeathScene();
-      if (practiceRange && !frame.self.alive && previousSelf?.alive) {
+      if (onRange && !frame.self.alive && previousSelf?.alive) {
         // The exercise ends here: nobody gets up again until it is started afresh.
         supplyUse = null; radioCall('death'); clearInput(); ads = touchAim = false; hud.incoming = false; hud.phase = 'defeated';
         if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -4851,14 +4551,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         weaponSwitch = null;
         const newLife = previousSelf && (!previousSelf.alive || frame.self.deaths > previousSelf.deaths);
         if (newLife && frame.self.alive && !checkpointPending) clearHorse();
-        if (!practiceRange && previousSelf && (newLife || matchDrops && !frame.self.weaponPickup) && !checkpointPending) {
+        if (!onRange && previousSelf && (newLife || matchDrops && !frame.self.weaponPickup) && !checkpointPending) {
           fieldProfile = respawnEquipment(fieldProfile, respawnProfile);
           equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
           supplies = withLooted(equipment.supplies);
           wearEquipment();
           expedition?.onEquipment(copyProfile(fieldProfile)); options.onLoadout?.(equipment);
         }
-        if (!practiceRange && previousSelf && !previousSelf.alive) radioCall('respawn');
+        if (!onRange && previousSelf && !previousSelf.alive) radioCall('respawn');
         pilot.reset(); strategicPlanner?.reset();
         position = { x: frame.self.x, z: frame.self.z }; vertical = Math.max(world.bounds.groundHeight?.(frame.self.x, frame.self.z) ?? 0, frame.self.y - 1.75); velocityY = 0;
         yaw = frame.self.yaw; pitch = frame.self.pitch; loadout = createPooledLoadout(specs, equipment.carriedFamilies); supplyUse = null;
@@ -4896,7 +4596,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       impactSound(point, 'flesh', 1, publishedStyles.get(style)?.impact);
       bloodSpatter(point, direction, 1);
     }
-    if (frame.hit?.hitId && frame.hit.damage > 0) { hud.landed++; hud.lastDamage = practiceRange ? Number(frame.hit.damage.toFixed(1)) : frame.hit.damage; hitTime = .2; hud.hitKind = frame.hit.killed ? 'kill' : 'hit'; confirmHit(hud.hitKind, frame.hit.headshot); }
+    if (frame.hit?.hitId && frame.hit.damage > 0) { hud.landed++; hud.lastDamage = onRange ? Number(frame.hit.damage.toFixed(1)) : frame.hit.damage; hitTime = .2; hud.hitKind = frame.hit.killed ? 'kill' : 'hit'; confirmHit(hud.hitKind, frame.hit.headshot); }
     if (frame.snapshot?.range) syncRange(frame.snapshot.range);
     for (const said of frame.barks) if (frame.snapshot) hearBark(said, frame.snapshot.actors);
     if (wheel) hud.orderStatus = orderStatus();
@@ -4909,7 +4609,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       // Feed ids restart with each session, so the round id keeps a kill from matching one already paid.
       const killId = `${roundId}:kill:${event.id}`;
       // Bots that cannot shoot back are not paid for.
-      if (!sparring && !practiceRange) { hud.earned += reward.credits; hud.earnedXp += reward.xp; options.onElimination?.(killId, event.bounty); }
+      if (!sparring && !onRange) { hud.earned += reward.credits; hud.earnedXp += reward.xp; options.onElimination?.(killId, event.bounty); }
       if (expedition) {
         // The wallet on screen and the profile the next district starts from both read the field copy.
         fieldProfile = claimElimination(fieldProfile, killId, event.bounty); hud.credits = fieldProfile.credits;
@@ -5028,17 +4728,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (recoveryPicker) closeRecoveryPicker(true);
     else if (tapped && hud.phase === 'playing') useSelectedUtility('recovery');
   }
-  /** Meals at work: the picker's hold, healing over time and timers running out. */
-  function stepFood(dt: number) {
+  /** The recovery picker's hold. The host steps the meals themselves, and the copy arrives with each frame. */
+  function stepFood() {
     if (recoveryKeyAt !== null && performance.now() - recoveryKeyAt >= UTILITY_HOLD_MS) { recoveryKeyAt = null; openRecoveryPicker(); }
-    // In an arena the host steps the meals and the copy arrives with each frame.
-    if (hud.health <= 0 || arenaRuntime) return;
-    const fed = advanceFoodEffects(foodEffects, dt);
-    if (fed.heal > 0 && hud.health < hud.maxHealth) {
-      hud.health = Math.min(hud.maxHealth, hud.health + fed.heal);
-      advanceSecondWind(hud, hud.maxHealth, 0);
-    }
-    if (fed.expired.includes('ah-ma')) comms.add('system', 'Ah Ma', 'Ah Ma has gone home. Eat properly, ok?');
   }
   function openCalloutWheel() {
     playMenuSound('hover');
@@ -5154,12 +4846,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const now = performance.now() / 1000;
     if (!spoken || hud.phase !== 'playing' || now - lastCalloutAt < CALLOUT_COOLDOWN) { publish(); return false; }
     lastCalloutAt = now;
-    const at = spoken.ping && (!arenaRuntime || hud.arenaSelf?.alive) ? pingPoint() : undefined;
-    if (arenaRuntime) arenaRuntime.callout(id, at);
-    else {
-      hear('You', spoken.lines[Math.floor(Math.random() * spoken.lines.length)] + (at ? ` · ${whereFrom(at)}` : ''), spoken.order ? 'order' : 'self');
-      if (spoken.order) hear('Orders', 'Nobody to order on the range.', 'order', 'system');
-    }
+    const at = spoken.ping && hud.arenaSelf?.alive ? pingPoint() : undefined;
+    arenaRuntime?.callout(id, at);
     publish(); return true;
   }
   function hear(source: string, text: string, tone: ChatterLine['tone'], channel: 'chatter' | 'system' | 'chat' = 'chatter') {
@@ -5535,36 +5223,19 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       updateRangeTargets(hud.elapsed + rangeCompletionAge);
     }
     // The arena keeps running behind pause menus, including magazine reloads.
-    // The range waits with its player, so a reload does too.
-    if (options.arena && (!practiceRange || hud.phase === 'playing')) loadout.forEach((state, i) => advanceWeapon(state, i, realDt, specs, gunRates()));
+    // A range waits with its player, so a reload does too.
+    if (options.arena && (!onRange || hud.phase === 'playing')) loadout.forEach((state, i) => advanceWeapon(state, i, realDt, specs, gunRates()));
     if (hud.chatter.length && hud.chatter[0].until <= now / 1000) hud.chatter = hud.chatter.filter(line => line.until > now / 1000);
-    if (hud.phase === 'playing' && (!options.arena || hud.arenaSelf?.alive)) {
+    if (hud.phase === 'playing' && hud.arenaSelf?.alive) {
       if (arenaConditionModifiers(conditions).frozen) { keys.clear(); moveStick = null; trigger = false; burstLeft = 0; pullBuffer = 0; bodyMotion.x = bodyMotion.z = 0; endSlide(slide); mantle.active = false; endDive(dive); }
       if (vehicles.mounted || merlionOperating()) { endSlide(slide); mantle.active = false; endDive(dive); }
       bloom.forEach((state, i) => advanceBloom(state, dt * (i === hud.weapon && !trigger ? specs[i].handling?.releaseRecovery ?? 1 : 1)));
       calloutTime = Math.max(0, calloutTime - realDt); if (!calloutTime) hud.callout = '';
-      const liftBefore=hud.elapsed;
-      if (!options.arena) {
-        hud.elapsed += realDt;
-        // Account for foreground time before resolving this frame's incoming hits.
-        // enterPlay resets lastTime on resume, so a pause never pays out healing.
-        const regenSeconds = Math.max(0, realDt - recoveryDelay);
-        recoveryDelay = Math.max(0, recoveryDelay - realDt);
-        if (debug.regeneration && regenSeconds > 0) hud.health = regenerateActiveHealth(hud.health, hud.maxHealth, regenSeconds);
-        if (equipment.insert.secondWind) advanceSecondWind(hud, hud.maxHealth, realDt);
-        else delete hud.secondWind;
-      }
-      const buildingLifts=getBuildingLifts(world.scene);
-      if(!arenaRuntime)for(const l of buildingLifts){const threshold=liftDeparture(l,liftBefore,hud.elapsed,{...position,y:vertical});if(threshold)position={x:threshold.x,z:threshold.z};}
-      const passenger=arenaRuntime?buildingLifts.find(l=>l.id===hud.arenaSelf?.lift):liftPassenger(buildingLifts,{...position,y:vertical},liftBefore);
-      if(passenger && !arenaRuntime)vertical+=liftSample(passenger,hud.elapsed).y-liftSample(passenger,liftBefore).y;
       updateRangeTargets(Math.max(hud.elapsed, eventClock)); tendMotorPools(realDt);
-      if (!options.arena) loadout.forEach((state, i) => advanceWeapon(state, i, realDt, specs, gunRates()));
       if(merlionOperating()) {
         carry.set(0,0,0);velocityY=0;bodyMotion.x=bodyMotion.z=0;
         if(hud.arenaSelf)position={x:hud.arenaSelf.x,z:hud.arenaSelf.z};
       } else if (vehicles.mounted) {
-        if (!arenaRuntime) yaw += vehicles.step(drivingKeys(), dt);
         if (vehicles.mounted) position = { x: vehicles.mounted.x, z: vehicles.mounted.z };
         carry.set(0, 0, 0);
         if (heldCrossing) { if (vehicles.mounted) commitTravel(heldCrossing, true); else heldCrossing = null; if (travelPending) return; }
@@ -5583,7 +5254,6 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           }
         }
       } else {
-      if (!arenaRuntime) vehicles.step(keys, dt);
       for (const dt of movementFrameSteps(realDt)) {
         const move = resolveMovement(keys, moveStick, stickRunning), stickRan = stickRunning;
         stickRunning = !!moveStick && move.sprint;
@@ -5726,22 +5396,20 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       stepCarrier(realDt);
       updateCameras(Math.min(realDt, .25), moving, sprinting);
       refreshAimAssist(realDt); trackAimAssist(realDt);
-      resolveVehicleDestruction();
       vehicleAimTimer -= realDt;
       if (vehicles.active && vehicleAimTimer <= 0) { aimVehicle(); vehicleAimTimer = .05; }
       if (supplyUse && (vehicles.active || hud.health <= 0)) endSupply();
       stepSupply(realDt);
-      stepFood(realDt);
+      stepFood();
       wasSprinting = sprinting;
       stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
-      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (vehicles.active && !vehicles.canUseFirearm) shootVehicle(); else shoot(); }
+      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
       pullBuffer = Math.max(0, pullBuffer - realDt);
     } else { endSlide(slide); advanceRecoil(kick, realDt); applyAimPush(); carry.set(0, 0, 0); updateCameras(dt, false, false); }
     updateAmbientSky(realDt);
     updateCombatEvents(realDt);
     stepGrenadePlayer(realDt);
     updateCombatVisuals(realDt);
-    if (!arenaRuntime && (hud.phase === 'defeated' || hud.phase === 'complete')) vehicles.animateEffects(dt);
     if (expedition || matchDrops) { updateExpeditionPrompts(); lootNoticeTime = Math.max(0, lootNoticeTime - realDt); if (!lootNoticeTime) hud.lootNotice = ''; }
     hurtTime = Math.max(0, hurtTime - dt); hud.hurt = hurtTime > 0;
     if (deathScene) { deathScene.age += realDt; if (expedition && deathScene.age >= DEATH_WINDOW_SECONDS) endDeathScene(); }
@@ -5750,7 +5418,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hitTime = Math.max(0, hitTime - dt);
     // Drawn, the rounds fly once the frame is on screen (below); what they strike shows next frame.
     const roundsAfterDraw = drawWorld;
-    if (!roundsAfterDraw) { advanceRounds(realDt); resolveVehicleDestruction(); }
+    if (!roundsAfterDraw) advanceRounds(realDt);
     floorCheck -= realDt;
     if (floorCheck <= 0 && hud.phase === 'playing' && !vehicles.mounted) {
       floorCheck = .75; brassSurfaces.clear();
@@ -5967,7 +5635,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }));
     if (drawWorld && pendingCapture) pendingCapture();
     if (aerialFog) { aerialFog.near = fogNear; aerialFog.far = fogFar; }
-    if (roundsAfterDraw) { advanceRounds(realDt, true); resolveVehicleDestruction(); }
+    if (roundsAfterDraw) advanceRounds(realDt, true);
     if (now - lastReport > 100) { publish(); lastReport = now; }
     endProfiledFrame(renderer);
     frame = requestAnimationFrame(renderFrame);
@@ -6255,7 +5923,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let modelsLoaded = 0;
   const handsLoading = loadHandModel();
   void Promise.all(assetIds.map(async id => {
-    const model = practiceRange && id === 'range-target' ? createRangeDummyModel()
+    // Only a range has dummies.
+    const model = id === 'range-target' ? onRange ? createRangeDummyModel() : new THREE.Group()
       : (await loader.loadAsync(`${import.meta.env.BASE_URL}models/field-kit/${id}.glb`)).scene;
     if (disposed) disposeAssets([model]); else templates.push(model);
     if (!disposed) options.loadScreen?.report('models', ++modelsLoaded / assetIds.length);
@@ -6285,7 +5954,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     effects.setStyles(weaponStyles, hud.weapon);
     const furnish = function* (): Steps {
     const stood: { x: number; y: number; z: number; yaw: number }[] = [];
-    if (!options.arena || practiceRange) for (const [i, p] of targetPositions.entries()) {
+    if (onRange) for (const [i, p] of targetPositions.entries()) {
       // The lane stands on its levelled lawn; a field target stands on whatever is under it.
       const ground = world.bounds.groundHeight?.(p.x, p.z) ?? 0;
       const floor = i < laneTargets.length ? 0 : footMovement.supportHeight(p.x, p.z, ground + .1, .5, 2) ?? ground;
@@ -6296,35 +5965,26 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       root.rotation.y = Math.atan2(facing.x - p.x, facing.z - p.z);
       stood.push({ x: p.x, y: floor, z: p.z, yaw: root.rotation.y });
       // Not cover: the host has the dummies themselves.
-      if (practiceRange) root.userData.coverApart = true;
-      const dummy = practiceRange ? cloneRangeDummy(loaded[2], i) : null;
-      const model = dummy?.model ?? loaded[2].clone(true);
+      root.userData.coverApart = true;
+      const dummy = cloneRangeDummy(loaded[2], i), model = dummy.model;
       // Hinge at the back of the base so the feet stay above ground.
       const hinge = new THREE.Group();
       hinge.position.z = -RANGE_DUMMY_BASE_DEPTH / 2;
       model.position.z -= hinge.position.z;
       hinge.add(model); root.add(hinge);
-      const hitZone = dummy?.chest ?? new THREE.Mesh(targetGeometry, targetMaterial);
-      const headZone = dummy?.head ?? new THREE.Mesh(headGeometry, targetMaterial);
-      if (!dummy) {
-        hitZone.position.set(0, 1.3, .026); hitZone.userData.fpsTarget = i;
-        headZone.position.set(0, 1.72, .026); headZone.userData.fpsTarget = i; headZone.userData.fpsZone = 'head';
-        root.add(hitZone, headZone);
-      }
-      const tier = practiceRange ? RANGE_ARMOR_TIERS[i % RANGE_ARMOR_TIERS.length] : { ...RANGE_ARMOR_TIERS[0], health: i % 2 ? 115 : 100 };
-      const maxHealth = tier.health, meter = createRangeDamageMeter();
-      const label = practiceRange ? createRangeDamageLabel(i + 1, tier) : undefined;
-      if (label) { label.sprite.position.y = 2; root.add(label.sprite); }
+      const tier = rangeDummyTier(i, options.tutorial), maxHealth = tier.health, meter = createRangeDamageMeter();
+      const label = createRangeDamageLabel(i + 1, tier); label.sprite.position.y = 2; root.add(label.sprite);
       const bar = new THREE.Mesh(healthGeometry, healthMaterial); bar.position.set(0, 1.91, .04); root.add(bar);
       const collider = { minX: p.x - .42, maxX: p.x + .42, minZ: p.z - .42, maxZ: p.z + .42, ...(floor ? { minY: floor } : {}), maxY: floor + 2.08 };
-      world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: dummy?.model, hitZone, headZone, alive: true, activation: 0, floor, health: maxHealth, maxHealth, bar, collider });
-      if (!practiceRange) world.obstacles.push(collider);
+      world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: model, hitZone: dummy.chest, headZone: dummy.head, alive: true, activation: 0, floor, health: maxHealth, maxHealth, bar, collider });
       yield 'range target';
     }
     updateRangeTargets();
-    if (practiceRange) {
-      rangeSetup = { drill: drillMode, seed: Math.floor(Math.random() * 0x100000000), targets: stood, lane: laneTargets.length, fires: !!options.combat };
+    if (onRange) {
+      rangeSetup = { drill: drillMode, seed: Math.floor(Math.random() * 0x100000000), targets: stood, lane: laneTargets.length, fires: !!options.combat, bare: options.tutorial };
       options.arena!.environment!.range = rangeSetup;
+    }
+    if (practiceRange) {
       const floorAt = (x: number, z: number) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x, z) ?? 0) + 1.5, .1, .1) ?? world.bounds.groundHeight?.(x, z) ?? 0;
       // At the firing point, wherever the trainee comes in: on a border's own path they would stand in the way.
       rangeFigures = yield* rangeFigureSteps(world.scene, { spawn: district.spawn, targets: laneTargets, ground: floorAt,
@@ -6384,11 +6044,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (import.meta.env.DEV) (globalThis as { blockplayMainCover?: unknown }).blockplayMainCover = (rays: Parameters<typeof facilityCover.probe>[0]) => ({ elapsed: hud.elapsed, ...facilityCover.probe(rays) });
       arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, figuresPerFrame: standby ? 2 : undefined, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
       if (expedition) arenaRuntime.setFieldSupplies(supplies);
-      if (practiceRange) { arenaRuntime.wearRange(equipment, supplies); if (checkpoint) arenaRuntime.setVitals(checkpoint); }
+      if (onRange) { arenaRuntime.wearRange(equipment, supplies); if (checkpoint) arenaRuntime.setVitals(checkpoint); }
       canvas.dataset.navigationGraph = JSON.stringify(arenaRuntime.navigationGraphStatus());
       if (checkpoint?.vehicleTravel?.crew && !arenaRuntime.restoreVehicleTravel(checkpoint.vehicleTravel.crew)) throw new Error('Vehicle crew could not enter the destination district');
       if (expedition) arenaRuntime.setAutoRespawn(expedition.autoRespawn === true);
-      hud.combatEventsAvailable = options.arena.session.role === 'solo' && !practiceRange;
+      hud.combatEventsAvailable = options.arena.session.role === 'solo' && !onRange;
       hud.levolutionEvents = options.arena.session.role === 'solo' ? stageEvents.map(e => ({ id: e.binding.id, name: e.binding.name })) : [];
       if (debugAvailable) {
         arenaRuntime.setCombatEvents(debug.combatEvents);
@@ -6470,6 +6130,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       clearInput(); stopReload(); endSupply();
       position = tutorialCheckpoint(step); vertical = velocityY = 0; yaw = 0; pitch = -.03;
       carry.set(0, 0, 0); resetMovementMotion(bodyMotion); resetWeaponRecoil();
+      arenaRuntime?.placePlayer({ ...position, y: eyeHeight() });
       // A skipped firing lesson must still leave a reloadable practice magazine.
       if (COURSE_STEPS[step]?.id === 'reload') loadout[hud.weapon].magazine = Math.max(0, loadout[hud.weapon].magazine - 1);
       updateCameras(0, false, false); publish();
@@ -6571,7 +6232,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
-      targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose(); yield 'put away';
+      effects.dispose(); yield 'put away';
       rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose(); yield 'put away';
       scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); knifeHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
       swimHands.dispose();

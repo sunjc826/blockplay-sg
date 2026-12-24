@@ -14,28 +14,20 @@ export interface InFlightRound {
   pierced: number;
   /** Everybody it has already been through, and how far along its flight it comes out of the last cover. */
   met?: Set<string | number>; clear?: number;
-  /** Damage multiplier left after the surfaces it has already pierced. */
-  scale: number;
-  /** Times it has skipped off water; see `skipRound`. */
-  skips: number;
-  /** Drawn and struck for show only: the arena host flies the real round and decides what it did. */
-  cosmetic?: boolean;
   /** A foreign published round can produce a pass-by sound, once along its path. */
   audiblePass?: boolean;
   /** How far it can fly, when not the engine's default. */
   range?: number;
   /** A figure (arena actor id) or vehicle the round leaves rather than strikes: whoever fired it. */
   skipActor?: string; skipVehicle?: import('./vehicle-rules').VehicleKind;
-  /** A vehicle gun's round off the arena, which damages as the vehicle's gun does. */
-  vehicleDamage?: number;
   /** The effect style its strike is drawn in, when not the style of `weapon` in this player's hands. */
   style?: string;
 }
 /** Keeps the per-frame raycast budget bounded on a software renderer. */
 export const MAX_ROUNDS_IN_FLIGHT = 48;
 
-export function createRound(id: number, weapon: number, origin: BallisticPoint, direction: BallisticPoint, ballistics: BallisticSpec, pierced = 0, cosmetic = false): InFlightRound {
-  return { id, weapon, ballistics, origin, direction, position: origin, time: 0, travelled: 0, pierced: Math.max(0, pierced), scale: 1, skips: 0, ...(cosmetic ? { cosmetic } : {}) };
+export function createRound(id: number, weapon: number, origin: BallisticPoint, direction: BallisticPoint, ballistics: BallisticSpec, pierced = 0): InFlightRound {
+  return { id, weapon, ballistics, origin, direction, position: origin, time: 0, travelled: 0, pierced: Math.max(0, pierced) };
 }
 export interface RoundStep { from: BallisticPoint; to: BallisticPoint; distance: number; expired: boolean }
 /**
@@ -82,7 +74,7 @@ export function adoptPublishedRounds(views: readonly PublishedRound[], seen: Set
     seen.add(view.id);
     if (view.shooter === options.self && !view.vehicle) continue;
     if (adopted.length >= options.room || Math.hypot(view.origin.x - options.viewer.x, view.origin.y - options.viewer.y, view.origin.z - options.viewer.z) > options.range) continue;
-    const round = createRound(options.nextId(), 0, { ...view.origin }, { ...view.direction }, { velocity: view.velocity, drop: view.drop }, view.passes ?? 0, true);
+    const round = createRound(options.nextId(), 0, { ...view.origin }, { ...view.direction }, { velocity: view.velocity, drop: view.drop }, view.passes ?? 0);
     round.audiblePass = view.shooter !== options.self;
     round.range = view.limit;
     if (view.shooter) round.skipActor = view.shooter;
@@ -93,27 +85,6 @@ export function adoptPublishedRounds(views: readonly PublishedRound[], seen: Set
   }
   for (const id of seen) if (!live.has(id)) seen.delete(id);
   return adopted;
-}
-/** A round skips at most this often before the water takes it. */
-export const MAX_SKIPS = 2;
-/** What a skip leaves of a round's speed: the water it shoved aside cost it. */
-export const SKIP_SPEED = 0.7;
-/**
- * Restarts a round's arc from the point it skipped off water, flying the new
- * direction at reduced speed. Its path is integrated from a fresh origin, so the
- * drop it had built up is spent and the new arc starts level with the bounce.
- * Returns false once it has used up its skips, when the caller should stop it.
- */
-export function skipRound(round: InFlightRound, at: BallisticPoint, direction: BallisticPoint, energy: number) {
-  if (round.skips >= MAX_SKIPS) return false;
-  round.skips++;
-  round.origin = { x: at.x, y: at.y, z: at.z }; round.position = round.origin;
-  round.direction = { x: direction.x, y: direction.y, z: direction.z };
-  round.ballistics = { ...round.ballistics, velocity: round.ballistics.velocity * SKIP_SPEED };
-  round.time = 0; round.scale *= energy;
-  // A skipped round is deformed and tumbling: it pierces nothing further.
-  round.pierced = 0;
-  return true;
 }
 /** Instant specs are resolved by the caller's existing single raycast. */
 export const needsFlight = (ballistics: BallisticSpec) => !isInstant(ballistics);

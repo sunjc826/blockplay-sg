@@ -5,6 +5,8 @@ import { variantSpec } from './armory-state';
 import { itemById } from './armory-catalog';
 import { FPS_WEAPONS } from './fps-rules';
 import { RANGE_DUMMY_EYE, rangeDummyTier, type RangeSetup } from './range-host';
+import { buildTutorialWorld } from './tutorial-world';
+import { COURSE_STEPS, TUTORIAL_DISTRICT, tutorialCheckpoint } from './tutorial-course';
 
 const targets = [0, 4, 8, 12, 16, 20, 24, 28].map(x => ({ x, y: 0, z: -20, yaw: 0 }));
 function stand(drill: RangeSetup['drill'] = 'classic', field: RangeSetup['targets'] = [], guns = FPS_WEAPONS, fires = false) {
@@ -135,5 +137,17 @@ describe('the range on the match host', () => {
     // Alone at the wheel is a whole crew: training's borders are crossed that way.
     expect(arena.vehicleTravel('me', 'marina-bay')).toMatchObject({ crew: [], playerId: 'me' });
     arena.stationVehicle('car', { x: 40, z: 40, yaw: 0 }); expect(car()).toMatchObject({ x: 2, z: 1 });
+  });
+  it('gives a recruit plain dummies, and puts them where a skipped lesson leads', () => {
+    const world = buildTutorialWorld();
+    try {
+      const { spawn, targets: at } = TUTORIAL_DISTRICT, environment: ArenaEnvironment = { ...world.environment!, passive: true, playerSpawn: spawn, range: { drill: 'classic', seed: 1, lane: at.length, bare: true, targets: at.map(t => ({ ...t, y: 0, yaw: 0 })) } };
+      const arena = createArena(world.obstacles, 0, 'mixed', environment); arena.addPlayer('me', 'Me', 0, 0, FPS_WEAPONS, undefined, true);
+      const me = () => arena.snapshot().actors[0], tick = () => { arena.setInput('me', { ...me(), playing: true }); arena.step(.05); };
+      tick(); expect(me()).toMatchObject({ x: spawn.x, z: spawn.z });
+      expect(arena.snapshot().range!.dummies.map(d => [d.phase, d.health, d.armor])).toEqual(at.map(() => ['active', 100, 0]));
+      expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
+      for (let step = 1; step < COURSE_STEPS.length; step++) { const to = tutorialCheckpoint(step); arena.placePlayer('me', { ...to, y: 1.75 }); tick(); tick(); expect(me(), COURSE_STEPS[step].id).toMatchObject(to); }
+    } finally { world.dispose(); }
   });
 });

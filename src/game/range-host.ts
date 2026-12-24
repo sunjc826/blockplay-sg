@@ -14,6 +14,8 @@ export interface RangeSetup {
   targets: readonly { x: number; y: number; z: number; yaw: number }[]; lane: number;
   /** The dummies shoot back. */
   fires?: boolean;
+  /** Every dummy is the plain one, without armour: a recruit's first targets. */
+  bare?: boolean;
 }
 export interface RangeDummyView { phase: RangeTargetSlot['phase']; activation: number; since: number; health: number; armor: number; yaw: number; meter: RangeDamageMeter }
 export interface RangeView { drill: RangeDrillId; dummies: RangeDummyView[]; spawned: number; cleared: number; finished: boolean; early: boolean;
@@ -27,7 +29,7 @@ interface Point { x: number; y: number; z: number }
 
 /** A dummy stands on a base, so its eyes are this far above the ground: a soldier's height and the base's. */
 export const RANGE_DUMMY_EYE = 1.88;
-export const rangeDummyTier = (i: number): RangeArmorTier => RANGE_ARMOR_TIERS[i % RANGE_ARMOR_TIERS.length];
+export const rangeDummyTier = (i: number, bare = false): RangeArmorTier => RANGE_ARMOR_TIERS[bare ? 0 : i % RANGE_ARMOR_TIERS.length];
 export const rangeHitId = (i: number) => `range-${i}`;
 /** A dummy that shoots back: a warning, then one round at where the player was. Moving on is what makes it miss. */
 export const RANGE_FIRE = { first: 3, every: 2.2, warning: .7, range: 65, damage: 18, hull: 36, calibre: 5.56, miss: .75 };
@@ -35,9 +37,9 @@ export const RANGE_FIRE = { first: 3, every: 2.2, warning: .7, range: 65, damage
 const UNDERFOOT = 4;
 
 export function createRangeHost(setup: RangeSetup) {
-  const { targets, lane } = setup, field = targets.length > lane;
+  const { targets, lane } = setup, field = targets.length > lane, tierOf = (i: number) => rangeDummyTier(i, setup.bare);
   let drill = setup.drill, director = createRangeDirector(drill, targets.length, setup.seed, lane), down = 0;
-  const dummies = targets.map((t, i) => ({ health: rangeDummyTier(i).health, armor: rangeDummyTier(i).armor, yaw: t.yaw, activation: 0, meter: createRangeDamageMeter() }));
+  const dummies = targets.map((t, i) => ({ health: tierOf(i).health, armor: tierOf(i).armor, yaw: t.yaw, activation: 0, meter: createRangeDamageMeter() }));
   let early = false, shots = 0, wait = RANGE_FIRE.first, attack: { i: number; activation: number; left: number; aim: Point } | undefined, last: NonNullable<RangeView['fire']>['last'];
   const standing = (i: number) => director.slots[i].phase === 'active' && !director.finished;
   // A dummy's front is its +z and a soldier's is -z, so as a soldier it looks the other way for the same angle.
@@ -46,7 +48,7 @@ export function createRangeHost(setup: RangeSetup) {
   function fell(i: number, now: number) { const out = director.eliminate(i, director.slots[i].activation, now); if (out) down++; return out; }
   function hurt(i: number, damage: number, now: number, calibre?: number, shred = 0): RangeHit | null {
     if (!standing(i) || !(damage > 0)) return null;
-    const dummy = dummies[i], result = damageRangeDummy(dummy.meter, rangeDummyTier(i), dummy.health, dummy.armor, damage, now, calibre, shred);
+    const dummy = dummies[i], result = damageRangeDummy(dummy.meter, tierOf(i), dummy.health, dummy.armor, damage, now, calibre, shred);
     dummy.health = result.health; dummy.armor = result.armor;
     const killed = dummy.health <= 0 && fell(i, now);
     return { hitId: rangeHitId(i), killed, damage: dummy.meter.last + dummy.meter.lastArmor };
@@ -66,7 +68,7 @@ export function createRangeHost(setup: RangeSetup) {
     /** A knife goes round the armour, as it does on a soldier: a share of what a whole dummy has, never more than is left. */
     stab(i: number, share: number, now: number): RangeHit | null {
       if (!standing(i)) return null;
-      const dummy = dummies[i], tier = rangeDummyTier(i), { health } = damageRangeDummy(dummy.meter, tier, dummy.health, 0, Math.min(dummy.health, tier.health * share), now);
+      const dummy = dummies[i], tier = tierOf(i), { health } = damageRangeDummy(dummy.meter, tier, dummy.health, 0, Math.min(dummy.health, tier.health * share), now);
       dummy.health = health;
       return { hitId: rangeHitId(i), killed: health <= 0 && fell(i, now), damage: dummy.meter.last };
     },
@@ -88,7 +90,7 @@ export function createRangeHost(setup: RangeSetup) {
       dummies.forEach((dummy, i) => {
         expireRangeDamage(dummy.meter, now);
         const slot = director.slots[i]; if (dummy.activation === slot.activation) return;
-        dummy.activation = slot.activation; dummy.health = rangeDummyTier(i).health; dummy.armor = rangeDummyTier(i).armor;
+        dummy.activation = slot.activation; dummy.health = tierOf(i).health; dummy.armor = tierOf(i).armor;
         if (player && (drill !== 'classic' || i >= lane)) dummy.yaw = Math.atan2(player.x - targets[i].x, player.z - targets[i].z);
       });
       if (drill === 'classic' && director.laneCleared || drill === 'timed' && now >= RANGE_DURATION) director.finish();
@@ -115,7 +117,7 @@ export function createRangeHost(setup: RangeSetup) {
     end() { if (drill !== 'classic' && !director.finished) { early = true; director.finish(); } },
     reset(seed: number) {
       early = false; down = shots = 0; wait = RANGE_FIRE.first; attack = last = undefined; director.reset(seed);
-      dummies.forEach((dummy, i) => Object.assign(dummy, { health: rangeDummyTier(i).health, armor: rangeDummyTier(i).armor, yaw: targets[i].yaw, activation: 0, meter: createRangeDamageMeter() }));
+      dummies.forEach((dummy, i) => Object.assign(dummy, { health: tierOf(i).health, armor: tierOf(i).armor, yaw: targets[i].yaw, activation: 0, meter: createRangeDamageMeter() }));
     },
     get finished() { return director.finished; },
     snapshot(now: number): RangeView {
@@ -133,5 +135,5 @@ const PHASES: ReadonlySet<string> = new Set(['inactive', 'appearing', 'active', 
 export function validRangeView(value: unknown, setup: RangeSetup | undefined): value is RangeView {
   const v = value as RangeView; const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
   return !!setup && !!v && validRangeDrill(v.drill) && v.drill === setup.drill && typeof v.finished === 'boolean' && typeof v.early === 'boolean' && finite(v.spawned) && finite(v.cleared) && finite(v.down) && (v.fire === undefined || !!v.fire && typeof v.fire.aiming === 'boolean' && finite(v.fire.shots)) && Array.isArray(v.dummies) && v.dummies.length === setup.targets.length &&
-    v.dummies.every((d, i) => !!d && PHASES.has(d.phase) && Number.isInteger(d.activation) && finite(d.since) && finite(d.yaw) && finite(d.health) && d.health >= 0 && d.health <= rangeDummyTier(i).health && finite(d.armor) && d.armor >= 0 && d.armor <= rangeDummyTier(i).armor && !!d.meter && finite(d.meter.total) && finite(d.meter.last));
+    v.dummies.every((d, i) => !!d && PHASES.has(d.phase) && Number.isInteger(d.activation) && finite(d.since) && finite(d.yaw) && finite(d.health) && d.health >= 0 && d.health <= rangeDummyTier(i, setup.bare).health && finite(d.armor) && d.armor >= 0 && d.armor <= rangeDummyTier(i, setup.bare).armor && !!d.meter && finite(d.meter.total) && finite(d.meter.last));
 }
