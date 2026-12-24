@@ -241,6 +241,29 @@ a spray is still a whole sheet. A spray seen edge-on is hidden rather than
 drawn as a streak. Checked in software-rendered captures only; no frame-rate
 measurement on a real GPU.
 
+### Each leaf lit as its own surface (25 December 2026)
+
+The owner saw that a whole branch could light up as one face. Every leaf on a
+spray shared the flat card's direction, with the same small tilt, and none at
+all beyond 80 m. Now, in `leaf-cards.ts`:
+
+- Each leaf is tilted by its own amount, folded along its midrib and hangs at
+  its tip. The tilts belong to the tree and no longer follow the camera.
+- Where leaves are too small to see singly the tilts ease off and the spray
+  gets duller, so a distant crown does not flash in patches.
+- A leaf shades the ones drawn beneath it, leaves near the twig are darker,
+  undersides are paler and dull, and no two leaves are quite the same green.
+- The map of which leaf is where is as fine as the drawing (it was a quarter
+  as fine, and leaves were lit in blocks), with smaller copies for distance.
+  Those copies matter: without them tree-filled views took about half as long
+  again to draw.
+
+The amounts are by eye, not measured from leaves. Limits: in a zoomed-in view
+at about 100 m leaves flicker a little more than before as the camera moves;
+from inside a crown some leaf edges show fine teeth. Timed only on the
+development Mac's virtual graphics, where old and new cost the same.
+`scripts/fixtures/plants.html` shows every species.
+
 ### Every other district (24 November 2026, fourth pass)
 
 The trees of the other districts are a trunk under rounded crown shapes, with

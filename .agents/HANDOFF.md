@@ -22960,3 +22960,10 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
   its fingerprints were not. The lookouts went in at full precision, and the last digit of a sine is not the same on every
   machine. `printOf` now rounds every number and adds things up, so that neither that digit nor the order they come in counts.
   Whether the runner agrees is in its log: `[far shores] sentosa: unchanged`.
+
+## 2026-12-25: Leaves lit one by one
+
+Trees no longer light up a branch at a time: each leaf has its own tilt, fold, green and shadow, near and far
+(docs/SINGAPORE-VEGETATION.md, "Each leaf lit as its own surface"). Only `leaf-cards.ts` changed; shapes, cover and
+draw calls are as they were. If rain trees still read as flat pads, the next step is a crease along each spray, which
+doubles the leaf triangles. **Not timed on a real graphics card.**
