@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Knife, seen from outside</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- A soldier with the knife out, jabbing, and striking from behind, drawn by the game's own rig. ?yaw=radians turns the camera, &zoom= -->
+<script type="module">
+import * as THREE from 'three';
+import { createCharacterRig } from '/src/game/character-rig.ts';
+import { arenaCharacterLook } from '/src/game/character-looks.ts';
+import { loadFigureModel } from '/src/game/character-models.ts';
+async function draw() {
+const q = new URLSearchParams(location.search), yaw = Number(q.get('yaw') ?? .9), zoom = Number(q.get('zoom') ?? 1), W = 320, H = 520;
+const look = arenaCharacterLook({ bot: true, role: 'rifle' }); if (look.figure) await loadFigureModel(look.figure);
+const shots = [['gun', null, 0, false], ['knife out', null, 0, true], ['jab .06', false, .06, true], ['jab .15', false, .15, true], ['jab .35', false, .35, true], ['back .06', true, .06, true], ['back .10', true, .1, true], ['back .15', true, .15, true], ['back .35', true, .35, true], ['jab, gun out', false, .15, false]], cols = 5, rows = 2;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * cols, H * rows); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const views = shots.map(([name, back, at, knife]) => {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb1ae'); scene.add(new THREE.HemisphereLight('#e4efff', '#576350', 2.1)); const sun = new THREE.DirectionalLight('#fff4dd', 2.5); sun.position.set(-2, 4, -3); scene.add(sun);
+  const rig = createCharacterRig(look, name, { skinned: true }); scene.add(rig.root); for (let t = 0; t < 1; t += 1 / 60) rig.update(1 / 60, { aim: 1, knife });
+  if (back !== null) { rig.stab(back); for (let t = 0; t < at - 1e-6; t += .01) rig.update(.01, { aim: 1, knife }); }
+  const cam = new THREE.PerspectiveCamera(30 / zoom, W / H, .05, 30); cam.position.set(-Math.sin(yaw) * 4.4, 1.5, -Math.cos(yaw) * 4.4); cam.lookAt(0, zoom > 1 ? 1.25 : .95, 0); return { name, scene, cam };
+});
+await new Promise(done => setTimeout(done, 1500));
+views.forEach(({ name, scene, cam }, i) => { const x = i % cols * W, row = Math.floor(i / cols), y = (rows - 1 - row) * H; r.setViewport(x, y, W, H); r.setScissor(x, y, W, H); r.render(scene, cam);
+  const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:absolute;left:${x + 8}px;top:${row * H + 6}px;font:14px sans-serif;color:#fff;text-shadow:0 0 4px #000`; document.body.append(tag); });
+document.title = 'ready';
+}
+void draw();
+</script>

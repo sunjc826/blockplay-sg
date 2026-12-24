@@ -132,7 +132,7 @@ it, so the first press is what connects it.
 | A | Jump | Brake, or climb in a helicopter |
 | B | Crouch; hold for prone | Camera; descend in a helicopter |
 | X | Reload; hold for the contextual action (enter, pick up, talk, travel) | Hold to leave |
-| Y | Next carried weapon | — |
+| Y | Next carried weapon; hold to jab and keep the knife out (RT then jabs) | — |
 | LB / RB | Grenade / recovery: tap to use, hold to choose with the right stick | — |
 | D-pad up / down | Callout wheel (hold) / map; through a variable scope, zoom in / out | — |
 | D-pad left / right | Weapon light or laser / fire mode (offset dot where fitted) | — / switch seat |

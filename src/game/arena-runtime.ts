@@ -116,6 +116,7 @@ export function validArenaInput(value: unknown): value is ArenaInput {
     (value.horse === undefined || validArenaHorse(value.horse)) &&
     (value.prone === undefined || typeof value.prone === 'boolean') &&
     (value.aiming === undefined || typeof value.aiming === 'boolean') &&
+    (value.knife === undefined || typeof value.knife === 'boolean') &&
     (value.supply === undefined || finite(value.supply) && value.supply >= 0 && value.supply <= 1) &&
     (value.vehicleControls === undefined || validVehicleControls(value.vehicleControls));
 }
@@ -185,6 +186,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||
+      (actor.knife !== undefined && actor.knife !== true) || (actor.stabs !== undefined && !(object(actor.stabs) && Number.isSafeInteger(actor.stabs.count) && (actor.stabs.count as number) > 0 && (actor.stabs.back === undefined || actor.stabs.back === true))) ||
       (actor.jolt !== undefined && !(object(actor.jolt) && finite(actor.jolt.x) && finite(actor.jolt.z) && finite(actor.jolt.serial) && finite(actor.jolt.strength) && actor.jolt.strength > 0 && actor.jolt.strength <= 1)) ||
       (actor.hurtFrom !== undefined && !(object(actor.hurtFrom) && finite(actor.hurtFrom.x) && finite(actor.hurtFrom.z) && finite(actor.hurtFrom.serial) && (actor.hurtFrom.blast === undefined || actor.hurtFrom.blast === true) && (actor.hurtFrom.by === undefined || typeof actor.hurtFrom.by === 'string' && actor.hurtFrom.by.length <= 100) && (actor.hurtFrom.cause === undefined || typeof actor.hurtFrom.cause === 'string' && actor.hurtFrom.cause.length <= 80))) || (actor.variant !== undefined && (typeof actor.variant !== 'string' || actor.variant.length > 40)) || !validWeaponIndex(actor.weapon) || typeof actor.alive !== 'boolean' || typeof actor.bot !== 'boolean' || typeof actor.faction !== 'string' || !getArenaFaction(actor.faction) || typeof actor.role !== 'string' || actor.role.length > 32 ||
       (actor.x as number) < (actor.transport ? -5000 : environment?.bounds.minX ?? -500) || (actor.x as number) > (actor.transport ? 5000 : environment?.bounds.maxX ?? 500) ||
@@ -332,7 +334,7 @@ interface Avatar {
   halo: { mesh: THREE.Mesh; material: THREE.ShaderMaterial; time: number } | null;
   parachute: THREE.Group;
   reveal: THREE.Mesh;
-  shots: number; flash: number; maxHealth: number; resources: { dispose(): void }[];
+  shots: number; stabs: number; flash: number; maxHealth: number; resources: { dispose(): void }[];
   alive: boolean; lastHealth: number; lastHurt: number; lastJolt: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
   /** Seconds since it last fired, was hit or had somebody in its sights, and the carry its weapon comes down to once that is long enough. */
   calm: number; carry: CharacterCarry;
@@ -509,7 +511,7 @@ function createAvatar(actor: ArenaActor, figures = false): Avatar {
   const reveal = new THREE.Mesh(revealGeo, revealMat); reveal.position.y = 1; reveal.visible = false; reveal.raycast = noRaycast; reveal.renderOrder = 10; root.add(reveal); resources.push(revealGeo, revealMat);
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
-  return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
+  return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, stabs: actor.stabs?.count ?? 0, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
     alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, lastJolt: actor.jolt?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /**
@@ -552,7 +554,9 @@ function setAvatarDown(avatar: Avatar, down: boolean) {
   avatar.root.traverse(node => { if (node instanceof THREE.Mesh && !node.userData.figureSkin && node !== avatar.muzzle && node !== avatar.halo?.mesh && !isParachutePart(node, avatar.parachute)) node.raycast = down ? noRaycast : THREE.Mesh.prototype.raycast; });
 }
 function isParachutePart(node: THREE.Object3D, root: THREE.Object3D) { for (let p: THREE.Object3D | null = node; p; p = p.parent) if (p === root) return true; return false; }
-const ARENA_CORPSE_SECONDS = 1.6, THROWN_CORPSE_SECONDS = 2.4, THROWN_GRAVITY = 17;
+const THROWN_GRAVITY = 17;
+/** How long a body lies where it fell, whether or not its owner is back on their feet, and how many may at once. */
+export const ARENA_BODIES = { seconds: 8, most: 12 } as const;
 const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** Host owns bots, damage, spawns and score. The renderer submits only local input. */
@@ -584,6 +588,27 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     }, (origin, direction, distance) => sceneCover.sightDistance(origin, direction, distance), session.role === 'solo' ? options.difficulty ? () => options.difficulty! : getBotDifficulty : () => 'normal') : null;
   const hostId = authority ? session.id : session.getPeers()[0]?.id;
   const avatars = new Map<string, Avatar>();
+  // Bodies whose owners have respawned, oldest first, and a second figure for each actor who has died: built while they
+  // are down, so that getting up costs nothing.
+  const bodies: { id: string; avatar: Avatar }[] = [], spares = new Map<string, Avatar>();
+  const discard = (avatar: Avatar) => { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); };
+  /** Leaves this figure lying where it is. The oldest makes room. */
+  function leaveBody(id: string, avatar: Avatar) {
+    // Somebody who fell out of sight was never drawn falling.
+    if (avatar.unposed > .1) for (let i = 0; i < 3; i++) avatar.rig.update(.1, {});
+    bodies.push({ id, avatar });
+    while (bodies.length > ARENA_BODIES.most) putBack(bodies.shift()!);
+  }
+  function putBack({ id, avatar }: { id: string; avatar: Avatar }) {
+    avatar.root.visible = false;
+    if (spares.has(id) || disposed || !snapshot?.actors.some(actor => actor.id === id)) discard(avatar); else spares.set(id, avatar);
+  }
+  /** The actor's second figure, if there is one and it still looks like them. */
+  function takeSpare(actor: ArenaActor, figures: boolean) {
+    const spare = spares.get(actor.id); if (!spare) return undefined;
+    spares.delete(actor.id); if (spare.key === avatarKey(actor, figures)) return spare;
+    discard(spare); return undefined;
+  }
   const presentations = new Map<string, ReturnType<typeof createActorPresentation>>();
   const reconciliation = createInputReconciliation();
   const acknowledgements = new Map<string, { sequence: number; deaths: number; vehicle?: VehicleKind }>();
@@ -609,7 +634,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   simulation?.setPlayerRespawnSeconds((options.environment?.teamDeathmatch || options.environment?.hardpoint) ? TDM_RULES.respawnSeconds : ARENA_PLAYER_RESPAWN_SECONDS);
   if (simulation) { simulation.addPlayer(session.id, session.name, initial.armor, initial.absorption, initial.weapons, options.initialVitals, session.role === 'solo', initial.carriedFamilies, initial.insert); simulation.setPlayerEquipmentRentals(session.id, initial.equipmentRentals, initial.mobilityAid); simulation.setPlayerSupplies(session.id, initial.supplies); registered.add(session.id); }
   function accept(next: ArenaSnapshot) {
-    if (next.tick < lastTick) { seenFeed.clear(); seenBarks.clear(); localAdopted = false; }
+    if (next.tick < lastTick) { for (const body of bodies.splice(0)) putBack(body); seenFeed.clear(); seenBarks.clear(); localAdopted = false; }
     lastTick = next.tick; snapshot = next; snapshotAt = performance.now();
     const self = next.actors.find(actor => actor.id === session.id) ?? null;
     if (self && (!previousSelf || (!previousSelf.alive && self.alive) || (previousSelf.deaths !== self.deaths && self.alive) || !localAdopted)) spawnPending = true;
@@ -720,6 +745,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       else if (registered.has(from) && started && payload.type === 'arena-callout' && getPlayerCallout(payload.callout) && (payload.at === undefined || point(payload.at))) {
         if (simulation.callout(from, payload.callout as string, payload.at as ArenaPoint | undefined)) publish();
       }
+      else if (registered.has(from) && started && payload.type === 'arena-stab' && point(payload.origin) && point(payload.direction)) {
+        settle(simulation.stab(from, payload.origin, payload.direction), hit => { if (hit?.hitId) session.send({ type: 'arena-hit', hit }, from); publish(); });
+      }
       else if (registered.has(from) && started && payload.type === 'arena-shot' && point(payload.origin) && point(payload.direction) && validWeaponIndex(payload.weapon)) {
         // Rounds fly, so the hit is usually sent when one lands (see deliverHits); an instant one is sent now.
         settle(simulation.shoot(from, payload.origin, payload.direction, payload.weapon, payload.maxDistance === undefined ? undefined : finite(payload.maxDistance) ? payload.maxDistance : 0), hit => {
@@ -799,7 +827,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     else if (actor.alive && !avatar.alive) { setAvatarDown(avatar, false); avatar.groundTimer = 0; }
     const respawned = actor.alive && !avatar.alive;
     avatar.alive = actor.alive;
-    root.visible = actor.alive || (actor.id === session.id ? ownCorpseShown : rig.down && rig.downTime < (avatar.death?.thrown ? THROWN_CORPSE_SECONDS : ARENA_CORPSE_SECONDS) && !actor.vehicle && !actor.transport);
+    root.visible = actor.alive || (actor.id === session.id ? ownCorpseShown : rig.down && rig.downTime < ARENA_BODIES.seconds && !actor.vehicle && !actor.transport);
     // The first frame a body is seen down decides how it goes (overkill): where it stands, thrown, or in pieces.
     if (actor.alive) avatar.death = null;
     else if (root.visible && !avatar.death) avatar.death = startDeath(avatar, actor);
@@ -810,7 +838,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     updateWaterStatus(avatar,actor);
     if(avatar.bubble)avatar.bubble.sprite.position.y=avatar.waterStatus?.sprite.visible?3.1:2.72;
     avatar.health.visible = actor.alive; if (avatar.label) avatar.label.visible = actor.alive;
-    if (!root.visible) { avatar.shots = actor.shots; avatar.lastHealth = actor.health + actor.armor; avatar.lastHurt = actor.hurtFrom?.serial ?? 0; avatar.lastJolt = actor.jolt?.serial ?? 0; return; }
+    if (!root.visible) { avatar.shots = actor.shots; avatar.stabs = actor.stabs?.count ?? 0; avatar.lastHealth = actor.health + actor.armor; avatar.lastHurt = actor.hurtFrom?.serial ?? 0; avatar.lastJolt = actor.jolt?.serial ?? 0; return; }
     avatar.groundTimer -= dt;
     if (actor.ground !== undefined) avatar.ground = actor.ground;
     else if (avatar.groundTimer <= 0) { avatar.groundTimer = .12; avatar.ground = groundBelow(actor.x, actor.z, actor.y); }
@@ -841,6 +869,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     const cos = Math.cos(avatar.yaw), sin = Math.sin(avatar.yaw);
     local.x = avatar.velocity.x * cos - avatar.velocity.z * sin; local.z = avatar.velocity.x * sin + avatar.velocity.z * cos;
     if (actor.shots > avatar.shots) { avatar.flash = 0.085; avatar.fireTimer = 1.6; rig.fire(); }
+    if ((actor.stabs?.count ?? 0) > avatar.stabs) rig.stab(actor.stabs!.back); avatar.stabs = actor.stabs?.count ?? 0;
     // Plates count: a round the armour takes still rocks whoever wears it. Gas and other small ticks do not.
     const vitals = actor.health + actor.armor, hurt = actor.hurtFrom, fresh = !!hurt && hurt.serial !== avatar.lastHurt;
     const wounded = actor.alive ? flinchStrength(avatar.lastHealth - vitals, avatar.maxHealth, fresh && !!hurt.blast) : 0;
@@ -855,7 +884,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     avatar.shots = actor.shots; avatar.lastHealth = vitals; avatar.lastHurt = hurt?.serial ?? 0; avatar.lastJolt = actor.jolt?.serial ?? 0;
     avatar.fireTimer = Math.max(0, avatar.fireTimer - dt); avatar.flash = Math.max(0, avatar.flash - dt);
     // Nothing fired, nothing taken and nobody in the sights for a while: the weapon comes down to a carry.
-    avatar.calm = avatar.fireTimer > 0 || strength > 0 || actor.aiming || !actor.alive ? 0 : avatar.calm + dt;
+    avatar.calm = avatar.fireTimer > 0 || strength > 0 || actor.knife || actor.aiming || !actor.alive ? 0 : avatar.calm + dt;
     const speed = Math.hypot(local.x, local.z);
     if (avatar.halo) {
       const { mesh, material } = avatar.halo, shield = actor.alive ? actor.shield ?? 0 : 0;
@@ -885,7 +914,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         airborne: airborne || !actor.bot && looksLikeDive(!!actor.prone, speed),
         aim: actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
         ...(atEase ? { carry: avatar.carry } : {}),
-        ...(actor.healing !== undefined ? { healing: actor.healing } : {}),
+        ...(actor.healing !== undefined ? { healing: actor.healing } : {}), ...(actor.knife ? { knife: true } : {}),
         bailoutAge: actor.bailoutAt === undefined ? undefined : Math.min(BAILOUT_ROLL_SECONDS, (snapshot?.elapsed ?? 0) - actor.bailoutAt + (performance.now() - snapshotAt) / 1000),
       };
       // Back in view after a while: the smoothed pose catches up now, not over the next few frames.
@@ -942,12 +971,24 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     for (const actor of shownActors) {
       if (actor.id === session.id && !ownCorpse) continue;
       activeIds.add(actor.id);
+      const shown = actor.transport ? actor : presentations.get(actor.id)?.sample(performance.now() / 1000) ?? actor;
       let avatar = avatars.get(actor.id);
+      // Back on their feet somewhere else: the body stays, and another figure gets up.
+      if (avatar && shown.alive && !avatar.alive && avatar.root.visible) { avatars.delete(actor.id); leaveBody(actor.id, avatar); avatar = undefined; }
+      if (!avatar && (avatar = takeSpare(actor, figures))) avatars.set(actor.id, avatar);
       if (!avatar && figuresLeft-- <= 0) continue;
-      if (avatar && avatar.key !== avatarKey(actor, figures)) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); avatars.delete(actor.id); avatar = undefined; }
+      if (avatar && avatar.key !== avatarKey(actor, figures)) { discard(avatar); avatars.delete(actor.id); avatar = undefined; }
       if (!avatar) { avatar = createAvatar(actor, figures); avatars.set(actor.id, avatar); scene.add(avatar.root); avatar.root.position.set(actor.x, actor.y - 1.75, actor.z); avatar.previous.copy(avatar.root.position); figuresAdded = true; }
       if (actor.id === session.id && !avatar.rig.down) { setAvatarDown(avatar, true); avatar.root.position.y = actor.swimming ? actor.y - 1.75 : actor.ground ?? groundBelow(actor.x, actor.z, actor.y); avatar.previous.copy(avatar.root.position); }
-      animateAvatar(avatar, actor.transport ? actor : presentations.get(actor.id)?.sample(performance.now() / 1000) ?? actor, dt);
+      animateAvatar(avatar, shown, dt);
+      if (!shown.alive && avatar.root.visible && actor.id !== session.id && !spares.has(actor.id) && !bodies.some(body => body.id === actor.id) && figuresLeft-- > 0) {
+        const spare = createAvatar(actor, figures); spare.alive = false; setAvatarDown(spare, true); spare.root.visible = false;
+        spares.set(actor.id, spare); scene.add(spare.root); figuresAdded = true;
+      }
+    }
+    for (let i = bodies.length - 1; i >= 0; i--) {
+      const { avatar } = bodies[i]; avatar.rig.age(dt);
+      if (avatar.rig.downTime >= ARENA_BODIES.seconds) putBack(bodies.splice(i, 1)[0]);
     }
     for (const actor of snapshot?.actors ?? []) {
       if (!actor.horse || actor.id === session.id) continue;
@@ -972,7 +1013,12 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       if (Math.hypot(speaker.x - listener.x, speaker.z - listener.z) <= range) showBubble(avatar, said.text, arenaRoleColor(speaker));
     }
     for (const avatar of avatars.values()) if (avatar.bubble?.sprite.visible && (self?.conditions?.deafened || now > avatar.bubble.until || !avatar.alive)) avatar.bubble.sprite.visible = false;
-    for (const [id, avatar] of avatars) if (!activeIds.has(id)) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); avatars.delete(id); }
+    for (const [id, avatar] of avatars) if (!activeIds.has(id)) {
+      avatars.delete(id);
+      // The player's own body, once they are up again.
+      if (id === session.id && self?.alive && avatar.rig.down && avatar.root.visible) leaveBody(id, avatar); else discard(avatar);
+    }
+    for (const [id, spare] of spares) if (!snapshot?.actors.some(actor => actor.id === id)) { spares.delete(id); discard(spare); }
     const correction = self?.alive && !self.vehicle && localAdopted && !spawnPending
       ? authority
         ? Math.hypot(self.x - input.x, self.y - input.y, self.z - input.z) > 2.5 ? { point: self, hard: true } : null
@@ -1050,6 +1096,16 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       if (freshInput && validArenaInput(freshInput)) sendInput(freshInput);
       session.send({ type: 'arena-shot', origin, direction, weapon, maxDistance });
     }
+  }
+  /** One jab of the knife from where the player stands. What it lands on comes back as a hit does. */
+  function stab(origin: ArenaPoint, direction: ArenaPoint) {
+    if (disposed || !started || !localAdopted) return;
+    const freshInput = lastInput ? { ...lastInput, reloading: false, x: origin.x, y: origin.y, z: origin.z } : null;
+    if (simulation) {
+      if (freshInput && validArenaInput(freshInput)) simulation.setInput(session.id, freshInput);
+      settle(simulation.stab(session.id, origin, direction), hit => { const merged = mergeHits([...(pendingHit ? [pendingHit] : []), hit]); if (merged) pendingHit = merged; });
+      refresh();
+    } else { if (freshInput && validArenaInput(freshInput)) sendInput(freshInput); session.send({ type: 'arena-stab', origin, direction }, hostId); }
   }
   function pickupArmor(id: string) {
     if (disposed || !started || !localAdopted || options.environment?.endless) return;
@@ -1178,7 +1234,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed) return; disposed = true; clearInterval(timer); unsubscribe(); unsubscribePeers();
     remote?.setRunning(false); remote?.dispose?.();
     overkillEffects.dispose();
-    for (const avatar of avatars.values()) { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); }
+    for (const avatar of [...avatars.values(), ...bodies.map(body => body.avatar), ...spares.values()]) discard(avatar);
+    bodies.length = 0; spares.clear();
     for (const model of remoteHorses.values()) { model.root.removeFromParent(); disposeModel(model.root); }
     remoteHorses.clear();
     avatars.clear(); presentations.clear(); reconciliation.reset();
@@ -1222,6 +1279,6 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     },
     triggerLevolution, eliminateActor, configureStreaks, activateStreak, merlionAction, triggerProxyOperation, proxyAction, chooseRespawn, setAutoRespawn, /** Builds the cover index the first bot sight line or blast check would otherwise build on the frame the match starts. */
     warmCover: () => { sceneCover.trace({ x: 0, y: 2, z: 0 }, { x: 0, y: -1, z: 0 }, 1); },
-    getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
+    getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, stab, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
 }
 export type ArenaRuntime = ReturnType<typeof createArenaRuntime>;

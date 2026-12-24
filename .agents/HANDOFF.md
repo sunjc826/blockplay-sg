@@ -22909,3 +22909,15 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
 - A builder abandoned halfway used to lose the next one's verge trees and footways; `district-standby-builds.test.ts`.
 - Run on this tree: the typecheck and 41 test files of what changed, not the full suite. Every district was compared before
   and after, object by object: the same.
+
+## 2026-12-24: A knife for everybody, and bodies that stay
+
+- The owner's pick: two jabs from the front, one from behind, for players and bots. docs/ARMORY.md, "The knife". Key V.
+- The host decides (`stab` in `arena-rules.ts`, message `arena-stab`); the screen turns the knife over at an enemy's back by
+  the same rule, `knifeStroke`. First-person hands and model: `knife-viewmodel.ts`; on a figure: `rig.stab()`, `drive.knife`.
+- A body lies for eight seconds, even once its owner is up again (`ARENA_BODIES` in `arena-runtime.ts`). Each screen does it by
+  itself: the fallen figure is left behind and a spare gets up, built while its owner is down. The host knows nothing of
+  bodies, so bots that run up to one (step 8) will need it to.
+- In a browser, a solo match at Dragon Courtyard: a tank in full armour went down to one stroke from behind, a rifleman to two
+  jabs of 50 from the front. Not tried there: a second player, and a bot using its knife (both are covered by tests).
+- The range with dummies has no knife until it moves onto the match host.

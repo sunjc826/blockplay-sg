@@ -465,7 +465,8 @@ Each one goes live by itself, so that it can be played before the next begins.
 3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
    piece is being built, and nothing is built from it before that.
 4. **People are solid**, and bots walk round each other. Built (`src/game/body-blocking.ts`).
-5. **The knife**, and bodies that stay long enough to be reached.
+5. **The knife**, and bodies that stay long enough to be reached. **Done, 2026-12-24.** Two jabs from the front, one stroke from
+   behind (docs/ARMORY.md, "The knife"); a body lies for eight seconds. The bots that run up with it come with step 8.
 6. **The first props**. Built as drawn ([Live props](STREET-PROPS.md#live-props)). Bots keep away from a hissing cylinder but
    do not yet shoot one on purpose.
 7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.

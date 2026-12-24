@@ -69,6 +69,31 @@ it.each([
   } finally { host.dispose(); guest.dispose(); wall.geometry.dispose(); wall.material.dispose(); }
 });
 
+it.each(['host', 'guest'] as const)('lands a jab by the %s, tells them, and shows it to the other player', side => {
+  vi.useFakeTimers();
+  const [hostSession, guestSession] = localPair();
+  const environment = { bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 }, spawns: [{ x: 0, z: 0 }, { x: 0, z: -1.5 }], endless: true,
+    move: (p: { x: number; z: number }, dx: number, dz: number) => ({ x: p.x + dx, z: p.z + dz }) };
+  const host = createArenaRuntime({ scene: new THREE.Scene(), session: hostSession, obstacles: [], botCount: 0, environment });
+  const guest = createArenaRuntime({ scene: new THREE.Scene(), session: guestSession, obstacles: [], botCount: 0, environment });
+  try {
+    const h = host.update(.02, input()).self!, g = guest.update(.02, input()).self!;
+    // Face to face.
+    const facing = (me: typeof h, them: typeof h) => ({ ...input(me.x, me.z, true), yaw: Math.atan2(me.x - them.x, me.z - them.z), knife: true });
+    const beat = () => { const a = host.update(.02, facing(h, g)), b = guest.update(.06, facing(g, h)); vi.advanceTimersByTime(100); return { a, b }; };
+    // Long enough for the shield a spawn gives to be gone.
+    for (let i = 0; i < 50; i++) beat();
+    const [me, them, mine] = side === 'host' ? [h, g, host] : [g, h, guest];
+    mine.stab(me, new THREE.Vector3(them.x - me.x, 0, them.z - me.z).normalize());
+    let seen = guest.update(.02, facing(g, h)), told = side === 'guest' ? seen.hit?.damage ?? 0 : 0;
+    for (let i = 0; i < 4; i++) { told = Math.max(told, (side === 'host' ? host : guest).update(.02, side === 'host' ? facing(h, g) : facing(g, h)).hit?.damage ?? 0); vi.advanceTimersByTime(100); seen = guest.update(.02, facing(g, h)); told = Math.max(told, side === 'guest' ? seen.hit?.damage ?? 0 : 0); }
+    expect(validArenaSnapshot(seen.snapshot!, environment)).toBe(true);
+    expect(told).toBe(50);
+    expect(seen.snapshot!.actors.find(a => a.id === them.id)!.health).toBe(50);
+    expect(seen.snapshot!.actors.find(a => a.id === me.id)).toMatchObject({ knife: true, stabs: { count: 1 } });
+  } finally { host.dispose(); guest.dispose(); }
+});
+
 describe('arena runtime authority and renderer bridge', () => {
   it('carries solo vitals to a zone arrival and applies loot without recreating bots or restoring health', () => {
     vi.useFakeTimers();
