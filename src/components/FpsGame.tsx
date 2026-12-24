@@ -75,7 +75,7 @@ import ReloadStyleToggle from './ReloadStyleToggle';
 import { useDebugMode } from '../lib/debug-mode';
 import { cheatsWithholdRewards, useConsoleGame } from '../lib/console-commands';
 import { useTouchControls } from '../game/use-touch-controls';
-import { useFarShore } from './use-far-shore';
+import { useDistrictFiles } from './use-district-files';
 import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
 import FpsHeading from './FpsHeading';
@@ -90,8 +90,8 @@ interface RangeScene { region: WorldZoneId; spawn?: ZoneSpawn; checkpoint?: FpsC
 export default function FpsGame({ region: initialRegion = 'marina-bay', suspended = false, profile, nav, onReward, onElimination, onRentalTime, onConsume, onOpenShop, arena, onLeaveArena, onReturnRoom, roomView=false, onPhaseChange, onNextMatch, onLoaded, onRegionChange, loadScreen }: { region?: WorldZoneId; suspended?: boolean; profile: ArmoryProfile; nav?: ReactNode; onLoaded?: (ready: boolean) => void; loadScreen?: PlayLoadScreen; onRegionChange?: (region: WorldZoneId) => void; onReward: (result: ExerciseReward) => void; onElimination: (id: string, bounty?: RaiderBounty) => void; onConsume: (id: string) => void; onRentalTime?: (elapsedMs: number) => void; onOpenShop: () => void; arena?: ArenaOptions; onLeaveArena?: () => void; onReturnRoom?:()=>void; roomView?:boolean; onPhaseChange?:(phase:string)=>void; /** The post-match vote chose another arena. Without it the match can only be replayed. */ onNextMatch?: (match: ArenaMatch, bots?: { botCount: number; composition: string }) => void }) {
   const [scene, setScene] = useState<RangeScene>(() => ({ region: initialRegion }));
   const region = scene.region;
-  // What it looks across the water at has to be here before it is built.
-  const shoreReady = useFarShore(region);
+  // Its baked ground, and what it looks across the water at, have to be here before it is built.
+  const filesReady = useDistrictFiles(region);
   const regionChanged = useRef(onRegionChange); regionChanged.current = onRegionChange;
   useEffect(() => { setScene(current => current.region === initialRegion ? current : { region: initialRegion }); }, [initialRegion]);
   useEffect(() => { regionChanged.current?.(region); }, [region]);
@@ -149,7 +149,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   /** Counts the crossings finished behind the loading screen (`finish`). */
   const [finished, setFinished] = useState(0);
   useEffect(() => {
-    if (!shoreReady) return;
+    if (!filesReady) return;
     const finishing = scene.checkpoint?.continuation && scene.spawn ? standby.current?.finish(scene.region) : null;
     if (finishing) {
       let gone = false; void finishing.then(() => { if (!gone) setFinished(n => n + 1); });
@@ -210,7 +210,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       letGo(); old.leave();
       leaving.current = { steps: old.putAway(), from: performance.now() + 1500 };
     };
-  }, [epoch, combat, passiveBots, startingEquipment, arenaOptions, scene, shoreReady, finished]);
+  }, [epoch, combat, passiveBots, startingEquipment, arenaOptions, scene, filesReady, finished]);
   useEffect(() => () => { letGo(); standby.current?.dispose(); standby.current = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { surface.current?.dispose(); surface.current = null; }, []);
   useEffect(() => { if (suspended) engine.current?.pause(); }, [suspended]);

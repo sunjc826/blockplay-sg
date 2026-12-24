@@ -1,4 +1,5 @@
 import { farShoreSteps, loadFarShore } from './far-shore';
+import { bakedGroundSettled, loadBakedGround, noteGroundSource } from './baked-ground';
 import { takeAllSteps, type Steps } from './district-standby';
 import { withStreetProps, type StreetPropSystem } from './district-street-props';
 import { withLiveProps } from './district-live-props';
@@ -99,7 +100,8 @@ export type RegionMapShape =
 
 /**
  * `farShore` draws the neighbour across the water (far-shore.ts); left alone, wherever there is a screen to draw it on
- * and its file has been loaded. 'wait' loads it and waits, and is only for a build taken a step at a time.
+ * and its file has been loaded. 'wait' loads it and the district's baked ground (baked-ground.ts) and waits for both, and
+ * is only for a build taken a step at a time.
  */
 export interface RegionBuildOptions { barricades?: boolean; farShore?: boolean | 'wait' }
 
@@ -679,7 +681,8 @@ for (const id of REGION_IDS) {
   const authored = definitions[id] as RegionDefinition, { bounds } = authored, sections = definitions[id].steps;
   bounds.ways = waysOut(id);
   const steps = function* (options?: RegionBuildOptions): Steps<RegionWorld> {
-    if (options?.farShore === 'wait') void loadFarShore(id);
+    if (options?.farShore === 'wait') { void loadFarShore(id); void loadBakedGround(id); while (!bakedGroundSettled(id)) yield 'frame'; }
+    noteGroundSource(id);
     let world: RegionWorld = yield* sections ? sections() : whole(authored.build); yield 'scenery';
     world = yield* groundCoverSteps(world, bounds); yield 'ground cover';
     world = yield* surfaceOwnershipSteps(world); yield 'surface ownership';

@@ -154,17 +154,23 @@ export function* foliageDriftSteps(scene: THREE.Scene, leafColors?: readonly str
  * Keeping the base separate also makes rooftop leaves land on their own planter. */
 export function foliageDriftSources(mesh: THREE.Mesh, ground: number): DriftSource[] {
   mesh.updateWorldMatrix(true, false);
-  const positions = mesh.geometry.getAttribute('position'), point = new THREE.Vector3();
-  const unique = new Map<string, DriftSource>();
+  const positions = mesh.geometry.getAttribute('position'), point = new THREE.Vector3(), at = (i: number) => point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+  // Corners that share a tenth of a millimetre are one point, in the order first met; which of them stands for it is the last.
+  let size = 16; while (size < positions.count * 2) size *= 2;
+  const slots = new Int32Array(size), places = new Float64Array(positions.count * 3), last = new Int32Array(positions.count); let count = 0;
   for (let i = 0; i < positions.count; i++) {
-    point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
-    if (point.y <= ground + .1) continue;
-    const key = `${Math.round(point.x * 1e4)}:${Math.round(point.y * 1e4)}:${Math.round(point.z * 1e4)}`;
-    unique.set(key, { x: point.x, y: ground, z: point.z, height: point.y - ground });
+    at(i); if (point.y <= ground + .1) continue;
+    const x = Math.round(point.x * 1e4), y = Math.round(point.y * 1e4), z = Math.round(point.z * 1e4);
+    let slot = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & size - 1;
+    for (;; slot = slot + 1 & size - 1) {
+      const known = slots[slot] - 1;
+      if (known < 0) { slots[slot] = ++count; const o = (count - 1) * 3; places[o] = x; places[o + 1] = y; places[o + 2] = z; last[count - 1] = i; break; }
+      if (places[known * 3] === x && places[known * 3 + 1] === y && places[known * 3 + 2] === z) { last[known] = i; break; }
+    }
   }
-  const points = [...unique.values()];
+  const source = (n: number): DriftSource => { at(last[n]); return { x: point.x, y: ground, z: point.z, height: point.y - ground }; };
   // A bounded selection per crown/frond, including the end of its vertex list.
-  return points.length <= 16 ? points : Array.from({ length: 16 }, (_, i) => points[Math.round(i * (points.length - 1) / 15)]);
+  return Array.from({ length: Math.min(16, count) }, (_, i) => source(count <= 16 ? i : Math.round(i * (count - 1) / 15)));
 }
 
 /** A pointed blade folded along its midrib, with an asymmetric outline and a short stem.

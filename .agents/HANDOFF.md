@@ -22989,3 +22989,18 @@ Trees no longer light up a branch at a time: each leaf has its own tilt, fold, g
 (docs/SINGAPORE-VEGETATION.md, "Each leaf lit as its own surface"). Only `leaf-cards.ts` changed; shapes, cover and
 draw calls are as they were. If rain trees still read as flat pads, the next step is a crease along each spray, which
 doubles the leaf triangles. **Not timed on a real graphics card.**
+
+## 2026-12-25: a district's street ground is baked for the deployed game
+
+- The owner wants the fixed parts of the maps baked for the deployed game and built from code in development, with a line in
+  the browser's console when the deployed game falls back to code. What took the time was a few calculations and not the
+  maps as such: cutting the streets out of the land was 2.0 of the 2.3 s of HarbourFront's scenery. Its result is stored,
+  and the rest of a map is still put together by its code (docs/PROJECT-GUIDE.md, "Baked street ground").
+- The next district, built while playing, on this Mac: HarbourFront 31 s to 21.6, Sentosa 29 to 21.6. 24 files, 25.6 MB in
+  all, a megabyte or so for each district a player visits. `pnpm check:ground` compares every district both ways.
+- Falling leaves' sources and Sentosa's distance to the shore are worked out 4 and 14 times quicker, with the same answers.
+- Not helped, as expected: 30 to 40 frames over 33 ms a build, most of them lost time in 4 to 7 of about .2 s where
+  something of the new district is first drawn. No step of ours is running then; it looks like the graphics driver. 9 s of the 21.6 are
+  waiting for the graphics card between those draws (`'settle'`). Next: surface ownership (.2 to .4 s) could be stored too.
+- Chrome's own compositor lost its device in 1 of 10 runs on this Mac and took the game's graphics with it. 28 more runs
+  did not show it again, so nothing is known of the cause.

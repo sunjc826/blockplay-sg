@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getRegion } from '../game/regions';
+import { loadDistrictFiles } from './use-district-files';
 import type { RegionId } from '../game/region-ids';
 import { builtMapFeatures, type BuiltMapFeature } from '../game/built-map';
 
@@ -13,8 +14,9 @@ export function useBuiltMap(district: RegionId, enabled: boolean) {
     const known = cache.get(district); if (known) { setState({ district, features: known, failed: false }); return; }
     setState({ district, features: null, failed: false });
     let gone = false;
-    const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(async () => {
       try {
+        await loadDistrictFiles(district); if (gone) return;
         const world = getRegion(district).build(), features = builtMapFeatures(world.obstacles); world.dispose();
         cache.set(district, features); if (!gone) setState({ district, features, failed: false });
       } catch { if (!gone) setState({ district, features: null, failed: true }); }
