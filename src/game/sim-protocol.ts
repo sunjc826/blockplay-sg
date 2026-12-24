@@ -25,7 +25,7 @@ export const SIM_METHODS = {
   setPlayerEquipmentRentals: 'send', setPlayerVitals: 'send', setPlayerSupplies: 'send', setPlayerGrenades: 'send',
   setPlayerHealthMultiplier: 'send', eliminateActor: 'send', setCombatEvents: 'send', detachVehicle: 'send', callout: 'send', pickupArmor: 'send',
   pickupWeapon: 'send', useSupply: 'answer',
-  shoot: 'answer', activateStreak: 'answer', configureStreaks: 'answer', setStartingWeapons: 'answer', queuePlayerWeapons: 'answer',
+  shoot: 'answer', stab: 'answer', activateStreak: 'answer', configureStreaks: 'answer', setStartingWeapons: 'answer', queuePlayerWeapons: 'answer',
   configureBots: 'answer', vehicleAction: 'answer', vehicleTravel: 'answer', restoreVehicleTravel: 'answer',
   triggerProxyOperation: 'answer', proxyAction: 'answer', choosePlayerRespawn: 'answer', setPlayerAutoRespawn: 'answer',
   setPlayerDeployment: 'answer', throwGrenade: 'answer', triggerLevolution: 'answer', triggerEvent: 'answer',

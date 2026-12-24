@@ -55,6 +55,7 @@ export function createSimClient(port: SimPort<SimToHost, SimFromHost>, self: str
   /** What the caller is told before the host has answered. */
   const provisional: Partial<Record<SimMethod, (...args: never[]) => unknown>> = {
     shoot: (): ArenaShot => ({ hitId: null, killed: false, damage: 0 }),
+    stab: (): ArenaShot => ({ hitId: null, killed: false, damage: 0 }),
     // Needs the crew this very call: a vehicle cannot yet carry its riders to the next district from here.
     vehicleTravel: () => null,
     triggerLevolution: () => null, triggerEvent: () => null,

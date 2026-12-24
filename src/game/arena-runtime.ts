@@ -115,6 +115,7 @@ export function validArenaInput(value: unknown): value is ArenaInput {
     (value.horse === undefined || validArenaHorse(value.horse)) &&
     (value.prone === undefined || typeof value.prone === 'boolean') &&
     (value.aiming === undefined || typeof value.aiming === 'boolean') &&
+    (value.knife === undefined || typeof value.knife === 'boolean') &&
     (value.supply === undefined || finite(value.supply) && value.supply >= 0 && value.supply <= 1) &&
     (value.vehicleControls === undefined || validVehicleControls(value.vehicleControls));
 }
@@ -184,6 +185,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||
+      (actor.knife !== undefined && actor.knife !== true) || (actor.stabs !== undefined && !(object(actor.stabs) && Number.isSafeInteger(actor.stabs.count) && (actor.stabs.count as number) > 0 && (actor.stabs.back === undefined || actor.stabs.back === true))) ||
       (actor.jolt !== undefined && !(object(actor.jolt) && finite(actor.jolt.x) && finite(actor.jolt.z) && finite(actor.jolt.serial) && finite(actor.jolt.strength) && actor.jolt.strength > 0 && actor.jolt.strength <= 1)) ||
       (actor.hurtFrom !== undefined && !(object(actor.hurtFrom) && finite(actor.hurtFrom.x) && finite(actor.hurtFrom.z) && finite(actor.hurtFrom.serial) && (actor.hurtFrom.blast === undefined || actor.hurtFrom.blast === true) && (actor.hurtFrom.by === undefined || typeof actor.hurtFrom.by === 'string' && actor.hurtFrom.by.length <= 100) && (actor.hurtFrom.cause === undefined || typeof actor.hurtFrom.cause === 'string' && actor.hurtFrom.cause.length <= 80))) || (actor.variant !== undefined && (typeof actor.variant !== 'string' || actor.variant.length > 40)) || !validWeaponIndex(actor.weapon) || typeof actor.alive !== 'boolean' || typeof actor.bot !== 'boolean' || typeof actor.faction !== 'string' || !getArenaFaction(actor.faction) || typeof actor.role !== 'string' || actor.role.length > 32 ||
       (actor.x as number) < (actor.transport ? -5000 : environment?.bounds.minX ?? -500) || (actor.x as number) > (actor.transport ? 5000 : environment?.bounds.maxX ?? 500) ||
@@ -713,6 +715,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       else if (registered.has(from) && started && payload.type === 'arena-callout' && getPlayerCallout(payload.callout) && (payload.at === undefined || point(payload.at))) {
         if (simulation.callout(from, payload.callout as string, payload.at as ArenaPoint | undefined)) publish();
       }
+      else if (registered.has(from) && started && payload.type === 'arena-stab' && point(payload.origin) && point(payload.direction)) {
+        settle(simulation.stab(from, payload.origin, payload.direction), hit => { if (hit?.hitId) session.send({ type: 'arena-hit', hit }, from); publish(); });
+      }
       else if (registered.has(from) && started && payload.type === 'arena-shot' && point(payload.origin) && point(payload.direction) && validWeaponIndex(payload.weapon)) {
         // Rounds fly, so the hit is usually sent when one lands (see deliverHits); an instant one is sent now.
         settle(simulation.shoot(from, payload.origin, payload.direction, payload.weapon, payload.maxDistance === undefined ? undefined : finite(payload.maxDistance) ? payload.maxDistance : 0), hit => {
@@ -1044,6 +1049,16 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       session.send({ type: 'arena-shot', origin, direction, weapon, maxDistance });
     }
   }
+  /** One jab of the knife from where the player stands. What it lands on comes back as a hit does. */
+  function stab(origin: ArenaPoint, direction: ArenaPoint) {
+    if (disposed || !started || !localAdopted) return;
+    const freshInput = lastInput ? { ...lastInput, reloading: false, x: origin.x, y: origin.y, z: origin.z } : null;
+    if (simulation) {
+      if (freshInput && validArenaInput(freshInput)) simulation.setInput(session.id, freshInput);
+      settle(simulation.stab(session.id, origin, direction), hit => { const merged = mergeHits([...(pendingHit ? [pendingHit] : []), hit]); if (merged) pendingHit = merged; });
+      refresh();
+    } else { if (freshInput && validArenaInput(freshInput)) sendInput(freshInput); session.send({ type: 'arena-stab', origin, direction }, hostId); }
+  }
   function pickupArmor(id: string) {
     if (disposed || !started || !localAdopted || options.environment?.endless) return;
     if (lastInput) { if (simulation) simulation.setInput(session.id, lastInput); else sendInput(lastInput); }
@@ -1215,6 +1230,6 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     },
     triggerLevolution, eliminateActor, configureStreaks, activateStreak, merlionAction, triggerProxyOperation, proxyAction, chooseRespawn, setAutoRespawn, /** Builds the cover index the first bot sight line or blast check would otherwise build on the frame the match starts. */
     warmCover: () => { sceneCover.trace({ x: 0, y: 2, z: 0 }, { x: 0, y: -1, z: 0 }, 1); },
-    getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
+    getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, stab, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
 }
 export type ArenaRuntime = ReturnType<typeof createArenaRuntime>;

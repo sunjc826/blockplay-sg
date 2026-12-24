@@ -16,6 +16,7 @@ import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, 
 import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
 import { isPropBurst } from './grenade-catalog';
 import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
+import { fromBehind, KNIFE, knifePoint, knifeReach } from './knife';
 import { BULLET_OVERKILL, OVERKILL_TAGS, overkillTier, publishedOverkill } from './overkill';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
@@ -122,7 +123,7 @@ export interface ArenaActor {
   health: number; armor: number; kills: number; deaths: number; alive: boolean; rentalTimeMs?: number; respawnIn: number; weapon: number;
   swimming?: boolean;
   merlionSupply?: { serial: number; family: number };
-  shots: number; role: string; prone?: boolean; vehicle?: VehicleKind; seat?: number;
+  shots: number; /** The knife is out in place of the gun. */ knife?: true; /** Jabs this life, and whether the last was from behind, so screens can show each one. */ stabs?: { count: number; back?: true }; role: string; prone?: boolean; vehicle?: VehicleKind; seat?: number;
   /** Who they fight for (arena-factions): players and friendly squads the armed forces, enemy squads the mercenaries, event crews their event's side. */
   faction: string;
   /** The catalog variant in their hands, which is what they drop. */
@@ -248,6 +249,8 @@ export type ArenaHeat = { sector: string } & Record<SquadFaction, number>;
 export interface ArenaInput {
   horse?: ArenaHorse;
   x: number; y: number; z: number; yaw: number; pitch: number; weapon: number; playing: boolean; reloading?: boolean; prone?: boolean; vehicleControls?: VehicleControls;
+  /** The knife is held out: no gun in the hands. */
+  knife?: boolean;
   /** Sights up. Only a still swimmer's sidearm reads it, for the steadier aimed shot. */
   aiming?: boolean;
   /** How far through using a supply the player is (0..1), so everyone else sees them patching up or eating. */
@@ -477,6 +480,8 @@ interface InternalActor {
   flinch?: BotFlinch;
   /** When a teammate's round last made this actor flinch (FRIENDLY_FLINCH). */
   joltedAt?: number;
+  /** When it last jabbed, and until when the gun is still on its way back up. */
+  stabbedAt?: number;
   /** A bot's turn to fire on a player, held while it keeps a shot; see BOT_AIM.shooters. */
   turn?: { target: string; until: number };
   /** A bot's rank this life, and the name it goes by after its rank's title. */
@@ -1034,7 +1039,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
     delete entry.actor.secondWind;
-    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.pressed = undefined; entry.joltedAt = undefined; delete entry.actor.jolt; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
+    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.pressed = undefined; entry.joltedAt = undefined; entry.stabbedAt = undefined; delete entry.actor.jolt; delete entry.actor.knife; delete entry.actor.stabs; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
     entry.grenadeSupplies ??= {}; entry.lastContact = undefined;
@@ -1313,6 +1318,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.playing && preparingPlayers.delete(id)) entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     const actor = entry.actor; if (!actor.alive) return;
     if (arenaConditionModifiers(actor.conditions).frozen) { controls.delete(id); return; }
+    if (input.knife === true && canKnife(entry)) { if (!actor.knife) stopReload(entry, actor.weapon); actor.knife = true; } else delete actor.knife;
     // Using a supply shows: the same pose a bot takes to dress a wound.
     if (Number.isFinite(input.supply)) actor.healing = clamp(input.supply!, 0, 1); else delete actor.healing;
     if(merlion?.state.operator===id){
@@ -1332,7 +1338,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (entry.allowedWeapons.includes(input.weapon) && Number.isInteger(input.weapon) && input.weapon >= 0 && input.weapon < entry.weapons.length && input.weapon !== actor.weapon) {
         stopReload(entry, actor.weapon); actor.weapon = input.weapon; entry.wasReloading = false;
       }
-      if (input.reloading === true && !entry.wasReloading) reloadPlayer(id, actor.weapon);
+      if (input.reloading === true && !entry.wasReloading && !actor.knife) reloadPlayer(id, actor.weapon);
       // The player's own reload stopped: it was interrupted, or it ended a moment before this one.
       else if (input.reloading === false && entry.wasReloading) stopReload(entry, actor.weapon);
       entry.wasReloading = input.reloading === true;
@@ -1441,6 +1447,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry?.actor.horse?.gallop) return { ...EMPTY_SHOT };
     if (entry?.actor.swimming && !swimmingCanFire(weapon,elapsed<(entry.swimmingUntil??0)?1:0)) return {...EMPTY_SHOT};
     if (!entry || entry.actor.transport && !rifleSeat(entry.actor.aircrew) || (seatOf(vehicles, id)?.seat ?? 2) < 2 || finished || !entry.actor.alive || !entry.playing || !finitePoint(origin) || !finitePoint(direction)) return { ...EMPTY_SHOT };
+    if (entry.actor.knife || elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.recover - KNIFE.early) return { ...EMPTY_SHOT };
     if (arenaConditionModifiers(entry.actor.conditions).frozen || entry.actor.bot&&(entry.actor.conditions?.['water-eyes']?.strength??0)>.8 || merlion?.state.operator===id) return { ...EMPTY_SHOT };
     if (!Number.isInteger(weapon) || weapon !== entry.actor.weapon || !entry.weapons[weapon] || !entry.allowedWeapons.includes(weapon)) return { ...EMPTY_SHOT };
     if (isLauncherMode(weapon) && !entry.allowedWeapons.includes(primaryWeaponFamily(weapon))) return { ...EMPTY_SHOT };
@@ -1476,6 +1483,48 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       return { ...EMPTY_SHOT };
     }
     return launch(entry, origin, ray, entry.weapons[weapon], Number.isFinite(maxDistance) ? Math.min(weaponRange(FPS_WEAPONS[weapon]), Math.max(0, maxDistance)) : 0, weapon);
+  }
+  /** On foot with both hands free: not swimming, riding, driving, frozen or carried. */
+  const canKnife = (entry: InternalActor) => entry.actor.alive && !entry.reserve && !entry.actor.swimming && !entry.actor.horse?.mounted && !entry.actor.transport && !entry.actor.parachuting && !seatOf(vehicles, entry.actor.id) &&
+    merlion?.state.operator !== entry.actor.id && !arenaConditionModifiers(entry.actor.conditions).frozen;
+  /** Whoever a jab would find: the nearest in reach with nothing solid between, thin cover included. */
+  function knifeTarget(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint) {
+    let best: InternalActor | undefined, nearest = Infinity;
+    for (const other of members.values()) {
+      if (other === entry || !other.actor.alive || other.reserve || other.actor.transport || other.actor.parachuting || seatOf(vehicles, other.actor.id)) continue;
+      const far = knifeReach(origin, ray, other.actor); if (far >= nearest) continue;
+      const to = knifePoint(origin, other.actor), way = { x: (to.x - origin.x) / (far || 1), y: (to.y - origin.y) / (far || 1), z: (to.z - origin.z) / (far || 1) };
+      if (far > .3 && worldWallDistance(origin, way, far) < far - .05) continue;
+      best = other; nearest = far;
+    }
+    return best;
+  }
+  /** One jab of the knife. A teammate only jumps; anybody else loses half their health, or all of it from behind. */
+  function stab(id: string, origin: ArenaPoint, direction: ArenaPoint): ArenaShot {
+    const entry = members.get(id);
+    if (!entry || finished || !entry.playing || !canKnife(entry) || !finitePoint(origin) || !finitePoint(direction) || distance(origin, entry.actor) > 1.5) return { ...EMPTY_SHOT };
+    const length = Math.hypot(direction.x, direction.y, direction.z); if (length < .5 || length > 1.5) return { ...EMPTY_SHOT };
+    if (elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.interval - KNIFE.early) return { ...EMPTY_SHOT };
+    const victim = knifeTarget(entry, origin, { x: direction.x / length, y: direction.y / length, z: direction.z / length }), back = !!victim && fromBehind(origin, victim.actor);
+    entry.stabbedAt = elapsed; entry.shieldUntil = 0; stopReload(entry, entry.actor.weapon);
+    entry.actor.stabs = { count: (entry.actor.stabs?.count ?? 0) + 1, ...(back ? { back: true as const } : {}) };
+    if (!victim) return { ...EMPTY_SHOT };
+    if (!hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, victim.healthMax * KNIFE.front, entry.actor); return { ...EMPTY_SHOT }; }
+    if (elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0 };
+    underFire(victim, entry, entry.actor);
+    // Never more than they have left, or the leftover would throw the body as a rocket does. A numbing meal is allowed for.
+    const left = victim.actor.health / (victim.meals ? arenaFoodModifiers(victim.meals).damageTaken : 1) + 1e-6;
+    const hit = hurtActor(victim, back ? left : Math.min(left, victim.healthMax * KNIFE.front), entry, 'Knife', undefined, false, true);
+    if (!hit.killed && victim.actor.bot && hit.damage > 0) victim.flinch = addBotFlinch(victim.flinch, KNIFE.flinch * (victim.talent?.nerve ?? 1), elapsed);
+    return { ...hit, damage: Math.min(200, hit.damage) };
+  }
+  /** A bot's knife: with its gun empty or being loaded and somebody in arm's reach, or with their back turned to it. */
+  function botStabs(entry: InternalActor, enemy: InternalActor) {
+    const { actor } = entry, ammo = entry.ammo[actor.weapon], ray = { x: enemy.actor.x - actor.x, y: 0, z: enemy.actor.z - actor.z }, flat = Math.hypot(ray.x, ray.z) || 1;
+    if (!canKnife(entry) || knifeReach(actor, ray, enemy.actor) > KNIFE.reach * .9) return false;
+    if (!fromBehind(actor, enemy.actor) && ammo.reloadRemaining <= 0 && roundReady(ammo, entry.weapons[actor.weapon])) return false;
+    if (elapsed - (entry.stabbedAt ?? -Infinity) >= KNIFE.interval) stab(actor.id, actor, { x: ray.x / flat, y: 0, z: ray.z / flat });
+    return true;
   }
   const flying: ArenaRound[] = [];
   /** Hits players' rounds have landed since the host last asked, by shooter. */
@@ -4705,6 +4754,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.reaction <= 0 && aligned) {
       // Recheck at the trigger: a cached visual sample or recon ping cannot authorize fire through new cover.
       if (enemy && !aircraft && !seesThreat(entry, enemy, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK)) return;
+      if (enemy && !aircraft && !environment?.passive && botStabs(entry, enemy)) { entry.burst = 0; entry.reaction = KNIFE.recover; return; }
       // Bursts at the weapon's own cycle, then a pause the role decides.
       // Across a room, the trigger held down (BOT_HOSE).
       const hose = !aircraft && !!entry.spec && botHoses(entry.spec, horizontal);
@@ -5346,7 +5396,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id);
     if (entry && !entry.actor.bot && entry.actor.alive && Number.isFinite(seconds) && seconds >= 0) entry.shieldUntil = elapsed + seconds;
   }
-  return { triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
+  return { triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
 }
 
 export type ArenaSimulation = ReturnType<typeof createArena>;
