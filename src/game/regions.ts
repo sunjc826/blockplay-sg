@@ -1,3 +1,4 @@
+import { farShoreSteps, loadFarShore } from './far-shore';
 import { takeAllSteps, type Steps } from './district-standby';
 import { withStreetProps, type StreetPropSystem } from './district-street-props';
 import { withLiveProps } from './district-live-props';
@@ -18,11 +19,13 @@ import { BOTANIC_GROVES } from './botanic-gardens-layout';
 import { BOTANIC_GARDENS_STAMPS } from '../data/region-stamps';
 import { withSetPieces, type SetPieceCue } from './district-set-pieces';
 import { withDistrictBoundaries } from './district-boundaries';
-import { withGroundCover } from './ground-cover';
-import { withWaterBeds } from './water-beds';
+import { groundCoverSteps } from './ground-cover';
+import { waterBedSteps } from './water-beds';
 import { surfaceOwnershipSteps } from './surface-ownership';
 import { withRoofDetail } from './roof-detail';
-import { withStreetFixtures } from './street-fixtures';
+import { streetFixtureSteps } from './street-fixtures';
+import { passageSteps } from './district-passages';
+import { waysOut } from './world-zones';
 import type * as THREE from 'three';
 import { REGION_NAMES, REGION_IDS, isRegionId, type RegionId } from './region-ids';
 import { createRegionMovement, type Obstacle, type Position2D, type RegionBounds } from './region-collision';
@@ -55,8 +58,8 @@ import { tuasWaterBands, TUAS_BLOCKS, TUAS_DECKS, TUAS_DOCK, TUAS_HULL, TUAS_LAY
 import { buildWoodlandsScene, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
 import { woodlandsWaterBands, WOODLANDS_CAUSEWAY, WOODLANDS_DECKS, WOODLANDS_POND, WOODLANDS_STRAITS, WOODLANDS_VIADUCT } from './woodlands-layout';
 import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
-import { buildToaPayohScene, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
-import { buildBukitTimahScene, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
+import { buildToaPayohScene, buildToaPayohSteps, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
+import { buildBukitTimahScene, buildBukitTimahSteps, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
 import { bukitTimahBands, deckRect as bukitTimahDeckRect, BUKIT_TIMAH_BEAUTY_WORLD, BUKIT_TIMAH_CANAL, BUKIT_TIMAH_DECKS, BUKIT_TIMAH_FIELD, BUKIT_TIMAH_FOOD_CENTRE, BUKIT_TIMAH_FOREST, BUKIT_TIMAH_PLAZA, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_RAILWAY_STATION, BUKIT_TIMAH_STREETS, BUKIT_TIMAH_TRUSS } from './bukit-timah-layout';
 import { buildBishanScene, BISHAN_BOUNDS, BISHAN_MAP_ROADS, BISHAN_SPAWN } from './bishan-scene';
 import { BISHAN_RIVER } from './bishan-layout';
@@ -94,7 +97,11 @@ export type RegionMapShape =
   | { kind: 'rect'; x: number; z: number; width: number; depth: number; fill: string; radius?: number; layer?: MapLayer; fpsFill?: string; fpsLayer?: MapLayer }
   | { kind: 'line'; from: Position2D; to: Position2D; stroke: string; width: number; layer?: MapLayer; fpsStroke?: string; fpsLayer?: MapLayer };
 
-export interface RegionBuildOptions { barricades?: boolean }
+/**
+ * `farShore` draws the neighbour across the water (far-shore.ts); left alone, wherever there is a screen to draw it on
+ * and its file has been loaded. 'wait' loads it and waits, and is only for a build taken a step at a time.
+ */
+export interface RegionBuildOptions { barricades?: boolean; farShore?: boolean | 'wait' }
 
 export interface RegionDefinition {
   readonly id: RegionId;
@@ -602,7 +609,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: -178, z: 132, width: 20, depth: 16, fill: '#5f97ac', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
       { kind: 'line', from: { x: 26, z: -50 }, to: { x: 84, z: -50 }, stroke: '#b8453a', width: 5, layer: 'over' },
     ],
-    hasGuide: false, build: buildToaPayohScene, move: toaPayohMovement.move, canOccupy: toaPayohMovement.canOccupy,
+    hasGuide: false, build: buildToaPayohScene, steps: buildToaPayohSteps, move: toaPayohMovement.move, canOccupy: toaPayohMovement.canOccupy,
   },
   'bukit-timah': {
     id: 'bukit-timah', name: REGION_NAMES['bukit-timah'], shortName: 'Bukit Timah', modeName: 'Bukit Timah 3D', modeSubtitle: 'The hill and the rail corridor',
@@ -623,7 +630,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: BUKIT_TIMAH_RAILWAY_STATION.minX, z: BUKIT_TIMAH_RAILWAY_STATION.minZ, width: BUKIT_TIMAH_RAILWAY_STATION.maxX - BUKIT_TIMAH_RAILWAY_STATION.minX, depth: BUKIT_TIMAH_RAILWAY_STATION.maxZ - BUKIT_TIMAH_RAILWAY_STATION.minZ, fill: '#a56547', layer: 'over' },
       ...BUKIT_TIMAH_DECKS.map(b => { const r = bukitTimahDeckRect(b); return { kind: 'line' as const, from: { x: b.at, z: r.minZ }, to: { x: b.at, z: r.maxZ }, stroke: '#b08a5c', width: b.width, layer: 'over' as const }; }),
     ],
-    hasGuide: false, build: buildBukitTimahScene, move: bukitTimahMovement.move, canOccupy: bukitTimahMovement.canOccupy,
+    hasGuide: false, build: buildBukitTimahScene, steps: buildBukitTimahSteps, move: bukitTimahMovement.move, canOccupy: bukitTimahMovement.canOccupy,
   },
   bishan: {
     id: 'bishan', name: REGION_NAMES['bishan'], shortName: 'Bishan', modeName: 'Bishan 3D', modeSubtitle: 'The river park and the town',
@@ -670,16 +677,20 @@ function* whole(build: () => RegionWorld): Steps<RegionWorld> { return build(); 
 // Every district is built with its set pieces, whatever mode builds it.
 for (const id of REGION_IDS) {
   const authored = definitions[id] as RegionDefinition, { bounds } = authored, sections = definitions[id].steps;
+  bounds.ways = waysOut(id);
   const steps = function* (options?: RegionBuildOptions): Steps<RegionWorld> {
+    if (options?.farShore === 'wait') void loadFarShore(id);
     let world: RegionWorld = yield* sections ? sections() : whole(authored.build); yield 'scenery';
-    world = withGroundCover(world, bounds); yield 'ground cover';
+    world = yield* groundCoverSteps(world, bounds); yield 'ground cover';
     world = yield* surfaceOwnershipSteps(world); yield 'surface ownership';
+    world = yield* passageSteps(id, world, bounds); yield 'passages';
     world = withStreetProps(world, authored); yield 'street props';
-    world = withStreetFixtures(world, authored); yield 'street fixtures';
+    world = yield* streetFixtureSteps(world, authored); yield 'street fixtures';
     world = withSetPieces(id, world); yield 'set pieces';
     world = withDistrictBoundaries(id, world, bounds, options?.barricades); yield 'boundaries';
-    world = withWaterBeds(world); yield 'water beds'; world = withAnimals(world, authored); yield 'animals';
+    world = yield* waterBedSteps(world); yield 'water beds'; world = withAnimals(world, authored); yield 'animals';
     world = withRoofDetail(world); yield 'roof detail';
+    if (options?.farShore ?? typeof document !== 'undefined') { world = yield* farShoreSteps(id, world, options?.farShore === 'wait'); yield 'far shore'; }
     return withLiveProps(id, world);
   };
   definitions[id] = { ...authored, steps, build: options => takeAllSteps(steps(options)) };

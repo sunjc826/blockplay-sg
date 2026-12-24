@@ -33,10 +33,14 @@ function tiny(object: THREE.Mesh) {
   return object.geometry.boundingSphere!.radius * Math.max(scale.x, scale.y, scale.z) < SMALLEST_CASTER;
 }
 
+const software = new WeakMap<THREE.WebGLRenderer, boolean>();
+/** Asked of the driver once: every question to it waits for whatever it is still drawing. */
 export function softwareRenderer(renderer: THREE.WebGLRenderer) {
+  const known = software.get(renderer); if (known !== undefined) return known;
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  const answer = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name); software.set(renderer, answer);
+  return answer;
 }
 
 /** Whether a mesh should throw and take shadows: lit, opaque, solid scenery and figures. */

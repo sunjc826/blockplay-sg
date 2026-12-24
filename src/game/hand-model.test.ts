@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { disposeModel } from './armory-visuals';
+import { disposeModel, dressCarriedWeapon } from './armory-visuals';
+import { createProfile, resolveLoadout } from './armory-state';
 import { FPS_WEAPONS } from './fps-rules';
 import { createWeaponHandling } from './fps-viewmodel';
 import { createViewmodelHand } from './fps-viewmodel-hand';
@@ -81,6 +82,15 @@ describe('the modelled first-person hand', () => {
     expect(lost).toBe(0);
   });
 
+  it('keeps its own camouflage when the gun it holds is dressed again, as after a pickup or a respawn', () => {
+    setHandTemplate(shippedHand().template);
+    const index = FPS_WEAPONS.findIndex(spec => spec.id === 'p30-inspired'), gun = buildServiceWeapon('p30-inspired')!, handling = createWeaponHandling(gun, index); gun.updateMatrixWorld(true);
+    const worn = () => { const found: THREE.Material[] = []; gun.traverse(o => { if (o instanceof THREE.Mesh && /^hand-model-/.test(o.name)) found.push(o.material as THREE.Material); }); return found; };
+    const before = worn(), prints = before.map(m => m.onBeforeCompile); expect(before.length).toBeGreaterThan(0);
+    const undress = dressCarriedWeapon(gun, resolveLoadout(createProfile()).weapons[0]);
+    expect(worn()).toEqual(before); worn().forEach((m, i) => { expect(m).toBe(before[i]); expect(m.onBeforeCompile).toBe(prints[i]); });
+    undress(); handling.dispose();
+  });
   it('follows the gun hands through a reload', () => {
     setHandTemplate(shippedHand().template);
     const index = FPS_WEAPONS.findIndex(spec => spec.id === 'p30-inspired'), model = buildServiceWeapon('p30-inspired')!, handling = createWeaponHandling(model, index);

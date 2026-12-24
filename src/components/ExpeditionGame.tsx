@@ -33,6 +33,7 @@ import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps
 import { resolveLoadout, type ArmoryProfile, type VendorPurchaseResult } from '../game/armory-state';
 import { createExpeditionLoot } from '../game/expedition-loot';
 import { itemById } from '../game/armory-catalog';
+import { useFarShore } from './use-far-shore';
 import { worldGatewayAction, findWorldRoute, getWorldZone, WORLD_GATEWAYS, WORLD_ZONES, type WorldZoneId, type ZoneSpawn } from '../game/world-zones';
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
 import FpsMinimap from './FpsMinimap';
@@ -98,10 +99,20 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   if (hud.arenaStarted) activeRun.current = true;
   useNavigationGuard(!debug && activeRun.current, { title: 'End this expedition?', detail: 'Your current expedition, field equipment and district progress will be lost. Credits, XP and Store purchases already saved are kept.', onRequest: () => engine.current?.pause() });
   const hudNow = useRef(hud); hudNow.current = hud;
-  const standby = useRef<ExpeditionStandby | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
+  const standby = useRef<ExpeditionStandby<ArmoryProfile> | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
   /** The district walked out of, let go once the new one has had its first moments. */
   const letGo = () => { const old = leaving.current; leaving.current = null; if (old) takeAllSteps(old.steps); };
+  // What it looks across the water at has to be here before it is built.
+  const shoreReady = useFarShore(scene.zone);
+  /** Counts the crossings finished behind the loading screen (`finish`). */
+  const [finished, setFinished] = useState(0);
   useEffect(() => {
+    if (!shoreReady) return;
+    const finishing = scene.checkpoint?.continuation && scene.spawn ? standby.current?.finish(scene.zone) : null;
+    if (finishing) {
+      let gone = false; void finishing.then(() => { if (!gone) setFinished(n => n + 1); });
+      return () => { gone = true; };
+    }
     /** An engine for a district as entered at `spawn`, whether at once or while its player is still on the way. */
     const engineOptions = (entry: Pick<ExpeditionScene, 'zone' | 'spawn' | 'checkpoint'>): FpsEngineOptions => ({
       surface: surface.current!,
@@ -128,7 +139,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
           return;
         }
         const { x, z, phase } = hudNow.current;
-        standby.current?.frame(entry.zone, { x, z }, phase === 'playing');
+        standby.current?.frame(entry.zone, { x, z }, phase === 'playing', phase !== 'loading');
       },
     });
     const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.zone) : null;
@@ -136,7 +147,8 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       engine.current = crossed;
       crossed.arrive({ spawn: scene.spawn!, checkpoint: scene.checkpoint!, profile: fieldProfileRef.current, startingProfile: nextProfileRef.current });
     } else {
-      letGo(); standby.current?.drop();
+      // Made anew below: the one there was builds with the settings it was made under.
+      letGo(); standby.current?.dispose(); standby.current = null;
       setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
       try {
         if (surface.current?.renderer.getContext().isContextLost()) {
@@ -152,7 +164,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       }
     }
     if (standbySuits()) standby.current ??= createExpeditionStandby({
-      profile: () => fieldProfileRef.current,
+      kit: () => fieldProfileRef.current, dress: (waiting, profile) => waiting.changeKit(profile),
       options: gateway => ({ host: host.current!, onHud: setHud, options: engineOptions({ zone: gateway.to, spawn: { ...gateway.arrival }, checkpoint: { health: 100, armor: 0, weapon: 0, ammunition: [] } }) }),
     });
     return () => {
@@ -160,7 +172,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       letGo(); old.leave();
       leaving.current = { steps: old.putAway(), from: performance.now() + 1500 };
     };
-  }, [scene, loot, infrastructure, startingProfile, onVendorPurchase, onConsume]);
+  }, [scene, shoreReady, finished, loot, infrastructure, startingProfile, onVendorPurchase, onConsume]);
   useEffect(() => () => { letGo(); standby.current?.dispose(); standby.current = null; }, []);
   useEffect(() => () => { surface.current?.dispose(); surface.current = null; }, []);
   useEffect(() => { engine.current?.setPilotDestination(destination); }, [destination, scene]);
@@ -314,7 +326,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         <button type="button" data-ai-action="choose-loadout" data-ai-kind="navigate" className="respawn-loadout-trigger" onClick={openLoadout}>Choose next respawn loadout</button>
         <EnvironmentControls />
         {!nav && <button className="fps-shop-link" onClick={onExit}>{debug ? 'Leave expedition →' : 'Leave to menu →'}</button>}
-        <FpsControlGuide debug={debug}><span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Hold / toggle crouch</span><span><kbd>Sprint + C</kbd> Slide</span><span><kbd>Sprint + Z</kbd> Dive</span><span><kbd>Space</kbd> at cover: climb / vault</span><span><kbd>Z</kbd> Prone / mount</span><span><kbd>LMB</kbd> Fire</span><span><kbd>Q / RMB</kbd> Toggle / hold aim</span><span><kbd>R</kbd> Reload</span><span><kbd>K</kbd> Inspect weapon</span><span><kbd>E</kbd> Collect / talk / enter / exit vehicle</span><span><kbd>I</kbd> Swap armor inserts</span><span><kbd>V</kbd> Switch seat</span><span><kbd>C</kbd> Vehicle view</span><span><kbd>Space / Ctrl</kbd> Fly up / down</span><span><kbd>F / G</kbd> Recovery / combat · tap to use, hold to choose</span><span><kbd>H</kbd> Objective hints</span><span><kbd>M</kbd> Control map</span><span><kbd>Y</kbd> Callouts</span>{equipment.vision && <span><kbd>N</kbd> {visionKeyLabel(equipment.vision.spec)}</span>}{equipment.weapons.some(weapon => hasLaser(weapon.accessories)) && <span><kbd>B</kbd> Laser</span>}{equipment.weapons.some(weapon => hasLight(weapon.accessories)) && <span><kbd>L</kbd> Weapon light</span>}{equipment.weapons.some(weapon => weapon.accessories?.offsetDot) && <span><kbd>X</kbd> Offset dot</span>}<span><kbd>T</kbd> Travel</span></FpsControlGuide>
+        <FpsControlGuide debug={debug}><span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Hold / toggle crouch</span><span><kbd>Sprint + C</kbd> Slide</span><span><kbd>Sprint + Z</kbd> Dive</span><span><kbd>Space</kbd> at cover: climb / vault</span><span><kbd>Z</kbd> Prone / mount</span><span><kbd>LMB</kbd> Fire</span><span><kbd>Q / RMB</kbd> Toggle / hold aim</span><span><kbd>R</kbd> Reload</span><span><kbd>K</kbd> Inspect weapon</span><span><kbd>E</kbd> Collect / talk / enter / exit vehicle</span><span><kbd>I</kbd> Swap armor inserts</span><span><kbd>V</kbd> Knife · hold to keep it out / switch seat</span><span><kbd>C</kbd> Vehicle view</span><span><kbd>Space / Ctrl</kbd> Fly up / down</span><span><kbd>F / G</kbd> Recovery / combat · tap to use, hold to choose</span><span><kbd>H</kbd> Objective hints</span><span><kbd>M</kbd> Control map</span><span><kbd>Y</kbd> Callouts</span>{equipment.vision && <span><kbd>N</kbd> {visionKeyLabel(equipment.vision.spec)}</span>}{equipment.weapons.some(weapon => hasLaser(weapon.accessories)) && <span><kbd>B</kbd> Laser</span>}{equipment.weapons.some(weapon => hasLight(weapon.accessories)) && <span><kbd>L</kbd> Weapon light</span>}{equipment.weapons.some(weapon => weapon.accessories?.offsetDot) && <span><kbd>X</kbd> Offset dot</span>}<span><kbd>T</kbd> Travel</span></FpsControlGuide>
         {debug && <small className="fps-touch-note">{touch ? 'Thumb controls appear once you enter the district. ' : ''}Field equipment lasts for this expedition. Your permanent Armory stays saved.</small>}
         </>}>
         <span className="eyebrow">SOLO EXPEDITION / {zone.risk.toUpperCase()} THREAT</span>

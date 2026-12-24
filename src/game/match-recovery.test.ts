@@ -16,7 +16,7 @@ function setup(mode: 'tdm' | 'hardpoint' | 'ffa' | 'expedition') {
   const environment:ArenaEnvironment={bounds,spawns:[...area.spawns.alpha,...area.spawns.bravo],move:(p,dx,dz)=>moving?{x:p.x+dx,z:p.z+dz}:p,
     ...(mode==='tdm'?{teamDeathmatch:area}:mode==='hardpoint'?{hardpoint:{area,sites:SMITH_CONTROL_SITES}}:mode==='expedition'?{endless:true}:{})};
   const arena=createArena([],mode==='ffa'||mode==='expedition'?1:0,'heavy',environment,undefined,undefined,()=>clear?Infinity:0);
-  arena.addPlayer('player','Player',75,.65,FPS_WEAPONS.map(w=>({...w,damage:200})),undefined,false,[0,2]);
+  arena.addPlayer('player','Player',75,.65,FPS_WEAPONS.map(w=>({...w,damage:200,traits:[]})),undefined,false,[0,2]);
   const actor=(id='player')=>arena.snapshot().actors.find(a=>a.id===id)!;
   const step=(seconds:number)=>{for(let i=0;i<Math.round(seconds*20);i++)arena.step(.05);};
   const enemy=()=>arena.snapshot().actors.find(a=>a.bot&&(!actor().team||a.team!==actor().team)&&a.role==='heavy')!;

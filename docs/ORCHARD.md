@@ -45,8 +45,9 @@ leave at the south-east corner. Neither end sees the other.
 - The practice range moved from the old east lawn, which the boulevard now
   crosses, to the east side of the Dhoby Ghaut green.
 - The ring road is gone, so the checkpoints stand where streets leave the
-  district: Botanic Gardens at the Tanglin end, Upper Thomson at the top of
-  Scotts Road, Toa Payoh at the east end of Cairnhill Road, Chinatown where the
+  district: Botanic Gardens at the Tanglin end, Toa Payoh at the top of
+  Scotts Road (it was at the east end of Cairnhill Road until 2026-12-24, when
+  the link to Upper Thomson was taken out), Chinatown where the
   boulevard leaves in the south-east, Little India on the Dhoby Ghaut plaza.
 - The small team arena and the flood kept their stretch of the boulevard and
   were turned over with the malls.

@@ -38,8 +38,8 @@ Avenue comes off Marymount Road in the south-west.
   **playground** of rubber mounds and the **Riverside Café** with its terrace.
   East of them the **riverside steps** go down the north bank to the water.
 - **Pond Gardens**, west of Marymount Road, has a **lotus pond** too deep to
-  wade, with a timber deck over its bank and a loop path. The Toa Payoh
-  checkpoint is at the west end of the connector.
+  wade, with a timber deck over its bank and a loop path. The Upper
+  Thomson checkpoint is at the west end of the connector.
 - **River Plains**, east of Bishan Road, has **Recycle Hill**, a mound with
   the old canal's concrete slabs stood on its top, a footbridge and a fenced
   **dog run**.
@@ -60,7 +60,7 @@ Avenue comes off Marymount Road in the south-west.
   Stadium**, which is the field that carries the practice range, now inside
   a running track with a grandstand; and the **sports hall**.
 - **The housing precinct** with its two gallery circuits is where it was and
-  is not changed. The Upper Thomson checkpoint is south of it, on Braddell
+  is not changed. The Toa Payoh checkpoint is south of it, on Braddell
   Road's pavement.
 - **Sin Ming**, west of Marymount Road: four blocks round a court, and **Kong
   Meng San Phor Kark See Monastery**, a walled court entered through a
@@ -86,7 +86,8 @@ anchors and measured cover labels, the street-prop strips, the two planting
 sites and the three animal sites, the map decor, the location card and
 Bishan's row of `cast-map-index.json`. The spawn is where it was, beside the
 pavilion, facing east down the connector. Both checkpoints are where they
-were. The practice range did not move.
+were; since 2026-12-24 they have changed places, so that Upper Thomson is to the
+west and Toa Payoh to the south, as they are. The practice range did not move.
 
 ## The river-town plan, as built
 

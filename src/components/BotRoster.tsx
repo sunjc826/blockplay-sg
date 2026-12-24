@@ -3,6 +3,7 @@ import { BOT_CHARACTERS, BOT_RIVALRIES, isCrudeChat } from '../game/bot-characte
 import { BOT_PROFILES } from '../game/bot-profiles';
 import { BOT_TALENTS, type BotTalent } from '../game/bot-talent';
 import { fetchGlobalBotRecords, getBotRecords, subscribeBotRecords, type BotRecord, type BotRecords } from '../game/bot-records';
+import { clearBotMemory, getBotMemory, soreLine, subscribeBotMemory } from '../game/bot-memory';
 import { Play } from 'lucide-react';
 import BotIntro, { BotFace, useBotCards } from './BotIntro';
 import { BOT_STYLES } from '../game/bot-looks';
@@ -35,7 +36,7 @@ function Figures({ record, own }: { record: BotRecord | undefined; own?: boolean
   </dl>;
 }
 
-function Card({ name, talent, mine, career, careers, picture, onIntro }: { name: string; talent: BotTalent; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline'; picture: string | null | undefined; onIntro: () => void }) {
+function Card({ name, talent, sore, mine, career, careers, picture, onIntro }: { name: string; talent: BotTalent; sore: string | undefined; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline'; picture: string | null | undefined; onIntro: () => void }) {
   const profile = BOT_PROFILES[name], rival = rivalOf(name), quote = BOT_CHARACTERS[name]?.lines.join.find(line => !line.startsWith('~') && !isCrudeChat(line));
   return <article className="roster-card" data-bot={name} data-level={talent.level}>
     <header>
@@ -44,6 +45,7 @@ function Card({ name, talent, mine, career, careers, picture, onIntro }: { name:
       <strong className="roster-rating" title="Rating">{talent.rating}</strong>
     </header>
     <p className="roster-id">{profile.realName} · {/^\d+$/.test(profile.age) ? `${profile.age} years old` : `age ${profile.age.toLowerCase()}`} · {profile.from}</p>
+    {sore && <p className="roster-sore" data-sore={name}>{sore}</p>}
     <p className="roster-tagline">{BOT_STYLES[name]?.tagline}</p>
     {quote && <p className="roster-quote">“{quote.replace('{you}', 'you')}”</p>}
     <button type="button" className="roster-intro" data-intro={name} onClick={onIntro}><Play size={14} aria-hidden="true" /> Watch {name}’s intro</button>
@@ -79,6 +81,7 @@ function Card({ name, talent, mine, career, careers, picture, onIntro }: { name:
  */
 export default function BotRoster({ global }: { global?: BotRecords | null }) {
   const mine = useSyncExternalStore(subscribeBotRecords, getBotRecords, getBotRecords);
+  const memory = useSyncExternalStore(subscribeBotMemory, getBotMemory, getBotMemory), sore = Object.keys(memory).length;
   // `global` is given by a test or a preview; otherwise it is fetched once the screen opens.
   const [fetched, setFetched] = useState<BotRecords | null | undefined>(global);
   useEffect(() => {
@@ -103,8 +106,9 @@ export default function BotRoster({ global }: { global?: BotRecords | null }) {
         {([['all', 'Everyone'], ['stars', 'Stars'], ['duds', 'Duds']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}
       </div>
     </div>
+    {sore > 0 && <p className="roster-grudges">{sore === 1 ? 'One of them remembers' : `${sore} of them remember`} your last matches, and may come looking for you. <button type="button" onClick={clearBotMemory}>Make them forget</button></p>}
     <div className="roster-cards">
-      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} mine={mine[name]} career={fetched?.[name]} careers={careers} picture={pictures[name]} onIntro={() => setIntro(name)} />)}
+      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} sore={soreLine(name, memory[name]?.sore)} mine={mine[name]} career={fetched?.[name]} careers={careers} picture={pictures[name]} onIntro={() => setIntro(name)} />)}
     </div>
     {intro && <BotIntro name={intro} at={held} onClose={() => setIntro(null)} />}
   </div>;

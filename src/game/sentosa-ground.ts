@@ -111,10 +111,11 @@ export function sentosaGroundHeight(x: number, z: number) {
 }
 
 /** Where the sea is too deep to walk: rows of rectangles two metres deep over the district's own ground. */
-export function sentosaSeaRows() {
+export function* sentosaSeaSteps() {
   const rows: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   let open: typeof rows = [];
   for (let z = 88; z < 214; z += 2) {
+    yield 'sea';
     const runs: typeof rows = [];
     for (let x = -254; x < 254; x++) if ([z + .5, z + 1.5].some(q => tooDeep(x + .5, q))) { const last = runs[runs.length - 1]; if (last && last.maxX === x) last.maxX = x + 1; else runs.push({ minX: x, maxX: x + 1, minZ: z, maxZ: z + 2 }); }
     // A run as wide as the one before it is the same rectangle carried on.

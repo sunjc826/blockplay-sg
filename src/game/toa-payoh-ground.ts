@@ -12,7 +12,7 @@ export const TOA_PAYOH_GROUND_PLACES: VerticalPlace[] = [{
     floor('north-forecourt', 50, -77.25, 0, 84, 4.5),
     floor('dragon-sand', 50, -50, .33, 56, 40, '#ddcda4'),
     // The paver path stops at the back of Jalan Toa Payoh's footway, at its crossing.
-    floor('shaded-park-path', -218, -47, .22, 5, 82),
+    floor('shaded-park-path', -218, -50.5, .22, 5, 75),
     floor('pond-north-walk', -180, -88, .22, 58, 3), floor('pond-south-walk', -180, -44, .22, 58, 3),
     floor('north-path-link', -212.25, -88, .22, 6.5, 3), floor('south-path-link', -212.25, -44, .22, 6.5, 3),
   ],

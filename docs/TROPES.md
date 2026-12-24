@@ -465,10 +465,15 @@ Each one goes live by itself, so that it can be played before the next begins.
 3. **A mockup of the first props**: gas cylinder, water drum, extinguisher, sacks. The owner looks at it while the next
    piece is being built, and nothing is built from it before that.
 4. **People are solid**, and bots walk round each other. Built (`src/game/body-blocking.ts`).
-5. **The knife**, and bodies that stay long enough to be reached.
+5. **The knife**, and bodies that stay long enough to be reached. **Done, 2026-12-24.** Two jabs from the front, one stroke from
+   behind (docs/ARMORY.md, "The knife"); a body lies for eight seconds. The bots that run up with it come with step 8.
 6. **The first props**. Built as drawn ([Live props](STREET-PROPS.md#live-props)). Bots keep away from a hissing cylinder but
    do not yet shoot one on purpose.
-7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.
+7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros. Built (`src/game/bot-memory.ts`). A sore
+   bot is likelier to turn up on the other side, comes in with its temper already up, leaves a nearer enemy for you, and greets
+   you. Taunting it or crouching up and down over the body makes it worse; "Nice shot" helps. Still to come with step 8: what
+   each does about it in its own way (the "What they do" column), and a face to match. The calm ones do not play any better for
+   being sore, since the owner has not decided whether they may.
 8. **Moods and bad habits** for the twelve, a few at a time. Quitting, blocking and the knife run are in here.
 9. **Bots that go to a place and hold it.** Hardpoint needs it now.
 
@@ -477,6 +482,10 @@ with them.
 
 After those: small habits for the ordinary bots, being down but not dead, music in layers, and Encik's
 new lines.
+
+Two things the owner has left for later: [sizing the world and its props](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together),
+and why one side's bots nearly always win. In 30 bot-only team matches on ten maps, Bravo won 28, both before and after
+headshots counted. Both sides start with similar guns and armour. The cause is not known.
 
 ## What was read
 

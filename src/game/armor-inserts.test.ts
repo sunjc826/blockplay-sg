@@ -5,7 +5,7 @@ import { applyArmorDamage, createProfile, resolveLoadout } from './armory-state'
 import { plateOpponent, shotsToKillOpponent } from './armory-balance';
 import { getArenaRole } from './arena-roles';
 import { createArena, type ArenaActor, type ArenaSimulation } from './arena-rules';
-import { FPS_WEAPONS } from './fps-rules';
+import { FPS_WEAPONS, hitDamage } from './fps-rules';
 import { shootAndLand } from './arena-test-shots';
 
 const wearing = (plate: string) => {
@@ -118,10 +118,12 @@ describe('inserts in the arena', () => {
     return shootAndLand(arena, 'one', shooter, aim(shooter, actor(arena, 'two')), weapon);
   };
   it('holds a GPMG round to the plate rating', () => {
-    // FN MAG, 60 damage: ceramic is rifle-rated and keeps half its share, steel takes it in full.
-    expect(fire(duel('plate-ceramic'), 3).damage).toBeCloseTo(60 - 60 * .325);
-    expect(fire(duel('plate-steel'), 3).damage).toBeCloseTo(60 - 60 * .55);
-    expect(fire(duel('plate-ceramic'), 0).damage).toBeCloseTo(36 - 36 * .65);
+    const apart = (arena: ArenaSimulation) => Math.hypot(actor(arena, 'one').x - actor(arena, 'two').x, actor(arena, 'one').z - actor(arena, 'two').z);
+    const gpmg = hitDamage(FPS_WEAPONS[3], apart(duel('plate-ceramic'))), rifle = hitDamage(FPS_WEAPONS[0], apart(duel('plate-ceramic')));
+    // FN MAG: ceramic is rifle-rated and keeps half its share, steel takes it in full.
+    expect(fire(duel('plate-ceramic'), 3).damage).toBeCloseTo(gpmg - gpmg * .325);
+    expect(fire(duel('plate-steel'), 3).damage).toBeCloseTo(gpmg - gpmg * .55);
+    expect(fire(duel('plate-ceramic'), 0).damage).toBeCloseTo(rifle - rifle * .65);
   });
   it('marks a durian wearer in the snapshot, and nobody else', () => {
     expect(actor(duel('plate-durian'), 'two').scent).toBe(true);

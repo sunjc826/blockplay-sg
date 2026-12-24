@@ -173,9 +173,11 @@ export function dragLook(dx: number, dy: number) {
  * The stylesheet owns the geometry; this owns which action goes where, so the
  * same slots draw smaller on a short screen and a vehicle reuses them.
  */
-export type PadSlot = 'corner' | 'corner-left' | 'edge-low' | 'edge-high' | 'beside' | 'beside-high' | 'edge-top' | 'beside-top';
+export type PadSlot = 'corner' | 'corner-left' | 'edge-low' | 'edge-high' | 'beside' | 'beside-high' | 'edge-top' | 'beside-top' | 'corner-far';
 const PAD_SLOTS: Readonly<Record<string, PadSlot>> = {
   prone: 'corner', crouch: 'corner-left', jump: 'edge-low', aim: 'edge-high', reload: 'beside', vision: 'beside-high',
+  // Under the trigger, where a thumb that is firing can drop to it.
+  knife: 'corner-far',
   // A weapon's own controls, only shown for a weapon that has them: the cant above aim, the rail above vision.
   cant: 'edge-top', rail: 'beside-top',
   // Mounted: the thumb that jumps climbs or brakes, the one that aims boosts.

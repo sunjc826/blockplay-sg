@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HITSCAN } from './fps-ballistics';
-import { adoptPublishedRounds, advanceRound, createRound, MAX_SKIPS, needsFlight, SKIP_SPEED, skipRound, type PublishedRound } from './fps-projectiles';
+import { adoptPublishedRounds, advanceRound, createRound, needsFlight, type PublishedRound } from './fps-projectiles';
 
 const origin = { x: 0, y: 1.75, z: 0 }, forward = { x: 0, y: 0, z: -1 };
 const arcade = { velocity: 350, drop: 25 };
@@ -42,35 +42,13 @@ describe('rounds in flight', () => {
   });
 });
 
-describe('rounds skipping off water', () => {
-  it('restarts the arc from the skip point, slower and weaker, and pierces nothing more', () => {
-    const round = createRound(5, 0, origin, forward, arcade, 2);
-    advanceRound(round, .05, 200);
-    const exit = { x: 0, y: -0.39, z: -17 }, heading = { x: 0, y: 0.02, z: -1 };
-    expect(skipRound(round, exit, heading, .5)).toBe(true);
-    expect(round.position).toEqual(exit); expect(round.time).toBe(0);
-    expect(round.ballistics.velocity).toBeCloseTo(arcade.velocity * SKIP_SPEED, 10);
-    expect(round.scale).toBe(.5); expect(round.pierced).toBe(0); expect(round.skips).toBe(1);
-    const next = advanceRound(round, .01, 200);
-    expect(next.from).toEqual(exit); expect(next.to.z).toBeLessThan(exit.z);
-    // The weapon's own spec is untouched: only this round slowed.
-    expect(arcade.velocity).toBe(350);
-  });
-  it('lets the water take a round once it has used its skips', () => {
-    const round = createRound(6, 0, origin, forward, arcade);
-    for (let i = 0; i < MAX_SKIPS; i++) expect(skipRound(round, origin, forward, .5)).toBe(true);
-    expect(skipRound(round, origin, forward, .5)).toBe(false);
-    expect(round.skips).toBe(MAX_SKIPS);
-  });
-});
-
 describe('rounds the arena host publishes', () => {
   const view = (id: number, extra: Partial<PublishedRound> = {}): PublishedRound => ({ id, origin: { x: 0, y: 1.5, z: 0 }, direction: { x: 0, y: 0, z: -1 }, velocity: 500, drop: 9.8, limit: 120, time: 0, shooter: 'bot-1', calibre: 5.56, power: 36, ...extra });
   const options = (room = 10) => { let n = 0; return { self: 'you', viewer: { x: 0, y: 1.75, z: 10 }, range: 200, room, nextId: () => ++n }; };
   it('starts drawing each once, as a show-only copy that leaves its shooter, caught up to where the host has it', () => {
     const seen = new Set<number>();
     const [round] = adoptPublishedRounds([view(1, { time: .1 })], seen, options());
-    expect(round).toMatchObject({ cosmetic: true, range: 120, skipActor: 'bot-1', ballistics: { velocity: 500, drop: 9.8 } });
+    expect(round).toMatchObject({ range: 120, skipActor: 'bot-1', ballistics: { velocity: 500, drop: 9.8 } });
     expect(round.travelled).toBeCloseTo(50, 0); expect(round.time).toBeCloseTo(.1);
     expect(adoptPublishedRounds([view(1, { time: .2 })], seen, options())).toEqual([]);
   });

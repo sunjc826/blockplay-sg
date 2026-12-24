@@ -11,8 +11,9 @@ export function buildBoardwalkConnection(kit: ReturnType<typeof createSceneKit>,
   const seam = side === 'harbourfront' ? 210 : -205;
   const direction = side === 'harbourfront' ? 1 : -1;
   const wood = mat('#876b4b'), steel = mat('#b2babd'), roof = mat('#d6d6c6');
-  // Overlapping scenery at the seam means the first and last frames share a place.
-  const from = side === 'harbourfront' ? 193 : -207, to = seam + direction * 38;
+  // Overlapping scenery at the seam means the first and last frames share a place. It runs as far as the neighbour's
+  // own boardwalk, which is drawn from there on (far-shore.ts).
+  const from = side === 'harbourfront' ? 193 : -207, to = side === 'harbourfront' ? 225.3 : -222;
   if (options.sea !== false) {
     const water = kit.water('#3f88a4');
     box(x, -.08, (from + to) / 2, 100, .08, Math.abs(to - from), water);

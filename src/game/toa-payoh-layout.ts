@@ -78,12 +78,12 @@ export const TOA_PAYOH_AREAS: readonly PlanArea[] = [
   { id: 'pool-deck', kind: 'plaza', name: 'Swimming complex', smooth: false, outline: box(-238, 120, -150, 182) },
   { id: 'stadium-apron', kind: 'plaza', smooth: false, outline: box(-236, 88, -156, 108) },
 ];
-export const TOA_PAYOH_PARK: readonly PlanPoint[] = [[-247, -94], [-200, -97], [-152, -95], [-138, -82], [-135, -46], [-139, -14], [-160, -5], [-205, -6], [-247, -8], [-250, -50]];
+export const TOA_PAYOH_PARK: readonly PlanPoint[] = [[-247, -94], [-200, -97], [-152, -95], [-138, -82], [-135, -46], [-139, -14], [-160, -5], [-205, -6], [-222, -15], [-236, -26], [-248, -28], [-250, -50]];
 export const TOA_PAYOH_MONASTERY_GARDEN = rect(136, 160, 166, 200);
 
 export const TOA_PAYOH_STREETS: readonly PlanStreet[] = [
   { id: 'lorong-6', name: 'Toa Payoh Lorong 6', kind: 'road', width: 10, path: [[-262, -106], [-225, -108], [-185, -105], [-140, -107], [-95, -114], [-50, -124], [-12, -130], [30, -134], [65, -134], [100, -129], [128, -114], [144, -88], [148, -50], [146, -14], [148, 19]] },
-  { id: 'jalan-toa-payoh', name: 'Jalan Toa Payoh', kind: 'road', width: 10, path: [[-262, 4], [-230, 2], [-200, 3], [-170, 6], [-135, 12], [-100, 10], [-60, 14], [-30, 20], [10, 27], [55, 31], [100, 27], [140, 20], [180, 12], [210, 5], [230, 1], [262, -1]] },
+  { id: 'jalan-toa-payoh', name: 'Jalan Toa Payoh', kind: 'road', width: 10, path: [[-279.26, -18], [-262, -18], [-255, -18], [-249, -18], [-242, -17], [-232, -12], [-216, -1], [-200, 3], [-170, 6], [-135, 12], [-100, 10], [-60, 14], [-30, 20], [10, 27], [55, 31], [100, 27], [140, 20], [180, 12], [210, 5], [230, 1], [262, -1]] },
   { id: 'lorong-4', name: 'Toa Payoh Lorong 4', kind: 'road', width: 10, path: [[0, -222], [0, -180], [-3, -155], [-10, -131], [-18, -100], [-22, -60], [-21, -20], [-26, 18], [-25, 60], [-30, 100], [-46, 140], [-58, 172], [-60, 222]] },
   { id: 'lorong-2', name: 'Toa Payoh Lorong 2', kind: 'road', width: 8, path: [[-228, -222], [-226, -180], [-230, -145], [-227, -107]] },
   { id: 'lorong-8', name: 'Toa Payoh Lorong 8', kind: 'road', width: 8, path: [[118, -222], [120, -185], [126, -150], [128, -114]] },
@@ -93,7 +93,7 @@ export const TOA_PAYOH_STREETS: readonly PlanStreet[] = [
   { id: 'central-lane', kind: 'walk', width: 4, path: [[-86, -113], [-86, -140], [-85, -164]] },
   { id: 'linkway-5', name: 'Covered walk', kind: 'walk', width: 3, path: [[-112, -100], [-104, -76], [-98, -56], [-93, -38], [-66, -34], [-40, -36], [-31, -42]] },
   { id: 'linkway-dragon', kind: 'walk', width: 3, path: [[-13, -46], [-9, -52]] },
-  { id: 'park-loop', kind: 'walk', width: 3, path: [[-151, -89], [-142, -72], [-140, -46], [-146, -24], [-164, -11], [-196, -9], [-214, -10]] },
+  { id: 'park-loop', kind: 'walk', width: 3, path: [[-151, -89], [-142, -72], [-140, -46], [-146, -24], [-164, -11], [-196, -9], [-214, -11]] },
   { id: 'park-gate', kind: 'walk', width: 3, path: [[-160, -97], [-160, -90]] },
   { id: 'linkway-4', kind: 'walk', width: 3, path: [[30, -146], [36, -164], [40, -184]] },
   { id: 'linkway-7', kind: 'walk', width: 3, path: [[180, -90], [184, -60], [188, -28]] },

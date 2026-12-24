@@ -380,10 +380,10 @@ export function loadFigureModel(id: string): Promise<FigureTemplate | null> {
 }
 /** No fetching in unit tests, which build arenas without a server. */
 const canFetch = () => import.meta.env.MODE !== 'test' && typeof document !== 'undefined';
-/** Starts every faction's models loading (named bots' load when one turns up); resolves when all have landed or failed. */
-export function preloadFigureModels() {
+/** Starts the models of `sides` loading (named bots' load when one turns up); resolves when all have landed or failed. */
+export function preloadFigureModels(sides: readonly string[] = PRELOADED) {
   if (!canFetch()) return Promise.resolve();
-  return Promise.all([...new Set(PRELOADED.flatMap(faction => Object.values(FIGURE_MODELS[faction]).flat()))].map(loadFigureModel)).then(() => undefined);
+  return Promise.all([...new Set(sides.flatMap(faction => Object.values(FIGURE_MODELS[faction]).flat()))].map(loadFigureModel)).then(() => undefined);
 }
 /** The template if loaded; otherwise starts it loading (once) and returns undefined. */
 export function figureTemplateOrLoad(id: string) {

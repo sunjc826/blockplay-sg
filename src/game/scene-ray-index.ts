@@ -4,6 +4,22 @@ import { createRayBoundsTree, hasBoundedRaycast, padRayBounds } from './ray-boun
 type Position = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 const version = (attribute: Position) => !attribute ? -1 : attribute instanceof THREE.InterleavedBufferAttribute ? attribute.data.version : attribute.version;
 const usage = (attribute: Position) => attribute instanceof THREE.InterleavedBufferAttribute ? attribute.data.usage : attribute.usage;
+/** Each buffer's own bounds as last measured, for every index over the same scene. */
+const measured = new WeakMap<Position, { version: number; box: THREE.Box3 }>();
+function boundsOf(position: Position) {
+  let known = measured.get(position);
+  if (!known || known.version !== version(position)) measured.set(position, known = { version: version(position), box: new THREE.Box3().setFromBufferAttribute(position as THREE.BufferAttribute) });
+  return known.box;
+}
+/** Measures a scene's buffers a few at a time, so that the first index over it does not measure them all at once. */
+export function* measureSceneSteps(scene: THREE.Object3D) {
+  const meshes: THREE.Mesh[] = []; let vertices = 0;
+  scene.traverse(object => { if (object instanceof THREE.Mesh && object.geometry.getAttribute('position')) meshes.push(object); });
+  for (const { geometry } of meshes) {
+    const position = geometry.getAttribute('position'); if (measured.get(position)?.version === version(position)) continue;
+    boundsOf(position); if ((vertices += position.count) > 40_000) { vertices = 0; yield 'bounds'; }
+  }
+}
 interface Entry {
   mesh: THREE.Mesh; order: number; box: THREE.Box3; local: THREE.Box3; matrix: THREE.Matrix4;
   geometry: THREE.BufferGeometry; position: Position; positionVersion: number;
@@ -29,7 +45,7 @@ export function createSceneRayIndex() {
     const { mesh } = entry, position = mesh.geometry.getAttribute('position');
     entry.geometry = mesh.geometry; entry.position = position; entry.positionVersion = version(position);
     // Compute private bounds rather than modifying native raycast bounding boxes.
-    entry.local.setFromBufferAttribute(position as THREE.BufferAttribute);
+    entry.local.copy(boundsOf(position));
     const instanced = mesh as THREE.InstancedMesh;
     entry.instances = instanced.isInstancedMesh ? instanced.instanceMatrix : undefined;
     entry.instanceVersion = entry.instances?.version; entry.count = instanced.isInstancedMesh ? instanced.count : undefined;

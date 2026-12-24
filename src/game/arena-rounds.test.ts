@@ -4,10 +4,10 @@ import { mergeHits, validArenaSnapshot } from './arena-runtime';
 import { moveInMarina } from './marina-collision';
 import { VEHICLE_COMBAT } from './vehicle-combat';
 import { itemById } from './armory-catalog';
-import { variantSpec } from './armory-state';
+import { createProfile, resolveLoadout, variantSpec } from './armory-state';
 import { BOT_RANKS } from './arena-ranks';
 import { BALLISTIC_SCALE, flightTime } from './fps-ballistics';
-import { FPS_WEAPONS, LIMB_DAMAGE } from './fps-rules';
+import { FPS_WEAPONS, hitDamage, LIMB_DAMAGE } from './fps-rules';
 import { needsFlight } from './fps-projectiles';
 import { weaponRange } from './weapon-range';
 
@@ -41,7 +41,7 @@ describe('travelling rounds', () => {
     let t = 0;
     for (; t < 1 && find(arena, 'two').health === 100; t += .005) arena.step(.005);
     expect(t).toBeGreaterThan(flight - .02); expect(t).toBeLessThan(flight + .02);
-    expect(arena.takeHits('one')).toEqual([{ hitId: 'two', killed: false, damage: 36 }]);
+    expect(arena.takeHits('one')).toEqual([{ hitId: 'two', killed: false, damage: hitDamage(FPS_WEAPONS[one.weapon], range) }]);
     expect(arena.takeHits('one')).toEqual([]); expect(arena.inFlight()).toBe(0);
   });
   it('miss a target that steps out of the line before the round arrives', () => {
@@ -133,6 +133,26 @@ describe('travelling rounds', () => {
     expect(fire(.06)).toMatchObject({ hitId: 'two', headshot: true });
     const body = fire(.65); expect(body?.hitId).toBe('two'); expect(body?.headshot).toBeUndefined();
     expect(mergeHits([{ hitId: 'a', killed: false, damage: 30, headshot: true }, { hitId: 'b', killed: false, damage: 30 }])?.headshot).toBe(true);
+  });
+  it("weigh a player's hits by zone and distance, as the range and the bots do", () => {
+    const kit = resolveLoadout(createProfile()).weapons;
+    const fire = (weapons: Parameters<ReturnType<typeof createArena>['addPlayer']>[4], family: number, apart: number, drop: number) => {
+      const arena = createArena([], 0, 'mixed', field([{ x: 1000, z: 1000 }, { x: 1000, z: 1000 - apart }]));
+      arena.addPlayer('one', 'Alpha', 0, 0, weapons); arena.addPlayer('two', 'Bravo');
+      arena.setInput('one', { ...find(arena, 'one'), weapon: family, playing: true }); for (let i = 0; i < 100; i++) arena.step(.02);
+      const one = find(arena, 'one'), two = find(arena, 'two'), x = two.x - one.x, y = two.y - drop - one.y, z = two.z - one.z, l = Math.hypot(x, y, z);
+      arena.shoot('one', one, { x: x / l, y: y / l, z: z / l }, family);
+      for (let i = 0; i < 40; i++) arena.step(.02);
+      return mergeHits(arena.takeHits('one'))?.damage ?? 0;
+    };
+    // The issued SAR 21 as a player carries it, and a gun straight off the rack.
+    for (const [weapons, family] of [[kit, 0], [FPS_WEAPONS, 9]] as const) for (const apart of [20, 80]) {
+      const gun = weapons[family], body = hitDamage(gun, apart), head = hitDamage(gun, apart, 'head');
+      expect(Math.abs(fire(weapons, family, apart, .65) - body), `${gun.id} body ${apart}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(fire(weapons, family, apart, .06) - head), `${gun.id} head ${apart}`).toBeLessThanOrEqual(1);
+      expect(head).toBeGreaterThan(body * 1.3);
+    }
+    expect(hitDamage(kit[0], 80)).toBeLessThan(hitDamage(kit[0], 20));
   });
   it('have bots lead further the higher their rank', () => {
     expect(BOT_RANKS.map(rank => rank.lead)).toEqual([...BOT_RANKS.map(rank => rank.lead)].sort((a, b) => a - b));

@@ -32,7 +32,8 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.magFilter = THREE.NearestFilter;
   }
   root.traverse(object => {
-    if (!(object instanceof THREE.Mesh)) return;
+    // Not the hands holding it: they are nobody's to dress, and a copy of their sleeve comes without its camouflage.
+    if (!(object instanceof THREE.Mesh) || object.userData.sharedAsset) return;
     originals.push([object, object.material]);
     const dressed = (Array.isArray(object.material) ? object.material : [object.material]).map(source => {
       // One dressed copy per authored material, so parts that shared a material still do.

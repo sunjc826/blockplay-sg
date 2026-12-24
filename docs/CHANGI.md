@@ -116,12 +116,13 @@ The checkpoints, in `world-zones.ts`:
 | Pulau Ubin (bumboat) | (267, 180), the south-east corner | (-14, -216), the end of the jetty on Changi Point |
 | Punggol | (80, 210), the south edge | (-235, -150), the west edge, on the Coastal Boardwalk's walk |
 | Tampines | (255, 80), the east edge | (-235, -112), the west edge, beside Loyang Avenue |
-| Kampong Glam | (-255, -30), the west edge | (-235, -30), the west edge still, south of the airfreight sheds |
-| Geylang | (80, -210), the north edge | (-205, 200), the south edge, south of Crowne Plaza |
-| Katong / Joo Chiat | (255, 130), the east edge | (190, 200), the south edge, on the park connector |
+| Geylang | (80, -210), the north edge | (-235, -30), the west edge, south of the airfreight sheds, since 2026-12-24 |
+| Katong / Joo Chiat | (255, 130), the east edge | (-247, 178), the west edge beside Crowne Plaza, since 2026-12-24 |
 
-Each arrival is twelve metres inside its checkpoint, facing in. The other
-districts' ends of the six links did not move.
+Each arrival is twelve metres inside its checkpoint, facing in. On 2026-12-24
+the link to Kampong Glam was taken out, as the two are nowhere near each other,
+and Geylang's and Katong's came round from the south edge to the west, which is
+where one arrives from after leaving either of them eastwards.
 
 ## The plan, as built
 

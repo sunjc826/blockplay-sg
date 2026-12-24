@@ -7,6 +7,7 @@ import { createBotStage, renderBotCards, type BotCardKind } from '../game/bot-st
 import { BOT_STYLES } from '../game/bot-looks';
 import { talentOf } from '../game/bot-intro';
 import { namedBot } from '../game/bot-records';
+import { BOT_GRUDGES } from '../game/bot-memory';
 import type { ArenaSnapshot } from '../game/arena-rules';
 import './bot-intro.css';
 
@@ -92,9 +93,9 @@ export function BotLobbyCards({ snapshot, selfId }: { snapshot: ArenaSnapshot; s
     <h3>In this lobby</h3>
     <div>{named.map(({ name, actor }) => {
       const talent = talentOf(name), side = !actor.team || !self?.team ? 'Against you' : actor.team === self.team ? 'On your side' : 'Against you';
-      return <article key={actor.id} className="bot-lobby-card" data-lobby-bot={name} data-side={side === 'On your side' ? 'friendly' : 'enemy'} style={{ '--stage': BOT_STYLES[name]?.stage } as React.CSSProperties}>
+      return <article key={actor.id} className="bot-lobby-card" data-lobby-bot={name} data-sore={actor.sore?.id === selfId || undefined} data-side={side === 'On your side' ? 'friendly' : 'enemy'} style={{ '--stage': BOT_STYLES[name]?.stage } as React.CSSProperties}>
         <BotFace name={name} picture={pictures[name]} />
-        <div><small>{side}</small><strong>{name}</strong><span>{talent?.level ? '★ ' : ''}{talent?.title} · {talent?.rating}</span><em>{BOT_STYLES[name]?.tagline}</em></div>
+        <div><small>{side}</small><strong>{name}</strong><span>{talent?.level ? '★ ' : ''}{talent?.title} · {talent?.rating}</span><em>{actor.sore?.id === selfId ? `${BOT_GRUDGES[name].mood}, from last time` : BOT_STYLES[name]?.tagline}</em></div>
       </article>;
     })}</div>
   </section>;

@@ -1,0 +1,85 @@
+# Roads into the next district
+
+Most districts are joined by checkpoints: press T and you are somewhere else, often on a side that makes no sense. The
+owner asked on 2026-12-24 for links one can walk or drive through. What was decided:
+
+- How a link is made follows how far apart the two places are: neighbours share a road, places further apart a tunnel, a
+  train or a boat. A good share of them are open to the sky.
+- Links that make no sense may be removed or moved to another district.
+- Enemies do not follow through a passage.
+- New passages are built straight into the game and the owner reviews them there, not on the review board.
+
+| Link | How it is crossed |
+| --- | --- |
+| HarbourFront and Sentosa | The boardwalk, on foot, by car or by helicopter |
+| Bukit Timah and Toa Payoh | A planted road with a bend on each side of the border: Rifle Range Road becomes Jalan Toa Payoh |
+| Everything else | Still a checkpoint |
+
+The road between Bukit Timah and Toa Payoh is authored for the game. The two districts do not touch in Singapore and no
+such road exists.
+
+Every link leaves over one side and arrives on the opposite one: out of the east, in from the west. On 2026-12-24 the
+eight that did not were moved, still as checkpoints: Botanic Gardens to Bukit Timah and to Orchard, Changi to Geylang and
+to Katong, HarbourFront to Queenstown, Marina Bay to Raffles Place, Orchard to Toa Payoh, and Punggol to Upper Thomson.
+Kampong Glam to Changi was taken out because the two are nowhere near each other, and Orchard to Upper Thomson because
+Toa Payoh lies between them. `world-zones.test.ts` holds every later link to it.
+
+## How a road crosses
+
+The next district is built and waiting before the border is reached ([PROJECT-GUIDE.md](PROJECT-GUIDE.md), "Walking into
+the next district"). What is left is that the picture must not change at the crossing:
+
+- **One road.** Both districts' streets have the same width, verge, footway and kerb there, and run straight over the
+  border for a few metres. Their broken white lines are in step.
+- **A bend on each side**, between planted banks with trees on them, so that neither district is seen from inside the
+  other.
+- **Each side draws the other.** Past its edge a district draws the first 72 m of the neighbour's real road, from the
+  neighbour's own street data, with its banks, its sign, the trees behind them and plain blocks where its tall buildings
+  stand. `src/game/district-passages.ts` makes both halves with the same code, so they agree. Nobody can walk on the far
+  half before crossing, and it takes no part in shots or cover.
+- The district's own ground and its edge scenery stop where the passage begins.
+
+## The shore across the water
+
+From Sentosa's boardwalk and beaches one sees HarbourFront as it stands, and from HarbourFront the island: `far-shore.ts`
+draws a still copy of the neighbour where it really lies. It stops nothing, throws no shadow and is not there for the match
+host. Whoever and whatever is in it stands still; the cable cabins and Sentosa's train, which move, are left out.
+
+The copy is baked from the district as built, with what no lookout can see left out (`far-shores.ts` lists the lookouts and
+what is cut away), into a file for each side in `src/game/far-shores/`, about 100 KB and 200 KB. A district fetches the one
+it looks at before it is built, and is built without it when it cannot be had. Boxes and faces of one plain finish are one
+draw; a building keeps its own so that its windows light at night. Phones get a third of its trees.
+
+**When it is baked again.** Each file holds a fingerprint of the district it came from: its shapes to the centimetre, their
+finishes, its signs and where its trees stand, and how it is looked at and stored. `pnpm build` builds each district,
+compares, and bakes only what differs. An unchanged district takes about 2 seconds, one baked again 10 to 13. What a build
+bakes has to be committed, or every later build does it again; `pnpm bake:far-shores` does the same by hand, and `--all`
+bakes everything. A change behind another building counts too, since only the slow looking could tell that it is hidden.
+
+**By shape or by name.** Buildings and ground are stored by shape: the copy is as old as its bake. Trees are stored by name:
+which species, where and how tall, and the game plants its present model there, so that a redrawn tree needs no bake and
+shows at once. Benches, bins, lamps, posts and street signs are not stored at all. From over the water they were about one
+part in a hundred of the copy, and a common prop would otherwise have every shore baked again whenever it was redrawn. Where
+a neighbour is seen close to, as down a road, they would be missed: store them by name there, as the trees are, with the
+prop's kind, place and turn, and draw them from the kit that district uses (`createStreetPropKit`, `buildStreetFixtures`).
+The owner likes this way of keeping props up to date (2026-12-24).
+
+What spans the water belongs to neither side: `strait-links.ts` holds the cable car's line and the Sentosa Express's beam,
+and both districts draw them whole from there. Before 2026-12-24 the two beams were 70 m apart and at different heights.
+
+## Adding one
+
+1. In both layouts, run a street out over the border along the x or the z axis: the same width and finish, straight for
+   about 7 m either side, a bend of more than 4 m within its banks, and on to 285 m or so past the edge. Its points are
+   counted from its start, so shift the start until the dashes meet (`passages.test.ts` says by how much they miss).
+2. In `world-zones.ts`, give both gateways a `border` 3 m inside the edge, with arrivals just inside it, and call them
+   "Road to ...".
+3. In `passages.ts`, add an end for each: the street, where the banks run on each side (a gap for a side road), the tall
+   things seen over them and the trees near the far end. Add the district to `DISTRICTS` if it is new there.
+4. Keep the scene's own trees and furniture off the banks with `clearOfPassages`.
+5. Give both scene builders steps (`regions.ts`, `steps`), or the game stops for a moment while the far side is made.
+6. Look from the border both ways, from both districts, and compare. `passages.test.ts`, `world-border.test.ts` and
+   `vehicle-crossing.test.ts` cover every border by themselves.
+
+What does not match yet: lamps and small street furniture past the border appear only once it is crossed, and the far
+blocks are plain shapes.

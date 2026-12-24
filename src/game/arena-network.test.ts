@@ -44,16 +44,17 @@ it.each([0, 100, 200, 300, 400, 500, 600])('preserves a ten-second sprint at %i 
   const network = pair(rtt, rtt === 100, rtt === 300);
   const body = createMovementMotion(), mobility = equipmentMovement(resolveLoadout(createProfile()), 0).movement;
   let x = 0, z = 50, corrections = 0;
+  // The host steps out of the way: people are solid, and the sprint runs over where it stands.
   try {
     network.host.update(.01, input(0, 0));
     for (let n = 0; n < 200; n++) {
-      vi.advanceTimersByTime(10); network.host.update(.01, input(0, 0));
+      vi.advanceTimersByTime(10); network.host.update(.01, input(4, 0));
       const frame = network.guest.update(.01, input(x, z));
       if (frame.spawn && frame.self) { x = frame.self.x; z = frame.self.z; }
     }
     const initialZ = z; network.startMoving();
     for (let n = 0; n < 1000; n++) {
-      vi.advanceTimersByTime(10); network.host.update(.01, input(0, 0));
+      vi.advanceTimersByTime(10); network.host.update(.01, input(4, 0));
       const frame = network.guest.update(.01, input(x, z));
       if (frame.correction) {
         corrections++; x = frame.correction.x; z = frame.correction.z;

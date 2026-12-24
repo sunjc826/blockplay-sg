@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Obstacle, Position2D } from './region-collision';
@@ -137,7 +138,9 @@ function keptOpen(region: Region, scene: THREE.Scene) {
   });
 }
 
-export function withStreetFixtures<T extends RegionWorld>(world: T, region: Region): T {
+export function withStreetFixtures<T extends RegionWorld>(world: T, region: Region): T { return takeAllSteps(streetFixtureSteps(world, region)); }
+/** `withStreetFixtures`, able to stop between its pieces. */
+export function* streetFixtureSteps<T extends RegionWorld>(world: T, region: Region): Steps<T> {
   const streets = world.scene.userData.kerbedStreets as KerbedStreets | undefined;
   if (!streets) return world;
   const ground = region.bounds.groundHeight ?? (() => 0), open = keptOpen(region, world.scene), { bounds } = region;
@@ -151,7 +154,8 @@ export function withStreetFixtures<T extends RegionWorld>(world: T, region: Regi
     && !cells.get(key(x, z))?.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room);
   const free = (x: number, z: number, room: number) => clear(x, z, room) && open(x, z, room);
   const plan = planStreetFixtures(region.id, streets, { clear, free, linkways: linkwayLines(region.id) });
-  const built = buildStreetFixtures(plan, ground);
+  yield 'fixtures planned';
+  const built = yield* fixtureSteps(plan, ground);
   // No grass through a drain, a grating or a sump.
   const bare = new Map<string, { x: number; z: number; r: number }[]>(), lay = (x: number, z: number, r: number) => { const k = key(x, z), list = bare.get(k); if (list) list.push({ x, z, r }); else bare.set(k, [{ x, z, r }]); };
   for (const p of [...plan.flats, ...plan.sumps]) lay(p.x, p.z, Math.max(p.along, p.across) / 2 + .12);
@@ -167,7 +171,8 @@ export function withStreetFixtures<T extends RegionWorld>(world: T, region: Regi
   return world;
 }
 
-export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number, z: number) => number) {
+export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number, z: number) => number) { return takeAllSteps(fixtureSteps(plan, ground)); }
+function* fixtureSteps(plan: StreetFixturePlan, ground: (x: number, z: number) => number) {
   const root = new THREE.Group(); root.name = 'Street fixtures';
   const obstacles: Obstacle[] = [], names = [...new Set(plan.plates.map(p => p.text))].slice(0, Math.floor((SHEET - ICON) / ROW));
   type Layer = 'posts' | 'lamps' | 'signs' | 'flats' | 'drains';
@@ -214,6 +219,7 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
   };
 
   for (const s of plan.signals) {
+    yield 'fixture';
     const { y, part, lamp } = standing(s.x, s.z, s.dx, s.dz), slot = s.phase * 3;
     part(cylinder(.09, 3.5, 10, .075), 'pole', 0, 1.75, 0); part(cylinder(.17, .24, 10), 'pole', 0, .12, 0); part(box(.14, .26, .12), 'yellow', 0, 1.05, -.12);
     const head = (hx: number, hy: number, hz: number) => {
@@ -237,6 +243,7 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     post(s.x, s.z, y, .12, 3.6);
   }
   for (const b of plan.beacons) {
+    yield 'fixture';
     const { y, part, lamp, sign } = standing(b.x, b.z, b.dx, b.dz), band = FIXTURES.beaconHeight / 9.5;
     for (let i = 0; i < 9; i++) part(cylinder(.055, band), i % 2 ? 'yellow' : 'black', 0, band * (i + .5), 0);
     lamp(new THREE.SphereGeometry(.17, 12, 8), '#ffa51f', 6, 0, FIXTURES.beaconHeight, 0);
@@ -244,6 +251,7 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     post(b.x, b.z, y, .1, 3);
   }
   for (const p of plan.plates) {
+    yield 'fixture';
     // The frame's own x runs along the street the plate names.
     const { y, part, sign } = standing(p.x, p.z, -p.tz, p.tx), row = names.indexOf(p.text), w = plateLength(p.text), h = .3;
     part(cylinder(.05, FIXTURES.plateHeight + .1), 'pole', 0, (FIXTURES.plateHeight + .1) / 2, 0); part(box(w, h, .04), 'white', w / 2 - .08, FIXTURES.plateHeight - .08, 0);
@@ -251,12 +259,14 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     post(p.x, p.z, y, .1, FIXTURES.plateHeight);
   }
   for (const h of plan.hydrants) {
+    yield 'fixture';
     const { y, part } = standing(h.x, h.z, 1, 0);
     part(cylinder(.17, .08, 10), 'iron', 0, .04, 0); part(cylinder(.11, .56, 10), 'red', 0, .34, 0); part(new THREE.SphereGeometry(.12, 10, 6), 'red', 0, .62, 0); part(cylinder(.06, .4), 'red', 0, .46, 0, 0, 0, Math.PI / 2);
     post(h.x, h.z, y, .18, .74);
   }
   for (const points of plan.railings) {
     for (let i = 0; i < points.length; i++) {
+      if (i % 8 === 0) yield 'railing';
       const [x, z] = points[i], { part } = standing(x, z, 0, -1); part(cylinder(.05, FIXTURES.railHeight), 'rail', 0, FIXTURES.railHeight / 2, 0);
       if (!i) continue;
       const [ax, az] = points[i - 1], dx = x - ax, dz = z - az, l = Math.hypot(dx, dz), mx = (ax + x) / 2, mz = (az + z) / 2, piece = standing(mx, mz, -dz / l, dx / l);
@@ -280,11 +290,12 @@ export function buildStreetFixtures(plan: StreetFixturePlan, ground: (x: number,
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute([u0, 0, u0, 1, u1, 1, u0, 0, u1, 1, u1, 0], 2));
     put('flats', geometry, p.x, p.z);
   };
-  plan.flats.forEach((p, i) => flat(p, i, p.kind === 'grating' ? .02 : .016));
+  for (const [i, p] of plan.flats.entries()) { if (i % 40 === 0) yield 'fixture flats'; flat(p, i, p.kind === 'grating' ? .02 : .016); }
   plan.sumps.forEach((p, i) => {
     const { y, part } = standing(p.x, p.z, -p.tz, p.tx); part(box(p.along + .24, .16, p.across + .24), 'concrete', 0, .06, 0); flat(p, i, .145, y);
   });
   for (const run of plan.drains) {
+    yield 'drain';
     const position: number[] = [], normal: number[] = [], drain: number[] = [], axis: number[] = []; let walked = 0;
     const edge = run.points.map((p, i) => {
       const a = run.points[Math.max(0, i - 1)], b = run.points[Math.min(run.points.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;

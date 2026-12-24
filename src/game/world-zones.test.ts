@@ -34,6 +34,21 @@ describe('connected world travel', () => {
     expect(new Set(WORLD_GATEWAYS.map(gateway => gateway.id)).size).toBe(WORLD_GATEWAYS.length);
   });
 
+  it('arrives on the side opposite the one it left by', () => {
+    // The nearest edge of the district, as the way out over it. The bumboat goes round by sea.
+    const side = (zone: string, { x, z }: { x: number; z: number }) => {
+      const { bounds: b } = REGIONS.find(region => region.id === zone)!;
+      return ([['east', b.maxX - x], ['west', x - b.minX], ['south', b.maxZ - z], ['north', z - b.minZ]] as const).reduce((a, c) => c[1] < a[1] ? c : a)[0];
+    };
+    const opposite = { east: 'west', west: 'east', north: 'south', south: 'north' } as const;
+    const wrong = WORLD_GATEWAYS.filter(gateway => gateway.kind !== 'ferry').flatMap(gateway => {
+      const back = WORLD_GATEWAYS.find(g => g.from === gateway.to && g.to === gateway.from)!;
+      const left = side(gateway.from, gateway.position), arrived = side(gateway.to, back.position);
+      return arrived === opposite[left] ? [] : [`${gateway.id}: out by the ${left}, in by the ${arrived}`];
+    });
+    expect(wrong).toEqual([]);
+  });
+
   it('rejects remote, wrong-zone, forged and non-finite travel requests', () => {
     const gateway = WORLD_GATEWAYS[0];
     expect(resolveWorldTransition(gateway.from, gateway.id, gateway.position)).toMatchObject({ from: gateway.from, to: gateway.to, spawn: gateway.arrival });

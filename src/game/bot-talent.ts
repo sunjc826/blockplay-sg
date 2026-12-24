@@ -65,13 +65,17 @@ export const BOT_LOBBY = {
   fewest: 4,
   /** At most this share of a side's bots are out of the ordinary, whatever is asked for. */
   share: .5,
+  /** A bot sore at the player takes a place on the other side with chance `come` plus `comes` of how sore it is. */
+  come: .35, comes: .6,
 } as const;
 
 /**
  * What a match is told about its odd bots: `roll`, a number the game draws
  * once for the match, 0 to 1, and the player's settings (bot-lobby-setting).
+ * `sore` is who the bots are sore at from matches before, the player `by`,
+ * and how much, 0 to 1, by name (bot-memory).
  */
-export interface BotLobby extends BotLobbySettings { roll: number }
+export interface BotLobby extends BotLobbySettings { roll: number; sore?: { by: string; bots: Readonly<Record<string, number>> } }
 
 export interface BotCasting { name: string; talent: BotTalent }
 /**
@@ -82,6 +86,10 @@ export interface BotCasting { name: string; talent: BotTalent }
  * places with chance `dud`. The same lobby always gives the same cast, and it
  * is settled before the match starts: the bots a match starts with are the
  * bots it ends with. Without a lobby everybody is ordinary.
+ *
+ * One who is sore at the player is likelier to be given a place it could
+ * have had anyway, on the other side: never a place more than the settings
+ * allow, nor a level they rule out. It does not turn up on the player's own.
  */
 export function castBotLobby(lobby: Readonly<BotLobby> | undefined, bots: { friendly: number; enemy: number }): Map<number, BotCasting> {
   const cast = new Map<number, BotCasting>(), { friendly, enemy } = bots;
@@ -92,29 +100,40 @@ export function castBotLobby(lobby: Readonly<BotLobby> | undefined, bots: { frie
   // The low bits of this kind of stream are poor: a few turns before anything is read off it.
   for (let i = 0; i < 4; i++) next();
   const used = new Set<string>();
+  // The sorest first. Those the other side has no place for are cast like anybody else.
+  const foes = settings.enemy, callers = Object.entries(lobby.sore?.bots ?? {}).filter(([, sore]) => sore > 0).sort((a, b) => b[1] - a[1]).flatMap(([name, sore]) => {
+    const talent = BOT_TALENTS.find(t => t.names.includes(name));
+    return talent && (talent.level ? foes.star > 0 && foes.stars > 0 && talent.level >= foes.from && talent.level <= foes.to : foes.dud > 0 && foes.duds > 0) ? [{ name, talent, sore }] : [];
+  });
   for (const [side, first, size] of [['friendly', 0, friendly], ['enemy', friendly, enemy]] as const) {
     const { star, dud, stars, duds, from, to } = settings[side], room = Math.floor(size * BOT_LOBBY.share);
     let placed = 0;
     // Nobody shares a name: each is one character all match. When a sort has no name left, nobody more of it is cast.
-    const free = (talent: BotTalent) => talent.names.filter(name => !used.has(name));
-    const place = (talent: BotTalent) => {
-      const names = free(talent);
+    const free = (talent: BotTalent) => talent.names.filter(name => !used.has(name) && (side === 'enemy' || !callers.some(caller => caller.name === name)));
+    const place = (talent: BotTalent, wanted?: string) => {
+      const names = wanted ? [wanted] : free(talent);
       if (!names.length) return;
       let index = first + Math.floor(next() * size);
       while (cast.has(index)) index = first + (index - first + 1) % size;
       const name = names[Math.floor(next() * names.length)];
       used.add(name); cast.set(index, { name, talent }); placed++;
     };
+    /** Gives the place to a sore bot of this sort, if one comes. */
+    const called = (stars: boolean) => {
+      const caller = side === 'enemy' ? callers.find(c => c.talent.level > 0 === stars && !used.has(c.name)) : undefined;
+      if (!caller || next() >= BOT_LOBBY.come + BOT_LOBBY.comes * Math.min(1, caller.sore)) return false;
+      place(caller.talent, caller.name); return true;
+    };
     const levels = BOT_LOBBY.levels.slice(from - 1, Math.min(to, BOT_LOBBY_LIMITS.levels)), all = levels.reduce((sum, weight) => sum + weight, 0);
     for (let i = 0; i < stars && placed < room; i++) {
-      if (next() >= star) continue;
+      if (called(true) || next() >= star) continue;
       let pick = next() * all, level = 0;
       while (level < levels.length - 1 && (pick -= levels[level]) >= 0) level++;
       // The level drawn, or the nearest in the range that still has a name to go by.
       const choice = levels.map((_, l) => l).sort((x, y) => Math.abs(x - level) - Math.abs(y - level)).find(l => free(BOT_TALENTS[from + l]).length);
       if (choice !== undefined) place(BOT_TALENTS[from + choice]);
     }
-    for (let i = 0; i < duds && placed < room; i++) if (next() < dud) place(BOT_TALENTS[0]);
+    for (let i = 0; i < duds && placed < room; i++) if (!called(false) && next() < dud) place(BOT_TALENTS[0]);
   }
   return cast;
 }

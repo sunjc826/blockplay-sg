@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { arenaCharacterLook, npcCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterGesture, type CharacterRig } from './character-rig';
 import { PLAYER_FACTION } from './arena-factions';
+import { takeAllSteps, type Steps } from './district-standby';
 
 /**
  * People at a practice range who are not targets: two of your own section
@@ -53,10 +54,14 @@ export function rangeFigurePlan(setup: RangeFigureSetup) {
   return plan;
 }
 
-export function createRangeFigures(scene: THREE.Scene, setup: RangeFigureSetup) {
+export const createRangeFigures = (scene: THREE.Scene, setup: RangeFigureSetup) => takeAllSteps(rangeFigureSteps(scene, setup));
+export type RangeFigures = ReturnType<typeof createRangeFigures>;
+/** The same a figure at a time, for a range set up while another district is played. */
+export function* rangeFigureSteps(scene: THREE.Scene, setup: RangeFigureSetup): Steps<ReturnType<typeof tendFigures>> {
   const placed: Placed[] = [];
   const obstacles: { minX: number; maxX: number; minZ: number; maxZ: number; minY: number; maxY: number }[] = [];
-  for (const spot of rangeFigurePlan(setup)) {
+  let finished = false;
+  try { for (const spot of rangeFigurePlan(setup)) {
     const look = spot.side === 'ally'
       ? arenaCharacterLook({ bot: true, role: 'rifle', id: `range-${spot.id}`, faction: PLAYER_FACTION })
       : npcCharacterLook({ id: `range-${spot.id}`, role: 'Visitor', interaction: { kind: 'dialogue' } });
@@ -68,7 +73,14 @@ export function createRangeFigures(scene: THREE.Scene, setup: RangeFigureSetup) 
     scene.add(rig.root);
     placed.push({ id: spot.id, side: spot.side, root: rig.root, rig, gesture: spot.gesture });
     obstacles.push({ minX: spot.x - .3, maxX: spot.x + .3, minZ: spot.z - .3, maxZ: spot.z + .3, minY: floor, maxY: floor + 1.8 });
-  }
+    yield 'range figure';
+  } finished = true; } finally { if (!finished) clearFigures(placed); }
+  return tendFigures(placed, obstacles);
+}
+function clearFigures(placed: readonly Placed[]) {
+  for (const figure of placed) { figure.root.removeFromParent(); figure.rig.resources.forEach(resource => resource.dispose()); }
+}
+function tendFigures(placed: readonly Placed[], obstacles: readonly { minX: number; maxX: number; minZ: number; maxZ: number; minY: number; maxY: number }[]) {
   const viewer = new THREE.Vector3();
   let clock = 0;
   return {
@@ -83,8 +95,6 @@ export function createRangeFigures(scene: THREE.Scene, setup: RangeFigureSetup) 
         figure.rig.update(dt, { lookAt: near ? viewer : null, gesture: figure.gesture === 'point' && Math.sin(clock * .35 + 1) < .4 ? 'idle' : figure.gesture });
       }
     },
-    dispose() {
-      for (const figure of placed) { figure.root.removeFromParent(); figure.rig.resources.forEach(resource => resource.dispose()); }
-    },
+    dispose() { clearFigures(placed); },
   };
 }

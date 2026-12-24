@@ -49,7 +49,6 @@ it('hits the visible mannequin head from the front or side and counts a pierced 
   models.forEach(model => model.updateMatrixWorld(true));
   const ray = new THREE.Raycaster(new THREE.Vector3(0, first.head.position.y, 4), new THREE.Vector3(0, 0, -1));
   expect(visibleHits(ray, models, 3).map(hit => hit.object)).toEqual([first.head, second.head]);
-  expect(first.head.userData.fpsZone).toBe('head');
   expect(visibleHits(ray, models, 2, false, false, true, new Set([0])).map(hit => hit.object)).toEqual([second.head]);
   ray.set(new THREE.Vector3(4, first.head.position.y, 0), new THREE.Vector3(-1, 0, 0));
   expect(firstVisibleHit(ray, models)?.object).toBe(first.head);

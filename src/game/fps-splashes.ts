@@ -46,8 +46,6 @@ export const DROPLETS_PER_SPLASH = 24, JET_DROPLETS = 6;
 export const WATER_CRITICAL_ANGLE = 6 * Math.PI / 180;
 /** Fraction of a skipping round's climb that survives the bounce. */
 export const SKIP_RESTITUTION = 0.3;
-/** What a skip leaves of a round's damage. */
-export const SKIP_ENERGY = 0.5;
 /**
  * Drawn size of a droplet, in metres. Real spray is millimetres across and
  * would vanish below a pixel a few metres out; this is sized to be read at the

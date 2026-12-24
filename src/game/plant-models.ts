@@ -259,7 +259,8 @@ export function createPlantKit(track: { geometry: (g: THREE.BufferGeometry) => u
       mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
       return treePart(mesh, x, base, z, height, flutter);
     };
-    return { wood: value.triangles.wood ? make(value.wood, wood, 0) : undefined, leaf: make(value.leaf, leaf, herb ? 2.4 : 1.2), model: value, scale, yaw };
+    const crown = make(value.leaf, leaf, herb ? 2.4 : 1.2); crown.userData.species = { plant: species };
+    return { wood: value.triangles.wood ? make(value.wood, wood, 0) : undefined, leaf: crown, model: value, scale, yaw };
   }
   return { place, model, wood, leaf };
 }

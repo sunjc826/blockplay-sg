@@ -318,7 +318,8 @@ export function createPalmKit(track: { geometry: (g: THREE.BufferGeometry) => un
       mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
       return treePart(mesh, x, base, z, height, flutter);
     };
-    return { trunk: make(value.trunk, wood, 0), crown: make(value.crown, leaf, 1.8), model: value, scale, yaw };
+    const crown = make(value.crown, leaf, 1.8); crown.userData.species = { palm: species };
+    return { trunk: make(value.trunk, wood, 0), crown, model: value, scale, yaw };
   }
   return { place, model, wood, leaf };
 }

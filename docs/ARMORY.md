@@ -276,7 +276,7 @@ what it gains in something the shop shows.
 | Ultimax · Kongsi | Elite specialist · 6 · 260 TK | Runs on the SAR 21's thirty-round magazines (a `feed` part): a rifle's 1.5 s reload, 6% quicker on its feet, the Encik's Favourite's damage and cycle | Changes magazine two and a half times as often |
 | FN MAG · Tumpang | Field specialist · 10 · 3,600 CR | The one GPMG that moves with the section: short barrel, sliding stock, fifty-round pouch, 84% movement, a 3.4 s belt change, the Chope's .112 s cycle | No bipod, half the belt, and past 30 m it falls off sooner than any other GPMG |
 | FN MAG · Lepak Position | Elite · 28 · 620 TK | The sustained-fire gun: full damage to 70 m, two hits drop a drill target at 120 m, a 4× prism on the feed cover, 150 rounds, the heavy bipod | Must be fired prone like the issued .50 (20 health a burst standing, 10 crouched); 67% movement |
-| CIS 50MG · Bukit Timah | Elite · 36 · 760 TK | The .50 as a long rifle: single shots, 220 damage, full damage to 120 m, a 6× prism, and an armour-piercing round (`penetration`: three surfaces, 30% lost at each) that goes through cover and lines up two people | One round per press at .35 s; still needs the prone mount |
+| CIS 50MG · Bukit Timah | Elite · 36 · 760 TK | The .50 as a long rifle: single shots, 220 damage, full damage to 120 m, a 6× prism, and an armour-piercing round (`penetration`: three things, 30% lost at each) that goes through people and thin cover | One round per press at .35 s; still needs the prone mount |
 
 All five clear [what outranks what](#what-outranks-what). The two sidegrades
 that trade reach had to be tuned to it: Jalan Jalan's band first fell below the
@@ -499,9 +499,19 @@ Drill targets sit 12.0-30.3 units from the spawn, so the rifle's band does not
 bite inside the range while the support weapon's does. Both paid variants are
 strictly better than their platform's issued band at every distance.
 
-Arena damage stays host-authoritative and unchanged: zones and falloff apply to
-drills and expedition only until the arena resolves shots per tick. See
-[the armory roadmap](ARMORY-ROADMAP.md).
+Matches use the same sum (since 2026-12-24; the owner chose it). The match host
+keeps each carried gun's falloff and precision within bounds (`hitTraits` in
+`arena-rules.ts`) and prices a round with `hitDamage` where it lands, for
+players and bots alike. Before that, a player's rounds and those of bots on the
+player's side did flat damage. A vehicle's own guns still do. One exception
+stays: between two bots, limbs take a full hit.
+
+An armour-piercing round (`penetration`) goes on through people and thin cover,
+in matches, at the range and in the copy each screen draws, by one rule
+(`round-through.ts`, the owner's choice of 2026-12-24). Thin is by material and
+by the depth along the shot: wood to 1.3 m (a tree trunk to 0.3 m), sheet metal to 0.3 m, anything else
+to 0.12 m. Thick walls, buildings, the ground, water, vehicles and the street
+props stop it. A material nothing is known about counts as concrete.
 
 ## Travelling rounds
 
@@ -617,6 +627,23 @@ a round spent on penetration carries its reduced damage into its burst. A round
 in flight carries its remaining budget and its decayed damage between frames,
 so piercing works the same whether the shot was instant or travelling. The
 arena host still resolves only the nearest surface.
+
+## The knife
+
+Everybody carries one, bots included; it takes no slot and weighs nothing. The owner's rule (2026-12-24): **two jabs from the
+front, one from behind**, whatever armour the other person has on.
+
+- **V** jabs and the gun comes straight back; held, the knife stays out and the trigger jabs, until a weapon is chosen or R is
+  pressed. In a vehicle V still changes seat. Touch has a button left of crouch; on a controller, hold Y.
+- It reaches two metres, not through walls or thin cover, and one jab hits one person. A teammate only flinches. With the
+  knife out there is no shooting, reloading or aiming, and no extra speed. Jabs are .75 s apart.
+- With the knife out and an enemy's back in reach, it turns over in the hand: a stroke now will be the one from behind. The
+  screen asks the same question as the host, `knifeStroke` in `knife.ts`, so what the hand shows is what the host will do,
+  give or take the moment in between.
+- Bots jab when they are in reach with an empty gun or at somebody's back.
+- Numbers are in `KNIFE`; the hand, the model and the timing are in `knife-viewmodel.ts`. `scripts/fixtures/knife.html` and
+  `knife-figure.html` draw every stage of both strokes, from inside and outside.
+- The practice range with dummies has no match host yet, so there is no knife there.
 
 ## Supplies
 
@@ -1345,8 +1372,7 @@ The Fullscreen toolbar button and F shortcut expand the existing FPS/vehicle ses
 
 A rate switch for the FN MAG's regulator, and the CIS 50MG's dual feed (ball
 and armour-piercing belts, switched in play), are designed but not built; see
-[role variants](#role-variants). The arena host still resolves only the nearest
-surface, so the Bukit Timah's penetration works in the single-player engine only.
+[role variants](#role-variants).
 
 Behavioral weapon traits, ballistics, penetration, consumables and the economy
 sink are planned but not implemented. See [the armory roadmap](ARMORY-ROADMAP.md)

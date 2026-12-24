@@ -40,7 +40,9 @@ import { cloudOpacity, visionKeyLabel } from '../game/vision-devices';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StreakId } from '../game/match-streaks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crosshair, Link2, LogOut, Maximize, Minimize, Pause, Play, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react';
-import { createFpsEngine, PASSIVE_BOT_COUNT, initialFpsHud, type FpsEngine, type FpsCheckpoint, type FpsArenaOptions } from '../game/fps-engine';
+import { createFpsEngine, PASSIVE_BOT_COUNT, initialFpsHud, type FpsEngine, type FpsCheckpoint, type FpsEngineOptions, type FpsArenaOptions } from '../game/fps-engine';
+import { takeAllSteps } from '../game/district-standby';
+import { createExpeditionStandby, standbySuits, type ExpeditionStandby } from '../game/expedition-standby';
 import { matchLinkUrl } from '../game/match-link';
 import { getBotDifficulty } from '../game/bot-difficulty-setting';
 import { getBotLobbySettings } from '../game/bot-lobby-setting';
@@ -51,7 +53,7 @@ import { getWorldZone, type WorldZoneId, type ZoneSpawn } from '../game/world-zo
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
 import { ELIMINATION_CREDITS, progression } from '../game/progression';
 import { rankInsignia } from '../game/rank-insignia';
-import { encikAddress, resolveLoadout, type ArmoryProfile, type ExerciseReward } from '../game/armory-state';
+import { encikAddress, resolveLoadout, type ArmoryProfile, type ResolvedLoadout, type ExerciseReward } from '../game/armory-state';
 import type { LanSession } from '../game/lan-peer';
 import { ARENA_DURATION, ARENA_KILL_LIMIT } from '../game/arena-rules';
 import FpsMinimap from './FpsMinimap';
@@ -73,6 +75,7 @@ import ReloadStyleToggle from './ReloadStyleToggle';
 import { useDebugMode } from '../lib/debug-mode';
 import { cheatsWithholdRewards, useConsoleGame } from '../lib/console-commands';
 import { useTouchControls } from '../game/use-touch-controls';
+import { useFarShore } from './use-far-shore';
 import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
 import FpsHeading from './FpsHeading';
@@ -87,6 +90,8 @@ interface RangeScene { region: WorldZoneId; spawn?: ZoneSpawn; checkpoint?: FpsC
 export default function FpsGame({ region: initialRegion = 'marina-bay', suspended = false, profile, nav, onReward, onElimination, onRentalTime, onConsume, onOpenShop, arena, onLeaveArena, onReturnRoom, roomView=false, onPhaseChange, onNextMatch, onLoaded, onRegionChange, loadScreen }: { region?: WorldZoneId; suspended?: boolean; profile: ArmoryProfile; nav?: ReactNode; onLoaded?: (ready: boolean) => void; loadScreen?: PlayLoadScreen; onRegionChange?: (region: WorldZoneId) => void; onReward: (result: ExerciseReward) => void; onElimination: (id: string, bounty?: RaiderBounty) => void; onConsume: (id: string) => void; onRentalTime?: (elapsedMs: number) => void; onOpenShop: () => void; arena?: ArenaOptions; onLeaveArena?: () => void; onReturnRoom?:()=>void; roomView?:boolean; onPhaseChange?:(phase:string)=>void; /** The post-match vote chose another arena. Without it the match can only be replayed. */ onNextMatch?: (match: ArenaMatch, bots?: { botCount: number; composition: string }) => void }) {
   const [scene, setScene] = useState<RangeScene>(() => ({ region: initialRegion }));
   const region = scene.region;
+  // What it looks across the water at has to be here before it is built.
+  const shoreReady = useFarShore(region);
   const regionChanged = useRef(onRegionChange); regionChanged.current = onRegionChange;
   useEffect(() => { setScene(current => current.region === initialRegion ? current : { region: initialRegion }); }, [initialRegion]);
   useEffect(() => { regionChanged.current?.(region); }, [region]);
@@ -96,7 +101,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   // The engine is built once per session; the Encik reads this each callout,
   // so a level bought or earned mid-exercise changes his tone straight away.
   const speaking = useRef(encikAddress(profile)); speaking.current = encikAddress(profile);
-  const startingLevel = useRef(rank.level);
+  const startingLevel = useRef(rank.level), levelNow = useRef(rank.level); levelNow.current = rank.level;
   const rentalCallback = useRef(onRentalTime); rentalCallback.current = onRentalTime;
   const eliminationCallback = useRef(onElimination); eliminationCallback.current = onElimination;
   const consumeCallback = useRef(onConsume); consumeCallback.current = onConsume;
@@ -134,29 +139,79 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
     detail: arenaOptions ? `${arenaOptions.session.role === 'host' ? 'You are hosting. Leaving closes the match for everyone. ' : soloArena ? 'This solo match will end. ' : 'You will disconnect from this match. '}Credits and XP already earned stay saved.` : 'Your exercise progress will be lost. Credits, XP and Store purchases already saved are kept. Changing equipment in the Store starts a new exercise.',
     onRequest: () => engine.current?.pause(),
   });
+  const hudNow = useRef(hud); hudNow.current = hud;
+  const drillNow = useRef(drill); drillNow.current = drill;
+  /** The district past a border one can walk through, built while this one is played (expedition-standby.ts), and the one walked out of. */
+  const standby = useRef<ExpeditionStandby<ResolvedLoadout> | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
+  const letGo = () => { const old = leaving.current; leaving.current = null; if (old) takeAllSteps(old.steps); };
+  // The one waiting was built for the drill before.
+  useEffect(() => { standby.current?.drop(); }, [drill]);
+  /** Counts the crossings finished behind the loading screen (`finish`). */
+  const [finished, setFinished] = useState(0);
   useEffect(() => {
-    setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
-    try {
-      if (surface.current?.renderer.getContext().isContextLost()) {
-        surface.current.dispose();
-        surface.current = null;
+    if (!shoreReady) return;
+    const finishing = scene.checkpoint?.continuation && scene.spawn ? standby.current?.finish(scene.region) : null;
+    if (finishing) {
+      let gone = false; void finishing.then(() => { if (!gone) setFinished(n => n + 1); });
+      return () => { gone = true; };
+    }
+    /** Training in a district as entered at `spawn`, whether at once or while its trainee is still on the way. */
+    const engineOptions = (entry: RangeScene): FpsEngineOptions => ({ armoryProfile: () => armoryProfileRef.current, surface: surface.current ?? undefined, region: entry.region, rangeDrill: drillNow.current, deploymentIntro: !debug,
+      rangeTravel: arenaOptions ? undefined : { spawn: entry.spawn, checkpoint: entry.checkpoint, arrivalClear: (to, state) => standby.current?.arrivalClear(to, state), onTravel: (transition, checkpoint) => {
+        startingLevel.current = levelNow.current;
+        if (!checkpoint.continuation || !standby.current?.ready(transition.to)) setHud(current => ({ ...current, phase: 'loading' }));
+        setScene({ region: transition.to, spawn: transition.spawn, checkpoint });
+      } },
+      beforeFrame: arenaOptions ? undefined : () => {
+        const old = leaving.current;
+        if (old) {
+          const start = performance.now();
+          while (start > old.from && performance.now() - start < 4) if (old.steps.next().done) { leaving.current = null; break; }
+          return;
+        }
+        const { x, z, phase } = hudNow.current;
+        standby.current?.frame(entry.region, { x, z }, phase === 'playing', phase !== 'loading');
+      },
+      loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, passiveBots: passiveBots && !arenaOptions, arena: arenaOptions, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => { if (!cheatsWithholdRewards()) rewardCallback.current(result); }, onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current(id, bounty); }, onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
+    const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.region) : null;
+    if (crossed) {
+      engine.current = crossed;
+      crossed.arrive({ spawn: scene.spawn!, checkpoint: scene.checkpoint!, loadout: loadoutRef.current });
+    } else {
+      // Made anew below: the one there was builds with the settings it was made under.
+      letGo(); standby.current?.dispose(); standby.current = null;
+      setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
+      try {
+        if (surface.current?.renderer.getContext().isContextLost()) {
+          surface.current.dispose();
+          surface.current = null;
+        }
+        if (!arenaOptions) surface.current ??= createFpsSurface(host.current!);
+        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), loadScreen, notice: restartNotice.current });
+      } catch (error) {
+        console.error('Game startup failed', error);
+        if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
+        setHud(h => ({ ...h, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The game could not start. Retry to load it again.' }));
       }
-      if (!arenaOptions) surface.current ??= createFpsSurface(host.current!);
-      engine.current = createFpsEngine(host.current!, setHud, { armoryProfile: () => armoryProfileRef.current, surface: surface.current ?? undefined, region, rangeDrill: drill, loadScreen, deploymentIntro: !debug,
-        rangeTravel: arenaOptions ? undefined : { spawn: scene.spawn, checkpoint: scene.checkpoint, onTravel: (transition, checkpoint) => {
-          startingLevel.current = rank.level;
-          setHud(current => ({ ...current, phase: 'loading' }));
-          setScene({ region: transition.to, spawn: transition.spawn, checkpoint });
-        } },
-        loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, passiveBots: passiveBots && !arenaOptions, arena: arenaOptions, notice: restartNotice.current, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => { if (!cheatsWithholdRewards()) rewardCallback.current(result); }, onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current(id, bounty); }, onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
     }
-    catch (error) {
-      console.error('Game startup failed', error);
-      if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
-      setHud(h => ({ ...h, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The game could not start. Retry to load it again.' }));
-    }
-    return () => { if (engine.current) loadoutRef.current = engine.current.getLoadout(); engine.current?.dispose(); engine.current = null; };
-  }, [epoch, combat, passiveBots, startingEquipment, arenaOptions, scene]);
+    // Soldiers who hold their fire keep to their own district.
+    if (!arenaOptions && !passiveBots && standbySuits()) standby.current ??= createExpeditionStandby<ResolvedLoadout>({
+      kit: () => engine.current?.getLoadout() ?? loadoutRef.current, dress: (waiting, loadout) => waiting.changeLoadout(loadout),
+      options: gateway => {
+        if (engine.current) loadoutRef.current = engine.current.getLoadout();
+        return { host: host.current!, onHud: setHud, options: engineOptions({ region: gateway.to, spawn: { ...gateway.arrival }, checkpoint: { health: 100, armor: 0, weapon: 0, ammunition: [] } }) };
+      },
+    });
+    return () => {
+      const old = engine.current; engine.current = null; if (!old) return;
+      loadoutRef.current = old.getLoadout();
+      // A match, or anything but a walk over a border, is put away at once.
+      if (arenaOptions || !standby.current) { old.dispose(); return; }
+      letGo(); old.leave();
+      leaving.current = { steps: old.putAway(), from: performance.now() + 1500 };
+    };
+  }, [epoch, combat, passiveBots, startingEquipment, arenaOptions, scene, shoreReady, finished]);
+  useEffect(() => () => { letGo(); standby.current?.dispose(); standby.current = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { surface.current?.dispose(); surface.current = null; }, []);
   useEffect(() => { if (suspended) engine.current?.pause(); }, [suspended]);
   useEffect(()=>{onPhaseChange?.(hud.phase);},[hud.phase,onPhaseChange]);
@@ -287,7 +342,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         {hud.cloudCover && <div className={`fps-cloud-overlay ${hud.cloudCover.kind}`} style={{ opacity: cloudOpacity(hud.cloudCover.amount, hud.vision?.on === true && hud.vision.kind === 'thermal') }} aria-hidden="true" />}
         {hud.incoming && <div className="fps-incoming">INCOMING · MOVE OR TAKE COVER</div>}
         {hud.combatBanner && <div className={`fps-combat-banner ${hud.combatBanner.tone}`} role="status">{hud.combatBanner.text}</div>}
-        {hud.hit && <div className="fps-hit-label" aria-hidden="true">{!isArena && hud.headshot ? 'HEADSHOT' : 'HIT'} −{hud.lastDamage}</div>}
+        {hud.hit && <div className="fps-hit-label" aria-hidden="true">{hud.headshot ? 'HEADSHOT' : 'HIT'} −{hud.lastDamage}</div>}
         {hud.callout && <div key={`${hud.hits}-${hud.callout}`} className="fps-kill-callout" role="status"><span>ELIMINATION CHAIN ×{hud.chain}</span><strong>{hud.callout}</strong>{!isArena && !passiveBots && <small>+25 XP</small>}</div>}
         <FpsHeading yaw={hud.yaw} />
         <FpsActionPrompt hud={hud} canFight={canFight} touch={touch} />
@@ -372,7 +427,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         {hud.phase === 'paused' && drill !== 'classic' && <button className="range-end-drill" onClick={() => engine.current?.endDrill()}>End drill & view summary</button>}
         {hud.phase === 'complete' && drill !== 'classic' && <p className="range-summary-note">{hud.rangeDrill?.endedEarly || drill === 'continuous' ? 'Per-target rewards kept · no completion bonus.' : hud.hits ? 'Challenge complete · completion bonus included.' : 'No targets cleared · no completion bonus.'}</p>}
         <button className="fps-shop-link" onClick={onOpenShop}>{hud.phase === 'paused' ? 'End exercise and open Store →' : 'Open Store →'}</button>
-        <FpsControlGuide debug={debug}><span><kbd>WASD</kbd> Move</span><span><kbd>LMB</kbd> Fire</span><span><kbd>Q / RMB</kbd> Toggle / hold aim</span><span><kbd>R</kbd> Reload</span><span><kbd>K</kbd> Inspect weapon</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Hold / toggle crouch</span><span><kbd>Sprint + C</kbd> Slide</span><span><kbd>Sprint + Z</kbd> Dive</span><span><kbd>Space</kbd> at cover: climb / vault</span><span><kbd>Z</kbd> Prone / mount</span><span><kbd>Space</kbd> Jump</span><span><kbd>1–3</kbd> Switch</span>{isArena && <span><kbd>4–6</kbd> Streak rewards</span>}<span><kbd>F / G</kbd> Recovery / combat · tap to use, hold to choose</span><span><kbd>M</kbd> Map</span><span><kbd>Y</kbd> Callouts</span>{equipment.vision && <span><kbd>N</kbd> {visionKeyLabel(equipment.vision.spec)}</span>}{equipment.weapons.some(weapon => hasLaser(weapon.accessories)) && <span><kbd>B</kbd> Laser</span>}{equipment.weapons.some(weapon => hasLight(weapon.accessories)) && <span><kbd>L</kbd> Weapon light</span>}{equipment.weapons.some(weapon => weapon.accessories?.offsetDot) && <span><kbd>X</kbd> Offset dot</span>}<span><kbd>E</kbd> Resupply / enter / exit vehicle</span><span><kbd>V</kbd> Switch seat</span><span><kbd>C</kbd> Vehicle view</span><span><kbd>Space / Ctrl</kbd> Fly up / down</span></FpsControlGuide>
+        <FpsControlGuide debug={debug}><span><kbd>WASD</kbd> Move</span><span><kbd>LMB</kbd> Fire</span><span><kbd>Q / RMB</kbd> Toggle / hold aim</span><span><kbd>R</kbd> Reload</span><span><kbd>K</kbd> Inspect weapon</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Hold / toggle crouch</span><span><kbd>Sprint + C</kbd> Slide</span><span><kbd>Sprint + Z</kbd> Dive</span><span><kbd>Space</kbd> at cover: climb / vault</span><span><kbd>Z</kbd> Prone / mount</span><span><kbd>Space</kbd> Jump</span><span><kbd>1–3</kbd> Switch</span>{isArena && <span><kbd>4–6</kbd> Streak rewards</span>}<span><kbd>F / G</kbd> Recovery / combat · tap to use, hold to choose</span><span><kbd>M</kbd> Map</span><span><kbd>Y</kbd> Callouts</span>{equipment.vision && <span><kbd>N</kbd> {visionKeyLabel(equipment.vision.spec)}</span>}{equipment.weapons.some(weapon => hasLaser(weapon.accessories)) && <span><kbd>B</kbd> Laser</span>}{equipment.weapons.some(weapon => hasLight(weapon.accessories)) && <span><kbd>L</kbd> Weapon light</span>}{equipment.weapons.some(weapon => weapon.accessories?.offsetDot) && <span><kbd>X</kbd> Offset dot</span>}<span><kbd>E</kbd> Resupply / enter / exit vehicle</span><span><kbd>V</kbd> Knife · hold to keep it out / switch seat</span><span><kbd>C</kbd> Vehicle view</span><span><kbd>Space / Ctrl</kbd> Fly up / down</span></FpsControlGuide>
         {debug && <small className="fps-touch-note">{touch ? 'Thumb controls appear once the range opens: the left stick moves, dragging the scene looks around, and the actions sit on the arc around the trigger.' : 'On touchscreens, drag the scene to look and use the controls below.'}</small>}
         </>}>
         <span className="eyebrow">{hud.phase === 'defeated' ? 'EXERCISE ENDED' : hud.phase === 'complete' ? drill === 'classic' ? 'RANGE CLEAR' : 'DRILL SUMMARY' : hud.phase === 'paused' ? 'TAKE A BREATHER' : 'SINGAPORE / FIELD EXERCISE 01'}</span>

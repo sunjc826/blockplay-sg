@@ -24,6 +24,11 @@ describe('building a district ahead', () => {
     runner.tick(100); expect(log).toEqual(['0']);
     runner.tick(100); expect(log).toEqual(['0', '1']);
   });
+  it('settles only while there is time to', () => {
+    const log: string[] = [], runner = createStepRunner(ticking(1)); void runner.run(counting(5, log, 'settle'));
+    runner.tick(100); expect(log).toEqual(['0']);
+    runner.tick(100, true); expect(log.at(-1)).toBe('end');
+  });
   it('lets go of half-done work, and reports work that fails', async () => {
     const log: string[] = [], runner = createStepRunner(ticking(1)); void runner.run(counting(50, log));
     runner.tick(3); runner.stop(); expect(log.at(-1)).toBe('end'); expect(runner.idle).toBe(true);

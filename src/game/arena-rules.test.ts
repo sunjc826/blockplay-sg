@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ARENA_DURATION, arenaWallDistance, createArena, type ArenaActor, type ArenaEnvironment, type ArenaSimulation } from './arena-rules';
 import { armamentFamilies, getArenaRole, listArenaRoles, registerArenaRole } from './arena-roles';
-import { FPS_WEAPONS } from './fps-rules';
+import { FPS_WEAPONS, hitDamage } from './fps-rules';
 import { itemById } from './armory-catalog';
 import { canOccupy } from './marina-collision';
 import { getBotRank } from './arena-ranks';
@@ -393,7 +393,8 @@ it('spends rental time only during active play and applies issued damage after d
   arena.step(.1);
   expect(fireAt(arena).damage).toBe(80);
   arena.setPlayerVitals('one', { health: 0 }); advance(arena, 3.2);
-  expect(fireAt(arena).damage).toBe(FPS_WEAPONS[0].damage);
+  const one = actor(arena, 'one'), two = actor(arena, 'two');
+  expect(fireAt(arena).damage).toBe(hitDamage(FPS_WEAPONS[0], Math.hypot(one.x - two.x, one.z - two.z)));
 });
 
 

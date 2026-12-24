@@ -56,7 +56,8 @@ free-for-all for one player (`passiveBots` in `createFpsEngine`), whose
 simulation environment carries `passive: true` (`arena-rules.ts`): bots move,
 take cover, fall and return as in a match, but do not shoot, throw grenades or
 fire vehicle guns, and the match has no kill limit, clock, streaks or crate
-drop. Eliminations pay no credits or XP. There are no dummies, drills, resupply
+drop. It takes everything else the district has in Open World, the live props included ([STREET-PROPS.md](STREET-PROPS.md)).
+Eliminations pay no credits or XP. There are no dummies, drills, resupply
 box, gallery wall or district travel in this mode. A kill goes through the same
 feed, death and weapon-drop path as a match, which makes it the quick place to
 reproduce those (`data-passive-bots` and `data-arena-kills` on `.fps-game`).
@@ -90,8 +91,9 @@ unchanged. Waves and moving targets are future extensions.
 
 The HarbourFront–Sentosa boardwalk supports the same physical crossing as Open
 world. While playing on foot, walk through the covered wind shelter at the map
-edge; no T press is needed. A loading fade covers the district change and play
-resumes automatically, retaining the canvas, mouse capture, viewing direction,
+edge; no T press is needed. The far side is built while you are within 320 m of the
+border, from the start screen on, as in the open world, so on a computer you walk straight on. If it is not
+ready yet a loading fade covers the rest of the building; on a phone it covers all of it. Play resumes automatically, retaining the canvas, mouse capture, viewing direction,
 held movement and touch stick. Escape or losing focus during loading cancels
 automatic resume. Release events during loading prevent stuck movement.
 
@@ -104,7 +106,8 @@ over without refilling. Practice still uses session-only supplies: it does not
 spend saved Armory inventory or carry its free resupplies into Open world.
 The equipment box stays at the destination's normal range start. The district
 selector follows the crossing; choosing a district manually starts a new session.
-This crossing is available between HarbourFront and Sentosa; other range
+This crossing is available between HarbourFront and Sentosa and, along the road
+of [PASSAGES.md](PASSAGES.md), between Bukit Timah and Toa Payoh; other range
 borders, multiplayer and the tutorial are unchanged.
 
 `node scripts/training-crossing-smoke.mjs` checks the actual GameMenu and FpsGame
@@ -160,3 +163,27 @@ controls. They write screenshots and results to `.cache/range-drills/`. Start Vi
 isolated Chrome with remote debugging; `FPS_APP_ORIGIN` and `FPS_CHROME_ORIGIN`
 override their usual smoke-test addresses.
 
+
+## The range runs on the match host
+
+The practice range is a solo match with nobody else in it (2026-12-24): one set of rules for hits, armour, blasts, grenades,
+knives, vehicles and the Merlion, wherever they are met. What is added to `arena-rules.ts` reaches the range by itself.
+
+- **The host's half.** `range-host.ts` keeps the dummies, their armour and meters, the drill, and shooting back
+  (`RANGE_FIRE`). `ArenaEnvironment.range` turns it on and the snapshot carries `range`. A dummy is hit by a soldier's shapes
+  and takes exactly what a soldier takes (`range-host.test.ts` compares the two); while it stands it stops people and cars.
+  The host waits while its player is in a menu, and so do reloads.
+- **The screen's half.** `fps-engine.ts` draws the dummies from the snapshot (`updateRangeTargets`), and `syncRange` counts
+  those put down, plays the shots coming back and ends the drill. The gun wall, resupply box, rewards and labels are the
+  screen's; whatever they change in the hands is told to the host (`wearRange`, `setFieldSupplies`). Dying ends the exercise:
+  nobody gets up until it is started afresh.
+- **Crossing a border** is Open World's: `initialVitals`, `checkpointPending` and `restoreVehicleTravel`. A lone driver is a
+  whole crew. A standby's host is made after `takeArrival`, so whatever is made before it must run in small yielded steps while
+  another district is played: one long step is a visible freeze. Bystanders stand by `district.spawn`, not the arrival, or they
+  block the border path. `range-start.test.ts` holds every district's firing point and border arrival to where they were meant.
+
+- **The recruit course** ([TUTORIAL.md](TUTORIAL.md)) is hosted the same way: `onRange` in `fps-engine.ts` is either of them, `practiceRange`
+  only the range with its gun wall, resupply, drills and rewards. Its dummies are `bare` (no armour). Skipping a lesson moves the
+  player with `placePlayer`, or the host would walk them back.
+
+With both moved, every game has a host, and the engine has no rules of its own for hits, blasts, meals, healing or vehicles.
