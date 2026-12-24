@@ -163,3 +163,25 @@ controls. They write screenshots and results to `.cache/range-drills/`. Start Vi
 isolated Chrome with remote debugging; `FPS_APP_ORIGIN` and `FPS_CHROME_ORIGIN`
 override their usual smoke-test addresses.
 
+
+## Moving the range onto the match host
+
+The range settles its own hits, blasts, grenades, conditions and vehicles in the `!arenaRuntime` branches of
+`fps-engine.ts`, so nothing added to `arena-rules.ts` reaches it. The owner wants one set of rules (2026-12-24).
+Passive bots shows the way: a solo session on `createArenaRuntime` with `passive: true`.
+
+1. **The host's half: built, not used yet.** `range-host.ts` keeps the dummies, their armour and meters, and the drill;
+   `ArenaEnvironment.range` turns it on and the snapshot carries `range`. A dummy is hit by a soldier's shapes and takes
+   exactly what a soldier takes in a match (`range-host.test.ts` compares the two).
+2. **The screen's half.** The practice range starts a solo match with no bots and draws the dummies from the snapshot. The
+   gun wall, resupply box, rewards, labels and drill clock stay the screen's. Counter-fire needs a place on the host.
+3. **Crossing a border.** Where the crossing counts on there being no host: `takeArrival`'s training branch puts the vehicle
+   back with `vehicles.restoreTravel` and sets ammunition, health, armour and supplies on the engine directly; Open World uses
+   `restoreVehicleTravel` with a crew, `initialVitals` and `checkpointPending`. `commitTravel` holds a crossing while
+   `vehicleTravel()` has no crew to give, so it must answer for a lone driver or cars stop crossing. Try it on foot and by car.
+4. **Then the tutorial**, and the `!arenaRuntime` branches go.
+
+**The two sets of rules had drifted apart.** Measured on 2026-12-24, for a player's own rounds: a headshot at the range is
+worth 1.6 times a body shot for the SAR 21 and 2.2 for the SCAR-H, and shots weaken with distance. In a match a headshot does
+no more than a body shot, and distance changes nothing. The CIS 50MG Bukit Timah pierces at the range only. Which way they
+are brought together is the owner's choice.

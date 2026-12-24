@@ -1,4 +1,5 @@
 import { takeAllSteps, type Steps } from './district-standby';
+import { validRangeView } from './range-host';
 import { namedBotLook } from './bot-looks';
 import { namedBot } from './bot-records';
 import { STAR_GOLD } from './bot-talent';
@@ -128,6 +129,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (object(value) && value.facilities !== undefined && !validFacilitySnapshot(value.facilities)) return false;
   if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (value.overtime === true ? OVERTIME.seconds : 0) + (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
     typeof value.finished !== 'boolean' || typeof value.winner !== 'string' || value.winner.length > 80 || !Array.isArray(value.actors) || value.actors.length > MAX_ARENA_ACTORS || !Array.isArray(value.feed) || value.feed.length > 8) return false;
+  if (object(value) && value.range !== undefined && !validRangeView(value.range, environment?.range)) return false;
   if (object(value) && value.props !== undefined && !validLiveProps(value.props, environment?.liveProps ?? [], value.elapsed as number)) return false;
   const tdm=environment?.teamDeathmatch, teamArea=tdm??environment?.hardpoint?.area;
   if (environment?.freeForAll ? !object(value.freeForAll) || value.freeForAll.area!==environment.freeForAll.id : value.freeForAll!==undefined) return false;

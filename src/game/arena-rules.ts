@@ -13,6 +13,7 @@ import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
 import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { createRangeHost, rangeHitId, type RangeSetup, type RangeView } from './range-host';
 import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
 import { isPropBurst } from './grenade-catalog';
 import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
@@ -228,6 +229,8 @@ export interface ArenaSnapshot {
   grenades?: LiveGrenade[]; grenadeEvents?: GrenadeEvent[];
   /** Every street prop somebody has hit (live-props); the rest are as they were. */
   props?: LivePropState[];
+  /** The training range's dummies and how its drill stands. */
+  range?: RangeView;
   type: 'arena-snapshot'; tick: number; elapsed: number; actors: ArenaActor[];
   reinforcementClocks?: ReinforcementClocks;
   feed: ArenaFeed[]; finished: boolean; winner: string; vehicles?: SharedVehicle[];
@@ -269,6 +272,8 @@ export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
 export interface ArenaVitals { secondWind?: SecondWind; health: number; armor: number }
 export interface ArenaEnvironment {
+  /** The training range's dummies and drill. */
+  range?: RangeSetup;
   /** Props the host owns: cylinders, drums, extinguishers and sacks. */
   liveProps?: readonly LivePropSite[];
   /** Where the match's dice start. Left out, every match of an arena rolls the same, which tests want and play does not: the game gives each match its own. */
@@ -1394,7 +1399,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   type InTheWay = { x: number; y: number; z: number; id?: string; gap?: number; top?: number };
   /** Everybody and everything `entry` cannot walk through. No person is, to somebody who is not in the way themselves. */
   function solidPeople(entry: InternalActor) {
-    const { x, z } = entry.actor, people: InTheWay[] = liveProps?.bodies(x, z) ?? [];
+    const { x, z } = entry.actor, people: InTheWay[] = [...liveProps?.bodies(x, z) ?? [], ...rangeHost?.bodies(x, z) ?? []];
     if (!inTheWay(entry)) return people;
     for (const m of members.values()) if (m !== entry && Math.abs(m.actor.x - x) < 3 && Math.abs(m.actor.z - z) < 3 && inTheWay(m)) people.push(m.actor);
     return people;
@@ -1500,14 +1505,22 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return best;
   }
   /** One jab of the knife. A teammate only jumps; anybody else loses half their health, or all of it from behind. */
+  /** The range dummy a jab would find, if one is nearer than `victim` with nothing solid between. */
+  function knifeDummy(origin: ArenaPoint, ray: ArenaPoint, victim: InternalActor | undefined) {
+    const found = rangeHost?.meet(victim ? knifeReach(origin, ray, victim.actor) : Infinity, eye => knifeReach(origin, ray, eye)); if (!found) return undefined;
+    const eye = rangeHost!.eye(found.i), to = knifePoint(origin, eye), far = found.distance, way = { x: (to.x - origin.x) / (far || 1), y: (to.y - origin.y) / (far || 1), z: (to.z - origin.z) / (far || 1) };
+    return far > .3 && worldWallDistance(origin, way, far) < far - .05 ? undefined : { i: found.i, back: fromBehind(origin, eye) };
+  }
   function stab(id: string, origin: ArenaPoint, direction: ArenaPoint): ArenaShot {
     const entry = members.get(id);
     if (!entry || finished || !entry.playing || !canKnife(entry) || !finitePoint(origin) || !finitePoint(direction) || distance(origin, entry.actor) > 1.5) return { ...EMPTY_SHOT };
     const length = Math.hypot(direction.x, direction.y, direction.z); if (length < .5 || length > 1.5) return { ...EMPTY_SHOT };
     if (elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.interval - KNIFE.early) return { ...EMPTY_SHOT };
-    const victim = knifeTarget(entry, origin, { x: direction.x / length, y: direction.y / length, z: direction.z / length }), back = !!victim && fromBehind(origin, victim.actor);
+    const ray = { x: direction.x / length, y: direction.y / length, z: direction.z / length }, victim = knifeTarget(entry, origin, ray), dummy = knifeDummy(origin, ray, victim);
+    const back = dummy ? dummy.back : !!victim && fromBehind(origin, victim.actor);
     entry.stabbedAt = elapsed; entry.shieldUntil = 0; stopReload(entry, entry.actor.weapon);
     entry.actor.stabs = { count: (entry.actor.stabs?.count ?? 0) + 1, ...(back ? { back: true as const } : {}) };
+    if (dummy) return { ...EMPTY_SHOT, ...rangeHost!.stab(dummy.i, back ? 1 : KNIFE.front, elapsed) };
     if (!victim) return { ...EMPTY_SHOT };
     if (!hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, victim.healthMax * KNIFE.front, entry.actor); return { ...EMPTY_SHOT }; }
     if (elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0 };
@@ -1879,6 +1892,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const hit = sphereDistance(origin, ray, candidate, candidate.kind === 'gunship' ? 1.2 : candidate.kind === 'recon' ? .65 : .5);
       if (hit < nearest) { streakDevice = candidate; nearest = hit; equipment = undefined; transport = undefined; raider = undefined; victim = undefined; hull = undefined; }
     }
+    const dummy = rangeHost?.meet(nearest, eye => actorRayDistance(origin, ray, eye as ArenaActor), met);
+    if (dummy) { nearest = dummy.distance; streakDevice = undefined; equipment = undefined; transport = undefined; raider = undefined; victim = undefined; hull = undefined; }
     if (ignore && mountedGun) {
       const v = vehicles.find(v => v.kind === ignore)!;
       v.shotEnd = { x: origin.x + ray.x * nearest, y: origin.y + ray.y * nearest, z: origin.z + ray.z * nearest };
@@ -1887,6 +1902,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const other of members.values()) if (other !== victim && other !== entry && other.actor.bot && other.actor.alive && !other.reserve && !other.actor.parachuting && !seatOf(vehicles, other.actor.id) && hostile(other.actor, entry.actor) &&
       nearBullet(chestOf(other.actor), origin, ray, nearest)) underFire(other, entry, source);
     if (victim) underFire(victim, entry, source);
+    if (dummy) {
+      const eye = rangeHost!.eye(dummy.i) as ArenaActor, zone = headHit(origin, ray, eye, nearest) ? 'head' : limbHit(origin, ray, eye, nearest) ? 'limb' : undefined;
+      return { ...EMPTY_SHOT, ...rangeHost!.shoot(dummy.i, spec, zone === 'limb' ? damage * LIMB_DAMAGE : damage, (flown ?? 0) + nearest, zone, elapsed, calibre), stopped: true, at: nearest, body: rangeHitId(dummy.i) };
+    }
     if (flown !== undefined && !raider && !hull && !victim && !equipment && !transport && !streakDevice) return { ...EMPTY_SHOT, stopped: wallStops, ...(wallStops && { at: nearest }) };
     const taken = victim && { at: nearest, body: victim.actor.id };
     const headshot = !!victim && headHit(origin, ray, victim.actor, nearest);
@@ -2016,7 +2035,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const dir = { x: (to.x - from.x) / length, y: (to.y - from.y) / length, z: (to.z - from.z) / length };
     return worldWallDistance(from, dir, length) >= length - .1;
   }
-  type BlastItem = { hull: SharedVehicle } | { member: InternalActor } | { transport: Transport };
+  type BlastItem = { dummy: number } | { hull: SharedVehicle } | { member: InternalActor } | { transport: Transport };
   function blast(point: ArenaPoint, spec: Parameters<typeof resolveBlast>[1], attacker?: InternalActor, cause?: string, source?: SharedVehicle, grenade = false, shred = 0, fromStreak = false) {
     warm(point, 3);
     levolution?.blast(point, spec.radius, spec.damage, elapsed, attacker?.actor.name);
@@ -2029,7 +2048,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const center = { x: site.x, y: site.y + .9, z: site.z }, d = distance(point, center);
       if (d < spec.radius && clearBlast(point, center, d)) damageFacility(site, spec.damage * Math.max(0, 1 - d / spec.radius), attacker?.actor.faction);
     }
-    const targets: BlastTarget<BlastItem>[] = [];
+    const targets: BlastTarget<BlastItem>[] = (rangeHost?.blastPoints() ?? []).map(({ i, point: at }) => ({ item: { dummy: i }, point: at, stance: 'stand' as const }));
     // Hulls first, so a chain of wrecks resolves before the crews and bystanders, as it always has.
     for (const other of vehicles) if (other !== source && other.health > 0 && (!grenade || !attacker || !other.occupants.some(id => id && id !== attacker.actor.id && members.has(id) && !hostile(attacker.actor, members.get(id)!.actor)))) targets.push({ item: { hull: other }, point: { x: other.x, y: other.y + 1.3, z: other.z }, vehicle: true });
     for (const t of transports.values()) if (t.health > 0 && t.visible && (!grenade || !attacker || hostile(attacker.actor, { bot: true, faction: transportFaction(t) }))) targets.push({ item: { transport: t }, point: transportPoint(t, 0, 1.3, 0), vehicle: true });
@@ -2041,7 +2060,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         point: !spec.stance ? { x: actor.x, y: actor.y, z: actor.z } : { x: actor.x, y: actor.prone ? actor.y - PRONE_EYE_HEIGHT + .35 : actor.y - (low ? .45 : .62), z: actor.z } });
     }
     for (const hit of resolveBlast(point, spec, targets, clearBlast)) {
-      if ('hull' in hit.item) { if (hit.item.hull.health > 0) damageHull(hit.item.hull, hit.damage, attacker, cause); }
+      if ('dummy' in hit.item) {
+        const shot = rangeHost!.hurt(hit.item.dummy, hit.damage, elapsed, undefined, shred);
+        if (shot && attacker && !attacker.actor.bot) landed.set(attacker.actor.id, [...landed.get(attacker.actor.id) ?? [], shot]);
+      } else if ('hull' in hit.item) { if (hit.item.hull.health > 0) damageHull(hit.item.hull, hit.damage, attacker, cause); }
       else if ('transport' in hit.item) { hurtTransport(hit.item.transport, hit.damage, attacker, cause, true); }
       else if (hit.item.member.actor.alive) {
         hurtActor(hit.item.member, spec.overhead && roofed(hit.item.member.actor) ? hit.damage * OVERHEAD_SHELTER : hit.damage, attacker, cause, point, true, false, undefined, shred, fromStreak);
@@ -2095,6 +2117,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return nearest < d ? { point: { x: from.x + ray.x * nearest, y: from.y + ray.y * nearest, z: from.z + ray.z * nearest }, normal: { x: -ray.x, y: -ray.y, z: -ray.z } } : null;
   }
   const grenadeSystem = createGrenadeSystem(grenadeTrace, grenadeBurst, grenadeMeets);
+  const rangeHost = environment?.range ? createRangeHost(environment.range) : undefined;
   const liveProps = environment?.liveProps?.length ? createLiveProps(environment.liveProps, {
     burst: (id, by, point, heading) => grenadeSystem.place(id, by, point, heading),
     slide(from, heading, far, radius) {
@@ -2110,6 +2133,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const BURN = 6;
   function stepGrenades(dt: number) {
     liveProps?.step(elapsed);
+    rangeHost?.step(elapsed, [...members.values()].find(m => !m.actor.bot && m.actor.alive)?.actor);
     for (const m of members.values()) {
       const a = m.actor; if (!a.alive || !a.conditions?.burning) continue;
       if (a.swimming || liveProps?.wet(a, elapsed) || grenadeSystem.areas().some(({ event, point }) => event.id === 'grenade-prop-powder' && distance(point, a) < 3.6)) { delete a.conditions.burning; continue; }
@@ -5239,7 +5263,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
-    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
+    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
       ...(events.length ? { events: events.map(e => ({ ...e.descriptor, target: { ...e.descriptor.target }, ...(e.descriptor.origin ? { origin: { ...e.descriptor.origin } } : {}) })) } : {}),
       ...(transports.size ? { transports: [...transports.values()].map(({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ramp }) => ({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ...(ramp !== undefined ? { ramp } : {}) })) } : {}),
       ...(raiders.size ? { raiders: [...raiders.values()].map(({ event, kind, x, y, z, yaw, health, maxHealth, state, aim, shots, ammo }) => ({ event, kind, x, y, z, yaw, health, maxHealth, state, aim: aim ? { ...aim } : null, shots, ...(ammo !== undefined ? { ammo } : {}) })) } : {}),
@@ -5248,7 +5272,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       ...(barks.length ? { barks: barks.map(b => ({ ...b, ...(b.at ? { at: { ...b.at } } : {}) })) } : {}) };
   }
   function reset() {
-    levolution?.reset(); liveProps?.reset();
+    levolution?.reset(); liveProps?.reset(); rangeHost?.reset(Math.floor(random() * 0x100000000));
     streaks?.reset(); score?.reset();
     centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; nextCentralAt = CENTRAL_DROP.first; contenders.clear();
     weaponDrops.length = 0; armorDrops.length = 0;
@@ -5396,7 +5420,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id);
     if (entry && !entry.actor.bot && entry.actor.alive && Number.isFinite(seconds) && seconds >= 0) entry.shieldUntil = elapsed + seconds;
   }
-  return { triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
+  return { endRangeDrill: () => rangeHost?.end(), triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
 }
 
 export type ArenaSimulation = ReturnType<typeof createArena>;
