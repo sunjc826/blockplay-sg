@@ -91,6 +91,8 @@ host and they are scenery, until the range itself moves onto the match host.
 What the models rest on: the cylinder follows photographs of Esso cylinders in Singapore, without the brand, its size taken
 from similar ones elsewhere; the drum a product photograph from outside Singapore; the extinguisher a photograph of one on a
 wall in Indonesia; the rice sack a photograph of a Songhe gunny. The flour and cement sacks and the sign are inferred.
+The owner finds them small beside the world round them:
+[left for later](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together).
 
 ## Species-specific vegetation
 

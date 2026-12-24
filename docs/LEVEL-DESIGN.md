@@ -168,6 +168,30 @@ sitting and not two.
     still throws the ground plan away with it. Massing, walk and corner wait
     for a verdict as before.
 
+## For later: sizing the world and its props together
+
+The owner tried the live props at Toa Payoh's Lorong 8 market on 2026-12-24, missed all but the water drum at first, and
+found them too small. They are life-size, so the fault may be in the world round them. Put off, not refused. When it is
+picked up, decide which side gives way: where the props are right, it is the buildings and furniture that need changing.
+
+What was measured then:
+
+| Thing | In the game | In life |
+| --- | --- | --- |
+| The player | 1.83 m tall, sees from 1.75 m | A man here is about 1.7 m, eyes about 1.6 m (from memory, not looked up) |
+| Kitchen gas cylinder | 58 cm by 33 cm | The same |
+| Water drum | 95 cm by 59 cm | The same |
+| Crates in the market lane | Cubes of 1.2 m | Much smaller |
+| Market counters | 7.6 m long, 2.2 m deep, 1 m high | Shallower |
+| Food stalls | Blocks of 15 m by 4.4 m, three to a side | A stall is a few metres wide |
+
+Only that one market was measured. The camera also shows a wide view (65 degrees up and down), which makes near things look
+smaller. Wide ways through are there for the fighting, so furniture can shrink without them. Changing the player's height
+would touch aim, cover and what can be seen over on every map.
+
+The idea on the table, not chosen: props a third larger, and tall commercial gas cylinders behind the food stalls. Photographs
+first, then a before-and-after picture from the same spot.
+
 ## Where Marina Bay stands against these
 
 Written honestly, so the list above is not read as a claim.

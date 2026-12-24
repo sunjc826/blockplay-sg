@@ -478,6 +478,10 @@ with them.
 After those: small habits for the ordinary bots, being down but not dead, music in layers, and Encik's
 new lines.
 
+Two things the owner has left for later: [sizing the world and its props](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together),
+and why one side's bots nearly always win. In 30 bot-only team matches on ten maps, Bravo won 28, both before and after
+headshots counted. Both sides start with similar guns and armour. The cause is not known.
+
 ## What was read
 
 Opened on 2026-12-23. TV Tropes refuses automated readers, so the owner's own browser was used, at their request.
