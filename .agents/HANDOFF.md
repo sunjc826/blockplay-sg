@@ -22832,3 +22832,10 @@ next district"). HarbourFront and Sentosa are the only pair with such a border s
   `match-weapon-drops.test.ts`. Not looked into; a push that runs the tests will be stopped by them.
 - Next: the twelve links that bring you in on the wrong side, starting with Bukit Timah to Toa Payoh; open-air passages as
   well as covered ones; links that make no sense may go; enemies do not follow. The owner reviews these in the game.
+
+## 2026-12-25: Leaves lit one by one
+
+Trees no longer light up a branch at a time: each leaf has its own tilt, fold, green and shadow, near and far
+(docs/SINGAPORE-VEGETATION.md, "Each leaf lit as its own surface"). Only `leaf-cards.ts` changed; shapes, cover and
+draw calls are as they were. If rain trees still read as flat pads, the next step is a crease along each spray, which
+doubles the leaf triangles. **Not timed on a real graphics card.**
