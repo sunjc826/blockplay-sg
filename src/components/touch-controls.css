@@ -100,6 +100,7 @@
 .touch-combat .touch-button{position:absolute;min-width:0;min-height:0;padding:0;border-radius:50%;
   width:var(--pad-size);height:var(--pad-size);right:0;bottom:0}
 .touch-combat [data-pad-slot=corner-left]{right:calc(var(--pad-size) + var(--pad-gap))}
+.touch-combat [data-pad-slot=corner-far]{right:calc((var(--pad-size) + var(--pad-gap)) * 2)}
 .touch-combat [data-pad-slot=edge-low]{bottom:calc(var(--pad-size) + var(--pad-gap))}
 .touch-combat [data-pad-slot=edge-high]{bottom:calc((var(--pad-size) + var(--pad-gap)) * 2)}
 .touch-combat [data-pad-slot=beside]{right:calc(var(--fire-at) + var(--fire-size) + var(--pad-gap));bottom:var(--fire-at)}

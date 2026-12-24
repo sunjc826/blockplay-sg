@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createArenaRuntime } from './arena-runtime';
+import { ARENA_BODIES, createArenaRuntime } from './arena-runtime';
 import { createArena } from './arena-rules';
 import { getArenaFaction, listArenaFactions, PLAYER_FACTION } from './arena-factions';
 import { getArenaRole, registerArenaRole } from './arena-roles';
@@ -348,7 +348,7 @@ describe('arena avatars', () => {
       expect(hits(scene).length).toBeGreaterThan(0);
     } finally { runtime.dispose(); }
   });
-  it('lets a killed bot fall without blocking shots, then hides it until respawn', () => {
+  it('lets a killed bot fall without blocking shots, and leaves the body lying after its owner gets up elsewhere', () => {
     const { scene, runtime, send, step } = guestRuntime();
     try {
       send(true); step(.3);
@@ -356,10 +356,26 @@ describe('arena avatars', () => {
       send(false, 0); step(.4);
       expect(avatar.visible).toBe(true); expect(avatar.userData.arenaDown).toBe(true);
       expect(hits(scene)).toHaveLength(0);
-      step(1.6); expect(avatar.visible).toBe(false);
+      step(2.6); expect(avatar.visible).toBe(true);
       send(true); step(.3);
-      expect(avatar.visible).toBe(true); expect(avatar.userData.arenaDown).toBe(false);
+      const shown = () => scene.children.filter(child => child.userData.arenaActorId && child.visible);
+      expect(shown()).toHaveLength(2); expect(avatar.visible).toBe(true); expect(avatar.userData.arenaDown).toBe(true);
+      expect(shown().find(root => root !== avatar)!.userData.arenaDown).toBe(false);
       expect(hits(scene).length).toBeGreaterThan(0);
+      // About eight seconds after the fall the body is gone, kept back for the next time.
+      step(5.2); expect(shown()).toHaveLength(1); expect(avatar.visible).toBe(false);
+      send(false, 0); step(3); send(true); step(.3);
+      expect(shown()).toHaveLength(2);
+      expect(scene.children.filter(child => child.userData.arenaActorId)).toHaveLength(2);
+    } finally { runtime.dispose(); }
+    expect(scene.children.filter(child => child.userData.arenaActorId)).toHaveLength(0);
+  });
+  it('hides a body nobody got up from after the same time', () => {
+    const { scene, runtime, send, step } = guestRuntime();
+    try {
+      send(true); step(.3); const avatar = scene.children.find(child => child.userData.arenaActorId)!;
+      send(false, 0); step(ARENA_BODIES.seconds - .5); expect(avatar.visible).toBe(true);
+      step(1); expect(avatar.visible).toBe(false);
     } finally { runtime.dispose(); }
   });
 });

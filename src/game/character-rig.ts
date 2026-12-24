@@ -1,3 +1,4 @@
+import { buildKnifeModel } from './knife-viewmodel';
 import * as THREE from 'three';
 import { bailoutRoll } from './bailout-roll';
 import { footCycle, footSample, GAIT, gaitShape, hipsFromFeet, idleWeight, spring, stepSpring, trailOvertake, type GaitShape } from './gait-motion';
@@ -100,6 +101,8 @@ export interface CharacterDrive {
    * forearm.
    */
   healing?: number;
+  /** The knife is out: the gun hangs on its sling and the right hand holds the blade up in front. */
+  knife?: boolean;
   /** Host-confirmed water exposure: sustained shielding or intermittent mist wipes. */
   water?: 'cannon' | 'mist';
   /**
@@ -129,6 +132,8 @@ export interface CharacterRig {
    */
   age(dt: number): void;
   fire(): void;
+  /** One jab of the knife, or the overhand stroke for somebody's back; the gun is let go for it either way. */
+  stab(back?: boolean): void;
   /**
    * A hit landed. `strength` is 0 to 1 (see `flinchStrength`); `bearing` is
    * where it came from in the body's own frame, clockwise from straight ahead,
@@ -155,6 +160,8 @@ export const CHARACTER_DIMENSIONS = {
 const D = CHARACTER_DIMENSIONS;
 /** The armed forces' pale canvas: webbing, bedroll and gaiters. */
 const FIELD_CANVAS = '#a8ac82';
+/** A figure's stroke with the knife, in seconds: the blade home, how long it stays, and the arm back. */
+const STAB = { hit: .13, hold: .2, end: .5 } as const;
 /** The rig's own standing eye height. The gameplay eye, and so the hit spheres, are measured from 1.75 m above the feet. */
 export const CHARACTER_EYE = D.standingHips + D.spine + D.chest + D.neck + D.head + .12;
 
@@ -1165,6 +1172,9 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   // The flinch in flight: seconds since the hit, its size, and the body-local way it throws the trunk (+z is backwards).
   let flinchAge: number = RIG_FLINCH.seconds, flinchSize = 0, flinchX = 0, flinchZ = 1;
   let heal = 0, healTime = 0;
+  // The knife: how far it is up, and the stroke under way. Built the first time it is drawn, since most never do.
+  let knifeUp = 0, stabAge = Infinity, stabBack = false, blade: ReturnType<typeof buildKnifeModel> | null = null;
+  const busy = () => Math.max(heal, knifeUp);
   let waterBlind = 0, waterMist = 0, waterTime = 0;
   let lastWater: CharacterDrive['water'];
   let carryKind: CharacterCarry = 'low', carryBlend = 0, carryEase = 0;
@@ -1210,6 +1220,13 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       const wind = healTime * 6.5, pose = side < 0 ? tmpD.set(-.03, hipY + .34, -.3)
         : tmpD.set(-.05 + Math.cos(wind) * .075, hipY + .37 + Math.sin(wind) * .055, -.31 + Math.sin(wind) * .035);
       return rest.lerp(pose, heal);
+    }
+    if (knifeUp > .001) {
+      // Held up in front with the other hand out for guard; a jab goes straight ahead, the one from behind over the top.
+      const t = stabAge, drive = t < STAB.hit ? Math.max(0, t / STAB.hit * 2 - 1) ** 2 : 1 - Math.min(1, Math.max(0, (t - STAB.hold) / (STAB.end - STAB.hold))), wound = t < STAB.hit ? Math.min(1, t / STAB.hit * 2) : 0;
+      const pose = side < 0 ? tmpD.set(-.2, hipY + .32, -.3) : tmpD.set(.2, hipY + .36, -.34);
+      if (side > 0 && t < STAB.end) pose.lerp(stabBack ? tmpA.set(.22, hipY + .86, -.12) : tmpA.set(.27, hipY + .3, -.08), wound * (1 - drive)).lerp(stabBack ? tmpA.set(.02, hipY + .34, -.6) : tmpA.set(.03, hipY + .42, -.68), drive);
+      return rest.lerp(pose, knifeUp);
     }
     const blend = gestureBlend, t = gestureTime;
     if (blend <= .001) return rest;
@@ -1277,6 +1294,12 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     carryBlend = smooth(carryBlend, drive.carry ? 1 : 0, 6, dt);
     const healing = drive.healing !== undefined && !down;
     heal = smooth(heal, healing ? 1 : 0, 8, dt); healTime = healing ? healTime + dt : 0;
+    stabAge += dt; knifeUp = down ? 0 : smooth(knifeUp, drive.knife || stabAge < STAB.end ? 1 : 0, stabAge < STAB.end ? 45 : 14, dt);
+    if (knifeUp > .3 && !blade) {
+      blade = buildKnifeModel(); resources.push(blade); handR.add(blade.root); blade.root.position.set(0, -.075, -.012);
+      blade.root.traverse(node => { node.userData.figureSkin = true; node.raycast = () => {}; });
+    }
+    if (blade) { blade.root.visible = knifeUp > .3; blade.root.rotation.x = stabBack && stabAge < STAB.end ? Math.PI / 2 + .35 : -Math.PI / 2 - .75; }
     // Special poses keep their own hands/controls. Water never changes movement or hit authority.
     const waterAllowed = !down && !drive.swimming && !drive.driving && !healing && !bailoutRoll(drive.bailoutAge).active;
     const water = waterAllowed ? drive.water : undefined;
@@ -1392,7 +1415,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const pitchAim = (drive.pitch ?? 0) * (1 - prone * .3);
     const gestureLean = gesture === 'wipe' ? .22 * gestureBlend : gesture === 'offer' ? .1 * gestureBlend : 0;
     // A shouldered weapon keeps the chest square to the aim; empty hands let the shoulders swing.
-    const holding = !!weapon && weapon.visible && !down && heal <= .5;
+    const holding = !!weapon && weapon.visible && !down && busy() <= .5;
     const twist = holding ? 1 : 1.6, steady = holding ? aim : 0;
     // The hips roll back into a slide; the spine curls forward again so the head and gun stay level.
     spine.rotation.set(-crouch * .05 * (1 - seated) - lean * .35 - gestureLean * .5 + breathe * .012 * deep + flinchBack * .2 + seated * .05 - slide * .3 - leanSpring.value * .4,
@@ -1430,7 +1453,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     if (weapon) {
       const ready = aim * (1 - waterBlind * .95 - waterMist * .2) * (1 - runWeight * (1 - aim)), low = 1 - ready, run = runWeight * low;
       weapon.visible = driving < .5 || seated < .5;
-      if (heal > .5 && !down) {
+      if (busy() > .5 && !down) {
         // Hung on its sling, muzzle down at the right hip, while both hands are busy.
         weapon.position.set(.16, -.12, -.08); weapon.rotation.set(-1.25, .2, .15, 'YXZ');
       } else if (down) {
@@ -1525,7 +1548,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     root.updateWorldMatrix(false, true);
 
     // Arms: on the weapon when carried, otherwise relaxed or gesturing.
-    const armed = !!weapon && weapon.visible && !down && heal <= .5;
+    const armed = !!weapon && weapon.visible && !down && busy() <= .5;
     for (const [upper, lower, hand, side] of [[upperArmL, forearmL, handL, -1], [upperArmR, forearmR, handR, 1]] as const) {
       let goal: THREE.Vector3;
       // A slung weapon leaves the left hand free, and the right as well while it gestures.
@@ -1578,7 +1601,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       if (closing.length) {
         // Closed on the weapon, open in a gesture, half curled at rest.
         const index = side < 0 ? FIGURE_GRIPS.L : FIGURE_GRIPS.R, open = gestureBlend > .5 && !offHand || shield > .5;
-        const want = held ? side > 0 ? 1 : .8 : open || motionHands > .5 ? .12 : .42;
+        const want = held || side > 0 && knifeUp > .5 ? side > 0 ? 1 : .8 : open || motionHands > .5 ? .12 : .42;
         closed[index] = dt > 0 ? smooth(closed[index], want, 10, dt) : want;
         for (const mesh of closing) mesh.morphTargetInfluences![index] = closed[index];
       }
@@ -1617,6 +1640,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     root, body, weapon, muzzle, joints, skinned, resources,
     update,
     age(dt: number) { if (!Number.isFinite(dt) || dt <= 0) return; aged += dt; time += dt; breath += dt * (1.7 + exertion * 2.2); if (down) downTime += dt; kick = Math.max(0, kick - dt * 9); flinchAge = Math.min(RIG_FLINCH.seconds, flinchAge + dt); },
+    stab(back = false) { stabAge = 0; stabBack = back; },
     fire() { kick = 1; aim = Math.max(aim, .8); },
     flinch(strength = 1, bearing?: number) {
       if (!(strength > 0)) return;

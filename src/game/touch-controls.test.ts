@@ -216,7 +216,7 @@ describe('dragLook', () => {
 describe('padSlot', () => {
   it('gives every action its own place, on foot and in each vehicle seat', () => {
     const layouts = [
-      ['aim', 'reload', 'jump', 'crouch', 'prone', 'vision'],
+      ['aim', 'reload', 'jump', 'crouch', 'prone', 'vision', 'knife', 'cant', 'rail'],
       ['seat', 'boost', 'altitude', 'descend', 'vision'],
     ];
     for (const actions of layouts) {

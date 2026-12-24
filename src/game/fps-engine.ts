@@ -93,6 +93,8 @@ import { OICW_GRENADE, cycleWeaponFamily, isLauncherMode, launcherOf, physicalWe
 import { createWeaponDevices, fittedWeaponDevices, toggleWeaponDevice, toggleWeaponRail } from './weapon-device-state';
 import { createGrenadeSystem, grenadePayloads, grenadeSmokeBetween, type GrenadeBurst, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 import { createGrenadeViewmodel } from './grenade-models';
+import { KNIFE, knifeStroke } from './knife';
+import { advanceKnife, createKnifeHold, createKnifeViewmodel, KNIFE_STROKE, startKnifeStroke } from './knife-viewmodel';
 import { HANDS_MIX, plateCue } from './hands-audio';
 import { WEAPON_MODE_CUE, weaponSettleCue, weaponSwitchCue } from './weapon-switch-audio';
 import { HIT_CONFIRM_GAP, createEarRing, createSlideScrape, damageCues, grenadeBounces, hitConfirmGroups, lowHealthPulse, stepGroup, type Vitals } from './combat-feedback';
@@ -368,6 +370,8 @@ export interface FpsHud {
   /** The utility belt, every slot in order; `beltSelected` is the one G uses again. */
   belt: UtilitySlotView[]; beltSelected: UtilityKind;
   /** Meals still working (food-effects); the food slot's pick, null for Auto; the food picker while it is open. */
+  /** The knife is held out, or null where there is none to be had: driving, swimming, or a range without a match host. */
+  knife: boolean | null;
   grenadeHeld: { id: string; name: string; ready: number; cooked: number; fuse: number; pinned: boolean; under: boolean } | null;
   grenadeChoice: string | null; grenadePicker: { options: UtilityOption[]; slot: number | null } | null;
   conditions: GrenadeConditionView[]; grenadeWarnings: { serial: number; angle: number; remaining: number }[];
@@ -433,7 +437,7 @@ export interface FpsHud {
   /** The weapon in hand's laser (B) and light (L), and its offset dot (X cants onto it). */
   rail: { kind: RailDevice; on: boolean; laserOn?: boolean; lightOn?: boolean } | null; offsetDot: boolean; canted: boolean;
 }
-export const initialFpsHud: FpsHud = { ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
+export const initialFpsHud: FpsHud = { ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
 
 function disposeAssets(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
@@ -760,7 +764,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
     return end;
   }) : null;
-  const grenadeHands = createGrenadeViewmodel(viewScene);
+  const grenadeHands = createGrenadeViewmodel(viewScene), knifeHands = createKnifeViewmodel(viewScene);
   let supplyUse: (SupplyUse & { name: string; id: string; fromBelt: boolean; apply: () => boolean }) | null = null;
   let supplyGate = armReloadGate(false, false);
   const loader = new GLTFLoader(), templates: THREE.Group[] = [], weapons: THREE.Group[] = [];
@@ -1088,6 +1092,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let grenadeHeld: { id: string; ready: number; cooked: number; pinned: boolean; swingAt: number | null; under: boolean | null } | null = null;
   // The hands after a grenade has gone or been put away, while the weapon comes back up. View only, apart from holding fire until it is up.
   let grenadeAfter: { id: string; elapsed: number; thrown: boolean; under: number } | null = null;
+  const knife = createKnifeHold();
+  /** Whether it stays out, when the key that may keep it out went down, and in seconds until: the blade landing, the next jab, the gun. */
+  let knifeOut = false, knifeKeyAt: number | null = null, knifeLands: number | null = null, knifeWait = 0, knifeGun = 0;
   let grenadeInHands: string | null = null, grenadeUnder = 0, tuckedHandling: ReturnType<typeof createWeaponHandling> | null = null, handsView = { pitch: 0, roll: 0 };
   let conditions: ActiveGrenadeConditions = {};
   let grenadeKeyAt: number | null = null, grenadePicker: { x: number; y: number; slot: number | null; options: UtilityOption[] } | null = null;
@@ -1402,7 +1409,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     minimapSeen = minimapSightings(camera, world.scene, hud.arenaSelf, hud.arena?.actors ?? [], combatSubjects(true), clouds, range);
     return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
   };
-  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); Object.assign(dive, createDive()); ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
+  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); Object.assign(dive, createDive()); ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; knifeKeyAt = knifeLands = null; knifeOut = false; knife.stroke = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
   function configureDebug(value: FpsDebugSettings) {
     if (!debugAvailable || disposed) return;
     const fraction = hud.health / hud.maxHealth;
@@ -1761,6 +1768,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function reload() {
     if(galloping() || merlionOperating() || weaponSwitch)return;
     if (grenadeHeld || recoveryPicker || grenadePicker || arenaConditionModifiers(conditions).frozen) return;
+    if (knifeBusy()) { putKnifeAway(); return; }
     stopInspect();
     if (hud.phase === 'playing') canvas.focus({ preventScroll: true });
     if (hud.phase === 'playing' && supplyUse) endSupply();
@@ -1792,6 +1800,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (fromPickup) weaponSwitch = null;
     if (weaponSwitch) return;
     if (grenadeHeld?.pinned) return;
+    putKnifeAway();
     if (grenadeHeld) { grenadeHeld = null; publish(); }
     if (hud.phase === 'deploying' || deploymentIntro.active || hud.phase === 'loading' || hud.phase === 'error' || index === hud.weapon || !validWeaponIndex(index) || !equipment.carriedFamilies.includes(index)) return;
     stopInspect(); stopReload(); endSupply();
@@ -1904,6 +1913,37 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       updateCameras(0, false, false);
     }
     canvas.focus({ preventScroll: true }); publish();
+  }
+  /** Whether there is a knife to draw: on foot, in a match or the open world, with nothing else in hand. */
+  const knifeAllowed = () => !!arenaRuntime && hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !vehicles.active && !swimming() && !mountedHorse() && !merlionOperating() && !arenaConditionModifiers(conditions).frozen && !mantle.active;
+  const knifeBusy = () => knifeOut || !!knife.stroke || knifeLands !== null || knifeGun > 0;
+  function putKnifeAway() { if (knifeOut) { knifeOut = false; publish(); } knifeKeyAt = null; }
+  /** Where a jab would go from, and whether one now would be from behind: the host's own rule, on what this screen shows. */
+  const knifeEye = () => ({ x: position.x, y: vertical + eyeHeight(), z: position.z });
+  function knifeAim() { return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
+  function atTheirBack() {
+    const self = hud.arenaSelf, eye = knifeEye(), aim = knifeAim(); if (!self) return false;
+    return !!hud.arena?.actors.some(a => a.id !== self.id && a.alive && !a.vehicle && !a.transport && hostile(self, a) && knifeStroke(eye, aim, a) === 'back');
+  }
+  /** One jab. A gun being loaded stops, and is up again a moment after the blade lands. */
+  function jab() {
+    if (!knifeAllowed() || knifeWait > 0 || supplyUse || grenadeHeld || grenadeAfter || weaponSwitch || hud.mapExpanded || hud.proxyMenu || wheel || recoveryPicker || grenadePicker || slide.active) return false;
+    pickupHands.cancel(); stopInspect(); stopReload(); cancelCarrierTransfer(); ads = touchAim = false; trigger = false; burstLeft = 0; pullBuffer = 0;
+    const back = atTheirBack(); startKnifeStroke(knife, back); knifeWait = KNIFE.interval; knifeLands = KNIFE_STROKE[back ? 'back' : 'front'].hit;
+    handsSound('hands-grenade-throw', .2, .8); feel('fire', .25); publish(); return true;
+  }
+  /** The key goes down: a jab at once. Still held a moment later, the knife stays out until another weapon is chosen. */
+  function pressKnife(held: boolean) {
+    if (!held) { knifeKeyAt = null; return; }
+    if (!knifeAllowed()) return;
+    jab(); if (!knifeOut) knifeKeyAt = performance.now();
+  }
+  function stepKnife(dt: number) {
+    if (!knifeAllowed()) { if (knifeOut || knife.stroke) { knifeOut = false; knife.stroke = null; publish(); } knifeKeyAt = knifeLands = null; }
+    if (knifeKeyAt !== null && performance.now() - knifeKeyAt >= KNIFE.hold * 1000) { knifeKeyAt = null; stopReload(); ads = touchAim = false; knifeOut = true; publish(); }
+    knifeWait = Math.max(0, knifeWait - dt); knifeGun = Math.max(0, knifeGun - dt);
+    if (knifeLands !== null && (knifeLands -= dt) <= 0) { knifeLands = null; knifeGun = KNIFE.recover; arenaRuntime?.stab(knifeEye(), knifeAim()); }
+    if (knifeOut && trigger) jab();
   }
   function switchVehicleSeat() {
     if (hud.phase !== 'playing' || !vehicles.active) return;
@@ -2278,7 +2318,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       publish(); return;
     }
     if (key === 'k') { if (held) inspectWeapon(); return; }
-    if (key === 'v') { if (held) switchVehicleSeat(); return; }
+    if (key === 'v') { if (vehicles.active) { if (held) switchVehicleSeat(); } else pressKnife(held); return; }
     if (key === 'z') { if (held && !vehicles.active && !mantle.active && grounded()) {
       sprintStands = false;
       // Going prone out of a sprint is a dive: the run carries on through the air and lands flat.
@@ -2690,7 +2730,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           case 'cant': toggleCant(); break;
           case 'scope-out': adjustScopeZoom(-1); break;
           case 'scope-in': adjustScopeZoom(1); break;
-          case 'seat': switchVehicleSeat(); break;
+          case 'seat': setInput('v', true); break;
           case 'vehicle-camera': toggleVehicleView(); break;
           case 'crouch-toggle': toggleKeyboardCrouch(); break;
           case 'prone': setInput('z', true); break;
@@ -2724,6 +2764,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     } else keys.delete(key);
     if (key === 'shift') sprintStands = false;
     if (key === 'g') releaseGrenadeKey();
+    if (key === 'v') pressKnife(false);
     if (key === 'y') closeCalloutWheel(true);
     if (key === 'f') releaseRecoveryKey();
   };
@@ -3196,7 +3237,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Once they fall or leave, hold on the last place they were seen.
     if (killer?.alive) scene.killerAt = { x: killer.x, y: killer.y, z: killer.z };
     const shot = scene.cam.shot(scene.age, scene.killerAt);
-    actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); swimHands.update(null);
+    actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; swimHands.update(null);
     arenaRuntime?.showOwnCorpse(!!motionPreference?.matches || scene.age >= DEATH_CAM_LEAVES_BODY);
     camera.position.set(shot.x, shot.y, shot.z);
     if (shot.clear) {
@@ -3317,7 +3358,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const view = overviewView();
       camera.position.set(view.x, view.y, view.z); camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ'); camera.fov = view.fov; camera.near = view.near; camera.far = view.far;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-      actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); swimHands.update(null);
+      actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; swimHands.update(null);
       canvas.dataset.weaponVisible = 'false'; canvas.dataset.deploymentIntro = ''; canvas.dataset.readyAction = '';
       canvas.dataset.deploymentOverview = 'true';
       canvas.dataset.deploymentCamera = JSON.stringify({ x: view.x, y: view.y, z: view.z, pitch: view.pitch, yaw: view.yaw, fov: view.fov, near: camera.near, far: camera.far, ready: null, speed: 0, blur: 0 });
@@ -3355,7 +3396,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       actualAim = ads || touchAim; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); swimHands.update(null);
       updateVehicleCamera(dt); return;
     }
-    const aiming = !galloping() && !weaponSwitch && (!swimming() || swimmingCanFire(hud.weapon,carry.length())) && !grenadeHeld && !grenadeAfter && arenaConditionModifiers(conditions).aim > 0 && (ads || touchAim) && (!sprinting || airAim) && sightsReady && loadout[hud.weapon].reloadRemaining === 0 && !supplyUse;
+    const aiming = !galloping() && !weaponSwitch && (!swimming() || swimmingCanFire(hud.weapon,carry.length())) && !grenadeHeld && !grenadeAfter && arenaConditionModifiers(conditions).aim > 0 && (ads || touchAim) && (!sprinting || airAim) && sightsReady && loadout[hud.weapon].reloadRemaining === 0 && !supplyUse && !knifeBusy();
     if (aiming && !wasAiming && hud.phase === 'playing') handsSound('world-aim', .05);
     wasAiming = aiming;
     actualAim = aiming;
@@ -3583,6 +3624,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       ? { id: grenadeHeld.id, hold: { ready: grenadeHeld.ready, cooked: grenadeHeld.cooked, pinned: grenadeHeld.pinned, swingAt: grenadeHeld.swingAt, under: grenadeUnder, fuseLeft: itemById(grenadeHeld.id)!.grenade!.fuse - grenadeHeld.cooked } }
       : grenadeAfter ? { id: grenadeAfter.id, release: grenadeAfter } : null, viewCamera.aspect);
     if (grenadeHeld && (grenadeMotion?.weaponDown ?? 1) >= 1) rig.visible = false;
+    advanceKnife(knife, { out: knifeOut, behind: knifeOut && atTheirBack() }, dt);
+    const knifeMotion = knifeHands.update(knife, hud.elapsed, viewCamera.aspect);
+    if ((knifeMotion?.weaponDown ?? 0) >= 1) rig.visible = false;
+    knifeHands.root.position.set(sway + lookLagX + run.x * .6, Math.abs(sway) + bodyFollow + lookLagY + run.y * .6, run.z * .6); knifeHands.root.rotation.set(run.pitch * .6, run.yaw * .6, run.roll * .6);
+    if (debugDatasets) canvas.dataset.knife = JSON.stringify({ out: knifeOut, up: +knife.up.toFixed(2), over: +knife.over.toFixed(2), stroke: knife.stroke });
     const supplyMotion = supplyHands.update(rig.visible && supplyUse ? supplyUse.profile.style : null, supplyUse ? supplyProgress(supplyUse) : 0, supplyUse?.id, viewCamera.aspect);
     const placementTarget = rig.visible && ammoPlacement ? playerBody.magazineSource(ammoPlacement.slot, ammoPlacement.magazine) : null;
     const packing = placementTarget && ammoPlacement ? ammoPlacementHands.update(ammoPlacement, { ...placementTarget, reachScale: Math.min(1, viewCamera.aspect),
@@ -3595,7 +3641,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     grenadeHands.root.rotation.set(run.pitch * itemRun, run.yaw * itemRun, run.roll * itemRun);
     supplyHands.root.position.x = sway + lookLagX; supplyHands.root.position.y = Math.abs(sway) + bodyFollow + lookLagY;
     if (debugDatasets) canvas.dataset.utilityView = JSON.stringify({ supplyVisible: supplyHands.root.visible, supplyDepth: supplyHands.root.position.z, grenadeVisible: grenadeHands.root.visible, grenadeDepth: grenadeHands.root.position.z });
-    handsView = grenadeMotion?.view ?? supply?.view ?? { pitch: 0, roll: 0 };
+    handsView = knifeMotion?.view ?? grenadeMotion?.view ?? supply?.view ?? { pitch: 0, roll: 0 };
     // The support hand is the one on the ledge.
     const climbing = mantleHands.update(rig.visible && hud.phase === 'playing' ? mantle : null, camera, projectionScale);
     const pickupReach = pickupHands.update(dt, rig, viewCamera.aspect);
@@ -3611,7 +3657,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       rig.position.x += high * .05 + cover * .02; rig.position.y += high * (.1 - beat * .035) + cover * (beat * .02 - .02) + held * (1 - swim.stroke) * stroke.bob * motionScale * .5;
       rig.position.z += high * .1; rig.rotation.x += high * (.75 - beat * .12) + cover * .05; rig.rotation.y += cover * .1; rig.rotation.z -= high * .25 - cover * beat * .08;
     }
-    const weaponDown = Math.max(supply?.weaponDown ?? 0, grenadeMotion?.weaponDown ?? 0);
+    const weaponDown = Math.max(supply?.weaponDown ?? 0, grenadeMotion?.weaponDown ?? 0, knifeMotion?.weaponDown ?? 0);
     if (weaponDown > 0) { rig.position.x += weaponDown * .12; rig.position.y -= weaponDown * .62; rig.rotation.x -= weaponDown * .9; rig.rotation.z -= weaponDown * .35; }
     if (switching) {
       const mount = playerBody.weaponMount(heldFamily);
@@ -3975,6 +4021,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
 
   function chooseGrenade(id: string | null) {
+    putKnifeAway();
     if (!id || !itemById(id)?.grenade || !supplies[id]) return;
     if (hud.phase !== 'playing' || grenadeHeld?.pinned) return;
     grenadeHeld = null; grenadeFireHeld = false;
@@ -4069,6 +4116,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function useUtility(kind: UtilityKind, selectedId?: string) {
     if(merlionOperating())return;
     if (hud.phase !== 'playing' || supplyUse || hud.health <= 0 || arenaConditionModifiers(conditions).frozen) return;
+    putKnifeAway();
     if (kind === 'grenade') { readyGrenade(); return; }
     if (grenadeHeld) return;
     beltSelected = kind;
@@ -4676,7 +4724,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       ...(actualAim && swimming() ? { aiming: true } : {}),
       ...(vehicles.active ? { vehicleControls: sharedVehicleControls() } : {}),
       prone, weapon: hud.weapon, playing: hud.phase === 'playing', reloading: loadout[hud.weapon].reloadRemaining > 0,
-      ...(supplyUse ? { supply: supplyProgress(supplyUse) } : {}),
+      ...(supplyUse ? { supply: supplyProgress(supplyUse) } : {}), ...(knifeOut ? { knife: true } : {}),
     });
     const previousSelf = hud.arenaSelf;
     if(frame.self?.alive && frame.snapshot)for(const l of getBuildingLifts(world.scene)){
@@ -5743,7 +5791,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       stepSupply(realDt);
       stepFood(realDt);
       wasSprinting = sprinting;
-      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (vehicles.active && !vehicles.canUseFirearm) shootVehicle(); else shoot(); }
+      stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
+      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (vehicles.active && !vehicles.canUseFirearm) shootVehicle(); else shoot(); }
       pullBuffer = Math.max(0, pullBuffer - realDt);
       if (hud.phase === 'playing' && options.combat && !options.arena) counterFire(realDt);
     } else { endSlide(slide); advanceRecoil(kick, realDt); applyAimPush(); carry.set(0, 0, 0); updateCameras(dt, false, false); }
@@ -6551,7 +6600,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       targets.forEach(target => target.label?.dispose());
       targetGeometry.dispose(); headGeometry.dispose(); targetMaterial.dispose(); effects.dispose(); yield 'put away';
       rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose(); yield 'put away';
-      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
+      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); knifeHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
       swimHands.dispose();
       renderer.setRenderTarget(null); renderer.renderLists.dispose();
       if (!options.surface) fpsSurface.dispose();
