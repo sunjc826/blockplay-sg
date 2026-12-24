@@ -155,17 +155,25 @@ export function bakeFarShore(id: FarShoreId, had?: string) {
   const packed = gzipSync(Buffer.concat([head, text, low, high, tints]), { level: 9 }); world.dispose();
   return { file: packed, report: { boxes: `${shownBoxes.length} of ${boxes.length}`, faces: `${shownFaces.length} of ${all.length}`, trees: `${shownTrees.length} of ${trees.length}`, surfaces: used.length, signs: signs.map(s => s.lettering.text).join(', '), kilobytes: Math.round(packed.length / 1024), counts } };
 }
+/** Added before rounding: few of the districts' measures lie near where that rounds the other way. */
+const OFF = .137;
 /**
  * The district's own look on its water side, as a fingerprint: everything gathered from it, to the centimetre, and how it is
  * looked at and stored. What is behind something else counts too, since only the looking could tell.
  */
 function printOf(shore: FarShore, surfaces: readonly FarSurface[], boxes: readonly Box[], faces: readonly Face[], trees: readonly { species: FarTree; at: readonly number[]; height: number }[]) {
-  // Not on a half, where so many whole measures lie: there the last bit of a sum would decide.
-  const cm = (n: number) => Math.round(n * 100 + .137), rows: number[] = [], words: unknown[] = [readFileSync(new URL(import.meta.url), 'utf8'), shore, FAR_UNIT, FAR_COLUMNS, surfaces];
-  for (const b of boxes) { rows.push(b.surface, b.tint?.getHex() ?? -1); for (const e of b.matrix.elements) rows.push(cm(e)); }
-  for (const f of faces) { rows.push(f.surface, f.tint?.getHex() ?? -1); for (const c of f.at) rows.push(cm(c)); if (f.sign) words.push([f.sign.lettering, cm(f.sign.w), cm(f.sign.h)]); }
-  for (const t of trees) { words.push(t.species); rows.push(...t.at.map(cm), cm(t.height)); }
-  return createHash('sha256').update(JSON.stringify(words)).update(Int32Array.from(rows)).digest('hex').slice(0, 16);
+  // Two machines do not agree on the last digit of a sine, and what hangs on that digit is the order things come in too.
+  // So every number is rounded, off the measures that many share, and things are added up: a sum has no order.
+  const cm = (n: number) => Math.round(n * 100 + OFF), words: unknown[] = [readFileSync(new URL(import.meta.url), 'utf8'), shore, FAR_UNIT, FAR_COLUMNS, surfaces], sums = new Uint32Array(6);
+  const mix = (h: number, n: number) => { h = Math.imul(h ^ n, 0x9e3779b1); return h ^ h >>> 15; };
+  const add = (kind: number, seed: number, of: (h: number) => number) => { sums[kind] += of(seed); sums[kind + 3] += of(~seed); };
+  for (const b of boxes) add(0, 1, h => { h = mix(mix(h, b.surface), b.tint?.getHex() ?? -1); for (const e of b.matrix.elements) h = mix(h, cm(e)); return h; });
+  for (const f of faces) {
+    add(1, 2, h => { let corners = 0; for (let i = 0; i < f.at.length; i += 3) corners = corners + mix(mix(mix(h, cm(f.at[i])), cm(f.at[i + 1])), cm(f.at[i + 2])) | 0; return mix(mix(mix(h, f.surface), f.tint?.getHex() ?? -1), corners); });
+    if (f.sign) words.push([f.sign.lettering, cm(f.sign.w), cm(f.sign.h)]);
+  }
+  for (const t of trees) { words.push(t.species); add(2, 3, h => { for (const c of t.at) h = mix(h, cm(c)); return mix(h, cm(t.height)); }); }
+  return createHash('sha256').update(JSON.stringify(words, (_, v) => typeof v === 'number' ? Math.round(v * 1e4 + OFF) : v)).update(sums).digest('hex').slice(0, 16);
 }
 function whole(n: number, low: number, high: number) { const r = Math.round(n); if (r < low || r > high) throw new Error(`${n} does not fit what a far shore is stored in`); return r; }
 

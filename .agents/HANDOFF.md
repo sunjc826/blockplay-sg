@@ -22956,3 +22956,7 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
   place of 30, for twice as many frames over 33 ms. A third of the 30 s is waiting for the graphics card, frame by frame.
 - Counter-fire and Passive bots reach the next district: the builder kept the settings it was first made with.
 - In the Open World someone who runs straight there still waits. What would help is a quicker build, or a start further from the boardwalk.
+- The deploy runner baked both far shores again although nothing had changed: its pictures were the same to the byte and
+  its fingerprints were not. The lookouts went in at full precision, and the last digit of a sine is not the same on every
+  machine. `printOf` now rounds every number and adds things up, so that neither that digit nor the order they come in counts.
+  Whether the runner agrees is in its log: `[far shores] sentosa: unchanged`.
