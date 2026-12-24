@@ -5,6 +5,9 @@ import { BOT_TALENTS, type BotTalent } from '../game/bot-talent';
 import { fetchGlobalBotRecords, getBotRecords, subscribeBotRecords, type BotRecord, type BotRecords } from '../game/bot-records';
 import { clearBotMemory, getBotMemory, soreLine, subscribeBotMemory } from '../game/bot-memory';
 import { Play } from 'lucide-react';
+import { BOT_HABIT_LINES, getBotHabits, subscribeBotHabits } from '../game/bot-habits';
+import type { BotHabit } from '../game/bot-manners';
+import MoodFace from './MoodFace';
 import BotIntro, { BotFace, useBotCards } from './BotIntro';
 import { BOT_STYLES } from '../game/bot-looks';
 import './bot-roster.css';
@@ -36,7 +39,17 @@ function Figures({ record, own }: { record: BotRecord | undefined; own?: boolean
   </dl>;
 }
 
-function Card({ name, talent, sore, mine, career, careers, picture, onIntro }: { name: string; talent: BotTalent; sore: string | undefined; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline'; picture: string | null | undefined; onIntro: () => void }) {
+/** What the player has caught this one doing, and how many more there are to find. */
+function Habits({ name, seen }: { name: string; seen: readonly BotHabit[] }) {
+  const all = Object.entries(BOT_HABIT_LINES[name] ?? {}) as [BotHabit, string][], left = all.filter(([habit]) => !seen.includes(habit)).length;
+  if (!all.length) return null;
+  return <section className="roster-habits" aria-label={`${name}’s bad habits`}>
+    <h3>Bad habits <small>{left ? left === all.length ? 'none seen yet' : `${left} still to see` : 'you have seen them all'}</small></h3>
+    <ul>{all.map(([habit, line]) => seen.includes(habit) ? <li key={habit} data-habit={habit}>{line}</li> : <li key={habit} className="is-unseen">Not seen yet</li>)}</ul>
+  </section>;
+}
+
+function Card({ name, talent, sore, soreness, habits, mine, career, careers, picture, onIntro }: { name: string; talent: BotTalent; sore: string | undefined; soreness: number; habits: readonly BotHabit[]; mine: BotRecord | undefined; career: BotRecord | undefined; careers: 'loading' | 'ready' | 'offline'; picture: string | null | undefined; onIntro: () => void }) {
   const profile = BOT_PROFILES[name], rival = rivalOf(name), quote = BOT_CHARACTERS[name]?.lines.join.find(line => !line.startsWith('~') && !isCrudeChat(line));
   return <article className="roster-card" data-bot={name} data-level={talent.level}>
     <header>
@@ -45,7 +58,7 @@ function Card({ name, talent, sore, mine, career, careers, picture, onIntro }: {
       <strong className="roster-rating" title="Rating">{talent.rating}</strong>
     </header>
     <p className="roster-id">{profile.realName} · {/^\d+$/.test(profile.age) ? `${profile.age} years old` : `age ${profile.age.toLowerCase()}`} · {profile.from}</p>
-    {sore && <p className="roster-sore" data-sore={name}>{sore}</p>}
+    {sore && <p className="roster-sore" data-sore={name}><MoodFace name={name} sore={soreness} size={26} /><span>{sore}</span></p>}
     <p className="roster-tagline">{BOT_STYLES[name]?.tagline}</p>
     {quote && <p className="roster-quote">“{quote.replace('{you}', 'you')}”</p>}
     <button type="button" className="roster-intro" data-intro={name} onClick={onIntro}><Play size={14} aria-hidden="true" /> Watch {name}’s intro</button>
@@ -58,6 +71,7 @@ function Card({ name, talent, sore, mine, career, careers, picture, onIntro }: {
       <div><dt>Winnings</dt><dd>{profile.earnings}</dd></div>
       {rival && <div><dt>Rival</dt><dd>{rival}</dd></div>}
     </dl>
+    <Habits name={name} seen={habits} />
     <section aria-label={`${name} against you`}>
       <h3>Against you <small>{headToHead(mine)}</small></h3>
       <Figures record={mine} own />
@@ -82,6 +96,7 @@ function Card({ name, talent, sore, mine, career, careers, picture, onIntro }: {
 export default function BotRoster({ global }: { global?: BotRecords | null }) {
   const mine = useSyncExternalStore(subscribeBotRecords, getBotRecords, getBotRecords);
   const memory = useSyncExternalStore(subscribeBotMemory, getBotMemory, getBotMemory), sore = Object.keys(memory).length;
+  const habits = useSyncExternalStore(subscribeBotHabits, getBotHabits, getBotHabits);
   // `global` is given by a test or a preview; otherwise it is fetched once the screen opens.
   const [fetched, setFetched] = useState<BotRecords | null | undefined>(global);
   useEffect(() => {
@@ -108,7 +123,7 @@ export default function BotRoster({ global }: { global?: BotRecords | null }) {
     </div>
     {sore > 0 && <p className="roster-grudges">{sore === 1 ? 'One of them remembers' : `${sore} of them remember`} your last matches, and may come looking for you. <button type="button" onClick={clearBotMemory}>Make them forget</button></p>}
     <div className="roster-cards">
-      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} sore={soreLine(name, memory[name]?.sore)} mine={mine[name]} career={fetched?.[name]} careers={careers} picture={pictures[name]} onIntro={() => setIntro(name)} />)}
+      {players.map(({ name, talent }) => <Card key={name} name={name} talent={talent} sore={soreLine(name, memory[name]?.sore)} soreness={memory[name]?.sore ?? 0} habits={habits[name] ?? []} mine={mine[name]} career={fetched?.[name]} careers={careers} picture={pictures[name]} onIntro={() => setIntro(name)} />)}
     </div>
     {intro && <BotIntro name={intro} at={held} onClose={() => setIntro(null)} />}
   </div>;

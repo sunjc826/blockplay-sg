@@ -74,7 +74,7 @@ import { weaponRange } from './weapon-range';
 import { BOT_THREAT, nearBullet, type BotThreat } from './bot-threat';
 import { BOT_PACE, botPace } from './bot-moves';
 import { MANTLE_GROUND_MIN, MANTLE_REACH, advanceMantle, createMantle, planMantle, startMantle, type MantleState } from './fps-mantle';
-import { advanceGroundMotion, createMovementMotion, type MovementMotion } from './fps-movement';
+import { advanceGroundMotion, createMovementMotion, INFANTRY_JUMP_SPEED, type MovementMotion } from './fps-movement';
 import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
@@ -82,7 +82,7 @@ import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
 import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
-import { BLOCKING, MANNERS, NUDGE, RAGE_QUIT, type BotHabit } from './bot-manners';
+import { ACCUSE, BAIT, BLOCKING, CLOCK, COACH, COMPLIMENT, coachRemark, DISGUISE, DOORWAY, HOG, HOP, MANNERS, NUDGE, QUIRKS, RAGE_QUIT, SOLO, STEAL, TOILET, type BotHabit, type BotQuirk } from './bot-manners';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
 import { BOT_ERRANDS, BOT_MOODS, BOT_PRIDE, moodPlay, type BotErrand, type PrideCause, type PrideEnd } from './bot-moods';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
@@ -522,6 +522,12 @@ interface InternalActor {
   away?: number; losing?: number; still?: number; habitUntil?: number;
   /** A named bot: what it has done to its own side this match, who it last hit, who finished them for it, and whom it owes a round. */
   manners?: { quit?: true; block: number; nudge: number }; lastHit?: { id: string; life: number; at: number }; robbed?: { by: string; at: number }; owed?: { id: string; at: number };
+  /** A named bot: how it is this life (bot-manners), and last time; and what each of those needs to know. */
+  quirk?: BotQuirk; lastQuirk?: BotQuirk; bait?: { id: string; near: number; fell?: { at: number; by: string } }; hopAt?: number; doorUntil?: number; doorNext?: number; complainAt?: number;
+  /** Not at its keyboard until then. */
+  toilet?: number;
+  /** The ordinary name it was signed up under, and the one it is going by in place of its own. */
+  plain?: string; alias?: string; accused?: true;
   /** A player: the named bot they last killed, where it lies, and how often they have stood up and down over it since. */
   felled?: { id: string; at: number; x: number; z: number; low: boolean; bobs: number; rubbed?: true };
   /** A named bot: who it last killed, and how many times running. */
@@ -795,6 +801,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   // So do tactics: a bot's temperament and its choices draw on a stream nothing else reads.
   let tacticSeed = 21701;
   const tacticRandom = () => { tacticSeed = (Math.imul(tacticSeed, 1664525) + 1013904223) >>> 0; return tacticSeed / 4294967296; };
+  // Moods, manners and habits have dice of their own, started from the same roll as the cast: the others start every match
+  // alike, and somebody who might or might not turn up in disguise would have done the same every time.
+  let mannerSeed = Math.imul(Math.floor((environment?.lobby?.roll ?? 0) * 4294967295) ^ 0x5bd1e995, 2654435761) >>> 0;
+  const mannerRandom = () => { mannerSeed = (Math.imul(mannerSeed, 1664525) + 1013904223) >>> 0; return mannerSeed / 4294967296; };
+  for (let i = 0; i < 4; i++) mannerRandom();
   const tacticsOf = (entry: InternalActor) => {
     if (!entry.tactics) {
       entry.tactics = createBotTactics(tacticRandom, entry.role?.profile);
@@ -812,8 +823,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * line that many seconds behind another it answers.
    */
   function chat(entry: InternalActor, event: ChatEvent, other?: InternalActor, offer: ChatOffer = {}, after = 0) {
-    if (!entry.character || !members.has(entry.actor.id) || entry.away !== undefined && event !== 'manners' || elapsed < hushedUntil && event !== 'hushed') return undefined;
-    const line = chatter.offer(entry.actor.id, entry.character, event, elapsed, { you: other ? other.callsign ?? other.actor.name : '', teams: !!entry.actor.team, ...offer });
+    if (!entry.character || !members.has(entry.actor.id) || entry.alias !== undefined || entry.away !== undefined && event !== 'manners' || elapsed < hushedUntil && event !== 'hushed') return undefined;
+    const line = chatter.offer(entry.actor.id, entry.character, event, elapsed, { you: other ? other.alias ?? other.callsign ?? other.actor.name : '', teams: !!entry.actor.team, ...offer });
     if (!line) return undefined;
     const kind = line.channel === 'team' ? 'team-chat' as const : 'chat' as const;
     if (offer.now) say(entry.actor.id, line.text, kind); else typing.push({ at: elapsed + after + line.delay, id: entry.actor.id, text: line.text, kind });
@@ -841,8 +852,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const pride = entry.pride ??= { count: 0 };
     if (++pride.count < moods.count) return;
     pride.count = 0;
-    if (tacticRandom() >= BOT_PRIDE.comes) return;
-    entry.actor.proud = Math.round((BOT_PRIDE.strength[0] + tacticRandom() * (BOT_PRIDE.strength[1] - BOT_PRIDE.strength[0])) * 100) / 100; retemper(entry);
+    if (mannerRandom() >= BOT_PRIDE.comes) return;
+    entry.actor.proud = Math.round((BOT_PRIDE.strength[0] + mannerRandom() * (BOT_PRIDE.strength[1] - BOT_PRIDE.strength[0])) * 100) / 100; retemper(entry); if (!entry.quirk) drawQuirk(entry, 1);
   }
   /** Brought down again, by what does it to this one. `left` is the share it keeps. */
   function humbled(entry: InternalActor, end: PrideEnd | 'death') {
@@ -860,9 +871,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** Too many deaths in a row, and it is gone. The line comes first, then the empty place. */
   function considerQuit(entry: InternalActor) {
     const way = RAGE_QUIT.who[entry.callsign ?? ''], manners = entry.manners ??= { block: 0, nudge: 0 };
-    if (!way || manners.quit || (entry.losing ?? 0) < way.deaths || environment?.endless || environment?.passive || overtime || duration - elapsed < RAGE_QUIT.late || matchShare() >= RAGE_QUIT.near || tacticRandom() >= RAGE_QUIT.chance) return false;
+    if (!way || manners.quit || (entry.losing ?? 0) < way.deaths || environment?.endless || environment?.passive || overtime || duration - elapsed < RAGE_QUIT.late || matchShare() >= RAGE_QUIT.near || mannerRandom() >= RAGE_QUIT.chance) return false;
     manners.quit = true; chat(entry, 'manners', undefined, { pool: way.going, answer: true, now: true });
-    entry.away = RAGE_QUIT.away[0] + tacticRandom() * (RAGE_QUIT.away[1] - RAGE_QUIT.away[0]); entry.actor.away = true; entry.losing = 0; caught(entry, 'quit');
+    entry.away = RAGE_QUIT.away[0] + mannerRandom() * (RAGE_QUIT.away[1] - RAGE_QUIT.away[0]); entry.actor.away = true; entry.losing = 0; caught(entry, 'quit');
     announce(`${entry.callsign} left the match`);
     return true;
   }
@@ -897,13 +908,72 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (nudge && manners.nudge < MANNERS.most) {
       const robbed = entry.robbed && elapsed - entry.robbed.at <= NUDGE.sour ? entry.robbed.by : undefined;
       const whom = mates.filter(m => (nudge.at === 'thief' ? m.actor.id === robbed : (m.still ?? 0) >= NUDGE.still) && aimable(m)).sort((a, b) => near(a) - near(b))[0];
-      if (whom && tacticRandom() < MANNERS.chance) { manners.nudge++; mannersAt = elapsed; entry.robbed = undefined; setOff(entry, whom, 'nudge'); return; }
+      if (whom && mannerRandom() < MANNERS.chance) { manners.nudge++; mannersAt = elapsed; entry.robbed = undefined; setOff(entry, whom, 'nudge'); return; }
     }
     if (block && manners.block < MANNERS.most) {
       const best = Math.max(0, ...[...members.values()].filter(m => m.actor.team === team).map(m => m.actor.kills));
       const whom = mates.filter(m => distance(m.actor, actor) <= BLOCKING.within && (block.at === 'bad' ? isFeeding(m.actor.kills, m.actor.deaths) : m.actor.kills === best && m.actor.kills >= BLOCKING.good.kills && m.actor.kills >= actor.kills + BLOCKING.good.ahead)).sort((a, b) => near(a) - near(b))[0];
-      if (whom && tacticRandom() < MANNERS.chance) { manners.block++; mannersAt = elapsed; setOff(entry, whom, 'block'); }
+      if (whom && mannerRandom() < MANNERS.chance) { manners.block++; mannersAt = elapsed; setOff(entry, whom, 'block'); }
     }
+  }
+  /** How it is this life. Full of itself, it is always something. */
+  function drawQuirk(entry: InternalActor, chance: number = QUIRKS.drawn) {
+    const list = entry.character ? QUIRKS.who[entry.callsign ?? ''] : undefined;
+    if (!list) return;
+    const fits = list.filter(q => list.length === 1 || q !== entry.lastQuirk);
+    entry.quirk = mannerRandom() < chance ? fits[Math.floor(mannerRandom() * fits.length)] : undefined;
+    if (entry.quirk) entry.lastQuirk = entry.quirk;
+  }
+  /** No longer going by somebody else's name: the whole match hears who it was. */
+  function unmask(entry: InternalActor, quietly = false) {
+    if (!entry.alias) return;
+    const was = entry.alias, known = entry.actor.name; entry.alias = undefined; nameActor(entry);
+    if (winner && winner === known) winner = entry.actor.name;
+    if (quietly) return;
+    caught(entry, 'disguise'); announce(`${was} was ${entry.callsign} all along`); chat(entry, 'manners', undefined, { pool: DISGUISE.says, answer: true });
+  }
+  let coachedAt = -Infinity;
+  /** What a teammate did wrong, by what the match saw of it. */
+  function coach(victim: InternalActor, attacker: InternalActor) {
+    const teacher = [...members.values()].find(m => m.callsign === COACH.name && m.character && !m.reserve && m.actor.team === victim.actor.team);
+    if (!teacher || elapsed - coachedAt < COACH.again || mannerRandom() >= COACH.chance) return;
+    const remark = coachRemark({ behind: fromBehind(attacker.actor, victim.actor), reloading: (victim.ammo[victim.actor.weapon]?.reloadRemaining ?? 0) > 0, still: victim.still ?? 0, far: distance(attacker.actor, victim.actor),
+      alone: ![...members.values()].some(m => m !== victim && m.actor.team === victim.actor.team && m.actor.alive && !m.reserve && distance(m.actor, victim.actor) <= COACH.alone) });
+    if (chat(teacher, 'manners', victim, { pool: COACH.says[remark], answer: true })) { coachedAt = elapsed; caught(teacher, 'coach'); }
+  }
+  /** The side that is sitting on its lead, once somebody has told it to. */
+  let sitting: ArenaTeam | undefined, sat = false;
+  /** Its quirk, where that takes looking about: a doorway to stop in, a station to complain about, a clock to run down. */
+  function stepQuirk(entry: InternalActor) {
+    const { actor } = entry, team = actor.team;
+    if (entry.callsign === 'Mahaguru' && team && !environment?.hardpoint && environment?.teamDeathmatch) {
+      if (!sat && duration - elapsed <= CLOCK.left && standing(entry) === 'leading') { sat = true; if (mannerRandom() < CLOCK.chance) { sitting = team; caught(entry, 'clock'); chat(entry, 'manners', undefined, { pool: CLOCK.says, answer: true }); } }
+      else if (sitting === team && standing(entry) !== 'leading') sitting = undefined;
+    }
+    if (entry.quirk === 'solo' && environment?.hardpoint && team && elapsed > SOLO.after && elapsed >= (entry.complainAt ?? 0)) {
+      const { site } = controlAt(elapsed, environment.hardpoint.sites);
+      if (![...members.values()].some(m => m.actor.team === team && m.actor.alive && inControlSite(m.actor, site)) && chat(entry, 'manners', undefined, { pool: SOLO.says })) { entry.complainAt = elapsed + SOLO.again; caught(entry, 'solo'); }
+    }
+    if (entry.quirk === 'doorway' && team && elapsed >= (entry.doorNext ?? 0) && (entry.speed ?? 0) > 1 && !entry.threat && !entry.errand && elapsed - (entry.lastFight ?? -Infinity) > MANNERS.unhurt && entry.velocity) {
+      const x = entry.velocity.x / entry.speed!, z = entry.velocity.z / entry.speed!;
+      if ([...members.values()].some(m => m !== entry && m.actor.team === team && m.actor.alive && !m.reserve && distance(m.actor, actor) <= DOORWAY.mate) && botRoom(entry, -z, x, DOORWAY.probe) + botRoom(entry, z, -x, DOORWAY.probe) < DOORWAY.narrow) {
+        entry.doorUntil = elapsed + DOORWAY.stands; entry.doorNext = elapsed + DOORWAY.again; caught(entry, 'doorway');
+      }
+    }
+  }
+  /** Where to walk so as to be one step behind somebody else. */
+  function behindSomebody(entry: InternalActor, dt: number): ArenaPoint | undefined {
+    const { actor } = entry, usable = (m: InternalActor | undefined): m is InternalActor => !!m && m !== entry && m.actor.alive && !m.reserve && !!actor.team && m.actor.team === actor.team && !m.actor.vehicle && m.quirk !== 'bait' && Math.abs(m.actor.y - actor.y) < 3 && distance(m.actor, actor) <= BAIT.within;
+    let mate = entry.bait ? members.get(entry.bait.id) : undefined;
+    if (!usable(mate)) {
+      if (entry.bait?.fell && elapsed - entry.bait.fell.at <= BAIT.thanks) return undefined;
+      mate = [...members.values()].filter(usable).sort((a, b) => distance(a.actor, actor) - distance(b.actor, actor))[0];
+      if (!mate) { entry.bait = undefined; return undefined; }
+      entry.bait = { id: mate.actor.id, near: 0 };
+    }
+    const moving = (mate.speed ?? 0) > .5 && mate.velocity, x = moving ? moving.x / mate.speed! : -Math.sin(mate.actor.yaw), z = moving ? moving.z / mate.speed! : -Math.cos(mate.actor.yaw);
+    if (distance(mate.actor, actor) <= BAIT.near && (entry.bait!.near += dt) >= BAIT.shows && entry.actor.habit !== 'bait') { caught(entry, 'bait'); entry.bait!.near = 0; }
+    return { x: clamp(mate.actor.x - x * BAIT.back, bounds.minX + .5, bounds.maxX - .5), y: mate.actor.y, z: clamp(mate.actor.z - z * BAIT.back, bounds.minZ + .5, bounds.maxZ - .5) };
   }
   const clearTo = (from: ArenaPoint, to: ArenaPoint) => { const far = distance(from, to); return far < .3 || worldWallDistance(from, { x: (to.x - from.x) / far, y: (to.y - from.y) / far, z: (to.z - from.z) / far }, far) >= far - .05; };
   /** The causes and ends that take time: the score, the high ground, a round close by, and not being talked to. */
@@ -911,7 +981,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const entry of members.values()) {
       if (entry.actor.habit && elapsed >= (entry.habitUntil ?? 0) && !entry.away) delete entry.actor.habit;
       if (!entry.character || entry.reserve || !entry.actor.alive || elapsed < (entry.moodCheck ?? 0)) continue;
-      entry.moodCheck = elapsed + BOT_PRIDE.every; considerManners(entry);
+      entry.moodCheck = elapsed + BOT_PRIDE.every; considerManners(entry); stepQuirk(entry);
       const { actor } = entry, ahead = standing(entry) === 'leading';
       if (actor.proud) {
         if (!ahead) humbled(entry, 'level');
@@ -937,7 +1007,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const { stabBody, dance } = BOT_ERRANDS;
     if (!canKnife(entry) || entry.anchor || environment?.hardpoint && inControlSite(actor, controlAt(elapsed, environment.hardpoint.sites).site)) return;
     if (name === stabBody.name && soreAt >= stabBody.sore && far <= stabBody.within) setOff(entry, victim, 'stab-body');
-    else if (dance.names.includes(name as never) && actor.proud && far <= dance.within && tacticRandom() < dance.chance) setOff(entry, victim, 'dance');
+    else if (dance.names.includes(name as never) && actor.proud && far <= dance.within && mannerRandom() < dance.chance) setOff(entry, victim, 'dance');
   }
   function setOff(entry: InternalActor, whom: InternalActor, kind: BotErrand['kind']) {
     entry.errand = { kind, at: { x: whom.actor.x, y: whom.actor.y, z: whom.actor.z }, id: whom.actor.id, life: whom.actor.deaths, since: elapsed, until: elapsed + (kind === 'block' ? BLOCKING.longest : kind === 'nudge' ? NUDGE.longest : BOT_ERRANDS.longest), done: 0, next: 0 };
@@ -948,8 +1018,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function takeSeat(entry: InternalActor, sore: ReadonlyMap<string, number>) {
     entry.sore = new Map(sore); entry.soreBefore = new Map(sore); entry.duels = undefined; entry.soreLook = undefined; entry.feud = undefined; entry.prey = undefined; entry.run = 0; entry.pride = undefined; entry.moodCheck = undefined; delete entry.actor.proud; endErrand(entry); entry.errandFor = undefined;
     entry.away = undefined; delete entry.actor.away; delete entry.actor.habit; entry.losing = 0; entry.manners = undefined; entry.lastHit = undefined; entry.robbed = undefined; entry.owed = undefined;
+    entry.quirk = undefined; entry.lastQuirk = undefined; entry.bait = undefined; entry.doorUntil = undefined; entry.doorNext = undefined; entry.complainAt = undefined; entry.accused = undefined; entry.toilet = undefined;
     const most = sorest(entry); entry.tilt = most ? most.level * (entry.character?.temper ?? 0) : 0;
     if (most) entry.feud = { id: most.id, count: 1 };
+    // Under somebody else's name, unless it has come for somebody: then it wants them to know.
+    entry.alias = entry.callsign === DISGUISE.name && !most && entry.plain && mannerRandom() < DISGUISE.chance ? entry.plain : undefined;
     showSore(entry); retemper(entry);
   }
   /** The match is over: what each of them takes away with it. Those who came out ahead of a player are square with them. */
@@ -1005,11 +1078,16 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     if (victim.character) considerQuit(victim);
     // Rivals have words for each other and nobody else: the killer first, the fallen in answer.
-    const gloat = rivalLines(attacker.callsign, victim.callsign, 'kill'), retort = rivalLines(victim.callsign, attacker.callsign, 'death');
+    const knownAs = (m: InternalActor) => m.alias ? undefined : m.callsign, gloat = rivalLines(knownAs(attacker), knownAs(victim), 'kill'), retort = rivalLines(knownAs(victim), knownAs(attacker), 'death');
     const gloated = gloat && attacker.character && victim.character ? chat(attacker, 'rival', victim, { pool: gloat }) : undefined;
     if (victim.character) {
       const count = victim.feud!.count;
       if (gloated && retort) chat(victim, 'rival', attacker, { pool: retort, answer: true }, gloated.delay);
+      else if (victim.callsign === ACCUSE.name && victim.away === undefined && !victim.accused && count >= ACCUSE.deaths && victim.actor.team && mannerRandom() < ACCUSE.chance) {
+        victim.accused = true; caught(victim, 'accuse');
+        const line = chat(victim, 'manners', attacker, { pool: ACCUSE.says, answer: true }), calm = [...members.values()].filter(m => m !== victim && m.character && !m.reserve && m.actor.team === victim.actor.team).sort((a, b) => a.character!.temper - b.character!.temper)[0];
+        if (line && calm) chat(calm, 'manners', attacker, { pool: ACCUSE.no, answer: true }, line.delay);
+      }
       else chat(victim, count >= BOT_CHAT.personal ? 'deathAgain' : 'death', attacker, { step: count - BOT_CHAT.personal });
     }
     if (attacker.character) {
@@ -1017,12 +1095,21 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const again = attacker.prey?.id === victim.actor.id ? attacker.prey.count + 1 : 1; attacker.prey = { id: victim.actor.id, count: again };
       attacker.tilt = tiltAfterKill(attacker.tilt ?? 0, revenge); if (revenge) attacker.feud = undefined;
       afterKill(attacker, victim, soreAt); retemper(attacker);
+      const stolen = attacker.quirk === 'steal' ? [...members.values()].find(m => m !== attacker && m.actor.team && m.actor.team === attacker.actor.team && m.lastHit?.id === victim.actor.id && m.lastHit.life === victim.actor.deaths && elapsed - m.lastHit.at <= STEAL.within) : undefined;
+      const thanked = attacker.bait?.fell?.by === victim.actor.id && elapsed - attacker.bait.fell.at <= BAIT.thanks ? members.get(attacker.bait.id) : undefined;
+      if (stolen) caught(attacker, 'steal'); if (thanked) { caught(attacker, 'bait'); attacker.bait = undefined; }
       if (gloated) { /* Said already. */ }
+      else if (stolen) chat(attacker, 'manners', stolen, { pool: STEAL.says });
+      else if (thanked) chat(attacker, 'manners', thanked, { pool: BAIT.says, answer: true });
+      else if (!victim.actor.bot && COMPLIMENT.who[attacker.callsign ?? ''] && mannerRandom() < COMPLIMENT.chance) { caught(attacker, 'compliment'); chat(attacker, 'manners', victim, { pool: COMPLIMENT.who[attacker.callsign!], answer: true }); }
       else if (revenge) chat(attacker, 'revenge', victim);
       else if (rung >= 0) chat(attacker, 'streak', victim, { step: rung });
       else if (again >= BOT_CHAT.personal) chat(attacker, 'dominate', victim, { step: again - BOT_CHAT.personal });
       else chat(attacker, victim.actor.bot ? 'kill' : 'killPlayer', victim);
     }
+    if (attacker.alias && attacker.actor.kills >= DISGUISE.kills) unmask(attacker);
+    for (const m of members.values()) if (m.bait?.id === victim.actor.id) m.bait.fell = { at: elapsed, by: attacker.actor.id };
+    if (!victim.actor.bot && victim.actor.team) coach(victim, attacker);
     // Somebody who keeps dying hears about it from a teammate with a temper; they may answer, and a cooler head step in.
     const team = victim.actor.team;
     if (!team || elapsed < flameAfter || !isFeeding(victim.actor.kills, victim.actor.deaths)) return;
@@ -1181,6 +1268,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   },patrolGround) : undefined;
   const respawnChoices = new Map<string, { selected: string | null; automatic: boolean }>();
   let playerRespawnSeconds = ARENA_RESPAWN_SECONDS;
+  /** What it is called on every screen, and whether as somebody out of the ordinary. */
+  const nameActor = (entry: InternalActor) => {
+    if (entry.callsign && entry.rank) entry.actor.name = `${botPrefix(entry.rank, entry.alias ? undefined : entry.talent, getArenaFaction(entry.actor.faction)?.side ?? 'opposition')} ${entry.alias ?? entry.callsign}`;
+    if (entry.alias) delete entry.actor.talent; else if (entry.talent) entry.actor.talent = entry.talent.level;
+  };
   const spawn = (entry: InternalActor, destination?: { x: number; z: number; y: number; yaw: number }) => {
     releaseSeat(entry.actor.id);
     const others = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && !m.actor.transport);
@@ -1219,7 +1311,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (environment?.lobby && !isEliteRole(entry.role.id)) entry.rank = entry.matchRank ??= entry.talent ? BOT_RANKS[entry.talent.grade - 1] : entry.rank; entry.actor.rank = entry.rank.grade;
       // Armour follows rank and heat: a hot sector's troops come back with heavier plates.
       entry.armorMax = isEliteRole(entry.role.id) ? entry.role.armor : clamp(entry.role.armor * entry.rank.armor * (strength === undefined ? 1 : .75 + .5 * strength), 0, 150);
-      if (entry.callsign) entry.actor.name = `${botPrefix(entry.rank, entry.talent, getArenaFaction(entry.actor.faction)?.side ?? 'opposition')} ${entry.callsign}`;
+      nameActor(entry);
     }
     if (entry.spawnArmor) {
       entry.armorMax = entry.spawnArmor.armorMax; entry.absorption = entry.spawnArmor.absorption;
@@ -1271,6 +1363,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
     entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.mantle = undefined; entry.noClimbUntil = undefined; entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
+    entry.bait = undefined; entry.doorUntil = undefined; entry.hopAt = undefined; drawQuirk(entry);
+    if (entry.character && entry.callsign === TOILET.name && entry.actor.deaths === 0 && elapsed < 1 && mannerRandom() < TOILET.chance) entry.toilet = TOILET.away[0] + mannerRandom() * (TOILET.away[1] - TOILET.away[0]);
     // Sore at somebody, it goes straight back to where they got it from.
     if (entry.tilt && entry.feud?.from && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
   };
@@ -1627,7 +1721,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const p = entry.pressed;
     if (elapsed < p.until || p.by !== by.actor.id) return;
     p.time += elapsed - p.at; p.at = elapsed;
-    if (p.time < BODY.patience) return;
+    // In a doorway it had not noticed, or was only making sure: out of the way at once.
+    const inDoor = elapsed < (entry.doorUntil ?? 0);
+    if (inDoor) { entry.doorUntil = 0; chat(entry, 'manners', by, { pool: DOORWAY.says[entry.callsign ?? ''] ?? [], answer: true }); }
+    else if (p.time < BODY.patience) return;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), left = (a.x - by.actor.x) * fz - (a.z - by.actor.z) * fx >= 0 ? 1 : -1;
     const people = solidPeople(entry), feet = { x: a.x, y: Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75), z: a.z };
     let best = { room: 0, x: fx, z: fz };
@@ -1760,7 +1857,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!way || entry.errandFor === life || enemy.actor.health > enemy.healthMax * BOT_ERRANDS.weak || far > way.within || far < KNIFE.reach || !canKnife(entry) || enemy.actor.vehicle || enemy.actor.transport
       || elapsed < (enemy.shieldUntil ?? 0) || Math.abs(enemy.actor.y - entry.actor.y) > 1.5 || way.behind && !fromBehind(entry.actor, enemy.actor)) return;
     entry.errandFor = life;
-    if (tacticRandom() < way.chance) setOff(entry, enemy, 'knife');
+    if (mannerRandom() < way.chance) setOff(entry, enemy, 'knife');
   }
   /** One step of what it has set off to do: where to, how fast, and whether it is down on one knee. */
   function stepErrand(entry: InternalActor, engaged: boolean, dt: number): { to: ArenaPoint; pace: number; low?: boolean; face?: ArenaPoint } | undefined {
@@ -1898,7 +1995,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const source = from ?? attacker?.actor;
     if (source && attacker !== victim) victim.actor.hurtFrom = { x: source.x, z: source.z, serial: ++hurtSerial, ...(blasted ? { blast: true } : {}), ...(victim.actor.bot ? {} : { ...(attacker ? { by: attacker.actor.id } : {}), ...(cause ? { cause } : {}) }) };
-    victim.lastHurt = elapsed; if (victim.character) humbled(victim, 'hurt'); if (attacker?.character) attacker.lastHit = { id: victim.actor.id, life: victim.actor.deaths + 1, at: elapsed };
+    victim.lastHurt = elapsed; if (victim.character) humbled(victim, 'hurt'); if (attacker?.actor.team) attacker.lastHit = { id: victim.actor.id, life: victim.actor.deaths + 1, at: elapsed };
     if (attacker && attacker !== victim) victim.grudge = { id: attacker.actor.id, until: elapsed + GRUDGE_SECONDS };
     // A numbing meal takes the edge off what lands (food-effects).
     if (victim.meals) damage *= arenaFoodModifiers(victim.meals).damageTaken;
@@ -4595,6 +4692,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }).sort((a, b) => a.distance - b.distance)[0];
     return device;
   }
+  /** The few patrol points nearest a side's own end. */
+  function homeHalf(team: ArenaTeam) {
+    const own = teamArea!.spawns[team], x = own.reduce((n, p) => n + p.x, 0) / own.length, z = own.reduce((n, p) => n + p.z, 0) / own.length;
+    return [...teamArea!.patrols].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, Math.max(2, Math.ceil(teamArea!.patrols.length / 3)));
+  }
   function stepBot(entry: InternalActor, dt: number) {
     const actor = entry.actor;
     const riding=!!actor.lift && !!traversalWorld?.lifts?.some(l=>l.id===actor.lift && liftSample(l,elapsed).moving);
@@ -4604,6 +4706,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if(riding && entry.heal){entry.heal=undefined;delete actor.healing;}
     const conditions = arenaConditionModifiers(actor.conditions);
     if (conditions.frozen) { entry.target = ''; entry.burst = 0; entry.aimFocus = undefined; return; }
+    // Nobody at the keyboard.
+    if (entry.toilet !== undefined) {
+      const hit = entry.lastHurt > -Infinity;
+      if (!hit && elapsed < entry.toilet) { if (actor.habit !== 'toilet' && elapsed > 4) caught(entry, 'toilet'); entry.target = ''; return; }
+      entry.toilet = undefined; chat(entry, 'manners', undefined, { pool: hit ? TOILET.hurt : TOILET.says, answer: true });
+    }
     // Flood water slows a bot as it slows a player (Levolution).
     const wading = levolution?.pace(elapsed, entry.actor.x, entry.actor.z, entry.actor.y - 1.75) ?? 1, role = wading < 1 ? { ...entry.role!, speed: entry.role!.speed * wading } : entry.role!;
     // Up a ledge or over a wall: the body follows the climb's own path, as a player's does, with both hands busy.
@@ -4644,7 +4752,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const attentionOn = (m: InternalActor) => { const mx = m.actor.x - actor.x, mz = m.actor.z - actor.z; return botAttentionOn(bearingError(actor.yaw, Math.atan2(-mx, -mz)), Math.hypot(mx, mz), entry.target === m.actor.id); };
     const confirmed: InternalActor | undefined = reported && elapsed >= (entry.startleUntil ?? 0) && attentionOn(reported) > 0 && hostile(actor, reported.actor) && seesThreat(entry, reported, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), dt) ? reported : undefined;
     const picked = soreTarget(entry, enemies, dt), focused = focusTarget(entry) ?? (picked?.seen ? picked.target : undefined);
-    const nearness = (m: InternalActor) => distance(actor, m.actor) * (m.actor.bot ? 1.1 : 1) * (m === picked?.target ? 1 - BOT_GRUDGE.nearer * picked.level : 1);
+    // Somebody a teammate has nearly finished is worth crossing the room for, to one of them.
+    const stealable = entry.quirk === 'steal' ? new Set([...members.values()].flatMap(m => { const hit = m.lastHit, prey = hit && m !== entry && m.actor.team === actor.team && elapsed - hit.at <= STEAL.within ? members.get(hit.id) : undefined; return prey && prey.actor.health <= prey.healthMax * STEAL.weak ? [prey.actor.id] : []; })) : undefined;
+    const nearness = (m: InternalActor) => distance(actor, m.actor) * (m.actor.bot ? 1.1 : 1) * (m === picked?.target ? 1 - BOT_GRUDGE.nearer * picked.level : 1) * (stealable?.has(m.actor.id) ? STEAL.nearer : 1);
     const candidates = enemies.sort((a, b) => nearness(a) - nearness(b));
     for (const priority of [focused, confirmed]) if (priority && !candidates.includes(priority)) candidates.push(priority);
     const spotting = entry.spotting ??= createBotSpotting();
@@ -4672,7 +4782,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const focusKey = aircraft?.id ?? (enemy ? `${enemy.actor.id}:${enemy.actor.deaths}` : undefined);
     entry.patrolTime -= dt;
     if (entry.patrolTime <= 0) {
-      const home = environment?.freeForAll ? environment.freeForAll.patrols : teamArea ? teamArea.patrols : entry.home ? homeSpawns(entry.home) : validSpawns, pool = home.length ? home : validSpawns;
+      const home = sitting && actor.team === sitting && teamArea ? homeHalf(sitting) : environment?.freeForAll ? environment.freeForAll.patrols : teamArea ? teamArea.patrols : entry.home ? homeSpawns(entry.home) : validSpawns, pool = home.length ? home : validSpawns;
       entry.patrol = pool[Math.floor(random() * pool.length)]; entry.patrolTime = teamArea ? 10 + random()*6 : 3 + random() * 3;
       // `strafe` is also the dodge direction: a new patrol point must not reverse a dodge under way.
       if (!(threat && elapsed < threat.evadeUntil)) entry.strafe *= -1;
@@ -4700,7 +4810,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // the few seconds its eyes do: long enough to get there and look.
     const chased = entry.lastContact && elapsed - entry.lastContact.time < BOT_TACTICS.chase && Math.abs(entry.lastContact.y - actor.y) < 6 && !environment?.hardpoint && !entry.mission && !entry.order && !entry.anchor && !actor.patrolSector
       ? { x: entry.lastContact.x, y: entry.lastContact.y, z: entry.lastContact.z } : undefined;
-    const searching = threat?.point ?? spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? chased ?? heard;
+    // Sitting on a lead, a side goes looking for nobody.
+    const searching = threat?.point ?? (sitting && actor.team === sitting ? undefined : spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? chased ?? heard);
     const target: ArenaPoint = aircraft?.point ?? enemy?.actor ?? (searching ?? { ...(entry.mission ?? entry.patrol), y: 1.75 });
     const dx = target.x - actor.x; const dz = target.z - actor.z; const horizontal = Math.hypot(dx, dz);
     const direction = { x: dx / Math.max(horizontal, 0.01), y: 0, z: dz / Math.max(horizontal, 0.01) };
@@ -4736,11 +4847,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       return;
     }
     // Wounded with someone in view: back away to break the line before patching up.
-    if (wounded === 'retreat' && visible) { approach = -1; bark(entry, 'retreat'); }
+    if (wounded === 'retreat' && visible && entry.quirk !== 'rush') { approach = -1; bark(entry, 'retreat'); }
     let strafe = Number.isFinite(intent.strafe) ? clamp(intent.strafe, -1, 1) : 0;
     // What it has decided to do about this fight, held for a second or so (bot-tactics).
     // A bot with an objective, a mission or a player's order keeps its feet for that: the tactic steers only the uncommitted.
-    const committed = !!environment?.hardpoint || !!entry.mission || !!entry.order;
+    // (One of them has better things to do than stand on a station.)
+    const wandering = entry.quirk === 'solo' && !!environment?.hardpoint && !entry.order;
+    const committed = !!environment?.hardpoint && !wandering || !!entry.mission || !!entry.order;
     const tactics = tacticsOf(entry), engaged = visible && !aircraft && !!enemy;
     advanceBotTactics(tactics, dt);
     const gun = entry.ammo[actor.weapon], capacity = entry.weapons[actor.weapon]?.capacity ?? 0, reloading = (gun?.reloadRemaining ?? 0) > 0;
@@ -4776,6 +4889,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         else if (!tactics.positioning) tactics.shelter = fallbackShelter(entry, from);
         abandonBotPosition(tactics);
       }
+    }
+    // No plan at all: straight in, whoever is there.
+    if (entry.quirk === 'rush' && !committed && !entry.anchor && (engaged || tactics.tactic === 'fallback')) {
+      if (tactics.tactic === 'fallback') { tactics.shelter = undefined; releaseCover(entry); }
+      tactics.tactic = 'push'; if (engaged && horizontal < 20) caught(entry, 'rush');
     }
     // Going round: somewhere to one side of where the enemy was that can see the place, or it is a plain hunt.
     if (tactics.tactic === 'flank' && !tactics.goal) {
@@ -4885,7 +5003,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     // A patrol with an enemy in view fights it as its tactic says, so long as that keeps it on its own ground.
     const investigation=patrolling&&entry.investigation&&elapsed<entry.investigation.until&&!(engaged&&sectorPatrols?.contains(actor.patrolSector!,actor,SECTOR_PATROL.pursuitMargin))?entry.investigation.point:undefined;
-    const objective = environment?.hardpoint && actor.team ? (()=>{
+    // Never mind the fight or the station: that crate is his.
+    const hogging = entry.quirk === 'hog' && !errand && !entry.order && !!(centralDrop ?? incomingDrop) && contenders.has(actor.id);
+    if (hogging && actor.habit !== 'hog') caught(entry, 'hog');
+    const objective = environment?.hardpoint && actor.team && !wandering && !hogging ? (()=>{
       const peers=[...members.values()].filter(m=>m.actor.bot&&m.actor.team===actor.team).sort((a,b)=>a.actor.id.localeCompare(b.actor.id));
       const slot=peers.indexOf(entry),{site,next,remaining}=controlAt(elapsed,environment.hardpoint.sites);
       const rotate=remaining<=HARDPOINT_RULES.previewSeconds && peers.length>=2 && slot===peers.length-1;
@@ -4894,7 +5015,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       actor.objective=destination.id;actor.duty=rotate?'patrol':inControlSite(actor,site)?'sentry':'attack';
       return controlGoal(destination,slot);
     })():undefined;
-    const pursueDrop = !errand && contenders.has(actor.id) && !visible && !threat && !wounded ? centralDrop ?? incomingDrop : undefined;
+    const pursueDrop = !errand && contenders.has(actor.id) && (hogging || !visible && !threat && !wounded) ? centralDrop ?? incomingDrop : undefined;
     if (pursueDrop && centralDrop && (!objective || Math.hypot(actor.x-objective.x, actor.z-objective.z) < 3)
       && canReachWeapon(entry, centralDrop) && !dangerExit(actor)) {
       if (!centralDrop.claim) beginCentralClaim(entry, centralDrop);
@@ -4905,7 +5026,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const ownShelter = !evading?.cover && !mission && !committed && !entry.anchor ? tactics.shelter : undefined;
     // A flank's far point, a search's next place, or standing still for the look round.
     const quest = !evading?.cover && !mission && !committed && !entry.anchor && !engaged ? tactics.tactic === 'flank' ? tactics.goal : tactics.tactic === 'search' ? tactics.goal ?? { x: actor.x, y: actor.y, z: actor.z } : undefined : undefined;
-    const shelter = errand?.to ?? evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest;
+    const shelter = errand?.to ?? evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest ?? (entry.quirk === 'bait' && !mission && !committed && !entry.anchor && !engaged && !threat && !wounded ? behindSomebody(entry, dt) : undefined);
     const destination: ArenaPoint = shelter ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
     // Fallen back and out of sight is the time to top up.
     if (ownShelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
@@ -4940,7 +5061,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       if (entry.navigation?.pending) { dxStep=0; dzStep=0; }
       const path=entry.navigation?.path;
-      while(path?.length && distance(feet,path[0])<.12)path.shift();
+      while(path?.length && (distance(feet,path[0])<.12 || (entry.velocityY ?? 0) !== 0 && Math.hypot(feet.x-path[0].x,feet.z-path[0].z)<.12 && Math.abs(feet.y-path[0].y)<1.6))path.shift();
       // The next stretch is a climb: check it from where the bot actually stands, by the player's own rules, and go.
       // One that cannot be made here keeps this bot to walked routes for a while.
       if (path?.length && path[0].climb && traversal && !entry.mantle?.active) {
@@ -4990,12 +5111,17 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const length = Math.hypot(dxStep, dzStep);
       if (length > 1e-6) { const stride = role.speed * dt / length, side = entry.blocked.side; [dxStep, dzStep] = side ? [-dzStep * stride * side, dxStep * stride * side] : [-dxStep * stride, -dzStep * stride]; }
     }
+    if (elapsed < (entry.doorUntil ?? 0) && !engaged && !exit && !evading && !escaping && !ordered && !errand) { dxStep = 0; dzStep = 0; }
     // Weight: a bot builds up and sheds speed as a player does, so it cannot stop dead or reverse a sidestep in one
     // tick. The same function and constants as the player's own ground movement; a bot on its belly crawls.
     if (!entry.anchor && !riding && dt > 1e-6) {
       if (stanceWas === 'prone') { dxStep *= BOT_PACE.crawl; dzStep *= BOT_PACE.crawl; }
       const carried = advanceGroundMotion(entry.motion ??= createMovementMotion(), dxStep / dt, dzStep / dt, true, clamp(entry.spec?.mobility ?? .85, 0, 1), stanceWas === 'prone' ? 'prone' : stanceWas === 'crouch' ? 'crouch' : 'stand', false, dt);
       dxStep = carried.x; dzStep = carried.z;
+    }
+    // Up and down all the way along, on the beat.
+    if (entry.quirk === 'hop' && traversal && !riding && !entry.anchor && !errand && !entry.cover && !stanceWas && !kneel && (entry.velocityY ?? 0) === 0 && elapsed >= (entry.hopAt ?? 0) && Math.hypot(dxStep, dzStep) > role.speed * dt * .6) {
+      entry.velocityY = INFANTRY_JUMP_SPEED; entry.hopAt = elapsed + HOP.every; if (actor.habit !== 'hop') caught(entry, 'hop');
     }
     const vehicleSolids = botMovementObstacles();
     const beforeMove={x:actor.x,z:actor.z};
@@ -5117,6 +5243,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         const hull = friendly ? vehicleRayDistance(v, actor, aim) : Infinity; return hull >= 1 && hull < Math.hypot(line.x, line.y, line.z); })) return;
       shoot(actor.id, muzzle, { x: aim.x + (random() - 0.5) * spread, y: aim.y + (random() - 0.5) * spread, z: aim.z + (random() - 0.5) * spread }, actor.weapon);
       entry.burst--; entry.burstFired++;
+      if (entry.quirk === 'reload' && entry.burst <= 0 && gun && gun.magazine < capacity) { startReload(entry, actor.weapon); if (actor.habit !== 'reload') caught(entry, 'reload'); }
       const drawn = random(), pause = hose ? BOT_HOSE.pause[0] + drawn * (BOT_HOSE.pause[1] - BOT_HOSE.pause[0]) : ((Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + drawn * 0.15) * (entry.talent?.reaction ?? 1) * mood.reaction;
       entry.reaction = entry.burst > 0 && entry.spec ? hose ? entry.spec.interval - 1e-6 : botFireCadence(entry.spec) : Math.max(pause, entry.spec?.interval ?? 0);
     }
@@ -5522,6 +5649,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
           const team = m.actor.team ?? m.actor.id;
           if (!teams.has(team) && contenders.size < 2) { teams.add(team); contenders.add(m.actor.id); }
         }
+        for (const m of bots) if (m.quirk === 'hog') contenders.add(m.actor.id);
       }
     }
     if (elapsed >= nextCentralAt) {
@@ -5542,7 +5670,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       || entry.lastHurt >= claimStart.started || entry.lastGrenadeAt !== claimStart.grenade || centralContested(entry, drop)) {
       delete drop.claim; claimStart = undefined;
     } else if (elapsed >= drop.claim.until) {
-      equipMatchWeapon(entry, drop);
+      equipMatchWeapon(entry, drop); if (entry.quirk === 'hog') { caught(entry, 'hog'); chat(entry, 'manners', undefined, { pool: HOG.says, answer: true }); }
       announce(`${entry.actor.name} secured the ${itemById(drop.catalogId)!.tier} weapon`);
       centralDrop = undefined; claimStart = undefined;
     }
@@ -5579,7 +5707,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function snapshot(): ArenaSnapshot {
     const reinforcementClocks: ReinforcementClocks = { airborne: { mercenaries: Math.max(0, airborneAt.mercenaries - elapsed), 'armed-forces': Math.max(0, airborneAt['armed-forces'] - elapsed) }, naval: { mercenaries: Math.max(0, navalAt.mercenaries - elapsed), 'armed-forces': Math.max(0, navalAt['armed-forces'] - elapsed) }, external: { mercenaries: Math.max(0, reserveAt.mercenaries - elapsed), 'armed-forces': Math.max(0, reserveAt['armed-forces'] - elapsed) } };
-    if (finished) { streaks?.reset(); if (!lastWordsSaid) { lastWords(); settleSore(); } }
+    if (finished) { streaks?.reset(); if (!lastWordsSaid) { for (const m of members.values()) unmask(m, true); lastWords(); settleSore(); } }
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
@@ -5607,7 +5735,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     botVehicleGeometry=undefined;
     squadObjectives.clear(); squadApproaches.clear(); sectorPatrols?.reset(); approachSerial = 0; squadThink = 0;
     for (const f of SQUAD_FACTIONS) { reserveAt[f] = FACILITY_RULES.reserveSeconds; navalAt[f] = NAVAL.interval; airborneAt[f] = PARATROOPERS.interval; }
-    tick = 0; elapsed = 0; finished = false; overtime = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; hushedUntil = -Infinity; mannersAt = -Infinity; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
+    tick = 0; elapsed = 0; finished = false; overtime = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; hushedUntil = -Infinity; mannersAt = -Infinity; coachedAt = -Infinity; sitting = undefined; sat = false; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
     flying.length = 0; landed.clear(); impacts.length = 0;
     for (const [id, entry] of members) if (entry.temporary) dismiss(id);
     // Back to the starting garrison: recruits were the reinforcements' doing.
@@ -5655,7 +5783,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const name = faction === PLAYER_FACTION ? FORCES_NAMES[friendly++ % FORCES_NAMES.length] : CALLSIGNS[i % CALLSIGNS.length];
     // Recruits arrive unannounced: the transport's banner is their entrance.
     if (team) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role, team); else if (recruit) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role); else addPlayer(id, name, role.armor, role.absorption, weapons, undefined, false, undefined, role);
-    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = environment?.lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
+    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.plain = name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = environment?.lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
     Object.assign(entry.actor, { bot: true, role: role.id, faction });
     if (facilities || sectorPatrols?.areas.length) { const sameSide = [...members.values()].filter(m => m !== entry && m.actor.bot && !m.temporary && m.actor.faction === faction).length; entry.actor.squad = `${faction}-${Math.floor(sameSide / 4) + 1}`; }
     spawn(entry);

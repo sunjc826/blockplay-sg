@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import BotRoster, { headToHead } from './BotRoster';
 import { clearBotMemory, saveMatchMemory } from '../game/bot-memory';
+import { observeBotHabits } from '../game/bot-habits';
 import { NAMED_BOTS } from '../game/bot-records';
 
 it('gives every named bot a card with its story, best first', () => {
@@ -39,4 +40,17 @@ it('says who is sore at the player, for how long, and lets them be made to forge
   expect([...html.matchAll(/data-sore="(\w+)"/g)].map(match => match[1])).toEqual(['Harimau']);
   expect(html).toContain('Hunting you. Two more matches'); expect(html).toContain('Make them forget');
   clearBotMemory(); expect(renderToStaticMarkup(<BotRoster global={null} />)).not.toMatch(/data-sore|Make them forget/);
+});
+
+it('leaves a habit blank until it has been seen, and has a face for how sore they are', () => {
+  const blank = renderToStaticMarkup(<BotRoster global={null} />);
+  expect(blank).not.toContain('data-habit='); expect(blank).toContain('none seen yet');
+  const actor = (name: string, habit: string, x: number) => ({ id: name, name: `Cpl ${name}`, bot: true, talent: 1, x, y: 0, z: 0, habit });
+  // Far away, only what the whole match hears about counts.
+  observeBotHabits({ actors: [{ id: 'me', name: 'Me', x: 0, y: 0, z: 0 }, actor('Kancil', 'hop', 10), actor('Singa', 'dance', 90), actor('Harimau', 'quit', 90)] } as never, 'me');
+  saveMatchMemory({ actors: [{ id: 's', name: 'Recruit Sotong', bot: true, talent: 0, sore: { id: 'me', level: .5 } }] } as never, 'me');
+  const html = renderToStaticMarkup(<BotRoster global={null} />);
+  expect([...html.matchAll(/data-habit="([\w-]+)"/g)].map(match => match[1]).sort()).toEqual(['hop', 'quit']);
+  expect(html).toContain('Hops everywhere'); expect(html).toContain('you have seen them all'); expect(html).toContain('4 still to see'); expect(html).toContain('data-mood-face="scared"');
+  clearBotMemory();
 });

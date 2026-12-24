@@ -1,5 +1,18 @@
 # Blockplay: portable agent handoff
 
+## The rest of the named bots' habits, and The Pros page (2026-12-25)
+
+How a bot is for one life is a quirk (`QUIRKS` in `bot-manners.ts`, `drawQuirk` in `arena-rules.ts`), drawn as it comes back:
+baiting, kill stealing, ignoring the station, hogging the crate, rushing, hopping, reloading, stopping in doorways. Things said or
+done once are beside it: Naga under an ordinary name (`entry.alias`, `unmask`), Mahaguru's advice (`coach`) and running down the
+clock (`sitting`), Sotong away at the start, Blur's accusation, Buaya's and Garuda's kind words.
+
+Moods, manners and habits draw on `mannerRandom`, started from the lobby's roll. `tacticRandom` starts the same every match, so
+anything drawn once at the start of a match from it comes out the same every time. The chat still draws that way (`chatSeed`).
+
+`src/game/bot-habits.ts` keeps which habits this browser has seen, and has the line for each. A new habit needs an id in
+`BOT_HABITS` and a line there; `bot-habits.test.ts` fails without one. `MoodFace.tsx` draws the faces.
+
 ## Bad manners of the named bots (2026-12-25)
 
 `src/game/bot-manners.ts` holds who quits, who gets in a teammate's way and who shoots one in the back, how often, and what each

@@ -49,3 +49,11 @@ it('adds matches up, and reads nothing it does not expect from storage', () => {
   expect(normalizeBotRecords({ Kancil: { matches: 2, wins: 'x', kills: -4, deaths: 1.9 }, Hacker: { matches: 9 }, Blur: { matches: 0, kills: 5 }, Naga: null })).toEqual({ Kancil: { matches: 2, wins: 0, kills: 0, deaths: 1, slew: 0, fell: 0 } });
   expect(normalizeBotRecords('nonsense')).toEqual({});
 });
+
+it('counts what Naga did before anybody knew it was Naga', () => {
+  const recorder = createBotRecorder('me'), me = actor('me', 'Me', { team: 'alpha' });
+  const feed = [{ id: '1', text: '', killerId: 'n', victimId: 'me' }];
+  recorder.observe(snapshot({ actors: [me, actor('n', 'Cpl Bedok', { bot: true, team: 'bravo', kills: 1 })], feed }));
+  const done = recorder.observe(snapshot({ actors: [me, actor('n', '2WO Naga', { bot: true, talent: 3, team: 'bravo', kills: 3 })], feed, finished: true, winner: 'Bravo' }))!;
+  expect(done.local).toEqual({ Naga: { matches: 1, wins: 1, kills: 3, deaths: 0, slew: 1, fell: 0 } });
+});

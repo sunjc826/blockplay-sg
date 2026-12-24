@@ -67,6 +67,7 @@ export function namedBot(actor: { name: string; bot?: boolean; talent?: number }
  */
 export function createBotRecorder(selfId: string) {
   const seen = new Set<string>();
+  // By id, not by name: somebody may be found out to be Naga only after the third kill.
   let duels = new Map<string, { slewSelf: number; fellSelf: number; slew: number; fell: number }>();
   let done = false;
   return {
@@ -80,10 +81,9 @@ export function createBotRecorder(selfId: string) {
         seen.add(event.id);
         const killer = actors.get(event.killerId), victim = actors.get(event.victimId);
         if (!killer || !victim) continue;
-        const duel = (name: string) => { let d = duels.get(name); if (!d) duels.set(name, d = { slewSelf: 0, fellSelf: 0, slew: 0, fell: 0 }); return d; };
-        const hunter = namedBot(killer), prey = namedBot(victim);
-        if (hunter && !victim.bot) { duel(hunter).slew++; if (victim.id === selfId) duel(hunter).slewSelf++; }
-        if (prey && !killer.bot) { duel(prey).fell++; if (killer.id === selfId) duel(prey).fellSelf++; }
+        const duel = (id: string) => { let d = duels.get(id); if (!d) duels.set(id, d = { slewSelf: 0, fellSelf: 0, slew: 0, fell: 0 }); return d; };
+        if (killer.bot && !victim.bot) { duel(killer.id).slew++; if (victim.id === selfId) duel(killer.id).slewSelf++; }
+        if (victim.bot && !killer.bot) { duel(victim.id).fell++; if (killer.id === selfId) duel(victim.id).fellSelf++; }
       }
       if (!snapshot.finished) return undefined;
       done = true;
@@ -91,7 +91,7 @@ export function createBotRecorder(selfId: string) {
       for (const actor of snapshot.actors) {
         const name = namedBot(actor);
         if (!name) continue;
-        const won = actor.team ? TEAM_NAMES[actor.team] === snapshot.winner : actor.name === snapshot.winner, d = duels.get(name);
+        const won = actor.team ? TEAM_NAMES[actor.team] === snapshot.winner : actor.name === snapshot.winner, d = duels.get(actor.id);
         const base = { matches: 1, wins: won ? 1 : 0, kills: count(actor.kills, BOT_RECORD_LIMITS.kills), deaths: count(actor.deaths, BOT_RECORD_LIMITS.kills) };
         local[name] = { ...base, slew: d?.slewSelf ?? 0, fell: d?.fellSelf ?? 0 };
         shared[name] = { ...base, slew: d?.slew ?? 0, fell: d?.fell ?? 0 };

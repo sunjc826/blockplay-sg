@@ -480,9 +480,10 @@ Each one goes live by itself, so that it can be played before the next begins.
    is hit, not when he misses; Buaya wants any word at all); Harimau, Naga and Blur with the knife; Blur and Singa crouching
    up and down over a body; Badang, Singa, Harimau and Buaya giving up on cover; Badang and Garuda strolling; Naga coming
    closer before it shoots; Mahaguru's single shots at the head. "In a mood" on the scoreboard shows either mood. Quitting
-   and coming back, blocking a teammate and shooting one are in `src/game/bot-manners.ts`. Still to
-   come: hopping, the second and third habits, faces, and habits filled in on the
-   card once you have seen them.
+   and coming back, blocking a teammate and shooting one are in `src/game/bot-manners.ts`. The
+   second and third habits in the table above are there too, except camping, which is no more than how Garuda, Helang and
+   Naga already choose where to stand. Badang's and Kancil's are for a life at a time, and so are most of the others:
+   some lives they have none. Faces and habits seen are on The Pros (`src/game/bot-habits.ts`).
 9. **Bots that go to a place and hold it.** Hardpoint needs it now.
 
 Weapon sites were tenth. The owner has put them off until the game's design has been overhauled, and carrying guns out goes

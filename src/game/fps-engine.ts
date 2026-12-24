@@ -1,5 +1,6 @@
 import { getBotLobbySettings } from './bot-lobby-setting';
 import { getBotChatMode } from './bot-chat-setting';
+import { observeBotHabits } from './bot-habits';
 import { saveMatchMemory, soreLobby } from './bot-memory';
 import { createBotRecorder, reportBotMatch, saveBotMatch } from './bot-records';
 import { applyRatingChange, createRatingRecorder, getPlayerRating, savePlayerRating, type RatingChange } from './player-rating';
@@ -4648,6 +4649,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Bounded matches only: the open world's bots have no names of their own.
     const tally = frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll) ? botRecorder.observe(frame.snapshot) : undefined;
     // Everybody keeps their own count; only whoever ran the match adds it to the shared one, so it is counted once.
+    if (frame.snapshot) observeBotHabits(frame.snapshot, options.arena!.session.id);
     if (tally) { saveBotMatch(tally.local); saveMatchMemory(frame.snapshot!, options.arena!.session.id); if (options.arena!.session.role !== 'guest') reportBotMatch(tally.shared); }
     // The same matches move the player's own rating, once each, by who they were against.
     if (frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll)) {

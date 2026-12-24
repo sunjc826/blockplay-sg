@@ -7,7 +7,8 @@
  * never while the teammate is hurt or fighting, and shooting whoever is in the way ends it.
  */
 /** What a bot can be caught doing. The Pros fills a line in for each one the player has seen (bot-habits-seen). */
-export const BOT_HABITS = ['stab-body', 'dance', 'knife', 'quit', 'block', 'nudge'] as const;
+export const BOT_HABITS = ['stab-body', 'dance', 'knife', 'quit', 'block', 'nudge',
+  'bait', 'steal', 'solo', 'hog', 'rush', 'hop', 'clock', 'toilet', 'doorway', 'reload', 'disguise', 'coach', 'compliment', 'accuse'] as const;
 export type BotHabit = typeof BOT_HABITS[number];
 export const isBotHabit = (value: unknown): value is BotHabit => (BOT_HABITS as readonly unknown[]).includes(value);
 
@@ -70,3 +71,61 @@ export const MANNERS = {
   /** Seconds a bot is shown as doing something, for whoever is there to see it. */
   shown: 6,
 } as const;
+
+/**
+ * How one of them is for the length of a life: drawn as it comes back, and never the same twice running when it has
+ * more than one to draw from. Some lives it is nothing at all, unless it is full of itself.
+ */
+export type BotQuirk = 'bait' | 'steal' | 'solo' | 'hog' | 'rush' | 'hop' | 'reload' | 'doorway';
+export const QUIRKS = {
+  who: {
+    Buaya: ['bait'], Singa: ['steal'], Blur: ['solo'], Harimau: ['hog'], Badang: ['rush'], Kancil: ['hop'], Sotong: ['reload', 'doorway'], Rajawali: ['doorway'],
+  } as Readonly<Record<string, readonly BotQuirk[]>>,
+  drawn: .65,
+} as const;
+
+/** One step behind somebody: metres back, how far off it looks for somebody to walk behind, and seconds of it that show. */
+export const BAIT = { back: 3.5, within: 45, near: 8, shows: 6, thanks: 10,
+  says: ['~{you} thank you ah, very brave of you', '~{you} your sacrifice will be remembered. by me', '~aiyo {you}. somebody had to go first'] } as const;
+/** Finishing what a teammate started: the share of its health somebody is left with, how much nearer they look for it, and for how long. */
+export const STEAL = { weak: .45, nearer: .45, within: 4,
+  says: ['and Singa finishes it! as always', '~{you} thank you for warming them up', '~{you} the last bow is mine', 'did everyone see that? all me'] } as const;
+/** Never on the Hardpoint station: seconds between complaints that nobody is. */
+export const SOLO = { again: 60, after: 8,
+  says: ['~why nobody on the station sia', '~STATION LAH all of you blind is it', '~i do everything here, somebody go station can'] } as const;
+export const HOG = { says: ['mine. as it should be', '~that one is mine. do not even look at it', '~good weapon for the good player. next'] } as const;
+/** Seconds between hops, evenly, which is what gives her away. */
+export const HOP = { every: 1.15 } as const;
+/** Well ahead with this many seconds left, his side stays at home. */
+export const CLOCK = { left: 90, chance: .8, says: ['~we are ahead. let them come to us', '~no more running about. sit, and hold what we have', '~time is on our side. so is the score'] } as const;
+/** Seconds he is away at the start, drawn between the two. */
+export const TOILET = { name: 'Sotong', chance: .5, away: [8, 16],
+  says: ['sorry i was in the toilet', 'ok back! did we start', 'sorry sorry my mum called me'], hurt: ['eh! i was in the toilet!', 'who shoot me, i not even here'] } as const;
+/** Stopping in a doorway with somebody behind: how narrow, in metres of room to the two sides together, for how long, and how often. */
+export const DOORWAY = { narrow: 1.5, probe: 1.2, mate: 9, stands: 3.5, again: 25,
+  says: { Sotong: ['~{you} oh sorry am i in the way', '~{you} sorry sorry, go go'], Rajawali: ['~{you} all good? go ahead, i have your back', '~{you} just making sure you are all right'] } as Readonly<Record<string, Lines>> } as const;
+/** Under an ordinary name and rating until this many kills, or the end of the match. Never when it has come for somebody. */
+export const DISGUISE = { name: 'Naga', chance: .35, kills: 3, says: ['enough.', 'warm.', 'you may call me Naga.'] } as const;
+/** One line after a teammate's death on what went wrong, the first of these that fits. */
+export const COACH = { name: 'Mahaguru', chance: .7, again: 25, still: 2, far: 45, alone: 20,
+  says: {
+    behind: ['~{you}, you were shot from behind. look round before you settle', '~{you}: check your back. every time'],
+    reloading: ['~{you}, never reload in the open. cover first, then reload', '~{you}: you had rounds left. you did not need that reload'],
+    still: ['~{you}, you stood still. so did your target practice', '~{you}: move after you shoot. always'],
+    far: ['~{you}, that range was theirs, not yours. close in or go round', '~{you}: too far. choose fights your gun can win'],
+    alone: ['~{you}, you went alone. nobody can trade for you there', '~{you}: wait for one of us. two beat one'],
+    other: ['~{you}, they saw you first. slower round the corners', '~{you}: a fair fight, lost. next time do not make it fair'],
+  } } as const;
+export type CoachRemark = keyof typeof COACH.says;
+export function coachRemark(fact: { behind: boolean; reloading: boolean; still: number; far: number; alone: boolean }): CoachRemark {
+  return fact.behind ? 'behind' : fact.reloading ? 'reloading' : fact.still >= COACH.still ? 'still' : fact.far >= COACH.far ? 'far' : fact.alone ? 'alone' : 'other';
+}
+/** Kind words nobody asked for, to a player it has just killed. */
+export const COMPLIMENT = { chance: .5, who: {
+  Buaya: ['{you} unlucky, dear', '{you} so close! really', '{you} good try, sayang. good try'],
+  Garuda: ['{you}. unlucky', '{you}, a good effort. for down there', 'so close, {you}. no, not really'],
+} as Readonly<Record<string, Lines>> } as const;
+/** Killed by one enemy again and again, there can only be one reason; and somebody calmer on the team has another. */
+export const ACCUSE = { name: 'Blur', deaths: 3, chance: .7,
+  says: ['~{you} is cheating 100%', '~{you} HACKER confirm, everybody report', '~nobody aim like that. {you} got wallhack'],
+  no: ['~no. {you} is just better than you', '~Blur, {you} is not cheating. you ran at them three times', '~that is called aiming, Blur'] } as const;
