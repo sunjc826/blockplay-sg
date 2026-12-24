@@ -1,16 +1,19 @@
+import { glide, gradeClock } from './ground-grade';
 /**
  * The combat slide: crouch during a sprint and the body drops and carries on
  * along the line it was running, faster for a moment, while friction bleeds the
  * speed down to a crouch walk. Direction lives in world space, so the view can
  * look anywhere during a slide, and the stick only leans the line a little.
+ * Down a slope it runs further and for longer; up one it is soon over.
  * The engine owns when a slide may start and what stance it leaves behind.
  */
 export const SLIDE_EYE_HEIGHT = .95;
 /** The kick on entry, over the speed the run had reached. */
 export const SLIDE_BOOST = 1.18;
-export const SLIDE_SECONDS = 1;
-/** Per second, towards the crouch walk: about 4.8 m from a 7 m/s sprint. */
-export const SLIDE_FRICTION = 2;
+/** On level ground; see `gradeClock` for a slope. */
+export const SLIDE_SECONDS = 1.35;
+/** Per second, towards the crouch walk: about 8.8 m from a full sprint on level ground, a little more than a dive covers. */
+export const SLIDE_FRICTION = 1.3;
 /** Starts count from a slide's end, so chaining them cannot outrun a sprint. */
 export const SLIDE_COOLDOWN = .7;
 /** A jog is not a run: the sprint has to have got this share of the way to full speed. */
@@ -45,10 +48,10 @@ export function endSlide(state: SlideState) {
 export function coolSlide(state: SlideState, dt: number) {
   if (!state.active) state.cooldown = Math.max(0, state.cooldown - dt);
 }
-/** This frame's travel. The exponential is integrated exactly, so distance does not depend on frame rate. `speed` stays readable after the last frame, for what takes over. */
-export function advanceSlide(state: SlideState, inputX: number, inputZ: number, grounded: boolean, dt: number) {
+/** This frame's travel over ground that rises `grade` along it (see ground-grade). `speed` stays readable after the last frame, for what takes over. */
+export function advanceSlide(state: SlideState, inputX: number, inputZ: number, grounded: boolean, dt: number, grade = 0) {
   if (!state.active || !(dt > 0)) return { x: 0, z: 0 };
-  const step = Math.min(dt, SLIDE_SECONDS - state.elapsed);
+  const clock = gradeClock(grade), step = Math.min(dt, (SLIDE_SECONDS - state.elapsed) / clock);
   if (Math.hypot(inputX, inputZ) > .001) {
     const off = Math.atan2(state.x * inputZ - state.z * inputX, state.x * inputX + state.z * inputZ);
     // Pulling back on the stick does not turn a slide round.
@@ -57,14 +60,15 @@ export function advanceSlide(state: SlideState, inputX: number, inputZ: number, 
       state.x = x * cos - state.z * sin; state.z = x * sin + state.z * cos;
     }
   }
-  const excess = state.speed - state.floor, decay = Math.exp(-SLIDE_FRICTION * step);
-  state.speed = state.floor + excess * decay;
+  const run = glide(state.speed, state.floor, SLIDE_FRICTION, grade, step);
+  state.speed = run.speed;
   // The frame that ends a slide finishes at the speed it ended on, so it does not stutter.
-  const distance = state.floor * step + excess * (1 - decay) / SLIDE_FRICTION + state.speed * (dt - step);
-  state.elapsed += step;
+  const distance = run.distance + state.speed * (dt - step);
+  state.elapsed += step * clock;
   state.air = grounded ? 0 : state.air + step;
   const travel = { x: state.x * distance, z: state.z * distance };
-  if (state.elapsed >= SLIDE_SECONDS - 1e-9 || state.air > SLIDE_AIR_GRACE) endSlide(state);
+  // A climb that has taken it down to a crouch walk has ended it.
+  if (state.elapsed >= SLIDE_SECONDS - 1e-9 || state.speed < state.floor || state.air > SLIDE_AIR_GRACE) endSlide(state);
   return travel;
 }
 /** A slide runs along a wall, losing what the wall took, and stops dead against one it hits square. */

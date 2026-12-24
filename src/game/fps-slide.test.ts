@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INFANTRY_SPEED } from './fps-movement';
 import { SLIDE_AIR_GRACE, SLIDE_BOOST, SLIDE_COOLDOWN, SLIDE_SECONDS, SLIDE_SPREAD, slideSpread, advanceSlide, coolSlide, createSlide, endSlide, looksLikeSlide, resolveSlideContact, startSlide } from './fps-slide';
 
 const run = (fps: number, input: [number, number] = [0, 0]) => {
@@ -33,9 +34,13 @@ describe('combat slide', () => {
     expect(startSlide(state, 3.5, 0, 3.5, 1.05)).toBe(true);
     expect(state.speed).toBeLessThan(5);
   });
-  it('covers about five metres and hands over above a crouch walk', () => {
+  it('covers about nine metres from a full sprint and hands over above a crouch walk', () => {
     const { state, x } = run(60);
-    expect(x).toBeGreaterThan(4.3); expect(x).toBeLessThan(5.3);
+    const full = createSlide(); startSlide(full, INFANTRY_SPEED.sprint, 0, INFANTRY_SPEED.sprint, INFANTRY_SPEED.crouch);
+    let far = 0; while (full.active) far += advanceSlide(full, 0, 0, true, 1 / 60).x;
+    expect(far).toBeGreaterThan(8.3); expect(far).toBeLessThan(9.3);
+    // Slower legs, a shorter slide.
+    expect(x).toBeGreaterThan(6); expect(x).toBeLessThan(7.5);
     expect(state.active).toBe(false);
     expect(state.speed).toBeGreaterThan(2.1);
     const fading = createSlide(); startSlide(fading, 7, 0, 7, 2.1);
@@ -44,7 +49,7 @@ describe('combat slide', () => {
   });
   it('travels the same distance at any frame rate', () => {
     // Carried on at its final speed to a common moment, as walking would pick it up.
-    const [a, b, c] = [30, 60, 144].map(fps => { const { x, frames, state } = run(fps); return x + state.speed * (1.25 - frames / fps); });
+    const [a, b, c] = [30, 60, 144].map(fps => { const { x, frames, state } = run(fps); return x + state.speed * (SLIDE_SECONDS + .25 - frames / fps); });
     expect(a).toBeCloseTo(c, 8); expect(b).toBeCloseTo(c, 8);
   });
   it('the stick leans the line but cannot turn it round', () => {

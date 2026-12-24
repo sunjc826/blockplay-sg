@@ -212,7 +212,8 @@ import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
-import { DIVE_LIFT, advanceBelly, createDive, diveView, diving, endDive, landDive, resolveBellyContact, startDive, tickDive } from './fps-dive';
+import { groundGrade } from './ground-grade';
+import { advanceBelly, createDive, diveView, diving, endDive, landDive, meetRise, resolveBellyContact, startDive, tickDive } from './fps-dive';
 import { SLIDE_ENTRY_SHARE, SLIDE_EYE_HEIGHT, slideSpread, advanceSlide, coolSlide, createSlide, endSlide, resolveSlideContact, startSlide } from './fps-slide';
 import { createMantleHands, mantleMotion } from './fps-mantle-hands';
 import { advanceSwim, createSwim, createSwimHands, swimMotion } from './fps-swim-hands';
@@ -1191,6 +1192,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liftCollision = () => {if(liftGeometryAt!==hud.elapsed){liftGeometryAt=hud.elapsed;liftGeometry=liftBodies(getBuildingLifts(world.scene),hud.elapsed);}return liftGeometry;};
   const grounded = () => !swimming() && velocityY <= 0 && Math.abs(vertical - (footMovement.supportHeight(position.x, position.z, vertical + .02, .38, .6,liftCollision()) ?? -100)) < .025;
+  /** Where the feet would stand, felt by the slide and the dive. */
+  const footSupport = (x: number, z: number, maxY: number) => footMovement.supportHeight(x, z, maxY, .38, .6, liftCollision());
+  /** Rise over run of the ground underfoot along a direction of travel. */
+  const gradeAlong = (dirX: number, dirZ: number) => { const length = Math.hypot(dirX, dirZ); return length > 1e-6 ? groundGrade(footSupport, position.x, vertical, position.z, dirX / length, dirZ / length) : 0; };
   let horse: HorseLocation | undefined = checkpoint?.horse && { ...checkpoint.horse };
   let horseModel: ReturnType<typeof buildWhiteHorse> | undefined;
   let gait: ReturnType<typeof horseGait>['name'] = 'Walk';
@@ -2298,7 +2303,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       sprintStands = false;
       // Going prone out of a sprint is a dive: the run carries on through the air and lands flat.
       // Like the slide, it takes a real run: a sprint held against a wall just lies down.
-      if (!prone && wasSprinting && !slide.active && Math.hypot(bodyMotion.x, bodyMotion.z) > INFANTRY_SPEED.sprint * movement().movement * SLIDE_ENTRY_SHARE) { const thrown = startDive(dive, bodyMotion.x, bodyMotion.z); velocityY = DIVE_LIFT; bodyMotion.x = thrown.x; bodyMotion.z = thrown.z; handsSound('world-jump', 0); }
+      if (!prone && wasSprinting && !slide.active && Math.hypot(bodyMotion.x, bodyMotion.z) > INFANTRY_SPEED.sprint * movement().movement * SLIDE_ENTRY_SHARE) { const thrown = startDive(dive, bodyMotion.x, bodyMotion.z, gradeAlong(bodyMotion.x, bodyMotion.z)); velocityY = thrown.lift; bodyMotion.x = thrown.x; bodyMotion.z = thrown.z; handsSound('world-jump', 0); }
       if (!prone || footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8)) prone = !prone; keyboardCrouch.clear(); keys.delete('c'); publish(); } return; }
     if (held && !vehicles.active && (key === 'c' || key === 'control') && footMovement.canOccupy(position.x, vertical, position.z, .38, 1.2)) prone = false;
     // Letting the touch latch go is the second press of crouch: it stands up out of the slide.
@@ -5363,8 +5368,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           if (plan) { beginMantle(plan); continue; }
         }
         const slideWasActive = slide.active, bellyWasActive = dive.belly;
+        const grade = !onGround ? 0 : slide.active ? gradeAlong(slide.x, slide.z) : dive.belly ? gradeAlong(dive.x, dive.z) : 0;
         const foldingSupport = specs[hud.weapon].requiresMount && !prone && (handling[hud.weapon]?.bipodDeployment ?? 0) > .25;
-        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt) : dive.belly ? advanceBelly(dive, dt) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
+        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt, grade) : dive.belly ? advanceBelly(dive, dt, grade) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
         // Keep enough clearance for the head while lowering into a crawl.
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
@@ -5372,6 +5378,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         // People are solid: stopped head on, sliding past at an angle. Not while a lift carries the body.
         const past = stepPastBodies({ x: position.x, y: vertical + 1.75, z: position.z }, delta.x, delta.z, solidPeople());
         leaningOn = past.by && Math.hypot(past.dx, past.dz) < Math.hypot(delta.x, delta.z) * .5 ? past.by.id : undefined;
+        // A dive up a slope clears the ground it leaves and lands on the ground that rises to it, instead of stopping against it.
+        const rise = dive.flying ? meetRise(footSupport, position.x, vertical, position.z, past.dx, past.dz, velocityY, dt) : null;
+        if (rise) { vertical = rise.feet; if (rise.impact !== undefined) velocityY = 0; }
         const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : past.dx, reachWater ? 0 : past.dz, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
           [...vehicles.footObstacles().slice(world.obstacles.length),...liftCollision()], INFANTRY_GRAVITY);
         moving ||= Math.hypot(next.x - position.x, next.z - position.z) > .0001;
@@ -5391,12 +5400,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           // The crawl takes over from wherever the belly got to.
           bodyMotion.x = dive.x * dive.speed; bodyMotion.z = dive.z * dive.speed;
         }
-        if (next.impactSpeed > 1.5) {
-          landMovement(bodyMotion, next.impactSpeed);
+        const impactSpeed = Math.max(next.impactSpeed, rise?.impact ?? 0);
+        if (impactSpeed > 1.5) {
+          landMovement(bodyMotion, impactSpeed);
           // A dive comes down on the chest and its kit, not the boots: soft ground muffles it.
-          if (dive.flying) { const ground = surfaceUnder(next.x, next.y, next.z); handsSound(ground === 'foliage' || ground === 'dirt' ? 'world-dive-land-soft' : 'world-dive-land', 0, Math.min(1.2, .55 + next.impactSpeed / 10)); }
-          else movementSound(Math.min(1, next.impactSpeed / 9), true);
-          feel('land', next.impactSpeed / 9);
+          if (dive.flying) { const ground = surfaceUnder(next.x, next.y, next.z); handsSound(ground === 'foliage' || ground === 'dirt' ? 'world-dive-land-soft' : 'world-dive-land', 0, Math.min(1.2, .55 + impactSpeed / 10)); }
+          else movementSound(Math.min(1, impactSpeed / 9), true);
+          feel('land', impactSpeed / 9);
         }
         wasSprinting = sprinting;
         const previousPosition = position;

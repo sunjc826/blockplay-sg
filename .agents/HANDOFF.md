@@ -22989,3 +22989,17 @@ Trees no longer light up a branch at a time: each leaf has its own tilt, fold, g
 (docs/SINGAPORE-VEGETATION.md, "Each leaf lit as its own surface"). Only `leaf-cards.ts` changed; shapes, cover and
 draw calls are as they were. If rain trees still read as flat pads, the next step is a crease along each spray, which
 doubles the leaf triangles. **Not timed on a real graphics card.**
+
+## 2026-12-25: Slides and dives follow the slope, and the slide goes further
+
+- The owner asked for more distance down a slope and less up one, and for a longer slide: on level ground it covered 6.2 m to
+  the dive's 8.4. It covers 8.8 now, by less friction and 1.35 s in place of 1; the kick at the start is as it was.
+- `ground-grade.ts` feels the ground half a metre ahead and behind. Both have to slope the same way, so a kerb is level.
+  In metres, slide and dive: 30% down 13.8 and 13.1, 10% down 10.0 and 9.8, 10% up 7.8 and 7.2, 30% up 6.4 and 5.1.
+- A dive up any slope used to lose half its speed at once, and on a steep one it went nowhere: in the air, ground above the
+  feet is a wall to the movement code. `meetRise` in `fps-dive.ts` looks at the step first. **Jumping up a slope still has it.**
+- Played in a browser on a hill in Bukit Timah, both ways, by a scratch script.
+- `pnpm test:fps:slide` looked for a button that has gone from the debug page; it opens the range by its link now. Other
+  smokes that click "Marina FPS" have the same fault. It still fails now and then when its run meets scenery.
+- Found and left: a dive or a jump that comes down on a solid prop with no floor on top skims over it until it is past,
+  sometimes for 20 m and more. Seen with random dives in the Botanic Gardens and Sentosa under the old rules too.

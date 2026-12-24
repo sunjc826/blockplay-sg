@@ -46,21 +46,25 @@ try {
   await send('Runtime.enable'); await send('Page.enable');
   // Other sessions' saves must not reload the page mid-run.
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const Real=WebSocket;const Stub=function(url,protocol){if(protocol==='vite-hmr'||protocol==='vite-ping')return{addEventListener(){},removeEventListener(){},close(){},send(){},readyState:0};return new Real(url,protocol);};Stub.OPEN=1;Stub.CLOSED=3;Stub.CONNECTING=0;window.WebSocket=Stub;}` });
-  await send('Page.navigate', { url: `${origin}/debug` }); await delay(800);
+  await send('Page.navigate', { url: `${origin}/debug?tool=fps&district=marina-bay` }); await delay(800);
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-  await wait(`!![...document.querySelectorAll('button')].find(b=>b.textContent.includes('Marina FPS'))`);
-  await click(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Marina FPS'))`);
-  await wait(phase('ready')); await click(button('Enter range')); await wait(phase('playing'));
+  await wait(phase('ready'), 120000); await click(button('Enter range')); await wait(phase('playing'));
   await delay(800);
 
-  await runUp();
-  const running = await record(250);
-  const sampling = record(1600); await tapKey(...C); const full = await sampling;
-  await up(...W); await up(...SHIFT);
-  const during = slid(full);
+  // A run or a slide that scrapes along something says nothing about either, so it goes again on another heading.
+  const steady = rows => rows.every((r, i) => !i || r.speed > rows[i - 1].speed - 1);
+  let running, full, during;
+  for (let lane = 0; lane < 8; lane++) {
+    await runUp(); running = await record(250);
+    const sampling = record(2100); await tapKey(...C); full = await sampling;
+    await up(...W); await up(...SHIFT);
+    during = slid(full);
+    if (steady(running) && during.length > 5 && steady(during)) break;
+    await settle(); await look(about / 3);
+  }
   assert(during.length > 5, 'crouch during a sprint slides');
   const slideTime = during.at(-1).t - during[0].t;
-  assert(slideTime > 700 && slideTime < 1800, `a slide lasts about a second (slower if frames clamp), not ${slideTime}`);
+  assert(slideTime > 700 && slideTime < 2400, `a slide lasts about 1.35 s (slower if frames clamp, longer or shorter on a slope), not ${slideTime}`);
   assert(Math.max(...during.map(r => r.speed)) > Math.max(...running.map(r => r.speed)) + .3, `the slide kicks past the run: ${Math.max(...running.map(r => r.speed))} to ${during.map(r => r.speed).slice(0, 8)}`);
   assert(during.at(-1).speed < during[1].speed, 'friction slows it');
   assert(Math.min(...full.map(r => r.eye)) < 1.1, 'the body drops below a crouch');
@@ -79,12 +83,12 @@ try {
   await delay(700);
 
   await runUp(); await tapKey(...C); await wait(`${motion}.slide`, 1000); await delay(150); await up(...W); await up(...SHIFT);
-  const stays = await record(1800);
+  const stays = await record(2200);
   assert(!stays.at(-1).slide && stays.at(-1).stance === 'crouch', 'let go of the run and a toggled slide stays down');
   assert(Math.abs(stays.at(-1).eye - 1.15) < .02, 'at crouch height');
   await tapKey(...C); await delay(700);
 
-  await runUp(); await down(...CTRL); await wait(`${motion}.slide`, 1000); await up(...CTRL); const tapped = await record(1500); await up(...W); await up(...SHIFT);
+  await runUp(); await down(...CTRL); await wait(`${motion}.slide`, 1000); await up(...CTRL); const tapped = await record(2000); await up(...W); await up(...SHIFT);
   assert(tapped.some(r => r.slide && r.t - tapped[0].t > 500), 'a tap of the hold key still gets the whole slide');
   assert.equal(tapped.at(-1).stance, 'stand');
   await delay(1000);
@@ -107,7 +111,7 @@ try {
   await screenshot('sliding-firing');
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 640, y: 450, button: 'left', clickCount: 1 });
   assert(firing.some(r => r.slide && r.ammo < firing[0].ammo), `the gun works mid-slide: ${firing[0].ammo} to ${firing.at(-1).ammo}`);
-  await delay(1300); await up(...W); await up(...SHIFT); await delay(1000);
+  await delay(1700); await up(...W); await up(...SHIFT); await delay(1000);
 
   await runUp(); await tapKey(...C); await wait(`${motion}.slide`, 1000); await tapKey(...C); await delay(60); await tapKey(...C); const again = await record(300); await up(...W); await up(...SHIFT); await delay(500);
   assert(!again.some(r => r.slide), 'cooling down, crouch is only a crouch');
@@ -129,9 +133,7 @@ try {
   const touch = (type, points) => send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, index) => ({ ...p, id: index + 1 })) });
   const lift = () => touch('touchEnd', []).catch(() => {});
   const tap = async expression => { const p = await point(expression); await touch('touchStart', [p]); await delay(40); await lift(); await delay(80); };
-  await wait(`document.querySelectorAll('.mode-card').length>2`);
-  await tap(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Marina FPS'))`);
-  await wait(phase('ready')); await tap(button('Enter range')); await wait(phase('playing')); await delay(800);
+  await wait(phase('ready'), 120000); await tap(button('Enter range')); await wait(phase('playing')); await delay(800);
   const crouchButton = `document.querySelector('[data-touch-action=crouch]')`, latched = `${crouchButton}.getAttribute('aria-pressed')==='true'`;
   const hub = await point(`document.querySelector('[data-touch-stick]')`), crouchAt = await point(crouchButton);
   const yaw = `Number(document.querySelector('[data-minimap-player]')?.dataset.yaw)`;
@@ -158,7 +160,7 @@ try {
   };
 
   const thumbSlide = await onClearLane(async () => {
-    await thumbRun(); const sampling = record(1500); await thumbCrouch(); await delay(250);
+    await thumbRun(); const sampling = record(2000); await thumbCrouch(); await delay(250);
     assert.equal(await evaluate(latched), true, 'the button shows crouch held during the slide');
     const rows = await sampling, during = slid(rows);
     return during.length > 5 && during.at(-1).t - during[0].t > 700 ? rows : null;
@@ -168,7 +170,7 @@ try {
   await lift(); await delay(900);
 
   const stayDown = await onClearLane(async () => {
-    await thumbRun(); const sampling = record(1500); await thumbCrouch(); await wait(`${motion}.slide`, 1000); await lift();
+    await thumbRun(); const sampling = record(2000); await thumbCrouch(); await wait(`${motion}.slide`, 1000); await lift();
     const rows = await sampling;
     return slid(rows).length > 3 ? rows : null;
   });
