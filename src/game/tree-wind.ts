@@ -110,7 +110,7 @@ const isCrownShape = (part: THREE.Mesh) => (part.userData.treePart as TreePart).
  * itself stays in the scene, undrawn, as what a line of sight or a round meets, so cover is as it was built;
  * the sprays are marked `coverApart`. A part marked `userData.noShadowCast` joins a batch that throws no shadow.
  */
-export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGeometry) => unknown, trackMaterial: (m: THREE.Material) => unknown) {
+export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGeometry) => unknown, trackMaterial: (m: THREE.Material) => unknown, wind: THREE.Scene = scene) {
   const groups = new Map<string, THREE.Mesh[]>(), batches: THREE.InstancedMesh[] = [];
   scene.traverse(object => {
     if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh || Array.isArray(object.material)) return;
@@ -122,7 +122,7 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     const key = [object.parent!.id, object.geometry.id, object.material.id, object.castShadow, object.receiveShadow, !!object.userData.noShadowCast].join(':');
     const group = groups.get(key) ?? []; group.push(object); groups.set(key, group);
   });
-  const materials = new Map<THREE.Material, THREE.Material>(), leafy = new Map<THREE.Material, THREE.Material>(), hidden = new Map<THREE.Material, THREE.Material>(), uniforms = state(scene);
+  const materials = new Map<THREE.Material, THREE.Material>(), leafy = new Map<THREE.Material, THREE.Material>(), hidden = new Map<THREE.Material, THREE.Material>(), uniforms = state(wind);
   const turn = new THREE.Matrix4(), placed = new THREE.Matrix4();
   /** One instanced, wind-bent mesh of `shape` for every part; `sprays` turns each about its own upright by where it stands. */
   const instance = (parts: THREE.Mesh[], shape: THREE.BufferGeometry, material: THREE.Material, sprays: boolean) => {
@@ -149,6 +149,7 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     mesh.computeBoundingBox(); mesh.computeBoundingSphere();
     mesh.boundingBox!.expandByScalar(padding); mesh.boundingSphere!.radius += padding;
     if (first.userData.noShadowCast) { mesh.userData.noShadowCast = true; mesh.castShadow = false; }
+    if (first.userData.species) mesh.userData.species = first.userData.species;
     return mesh;
   };
   const inherit = (source: THREE.Material) => { const copy = source.clone(); copy.onBeforeCompile = source.onBeforeCompile; copy.customProgramCacheKey = source.customProgramCacheKey; return copy; };

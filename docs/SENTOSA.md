@@ -40,7 +40,7 @@ north-west end, the three beaches along the south and the cove in the east.
 - **The garden walk** comes down from the plaza to the beach along the hill's
   east foot, under lattice pavilions and between flower beds. The old Merlion
   stood on this walk; it is gone from the real island and is not built.
-- **The Sentosa Express** comes over the strait beside the boardwalk and runs
+- **The Sentosa Express** comes over the strait in a long bend and runs
   down past the garden walk to the back of the beach, with stations at the
   waterfront, Imbiah and the beach. Each has a stair up to its platform, and a
   footbridge joins Imbiah's to the hill.
@@ -103,6 +103,8 @@ Where the build departs from the drawing, or stops short of it:
 - The cable car's line from Imbiah to Siloso is not built, nor are the
   observation tower, the wave house, Fort Serapong's hill or the nature trail
   round Mount Serapong.
+- HarbourFront, across the strait, is a still picture of that district
+  ([PASSAGES.md](PASSAGES.md), "The shore across the water").
 - All of it is compressed onto half a kilometre: the real island is four
   kilometres long.
 

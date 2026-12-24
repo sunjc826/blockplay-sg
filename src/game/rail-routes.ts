@@ -9,7 +9,7 @@ export const RAIL_ROUTES = {
   queenstown: { axis: 'x', cross: 22, min: -180, max: 180, railY: 8.6, halfLength: 19, halfWidth: 1.7, stops: [0, 145, 0, -145], speed: 16, accel: 1.2, dwell: 28 },
   yishun: { axis: 'z', cross: 23, min: -195, max: 195, railY: 10.94, halfLength: 22, halfWidth: 2.61, stops: [-145, 145], speed: 12, accel: 1, dwell: 20 },
   // The Express comes over the strait and runs down beside the garden walk: the waterfront, Imbiah, the beach and back.
-  sentosa: { axis: 'z', cross: 52, min: -240, max: 100, railY: 8.6, halfLength: 19.1, halfWidth: 2.6, stops: [-126, -18, 74, -18], speed: 16, accel: 1, dwell: 18 },
+  sentosa: { axis: 'z', cross: 52, min: -186, max: 100, railY: 8.6, halfLength: 19.1, halfWidth: 2.6, stops: [-126, -18, 74, -18], speed: 16, accel: 1, dwell: 18 },
   punggol: { axis: 'z', cross: 86, min: -128, max: 60, railY: 14, halfLength: 11.8, halfWidth: 1.35, stops: [30, -99], speed: 12, accel: 1, dwell: 20 },
   // The line runs down the Causeway's eastern shoulder and ends, buffers and all, short of Admiralty Road West's
   // footway (woodlands-scene); the stop beside the train checkpoint is far enough back from there for the whole train

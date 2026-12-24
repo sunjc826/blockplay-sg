@@ -1,3 +1,4 @@
+import { buildStraitRail, SENTOSA_STRAIT_CABLE } from './strait-links';
 import { takeAllSteps, type Steps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -572,8 +573,8 @@ export function* buildSentosaSteps() {
   // Imbiah. The cable car's station stands on its level place part way up: an open hall under the platform, where the
   // road and the trails meet, with the ropes going out over the strait. The lookout is on the summit, the luge's start
   // and two shelters on the shoulders, and boards, steps and benches down the ways between them.
-  const cableStart = { x: -30, z: -60, y: padLevel('cable-station') + 7.4 }, cablePylon = { x: -95, z: -222, y: 46 }, cableEnd = { x: -143, z: -345, y: 40 };
-  const cableAt = (t: number) => { const first = t < .55, u = first ? t / .55 : (t - .55) / .45, a = first ? cableStart : cablePylon, b = first ? cablePylon : cableEnd; return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, y: a.y + (b.y - a.y) * u - Math.sin(Math.PI * u) * 4 }; };
+  const cableStart = { x: -30, z: -60, y: padLevel('cable-station') + 7.4 }, cablePylon = SENTOSA_STRAIT_CABLE.pylon, cableEnd = SENTOSA_STRAIT_CABLE.tower;
+  const cableAt = (t: number) => { const first = t < .55, u = first ? t / .55 : (t - .55) / .45, a = first ? cableStart : cablePylon, b = first ? cablePylon : cableEnd; return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, y: a.y + (b.y - a.y) * u - Math.sin(Math.PI * u) * 2.7 }; };
   const cabins: THREE.Group[] = [];
   raised(padLevel('cable-station'), () => {
     const c = cableStart, r: Rect = { minX: c.x - 7.6, maxX: c.x + 7.6, minZ: c.z - 7, maxZ: c.z + 7 };
@@ -584,9 +585,9 @@ export function* buildSentosaSteps() {
     hut(c.x - 5, c.z - 3.4, 3.2, 2.8, 2.7, white, teal); bench(c.x + 5, c.z + 9); planter(c.x - 5.6, c.z + 4.8, 2.6, 1.3); sign('IMBIAH CABLE CAR', c.x, 3.7, r.minZ - .3, 12, 1.1, '#a8492e').rotation.y = Math.PI;
   });
   {
-    for (let n = 0; n < 22; n++) for (const dx of [-2.6, 2.6]) { const a = cableAt(n / 22), b = cableAt((n + 1) / 22); beam([a.x + dx, a.y + 2.2, a.z], [b.x + dx, b.y + 2.2, b.z], .08, steel); }
+    for (let n = 0; n < 22; n++) for (const dx of [-2.6, 2.6]) { const a = cableAt(n / 22), b = cableAt((n + 1) / 22); beam([a.x + dx, a.y + 3, a.z], [b.x + dx, b.y + 3, b.z], .09, steel); }
     const p = cablePylon; for (const dx of [-3, 3]) for (const dz of [-3, 3]) beam([p.x + dx * 1.5, SENTOSA_STRAIT_BANK.bed, p.z + dz * 1.5], [p.x + dx * .4, p.y + 2, p.z + dz * .4], .42, steel); box(p.x, p.y + 2.4, p.z, 8.4, 1, 3.6, steel, scene, true); box(p.x, 0, p.z, 11, 1.6, 11, concrete);
-    for (let i = 0; i < 6; i++) { const cabin = new THREE.Group(); box(0, 0, 0, 2.2, 2.3, 2.2, i % 2 ? coral : sky, cabin, true); box(0, .3, 0, 2.3, 1, 2.3, glass, cabin); box(0, 1.6, 0, .16, 1.2, .16, dark, cabin); scene.add(cabin); cabins.push(cabin); }
+    for (let i = 0; i < 6; i++) { const cabin = new THREE.Group(); cabin.name = 'cable-cabin'; box(0, 0, 0, 2.2, 2.3, 2.2, i % 2 ? coral : sky, cabin, true); box(0, .3, 0, 2.3, 1, 2.3, glass, cabin); box(0, 1.6, 0, .16, 1.2, .16, dark, cabin); scene.add(cabin); cabins.push(cabin); }
   }
   yield;
   // The summit: a lookout deck on posts with a roof at its south side (sentosa-lookout below), telescopes, a map table
@@ -738,6 +739,7 @@ export function* buildSentosaSteps() {
     box(R.cross, R.railY - .8, (R.min + R.max) / 2, 1.5, 1.6, R.max - R.min, concrete, scene, true); overhead({ minX: R.cross - 3, maxX: R.cross + 3, minZ: R.min, maxZ: R.max }, R.railY - 1.6, R.railY + 5);
     for (let z = R.min + 6; z < R.max; z += 23.4) { if (kerbDistance(R.cross, z) < 1.6 && z > -190) continue; const wet = insideSentosaWater(R.cross, z), foot = wet ? SENTOSA_STRAIT_BANK.bed : 0; box(R.cross, (R.railY - 1.6 + foot) / 2, z, 1.3, R.railY - 1.6 - foot, 1.5, concrete, scene, true); box(R.cross, R.railY - 1.9, z, 3, .7, 1.7, concrete); if (!wet) solid(R.cross, z, 1.5, 1.7); }
     for (let car = 0; car < 3; car++) { box(0, R.railY + 2.2, (car - 1) * 13, 5, 4.4, 12, car % 2 ? pale : cloth[2], train, true); box(0, R.railY + 3, (car - 1) * 13, 5.2, 2, 12.2, glass, train); box(0, R.railY, (car - 1) * 13, 3, 1.6, 9, dark, train); }
+    buildStraitRail(kit, 'sentosa', concrete, SENTOSA_STRAIT_BANK.bed, 210);
     batchRigidMeshes(train, { trackGeometry: geo }); train.position.set(R.cross, 0, railState(R, 0).position); scene.add(train); scene.userData.railRoute = R;
     addRailTerminals({ box, sign }, R, { platform: pale, roof: steel, warning: sun, dark }, [null, null]);
     for (const s of SENTOSA_STATIONS) {
@@ -851,10 +853,7 @@ export function* buildSentosaSteps() {
       const mesh = new THREE.Mesh(g, m); mesh.name = name; mesh.raycast = () => {}; mesh.userData.coverMetricIgnore = mesh.userData.boundaryScenery = mesh.userData.noShadowCast = true; scene.add(mesh);
     };
     const range = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
-    far('mainland-far', range(-520, 520, 40), range(-620, -340, 20), (x, z) => Math.min(1, Math.max(0, (-346 - z) / 30)) * (3 + 46 * Math.exp(-(((x + 330) / 170) ** 2 + ((z + 520) / 90) ** 2)) + 3 * Math.sin(x * .03)) - 1.4, ['#4c7343', '#7b9a5c']);
     far('islands-far', range(-420, 420, 30), range(560, 680, 20), (x, z) => 16 * Math.exp(-(((x + 210) / 110) ** 2 + ((z - 620) / 34) ** 2)) + 11 * Math.exp(-(((x - 190) / 90) ** 2 + ((z - 630) / 30) ** 2)) - 2, ['#4f7a48', '#7b9a5c']);
-    box(108, -.05, -290, 14, .18, 94, plank); box(R.cross, R.railY - .8, -292, 1.5, 1.6, 104, concrete); for (const z of [-262, -300, -334]) { box(R.cross, 3, z, 1.3, 9, 1.5, concrete); for (const dx of [-5, 5]) box(108 + dx, -1.2, z, .6, 2.2, .6, wood); }
-    for (const [x, w, h] of [[-130, 70, 26], [-20, 46, 44], [70, 80, 20], [180, 34, 62], [226, 34, 54], [330, 60, 30]] as const) { box(x, h / 2, -372, w, h, 24, pale); box(x, h + .6, -372, w + 2, 1.2, 26, stone); for (let y = 6; y < h - 2; y += 5) box(x, y, -359.8, w - 5, 2.2, .4, glass); }
   }
 
   const pedestrians = ['#eae8da', '#72a0b2', '#c96a4a', '#d8b24a'].map(color => mat(color))

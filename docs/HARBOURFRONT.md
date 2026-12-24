@@ -129,9 +129,9 @@ Where the build departs from the drawing, or stops short of it:
 - The Sentosa Express is a beam with a train standing on it. Nobody rides it,
   and its station on the roof is shut.
 - The cable car's cabins ride the whole line but nobody boards one. Its station
-  in Tower Two is a floor of the tower seen from outside. Mount Faber's peak,
-  Sentosa and the far end of the boardwalk are scenery beyond the district's
-  edge.
+  in Tower Two is a floor of the tower seen from outside. Mount Faber's peak
+  is scenery beyond the district's edge, and Sentosa is a still picture of that
+  district ([PASSAGES.md](PASSAGES.md), "The shore across the water").
 - VivoCity is drawn as galleries round an open court. The real mall is
   enclosed. Its roof is flat; the real one rises and falls.
 - The liner, the ferry, the container ship and the yachts stand still and

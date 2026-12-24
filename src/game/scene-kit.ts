@@ -18,6 +18,18 @@ import type { PlanPoint } from './level-plan';
 import { CROSSING, type GridKerbedStreets } from './kerbed-streets';
 import { buildStreetGround, quad } from './street-ground';
 
+/** What a sign says and in what colours. */
+export interface Lettering { text: string; color: string; textColor: string; font?: string; maxWidth?: number }
+/** A sign's face, or nothing where there is no canvas to paint it on. */
+export function letteringTexture({ text, color, textColor, font, maxWidth }: Lettering) {
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), ctx = canvas?.getContext('2d'); if (!canvas || !ctx) return null;
+  canvas.width = 768; canvas.height = 128;
+  ctx.fillStyle = color; ctx.fillRect(0, 0, 768, 128);
+  ctx.fillStyle = textColor; ctx.font = font ?? 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 384, 66, maxWidth ?? 740);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+}
+
 export interface SceneKitOptions {
   /** Sky and fog colour; districts pick their own daylight. */
   background: string;
@@ -167,15 +179,9 @@ export function createSceneKit(options: SceneKitOptions) {
     // The panel is built whether or not a canvas can be had: it stops a round and a line of sight, so a
     // headless copy of the district (tests, the simulation worker) must hold it too. Only the lettering is optional.
     const material = new THREE.MeshBasicMaterial(); materials.push(material);
-    const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), ctx = canvas?.getContext('2d');
-    if (canvas && ctx) {
-      canvas.width = 768; canvas.height = 128;
-      ctx.fillStyle = color; ctx.fillRect(0, 0, 768, 128);
-      ctx.fillStyle = textColor; ctx.font = style.font ?? 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, 384, 66, style.maxWidth ?? 740);
-      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture); material.map = texture;
-    } else material.color.set(color);
-    const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material);
+    const lettering: Lettering = { text, color, textColor, ...(style.font ? { font: style.font } : {}), ...(style.maxWidth ? { maxWidth: style.maxWidth } : {}) }, texture = letteringTexture(lettering);
+    if (texture) { textures.push(texture); material.map = texture; } else material.color.set(color);
+    const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material); panel.userData.lettering = lettering;
     panel.position.set(x, y, z); (style.parent ?? scene).add(panel); return panel;
   }
   /** A painted wall panel facing `yaw` (0 faces +z). `draw` paints a canvas 512 pixels wide in the panel's

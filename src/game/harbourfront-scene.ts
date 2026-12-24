@@ -1,3 +1,4 @@
+import { buildStraitRail } from './strait-links';
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -581,7 +582,8 @@ export function* buildHarbourfrontSteps() {
       }
     }
     overhead({ minX: 121.6, maxX: 124.4, minZ: 152, maxZ: 176.4 }, y + .7, y + 3.4);
-    for (const [px, pz] of [[104.5, 114.5], [122.6, 148], [123, 176], [123, 204], [123, 232]] as const) { box(px, (y - HARBOURFRONT_BANK.bed) / 2 + HARBOURFRONT_BANK.bed - .65, pz, 1.4, y - HARBOURFRONT_BANK.bed - .7, 1.4, concrete, scene, true); box(px, y - .9, pz, 2.6, .6, 1.6, concrete); if (pz < 120) solid(px, pz, 1.5, 1.5); }
+    for (const [px, pz] of [[104.5, 114.5], [122.6, 148], [123, 178]] as const) { box(px, (y - HARBOURFRONT_BANK.bed) / 2 + HARBOURFRONT_BANK.bed - .65, pz, 1.4, y - HARBOURFRONT_BANK.bed - .7, 1.4, concrete, scene, true); box(px, y - .9, pz, 2.6, .6, 1.6, concrete); if (pz < 120) solid(px, pz, 1.5, 1.5); }
+    buildStraitRail(kit, 'harbourfront', concrete, HARBOURFRONT_BANK.bed, 217);
     for (const [i, z] of [158, 170.4].entries()) { box(123, y + 2, z, 2.6, 2.8, 12, i ? orange : funnel, scene, true); box(123, y + 2.4, z, 2.66, 1.1, 10.6, glass); box(123, y + .5, z, 1.8, .5, 11, dark); }
   }
   yield;
@@ -674,7 +676,7 @@ export function* buildHarbourfrontSteps() {
     box(px, py + .6, pz, 9, 1.2, 4, steel, scene, true); for (const dx of [-2.6, 2.6]) box(px + dx, py + 1.6, pz, 1.2, 1, 6, dark);
     box(px, .4, pz, 12, 1.6, 12, concrete, scene, true); kit.obstacles.push({ minX: px - 6, maxX: px + 6, minZ: pz - 6, maxZ: pz + 6 });
     for (let i = 0; i < 6; i++) {
-      const cabin = new THREE.Group();
+      const cabin = new THREE.Group(); cabin.name = 'cable-cabin';
       box(0, 0, 0, 3.2, 3, 3.2, i % 2 ? funnel : steel, cabin, true); box(0, .3, 0, 3.3, 1.5, 3.3, glass, cabin); box(0, 1.9, 0, .3, 1.4, .3, dark, cabin);
       scene.add(cabin); cabins.push(cabin);
     }
@@ -1033,8 +1035,7 @@ export function* buildHarbourfrontSteps() {
   }
 
   // Beyond the district's edges, out of anyone's reach. North-west: Mount Faber itself, a wooded hill with the cable
-  // car's upper station on its peak. South: Sentosa across the harbour, a low green island with the boardwalk and
-  // the monorail running on to it and the cable car's far station.
+  // car's upper station on its peak. Sentosa, across the harbour to the south, is drawn as it stands (far-shore.ts).
   {
     const far = (name: string, xs: number[], zs: number[], height: (x: number, z: number) => number, tones: [string, string]) => {
       const positions: number[] = [], colors: number[] = [], indices: number[] = [], a = new THREE.Color(tones[0]), b = new THREE.Color(tones[1]), flat = new THREE.Color('#6e855b');
@@ -1053,12 +1054,6 @@ export function* buildHarbourfrontSteps() {
     const faber = (x: number, z: number) => Math.min(1, Math.max(0, (-224 - z) / 50)) * (C.peak.y - 2) * Math.exp(-(((x - px) / 190) ** 2 + ((z - pz) / 95) ** 2)) * (1 + .06 * Math.sin(x * .09) * Math.cos(z * .12)) - .2;
     far('mount-faber-far', range(-640, 80, 24), range(-500, -224, 23), faber, ['#4c7343', '#6a8d55']);
     box(px, C.peak.y + 1.4, pz, 16, 6, 12, white); box(px, C.peak.y + 4.8, pz, 19, .6, 15, navy); box(px, C.peak.y + 1.4, pz + 6.1, 10, 3, .3, dark);
-    const island = (x: number, z: number) => Math.min(1, Math.max(0, (z - 318) / 30)) * 20 * Math.exp(-(((z - 420) / 70) ** 2)) * (.65 + .35 * Math.sin(x * .021 + 1.3)) - .6;
-    far('sentosa-far', range(-420, 520, 40), range(318, 560, 22), island, ['#4f7a48', '#7b9a5c']);
-    box(109, -.05, 290, 14, .18, 84, plank); piles(109, 252, 330, 5.6, wood, 12);
-    box(123, HARBOURFRONT_MALL_ROOF + 1.6, 300, 1, 1.3, 80, concrete); for (const z of [264, 296, 328]) box(123, (HARBOURFRONT_MALL_ROOF - 1) / 2, z, 1.4, HARBOURFRONT_MALL_ROOF + 1, 1.4, concrete);
-    box(cableX(C.far.z), (C.far.y + 3) / 2, C.far.z + 4, 14, C.far.y + 3, 12, white); box(cableX(C.far.z), C.far.y + 3.6, C.far.z + 4, 17, .6, 15, rust);
-    for (const [x, w, h] of [[-150, 60, 16], [30, 44, 22], [200, 70, 14], [330, 40, 18]] as const) { box(x, h / 2 + 4, 392, w, h + 8, 20, pale); box(x, h + 8.4, 392, w + 2, .8, 22, rust); for (let y = 12; y < h + 6; y += 4) box(x, y, 381.8, w - 4, 2, .4, glass); }
   }
 
   const pedestrians = ['#eae8da', '#6f95a6', '#a8563a', '#5b8a4c'].map(color => mat(color))

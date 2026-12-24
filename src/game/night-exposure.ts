@@ -101,7 +101,7 @@ function* nightBlockerSteps(scene: THREE.Object3D): Steps<NightBlocker[]> {
   const blockers: NightBlocker[] = [], transform = new THREE.Matrix4(), instance = new THREE.Matrix4();
   scene.updateMatrixWorld(true);
   function visit(object: THREE.Object3D) {
-    if (!object.visible || object.userData.fpsEffect) return;
+    if (!object.visible || object.userData.fpsEffect || object.userData.farShore) return;
     if (object instanceof THREE.Mesh) {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       const opaque = materials.filter(m => m.visible && m.colorWrite && !m.transparent && !m.userData.fpsWater && (m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshPhongMaterial));

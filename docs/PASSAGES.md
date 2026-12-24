@@ -39,6 +39,21 @@ the next district"). What is left is that the picture must not change at the cro
   half before crossing, and it takes no part in shots or cover.
 - The district's own ground and its edge scenery stop where the passage begins.
 
+## The shore across the water
+
+From Sentosa's boardwalk and beaches one sees HarbourFront as it stands, and from HarbourFront the island: `far-shore.ts`
+draws a still copy of the neighbour where it really lies. It stops nothing, throws no shadow and is not there for the match
+host. Whoever and whatever is in it stands still; the cable cabins and Sentosa's train, which move, are left out.
+
+The copy is baked from the district as built, with what no lookout can see left out (`far-shores.ts` lists the lookouts and
+what is cut away). **After changing how HarbourFront or Sentosa looks on its water side, run `pnpm bake:far-shores`** and
+commit `far-shore-data.ts`; nothing does it by itself, and an old copy only looks out of date. The two sides are 100 KB and
+200 KB. Boxes and faces of one plain finish are one draw; a building keeps its own so that its windows light at night.
+Phones get a third of its trees.
+
+What spans the water belongs to neither side: `strait-links.ts` holds the cable car's line and the Sentosa Express's beam,
+and both districts draw them whole from there. Before 2026-12-24 the two beams were 70 m apart and at different heights.
+
 ## Adding one
 
 1. In both layouts, run a street out over the border along the x or the z axis: the same width and finish, straight for

@@ -22921,3 +22921,12 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
 - In a browser, a solo match at Dragon Courtyard: a tank in full armour went down to one stroke from behind, a rifleman to two
   jabs of 50 from the front. Not tried there: a second player, and a bot using its knife (both are covered by tests).
 - The range with dummies has no knife until it moves onto the match host.
+
+## 2026-12-24: Sentosa and HarbourFront see each other
+
+- The owner asked for the neighbouring map to be drawn past the end of the boardwalk. Each district now draws the other across
+  the water as it stands (`far-shore.ts`), in place of the plain blocks that were there. How it is baked, and when to bake it
+  again: docs/PASSAGES.md, "The shore across the water".
+- The cable car and the Sentosa Express's beam are one line drawn by both sides now (`strait-links.ts`). The train on
+  Sentosa still turns back at the shore: `RAIL_ROUTES.sentosa` ends there.
+- On this Mac, looking straight at it costs about 1.5 to 2.5 ms a frame, most of it trees. Hitching is as it was without it.
