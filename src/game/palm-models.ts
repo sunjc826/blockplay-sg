@@ -52,10 +52,10 @@ export class Mesher {
   position: number[] = []; normal: number[] = []; color: number[] = [];
   /** Leaf-card data per vertex (leaf-cards.ts), only where a caller gives it: u, v, phase, size, then across, along and gloss. */
   card: number[] = []; lever: number[] = [];
-  /** Wound to face the first normal, so double-sided materials light the right side. */
-  tri(a: V3, b: V3, c: V3, na: V3, nb: V3, nc: V3, ca: V3, cb: V3, cc: V3, cards?: readonly [CardVertex, CardVertex, CardVertex]) {
+  /** Wound to face the first normal (or `facing`), so double-sided materials light the right side. */
+  tri(a: V3, b: V3, c: V3, na: V3, nb: V3, nc: V3, ca: V3, cb: V3, cc: V3, cards?: readonly [CardVertex, CardVertex, CardVertex], facing: V3 = na) {
     let [ka, kb, kc] = cards ?? [];
-    if (dot(cross(sub(b, a), sub(c, a)), na) < 0) { [b, c] = [c, b]; [nb, nc] = [nc, nb]; [cb, cc] = [cc, cb]; [kb, kc] = [kc, kb]; }
+    if (dot(cross(sub(b, a), sub(c, a)), facing) < 0) { [b, c] = [c, b]; [nb, nc] = [nc, nb]; [cb, cc] = [cc, cb]; [kb, kc] = [kc, kb]; }
     if (ka && kb && kc) {
       this.padCards();
       for (const k of [ka, kb, kc]) { this.card.push(k[0], k[1], k[2], k[3]); this.lever.push(k[4], k[5], k[6] ?? LEAF_GLOSS); }

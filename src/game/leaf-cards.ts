@@ -65,7 +65,7 @@ interface Leaf { x: number; y: number; angle: number; length: number; width: num
 interface Twig { x0: number; y0: number; x1: number; y1: number; width: number }
 interface Spray { leaves: Leaf[]; groups: Group[]; twigs: Twig[] }
 
-function random(seed: number) {
+export function random(seed: number) {
   let s = seed >>> 0;
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -272,12 +272,12 @@ export const leafCardVertexDeclarations = /* glsl */`
 attribute vec4 leafCard;
 attribute vec3 leafLever;
 varying vec4 vLeafCard;
-varying vec2 vLeafWind;
+varying vec3 vLeafWind;
 varying float vLeafGloss;
 `;
 /** After the tree wind's bend, which defines TREE_WIND and the gust it rides on. */
 export const leafCardVertex = /* glsl */`
-vLeafCard = leafCard; vLeafWind = vec2(0.0); vLeafGloss = leafLever.z;
+vLeafCard = leafCard; vLeafWind = vec3(0.0); vLeafGloss = leafLever.z;
 #ifdef TREE_WIND
 if (leafCard.z > 0.0) {
   float leafBlow = treeStrength * treeRustle * (.55 + .9 * treeWave);
@@ -286,7 +286,7 @@ if (leafCard.z > 0.0) {
   float leafTwist = sin(leafClock * 1.6 + 2.1);
   transformed += normal * leafCard.w * leafBlow * (leafLever.y * leafLever.y * leafFlap * 1.1 + leafLever.x * (.3 + leafLever.y) * leafTwist * 1.3);
   vLeafCard.z = fract(leafCard.z + treePhase * .37) * .96 + .04;
-  vLeafWind = vec2(treeTime, min(.42, leafBlow * 4.5));
+  vLeafWind = vec3(treeTime, min(.42, leafBlow * 4.5), treeChange);
 }
 #endif
 `;
@@ -294,7 +294,7 @@ export const leafCardFragmentDeclarations = /* glsl */`
 uniform sampler2D leafAtlas;
 uniform sampler2D leafStalks;
 varying vec4 vLeafCard;
-varying vec2 vLeafWind;
+varying vec3 vLeafWind;
 varying float vLeafGloss;
 // Set per leaf below and read after the material's own roughness and normal: negative means not a leaf.
 float leafRough = -1.0;
@@ -314,11 +314,18 @@ if (leafRough >= 0.0 && leafRough < .9) material.specularColor = max(material.sp
 /** After the material's normal: each leaf faces its own way and is folded, and turns as it flaps, so the sun
  * glints off one leaf and then its neighbour instead of lying across the whole spray as one sheen. */
 export const leafCardNormal = /* glsl */`
-normal = normalize(normal + leafTilt);
+// A spray is lit by where it sits on the crown, whichever side of it is seen, so undo the turn a back face gets.
+if (leafRough >= 0.0) normal = normalize(normal + leafTilt) * (gl_FrontFacing ? 1.0 : -1.0);
 `;
 /** Before the alpha test: turn the lookup about the nearest leaf's stalk, shade by the leaf, cut away the rest. */
 export const leafCardFragment = /* glsl */`
 if (vLeafCard.z > 0.0) {
+  // Between a tree's near and far leaves (tree-wind.ts) sprays come and go a few at a time, the new ones first.
+  if (vLeafWind.z != 0.0) {
+    float leafStay = vLeafWind.z > 0.0 ? 1.0 - smoothstep(.45, 1.0, vLeafWind.z) : smoothstep(0.0, .55, -vLeafWind.z);
+    leafStay = leafStay * 1.8 - .8 * fract(vLeafCard.z * 13.7);
+    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= leafStay) discard;
+  }
   vec4 leafStalk = texture2D(leafStalks, vLeafCard.xy);
   vec2 leafPivot = (floor(vLeafCard.xy * ${GRID}.0) + leafStalk.xy) / ${GRID}.0;
   float leafClock = vLeafWind.x * (4.2 + 3.1 * leafStalk.z) + leafStalk.z * 37.0 + vLeafCard.z * 23.0;
@@ -368,7 +375,7 @@ if (vLeafCard.z > 0.0) {
 }
 `;
 
-const KEY = 'leaf-cards-v4';
+const KEY = 'leaf-cards-v5';
 const carded = new WeakSet<THREE.Material>();
 export const hasLeafCards = (material: THREE.Material) => carded.has(material);
 /**
@@ -419,8 +426,10 @@ export function leafMassGeometry(pattern: LeafPattern = 'opposite') {
     const tile = leafTile(pattern, Math.floor(rand() * LEAF_VARIANTS)), phase = .04 + .96 * rand(), flip = rand() < .5 ? 1 : -1;
     const corner = (p: THREE.Vector3, x: number, y: number) => ({ p: p.clone().addScaledVector(across, x * size * 1.04), k: [tile.u + tile.side * (.5 + x * flip), tile.v + tile.side * y, phase, size, x, y], c: shade * (y ? 1 : .85) });
     const a = corner(base, -.5, 0), b = corner(base, .5, 0), c = corner(end, -.5, 1), d = corner(end, .5, 1);
-    const face = b.p.clone().sub(a.p).cross(c.p.clone().sub(a.p)).normalize(), flipped = face.dot(out) < 0, n = face.multiplyScalar(flipped ? -1 : 1).addScaledVector(out, .8).normalize();
+    const face = b.p.clone().sub(a.p).cross(c.p.clone().sub(a.p)).normalize(), flipped = face.dot(out) < 0, n = v(0, 0, 0);
     for (const tri of flipped ? [[a, c, b], [b, c, d]] : [[a, b, c], [b, d, c]]) for (const q of tri) {
+      // Lit as part of a dome over the mass, as a modelled crown is (plant-models.ts).
+      n.copy(q.p); n.y += .45; n.normalize().addScaledVector(out, .2).normalize();
       position.push(q.p.x, q.p.y, q.p.z); normal.push(n.x, n.y, n.z); color.push(q.c * .96, q.c, q.c * .9);
       card.push(q.k[0], q.k[1], q.k[2], q.k[3]); lever.push(q.k[4], q.k[5], LEAF_GLOSS);
     }

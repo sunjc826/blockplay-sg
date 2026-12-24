@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { foliageDeclarations, foliageTreeShake, foliageUniforms } from './foliage-disturbance';
 import { inheritLeafShade, shadeLeaves } from './leaf-shading';
 import { cutLeafCards, hasLeafCards, inheritLeafCards, leafMassGeometry, leafReedGeometry } from './leaf-cards';
+import { buildNearLeaves } from './leaf-near';
 
 interface TreePart { root: THREE.Vector3; height: number; flutter: number }
-interface WindState { time: { value: number }; strength: { value: number }; flutter: { value: number }; foliage: ReturnType<typeof foliageUniforms> }
+interface WindState { time: { value: number }; strength: { value: number }; flutter: { value: number }; foliage: ReturnType<typeof foliageUniforms>;
+  /** Where the trees are being looked at from, and how much closer the lens brings them; 0 for no near leaves. */ eye: { value: THREE.Vector4 }; near: boolean; /** When near leaves were last built (ms). */ built: number }
 const materialWind = new WeakMap<THREE.Material, WindState>();
 const states = new WeakMap<THREE.Scene, WindState>();
 function state(scene: THREE.Scene) {
   let value = states.get(scene);
-  if (!value) { value = { time: { value: 0 }, strength: { value: .018 }, flutter: { value: 1 }, foliage: foliageUniforms(scene) }; states.set(scene, value); }
+  if (!value) { value = { time: { value: 0 }, strength: { value: .018 }, flutter: { value: 1 }, foliage: foliageUniforms(scene), eye: { value: new THREE.Vector4(0, 0, 0, 0) }, near: true, built: -Infinity }; states.set(scene, value); }
   return value;
 }
 
@@ -21,17 +23,36 @@ export function treePart<T extends THREE.Mesh>(mesh: T, x: number, base: number,
 export function animateTrees(scene: THREE.Scene, time: number) { state(scene).time.value = time; }
 /** The clock the trees' gust fronts run on, for effects that should meet the same fronts. */
 export const treeWindTime = (scene: THREE.Scene) => state(scene).time.value;
+/** Whether trees close by wear their near leaves (leaf-near.ts); off on the lowest plant detail. */
+export function setNearLeaves(scene: THREE.Scene, on: boolean) { state(scene).near = on; }
 export function setTreeWeather(scene: THREE.Scene, wind: number, reduced: boolean) {
   const uniforms = state(scene);
   uniforms.strength.value = (.018 + Math.min(7, Math.max(0, wind)) * .025) * (reduced ? .12 : 1);
   uniforms.flutter.value = reduced ? 0 : 1;
 }
 
+/**
+ * A modelled tree has two sets of leaves (leaf-near.ts): small sprays for whoever stands by it and large ones for
+ * everyone else. Metres from the camera to the trunk, as the lens shows it: all near inside the first, all far past
+ * the second, some of each between. By distance alone, so a tree on the line stays as it is until the camera moves.
+ */
+export const NEAR_LEAVES = 30, FAR_LEAVES = 42;
+/** Near leaves take some milliseconds to build for each shape of tree, so one shape is done at a time, this many
+ * milliseconds apart, and only once such a tree is within twice the distance they show at. */
+const BUILD_EVERY = 40;
+/** A scope brings trees closer, up to this many times; past it, a tree far off keeps its far leaves. */
+const LENS_LIMIT = 3;
+/** What the lens of ordinary play (75 degrees, top to bottom) gives a projection. */
+const PLAIN_LENS = 1 / Math.tan(37.5 * Math.PI / 180);
+
 const declarations = /* glsl */`
 #define TREE_WIND
 uniform float treeTime, treeStrength, treeRustle;
+uniform vec4 treeEye;
 attribute vec4 treeRootHeight;
 attribute float treeFlutter;
+// 0 for a part with one set of leaves (or whose near set is not built yet), 1 for the far set of two, 2 for the near set.
+attribute float treeSet;
 ` + foliageDeclarations;
 const deformation = /* glsl */`
 // Bend in the parent frame, then invert the orthogonal instance transform.
@@ -60,6 +81,13 @@ treeOffset.xz += vec2(cos(treeLean), sin(treeLean)) * treeHeight * treeLevel * t
 transformed += vec3(dot(treeOffset, instanceMatrix[0].xyz) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
                     dot(treeOffset, instanceMatrix[1].xyz) / dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz),
                     dot(treeOffset, instanceMatrix[2].xyz) / dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz));
+// Which leaves this tree wears for this camera: above 0, how far its far set has gone; below 0, how far its near set has come.
+float treeChange = 0.0;
+if (treeSet > .5 && treeEye.w > 0.0) {
+  float treeNear = 1.0 - smoothstep(${NEAR_LEAVES.toFixed(1)}, ${FAR_LEAVES.toFixed(1)}, distance(treeEye.xyz, (modelMatrix * vec4(treeRootHeight.xyz, 1.0)).xyz) / treeEye.w);
+  treeChange = treeSet > 1.5 ? -max(treeNear, .001) : treeNear;
+  if (treeSet < 1.5 && treeNear >= 1.0) transformed = vec3(0.0);
+}
 `;
 const fract = (value: number) => value - Math.floor(value);
 /**
@@ -81,16 +109,81 @@ export function inheritTreeWind(source: THREE.Material, target: THREE.Material) 
   const uniforms = materialWind.get(source);
   if (uniforms) patch(target, uniforms);
 }
-function patch(material: THREE.Material, uniforms: WindState) {
+/** For a shadow, which the far leaves always throw: seen from nowhere. */
+const NOWHERE = { value: new THREE.Vector4(0, 0, 0, 0) };
+function patch(material: THREE.Material, uniforms: WindState, eye = uniforms.eye) {
   materialWind.set(material, uniforms);
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = function(shader, renderer) {
     before.call(this, shader, renderer);
-    Object.assign(shader.uniforms, { treeTime: uniforms.time, treeStrength: uniforms.strength, treeRustle: uniforms.flutter }, uniforms.foliage);
+    Object.assign(shader.uniforms, { treeTime: uniforms.time, treeStrength: uniforms.strength, treeRustle: uniforms.flutter, treeEye: eye }, uniforms.foliage);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + declarations)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + deformation);
   };
-  material.customProgramCacheKey = function() { return key.call(this) + '|tree-wind-v5'; };
+  material.customProgramCacheKey = function() { return key.call(this) + '|tree-wind-v6'; };
+}
+
+/**
+ * The near leaves of a batch of trees: one more instanced mesh, holding only the trees close to whichever camera is
+ * drawing. three calls `update` on a LOD as it lists what a camera sees, before it lists the LOD's children, so any
+ * render (a scope's, a reflection's) gets its own choice. Nothing is built until a camera comes by; a simulation's
+ * never does. Until then the trees keep their far leaves at any distance.
+ */
+function nearSet(far: THREE.InstancedMesh, wind: WindState, trackGeometry: (g: THREE.BufferGeometry) => unknown) {
+  const chooser = new THREE.LOD(); chooser.name = 'Near leaves of a tree'; chooser.userData.coverApart = true; chooser.raycast = () => {};
+  const roots = far.geometry.getAttribute('treeRootHeight'), flutter = far.geometry.getAttribute('treeFlutter');
+  const at = new THREE.Vector3(), matrix = new THREE.Matrix4(), colour = new THREE.Color(), view = new THREE.Frustum(), crown = new THREE.Sphere();
+  let near: THREE.InstancedMesh | undefined, chosen: number[] = [];
+  const build = () => {
+    const geometry = buildNearLeaves(far.geometry), count = far.count; trackGeometry(geometry);
+    geometry.setAttribute('treeRootHeight', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('treeFlutter', new THREE.InstancedBufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('treeSet', new THREE.InstancedBufferAttribute(new Float32Array(count).fill(2), 1));
+    const mesh = new THREE.InstancedMesh(geometry, far.material, count);
+    mesh.name = 'Wind-animated near leaves'; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, colour); mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+    mesh.count = 0; mesh.receiveShadow = far.receiveShadow;
+    // Whatever the far leaves are marked as (scenery past the border, say), these are too.
+    Object.assign(mesh.userData, far.userData, { coverApart: true, noShadowCast: true }); mesh.raycast = () => {};
+    // Trees out of view are left out one by one below.
+    mesh.frustumCulled = false;
+    geometry.addEventListener('dispose', () => mesh.dispose());
+    const sets = far.geometry.getAttribute('treeSet') as THREE.BufferAttribute; (sets.array as Float32Array).fill(1); sets.needsUpdate = true;
+    chooser.add(mesh); return mesh;
+  };
+  const eye = wind.eye;
+  chooser.update = camera => {
+    if (!wind.near) { eye.value.w = 0; if (near) near.visible = false; return; }
+    const lens = Math.min(LENS_LIMIT, Math.max(1, camera.projectionMatrix.elements[5] / PLAIN_LENS)), from = at.setFromMatrixPosition(camera.matrixWorld);
+    eye.value.set(from.x, from.y, from.z, lens);
+    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    far.updateWorldMatrix(true, false);
+    const now: number[] = []; let nearest = Infinity;
+    for (let i = 0; i < far.count; i++) {
+      at.set(roots.getX(i), roots.getY(i), roots.getZ(i)).applyMatrix4(far.matrixWorld);
+      const away = Math.hypot(at.x - eye.value.x, at.y - eye.value.y, at.z - eye.value.z) / lens;
+      nearest = Math.min(nearest, away); if (away >= FAR_LEAVES) continue;
+      far.getMatrixAt(i, matrix); crown.copy(far.geometry.boundingSphere!).applyMatrix4(matrix.premultiply(far.matrixWorld)); crown.radius += roots.getW(i) * .1 + .5;
+      if (view.intersectsSphere(crown)) now.push(i);
+    }
+    if (!near) {
+      if (nearest > FAR_LEAVES * 2 || performance.now() - wind.built < BUILD_EVERY) return;
+      near = build(); wind.built = performance.now();
+    }
+    near.matrixWorld.copy(far.matrixWorld); near.matrixAutoUpdate = near.matrixWorldAutoUpdate = false;
+    // Whatever the trees are drawn with now: a look or thermal sight may have changed it.
+    near.material = far.material; near.layers.mask = far.layers.mask;
+    near.visible = now.length > 0;
+    if (now.length === chosen.length && now.every((tree, i) => tree === chosen[i])) return;
+    chosen = now; near.count = now.length;
+    const rooted = near.geometry.getAttribute('treeRootHeight') as THREE.BufferAttribute, fluttering = near.geometry.getAttribute('treeFlutter') as THREE.BufferAttribute;
+    now.forEach((tree, i) => {
+      far.getMatrixAt(tree, matrix); near!.setMatrixAt(i, matrix);
+      if (far.instanceColor) { far.getColorAt(tree, colour); near!.setColorAt(i, colour); }
+      rooted.setXYZW(i, roots.getX(tree), roots.getY(tree), roots.getZ(tree), roots.getW(tree)); fluttering.setX(i, flutter.getX(tree));
+    });
+    for (const attribute of [near.instanceMatrix, near.instanceColor!, rooted, fluttering]) attribute.needsUpdate = true;
+  };
+  return chooser;
 }
 
 /**
@@ -123,6 +216,7 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     const group = groups.get(key) ?? []; group.push(object); groups.set(key, group);
   });
   const materials = new Map<THREE.Material, THREE.Material>(), leafy = new Map<THREE.Material, THREE.Material>(), hidden = new Map<THREE.Material, THREE.Material>(), uniforms = state(wind);
+  const nearSets = new Map<THREE.Object3D, THREE.Group>();
   const turn = new THREE.Matrix4(), placed = new THREE.Matrix4();
   /** One instanced, wind-bent mesh of `shape` for every part; `sprays` turns each about its own upright by where it stands. */
   const instance = (parts: THREE.Mesh[], shape: THREE.BufferGeometry, material: THREE.Material, sprays: boolean) => {
@@ -141,11 +235,12 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     });
     geometry.setAttribute('treeRootHeight', new THREE.InstancedBufferAttribute(roots, 4));
     geometry.setAttribute('treeFlutter', new THREE.InstancedBufferAttribute(flutter, 1));
+    geometry.setAttribute('treeSet', new THREE.InstancedBufferAttribute(new Float32Array(parts.length), 1));
     // Match both sun shadows and point-light shadows to the visible canopy.
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: material.side });
     mesh.customDistanceMaterial = new THREE.MeshDistanceMaterial({ side: material.side });
     // A crown cut into leaves (leaf-cards.ts) casts a shadow of leaves.
-    for (const shadow of [mesh.customDepthMaterial, mesh.customDistanceMaterial]) { if (hasLeafCards(material)) cutLeafCards(shadow); patch(shadow, uniforms); trackMaterial(shadow); }
+    for (const shadow of [mesh.customDepthMaterial, mesh.customDistanceMaterial]) { if (hasLeafCards(material)) cutLeafCards(shadow); patch(shadow, uniforms, NOWHERE); trackMaterial(shadow); }
     mesh.computeBoundingBox(); mesh.computeBoundingSphere();
     mesh.boundingBox!.expandByScalar(padding); mesh.boundingSphere!.radius += padding;
     if (first.userData.noShadowCast) { mesh.userData.noShadowCast = true; mesh.castShadow = false; }
@@ -193,6 +288,11 @@ export function batchTrees(scene: THREE.Scene, trackGeometry: (g: THREE.BufferGe
     mesh.name = 'Wind-animated trees';
     mesh.userData.visualCover = first.userData.visualCover ?? source.userData.visualCover ?? false;
     parts.forEach(part => parent.remove(part)); parent.add(mesh); batches.push(mesh);
+    if (first.userData.nearLeaves) {
+      let sets = nearSets.get(parent);
+      if (!sets) { sets = new THREE.Group(); sets.name = 'Near leaves'; sets.userData.coverApart = true; nearSets.set(parent, sets); parent.add(sets); }
+      sets.add(nearSet(mesh, uniforms, trackGeometry));
+    }
   }
   return batches;
 }

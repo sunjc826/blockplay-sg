@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { treePart } from './tree-wind';
 import { shadeLeaves } from './leaf-shading';
 import { LEAF_VARIANTS, cutLeafCards, leafTile } from './leaf-cards';
+import { nearLeaves } from './leaf-near';
 import { DEG, Mesher, add, clamp01, cross, frame, mix, mix3, random, rgb, smooth, sub, unit, type CardVertex, type V3 } from './palm-models';
 import { PLANT_SPECS, type HerbSpec, type PlantSpecies, type TreeSpec } from './plant-species';
 
@@ -35,8 +36,10 @@ const polar = (azimuth: number, rise: number): V3 => [Math.cos(azimuth) * Math.c
 /**
  * A leaf mass: sprays turned outward round a centre, over a few that cross through the middle so the
  * mass is not hollow. Every spray is a flat card that leaf-cards.ts cuts into the species' leaves.
+ * It is lit as part of a dome over the mass, not as the plane it is, so light rolls round the mass.
  */
 function cluster(leaf: Mesher, spec: TreeSpec, centre: V3, radius: number, rand: () => number) {
+  const dome = (p: V3, out: V3): V3 => unit(add(unit([p[0] - centre[0], (p[1] - centre[1]) / c.flatten + radius * .45, p[2] - centre[2]]), out, .2));
   const c = spec.crown, green = rgb(c.leaf), tip = rgb(c.tip), young = rgb(c.young), accent = c.accent ? rgb(c.accent.colour) : green;
   /** One card centred near `at`, facing `out`, its twig running along `along`. */
   const spray = (at: V3, out: V3, along: V3, size: number, droop: number, body: V3, far: V3) => {
@@ -45,8 +48,9 @@ function cluster(leaf: Mesher, spec: TreeSpec, centre: V3, radius: number, rand:
     const tile = leafTile(c.foliage, Math.floor(rand() * LEAF_VARIANTS)), phase = .04 + .96 * rand(), flip = rand() < .5 ? 1 : -1;
     const corner = (p: V3, x: number, y: number): [V3, CardVertex] => [add(p, across, x * size * 1.04), [tile.u + tile.side * (.5 + x * flip), tile.v + tile.side * y, phase, size, x, y, c.gloss]];
     const [p00, k00] = corner(base, -.5, 0), [p10, k10] = corner(base, .5, 0), [p01, k01] = corner(end, -.5, 1), [p11, k11] = corner(end, .5, 1);
-    leaf.flat(p00, p10, p01, out, .8, near, near, far, [k00, k10, k01]);
-    leaf.flat(p10, p11, p01, out, .8, near, far, far, [k10, k11, k01]);
+    const n00 = dome(p00, out), n10 = dome(p10, out), n01 = dome(p01, out), n11 = dome(p11, out);
+    leaf.tri(p00, p10, p01, n00, n10, n01, near, near, far, [k00, k10, k01], out);
+    leaf.tri(p10, p11, p01, n10, n11, n01, near, far, far, [k10, k11, k01], out);
   };
   // The inside of the mass, in its own shade: three cards on different planes through the centre.
   const turn = rand() * Math.PI * 2;
@@ -260,6 +264,8 @@ export function createPlantKit(track: { geometry: (g: THREE.BufferGeometry) => u
       return treePart(mesh, x, base, z, height, flutter);
     };
     const crown = make(value.leaf, leaf, herb ? 2.4 : 1.2); crown.userData.species = { plant: species };
+    // Close to, a tree wears smaller, folded sprays (leaf-near.ts); a herb's blades are modelled already.
+    if (!herb) nearLeaves(crown);
     return { wood: value.triangles.wood ? make(value.wood, wood, 0) : undefined, leaf: crown, model: value, scale, yaw };
   }
   return { place, model, wood, leaf };

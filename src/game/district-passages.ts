@@ -220,6 +220,8 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
   }
   yield 'passages';
   for (const batch of batchTrees(world.scene, keep, keep)) { keep(batch); for (let up = batch.parent; up; up = up.parent) if (up.name.startsWith('beyond-')) { batch.raycast = () => {}; Object.assign(batch.userData, BEYOND); } }
+  // The near leaves of those trees are not among the batches.
+  root.traverse(node => { if (node.name.startsWith('beyond-')) node.traverse(part => { if (part.name.startsWith('Near leaves')) Object.assign(part.userData, BEYOND); }); });
   const { dispose } = world;
   world.dispose = () => { root.removeFromParent(); kept.forEach(thing => thing.dispose()); dispose.call(world); };
   return world;

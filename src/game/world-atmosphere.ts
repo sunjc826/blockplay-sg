@@ -1,6 +1,6 @@
 import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
-import { setTreeWeather, treeWindTime } from './tree-wind';
+import { setNearLeaves, setTreeWeather, treeWindTime } from './tree-wind';
 import { gustFactor, gustWave } from './wind-gusts';
 import { createLightning } from './lightning';
 import { updateFoliageDisturbance } from './foliage-disturbance';
@@ -201,7 +201,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       targetColor.set(preset.sky).lerp(shiftColor.set(lighting.sky), lighting.skyWeight); background.lerp(targetColor, blend); fog.color.copy(background);
       fog.near += (preset.fogNear - fog.near) * blend; fog.far += (preset.fogFar - fog.far) * blend;
       wetness += (preset.rain - wetness) * blend; wind += (preset.wind - wind) * blend;
-      setTreeWeather(scene, wind, reduced); updateFoliageDisturbance(scene, step, reduced);
+      setTreeWeather(scene, wind, reduced); setNearLeaves(scene, getGraphicsSettings().grassDetail !== 'low'); updateFoliageDisturbance(scene, step, reduced);
       // The set pieces add their trains after this is made.
       if (!trainsFound) { trainsFound = true; scene.traverse(o => { if (o.name.endsWith('-train')) registerSlipstream(scene, o); }); }
       advanceAirflow(scene, step, exposurePoint, washSurface, reduced);

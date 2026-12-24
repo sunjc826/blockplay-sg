@@ -23030,3 +23030,11 @@ doubles the leaf triangles. **Not timed on a real graphics card.**
   finish here: runs met scenery or lost the graphics context.
 - Found and left: a dive or a jump that comes down on a solid prop with no floor on top skims over it until it is past,
   sometimes for 20 m and more. Seen with random dives in the Botanic Gardens and Sentosa under the old rules too.
+
+## 2026-12-25: smaller leaves on trees close by
+
+Trees have two sets of leaves now: four small folded sprays for each card within 30 to 42 m (further through a scope), the
+cards as they were beyond (docs/SINGAPORE-VEGETATION.md, "Smaller leaves close by"). `leaf-near.ts` draws them and `nearSet`
+in `tree-wind.ts` picks them. The far set still casts the shadow and is all that cover and bullets know of. Frame times on this
+Mac were the same with and without. **Not timed on a real graphics card.** Thermal sight draws every leaf card as a
+solid square, as it did before this; its materials do not carry the leaf cut.

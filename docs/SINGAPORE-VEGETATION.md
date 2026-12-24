@@ -264,6 +264,28 @@ from inside a crown some leaf edges show fine teeth. Timed only on the
 development Mac's virtual graphics, where old and new cost the same.
 `scripts/fixtures/plants.html` shows every species.
 
+### Smaller leaves close by (25 December 2026)
+
+Up close the flat cards still showed, so trees now have two sets of leaves. The
+far set is the one described above. The near set (`leaf-near.ts`) redraws each
+card as four smaller folded sprays inside the same space, so the crown keeps its
+outline and its gaps. Both sets are lit as if each clump were rounded.
+
+- A tree changes over between 42 m and 30 m from the camera, spray by spray.
+  A scope counts as standing closer. The choice depends only on distance, and
+  each render (scope, reflection) makes its own.
+- The far set always casts the shadow and is what cover and bullets are tested
+  against. The near set is for looks only: nothing strikes it.
+- A shape's near set is built when a camera first comes within 84 m, one shape
+  at a time, 40 ms apart. Simulations never build any.
+- "Low" grass detail turns the near set off.
+- Trees from `plant-models.ts` have it. Palms, herbs and the simpler background
+  trees do not.
+
+The spray size was picked so that near leaves open about as much sky as they
+close, measured from eight sides of two rain trees in Bishan. Limits: a few
+straight edges still show from right beneath a crown.
+
 ### Every other district (24 November 2026, fourth pass)
 
 The trees of the other districts are a trunk under rounded crown shapes, with
