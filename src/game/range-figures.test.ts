@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createRangeFigures, rangeFigurePlan } from './range-figures';
+import { createRangeFigures, rangeFigurePlan, rangeFigureSteps } from './range-figures';
 
 const setup = (blocked: (x: number, z: number) => boolean = () => false) => ({
   spawn: { x: 10, z: 20 }, targets: [{ x: 4, z: -10 }, { x: 16, z: -10 }], ground: () => .13, canStand: (x: number, z: number) => !blocked(x, z),
@@ -36,5 +36,10 @@ describe('range figures', () => {
     figures.update(.016, new THREE.Vector3(10, 1.6, 20));
     expect(figures.figures.every(f => Math.abs(f.root.position.y - .13) < 1e-6)).toBe(true);
     figures.dispose(); expect(scene.children).toHaveLength(0);
+  });
+  it('can be made a figure at a time, and leaves nothing behind when it is stopped halfway', () => {
+    const scene = new THREE.Scene(), steps = rangeFigureSteps(scene, setup());
+    steps.next(); steps.next(); expect(scene.children).toHaveLength(2);
+    steps.return(undefined as never); expect(scene.children).toHaveLength(0);
   });
 });

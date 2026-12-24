@@ -40,7 +40,9 @@ import { cloudOpacity, visionKeyLabel } from '../game/vision-devices';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StreakId } from '../game/match-streaks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crosshair, Link2, LogOut, Maximize, Minimize, Pause, Play, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react';
-import { createFpsEngine, PASSIVE_BOT_COUNT, initialFpsHud, type FpsEngine, type FpsCheckpoint, type FpsArenaOptions } from '../game/fps-engine';
+import { createFpsEngine, PASSIVE_BOT_COUNT, initialFpsHud, type FpsEngine, type FpsCheckpoint, type FpsEngineOptions, type FpsArenaOptions } from '../game/fps-engine';
+import { takeAllSteps } from '../game/district-standby';
+import { createExpeditionStandby, standbySuits, type ExpeditionStandby } from '../game/expedition-standby';
 import { matchLinkUrl } from '../game/match-link';
 import { getBotDifficulty } from '../game/bot-difficulty-setting';
 import { getBotLobbySettings } from '../game/bot-lobby-setting';
@@ -51,7 +53,7 @@ import { getWorldZone, type WorldZoneId, type ZoneSpawn } from '../game/world-zo
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
 import { ELIMINATION_CREDITS, progression } from '../game/progression';
 import { rankInsignia } from '../game/rank-insignia';
-import { encikAddress, resolveLoadout, type ArmoryProfile, type ExerciseReward } from '../game/armory-state';
+import { encikAddress, resolveLoadout, type ArmoryProfile, type ResolvedLoadout, type ExerciseReward } from '../game/armory-state';
 import type { LanSession } from '../game/lan-peer';
 import { ARENA_DURATION, ARENA_KILL_LIMIT } from '../game/arena-rules';
 import FpsMinimap from './FpsMinimap';
@@ -96,7 +98,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   // The engine is built once per session; the Encik reads this each callout,
   // so a level bought or earned mid-exercise changes his tone straight away.
   const speaking = useRef(encikAddress(profile)); speaking.current = encikAddress(profile);
-  const startingLevel = useRef(rank.level);
+  const startingLevel = useRef(rank.level), levelNow = useRef(rank.level); levelNow.current = rank.level;
   const rentalCallback = useRef(onRentalTime); rentalCallback.current = onRentalTime;
   const eliminationCallback = useRef(onElimination); eliminationCallback.current = onElimination;
   const consumeCallback = useRef(onConsume); consumeCallback.current = onConsume;
@@ -134,29 +136,70 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
     detail: arenaOptions ? `${arenaOptions.session.role === 'host' ? 'You are hosting. Leaving closes the match for everyone. ' : soloArena ? 'This solo match will end. ' : 'You will disconnect from this match. '}Credits and XP already earned stay saved.` : 'Your exercise progress will be lost. Credits, XP and Store purchases already saved are kept. Changing equipment in the Store starts a new exercise.',
     onRequest: () => engine.current?.pause(),
   });
+  const hudNow = useRef(hud); hudNow.current = hud;
+  const drillNow = useRef(drill); drillNow.current = drill;
+  /** The district past a border one can walk through, built while this one is played (expedition-standby.ts), and the one walked out of. */
+  const standby = useRef<ExpeditionStandby<ResolvedLoadout> | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
+  const letGo = () => { const old = leaving.current; leaving.current = null; if (old) takeAllSteps(old.steps); };
+  // The one waiting was built for the drill before.
+  useEffect(() => { standby.current?.drop(); }, [drill]);
   useEffect(() => {
-    setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
-    try {
-      if (surface.current?.renderer.getContext().isContextLost()) {
-        surface.current.dispose();
-        surface.current = null;
+    /** Training in a district as entered at `spawn`, whether at once or while its trainee is still on the way. */
+    const engineOptions = (entry: RangeScene): FpsEngineOptions => ({ armoryProfile: () => armoryProfileRef.current, surface: surface.current ?? undefined, region: entry.region, rangeDrill: drillNow.current, deploymentIntro: !debug,
+      rangeTravel: arenaOptions ? undefined : { spawn: entry.spawn, checkpoint: entry.checkpoint, arrivalClear: (to, state) => standby.current?.arrivalClear(to, state), onTravel: (transition, checkpoint) => {
+        startingLevel.current = levelNow.current;
+        if (!checkpoint.continuation || !standby.current?.ready(transition.to)) setHud(current => ({ ...current, phase: 'loading' }));
+        setScene({ region: transition.to, spawn: transition.spawn, checkpoint });
+      } },
+      beforeFrame: arenaOptions ? undefined : () => {
+        const old = leaving.current;
+        if (old) {
+          const start = performance.now();
+          while (start > old.from && performance.now() - start < 4) if (old.steps.next().done) { leaving.current = null; break; }
+          return;
+        }
+        const { x, z, phase } = hudNow.current;
+        standby.current?.frame(entry.region, { x, z }, phase === 'playing');
+      },
+      loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, passiveBots: passiveBots && !arenaOptions, arena: arenaOptions, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => { if (!cheatsWithholdRewards()) rewardCallback.current(result); }, onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current(id, bounty); }, onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
+    const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.region) : null;
+    if (crossed) {
+      engine.current = crossed;
+      crossed.arrive({ spawn: scene.spawn!, checkpoint: scene.checkpoint!, loadout: loadoutRef.current });
+    } else {
+      letGo(); standby.current?.drop();
+      setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
+      try {
+        if (surface.current?.renderer.getContext().isContextLost()) {
+          surface.current.dispose();
+          surface.current = null;
+        }
+        if (!arenaOptions) surface.current ??= createFpsSurface(host.current!);
+        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), loadScreen, notice: restartNotice.current });
+      } catch (error) {
+        console.error('Game startup failed', error);
+        if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
+        setHud(h => ({ ...h, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The game could not start. Retry to load it again.' }));
       }
-      if (!arenaOptions) surface.current ??= createFpsSurface(host.current!);
-      engine.current = createFpsEngine(host.current!, setHud, { armoryProfile: () => armoryProfileRef.current, surface: surface.current ?? undefined, region, rangeDrill: drill, loadScreen, deploymentIntro: !debug,
-        rangeTravel: arenaOptions ? undefined : { spawn: scene.spawn, checkpoint: scene.checkpoint, onTravel: (transition, checkpoint) => {
-          startingLevel.current = rank.level;
-          setHud(current => ({ ...current, phase: 'loading' }));
-          setScene({ region: transition.to, spawn: transition.spawn, checkpoint });
-        } },
-        loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, passiveBots: passiveBots && !arenaOptions, arena: arenaOptions, notice: restartNotice.current, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => { if (!cheatsWithholdRewards()) rewardCallback.current(result); }, onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current(id, bounty); }, onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
     }
-    catch (error) {
-      console.error('Game startup failed', error);
-      if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();
-      setHud(h => ({ ...h, phase: 'error', message: error instanceof FpsGraphicsError ? error.message : 'The game could not start. Retry to load it again.' }));
-    }
-    return () => { if (engine.current) loadoutRef.current = engine.current.getLoadout(); engine.current?.dispose(); engine.current = null; };
+    // Soldiers who hold their fire keep to their own district.
+    if (!arenaOptions && !passiveBots && standbySuits()) standby.current ??= createExpeditionStandby<ResolvedLoadout>({
+      kit: () => engine.current?.getLoadout() ?? loadoutRef.current, dress: (waiting, loadout) => waiting.changeLoadout(loadout),
+      options: gateway => {
+        if (engine.current) loadoutRef.current = engine.current.getLoadout();
+        return { host: host.current!, onHud: setHud, options: engineOptions({ region: gateway.to, spawn: { ...gateway.arrival }, checkpoint: { health: 100, armor: 0, weapon: 0, ammunition: [] } }) };
+      },
+    });
+    return () => {
+      const old = engine.current; engine.current = null; if (!old) return;
+      loadoutRef.current = old.getLoadout();
+      // A match, or anything but a walk over a border, is put away at once.
+      if (arenaOptions || !standby.current) { old.dispose(); return; }
+      letGo(); old.leave();
+      leaving.current = { steps: old.putAway(), from: performance.now() + 1500 };
+    };
   }, [epoch, combat, passiveBots, startingEquipment, arenaOptions, scene]);
+  useEffect(() => () => { letGo(); standby.current?.dispose(); standby.current = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { surface.current?.dispose(); surface.current = null; }, []);
   useEffect(() => { if (suspended) engine.current?.pause(); }, [suspended]);
   useEffect(()=>{onPhaseChange?.(hud.phase);},[hud.phase,onPhaseChange]);

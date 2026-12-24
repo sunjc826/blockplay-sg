@@ -90,8 +90,9 @@ unchanged. Waves and moving targets are future extensions.
 
 The HarbourFront–Sentosa boardwalk supports the same physical crossing as Open
 world. While playing on foot, walk through the covered wind shelter at the map
-edge; no T press is needed. A loading fade covers the district change and play
-resumes automatically, retaining the canvas, mouse capture, viewing direction,
+edge; no T press is needed. The far side is built while you are within 160 m of the
+border, as in the open world, so on a computer you walk straight on; if it is not ready yet,
+or on a phone, a loading fade covers the district change. Play resumes automatically, retaining the canvas, mouse capture, viewing direction,
 held movement and touch stick. Escape or losing focus during loading cancels
 automatic resume. Release events during loading prevent stuck movement.
 

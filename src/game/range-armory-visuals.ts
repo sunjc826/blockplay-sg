@@ -7,6 +7,7 @@ import { FPS_WEAPONS } from './fps-rules';
 import { LOOT_TIER_COLORS } from './loot-focus';
 import { RANGE_WALL_ROWS, TABLE_CELL, TABLE_HEIGHT, WALL_HEIGHT, WALL_THICKNESS, WALL_WIDTH, type RackItem, type RangeArmoryPlan, type RangeArmoryPlot } from './range-armory';
 import { buildServiceWeapon } from './service-weapon-models';
+import { takeAllSteps, type Steps } from './district-standby';
 
 const ROW_TOP = WALL_HEIGHT - .46, ROW_HEIGHT = .55, SIGN = 2048 / WALL_WIDTH;
 
@@ -172,18 +173,20 @@ export function createRangeArmory(scene: THREE.Scene, plot: RangeArmoryPlot, pla
   function hang(baked: THREE.Group, entry: RangeArmoryEntry) { root.add(baked); baked.position.copy(entry.slot.position); baked.updateMatrixWorld(true); entry.model = baked; }
   const worldOf = (point: THREE.Vector3) => point.clone().applyMatrix4(root.matrixWorld);
 
-  function fill(field: readonly [THREE.Group, THREE.Group]) {
+  /** Hangs them all, a gun at a time: each is modelled and baked for the wall. */
+  function* fillSteps(field: readonly [THREE.Group, THREE.Group]): Steps {
     const surfaces = new Map<string, THREE.Material>();
-    RANGE_WALL_ROWS.forEach((row, rowIndex) => {
+    for (const [rowIndex, row] of RANGE_WALL_ROWS.entries()) {
       const y = ROW_TOP - rowIndex * ROW_HEIGHT;
-      const built = row.items.map(item => {
-        const gun = buildGun(item, field, surfaces); if (!gun) return null;
+      const built: { item: ShopItem; holder: THREE.Group; length: number }[] = [];
+      for (const item of row.items) {
+        const gun = buildGun(item, field, surfaces); yield 'wall gun'; if (!gun) continue;
         // Muzzle to the left, its side to the room.
         gun.rotation.y = Math.PI / 2; const bounds = modelBounds(gun);
         const length = bounds.max.x - bounds.min.x;
         const holder = new THREE.Group(); holder.add(gun); gun.position.set(-(bounds.min.x + bounds.max.x) / 2, -(bounds.min.y + bounds.max.y) / 2, -bounds.min.z);
-        return { item, holder, length };
-      }).filter(gun => gun !== null);
+        built.push({ item, holder, length });
+      }
       const centres = spacedAlong(built.map(gun => gun.length), WALL_WIDTH - .3);
       const ctx = wallFace.ctx;
       ctx.fillStyle = '#7f8574'; ctx.fillRect(0, toPixelY(y + .275), 2048, 2);
@@ -195,13 +198,13 @@ export function createRangeArmory(scene: THREE.Scene, plot: RangeArmoryPlot, pla
         hang(gun.holder, entry); entries.push(entry);
         plaque(ctx, shortName(gun.item.name), toPixelX(x), toPixelY(y - .235), Math.min(gun.length + .1, 1.34) * SIGN, gun.item.tier);
       });
-    });
+    }
     wallFace.texture.needsUpdate = true;
     if (plan.table) {
       const { width, depth, z, columns } = plan.table, ctx = tableFace!.ctx;
       const scaleX = ctx.canvas.width / (width - .06), scaleZ = ctx.canvas.height / (depth - .06);
-      tableItems.forEach((item, index) => {
-        const gun = buildGun(item, field, surfaces); if (!gun) return;
+      for (const [index, item] of tableItems.entries()) {
+        const gun = buildGun(item, field, surfaces); yield 'table gun'; if (!gun) continue;
         const column = index % columns, row = Math.floor(index / columns);
         const x = -width / 2 + .1 + TABLE_CELL.width * (column + .5), cellZ = z - depth / 2 + .1 + TABLE_CELL.depth * (row + .5);
         // On its left side, so the magazine and the sight read from above.
@@ -212,14 +215,14 @@ export function createRangeArmory(scene: THREE.Scene, plot: RangeArmoryPlot, pla
         const at = worldOf(position.clone().setY(TABLE_HEIGHT + .1)); entry.x = at.x; entry.y = at.y; entry.z = at.z;
         hang(holder, entry); entries.push(entry);
         plaque(ctx, shortName(item.name), (x + (width - .06) / 2) * scaleX, (cellZ + TABLE_CELL.depth / 2 - .03 - (z - (depth - .06) / 2)) * scaleZ, (TABLE_CELL.width - .1) * scaleX, item.tier);
-      });
+      }
       tableFace!.texture.needsUpdate = true;
     }
   }
 
   return {
     root, plot, entries,
-    fill,
+    fillSteps, fill: (field: readonly [THREE.Group, THREE.Group]) => takeAllSteps(fillSteps(field)),
     /** Guns carried are off the rack: what the player puts down goes back to its place. */
     setCarried(carried: ReadonlySet<string>) { for (const entry of entries) if (entry.model) entry.model.visible = !carried.has(entry.id); },
     available(carried: ReadonlySet<string>) { return entries.filter(entry => entry.model && !carried.has(entry.id)); },

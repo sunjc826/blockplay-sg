@@ -98,7 +98,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   if (hud.arenaStarted) activeRun.current = true;
   useNavigationGuard(!debug && activeRun.current, { title: 'End this expedition?', detail: 'Your current expedition, field equipment and district progress will be lost. Credits, XP and Store purchases already saved are kept.', onRequest: () => engine.current?.pause() });
   const hudNow = useRef(hud); hudNow.current = hud;
-  const standby = useRef<ExpeditionStandby | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
+  const standby = useRef<ExpeditionStandby<ArmoryProfile> | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
   /** The district walked out of, let go once the new one has had its first moments. */
   const letGo = () => { const old = leaving.current; leaving.current = null; if (old) takeAllSteps(old.steps); };
   useEffect(() => {
@@ -152,7 +152,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       }
     }
     if (standbySuits()) standby.current ??= createExpeditionStandby({
-      profile: () => fieldProfileRef.current,
+      kit: () => fieldProfileRef.current, dress: (waiting, profile) => waiting.changeKit(profile),
       options: gateway => ({ host: host.current!, onHud: setHud, options: engineOptions({ zone: gateway.to, spawn: { ...gateway.arrival }, checkpoint: { health: 100, armor: 0, weapon: 0, ammunition: [] } }) }),
     });
     return () => {

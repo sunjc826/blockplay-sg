@@ -1,6 +1,5 @@
 import { createStepRunner, type Steps } from './district-standby';
 import { fpsEngineSteps, type FpsEngine, type FpsEngineOptions, type FpsHud } from './fps-engine';
-import type { ArmoryProfile } from './armory-state';
 import type { VehicleState } from './vehicle-rules';
 import { WORLD_GATEWAYS, type WorldGateway, type WorldZoneId, type ZonePosition } from './world-zones';
 
@@ -26,15 +25,17 @@ export function nearestBorder(zone: WorldZoneId, at: ZonePosition) {
   for (const gateway of WORLD_GATEWAYS) if (gateway.from === zone && gateway.border) { const metres = away(gateway, at); if (!nearest || metres < nearest.metres) nearest = { gateway, metres }; }
   return nearest;
 }
-export interface StandbyHost {
+export interface StandbyHost<Kit> {
+  /** What the player wears now: another object once it has changed. */
+  kit(): Kit;
+  /** The steps that put it on a waiting engine built with something else. */
+  dress(engine: FpsEngine, kit: Kit): Steps;
   /** The engine to build for a district, as it would be entered there. */
-  /** What the player carries now. */
-  profile(): ArmoryProfile;
   options(gateway: WorldGateway): { host: HTMLDivElement; onHud: (hud: FpsHud) => void; options: FpsEngineOptions };
 }
-/** Keeps the district beyond the nearest border built and waiting while its border is near. */
-export function createExpeditionStandby(host: StandbyHost) {
-  type Waiting = { gateway: WorldGateway; runner: ReturnType<typeof createStepRunner>; engine: FpsEngine | null; profile: ArmoryProfile; dropped: boolean; failed: boolean };
+/** Keeps the district beyond the nearest border built and waiting while its border is near, in the open world and in training. */
+export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
+  type Waiting = { gateway: WorldGateway; runner: ReturnType<typeof createStepRunner>; engine: FpsEngine | null; kit: Kit; dropped: boolean; failed: boolean };
   let current: Waiting | null = null;
   /** Districts no longer waited for, being put away a little at a time. */
   const retired: Steps[] = [];
@@ -43,7 +44,7 @@ export function createExpeditionStandby(host: StandbyHost) {
     old.dropped = true; old.runner.stop(); if (old.engine) retired.push(old.engine.putAway());
   }
   function begin(gateway: WorldGateway) {
-    const runner = createStepRunner(), waiting: Waiting = { gateway, runner, engine: null, profile: host.profile(), dropped: false, failed: false }, made = host.options(gateway);
+    const runner = createStepRunner(), waiting: Waiting = { gateway, runner, engine: null, kit: host.kit(), dropped: false, failed: false }, made = host.options(gateway);
     current = waiting;
     performance.mark('blockplay-standby:start');
     runner.run(fpsEngineSteps(made.host, made.onHud, made.options, { run: steps => runner.run(steps), onReady: () => performance.mark('blockplay-standby:ready') }))
@@ -59,11 +60,11 @@ export function createExpeditionStandby(host: StandbyHost) {
       if (retired.length) { const start = performance.now(); while (retired.length && performance.now() - start < 4) if (retired[0].next().done) retired.shift(); return; }
       if (!near || !current && near.metres > STANDBY_FROM) return;
       if (!current && playing) begin(near.gateway);
-      const waiting = current, profile = host.profile();
-      if (waiting?.engine?.waiting && waiting.profile !== profile) {
-        waiting.profile = profile;
+      const waiting = current, kit = host.kit();
+      if (waiting?.engine?.waiting && waiting.kit !== kit) {
+        waiting.kit = kit;
         // Left undone, it is put on at the border.
-        waiting.runner.run(waiting.engine.changeKit(profile)).catch(error => console.warn('A waiting district could not take on new equipment.', error));
+        waiting.runner.run(host.dress(waiting.engine, kit)).catch(error => console.warn('A waiting district could not take on new equipment.', error));
       }
       current?.runner.tick(standbyBudget(near.metres, playing));
     },
@@ -82,4 +83,4 @@ export function createExpeditionStandby(host: StandbyHost) {
     dispose() { drop(); for (const steps of retired.splice(0)) while (!steps.next().done); },
   };
 }
-export type ExpeditionStandby = ReturnType<typeof createExpeditionStandby>;
+export type ExpeditionStandby<Kit> = ReturnType<typeof createExpeditionStandby<Kit>>;

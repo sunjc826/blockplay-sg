@@ -22845,3 +22845,17 @@ The second walkable link, and the first in the open air; `docs/PASSAGES.md` says
 - Run on this tree: the typecheck and the 80 test files these links can affect (1,400 tests, all passed). Not the full suite;
   the eight online-match failures from `05a5f65f` are still there.
 - Next: roads in place of the checkpoints, a pair at a time (`docs/PASSAGES.md`, "Adding one").
+
+## 2026-12-24: Training crosses a border without a loading screen
+
+The owner met a long pause from Sentosa to HarbourFront in training. Only the open world built the far side ahead; training
+(`FpsGame.tsx`) loaded it at the border, about 13 s on this Mac.
+- `createExpeditionStandby` now serves both; each says what its player wears (`kit`, `dress`). The engine's `arrive` takes a
+  trainee's equipment, ammunition, supplies, condition and vehicle as well as an open-world player's.
+- The range's gun wall, targets and bystanders are made a piece at a time. The bystanders stand at the firing point now, not
+  round wherever one arrives, which would have been on the boardwalk.
+- The shading of the held gun is compiled in the background: it froze a frame for 1.4 s when nobody had seen it yet.
+- On this Mac's virtual graphics, production-like build: the longest frame at a crossing on foot is 0.10 to 0.17 s, both
+  borders, both ways. A car crosses with its hull, gun and seat. While the far side is built there can be frames of 0.3 s, and
+  one of 0.8 s on the first way back, spent in the graphics driver. Not measured on a real graphics card.
+- Run on this tree: the typecheck and the 36 test files it can affect (450 tests, all passed). Not the full suite.

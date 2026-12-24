@@ -231,7 +231,7 @@ import { WADE, levolutionMarkers, stageDarkness, stageWade } from './levolution'
 import { bannerOf, threatens } from './combat-event-catalog';
 import { factionIdOf, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
 import { characterBounds, characterPoints, createIffTracker, projectIffFrame, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
-import { createRangeFigures } from './range-figures';
+import { rangeFigureSteps, type RangeFigures } from './range-figures';
 import { nearbyRangeSlots, rangeFieldPlan, reclaimRangeHull, RANGE_FIELD } from './range-field';
 import { createRangeMotorPools } from './range-motor-pools';
 import { clearVehicleSpawn } from './world-vehicles';
@@ -295,6 +295,8 @@ export interface FpsRangeTravelOptions {
   spawn?: ZoneSpawn;
   checkpoint?: FpsCheckpoint;
   onTravel: (transition: WorldTransition, checkpoint: FpsCheckpoint) => void;
+  /** As in the open world: whether a vehicle would arrive clear in the district waiting there, or undefined when none is. */
+  arrivalClear?: (to: WorldZoneId, state: VehicleState) => boolean | undefined;
 }
 export interface FpsExpeditionOptions {
   proxyCampaign?: ProxyCampaign;
@@ -448,8 +450,12 @@ function disposeAssets(roots: THREE.Object3D[]) {
 
 /** The kit that is worn and seen, without money, experience, supplies or the hours left on a rental. */
 const kitOf = ({ rentals: _rentals, credits: _credits, tokens: _tokens, xp: _xp, consumables: _consumables, quickItem: _quick, utilityChoices: _utilities, stowedSupplies: _stowed, encikTone: _tone, ...kit }: ArmoryProfile) => JSON.stringify(kit);
-/** What a waiting engine is given when the player reaches it: where they stand and all they carry. */
-export interface FpsArrival { spawn: ZoneSpawn; checkpoint: FpsCheckpoint; profile: ArmoryProfile; startingProfile: ArmoryProfile }
+/** The same of equipment already resolved, as training holds it. */
+const NOT_WORN = new Set(['supplies', 'stowedSupplies', 'quickItem', 'quickCount', 'utilityChoices', 'equipmentRentals', 'rentalRemainingMs']);
+const wornOf = (equipment: ResolvedLoadout) => JSON.stringify(equipment, (key, value) => NOT_WORN.has(key) ? undefined : value);
+/** What a waiting engine is given when the player reaches it: where they stand and all they carry, in the open world as
+ * profiles and in training as the equipment itself. */
+export type FpsArrival = { spawn: ZoneSpawn; checkpoint: FpsCheckpoint } & ({ profile: ArmoryProfile; startingProfile: ArmoryProfile } | { loadout: ResolvedLoadout })
 /** For an engine built ahead of its player (district-standby.ts). It draws, hears and says nothing until `arrive`. */
 export interface FpsStandby { run<T>(steps: Steps<T>): Promise<T>; onReady?: () => void }
 export interface FpsEngineOptions { armoryProfile?: () => ArmoryProfile; surface?: FpsSurface; rangeTravel?: FpsRangeTravelOptions; rangeDrill?: RangeDrillId; tutorial?: boolean; deploymentIntro?: boolean; region?: WorldZoneId; playerPilot?: PlayerPilot; onLoadout?: (equipment: ResolvedLoadout) => void; onRentalTime?: (elapsedMs: number) => void; loadout?: ResolvedLoadout; combat?: boolean; /** Training with passive bots: the district's own free-for-all, in which no bot fires and nothing is paid. */ passiveBots?: boolean; arena?: FpsArenaOptions; expedition?: FpsExpeditionOptions; onComplete?: (reward: ExerciseReward) => void; onElimination?: (id: string, bounty?: RaiderBounty) => void; onConsume?: (id: string) => void; onFullscreen?: () => void; loadScreen?: PlayLoadScreen;
@@ -776,7 +782,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const decorations = new THREE.Group(); world.scene.add(decorations);
   const propBoxes: Obstacle[] = [];
   /** Your section and some onlookers at a practice range: friendlies and neutrals for an IFF reader. */
-  let rangeFigures: ReturnType<typeof createRangeFigures> | null = null;
+  let rangeFigures: RangeFigures | null = null;
   const targetGeometry = new THREE.CircleGeometry(0.265, 32);
   const headGeometry = new THREE.CircleGeometry(0.115, 20);
   const targetMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
@@ -919,16 +925,18 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const particleFloor = (x: number, z: number, y: number) => footMovement.supportHeight(x, z, y, .01, .02);
   const healthGeometry = new THREE.PlaneGeometry(.54, .055), healthMaterial = new THREE.MeshBasicMaterial({ color: "#e1a74e", side: THREE.DoubleSide });
   let disposed = false, loadout = createPooledLoadout(specs, equipment.carriedFamilies, rangeTravel?.checkpoint), position = { x: spawn.x, z: spawn.z };
-  if (rangeTravel?.checkpoint) {
-    hud.health = Math.max(0, Math.min(hud.maxHealth, rangeTravel.checkpoint.health));
-    hud.armor = Math.max(0, Math.min(equipment.armor, rangeTravel.checkpoint.armor));
-    if (equipment.insert.secondWind && validSecondWind(rangeTravel.checkpoint.secondWind)) {
-      hud.secondWind = { ...rangeTravel.checkpoint.secondWind };
+  /** The condition a trainee crosses a border in, and the weapon in their hands. */
+  function carryCondition(carried: FpsCheckpoint) {
+    hud.health = Math.max(0, Math.min(hud.maxHealth, carried.health));
+    hud.armor = Math.max(0, Math.min(equipment.armor, carried.armor));
+    if (equipment.insert.secondWind && validSecondWind(carried.secondWind)) {
+      hud.secondWind = { ...carried.secondWind };
       recoveryDelay = Math.max(0, FPS_REGEN_DELAY - (SECOND_WIND.delay - hud.secondWind.delay));
       advanceSecondWind(hud, hud.maxHealth, 0);
     }
-    if (equipment.carriedFamilies.includes(rangeTravel.checkpoint.weapon)) hud.weapon = rangeTravel.checkpoint.weapon;
+    if (equipment.carriedFamilies.includes(carried.weapon)) hud.weapon = carried.weapon;
   }
+  if (rangeTravel?.checkpoint) carryCondition(rangeTravel.checkpoint);
   let yaw: number = spawn.yaw, pitch: number = spawn.pitch, vertical = 0, velocityY = 0;
   const ammoPlacements = createAmmoPlacementQueue();
   let ammoPlacement: AmmoPlacement | undefined, ammoPlacementSource: AmmoPlacementSource = 'pickup';
@@ -5550,7 +5558,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         if ((expedition || rangeTravel) && previousHull && vehicles.mounted && !heldCrossing) {
           const crossing = resolveVehicleCrossing(region, previousHull, vehicles.mounted, { yaw, pitch });
           if (crossing) {
-            const room = expedition?.arrivalClear?.(crossing.transition.to, crossing.state);
+            const room = (expedition ?? rangeTravel)?.arrivalClear?.(crossing.transition.to, crossing.state);
             // Held for the crew's answer, the game goes on: only a crossing that is made ends this frame here.
             if (room) { commitTravel(crossing.transition, true); if (travelPending) return; }
             else if (room === false) vehicles.setNotice('Crossing blocked: reverse and realign with the vehicle lane.');
@@ -6109,11 +6117,21 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function* changeKit(profile: ArmoryProfile): Steps {
     if (kitOf(profile) === kitOf(fieldProfile)) return;
     // Remembered only when it is all on: an arrival before then finds the old kit written down, and puts on the new.
-    equipment = resolveLoadout(profile, { deferRentalExpiry: true }); specs = equipment.weapons;
+    yield* dress(resolveLoadout(profile, { deferRentalExpiry: true }));
+    fieldProfile = copyProfile(profile);
+  }
+  /** What `equipment` was when the hands were last dressed in it, for training. */
+  let dressedAs = wornOf(equipment);
+  /** `changeKit` in training. */
+  function* changeLoadout(next: ResolvedLoadout): Steps {
+    const worn = wornOf(next); if (worn === dressedAs) return;
+    dressedAs = ''; yield* dress(next); dressedAs = worn;
+  }
+  function* dress(next: ResolvedLoadout): Steps {
+    equipment = next; specs = equipment.weapons;
     wearEquipment(); yield 'dress'; patchMaterials(); yield 'patch';
     const lit = litApart(), hands = [[viewScene, viewCamera, null]] as const;
     yield* compileAhead(hands, lit, new Set()); keepShadersLinked(); yield* drawAhead(hands, lit); keepShadersLinked();
-    fieldProfile = copyProfile(profile);
   }
   /** `warmShaders` for an engine still waiting: the same programs, uploads and pipelines, a few objects at a time. */
   function* warmAhead(): Steps {
@@ -6135,6 +6153,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // The world goes into the occlusion's own picture where there is one, the gun and hands on the canvas over it. A
     // pipeline belongs to a kind of target, so one made for another kind would be made again on the first real frame.
     const places = [[world.scene, camera, offscreen], [viewScene, viewCamera, null]] as const;
+    if (atmosphere.light.occlusion) { lit(() => viewOcclusion.compile()); yield 'shading'; }
     try { yield* compileAhead(places, lit, asked); yield* rest(); } finally { offscreen.dispose(); removeFigures?.(); removeDrops?.(); }
     function* rest(): Steps {
       keepShadersLinked();
@@ -6151,24 +6170,41 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let waiting = false, giveArrival: (arrival: FpsArrival) => void = () => {};
   const arrival = new Promise<FpsArrival>(resolve => { giveArrival = resolve; });
   /** The player is here: take what they carry, then the screen, the controls and the sound. */
-  function takeArrival({ spawn: at, checkpoint: carried, profile, startingProfile: starting }: FpsArrival) {
-    if (!expedition || !options.arena) return;
-    checkpoint = checkpointPending = expedition.checkpoint = carried; expedition.spawn = at;
-    const sameKit = kitOf(profile) === kitOf(fieldProfile);
-    fieldProfile = copyProfile(profile); startingProfile = copyProfile(starting); startingProfile.rentals = { ...fieldProfile.rentals };
-    respawnProfile = expireRentals(startingProfile); equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true }); specs = equipment.weapons;
-    options.arena.profile = fieldProfile; options.arena.initialVitals = carried;
-    const { environment } = options.arena, gone = carried.vehicleDepartures?.[region];
-    if (environment) { environment.playerSpawn = at; environment.departedCrew = gone?.crew; environment.departedVehicles = gone?.kinds; }
+  function takeArrival(arrival: FpsArrival) {
+    const { spawn: at, checkpoint: carried } = arrival, gone = carried.vehicleDepartures?.[region];
+    let sameKit: boolean;
+    checkpoint = carried;
+    if ('profile' in arrival) {
+      if (!expedition || !options.arena) return;
+      checkpointPending = expedition.checkpoint = carried; expedition.spawn = at;
+      sameKit = kitOf(arrival.profile) === kitOf(fieldProfile);
+      fieldProfile = copyProfile(arrival.profile); startingProfile = copyProfile(arrival.startingProfile); startingProfile.rentals = { ...fieldProfile.rentals };
+      respawnProfile = expireRentals(startingProfile); equipment = resolveLoadout(fieldProfile, { deferRentalExpiry: true });
+      options.arena.profile = fieldProfile; options.arena.initialVitals = carried;
+      const { environment } = options.arena;
+      if (environment) { environment.playerSpawn = at; environment.departedCrew = gone?.crew; environment.departedVehicles = gone?.kinds; }
+    } else {
+      if (!rangeTravel) return;
+      rangeTravel.checkpoint = carried; rangeTravel.spawn = at;
+      equipment = arrival.loadout; sameKit = wornOf(equipment) === dressedAs;
+      fieldProfile = copyProfile(options.armoryProfile?.() ?? fieldProfile);
+    }
+    specs = equipment.weapons;
     departedHulls = gone?.kinds ?? []; vehicles.omit(departedHulls);
     if (!sameKit) wearEquipment();
+    if (rangeTravel) {
+      loadout = createPooledLoadout(specs, equipment.carriedFamilies, carried); carryCondition(carried);
+      weapons.forEach((model, family) => { model.visible = family === hud.weapon; });
+      effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id)); effects.setStyles(weaponStyles, hud.weapon);
+      if (carried.vehicleTravel) vehicles.restoreTravel(carried.vehicleTravel.state, carried.vehicleTravel.seat);
+    }
     vehicleView = carried.vehicleTravel?.view ?? 'third-person'; restoreVehicleLook = !!carried.vehicleTravel?.crew;
     visionState.on = !!carried.vision && !!equipment.vision;
     resumeCrossing = !!carried.continuation; resumePilot = !!carried.pilot;
     crossingKeys.clear(); for (const key of carried.continuation?.keys ?? []) crossingKeys.add(key); crossingStick = carried.continuation?.stick ?? null;
     comms.restore(carried.comms ?? []); hud.encikVoice = carried.encikVoice ?? true;
     hud.credits = fieldProfile.credits; hud.tokens = fieldProfile.tokens;
-    maidArrivalSeconds = carried.maidTravelSeconds ?? 0; looted = heldSupplies(carried.fieldSupplies ?? {}); supplies = withLooted(equipment.supplies);
+    maidArrivalSeconds = carried.maidTravelSeconds ?? 0; looted = heldSupplies(carried.fieldSupplies ?? {}); supplies = rangeTravel ? { ...equipment.supplies, ...heldSupplies(carried.rangeSupplies ?? {}) } : withLooted(equipment.supplies);
     readyAt = validUtilityTimers(carried.utilityCooldowns, 0); syncBelt();
     if (carried.pilotStrategy && carried.pilotStrategy !== strategyMode) engine.setPilotStrategy(carried.pilotStrategy);
     inputMode = carried.continuation?.inputMode ?? 'mouse'; lastPointerType = inputMode; horse = carried.horse && { ...carried.horse };
@@ -6197,7 +6233,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (matchDrops) markers = createExpeditionMarkers(world.scene, null, hud.fieldLoot, []);
     // The two loaded weapons, for when one is left on the ground: the markers build every other platform themselves.
     markers?.lendPlatform(0, loaded[0].clone(true)); markers?.lendPlatform(1, loaded[1].clone(true));
-    rangeArmory?.fill([loaded[0], loaded[1]]);
+    if (rangeArmory) { const guns = rangeArmory.fillSteps([loaded[0], loaded[1]]); if (standby) await standby.run(guns); else takeAllSteps(guns); if (disposed) return; }
     rangeArmory?.setCarried(carriedVariants(equipment));
     const arm = function* (): Steps {
       weapons.push(loaded[0], loaded[1]);
@@ -6209,14 +6245,15 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     playerBody.setWeaponModels(weapons);
     effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id));
     effects.setStyles(weaponStyles, hud.weapon);
-    if (!options.arena) targetPositions.forEach((p, i) => {
+    const furnish = function* (): Steps {
+    if (!options.arena) for (const [i, p] of targetPositions.entries()) {
       // The lane stands on its levelled lawn; a field target stands on whatever is under it.
       const ground = world.bounds.groundHeight?.(p.x, p.z) ?? 0;
       const floor = i < laneTargets.length ? 0 : footMovement.supportHeight(p.x, p.z, ground + .1, .5, 2) ?? ground;
       const root = new THREE.Group(); root.position.set(p.x, floor + 0.13, p.z);
       // Heated, as a thermal-sight range's targets are.
       root.userData.heat = 'target';
-      const facing = options.tutorial ? tutorialCheckpoint(7) : spawn;
+      const facing = options.tutorial ? tutorialCheckpoint(7) : district.spawn;
       root.rotation.y = Math.atan2(facing.x - p.x, facing.z - p.z);
       const dummy = practiceRange ? cloneRangeDummy(loaded[2], i) : null;
       const model = dummy?.model ?? loaded[2].clone(true);
@@ -6240,11 +6277,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const collider = { minX: p.x - .42, maxX: p.x + .42, minZ: p.z - .42, maxZ: p.z + .42, ...(floor ? { minY: floor } : {}), maxY: floor + 2.08 };
       world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: dummy?.model, hitZone, headZone, alive: true, activation: 0, floor, health: maxHealth, maxHealth, bar, collider });
       world.obstacles.push(collider);
-    });
+      yield 'range target';
+    }
     updateRangeTargets();
     if (practiceRange) {
       const floorAt = (x: number, z: number) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x, z) ?? 0) + 1.5, .1, .1) ?? world.bounds.groundHeight?.(x, z) ?? 0;
-      rangeFigures = createRangeFigures(world.scene, { spawn, targets: laneTargets, ground: floorAt,
+      // At the firing point, wherever the trainee comes in: on a border's own path they would stand in the way.
+      rangeFigures = yield* rangeFigureSteps(world.scene, { spawn: district.spawn, targets: laneTargets, ground: floorAt,
         canStand: (x, z) => footMovement.canOccupy(x, floorAt(x, z), z, .35, 1.8) && !world.obstacles.some(o => x > o.minX - .35 && x < o.maxX + .35 && z > o.minZ - .35 && z < o.maxZ + .35) });
       world.obstacles.push(...rangeFigures.obstacles);
     }
@@ -6257,11 +6296,16 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       world.obstacles.push(box);
       // In a match the box is the cover, as it is for a simulation on another thread, which has no model (prop-cover.ts).
       if (options.arena) { prop.userData.coverApart = true; propBoxes.push(box); }
+      yield 'range prop';
     }
     if (propBoxes.length) addPropCover(world.scene, propBoxes);
+    yield 'range';
     // Range props are appended after asynchronous model loading; refresh the static broadphase.
     footMovement = createVerticalMovement({ bounds: world.bounds, obstacles: world.obstacles, surfaces: getPhysicalWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
     playerMovement = createSwimmingMovement({ bounds:world.bounds,obstacles:world.obstacles,surfaces:getPhysicalWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene) });
+    };
+    if (standby) await standby.run(furnish()); else takeAllSteps(furnish());
+    if (disposed) return;
     performance.mark('blockplay-load:props');
     const bakedNavigation = await navigationBake;
     performance.mark('blockplay-load:navigation');
@@ -6366,7 +6410,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     /** Built and warm, waiting for its player. */
     get waiting() { return waiting && !engaged; },
     /** For an engine still waiting: the steps that put on equipment changed since it was built. */
-    changeKit,
+    changeKit, changeLoadout,
     /** Whether a vehicle arriving as `state` would stand or fly clear here. */
     arrivalClear: (state: VehicleState) => vehicleArrivalClear(state, world.obstacles, vehicles.flightObstacles(), world.bounds),
     arrive: (arrival: FpsArrival) => giveArrival(arrival),
