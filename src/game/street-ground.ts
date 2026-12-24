@@ -18,6 +18,7 @@ import { cutBands, cutBandSteps, drapeTriangles, flatGeometry, flatGeometrySteps
 import { CROSSING, crossingFrame, onLine, stations, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
+import { unpackPieceSteps, type Ground, type GroundAttributes, type GroundPlaces, type PackedPiece } from './ground-pack';
 
 /** Kerb stones, and the verge and footway when a street does not say. */
 export const KERB_STONE = .3;
@@ -103,8 +104,18 @@ function kerbPaint() {
  * The geometry built the first time, kept for the next, by district: the streets are fixed, and cutting them is most
  * of the cost of building the district. Each build gets its own copies of the arrays.
  */
-const saved = new Map<string, [string, Float32Array, number][]>();
-const placedBy = new Map<string, { trees: StreetTree[]; bollards: { x: number; z: number }[] }>();
+const saved = new Map<string, GroundAttributes | PackedPiece>();
+const placedBy = new Map<string, GroundPlaces>();
+/** Puts in place what the build cut (baked-ground.ts), for the next district built to lay. What has been cut here already stays. */
+export function keepPackedGround(pieces: readonly PackedPiece[], places: readonly (readonly [string, GroundPlaces])[]) {
+  for (const piece of pieces) if (!saved.has(piece.id)) saved.set(piece.id, piece);
+  for (const [key, at] of places) if (!placedBy.has(key)) placedBy.set(key, at);
+}
+/** Everything cut since the last call, and forgets it: what the build stores for the district it has just built. */
+export function takeCutGround(): Ground {
+  const pieces: Ground['pieces'] = new Map(); for (const [id, kept] of saved) if (Array.isArray(kept)) pieces.set(id, kept);
+  const places = new Map(placedBy); saved.clear(); placedBy.clear(); return { pieces, places };
+}
 
 export interface StreetGroundKit {
   scene: THREE.Scene;
@@ -158,15 +169,17 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
   const PAVE = options.pave ?? .006, ROAD = PAVE - streets.drop, base = options.base;
   const material = <T extends THREE.Material>(m: T) => { kit.material(m); return m; };
   const texture = <T extends THREE.Texture>(t: T) => { kit.texture(t); return t; };
+  const laid = (attributes: GroundAttributes) => { const geometry = new THREE.BufferGeometry(); for (const [k, array, size] of attributes) geometry.setAttribute(k, new THREE.BufferAttribute(array, size)); return geometry; };
   const remembered = (name: string, make: () => THREE.BufferGeometry) => {
     const id = `${key}:${name}`, kept = saved.get(id);
-    if (kept) { const geometry = new THREE.BufferGeometry(); for (const [k, array, size] of kept) geometry.setAttribute(k, new THREE.BufferAttribute(array.slice(), size)); return geometry; }
+    if (kept) return laid(Array.isArray(kept) ? kept.map(([k, array, size]) => [k, array.slice(), size]) : takeAllSteps(unpackPieceSteps(kept)));
     const geometry = make();
     saved.set(id, Object.entries(geometry.attributes).map(([k, a]) => [k, (a.array as Float32Array).slice(), a.itemSize]));
     return geometry;
   };
   function* rememberedSteps(name: string, make: () => Steps<THREE.BufferGeometry>): Steps<THREE.BufferGeometry> {
-    if (saved.has(`${key}:${name}`)) return remembered(name, () => new THREE.BufferGeometry());
+    const kept = saved.get(`${key}:${name}`);
+    if (kept) return Array.isArray(kept) ? remembered(name, () => new THREE.BufferGeometry()) : laid(yield* unpackPieceSteps(kept));
     const made = yield* make(); return remembered(name, () => made);
   }
   const add = (geometry: THREE.BufferGeometry, m: THREE.Material, paving = true, parent: THREE.Object3D = kit.scene, hit = true) => {

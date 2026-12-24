@@ -107,8 +107,8 @@ describe('the named bots', () => {
     expect(tiltAfterDeath(0, BOT_CHARACTERS.Mahaguru.temper, 5)).toBe(0);
     expect(tiltAfterDeath(0, BOT_CHARACTERS.Blur.temper, 2)).toBeGreaterThan(tiltAfterDeath(0, BOT_CHARACTERS.Kancil.temper, 2));
     expect(tiltAfterKill(.9, false)).toBeCloseTo(.9 - BOT_TILT.perKill); expect(tiltAfterKill(.2, false)).toBe(0); expect(tiltAfterKill(1, true)).toBe(0);
-    // Bolder by character, bolder still when sore, and never off the scale.
-    const calm = temperedAggression(.5, BOT_CHARACTERS.Sotong, 0), bold = temperedAggression(.5, BOT_CHARACTERS.Singa, 0), sore = temperedAggression(.5, BOT_CHARACTERS.Singa, 1);
+    // Bolder by character, bolder still in a mood that makes it so, and never off the scale.
+    const calm = temperedAggression(.5, BOT_CHARACTERS.Sotong, 0), bold = temperedAggression(.5, BOT_CHARACTERS.Singa, 0), sore = temperedAggression(.5, BOT_CHARACTERS.Singa, .3);
     expect(calm).toBe(.5); expect(bold).toBeGreaterThan(calm); expect(sore).toBeGreaterThan(bold); expect(temperedAggression(.9, BOT_CHARACTERS.Singa, 1)).toBe(.95);
   });
 });

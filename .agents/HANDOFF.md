@@ -1,5 +1,16 @@
 # Blockplay: portable agent handoff
 
+## Moods that change how a named bot plays (2026-12-25)
+
+`src/game/bot-moods.ts` says what being sore and being full of itself do to each of the twelve, better or worse by its own story
+(the owner's decision), and what sets the second off and ends it. The match host turns both into one set of numbers (`moodOf` in
+`arena-rules.ts`) that aim, reaction, eyesight and boldness go through. It also runs the errands: Harimau's knife in the body of
+the one he is sore at, Naga's and Blur's knife for somebody nearly dead, and Blur and Singa crouching over a body
+(`stepErrand`). Shown only as "in a mood" on the scoreboard. What is left of step 8 is listed in `docs/TROPES.md`.
+
+"The browser lost the 3D graphics context" in long matches on this Mac is Apple's graphics driver for virtual machines crashing
+(a failed assertion in `AppleParavirtCommandBuffer`), not the game.
+
 ## Named bots remember the player (2026-12-25)
 
 `src/game/bot-memory.ts` holds how sore each named bot is at a player, how it grows and how it fades. The match host works it out
@@ -22990,6 +23001,21 @@ Trees no longer light up a branch at a time: each leaf has its own tilt, fold, g
 draw calls are as they were. If rain trees still read as flat pads, the next step is a crease along each spray, which
 doubles the leaf triangles. **Not timed on a real graphics card.**
 
+## 2026-12-25: a district's street ground is baked for the deployed game
+
+- The owner wants the fixed parts of the maps baked for the deployed game and built from code in development, with a line in
+  the browser's console when the deployed game falls back to code. What took the time was a few calculations and not the
+  maps as such: cutting the streets out of the land was 2.0 of the 2.3 s of HarbourFront's scenery. Its result is stored,
+  and the rest of a map is still put together by its code (docs/PROJECT-GUIDE.md, "Baked street ground").
+- The next district, built while playing, on this Mac: HarbourFront 31 s to 21.6, Sentosa 29 to 21.6. 24 files, 25.6 MB in
+  all, a megabyte or so for each district a player visits. `pnpm check:ground` compares every district both ways.
+- Falling leaves' sources and Sentosa's distance to the shore are worked out 4 and 14 times quicker, with the same answers.
+- Not helped, as expected: 30 to 40 frames over 33 ms a build, most of them lost time in 4 to 7 of about .2 s where
+  something of the new district is first drawn. No step of ours is running then; it looks like the graphics driver. 9 s of the 21.6 are
+  waiting for the graphics card between those draws (`'settle'`). Next: surface ownership (.2 to .4 s) could be stored too.
+- Chrome's own compositor lost its device in 1 of 10 runs on this Mac and took the game's graphics with it. 28 more runs
+  did not show it again, so nothing is known of the cause.
+
 ## 2026-12-25: Slides and dives follow the slope, and the slide goes further
 
 - The owner asked for more distance down a slope and less up one, and for a longer slide: on level ground it covered 6.2 m to
@@ -23000,6 +23026,7 @@ doubles the leaf triangles. **Not timed on a real graphics card.**
   feet is a wall to the movement code. `meetRise` in `fps-dive.ts` looks at the step first. **Jumping up a slope still has it.**
 - Played in a browser on a hill in Bukit Timah, both ways, by a scratch script.
 - `pnpm test:fps:slide` looked for a button that has gone from the debug page; it opens the range by its link now. Other
-  smokes that click "Marina FPS" have the same fault. It still fails now and then when its run meets scenery.
+  smokes that click "Marina FPS" have the same fault. It has not yet passed from start to
+  finish here: runs met scenery or lost the graphics context.
 - Found and left: a dive or a jump that comes down on a solid prop with no floor on top skims over it until it is past,
   sometimes for 20 m and more. Seen with random dives in the Botanic Gardens and Sentosa under the old rules too.

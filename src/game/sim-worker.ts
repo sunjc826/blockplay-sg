@@ -1,6 +1,9 @@
 // Worker entry: the arena simulation and its own copy of the district, off the main thread.
 // Started by sim-remote.ts when Settings › Advanced › Background simulation is on.
 import { buildExpeditionDistrict } from './expedition-district';
+import { groundAssetsAt, loadBakedGround, type groundAssets } from './baked-ground';
+import { tdmArea } from './arena-match';
+import { hardpointArena } from './hardpoint';
 import { buildDistrictWorld } from './district-world';
 import { MARINA_BOUNDS } from './marina-collision';
 import { buildHardpointWorld } from './hardpoint-world';
@@ -64,6 +67,10 @@ function stand(spec: SimWorldSpec) {
   } };
 }
 
+/** The district a map is cut from, and the wait for its baked ground: nothing is built before it. */
+const regionOf = (spec: SimWorldSpec) => 'zone' in spec ? spec.zone : (spec.kind === 'hardpoint' ? hardpointArena(spec.area)?.area : tdmArea(spec.area))?.region ?? 'marina-bay';
+let ground: Promise<void> = Promise.resolve();
+
 /** The map built ahead of `init`, while the engine was still building its own (sim-remote.ts). */
 let prepared: { spec: string; stood: ReturnType<typeof stand> } | null = null;
 
@@ -99,18 +106,21 @@ function build(init: SimWorkerInit) {
 
 let deliver: ((message: SimToHost) => void) | null = null, standMs = 0;
 scope.addEventListener('message', event => {
-  const message = event.data as SimWorkerInit | SimToHost | { type: 'prepare'; world: SimWorldSpec } | { type: 'probe'; id: number; rays: SimCoverRay[] } | { type: 'difficulty'; value: BotDifficulty };
+  const message = event.data as SimWorkerInit | SimToHost | { type: 'prepare'; world: SimWorldSpec; ground: ReturnType<typeof groundAssets> } | { type: 'probe'; id: number; rays: SimCoverRay[] } | { type: 'difficulty'; value: BotDifficulty };
   if (message.type === 'difficulty') { setBotDifficulty(message.value); return; }
   if (message.type === 'probe') { scope.postMessage({ type: 'probed', id: message.id, elapsed: sceneClock, ...probe?.(message.rays) }); return; }
   if (message.type === 'prepare') {
-    try { const start = performance.now(), stood = stand(message.world); prepared = { spec: JSON.stringify(message.world), stood }; standMs = performance.now() - start; }
-    catch (error) { scope.postMessage({ type: 'failed', error: String((error as Error)?.stack ?? error) }); }
+    groundAssetsAt(message.ground.files, message.ground.live);
+    ground = loadBakedGround(regionOf(message.world)).then(() => {
+      try { const start = performance.now(), stood = stand(message.world); prepared = { spec: JSON.stringify(message.world), stood }; standMs = performance.now() - start; }
+      catch (error) { scope.postMessage({ type: 'failed', error: String((error as Error)?.stack ?? error) }); }
+    });
     return;
   }
   if (message.type !== 'init') { deliver?.(message); return; }
-  try {
+  void ground.then(() => { try {
     const start = performance.now() - standMs, { arena, campaign } = build(message);
     const host = createSimHost(arena, message.self, { post: out => scope.postMessage(out), listen: handler => { deliver = handler; } }, undefined, campaign);
     scope.postMessage({ type: 'ready', first: host.first(), navigation: arena.navigationGraphStatus(), buildMs: performance.now() - start });
-  } catch (error) { scope.postMessage({ type: 'failed', error: String((error as Error)?.stack ?? error) }); }
+  } catch (error) { scope.postMessage({ type: 'failed', error: String((error as Error)?.stack ?? error) }); } });
 });

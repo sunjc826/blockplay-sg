@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import ReviewPointer from './ReviewPointer';
 import { useReviewGestures } from './use-review-gestures';
 import { getRegion } from '../game/regions';
+import { loadDistrictFiles } from './use-district-files';
 import type { RegionId } from '../game/region-ids';
 import { REVIEW_SHAPE_COLORS, buildDistrictShapes, disposeDistrictShapes, districtShapeScale, clampDistrictView, detachedDistrictPins, districtAnchorWorld, districtOverview, districtSurfaceHit, DISTRICT_REVIEW_FOV, panDistrictView, pickDistrictAnchor, placeDistrictCamera } from '../game/district-review';
 import { threadStatus, type ReviewAnchor, type ReviewSceneView, type ReviewShape, type ReviewThread } from '../game/level-review';
@@ -146,8 +147,10 @@ export default function DistrictReviewViewer({ district, plan, planShow = 'today
       node.dataset.ready = 'true'; node.dataset.district = district; node.dataset.view = JSON.stringify(view.current);
     };
     // Building a district blocks for up to a few seconds; paint the notice first.
-    const building = window.setTimeout(() => {
+    let gone = false;
+    const building = window.setTimeout(async () => {
       try {
+        await loadDistrictFiles(district); if (gone) return;
         world = region.build(); world.scene.fog = null; world.animate(0); world.scene.updateMatrixWorld(true);
         const scene = world.scene; builtScene.current = scene;
         pickSurface.current = (x, y) => { placeDistrictCamera(camera, view.current); return pickDistrictAnchor(scene, camera, new THREE.Vector2(x * 2 - 1, 1 - y * 2), view.current, bounds); };
@@ -159,6 +162,7 @@ export default function DistrictReviewViewer({ district, plan, planShow = 'today
     }, 30);
     frame = requestAnimationFrame(render);
     return () => {
+      gone = true;
       builtScene.current = null; window.clearTimeout(building); cancelAnimationFrame(frame); observer.disconnect(); pickSurface.current = () => null; cancelDrag.current = () => {};
       surface.removeEventListener('wheel', zoom); if (drawings) disposeDistrictShapes(drawings); review?.dispose(); audio.current?.dispose(); audio.current = null; setArenas([]); world?.dispose(); renderer.dispose(); canvas.remove(); delete node.dataset.ready;
     };

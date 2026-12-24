@@ -23,12 +23,14 @@ export const insideOutline = (outline: readonly PlanPoint[], x: number, z: numbe
 };
 /** How far a point is from an open line. */
 export const lineDistance = (line: readonly PlanPoint[], x: number, z: number) => {
-  let best = Infinity;
+  // The nearest place on it by squares, and only its own distance measured: the ground asks this a million times.
+  let best = Infinity, px = Infinity, pz = 0;
   for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+    const from = line[i - 1], to = line[i], ax = from[0], az = from[1], dx = to[0] - ax, dz = to[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const ox = x - ax - dx * t, oz = z - az - dz * t, square = ox * ox + oz * oz;
+    if (square < best) { best = square; px = ox; pz = oz; }
   }
-  return best;
+  return Math.hypot(px, pz);
 };
 /** How far a point is from a closed outline's edge. */
 export const ringDistance = (ring: readonly PlanPoint[], x: number, z: number) => lineDistance([...ring, ring[0]], x, z);

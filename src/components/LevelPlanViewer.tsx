@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { useReviewGestures } from './use-review-gestures';
 import { getRegion } from '../game/regions';
+import { loadDistrictFiles } from './use-district-files';
 import type { RegionId } from '../game/region-ids';
 import type { RegionBounds } from '../game/region-collision';
 import { clampDistrictView, districtOverview, DISTRICT_REVIEW_FOV, panDistrictView, placeDistrictCamera } from '../game/district-review';
@@ -182,6 +183,7 @@ function Walk({ plan, district }: { plan: LevelPlan; district: RegionId }) {
     const timer = window.setTimeout(async () => {
       let rooms: ReturnType<typeof windowRooms> | null = null, piece: THREE.Object3D | null = null;
       try {
+        await loadDistrictFiles(district); if (gone) return;
         world = region.build(); world.scene.fog = null; world.animate(0); world.scene.updateMatrixWorld(true);
         const scene = world.scene, down = new THREE.Raycaster(), from = new THREE.Vector3(), straight = new THREE.Vector3(0, -1, 0);
         if (swap) { separateInstancedMaterials(scene); rooms = windowRooms(scene, district, region.bounds, world.obstacles, true); }

@@ -565,13 +565,11 @@ export const rivalLines = (name: string | undefined, other: string | undefined, 
 
 /**
  * How dying to the same enemy again and again goes to a bot's head: `tilt`,
- * 0 to 1. A tilted bot pushes harder and shoots worse; a kill cools it.
+ * 0 to 1. What it does to each of them is in bot-moods; a kill cools it.
  */
 export const BOT_TILT = {
   /** Tilt added, at full temper, by each death to the same enemy from the second on; and taken off by a kill, or all of it by killing that enemy. */
   perDeath: .6, perKill: .4,
-  /** At full tilt: aggression added, and the multiplier on aim error. */
-  aggression: .4, aim: 1.6,
   /** At full bravado: aggression added, and the share of the usual health below which a bot stays behind its cover. */
   bold: .2, stayDown: .5,
 } as const;
@@ -579,6 +577,6 @@ export const BOT_TILT = {
 export const tiltAfterDeath = (tilt: number, temper: number, count: number) => count < BOT_CHAT.personal ? tilt : Math.min(1, tilt + BOT_TILT.perDeath * Math.max(0, Math.min(1, temper)));
 /** Tilt after a kill; killing the one it was sore about clears it. */
 export const tiltAfterKill = (tilt: number, revenge: boolean) => revenge ? 0 : Math.max(0, tilt - BOT_TILT.perKill);
-/** A bot's aggression with its character and its temper taken into account. */
-export const temperedAggression = (base: number, character: Pick<BotCharacter, 'bravado'>, tilt: number) =>
-  Math.max(.05, Math.min(.95, base + BOT_TILT.bold * character.bravado + BOT_TILT.aggression * tilt));
+/** A bot's aggression with its character taken into account, and what its mood adds (bot-moods). */
+export const temperedAggression = (base: number, character: Pick<BotCharacter, 'bravado'>, mood: number) =>
+  Math.max(.05, Math.min(.95, base + BOT_TILT.bold * character.bravado + mood));
