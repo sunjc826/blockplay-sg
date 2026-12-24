@@ -330,7 +330,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         {hud.cloudCover && <div className={`fps-cloud-overlay ${hud.cloudCover.kind}`} style={{ opacity: cloudOpacity(hud.cloudCover.amount, hud.vision?.on === true && hud.vision.kind === 'thermal') }} aria-hidden="true" />}
         {hud.incoming && <div className="fps-incoming">INCOMING · MOVE OR TAKE COVER</div>}
         {hud.combatBanner && <div className={`fps-combat-banner ${hud.combatBanner.tone}`} role="status">{hud.combatBanner.text}</div>}
-        {hud.hit && <div className="fps-hit-label" aria-hidden="true">{!isArena && hud.headshot ? 'HEADSHOT' : 'HIT'} −{hud.lastDamage}</div>}
+        {hud.hit && <div className="fps-hit-label" aria-hidden="true">{hud.headshot ? 'HEADSHOT' : 'HIT'} −{hud.lastDamage}</div>}
         {hud.callout && <div key={`${hud.hits}-${hud.callout}`} className="fps-kill-callout" role="status"><span>ELIMINATION CHAIN ×{hud.chain}</span><strong>{hud.callout}</strong>{!isArena && !passiveBots && <small>+25 XP</small>}</div>}
         <FpsHeading yaw={hud.yaw} />
         <FpsActionPrompt hud={hud} canFight={canFight} touch={touch} />

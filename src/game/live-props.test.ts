@@ -9,12 +9,12 @@ import { createLiveProps, cylinderDistance, drumLevel, livePropBody, LIVE_PROP, 
 
 const area = TDM_AREAS[0], bounds = area.bounds, cx = 50, cz = -50;
 const site = (kind: LivePropKind, x: number, z: number): LivePropSite => ({ kind, x, y: 0, z, yaw: 0 });
-/** Open ground, bots out of the way and unable to see, the player at (cx, cz). */
-function match(props: LivePropSite[], clear = true) {
+/** Open ground, the player at (cx, cz). `passive` bots never shoot, for a test that a stray round of theirs would spoil. */
+function match(props: LivePropSite[], passive = false) {
   const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-  const environment: ArenaEnvironment = { bounds, teamDeathmatch: area, spawns: [...area.spawns.alpha, ...area.spawns.bravo], liveProps: props,
+  const environment: ArenaEnvironment = { bounds, teamDeathmatch: area, spawns: [...area.spawns.alpha, ...area.spawns.bravo], liveProps: props, ...(passive && { passive }),
     move: (p, dx, dz, r) => ({ x: clamp(p.x + dx, bounds.minX + r, bounds.maxX - r), z: clamp(p.z + dz, bounds.minZ + r, bounds.maxZ - r) }) };
-  const arena = createArena([], 0, 'mixed', environment, undefined, undefined, (_p, _r, range) => clear ? range : 0);
+  const arena = createArena([], 0, 'mixed', environment, undefined, undefined, (_p, _r, range) => range);
   arena.addPlayer('you', 'You'); arena.addPlayer('foe', 'Foe'); return { arena, environment };
 }
 const find = (arena: ArenaSimulation, id: string) => arena.snapshot().actors.find(a => a.id === id)!;
@@ -72,7 +72,7 @@ describe('street props, on their own', () => {
 describe('street props in a match', () => {
   /** The foe `far` metres past a cylinder that goes off, both shields long down. */
   function goOff(far: number, extra: LivePropSite[] = []) {
-    const m = match([site('gas', cx, cz), ...extra]); const { arena } = m;
+    const m = match([site('gas', cx, cz), ...extra], true); const { arena } = m;
     for (let t = 0; t < 3.2; t += .1) arena.step(.1);
     const put = (id: string, x: number, z: number) => { const a = find(arena, id); for (let n = 0; n < 400; n++) { const now = find(arena, id), dx = x - now.x, dz = z - now.z, d = Math.hypot(dx, dz); if (d < .02) break; const k = Math.min(1, .5 / d); arena.setInput(id, { x: now.x + dx * k, y: a.y, z: now.z + dz * k, yaw: 0, pitch: 0, weapon: a.weapon, playing: true }); arena.step(.1); } };
     return { ...m, put, far };

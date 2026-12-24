@@ -499,9 +499,12 @@ Drill targets sit 12.0-30.3 units from the spawn, so the rifle's band does not
 bite inside the range while the support weapon's does. Both paid variants are
 strictly better than their platform's issued band at every distance.
 
-Arena damage stays host-authoritative and unchanged: zones and falloff apply to
-drills and expedition only until the arena resolves shots per tick. See
-[the armory roadmap](ARMORY-ROADMAP.md).
+Matches use the same sum (since 2026-12-24; the owner chose it). The match host
+keeps each carried gun's falloff and precision within bounds (`hitTraits` in
+`arena-rules.ts`) and prices a round with `hitDamage` where it lands, for
+players and bots alike. Before that, a player's rounds and those of bots on the
+player's side did flat damage. A vehicle's own guns still do. One exception
+stays: between two bots, limbs take a full hit.
 
 ## Travelling rounds
 

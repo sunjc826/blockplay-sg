@@ -8,7 +8,7 @@ import { selectedRespawnLoadout } from './respawn-loadout';
 import type { LanSession } from './lan-peer';
 import { createSoloSession } from './lan-peer';
 import { MARINA_BOUNDS, moveInMarina } from './marina-collision';
-import { FPS_WEAPONS } from './fps-rules';
+import { FPS_WEAPONS, hitDamage } from './fps-rules';
 
 function localPair() {
   const handlers = [new Set<(from: string, packet: unknown) => void>(), new Set<(from: string, packet: unknown) => void>()];
@@ -20,6 +20,8 @@ function localPair() {
   }));
   return sessions;
 }
+/** What a gun off the rack does to a bare body between two people. */
+const worth = (family: number, a: { x: number; z: number }, b: { x: number; z: number }) => hitDamage(FPS_WEAPONS[family], Math.hypot(a.x - b.x, a.z - b.z));
 const input = (x = -44, z = 68, playing = false): ArenaInput => ({ x, y: 1.75, z, yaw: 0, pitch: 0, weapon: 0, playing });
 afterEach(() => vi.useRealTimers());
 
@@ -195,10 +197,10 @@ describe('arena runtime authority and renderer bridge', () => {
       // Let the round fly on the host's own clock.
       vi.advanceTimersByTime(600);
       state = host.update(0.02, input(-44, 68, true));
-      expect(state.self?.health).toBe(64);
+      expect(state.self?.health).toBe(100 - worth(0, attacker, target));
     } finally { host.dispose(); }
   });
-  it.each([[1, 30], [2, 28], [3, 60], [4, 160]])('flushes a guest switch to family %i before firing its %i damage round', (family, damage) => {
+  it.each([1, 2, 3, 4])('flushes a guest switch to family %i before firing its own round', family => {
     vi.useFakeTimers();
     const [hostSession, guestSession] = localPair();
     const host = createArenaRuntime({ scene: new THREE.Scene(), session: hostSession, obstacles: [], botCount: 0 });
@@ -210,7 +212,7 @@ describe('arena runtime authority and renderer bridge', () => {
       guest.update(0.02, input(shooter.x, shooter.z, true));
       const target = host.update(0.02, input(-44, 68, true)).self!;
       const direction = new THREE.Vector3(target.x - shooter.x, target.y - 0.65 - shooter.y, target.z - shooter.z).normalize();
-      guest.shoot(shooter, direction, family);
+      guest.shoot(shooter, direction, family); const damage = worth(family, shooter, target);
       vi.advanceTimersByTime(600);
       expect(host.update(0.02, input(-44, 68, true)).self?.health).toBe(Math.max(0, 100 - damage));
       const response = guest.update(0.02, input(shooter.x, shooter.z, true));
@@ -241,8 +243,8 @@ describe('arena runtime authority and renderer bridge', () => {
       expect(() => host.shoot(shooter, direction, 0)).not.toThrow();
       vi.advanceTimersByTime(600);
       const after = host.update(0.02, input(-44, 68, true));
-      expect(after.snapshot!.actors.find(actor => actor.id === 'guest')?.health).toBe(64);
-      expect(after.hit?.damage).toBe(36);
+      expect(after.snapshot!.actors.find(actor => actor.id === 'guest')?.health).toBe(100 - worth(0, shooter, target));
+      expect(after.hit?.damage).toBe(worth(0, shooter, target));
       expect(hiddenRay).not.toHaveBeenCalled(); expect(visibleRay).not.toHaveBeenCalled();
     } finally {
       host.dispose(); hiddenRay.mockRestore(); visibleRay.mockRestore();

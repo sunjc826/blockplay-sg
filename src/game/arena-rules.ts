@@ -51,7 +51,7 @@ import { applyArmorDamage } from './armory-state';
 import { insertTraits, sightRangeAgainst, smokeHides, type InsertTraits } from './armor-inserts';
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage } from './fps-stance';
 import { MARINA_BOUNDS, moveInMarina, type Obstacle } from './marina-collision';
-import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
+import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, findTrait, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponTrait, type WeaponState } from './fps-rules';
 import { armamentFamilies, chooseArmament, getArenaRole, type ArenaRolePlugin } from './arena-roles';
 import { fittedVariantSpec } from './armory-state';
 import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstEase, botBurstRounds, botHoses, BOT_HOSE, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
@@ -258,7 +258,8 @@ export interface ArenaInput {
   /** Eye position relative to the shared car floor; avoids consuming walking budget on lift travel. */
   liftOffset?: number;
 }
-export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
+export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics' | 'traits'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
+type ShotWorth = Pick<WeaponSpec, 'damage' | 'traits'>;
 export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
 export interface ArenaVitals { secondWind?: SecondWind; health: number; armor: number }
@@ -379,7 +380,7 @@ export const MAX_ARENA_ROUNDS = 96;
  * step into it or out of its way, including beyond the damage falloff band.
  */
 interface ArenaRound {
-  id: number; origin: ArenaPoint; direction: ArenaPoint; position: ArenaPoint; ballistics: BallisticSpec; damage: number; spec?: WeaponSpec; limit: number; time: number; travelled: number;
+  id: number; origin: ArenaPoint; direction: ArenaPoint; position: ArenaPoint; ballistics: BallisticSpec; damage: number; /** A carried gun's worth by zone and distance; a vehicle's gun has none and does its flat damage. */ spec?: ShotWorth; limit: number; time: number; travelled: number;
   /** What its strike looks like, published with it: the gun's bore in mm and the damage its look is sized by. */
   calibre: number; power: number;
   /** Who fired it and is credited, if anyone; a raider's round names its `cause` instead. */
@@ -1040,13 +1041,20 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Sore at somebody, it goes straight back to where they got it from.
     if (entry.tilt && entry.feud && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
   };
+  /** What a hit is worth by where it lands and how far it flew: the last of each kind counts, as everywhere (`findTrait`). */
+  function hitTraits(traits: ArenaWeapon['traits']): WeaponTrait[] {
+    const falloff = findTrait(traits, 'falloff'), precision = findTrait(traits, 'precision'), kept: WeaponTrait[] = [];
+    if (falloff && [falloff.near, falloff.far, falloff.minScale].every(Number.isFinite)) { const near = clamp(falloff.near, 0, 400); kept.push({ kind: 'falloff', near, far: clamp(falloff.far, near, 600), minScale: clamp(falloff.minScale, 0, 1) }); }
+    if (precision && Number.isFinite(precision.multiplier)) kept.push({ kind: 'precision', multiplier: clamp(precision.multiplier, 1, 3) });
+    return kept;
+  }
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
       ...(Number.isFinite(w.rentalRemainingMs) && w.rentalRemainingMs! >= 0 ? { rentalRemainingMs: w.rentalRemainingMs } : {}),
       ...(itemById(w.equipment?.variant ?? '')?.category === 'weapon' ? { equipment: { variant: w.equipment!.variant } } : {}),
       handling: itemById(w.equipment?.variant ?? '')?.handling,
       requiresMount: w.requiresMount === true, bolt: w.bolt === 'open' ? 'open' : 'closed',
-      damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 200) : 36,
+      damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 200) : 36, traits: hitTraits(w.traits),
       interval: Number.isFinite(w.interval) ? clamp(w.interval, 0.06, 3) : 0.12,
       capacity: Number.isFinite(w.capacity) ? Math.floor(clamp(w.capacity, 1, 200)) : 30,
       reload: Number.isFinite(w.reload) ? clamp(w.reload, 0.4, 8) : 1.8,
@@ -1472,8 +1480,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const ignoreHull = seatOf(vehicles, entry.actor.id)?.vehicle.kind;
     // A fired-up player (food-effects) lands every round harder.
     const damage = weapon.damage * (entry.meals ? arenaFoodModifiers(entry.meals).damage : 1);
-    if (!ballistics || isInstant(ballistics)) return resolveShot(entry, origin, ray, damage, range, ignoreHull, entry.spec, undefined, calibre, false);
-    send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: entry.spec, calibre, power: weapon.damage, ignoreHull }, range);
+    // Heads, limbs and distance count alike for players and bots.
+    const worth: ShotWorth = { damage, traits: entry.spec?.traits ?? weapon.traits };
+    if (!ballistics || isInstant(ballistics)) return resolveShot(entry, origin, ray, damage, range, ignoreHull, worth, undefined, calibre, false);
+    send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: worth, calibre, power: weapon.damage, ignoreHull }, range);
     return { ...EMPTY_SHOT };
   }
   /** Queues a round; cover is tested along each actual flight segment. */
@@ -1756,7 +1766,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * before this stretch. Cover and bodies are tested along that segment,
    * and the hit is priced at the whole distance. `stopped` says something in range took the round.
    */
-  function resolveShot(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, damage: number, range: number, ignore?: VehicleKind, spec?: WeaponSpec, flown?: number, calibre?: number, mountedGun = true, source = origin): ArenaShot & { stopped?: boolean } {
+  function resolveShot(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, damage: number, range: number, ignore?: VehicleKind, spec?: ShotWorth, flown?: number, calibre?: number, mountedGun = true, source = origin): ArenaShot & { stopped?: boolean } {
     const reach = Number.isFinite(range) ? Math.max(0, range) : 0;
     let nearest = Math.min(reach, worldWallDistance(origin, ray, reach));
     const wallStops = nearest < reach;

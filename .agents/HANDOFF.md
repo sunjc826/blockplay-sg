@@ -22871,3 +22871,15 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
   own hits, blasts, grenades and vehicles in the `!arenaRuntime` branches of `fps-engine.ts`, so nothing added to
   `arena-rules.ts` reaches it. The session that made the
   training crossing has been told; ask before changing those branches.
+
+## 2026-12-24: Headshots and distance count in matches
+
+- The owner's pick: matches follow the range's rules. A player's rounds had done flat damage in a match, and so had those of
+  the bots on the player's side; only the other side's bots were weighed. `ShotWorth`/`hitTraits` in `arena-rules.ts`.
+- A vehicle's own guns still do flat damage, and between two bots a limb is still a full hit.
+- "HEADSHOT" over the hit marker shows in matches too.
+- Thirty bot-only 4v4 matches on ten maps, before and after: Bravo won 28 of 30 both times; kills went from 403-756 to
+  439-745. **Bravo's lead was there before and is not explained.** Alpha normally has the player in it.
+- Run on this tree: the typecheck and 63 test files that fight. Not the full suite.
+- Chosen, not built: the CIS 50MG Bukit Timah goes through people and thin cover (stalls, crates, boards, thin metal) in
+  matches and at the range alike; thick walls, buildings and the ground stop it.
