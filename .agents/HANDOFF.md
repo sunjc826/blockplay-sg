@@ -1,5 +1,16 @@
 # Blockplay: portable agent handoff
 
+## Moods that change how a named bot plays (2026-12-25)
+
+`src/game/bot-moods.ts` says what being sore and being full of itself do to each of the twelve, better or worse by its own story
+(the owner's decision), and what sets the second off and ends it. The match host turns both into one set of numbers (`moodOf` in
+`arena-rules.ts`) that aim, reaction, eyesight and boldness go through. It also runs the errands: Harimau's knife in the body of
+the one he is sore at, Naga's and Blur's knife for somebody nearly dead, and Blur and Singa crouching over a body
+(`stepErrand`). Shown only as "in a mood" on the scoreboard. What is left of step 8 is listed in `docs/TROPES.md`.
+
+"The browser lost the 3D graphics context" in long matches on this Mac is Apple's graphics driver for virtual machines crashing
+(a failed assertion in `AppleParavirtCommandBuffer`), not the game.
+
 ## Named bots remember the player (2026-12-25)
 
 `src/game/bot-memory.ts` holds how sore each named bot is at a player, how it grows and how it fades. The match host works it out

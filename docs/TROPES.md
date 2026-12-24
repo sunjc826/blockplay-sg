@@ -64,9 +64,12 @@ sore bot would hardly ever meet you while it still cared. A sore one is therefor
 on the other side in your next matches, a star's or a dud's. It never adds an extra one, and never brings one the
 player's own settings rule out. The four strongest are ruled out until the player allows them.
 
-**When they are sore.** Hot heads get bolder, pick you out over nearer targets and chase you, and shoot worse for it, as
-now. Cool heads go the other way: quieter, more careful, a little steadier, and never better than the next star up. No
-extra health, speed or damage for anybody.
+**When they are sore.** A mood changes how well a bot plays, and which way it goes depends on who it is (decided
+2026-12-25). Blur and Singa get bolder and shoot worse. Harimau and Badang come forward too, but shoot *better*: one is about
+as good as he says he is, the other trains for exactly this. Helang, Kancil and Garuda go the other way, more careful and
+steadier. Sotong is only frightened. Nobody gets as good as the next star up, and nobody gets extra health, speed or damage.
+The numbers and the reasons are in `src/game/bot-moods.ts`. They change a duel, not a match: over fourteen simulated team
+matches each, no single part of a mood moved a bot's kills by more than chance does.
 
 | Name | What gets to them | What they do | What settles it |
 | --- | --- | --- | --- |
@@ -471,10 +474,14 @@ Each one goes live by itself, so that it can be played before the next begins.
    do not yet shoot one on purpose.
 7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros. Built (`src/game/bot-memory.ts`). A sore
    bot is likelier to turn up on the other side, comes in with its temper already up, leaves a nearer enemy for you, and greets
-   you. Taunting it or crouching up and down over the body makes it worse; "Nice shot" helps. Still to come with step 8: what
-   each does about it in its own way (the "What they do" column), and a face to match. The calm ones do not play any better for
-   being sore, since the owner has not decided whether they may.
-8. **Moods and bad habits** for the twelve, a few at a time. Quitting, blocking and the knife run are in here.
+   you. Taunting it or crouching up and down over the body makes it worse; "Nice shot" helps.
+8. **Moods and bad habits** for the twelve, a few at a time. Built so far (`src/game/bot-moods.ts`): both moods, each changing
+   how well its bot plays; what sets off and ends being full of itself, simplified from the table above (Helang's ends when he
+   is hit, not when he misses; Buaya wants any word at all); Harimau, Naga and Blur with the knife; Blur and Singa crouching
+   up and down over a body; Badang, Singa, Harimau and Buaya giving up on cover; Badang and Garuda strolling; Naga coming
+   closer before it shoots; Mahaguru's single shots at the head. "In a mood" on the scoreboard shows either mood. Still to
+   come: quitting, blocking and shooting a teammate, hopping, the second and third habits, faces, and habits filled in on the
+   card once you have seen them.
 9. **Bots that go to a place and hold it.** Hardpoint needs it now.
 
 Weapon sites were tenth. The owner has put them off until the game's design has been overhauled, and carrying guns out goes

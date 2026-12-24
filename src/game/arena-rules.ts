@@ -83,6 +83,7 @@ import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-ta
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
+import { BOT_ERRANDS, BOT_MOODS, BOT_PRIDE, moodPlay, type BotErrand, type PrideCause, type PrideEnd } from './bot-moods';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, botPeek, createBotCoverField, createBotCoverStance, duckBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
@@ -156,6 +157,8 @@ export interface ArenaActor {
   rank?: number;
   /** The odd bot in a match: 0 a dud, 1 to 5 a star's level (bot-talent). Unset for everyone else. */
   talent?: number;
+  /** A named bot that is full of itself, and how much, 0 to 1 (bot-moods). */
+  proud?: number;
   /** A named bot: the player it is sorest at, and how sore, 0 to 1 (bot-memory). In a finished match, what it takes away with it. */
   sore?: { id: string; level: number };
   /** Players: seconds left on the spawn shield, present only while it holds. */
@@ -506,6 +509,10 @@ interface InternalActor {
   sore?: Map<string, number>; soreBefore?: Map<string, number>; duels?: Map<string, { got: number; fell: number; unanswered: number }>;
   /** A named bot: when it last looked round for the one it is sore at, and whether it saw them. */
   soreLook?: { at: number; seen: boolean };
+  /** What it is full of itself about (bot-moods): how many of its causes this life, since when it has been up high unhurt, and the last word anybody had for it. */
+  pride?: { count: number; highSince?: number; answered?: number; led?: true }; moodCheck?: number;
+  /** Something it has set off to do with no gun in its hands, and the life of whoever it last thought of doing it to. */
+  errand?: BotErrand; errandFor?: string;
   /** A player: the named bot they last killed, where it lies, and how often they have stood up and down over it since. */
   felled?: { id: string; at: number; x: number; z: number; low: boolean; bobs: number; rubbed?: true };
   /** A named bot: who it last killed, and how many times running. */
@@ -783,7 +790,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!entry.tactics) {
       entry.tactics = createBotTactics(tacticRandom, entry.role?.profile);
       // A named bot is bolder by its character, and bolder still when it is sore.
-      if (entry.character) { entry.boldness = entry.tactics.aggression; entry.tactics.aggression = temperedAggression(entry.boldness, entry.character, entry.tilt ?? 0); }
+      if (entry.character) { entry.boldness = entry.tactics.aggression; retemper(entry); }
     }
     return entry.tactics;
   };
@@ -812,16 +819,75 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const before = entry.sore?.get(player) ?? 0, after = soreAfter(entry.callsign, before, cause);
     if (after > 0) (entry.sore ??= new Map()).set(player, after); else entry.sore?.delete(player);
     // Being laughed at goes to a hot head as another death would.
-    if (cause === 'rubbed' && after > before) { entry.tilt = Math.min(1, (entry.tilt ?? 0) + (after - before) * entry.character.temper); retemper(entry); }
-    showSore(entry);
+    if (cause === 'rubbed' && after > before) { entry.tilt = Math.min(1, (entry.tilt ?? 0) + (after - before) * entry.character.temper); }
+    showSore(entry); retemper(entry);
   }
-  const retemper = (entry: InternalActor) => { if (entry.tactics && entry.boldness !== undefined && entry.character) entry.tactics.aggression = temperedAggression(entry.boldness, entry.character, entry.tilt ?? 0); };
+  /** The two moods, as they change how it plays: sore at anybody at all, a player or whichever bot keeps killing it. */
+  const moodOf = (entry: InternalActor) => moodPlay(entry.character ? entry.callsign : undefined, Math.max(entry.tilt ?? 0, entry.actor.sore?.level ?? 0), entry.actor.proud ?? 0);
+  function retemper(entry: InternalActor) { if (entry.tactics && entry.boldness !== undefined && entry.character) entry.tactics.aggression = temperedAggression(entry.boldness, entry.character, moodOf(entry).bold); }
+  /** Something has happened that some of them would be pleased with themselves about. */
+  function pleased(entry: InternalActor, cause: PrideCause) {
+    const moods = entry.character && entry.callsign ? BOT_MOODS[entry.callsign] : undefined;
+    if (!moods || moods.cause !== cause || entry.actor.proud) return;
+    const pride = entry.pride ??= { count: 0 };
+    if (++pride.count < moods.count) return;
+    pride.count = 0;
+    if (tacticRandom() >= BOT_PRIDE.comes) return;
+    entry.actor.proud = Math.round((BOT_PRIDE.strength[0] + tacticRandom() * (BOT_PRIDE.strength[1] - BOT_PRIDE.strength[0])) * 100) / 100; retemper(entry);
+  }
+  /** Brought down again, by what does it to this one. `left` is the share it keeps. */
+  function humbled(entry: InternalActor, end: PrideEnd | 'death') {
+    const moods = entry.callsign ? BOT_MOODS[entry.callsign] : undefined;
+    if (!moods) return;
+    if (end === 'death') entry.pride = undefined; else if (end === 'hurt' && entry.pride) entry.pride.highSince = undefined;
+    if (!entry.actor.proud || end !== 'death' && !moods.ends.includes(end)) return;
+    const left = end === 'death' ? entry.actor.proud * moods.survives : 0;
+    if (left >= BOT_PRIDE.over) entry.actor.proud = Math.round(left * 100) / 100; else delete entry.actor.proud;
+    retemper(entry);
+  }
+  /** The causes and ends that take time: the score, the high ground, a round close by, and not being talked to. */
+  function stepMoods() {
+    for (const entry of members.values()) {
+      if (!entry.character || entry.reserve || !entry.actor.alive || elapsed < (entry.moodCheck ?? 0)) continue;
+      entry.moodCheck = elapsed + BOT_PRIDE.every;
+      const { actor } = entry, ahead = standing(entry) === 'leading';
+      if (actor.proud) {
+        if (!ahead) humbled(entry, 'level');
+        if ((entry.tactics?.suppression ?? 0) > BOT_PRIDE.shotAt) humbled(entry, 'shotAt');
+        if (elapsed - (entry.pride?.answered ?? -Infinity) > BOT_PRIDE.ignored) humbled(entry, 'ignored');
+        continue;
+      }
+      const up = (actor.ground ?? floorAt(actor)) - (bounds.groundHeight?.(actor.x, actor.z) ?? 0) >= BOT_PRIDE.high, pride = entry.pride ??= { count: 0 };
+      // Once for each time its side gets well ahead, whether anything came of it or not.
+      if (!ahead) pride.led = undefined; else if (!pride.led) { pride.led = true; pleased(entry, 'leading'); }
+      if (!up) pride.highSince = undefined;
+      else if (elapsed - (pride.highSince ??= elapsed) >= BOT_PRIDE.highFor) { pride.highSince = undefined; pleased(entry, 'high'); }
+    }
+  }
+  /** What a kill gives a named bot to be pleased about, and what it may set off to do about it. */
+  function afterKill(entry: InternalActor, victim: InternalActor, soreAt: number) {
+    const { actor } = entry, far = distance(actor, victim.actor), name = entry.callsign ?? '';
+    pleased(entry, 'kill');
+    // They were not shooting back, or for a player, who may have been too slow to, it was from behind.
+    if (victim.actor.bot ? victim.target !== actor.id : fromBehind(actor, victim.actor)) pleased(entry, 'unseen');
+    if (far >= BOT_PRIDE.far) pleased(entry, 'far'); else if (far <= BOT_PRIDE.close) pleased(entry, 'close');
+    if ([...members.values()].some(m => m !== entry && m !== victim && m.actor.alive && !m.reserve && distance(m.actor, actor) <= BOT_PRIDE.watched)) pleased(entry, 'watched');
+    const { stabBody, dance } = BOT_ERRANDS;
+    if (!canKnife(entry) || entry.anchor || environment?.hardpoint && inControlSite(actor, controlAt(elapsed, environment.hardpoint.sites).site)) return;
+    if (name === stabBody.name && soreAt >= stabBody.sore && far <= stabBody.within) setOff(entry, victim, 'stab-body');
+    else if (dance.names.includes(name as never) && actor.proud && far <= dance.within && tacticRandom() < dance.chance) setOff(entry, victim, 'dance');
+  }
+  function setOff(entry: InternalActor, whom: InternalActor, kind: BotErrand['kind']) {
+    entry.errand = { kind, at: { x: whom.actor.x, y: whom.actor.y, z: whom.actor.z }, id: whom.actor.id, life: whom.actor.deaths, since: elapsed, until: elapsed + BOT_ERRANDS.longest, done: 0, next: 0 };
+    entry.navigation = undefined; entry.burst = 0;
+  }
+  function endErrand(entry: InternalActor) { if (entry.errand) { entry.errand = undefined; entry.navigation = undefined; delete entry.actor.knife; } }
   /** A named bot comes into a match as sore as it is, and a hot head already out for whoever did it. */
   function takeSeat(entry: InternalActor, sore: ReadonlyMap<string, number>) {
-    entry.sore = new Map(sore); entry.soreBefore = new Map(sore); entry.duels = undefined; entry.soreLook = undefined; entry.feud = undefined; entry.prey = undefined; entry.run = 0;
+    entry.sore = new Map(sore); entry.soreBefore = new Map(sore); entry.duels = undefined; entry.soreLook = undefined; entry.feud = undefined; entry.prey = undefined; entry.run = 0; entry.pride = undefined; entry.moodCheck = undefined; delete entry.actor.proud; endErrand(entry); entry.errandFor = undefined;
     const most = sorest(entry); entry.tilt = most ? most.level * (entry.character?.temper ?? 0) : 0;
     if (most) entry.feud = { id: most.id, count: 1 };
-    showSore(entry);
+    showSore(entry); retemper(entry);
   }
   /** The match is over: what each of them takes away with it. Those who came out ahead of a player are square with them. */
   function settleSore() {
@@ -862,11 +928,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       attacker.felled = victim.character ? { id: victim.actor.id, at: elapsed, x: victim.actor.x, z: victim.actor.z, low: spottingStance(attacker.actor.prone, attacker.actor.y, attacker.actor.ground ?? floorAt(attacker.actor)) === 'crouch', bobs: 0 } : undefined;
       if (victim.character) { const duel = tally(victim, attacker.actor.id); duel.fell++; hurtPride(victim, attacker.actor.id, duel.unanswered++ ? 'again' : 'first'); }
     }
+    const soreAt = attacker.sore?.get(victim.actor.id) ?? 0;
     if (!victim.actor.bot && attacker.character) { const duel = tally(attacker, victim.actor.id); duel.got++; duel.unanswered = 0; hurtPride(attacker, victim.actor.id, 'even'); }
     if (victim.character) {
       const count = victim.feud?.id === attacker.actor.id ? victim.feud.count + 1 : 1;
       victim.feud = { id: attacker.actor.id, count, from: { x: attacker.actor.x, y: attacker.actor.y, z: attacker.actor.z } };
-      victim.tilt = tiltAfterDeath(victim.tilt ?? 0, victim.character.temper, count); victim.run = 0;
+      victim.tilt = tiltAfterDeath(victim.tilt ?? 0, victim.character.temper, count); victim.run = 0; humbled(victim, 'death'); endErrand(victim);
       if (victim.prey?.id === attacker.actor.id) victim.prey = undefined;
       // What it says is settled below, once it is known whether its rival had a word first.
     }
@@ -882,7 +949,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const revenge = attacker.feud?.id === victim.actor.id, run = attacker.run = (attacker.run ?? 0) + 1, rung = (BOT_CHAT.streaks as readonly number[]).indexOf(run);
       const again = attacker.prey?.id === victim.actor.id ? attacker.prey.count + 1 : 1; attacker.prey = { id: victim.actor.id, count: again };
       attacker.tilt = tiltAfterKill(attacker.tilt ?? 0, revenge); if (revenge) attacker.feud = undefined;
-      retemper(attacker);
+      afterKill(attacker, victim, soreAt); retemper(attacker);
       if (gloated) { /* Said already. */ }
       else if (revenge) chat(attacker, 'revenge', victim);
       else if (rung >= 0) chat(attacker, 'streak', victim, { step: rung });
@@ -905,6 +972,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   /** What the named make of a player's callout, in the chat: see CalloutChat. */
   function answerCallout(caller: InternalActor, kind: CalloutChat) {
+    if (kind !== 'hush') for (const m of members.values()) if (m.character && !m.reserve) { (m.pride ??= { count: 0 }).answered = elapsed; pleased(m, 'answered'); }
     const named = [...members.values()].filter(m => m.character && !m.reserve), foes = named.filter(m => hostile(caller.actor, m.actor)), mates = named.filter(m => !hostile(caller.actor, m.actor));
     if (kind === 'hush') {
       // A parting shot from the mouthiest couple, and then quiet: what was being typed is never sent.
@@ -1619,6 +1687,44 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (elapsed - (entry.stabbedAt ?? -Infinity) >= KNIFE.interval) stab(actor.id, actor, { x: ray.x / flat, y: 0, z: ray.z / flat });
     return true;
   }
+  /** Whether it goes for somebody nearly dead with the knife instead of finishing them from here (bot-moods). */
+  function considerKnife(entry: InternalActor, enemy: InternalActor, far: number) {
+    const way = BOT_ERRANDS.knife[entry.callsign ?? ''], life = `${enemy.actor.id}:${enemy.actor.deaths}`;
+    if (!way || entry.errandFor === life || enemy.actor.health > enemy.healthMax * BOT_ERRANDS.weak || far > way.within || far < KNIFE.reach || !canKnife(entry) || enemy.actor.vehicle || enemy.actor.transport
+      || elapsed < (enemy.shieldUntil ?? 0) || Math.abs(enemy.actor.y - entry.actor.y) > 1.5 || way.behind && !fromBehind(entry.actor, enemy.actor)) return;
+    entry.errandFor = life;
+    if (tacticRandom() < way.chance) setOff(entry, enemy, 'knife');
+  }
+  /** One step of what it has set off to do: where to, how fast, and whether it is down on one knee. */
+  function stepErrand(entry: InternalActor): { to: ArenaPoint; pace: number; low?: boolean } | undefined {
+    const errand = entry.errand!, { actor } = entry, whom = members.get(errand.id), here = { x: actor.x, y: actor.y, z: actor.z };
+    const after = errand.kind === 'knife', way = after ? BOT_ERRANDS.knife[entry.callsign ?? ''] : undefined;
+    const over = elapsed > errand.until || !canKnife(entry) || !!entry.order || !!dangerExit(actor)
+      || after && (!whom || !whom.actor.alive || whom.actor.deaths !== errand.life || distance(actor, whom.actor) > (way?.within ?? 0) * 1.6
+        // One that meant not to be seen stops when they turn round, and picks the gun up again.
+        || !!way?.behind && distance(actor, whom.actor) > KNIFE.reach && !fromBehind(actor, whom.actor));
+    if (over) { endErrand(entry); return undefined; }
+    if (errand.kind !== 'dance') { if (!actor.knife) stopReload(entry, actor.weapon); actor.knife = true; }
+    const to = after ? whom!.actor : errand.at, dx = to.x - actor.x, dz = to.z - actor.z, flat = Math.hypot(dx, dz) || 1;
+    if (after) {
+      const ray = { x: dx / flat, y: 0, z: dz / flat };
+      if (knifeReach(actor, ray, whom!.actor) <= KNIFE.reach * .9 && elapsed - (entry.stabbedAt ?? -Infinity) >= KNIFE.interval) stab(actor.id, actor, ray);
+      return { to: { x: to.x, y: to.y, z: to.z }, pace: way?.behind ? BOT_PACE.walk : BOT_PACE.sprint };
+    }
+    if (flat > BOT_ERRANDS.arrive) return { to: errand.at, pace: BOT_PACE.sprint };
+    // There. The body is on the floor at its feet.
+    if (elapsed >= errand.next) {
+      if (errand.done >= (errand.kind === 'dance' ? BOT_ERRANDS.dance.bobs : BOT_ERRANDS.stabBody.jabs)) {
+        // That is what he came for: he has nothing against them any more.
+        if (errand.kind === 'stab-body') { entry.sore?.delete(errand.id); showSore(entry); retemper(entry); }
+        endErrand(entry); return undefined;
+      }
+      errand.done++;
+      if (errand.kind === 'dance') errand.next = elapsed + BOT_ERRANDS.dance.every;
+      else { errand.next = elapsed + KNIFE.interval; stab(actor.id, actor, { x: dx / flat * .6, y: -.8, z: dz / flat * .6 }); }
+    }
+    return { to: here, pace: 1, low: errand.kind === 'dance' && errand.done % 2 === 1 };
+  }
   const flying: ArenaRound[] = [];
   /** Hits players' rounds have landed since the host last asked, by shooter. */
   const landed = new Map<string, ArenaShot[]>();
@@ -1708,7 +1814,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const source = from ?? attacker?.actor;
     if (source && attacker !== victim) victim.actor.hurtFrom = { x: source.x, z: source.z, serial: ++hurtSerial, ...(blasted ? { blast: true } : {}), ...(victim.actor.bot ? {} : { ...(attacker ? { by: attacker.actor.id } : {}), ...(cause ? { cause } : {}) }) };
-    victim.lastHurt = elapsed;
+    victim.lastHurt = elapsed; if (victim.character) humbled(victim, 'hurt');
     if (attacker && attacker !== victim) victim.grudge = { id: attacker.actor.id, until: elapsed + GRUDGE_SECONDS };
     // A numbing meal takes the edge off what lands (food-effects).
     if (victim.meals) damage *= arenaFoodModifiers(victim.meals).damageTaken;
@@ -4429,6 +4535,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         entry.reaction = role.reaction;
       }
     }
+    const mood = moodOf(entry);
     // Only the other side, never crew-mates. A sniper perched on a roof is only
     // worth looking up at for someone it has hit: nobody stares at the skyline. A
     // bot with a home sector holds it: contacts beyond the leash are someone else's.
@@ -4453,7 +4560,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const observations: SpottingCandidate[] = candidates.map(m => ({ id: m.actor.id, life: m.actor.deaths,
       position: m.actor, distance: distance(actor, chestOf(m.actor)), referenceRange: sightRangeAgainst(role.sightRange, m.insert),
       speed: m.speed ?? 0, stance: m.actor.vehicle || m.actor.transport ? 'stand' : spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)),
-      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor), attention: attentionOn(m), keenness: entry.talent?.notice }));
+      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor), attention: attentionOn(m), keenness: entry.character ? (entry.talent?.notice ?? 1) * mood.notice : entry.talent?.notice }));
     const identified = spotting.update(observations, elapsed, dt, c => {
       const target = members.get(c.id);
       return !!target && attentionOn(target) > 0 && seesThreat(entry, target, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK);
@@ -4561,7 +4668,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Somewhere near that breaks the line to whoever it is falling back from, when there is one.
       const from = enemy?.actor ?? searching;
       // The best fight from a corner when one is at hand, out for a burst and back, without being pressed to it (botPeek).
-      if (entry.talent && botPeek(entry.talent.level).corners && engaged && tactics.tactic === 'fight' && !committed && !entry.anchor && !tactics.shelter && horizontal > BOT_COVER.tooNear) {
+      // Too pleased with itself, or too angry, to go looking for somewhere better to shoot from.
+      if (mood.open && tactics.tactic === 'fallback' && tactics.positioning) abandonBotPosition(tactics);
+      if (!mood.open && entry.talent && botPeek(entry.talent.level).corners && engaged && tactics.tactic === 'fight' && !committed && !entry.anchor && !tactics.shelter && horizontal > BOT_COVER.tooNear) {
         const spot = findCover(entry, enemy.actor, BOT_COVER.corner);
         if (spot && takeBotPosition(tactics)) { releaseCover(entry); spot.owner = actor.id; entry.cover = { spot, stance: createBotCoverStance(tacticRandom), hidden: 0 }; tactics.shelter = { x: spot.x, y: spot.y + 1.75, z: spot.z }; }
       }
@@ -4646,10 +4755,17 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const gait = botPace({ tactic: tactics.tactic, engaged, committed, fleeing: !!(threat?.cover && elapsed < threat.evadeUntil && Math.hypot(threat.cover.x - actor.x, threat.cover.z - actor.z) > BOT_PACE.shelterBeyond) || !!dangerExit(actor), posted: !!entry.home || !!actor.patrolSector,
       distance: horizontal, shelter: tactics.shelter ? Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) : undefined,
       rusher: tactics.style === 'rusher', comfort: botComfortRange(role), tacticPace: bent.pace });
-    const pace = entry.anchor || riding ? 1 : gait.pace, sprinting = gait.sprinting && !entry.anchor && !riding;
+    // The knife for somebody nearly dead, thought of once for each life of theirs.
+    if (engaged && !committed && !entry.anchor && !riding && !entry.errand && entry.character) considerKnife(entry, enemy, horizontal);
+    const errand = entry.errand && !riding && !entry.anchor ? stepErrand(entry) : undefined;
+    const strolling = !!mood.stroll && gait.sprinting && !dangerExit(actor);
+    const pace = entry.anchor || riding ? 1 : errand ? errand.pace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding;
     if (sprinting) { entry.sprintOut = elapsed + BOT_PACE.raise; if (engaged) { approach = 1; strafe = 0; kneel = false; lying = false; } }
     // Objective movement and danger avoidance take priority over deliberate fire.
-    if (visible && entry.aimFocus?.target === focusKey && horizontal >= BOT_AIM.controlledRange && (entry.aimFocus?.exposure ?? 0) >= .6 &&
+    // It would rather be nearer than shoot from here.
+    const tooFar = !!mood.within && horizontal > mood.within && !threat && engaged;
+    if (tooFar && !wounded && !committed) approach = 1;
+    else if (visible && entry.aimFocus?.target === focusKey && horizontal >= BOT_AIM.controlledRange && (entry.aimFocus?.exposure ?? 0) >= .6 &&
       !entry.mission && !entry.order && !threat && !wounded && (committed || !engaged || tactics.tactic === 'fight')) { approach = 0; strafe = 0; }
     // Brace against aircraft instead of trying to navigate to a point in the sky.
     if (aircraft && !wounded) { approach = 0; strafe = 0; }
@@ -4685,18 +4801,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       actor.objective=destination.id;actor.duty=rotate?'patrol':inControlSite(actor,site)?'sentry':'attack';
       return controlGoal(destination,slot);
     })():undefined;
-    const pursueDrop = contenders.has(actor.id) && !visible && !threat && !wounded ? centralDrop ?? incomingDrop : undefined;
+    const pursueDrop = !errand && contenders.has(actor.id) && !visible && !threat && !wounded ? centralDrop ?? incomingDrop : undefined;
     if (pursueDrop && centralDrop && (!objective || Math.hypot(actor.x-objective.x, actor.z-objective.z) < 3)
       && canReachWeapon(entry, centralDrop) && !dangerExit(actor)) {
       if (!centralDrop.claim) beginCentralClaim(entry, centralDrop);
       if (centralDrop.claim?.by === actor.id) return;
     }
-    const mission = objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
+    const mission = errand ? undefined : objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
     // Standing orders and objectives outrank a tactic's shelter; a dash from fresh fire outranks both.
     const ownShelter = !evading?.cover && !mission && !committed && !entry.anchor ? tactics.shelter : undefined;
     // A flank's far point, a search's next place, or standing still for the look round.
     const quest = !evading?.cover && !mission && !committed && !entry.anchor && !engaged ? tactics.tactic === 'flank' ? tactics.goal : tactics.tactic === 'search' ? tactics.goal ?? { x: actor.x, y: actor.y, z: actor.z } : undefined : undefined;
-    const shelter = evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest;
+    const shelter = errand?.to ?? evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest;
     const destination: ArenaPoint = shelter ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
     // Fallen back and out of sight is the time to top up.
     if (ownShelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
@@ -4828,6 +4944,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (post?.crouched && ownShelter && Math.hypot(post.x - actor.x, post.z - actor.z) < .8 || kneel && !riding && !entry.anchor) entry.stanceNext = lying ? 'prone' : 'crouch';
     // Getting down on its belly or up off it takes the gun off the target for a moment.
     if ((entry.stanceNext === 'prone') !== (stanceWas === 'prone')) entry.sprintOut = Math.max(entry.sprintOut ?? 0, elapsed + BOT_MOVES.settle);
+    if (errand?.low) entry.stanceNext = 'crouch';
     if (entry.footing && engaged) balkBotFooting(entry.footing, Math.hypot(dxStep, dzStep), Math.hypot(actor.x - beforeMove.x, actor.z - beforeMove.z), dt);
     if (entry.navigation?.path.length && !ordered) {
       const intended=Math.hypot(dxStep,dzStep),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z);
@@ -4850,7 +4967,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const walking = stride > .25, ahead = walking ? Math.atan2(-dxStep, -dzStep) : (entry.rest ??= actor.yaw);
     if (walking) entry.rest = undefined;
     const idle = walking ? sprinting ? 0 : advanceBotGlance(entry.glance ??= createBotGlance(tacticRandom), dt, tacticRandom) : Math.sin(elapsed * BOT_SENSES.watch.rate + actor.id.length + actor.id.charCodeAt(actor.id.length - 1)) * BOT_SENSES.watch.turn;
-    const wanted = escaping && !exit ? { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 }
+    const wanted = escaping && !exit || errand && entry.errand?.kind !== 'knife' ? { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 }
       : !visible && elapsed < (entry.startleUntil ?? 0) ? { yaw: actor.yaw, pitch: actor.pitch }
       : noticed ? { yaw: Math.atan2(-(noticed.x - actor.x), -(noticed.z - actor.z)), pitch: 0 }
       : gaze !== undefined && !visible ? { yaw: gaze, pitch: 0 }
@@ -4859,8 +4976,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     Object.assign(actor, botTurn(actor, wanted, dt));
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
-    const reaction = Math.max(.1, (role.reaction + (entry.rank?.reaction ?? 0)) * (entry.talent?.reaction ?? 1));
-    if (environment?.passive || escaping || !visible || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
+    const reaction = Math.max(.1, (role.reaction + (entry.rank?.reaction ?? 0)) * (entry.talent?.reaction ?? 1) * mood.reaction);
+    if (environment?.passive || escaping || errand || tooFar || !visible || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
     if (entry.target !== targetId) {
@@ -4886,6 +5003,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         entry.burst = hose || !entry.spec ? botBurstRounds(role.id, horizontal, drawn) : botBurstRounds(role.id, horizontal, drawn, botBurstEase(entry.spec, kick)); entry.burstFired = 0;
         // A star picks the head for some of its bursts. Drawn only by one who can, so nobody else's match changes.
         entry.headAim = !!entry.talent?.head && !aircraft && !enemy?.actor.prone && random() < entry.talent.head;
+        if (mood.lesson && !aircraft) { entry.burst = 1; entry.headAim = !enemy?.actor.prone; }
         // Over a wall, a burst goes at the body out of habit and into the wall, or at the head that shows: more often the
         // longer it has had its sights on them, and sooner for a sharper eye. Drawn only then, so nobody else's match changes.
         const settled = Math.min(1, (entry.aimFocus?.exposure ?? 0) / (OVER_COVER_HEAD.settle * (entry.talent?.aim ?? 1)));
@@ -4893,7 +5011,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
       // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
-      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * (1 + (BOT_TILT.aim - 1) * (entry.tilt ?? 0)) * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
+      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * mood.aim * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
       const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
       // Over a wall, the head or the body behind it, as drawn for the burst; otherwise the chest, or a star's pick of the head.
       const lift = rise > 0 ? entry.overHead ? rise : 0 : entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0;
@@ -4906,7 +5024,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         const hull = friendly ? vehicleRayDistance(v, actor, aim) : Infinity; return hull >= 1 && hull < Math.hypot(line.x, line.y, line.z); })) return;
       shoot(actor.id, muzzle, { x: aim.x + (random() - 0.5) * spread, y: aim.y + (random() - 0.5) * spread, z: aim.z + (random() - 0.5) * spread }, actor.weapon);
       entry.burst--; entry.burstFired++;
-      const drawn = random(), pause = hose ? BOT_HOSE.pause[0] + drawn * (BOT_HOSE.pause[1] - BOT_HOSE.pause[0]) : ((Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + drawn * 0.15) * (entry.talent?.reaction ?? 1);
+      const drawn = random(), pause = hose ? BOT_HOSE.pause[0] + drawn * (BOT_HOSE.pause[1] - BOT_HOSE.pause[0]) : ((Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + drawn * 0.15) * (entry.talent?.reaction ?? 1) * mood.reaction;
       entry.reaction = entry.burst > 0 && entry.spec ? hose ? entry.spec.interval - 1e-6 : botFireCadence(entry.spec) : Math.max(pause, entry.spec?.interval ?? 0);
     }
   }
@@ -4952,7 +5070,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   /** Answers owed to players' callouts, and now and then a quiet soldier near a player passing the time. */
   function stepBarks(dt: number) {
-    stepChat(dt); stepBobbing();
+    stepChat(dt); stepBobbing(); stepMoods();
     for (let i = replies.length - 1; i >= 0; i--) {
       if (replies[i].at > elapsed) continue;
       const [reply] = replies.splice(i, 1), entry = members.get(reply.id);
