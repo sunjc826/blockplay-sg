@@ -22834,3 +22834,14 @@ The second walkable link, and the first in the open air; `docs/PASSAGES.md` says
 - Next: the other links that arrive on the wrong side (Botanic Gardens to Bukit Timah and to Orchard, Changi to Geylang and to
   Katong, HarbourFront to Queenstown, Marina Bay to Raffles Place, Orchard to Toa Payoh, Punggol to Upper Thomson), and taking
   out Changi to Kampong Glam.
+
+## 2026-12-24: Every link arrives on the side one expects
+
+- The eight links that brought you in on the wrong side were moved, all still checkpoints with a loading screen: Botanic
+  Gardens to Bukit Timah and to Orchard, Changi to Geylang and to Katong, HarbourFront to Queenstown, Marina Bay to Raffles
+  Place (its checkpoint was in the middle of the map), Orchard to Toa Payoh, and Punggol to Upper Thomson.
+- Taken out: Kampong Glam to Changi, and Orchard to Upper Thomson, which have Toa Payoh between them.
+- `world-zones.test.ts` now fails for any link that does not leave by one side and arrive on the opposite one.
+- Run on this tree: the typecheck and the 80 test files these links can affect (1,400 tests, all passed). Not the full suite;
+  the eight online-match failures from `05a5f65f` are still there.
+- Next: roads in place of the checkpoints, a pair at a time (`docs/PASSAGES.md`, "Adding one").

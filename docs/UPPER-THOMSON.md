@@ -88,12 +88,12 @@ in it, and everything else hangs off it.
 | Woodlands checkpoint | East edge | Old Upper Thomson Road's north end (-78, -206) |
 | Punggol checkpoint | South edge | Sin Ming Avenue's east end (240, -86) |
 | Bishan checkpoint | West edge, north | Bright Hill Drive's east end (240, 16) |
-| Orchard checkpoint | West edge, on the causeway | Lornie Road's south end (-98, 204) |
 | Practice range | The east lawn | The neighbourhood green, shooting north |
 
-The other districts' ends of the links did not move. The link to Toa Payoh was
-taken out later in December 2026: the way there is through Bishan, whose west side
-is where Bright Hill Drive now arrives. Stamps (twenty-nine),
+The other districts' ends of the links did not move. The links to Toa Payoh and
+to Orchard were taken out later in December 2026; both are
+reached through Bishan, whose west side is where Bright Hill Drive now arrives.
+Stamps (twenty-nine),
 encounter spawns, sectors (twenty), street-prop strips, planting sites, the
 squirrel, the macaques' perches, the map decor and the location card moved with
 the ground. The `thomson-crossing` arena was redrawn along the eating strip in

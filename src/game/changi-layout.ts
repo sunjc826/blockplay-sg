@@ -207,7 +207,7 @@ export const CHANGI_STREETS: readonly PlanStreet[] = [
   // Changi Beach Park: from the footbridge along the back of the beach, round the corner and down the east coast.
   { id: 'beach-walk', name: 'Changi Beach park connector', kind: 'walk', width: 4, path: [[34, -168], [50, -180], [84, -190], [120, -190], [152, -184], [180, -170], [199, -152], [212, -130], [219, -104], [222, -64], [224, -14], [223, 36], [225, 86], [224, 136], [226, 172], [224, 186], [221.5, 196]] },
   { id: 'park-walk', kind: 'walk', width: 3, path: [[47, -133], [42, -148], [42, -164]] },
-  // The airport's own walks: from the cargo road to the Kampong Glam checkpoint, and round the tower's court.
+  // The airport's own walks: from the cargo road to the Geylang checkpoint, and round the tower's court.
   { id: 'cargo-walk', kind: 'walk', width: 3, path: [[-204, -30], [-220, -28], [-236, -30]] },
   { id: 'south-walk', name: 'Park connector', kind: 'walk', width: 3, path: [[24, 186], [70, 187], [120, 185], [170, 187], [202.5, 195]] },
   { id: 'hotel-walk', kind: 'walk', width: 3, path: [[-205, 178], [-206, 190], [-200, 202]] },

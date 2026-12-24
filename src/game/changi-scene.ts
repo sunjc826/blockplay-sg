@@ -245,8 +245,8 @@ export function buildChangiScene() {
   const inApron = (x: number, z: number, margin = 0) => inPolygon(CHANGI_APRON, x, z) || (margin > 0 && [[margin, 0], [-margin, 0], [0, margin], [0, -margin]].some(([dx, dz]) => inPolygon(CHANGI_APRON, x + dx, z + dz)));
   /** Ground a tree must keep off: the paved squares, the field, the play sand, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...CHANGI_AREAS.map(area => boundsOf(area.outline)), CHANGI_FIELD, around(CHANGI_PLAY.x, CHANGI_PLAY.z, 9),
-    // The checkpoints and where each puts a player: Punggol's, Tampines' and Kampong Glam's on the west edge, Geylang's and Katong's on the south.
-    ...([[-235, -150], [-235, -112], [-235, -30]] as const).flatMap(([x, z]) => [around(x, z, 7), around(x + 12, z, 5)]), ...([[-205, 200], [190, 200]] as const).flatMap(([x, z]) => [around(x, z, 7), around(x, z - 12, 5)]),
+    // The checkpoints and where each puts a player: Punggol's, Tampines', Geylang's and Katong's, all on the west edge.
+    ...([[-235, -150], [-235, -112], [-235, -30], [-247, 178]] as const).flatMap(([x, z]) => [around(x, z, 7), around(x + 12, z, 5)]),
     around(CHANGI_SPAWN.x, CHANGI_SPAWN.z, 6), ...CLEAR_FOR_MATCHES, around(J.x, J.z, J.radius + 3),
     ...CHANGI_DECKS.map(b => { const r = deckRect(b); return b.axis === 'z' ? { ...r, minX: r.minX - 2.5, maxX: r.maxX + 2.5, minZ: r.minZ - 7, maxZ: r.maxZ + 7 } : { ...r, minZ: r.minZ - 2.5, maxZ: r.maxZ + 2.5, minX: r.minX - 7, maxX: r.maxX + 7 }; })];
   /** Where patrols, posts and loot are sent: nothing is planted or stood within a car's width of one. */

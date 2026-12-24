@@ -148,12 +148,12 @@ A found weapon replaces its family slot and uses existing catalog stats. Plates 
 | District | Threat | Loot tier | Patrol preset | Routes |
 | --- | --- | --- | --- | --- |
 | Queenstown | Low | 1 | 3 assault bots | Raffles Place, Jurong Lake |
-| Kampong Glam | Low | 1 | 3 assault bots | Chinatown, Changi |
+| Kampong Glam | Low | 1 | 3 assault bots | Chinatown, Little India, Geylang |
 | Marina Bay | Medium | 2 | 4 mixed-role bots | Raffles Place |
 | Chinatown | Medium | 2 | 4 mixed-role bots | Raffles Place, Kampong Glam |
 | Jurong Lake | Medium | 2 | 4 mixed-role bots | Queenstown |
 | Raffles Place / CBD | High | 3 | 6 mixed-role bots | Marina Bay, Queenstown, Chinatown |
-| Changi | High | 3 | 5 mixed-role bots | Kampong Glam |
+| Changi | High | 3 | 5 mixed-role bots | Geylang, Katong / Joo Chiat, Tampines, Punggol, Pulau Ubin |
 
 The mixed preset includes the existing heavy and sniper behaviors. These values describe an initial encounter budget, not a guarantee of a particular item drop. Raffles is a contested high-tier hub. Yishun is the deliberately exaggerated
 late-game alternative: high risk, tier 3 loot, an eight-bot mixed patrol preset
@@ -190,8 +190,8 @@ on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 
 | Route | Departure x,z | Destination arrival x,z |
 | --- | --- | --- |
-| Marina → Raffles | -103, 94 | 246, 45 |
-| Raffles → Marina | 258, 45 | -91, 94 |
+| Marina → Raffles | -190, 98 | 266, 34 |
+| Raffles → Marina | 276, 34 | -178, 98 |
 | Raffles → Queenstown | -258, 45 | 223, 22 |
 | Queenstown → Raffles | 235, 22 | -246, 45 |
 | Raffles → Chinatown | 0, 238 | 100, -168 |
@@ -200,8 +200,6 @@ on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 | Kampong Glam → Chinatown | 9, -187 | 150, 188 |
 | Queenstown → Jurong Lake | -235, 22 | 233, 20 |
 | Jurong Lake → Queenstown | 245, 20 | -223, 22 |
-| Kampong Glam → Changi | 8, 178.5 | -223, -30 |
-| Changi → Kampong Glam | -235, -30 | 9.5, 158 |
 
 These positions lie on the authored Marina inner road, Raffles Market road and Queenstown Commonwealth road. Each trigger has a four-metre radius. Arrival is twelve metres inside the destination's reverse checkpoint and faces into the district, preventing immediate return travel. Marina's checkpoint is roughly 65 metres from its default spawn; crossing the CBD between checkpoints is a longer exposed journey.
 

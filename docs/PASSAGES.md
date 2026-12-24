@@ -18,6 +18,12 @@ owner asked on 2026-12-24 for links one can walk or drive through. What was deci
 The road between Bukit Timah and Toa Payoh is authored for the game. The two districts do not touch in Singapore and no
 such road exists.
 
+Every link leaves over one side and arrives on the opposite one: out of the east, in from the west. On 2026-12-24 the
+eight that did not were moved, still as checkpoints: Botanic Gardens to Bukit Timah and to Orchard, Changi to Geylang and
+to Katong, HarbourFront to Queenstown, Marina Bay to Raffles Place, Orchard to Toa Payoh, and Punggol to Upper Thomson.
+Kampong Glam to Changi was taken out because the two are nowhere near each other, and Orchard to Upper Thomson because
+Toa Payoh lies between them. `world-zones.test.ts` holds every later link to it.
+
 ## How a road crosses
 
 The next district is built and waiting before the border is reached ([PROJECT-GUIDE.md](PROJECT-GUIDE.md), "Walking into
