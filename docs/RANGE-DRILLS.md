@@ -179,6 +179,10 @@ Passive bots shows the way: a solo session on `createArenaRuntime` with `passive
    back with `vehicles.restoreTravel` and sets ammunition, health, armour and supplies on the engine directly; Open World uses
    `restoreVehicleTravel` with a crew, `initialVitals` and `checkpointPending`. `commitTravel` holds a crossing while
    `vehicleTravel()` has no crew to give, so it must answer for a lone driver or cars stop crossing. Try it on foot and by car.
+   `rangeSupplies` is written only for the range's travel. `FpsGame.tsx` keeps a standby only without `arenaOptions` or Passive
+   bots. A standby's host is made after `takeArrival`, so whatever is made before it must run in small yielded steps while
+   another district is played: one long step is a visible freeze. Bystanders stand by `district.spawn`, not the arrival, or they
+   block the border path. No test covers the crossing in a browser; it was 0.10 to 0.17 s at its longest frame on foot.
 4. **Then the tutorial**, and the `!arenaRuntime` branches go.
 
 **The two sets of rules had drifted apart.** Measured on 2026-12-24, for a player's own rounds: a headshot at the range is
