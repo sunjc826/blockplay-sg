@@ -479,8 +479,9 @@ Each one goes live by itself, so that it can be played before the next begins.
    how well its bot plays; what sets off and ends being full of itself, simplified from the table above (Helang's ends when he
    is hit, not when he misses; Buaya wants any word at all); Harimau, Naga and Blur with the knife; Blur and Singa crouching
    up and down over a body; Badang, Singa, Harimau and Buaya giving up on cover; Badang and Garuda strolling; Naga coming
-   closer before it shoots; Mahaguru's single shots at the head. "In a mood" on the scoreboard shows either mood. Still to
-   come: quitting, blocking and shooting a teammate, hopping, the second and third habits, faces, and habits filled in on the
+   closer before it shoots; Mahaguru's single shots at the head. "In a mood" on the scoreboard shows either mood. Quitting
+   and coming back, blocking a teammate and shooting one are in `src/game/bot-manners.ts`. Still to
+   come: hopping, the second and third habits, faces, and habits filled in on the
    card once you have seen them.
 9. **Bots that go to a place and hold it.** Hardpoint needs it now.
 

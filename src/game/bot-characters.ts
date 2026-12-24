@@ -27,8 +27,8 @@ export const CHAT_EVENTS = ['join', 'kill', 'killPlayer', 'death', 'revenge', 'i
  */
 export const CHAT_LADDERS = ['deathAgain', 'dominate', 'streak', 'flame', 'flamed'] as const;
 export type ChatLadder = typeof CHAT_LADDERS[number];
-/** `rival` is a line from a rivalry (BOT_RIVALRIES): its pool comes with the offer. */
-export type ChatEvent = typeof CHAT_EVENTS[number] | ChatLadder | 'rival';
+/** `rival` is a line from a rivalry (BOT_RIVALRIES), and `manners` one that goes with something it does (bot-manners): the pool comes with the offer. */
+export type ChatEvent = typeof CHAT_EVENTS[number] | ChatLadder | 'rival' | 'manners';
 export type ChatChannel = 'all' | 'team';
 type Pool = readonly string[];
 
@@ -440,7 +440,7 @@ export const BOT_CHAT = {
   /** Seconds one bot stays quiet after a line, and the whole chat after any line. */
   again: 12, anyone: 3,
   /** How readily each event is spoken of, times the character's chattiness (a flame: times its temper). */
-  weight: { join: 1, kill: .45, killPlayer: 1.2, streak: 1.4, death: .5, deathAgain: 1.6, dominate: 1.6, revenge: 1.6, idle: 1, flame: 2.5, flamed: 2, defend: 1.5, leading: 1, trailing: 1.2, won: 1.5, lost: 1.5, taunted: 2, praised: 2, hushed: 2, rival: 2 } as Record<ChatEvent, number>,
+  weight: { join: 1, kill: .45, killPlayer: 1.2, streak: 1.4, death: .5, deathAgain: 1.6, dominate: 1.6, revenge: 1.6, idle: 1, flame: 2.5, flamed: 2, defend: 1.5, leading: 1, trailing: 1.2, won: 1.5, lost: 1.5, taunted: 2, praised: 2, hushed: 2, rival: 2, manners: 20 } as Record<ChatEvent, number>,
   /** Kills in one life at which a run is worth a word, a step of the ladder each. */
   streaks: [3, 5, 8],
   /** Consecutive deaths to one enemy that make it personal (the ladder's first step), and likewise kills of one. */
@@ -464,7 +464,7 @@ export const BOT_CHAT = {
 const laddered = (event: ChatEvent): event is ChatLadder => (CHAT_LADDERS as readonly string[]).includes(event);
 /** The pool a character draws from for an event; `step` counts from 0 up a ladder and stays on its last rung. */
 export function chatPool(character: BotCharacter, event: ChatEvent, step = 0): Pool {
-  if (event === 'rival') return [];
+  if (event === 'rival' || event === 'manners') return [];
   if (!laddered(event)) return character.lines[event] ?? [];
   const rungs = character.ladders[event] ?? [];
   return rungs[Math.max(0, Math.min(rungs.length - 1, Math.floor(step)))] ?? [];

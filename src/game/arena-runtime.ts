@@ -1,3 +1,4 @@
+import { isBotHabit } from './bot-manners';
 import { takeAllSteps, type Steps } from './district-standby';
 import { validRangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
@@ -188,6 +189,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.rank !== undefined && !(Number.isInteger(actor.rank) && (actor.rank as number) >= 1 && (actor.rank as number) <= 3)) ||
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
       (actor.proud !== undefined && !(finite(actor.proud) && actor.proud > 0 && actor.proud <= 1)) ||
+      (actor.away !== undefined && (actor.away !== true || !actor.bot || actor.alive === true)) || (actor.habit !== undefined && !(actor.bot && isBotHabit(actor.habit))) ||
       (actor.sore !== undefined && !(object(actor.sore) && typeof actor.sore.id === 'string' && actor.sore.id.length <= 100 && finite(actor.sore.level) && actor.sore.level >= 0 && actor.sore.level <= 1)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||

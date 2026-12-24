@@ -1,5 +1,13 @@
 # Blockplay: portable agent handoff
 
+## Bad manners of the named bots (2026-12-25)
+
+`src/game/bot-manners.ts` holds who quits, who gets in a teammate's way and who shoots one in the back, how often, and what each
+types. The match host does it (`considerQuit`, `considerManners`, `stepErrand` in `arena-rules.ts`). One that has quit stays in the
+match as `actor.away`, dead and greyed out on the scoreboard, and comes back in under forty seconds. `actor.habit` is what a bot
+has just been caught doing. A match hardly ever leaves two teammates alone for long, so "nothing going on" had to be short
+(`MANNERS.calm`): at four seconds none of it ever happened, at one it is about one match in three.
+
 ## Moods that change how a named bot plays (2026-12-25)
 
 `src/game/bot-moods.ts` says what being sore and being full of itself do to each of the twelve, better or worse by its own story

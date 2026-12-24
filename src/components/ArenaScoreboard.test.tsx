@@ -18,6 +18,10 @@ it('shows each bot its rating beside its name, a star marked out, and the player
  const html=renderToStaticMarkup(<ArenaScoreboard snapshot={s} selfId="me"/>);
  expect(html.match(/data-rating/g)).toHaveLength(3);expect(html).toContain('>1000<');expect(html).toContain('>900<');expect(html).toContain('is-star');expect(html).toContain('2000');expect(html).toContain('Master');expect(html.match(/data-mood/g)).toHaveLength(1);
 });
+it('greys out a bot that has quit, and says so in place of its mood',()=>{
+ const a=createArena([],2),s=a.snapshot(),[bot]=s.actors.filter(x=>x.bot);bot.proud=.8;bot.away=true;
+ const html=renderToStaticMarkup(<ArenaScoreboard snapshot={s} selfId="none"/>);expect(html).toContain('is-away');expect(html).toContain('>left<');expect(html).not.toContain('data-mood');
+});
 
 it('gives a touchscreen a chip that opens the board, pressed while it is open',()=>{
  const shut=renderToStaticMarkup(<ScoreboardChip open={false} onToggle={()=>{}}/>),open=renderToStaticMarkup(<ScoreboardChip open onToggle={()=>{}}/>);
