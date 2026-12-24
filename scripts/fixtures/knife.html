@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Knife</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- The knife in the player's hand, drawn by the game's own code: held, a jab, held at somebody's back, the stroke from behind. -->
+<script type="module">
+import * as THREE from 'three';
+import { createKnifeHold, createKnifeViewmodel } from '/src/game/knife-viewmodel.ts';
+const W = 480, H = 270, cols = 4, frames = [['out', 0, 0, null], ...[.04, .08, .1, .16, .25, .34].map(t => ['jab ' + t, 1, 0, { back: false, age: t }]), ['turning', 1, .5, null], ['at a back', 1, 1, null], ...[.05, .1, .14, .17, .28, .4, .5].map(t => ['back ' + t, 1, 1, { back: true, age: t }])], rows = Math.ceil(frames.length / cols);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * cols, H * rows); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb1ae'); scene.add(new THREE.HemisphereLight('#e4efff', '#576350', 2.1)); const sun = new THREE.DirectionalLight('#fff4dd', 2.5); sun.position.set(1, 2, 1); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(65, W / H, .01, 10), view = createKnifeViewmodel(scene);
+await new Promise(done => setTimeout(done, Number(new URLSearchParams(location.search).get('wait') ?? 2500)));
+frames.forEach(([name, , over, stroke], i) => { const x = i % cols * W, y = (rows - 1 - Math.floor(i / cols)) * H; view.update({ ...createKnifeHold(), up: 1, over, stroke }, 0, W / H); r.setViewport(x, y, W, H); r.setScissor(x, y, W, H); r.render(scene, cam);
+  const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:absolute;left:${x + 8}px;top:${Math.floor(i / cols) * H + 6}px;font:14px sans-serif;color:#fff;text-shadow:0 0 4px #000`; document.body.append(tag); });
+document.title = 'ready';
+</script>

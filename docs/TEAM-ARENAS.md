@@ -93,6 +93,9 @@ No new reference imagery or audio was generated for this expansion.
 | Botanic Gardens / Botany Centre | Under the raised Botany Centre with its rooms, the paved court behind it with the Green Gallery and Holttum Hall, and the lawn laid for a wedding. The library, the herbarium and the bridge between them are overhead. The court's awning comes down. No match-only cover. | Botany Centre arcade → Gallery court → Wedding lawn |
 | Botanic Gardens / Palm Valley | The large arena: eight a side across the valley ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Palm Valley lawn → Orchid court → Forest glade |
 | Pulau Ubin / Village street | Redrawn with the district in December 2026, under the same id (`ubin-village`): the shop rows either side of the village street with their verandahs and back yards, the kampong houses behind them, and the square by the jetty with its stalls. The corner shophouse has rooms and a gallery upstairs, and the rain tree beside it comes down across the jetty road. No match-only cover. | Village crossing → Kampong well → Jetty square |
+| Pulau Ubin / Quarry works | The old works on Ubin Quarry's floor with its dressed stone, derrick and roofless engine house, the road along the rim four to six metres over it, and the head of the creek in the trees behind the road. Two ramps and a flight of steps join the floor and the road, and the lookout over the west rim sees the floor. The shade over the dressed stone by the road comes down. No match-only cover. | Works floor → Rim road → Creek head |
+| Pulau Ubin / Chek Jawa | The fork in the road by the durian trees, a glade in the forest north of it, and the deck under the viewing tower out in the mangroves, reached by boards from three sides. The tower looks over all of it. The bicycle shelter at the fork comes down. No match-only cover. | Durian fork → Tower deck → Sea apple glade |
+| Pulau Ubin / Kampong lanes | The large arena: eight a side through the kampong ([LARGE-MATCHES.md](LARGE-MATCHES.md)). | Kampong well → Orchard path → Hill clearing |
 
 Free for All uses the same bounded combat layouts with shared spawn pockets around
 the perimeter and interior routes. Every operator is an enemy, including bots.
@@ -106,6 +109,10 @@ Hardpoint ends at 200 occupation points or six minutes, with a 60-second rotatio
 and ten-second preview. Hardpoints require ground-level infantry; galleries do
 not capture the ground-floor objectives. Each new arena has six authored spawn
 candidates per team, with at least four outside every objective's exclusion zone.
+
+A match level at the end of its clock plays on for up to a minute (`OVERTIME` in `arena-match.ts`), and whoever goes
+ahead wins: the next kill in TDM, the next point in Hardpoint, and in Free for All whatever breaks the tie at the top.
+No weapon crate is out during overtime.
 
 ## Central weapon drop
 

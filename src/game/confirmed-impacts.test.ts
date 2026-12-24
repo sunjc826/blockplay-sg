@@ -22,20 +22,20 @@ function duel(lucky = false, cover?: () => number) {
 it('publishes a wound at the authoritative intersection only after health is lost, including lethal hits', () => {
   const arena = duel();
   expect(arena.snapshot().impacts).toEqual([]);
-  expect(fire(arena).damage).toBeGreaterThan(0);
+  const { damage } = fire(arena); expect(damage).toBeGreaterThan(0);
   const events = arena.snapshot().impacts!;
   expect(events).toHaveLength(1);
-  expect(events[0]).toMatchObject({ victim: 'two', calibre: 5.56, power: 36 });
+  expect(events[0]).toMatchObject({ victim: 'two', calibre: 5.56, power: damage });
   const two = actor(arena, 'two');
   expect(Math.hypot(events[0].point.x - two.x, events[0].point.z - two.z)).toBeLessThan(.5);
   expect(validArenaSnapshot(arena.snapshot())).toBe(true);
   events[0].point.x = 9999;
   expect(arena.snapshot().impacts![0].point.x).not.toBe(9999);
-  arena.step(.2); fire(arena); arena.step(.2);
+  arena.step(.2); fire(arena); arena.step(.2); fire(arena); arena.step(.2);
   expect(fire(arena).killed).toBe(true);
-  expect(arena.snapshot().impacts).toHaveLength(3);
+  expect(arena.snapshot().impacts).toHaveLength(4);
   const ids = arena.snapshot().impacts!.map(e => e.id);
-  expect(new Set(ids).size).toBe(3);
+  expect(new Set(ids).size).toBe(4);
   arena.reset(); expect(arena.snapshot().impacts).toEqual([]);
 });
 

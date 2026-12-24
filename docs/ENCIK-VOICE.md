@@ -51,8 +51,8 @@ is as small as the joke needs.
 ## Match announcer (TDM, FFA, Hardpoint, killstreaks)
 
 In shared matches Encik also calls the match itself. `src/game/match-callout-lines.ts`
-holds **108 recorded lines** over 43 events: a start line per mode, lead taken/lost
-(team or personal), one minute left, nearly at the limit (yours or theirs), the result
+holds **111 recorded lines** over 44 events: a start line per mode, lead taken/lost
+(team or personal), one minute left, overtime, nearly at the limit (yours or theirs), the result
 (win/loss/draw, or FFA first/top three/out), Hardpoint preview per site, rotation,
 capture, contest and loss, and for each of the six streaks: earned, deployed by you,
 and deployed by the enemy, plus your kit destroyed and theirs shot down.
@@ -85,6 +85,9 @@ Singlish marker each (*ah*, *lah*, *already*), about the density of the base pac
 re-recorded the same day (205 characters; response headers sum to 78 credits). A
 rewrite of all 108 lines was briefly shipped and reverted; the other 105 clips are the
 originals. The new TDM takes have not been confirmed by ear.
+
+Three overtime lines were added on **2026-12-23** (135 characters; the account reading did not change).
+They decode and are not silent, but have not been confirmed by ear. They hold for every mode, so there is one set.
 
 ## Game playback
 

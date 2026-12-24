@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { LEAF_MASS_TRIANGLES, LEAF_REED_TRIANGLES, leafReedGeometry, LEAF_PATTERNS, LEAF_VARIANTS, cutLeafCards, leafMassGeometry, drawLeafAtlas, hasLeafCards, inheritLeafCards, layoutSpray, leafCardFragment, leafCardVertex, leafTile } from './leaf-cards';
+import { LEAF_MASS_TRIANGLES, LEAF_REED_TRIANGLES, leafReedGeometry, LEAF_PATTERNS, LEAF_VARIANTS, cutLeafCards, leafAtlas, leafMassGeometry, drawLeafAtlas, hasLeafCards, inheritLeafCards, layoutSpray, leafCardFragment, leafCardVertex, leafTile } from './leaf-cards';
 import { buildPlant } from './plant-models';
 import { leafWetness } from './leaf-shading';
 import { PLANT_SPECIES, PLANT_SPECS } from './plant-species';
@@ -48,6 +48,33 @@ describe('leaf sprays', () => {
     // Phases are never zero inside a used tile: zero marks a surface that is not a card.
     const tile = leafTile('opposite', 0), x = Math.round((tile.u + tile.side / 2) * atlas.idSize), y = Math.round((tile.v + tile.side / 2) * atlas.idSize);
     expect(atlas.ids[(y * atlas.idSize + x) * 4 + 2]).toBeGreaterThan(0);
+  });
+
+  it('tells the shader which way each leaf points and which side of its midrib a point is on', () => {
+    const atlas = drawLeafAtlas(), scale = atlas.size / atlas.idSize;
+    expect(scale).toBe(1); // As fine as the drawing, or a leaf's edge is lit in blocks.
+    let read = 0;
+    for (const pattern of LEAF_PATTERNS) {
+      const tile = leafTile(pattern, 0), spray = layoutSpray(pattern, 0);
+      const at = (x: number, y: number) => (Math.floor((tile.v + tile.side * y) * atlas.size) * atlas.size + Math.floor((tile.u + tile.side * x) * atlas.size)) * 4;
+      // The last leaf drawn lies on top of the rest, so its own texels are its own.
+      const leaf = spray.leaves[spray.leaves.length - 1], { group } = leaf, cx = Math.cos(leaf.angle), cy = Math.sin(leaf.angle);
+      const point = (side: number) => at(leaf.x + cx * leaf.length * .5 - cy * leaf.width * side, leaf.y + cy * leaf.length * .5 + cx * leaf.width * side);
+      const heading = Math.atan2(group.ty - group.y, group.tx - group.x) / (Math.PI * 2), found = atlas.ids[point(0) + 3] / 255;
+      expect(Math.abs(((heading - found) % 1 + 1.5) % 1 - .5)).toBeLessThan(.01);
+      expect(atlas.ids[point(0) + 2]).toBe(Math.round(group.phase * 255));
+      if (leaf.lean) continue;
+      read++; expect(atlas.map[point(.25) + 2]).toBeGreaterThan(150); expect(atlas.map[point(-.25) + 2]).toBeLessThan(106);
+    }
+    expect(read).toBeGreaterThan(3);
+    // Every smaller copy holds whole texels of the one above it, down to a single one.
+    const stalks = leafAtlas().ids, levels = stalks.mipmaps as { data: Uint8Array; width: number }[];
+    expect(levels.map(level => level.width)).toEqual(Array.from({ length: Math.log2(atlas.idSize) + 1 }, (_, i) => atlas.idSize >> i));
+    const texels = (level: { data: Uint8Array }) => new Set(new Uint32Array(level.data.buffer));
+    const whole = texels(levels[0]); for (const texel of texels(levels[4])) expect(whole.has(texel)).toBe(true);
+    // A compound leaf's leaflets lean away from the stalk they share, to both sides.
+    const leans = new Set(layoutSpray('bipinnate', 0).leaves.map(leaf => Math.sign(leaf.lean)));
+    expect(leans).toEqual(new Set([-1, 0, 1]));
   });
 
   it('marks tree sprays as cards and leaves everything else solid', () => {
@@ -167,8 +194,10 @@ describe('leaf sprays', () => {
     const f = shader.fragmentShader;
     // Set where the leaf is cut out, read after the material's own roughness, normal and surface.
     expect(f.indexOf('leafRough = clamp(')).toBeGreaterThan(0);
-    expect(f.indexOf('roughnessFactor = mix(leafRough')).toBeGreaterThan(f.indexOf('leafRough = clamp('));
-    expect(f.indexOf('normal = normalize(normal + leafTilt)')).toBeGreaterThan(f.indexOf('roughnessFactor = mix(leafRough'));
+    expect(f.indexOf('roughnessFactor = pow(')).toBeGreaterThan(f.indexOf('leafRough = clamp('));
+    expect(f.indexOf('normal = normalize(normal + leafTilt)')).toBeGreaterThan(f.indexOf('roughnessFactor = pow('));
+    // Tilted about the leaf's own axes, not the screen's, and duller where the tilts are too small to see.
+    expect(f).toContain('leafTilt = (leafAlong * leafPitch + leafSide * leafRoll)'); expect(f).toContain('leafSpread = .3 * leafBlur');
     expect(f.indexOf('vec3(.04 + .13 * vLeafGloss + .03 * leafWet)')).toBeGreaterThan(f.indexOf('normal = normalize(normal + leafTilt)'));
     expect(shader.vertexShader).toContain('vLeafGloss = leafLever.z');
     // Rain: one shared wetness, declared once however many hooks add it.
@@ -176,6 +205,6 @@ describe('leaf sprays', () => {
     // A depth material has none of those stages and must still compile the cut.
     const depth = cutLeafCards(new THREE.MeshDepthMaterial()), depthShader = { uniforms: {}, vertexShader: THREE.ShaderLib.depth.vertexShader, fragmentShader: THREE.ShaderLib.depth.fragmentShader };
     depth.onBeforeCompile(depthShader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer);
-    expect(depthShader.fragmentShader).not.toContain('roughnessFactor = mix(leafRough'); expect(depthShader.fragmentShader).toContain('float leafRough');
+    expect(depthShader.fragmentShader).not.toContain('roughnessFactor = pow('); expect(depthShader.fragmentShader).toContain('float leafRough');
   });
 });

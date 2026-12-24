@@ -16,9 +16,10 @@ of lawn, and four of the nine squares were empty or held one slab.
 
 North is up. Toa Payoh Lorong 6 comes in at the west edge, runs between Toa
 Payoh Central and the Town Park, passes north of the dragon court, bends south
-round it and ends on Jalan Toa Payoh, which crosses the whole map from the
-Bishan checkpoint in the west to the Bukit Timah checkpoint in the east.
-Lorong 4 runs from the Upper Thomson checkpoint in the north to the Orchard
+round it and ends on Jalan Toa Payoh, which crosses the whole map. Its west end
+bends between planted banks and goes on into Bukit Timah
+([PASSAGES.md](PASSAGES.md)); its east end has no crossing.
+Lorong 4 runs from the Bishan checkpoint in the north to the Orchard
 checkpoint in the south, bending past the dragon court's west side. Lorong 2,
 Lorong 8, Lorong 1 and Kim Keat Avenue come off them.
 
@@ -72,8 +73,9 @@ builds from it. The dragon court's and the park's walking heights are still
 The stamps (twenty-two now), the encounter spawns, the sectors (sixteen), their
 anchors and measured cover labels, the street-prop strips, the map decor, the
 location card and Toa Payoh's row of `cast-map-index.json`. The spawn is where
-it was, under the dragon court's south block. All four checkpoints are where
-they were, each at the end of a road now. The practice range did not move.
+it was, under the dragon court's south block. All four checkpoints stayed where
+they were, each at the end of a road, until 2026-12-24, when the east one was
+taken out and the west one became the road to Bukit Timah. The practice range did not move.
 
 ## The town plan, as built
 

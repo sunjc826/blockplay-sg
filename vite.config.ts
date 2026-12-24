@@ -8,6 +8,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import serviceWorker from './scripts/service-worker-plugin.mjs';
 // @ts-expect-error Node-only build helper; it has no declaration file.
 import navigationBake from './scripts/navigation-bake-plugin.mjs';
+// @ts-expect-error Node-only build helper; it has no declaration file.
+import farShores from './scripts/far-shore-plugin.mjs';
 
 export default defineConfig(({ mode }) => {
   const buildHash = createHash('sha256');
@@ -19,7 +21,7 @@ export default defineConfig(({ mode }) => {
   return {
   // Avoid a dev-server reload (and a lost recording) the first time a clip is exported.
   optimizeDeps: { include: ['mediabunny'] },
-  plugins: [react(), navigationBake(), serviceWorker()],
+  plugins: [react(), navigationBake(), farShores(), serviceWorker()],
   test: { setupFiles: ['src/test-event-loop-yield.ts'], exclude: [...configDefaults.exclude, 'projects/**'] },
   server: { proxy: { '/api/ai': 'http://127.0.0.1:3001', '/api/adventure': 'http://127.0.0.1:3001', '^/api/((level|asset)-review|level-plans|account)': {
     target: 'http://127.0.0.1:8787', changeOrigin: true,

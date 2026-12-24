@@ -134,7 +134,7 @@ export const BUKIT_TIMAH_STREETS: readonly PlanStreet[] = [
   { id: 'jalan-jurong-kechil', name: 'Jalan Jurong Kechil', kind: 'road', width: 8, path: [[0, 84], [-36, 92], [-80, 84], [-124, 92], [-170, 84], [-216, 90], [-285, 88]] },
   { id: 'jalan-anak-bukit', name: 'Jalan Anak Bukit', kind: 'road', width: 10, path: [[0, 84], [6, 120], [-4, 160], [-20, 196], [-24, 250]] },
   { id: 'hindhede-drive', name: 'Hindhede Drive', kind: 'road', width: 7, path: [[-108, -44], [-86, -58], [-66, -74], [-58, -84], [-56, -92]] },
-  { id: 'rifle-range-road', name: 'Rifle Range Road', kind: 'road', width: 8, path: [[156, 104], [150, 60], [150, 14], [164, -26], [198, -50], [240, -58], [285, -60]] },
+  { id: 'rifle-range-road', name: 'Rifle Range Road', kind: 'road', width: 10, path: [[156, 104], [150, 60], [150, 14], [164, -26], [188, -49], [210, -56], [230, -50], [242, -44.7], [249, -44], [255, -44], [262, -44], [285, -44]] },
   { id: 'cheong-chin-nam-road', name: 'Cheong Chin Nam Road', kind: 'road', width: 7, path: [[-74, -4], [-100, 8], [-150, 22]] },
   { id: 'toh-yi-drive', name: 'Toh Yi Drive', kind: 'road', width: 7, path: [[-124, 92], [-136, 56], [-150, 22], [-172, -14], [-190, -56], [-192, -100], [-168, -140]] },
   { id: 'chun-tin-road', name: 'Chun Tin Road', kind: 'road', width: 6, path: [[-80, 84], [-90, 118], [-104, 150], [-124, 180], [-130, 250]] },
@@ -165,7 +165,7 @@ export const BUKIT_TIMAH_STREETS: readonly PlanStreet[] = [
   // The town's lanes and walks.
   { id: 'beauty-world-lane', name: 'Beauty World lane', kind: 'walk', width: 10, smooth: false, path: [[-102, 39.5], [-102, 80]] },
   { id: 'chantek-link', kind: 'walk', width: 3, path: [[58, 13], [50, 28], [38, 38], [28, 39]] },
-  { id: 'swiss-club-lane', kind: 'walk', width: 4, path: [[204, -58], [203, -70], [174, -72]] },
+  { id: 'swiss-club-lane', kind: 'walk', width: 4, path: [[203, -61], [203, -70], [174, -72]] },
   { id: 'swiss-club-lane-east', kind: 'walk', width: 4, smooth: false, path: [[203, -70], [246, -70]] },
   { id: 'station-drive', kind: 'walk', width: 4, path: [[62, 169], [80, 166], [100, 160], [116, 160]] },
   { id: 'green-station-walk', kind: 'walk', width: 3, path: [[196, 139], [190, 150], [172, 156], [150, 154]] },
@@ -306,10 +306,10 @@ export const BUKIT_TIMAH_CONDOS: readonly BukitTimahCondo[] = [
     gate: { x: 164, z: 44, axis: 'z', out: -1 } },
   // Up the road in the north-west, beyond Toh Yi.
   // Between the corridor and Jalan Kampong Chantek's end, under the hill.
-  { id: 'chantek', name: 'Chantek Hill condominium', grounds: rect(8, -27, 51, 22), pool: rect(36, -2, 46, 14),
+  { id: 'chantek', name: 'Chantek Hill condominium', grounds: rect(8, -27, 51, 22), pool: rect(36, -21, 45, -6),
     towers: [{ id: 'ch-1', x: 24, z: -12, turn: 0, side: 18, height: 39 }, { id: 'ch-2', x: 24, z: 12, turn: 0, side: 14, height: 30 }],
     gate: { x: 51, z: 8, axis: 'z', out: 1 } },
-  { id: 'hillview', name: 'Hillview condominium', grounds: rect(-250, -206, -212, -136), pool: rect(-244, -176, -232, -158),
+  { id: 'hillview', name: 'Hillview condominium', grounds: rect(-250, -206, -212, -136), pool: rect(-246.5, -171, -241, -158),
     towers: [{ id: 'hv-1', x: -231, z: -190, turn: 0, side: 20, height: 51 }, { id: 'hv-2', x: -232, z: -146, turn: 0, side: 16, height: 42 }],
     gate: { x: -212, z: -170, axis: 'z', out: 1 } },
 ];
@@ -382,7 +382,8 @@ export const BUKIT_TIMAH_BLOCKS: readonly { id: string; name: string; outline: r
  * under the rail truss, and Upper Bukit Timah Road are four-lane roads with grey kerbs, a grass verge and a concrete
  * path, as the road under the truss had before the rebuild. Cheong Chin Nam Road, in front of its shophouses, and
  * Jalan Jurong Kechil past the market have kerbs painted black and white and no verge. Jalan Anak Bukit has a clipped
- * hedge in its verge. Hindhede Drive and Rifle Range Road, along the reserve, have grey kerbs and no verge; the
+ * hedge in its verge. Hindhede Drive, along the reserve, has grey kerbs and no verge. Rifle Range Road, the way out to Toa Payoh,
+ * is finished as Jalan Toa Payoh is, which it runs into at the border (passages.ts). The
  * estates' roads past the landed houses have grey kerbs, a grass verge and a concrete path.
  */
 const FINISH: Record<string, HeartlandFinish> = {
@@ -391,7 +392,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'jalan-jurong-kechil': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'jalan-anak-bukit': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
   'hindhede-drive': { kerb: 'plain', verge: 'none', footway: 'concrete' },
-  'rifle-range-road': { kerb: 'plain', verge: 'none', footway: 'concrete' },
+  'rifle-range-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
   'cheong-chin-nam-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'toh-yi-drive': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'chun-tin-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },

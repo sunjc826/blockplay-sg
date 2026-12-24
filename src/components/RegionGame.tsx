@@ -18,6 +18,7 @@ import { useGamepadWorld } from '../game/use-gamepad-world';
 import WorldTouchControls from './WorldTouchControls';
 import type { GuideRegion } from '../game/adventure';
 import { beginProfiledFrame, endProfiledFrame } from '../game/perf-overlay';
+import { useFarShore } from './use-far-shore';
 import { GAME_GPU, getGraphicsSettings, renderPixelRatio } from '../game/graphics-settings';
 
 /** Schematic furniture is authored in world metres; the map transform places it. */
@@ -49,7 +50,10 @@ export default function RegionGame({ region: regionId }: { region: Exclude<Regio
   const [guideSession, setGuideSession] = useState(0);
   useEffect(() => { travelRef.current = travel; keys.current.clear(); moveStick.current = null; lookStick.current = null; }, [travel]);
 
+  // What it looks across the water at has to be here before it is built.
+  const shoreReady = useFarShore(region.id);
   useEffect(() => {
+    if (!shoreReady) return;
     const container = host.current!;
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: getGraphicsSettings().antialias, powerPreference: GAME_GPU }); }
@@ -172,7 +176,7 @@ export default function RegionGame({ region: regionId }: { region: Exclude<Regio
       canvas.removeEventListener('keydown', keyDown); canvas.removeEventListener('blur', blur); window.removeEventListener('keyup', keyUp); window.removeEventListener('blur', blur);
       atmosphere.dispose(); world.dispose(); occlusion.dispose(); renderer.dispose(); canvas.remove();
     };
-  }, [region, stamps]);
+  }, [region, shoreReady, stamps]);
 
   const resetLabel = regionResetLabel(region);
   const under = region.decor.filter(shape => (shape.layer ?? 'over') === 'under');

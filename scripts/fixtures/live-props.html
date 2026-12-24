@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Live props</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- Every live prop, whole, hit and spent, drawn by the game's own code. ?set=gas|drum|cloud|sacks, &t=seconds since the hit, &night=1 -->
+<script type="module">
+import * as THREE from 'three';
+import { createLivePropVisuals } from '/src/game/live-prop-visuals.ts';
+const q = new URLSearchParams(location.search), set = q.get('set') ?? 'gas', t = Number(q.get('t') ?? 1.5), night = q.has('night'), W = 1800, H = 900;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff1d8', night ? .15 : 2.6); scene.background = new THREE.Color(night ? '#0c1118' : '#b9c7cc'); sun.position.set(-3.5, 6, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -4 }); scene.add(sun, new THREE.HemisphereLight('#cfe3ef', '#7a705f', night ? .25 : 1.5));
+const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: .95 })); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); }; box(30, .2, 14, '#7d7a72', 0, -.1, 0); box(30, 4, .2, '#cdc3a8', 0, 2, -.75);
+const at = (kind, x, z = 0, yaw = 0) => ({ kind, x, y: 0, z, yaw }), now = 100, S = (i, phase, extra = {}) => [i, { i, phase, at: now - t, heading: Math.PI / 2, ...extra }];
+const sets = {
+  gas: [[at('gas', -2.5, 0, .3), at('gas', -2.05, .15, .4), at('gas', -1.1), at('gas', 1.9, .2), at('gas', .4, .4)], [S(2, 'leak', { until: now - t + 3, holes: [[Math.PI / 2, .3, now - t]] }), S(3, 'gone', { holes: [[1, .3, 90]] }), S(4, 'leak', { until: now - t + 3, holes: [[0, .5, now - t]], to: [3.5, .4] })]],
+  drum: [[at('drum', -2.4), at('drum', -1.65, .15), at('drum', 0), at('drum', .8, -.2), at('drum', 2.1, .1)], [S(2, 'leak', { holes: [[.55, .62, now - t], [-.35, .4, now - t]] }), S(4, 'gone', { holes: [[.2, .15, now - t - 12]], to: [3.1, .1] })]],
+  ext: [[at('extinguisher', -2.1, -.56), at('extinguisher', .15, -.56), at('extinguisher', 2.35, -.56)], [S(1, 'gone'), [2, { i: 2, phase: 'gone', at: now - 30, heading: 0 }]]],
+  sacks: [[at('cement', -2.7, -.05), at('rice', -1.7, -.1), at('flour', -1.7, .75), at('turmeric', -.9, .3), at('chilli', -.75, -.2), at('turmeric', .7, .2), at('turmeric', 2.2, .4), at('cement', 3.4, 0), at('rice', 3.3, 1.1)], [S(5, 'gone'), [6, { i: 6, phase: 'gone', at: now - 30, heading: 0 }], [7, { i: 7, phase: 'gone', at: now - 30, heading: 0 }], [8, { i: 8, phase: 'gone', at: now - 30, heading: 0 }]]],
+};
+const [sites, states] = sets[set], v = createLivePropVisuals(scene, sites), map = new Map(states), cam = new THREE.PerspectiveCamera(set === 'ext' ? 40 : 34, W / H, .1, 60);
+cam.position.set(.2, set === 'ext' ? 1.9 : 1.6, set === 'ext' ? 8 : 5.6); cam.lookAt(.2, set === 'ext' ? 1.2 : .6, 0);
+for (let s = now - t; s < now; s += .05) v.update(sites, map, s); v.update(sites, map, now); r.render(scene, cam);
+let tris = 0; scene.traverse(o => { if (o.isMesh && o.visible) tris += (o.geometry.index?.count ?? o.geometry.attributes.position?.count ?? 0) / 3; }); console.log(set, 'calls', r.info.render.calls, 'triangles', r.info.render.triangles); document.title = 'ok';
+</script>

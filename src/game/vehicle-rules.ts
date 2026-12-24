@@ -12,6 +12,19 @@ export type VehicleSpawns = Record<MotorVehicleKind, VehicleSpawn> & Partial<Rec
 export const vehicleName = (kind: VehicleKind) => kind === 'car' ? 'Utility 01' : kind === 'helicopter' ? 'Falcon 01' : kind === 'dragon-boat-red' ? 'Red Dragon' : 'Golden Dragon';
 export interface VehicleSpawn { x: number; z: number; yaw: number }
 export type VehicleWorldBounds = RegionBounds;
+/**
+ * How far past the edge a hull may go where a road leads into the next district. The border is only some metres inside
+ * the edge and is looked at once a frame, so in a slow frame, or while the crew's answer is awaited, a fast hull gets
+ * past it; without this it would crash into the edge of a district it is already leaving.
+ */
+const WAY_OUT = 12;
+function withinWorld(hull: { minX: number; maxX: number; minZ: number; maxZ: number }, bounds: VehicleWorldBounds) {
+  if (hull.minX >= bounds.minX && hull.maxX <= bounds.maxX && hull.minZ >= bounds.minZ && hull.maxZ <= bounds.maxZ) return true;
+  return !!bounds.ways?.some(({ axis, direction, at, halfWidth }) => {
+    const [from, to, low, high] = axis === 'x' ? [hull.minZ, hull.maxZ, 'minX', 'maxX'] as const : [hull.minX, hull.maxX, 'minZ', 'maxZ'] as const;
+    return from >= at - halfWidth && to <= at + halfWidth && hull[low] >= bounds[low] - (direction < 0 ? WAY_OUT : 0) && hull[high] <= bounds[high] + (direction > 0 ? WAY_OUT : 0);
+  });
+}
 export interface VehicleImpact { serial: number; speed: number; x: number; y: number; z: number }
 export interface VehicleState {
   despawned?: boolean;
@@ -164,7 +177,7 @@ export function driveVehicle(v: VehicleState, forward: number, steer: number, br
   let yaw = steerYaw + yawSpeed * dt;
   const clear = (x: number, z: number, heading = yaw) => {
     const b = vehicleBounds({ ...v, x, z, yaw: heading }), ground = bounds.groundHeight?.(x, z) ?? 0;
-    return b.minX >= bounds.minX && b.maxX <= bounds.maxX && b.minZ >= bounds.minZ && b.maxZ <= bounds.maxZ && !obstacles.some(o => (ground + .13 < (o.maxY ?? Infinity) && ground + 2.7 > (o.minY ?? 0)) && overlapsObstacleRect(o, x, z, (b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2));
+    return withinWorld(b, bounds) && !obstacles.some(o => (ground + .13 < (o.maxY ?? Infinity) && ground + 2.7 > (o.minY ?? 0)) && overlapsObstacleRect(o, x, z, (b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2));
   };
   if (!clear(v.x, v.z)) { yaw = steerYaw = v.yaw; }
   // Neither the wheel nor a collision spin rotates the hull's world-space momentum;
@@ -209,7 +222,7 @@ export function stepVehicleWreck(v: VehicleState, dt: number, obstacles: readonl
   const yawSpeed = damp(v.yawSpeed ?? 0, 0, grounded ? tune.spinDamp : .2, dt);
   const clear = (x: number, z: number, heading: number) => {
     const b = vehicleBounds({ ...v, x, z, yaw: heading }), halfX = (b.maxX - b.minX) / 2, halfZ = (b.maxZ - b.minZ) / 2;
-    return b.minX >= bounds.minX && b.maxX <= bounds.maxX && b.minZ >= bounds.minZ && b.maxZ <= bounds.maxZ && (bounds.groundHeight?.(x, z) ?? 0) + .13 <= v.y + WRECK_STEP &&
+    return withinWorld(b, bounds) && (bounds.groundHeight?.(x, z) ?? 0) + .13 <= v.y + WRECK_STEP &&
       !obstacles.some(o => v.y + WRECK_STEP < (o.maxY ?? Infinity) && v.y + tune.height > (o.minY ?? 0) && overlapsObstacleRect(o, x, z, halfX, halfZ));
   };
   // A spin that would swing the hull into something stops, not the momentum.
@@ -228,7 +241,7 @@ export function stepVehicleWreck(v: VehicleState, dt: number, obstacles: readonl
 }
 export function canFly(x: number, y: number, z: number, obstacles: readonly FlightObstacle[], bounds: VehicleWorldBounds = MARINA_BOUNDS) {
   const r = 2.5;
-  if (x - r < bounds.minX || x + r > bounds.maxX || z - r < bounds.minZ || z + r > bounds.maxZ || y < (bounds.groundHeight?.(x,z)??0)+.13 || y > 120) return false;
+  if (!withinWorld({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r }, bounds) || y < (bounds.groundHeight?.(x,z)??0)+.13 || y > 120) return false;
   return !obstacles.some(o => y < o.maxY && y + 3.7 > o.minY && x + r > o.minX && x - r < o.maxX && z + r > o.minZ && z - r < o.maxZ && (!o.footprint || overlapsObstacle(o,x,z,r)));
 }
 export function flyVehicle(v: VehicleState, forward: number, steer: number, lift: number, boost: boolean, dt: number, obstacles: readonly FlightObstacle[], bounds: VehicleWorldBounds = MARINA_BOUNDS): VehicleMovement {

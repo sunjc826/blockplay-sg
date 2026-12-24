@@ -9,6 +9,7 @@ import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './leve
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, type HeartlandFinish } from './heartland-streets';
 import { waterRows } from './yishun-layout';
+import { HARBOURFRONT_RAIL_END, STRAIT_CABLE } from './strait-links';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -93,11 +94,15 @@ export const HARBOURFRONT_VIADUCT = { z: -31, half: 6, deck: 12.6, from: -276, t
 /** The cable car, from Mount Faber (beyond the north-west corner) over the lookout on the hill's shoulder, through its
  * station in HarbourFront Tower Two, over the cruise berth to a pylon in the harbour and on to Sentosa. `cableX` gives
  * the one straight line's `x` at a given `z`. */
-export const HARBOURFRONT_CABLE = { station: { x: -130, z: 52, y: 46 }, slope: .42, peak: { z: -290, y: 66 }, pylon: { z: 200, y: 50 }, far: { z: 352, y: 34 } };
-export const cableX = (z: number) => HARBOURFRONT_CABLE.station.x + (z - HARBOURFRONT_CABLE.station.z) * HARBOURFRONT_CABLE.slope;
+export const HARBOURFRONT_CABLE = { station: { x: -130, z: 52, y: 46 }, slope: .42, peak: { z: -290, y: 66 }, pylon: { z: 200, y: 50 }, far: { z: STRAIT_CABLE.imbiah.z, y: STRAIT_CABLE.imbiah.y } };
+export const cableX = (z: number) => {
+  const { station, slope, pylon, far } = HARBOURFRONT_CABLE, straight = (at: number) => station.x + (at - station.z) * slope;
+  // The last length turns a little at the pylon, to Imbiah's station.
+  return z <= pylon.z ? straight(z) : straight(pylon.z) + (STRAIT_CABLE.imbiah.x - straight(pylon.z)) * (z - pylon.z) / (far.z - pylon.z);
+};
 /** The Sentosa Express: a monorail beam from its station on VivoCity's roof, out over the promenade and south across
  * the harbour, east of the boardwalk. Nobody rides it. */
-export const HARBOURFRONT_MONORAIL: readonly PlanPoint[] = [[97, 80], [97, 100], [106, 118], [121, 134], [123, 160], [123, 260]];
+export const HARBOURFRONT_MONORAIL: readonly PlanPoint[] = [[97, 80], [97, 100], [106, 118], [121, 134], [123, 160], [HARBOURFRONT_RAIL_END.x, HARBOURFRONT_RAIL_END.z]];
 
 // The waterfront.
 /** VivoCity: two galleries of shops round an open court, and the Sky Park on its roof. */

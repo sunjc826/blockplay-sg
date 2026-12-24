@@ -1146,10 +1146,51 @@ export const DISTRICT_TEAM_ARENAS = [
     name:"Pulau Ubin · Village street",
     description:"Fight through the shop rows and out over the street, hold the well among the kampong houses, or take the square by the jetty. The corner shophouse has rooms upstairs, and the rain tree beside it does not stand for the whole match.",
     bounds:{"minX":-76,"maxX":76,"minZ":40,"maxZ":162},
-    spawns:{"alpha":[{"x":-68,"z":103},{"x":-66,"z":109},{"x":-60,"z":106},{"x":-68,"z":116},{"x":-60,"z":114},{"x":-72,"z":110}],"bravo":[{"x":66,"z":103},{"x":70,"z":108},{"x":60,"z":104},{"x":70,"z":116},{"x":72,"z":96},{"x":74,"z":102}]},
-    patrols:[{"x":-4,"z":105},{"x":0,"z":51},{"x":0,"z":153},{"x":-34,"z":102},{"x":36,"z":105},{"x":-12,"z":80},{"x":10,"z":81},{"x":-30,"z":148},{"x":30,"z":149},{"x":-28,"z":50},{"x":38,"z":54}],
+    spawns:{"alpha":[{"x":-70,"z":120},{"x":-66,"z":124},{"x":-62,"z":120},{"x":-58,"z":124},{"x":-70,"z":128},{"x":-62,"z":128}],"bravo":[{"x":66,"z":103},{"x":70,"z":108},{"x":60,"z":104},{"x":70,"z":116},{"x":72,"z":96},{"x":74,"z":102}]},
+    patrols:[{"x":-4,"z":105},{"x":0,"z":51},{"x":0,"z":143},{"x":-34,"z":102},{"x":36,"z":105},{"x":-12,"z":80},{"x":10,"z":81},{"x":-30,"z":148},{"x":30,"z":149},{"x":-28,"z":50},{"x":38,"z":54}],
     cover:[],
-    sites:[{"x":-4,"z":105,"y":0,"id":"village-crossing","name":"Village crossing","radius":4},{"x":0,"z":51,"y":1.4,"id":"kampong-well","name":"Kampong well","radius":4},{"x":0,"z":153,"y":0,"id":"jetty-square","name":"Jetty square","radius":4}],
+    sites:[{"x":-4,"z":105,"y":0,"id":"village-crossing","name":"Village crossing","radius":4},{"x":0,"z":51,"y":1.4,"id":"kampong-well","name":"Kampong well","radius":4},{"x":0,"z":143,"y":0,"id":"jetty-square","name":"Jetty square","radius":4}],
+  },
+  {
+    // Ubin Quarry's works (pulau-ubin-scene.ts): the floor of the pit with its dressed stone and the roofless engine house,
+    // the road along its south rim four metres above, and the head of the creek in the trees beyond. Two ramps and a flight
+    // of steps join the first two; the old lookout sees over the floor. No match-only cover.
+    id:"ubin-quarry",
+    region:"pulau-ubin",
+    name:"Pulau Ubin · Quarry works",
+    description:"Go down either ramp or the steps to the old works on the quarry's floor, hold the road along the rim above it, or cut through the trees to the head of the creek. The lookout on the west rim sees the floor, and everybody on the floor sees the lookout.",
+    bounds:{"minX":-200,"maxX":-52,"minZ":-70,"maxZ":32},
+    spawns:{"alpha":[{"x":-186,"z":-28},{"x":-186,"z":-20},{"x":-190,"z":-12},{"x":-180,"z":-14},{"x":-192,"z":-24},{"x":-184,"z":-6}],"bravo":[{"x":-60,"z":-20},{"x":-58,"z":-12},{"x":-66,"z":-10},{"x":-64,"z":-26},{"x":-60,"z":-4},{"x":-68,"z":-2}]},
+    patrols:[{"x":-118,"z":-57},{"x":-122,"z":-22},{"x":-124,"z":12},{"x":-98,"z":-56},{"x":-138,"z":-56},{"x":-150,"z":-24},{"x":-92,"z":-24},{"x":-152,"z":17},{"x":-104,"z":20}],
+    cover:[],
+    sites:[{"x":-118,"z":-57,"y":0,"id":"works-floor","name":"Works floor","radius":4},{"x":-122,"z":-22,"y":5.7,"id":"rim-road","name":"Rim road","radius":4},{"x":-124,"z":11,"y":1.3,"id":"creek-head","name":"Creek head","radius":4}],
+  },
+  {
+    // Chek Jawa (pulau-ubin-scene.ts): the fork in the durian road, a glade north of it, and the deck under the viewing
+    // tower out in the mangroves, which boards reach from both shores and from the land between. No match-only cover.
+    id:"ubin-chek-jawa",
+    region:"pulau-ubin",
+    name:"Pulau Ubin · Chek Jawa",
+    description:"Fight for the fork in the road, the glade in the trees behind it and the deck under the viewing tower, out among the mangroves. The tower and the cottage's balcony look down on all of it, and there is nowhere to hide on the way up the tower.",
+    bounds:{"minX":116,"maxX":244,"minZ":-10,"maxZ":118},
+    spawns:{"alpha":[{"x":122,"z":29},{"x":128,"z":34},{"x":122,"z":38},{"x":130,"z":42},{"x":123,"z":46},{"x":129,"z":28}],"bravo":[{"x":208,"z":13},{"x":212,"z":9},{"x":208,"z":5},{"x":214,"z":3},{"x":210,"z":-2},{"x":219,"z":5}]},
+    patrols:[{"x":183.2,"z":90},{"x":178,"z":42},{"x":167,"z":10},{"x":146,"z":48},{"x":196,"z":38},{"x":148,"z":84},{"x":219,"z":70},{"x":152,"z":12},{"x":190,"z":12},{"x":176,"z":56}],
+    cover:[],
+    sites:[{"x":178,"z":42,"y":0.4,"id":"durian-fork","name":"Durian fork","radius":4},{"x":183.2,"z":90,"y":0,"id":"tower-deck","name":"Tower deck","radius":4},{"x":167,"z":10,"y":5.6,"id":"apple-glade","name":"Sea apple glade","radius":4}],
+  },
+  {
+    // The large arena: the kampong between Pekan Quarry and the old plantation. The well among the houses, the fruit trees
+    // up the lane and the clearing below Puaka Hill, one behind the other, all half way across. No match-only cover.
+    id:"ubin-kampong",
+    region:"pulau-ubin",
+    name:"Pulau Ubin · Kampong lanes",
+    size:"large",
+    description:"Eight a side through the kampong. Hold the well between the houses, the orchard up the lane and the clearing under Puaka Hill, by way of the bending lanes, the back doors or the edge of the forest.",
+    bounds:{"minX":-104,"maxX":112,"minZ":-40,"maxZ":84},
+    spawns:{"alpha":[{"x":-88,"z":22},{"x":-80,"z":22},{"x":-72,"z":20},{"x":-64,"z":22},{"x":-84,"z":14},{"x":-74,"z":10},{"x":-66,"z":12},{"x":-90,"z":8}],"bravo":[{"x":84,"z":44},{"x":90,"z":42},{"x":78,"z":60},{"x":76,"z":68},{"x":84,"z":56},{"x":92,"z":50},{"x":98,"z":42},{"x":78,"z":76}]},
+    patrols:[{"x":0,"z":51},{"x":8,"z":18.5},{"x":16,"z":-18},{"x":-28,"z":40},{"x":36,"z":46},{"x":40,"z":20},{"x":-20,"z":20},{"x":36,"z":-2},{"x":-28,"z":-4},{"x":-12,"z":80},{"x":32,"z":78},{"x":58,"z":58},{"x":-46,"z":27}],
+    cover:[],
+    sites:[{"x":0,"z":51,"y":1.4,"id":"kampong-well","name":"Kampong well","radius":4},{"x":8,"z":18.5,"y":3.8,"id":"orchard-path","name":"Orchard path","radius":4},{"x":16,"z":-18,"y":1.3,"id":"hill-clearing","name":"Hill clearing","radius":4}],
   },
   {
     // The Cool House and what lies round it (botanic-gardens-scene.ts): the glasshouse with its bank and deck, the hedged

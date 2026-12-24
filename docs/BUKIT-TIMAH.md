@@ -102,9 +102,9 @@ turns away to cross Bukit Timah Road at the truss.
 | | Before | Now |
 |---|---|---|
 | Spawn | The corridor's verge under the truss, looking west | Beauty World's forecourt by the station's entrance, looking up the road's line to the hill |
-| Botanic Gardens checkpoint | South edge (130, 180) | Bukit Timah Road's east end (240, 101) |
+| Botanic Gardens checkpoint | South edge (130, 180) | Bukit Timah Road's east end (240, 101); since 2026-12-24 Sixth Avenue's south end (56, 198) |
 | Queenstown checkpoint | South edge (-60, 180) | Jalan Anak Bukit's south end (-6, 198) |
-| Toa Payoh checkpoint | East edge (230, -25) | Rifle Range Road's east end (240, -46) |
+| Toa Payoh checkpoint | East edge (230, -25) | Rifle Range Road's east end, since 2026-12-24 a road one can walk or drive into Toa Payoh (252, -44; [PASSAGES.md](PASSAGES.md)) |
 | Practice range | The east field | King Albert Park green, shooting north |
 
 The other districts' ends of the three links did not move. Stamps (twenty-
@@ -148,7 +148,7 @@ Where the build departs from the drawing, or stops short of it:
   entered, nor are the shopping centre, the plaza, the fire station, the
   station's two rooms or any house. The Downtown Line's station is two
   entrances. Buses, cars and the track's signals stand still.
-- The condominiums' pools are tiled basins, not water.
+- The condominiums' pools are painted flat inside a white kerb, not water you can wade into.
 - The old market hall with its raised clerestory is not rebuilt. The food
   centre is a hawker hall under one flat roof.
 - The mall, the shopping centre, the food centre, the plaza, the club, the
@@ -179,7 +179,8 @@ ones already in use:
 | Upper Bukit Timah Road, Bukit Timah Road | plain | grass | concrete |
 | Jalan Jurong Kechil, Cheong Chin Nam Road | painted | none | concrete |
 | Jalan Anak Bukit | plain | hedge | concrete |
-| Hindhede Drive, Rifle Range Road | plain | none | concrete |
+| Hindhede Drive | plain | none | concrete |
+| Rifle Range Road | plain | hedge | concrete |
 | Toh Yi Drive, Chun Tin Road, Yuk Tong Avenue, Jalan Kampong Chantek, Sixth Avenue | plain | grass | concrete |
 
 Bukit Timah Road and Upper Bukit Timah Road are fourteen metres wide with a

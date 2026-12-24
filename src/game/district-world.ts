@@ -1,3 +1,5 @@
+import { livePropsWithin } from './district-live-props';
+import { takeAllSteps } from './district-standby';
 import { districtParatroopers } from './paratroopers';
 import { districtNavalSites } from './naval-landing-sites';
 import { getRegion, type RegionBuildOptions } from './regions';
@@ -26,9 +28,10 @@ export function patrolSpawns(id: WorldZoneId): readonly ZonePosition[] {
 }
 
 /** Build exactly one district. The caller disposes it before entering another. */
-export function buildDistrictWorld(id: WorldZoneId, arrival?: ZoneSpawn, options?: RegionBuildOptions) {
+export function buildDistrictWorld(id: WorldZoneId, arrival?: ZoneSpawn, options?: RegionBuildOptions) { return takeAllSteps(districtWorldSteps(id, arrival, options)); }
+export function* districtWorldSteps(id: WorldZoneId, arrival?: ZoneSpawn, options?: RegionBuildOptions) {
   const zone = getWorldZone(id), region = getRegion(id);
-  const world = region.build(options);
+  const world = yield* region.steps(options);
   const { bounds, move } = region;
   const navigationAnchors = [...patrolSpawns(id), ...zoneSectors(id).flatMap(s=>s.anchors), ...region.mapRoads.flatMap(road => road.points.flatMap((p,i) => {
     const next=road.points[i+1]; if (!next) return [p];
@@ -39,7 +42,7 @@ export function buildDistrictWorld(id: WorldZoneId, arrival?: ZoneSpawn, options
   const heatSectors = id === 'marina-bay'
     ? MARINA_COMBAT_PATROLS.map(s => ({ id:s.id, bounds:s.bounds, weight:1 }))
     : zoneSectors(id).map(s => ({ id:s.id, parent:s.parent, bounds:s.bounds, weight:s.botWeight ?? s.lootWeight, heat:s.heat }));
-  const environment: ArenaEnvironment = { bounds, move, spawns: patrolSpawns(id), endless: true, playerSpawn: arrival ?? zone.spawn, defaultPlayerSpawn: zone.spawn,
+  const environment: ArenaEnvironment = { bounds, move, spawns: patrolSpawns(id), endless: true, playerSpawn: arrival ?? zone.spawn, defaultPlayerSpawn: zone.spawn, liveProps: livePropsWithin(world, bounds),
     battlefield: { size: DEFAULT_BATTLEFIELD_SIZE }, navigationAnchors, patrolSectors: patrolAreas,
     // The open world is where events happen: random strikes paced by risk, and the dead return on transports.
     // The battlefield fixes the roster. Heat still drives transport pace, kit and event pressure.

@@ -128,6 +128,12 @@ export function createViewmodelOcclusion(renderer: THREE.WebGLRenderer, scene: T
       renderer.setRenderTarget(target);
       return plate.visible = true;
     },
+    /** Asks the driver for the shading's program without waiting for it: it takes a second or more to link. */
+    compile() {
+      const target = renderer.getRenderTarget(), sheet = new THREE.Mesh(plate.geometry, occlusionMaterial);
+      if (!occlusionTarget) build(1, 1);
+      renderer.setRenderTarget(occlusionTarget); renderer.compile(sheet, camera); renderer.setRenderTarget(target);
+    },
     dispose() { release(); plate.removeFromParent(); plate.geometry.dispose(); plateMaterial.dispose(); occlusionMaterial.dispose(); depthOnly.dispose(); quad.dispose(); },
   };
 }

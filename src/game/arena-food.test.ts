@@ -32,10 +32,10 @@ describe('meals in the arena simulation', () => {
   it('hits harder for a fired-up shooter and softer on a numb target', () => {
     const arena = pair();
     expect(arena.useSupply('one', 'food-mala-da-la')).toBe(true);
-    expect(fireAt(arena).damage).toBeCloseTo(40.32);
+    expect(fireAt(arena).damage).toBe(Math.round(36 * 1.12));
     arena.step(1);
     expect(arena.useSupply('two', 'food-mala-da-la')).toBe(true);
-    expect(fireAt(arena).damage).toBeCloseTo(40.32 * .8);
+    expect(fireAt(arena).damage).toBeCloseTo(Math.round(36 * 1.12) * .8);
   });
   it('heals, runs the timers and publishes them, then ends them on a kill', () => {
     const arena = pair(100);

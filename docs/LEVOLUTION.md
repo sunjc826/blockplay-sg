@@ -92,6 +92,9 @@ the arena's own layout gives them something to change, not existing scenery.
 | Jurong Lake | A rain tree on Westgate's forecourt falls east across the plaza's south mouth (the large arena) | `give-way` | `stageTree` | (112, -45), 12 m |
 | Jurong Lake | The event tent in the station's plaza comes down (the large arena) | `give-way` | `stageCanopy` | (134, -66), 8 × 5 m |
 | Pulau Ubin | The rain tree beside the corner shophouse falls north-west across the jetty road (Village street) | `give-way` | `stageTree` | (7.6, 129), 12 m |
+| Pulau Ubin | The shade by the rim road comes down (Quarry works) | `give-way` | `stageCanopy` | (-132, -27.4), 8 × 5 m, on the rim |
+| Pulau Ubin | The bicycle shelter at the fork comes down (Chek Jawa) | `give-way` | `stageCanopy` | (160, 51), 8 × 5 m |
+| Pulau Ubin | The fruit shed on the orchard path comes down (the large arena) | `give-way` | `stageCanopy` | (26, 13), 8 × 5 m, on the slope |
 | Chinatown | Roof over the east food street comes down | `give-way` | `stageCanopy` | (11, 80), 14 × 7 m |
 | Chinatown | Rain tree at the mosque's corner falls south across Pagoda Street (Sri Mariamman, and the large arena) | `give-way` | `stageTree` | (118, -27), 13 m |
 | Chinatown | The market's shutters come down along the south side of Chinatown Complex (Complex market) | `lockdown` | `stageShutters` | x -155 to -85 at z 9 |

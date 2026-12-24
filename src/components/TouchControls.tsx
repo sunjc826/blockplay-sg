@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MERLION } from '../game/merlion-gameplay';
-import { ArrowDownToLine, ChevronsDown, ChevronsUp, Crosshair, Eye, Flashlight, Footprints, Menu, MessageCircle, Minus, Move3d, PackageOpen, Plus, RefreshCw, Rocket, Repeat2, RotateCcw } from 'lucide-react';
+import { ArrowDownToLine, ChevronsDown, ChevronsUp, Crosshair, Eye, Flashlight, Footprints, Menu, MessageCircle, Minus, Move3d, PackageOpen, Plus, RefreshCw, Rocket, Repeat2, RotateCcw, Sword } from 'lucide-react';
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
 import { padSlot, promptLabel, type StickVector } from '../game/touch-controls';
 import { visionAction, visionStatus } from './FpsVisionChip';
@@ -118,6 +118,7 @@ export default function TouchControls({ hud, engine, mode, onMenu, crossing = fa
     if(!hud.swimming || hud.swimCanFire) pad.push(act('aim', hud.grenadeHeld ? 'Underarm lob' : 'Aim', <Crosshair size={17} />, { onClick: () => engine?.toggleAim(), 'aria-pressed': aimPressed, 'data-on': aimPressed || undefined }));
     pad.push(act('reload', 'Reload', <RefreshCw size={17} />, { onClick: () => engine?.reload(), disabled: hud.reloading > 0 }));
     if(!hud.swimming) pad.push(act('jump', 'Jump', <ChevronsUp size={17} />, { onClick: () => engine?.jump() }));
+    if (hud.knife !== null) pad.push(act('knife', hud.knife ? 'Jab' : 'Knife · hold to keep it out', <Sword size={17} />, { ...hold('v'), 'data-on': hud.knife || undefined }));
     // Only a weapon that carries them shows these, each in a slot of its own.
     if (hud.offsetDot) pad.push(act('cant', hud.canted ? 'Back to scope' : 'Offset dot', <RotateCcw size={17} />, { onClick: () => engine?.toggleCant(), 'aria-pressed': hud.canted, 'data-on': hud.canted || undefined }));
     if (hud.rail) pad.push(act('rail', `${hud.rail.kind === 'light' ? 'Weapon light' : hud.rail.kind === 'laser' ? 'Laser' : 'Laser-light'} ${hud.rail.on ? 'on' : 'off'}`, <Flashlight size={17} />, { onClick: () => engine?.toggleRail(), 'aria-pressed': hud.rail.on, 'data-on': hud.rail.on || undefined }));

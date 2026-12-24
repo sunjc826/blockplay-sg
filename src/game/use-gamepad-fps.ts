@@ -30,7 +30,7 @@ export function useGamepadFps(engine: FpsEngine | null, hud: FpsHud, arena = fal
       engine.pressKey(code, down);
     };
     const tap = (code: string) => { engine.pressKey(code, true); engine.pressKey(code, false); };
-    const crouch = createTapHold(.35), use = createTapHold(.28);
+    const crouch = createTapHold(.35), use = createTapHold(.28), swap = createTapHold(.28);
     let moving = false, firing = false, aiming = false, sprinting = false, interacting = '';
 
     const release = () => {
@@ -38,7 +38,7 @@ export function useGamepadFps(engine: FpsEngine | null, hud: FpsHud, arena = fal
       if (moving) { engine.setMoveAxis(null); moving = false; }
       if (firing) { engine.setInput('fire', false); firing = false; }
       if (aiming) { engine.setAimHeld(false); aiming = false; }
-      sprinting = false; interacting = ''; crouch.reset(); use.reset();
+      sprinting = false; interacting = ''; crouch.reset(); use.reset(); swap.reset();
     };
 
     const handler = (frame: PadFrame): PadClaim => {
@@ -115,7 +115,10 @@ export function useGamepadFps(engine: FpsEngine | null, hud: FpsHud, arena = fal
         key(interacting, true);
       } else if (press === 'release' && interacting) { key(interacting, false); interacting = ''; }
 
-      if (frame.pressed(PAD.y)) engine.switchWeapon(nextWeapon(now.carriedWeapons, now.weapon));
+      // Y: a tap is the next gun, a hold draws the knife, which stays out until a tap puts a gun back.
+      const other = swap.step(down(PAD.y), frame.dt);
+      if (other === 'tap') engine.switchWeapon(now.knife ? now.weapon : nextWeapon(now.carriedWeapons, now.weapon));
+      else if (other === 'hold' && !mounted) key('KeyV', true); else if (other === 'release') key('KeyV', false);
       if (frame.pressed(PAD.r3)) tap('KeyN');
       if (frame.pressed(PAD.left)) { if (now.rail) engine.toggleRail(); else tap('KeyL'); }
       if (frame.pressed(PAD.right)) tap(mounted ? 'KeyV' : now.offsetDot ? 'KeyX' : 'KeyU');

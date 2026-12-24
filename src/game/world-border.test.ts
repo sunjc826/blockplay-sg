@@ -35,16 +35,21 @@ describe('physical boardwalk crossing', () => {
     const region = getRegion(gateway.from), world = region.build();
     const destination = getRegion(gateway.to), target = destination.build();
     try {
-      expect(Math.abs(gateway.position.z - (gateway.border!.direction > 0 ? region.bounds.maxZ : region.bounds.minZ))).toBeLessThanOrEqual(5);
+      const { axis, direction } = gateway.border!, across = axis === 'z' ? 'x' : 'z', edges = axis === 'z' ? [region.bounds.minZ, region.bounds.maxZ] : [region.bounds.minX, region.bounds.maxX];
+      expect(Math.abs(gateway.position[axis] - edges[direction > 0 ? 1 : 0])).toBeLessThanOrEqual(5);
       const movement = createVerticalMovement({ bounds: region.bounds, obstacles: world.obstacles, surfaces: getWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
       const targetMovement = createVerticalMovement({ bounds: destination.bounds, obstacles: target.obstacles, surfaces: getWalkSurfaces(target.scene), traversalObstacles: getTraversalObstacles(target.scene) });
-      for (const offset of [-4.5, 0, 4.5]) {
-        let p = { x: gateway.position.x + offset, z: gateway.position.z - gateway.border!.direction * 2, y: 0, velocityY: 0 };
-        for (let i = 0; i < 22; i++) p = movement.move(p, 0, gateway.border!.direction * .1, .025, .38, 1.8);
-        expect((p.z - gateway.position.z) * gateway.border!.direction).toBeGreaterThan(0);
-        const crossing = resolveWorldBorderCrossing(gateway.from, { ...p, z: p.z - gateway.border!.direction * .3 }, p, view)!;
-        expect(crossing).not.toBeNull();
-        expect(targetMovement.canOccupy(crossing.spawn.x, 0, crossing.spawn.z, .38, 1.8)).toBe(true);
+      const wide = Math.min(gateway.border!.halfWidth, 7.4);
+      for (const offset of [-wide, 0, wide]) {
+        const at = { x: 0, z: 0, [axis]: gateway.position[axis] - direction * 2, [across]: gateway.position[across] + offset };
+        const under = (bounds: typeof region.bounds, q: { x: number; z: number }) => bounds.groundHeight?.(q.x, q.z) ?? 0;
+        let p = { ...at, y: under(region.bounds, at), velocityY: 0 }, before = p;
+        for (let i = 0; i < 22; i++) { before = p; p = movement.move(p, axis === 'x' ? direction * .1 : 0, axis === 'z' ? direction * .1 : 0, .025, .38, 1.8); if ((p[axis] - gateway.position[axis]) * direction >= 0) break; }
+        const crossing = resolveWorldBorderCrossing(gateway.from, before, p, view)!;
+        expect(crossing, `${gateway.id} at ${offset}`).not.toBeNull();
+        expect(targetMovement.canOccupy(crossing.spawn.x, under(destination.bounds, crossing.spawn), crossing.spawn.z, .38, 1.8)).toBe(true);
+        // The ground is as high on one side as on the other, so nobody drops or trips at the border.
+        expect(under(destination.bounds, crossing.spawn)).toBeCloseTo(under(region.bounds, p), 1);
       }
     } finally { world.dispose(); target.dispose(); }
   });

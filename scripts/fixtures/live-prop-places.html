@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Live prop places</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- Contact sheet of every live prop where it stands in a district: ?region=chinatown -->
+<script type="module">
+import * as THREE from 'three';
+import { getRegion } from '/src/game/regions.ts';
+import { LIVE_PROP_SITES } from '/src/game/live-prop-sites.ts';
+const id = new URLSearchParams(location.search).get('region'), region = getRegion(id), world = region.build(), sites = LIVE_PROP_SITES[id], seen = [];
+// A pair of cylinders is one picture.
+for (const s of sites) if (!seen.some(o => Math.hypot(o.x - s.x, o.z - s.z) < .6)) seen.push(s);
+const cols = 5, rows = Math.ceil(seen.length / cols), w = 440, h = 330, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(cols * w, rows * h); r.toneMapping = THREE.ACESFilmicToneMapping; r.autoClear = false; r.setScissorTest(true); document.body.append(r.domElement);
+world.car.visible = false; world.stamps.forEach(s => s.visible = false); world.animate(0);
+const cam = new THREE.PerspectiveCamera(62, w / h, .1, 400), ray = new THREE.Raycaster();
+seen.forEach((s, i) => {
+  const eye = new THREE.Vector3(), to = new THREE.Vector3(s.x, s.y + .7, s.z); let best = -1;
+  for (const turn of [.45, -.45, .15, -.8, .8]) { const a = s.yaw + turn, dir = new THREE.Vector3(Math.sin(a), .22, Math.cos(a)).normalize(); ray.set(new THREE.Vector3(s.x + Math.sin(s.yaw) * .5, s.y + .9, s.z + Math.cos(s.yaw) * .5), dir); ray.far = 5.5; const hit = ray.intersectObject(world.scene, true).find(q => q.object.visible && !q.object.isSprite && !q.object.userData.fpsEffect), d = Math.min(5.2, (hit?.distance ?? 9) - .3); if (d > best) { best = d; eye.copy(ray.ray.origin).addScaledVector(dir, d); } }
+  cam.position.copy(eye); cam.lookAt(to); const x = i % cols * w, y = (rows - 1 - Math.floor(i / cols)) * h; r.setViewport(x, y, w - 4, h - 4); r.setScissor(x, y, w - 4, h - 4); r.clear(); r.render(world.scene, cam);
+  const tag = document.createElement('div'); tag.textContent = `${i + 1} ${s.kind} ${s.x}, ${s.z}`; tag.style.cssText = `position:absolute;left:${x + 6}px;top:${Math.floor(i / cols) * h + 4}px;font:15px sans-serif;color:#fff;background:#000a;padding:1px 5px`; document.body.append(tag);
+});
+document.title = 'ok';
+</script>

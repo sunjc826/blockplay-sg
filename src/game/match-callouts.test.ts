@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA_DURATION, ARENA_KILL_LIMIT, type ArenaActor, type ArenaSnapshot } from './arena-rules';
-import { TDM_RULES } from './arena-match';
+import { OVERTIME, TDM_RULES } from './arena-match';
 import { HARDPOINT_RULES, SMITH_CONTROL_SITES, type HardpointSnapshot } from './hardpoint';
 import { STREAKS, type StreakEffect, type StreakId } from './match-streaks';
 import { createMatchAnnouncer, createMatchCallQueue, MATCH_LINES, matchCallPriority, matchMode, matchResultEvent, type MatchCallEvent } from './match-callouts';
@@ -36,6 +36,7 @@ describe('match announcer lines', () => {
     expect([TDM_RULES.scoreLimit, TDM_RULES.duration, ARENA_KILL_LIMIT, STREAKS.strike.seconds]).toEqual([30, 300, 15, 3]);
     expect(MATCH_LINES['tdm-start'][0]).toContain('Thirty kills or five minutes');
     expect(MATCH_LINES['ffa-start'][0]).toContain('Fifteen kills');
+    expect(MATCH_LINES.overtime.join(' ')).toContain('one more minute'); expect(OVERTIME.seconds).toBe(60);
     for (const site of SMITH_CONTROL_SITES) expect(MATCH_LINES[`hp-next-${site.id}` as MatchCallEvent].join(' ')).toContain(site.name.replace(/^./, c => c.toUpperCase()));
     const all = Object.values(MATCH_LINES).flat();
     expect(new Set(all).size).toBe(all.length);
@@ -63,6 +64,14 @@ describe('createMatchAnnouncer', () => {
     expect(a.update(tdm(4, { alpha: 3, bravo: 1 }), 'me')).toEqual([]);
     expect(a.update(tdm(5, { alpha: 25, bravo: 1 }, { elapsed: TDM_RULES.duration - 59 }), 'me')).toEqual(['near-win', 'one-minute']);
     expect(a.update(tdm(6, { alpha: 26, bravo: 1 }, { elapsed: TDM_RULES.duration - 50 }), 'me')).toEqual([]);
+  });
+  it('calls overtime once, and again in the rematch', () => {
+    const a = createMatchAnnouncer(), over = (tick: number) => ({ ...tdm(tick, { alpha: 4, bravo: 4 }, { elapsed: TDM_RULES.duration + 1 }), overtime: true }) as ArenaSnapshot;
+    a.update(tdm(1, { alpha: 4, bravo: 4 }, { elapsed: TDM_RULES.duration - 30 }), 'me');
+    expect(a.update(over(2), 'me')).toEqual(['overtime']);
+    expect(a.update(over(3), 'me')).toEqual([]);
+    a.update(tdm(1, { alpha: 0, bravo: 0 }), 'me');
+    expect(a.update(over(2), 'me')).toContain('overtime');
   });
   it('speaks from the listener’s own team', () => {
     const a = createMatchAnnouncer(), foe = 'foe';

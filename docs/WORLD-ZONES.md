@@ -4,7 +4,10 @@ Every playable district is an expedition zone; [districts](DISTRICTS.md) lists t
 
 The design borrows the connected-area structure of survival shooters. Singapore locations, equipment and world content remain the project's own. The links compress travel distances; they are not a surveyed route between real streets.
 
-## Physical crossing pilot: HarbourFront ↔ Sentosa
+## Crossings one walks through
+
+Two links are crossed without pressing T: HarbourFront and Sentosa, described here, and since 2026-12-24 the road between
+Bukit Timah and Toa Payoh, which behaves the same. How such roads are made is in [PASSAGES.md](PASSAGES.md).
 
 In Open world or Training, follow the Sentosa Boardwalk from the HarbourFront quay to its
 southern playable edge, or follow the boardwalk north from Sentosa. Walk through
@@ -14,7 +17,8 @@ separate from drivable roads. The matching shelter, staggered windbreaks, deck,
 rails and signs are fictional connecting scenery, not surveyed bridge geometry
 or additional reference-informed landmark claims.
 
-The two districts still load separately. A short loading fade covers the change;
+The next district is made ready while the border is near, and takes over without
+a loading screen; if it is not ready in time, a short loading fade covers the change and
 the next district resumes without a deployment intro or an Enter click. The
 expedition retains its WebGL canvas and renderer so desktop pointer capture and
 fullscreen can survive. Lateral position, viewing direction, health, armor,
@@ -25,8 +29,8 @@ load releases mouse capture and offers the existing retry/menu path.
 
 The boundary is directional: standing near it does nothing, continuing into the
 destination does not bounce back, and deliberately walking back crosses again.
-This prototype supports infantry on the pedestrian boardwalk. Vehicles and
-following squads do not transfer. Other district links retain their explicit
+Cars and helicopters cross with whoever is in them; enemies and squads on foot do
+not follow. Other district links retain their explicit
 checkpoint interactions; ferry behavior remains unchanged. Public transport as
 a general fast-travel system is undecided and is not introduced by this pilot.
 
@@ -144,12 +148,12 @@ A found weapon replaces its family slot and uses existing catalog stats. Plates 
 | District | Threat | Loot tier | Patrol preset | Routes |
 | --- | --- | --- | --- | --- |
 | Queenstown | Low | 1 | 3 assault bots | Raffles Place, Jurong Lake |
-| Kampong Glam | Low | 1 | 3 assault bots | Chinatown, Changi |
+| Kampong Glam | Low | 1 | 3 assault bots | Chinatown, Little India, Geylang |
 | Marina Bay | Medium | 2 | 4 mixed-role bots | Raffles Place |
 | Chinatown | Medium | 2 | 4 mixed-role bots | Raffles Place, Kampong Glam |
 | Jurong Lake | Medium | 2 | 4 mixed-role bots | Queenstown |
 | Raffles Place / CBD | High | 3 | 6 mixed-role bots | Marina Bay, Queenstown, Chinatown |
-| Changi | High | 3 | 5 mixed-role bots | Kampong Glam |
+| Changi | High | 3 | 5 mixed-role bots | Geylang, Katong / Joo Chiat, Tampines, Punggol, Pulau Ubin |
 
 The mixed preset includes the existing heavy and sniper behaviors. These values describe an initial encounter budget, not a guarantee of a particular item drop. Raffles is a contested high-tier hub. Yishun is the deliberately exaggerated
 late-game alternative: high risk, tier 3 loot, an eight-bot mixed patrol preset
@@ -186,8 +190,8 @@ on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 
 | Route | Departure x,z | Destination arrival x,z |
 | --- | --- | --- |
-| Marina → Raffles | -103, 94 | 246, 45 |
-| Raffles → Marina | 258, 45 | -91, 94 |
+| Marina → Raffles | -190, 98 | 266, 34 |
+| Raffles → Marina | 276, 34 | -178, 98 |
 | Raffles → Queenstown | -258, 45 | 223, 22 |
 | Queenstown → Raffles | 235, 22 | -246, 45 |
 | Raffles → Chinatown | 0, 238 | 100, -168 |
@@ -196,8 +200,6 @@ on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 | Kampong Glam → Chinatown | 9, -187 | 150, 188 |
 | Queenstown → Jurong Lake | -235, 22 | 233, 20 |
 | Jurong Lake → Queenstown | 245, 20 | -223, 22 |
-| Kampong Glam → Changi | 8, 178.5 | -223, -30 |
-| Changi → Kampong Glam | -235, -30 | 9.5, 158 |
 
 These positions lie on the authored Marina inner road, Raffles Market road and Queenstown Commonwealth road. Each trigger has a four-metre radius. Arrival is twelve metres inside the destination's reverse checkpoint and faces into the district, preventing immediate return travel. Marina's checkpoint is roughly 65 metres from its default spawn; crossing the CBD between checkpoints is a longer exposed journey.
 

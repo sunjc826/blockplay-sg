@@ -42,10 +42,6 @@ export function fireVehicleWeapon(v: VehicleState) {
   v.ammo--; v.weaponCooldown = VEHICLE_COMBAT[v.kind].interval;
   return true;
 }
-export function vehicleBlastDamage(kind: VehicleKind, distance: number) {
-  const spec = VEHICLE_COMBAT[kind];
-  return spec.blastRadius > 0 ? Math.max(0, spec.blastDamage * (1 - Math.max(0, distance) / spec.blastRadius)) : 0;
-}
 /** Forgive bumps up to 5 m/s; harder impacts grow quadratically at a forgiving hull-damage scale. */
 export function vehicleCollisionDamage(impactSpeed: number) {
   return Number.isFinite(impactSpeed) ? Math.max(0, Math.abs(impactSpeed) - 5) ** 2 * .5 : 0;

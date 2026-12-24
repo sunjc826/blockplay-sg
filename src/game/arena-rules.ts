@@ -12,7 +12,13 @@ import { BARRAGE, GUNSHIP, barrageDamage, barragePoints, createMatchStreaks, isS
 import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
-import { ARENA_TEAMS, FFA_RULES, TDM_RULES, matchRules, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
+import type { RangeDrillId } from './range-drills';
+import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
+import { isPropBurst } from './grenade-catalog';
+import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
+import { fromBehind, KNIFE, knifePoint, knifeReach } from './knife';
 import { BULLET_OVERKILL, OVERKILL_TAGS, overkillTier, publishedOverkill } from './overkill';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
@@ -48,7 +54,7 @@ import { applyArmorDamage } from './armory-state';
 import { insertTraits, sightRangeAgainst, smokeHides, type InsertTraits } from './armor-inserts';
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage } from './fps-stance';
 import { MARINA_BOUNDS, moveInMarina, type Obstacle } from './marina-collision';
-import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponState } from './fps-rules';
+import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, findTrait, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponTrait, type WeaponState } from './fps-rules';
 import { armamentFamilies, chooseArmament, getArenaRole, type ArenaRolePlugin } from './arena-roles';
 import { fittedVariantSpec } from './armory-state';
 import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstEase, botBurstRounds, botHoses, BOT_HOSE, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
@@ -119,7 +125,7 @@ export interface ArenaActor {
   health: number; armor: number; kills: number; deaths: number; alive: boolean; rentalTimeMs?: number; respawnIn: number; weapon: number;
   swimming?: boolean;
   merlionSupply?: { serial: number; family: number };
-  shots: number; role: string; prone?: boolean; vehicle?: VehicleKind; seat?: number;
+  shots: number; /** The knife is out in place of the gun. */ knife?: true; /** Jabs this life, and whether the last was from behind, so screens can show each one. */ stabs?: { count: number; back?: true }; role: string; prone?: boolean; vehicle?: VehicleKind; seat?: number;
   /** Who they fight for (arena-factions): players and friendly squads the armed forces, enemy squads the mercenaries, event crews their event's side. */
   faction: string;
   /** The catalog variant in their hands, which is what they drop. */
@@ -206,6 +212,8 @@ export interface ArenaBark {
 /** Barks a snapshot carries; screens keep the ones they have not shown yet. */
 export const MAX_ARENA_BARKS = 8;
 export interface ArenaSnapshot {
+  /** The clock ran out on a level score and the match is playing on (OVERTIME). */
+  overtime?: true;
   streaks?: StreakSnapshot;
   /** Levolution events begun this match; the map's stage follows from them and `elapsed`. */
   levolution?: LevolutionSnapshot;
@@ -220,6 +228,10 @@ export interface ArenaSnapshot {
   proxies?: ProxySnapshot;
   facilities?: FacilitySnapshot;
   grenades?: LiveGrenade[]; grenadeEvents?: GrenadeEvent[];
+  /** Every street prop somebody has hit (live-props); the rest are as they were. */
+  props?: LivePropState[];
+  /** The training range's dummies and how its drill stands. */
+  range?: RangeView;
   type: 'arena-snapshot'; tick: number; elapsed: number; actors: ArenaActor[];
   reinforcementClocks?: ReinforcementClocks;
   feed: ArenaFeed[]; finished: boolean; winner: string; vehicles?: SharedVehicle[];
@@ -241,19 +253,30 @@ export type ArenaHeat = { sector: string } & Record<SquadFaction, number>;
 export interface ArenaInput {
   horse?: ArenaHorse;
   x: number; y: number; z: number; yaw: number; pitch: number; weapon: number; playing: boolean; reloading?: boolean; prone?: boolean; vehicleControls?: VehicleControls;
+  /** The knife is held out: no gun in the hands. */
+  knife?: boolean;
   /** Sights up. Only a still swimmer's sidearm reads it, for the steadier aimed shot. */
   aiming?: boolean;
   /** How far through using a supply the player is (0..1), so everyone else sees them patching up or eating. */
   supply?: number;
   waterFire?: boolean;
+  /** Whoever this player is walking into, stopped by them (body-blocking). */
+  against?: string;
   /** Eye position relative to the shared car floor; avoids consuming walking budget on lift travel. */
   liftOffset?: number;
 }
-export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
+export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics' | 'traits'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
+/** The most any round goes through. */
+export const MAX_PASSES = 3;
+type ShotWorth = Pick<WeaponSpec, 'damage' | 'traits'>;
 export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
 export interface ArenaVitals { secondWind?: SecondWind; health: number; armor: number }
 export interface ArenaEnvironment {
+  /** The training range's dummies and drill. */
+  range?: RangeSetup;
+  /** Props the host owns: cylinders, drums, extinguishers and sacks. */
+  liveProps?: readonly LivePropSite[];
   /** Where the match's dice start. Left out, every match of an arena rolls the same, which tests want and play does not: the game gives each match its own. */
   seed?: number;
   hardpoint?: {area:TeamDeathmatchArea;sites:readonly ControlSite[]};
@@ -317,7 +340,10 @@ export interface ArenaEnvironment {
  * at least `distance` when nothing is in the way. Box obstacles only describe
  * footprints; this is what knows about shop walls, railings and terrain meshes.
  */
-export type ArenaCoverDistance = (origin: ArenaPoint, direction: ArenaPoint, distance: number) => number;
+export type ArenaCoverDistance = ((origin: ArenaPoint, direction: ArenaPoint, distance: number) => number) & {
+  /** How deep the cover met at a point is, or null when an armour-piercing round stops in it. Without this, all cover stops it. */
+  through?: (point: ArenaPoint, direction: ArenaPoint) => number | null;
+};
 export interface ArenaVehicleOptions {
   spawns: VehicleSpawns; flightObstacles?: readonly FlightObstacle[];
   /** Persistent district fleet and autonomous car crews; training keeps its match rules. */
@@ -368,7 +394,7 @@ export const MAX_ARENA_ROUNDS = 96;
  * step into it or out of its way, including beyond the damage falloff band.
  */
 interface ArenaRound {
-  id: number; origin: ArenaPoint; direction: ArenaPoint; position: ArenaPoint; ballistics: BallisticSpec; damage: number; spec?: WeaponSpec; limit: number; time: number; travelled: number;
+  id: number; origin: ArenaPoint; direction: ArenaPoint; position: ArenaPoint; ballistics: BallisticSpec; damage: number; /** A carried gun's worth by zone and distance; a vehicle's gun has none and does its flat damage. */ spec?: ShotWorth; limit: number; time: number; travelled: number;
   /** What its strike looks like, published with it: the gun's bore in mm and the damage its look is sized by. */
   calibre: number; power: number;
   /** Who fired it and is credited, if anyone; a raider's round names its `cause` instead. */
@@ -376,6 +402,9 @@ interface ArenaRound {
   /** A vehicle gun's own hull, which its rounds leave rather than strike. */
   vehicle?: VehicleKind;
   ignoreHull?: VehicleKind;
+  /** An armour-piercing round: what it may still go through, what each leaves of its damage, whom it has been through
+   * and how far along its flight it comes out of the last cover. */
+  pierce?: { passes: number; left: number; decay: number; met: Set<string>; clear: number };
 }
 /** A round in flight as snapshots carry it, so every screen can fly a copy to draw. */
 export type ArenaRoundView = PublishedRound;
@@ -457,6 +486,8 @@ interface InternalActor {
   flinch?: BotFlinch;
   /** When a teammate's round last made this actor flinch (FRIENDLY_FLINCH). */
   joltedAt?: number;
+  /** When it last jabbed, and until when the gun is still on its way back up. */
+  stabbedAt?: number;
   /** A bot's turn to fire on a player, held while it keeps a shot; see BOT_AIM.shooters. */
   turn?: { target: string; until: number };
   /** A bot's rank this life, and the name it goes by after its rank's title. */
@@ -498,6 +529,10 @@ interface InternalActor {
   /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
   heard?: { point?: ArenaPoint; until: number; checked: number };
   /** Bots: seconds the scenery has been taking back a walk they have no route for, and until when they route instead. */
+  /** Whose cylinder set this one alight. */
+  burnedBy?: string;
+  /** Somebody of its own side keeps walking into this bot: who, for how long, and then which way it steps aside. */
+  pressed?: { by: string; time: number; at: number; until: number; x: number; z: number };
   blocked?: { time: number; until: number; last: number; tries: number; side: number; dodge: number };
   /** Enlisted by a transport beyond the starting garrison; `reserve` until it first steps off one, and left out of snapshots. */
   recruit?: boolean; reserve?: boolean;
@@ -635,7 +670,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   let deviceMovement = traversal ?? createVerticalMovement({ bounds, obstacles, surfaces: [], traversalObstacles: [] });
   const vehicleGround = [...obstacles, ...(traversalWorld ? verticalVehicleObstacles({...traversalWorld,bounds}) : [])];
   const navigationAnchors = arenaNavigationAnchors(obstacles, environment, vehicleOptions);
-  let navigator = traversalWorld && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors, environment?.bakedNavigation) : null;
+  // Only bots plan routes. A practice range has none, and working its map out takes most of a second, at the border while walking in.
+  let navigator = traversalWorld && !environment?.range && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors, environment?.bakedNavigation) : null;
   const regularLimit = environment?.battlefield?.size ?? 20;
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liveLiftBodies=()=>{if(liftGeometryAt!==elapsed){liftGeometryAt=elapsed;liftGeometry=liftBodies(traversalWorld?.lifts??[],elapsed);}return liftGeometry;};
@@ -700,7 +736,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!life) { life = { idle: 0, wreck: 0, stuck: 0, wait: 0, unload: false, think: 0, lastThink: elapsed, crew: [], assembleUntil: 0, departed: false, pickupStopped: 0 }; vehicleLife.set(v.kind, life); }
     return life;
   };
-  let tick = 0; let elapsed = 0; let finished = false; let winner = ''; let eventId = 0; let seed = (environment?.seed ?? 92371) >>> 0, hurtSerial = 0;
+  let tick = 0; let elapsed = 0; let finished = false; let overtime = false; let winner = ''; let eventId = 0; let seed = (environment?.seed ?? 92371) >>> 0, hurtSerial = 0;
   // Which way a bot leans when there is more than one way to go (bot-routes) has a stream of its own.
   let routeSeed = (seed ^ 0x9e3779b9) >>> 0;
   const routeRandom = () => { routeSeed = (Math.imul(routeSeed, 1664525) + 1013904223) >>> 0; return routeSeed; };
@@ -1010,7 +1046,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
     delete entry.actor.secondWind;
-    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.joltedAt = undefined; delete entry.actor.jolt; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
+    entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.pressed = undefined; entry.joltedAt = undefined; entry.stabbedAt = undefined; delete entry.actor.jolt; delete entry.actor.knife; delete entry.actor.stabs; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
     entry.grenadeSupplies ??= {}; entry.lastContact = undefined;
@@ -1025,13 +1061,21 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Sore at somebody, it goes straight back to where they got it from.
     if (entry.tilt && entry.feud && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
   };
+  /** What a hit is worth by where it lands and how far it flew: the last of each kind counts, as everywhere (`findTrait`). */
+  function hitTraits(traits: ArenaWeapon['traits']): WeaponTrait[] {
+    const falloff = findTrait(traits, 'falloff'), precision = findTrait(traits, 'precision'), piercing = findTrait(traits, 'penetration'), kept: WeaponTrait[] = [];
+    if (falloff && [falloff.near, falloff.far, falloff.minScale].every(Number.isFinite)) { const near = clamp(falloff.near, 0, 400); kept.push({ kind: 'falloff', near, far: clamp(falloff.far, near, 600), minScale: clamp(falloff.minScale, 0, 1) }); }
+    if (precision && Number.isFinite(precision.multiplier)) kept.push({ kind: 'precision', multiplier: clamp(precision.multiplier, 1, 3) });
+    if (piercing && Number.isInteger(piercing.surfaces) && piercing.surfaces > 0 && Number.isFinite(piercing.decay)) kept.push({ kind: 'penetration', surfaces: Math.min(MAX_PASSES, piercing.surfaces), decay: clamp(piercing.decay, 0, 1) });
+    return kept;
+  }
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
     return (weapons.length ? weapons : FPS_WEAPONS).slice(0, FPS_WEAPONS.length).map((w: ArenaWeapon, index): ArenaWeapon => ({
       ...(Number.isFinite(w.rentalRemainingMs) && w.rentalRemainingMs! >= 0 ? { rentalRemainingMs: w.rentalRemainingMs } : {}),
       ...(itemById(w.equipment?.variant ?? '')?.category === 'weapon' ? { equipment: { variant: w.equipment!.variant } } : {}),
       handling: itemById(w.equipment?.variant ?? '')?.handling,
       requiresMount: w.requiresMount === true, bolt: w.bolt === 'open' ? 'open' : 'closed',
-      damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 200) : 36,
+      damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 250) : 36, traits: hitTraits(w.traits),
       interval: Number.isFinite(w.interval) ? clamp(w.interval, 0.06, 3) : 0.12,
       capacity: Number.isFinite(w.capacity) ? Math.floor(clamp(w.capacity, 1, 200)) : 30,
       reload: Number.isFinite(w.reload) ? clamp(w.reload, 0.4, 8) : 1.8,
@@ -1127,7 +1171,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function throwGrenade(id: string, input: ThrowGrenade) {
     const entry = members.get(id);
     if (!entry || merlion?.state.operator===id || entry.actor.swimming || finished || !entry.actor.alive || !entry.playing || seatOf(vehicles, id) || !validThrowGrenade(input) || distance(input.origin, entry.actor) > 1.5) return false;
-    if (input.id === OICW_GRENADE || !entry.actor.bot && !utilityCharges(input.id, entry.actor.utilityReadyAt?.[input.id], elapsed)) return false;
+    if (input.id === OICW_GRENADE || isPropBurst(input.id) || !entry.actor.bot && !utilityCharges(input.id, entry.actor.utilityReadyAt?.[input.id], elapsed)) return false;
     if (arenaConditionModifiers(entry.actor.conditions).frozen && input.cooked < itemById(input.id)!.grenade!.fuse) return false;
     if (elapsed - (entry.lastGrenadeAt ?? -Infinity) < .9 || (entry.grenadeSupplies?.[input.id] ?? 0) <= 0) return false;
     if (entry.actor.bot && input.id === 'grenade-red-smoke' && elapsed - (entry.lastMissionAt ?? -Infinity) < 60) return false;
@@ -1281,6 +1325,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.playing && preparingPlayers.delete(id)) entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     const actor = entry.actor; if (!actor.alive) return;
     if (arenaConditionModifiers(actor.conditions).frozen) { controls.delete(id); return; }
+    if (input.knife === true && canKnife(entry)) { if (!actor.knife) stopReload(entry, actor.weapon); actor.knife = true; } else delete actor.knife;
     // Using a supply shows: the same pose a bot takes to dress a wound.
     if (Number.isFinite(input.supply)) actor.healing = clamp(input.supply!, 0, 1); else delete actor.healing;
     if(merlion?.state.operator===id){
@@ -1300,7 +1345,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (entry.allowedWeapons.includes(input.weapon) && Number.isInteger(input.weapon) && input.weapon >= 0 && input.weapon < entry.weapons.length && input.weapon !== actor.weapon) {
         stopReload(entry, actor.weapon); actor.weapon = input.weapon; entry.wasReloading = false;
       }
-      if (input.reloading === true && !entry.wasReloading) reloadPlayer(id, actor.weapon);
+      if (input.reloading === true && !entry.wasReloading && !actor.knife) reloadPlayer(id, actor.weapon);
       // The player's own reload stopped: it was interrupted, or it ended a moment before this one.
       else if (input.reloading === false && entry.wasReloading) stopReload(entry, actor.weapon);
       entry.wasReloading = input.reloading === true;
@@ -1343,10 +1388,44 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const solids = [...obstacles, ...vehicles.filter(v => !v.despawned && v.y < 2).map(vehicleBounds)].filter(o => (o.maxY ?? 200) > feet + 1e-5 && (o.minY??0)<y+.05);
     solids.push(...liveLiftBodies().filter(o=>(o.minY??0)<y+.05&&(o.maxY??0)>feet));
     if (traversalWorld) solids.push(...traversalWorld.traversalObstacles.filter(o => o.maxY > feet + 1e-5 && o.minY < y + .05));
-    let position = move(actor, (target.x - actor.x) * scale, (target.z - actor.z) * scale, radius, solids);
+    // Other people are solid too. The player's own game stops them at arm's length; this only keeps them out of each other.
+    const free = riding ? { dx: (target.x - actor.x) * scale, dz: (target.z - actor.z) * scale } : stepPastBodies(actor, (target.x - actor.x) * scale, (target.z - actor.z) * scale, solidPeople(entry), BODY.hostGap);
+    const leaned = typeof input.against === 'string' ? members.get(input.against) : undefined;
+    if (leaned && distance(leaned.actor, actor) < 1.2) pressAgainst(leaned, entry, input.yaw);
+    let position = move(actor, free.dx, free.dz, radius, solids);
     if (traversal && !traversal.canOccupy(position.x, Math.max(bounds.groundHeight?.(position.x, position.z) ?? 0, feet), position.z, radius, bodyHeight,liveLiftBodies())) position = { x: actor.x, z: actor.z };
     entry.movementBudget = Math.max(0, entry.movementBudget - Math.hypot(position.x - actor.x, y - actor.y, position.z - actor.z));
     Object.assign(actor, position, { y, yaw: input.yaw % (Math.PI * 2), pitch: clamp(input.pitch, -1.5, 1.5) });
+  }
+  const inTheWay = (m: InternalActor) => !m.reserve && !((m.shieldUntil ?? 0) > elapsed) && bodySolid(m.actor);
+  type InTheWay = { x: number; y: number; z: number; id?: string; gap?: number; top?: number };
+  /** Everybody and everything `entry` cannot walk through. No person is, to somebody who is not in the way themselves. */
+  function solidPeople(entry: InternalActor) {
+    const { x, z } = entry.actor, people: InTheWay[] = [...liveProps?.bodies(x, z) ?? [], ...rangeHost?.bodies(x, z) ?? []];
+    if (!inTheWay(entry)) return people;
+    for (const m of members.values()) if (m !== entry && Math.abs(m.actor.x - x) < 3 && Math.abs(m.actor.z - z) < 3 && inTheWay(m)) people.push(m.actor);
+    return people;
+  }
+  /** `by` is walking into a bot of its own side. Kept up, the bot steps out of the way, to whichever side has the room. */
+  function pressAgainst(entry: InternalActor, by: InternalActor, yaw: number) {
+    const a = entry.actor;
+    if (!a.bot || !a.alive || entry.anchor || hostile(a, by.actor)) return;
+    if (!entry.pressed || entry.pressed.by !== by.actor.id && elapsed >= entry.pressed.until || elapsed - entry.pressed.at > .3 && elapsed >= entry.pressed.until) entry.pressed = { by: by.actor.id, time: 0, at: elapsed, until: 0, x: 0, z: 0 };
+    const p = entry.pressed;
+    if (elapsed < p.until || p.by !== by.actor.id) return;
+    p.time += elapsed - p.at; p.at = elapsed;
+    if (p.time < BODY.patience) return;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), left = (a.x - by.actor.x) * fz - (a.z - by.actor.z) * fx >= 0 ? 1 : -1;
+    const people = solidPeople(entry), feet = { x: a.x, y: Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75), z: a.z };
+    let best = { room: 0, x: fx, z: fz };
+    // To the side it is already on, to the other, or on ahead of whoever is coming.
+    for (const [x, z] of [[fz * left, -fx * left], [-fz * left, fx * left], [fx, fz]]) {
+      const step = stepPastBodies(a, x * .7, z * .7, people), to = traversal ? traversal.move({ ...feet, velocityY: 0 }, step.dx, step.dz, .05, .4, 1.8, botMovementObstacles()) : move(a, step.dx, step.dz, .4, groundObstacles);
+      const room = 'y' in to && Math.abs((to as ArenaPoint).y - feet.y) > .6 ? 0 : Math.hypot(to.x - a.x, to.z - a.z);
+      if (room > best.room + .15) best = { room, x, z };
+    }
+    if (best.room > 0) { p.until = elapsed + BODY.yield; p.x = best.x; p.z = best.z; }
+    p.time = 0;
   }
   function reloadPlayer(id: string, weapon: number, capacity?: number) {
     const entry = members.get(id);
@@ -1375,6 +1454,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry?.actor.horse?.gallop) return { ...EMPTY_SHOT };
     if (entry?.actor.swimming && !swimmingCanFire(weapon,elapsed<(entry.swimmingUntil??0)?1:0)) return {...EMPTY_SHOT};
     if (!entry || entry.actor.transport && !rifleSeat(entry.actor.aircrew) || (seatOf(vehicles, id)?.seat ?? 2) < 2 || finished || !entry.actor.alive || !entry.playing || !finitePoint(origin) || !finitePoint(direction)) return { ...EMPTY_SHOT };
+    if (entry.actor.knife || elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.recover - KNIFE.early) return { ...EMPTY_SHOT };
     if (arenaConditionModifiers(entry.actor.conditions).frozen || entry.actor.bot&&(entry.actor.conditions?.['water-eyes']?.strength??0)>.8 || merlion?.state.operator===id) return { ...EMPTY_SHOT };
     if (!Number.isInteger(weapon) || weapon !== entry.actor.weapon || !entry.weapons[weapon] || !entry.allowedWeapons.includes(weapon)) return { ...EMPTY_SHOT };
     if (isLauncherMode(weapon) && !entry.allowedWeapons.includes(primaryWeaponFamily(weapon))) return { ...EMPTY_SHOT };
@@ -1411,6 +1491,56 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     return launch(entry, origin, ray, entry.weapons[weapon], Number.isFinite(maxDistance) ? Math.min(weaponRange(FPS_WEAPONS[weapon]), Math.max(0, maxDistance)) : 0, weapon);
   }
+  /** On foot with both hands free: not swimming, riding, driving, frozen or carried. */
+  const canKnife = (entry: InternalActor) => entry.actor.alive && !entry.reserve && !entry.actor.swimming && !entry.actor.horse?.mounted && !entry.actor.transport && !entry.actor.parachuting && !seatOf(vehicles, entry.actor.id) &&
+    merlion?.state.operator !== entry.actor.id && !arenaConditionModifiers(entry.actor.conditions).frozen;
+  /** Whoever a jab would find: the nearest in reach with nothing solid between, thin cover included. */
+  function knifeTarget(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint) {
+    let best: InternalActor | undefined, nearest = Infinity;
+    for (const other of members.values()) {
+      if (other === entry || !other.actor.alive || other.reserve || other.actor.transport || other.actor.parachuting || seatOf(vehicles, other.actor.id)) continue;
+      const far = knifeReach(origin, ray, other.actor); if (far >= nearest) continue;
+      const to = knifePoint(origin, other.actor), way = { x: (to.x - origin.x) / (far || 1), y: (to.y - origin.y) / (far || 1), z: (to.z - origin.z) / (far || 1) };
+      if (far > .3 && worldWallDistance(origin, way, far) < far - .05) continue;
+      best = other; nearest = far;
+    }
+    return best;
+  }
+  /** One jab of the knife. A teammate only jumps; anybody else loses half their health, or all of it from behind. */
+  /** The range dummy a jab would find, if one is nearer than `victim` with nothing solid between. */
+  function knifeDummy(origin: ArenaPoint, ray: ArenaPoint, victim: InternalActor | undefined) {
+    const found = rangeHost?.meet(victim ? knifeReach(origin, ray, victim.actor) : Infinity, eye => knifeReach(origin, ray, eye)); if (!found) return undefined;
+    const eye = rangeHost!.eye(found.i), to = knifePoint(origin, eye), far = found.distance, way = { x: (to.x - origin.x) / (far || 1), y: (to.y - origin.y) / (far || 1), z: (to.z - origin.z) / (far || 1) };
+    return far > .3 && worldWallDistance(origin, way, far) < far - .05 ? undefined : { i: found.i, back: fromBehind(origin, eye) };
+  }
+  function stab(id: string, origin: ArenaPoint, direction: ArenaPoint): ArenaShot {
+    const entry = members.get(id);
+    if (!entry || finished || !entry.playing || !canKnife(entry) || !finitePoint(origin) || !finitePoint(direction) || distance(origin, entry.actor) > 1.5) return { ...EMPTY_SHOT };
+    const length = Math.hypot(direction.x, direction.y, direction.z); if (length < .5 || length > 1.5) return { ...EMPTY_SHOT };
+    if (elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.interval - KNIFE.early) return { ...EMPTY_SHOT };
+    const ray = { x: direction.x / length, y: direction.y / length, z: direction.z / length }, victim = knifeTarget(entry, origin, ray), dummy = knifeDummy(origin, ray, victim);
+    const back = dummy ? dummy.back : !!victim && fromBehind(origin, victim.actor);
+    entry.stabbedAt = elapsed; entry.shieldUntil = 0; stopReload(entry, entry.actor.weapon);
+    entry.actor.stabs = { count: (entry.actor.stabs?.count ?? 0) + 1, ...(back ? { back: true as const } : {}) };
+    if (dummy) return { ...EMPTY_SHOT, ...rangeHost!.stab(dummy.i, back ? 1 : KNIFE.front, elapsed) };
+    if (!victim) return { ...EMPTY_SHOT };
+    if (!hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, victim.healthMax * KNIFE.front, entry.actor); return { ...EMPTY_SHOT }; }
+    if (elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0 };
+    underFire(victim, entry, entry.actor);
+    // Never more than they have left, or the leftover would throw the body as a rocket does. A numbing meal is allowed for.
+    const left = victim.actor.health / (victim.meals ? arenaFoodModifiers(victim.meals).damageTaken : 1) + 1e-6;
+    const hit = hurtActor(victim, back ? left : Math.min(left, victim.healthMax * KNIFE.front), entry, 'Knife', undefined, false, true);
+    if (!hit.killed && victim.actor.bot && hit.damage > 0) victim.flinch = addBotFlinch(victim.flinch, KNIFE.flinch * (victim.talent?.nerve ?? 1), elapsed);
+    return { ...hit, damage: Math.min(200, hit.damage) };
+  }
+  /** A bot's knife: with its gun empty or being loaded and somebody in arm's reach, or with their back turned to it. */
+  function botStabs(entry: InternalActor, enemy: InternalActor) {
+    const { actor } = entry, ammo = entry.ammo[actor.weapon], ray = { x: enemy.actor.x - actor.x, y: 0, z: enemy.actor.z - actor.z }, flat = Math.hypot(ray.x, ray.z) || 1;
+    if (!canKnife(entry) || knifeReach(actor, ray, enemy.actor) > KNIFE.reach * .9) return false;
+    if (!fromBehind(actor, enemy.actor) && ammo.reloadRemaining <= 0 && roundReady(ammo, entry.weapons[actor.weapon])) return false;
+    if (elapsed - (entry.stabbedAt ?? -Infinity) >= KNIFE.interval) stab(actor.id, actor, { x: ray.x / flat, y: 0, z: ray.z / flat });
+    return true;
+  }
   const flying: ArenaRound[] = [];
   /** Hits players' rounds have landed since the host last asked, by shooter. */
   const landed = new Map<string, ArenaShot[]>();
@@ -1423,15 +1553,29 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const ignoreHull = seatOf(vehicles, entry.actor.id)?.vehicle.kind;
     // A fired-up player (food-effects) lands every round harder.
     const damage = weapon.damage * (entry.meals ? arenaFoodModifiers(entry.meals).damage : 1);
-    if (!ballistics || isInstant(ballistics)) return resolveShot(entry, origin, ray, damage, range, ignoreHull, entry.spec, undefined, calibre, false);
-    send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: entry.spec, calibre, power: weapon.damage, ignoreHull }, range);
+    // Heads, limbs and distance count alike for players and bots.
+    const worth: ShotWorth = { damage, traits: entry.spec?.traits ?? weapon.traits };
+    if (!ballistics || isInstant(ballistics)) return resolveShot(entry, origin, ray, damage, range, ignoreHull, worth, undefined, calibre, false);
+    const piercing = findTrait(worth.traits, 'penetration');
+    send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: worth, calibre, power: weapon.damage, ignoreHull,
+      ...(piercing ? { pierce: { passes: piercing.surfaces, left: piercing.surfaces, decay: piercing.decay, met: new Set<string>(), clear: 0 } } : {}) }, range);
     return { ...EMPTY_SHOT };
   }
   /** Queues a round; cover is tested along each actual flight segment. */
-  function send(round: Pick<ArenaRound, 'origin' | 'direction' | 'ballistics' | 'damage' | 'spec' | 'shooter' | 'cause' | 'vehicle' | 'ignoreHull' | 'calibre' | 'power'>, range: number) {
+  function send(round: Pick<ArenaRound, 'origin' | 'direction' | 'ballistics' | 'damage' | 'spec' | 'shooter' | 'cause' | 'vehicle' | 'ignoreHull' | 'calibre' | 'power' | 'pierce'>, range: number) {
     const limit = range;
     if (flying.length >= MAX_ARENA_ROUNDS) flying.shift();
     flying.push({ ...round, id: ++roundSerial, origin: { ...round.origin }, position: { ...round.origin }, limit, time: 0, travelled: 0 });
+  }
+  /** How far on an armour-piercing round comes out of what it has just struck, a share weaker, or null when it stops there. */
+  function passThrough(round: ArenaRound, shot: ReturnType<typeof resolveShot> | ReturnType<typeof strayShot>, from: ArenaPoint, ray: ArenaPoint): number | null {
+    const pierce = round.pierce; if (!pierce || pierce.left <= 0 || !('at' in shot) || shot.at === undefined) return null;
+    let depth: number | null = 0;
+    if (shot.body) pierce.met.add(shot.body);
+    else depth = cover?.through?.({ x: from.x + ray.x * shot.at, y: from.y + ray.y * shot.at, z: from.z + ray.z * shot.at }, ray) ?? null;
+    if (depth === null) return null;
+    pierce.left--; round.damage *= pierce.decay; if (round.spec) round.spec = { ...round.spec, damage: round.spec.damage * pierce.decay };
+    return shot.at + depth + (shot.body ? 0 : .01);
   }
   /** Moves every round along its arc and lets each strike the first thing in this tick's stretch of it. */
   function stepRounds(dt: number) {
@@ -1439,19 +1583,27 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const round = flying[i];
       // A shooter who left the match takes their rounds with them.
       if (round.shooter && members.get(round.shooter.actor.id) !== round.shooter) { flying.splice(i, 1); continue; }
-      const to = ballisticPoint(round.origin, round.direction, round.ballistics, round.time + dt), from = round.position;
-      const step = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z }, length = Math.hypot(step.x, step.y, step.z);
-      const reach = Math.min(length, round.limit - round.travelled);
-      if (reach > 1e-6) {
-        const ray = { x: step.x / length, y: step.y / length, z: step.z / length };
-        const shot = round.shooter ? resolveShot(round.shooter, from, ray, round.damage, reach, round.vehicle ?? round.ignoreHull, round.spec, round.travelled, round.calibre, !!round.vehicle, round.origin)
+      const to = ballisticPoint(round.origin, round.direction, round.ballistics, round.time + dt);
+      const step = { x: to.x - round.position.x, y: to.y - round.position.y, z: to.z - round.position.z }, length = Math.hypot(step.x, step.y, step.z);
+      const stretch = Math.min(length, round.limit - round.travelled), ray = { x: step.x / length, y: step.y / length, z: step.z / length };
+      // An armour-piercing round starts again from the far side of whatever it goes through; any other goes round once.
+      let gone = false, along = round.pierce ? Math.max(0, round.pierce.clear - round.travelled) : 0;
+      while (stretch - along > 1e-6) {
+        const from = along ? { x: round.position.x + ray.x * along, y: round.position.y + ray.y * along, z: round.position.z + ray.z * along } : round.position, flown = round.travelled + along;
+        let reach = stretch - along;
+        // A prop in the way takes the round, unless somebody or something nearer does.
+        const prop = liveProps?.meet(from, ray, reach, elapsed); if (prop) reach = prop.distance;
+        const shot = round.shooter ? resolveShot(round.shooter, from, ray, round.damage, reach, round.vehicle ?? round.ignoreHull, round.spec, flown, round.calibre, !!round.vehicle, round.origin, round.pierce?.met)
           : strayShot(from, ray, reach, round.damage, round.cause ?? 'Gunfire', round.calibre);
         if (shot.stopped) {
-          flying.splice(i, 1);
           if (shot.hitId && round.shooter && !round.shooter.actor.bot) { const list = landed.get(round.shooter.actor.id) ?? []; list.push({ hitId: shot.hitId, killed: shot.killed, damage: shot.damage, ...(shot.headshot ? { headshot: true } : {}) }); landed.set(round.shooter.actor.id, list); }
-          continue;
+          const depth = passThrough(round, shot, from, ray); if (depth === null) { gone = true; break; }
+          along += depth; round.pierce!.clear = round.travelled + along; continue;
         }
+        if (prop) { gone = true; liveProps!.hit(prop.i, { x: from.x + ray.x * reach, y: from.y + ray.y * reach, z: from.z + ray.z * reach }, ray, round.shooter?.actor.id ?? '', elapsed); }
+        break;
       }
+      if (gone) { flying.splice(i, 1); continue; }
       round.time += dt; round.position = to; round.travelled += length;
       if (round.travelled >= round.limit) flying.splice(i, 1);
     }
@@ -1459,7 +1611,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** Rounds still in the air, all of them or one shooter's. */
   const inFlight = (id?: string) => id === undefined ? flying.length : flying.filter(round => round.shooter?.actor.id === id).length;
   const roundViews = (): ArenaRoundView[] => flying.map(r => ({ id: r.id, origin: { ...r.origin }, direction: { ...r.direction }, velocity: r.ballistics.velocity, drop: r.ballistics.drop,
-    limit: r.limit, time: r.time, calibre: r.calibre, power: r.power, ...(r.shooter ? { shooter: r.shooter.actor.id } : {}), ...(r.vehicle || r.ignoreHull ? { vehicle: r.vehicle ?? r.ignoreHull } : {}) }));
+    limit: r.limit, time: r.time, calibre: r.calibre, power: r.power, ...(r.shooter ? { shooter: r.shooter.actor.id } : {}), ...(r.vehicle || r.ignoreHull ? { vehicle: r.vehicle ?? r.ignoreHull } : {}), ...(r.pierce ? { passes: r.pierce.passes } : {}) }));
   /** The hits a player's rounds have landed since last asked, oldest first. */
   function takeHits(id: string) { const list = landed.get(id) ?? []; landed.delete(id); return list; }
   /**
@@ -1704,7 +1856,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * before this stretch. Cover and bodies are tested along that segment,
    * and the hit is priced at the whole distance. `stopped` says something in range took the round.
    */
-  function resolveShot(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, damage: number, range: number, ignore?: VehicleKind, spec?: WeaponSpec, flown?: number, calibre?: number, mountedGun = true, source = origin): ArenaShot & { stopped?: boolean } {
+  function resolveShot(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, damage: number, range: number, ignore?: VehicleKind, spec?: ShotWorth, flown?: number, calibre?: number, mountedGun = true, source = origin, met?: ReadonlySet<string>): ArenaShot & { stopped?: boolean; /** Where a wall or a person took it, for a round that may go on. */ at?: number; body?: string } {
     const reach = Number.isFinite(range) ? Math.max(0, range) : 0;
     let nearest = Math.min(reach, worldWallDistance(origin, ray, reach));
     const wallStops = nearest < reach;
@@ -1715,7 +1867,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (distance < nearest) { nearest = distance; hull = v; }
     }
     for (const other of members.values()) {
-      if (other === entry || entry.actor.transport && entry.actor.transport === other.actor.transport || !other.actor.alive || other.reserve || (other.actor.vehicle && !isDragonBoat(other.actor.vehicle))) continue;
+      if (other === entry || met?.has(other.actor.id) || entry.actor.transport && entry.actor.transport === other.actor.transport || !other.actor.alive || other.reserve || (other.actor.vehicle && !isDragonBoat(other.actor.vehicle))) continue;
       const intersection = actorRayDistance(origin, ray, other.actor);
       if (intersection < nearest) { victim = other; hull = undefined; nearest = intersection; }
     }
@@ -1742,6 +1894,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const hit = sphereDistance(origin, ray, candidate, candidate.kind === 'gunship' ? 1.2 : candidate.kind === 'recon' ? .65 : .5);
       if (hit < nearest) { streakDevice = candidate; nearest = hit; equipment = undefined; transport = undefined; raider = undefined; victim = undefined; hull = undefined; }
     }
+    const dummy = rangeHost?.meet(nearest, eye => actorRayDistance(origin, ray, eye as ArenaActor), met);
+    if (dummy) { nearest = dummy.distance; streakDevice = undefined; equipment = undefined; transport = undefined; raider = undefined; victim = undefined; hull = undefined; }
     if (ignore && mountedGun) {
       const v = vehicles.find(v => v.kind === ignore)!;
       v.shotEnd = { x: origin.x + ray.x * nearest, y: origin.y + ray.y * nearest, z: origin.z + ray.z * nearest };
@@ -1750,7 +1904,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const other of members.values()) if (other !== victim && other !== entry && other.actor.bot && other.actor.alive && !other.reserve && !other.actor.parachuting && !seatOf(vehicles, other.actor.id) && hostile(other.actor, entry.actor) &&
       nearBullet(chestOf(other.actor), origin, ray, nearest)) underFire(other, entry, source);
     if (victim) underFire(victim, entry, source);
-    if (flown !== undefined && !raider && !hull && !victim && !equipment && !transport && !streakDevice) return { ...EMPTY_SHOT, stopped: wallStops };
+    if (dummy) {
+      const eye = rangeHost!.eye(dummy.i) as ArenaActor, zone = headHit(origin, ray, eye, nearest) ? 'head' : limbHit(origin, ray, eye, nearest) ? 'limb' : undefined;
+      return { ...EMPTY_SHOT, ...rangeHost!.shoot(dummy.i, spec, zone === 'limb' ? damage * LIMB_DAMAGE : damage, (flown ?? 0) + nearest, zone, elapsed, calibre), stopped: true, at: nearest, body: rangeHitId(dummy.i) };
+    }
+    if (flown !== undefined && !raider && !hull && !victim && !equipment && !transport && !streakDevice) return { ...EMPTY_SHOT, stopped: wallStops, ...(wallStops && { at: nearest }) };
+    const taken = victim && { at: nearest, body: victim.actor.id };
     const headshot = !!victim && headHit(origin, ray, victim.actor, nearest);
     // Between two bots a hit is a hit: their fights set the pace every arena was balanced at, and a limb rule there
     // left stations in the tightest Hardpoint courts contested all match. It counts wherever a player shoots or is shot.
@@ -1769,11 +1928,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (raider) return { ...hurtRaider(raider, damage, entry), stopped: true };
     if (hull) { const before = hull.health, taken = damage * hullShare(hull.kind, calibre); damageHull(hull, taken, entry); return { hitId: `vehicle-${hull.kind}`, killed: before > 0 && hull.health === 0, damage: Math.min(before, taken), stopped: true }; }
     // A round that finds one of the shooter's own side stops there and does no harm beyond making them jump.
-    if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, damage, source); return { ...EMPTY_SHOT, stopped: true }; }
-    if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true };
+    if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, damage, source); return { ...EMPTY_SHOT, stopped: true, ...taken }; }
+    if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true, ...taken };
     if (!victim) return { ...EMPTY_SHOT, stopped: true };
     shotInFlight = { headshot, range: (flown ?? 0) + nearest };
-    try { return { ...wound(victim, origin, ray, nearest, damage, entry, undefined, ignore ? origin : undefined, calibre), headshot, stopped: true }; }
+    try { return { ...wound(victim, origin, ray, nearest, damage, entry, undefined, ignore ? origin : undefined, calibre), headshot, stopped: true, ...taken }; }
     finally { shotInFlight = undefined; }
   }
   function releaseSeat(id: string, switching = false) {
@@ -1878,10 +2037,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const dir = { x: (to.x - from.x) / length, y: (to.y - from.y) / length, z: (to.z - from.z) / length };
     return worldWallDistance(from, dir, length) >= length - .1;
   }
-  type BlastItem = { hull: SharedVehicle } | { member: InternalActor } | { transport: Transport };
+  type BlastItem = { dummy: number } | { hull: SharedVehicle } | { member: InternalActor } | { transport: Transport };
   function blast(point: ArenaPoint, spec: Parameters<typeof resolveBlast>[1], attacker?: InternalActor, cause?: string, source?: SharedVehicle, grenade = false, shred = 0, fromStreak = false) {
     warm(point, 3);
     levolution?.blast(point, spec.radius, spec.damage, elapsed, attacker?.actor.name);
+    liveProps?.blast(point, spec.radius, attacker?.actor.id ?? '', elapsed);
     if (attacker) for (const effect of [...(streaks?.effects ?? [])]) {
       const d = distance(point, effect);
       if (d < spec.radius && clearBlast(point, effect, d)) streaks?.hurt(effect, spec.damage * Math.max(0, 1 - d / spec.radius), attacker.actor);
@@ -1890,7 +2050,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const center = { x: site.x, y: site.y + .9, z: site.z }, d = distance(point, center);
       if (d < spec.radius && clearBlast(point, center, d)) damageFacility(site, spec.damage * Math.max(0, 1 - d / spec.radius), attacker?.actor.faction);
     }
-    const targets: BlastTarget<BlastItem>[] = [];
+    const targets: BlastTarget<BlastItem>[] = (rangeHost?.blastPoints() ?? []).map(({ i, point: at }) => ({ item: { dummy: i }, point: at, stance: 'stand' as const }));
     // Hulls first, so a chain of wrecks resolves before the crews and bystanders, as it always has.
     for (const other of vehicles) if (other !== source && other.health > 0 && (!grenade || !attacker || !other.occupants.some(id => id && id !== attacker.actor.id && members.has(id) && !hostile(attacker.actor, members.get(id)!.actor)))) targets.push({ item: { hull: other }, point: { x: other.x, y: other.y + 1.3, z: other.z }, vehicle: true });
     for (const t of transports.values()) if (t.health > 0 && t.visible && (!grenade || !attacker || hostile(attacker.actor, { bot: true, faction: transportFaction(t) }))) targets.push({ item: { transport: t }, point: transportPoint(t, 0, 1.3, 0), vehicle: true });
@@ -1902,7 +2062,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         point: !spec.stance ? { x: actor.x, y: actor.y, z: actor.z } : { x: actor.x, y: actor.prone ? actor.y - PRONE_EYE_HEIGHT + .35 : actor.y - (low ? .45 : .62), z: actor.z } });
     }
     for (const hit of resolveBlast(point, spec, targets, clearBlast)) {
-      if ('hull' in hit.item) { if (hit.item.hull.health > 0) damageHull(hit.item.hull, hit.damage, attacker, cause); }
+      if ('dummy' in hit.item) {
+        const shot = rangeHost!.hurt(hit.item.dummy, hit.damage, elapsed, undefined, shred);
+        if (shot && attacker && !attacker.actor.bot) landed.set(attacker.actor.id, [...landed.get(attacker.actor.id) ?? [], shot]);
+      } else if ('hull' in hit.item) { if (hit.item.hull.health > 0) damageHull(hit.item.hull, hit.damage, attacker, cause); }
       else if ('transport' in hit.item) { hurtTransport(hit.item.transport, hit.damage, attacker, cause, true); }
       else if (hit.item.member.actor.alive) {
         hurtActor(hit.item.member, spec.overhead && roofed(hit.item.member.actor) ? hit.damage * OVERHEAD_SHELTER : hit.damage, attacker, cause, point, true, false, undefined, shred, fromStreak);
@@ -1940,6 +2103,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (!a.alive || !attacker || entry !== attacker && !hostile(attacker.actor, a)) continue;
       if (distance(b.point, a) > (b.radius ?? b.blast?.radius ?? 0) || !clearBlast(b.point, chestOf(a), distance(b.point, chestOf(a)))) continue;
       const away = b.facing && (-Math.sin(a.yaw) * (b.point.x - a.x) - Math.cos(a.yaw) * (b.point.z - a.z)) < 0;
+      if (b.conditions.some(e => e.kind === 'burning')) entry.burnedBy = attacker.actor.id;
       applyGrenadeConditions(a.conditions ??= {}, b.conditions.map(e => ({ ...e, seconds: e.seconds * (away ? .5 : 1) })), !a.bot);
     }
   }
@@ -1952,10 +2116,43 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const a = m.actor; if (m === firer || !a.alive || m.reserve || a.transport || seatOf(vehicles, a.id) || !hostile(firer.actor, a)) continue;
       nearest = Math.min(nearest, actorRayDistance(from, ray, a));
     }
+    nearest = rangeHost?.meet(nearest, eye => actorRayDistance(from, ray, eye as ArenaActor))?.distance ?? nearest;
     return nearest < d ? { point: { x: from.x + ray.x * nearest, y: from.y + ray.y * nearest, z: from.z + ray.z * nearest }, normal: { x: -ray.x, y: -ray.y, z: -ray.z } } : null;
   }
   const grenadeSystem = createGrenadeSystem(grenadeTrace, grenadeBurst, grenadeMeets);
+  const rangeHost = environment?.range ? createRangeHost(environment.range) : undefined;
+  const liveProps = environment?.liveProps?.length ? createLiveProps(environment.liveProps, {
+    burst: (id, by, point, heading) => grenadeSystem.place(id, by, point, heading),
+    slide(from, heading, far, radius) {
+      const ray = { x: Math.sin(heading), y: 0, z: Math.cos(heading) }, reach = Math.max(0, worldWallDistance({ x: from.x, y: from.y + .25, z: from.z }, ray, far + radius) - radius - .05);
+      // Only over level ground: it stops at a kerb it cannot climb and at an edge it would fall off.
+      for (let d = .25; d <= reach; d += .25) if (Math.abs(floorAt({ x: from.x + ray.x * d, y: from.y + 1.75, z: from.z + ray.z * d }) - from.y) > .2) return Math.max(0, d - .5);
+      return Math.min(far, reach);
+    },
+    clear: (from, to) => clearBlast(from, to, distance(from, to)),
+    near: (point, far) => [...members.values()].some(m => m.actor.alive && !m.reserve && Math.hypot(m.actor.x - point.x, m.actor.z - point.z) < far),
+  }) : undefined;
+  /** Seconds of fire take this much health each, armour or not. */
+  const BURN = 6;
+  /** The range's dummies, and those that shoot back. What hits the player goes through their armour as any round does. */
+  function stepRange(range: NonNullable<typeof rangeHost>, dt: number) {
+    const player = [...members.values()].find(m => !m.actor.bot && m.actor.alive);
+    range.step(elapsed, player?.actor);
+    range.stepFire(dt, player?.playing ? player.actor : undefined, from => { const d = distance(from, player!.actor); return d <= sightRangeAgainst(RANGE_FIRE.range, player!.insert) && clearBlast(from, player!.actor, d); }, (from, aim) => {
+      if (distance(player!.actor, aim) >= RANGE_FIRE.miss) return;
+      const hull = seatOf(vehicles, player!.actor.id)?.vehicle;
+      if (hull) damageHull(hull, RANGE_FIRE.hull * hullShare(hull.kind, RANGE_FIRE.calibre), undefined, 'Range target');
+      else hurtActor(player!, RANGE_FIRE.damage, undefined, 'Range target', from, false, false, RANGE_FIRE.calibre);
+    });
+  }
   function stepGrenades(dt: number) {
+    liveProps?.step(elapsed);
+    if (rangeHost) stepRange(rangeHost, dt);
+    for (const m of members.values()) {
+      const a = m.actor; if (!a.alive || !a.conditions?.burning) continue;
+      if (a.swimming || liveProps?.wet(a, elapsed) || grenadeSystem.areas().some(({ event, point }) => event.id === 'grenade-prop-powder' && distance(point, a) < 3.6)) { delete a.conditions.burning; continue; }
+      hurtActor(m, BURN * dt, members.get(m.burnedBy ?? ''), 'Fire', undefined, false, true);
+    }
     for (const m of members.values()) { if (m.actor.conditions) advanceGrenadeConditions(m.actor.conditions, dt); delete m.actor.markedBy; }
     grenadeSystem.step(dt);
     for (const { event, effect, point } of grenadeSystem.areas()) {
@@ -2010,6 +2207,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function streakBlast(e: StreakEffect, at: ArenaPoint, radius: number, damageAt: (distance: number) => number, betweenBots = damageAt) {
     const owner = members.get(e.owner); if (!owner) return;
     levolution?.blast(at, radius, damageAt(0), elapsed, owner.actor.name);
+    liveProps?.blast(at, radius, owner.actor.id, elapsed);
     for (const victim of members.values()) {
       const a = victim.actor, d = Math.hypot(a.x - at.x, a.z - at.z);
       if (!a.alive || d > radius || roofed(a) || !clearBlast(at, chestOf(a), distance(at, chestOf(a)))) continue;
@@ -2031,7 +2229,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     traversal = traversalWorld ? createVerticalMovement({...traversalWorld,surfaces:traversalWorld.surfaces.filter(s=>!s.lift)}) : null;
     deviceMovement = traversal ?? createVerticalMovement({ bounds, obstacles, surfaces: [], traversalObstacles: [] });
     // Bots replan on the new map: a fresh lazy graph, since a baked one describes the old geometry.
-    navigator = traversalWorld && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors) : null;
+    navigator = traversalWorld && !environment?.range && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors) : null;
     for (const entry of members.values()) entry.navigation = undefined;
     if (!change.crush) return;
     for (const entry of members.values()) {
@@ -3507,7 +3705,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const dx = actor.x - r.x, dz = actor.z - r.z, d = Math.hypot(dx, dz);
       if (d > .01) return { x: -dz / d, z: dx / d };
     }
-    for (const danger of grenadeSystem.dangers()) {
+    for (const danger of [...grenadeSystem.dangers(), ...liveProps?.dangers(elapsed) ?? []]) {
       const dx = actor.x - danger.point.x, dz = actor.z - danger.point.z, d = Math.hypot(dx, dz);
       if (d < danger.radius + 1 && Math.abs(actor.y - danger.point.y) < 8) return d > .01 ? { x: dx / d, z: dz / d } : { x: 1, z: 0 };
     }
@@ -3950,7 +4148,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         Object.assign(v, stepVehicleWreck(v, dt, v.kind === 'car' && vehicleSpeed(v) > .01 ? vehicleCollisions.ground(v, vehicles) : vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds).state); continue;
       }
       // Substeps keep vehicle physics advancing at wall-clock speed with slow hosts.
-      const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, vehicleCollisions.ground(v, vehicles), bounds)
+      const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, rangeHost ? [...vehicleCollisions.ground(v, vehicles), ...rangeHost.boxes()] : vehicleCollisions.ground(v, vehicles), bounds)
         : flyVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.lift ?? (vehicleOptions?.openWorld && lifeOf(v).unload && v.y > .13 ? -1 : 0), drive?.boost ?? false, dt, vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds);
       Object.assign(v, result.state);
       const collisionDamage = vehicleCollisionDamage(result.impactSpeed);
@@ -4513,6 +4711,22 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const vehicleSolids = botMovementObstacles();
     const beforeMove={x:actor.x,z:actor.z};
+    // People are solid: out of a teammate's way when they keep walking into it, round anybody else, and never through them.
+    const wantedX = dxStep, wantedZ = dzStep;
+    if (!riding && !entry.anchor) {
+      if (entry.pressed && elapsed < entry.pressed.until && !exit) { dxStep = entry.pressed.x * BODY.yieldSpeed * dt; dzStep = entry.pressed.z * BODY.yieldSpeed * dt; }
+      if (Math.hypot(dxStep, dzStep) > 1e-6) {
+        const people = solidPeople(entry);
+        if (people.length) {
+          // Somebody is standing on the next point of its route: near enough counts.
+          const next = entry.navigation?.path[0];
+          if (next && !next.climb && Math.hypot(next.x - actor.x, next.z - actor.z) < 1.1 && people.some(p => Math.hypot(p.x - next.x, p.z - next.z) < BODY.gap)) entry.navigation!.path.shift();
+          const round = steerPastBodies(actor, dxStep, dzStep, people), step = stepPastBodies(actor, round.dx, round.dz, people);
+          if (step.by && Math.hypot(step.dx, step.dz) < Math.hypot(dxStep, dzStep) * .5) { const other = step.by.id ? members.get(step.by.id) : undefined; if (other) pressAgainst(other, entry, Math.atan2(-dxStep, -dzStep)); }
+          dxStep = step.dx; dzStep = step.dz;
+        }
+      }
+    }
     if (riding) { dxStep=0; dzStep=0; }
     else if (entry.anchor) Object.assign(actor, { x: entry.anchor.x, z: entry.anchor.z });
     else if (traversal) {
@@ -4520,7 +4734,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       Object.assign(actor, { x: step.x, z: step.z, y: step.y + 1.75 }); entry.velocityY = step.velocityY;
     } else Object.assign(actor, move(actor, dxStep, dzStep, .4, [...groundObstacles, ...vehicleSolids]));
     if (navigator && !visible && !riding && !entry.anchor && !ordered && !committed && !mission && !entry.navigation?.path.length && !entry.navigation?.pending) {
-      const intended=Math.hypot(dxStep,dzStep),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z),blocked=entry.blocked??={time:0,until:0,last:-Infinity,tries:0,side:1,dodge:0};
+      const intended=Math.hypot(wantedX,wantedZ),actual=Math.hypot(actor.x-beforeMove.x,actor.z-beforeMove.z),blocked=entry.blocked??={time:0,until:0,last:-Infinity,tries:0,side:1,dodge:0};
       blocked.time=intended>.02 && actual<intended*BOT_TACTICS.blocked.progress ? blocked.time+dt : 0;
       if (blocked.time>BOT_TACTICS.blocked.after) {
         // First a route. Blocked again soon after, there was none to be had from here (hard against a wall or a
@@ -4578,6 +4792,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.reaction <= 0 && aligned) {
       // Recheck at the trigger: a cached visual sample or recon ping cannot authorize fire through new cover.
       if (enemy && !aircraft && !seesThreat(entry, enemy, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK)) return;
+      if (enemy && !aircraft && !environment?.passive && botStabs(entry, enemy)) { entry.burst = 0; entry.reaction = KNIFE.recover; return; }
       // Bursts at the weapon's own cycle, then a pause the role decides.
       // Across a room, the trigger held down (BOT_HOSE).
       const hose = !aircraft && !!entry.spec && botHoses(entry.spec, horizontal);
@@ -4819,7 +5034,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       for (const id of Object.keys(entry.equipmentRentals ?? {})) entry.equipmentRentals![id] = Math.max(0, entry.equipmentRentals![id] - dt * 1000);
     }
     const previousElapsed=elapsed;
-    elapsed = environment?.endless || environment?.passive ? elapsed + dt : Math.min(duration, elapsed + dt); tick++;
+    elapsed = environment?.endless || environment?.passive ? elapsed + dt : Math.min(duration + (overtime ? OVERTIME.seconds : 0), elapsed + dt); tick++;
     stepFacilities(dt); stepSquads(dt);
     // Wreck cleanup is independent of nearby players, facility supply and replacement safety.
     for (const v of vehicles) {
@@ -4919,10 +5134,17 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if(Math.max(scores.alpha,scores.bravo)>=HARDPOINT_RULES.scoreLimit){finished=true;winner=teamWinner(scores);announce(`${winner} wins · control limit`);}
     }
     if (!environment?.endless && !environment?.passive && elapsed >= duration && !finished) {
-      finished = true;
       const leaders = [...members.values()].map(m => m.actor).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-      winner = hardpoint ? teamWinner(hardpoint.scores()) : teamArea ? teamWinner(teamScores) : leaders.length > 1 && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
-      announce(`${winner === 'Draw' ? 'Draw' : `${winner} wins`} · time limit`);
+      const ahead = hardpoint ? teamWinner(hardpoint.scores()) : teamArea ? teamWinner(teamScores) : leaders.length > 1 && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
+      if (ahead === 'Draw' && !overtime) {
+        overtime = true; hardpoint?.overtime(OVERTIME.seconds);
+        // The weapon drop was only ever out until the whistle, and nobody should be running for it now.
+        centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; contenders.clear();
+        announce(`Overtime · ${overtimeRule(hardpoint ? 'hardpoint' : teamArea ? 'team-deathmatch' : 'free-for-all')}`);
+      } else if (ahead !== 'Draw' || elapsed >= duration + OVERTIME.seconds) {
+        finished = true; winner = ahead;
+        announce(`${winner === 'Draw' ? 'Draw' : `${winner} wins`} · ${overtime ? 'overtime' : 'time limit'}`);
+      }
     }
   }
   function dropMatchWeapon(entry: InternalActor) {
@@ -5055,7 +5277,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
-    return { type: 'arena-snapshot', tick, elapsed, ...(stage ? { levolution: stage } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
+    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
       ...(events.length ? { events: events.map(e => ({ ...e.descriptor, target: { ...e.descriptor.target }, ...(e.descriptor.origin ? { origin: { ...e.descriptor.origin } } : {}) })) } : {}),
       ...(transports.size ? { transports: [...transports.values()].map(({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ramp }) => ({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ...(ramp !== undefined ? { ramp } : {}) })) } : {}),
       ...(raiders.size ? { raiders: [...raiders.values()].map(({ event, kind, x, y, z, yaw, health, maxHealth, state, aim, shots, ammo }) => ({ event, kind, x, y, z, yaw, health, maxHealth, state, aim: aim ? { ...aim } : null, shots, ...(ammo !== undefined ? { ammo } : {}) })) } : {}),
@@ -5064,7 +5286,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       ...(barks.length ? { barks: barks.map(b => ({ ...b, ...(b.at ? { at: { ...b.at } } : {}) })) } : {}) };
   }
   function reset() {
-    levolution?.reset();
+    levolution?.reset(); liveProps?.reset(); rangeHost?.reset(Math.floor(random() * 0x100000000));
     streaks?.reset(); score?.reset();
     centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; nextCentralAt = CENTRAL_DROP.first; contenders.clear();
     weaponDrops.length = 0; armorDrops.length = 0;
@@ -5077,7 +5299,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     botVehicleGeometry=undefined;
     squadObjectives.clear(); squadApproaches.clear(); sectorPatrols?.reset(); approachSerial = 0; squadThink = 0;
     for (const f of SQUAD_FACTIONS) { reserveAt[f] = FACILITY_RULES.reserveSeconds; navalAt[f] = NAVAL.interval; airborneAt[f] = PARATROOPERS.interval; }
-    tick = 0; elapsed = 0; finished = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; hushedUntil = -Infinity; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
+    tick = 0; elapsed = 0; finished = false; overtime = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; hushedUntil = -Infinity; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
     flying.length = 0; landed.clear(); impacts.length = 0;
     for (const [id, entry] of members) if (entry.temporary) dismiss(id);
     // Back to the starting garrison: recruits were the reinforcements' doing.
@@ -5212,7 +5434,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id);
     if (entry && !entry.actor.bot && entry.actor.alive && Number.isFinite(seconds) && seconds >= 0) entry.shieldUntil = elapsed + seconds;
   }
-  return { triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
+  /** Debug: the player is simply there now. */
+  function placePlayer(id: string, at: ArenaPoint) {
+    const entry = members.get(id); if (!entry?.actor.alive || entry.actor.bot || seatOf(vehicles, id) || !finitePoint(at)) return;
+    Object.assign(entry.actor, { x: at.x, y: at.y, z: at.z }); entry.lastAt = undefined; entry.velocity = undefined; entry.velocityY = 0;
+  }
+  /** Stands an empty hull, whole and rearmed, at a parking place. The range's motor pools call it. */
+  function stationVehicle(kind: VehicleKind, spawn: Parameters<typeof createSharedVehicle>[1]) {
+    const standing = vehicles.find(v => v.kind === kind); if (!environment?.range || standing?.occupants.some(Boolean)) return;
+    vehicles = vehicles.filter(v => v !== standing); vehicleLife.delete(kind);
+    vehicles.push({ ...createSharedVehicle(kind, spawn), y: (bounds.groundHeight?.(spawn.x, spawn.z) ?? 0) + .13 });
+  }
+  return { endRangeDrill: () => rangeHost?.end(), setRangeDrill: (drill: RangeDrillId) => rangeHost?.choose(drill, Math.floor(random() * 0x100000000)), stationVehicle, placePlayer, triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
 }
 
 export type ArenaSimulation = ReturnType<typeof createArena>;

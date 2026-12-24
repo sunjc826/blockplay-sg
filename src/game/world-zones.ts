@@ -1,5 +1,6 @@
-import { marinaPoint, MARINA_LAYOUT_SCALE } from './marina-layout.ts';
+import { marinaPoint } from './marina-layout.ts';
 import type { VehicleKind } from './vehicle-rules';
+import type { WayOut } from './region-collision';
 import { isRegionId, type RegionId } from './region-ids.ts';
 
 /** Connected authored districts. Coordinates are local game metres, not GPS. */
@@ -100,10 +101,10 @@ export const WORLD_ZONES: readonly WorldZone[] = [
 // Explicit checkpoint arrivals face inwards, twelve metres past the return point.
 // The physical boardwalk instead maps movement across paired boundary planes.
 export const WORLD_GATEWAYS: readonly WorldGateway[] = [
-  { id: 'orchard-to-botanic-gardens', from: 'orchard', to: 'botanic-gardens', name: 'Botanic Gardens checkpoint', position: { x: -247, z: -60 }, radius: 4, arrival: { x: 178, z: 258, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'botanic-gardens-to-orchard', from: 'botanic-gardens', to: 'orchard', name: 'Orchard checkpoint', position: { x: 190, z: 258 }, radius: 4, arrival: { x: -236, z: -48, yaw: -2.25, pitch: 0 } },
-  { id: 'bukit-timah-to-botanic-gardens', from: 'bukit-timah', to: 'botanic-gardens', name: 'Botanic Gardens checkpoint', position: { x: 240, z: 101 }, radius: 4, arrival: { x: 60, z: -246, yaw: Math.PI, pitch: 0 } },
-  { id: 'botanic-gardens-to-bukit-timah', from: 'botanic-gardens', to: 'bukit-timah', name: 'Bukit Timah checkpoint', position: { x: 60, z: -258 }, radius: 4, arrival: { x: 228, z: 100, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'orchard-to-botanic-gardens', from: 'orchard', to: 'botanic-gardens', name: 'Botanic Gardens checkpoint', position: { x: -247, z: -60 }, radius: 4, arrival: { x: 191, z: 246, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'botanic-gardens-to-orchard', from: 'botanic-gardens', to: 'orchard', name: 'Orchard checkpoint', position: { x: 203, z: 246 }, radius: 4, arrival: { x: -236, z: -48, yaw: -2.25, pitch: 0 } },
+  { id: 'bukit-timah-to-botanic-gardens', from: 'bukit-timah', to: 'botanic-gardens', name: 'Botanic Gardens checkpoint', position: { x: 56, z: 198 }, radius: 4, arrival: { x: 60, z: -246, yaw: Math.PI, pitch: 0 } },
+  { id: 'botanic-gardens-to-bukit-timah', from: 'botanic-gardens', to: 'bukit-timah', name: 'Bukit Timah checkpoint', position: { x: 60, z: -258 }, radius: 4, arrival: { x: 56, z: 186, yaw: 0, pitch: 0 } },
   { id: 'changi-to-pulau-ubin', from: 'changi', to: 'pulau-ubin', name: 'Changi Point bumboat to Pulau Ubin', kind: 'ferry', markerYaw: 0, position: { x: -14, z: -216 }, radius: 4, arrival: { x: 0, z: 193, yaw: 0, pitch: 0 } },
   { id: 'pulau-ubin-to-changi', from: 'pulau-ubin', to: 'changi', name: 'Ubin village bumboat to Changi', kind: 'ferry', position: { x: 0, z: 205 }, radius: 4, arrival: { x: -14, z: -206, yaw: Math.PI, pitch: 0 } },
   { id: 'little-india-to-kampong-glam', from: 'little-india', to: 'kampong-glam', name: 'Kampong Glam checkpoint', position: { x: 234, z: 175 }, radius: 4, arrival: { x: -206, z: 114, yaw: -1.5707963267948966, pitch: 0 } },
@@ -112,14 +113,14 @@ export const WORLD_GATEWAYS: readonly WorldGateway[] = [
   { id: 'orchard-to-little-india', from: 'orchard', to: 'little-india', name: 'Little India checkpoint', position: { x: 253, z: 124 }, radius: 4, arrival: { x: -222, z: 177, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'katong-joo-chiat-to-geylang', from: 'katong-joo-chiat', to: 'geylang', name: 'Geylang checkpoint', position: { x: -52, z: -203 }, radius: 4, arrival: { x: 212, z: 190, yaw: 0, pitch: 0 } },
   { id: 'geylang-to-katong-joo-chiat', from: 'geylang', to: 'katong-joo-chiat', name: 'Katong Joo Chiat checkpoint', position: { x: 210.5, z: 202.5 }, radius: 4, arrival: { x: -53.5, z: -192, yaw: Math.PI, pitch: 0 } },
-  { id: 'katong-joo-chiat-to-changi', from: 'katong-joo-chiat', to: 'changi', name: 'Changi checkpoint', position: { x: 258, z: 113.5 }, radius: 4, arrival: { x: 190, z: 188, yaw: 0, pitch: 0 } },
-  { id: 'changi-to-katong-joo-chiat', from: 'changi', to: 'katong-joo-chiat', name: 'Katong Joo Chiat checkpoint', position: { x: 190, z: 200 }, radius: 4, arrival: { x: 246, z: 112.5, yaw: 1.5707963267948966, pitch: 0 } },
+  { id: 'katong-joo-chiat-to-changi', from: 'katong-joo-chiat', to: 'changi', name: 'Changi checkpoint', position: { x: 258, z: 113.5 }, radius: 4, arrival: { x: -235, z: 178, yaw: -Math.PI / 2, pitch: 0 } },
+  { id: 'changi-to-katong-joo-chiat', from: 'changi', to: 'katong-joo-chiat', name: 'Katong Joo Chiat checkpoint', position: { x: -247, z: 178 }, radius: 4, arrival: { x: 246, z: 112.5, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'upper-thomson-to-yishun', from: 'upper-thomson', to: 'yishun', name: 'Yishun checkpoint — good luck', position: { x: 57, z: -206 }, radius: 4, arrival: { x: 0, z: 188, yaw: 0, pitch: 0 } },
   { id: 'yishun-to-upper-thomson', from: 'yishun', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: 0, z: 200 }, radius: 4, arrival: { x: 57, z: -194, yaw: Math.PI, pitch: 0 } },
   { id: 'woodlands-to-yishun', from: 'woodlands', to: 'yishun', name: 'Yishun checkpoint — good luck', position: { x: 235, z: 32 }, radius: 4, arrival: { x: -228, z: 35, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'yishun-to-woodlands', from: 'yishun', to: 'woodlands', name: 'Woodlands checkpoint', position: { x: -240, z: 35 }, radius: 4, arrival: { x: 223, z: 32, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'marina-to-raffles', from: 'marina-bay', to: 'raffles-place', name: 'Raffles Place checkpoint', position: marinaPoint({ x: -103, z: 94 }), radius: 4, arrival: { x: 266, z: 34, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'raffles-to-marina', from: 'raffles-place', to: 'marina-bay', name: 'Marina Bay checkpoint', position: { x: 276, z: 34 }, radius: 4, arrival: { ...marinaPoint({ x: -103, z: 94 }), x:-103*MARINA_LAYOUT_SCALE+12, yaw: -Math.PI / 2, pitch: 0 } },
+  { id: 'marina-to-raffles', from: 'marina-bay', to: 'raffles-place', name: 'Raffles Place checkpoint', position: { x: -190, z: 98 }, radius: 4, arrival: { x: 266, z: 34, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'raffles-to-marina', from: 'raffles-place', to: 'marina-bay', name: 'Marina Bay checkpoint', position: { x: 276, z: 34 }, radius: 4, arrival: { x: -178, z: 98, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'raffles-to-queenstown', from: 'raffles-place', to: 'queenstown', name: 'Queenstown checkpoint', position: { x: -258, z: 45 }, radius: 4, arrival: { x: 223, z: 22, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'queenstown-to-raffles', from: 'queenstown', to: 'raffles-place', name: 'Raffles Place checkpoint', position: { x: 235, z: 22 }, radius: 4, arrival: { x: -246, z: 45, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'raffles-to-chinatown', from: 'raffles-place', to: 'chinatown', name: 'Chinatown checkpoint', position: { x: 0, z: 238 }, radius: 4, arrival: { x: 144, z: -186, yaw: Math.PI, pitch: 0 } },
@@ -128,23 +129,20 @@ export const WORLD_GATEWAYS: readonly WorldGateway[] = [
   { id: 'kampong-glam-to-chinatown', from: 'kampong-glam', to: 'chinatown', name: 'Chinatown checkpoint', position: { x: 9, z: -187 }, radius: 4, arrival: { x: 150, z: 188, yaw: 0, pitch: 0 } },
   { id: 'queenstown-to-jurong-lake', from: 'queenstown', to: 'jurong-lake', name: 'Jurong Lake checkpoint', position: { x: -235, z: 22 }, radius: 4, arrival: { x: 233, z: 20, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'jurong-lake-to-queenstown', from: 'jurong-lake', to: 'queenstown', name: 'Queenstown checkpoint', position: { x: 245, z: 20 }, radius: 4, arrival: { x: -223, z: 22, yaw: -Math.PI / 2, pitch: 0 } },
-  { id: 'kampong-glam-to-changi', from: 'kampong-glam', to: 'changi', name: 'Changi checkpoint', position: { x: 8, z: 178.5 }, radius: 4, arrival: { x: -223, z: -30, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'chinatown-to-orchard', from: 'chinatown', to: 'orchard', name: 'Orchard checkpoint', position: { x: -154, z: -198 }, radius: 4, arrival: { x: 217, z: 172, yaw: 0.3, pitch: 0 } },
   { id: 'orchard-to-chinatown', from: 'orchard', to: 'chinatown', name: 'Chinatown checkpoint', position: { x: 226, z: 194 }, radius: 4, arrival: { x: -158, z: -184, yaw: Math.PI, pitch: 0 } },
-  { id: 'orchard-to-upper-thomson', from: 'orchard', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: -154, z: -196 }, radius: 4, arrival: { x: -96, z: 192, yaw: 0, pitch: 0 } },
-  { id: 'upper-thomson-to-orchard', from: 'upper-thomson', to: 'orchard', name: 'Orchard checkpoint', position: { x: -98, z: 204 }, radius: 4, arrival: { x: -160, z: -180, yaw: Math.PI, pitch: 0 } },
-  { id: 'upper-thomson-to-punggol', from: 'upper-thomson', to: 'punggol', name: 'Punggol checkpoint', position: { x: 240, z: -86 }, radius: 4, arrival: { x: 20, z: 190, yaw: 0, pitch: 0 } },
-  { id: 'punggol-to-upper-thomson', from: 'punggol', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: 20, z: 204 }, radius: 4, arrival: { x: 228, z: -86, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'upper-thomson-to-punggol', from: 'upper-thomson', to: 'punggol', name: 'Punggol checkpoint', position: { x: 240, z: -86 }, radius: 4, arrival: { x: -231, z: 129, yaw: -Math.PI / 2, pitch: 0 } },
+  { id: 'punggol-to-upper-thomson', from: 'punggol', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: -243, z: 128 }, radius: 4, arrival: { x: 228, z: -86, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'punggol-to-changi', from: 'punggol', to: 'changi', name: 'Changi checkpoint', position: { x: 245, z: 20 }, radius: 4, arrival: { x: -223, z: -150, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'changi-to-punggol', from: 'changi', to: 'punggol', name: 'Punggol checkpoint', position: { x: -235, z: -150 }, radius: 4, arrival: { x: 233, z: 20, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'queenstown-to-harbourfront', from: 'queenstown', to: 'harbourfront', name: 'HarbourFront checkpoint', position: { x: -15, z: 185 }, radius: 4, arrival: { x: -218, z: -20, yaw: -Math.PI / 2, pitch: 0 } },
-  { id: 'harbourfront-to-queenstown', from: 'harbourfront', to: 'queenstown', name: 'Queenstown checkpoint', position: { x: -230, z: -20 }, radius: 4, arrival: { x: -15, z: 173, yaw: 0, pitch: 0 } },
+  { id: 'queenstown-to-harbourfront', from: 'queenstown', to: 'harbourfront', name: 'HarbourFront checkpoint', position: { x: -15, z: 185 }, radius: 4, arrival: { x: -7, z: -191, yaw: Math.PI, pitch: 0 } },
+  { id: 'harbourfront-to-queenstown', from: 'harbourfront', to: 'queenstown', name: 'Queenstown checkpoint', position: { x: -9, z: -203 }, radius: 4, arrival: { x: -15, z: 173, yaw: 0, pitch: 0 } },
   { id: 'harbourfront-to-sentosa', from: 'harbourfront', to: 'sentosa', name: 'Sentosa Boardwalk', position: { x: 109, z: 210 }, radius: 4, arrival: { x: 108, z: -204.85, yaw: Math.PI, pitch: 0 }, vehicles: ['car', 'helicopter'], border: { axis: 'z', direction: 1, halfWidth: 4.5 } },
   { id: 'sentosa-to-harbourfront', from: 'sentosa', to: 'harbourfront', name: 'HarbourFront Boardwalk', position: { x: 108, z: -205 }, radius: 4, arrival: { x: 109, z: 209.85, yaw: 0, pitch: 0 }, vehicles: ['car', 'helicopter'], border: { axis: 'z', direction: -1, halfWidth: 4.5 } },
   { id: 'kampong-glam-to-geylang', from: 'kampong-glam', to: 'geylang', name: 'Geylang checkpoint', position: { x: 222, z: 65 }, radius: 4, arrival: { x: -236, z: 32, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'geylang-to-kampong-glam', from: 'geylang', to: 'kampong-glam', name: 'Kampong Glam checkpoint', position: { x: -247, z: 32.5 }, radius: 4, arrival: { x: 207, z: 67.5, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'geylang-to-changi', from: 'geylang', to: 'changi', name: 'Changi checkpoint', position: { x: 247, z: 34.5 }, radius: 4, arrival: { x: -205, z: 188, yaw: 0, pitch: 0 } },
-  { id: 'changi-to-geylang', from: 'changi', to: 'geylang', name: 'Geylang checkpoint', position: { x: -205, z: 200 }, radius: 4, arrival: { x: 236, z: 34.5, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'geylang-to-changi', from: 'geylang', to: 'changi', name: 'Changi checkpoint', position: { x: 247, z: 34.5 }, radius: 4, arrival: { x: -223, z: -30, yaw: -Math.PI / 2, pitch: 0 } },
+  { id: 'changi-to-geylang', from: 'changi', to: 'geylang', name: 'Geylang checkpoint', position: { x: -235, z: -30 }, radius: 4, arrival: { x: 236, z: 34.5, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'jurong-lake-to-tuas', from: 'jurong-lake', to: 'tuas', name: 'Tuas checkpoint', position: { x: -245, z: -160 }, radius: 4, arrival: { x: 231, z: 6, yaw: Math.PI / 2, pitch: 0 } },
   { id: 'tuas-to-jurong-lake', from: 'tuas', to: 'jurong-lake', name: 'Jurong Lake checkpoint', position: { x: 243, z: 6 }, radius: 4, arrival: { x: -233, z: -160, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'upper-thomson-to-woodlands', from: 'upper-thomson', to: 'woodlands', name: 'Woodlands checkpoint', position: { x: -78, z: -206 }, radius: 4, arrival: { x: 0, z: 118, yaw: 0, pitch: 0 } },
@@ -155,19 +153,16 @@ export const WORLD_GATEWAYS: readonly WorldGateway[] = [
   { id: 'tampines-to-changi', from: 'tampines', to: 'changi', name: 'Changi checkpoint', position: { x: 235, z: -60 }, radius: 4, arrival: { x: -223, z: -112, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'geylang-to-tampines', from: 'geylang', to: 'tampines', name: 'Tampines checkpoint', position: { x: 247, z: -102.5 }, radius: 4, arrival: { x: -223, z: -100, yaw: -Math.PI / 2, pitch: 0 } },
   { id: 'tampines-to-geylang', from: 'tampines', to: 'geylang', name: 'Geylang checkpoint', position: { x: -235, z: -100 }, radius: 4, arrival: { x: 236, z: -103, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'upper-thomson-to-toa-payoh', from: 'upper-thomson', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: 38, z: 206 }, radius: 4, arrival: { x: 0, z: -168, yaw: Math.PI, pitch: 0 } },
-  { id: 'toa-payoh-to-upper-thomson', from: 'toa-payoh', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: 0, z: -180 }, radius: 4, arrival: { x: 38, z: 194, yaw: 0, pitch: 0 } },
-  { id: 'orchard-to-toa-payoh', from: 'orchard', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: 250, z: -134 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
-  { id: 'toa-payoh-to-orchard', from: 'toa-payoh', to: 'orchard', name: 'Orchard checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: 236, z: -137, yaw: Math.PI / 2, pitch: 0 } },
+  { id: 'orchard-to-toa-payoh', from: 'orchard', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: -154, z: -196 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
+  { id: 'toa-payoh-to-orchard', from: 'toa-payoh', to: 'orchard', name: 'Orchard checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: -160, z: -180, yaw: Math.PI, pitch: 0 } },
   { id: 'queenstown-to-bukit-timah', from: 'queenstown', to: 'bukit-timah', name: 'Bukit Timah checkpoint', position: { x: 0, z: -185 }, radius: 4, arrival: { x: -2, z: 186, yaw: 0, pitch: 0 } },
   { id: 'bukit-timah-to-queenstown', from: 'bukit-timah', to: 'queenstown', name: 'Queenstown checkpoint', position: { x: -6, z: 198 }, radius: 4, arrival: { x: 0, z: -173, yaw: Math.PI, pitch: 0 } },
-  { id: 'toa-payoh-to-bukit-timah', from: 'toa-payoh', to: 'bukit-timah', name: 'Bukit Timah checkpoint', position: { x: 230, z: 0 }, radius: 4, arrival: { x: 228, z: -46, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'bukit-timah-to-toa-payoh', from: 'bukit-timah', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: 240, z: -46 }, radius: 4, arrival: { x: 218, z: 0, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'toa-payoh-to-bishan', from: 'toa-payoh', to: 'bishan', name: 'Bishan checkpoint', position: { x: -230, z: 0 }, radius: 4, arrival: { x: -218, z: -74, yaw: -Math.PI / 2, pitch: 0 } },
-  { id: 'bishan-to-toa-payoh', from: 'bishan', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: -230, z: -74 }, radius: 4, arrival: { x: -218, z: 0, yaw: -Math.PI / 2, pitch: 0 } },
-  { id: 'upper-thomson-to-bishan', from: 'upper-thomson', to: 'bishan', name: 'Bishan checkpoint', position: { x: 240, z: 16 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
-  { id: 'bishan-to-upper-thomson', from: 'bishan', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: 228, z: 16, yaw: Math.PI / 2, pitch: 0 } },
-  { id: 'changi-to-kampong-glam', from: 'changi', to: 'kampong-glam', name: 'Kampong Glam checkpoint', position: { x: -235, z: -30 }, radius: 4, arrival: { x: 9.5, z: 158, yaw: 0, pitch: 0 } },
+  { id: 'toa-payoh-to-bukit-timah', from: 'toa-payoh', to: 'bukit-timah', name: 'Road to Bukit Timah', position: { x: -252, z: -18 }, radius: 4, arrival: { x: 251.85, z: -44, yaw: Math.PI / 2, pitch: 0 }, vehicles: ['car', 'helicopter'], border: { axis: 'x', direction: -1, halfWidth: 8 } },
+  { id: 'bukit-timah-to-toa-payoh', from: 'bukit-timah', to: 'toa-payoh', name: 'Road to Toa Payoh', position: { x: 252, z: -44 }, radius: 4, arrival: { x: -251.85, z: -18, yaw: -Math.PI / 2, pitch: 0 }, vehicles: ['car', 'helicopter'], border: { axis: 'x', direction: 1, halfWidth: 8 } },
+  { id: 'toa-payoh-to-bishan', from: 'toa-payoh', to: 'bishan', name: 'Bishan checkpoint', position: { x: 0, z: -180 }, radius: 4, arrival: { x: -60, z: 168, yaw: 0, pitch: 0 } },
+  { id: 'bishan-to-toa-payoh', from: 'bishan', to: 'toa-payoh', name: 'Toa Payoh checkpoint', position: { x: -60, z: 180 }, radius: 4, arrival: { x: 0, z: -168, yaw: Math.PI, pitch: 0 } },
+  { id: 'upper-thomson-to-bishan', from: 'upper-thomson', to: 'bishan', name: 'Bishan checkpoint', position: { x: 240, z: 16 }, radius: 4, arrival: { x: -218, z: -74, yaw: -Math.PI / 2, pitch: 0 } },
+  { id: 'bishan-to-upper-thomson', from: 'bishan', to: 'upper-thomson', name: 'Upper Thomson checkpoint', position: { x: -230, z: -74 }, radius: 4, arrival: { x: 228, z: 16, yaw: Math.PI / 2, pitch: 0 } },
 ];
 
 export function isWorldZoneId(value: unknown): value is WorldZoneId {
@@ -182,9 +177,13 @@ export function getWorldZone(id: WorldZoneId): WorldZone {
 
 /** Player-facing travel action shared by the HUD and travel guide. */
 export function worldGatewayAction(gateway: WorldGateway): string {
-  if (gateway.border) return `Follow the boardwalk to ${getWorldZone(gateway.to).name}`;
+  if (gateway.border) return `Follow the ${gateway.name.startsWith('Road') ? 'road' : 'boardwalk'} to ${getWorldZone(gateway.to).name}`;
   return `${gateway.kind === 'ferry' ? 'Board bumboat' : 'Travel'} to ${getWorldZone(gateway.to).name}`;
 }
+
+/** The openings in a district's edge that a vehicle may drive or fly out through. */
+export const waysOut = (zone: WorldZoneId): WayOut[] => WORLD_GATEWAYS.flatMap(({ from, position, border, vehicles }) =>
+  from === zone && border && vehicles ? [{ axis: border.axis, direction: border.direction, at: border.axis === 'x' ? position.z : position.x, halfWidth: border.halfWidth }] : []);
 
 /** Crossing a plane outwards, rather than proximity, commits a physical route.
  * Paired routes share an orientation; retain lateral position, overshoot and view.

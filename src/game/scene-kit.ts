@@ -1,6 +1,7 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import { walkableBox } from './walkable-box';
 import { treePart, batchTrees, animateTrees } from './tree-wind';
-import { captureFoliageDrift } from './ambient-drift';
+import { foliageDriftSteps } from './ambient-drift';
 import { createPalmKit, type PalmKit } from './palm-models';
 import type { PalmSpecies } from './palm-species';
 import { createPlantKit, type PlantKit } from './plant-models';
@@ -16,6 +17,18 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { PlanPoint } from './level-plan';
 import { CROSSING, type GridKerbedStreets } from './kerbed-streets';
 import { buildStreetGround, quad } from './street-ground';
+
+/** What a sign says and in what colours. */
+export interface Lettering { text: string; color: string; textColor: string; font?: string; maxWidth?: number }
+/** A sign's face, or nothing where there is no canvas to paint it on. */
+export function letteringTexture({ text, color, textColor, font, maxWidth }: Lettering) {
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), ctx = canvas?.getContext('2d'); if (!canvas || !ctx) return null;
+  canvas.width = 768; canvas.height = 128;
+  ctx.fillStyle = color; ctx.fillRect(0, 0, 768, 128);
+  ctx.fillStyle = textColor; ctx.font = font ?? 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 384, 66, maxWidth ?? 740);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+}
 
 export interface SceneKitOptions {
   /** Sky and fog colour; districts pick their own daylight. */
@@ -166,15 +179,9 @@ export function createSceneKit(options: SceneKitOptions) {
     // The panel is built whether or not a canvas can be had: it stops a round and a line of sight, so a
     // headless copy of the district (tests, the simulation worker) must hold it too. Only the lettering is optional.
     const material = new THREE.MeshBasicMaterial(); materials.push(material);
-    const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), ctx = canvas?.getContext('2d');
-    if (canvas && ctx) {
-      canvas.width = 768; canvas.height = 128;
-      ctx.fillStyle = color; ctx.fillRect(0, 0, 768, 128);
-      ctx.fillStyle = textColor; ctx.font = style.font ?? 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, 384, 66, style.maxWidth ?? 740);
-      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture); material.map = texture;
-    } else material.color.set(color);
-    const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material);
+    const lettering: Lettering = { text, color, textColor, ...(style.font ? { font: style.font } : {}), ...(style.maxWidth ? { maxWidth: style.maxWidth } : {}) }, texture = letteringTexture(lettering);
+    if (texture) { textures.push(texture); material.map = texture; } else material.color.set(color);
+    const panel = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), material); panel.userData.lettering = lettering;
     panel.position.set(x, y, z); (style.parent ?? scene).add(panel); return panel;
   }
   /** A painted wall panel facing `yaw` (0 faces +z). `draw` paints a canvas 512 pixels wide in the panel's
@@ -474,14 +481,14 @@ export function createSceneKit(options: SceneKitOptions) {
    * colours drift is drawn in. With `receiveShadows`, meshes batch whether or not
    * they took shadows, and every batch takes them.
    */
-  function finish<Stamp extends THREE.Object3D = THREE.Mesh>({ car: carGroup, stamps, animate, beforeBatch, foliageColors, receiveShadows = false }: {
-    car: THREE.Object3D; stamps: Stamp[]; animate: (time: number) => void;
-    beforeBatch?: () => void; foliageColors?: readonly string[]; receiveShadows?: boolean;
-  }): RegionWorld & { stamps: Stamp[] } {
+  type Finish<Stamp> = { car: THREE.Object3D; stamps: Stamp[]; animate: (time: number) => void; beforeBatch?: () => void; foliageColors?: readonly string[]; receiveShadows?: boolean };
+  const finish = <Stamp extends THREE.Object3D = THREE.Mesh>(parts: Finish<Stamp>) => takeAllSteps(finishSteps(parts));
+  /** `finish`, able to stop between its pieces. */
+  function* finishSteps<Stamp extends THREE.Object3D = THREE.Mesh>({ car: carGroup, stamps, animate, beforeBatch, foliageColors, receiveShadows = false }: Finish<Stamp>): Steps<RegionWorld & { stamps: Stamp[] }> {
     beforeBatch?.();
-    captureFoliageDrift(scene, foliageColors);
+    yield* foliageDriftSteps(scene, foliageColors); yield 'foliage';
     scene.userData.authoredMeshCount = scene.children.filter(child => child instanceof THREE.Mesh).length;
-    const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m));
+    const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m)); yield 'trees';
     for (const child of [...scene.children]) {
       if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material) || (stamps as THREE.Object3D[]).includes(child)) continue;
       const key = `${child.geometry.uuid}:${child.material.uuid}:${child.castShadow}${receiveShadows ? '' : `:${child.receiveShadow}`}`;
@@ -519,6 +526,6 @@ export function createSceneKit(options: SceneKitOptions) {
     };
   }
 
-  return { scene, sun, obstacles, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, freeform, stage, stageState, THREE };
+  return { scene, sun, obstacles, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, finishSteps, freeform, stage, stageState, THREE };
 }
 export type SceneKit = ReturnType<typeof createSceneKit>;

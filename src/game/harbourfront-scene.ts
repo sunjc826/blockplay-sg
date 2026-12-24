@@ -1,3 +1,5 @@
+import { buildStraitRail } from './strait-links';
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -11,7 +13,7 @@ import { buildCoastalGround, harbourfrontGroundHeight, HARBOURFRONT_RIDGE_STAIR,
 import { stageCanopy } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -36,7 +38,9 @@ export { HARBOURFRONT_STAMPS } from '../data/region-stamps.ts';
  * white waterfront balcony rails and the colonnade and pergola over its restaurant frontage are the reviewed features.
  * Everything else is drawn from general knowledge (docs/HARBOURFRONT.md).
  */
-export function buildHarbourfrontScene() {
+export function buildHarbourfrontScene() { return takeAllSteps(buildHarbourfrontSteps()); }
+/** The district's building, able to stop between its sections (district-standby.ts). */
+export function* buildHarbourfrontSteps() {
   const kit = createSceneKit({ look: 'coast',
     background: '#c4d8e3', fogNear: 300, fogFar: 900,
     sun: { x: 130, y: 210, z: 140 }, shadow: { extent: 265, far: 680 },
@@ -51,6 +55,7 @@ export function buildHarbourfrontScene() {
   const glass = mat('#6f95a6', .22, .32), steel = roundMetalBars(mat('#b2babd', .28, .58)), busRed = mat('#b8342c'), cladding = mat('#8fa3ab'), deckWhite = mat('#f0ece0');
   const hull = mat('#20404f'), funnel = mat('#b8453a'), craneOrange = mat('#c8843a'), brick = mat('#9a5a44'), greenTile = mat('#3f6b4c'), cream = mat('#e9dcb4'), purple = mat('#7b2b8f');
   const container = ['#a8563a', '#2f6b78', '#4f7a45', '#9a9a8c', '#b08a3a'].map(color => mat(color));
+  yield;
   // The flats' bands: cream walls with a blue or a terracotta band, block by block.
   const panels = ['#c9a48f', '#e8e2d2', '#7f95a8', '#e8e2d2', '#b0694a'].map(color => mat(color));
   const shopGlass = mat('#6a8f9c', .24, .3);
@@ -62,7 +67,7 @@ export function buildHarbourfrontScene() {
   // from across the district, so each is also pulled towards the camera. Mount Faber's shoulder lies clear of the roads.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, HARBOURFRONT_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, HARBOURFRONT_KERBED, {
     key: 'harbourfront', land: HARBOURFRONT_STREET_LAND, tarmac: mat('#565d61', .9), water: insideHarbourfrontWater,
     within: (x, z) => Math.abs(x) < 253 && Math.abs(z) < 213,
   });
@@ -71,12 +76,14 @@ export function buildHarbourfrontScene() {
   const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
   const rectOutline = (r: Rect): PlanPoint[] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
   const centre = (r: Rect) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, w: r.maxX - r.minX, d: r.maxZ - r.minZ });
+  yield;
   // The land is one sheet, with the harbour left out of its south side.
   {
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(shapeOf(HARBOURFRONT_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7b9560'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(shapeOf(HARBOURFRONT_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7b9560'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
+  yield;
   // The harbour: banks that fall from the top of the shore to the water, a flat bed under it and the water itself, out
   // past the horizon to the south. With a bed of its own the harbour is water over a basin the district carved
   // (water-beds), so none is generated for it; the pool on VivoCity's roof is a different water, and gets the
@@ -114,68 +121,90 @@ export function buildHarbourfrontScene() {
   for (const lawn of [HARBOURFRONT_FIELD, HARBOURFRONT_GREEN]) flat(rectOutline(lawn), turf, .002);
   for (const area of HARBOURFRONT_AREAS) flat(planOutline(area), square, .004);
   for (const [x, z] of HARBOURFRONT_COURTS) flat([[x - 9, z - 7], [x + 9, z - 7], [x + 9, z + 7], [x - 9, z + 7]], rubber, .014);
+  yield;
   // Under every block the void deck is paved, with an apron a metre wide round it.
   for (const block of HARBOURFRONT_SLABS) flat(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => slabPoint(block, a * (block.long / 2 + 1), b * (block.deep / 2 + (b > 0 ? 2.4 : 1)))), pavement, .006);
   for (const street of HARBOURFRONT_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, .012);
+  yield;
   // The bus bays and the distripark's loading apron are tarmac; the playground on the promenade is rubber.
   flat(rectOutline({ ...HARBOURFRONT_INTERCHANGE, minZ: HARBOURFRONT_INTERCHANGE.minZ - 3, maxZ: HARBOURFRONT_INTERCHANGE.maxZ - 9 }), tarmac, .016);
   flat(rectOutline({ minX: 138, maxX: 252, minZ: -62, maxZ: -46 }), tarmac, .016);
   flat(rectOutline({ minX: 2, maxX: 18, minZ: 117, maxZ: 129 }), rubber, .014);
+  yield;
   // The boardwalk's landing on the promenade is timber.
   flat(rectOutline({ minX: 100, maxX: 118, minZ: 118, maxZ: 131 }), timber, .016);
-  [...pieces].forEach(([material, parts], i) => {
-    const mesh = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
+  for (const [i, [material, parts]] of [...pieces].entries()) {
+    const mesh = new THREE.Mesh(geo(yield* streets.offRoadSteps(`layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
     mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
     ownRaycasts.push(lazyRaycast(mesh));
-  });
+    yield 'paving';
+  }
 
   /** A box turned on the spot. */
   const turned = (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, material: THREE.Material, shadow = false) => { const mesh = box(x, y, z, w, h, d, material, scene, shadow); mesh.rotation.y = yaw; return mesh; };
+  yield;
   /** A convex outline that stops a walker, up to `maxY` when it is given. */
   const footprint = (corners: readonly PlanPoint[], maxY?: number) => {
     const points = corners.map(([x, z]) => ({ x, z }));
     kit.obstacles.push({ minX: Math.min(...points.map(q => q.x)), maxX: Math.max(...points.map(q => q.x)), minZ: Math.min(...points.map(q => q.z)), maxZ: Math.max(...points.map(q => q.z)), footprint: points, ...(maxY === undefined ? {} : { minY: 0, maxY }) });
   };
+  yield;
   /** A turned box that stops a walker: `maxY` makes it low cover. */
   const turnedSolid = (x: number, z: number, w: number, d: number, yaw: number, maxY?: number) => footprint(([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]] as const).map(([u, v]) => [x + Math.cos(-yaw) * u - Math.sin(-yaw) * v, z + Math.sin(-yaw) * u + Math.cos(-yaw) * v] as const), maxY);
+  yield;
   /** Something low to crouch behind: `h` metres tall, and a shot goes over it. */
   const low = (x: number, z: number, w: number, d: number, h: number, base = 0) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: base, maxY: base + h });
+  yield;
   /** Upper floors over open ground: they stop a flight and a climb, not a walk. */
   const overhead = (r: Rect, minY: number, maxY: number) => (scene.userData.traversalObstacles ??= []).push({ ...r, minY, maxY });
+  yield;
   /** A wall or a block by its rectangle, standing on the ground. */
   const wall = (r: Rect, h: number, material: THREE.Material, shadow = true) => { const c = centre(r); box(c.x, h / 2, c.z, c.w, h, c.d, material, scene, shadow); solid(c.x, c.z, c.w, c.d); };
+  yield;
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
+  yield;
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
   const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  yield;
   /** A bench of timber slats, knee high. */
   const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  yield;
   /** A stone seat wall, waist high. */
   const seatWall = (x: number, z: number, length: number, along: 'x' | 'z' = 'x', h = 1.1) => { const [w, d] = along === 'x' ? [length, .7] : [.7, length]; box(x, h / 2, z, w, h, d, stone, scene, true); low(x, z, w, d, h); };
+  yield;
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
   const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
     for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? rust : teal); }
     low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
   };
+  yield;
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
   const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
+  yield;
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
+  yield;
   /** A stone table with four stools, as under a void deck or in a hawker centre: waist high. */
   const table = (x: number, z: number) => { cylinder(x, .4, z, .8, .8, stone); low(x, z, 1.7, 1.7, .8); };
+  yield;
   /** A café table under an umbrella. */
   const cafeTable = (x: number, z: number, shade: THREE.Material) => { cylinder(x, .38, z, .6, .76, white); low(x, z, 1.3, 1.3, .8); cylinder(x, 1.7, z, .05, 1.86, steel); box(x, 2.66, z, 2.4, .12, 2.4, shade); };
+  yield;
   /** A bollard to tie a ship up to: knee high. */
   const bollard = (x: number, z: number) => { cylinder(x, .35, z, .32, .7, dark); cylinder(x, .72, z, .42, .12, dark); low(x, z, .8, .8, .75); };
+  yield;
   /** A vehicle standing still: a bus, a lorry, a taxi. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
+  yield;
   /** A shipping container, or a stack of them: `along` is the axis its length lies on. */
   const boxes = (x: number, z: number, along: 'x' | 'z', high: number, seed: number, base = 0) => {
     const [w, d] = along === 'x' ? [12, 2.5] : [2.5, 12];
     for (let n = 0; n < high; n++) box(x, base + 1.3 + n * 2.6, z, w, 2.55, d, container[(seed + n * 2) % container.length], scene, true);
     if (!base) solid(x, z, w + .1, d + .1);
   };
+  yield;
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */
   const pitched = (r: Rect, eaves: number, rise: number, ridge: 'x' | 'z', roofMat: THREE.Material, over = 1.5) => {
     const c = centre(r), half = (ridge === 'x' ? c.d : c.w) / 2 + over, slope = Math.atan2(rise, half), run = Math.hypot(half, rise);
@@ -185,6 +214,7 @@ export function buildHarbourfrontScene() {
     }
     if (ridge === 'x') box(c.x, eaves + rise + .2, c.z, c.w + over * 2, .5, 1.2, roofMat); else box(c.x, eaves + rise + .2, c.z, 1.2, .5, c.d + over * 2, roofMat);
   };
+  yield;
   /** An open shelter: posts at the corners of a rectangle under a pitched roof, with a seat inside. */
   const shelter = (r: Rect, h: number, postMat: THREE.Material, roofMat: THREE.Material, ridge: 'x' | 'z' = 'x') => {
     const c = centre(r);
@@ -192,6 +222,7 @@ export function buildHarbourfrontScene() {
     pitched(r, h, Math.min(c.w, c.d) * .28, ridge, roofMat, 1);
     if (ridge === 'x') bench(c.x, c.z); else bench(c.x, c.z, 'z');
   };
+  yield;
   /** A block with bands of shop windows at the ground and plain glazing over. */
   function civicBlock(r: Rect, height: number, wallMat: THREE.Material, trim: THREE.Material, shops = true) {
     const c = centre(r);
@@ -202,6 +233,7 @@ export function buildHarbourfrontScene() {
     }
     box(c.x, height + .3, c.z, c.w + 1, .6, c.d + 1, trim);
   }
+  yield;
   /** Calls `visit` every `gap` metres along a line, with the point, the unit normal and the heading there. */
   const along = (line: readonly PlanPoint[], gap: number, start: number, visit: (x: number, z: number, nx: number, nz: number, yaw: number, n: number) => void) => {
     let travelled = start, n = 0;
@@ -211,6 +243,7 @@ export function buildHarbourfrontScene() {
       travelled -= length;
     }
   };
+  yield;
   /** How far a point is from the nearest carriageway's kerb: negative on a road or its pavement. */
   const roadLines = roads.map(street => ({ id: street.id, half: street.width / 2 + streetPavement(street), line: planPath(street, 4) }));
   const lineDistance = (line: readonly PlanPoint[], x: number, z: number) => {
@@ -223,8 +256,10 @@ export function buildHarbourfrontScene() {
   };
   const kerbDistance = (x: number, z: number) => Math.min(...roadLines.map(({ half, line }) => lineDistance(line, x, z) - half));
   const boundsOf = (outline: readonly PlanPoint[]): Rect => ({ minX: Math.min(...outline.map(p => p[0])), maxX: Math.max(...outline.map(p => p[0])), minZ: Math.min(...outline.map(p => p[1])), maxZ: Math.max(...outline.map(p => p[1])) });
+  yield;
   /** Mount Faber's shoulder, where the ground is not flat: nothing of the flat town is stood or planted on it. */
   const RIDGE: Rect = { minX: -224, maxX: -150, minZ: -144, maxZ: -30 };
+  yield;
   // Hardpoint rings and the strips of ground where the arenas' teams start (district-team-arenas.ts).
   const CLEAR_FOR_MATCHES: readonly Rect[] = [
     // Keppel wharf's arena: the two strips where its teams start, inside the gate and at the yard's south end.
@@ -235,6 +270,7 @@ export function buildHarbourfrontScene() {
     { minX: 4, maxX: 104, minZ: -2.5, maxZ: 3.2 }, { minX: 4, maxX: 100, minZ: 110.4, maxZ: 113 },
     ...([[180, 170], [213.5, 170], [234.5, 170], [-65, 72], [-64, 98], [-65, 126], [1, 56], [56, 56], [114, 56]] as const).map(([x, z]) => around(x, z, 6)),
   ];
+  yield;
   /** Ground a tree must keep off: the paved squares, the lawns that stay open, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...HARBOURFRONT_AREAS.map(area => boundsOf(area.outline)), HARBOURFRONT_FIELD, RIDGE,
     around(-230, -20, 7), around(-218, -20, 5), around(109, 210, 7), around(HARBOURFRONT_SPAWN.x, HARBOURFRONT_SPAWN.z, 6), ...CLEAR_FOR_MATCHES,
@@ -246,15 +282,18 @@ export function buildHarbourfrontScene() {
   const walkLines = HARBOURFRONT_STREETS.filter(street => street.kind === 'walk').map(street => ({ id: street.id, half: street.width / 2, line: planPath(street, 3) }));
   const offWalks = (x: number, z: number, r: number, own?: string) => !walkLines.some(({ id, half, line }) => id !== own && lineDistance(line, x, z) < (own ? half + 1.6 : r));
   const onLand = (x: number, z: number, shore = 2.6) => Math.abs(x) < 250 && Math.abs(z) < 210 && !insideHarbourfrontWater(x, z) && shoreDistance(x, z) > shore;
+  yield;
   /** Open sky kept over the gateway lawn and a lawn on Telok Blangah green: nothing tall stands there, so that a
    * parachute has a clear column down (paratrooper-districts.test.ts) and a helicopter can be parked and lift off
    * (range-field.ts). */
   const OPEN_SKY = [{ x: 198, z: 30, r: 40 }, { x: -182, z: 30, r: 13 }] as const;
+  yield;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
   const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !HARBOURFRONT_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
   type Tree = 'rain-tree' | 'yellow-rain-tree' | 'tembusu' | 'jelutong-young' | 'jelawai-jaha';
+  yield;
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. Refused where it would stand
    * on a road, a walk, a bank, against a building, on a stamp or within reach of another tree. */
   const shade = (x: number, z: number, height: number, species: Tree = 'rain-tree', force = false, apart = 9) => {
@@ -263,6 +302,7 @@ export function buildHarbourfrontScene() {
     if (!force && (!free(x, z, 2.5) || treeSpots.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < apart))) return false;
     kit.plant(species, x, z, height); solid(x, z, .9, .9); treeSpots.push([x, z]); return true;
   };
+  yield;
   /** A palm: its trunk stops a round. */
   const palm = (x: number, z: number, height: number, species: 'royal' | 'sealing-wax' | 'footstool' | 'cycad' | 'tree-fern' | 'coconut' | 'nibong' = 'coconut', force = false) => {
     if (!force && (!free(x, z, 1.6, 2.4) || treeSpots.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 5))) return false;
@@ -447,6 +487,7 @@ export function buildHarbourfrontScene() {
     const ring = HARBOURFRONT_MALL_RING, c: Rect = { minX: m.minX + ring, maxX: m.maxX - ring, minZ: m.minZ + ring, maxZ: m.maxZ - ring }, mc = centre(m);
     return { c, mc, wayX: { min: mc.x - 4, max: mc.x + 4 }, wayZ: { min: mc.z - 4, max: mc.z + 4 } };
   };
+  yield;
   /** Where the steps from the promenade land on the first gallery, and where the long stair up the east face stands. */
   const STEPS = { x: 30, half: 2.6, run: 19 }, EXPRESS = { x: 106.7, half: 2, fromZ: 92, toZ: 20 };
   {
@@ -523,6 +564,7 @@ export function buildHarbourfrontScene() {
     box(sc.x, top + 2.6, sc.z, sc.w, 5.2, sc.d, glass, scene, true); kit.obstacles.push({ ...st, minY: top, maxY: top + 5.4 });
     box(sc.x, top + 5.6, sc.z, sc.w + 3, .5, sc.d + 4, deckWhite, scene, true); box(sc.x, top + 2.4, st.minZ - .1, sc.w - 2, 3, .3, dark);
   }
+  yield;
   // The Sentosa Express: one concrete beam from the roof's station out over the promenade and south across the
   // harbour on piers, with a train of two cars standing on it over the water.
   {
@@ -531,10 +573,20 @@ export function buildHarbourfrontScene() {
       const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax), mx = (ax + bx) / 2, mz = (az + bz) / 2;
       turned(mx, y, mz, length + .6, 1.3, 1, yaw, concrete, true);
     }
-    overhead({ minX: 95, maxX: 125, minZ: 100, maxZ: 217 }, y - .8, y + 3.4);
-    for (const [px, pz] of [[104.5, 114.5], [122.6, 148], [123, 176], [123, 204], [123, 232]] as const) { box(px, (y - HARBOURFRONT_BANK.bed) / 2 + HARBOURFRONT_BANK.bed - .65, pz, 1.4, y - HARBOURFRONT_BANK.bed - .7, 1.4, concrete, scene, true); box(px, y - .9, pz, 2.6, .6, 1.6, concrete); if (pz < 120) solid(px, pz, 1.5, 1.5); }
+    // What a helicopter or a climber meets up there is the beam itself, in short lengths where it bends, and the train.
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1], [bx, bz] = line[i], cuts = ax === bx || az === bz ? 1 : Math.ceil(Math.hypot(bx - ax, bz - az) / 3);
+      for (let k = 0; k < cuts; k++) {
+        const x0 = ax + (bx - ax) * k / cuts, x1 = ax + (bx - ax) * (k + 1) / cuts, z0 = az + (bz - az) * k / cuts, z1 = Math.min(217, az + (bz - az) * (k + 1) / cuts);
+        if (z1 > 100) overhead({ minX: Math.min(x0, x1) - .7, maxX: Math.max(x0, x1) + .7, minZ: Math.max(100, z0), maxZ: z1 }, y - .8, y + .7);
+      }
+    }
+    overhead({ minX: 121.6, maxX: 124.4, minZ: 152, maxZ: 176.4 }, y + .7, y + 3.4);
+    for (const [px, pz] of [[104.5, 114.5], [122.6, 148], [123, 178]] as const) { box(px, (y - HARBOURFRONT_BANK.bed) / 2 + HARBOURFRONT_BANK.bed - .65, pz, 1.4, y - HARBOURFRONT_BANK.bed - .7, 1.4, concrete, scene, true); box(px, y - .9, pz, 2.6, .6, 1.6, concrete); if (pz < 120) solid(px, pz, 1.5, 1.5); }
+    buildStraitRail(kit, 'harbourfront', concrete, HARBOURFRONT_BANK.bed, 217);
     for (const [i, z] of [158, 170.4].entries()) { box(123, y + 2, z, 2.6, 2.8, 12, i ? orange : funnel, scene, true); box(123, y + 2.4, z, 2.66, 1.1, 10.6, glass); box(123, y + .5, z, 1.8, .5, 11, dark); }
   }
+  yield;
   // Round VivoCity. On Telok Blangah Road's side the station's entrance and a canopy over the mall's door; on
   // HarbourFront Place's side the covered drop-off; on Sentosa Gateway's side the taxi stand under the long stair.
   {
@@ -595,6 +647,7 @@ export function buildHarbourfrontScene() {
     seatWall(q.minX + 3, qc.z - 8, 6, 'z'); seatWall(q.maxX - 3, qc.z + 14, 6, 'z'); planter(qc.x, q.minZ + 2, 10, 1.4); bench(qc.x - 7, q.maxZ - 2); bench(qc.x + 7, q.maxZ - 2); rack(q.maxX - 2, q.minZ + 8, 'z');
     for (const dx of [-8, 8]) { cylinder(qc.x + dx, 6, q.maxZ + 2, .18, 12, steel); box(qc.x + dx + 1.4, 10.4, q.maxZ + 2, 2.6, 1.8, .14, dx > 0 ? navy : rust); solid(qc.x + dx, q.maxZ + 2, .5, .5); }
   }
+  yield;
   // The cable car. Ropes from Mount Faber's peak beyond the district's north-west corner, over the lookout, through
   // Tower Two's station, over the cruise berth to a steel pylon standing in the harbour and on to Sentosa; cabins ride
   // the whole line.
@@ -623,7 +676,7 @@ export function buildHarbourfrontScene() {
     box(px, py + .6, pz, 9, 1.2, 4, steel, scene, true); for (const dx of [-2.6, 2.6]) box(px + dx, py + 1.6, pz, 1.2, 1, 6, dark);
     box(px, .4, pz, 12, 1.6, 12, concrete, scene, true); kit.obstacles.push({ minX: px - 6, maxX: px + 6, minZ: pz - 6, maxZ: pz + 6 });
     for (let i = 0; i < 6; i++) {
-      const cabin = new THREE.Group();
+      const cabin = new THREE.Group(); cabin.name = 'cable-cabin';
       box(0, 0, 0, 3.2, 3, 3.2, i % 2 ? funnel : steel, cabin, true); box(0, .3, 0, 3.3, 1.5, 3.3, glass, cabin); box(0, 1.9, 0, .3, 1.4, .3, dark, cabin);
       scene.add(cabin); cabins.push(cabin);
     }
@@ -655,6 +708,7 @@ export function buildHarbourfrontScene() {
     for (const [x, z] of [[hc.x + 16, h.maxZ + 13], [hc.x + 20, h.maxZ + 17], [hc.x - 38, h.maxZ + 6]] as const) { box(x, .6, z, 2.4, 1.2, 1.2, steel, scene, true); box(x, 1.3, z, 2, .5, 1, container[(x | 0) & 3]); low(x, z, 2.4, 1.2, 1.5); }
     planter(hc.x - 9, h.maxZ + 20.3, 9, 1.4); planter(hc.x + 18, h.maxZ + 3, 1.4, 6); lamp(h.minX - 4, h.maxZ + 12); rack(h.minX - 8, h.maxZ + 4, 'z');
   }
+  yield;
   // The Singapore Cruise Centre. A departure hall open at the ground: rows of columns under a floor of offices and a
   // run of shallow vaults, with check-in desks, baggage belts and rows of seats between the columns and the customs
   // block shut at its west end. Two covered gangways run out from it over the quay to the liner's side.
@@ -732,6 +786,7 @@ export function buildHarbourfrontScene() {
     }
     sign('REFLECTIONS AT KEPPEL BAY', -231, 1.5, 81.6, 12, .9, '#2f4a56').rotation.y = Math.PI; box(-231, 1, 82, 13, 2, .5, stone, scene, true); solid(-231, 82, 13, .5);
   }
+  yield;
   // Masjid Temenggong Daeng Ibrahim, on Telok Blangah green: cream walls under a hipped roof of two tiers, a porch on
   // columns, a low wall round its court and the Temenggong's mausoleum beside it.
   {
@@ -770,6 +825,7 @@ export function buildHarbourfrontScene() {
     sign('HARBOURFRONT BUS INTERCHANGE', bc.x, 7.3, b.maxZ + 2.3, 32, 1.1, '#8a2a24');
     planter(b.minX + 20, b.maxZ + 4.6, 10, 1.4); planter(b.maxX - 12, b.maxZ + 4.6, 10, 1.4); rack(b.maxX + 2, bc.z + 8, 'z'); bench(bc.x + 2, b.maxZ + 3.4);
   }
+  yield;
   // Keppel Distripark: two warehouses with a row of loading doors under a canopy on the road's side, trailers backed
   // up to them, containers and pallets on the apron and a gatehouse.
   {
@@ -786,6 +842,7 @@ export function buildHarbourfrontScene() {
     for (const [x, z] of [[162, -52], [186, -57], [210, -52], [232, -57]] as const) { box(x, .6, z, 1.4, 1.2, 1.4, plank, scene, true); low(x, z, 1.4, 1.4, 1.2); }
     hut(140, -50, 3.4, 3.4, 2.8, white, navy); box(144, 1, -47, 6, .16, .16, safety);
   }
+  yield;
   // East of Sentosa Gateway. The gateway lawn, which carries the practice range: open grass with a row of flags and
   // seat walls down its south side. St James Power Station: a long brick hall with tall windows between piers, a
   // pitched roof and two chimneys. The terminal's office block beyond it.
@@ -805,6 +862,7 @@ export function buildHarbourfrontScene() {
     for (const [dx, dz] of [[-9, 9], [-9, -9]] as const) cafeTable(s.minX + dx, sc.z + dz, rust);
     civicBlock(HARBOURFRONT_TERMINAL_OFFICE, 14, pale, navy, false);
   }
+  yield;
   // Keppel wharf. The gate: a gatehouse, raised booms and a fence either side. The apron along the quay, with the
   // rails the two gantries stand on; each gantry is four legs on bogies under a girder and a boom out over the
   // container ship lying alongside (their trolleys and boxes move: district-set-pieces.ts). Behind the rails the
@@ -892,6 +950,7 @@ export function buildHarbourfrontScene() {
     if (slab.long >= 40) { for (let i = 0; i < 4; i++) put(-half + 4 + i * .9, .45, deep / 2 - 2.6, .08, .9, 1.5, steel); foot(-half + 3.6, -half + 7.1, deep / 2 - 3.4, deep / 2 - 1.8, 1); }
     if (index % 7 === 0) { const [sx, sz] = slabPoint(slab, -half + 5, deep / 2 + 2.15); sign(`BLK ${slab.number}`, sx, top - 2, sz, 7, 2.4, '#7c3a2a').rotation.y = yaw; }
   }
+  yield;
   /** A court between the flats: a playground on a rubber pad under a shade sail, a fitness corner and hedges. */
   function playCourt(x: number, z: number, index: number) {
     for (const dx of [-7.4, 7.4]) for (const dz of [-5.4, 5.4]) { cylinder(x + dx, 2.6, z + dz, .18, 5.2, steel); solid(x + dx, z + dz, .4, .4); }
@@ -905,6 +964,7 @@ export function buildHarbourfrontScene() {
     box(fx, 2.3, z - 1.5, .12, .12, 3.2, steel); box(fx, .55, z + 4, 1.6, 1.1, .6, gold); low(fx, z + 4, 1.6, .6, 1.1);
     box(x - 7.6, .25, z + 4, .7, .5, 3, wood); low(x - 7.6, z + 4, .7, 3, .5);
   }
+  yield;
   /** A covered walk: a flat roof on posts along a path, the estate's own shelter from rain. It stops at a kerb. */
   function linkway(id: string) {
     const line = planPath(HARBOURFRONT_STREETS.find(street => street.id === id)!, 2);
@@ -916,6 +976,7 @@ export function buildHarbourfrontScene() {
       if (i % 2) for (const side of [-1, 1]) { box(ax + nx * side, 1.45, az + nz * side, .35, 2.9, .35, concrete); solid(ax + nx * side, az + nz * side, .5, .5); }
     }
   }
+  yield;
   /** A bus stop: a glass back, a roof and a bench. `along` is the axis its back runs down, and `away` the side its
    * back is on (the side the road is not on). */
   function busStop(x: number, z: number, away: 1 | -1, along: 'x' | 'z' = 'x') {
@@ -960,10 +1021,12 @@ export function buildHarbourfrontScene() {
     for (const [x, z] of [[-236, 46], [-206, 46], [-176, 30], [-170, -2], [-240, -4], [-196, 0]] as const) shade(x, z, 11, 'rain-tree');
     for (const [n, street] of roads.entries()) {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6;
+      yield 'street trees';
       along(line, 26, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
     }
     for (const [i, slab] of HARBOURFRONT_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
     for (let gx = -246; gx < 250; gx += 18) for (let gz = -206; gz < 130; gz += 18) {
+      if (gz === -206) yield 'trees';
       const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 10, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 10;
       // The hill's foot is the thickest: young jelutong and jelawai among the tembusu.
       const foot = tx < -140 && tz < -140;
@@ -972,8 +1035,7 @@ export function buildHarbourfrontScene() {
   }
 
   // Beyond the district's edges, out of anyone's reach. North-west: Mount Faber itself, a wooded hill with the cable
-  // car's upper station on its peak. South: Sentosa across the harbour, a low green island with the boardwalk and
-  // the monorail running on to it and the cable car's far station.
+  // car's upper station on its peak. Sentosa, across the harbour to the south, is drawn as it stands (far-shore.ts).
   {
     const far = (name: string, xs: number[], zs: number[], height: (x: number, z: number) => number, tones: [string, string]) => {
       const positions: number[] = [], colors: number[] = [], indices: number[] = [], a = new THREE.Color(tones[0]), b = new THREE.Color(tones[1]), flat = new THREE.Color('#6e855b');
@@ -992,12 +1054,6 @@ export function buildHarbourfrontScene() {
     const faber = (x: number, z: number) => Math.min(1, Math.max(0, (-224 - z) / 50)) * (C.peak.y - 2) * Math.exp(-(((x - px) / 190) ** 2 + ((z - pz) / 95) ** 2)) * (1 + .06 * Math.sin(x * .09) * Math.cos(z * .12)) - .2;
     far('mount-faber-far', range(-640, 80, 24), range(-500, -224, 23), faber, ['#4c7343', '#6a8d55']);
     box(px, C.peak.y + 1.4, pz, 16, 6, 12, white); box(px, C.peak.y + 4.8, pz, 19, .6, 15, navy); box(px, C.peak.y + 1.4, pz + 6.1, 10, 3, .3, dark);
-    const island = (x: number, z: number) => Math.min(1, Math.max(0, (z - 318) / 30)) * 20 * Math.exp(-(((z - 420) / 70) ** 2)) * (.65 + .35 * Math.sin(x * .021 + 1.3)) - .6;
-    far('sentosa-far', range(-420, 520, 40), range(318, 560, 22), island, ['#4f7a48', '#7b9a5c']);
-    box(109, -.05, 290, 14, .18, 84, plank); piles(109, 252, 330, 5.6, wood, 12);
-    box(123, HARBOURFRONT_MALL_ROOF + 1.6, 300, 1, 1.3, 80, concrete); for (const z of [264, 296, 328]) box(123, (HARBOURFRONT_MALL_ROOF - 1) / 2, z, 1.4, HARBOURFRONT_MALL_ROOF + 1, 1.4, concrete);
-    box(cableX(C.far.z), (C.far.y + 3) / 2, C.far.z + 4, 14, C.far.y + 3, 12, white); box(cableX(C.far.z), C.far.y + 3.6, C.far.z + 4, 17, .6, 15, rust);
-    for (const [x, w, h] of [[-150, 60, 16], [30, 44, 22], [200, 70, 14], [330, 40, 18]] as const) { box(x, h / 2 + 4, 392, w, h + 8, 20, pale); box(x, h + 8.4, 392, w + 2, .8, 22, rust); for (let y = 12; y < h + 6; y += 4) box(x, y, 381.8, w - 4, 2, .4, glass); }
   }
 
   const pedestrians = ['#eae8da', '#6f95a6', '#a8563a', '#5b8a4c'].map(color => mat(color))
@@ -1011,18 +1067,22 @@ export function buildHarbourfrontScene() {
 
   const ground = buildCoastalGround(); scene.add(ground.mesh);
   scene.userData.groundDesign = { type: 'level-quay-and-wooded-ridge', sources: COASTAL_GROUND_SOURCES, surveyed: false };
+  yield;
   // Levolution (docs/LEVOLUTION.md): the inspection canopy inside the wharf's gate comes down.
   stageCanopy(kit, 'gate-canopy', 216, 135, 12, 5);
+  yield;
   // The coach shelter on the cruise centre's forecourt comes down (the cruise centre's arena); the awning beside the
   // taxi stand and then the event tent in VivoCity's court come down (the large arena). All three stand on the line
   // half way between the teams' starts, so that neither side loses more by it.
   stageCanopy(kit, 'coach-awning', -65, 65, 8, 5);
   stageCanopy(kit, 'stand-awning', 120.5, 56, 4, 8);
+  yield;
   // The tent stands clear of the flights that cross the court overhead: its posts stop a walker at any height.
   stageCanopy(kit, 'court-tent', 32, 56, 8, 5);
+  yield;
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, ...arenaPoints('harbourfront')]);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, ...arenaPoints('harbourfront')]);
   const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const vergeSpecies = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
@@ -1032,7 +1092,7 @@ export function buildHarbourfrontScene() {
 
   const m = HARBOURFRONT_MALL, { c, mc } = mallParts(m), cc = centre(c), levels = [...HARBOURFRONT_MALL_FLOORS, HARBOURFRONT_MALL_ROOF], [g1, g2] = HARBOURFRONT_MALL_FLOORS, roof = HARBOURFRONT_MALL_ROOF;
   const cableFrom = C.peak.z, cableSpan = C.far.z - C.peak.z;
-  const world = withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     // A material some of whose boxes cast a shadow has all of them cast one, so that it is one draw and not two.
     beforeBatch() {

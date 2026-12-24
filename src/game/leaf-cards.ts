@@ -12,6 +12,9 @@ import { leafWetDeclarations, leafWetness } from './leaf-shading';
  * - A second small texture says, for every point of a tile, which leaf is nearest and where its stalk
  *   meets the twig. The fragment shader turns the lookup about that point by a few degrees on the
  *   leaf's own clock, so neighbouring leaves move apart and together instead of as one sheet.
+ * - The same two textures say which way each leaf points and how far across it a point lies, so every
+ *   leaf is lit as its own surface: tilted by its own amount, folded along its midrib, its tip hanging.
+ *   Without that a card is one flat face, and the whole spray lights up or goes dark together.
  * - The vertex shader flaps and twists each card about its base on the card's own clock.
  * Both follow the tree wind's strength and gust fronts, and stop when reduced effects are on.
  *
@@ -22,7 +25,11 @@ export type LeafPattern = 'opposite' | 'alternate' | 'whorl' | 'rosette' | 'bipi
 export type BladePattern = 'blades';
 export const LEAF_PATTERNS: readonly LeafPattern[] = ['opposite', 'alternate', 'whorl', 'rosette', 'bipinnate'];
 export const LEAF_VARIANTS = 3;
-const GRID = 4, TILE = 256, ID_TILE = 64, SIZE = GRID * TILE, ID_SIZE = GRID * ID_TILE;
+const GRID = 4, TILE = 256, ID_TILE = TILE, SIZE = GRID * TILE, ID_SIZE = GRID * ID_TILE;
+/** The nearest leaf is searched for once per this many texels where no leaf is drawn. */
+const ID_STEP = 4;
+/** How far a leaf's shadow falls on the leaves under it, in texels, and how dark it is at the leaf's edge. */
+const LAP = 7, LAP_SHADE = .55;
 /** Leaves thinner than this share of opaque are cut away. */
 const CUT = .4;
 
@@ -52,7 +59,9 @@ const PROFILE: Record<Shape, (s: number) => number> = (() => {
 
 /** Everything that turns together: one simple leaf, or one pinna of a compound leaf with its leaflets. */
 interface Group { x: number; y: number; tx: number; ty: number; phase: number }
-interface Leaf { x: number; y: number; angle: number; length: number; width: number; shape: Shape; shade: number }
+interface Leaf { x: number; y: number; angle: number; length: number; width: number; shape: Shape; shade: number;
+  /** The part it turns with. */ group: Group;
+  /** A leaflet leans to this side of its pinna (-1 to 1); 0 for a leaf folded about its own midrib. */ lean: number }
 interface Twig { x0: number; y0: number; x1: number; y1: number; width: number }
 interface Spray { leaves: Leaf[]; groups: Group[]; twigs: Twig[] }
 
@@ -65,11 +74,14 @@ const inside = (x: number, y: number) => x > .03 && x < .97 && y > .02 && y < .9
 /** One spray in tile space: the twig enters at the middle of the bottom edge and grows up the tile. */
 export function layoutSpray(pattern: LeafPattern | BladePattern, variant: number): Spray {
   const rand = random((pattern === 'blades' ? 5 : LEAF_PATTERNS.indexOf(pattern)) * 977 + variant * 131 + 7), spray: Spray = { leaves: [], groups: [], twigs: [] };
-  const leaf = (x: number, y: number, angle: number, length: number, width: number, shape: Shape, group?: Group) => {
+  const leaf = (x: number, y: number, angle: number, length: number, width: number, shape: Shape, group?: Group, lean = 0) => {
     const tx = x + Math.cos(angle) * length, ty = y + Math.sin(angle) * length;
     if (!inside(tx, ty) || !inside(x, y)) return;
-    spray.leaves.push({ x, y, angle, length, width, shape, shade: .72 + .28 * rand() });
-    if (!group) spray.groups.push({ x, y, tx, ty, phase: .04 + .96 * rand() });
+    const shade = .72 + .28 * rand();
+    if (!group) spray.groups.push(group = { x, y, tx, ty, phase: .04 + .96 * rand() });
+    // Leaves at the foot of the spray sit deeper in the crown than those at its tip and sides.
+    const open = Math.min(1, Math.hypot((tx - .5) * 1.3, ty * .8));
+    spray.leaves.push({ x, y, angle, length, width, shape, shade: pattern === 'blades' ? shade : shade * (.62 + .46 * open), group, lean });
   };
   const twig = (x0: number, y0: number, angle: number, length: number, width: number, each: (x: number, y: number, angle: number, t: number) => void, spacing: number) => {
     // A twig wanders a little and stops at the tile's edge.
@@ -136,7 +148,7 @@ export function layoutSpray(pattern: LeafPattern | BladePattern, variant: number
         const n = 5;
         for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
           const s = (i + .6) / n, l = .03 + .022 * s;
-          leaf(px + Math.cos(pa) * length * s, py + Math.sin(pa) * length * s, pa + side * (1.05 - .25 * s), l, l * .52, 'oblong', group);
+          leaf(px + Math.cos(pa) * length * s, py + Math.sin(pa) * length * s, pa + side * (1.05 - .25 * s), l, l * .52, 'oblong', group, side * .8);
         }
         leaf(tx, ty, pa, .045, .024, 'oblong', group);
       };
@@ -149,9 +161,9 @@ export function layoutSpray(pattern: LeafPattern | BladePattern, variant: number
 }
 
 export interface LeafAtlasData {
-  /** RGBA per texel: leaf shade, twig, unused, cover. */
+  /** RGBA per texel: leaf shade, twig, place across the leaf from one margin to the other, cover. */
   map: Uint8Array; size: number;
-  /** RGBA per texel: the nearest leaf's stalk as an offset from this texel (two channels), its phase, unused. */
+  /** RGBA per texel: where the nearest leaf's stalk meets the twig, across and up the tile, its phase, its heading as a share of a turn. */
   ids: Uint8Array; idSize: number;
   /** Share of each tile the leaves and twigs cover. */
   cover: number[];
@@ -160,15 +172,18 @@ export interface LeafAtlasData {
 export function drawLeafAtlas(): LeafAtlasData {
   const map = new Uint8Array(SIZE * SIZE * 4), ids = new Uint8Array(ID_SIZE * ID_SIZE * 4), cover: number[] = [];
   // Open texels carry a leaf's average shade, so the smaller mip levels do not darken toward the gaps.
-  for (let i = 0; i < map.length; i += 4) map[i] = 168;
+  for (let i = 0; i < map.length; i += 4) { map[i] = 130; map[i + 2] = 128; }
   const sprays: [LeafPattern | BladePattern, number][] = [...LEAF_PATTERNS.flatMap(pattern => Array.from({ length: LEAF_VARIANTS }, (_, variant): [LeafPattern, number] => [pattern, variant])), ['blades', 0]];
   for (const [pattern, variant] of sprays) {
     const tile = leafTile(pattern, variant), ox = Math.round(tile.u * SIZE), oy = Math.round(tile.v * SIZE), spray = layoutSpray(pattern, variant);
-    const put = (px: number, py: number, alpha: number, shade: number, wood: number) => {
+    /** The part drawn at each texel, or just beside it: so a leaf's edge is not lit as its neighbour. */
+    const owner: (Group | undefined)[] = new Array(TILE * TILE);
+    const put = (px: number, py: number, alpha: number, shade: number, wood: number, across = 0, group?: Group) => {
       const i = ((oy + py) * SIZE + ox + px) * 4, a = Math.round(alpha * 255);
       if (wood) { map[i + 1] = Math.max(map[i + 1], Math.round(wood * 255)); return; }
       if (a < map[i + 3] && a < 128) return;
-      map[i] = Math.round(Math.min(1, shade / 1.3) * 255); map[i + 3] = Math.max(a, map[i + 3]);
+      owner[py * TILE + px] = group;
+      map[i] = Math.round(Math.min(1, shade / 1.3) * 255); map[i + 2] = Math.round((.5 + .5 * Math.max(-1, Math.min(1, across))) * 255); map[i + 3] = Math.max(a, map[i + 3]);
     };
     for (const t of spray.twigs) {
       const lo = (v: number) => Math.max(0, Math.floor(v * TILE) - 2), hi = (v: number) => Math.min(TILE - 1, Math.ceil(v * TILE) + 2);
@@ -180,33 +195,46 @@ export function drawLeafAtlas(): LeafAtlasData {
       }
     }
     for (const l of spray.leaves) {
-      const cx = Math.cos(l.angle), cy = Math.sin(l.angle), profile = PROFILE[l.shape], reach = l.width / 2 + 2 / TILE;
+      const cx = Math.cos(l.angle), cy = Math.sin(l.angle), profile = PROFILE[l.shape], reach = l.width / 2 + (LAP + 1) / TILE;
       const x0 = Math.min(l.x, l.x + cx * l.length) - reach, x1 = Math.max(l.x, l.x + cx * l.length) + reach, y0 = Math.min(l.y, l.y + cy * l.length) - reach, y1 = Math.max(l.y, l.y + cy * l.length) + reach;
       for (let py = Math.max(0, Math.floor(y0 * TILE)); py <= Math.min(TILE - 1, Math.ceil(y1 * TILE)); py++) for (let px = Math.max(0, Math.floor(x0 * TILE)); px <= Math.min(TILE - 1, Math.ceil(x1 * TILE)); px++) {
-        const x = (px + .5) / TILE - l.x, y = (py + .5) / TILE - l.y, s = (x * cx + y * cy) / l.length, t = Math.abs(-x * cy + y * cx);
-        if (s <= 0 || s >= 1) continue;
+        const x = (px + .5) / TILE - l.x, y = (py + .5) / TILE - l.y, s = (x * cx + y * cy) / l.length, side = -x * cy + y * cx, t = Math.abs(side);
+        if (s <= 0 || s >= 1 || t > reach) continue;
         const half = l.width / 2 * profile(s), d = (half - t) * TILE, alpha = Math.max(0, Math.min(1, .5 + d / 2.4));
-        if (alpha <= 0) continue;
+        if (alpha <= 0) {
+          const at = py * TILE + px, i = ((oy + py) * SIZE + ox + px) * 4;
+          if (d > -3) owner[at] ??= l.group;
+          // It shades the leaves already drawn beneath it.
+          if (d > -LAP && map[i + 3] > 127) map[i] = Math.round(map[i] * (LAP_SHADE + (1 - LAP_SHADE) * -d / LAP));
+          continue;
+        }
         // Paler along the midrib, darker toward the margin and the stalk.
         const rib = Math.max(0, 1 - t * TILE / 1.1), across = half > 0 ? t / half : 1;
-        put(px, py, alpha, l.shade * (1 - .22 * across * across) * (.86 + .14 * s) + .22 * rib, 0);
+        put(px, py, alpha, l.shade * (1 - .22 * across * across) * (.86 + .14 * s) + .22 * rib, 0, l.lean || (half > 0 ? side / half : 0), l.group);
       }
     }
     let covered = 0;
     for (let py = 0; py < TILE; py++) for (let px = 0; px < TILE; px++) { const i = ((oy + py) * SIZE + ox + px) * 4; if (map[i + 3] >= CUT * 255 || map[i + 1] >= CUT * 255) covered++; }
     cover.push(covered / (TILE * TILE));
-    // Which group each point of the tile belongs to: the one whose axis is nearest.
-    const iox = Math.round(tile.u * ID_SIZE), ioy = Math.round(tile.v * ID_SIZE);
-    for (let py = 0; py < ID_TILE; py++) for (let px = 0; px < ID_TILE; px++) {
-      const x = (px + .5) / ID_TILE, y = (py + .5) / ID_TILE, i = ((ioy + py) * ID_SIZE + iox + px) * 4;
+    // Which part each point of the tile belongs to: the one drawn there, or in a gap the one whose axis is nearest.
+    const cells = TILE / ID_STEP, nearest: (Group | undefined)[] = new Array(cells * cells);
+    const heading = new Map(spray.groups.map(g => [g, Math.round((Math.atan2(g.ty - g.y, g.tx - g.x) / (Math.PI * 2) + 1) % 1 * 255)]));
+    const search = (px: number, py: number) => {
+      const x = (px + .5) * ID_STEP / TILE, y = (py + .5) * ID_STEP / TILE;
       let best: Group | undefined, near = Infinity;
       for (const g of spray.groups) {
         const dx = g.tx - g.x, dy = g.ty - g.y, s = Math.max(0, Math.min(1, ((x - g.x) * dx + (y - g.y) * dy) / (dx * dx + dy * dy || 1e-9)));
         const d = (x - g.x - dx * s) ** 2 + (y - g.y - dy * s) ** 2;
         if (d < near) { near = d; best = g; }
       }
-      const byte = (v: number) => Math.max(0, Math.min(255, Math.round((v + .5) * 255)));
-      ids[i] = best ? byte(best.x - x) : 128; ids[i + 1] = best ? byte(best.y - y) : 128; ids[i + 2] = best ? Math.round(best.phase * 255) : 0; ids[i + 3] = 255;
+      return best;
+    };
+    const iox = Math.round(tile.u * ID_SIZE), ioy = Math.round(tile.v * ID_SIZE), byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
+    for (let py = 0; py < ID_TILE; py++) for (let px = 0; px < ID_TILE; px++) {
+      const i = ((ioy + py) * ID_SIZE + iox + px) * 4;
+      const cx = Math.floor(px / ID_STEP), cy = Math.floor(py / ID_STEP), best = owner[py * TILE + px] ?? (nearest[cy * cells + cx] ??= search(cx, cy));
+      ids[i] = best ? byte(best.x) : 128; ids[i + 1] = best ? byte(best.y) : 128; ids[i + 2] = best ? Math.round(best.phase * 255) : 0;
+      ids[i + 3] = best ? heading.get(best)! : 0;
     }
   }
   return { map, size: SIZE, ids, idSize: ID_SIZE, cover };
@@ -220,7 +248,16 @@ export function leafAtlas() {
   const map = new THREE.DataTexture(data.map, data.size, data.size, THREE.RGBAFormat);
   map.name = 'leaf sprays'; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.anisotropy = 4; map.needsUpdate = true;
   const ids = new THREE.DataTexture(data.ids, data.idSize, data.idSize, THREE.RGBAFormat);
-  ids.name = 'leaf stalks'; ids.minFilter = ids.magFilter = THREE.NearestFilter; ids.needsUpdate = true;
+  ids.name = 'leaf stalks'; ids.magFilter = THREE.NearestFilter;
+  // Smaller copies for far crowns and shadows, each texel picked and not averaged: half of one leaf and half of
+  // another is no leaf at all. Read whole, a texture this fine costs more than the rest of the leaf.
+  let last = { data: data.ids, width: data.idSize, height: data.idSize }; ids.mipmaps = [last]; ids.generateMipmaps = false; ids.minFilter = THREE.NearestMipmapNearestFilter;
+  while (last.width > 1) {
+    const width = last.width / 2, from = new Uint32Array(last.data.buffer), to = new Uint32Array(width * width);
+    for (let y = 0; y < width; y++) for (let x = 0; x < width; x++) to[y * width + x] = from[(y * 2 + (x & 1)) * last.width + x * 2 + (y & 1)];
+    last = { data: new Uint8Array(to.buffer), width, height: width }; ids.mipmaps.push(last);
+  }
+  ids.needsUpdate = true;
   return atlas = { map, ids };
 }
 
@@ -262,17 +299,19 @@ varying float vLeafGloss;
 // Set per leaf below and read after the material's own roughness and normal: negative means not a leaf.
 float leafRough = -1.0;
 vec3 leafTilt = vec3(0.0);
+float leafSpread = 0.0;
 `;
-/** After the material's roughness: each leaf has its own, about the species' gloss. */
+/** After the material's roughness: each leaf has its own, about the species' gloss. Far off, the tilts too
+ * small to see still scatter the sun, so a distant spray is duller than its leaves, not a mirror. */
 export const leafCardRoughness = /* glsl */`
-if (leafRough >= 0.0) roughnessFactor = mix(leafRough, min(leafRough, .4), leafWet);
+if (leafRough >= 0.0) roughnessFactor = pow(pow(mix(leafRough, min(leafRough, .4), leafWet), 4.0) + leafSpread, .25);
 `;
 /** After the material's surface is set up: a waxy cuticle mirrors more of the sun than the engine's stock
  * four percent, by eye rather than by measurement, so a glossy crown visibly glitters. */
 export const leafCardSpecular = /* glsl */`
 if (leafRough >= 0.0 && leafRough < .9) material.specularColor = max(material.specularColor, vec3(.04 + .13 * vLeafGloss + .03 * leafWet));
 `;
-/** After the material's normal: each leaf faces a little its own way, and turns as it flaps, so the sun
+/** After the material's normal: each leaf faces its own way and is folded, and turns as it flaps, so the sun
  * glints off one leaf and then its neighbour instead of lying across the whole spray as one sheen. */
 export const leafCardNormal = /* glsl */`
 normal = normalize(normal + leafTilt);
@@ -281,7 +320,7 @@ normal = normalize(normal + leafTilt);
 export const leafCardFragment = /* glsl */`
 if (vLeafCard.z > 0.0) {
   vec4 leafStalk = texture2D(leafStalks, vLeafCard.xy);
-  vec2 leafPivot = (floor(vLeafCard.xy * ${ID_SIZE}.0) + .5) / ${ID_SIZE}.0 + (leafStalk.xy - .5) / ${GRID}.0;
+  vec2 leafPivot = (floor(vLeafCard.xy * ${GRID}.0) + leafStalk.xy) / ${GRID}.0;
   float leafClock = vLeafWind.x * (4.2 + 3.1 * leafStalk.z) + leafStalk.z * 37.0 + vLeafCard.z * 23.0;
   float leafTurn = vLeafWind.y * (sin(leafClock) + .5 * sin(leafClock * 1.9 + 1.0));
   vec2 leafArm = vLeafCard.xy - leafPivot;
@@ -298,21 +337,38 @@ if (vLeafCard.z > 0.0) {
 #endif
   if (max(leafTexel.a, leafTwig) < leafCut) discard;
   // A leaf that turns catches the light differently; a twig is bark.
-  diffuseColor.rgb *= leafTexel.a >= leafTwig ? leafTexel.r * 1.55 * (1.0 + .45 * leafTurn) : .0;
+  diffuseColor.rgb *= leafTexel.a >= leafTwig ? leafTexel.r * 1.95 * (1.0 + .45 * leafTurn) : .0;
   diffuseColor.rgb += leafTexel.a >= leafTwig ? vec3(0.0) : vec3(.16, .12, .09);
 #ifdef STANDARD
-  // The waxy upper face of a leaf mirrors the sun; bark does not. Beyond 80 m a leaf is too small to glint alone.
-  float leafSeed = fract(leafStalk.z * 7.31 + vLeafCard.z * 3.17), leafLone = 1.0 - smoothstep(30.0, 80.0, length(vViewPosition));
+  float leafSeed = fract(leafStalk.z * 7.31 + vLeafCard.z * 3.17);
+  // The card's own axes in view space, from how the atlas runs across the screen: the tilts below belong to the
+  // tree, and do not slide over it as the camera turns.
+  vec3 leafDx = -dFdx(vViewPosition), leafDy = -dFdy(vViewPosition);
+  vec2 leafUx = dFdx(vLeafCard.xy), leafUy = dFdy(vLeafCard.xy);
+  float leafDet = leafUx.x * leafUy.y - leafUy.x * leafUx.y < 0.0 ? -1.0 : 1.0;
+  vec3 leafT = normalize((leafDx * leafUy.y - leafDy * leafUx.y) * leafDet), leafB = normalize((leafDy * leafUx.x - leafDx * leafUy.x) * leafDet);
+  // How much of a leaf a pixel spans: 0 while each is seen by itself, 1 where they run together.
+  float leafBlur = smoothstep(.06, .6, max(length(leafUx), length(leafUy)) * ${(GRID / .1).toFixed(1)});
   if (leafTexel.a >= leafTwig) {
-    leafRough = clamp(mix(.82, .32, vLeafGloss) * (.85 + .4 * fract(leafSeed * 5.3)), .2, 1.0);
-    leafTilt = (vec3(cos(leafSeed * 6.283), sin(leafSeed * 6.283), 0.0) * .38
-      + vec3(leafTurn * 1.4, vLeafWind.y * sin(leafClock * 1.3 + 2.0) * 1.1, 0.0)) * leafLone;
+    // The waxy upper face of a leaf mirrors the sun; its underside is paler and dull, and bark does neither.
+    float leafUnder = gl_FrontFacing ? 0.0 : 1.0, leafAge = fract(leafSeed * 29.3) - .5, leafDeep = fract(leafSeed * 11.9) - .5;
+    leafRough = clamp(mix(.82, .32, vLeafGloss * (1.0 - .8 * leafUnder)) * (.85 + .4 * fract(leafSeed * 5.3)), .2, 1.0);
+    // No two leaves are the same green: older and bluer or younger and yellower, and lighter or darker.
+    diffuseColor.rgb *= (1.0 + .36 * leafDeep * (1.0 - .6 * leafBlur)) * (1.0 + leafAge * vec3(.42, .1, -.36) * (1.0 - .5 * leafBlur));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(1.06, 1.14, .98), .3 * leafUnder);
+    float leafHead = leafStalk.w * 6.28319 - leafTurn;
+    vec3 leafAlong = cos(leafHead) * leafT + sin(leafHead) * leafB, leafSide = cos(leafHead) * leafB - sin(leafHead) * leafT;
+    // Pitch and roll by a different amount for every leaf; a tip that hangs; a fold along the midrib.
+    float leafPitch = (fract(leafSeed * 17.7) * 2.0 - 1.0) * .75 + (min(1.0, length(leafArm) * ${(GRID / .12).toFixed(1)}) - .5) * .5 + vLeafWind.y * sin(leafClock * 1.3 + 2.0) * 1.1;
+    float leafRoll = (fract(leafSeed * 43.1) * 2.0 - 1.0) * .75 - (leafTexel.b * 2.0 - 1.0) * .5 + leafTurn * 1.4;
+    leafTilt = (leafAlong * leafPitch + leafSide * leafRoll) * (gl_FrontFacing ? 1.0 : -1.0) * (1.0 - .75 * leafBlur);
+    leafSpread = .3 * leafBlur;
   } else leafRough = .92;
 #endif
 }
 `;
 
-const KEY = 'leaf-cards-v3';
+const KEY = 'leaf-cards-v4';
 const carded = new WeakSet<THREE.Material>();
 export const hasLeafCards = (material: THREE.Material) => carded.has(material);
 /**

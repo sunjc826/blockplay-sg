@@ -1,6 +1,7 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { RegionWorld } from './regions';
-import { mapSurfaceFaces, surfacePolygon, intersectSurfacePolygons, type SurfaceFace } from './map-surface-audit';
+import { mapSurfaceFaceSteps, surfacePolygon, intersectSurfacePolygons, type SurfaceFace } from './map-surface-audit';
 import { accelerateMeshRaycast } from './mesh-raycast';
 
 type Polygon = number[][];
@@ -31,12 +32,14 @@ type Part = { instance?: number; cuts: Map<SurfaceFace, Polygon[]> };
 /** Partition coincident static polygons in their actual plane. Narrow details
  * own intersections with broader walls. Local geometry variants preserve UVs,
  * material semantics, instancing and building night-window spans. */
-export function withSurfaceOwnership<T extends RegionWorld>(world: T): T {
+export function withSurfaceOwnership<T extends RegionWorld>(world: T): T { return takeAllSteps(surfaceOwnershipSteps(world)); }
+/** `withSurfaceOwnership`, able to stop between its planes and its cuts. */
+export function* surfaceOwnershipSteps<T extends RegionWorld>(world: T): Steps<T> {
   // Wind-deformed tree parts cannot own a fixed coplanar cut in nearby scenery.
-  const faces=mapSurfaceFaces(world.scene).filter(f=>!Array.isArray(f.mesh.material) && !f.mesh.geometry.hasAttribute('treeRootHeight'));
+  const faces=(yield* mapSurfaceFaceSteps(world.scene)).filter(f=>!Array.isArray(f.mesh.material) && !f.mesh.geometry.hasAttribute('treeRootHeight')); yield 'faces';
   const planes=new Map<string,SurfaceFace[]>(),parts=new Map<THREE.Mesh,Map<number|undefined,Part>>();
   const geometries=new Map<string,THREE.BufferGeometry>(),batches:THREE.InstancedMesh[]=[],disposers:(()=>void)[]=[];
-  let cuts=0;
+  let cuts=0,taken=0;
   for(const face of faces) {
     const key=`${face.axis}/${face.sign}/${Math.round(face.height*1e4)}`;
     const plane=planes.get(key)??[];plane.push(face);planes.set(key,plane);
@@ -50,6 +53,7 @@ export function withSurfaceOwnership<T extends RegionWorld>(world: T): T {
       return result;
     };
     for(const face of plane) {
+      if(++taken%200===0)yield 'planes';
       let pieces=[surfacePolygon(face)];const keys=cells(face),seen=new Set<SurfaceFace>();
       for(const key of keys)for(const other of bins.get(key)??[]) {
         if(seen.has(other)||face.material===other.material||face.mesh===other.mesh&&face.instance===other.instance)continue;
@@ -68,8 +72,10 @@ export function withSurfaceOwnership<T extends RegionWorld>(world: T): T {
   // A piece keeps its own colour when it is cut out of its batch, and so do the pieces that close up behind it.
   const local=new THREE.Matrix4(),matrix=new THREE.Matrix4(),point=new THREE.Vector3(),tone=new THREE.Color();
   for(const [mesh,instances] of parts) {
+    yield 'cuts';
     const variants=new Map<THREE.BufferGeometry,number[]>();
     for(const part of instances.values()) {
+      if(++taken%20===0)yield 'cuts';
       if(mesh instanceof THREE.InstancedMesh){mesh.getMatrixAt(part.instance!,local);matrix.multiplyMatrices(mesh.matrixWorld,local);}
       else matrix.copy(mesh.matrixWorld);
       const inverse=matrix.clone().invert();

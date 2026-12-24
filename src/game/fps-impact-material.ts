@@ -173,10 +173,14 @@ export function createBulletHoleTextures(size = 128) {
 /** Square tiles per side of the decal atlas; square, so the normal map's slopes stay isotropic. */
 export const DECAL_ATLAS_COLUMNS = 3;
 export const decalTile = (kind: DecalKind) => Math.max(0, DECAL_KINDS.indexOf(kind));
+/** The marks as painted, by tile size: the same every time, and a visible pause to paint again. Only read once made. */
+const painted = new Map<number, { colour: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer> }>();
 /** Every mark in one pair of maps, in `DECAL_KINDS` order, left to right then down. */
 export function createDecalAtlas(tile = 128) {
-  const size = tile * DECAL_ATLAS_COLUMNS;
+  const size = tile * DECAL_ATLAS_COLUMNS, known = painted.get(tile);
+  if (known) return { ...decalTextures(known.colour, known.normal, size), columns: DECAL_ATLAS_COLUMNS };
   const colour = new Uint8Array(size * size * 4), normal = new Uint8Array(colour.length);
+  painted.set(tile, { colour, normal });
   for (let i = 0; i < normal.length; i += 4) { normal[i] = normal[i + 1] = 128; normal[i + 2] = 255; }
   DECAL_KINDS.forEach((kind, i) => paintTile(colour, normal, size, (i % DECAL_ATLAS_COLUMNS) * tile, Math.floor(i / DECAL_ATLAS_COLUMNS) * tile, tile, PAINTERS[kind]));
   return { ...decalTextures(colour, normal, size), columns: DECAL_ATLAS_COLUMNS };

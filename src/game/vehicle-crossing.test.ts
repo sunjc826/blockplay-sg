@@ -8,8 +8,8 @@ import { getTraversalObstacles } from './vertical-routes';
 
 const view = { yaw: 2.9, pitch: -.2 };
 describe('vehicle district crossing', () => {
-  it('only opts Sentosa in, and excludes damaged wrecks, water and insufficient hull clearance', () => {
-    expect(WORLD_GATEWAYS.filter(g => g.vehicles?.length).map(g => g.id)).toEqual(['harbourfront-to-sentosa', 'sentosa-to-harbourfront']);
+  it('takes vehicles only over a border that can be walked, and excludes damaged wrecks, water and insufficient hull clearance', () => {
+    expect(WORLD_GATEWAYS.filter(g => g.vehicles?.length).map(g => g.id)).toEqual(WORLD_GATEWAYS.filter(g => g.border).map(g => g.id));
     const before = createVehicle('car', { x: 109, z: 209.9, yaw: Math.PI });
     const next = { ...before, z: 210.1, speed: 12, health: 103, ammo: 51, lateralSpeed: .2, yawSpeed: .1 };
     const crossed = resolveVehicleCrossing('harbourfront', before, next, view)!;
@@ -29,8 +29,18 @@ describe('vehicle district crossing', () => {
     const destination = getRegion(gateway.to), target = destination.build();
     const flight = (world: typeof source) => [...sceneFlightObstacles(world.scene), ...getTraversalObstacles(world.scene), ...world.obstacles].map(o => ({ ...o, minY: o.minY ?? 0, maxY: o.maxY ?? 2.5 }));
     try {
-      const direction = gateway.border!.direction;
-      let state = { ...createVehicle(kind, { x: gateway.position.x, z: gateway.position.z - direction * 14, yaw: direction > 0 ? Math.PI : 0 }), y: kind === 'helicopter' ? 12 : .13 };
+      const { axis, direction } = gateway.border!, yaw = axis === 'z' ? direction > 0 ? Math.PI : 0 : direction > 0 ? -Math.PI / 2 : Math.PI / 2;
+      const start = { x: gateway.position.x, z: gateway.position.z, [axis]: gateway.position[axis] - direction * (axis === 'z' ? 14 : 5) };
+      const low = (bounds: typeof region.bounds, at: { x: number; z: number }) => (bounds.groundHeight?.(at.x, at.z) ?? 0) + .13;
+      let state = { ...createVehicle(kind, { ...start, yaw }), y: kind === 'helicopter' ? 18 : low(region.bounds, start) };
+      // The border is looked at once a frame: a slow one carries a fast hull on past it, and it must not hit the edge.
+      const past = gateway.position[axis] + direction * .1, fast = { ...state, [axis]: past, speed: 19 };
+      let late = fast, worst = 0;
+      for (let n = 0; n < 8; n++) { const step = kind === 'car' ? driveVehicle(late, 1, 0, false, .05, source.obstacles, region.bounds) : flyVehicle(late, 1, 0, 0, false, .05, flight(source), region.bounds); late = step.state; worst = Math.max(worst, step.impactSpeed); }
+      expect(worst, 'struck the edge on the way out').toBe(0);
+      expect((late[axis] - past) * direction).toBeGreaterThan(6);
+      const lateCrossing = resolveVehicleCrossing(gateway.from, { ...fast, [axis]: past - direction * .2 }, late, view)!;
+      expect(vehicleArrivalClear(lateCrossing.state, target.obstacles, flight(target), destination.bounds)).toBe(true);
       let crossed = false;
       for (let i = 0; i < 180; i++) {
         const before = state;
@@ -40,7 +50,7 @@ describe('vehicle district crossing', () => {
           expect(vehicleArrivalClear(crossing.state, target.obstacles, flight(target), destination.bounds)).toBe(true);
           let arrived = crossing.state;
           for (let n = 0; n < 30; n++) arrived = kind === 'car' ? driveVehicle(arrived, 1, 0, false, .025, target.obstacles, destination.bounds).state : flyVehicle(arrived, 1, 0, 0, false, .025, flight(target), destination.bounds).state;
-          expect((arrived.z - crossing.state.z) * direction).toBeGreaterThan(2);
+          expect((arrived[axis] - crossing.state[axis]) * direction).toBeGreaterThan(2);
           crossed = true; break;
         }
       }

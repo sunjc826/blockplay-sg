@@ -3,6 +3,7 @@ import type { RegionBounds } from './region-collision';
 import type { RegionId } from './region-ids';
 import type { RegionWorld } from './regions';
 import { WORLD_GATEWAYS } from './world-zones';
+import { PASSAGE, passageOf } from './passages';
 import { RAIL_ROUTES, type RailDistrict } from './rail-routes';
 import { snapModuleBox } from './block-module';
 
@@ -32,7 +33,7 @@ export function boundaryFrame(bounds: RegionBounds, side: BoundarySide) {
   return { axis, direction, fixed, min, max } as const;
 }
 export function boundaryOpenings(id: RegionId, bounds: RegionBounds, side: BoundarySide) {
-  const frame = boundaryFrame(bounds, side), openings: { min: number; max: number; kind: 'crossing' | 'coast'; name: string }[] = [];
+  const frame = boundaryFrame(bounds, side), openings: { min: number; max: number; kind: 'crossing' | 'coast'; name: string; /** A road runs on into the next district here (district-passages.ts), its middle at this place. */ road?: number }[] = [];
   const coast = BOUNDARY_PROFILES[id].coast?.[side];
   if (coast) openings.push({ min: coast[0], max: coast[1], kind: 'coast', name: 'Waterfront' });
   for (const gateway of WORLD_GATEWAYS.filter(g => g.from === id && g.kind !== 'ferry')) {
@@ -42,13 +43,13 @@ export function boundaryOpenings(id: RegionId, bounds: RegionBounds, side: Bound
     });
     if (nearest !== side || Math.abs(gateway.position[frame.axis] - frame.fixed) > 75) continue;
     const center = frame.axis === 'x' ? gateway.position.z : gateway.position.x, width = Math.max(15, (gateway.border?.halfWidth ?? 0) + 8);
-    openings.push({ min: center - width, max: center + width, kind: 'crossing', name: gateway.name });
+    openings.push({ min: center - width, max: center + width, kind: 'crossing', name: gateway.name, ...(passageOf(gateway) ? { road: center } : {}) });
   }
   const merged: typeof openings = [];
   for (const opening of openings.sort((a, b) => a.min - b.min)) {
     const previous = merged[merged.length - 1];
     if (previous && previous.kind === opening.kind && opening.min <= previous.max + 6) {
-      previous.max = Math.max(previous.max, opening.max); previous.name += ` / ${opening.name}`;
+      previous.max = Math.max(previous.max, opening.max); previous.name += ` / ${opening.name}`; previous.road ??= opening.road;
     } else merged.push({ ...opening });
   }
   return merged;
@@ -97,6 +98,7 @@ export function withDistrictBoundaries<T extends RegionWorld>(id: RegionId, worl
     const strip = (s: number, out: number, y: number, length: number, height: number, depth: number, m: THREE.Material, solid = true) => {
       const p = at(s, out); box(p.x, y, p.z, axis === 'x' ? depth : length, height, axis === 'z' ? depth : length, m, solid);
     };
+    const roads = openings.flatMap(o => o.road === undefined ? [] : [o.road]);
     const spans: [number, number][] = [];
     let cursor = min;
     for (const gap of [...openings].sort((a, b) => a.min - b.min)) {
@@ -129,6 +131,8 @@ export function withDistrictBoundaries<T extends RegionWorld>(id: RegionId, worl
         for (let layer = 0; layer < 3; layer++) {
           const shore = profile.coast?.[side];
           if (shore && s > shore[0] - 32 && s < shore[1] + 32) continue;
+          // Clear of a road into the next district, whose own skyline stands there (passages.ts).
+          if (roads.some(road => Math.abs(road - s) < PASSAGE.half + 12 + layer * 45)) continue;
           const out = 17 + layer * 65 + r * 12, h = profile.style === 'forest' ? 10 + r * 12 + layer * 2
             : profile.style === 'heritage' ? 7 + r * 7 + layer * 3 : profile.style === 'industrial' ? 12 + r * 14 : 19 + r * 35 + layer * 12;
           const q = at(s + (layer % 2 ? 5 : -3), out), y = groundOutside(s, out);
@@ -155,7 +159,9 @@ export function withDistrictBoundaries<T extends RegionWorld>(id: RegionId, worl
     const skirt = (a: number, b: number, water = false) => {
       const pa = at(a, .015), pb = at(b, .015), scale = 1 + horizon / Math.max(1, Math.abs(fixed - center[axis]));
       const oa = { x: center.x + (pa.x - center.x) * scale, z: center.z + (pa.z - center.z) * scale }, ob = { x: center.x + (pb.x - center.x) * scale, z: center.z + (pb.z - center.z) * scale };
-      const ya = water ? -.12 : ground(pa.x, pa.z) - .06, yb = water ? -.12 : ground(pb.x, pb.z) - .06;
+      // Under a road into the next district it only fills in beside that district's own ground.
+      const drop = roads.some(road => a < road + PASSAGE.half && b > road - PASSAGE.half) ? .5 : .06;
+      const ya = water ? -.12 : ground(pa.x, pa.z) - drop, yb = water ? -.12 : ground(pb.x, pb.z) - drop;
       const points = [[pa.x, ya, pa.z], [pb.x, yb, pb.z], [ob.x, water ? -.12 : -3, ob.z], [oa.x, water ? -.12 : -3, oa.z]];
       const order = (side === 'west' || side === 'south') ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
       for (const n of order) (water ? waterVertices : vertices).push(...points[n]);
@@ -184,6 +190,8 @@ export function withDistrictBoundaries<T extends RegionWorld>(id: RegionId, worl
     }
     // Existing checkpoint gaps lead to a short service road turning behind the screen.
     for (const gap of openings.filter(g => g.kind === 'crossing')) {
+      metadata.push({ side, min: gap.min, max: gap.max, kind: 'crossing' });
+      if (gap.road !== undefined) continue;
       const s = (gap.min + gap.max) / 2, p = at(s, 0), y = ground(p.x, p.z);
       const ribbon = (center: number, out: number, width: number, depth: number) => {
         const vertices: number[] = [], corners = [[center - width / 2, out - depth / 2], [center + width / 2, out - depth / 2], [center + width / 2, out + depth / 2], [center - width / 2, out + depth / 2]];
@@ -194,7 +202,6 @@ export function withDistrictBoundaries<T extends RegionWorld>(id: RegionId, worl
       };
       ribbon(s, 18, 14, 36); ribbon(s + 17, 33, 48, 14);
       strip(s, 54, y + 5, gap.max - gap.min + 4, 10, 8, facades[0]);
-      metadata.push({ side, min: gap.min, max: gap.max, kind: 'crossing' });
     }
   }
   // Covered turnback yards make the existing finite rail termini part of the edge scenery.

@@ -104,11 +104,12 @@ labels, the arenas, the street-prop strips, the map decor, the location card and
 HarbourFront's row of `cast-map-index.json`. The practice range stays on the
 gateway lawn, turned to shoot west from its east end. The two gantries' moving
 trolleys (`district-set-pieces.ts`) moved with the wharf, and the liner's horn
-with the liner. Three things did not move: the Queenstown checkpoint on the
-west edge beside Telok Blangah Road, the Sentosa Boardwalk's crossing at
+with the liner. Two things did not move: the Sentosa Boardwalk's crossing at
 (109, 210) on the south edge, and Mount Faber's shoulder
 (`harbourfront-sentosa-ground.ts`). The south edge stays open; the land wraps
-round both ends of the harbour, so the water meets no other edge.
+round both ends of the harbour, so the water meets no other edge. The Queenstown checkpoint was on
+the west edge beside Telok Blangah Road until 2026-12-24; it is now where Mount
+Faber Road leaves in the north, as Queenstown is left southwards.
 
 ## The harbour plan, as built
 
@@ -128,9 +129,9 @@ Where the build departs from the drawing, or stops short of it:
 - The Sentosa Express is a beam with a train standing on it. Nobody rides it,
   and its station on the roof is shut.
 - The cable car's cabins ride the whole line but nobody boards one. Its station
-  in Tower Two is a floor of the tower seen from outside. Mount Faber's peak,
-  Sentosa and the far end of the boardwalk are scenery beyond the district's
-  edge.
+  in Tower Two is a floor of the tower seen from outside. Mount Faber's peak
+  is scenery beyond the district's edge, and Sentosa is a still picture of that
+  district ([PASSAGES.md](PASSAGES.md), "The shore across the water").
 - VivoCity is drawn as galleries round an open court. The real mall is
   enclosed. Its roof is flat; the real one rises and falls.
 - The liner, the ferry, the container ship and the yachts stand still and

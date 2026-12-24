@@ -92,9 +92,13 @@ it('does not rescan static vertex buffers when a dummy dies or respawns', () => 
     expect(scan).not.toHaveBeenCalled();
     figure.userData.fpsEffect = false;
     index.refresh();
-    // Only the returning dummy needs fresh bounds, never the district.
+    // The returning dummy's shape is the one already measured.
+    expect(scan).not.toHaveBeenCalled();
+    const shape = (figure.children[0] as THREE.Mesh).geometry.getAttribute('position'); shape.needsUpdate = true;
+    index.refresh();
+    // A shape that changed is measured again, and it alone.
     expect(scan).toHaveBeenCalledTimes(1);
-    expect(scan).toHaveBeenCalledWith((figure.children[0] as THREE.Mesh).geometry.getAttribute('position'));
+    expect(scan).toHaveBeenCalledWith(shape);
   } finally { scan.mockRestore(); }
   expectSame(scene, index);
 });

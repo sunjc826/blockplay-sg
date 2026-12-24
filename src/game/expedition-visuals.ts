@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import { buildGrenadeModel } from './grenade-models';
 import * as THREE from 'three';
 import type { FieldLoot } from './expedition-loot';
@@ -283,13 +284,15 @@ export function createExpeditionMarkers(scene: THREE.Scene, zone: WorldZoneId | 
      * and thrown away by the returned function. A weapon's optic glass, sight glow and magazine are
      * programs nothing else in the district uses, and the first to drop compiled them on the frame of the kill.
      */
-    standInDrops(at: { x: number; y: number; z: number }) {
+    standInDrops(at: { x: number; y: number; z: number }) { return takeAllSteps(this.standInDropSteps(at)); },
+    /** The same a piece at a time. */
+    *standInDropSteps(at: { x: number; y: number; z: number }): Steps<() => void> {
       const ids: string[] = [];
       const lay = (kind: FieldLoot['kind'], catalogId: string, more: Partial<FieldLoot> = {}) => {
         const id = `stand-in-${ids.length}`; ids.push(id);
         addDrop({ id, zoneId: zone ?? 'queenstown', kind, catalogId, name: '', tier: 'Issued', x: at.x, z: at.z, y: at.y, amount: 1, placement: 'field', dropped: true, ...more });
       };
-      for (const item of ARMORY_CATALOG) if (item.category === 'weapon' && item.family !== undefined && (isEnemyIssue(item) || item.tier === 'Issued' && item.price === 0)) lay('weapon', item.id);
+      for (const item of ARMORY_CATALOG) if (item.category === 'weapon' && item.family !== undefined && (isEnemyIssue(item) || item.tier === 'Issued' && item.price === 0)) { lay('weapon', item.id); yield 'stand-in drop'; }
       lay('armor', 'plate-soft'); lay('ammo', '', { caliberMm: 5.56 }); lay('ammo', '', { caliberMm: 7.62 });
       lay('medical', 'grenade-frag'); lay('medical', 'grenade-smoke'); lay('medical', 'kit-bandage');
       return () => ids.forEach(id => this.remove(id));

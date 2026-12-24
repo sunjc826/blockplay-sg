@@ -8,7 +8,7 @@ import { CENTRAL_DROP, isCentralDrop, isCentralWeapon, matchDropLoot, rollCentra
 import { createExpeditionMarkers } from './expedition-visuals';
 import { focusLoot } from './loot-focus';
 import { PROXY_REWARDS } from './proxy-operations';
-import { FFA_AREAS } from './arena-match';
+import { FFA_AREAS, OVERTIME } from './arena-match';
 import { hardpointArena } from './hardpoint';
 import { buildFreeForAllWorld } from './free-for-all-world';
 import { getPhysicalWalkSurfaces, getTraversalObstacles } from './vertical-routes';
@@ -39,7 +39,9 @@ it('keeps an unclaimed crate through scheduled drops until the match ends', () =
   step(120);
   expect(arena.snapshot().weaponDrops).toEqual([first]);
   expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
-  step(40); expect(arena.snapshot().finished).toBe(true); expect(drop()).toBeUndefined();
+  // Nobody has scored, so the whistle takes the crate and the match plays its minute of overtime before it ends.
+  step(40); expect(arena.snapshot()).toMatchObject({ finished: false, overtime: true }); expect(drop()).toBeUndefined();
+  step(OVERTIME.seconds); expect(arena.snapshot().finished).toBe(true); expect(drop()).toBeUndefined();
   arena.reset(); expect(drop()).toBeUndefined(); step(20); expect(drop()!.id).not.toBe(first.id);
   const world = setup(true); world.step(150); expect(world.arena.snapshot().weaponDrops).toBeUndefined();
 });

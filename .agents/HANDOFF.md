@@ -1,5 +1,15 @@
 # Blockplay: portable agent handoff
 
+## Training runs on the match host (2026-12-24)
+
+Live-fire training and the recruit course are now solo matches with no bots, so hits, armour, blasts, knives, vehicles and the
+Merlion are `arena-rules.ts` everywhere. The engine's own second copy of those rules is deleted. How it is split:
+`docs/RANGE-DRILLS.md`, "The range runs on the match host". The host builds no route map for a range (`environment.range`): doing
+it at the border was a 0.9 to 1.5 s freeze.
+Known and older than this: the AI pilot can dither at the firing point, turning between two dummies while its own gun hides one.
+Left over: `fps-vehicles.ts` can still drive, fire and wreck vehicles by itself (`step`, `fire`, `interact`, `damage`,
+`switchSeat`, `takeDestructions`, `animateEffects`). Only its tests use that, to pose the models.
+
 ## Live arena scoreboard on Tab (2026-11-08)
 
 Hold Tab during an arena match to show live standings without pausing or
@@ -22722,3 +22732,252 @@ together. Threads `ubin-island-1-sketch` and `ubin-island-2-ground` hold the pla
   `material.userData.modelledBed` tells it that the district has carved its own.
 - Where two lanes cross, the lower one is left out (`covered`), or its worn edge shows through the upper in chips.
 - A stair with a wider walker needs level ground past its foot on both sides: houses on stilts have deeper pads.
+
+The second commit adds the arenas: `ubin-village` redrawn (its rain tree still falls), `ubin-quarry` and `ubin-chek-jawa`
+(4 v 4) and `ubin-kampong` (8 v 8), each with its own piece that comes down. The bots' results and the measurements are in
+`docs/PULAU-UBIN.md`. It also puts right what only showed at night and in the running game:
+- **A single upright block seven metres high and 4.5 m deep is given lit windows at night**, whatever it is made of
+  (`buildingSized` in `world-night-lights.ts`). The quarry's faces are in courses, each under that height.
+- **Grass grows on all of a district's own ground, under water too.** `scene.userData.bareGround` says where it must not; Ubin's
+  covers the sand, the sea, the quarries and the bare hilltop. The district viewer does not draw grass, so look in the game.
+- A lane laid over folded ground cuts into the ridges between its own points; `ridge` in `pulau-ubin-ground.ts` lifts it.
+- A start that looks down a long straight road sees the other team's: check with a ray from every start to every other.
+The owner's rule of 23 December applies: Ubin's, Changi's and the shared tests and the typecheck, `[skip tests]`, no full suite.
+
+Both commits are live (`bc37ee81`, `c950e048`), each run green the first time. Threads `ubin-island-3-built` and
+`ubin-arenas-1` are on the board. The level-plan, district-boundaries, levolution and levolution-review smokes passed on
+`c950e048`; the street-props, touch, PWA and frame-rate smokes were not run, and nobody has seen the island on a real graphics
+card.
+- **The board's script and the browser give Ubin different fingerprints** (`level-fd9822a5` in Node 22, `level-4e1b2140` in
+  Chrome and on the live site). A few props land up to three millimetres apart and one of them rounds to another decimetre. A
+  thread that `push` stamps by itself will read as an earlier level: write the browser's key in the file, and its map too.
+- **The review board is full.** Storing Ubin's flat map (130 KB) made four older ones give way, as `mergeReviews` is written
+  to do: three of Marina Bay (`level-cdebb363`, `level-ce954a1d`, `level-e60b88a0`) and one of Queenstown (`level-d234b0c`),
+  all from mid-December. Their threads are still there, without "Map then". The next new map will push out more.
+
+## 2026-12-23: Overtime (step 2 of the tropes plan)
+
+A match that is level when its clock runs out plays on for up to `OVERTIME.seconds` (60), and whoever goes ahead wins: the
+next kill in TDM, the next point in Hardpoint, whatever breaks the tie at the top in Free for All. Still level after that is
+a draw. The snapshot carries `overtime: true`; the validator takes it only once the clock has run out, and takes a longer
+`elapsed` only with it. The weapon crate is cleared at the whistle. In Hardpoint the last station stays live and part-earned
+points are dropped, so one whole second alone on it wins.
+- Encik calls it (`overtime`, three new recordings, not yet confirmed by ear), and the feed and a box under the score say it.
+- A test that waits for a level match to finish has to wait the extra minute.
+- The box was checked with the real stylesheets on a page of its own, wide and phone, both ways up. **No browser match was
+  played into overtime**: the software renderer did not reach it in the time allowed on a busy machine.
+- A dev server in a worktree whose `node_modules` is a link shares, and rebuilds, `node_modules/.vite` for every other
+  session. Give it its own `cacheDir`.
+
+## 2026-12-23: People are solid (step 4 of the tropes plan)
+
+`src/game/body-blocking.ts` is the whole rule: a body stops somebody else's own step and never pushes them. Friend, enemy,
+player and bot alike, .6 m between middles. Not in anybody's way: the dead, prone, swimming, riding, in a lift, or still
+under a spawn shield, and such a person walks through others too.
+- The player's own game stops them (`fps-engine.ts`); the host checks with a smaller gap (`BODY.hostGap`), because a guest
+  steers by positions a moment old and must not be pulled back for it.
+- Bots turn to pass whoever is ahead, both keeping left when they meet head on, and drop a route point somebody stands on.
+- `ArenaInput.against` names whoever a player is walking into. A teammate bot leaned on for .35 s steps aside, wherever
+  there is room. This is what a bot that blocks on purpose (step 8) will refuse to do.
+- Measured on eight real arenas, 150 s each: bodies held bots up for 1.5 s in all, never longer than .7 s at a time, all of
+  it at the ledge at Fort Siloso (-191, -114), where climbers arriving together can still overlap for a moment. Matches are
+  not repeatable from run to run, so compare totals, not single events.
+- Not played by hand, and not tried between two real machines.
+
+## 2026-12-23: The invisible knee-high blocks, on every map
+
+The owner asked for this once Pulau Ubin was done. `withGroundCover` lowers low level pieces to the ground, so that paving cannot
+bury a wheel, and it took benches, planters, stone tables, column bases and Changi's sea wall for paving: they were drawn flat
+while their obstacles still stood. 636 obstacles on 13 maps had nothing to see in them.
+
+- A low piece is now left alone when an obstacle that reaches its top holds the whole of it, to within a quarter of a metre.
+  Tiles and paint under 5 cm thick are still laid flat.
+- `ground-cover.test.ts` checks every map for a knee-high obstacle with nothing drawn in it. It failed on eleven maps before.
+- Bukit Timah's three condominium pools were a different fault: the lawn lay over them. Pool and deck are drawn above it now,
+  with a kerb, and two of the pools are moved off their drives.
+- Sentosa, Tuas, the Botanic Gardens and Pulau Ubin still tip their low pieces a hair out of level in `beforeBatch`. That is
+  left in: it also keeps up pieces with no obstacle of their own, such as a car's underside.
+- Seen and not changed: Raffles Place has a 9 m square obstacle with no top at (0, 183), under the market's clock tower, where
+  the floor looks open.
+
+The map overhaul's exception to the full suite is out of `CLAUDE.md`, as it said to be once Pulau Ubin had landed.
+
+## 2026-12-24: Live props (step 6 of the tropes plan, taken before the knife)
+
+Gas cylinders, water drums, extinguishers and sacks that everybody in a match shares; rules and numbers in
+`docs/STREET-PROPS.md`, "Live props". 190 of them in 17 districts, in the arenas with food, markets, workshops and
+kampongs. Marina Bay, Orchard, Sentosa, HarbourFront, Queenstown's other arenas and the like have none yet.
+- `ArenaEnvironment.liveProps` is the list a snapshot's `props` count in: only those inside the arena's bounds.
+- Their bursts are hidden grenades (`PROP_BURSTS`), so blasts, sight, bots and validation work as for any grenade. Nobody can
+  throw one.
+- Eight arenas were played for 150 s with and without them: none to about four go off, kills and distance walked stay level,
+  and no bot stood stuck at one. Matches are not repeatable, so compare totals.
+- Played in a real browser match at Lorong 8 market by day and night: the drum, extinguisher, flour and gas were shot and did what
+  they should. Two things only that showed: dust glowed at night, being drawn unlit (fixed), and a player who is moved by a
+  script is pulled back by the host unless moved in steps.
+- That match ran headless on the VM's own GPU (`--use-angle=metal --enable-gpu`) from a production build; the software renderer
+  never reaches a match in time.
+- Not tried between two real machines. Smoke grenades are still drawn unlit and glow at night as the dust did.
+
+## 2026-12-24: Walking to Sentosa without a loading screen
+
+The first part of the owner's request for seamless map links. The district beyond the nearest walkable border is built and
+warmed while the present one is played, and takes the player over at the crossing (docs/PROJECT-GUIDE.md, "Walking into the
+next district"). HarbourFront and Sentosa are the only pair with such a border so far.
+- On this Mac's virtual graphics, with a production-like build, the longest frame at a crossing went from several seconds to
+  about 0.1 s on foot, also with a weapon changed after the far side was ready. Cars and helicopters cross without the loading
+  screen too, but their frames were not timed. Building the far side takes about 11 s on a first
+  visit and 6 to 8 s after, with a few frames of up to 0.45 s in it. **Not measured on a real graphics card.**
+- Loads that still show the loading screen are a little quicker too (figures sewn once, steps that were done twice).
+- Phones, tablets and devices reporting under 8 GB keep the ordinary load.
+- `offRoad` and the like are handed about without their object: a helper turned into steps must not lean on `this`. Only the
+  real build, which builds every district for its routes, showed that; it takes three minutes and is worth it.
+- Fixed on the way: driving across with the background simulation on stopped the game for good; one invisible ceiling 30 m
+  wide hung over the whole boardwalk, where only the Sentosa Express's beam is.
+- With the background simulation on, a crossing still shows a second or two of loading, as it starts for whoever arrives.
+- Headless Chrome's graphics process often dies on this machine (`AppleParavirtCommandBuffer endCurrentChunk`). It did before
+  this work as well; restart the browser and run again.
+- **Eight tests fail on `main` since `05a5f65f` (people solid to each other)**, and pass on the commit before it: the
+  ten-second sprint at every delay in `arena-network.test.ts`, where a guest is now corrected, and the respawn choices in
+  `match-weapon-drops.test.ts`. Not looked into; a push that runs the tests will be stopped by them.
+- Next: the twelve links that bring you in on the wrong side, starting with Bukit Timah to Toa Payoh; open-air passages as
+  well as covered ones; links that make no sense may go; enemies do not follow. The owner reviews these in the game.
+
+## 2026-12-24: A road between Bukit Timah and Toa Payoh
+
+The second walkable link, and the first in the open air; `docs/PASSAGES.md` says how it works and how to add another.
+- Rifle Range Road and Jalan Toa Payoh meet at the border, each with a bend between planted banks. Each district draws the
+  first 72 m of the other's real road past its edge with the same code, so the view does not jump at the crossing.
+- Links changed with it: Toa Payoh's road is now on its west side, Bishan's two links have swapped sides (Upper Thomson west,
+  Toa Payoh south), and Upper Thomson to Toa Payoh is gone, being through Bishan now.
+- Fixed on the way, for Sentosa as well: a vehicle crossing at speed in a slow frame struck the edge of the district it was
+  leaving, and lost over half its hull. Vehicles may now go 12 m past the edge where a road leads out (`RegionBounds.ways`).
+- On this Mac's virtual graphics the longest frame at a crossing on foot is 0.1 to 0.18 s. Not measured on a real graphics card.
+- Known differences: lamps and small street furniture past the border appear only once it is crossed; far blocks are plain.
+- The full suite was not run. The eight failures from `05a5f65f` noted above are still there.
+- Next: the other links that arrive on the wrong side (Botanic Gardens to Bukit Timah and to Orchard, Changi to Geylang and to
+  Katong, HarbourFront to Queenstown, Marina Bay to Raffles Place, Orchard to Toa Payoh, Punggol to Upper Thomson), and taking
+  out Changi to Kampong Glam.
+
+## 2026-12-24: Every link arrives on the side one expects
+
+- The eight links that brought you in on the wrong side were moved, all still checkpoints with a loading screen: Botanic
+  Gardens to Bukit Timah and to Orchard, Changi to Geylang and to Katong, HarbourFront to Queenstown, Marina Bay to Raffles
+  Place (its checkpoint was in the middle of the map), Orchard to Toa Payoh, and Punggol to Upper Thomson.
+- Taken out: Kampong Glam to Changi, and Orchard to Upper Thomson, which have Toa Payoh between them.
+- `world-zones.test.ts` now fails for any link that does not leave by one side and arrive on the opposite one.
+- Run on this tree: the typecheck and the 80 test files these links can affect (1,400 tests, all passed). Not the full suite;
+  the eight online-match failures from `05a5f65f` are still there.
+- Next: roads in place of the checkpoints, a pair at a time (`docs/PASSAGES.md`, "Adding one").
+
+## 2026-12-24: Training crosses a border without a loading screen
+
+The owner met a long pause from Sentosa to HarbourFront in training. Only the open world built the far side ahead; training
+(`FpsGame.tsx`) loaded it at the border, about 13 s on this Mac.
+- `createExpeditionStandby` now serves both; each says what its player wears (`kit`, `dress`). The engine's `arrive` takes a
+  trainee's equipment, ammunition, supplies, condition and vehicle as well as an open-world player's.
+- The range's gun wall, targets and bystanders are made a piece at a time. The bystanders stand at the firing point now, not
+  round wherever one arrives, which would have been on the boardwalk.
+- The shading of the held gun is compiled in the background: it froze a frame for 1.4 s when nobody had seen it yet.
+- On this Mac's virtual graphics, production-like build: the longest frame at a crossing on foot is 0.10 to 0.17 s, both
+  borders, both ways. A car crosses with its hull, gun and seat. While the far side is built there can be frames of 0.3 s, and
+  one of 0.8 s on the first way back, spent in the graphics driver. Not measured on a real graphics card.
+- Run on this tree: the typecheck and the 36 test files it can affect (450 tests, all passed). Not the full suite.
+
+## 2026-12-24: Live props work at the range with Passive bots
+
+- Passive bots copied a list of environment fields by name and the props were not on it. It now takes the district's whole
+  environment less what it turns off (`sparring` in `fps-engine.ts`), so later additions arrive by themselves.
+- Tried in a browser at Toa Payoh's market: a cylinder hissed, blew up and killed the player beside it; a drum leaked.
+- The eight tests failing since `05a5f65f` (people solid to each other) are mended. The tests were out of date, not the game:
+  seven sprinted straight through the host, and one walked onto a living soldier's spot until a supply crate landed.
+- **Next, agreed with the owner: the range runs on the match host too.** With its dummies the range has no host and settles its
+  own hits, blasts, grenades and vehicles in the `!arenaRuntime` branches of `fps-engine.ts`, so nothing added to
+  `arena-rules.ts` reaches it. The session that made the
+  training crossing has been told; ask before changing those branches.
+
+## 2026-12-24: Headshots and distance count in matches
+
+- The owner's pick: matches follow the range's rules. A player's rounds had done flat damage in a match, and so had those of
+  the bots on the player's side; only the other side's bots were weighed. `ShotWorth`/`hitTraits` in `arena-rules.ts`.
+- A vehicle's own guns still do flat damage, and between two bots a limb is still a full hit.
+- "HEADSHOT" over the hit marker shows in matches too.
+- Thirty bot-only 4v4 matches on ten maps, before and after: Bravo won 28 of 30 both times; kills went from 403-756 to
+  439-745. **Bravo's lead was there before and is not explained.** Alpha normally has the player in it.
+- Run on this tree: the typecheck and 63 test files that fight. Not the full suite.
+
+## 2026-12-24: The Bukit Timah goes through people and thin cover
+
+- The owner's choice: people, stalls, crates, boards and sheet metal; thick walls, buildings and the ground stop it. One rule
+  for the match host, the range and the rounds each screen draws: `round-through.ts` (how deep, by material) and `roundPath`.
+  It had pierced at the range only, and there anything at all, a block of flats included.
+- The host asks `cover.through`; an arena made without scene cover stops it at the first wall. `rounds[].passes` tells screens.
+- Matches capped a gun at 200 damage, under this gun's 220; the cap is 250 now.
+- Surveyed with 4,000 shots each on eight maps: what lets it by is crates, posts, railings, leaves and the edges of walls.
+  Tree trunks are held to 0.3 m. Untagged materials read as concrete, so a painted board thicker than 0.12 m stops it.
+- In a browser at the range: through a crate into two dummies, 115 then 81; a 0.4 m wall stopped it. On the match host it was
+  fired at bots; two in a line and shots through cover there are covered by `piercing-rounds.test.ts`, not seen on screen.
+- Still to come, as before: the range onto the match host (branch `range-host`, docs/RANGE-DRILLS.md there).
+
+## 2026-12-24: Fewer hitches while the next district is built ahead
+
+- The owner felt more hitching. It was the district being built behind the one played: some of its steps held a frame for up to
+  0.8 s. Those are cut up (ground, kerbs, streets, water beds, night light, vehicles, the range, figures), less is given to it
+  while the player is moving, it rests after a crossing and after an overrun, and guns, decals and bounds already made are reused.
+- The driver's share: shaders were asked for with the lights counted twice and so made again, soldiers arrived after the
+  preparation, and the scope's picture had the whole district drawn for it at once, 1.6 s in one go in the open world. Each
+  shader's first draw is now waited for.
+- Measured on this Mac only (Metal, a virtual GPU), HarbourFront and Sentosa. Training: frames over 33 ms went from about 6 a
+  second to about 1 while building, the longest from 0.8 s to 0.22 s. Open world: the longest is 0.21 s. The first build takes
+  about 25 s where it took 10. **Not measured on Windows with Direct3D, where the owner plays.**
+- A builder abandoned halfway used to lose the next one's verge trees and footways; `district-standby-builds.test.ts`.
+- Run on this tree: the typecheck and 41 test files of what changed, not the full suite. Every district was compared before
+  and after, object by object: the same.
+
+## 2026-12-24: A knife for everybody, and bodies that stay
+
+- The owner's pick: two jabs from the front, one from behind, for players and bots. docs/ARMORY.md, "The knife". Key V.
+- The host decides (`stab` in `arena-rules.ts`, message `arena-stab`); the screen turns the knife over at an enemy's back by
+  the same rule, `knifeStroke`. First-person hands and model: `knife-viewmodel.ts`; on a figure: `rig.stab()`, `drive.knife`.
+- A body lies for eight seconds, even once its owner is up again (`ARENA_BODIES` in `arena-runtime.ts`). Each screen does it by
+  itself: the fallen figure is left behind and a spare gets up, built while its owner is down. The host knows nothing of
+  bodies, so bots that run up to one (step 8) will need it to.
+- In a browser, a solo match at Dragon Courtyard: a tank in full armour went down to one stroke from behind, a rifleman to two
+  jabs of 50 from the front. Not tried there: a second player, and a bot using its knife (both are covered by tests).
+- The range with dummies has no knife until it moves onto the match host.
+
+## 2026-12-24: Sentosa and HarbourFront see each other
+
+- The owner asked for the neighbouring map to be drawn past the end of the boardwalk. Each district now draws the other across
+  the water as it stands (`far-shore.ts`), in place of the plain blocks that were there. How it is baked, and when to bake it
+  again: docs/PASSAGES.md, "The shore across the water".
+- The cable car and the Sentosa Express's beam are one line drawn by both sides now (`strait-links.ts`). The train on
+  Sentosa still turns back at the shore: `RAIL_ROUTES.sentosa` ends there.
+- On this Mac, looking straight at it costs about 1.5 to 2.5 ms a frame, most of it trees. Hitching is as it was without it.
+- The copies are files of their own now, fetched by the districts that need them, and `pnpm build` bakes again only those
+  whose district has changed. Shared street furniture is left out of them. Storing it by name instead, for a neighbour seen
+  close to, is written down in docs/PASSAGES.md, "By shape or by name", for when a road link gets a copy.
+
+## 2026-12-24: the loading screen between Sentosa and HarbourFront
+
+- The owner still met one. The Open World's start on Sentosa is 26 m from the border and the next district takes 10 s and
+  more to build, which began only once the player had set off; what was not done at the border was thrown away.
+- It is begun on the start screen now, and finished at the border behind the loading screen (`finish`). On this Mac, loading at the border for a player who sets off
+  after 0, 8 and 15 s on the Open World's start screen: 9, 3 and 0.1 s, where it was 8 s for all of them.
+- The owner met it in training. That starts 281 m from the border and nothing was built until 160 m from it, which a
+  sprint or a car covers sooner than a district is built. It is begun from 320 m now (`STANDBY_FROM`).
+- Tried and taken out: giving the building up to three fifths of a frame while frames kept time. It was done in 26 s in
+  place of 30, for twice as many frames over 33 ms. A third of the 30 s is waiting for the graphics card, frame by frame.
+- Counter-fire and Passive bots reach the next district: the builder kept the settings it was first made with.
+- In the Open World someone who runs straight there still waits. What would help is a quicker build, or a start further from the boardwalk.
+- The deploy runner baked both far shores again although nothing had changed: its pictures were the same to the byte and
+  its fingerprints were not. The lookouts went in at full precision, and the last digit of a sine is not the same on every
+  machine. `printOf` now rounds every number and adds things up, so that neither that digit nor the order they come in counts.
+  Whether the runner agrees is in its log: `[far shores] sentosa: unchanged`.
+
+## 2026-12-25: Leaves lit one by one
+
+Trees no longer light up a branch at a time: each leaf has its own tilt, fold, green and shadow, near and far
+(docs/SINGAPORE-VEGETATION.md, "Each leaf lit as its own surface"). Only `leaf-cards.ts` changed; shapes, cover and
+draw calls are as they were. If rain trees still read as flat pads, the next step is a crease along each spray, which
+doubles the leaf triangles. **Not timed on a real graphics card.**

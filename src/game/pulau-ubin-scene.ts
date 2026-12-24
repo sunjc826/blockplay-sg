@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces, type PlaceFloor, type VerticalPlace } from './vertical-places';
 import { bumboat } from './bumboat';
-import { stageTree } from './stage-props';
+import { stageCanopy, stageTree } from './stage-props';
 import { PULAU_UBIN_STAMPS } from '../data/region-stamps';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
 import { arenaPoints } from './heartland-streets';
@@ -25,6 +25,9 @@ export const PULAU_UBIN_MAP_ROADS = UBIN_LANES.filter(l => MAIN.includes(l.id)).
 export const UBIN_COURT: Lot = { x: -77, z: 138, w: 25, d: 26 }, UBIN_SQUARE: Lot = { x: 0, z: 153.5, w: 42, d: 15 };
 /** The rain tree by the crossing: it comes down north-west, over the jetty road. */
 export const UBIN_TREE = { x: 7.6, z: 129, heading: -2.21, length: 12 };
+
+/** Shelters a match can bring down: each is a roof on posts, `w` by `d`. */
+export const UBIN_SHEDS = [['quarry-shed', -132, -27.4, 8, 5], ['fork-shed', 160, 51, 8, 5], ['orchard-shed', 26, 13, 8, 5]] as const;
 
 const wave = (x: number, z: number) => .5 + .5 * Math.sin(x * .045 + 1.7 * Math.sin(z * .031)) * Math.sin(z * .052 + 1.4 * Math.sin(x * .027 + 1));
 /** How thick the trees stand, from 0 to 1: closed forest inland and in the west, glades in it, and open ground where people live. */
@@ -53,12 +56,12 @@ export function buildPulauUbinScene() {
   const floor = (f: Lot, color: string, grow = 0): UbinRibbon => { const c = Math.cos(f.yaw ?? 0), s = Math.sin(f.yaw ?? 0), w = f.w / 2 + grow; return { points: [[f.x - w * c, f.z + w * s], [f.x + w * c, f.z - w * s]], width: f.d + grow * 2, color, square: true }; };
   const { cottage, engineHouse, stage, temple, ...rows } = B;
   // Where lanes cross, the harder made lies over the softer, each a little higher than the last so that no two share a plane.
-  const TIER = { trail: .085, rock: .1, laterite: .11, concrete: .135 } as const, EARTH = '#a89069', yard = (f: Lot, w: number, d: number, v: number): UbinRibbon => { const c = Math.cos(f.yaw ?? 0), s = Math.sin(f.yaw ?? 0), x = f.x + v * s, z = f.z + v * c; return { points: [[x - w * c, z + w * s], [x + w * c, z - w * s]], width: d, color: EARTH, lift: .04, ragged: 1.1 }; };
-  const order = [...UBIN_LANES].sort((a, b) => TIER[a.kind] - TIER[b.kind]), over = (rank: number) => (x: number, z: number) => lanesNear(x, z).some(near => near.distance < near.lane.width / 2 - .6 && order.indexOf(near.lane) > rank);
+  const TIER = { trail: .095, rock: .105, laterite: .11, concrete: .135 } as const, EARTH = '#a89069', yard = (f: Lot, w: number, d: number, v: number): UbinRibbon => { const c = Math.cos(f.yaw ?? 0), s = Math.sin(f.yaw ?? 0), x = f.x + v * s, z = f.z + v * c; return { points: [[x - w * c, z + w * s], [x + w * c, z - w * s]], width: d, color: EARTH, lift: .035, ragged: 1.1 }; };
+  const order = [...UBIN_LANES].sort((a, b) => TIER[a.kind] - TIER[b.kind]), over = (rank: number) => (x: number, z: number) => lanesNear(x, z).some(near => near.distance < near.lane.width / 2 - (rank < 0 ? .35 : .6) && order.indexOf(near.lane) > rank);
   const ribbons: UbinRibbon[] = [
     // Trodden earth before the shops and about the houses.
     ...[B.northWest, B.north, B.northEast].map(f => yard(f, f.w / 2 - 2, 15, 5)), ...[B.southWest, B.southEast].map(f => yard(f, f.w / 2 - 2, 15, -5)), yard(B.corner, 9, 22, -1), yard(B.hireShed, 7, 13, 1), yard(B.temple, 4, 15, 0), yard(B.cottage, 8, 15, 4), ...UBIN_HOUSES.map(f => yard(f, f.w / 2 - 1, 15, 2)),
-    ...UBIN_LANES.map((l, i): UbinRibbon => ({ points: l.points, width: l.width + (l.kind === 'concrete' ? 1 : 1.5), color: LANE[l.kind][1], lift: .055 + i * .0004, covered: over(-1), ragged: l.kind === 'concrete' ? .3 : .55 })),
+    ...UBIN_LANES.map((l, i): UbinRibbon => ({ points: l.points, width: l.width + (l.kind === 'concrete' ? 1 : 1.5), color: LANE[l.kind][1], lift: .045 + i * .0004, covered: over(-1), ragged: l.kind === 'concrete' ? .3 : .55 })),
     ...order.map((l, i): UbinRibbon => ({ points: l.points, width: l.width, color: LANE[l.kind][0], lift: TIER[l.kind] + i * .0004, covered: over(i), ragged: l.kind === 'concrete' ? .05 : .3, ruts: l.kind === 'laterite' })),
     ...[floor(UBIN_COURT, '#b4ab96'), floor(UBIN_SQUARE, '#b7b09f'), ...Object.values(rows).map(f => floor(f, '#aca592', .5)), floor(temple, '#a9705a', .8), floor(cottage, '#b8a98d', 1), floor(engineHouse, '#96917f', .4), ...UBIN_HOUSES.map(f => floor(f, '#a79877', .4)), ...UBIN_SHELTERS.map(f => floor(f, '#b1a88f', .2))].map(f => ({ ...f, lift: .15 })),
   ];
@@ -83,7 +86,9 @@ export function buildPulauUbinScene() {
   // Boards over the water: one mesh, a plank's width at a time, on piles.
   {
     const at: number[] = [], tint: number[] = [], faces: number[] = [], tones = ['#9b8263', '#8f7758', '#a58c6c'].map(c => new THREE.Color(c));
-    for (const d of UBIN_DECKS) {
+    for (const [order, d] of UBIN_DECKS.entries()) {
+      // Where two walks cross, the later one lies a few millimetres higher and the planks wholly under it are left out.
+      const under = (x: number, z: number) => UBIN_DECKS.some((o, i) => i > order && lineDistance(o.line, x, z) < o.width / 2 + .05);
       const rowsOf: [number, number, number, number][] = [];
       for (let i = 1; i < d.line.length; i++) {
         const [a, b] = [d.line[i - 1], d.line[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(length / .8));
@@ -92,9 +97,9 @@ export function buildPulauUbinScene() {
       }
       const half = d.width / 2 + .1;
       for (let i = 1; i < rowsOf.length; i++) {
-        const [a, b] = [rowsOf[i - 1], rowsOf[i]], corner = (r: typeof a, s: number, y: number) => [r[0] + r[2] * half * s, y, r[1] + r[3] * half * s], c = tones[Math.floor(hash(a[0], a[1]) * 3)], n = at.length / 3, y = .05;
+        const [a, b] = [rowsOf[i - 1], rowsOf[i]], corner = (r: typeof a, s: number, y: number) => [r[0] + r[2] * half * s, y, r[1] + r[3] * half * s], c = tones[Math.floor(hash(a[0], a[1]) * 3)], y = .08 + order * .005;
         const face = (...q: number[][]) => { const f = at.length / 3; q.forEach(p => { at.push(...p); tint.push(c.r, c.g, c.b); }); faces.push(f, f + 1, f + 2, f, f + 2, f + 3); };
-        face(corner(a, -1, y), corner(a, 1, y), corner(b, 1, y), corner(b, -1, y)); face(corner(a, 1, y), corner(a, 1, y - .3), corner(b, 1, y - .3), corner(b, 1, y)); face(corner(a, -1, y - .3), corner(a, -1, y), corner(b, -1, y), corner(b, -1, y - .3)); void n;
+        if (![corner(a, -1, y), corner(a, 1, y), corner(b, 1, y), corner(b, -1, y)].every(q => under(q[0], q[2]))) face(corner(a, -1, y), corner(a, 1, y), corner(b, 1, y), corner(b, -1, y)); face(corner(a, 1, y), corner(a, 1, y - .3), corner(b, 1, y - .3), corner(b, 1, y)); face(corner(a, -1, y - .3), corner(a, -1, y), corner(b, -1, y), corner(b, -1, y - .3));
         if (i % 5 === 2) for (const s of [-1, 1]) { const x = a[0] + a[2] * (half - .3) * s, z = a[1] + a[3] * (half - .3) * s; if (insideWater(x, z)) U.round(x, -1.4, z, .13, 2.8, M.dark); }
       }
       if (d.rails) for (const s of [-1, 1]) for (let i = 3; i < rowsOf.length; i += 3) {
@@ -288,13 +293,13 @@ export function buildPulauUbinScene() {
   }
   // Chek Jawa's viewing tower: four flights inside a steel frame, open to the wind.
   {
-    const T = D.tower, x = T.x, z = T.z, W = '#8f8a7c', zA = z - 3.2, zB = z - .1, xa = x - 4.5, xb = x + 3, flight = (id: string, a: number, y0: number, b: number, y1: number, at: number) => ({ id, from: { x: a, y: y0, z: at }, to: { x: b, y: y1, z: at }, width: 2.4, stairs: true, color: W });
+    const T = D.tower, x = T.x + 6, z = T.z, W = '#8f8a7c', zA = z - 3.2, zB = z - .1, xa = x - 4.5, xb = x + 3, flight = (id: string, a: number, y0: number, b: number, y1: number, at: number) => ({ id, from: { x: a, y: y0, z: at }, to: { x: b, y: y1, z: at }, width: 2.4, stairs: true, color: W });
     const land = (id: string, px: number, y: number): PlaceFloor => ({ id, x: px, z: (zA + zB) / 2, y, width: 3, depth: 5.8, supports: false, color: W });
     places.push({ id: 'chek-jawa-tower', name: 'Viewing tower', note: 'An open steel tower over the mangroves, about twelve metres to its deck; its frame is authored.',
       floors: [land('east-1', xb + 1.5, 3), land('west-1', xa - 1.5, 6), land('east-2', xb + 1.5, 9), { id: 'deck-west', x: xa - 1.5, z: z + .5, y: 12, width: 3, depth: 10, supports: false, color: W }, { id: 'deck', x: x + .75, z: z + 3.35, y: 12, width: 10.5, depth: 4.3, supports: false, color: W }],
       connections: [flight('flight-1', xa, 0, xb, 3, zA), flight('flight-2', xb, 3, xa, 6, zB), flight('flight-3', xa, 6, xb, 9, zA), flight('flight-4', xb, 9, xa, 12, zB)] });
     for (const px of [xa - 2.8, xb + 2.8]) for (const pz of [z - 4.4, z + 5.4]) { piece(px, 7, pz, .3, 15.4, .3, M.steel, 0, true); stop(px, pz, .4, .4, -.5, 15, 0, false, false); } for (const h of [3, 6, 9, 12]) { for (const pz of [z - 4.4, z + 5.4]) piece((xa + xb) / 2, h - .32, pz, xb - xa + 5.8, .18, .18, M.steel); for (const px of [xa - 2.8, xb + 2.8]) piece(px, h - .32, z + .5, .18, .18, 9.8, M.steel); }
-    const F = on((xa + xb) / 2, z + .5, 0, 0); F.pitched(0, 0, xb - xa + 6, 10, 14.7, 1.2, M.green, { overhang: .4 }); U.board(203.2, 83.6, -.8, .02); U.bench(190, 96.4, Math.PI, .02);
+    const F = on((xa + xb) / 2, z + .5, 0, 0); F.pitched(0, 0, xb - xa + 6, 10, 14.7, 1.2, M.green, { overhang: .4 }); U.board(203.2, 83.6, -.8, .02); U.bench(190, 96.4, Math.PI, .02); U.crates(177.4, 95.4, .2, 5, .02); U.stack(187.6, 84.2, 0, 2.6, 1.1, M.dark); U.traps(176.6, 84.6, .4);
   }
   // The boardwalks' shelters.
   for (const [f, east] of [[D.seaShelter, true], [D.coveShelter, false], [D.mangroveShelter, false]] as const) {
@@ -390,10 +395,12 @@ export function buildPulauUbinScene() {
 
   // Planting. `clear` is every place a trunk may not stand; `free` is somewhere nothing stands yet.
   const kept = [...PULAU_UBIN_STAMPS.map(p => ({ ...p, r: 5 })), ...arenaPoints('pulau-ubin').flatMap(p => [-7, 0, 7].map(dx => ({ x: p.x + dx, z: p.z, r: dx ? 2.4 : 3.4 }))), ...REGION_SECTORS['pulau-ubin'].flatMap(s => [...s.anchors, ...s.foodAnchors ?? []]).map(p => ({ ...p, r: 3.4 })), { ...PULAU_UBIN_SPAWN, r: 7 }, { ...PUAKA_TOP, r: 9 }, { x: UBIN_RANGE.x, z: UBIN_RANGE.z, r: 12 }];
-  const lots: readonly Lot[] = [...Object.values(B), ...UBIN_HOUSES, ...UBIN_SHELTERS, ...UBIN_LANDINGS, UBIN_COURT, UBIN_SQUARE, { x: UBIN_RANGE.x, z: -3, w: UBIN_RANGE.halfX * 2, d: 62 }, { x: -165.6, z: -74, w: 8, d: 18 }, { x: -104.6, z: -36, w: 6, d: 5 }];
+  const lots: readonly Lot[] = [...Object.values(B), ...UBIN_HOUSES, ...UBIN_SHELTERS, ...UBIN_LANDINGS, UBIN_COURT, UBIN_SQUARE, { x: UBIN_RANGE.x, z: -3, w: UBIN_RANGE.halfX * 2, d: 62 }, { x: -165.6, z: -74, w: 8, d: 18 }, { x: -104.6, z: -36, w: 6, d: 5 }, ...UBIN_SHEDS.map(([, x, z, w, d]) => ({ x, z, w: w + 1, d: d + 1 }))];
   const fallen = (x: number, z: number) => { const s = Math.sin(UBIN_TREE.heading), c = Math.cos(UBIN_TREE.heading), a = (x - UBIN_TREE.x) * s + (z - UBIN_TREE.z) * c, b = (x - UBIN_TREE.x) * c - (z - UBIN_TREE.z) * s; return a > -3 && a < 15 && Math.abs(b) < 5; };
   const clear = (x: number, z: number, margin = 0) => inland(x, z) > 2.4 + margin && distanceToLanes(x, z) > 1.3 + margin && !insidePit(x, z) && lineDistance(UBIN_QUARRY, x, z, true) > 3 + margin && lineDistance(PEKAN_QUARRY, x, z, true) > 2.6 + margin && !UBIN_PONDS.some(p => lineDistance(p, x, z, true) < 1.4 + margin) && !insideWater(x, z) && !lots.some(f => inLot(f, x, z, 2 + margin)) && !fallen(x, z) && !kept.some(p => Math.hypot(x - p.x, z - p.z) < p.r + margin);
   stageTree(k, 'village-tree', UBIN_TREE.x, UBIN_TREE.z, UBIN_TREE.heading, UBIN_TREE.length);
+  // Sheds that come down: a shade over the dressed stone, one over the bicycles where the road forks, one by the orchard path.
+  for (const [id, x, z, w, d] of UBIN_SHEDS) stageCanopy(k, id, x, z, w, d, ground(x, z));
   const tree = (species: Parameters<typeof plant>[0], x: number, z: number, height: number) => { const placed = plant(species, x, z, height, ground(x, z)); trunk(x, z, Math.max(.6, placed.model.radius * placed.scale * 2.2), height * .6); };
   const palm = (species: Parameters<typeof k.palm>[0], x: number, z: number, height: number, girth = .45) => { k.palm(species, x, z, height, ground(x, z)); if (girth) trunk(x, z, girth, height * .8); };
   function under(x: number, z: number, wild = false) { const n = hash(x, z, 50), y = ground(x, z); if (n < .12) plant('torch-ginger', x, z, 1.9 + hash(x, z, 51) * 1.3, y); else if (n < .24) plant('heliconia', x, z, 1.3 + hash(x, z, 51) * .6, y); else if (wild && n < .5) k.palm('tree-fern', x, z, 1.5 + hash(x, z, 51) * 1.9, y); else if (n < .58) k.palm('cycad', x, z, .9 + hash(x, z, 51) * .8, y); else U.shrub(x, z, .9 + hash(x, z, 51) * .7, 1 + hash(x, z, 52) * 1.1); }
@@ -434,6 +441,8 @@ export function buildPulauUbinScene() {
   stamps.forEach((stamp, i) => { stamp.userData.baseY = ground(PULAU_UBIN_STAMPS[i].x, PULAU_UBIN_STAMPS[i].z); });
   // No reviewed photograph informed this geometry: it is drawn from general knowledge and the pages docs/PULAU-UBIN.md names.
   scene.userData.referenceFeatures = [];
+  // No grass on the sand, in the water or on the quarries' stone and the hill's bare top, and no lamp there either.
+  scene.userData.bareGround = (x: number, z: number) => inland(x, z) < 3.6 || insideWater(x, z) || insidePit(x, z) || Math.min(lineDistance(UBIN_QUARRY, x, z, true), lineDistance(PEKAN_QUARRY, x, z, true)) < 2 || Math.hypot(x - PUAKA_TOP.x, z - PUAKA_TOP.z) < 11;
   scene.userData.districtFeatures = ['bending-island-shore', 'bumboat-landing', 'village-street', 'eating-places-on-stilts', 'wayang-stage', 'kampong-houses', 'granite-quarries', 'puaka-hill', 'prawn-ponds', 'ketam-trails', 'mangrove-boardwalk', 'viewing-tower', 'visitor-cottage'];
   const world = withVerticalPlaces(k.finish({ car, stamps, beforeBatch() {
     // One draw casts or does not, whichever piece of it is asked; and where two materials' pieces share a plane, the surface

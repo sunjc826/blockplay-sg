@@ -4,6 +4,7 @@
  * kerb that the cut follows a bent road, and left whole away from it, so a district's ground stays a few draws.
  * Where the ground is not flat (a crossing's dropped kerb) triangles are cut finer and laid on its slope.
  */
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { PlanPoint } from './level-plan';
 import type { RoadField } from './road-field';
@@ -25,6 +26,8 @@ export interface CutOptions {
 interface Corner { x: number; z: number; s: number; cut: boolean }
 /** Smallest triangle a kerb corner is cut on, and how near the true kerb line a cut must land. */
 const CORNER = .2, TRUE = .01;
+/** Triangles worked on between places to stop: a millisecond or two of them. */
+const STRIDE = 250;
 
 /** Keep the part of a convex polygon on one side of `t`, the field taken as linear along each edge. */
 function clip(polygon: Corner[], t: number, keepAbove: boolean): Corner[] {
@@ -47,7 +50,9 @@ function clip(polygon: Corner[], t: number, keepAbove: boolean): Corner[] {
  * level `i` that bound band `i + 1` from below, each as x0 z0 x1 z1 with that band on its left (x across, z up the
  * page).
  */
-export function cutBands(source: FlatTriangles, field: RoadField, levels: readonly number[], options: CutOptions = {}) {
+export function cutBands(...of: Parameters<typeof cutBandSteps>) { return takeAllSteps(cutBandSteps(...of)); }
+/** `cutBands`, able to stop between triangles. */
+export function* cutBandSteps(source: FlatTriangles, field: RoadField, levels: readonly number[], options: CutOptions = {}) {
   const maxEdge = options.maxEdge ?? 2, fineEdge = options.fineEdge ?? .5, n = levels.length;
   const bands = Array.from({ length: n + 1 }, () => ({ triangles: [] as FlatTriangles, tags: [] as number[] }));
   const cuts = levels.map(() => [] as number[]);
@@ -55,7 +60,9 @@ export function cutBands(source: FlatTriangles, field: RoadField, levels: readon
   // Seven numbers a triangle while it is worked on: its corners and the tag it came with.
   const stack: number[] = [];
   for (let t = 0; t < source.length / 6; t++) stack.push(...source.slice(t * 6, t * 6 + 6), options.tags?.[t] ?? 0);
+  let worked = 0;
   while (stack.length) {
+    if (++worked % STRIDE === 0) yield 'cutting';
     const tag = stack.pop()!, cz = stack.pop()!, cx = stack.pop()!, bz = stack.pop()!, bx = stack.pop()!, az = stack.pop()!, ax = stack.pop()!;
     const minX = Math.min(ax, bx, cx), minZ = Math.min(az, bz, cz), maxX = Math.max(ax, bx, cx), maxZ = Math.max(az, bz, cz);
     const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz), longest = Math.max(ab, bc, ca);
@@ -184,10 +191,13 @@ function build(positions: number[], normals: number[], uvs: number[], colors: nu
 }
 
 /** A mesh of triangles facing up at height `y` (or each triangle's own height), lifted where the ground slopes. */
-export function flatGeometry(triangles: FlatTriangles, y: number | ((triangle: number) => number), options: SurfaceOptions = {}) {
+export function flatGeometry(...of: Parameters<typeof flatGeometrySteps>) { return takeAllSteps(flatGeometrySteps(...of)); }
+/** `flatGeometry`, able to stop between triangles. */
+export function* flatGeometrySteps(triangles: FlatTriangles, y: number | ((triangle: number) => number), options: SurfaceOptions = {}): Steps<THREE.BufferGeometry> {
   const positions: number[] = [], normals: number[] = [], uvs: number[] = [], colors: number[] = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), normal = new THREE.Vector3();
   for (let t = 0; t < triangles.length / 6; t++) {
+    if (t % STRIDE === STRIDE - 1) yield 'ground laid';
     const o = t * 6, h = typeof y === 'number' ? y : y(t);
     let [ax, az, bx, bz, cx, cz] = triangles.slice(o, o + 6);
     // Seen from above, the corners must run anticlockwise for the face to look up.
@@ -208,11 +218,14 @@ export function flatGeometry(triangles: FlatTriangles, y: number | ((triangle: n
  * Upright faces along `cuts` (as `cutBands` gives them) from `top` down to `bottom`, facing off the band. Where the
  * top comes down to the bottom (a dropped kerb) the face goes with it.
  */
-export function kerbFaceGeometry(cuts: number[], top: number | ((x: number, z: number) => number), bottom: number | ((x: number, z: number) => number), options: Omit<SurfaceOptions, 'lift'> = {}) {
+export function kerbFaceGeometry(...of: Parameters<typeof kerbFaceSteps>) { return takeAllSteps(kerbFaceSteps(...of)); }
+/** `kerbFaceGeometry`, able to stop between faces. */
+export function* kerbFaceSteps(cuts: number[], top: number | ((x: number, z: number) => number), bottom: number | ((x: number, z: number) => number), options: Omit<SurfaceOptions, 'lift'> = {}): Steps<THREE.BufferGeometry> {
   const positions: number[] = [], normals: number[] = [], uvs: number[] = [], colors: number[] = [];
   const low = (x: number, z: number) => typeof bottom === 'number' ? bottom : bottom(x, z);
   const height = (x: number, z: number) => Math.max(low(x, z), typeof top === 'number' ? top : top(x, z));
   for (let o = 0; o < cuts.length; o += 4) {
+    if (o / 4 % STRIDE === STRIDE - 1) yield 'kerb faces';
     const [ax, az, bx, bz] = cuts.slice(o, o + 4), length = Math.hypot(bx - ax, bz - az), ha = height(ax, az), hb = height(bx, bz), la = low(ax, az), lb = low(bx, bz);
     if (ha - la < 1e-3 && hb - lb < 1e-3) continue;
     // The band is on the left walking a to b, so the face looks right: (dz, -dx). Corners run anticlockwise seen

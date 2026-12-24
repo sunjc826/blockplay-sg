@@ -88,7 +88,8 @@ strips, the map decor, the location card and Punggol's row of
 `cast-map-index.json`. The Woodlands and Changi checkpoints are where they
 were, on Punggol Central's pavement. The Upper Thomson checkpoint moved from
 the old north edge to the south one, at the end of a path off Punggol Field,
-because north is now the strait. The practice range moved to the school field.
+because north is now the strait, and on 2026-12-24 to the west edge on Edgefield
+Plains, as Upper Thomson is left eastwards. The practice range moved to the school field.
 The LRT's route (`rail-routes.ts`) moved from the east edge to the viaduct
 through the town; its train and platforms follow it. The edge scenery's sea
 (`district-boundaries.ts`) and the side warships sail on (`ambient-sky.ts`)

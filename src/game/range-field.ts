@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import type { ZoneSector } from './zone-sectors';
 import type { VehicleSpawn } from './vehicle-rules';
 
@@ -50,7 +51,10 @@ export const RANGE_FIELD = {
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const RING = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4);
 
-export function rangeFieldPlan(setup: RangeFieldSetup): { targets: RangeFieldTarget[]; pools: RangeMotorPool[] } {
+type RangeFieldPlan = { targets: RangeFieldTarget[]; pools: RangeMotorPool[] };
+export function rangeFieldPlan(setup: RangeFieldSetup): RangeFieldPlan { return takeAllSteps(rangeFieldSteps(setup)); }
+/** `rangeFieldPlan`, able to stop between places. */
+export function* rangeFieldSteps(setup: RangeFieldSetup): Steps<RangeFieldPlan> {
   const pools: RangeMotorPool[] = [];
   // Farthest first, so the pools spread to the far corners before they fill in.
   const candidates = setup.sectors.filter(s => !s.parent && s.anchors.length).map(sector => ({ sector, centre: sector.anchors[0] }));
@@ -69,6 +73,7 @@ export function rangeFieldPlan(setup: RangeFieldSetup): { targets: RangeFieldTar
           .filter(p => free(p, 7) && setup.canPark('helicopter', p)).slice(0, 2));
         const bay = [0, Math.PI / 2].map(yaw => ({ x: anchor.x, z: anchor.z, yaw })).find(p => free(p, 4) && setup.canPark('car', p));
         if (bay) bays.push(bay);
+        yield 'range place';
       }
       // A sector can be a long place: park the two as near each other as its ground allows.
       const pairs = bays.flatMap(bay => pads.filter(pad => apart(bay, pad) > 10).map(pad => ({ bay, pad }))).sort((a, b) => apart(a.bay, a.pad) - apart(b.bay, b.pad));

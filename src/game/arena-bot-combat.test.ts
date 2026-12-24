@@ -193,7 +193,7 @@ describe('bots in the arena', () => {
     let hidden = false;
     const arena = createArena([], 1, 'assault', { ...environment({ x: 1000, z: 1050 }, { x: 1000, z: 950 }), move: p => p }, undefined, undefined,
       (_p, _ray, range) => hidden ? Math.min(.1, range) : range);
-    arena.addPlayer('you', 'You', 0, 0, [{ ...FPS_WEAPONS[0], damage: 24 }], undefined, true);
+    arena.addPlayer('you', 'You', 0, 0, [{ ...FPS_WEAPONS[0], damage: 24, traits: [] }], undefined, true);
     // A bot under fire at this range may drop prone while a round is in the air, and that round goes over it:
     // keep firing until four have landed.
     let landed = 0;

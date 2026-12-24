@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { RegionWorld } from './regions';
 import { isWaterObject, type WaterMaterial } from './water';
@@ -41,7 +42,9 @@ function cellsOf(minX: number, minZ: number, maxX: number, maxZ: number, size: n
     for (let z = Math.floor(minZ / size); z <= Math.floor(maxZ / size); z++) visit(x * 73856093 ^ z * 19349663);
 }
 
-export function withWaterBeds<T extends RegionWorld>(world: T): T {
+export function withWaterBeds<T extends RegionWorld>(world: T): T { return takeAllSteps(waterBedSteps(world)); }
+/** `withWaterBeds`, able to stop between its parts. */
+export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   world.scene.updateMatrixWorld(true);
   const faces: Face[] = [], meshes = new Map<WaterMaterial, THREE.Mesh[]>(), solid = new Set<WaterMaterial>();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), normal = new THREE.Vector3(), side = new THREE.Vector3(), matrix = new THREE.Matrix4();
@@ -92,6 +95,7 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
       const bounds = object instanceof THREE.InstancedMesh ? (object.boundingBox ?? (object.computeBoundingBox(), object.boundingBox!)) : (object.geometry.boundingBox ?? (object.geometry.computeBoundingBox(), object.geometry.boundingBox!));
       if (box.copy(bounds).applyMatrix4(object.matrixWorld).intersectsBox(reach)) cover.push(object);
     });
+    yield 'water found';
     let blocked = 0, floored = 0, tried = 0;
     const stride = Math.max(1, Math.ceil(own.length / 24));
     for (let i = 0; i < own.length && cover.length; i += stride) {
@@ -101,6 +105,7 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
         const [hit] = ray.intersectObjects(cover, false);
         if (hit) { floored++; if (hit.distance <= WATER_BED.clearance) blocked++; }
       }
+      yield 'water floor';
     }
     // An island's sheet runs in under its banks, where a ray finds no floor: the district says it has carved the bed itself (`modelledBed`).
     if (blocked > tried * .25) solid.add(material); else if (material.userData.modelledBed || floored > tried * .6) carved.add(material);
@@ -131,7 +136,9 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
 
   // The outline: every stretch of a face's edge with no water just beyond it.
   const SEGMENT_CELL = WATER_BED.shelf, segmentCells = new Map<number, Segment[]>(), outline: (Segment & { nx: number; nz: number; bottom: number; sheet: string })[] = [];
+  let edges = 0;
   for (const face of beds) {
+    if (++edges % 200 === 0) yield 'water edges';
     const n = divisions(face), corners = [[face.ax, face.az], [face.bx, face.bz], [face.cx, face.cz]];
     for (let e = 0; e < 3; e++) {
       const [px, pz] = corners[e], [qx, qz] = corners[(e + 1) % 3], [ox, oz] = corners[(e + 2) % 3];
@@ -174,7 +181,7 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
     positions.push(x, y, z); colors.push(color.r, color.g, color.b);
     return positions.length / 3 - 1;
   };
-  const shared = new Map<string, number>();
+  const shared = new Map<string, number>(); let pieces = 0;
   for (const face of beds) {
     draw(face.sheet);
     const pool = raised(face.y), reach = pool ? WATER_BED.poolShelf : WATER_BED.shelf;
@@ -195,6 +202,7 @@ export function withWaterBeds<T extends RegionWorld>(world: T): T {
     // Halve the longest side until a piece is small enough for the slope it carries.
     const stack = [[face.ax, face.az, face.bx, face.bz, face.cx, face.cz, 0]];
     for (let piece = stack.pop(); piece; piece = stack.pop()) {
+      if (++pieces % 300 === 0) yield 'water bed';
       const [ax, az, bx, bz, cx, cz, depth] = piece;
       const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz), longest = Math.max(ab, bc, ca);
       const fine = longest > step && depth < 28 && (longest > FLAT || sloping(ax, az, bx, bz) || sloping(bx, bz, cx, cz) || sloping(cx, cz, ax, az));

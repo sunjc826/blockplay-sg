@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@11.22.0",
   "scripts": {
+    "bake:far-shores": "node scripts/bake-far-shores.mjs",
     "bake:navigation": "node scripts/bake-navigation.mjs",
     "check:navigation": "node scripts/check-navigation-bake.mjs",
     "profile:navigation": "node scripts/profile-navigation.mjs",

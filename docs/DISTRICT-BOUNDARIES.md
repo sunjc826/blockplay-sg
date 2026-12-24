@@ -29,7 +29,9 @@ Causeway outlook at Woodlands retain their open views.
 
 Every nearby district gateway cuts a broad opening in the foreground boundary.
 A short road beyond it turns behind the surrounding scenery, suggesting further
-streets without showing a straight road into blank space. The real crossing,
+streets without showing a straight road into blank space. Where the road really
+leads into the next district ([PASSAGES.md](PASSAGES.md)) that short road and the
+distant scenery round it are left out, and the neighbour's own street is drawn. The real crossing,
 arrival, boardwalk width, movement bounds, collision obstacles and train clocks
 remain unchanged. Covered rail yards keep their centre lanes clear and use the
 same track extents as the train service.

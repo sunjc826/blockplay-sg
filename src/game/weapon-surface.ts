@@ -205,7 +205,8 @@ const after = (source: string, chunk: string, addition: string) => source.replac
 export function applyWeaponSurface(root: THREE.Object3D) {
   const patched = new Map<THREE.Material, { compile: THREE.Material['onBeforeCompile']; key: THREE.Material['customProgramCacheKey'] }>();
   root.traverse(object => {
-    if (!(object instanceof THREE.Mesh)) return;
+    // The hands under the gun are shared by every gun, and are cloth and leather.
+    if (!(object instanceof THREE.Mesh) || object.userData.sharedAsset) return;
     for (const material of (Array.isArray(object.material) ? object.material : [object.material]) as THREE.Material[]) {
       const family = patched.has(material) ? null : surfaceFamily(material); if (!family) continue;
       const compile = material.onBeforeCompile, key = material.customProgramCacheKey, tuning = SURFACE[family];
