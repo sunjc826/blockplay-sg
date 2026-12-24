@@ -5,6 +5,7 @@ import { hasLeafCards } from './leaf-cards';
 import { buildPlant } from './plant-models';
 import { PLANT_SPECIES, PLANT_SPECS } from './plant-species';
 import { createSceneKit } from './scene-kit';
+import { createThermalMaterials } from './fps-vision';
 import { FAR_LEAVES, NEAR_LEAVES, setNearLeaves } from './tree-wind';
 
 const trees = PLANT_SPECIES.filter(species => PLANT_SPECS[species].kind === 'tree');
@@ -71,4 +72,22 @@ it('keeps every tree in the far set, whose shadow no camera changes', () => {
       for (const shadow of [mesh.customDepthMaterial!, mesh.customDistanceMaterial!]) expect(shader(shadow).treeEye.value.w).toBe(0);
     }
   } finally { world.dispose(); }
+});
+
+it('cuts the cards to leaves for thermal sight too, near and far, and leaves trunks solid', () => {
+  const { world, look } = planted(), thermal = createThermalMaterials();
+  try {
+    look(0, -10); thermal.apply(world.scene); look(0, -10);
+    const wind: THREE.InstancedMesh[] = []; world.scene.traverse(o => { if (o instanceof THREE.InstancedMesh && o.name.startsWith('Wind-animated')) wind.push(o); });
+    const near = wind.filter(mesh => mesh.name === 'Wind-animated near leaves'), cut = (mesh: THREE.InstancedMesh) => hasLeafCards(mesh.material as THREE.Material);
+    expect(near).toHaveLength(1); expect(near.every(cut)).toBe(true);
+    expect(wind.every(mesh => thermal.isThermal(mesh.material as THREE.Material))).toBe(true);
+    expect(wind.filter(cut).length).toBeGreaterThan(1); expect(wind.some(mesh => !cut(mesh))).toBe(true);
+    const material = near[0].material as THREE.ShaderMaterial, shader = { uniforms: {}, vertexShader: material.vertexShader, fragmentShader: material.fragmentShader } as Parameters<THREE.Material['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    expect(shader.fragmentShader).toContain('< leafCut) discard'); expect(shader.uniforms.leafAtlas.value).toBeTruthy();
+    // The wind bends the tree first; the leaves flap on the gust it works out.
+    expect(shader.vertexShader.indexOf('treeChange =')).toBeLessThan(shader.vertexShader.indexOf('vLeafCard = leafCard'));
+    thermal.restore(); look(0, -10); expect(wind.some(mesh => thermal.isThermal(mesh.material as THREE.Material))).toBe(false);
+  } finally { thermal.dispose(); world.dispose(); }
 });

@@ -23036,5 +23036,6 @@ doubles the leaf triangles. **Not timed on a real graphics card.**
 Trees have two sets of leaves now: four small folded sprays for each card within 30 to 42 m (further through a scope), the
 cards as they were beyond (docs/SINGAPORE-VEGETATION.md, "Smaller leaves close by"). `leaf-near.ts` draws them and `nearSet`
 in `tree-wind.ts` picks them. The far set still casts the shadow and is all that cover and bullets know of. Frame times on this
-Mac were the same with and without. **Not timed on a real graphics card.** Thermal sight draws every leaf card as a
-solid square, as it did before this; its materials do not carry the leaf cut.
+Mac were the same with and without. **Not timed on a real graphics card.** Thermal sight used to draw every
+leaf card as a solid square; its materials carry the leaf cut now (`LEAF_THERMAL` in `fps-vision.ts`), so what stands behind
+a crown shows through the gaps there as it does to the eye.

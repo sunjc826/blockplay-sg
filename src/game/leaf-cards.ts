@@ -335,7 +335,7 @@ if (vLeafCard.z > 0.0) {
   vec4 leafTexel = texture2D(leafAtlas, leafPivot + vec2(leafCos * leafArm.x - leafSin * leafArm.y, leafSin * leafArm.x + leafCos * leafArm.y));
   float leafTwig = texture2D(leafAtlas, vLeafCard.xy).g;
   float leafCut = ${CUT.toFixed(2)};
-#ifdef STANDARD
+#if defined(STANDARD) || defined(LEAF_THERMAL)
   // A card seen edge-on would smear its leaves into a streak.
   vec3 leafFace = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
   if (abs(dot(leafFace, normalize(vViewPosition))) < .17) discard;
@@ -375,7 +375,7 @@ if (vLeafCard.z > 0.0) {
 }
 `;
 
-const KEY = 'leaf-cards-v5';
+const KEY = 'leaf-cards-v6';
 const carded = new WeakSet<THREE.Material>();
 export const hasLeafCards = (material: THREE.Material) => carded.has(material);
 /**

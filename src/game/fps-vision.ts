@@ -1,5 +1,6 @@
 import { projectEyepiece } from './frame-blur';
 import type { WeaponSight } from './weapon-optics';
+import { cutLeafCards, hasLeafCards } from './leaf-cards';
 import { inheritTreeWind } from './tree-wind';
 import * as THREE from 'three';
 import type { LightingState } from './world-lighting';
@@ -96,14 +97,24 @@ varying vec3 vWorldNormal;
 varying vec3 vViewNormal;
 varying vec3 vViewPosition;
 void main() {
+  vec4 diffuseColor = vec4(1.0);
+  // Leaf cards are cut to their leaves here (leaf-cards.ts), as they are for the eye.
+  #include <alphatest_fragment>
   vec3 n = normalize(vWorldNormal), viewNormal = normalize(vViewNormal);
-  if (!gl_FrontFacing) { n = -n; viewNormal = -viewNormal; }
+  bool leaf = false;
+  #ifdef LEAF_THERMAL
+    leaf = vLeafCard.z > 0.0;
+  #endif
+  // A leaf's direction is its clump's, the same from both sides.
+  if (!gl_FrontFacing && !leaf) { n = -n; viewNormal = -viewNormal; }
   // Sun-facing surfaces are warmer, dark ones most of all; at night the ground keeps a little.
   // Kept well under a body's heat, so midday pavement does not swallow the people standing on it.
   float t = uBase + max(dot(n, uSun), 0.0) * uSunlight * (0.04 + 0.08 * uAbsorb) + max(n.y, 0.0) * 0.025 * uAbsorb;
   #ifdef USE_COLOR
     t += (dot(vColor.rgb, vec3(0.299, 0.587, 0.114)) - 0.5) * 0.05;
   #endif
+  // Leaves differ a little among themselves, so a crown is not one grey shape.
+  if (leaf) t += (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) - 0.7) * 0.05;
   // A warm body is warmest where it faces you and cools towards its outline.
   float facing = abs(dot(viewNormal, normalize(vViewPosition)));
   t += uHeat * (0.62 + 0.38 * facing);
@@ -169,6 +180,8 @@ export function createThermalMaterials() {
       thermal = new THREE.ShaderMaterial({ name: `thermal:${material.name}`, vertexShader: THERMAL_VERTEX, fragmentShader: THERMAL_FRAGMENT,
         uniforms: { ...shared, uBase: { value: base }, uHeat: { value: warmth }, uAbsorb: { value: absorb } },
         side: material.side, vertexColors: material.vertexColors });
+      // The cut before the wind, the order the tree's own material has them in.
+      if (hasLeafCards(material)) { thermal.defines.LEAF_THERMAL = ''; cutLeafCards(thermal); }
       inheritTreeWind(material, thermal);
       cache.set(key, thermal); ours.add(thermal);
     }
