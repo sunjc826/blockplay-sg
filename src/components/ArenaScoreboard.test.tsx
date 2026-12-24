@@ -14,9 +14,9 @@ it('retains individual FFA standings without objective statistics',()=>{
  const a=createArena([],2),s=a.snapshot(),html=renderToStaticMarkup(<ArenaScoreboard snapshot={s} selfId="none"/>);expect(html).toContain('MATCH STANDINGS');expect(html).toContain('ROLE');expect(html).not.toContain('HOLD');expect(html).not.toContain('YOUR TEAM');
 });
 it('shows each bot its rating beside its name, a star marked out, and the player their own',()=>{
- const a=createArena([],2);a.addPlayer('me','Me');const s=a.snapshot(),[bot,star]=s.actors.filter(x=>x.bot);bot.rank=1;star.rank=3;star.talent=3;
+ const a=createArena([],2);a.addPlayer('me','Me');const s=a.snapshot(),[bot,star]=s.actors.filter(x=>x.bot);bot.rank=1;star.rank=3;star.talent=3;star.sore={id:'me',level:.5};
  const html=renderToStaticMarkup(<ArenaScoreboard snapshot={s} selfId="me"/>);
- expect(html.match(/data-rating/g)).toHaveLength(3);expect(html).toContain('>1000<');expect(html).toContain('>900<');expect(html).toContain('is-star');expect(html).toContain('2000');expect(html).toContain('Master');
+ expect(html.match(/data-rating/g)).toHaveLength(3);expect(html).toContain('>1000<');expect(html).toContain('>900<');expect(html).toContain('is-star');expect(html).toContain('2000');expect(html).toContain('Master');expect(html.match(/data-mood/g)).toHaveLength(1);
 });
 
 it('gives a touchscreen a chip that opens the board, pressed while it is open',()=>{

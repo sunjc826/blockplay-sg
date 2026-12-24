@@ -81,6 +81,7 @@ import { bearingError } from './arena-bot-combat';
 import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
 import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
+import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, botPeek, createBotCoverField, createBotCoverStance, duckBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
@@ -155,6 +156,8 @@ export interface ArenaActor {
   rank?: number;
   /** The odd bot in a match: 0 a dud, 1 to 5 a star's level (bot-talent). Unset for everyone else. */
   talent?: number;
+  /** A named bot: the player it is sorest at, and how sore, 0 to 1 (bot-memory). In a finished match, what it takes away with it. */
+  sore?: { id: string; level: number };
   /** Players: seconds left on the spawn shield, present only while it holds. */
   shield?: number;
   /** What is on the muzzle of the gun they last fired, which is how loud it was. */
@@ -498,7 +501,13 @@ interface InternalActor {
    * A named bot's character (bot-characters): how sore it is, 0 to 1; who last killed it, how many times running
    * and from where; its kills this life; and the aggression it drew before its character was added.
    */
-  character?: BotCharacter; tilt?: number; feud?: { id: string; count: number; from: ArenaPoint }; run?: number; boldness?: number;
+  character?: BotCharacter; tilt?: number; feud?: { id: string; count: number; from?: ArenaPoint }; run?: number; boldness?: number;
+  /** A named bot: how sore it is at each player, how sore it came into the match, and how often each has got the other. */
+  sore?: Map<string, number>; soreBefore?: Map<string, number>; duels?: Map<string, { got: number; fell: number; unanswered: number }>;
+  /** A named bot: when it last looked round for the one it is sore at, and whether it saw them. */
+  soreLook?: { at: number; seen: boolean };
+  /** A player: the named bot they last killed, where it lies, and how often they have stood up and down over it since. */
+  felled?: { id: string; at: number; x: number; z: number; low: boolean; bobs: number; rubbed?: true };
   /** A named bot: who it last killed, and how many times running. */
   prey?: { id: string; count: number };
   /** Fielded by a combat event: never respawns, holds fire until `from` (the event's warning), and leaves when the event does. */
@@ -794,9 +803,66 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (offer.now) say(entry.actor.id, line.text, kind); else typing.push({ at: elapsed + after + line.delay, id: entry.actor.id, text: line.text, kind });
     return line;
   }
+  /** The player a named bot is sorest at. */
+  const sorest = (entry: InternalActor) => { let best: { id: string; level: number } | undefined; for (const [id, level] of entry.sore ?? []) if (level > (best?.level ?? 0)) best = { id, level }; return best; };
+  const showSore = (entry: InternalActor) => { const most = sorest(entry); if (most) entry.actor.sore = { id: most.id, level: Math.round(most.level * 100) / 100 }; else delete entry.actor.sore; };
+  /** Something between a named bot and a player that it takes to heart, or that settles it (bot-memory). */
+  function hurtPride(entry: InternalActor, player: string, cause: GrudgeCause) {
+    if (!entry.character || !entry.callsign) return;
+    const before = entry.sore?.get(player) ?? 0, after = soreAfter(entry.callsign, before, cause);
+    if (after > 0) (entry.sore ??= new Map()).set(player, after); else entry.sore?.delete(player);
+    // Being laughed at goes to a hot head as another death would.
+    if (cause === 'rubbed' && after > before) { entry.tilt = Math.min(1, (entry.tilt ?? 0) + (after - before) * entry.character.temper); retemper(entry); }
+    showSore(entry);
+  }
+  const retemper = (entry: InternalActor) => { if (entry.tactics && entry.boldness !== undefined && entry.character) entry.tactics.aggression = temperedAggression(entry.boldness, entry.character, entry.tilt ?? 0); };
+  /** A named bot comes into a match as sore as it is, and a hot head already out for whoever did it. */
+  function takeSeat(entry: InternalActor, sore: ReadonlyMap<string, number>) {
+    entry.sore = new Map(sore); entry.soreBefore = new Map(sore); entry.duels = undefined; entry.soreLook = undefined; entry.feud = undefined; entry.prey = undefined; entry.run = 0;
+    const most = sorest(entry); entry.tilt = most ? most.level * (entry.character?.temper ?? 0) : 0;
+    if (most) entry.feud = { id: most.id, count: 1 };
+    showSore(entry);
+  }
+  /** The match is over: what each of them takes away with it. Those who came out ahead of a player are square with them. */
+  function settleSore() {
+    for (const entry of members.values()) if (entry.character && entry.callsign && entry.sore) {
+      for (const [id, level] of [...entry.sore]) {
+        const duel = entry.duels?.get(id), left = soreAfterMatch(entry.callsign, level, !!duel && duel.got > duel.fell);
+        if (left) entry.sore.set(id, left); else entry.sore.delete(id);
+      }
+      showSore(entry);
+    }
+  }
+  /** Rubs it in to the named bot a player has just killed. Returns it, if there is one and it was recent. */
+  function rubIn(player: InternalActor) {
+    const felled = player.felled, bot = felled && elapsed - felled.at <= BOT_GRUDGE.rubbing ? members.get(felled.id) : undefined;
+    if (!bot || !hostile(player.actor, bot.actor)) return undefined;
+    // Once for each time it goes down, however it is done.
+    if (!felled!.rubbed) { felled!.rubbed = true; hurtPride(bot, player.actor.id, 'rubbed'); }
+    return bot;
+  }
+  /** Crouching up and down over somebody is a taunt too. */
+  function stepBobbing() {
+    for (const entry of members.values()) {
+      const felled = entry.felled;
+      if (!felled) continue;
+      if (elapsed - felled.at > BOT_GRUDGE.rubbing || !entry.actor.alive) { entry.felled = undefined; continue; }
+      const low = spottingStance(entry.actor.prone, entry.actor.y, entry.actor.ground ?? floorAt(entry.actor)) === 'crouch';
+      if (low === felled.low) continue;
+      felled.low = low;
+      if (felled.rubbed || Math.hypot(entry.actor.x - felled.x, entry.actor.z - felled.z) > BOT_GRUDGE.over || ++felled.bobs < BOT_GRUDGE.bobs) continue;
+      const bot = rubIn(entry); if (bot) chat(bot, 'taunted', entry, { answer: true });
+    }
+  }
   const flames = new Map<string, number>(); let flameAfter = -Infinity, lastWordsSaid = false, hushedUntil = -Infinity;
   /** What a kill does to the heads of the named bots in it, and what they and their teams type about it. */
   function settleScore(attacker: InternalActor, victim: InternalActor) {
+    const tally = (bot: InternalActor, id: string) => { const duels = bot.duels ??= new Map(), duel = duels.get(id) ?? { got: 0, fell: 0, unanswered: bot.soreBefore?.has(id) ? 1 : 0 }; duels.set(id, duel); return duel; };
+    if (!attacker.actor.bot) {
+      attacker.felled = victim.character ? { id: victim.actor.id, at: elapsed, x: victim.actor.x, z: victim.actor.z, low: spottingStance(attacker.actor.prone, attacker.actor.y, attacker.actor.ground ?? floorAt(attacker.actor)) === 'crouch', bobs: 0 } : undefined;
+      if (victim.character) { const duel = tally(victim, attacker.actor.id); duel.fell++; hurtPride(victim, attacker.actor.id, duel.unanswered++ ? 'again' : 'first'); }
+    }
+    if (!victim.actor.bot && attacker.character) { const duel = tally(attacker, victim.actor.id); duel.got++; duel.unanswered = 0; hurtPride(attacker, victim.actor.id, 'even'); }
     if (victim.character) {
       const count = victim.feud?.id === attacker.actor.id ? victim.feud.count + 1 : 1;
       victim.feud = { id: attacker.actor.id, count, from: { x: attacker.actor.x, y: attacker.actor.y, z: attacker.actor.z } };
@@ -816,7 +882,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const revenge = attacker.feud?.id === victim.actor.id, run = attacker.run = (attacker.run ?? 0) + 1, rung = (BOT_CHAT.streaks as readonly number[]).indexOf(run);
       const again = attacker.prey?.id === victim.actor.id ? attacker.prey.count + 1 : 1; attacker.prey = { id: victim.actor.id, count: again };
       attacker.tilt = tiltAfterKill(attacker.tilt ?? 0, revenge); if (revenge) attacker.feud = undefined;
-      if (attacker.tactics && attacker.boldness !== undefined) attacker.tactics.aggression = temperedAggression(attacker.boldness, attacker.character, attacker.tilt);
+      retemper(attacker);
       if (gloated) { /* Said already. */ }
       else if (revenge) chat(attacker, 'revenge', victim);
       else if (rung >= 0) chat(attacker, 'streak', victim, { step: rung });
@@ -852,12 +918,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const quiet = elapsed < hushedUntil; hushedUntil = -Infinity;
       if (quiet && named.length) chat(named[Math.floor(chatRandom() * named.length)], 'idle', undefined, { answer: true });
     } else if (kind === 'taunt') {
-      // The proudest of the other side takes it up.
+      // The one they have just killed, if it has a name; otherwise the proudest of the other side takes it up.
+      const felled = rubIn(caller);
+      if (felled) { chat(felled, 'taunted', caller, { answer: true }); return; }
       const proud = [...foes].sort((a, b) => b.character!.bravado - a.character!.bravado).find(m => chat(m, 'taunted', caller, { answer: true }));
       void proud;
     } else if (kind === 'praise') {
       // Whoever last got the caller, if they are named; else one of the caller's own side.
       const killer = named.find(m => m.actor.id === caller.grudge?.id);
+      if (killer) hurtPride(killer, caller.actor.id, 'praised');
       if (!(killer && chat(killer, 'praised', caller, { answer: true }))) mates.find(m => chat(m, 'praised', caller, { answer: true }));
     } else if (kind === 'blame') [...mates].sort((a, b) => b.character!.temper - a.character!.temper).find(m => chat(m, 'flamed', caller, { answer: true }));
   }
@@ -880,9 +949,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     let said = 0;
     for (const m of named) {
       if (said >= BOT_CHAT.lastWords) break;
+      // One who came in sore and leaves ahead says that it is settled.
+      const settled = [...m.soreBefore ?? []].find(([id]) => { const duel = m.duels?.get(id); return !!duel && duel.got > duel.fell; })?.[0], whom = settled ? members.get(settled) : undefined;
+      if (whom && chat(m, 'revenge', whom, { pool: BOT_GRUDGES[m.callsign ?? '']?.square ?? [], answer: true, now: true })) { said++; continue; }
       const team = m.actor.team, won = scores && team ? scores[team] === scores[team === 'alpha' ? 'bravo' : 'alpha'] ? undefined : scores[team] > scores[team === 'alpha' ? 'bravo' : 'alpha'] : winner === 'Draw' ? undefined : winner === m.actor.name;
       if (won !== undefined && chat(m, won ? 'won' : 'lost', undefined, { answer: true, now: true })) said++;
     }
+  }
+  /** Hello, or a word to whoever it is still sore at from last time. */
+  function greet(entry: InternalActor) {
+    const id = [...entry.soreBefore?.keys() ?? []][0], whom = id ? members.get(id) : undefined;
+    if (whom && hostile(entry.actor, whom.actor) && chat(entry, 'revenge', whom, { pool: BOT_GRUDGES[entry.callsign ?? '']?.back ?? [], answer: true })) return;
+    chat(entry, 'join');
   }
   function stepChat(dt: number) {
     for (let i = 0; i < typing.length; i++) if (typing[i].at <= elapsed) { const [line] = typing.splice(i--, 1); if (members.has(line.id)) say(line.id, line.text, line.kind); }
@@ -890,7 +968,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!named.length) return;
     // Hello, once each, at a moment of its own early in the match.
     helloAt ??= new Map(named.map(m => [m.actor.id, BOT_CHAT.hello[0] + chatRandom() * (BOT_CHAT.hello[1] - BOT_CHAT.hello[0])]));
-    for (const m of named) { const at = helloAt.get(m.actor.id); if (at !== undefined && elapsed >= at) { helloAt.delete(m.actor.id); chat(m, 'join'); } }
+    for (const m of named) { const at = helloAt.get(m.actor.id); if (at !== undefined && elapsed >= at) { helloAt.delete(m.actor.id); greet(m); } }
     if ((chatIdleIn -= dt) > 0) return;
     chatIdleIn = BOT_CHAT.idle[0] + chatRandom() * (BOT_CHAT.idle[1] - BOT_CHAT.idle[0]);
     if (elapsed <= BOT_CHAT.hello[1]) return;
@@ -1059,7 +1137,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
     entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.mantle = undefined; entry.noClimbUntil = undefined; entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
     // Sore at somebody, it goes straight back to where they got it from.
-    if (entry.tilt && entry.feud && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
+    if (entry.tilt && entry.feud?.from && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
   };
   /** What a hit is worth by where it lands and how far it flew: the last of each kind counts, as everywhere (`findTrait`). */
   function hitTraits(traits: ArenaWeapon['traits']): WeaponTrait[] {
@@ -4365,8 +4443,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Eyes: sharp ahead, dim to the sides, nothing behind (bot-senses). The one it is fighting is not lost by a turn of the head.
     const attentionOn = (m: InternalActor) => { const mx = m.actor.x - actor.x, mz = m.actor.z - actor.z; return botAttentionOn(bearingError(actor.yaw, Math.atan2(-mx, -mz)), Math.hypot(mx, mz), entry.target === m.actor.id); };
     const confirmed: InternalActor | undefined = reported && elapsed >= (entry.startleUntil ?? 0) && attentionOn(reported) > 0 && hostile(actor, reported.actor) && seesThreat(entry, reported, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), dt) ? reported : undefined;
-    const focused = focusTarget(entry);
-    const candidates = enemies.sort((a, b) => distance(actor, a.actor) * (a.actor.bot ? 1.1 : 1) - distance(actor, b.actor) * (b.actor.bot ? 1.1 : 1));
+    const picked = soreTarget(entry, enemies, dt), focused = focusTarget(entry) ?? (picked?.seen ? picked.target : undefined);
+    const nearness = (m: InternalActor) => distance(actor, m.actor) * (m.actor.bot ? 1.1 : 1) * (m === picked?.target ? 1 - BOT_GRUDGE.nearer * picked.level : 1);
+    const candidates = enemies.sort((a, b) => nearness(a) - nearness(b));
     for (const priority of [focused, confirmed]) if (priority && !candidates.includes(priority)) candidates.push(priority);
     const spotting = entry.spotting ??= createBotSpotting();
     const recon = streaks?.reconContacts(actor, elapsed) ?? [];
@@ -4873,7 +4952,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   /** Answers owed to players' callouts, and now and then a quiet soldier near a player passing the time. */
   function stepBarks(dt: number) {
-    stepChat(dt);
+    stepChat(dt); stepBobbing();
     for (let i = replies.length - 1; i >= 0; i--) {
       if (replies[i].at > elapsed) continue;
       const [reply] = replies.splice(i, 1), entry = members.get(reply.id);
@@ -4988,6 +5067,21 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (slot === 0) acknowledge(member, 'reinforce');
   }
   /** The enemy a player told this bot to go after, while it lives and the order holds. */
+  /**
+   * The one a named bot is sore at, if they are about, and whether it can see them: then it leaves whoever it was
+   * shooting at for them, unless that one is a good deal nearer. It looks round for them once a second, no more.
+   */
+  function soreTarget(entry: InternalActor, enemies: readonly InternalActor[], dt: number) {
+    const most = entry.actor.sore, target = most ? enemies.find(m => m.actor.id === most.id) : undefined;
+    if (!most || !target) return undefined;
+    if (!entry.soreLook || elapsed - entry.soreLook.at >= BOT_GRUDGE.look) {
+      const { actor } = entry, mx = target.actor.x - actor.x, mz = target.actor.z - actor.z, far = Math.hypot(mx, mz);
+      const other = entry.target ? enemies.find(m => m.actor.id === entry.target) : undefined;
+      entry.soreLook = { at: elapsed, seen: far <= weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]) && (!other || other === target || distance(actor, other.actor) > far * (1 - BOT_GRUDGE.nearer * most.level))
+        && botAttentionOn(bearingError(actor.yaw, Math.atan2(-mx, -mz)), far, entry.target === target.actor.id) > 0 && seesThreat(entry, target, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), dt) };
+    }
+    return { target, seen: entry.soreLook.seen, level: most.level };
+  }
   function focusTarget(entry: InternalActor) {
     const focus = entry.focus;
     if (!focus) return undefined;
@@ -5273,7 +5367,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function snapshot(): ArenaSnapshot {
     const reinforcementClocks: ReinforcementClocks = { airborne: { mercenaries: Math.max(0, airborneAt.mercenaries - elapsed), 'armed-forces': Math.max(0, airborneAt['armed-forces'] - elapsed) }, naval: { mercenaries: Math.max(0, navalAt.mercenaries - elapsed), 'armed-forces': Math.max(0, navalAt['armed-forces'] - elapsed) }, external: { mercenaries: Math.max(0, reserveAt.mercenaries - elapsed), 'armed-forces': Math.max(0, reserveAt['armed-forces'] - elapsed) } };
-    if (finished) { streaks?.reset(); lastWords(); }
+    if (finished) { streaks?.reset(); if (!lastWordsSaid) { lastWords(); settleSore(); } }
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
@@ -5286,6 +5380,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       ...(barks.length ? { barks: barks.map(b => ({ ...b, ...(b.at ? { at: { ...b.at } } : {}) })) } : {}) };
   }
   function reset() {
+    // Straight into another match: a finished one is carried on from, and one cut short never happened.
+    for (const entry of members.values()) { entry.felled = undefined; if (entry.character) takeSeat(entry, (finished ? entry.sore : entry.soreBefore) ?? new Map()); }
     levolution?.reset(); liveProps?.reset(); rangeHost?.reset(Math.floor(random() * 0x100000000));
     streaks?.reset(); score?.reset();
     centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; nextCentralAt = CENTRAL_DROP.first; contenders.clear();
@@ -5347,7 +5443,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const name = faction === PLAYER_FACTION ? FORCES_NAMES[friendly++ % FORCES_NAMES.length] : CALLSIGNS[i % CALLSIGNS.length];
     // Recruits arrive unannounced: the transport's banner is their entrance.
     if (team) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role, team); else if (recruit) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role); else addPlayer(id, name, role.armor, role.absorption, weapons, undefined, false, undefined, role);
-    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; }
+    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = environment?.lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
     Object.assign(entry.actor, { bot: true, role: role.id, faction });
     if (facilities || sectorPatrols?.areas.length) { const sameSide = [...members.values()].filter(m => m !== entry && m.actor.bot && !m.temporary && m.actor.faction === faction).length; entry.actor.squad = `${faction}-${Math.floor(sameSide / 4) + 1}`; }
     spawn(entry);

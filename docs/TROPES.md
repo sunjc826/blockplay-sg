@@ -469,7 +469,11 @@ Each one goes live by itself, so that it can be played before the next begins.
    behind (docs/ARMORY.md, "The knife"); a body lies for eight seconds. The bots that run up with it come with step 8.
 6. **The first props**. Built as drawn ([Live props](STREET-PROPS.md#live-props)). Bots keep away from a hissing cylinder but
    do not yet shoot one on purpose.
-7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros.
+7. **Bots that remember you**: the memory, the cooling down, and the line on The Pros. Built (`src/game/bot-memory.ts`). A sore
+   bot is likelier to turn up on the other side, comes in with its temper already up, leaves a nearer enemy for you, and greets
+   you. Taunting it or crouching up and down over the body makes it worse; "Nice shot" helps. Still to come with step 8: what
+   each does about it in its own way (the "What they do" column), and a face to match. The calm ones do not play any better for
+   being sore, since the owner has not decided whether they may.
 8. **Moods and bad habits** for the twelve, a few at a time. Quitting, blocking and the knife run are in here.
 9. **Bots that go to a place and hold it.** Hardpoint needs it now.
 

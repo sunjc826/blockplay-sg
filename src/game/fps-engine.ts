@@ -1,5 +1,6 @@
 import { getBotLobbySettings } from './bot-lobby-setting';
 import { getBotChatMode } from './bot-chat-setting';
+import { saveMatchMemory, soreLobby } from './bot-memory';
 import { createBotRecorder, reportBotMatch, saveBotMatch } from './bot-records';
 import { applyRatingChange, createRatingRecorder, getPlayerRating, savePlayerRating, type RatingChange } from './player-rating';
 import { isCrudeChat } from './bot-characters';
@@ -551,7 +552,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
     : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring, ...(standby ? { farShore: 'wait' } : {}) });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
-  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...options.arena.lobby}}}};
+  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...soreLobby(options.arena.session.id),...options.arena.lobby}}}};
   if (sparring || onRange) {
     // The district as the open world patrols it, without its events, transports or factions. The range has nobody in it but the player.
     // Named by what is left out, so that whatever a district gains later is here too.
@@ -4621,7 +4622,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Bounded matches only: the open world's bots have no names of their own.
     const tally = frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll) ? botRecorder.observe(frame.snapshot) : undefined;
     // Everybody keeps their own count; only whoever ran the match adds it to the shared one, so it is counted once.
-    if (tally) { saveBotMatch(tally.local); if (options.arena!.session.role !== 'guest') reportBotMatch(tally.shared); }
+    if (tally) { saveBotMatch(tally.local); saveMatchMemory(frame.snapshot!, options.arena!.session.id); if (options.arena!.session.role !== 'guest') reportBotMatch(tally.shared); }
     // The same matches move the player's own rating, once each, by who they were against.
     if (frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll)) {
       if (!frame.snapshot.finished) hud.ratingChange = null;

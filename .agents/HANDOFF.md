@@ -1,5 +1,13 @@
 # Blockplay: portable agent handoff
 
+## Named bots remember the player (2026-12-25)
+
+`src/game/bot-memory.ts` holds how sore each named bot is at a player, how it grows and how it fades. The match host works it out
+(`hurtPride`, `takeSeat`, `settleSore`, `soreTarget` in `arena-rules.ts`) and shows it as `actor.sore`, which in a finished match is
+what the bot takes away. Each browser saves its own player's (`saveMatchMemory`, called from `fps-engine.ts`) and gives it to the
+next match it hosts as `lobby.sore`, which `castBotLobby` reads. Shown on The Pros, on the name cards before a match, and as
+"in a mood" on the scoreboard. A match left early changes nothing. Next: moods and bad habits, `docs/TROPES.md` step 8.
+
 ## Training runs on the match host (2026-12-24)
 
 Live-fire training and the recruit course are now solo matches with no bots, so hits, armour, blasts, knives, vehicles and the

@@ -13,3 +13,4 @@
 .arena-scoreboard.has-score td:nth-last-child(-n+4),.arena-scoreboard.has-score thead th:nth-last-child(-n+4){text-align:right;min-width:24px;font-variant-numeric:tabular-nums}
 .arena-scoreboard.has-score td[data-score]{color:#ffe2a0;font-weight:600}
 .arena-scoreboard td small.arena-rating{font-size:9px;font-variant-numeric:tabular-nums;color:#b9c7a8}.arena-scoreboard td small.arena-rating.is-star{color:#ffe2a0;font-weight:600}.arena-scoreboard td small.arena-rating.is-dud{color:#8f9c86}
+.arena-scoreboard td small.arena-mood{font-size:9px;color:#ff9d7f;font-weight:700}

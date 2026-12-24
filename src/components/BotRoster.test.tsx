@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import BotRoster, { headToHead } from './BotRoster';
+import { clearBotMemory, saveMatchMemory } from '../game/bot-memory';
 import { NAMED_BOTS } from '../game/bot-records';
 
 it('gives every named bot a card with its story, best first', () => {
@@ -30,4 +31,12 @@ it('offers each of them an intro to watch', () => {
   const html = renderToStaticMarkup(<BotRoster global={null} />);
   expect([...html.matchAll(/data-intro="(\w+)"/g)]).toHaveLength(NAMED_BOTS.length);
   expect(html).toContain('See me after class.');
+});
+
+it('says who is sore at the player, for how long, and lets them be made to forget', () => {
+  saveMatchMemory({ actors: [{ id: 'h', name: 'MSG Harimau', bot: true, talent: 2, sore: { id: 'me', level: .5 } }] as never }, 'me');
+  const html = renderToStaticMarkup(<BotRoster global={null} />);
+  expect([...html.matchAll(/data-sore="(\w+)"/g)].map(match => match[1])).toEqual(['Harimau']);
+  expect(html).toContain('Hunting you. Two more matches'); expect(html).toContain('Make them forget');
+  clearBotMemory(); expect(renderToStaticMarkup(<BotRoster global={null} />)).not.toMatch(/data-sore|Make them forget/);
 });
