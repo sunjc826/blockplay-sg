@@ -22,7 +22,9 @@ function setup(mode: 'tdm' | 'hardpoint' | 'ffa' | 'expedition' = 'tdm') {
   for (const id of ['one','two','three']) arena.addPlayer(id, id, 0, 0, id === 'three' ? kit.weapons : normal.weapons, undefined, false, id === 'three' ? kit.carriedFamilies : normal.carriedFamilies);
   const actor = (id: string) => arena.snapshot().actors.find(a => a.id === id)!;
   function walk(id: string, x: number, z: number) {
-    for (let i = 0; i < 400 && Math.hypot(actor(id).x-x, actor(id).z-z) > .1; i++) {
+    // Up to whoever stands there: people are solid.
+    for (let i = 0, left = Infinity; i < 400; i++) {
+      const now = Math.hypot(actor(id).x-x, actor(id).z-z); if (now <= .1 || now < 1 && now >= left) break; left = now;
       arena.setInput(id, { ...actor(id), x, z, playing: true }); arena.step(.05);
     }
   }
