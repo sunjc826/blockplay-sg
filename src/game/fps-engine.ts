@@ -140,7 +140,8 @@ import { meterPlay } from '../lib/telemetry';
 import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, hitDamage, movementInput, splashScale, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
-import { firstVisibleHit, visibleHits } from './fps-raycast';
+import { firstVisibleHit, isVisibleHit, visibleHits } from './fps-raycast';
+import { roundPath, throughCover } from './round-through';
 import { sectorAt, zoneSectors } from './zone-sectors';
 import { adoptPublishedRounds, advanceRound, createRound, needsFlight, skipRound, MAX_ROUNDS_IN_FLIGHT, MAX_SKIPS, type InFlightRound, type PublishedRound } from './fps-projectiles';
 import { MAX_WEAPON_RANGE, weaponRange } from './weapon-range';
@@ -3810,7 +3811,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     comms.add('kills', pilotEnabled ? 'AI pilot' : 'You', `Target ${index + 1} eliminated${chain.label ? ' · ' + chain.label : ''}.`);
     announce(hud.callout, killChain.count);
   }
-  /** Surfaces a shot may strike: one, plus whatever its ammunition pierces. */
+  /** People and pieces of thin cover a shot goes on through. */
   const pierceBudget = (weapon: number) => findTrait(specs[weapon].traits, 'penetration')?.surfaces ?? 0;
   /**
    * Resolves every surface a shot passes through, decaying its damage per
@@ -3818,6 +3819,23 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
    * carry it into the next segment.
    */
   const dummyPoint = new THREE.Vector3();
+  /** Whoever a hit belongs to, however many meshes they are drawn with: a target, or somebody in a match. */
+  const hitBody = (hit: THREE.Intersection): string | number | undefined => {
+    for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) { if (typeof node.userData.fpsTarget === 'number') return node.userData.fpsTarget; if (node.userData.arenaActorId) return node.userData.arenaActorId; }
+    return undefined;
+  };
+  const hullHit = (hit: THREE.Intersection) => { for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) if (node.userData.vehicleKind || node.userData.facilityId) return true; return !!vehicles.hitKind(hit.object); };
+  const throughRay = new THREE.Raycaster();
+  /** What a piercing round meets on this stretch, by the rule the match host goes by (round-through.ts). */
+  function piercedPath(cast: THREE.Raycaster, passes: number, from: THREE.Object3D[], recursive: boolean, met?: Set<string | number>) {
+    // Read before the next query, which reuses the list.
+    const hits = visibleHits(cast, from, 40, false, false, recursive);
+    return roundPath(hits, passes, hitBody, hit => {
+      if (isWaterHit(hit) || hullHit(hit)) return null;
+      throughRay.set(hit.point.clone().addScaledVector(cast.ray.direction, -.05), cast.ray.direction); throughRay.near = 0; throughRay.far = 2;
+      return throughCover(roundIndex.query(throughRay), hit.point, cast.ray.direction, other => isVisibleHit(other) && hitBody(other) === undefined);
+    }, met);
+  }
   function resolveSurfaces(hits: THREE.Intersection[], weapon: number, rangeAt: (hit: THREE.Intersection) => number, scale: number, hitTargets?: Set<number>) {
     const decay = findTrait(specs[weapon].traits, 'penetration')?.decay ?? 1;
     const struckVehicles = new Set<VehicleKind>();
@@ -4287,21 +4305,25 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           continue;
         }
         const hitTargets = practiceRange && round.pierced > 0 ? round.hitTargets ??= new Set<number>() : round.hitTargets;
-        const segmentHits = stopAtWater(visibleHits(roundRay, from, 1 + round.pierced, false, false, recursive, hitTargets));
+        // Still coming out of the cover it met on an earlier stretch.
+        const flown = round.travelled - step.distance; if (round.clear) roundRay.near = Math.min(roundRay.far, Math.max(0, round.clear - flown));
+        const path = round.pierced > 0 ? piercedPath(roundRay, round.pierced, from, recursive, round.met ??= new Set()) : undefined;
+        const segmentHits = stopAtWater(path?.struck ?? visibleHits(roundRay, from, 1, false, false, recursive, hitTargets));
+        if (path && path.clear > -Infinity) round.clear = flown + path.clear;
         const lastHit = segmentHits[segmentHits.length - 1];
-        const stopped = segmentHits.length > round.pierced || isWaterHit(lastHit);
-        const stop = round.cosmetic ? segmentHits[0] : stopped ? lastHit : undefined;
+        const stopped = path ? path.stopped : segmentHits.length > 0;
+        const stop = stopped ? lastHit : undefined;
         world.streetProps?.shoot(step.from, stop?.point ?? step.to);
         hearRoundPass(round, step.from, stop?.point ?? step.to);
         effects.smokeTrail(step.from, stop?.point ?? step.to, round.travelled - step.distance + (stop?.distance ?? step.distance));
         if (segmentHits.length && round.cosmetic) {
           // The arena host has the real round: this one only shows where it went.
-          const first = segmentHits[0];
           const look = round.style ?? weaponStyles[round.weapon]?.id;
-          if (isWaterHit(first)) meetWater(first, roundDirection, 1, round.weapon, round.style ? publishedStyles.get(round.style)?.impact : undefined); else strike(first, roundDirection, 1, look);
-          rounds.splice(i, 1); continue;
+          for (const hit of segmentHits) if (isWaterHit(hit)) meetWater(hit, roundDirection, 1, round.weapon, round.style ? publishedStyles.get(round.style)?.impact : undefined); else strike(hit, roundDirection, 1, look);
+          if (stopped) { rounds.splice(i, 1); continue; }
+          round.pierced -= segmentHits.length;
         }
-        if (segmentHits.length) {
+        if (segmentHits.length && !round.cosmetic) {
           // travelled already covers the arc up to this segment's start.
           const start = round.travelled - step.distance;
           round.scale = resolveSurfaces(segmentHits, round.weapon, hit => start + hit.distance, round.scale, hitTargets);
@@ -4316,9 +4338,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
             if (!skip || !skipRound(round, exit, skip, SKIP_ENERGY)) rounds.splice(i, 1);
             continue;
           }
-          strike(last, roundDirection, round.scale, weaponStyles[round.weapon]?.id); struck = true;
-          // Stopped once it has struck more surfaces than it could pass through.
-          if (segmentHits.length > round.pierced) { rounds.splice(i, 1); continue; }
+          for (const hit of segmentHits) strike(hit, roundDirection, round.scale, weaponStyles[round.weapon]?.id);
+          struck = true;
+          if (stopped) { rounds.splice(i, 1); continue; }
           round.pierced -= segmentHits.length;
         }
         if (prop) {
@@ -4509,12 +4531,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         arenaRuntime.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
       }
       if (rounds.length < MAX_ROUNDS_IN_FLIGHT && !(arenaRuntime && vehicles.active))
-        rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), specs[hud.weapon].ballistics, arenaRuntime ? 0 : pierceBudget(hud.weapon), !!arenaRuntime), { range: rangeLimit }, vehicles.active ? { skipVehicle: vehicles.active } : {}));
+        rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), specs[hud.weapon].ballistics, pierceBudget(hud.weapon), !!arenaRuntime), { range: rangeLimit }, vehicles.active ? { skipVehicle: vehicles.active } : {}));
       publish(); return;
     }
     const candidates = shotCandidates;
     // The arena host resolves its own shot, so it only needs the nearest surface.
-    const hits = stopAtWater(arenaRuntime ? visibleHits(ray, candidates, 1) : visibleHits(ray, candidates, 1 + pierceBudget(hud.weapon)));
+    const hits = stopAtWater(!arenaRuntime && pierceBudget(hud.weapon) ? piercedPath(ray, pierceBudget(hud.weapon), candidates, true).struck : visibleHits(ray, candidates, 1));
     const hit = hits[0], struck = hits[hits.length - 1];
     const hitTargets = isWaterHit(struck) ? new Set<number>() : undefined;
     // What the round has left when it stops, which scales the spray it throws.

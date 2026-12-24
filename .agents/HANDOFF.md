@@ -22881,5 +22881,16 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
 - Thirty bot-only 4v4 matches on ten maps, before and after: Bravo won 28 of 30 both times; kills went from 403-756 to
   439-745. **Bravo's lead was there before and is not explained.** Alpha normally has the player in it.
 - Run on this tree: the typecheck and 63 test files that fight. Not the full suite.
-- Chosen, not built: the CIS 50MG Bukit Timah goes through people and thin cover (stalls, crates, boards, thin metal) in
-  matches and at the range alike; thick walls, buildings and the ground stop it.
+
+## 2026-12-24: The Bukit Timah goes through people and thin cover
+
+- The owner's choice: people, stalls, crates, boards and sheet metal; thick walls, buildings and the ground stop it. One rule
+  for the match host, the range and the rounds each screen draws: `round-through.ts` (how deep, by material) and `roundPath`.
+  It had pierced at the range only, and there anything at all, a block of flats included.
+- The host asks `cover.through`; an arena made without scene cover stops it at the first wall. `rounds[].passes` tells screens.
+- Matches capped a gun at 200 damage, under this gun's 220; the cap is 250 now.
+- Surveyed with 4,000 shots each on eight maps: what lets it by is crates, posts, railings, leaves and the edges of walls.
+  Tree trunks are held to 0.3 m. Untagged materials read as concrete, so a painted board thicker than 0.12 m stops it.
+- In a browser at the range: through a crate into two dummies, 115 then 81; a 0.4 m wall stopped it. On the match host it was
+  fired at bots; two in a line and shots through cover there are covered by `piercing-rounds.test.ts`, not seen on screen.
+- Still to come, as before: the range onto the match host (branch `range-host`, docs/RANGE-DRILLS.md there).

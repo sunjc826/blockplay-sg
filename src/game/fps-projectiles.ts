@@ -10,8 +10,10 @@ export interface InFlightRound {
   id: number; weapon: number; ballistics: BallisticSpec;
   origin: BallisticPoint; direction: BallisticPoint;
   position: BallisticPoint; time: number; travelled: number;
-  /** Surfaces this round may still pass through before it stops. */
+  /** People and pieces of thin cover this round may still pass through before it stops (round-through.ts). */
   pierced: number;
+  /** Everybody it has already been through, and how far along its flight it comes out of the last cover. */
+  met?: Set<string | number>; clear?: number;
   /** Damage multiplier left after the surfaces it has already pierced. */
   scale: number;
   /** Times it has skipped off water; see `skipRound`. */
@@ -62,6 +64,8 @@ export interface PublishedRound {
   shooter?: string; vehicle?: import('./vehicle-rules').VehicleKind;
   /** The gun that fired it, as its strike's look is built: bore in mm and the damage the look is sized by. */
   calibre: number; power: number;
+  /** An armour-piercing round: how many people and pieces of thin cover it could go through when fired. */
+  passes?: number;
 }
 /**
  * The host's rounds this screen should start drawing: everyone else's, and
@@ -78,7 +82,7 @@ export function adoptPublishedRounds(views: readonly PublishedRound[], seen: Set
     seen.add(view.id);
     if (view.shooter === options.self && !view.vehicle) continue;
     if (adopted.length >= options.room || Math.hypot(view.origin.x - options.viewer.x, view.origin.y - options.viewer.y, view.origin.z - options.viewer.z) > options.range) continue;
-    const round = createRound(options.nextId(), 0, { ...view.origin }, { ...view.direction }, { velocity: view.velocity, drop: view.drop }, 0, true);
+    const round = createRound(options.nextId(), 0, { ...view.origin }, { ...view.direction }, { velocity: view.velocity, drop: view.drop }, view.passes ?? 0, true);
     round.audiblePass = view.shooter !== options.self;
     round.range = view.limit;
     if (view.shooter) round.skipActor = view.shooter;

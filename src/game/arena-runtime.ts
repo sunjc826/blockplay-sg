@@ -52,7 +52,7 @@ import type { VehicleKind, VehicleState } from './vehicle-rules';
 import { FPS_WEAPONS, validWeaponIndex } from './fps-rules';
 import { MAX_WEAPON_RANGE, weaponRange } from './weapon-range';
 import * as THREE from 'three';
-import { ARENA_DURATION, ARENA_PLAYER_RESPAWN_SECONDS, createArena, MAX_ARENA_ACTORS, MAX_ARENA_BARKS, MAX_ARENA_ROUNDS, SPAWN_SHIELD_SECONDS, type ArenaActor, type ArenaBark, type ArenaEnvironment, type ArenaFeed, type ArenaInput, type ArenaPoint, type ArenaRaiderState, type ArenaShot, type ArenaSnapshot, type ArenaVitals, type ArenaVehicleOptions } from './arena-rules';
+import { ARENA_DURATION, ARENA_PLAYER_RESPAWN_SECONDS, createArena, MAX_ARENA_ACTORS, MAX_ARENA_BARKS, MAX_ARENA_ROUNDS, SPAWN_SHIELD_SECONDS, type ArenaActor, type ArenaBark, type ArenaEnvironment, type ArenaFeed, type ArenaInput, type ArenaPoint, type ArenaRaiderState, type ArenaShot, type ArenaSnapshot, type ArenaVitals, type ArenaVehicleOptions, MAX_PASSES } from './arena-rules';
 import { spendRentalTime, createProfile, resolveLoadout, restoreProfile, restoreFieldProfile, type ArmoryProfile } from './armory-state';
 import type { LanSession } from './lan-peer';
 import { getArenaRole } from './arena-roles';
@@ -214,7 +214,8 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     finite(r.velocity) && (r.velocity as number) > 0 && (r.velocity as number) <= 2000 && finite(r.drop) && (r.drop as number) >= 0 && (r.drop as number) <= 50 &&
     finite(r.limit) && (r.limit as number) >= 0 && (r.limit as number) <= MAX_WEAPON_RANGE && finite(r.time) && (r.time as number) >= 0 && (r.time as number) <= 10 &&
     finite(r.calibre) && (r.calibre as number) >= 2 && (r.calibre as number) <= 25 && finite(r.power) && (r.power as number) >= 0 && (r.power as number) <= 300 &&
-    (r.shooter === undefined || typeof r.shooter === 'string' && r.shooter.length <= 100) && (r.vehicle === undefined || r.vehicle === 'car' || r.vehicle === 'helicopter')))) return false;
+    (r.shooter === undefined || typeof r.shooter === 'string' && r.shooter.length <= 100) && (r.vehicle === undefined || r.vehicle === 'car' || r.vehicle === 'helicopter') &&
+    (r.passes === undefined || Number.isInteger(r.passes) && (r.passes as number) > 0 && (r.passes as number) <= MAX_PASSES)))) return false;
   if (value.vehicles !== undefined) {
     if (!Array.isArray(value.vehicles) || value.vehicles.length > VEHICLE_KINDS.length) return false;
     const kinds = new Set<string>(), seated = new Set<string>();
@@ -569,7 +570,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   // scene, not only the box footprints: mesh-only walls must stop bot fire.
   const sceneCover = createSceneCover(scene);
   const simulation = remote ? remote.arena : authority ? createArena(options.obstacles, options.botCount, options.composition, options.environment, options.vehicles, { bounds: options.environment?.bounds ?? MARINA_BOUNDS, obstacles: options.obstacles, surfaces: getWalkSurfaces(scene), traversalObstacles: getTraversalObstacles(scene), lifts:getBuildingLifts(scene) },
-    (origin, direction, distance) => coverLimit(origin, direction, distance), (from, to) => {
+    Object.assign((origin: ArenaPoint, direction: ArenaPoint, distance: number) => coverLimit(origin, direction, distance), { through: sceneCover.through }), (from, to) => {
       const distance = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z); if (distance < 1e-8) return null;
       const hit = sceneCover.trace(from, { x: (to.x - from.x) / distance, y: (to.y - from.y) / distance, z: (to.z - from.z) / distance }, distance);
       return hit?.face ? { point: hit.point, normal: hit.face.normal.clone().transformDirection(hit.object.matrixWorld) } : null;

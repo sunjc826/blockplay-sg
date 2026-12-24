@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { isVisibleHit } from './fps-raycast';
 import { createSceneRayIndex } from './scene-ray-index';
 import { matrixEpoch } from './matrix-epoch';
+import { throughCover } from './round-through';
 
 /** Shared rendered cover for authority, sight, blasts and map audits. Movement
  * guard volumes deliberately do not participate: rays can pass between bars. */
@@ -28,6 +29,12 @@ export function createSceneCover(scene: THREE.Scene, ignore?: (node: THREE.Objec
   function trace(from: { x: number; y: number; z: number }, heading: { x: number; y: number; z: number }, range: number, includeFoliage = false, includeGlass = true) {
     direction.set(heading.x, heading.y, heading.z);
     if (!Number.isFinite(range) || range < 0 || ![from.x, from.y, from.z, ...direction].every(Number.isFinite) || direction.lengthSq() < 1e-8) return undefined;
+    ready();
+    ray.set(origin.set(from.x, from.y, from.z), direction.normalize()); ray.near = 0; ray.far = range;
+    return index.nearestHit(ray, hit => isVisibleHit(hit, includeFoliage, includeGlass), attachedAndVisible);
+  }
+  /** Brings the index up to date with the scene, as cheaply as the last query allows. */
+  function ready() {
     const now = performance.now();
     if (now - refreshedAt > 250) {
       refreshedAt = now; surfaces.length = 0;
@@ -49,8 +56,12 @@ export function createSceneCover(scene: THREE.Scene, ignore?: (node: THREE.Objec
       index.refresh(); validatedEpoch = matrixEpoch();
       if (!validated) { validated = true; queueMicrotask(expire); }
     }
-    ray.set(origin.set(from.x, from.y, from.z), direction.normalize()); ray.near = 0; ray.far = range;
-    return index.nearestHit(ray, hit => isVisibleHit(hit, includeFoliage, includeGlass), attachedAndVisible);
+  }
+  /** How deep the cover a round has just met is, or null when an armour-piercing round stops in it (round-through.ts). */
+  function through(from: { x: number; y: number; z: number }, heading: { x: number; y: number; z: number }) {
+    ready(); direction.set(heading.x, heading.y, heading.z).normalize();
+    ray.set(origin.set(from.x, from.y, from.z).addScaledVector(direction, -.05), direction); ray.near = 0; ray.far = 2;
+    return throughCover(index.query(ray).filter(attachedAndVisible), from, heading, hit => isVisibleHit(hit));
   }
   /** Development aid: sight and bullet distances for each ray, and what the sight ray struck. */
   function probe(rays: readonly { origin: { x: number; y: number; z: number }; direction: { x: number; y: number; z: number }; range: number }[]) {
@@ -80,8 +91,8 @@ export function createSceneCover(scene: THREE.Scene, ignore?: (node: THREE.Objec
     return { census, sight: rays.map(ray => trace(ray.origin, ray.direction, ray.range, true, false)?.distance ?? ray.range), bullet: rays.map(ray => trace(ray.origin, ray.direction, ray.range, false, false)?.distance ?? ray.range),
       struck: rays.map(ray => struck(trace(ray.origin, ray.direction, ray.range, true, false)?.object)) };
   }
-  return { trace, probe,
-    distance: (from: { x: number; y: number; z: number }, heading: { x: number; y: number; z: number }, range: number) => trace(from, heading, range, false, false)?.distance ?? range,
+  return { trace, probe, through,
+    distance: Object.assign((from: { x: number; y: number; z: number }, heading: { x: number; y: number; z: number }, range: number) => trace(from, heading, range, false, false)?.distance ?? range, { through }),
     sightDistance: (from: { x: number; y: number; z: number }, heading: { x: number; y: number; z: number }, range: number) => trace(from, heading, range, true, false)?.distance ?? range,
   };
 }

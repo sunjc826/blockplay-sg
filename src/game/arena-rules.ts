@@ -259,6 +259,8 @@ export interface ArenaInput {
   liftOffset?: number;
 }
 export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics' | 'traits'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string } };
+/** The most any round goes through. */
+export const MAX_PASSES = 3;
 type ShotWorth = Pick<WeaponSpec, 'damage' | 'traits'>;
 export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
@@ -329,7 +331,10 @@ export interface ArenaEnvironment {
  * at least `distance` when nothing is in the way. Box obstacles only describe
  * footprints; this is what knows about shop walls, railings and terrain meshes.
  */
-export type ArenaCoverDistance = (origin: ArenaPoint, direction: ArenaPoint, distance: number) => number;
+export type ArenaCoverDistance = ((origin: ArenaPoint, direction: ArenaPoint, distance: number) => number) & {
+  /** How deep the cover met at a point is, or null when an armour-piercing round stops in it. Without this, all cover stops it. */
+  through?: (point: ArenaPoint, direction: ArenaPoint) => number | null;
+};
 export interface ArenaVehicleOptions {
   spawns: VehicleSpawns; flightObstacles?: readonly FlightObstacle[];
   /** Persistent district fleet and autonomous car crews; training keeps its match rules. */
@@ -388,6 +393,9 @@ interface ArenaRound {
   /** A vehicle gun's own hull, which its rounds leave rather than strike. */
   vehicle?: VehicleKind;
   ignoreHull?: VehicleKind;
+  /** An armour-piercing round: what it may still go through, what each leaves of its damage, whom it has been through
+   * and how far along its flight it comes out of the last cover. */
+  pierce?: { passes: number; left: number; decay: number; met: Set<string>; clear: number };
 }
 /** A round in flight as snapshots carry it, so every screen can fly a copy to draw. */
 export type ArenaRoundView = PublishedRound;
@@ -1043,9 +1051,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   };
   /** What a hit is worth by where it lands and how far it flew: the last of each kind counts, as everywhere (`findTrait`). */
   function hitTraits(traits: ArenaWeapon['traits']): WeaponTrait[] {
-    const falloff = findTrait(traits, 'falloff'), precision = findTrait(traits, 'precision'), kept: WeaponTrait[] = [];
+    const falloff = findTrait(traits, 'falloff'), precision = findTrait(traits, 'precision'), piercing = findTrait(traits, 'penetration'), kept: WeaponTrait[] = [];
     if (falloff && [falloff.near, falloff.far, falloff.minScale].every(Number.isFinite)) { const near = clamp(falloff.near, 0, 400); kept.push({ kind: 'falloff', near, far: clamp(falloff.far, near, 600), minScale: clamp(falloff.minScale, 0, 1) }); }
     if (precision && Number.isFinite(precision.multiplier)) kept.push({ kind: 'precision', multiplier: clamp(precision.multiplier, 1, 3) });
+    if (piercing && Number.isInteger(piercing.surfaces) && piercing.surfaces > 0 && Number.isFinite(piercing.decay)) kept.push({ kind: 'penetration', surfaces: Math.min(MAX_PASSES, piercing.surfaces), decay: clamp(piercing.decay, 0, 1) });
     return kept;
   }
   function sanitizeWeapons(weapons: readonly ArenaWeapon[]) {
@@ -1054,7 +1063,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       ...(itemById(w.equipment?.variant ?? '')?.category === 'weapon' ? { equipment: { variant: w.equipment!.variant } } : {}),
       handling: itemById(w.equipment?.variant ?? '')?.handling,
       requiresMount: w.requiresMount === true, bolt: w.bolt === 'open' ? 'open' : 'closed',
-      damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 200) : 36, traits: hitTraits(w.traits),
+      damage: Number.isFinite(w.damage) ? clamp(w.damage, 1, 250) : 36, traits: hitTraits(w.traits),
       interval: Number.isFinite(w.interval) ? clamp(w.interval, 0.06, 3) : 0.12,
       capacity: Number.isFinite(w.capacity) ? Math.floor(clamp(w.capacity, 1, 200)) : 30,
       reload: Number.isFinite(w.reload) ? clamp(w.reload, 0.4, 8) : 1.8,
@@ -1483,14 +1492,26 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Heads, limbs and distance count alike for players and bots.
     const worth: ShotWorth = { damage, traits: entry.spec?.traits ?? weapon.traits };
     if (!ballistics || isInstant(ballistics)) return resolveShot(entry, origin, ray, damage, range, ignoreHull, worth, undefined, calibre, false);
-    send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: worth, calibre, power: weapon.damage, ignoreHull }, range);
+    const piercing = findTrait(worth.traits, 'penetration');
+    send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: worth, calibre, power: weapon.damage, ignoreHull,
+      ...(piercing ? { pierce: { passes: piercing.surfaces, left: piercing.surfaces, decay: piercing.decay, met: new Set<string>(), clear: 0 } } : {}) }, range);
     return { ...EMPTY_SHOT };
   }
   /** Queues a round; cover is tested along each actual flight segment. */
-  function send(round: Pick<ArenaRound, 'origin' | 'direction' | 'ballistics' | 'damage' | 'spec' | 'shooter' | 'cause' | 'vehicle' | 'ignoreHull' | 'calibre' | 'power'>, range: number) {
+  function send(round: Pick<ArenaRound, 'origin' | 'direction' | 'ballistics' | 'damage' | 'spec' | 'shooter' | 'cause' | 'vehicle' | 'ignoreHull' | 'calibre' | 'power' | 'pierce'>, range: number) {
     const limit = range;
     if (flying.length >= MAX_ARENA_ROUNDS) flying.shift();
     flying.push({ ...round, id: ++roundSerial, origin: { ...round.origin }, position: { ...round.origin }, limit, time: 0, travelled: 0 });
+  }
+  /** How far on an armour-piercing round comes out of what it has just struck, a share weaker, or null when it stops there. */
+  function passThrough(round: ArenaRound, shot: ReturnType<typeof resolveShot> | ReturnType<typeof strayShot>, from: ArenaPoint, ray: ArenaPoint): number | null {
+    const pierce = round.pierce; if (!pierce || pierce.left <= 0 || !('at' in shot) || shot.at === undefined) return null;
+    let depth: number | null = 0;
+    if (shot.body) pierce.met.add(shot.body);
+    else depth = cover?.through?.({ x: from.x + ray.x * shot.at, y: from.y + ray.y * shot.at, z: from.z + ray.z * shot.at }, ray) ?? null;
+    if (depth === null) return null;
+    pierce.left--; round.damage *= pierce.decay; if (round.spec) round.spec = { ...round.spec, damage: round.spec.damage * pierce.decay };
+    return shot.at + depth + (shot.body ? 0 : .01);
   }
   /** Moves every round along its arc and lets each strike the first thing in this tick's stretch of it. */
   function stepRounds(dt: number) {
@@ -1498,22 +1519,27 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const round = flying[i];
       // A shooter who left the match takes their rounds with them.
       if (round.shooter && members.get(round.shooter.actor.id) !== round.shooter) { flying.splice(i, 1); continue; }
-      const to = ballisticPoint(round.origin, round.direction, round.ballistics, round.time + dt), from = round.position;
-      const step = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z }, length = Math.hypot(step.x, step.y, step.z);
-      let reach = Math.min(length, round.limit - round.travelled);
-      if (reach > 1e-6) {
-        const ray = { x: step.x / length, y: step.y / length, z: step.z / length };
+      const to = ballisticPoint(round.origin, round.direction, round.ballistics, round.time + dt);
+      const step = { x: to.x - round.position.x, y: to.y - round.position.y, z: to.z - round.position.z }, length = Math.hypot(step.x, step.y, step.z);
+      const stretch = Math.min(length, round.limit - round.travelled), ray = { x: step.x / length, y: step.y / length, z: step.z / length };
+      // An armour-piercing round starts again from the far side of whatever it goes through; any other goes round once.
+      let gone = false, along = round.pierce ? Math.max(0, round.pierce.clear - round.travelled) : 0;
+      while (stretch - along > 1e-6) {
+        const from = along ? { x: round.position.x + ray.x * along, y: round.position.y + ray.y * along, z: round.position.z + ray.z * along } : round.position, flown = round.travelled + along;
+        let reach = stretch - along;
         // A prop in the way takes the round, unless somebody or something nearer does.
         const prop = liveProps?.meet(from, ray, reach, elapsed); if (prop) reach = prop.distance;
-        const shot = round.shooter ? resolveShot(round.shooter, from, ray, round.damage, reach, round.vehicle ?? round.ignoreHull, round.spec, round.travelled, round.calibre, !!round.vehicle, round.origin)
+        const shot = round.shooter ? resolveShot(round.shooter, from, ray, round.damage, reach, round.vehicle ?? round.ignoreHull, round.spec, flown, round.calibre, !!round.vehicle, round.origin, round.pierce?.met)
           : strayShot(from, ray, reach, round.damage, round.cause ?? 'Gunfire', round.calibre);
         if (shot.stopped) {
-          flying.splice(i, 1);
           if (shot.hitId && round.shooter && !round.shooter.actor.bot) { const list = landed.get(round.shooter.actor.id) ?? []; list.push({ hitId: shot.hitId, killed: shot.killed, damage: shot.damage, ...(shot.headshot ? { headshot: true } : {}) }); landed.set(round.shooter.actor.id, list); }
-          continue;
+          const depth = passThrough(round, shot, from, ray); if (depth === null) { gone = true; break; }
+          along += depth; round.pierce!.clear = round.travelled + along; continue;
         }
-        if (prop) { flying.splice(i, 1); liveProps!.hit(prop.i, { x: from.x + ray.x * reach, y: from.y + ray.y * reach, z: from.z + ray.z * reach }, ray, round.shooter?.actor.id ?? '', elapsed); continue; }
+        if (prop) { gone = true; liveProps!.hit(prop.i, { x: from.x + ray.x * reach, y: from.y + ray.y * reach, z: from.z + ray.z * reach }, ray, round.shooter?.actor.id ?? '', elapsed); }
+        break;
       }
+      if (gone) { flying.splice(i, 1); continue; }
       round.time += dt; round.position = to; round.travelled += length;
       if (round.travelled >= round.limit) flying.splice(i, 1);
     }
@@ -1521,7 +1547,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** Rounds still in the air, all of them or one shooter's. */
   const inFlight = (id?: string) => id === undefined ? flying.length : flying.filter(round => round.shooter?.actor.id === id).length;
   const roundViews = (): ArenaRoundView[] => flying.map(r => ({ id: r.id, origin: { ...r.origin }, direction: { ...r.direction }, velocity: r.ballistics.velocity, drop: r.ballistics.drop,
-    limit: r.limit, time: r.time, calibre: r.calibre, power: r.power, ...(r.shooter ? { shooter: r.shooter.actor.id } : {}), ...(r.vehicle || r.ignoreHull ? { vehicle: r.vehicle ?? r.ignoreHull } : {}) }));
+    limit: r.limit, time: r.time, calibre: r.calibre, power: r.power, ...(r.shooter ? { shooter: r.shooter.actor.id } : {}), ...(r.vehicle || r.ignoreHull ? { vehicle: r.vehicle ?? r.ignoreHull } : {}), ...(r.pierce ? { passes: r.pierce.passes } : {}) }));
   /** The hits a player's rounds have landed since last asked, oldest first. */
   function takeHits(id: string) { const list = landed.get(id) ?? []; landed.delete(id); return list; }
   /**
@@ -1766,7 +1792,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * before this stretch. Cover and bodies are tested along that segment,
    * and the hit is priced at the whole distance. `stopped` says something in range took the round.
    */
-  function resolveShot(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, damage: number, range: number, ignore?: VehicleKind, spec?: ShotWorth, flown?: number, calibre?: number, mountedGun = true, source = origin): ArenaShot & { stopped?: boolean } {
+  function resolveShot(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, damage: number, range: number, ignore?: VehicleKind, spec?: ShotWorth, flown?: number, calibre?: number, mountedGun = true, source = origin, met?: ReadonlySet<string>): ArenaShot & { stopped?: boolean; /** Where a wall or a person took it, for a round that may go on. */ at?: number; body?: string } {
     const reach = Number.isFinite(range) ? Math.max(0, range) : 0;
     let nearest = Math.min(reach, worldWallDistance(origin, ray, reach));
     const wallStops = nearest < reach;
@@ -1777,7 +1803,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (distance < nearest) { nearest = distance; hull = v; }
     }
     for (const other of members.values()) {
-      if (other === entry || entry.actor.transport && entry.actor.transport === other.actor.transport || !other.actor.alive || other.reserve || (other.actor.vehicle && !isDragonBoat(other.actor.vehicle))) continue;
+      if (other === entry || met?.has(other.actor.id) || entry.actor.transport && entry.actor.transport === other.actor.transport || !other.actor.alive || other.reserve || (other.actor.vehicle && !isDragonBoat(other.actor.vehicle))) continue;
       const intersection = actorRayDistance(origin, ray, other.actor);
       if (intersection < nearest) { victim = other; hull = undefined; nearest = intersection; }
     }
@@ -1812,7 +1838,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const other of members.values()) if (other !== victim && other !== entry && other.actor.bot && other.actor.alive && !other.reserve && !other.actor.parachuting && !seatOf(vehicles, other.actor.id) && hostile(other.actor, entry.actor) &&
       nearBullet(chestOf(other.actor), origin, ray, nearest)) underFire(other, entry, source);
     if (victim) underFire(victim, entry, source);
-    if (flown !== undefined && !raider && !hull && !victim && !equipment && !transport && !streakDevice) return { ...EMPTY_SHOT, stopped: wallStops };
+    if (flown !== undefined && !raider && !hull && !victim && !equipment && !transport && !streakDevice) return { ...EMPTY_SHOT, stopped: wallStops, ...(wallStops && { at: nearest }) };
+    const taken = victim && { at: nearest, body: victim.actor.id };
     const headshot = !!victim && headHit(origin, ray, victim.actor, nearest);
     // Between two bots a hit is a hit: their fights set the pace every arena was balanced at, and a limb rule there
     // left stations in the tightest Hardpoint courts contested all match. It counts wherever a player shoots or is shot.
@@ -1831,11 +1858,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (raider) return { ...hurtRaider(raider, damage, entry), stopped: true };
     if (hull) { const before = hull.health, taken = damage * hullShare(hull.kind, calibre); damageHull(hull, taken, entry); return { hitId: `vehicle-${hull.kind}`, killed: before > 0 && hull.health === 0, damage: Math.min(before, taken), stopped: true }; }
     // A round that finds one of the shooter's own side stops there and does no harm beyond making them jump.
-    if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, damage, source); return { ...EMPTY_SHOT, stopped: true }; }
-    if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true };
+    if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, damage, source); return { ...EMPTY_SHOT, stopped: true, ...taken }; }
+    if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true, ...taken };
     if (!victim) return { ...EMPTY_SHOT, stopped: true };
     shotInFlight = { headshot, range: (flown ?? 0) + nearest };
-    try { return { ...wound(victim, origin, ray, nearest, damage, entry, undefined, ignore ? origin : undefined, calibre), headshot, stopped: true }; }
+    try { return { ...wound(victim, origin, ray, nearest, damage, entry, undefined, ignore ? origin : undefined, calibre), headshot, stopped: true, ...taken }; }
     finally { shotInFlight = undefined; }
   }
   function releaseSeat(id: string, switching = false) {
