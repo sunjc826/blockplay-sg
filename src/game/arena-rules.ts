@@ -13,7 +13,8 @@ import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
 import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
-import { createRangeHost, rangeHitId, type RangeSetup, type RangeView } from './range-host';
+import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
+import type { RangeDrillId } from './range-drills';
 import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
 import { isPropBurst } from './grenade-catalog';
 import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
@@ -669,7 +670,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   let deviceMovement = traversal ?? createVerticalMovement({ bounds, obstacles, surfaces: [], traversalObstacles: [] });
   const vehicleGround = [...obstacles, ...(traversalWorld ? verticalVehicleObstacles({...traversalWorld,bounds}) : [])];
   const navigationAnchors = arenaNavigationAnchors(obstacles, environment, vehicleOptions);
-  let navigator = traversalWorld && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors, environment?.bakedNavigation) : null;
+  // Only bots plan routes. A practice range has none, and working its map out takes most of a second, at the border while walking in.
+  let navigator = traversalWorld && !environment?.range && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors, environment?.bakedNavigation) : null;
   const regularLimit = environment?.battlefield?.size ?? 20;
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liveLiftBodies=()=>{if(liftGeometryAt!==elapsed){liftGeometryAt=elapsed;liftGeometry=liftBodies(traversalWorld?.lifts??[],elapsed);}return liftGeometry;};
@@ -2114,6 +2116,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const a = m.actor; if (m === firer || !a.alive || m.reserve || a.transport || seatOf(vehicles, a.id) || !hostile(firer.actor, a)) continue;
       nearest = Math.min(nearest, actorRayDistance(from, ray, a));
     }
+    nearest = rangeHost?.meet(nearest, eye => actorRayDistance(from, ray, eye as ArenaActor))?.distance ?? nearest;
     return nearest < d ? { point: { x: from.x + ray.x * nearest, y: from.y + ray.y * nearest, z: from.z + ray.z * nearest }, normal: { x: -ray.x, y: -ray.y, z: -ray.z } } : null;
   }
   const grenadeSystem = createGrenadeSystem(grenadeTrace, grenadeBurst, grenadeMeets);
@@ -2131,9 +2134,20 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }) : undefined;
   /** Seconds of fire take this much health each, armour or not. */
   const BURN = 6;
+  /** The range's dummies, and those that shoot back. What hits the player goes through their armour as any round does. */
+  function stepRange(range: NonNullable<typeof rangeHost>, dt: number) {
+    const player = [...members.values()].find(m => !m.actor.bot && m.actor.alive);
+    range.step(elapsed, player?.actor);
+    range.stepFire(dt, player?.playing ? player.actor : undefined, from => { const d = distance(from, player!.actor); return d <= sightRangeAgainst(RANGE_FIRE.range, player!.insert) && clearBlast(from, player!.actor, d); }, (from, aim) => {
+      if (distance(player!.actor, aim) >= RANGE_FIRE.miss) return;
+      const hull = seatOf(vehicles, player!.actor.id)?.vehicle;
+      if (hull) damageHull(hull, RANGE_FIRE.hull * hullShare(hull.kind, RANGE_FIRE.calibre), undefined, 'Range target');
+      else hurtActor(player!, RANGE_FIRE.damage, undefined, 'Range target', from, false, false, RANGE_FIRE.calibre);
+    });
+  }
   function stepGrenades(dt: number) {
     liveProps?.step(elapsed);
-    rangeHost?.step(elapsed, [...members.values()].find(m => !m.actor.bot && m.actor.alive)?.actor);
+    if (rangeHost) stepRange(rangeHost, dt);
     for (const m of members.values()) {
       const a = m.actor; if (!a.alive || !a.conditions?.burning) continue;
       if (a.swimming || liveProps?.wet(a, elapsed) || grenadeSystem.areas().some(({ event, point }) => event.id === 'grenade-prop-powder' && distance(point, a) < 3.6)) { delete a.conditions.burning; continue; }
@@ -2215,7 +2229,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     traversal = traversalWorld ? createVerticalMovement({...traversalWorld,surfaces:traversalWorld.surfaces.filter(s=>!s.lift)}) : null;
     deviceMovement = traversal ?? createVerticalMovement({ bounds, obstacles, surfaces: [], traversalObstacles: [] });
     // Bots replan on the new map: a fresh lazy graph, since a baked one describes the old geometry.
-    navigator = traversalWorld && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors) : null;
+    navigator = traversalWorld && !environment?.range && (traversalWorld.surfaces.length || navigationAnchors.length) ? createVerticalNavigator(traversalWorld, navigationAnchors) : null;
     for (const entry of members.values()) entry.navigation = undefined;
     if (!change.crush) return;
     for (const entry of members.values()) {
@@ -4134,7 +4148,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         Object.assign(v, stepVehicleWreck(v, dt, v.kind === 'car' && vehicleSpeed(v) > .01 ? vehicleCollisions.ground(v, vehicles) : vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds).state); continue;
       }
       // Substeps keep vehicle physics advancing at wall-clock speed with slow hosts.
-      const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, vehicleCollisions.ground(v, vehicles), bounds)
+      const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, rangeHost ? [...vehicleCollisions.ground(v, vehicles), ...rangeHost.boxes()] : vehicleCollisions.ground(v, vehicles), bounds)
         : flyVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.lift ?? (vehicleOptions?.openWorld && lifeOf(v).unload && v.y > .13 ? -1 : 0), drive?.boost ?? false, dt, vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds);
       Object.assign(v, result.state);
       const collisionDamage = vehicleCollisionDamage(result.impactSpeed);
@@ -5420,7 +5434,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id);
     if (entry && !entry.actor.bot && entry.actor.alive && Number.isFinite(seconds) && seconds >= 0) entry.shieldUntil = elapsed + seconds;
   }
-  return { endRangeDrill: () => rangeHost?.end(), triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
+  /** Debug: the player is simply there now. */
+  function placePlayer(id: string, at: ArenaPoint) {
+    const entry = members.get(id); if (!entry?.actor.alive || entry.actor.bot || seatOf(vehicles, id) || !finitePoint(at)) return;
+    Object.assign(entry.actor, { x: at.x, y: at.y, z: at.z }); entry.lastAt = undefined; entry.velocity = undefined; entry.velocityY = 0;
+  }
+  /** Stands an empty hull, whole and rearmed, at a parking place. The range's motor pools call it. */
+  function stationVehicle(kind: VehicleKind, spawn: Parameters<typeof createSharedVehicle>[1]) {
+    const standing = vehicles.find(v => v.kind === kind); if (!environment?.range || standing?.occupants.some(Boolean)) return;
+    vehicles = vehicles.filter(v => v !== standing); vehicleLife.delete(kind);
+    vehicles.push({ ...createSharedVehicle(kind, spawn), y: (bounds.groundHeight?.(spawn.x, spawn.z) ?? 0) + .13 });
+  }
+  return { endRangeDrill: () => rangeHost?.end(), setRangeDrill: (drill: RangeDrillId) => rangeHost?.choose(drill, Math.floor(random() * 0x100000000)), stationVehicle, placePlayer, triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
 }
 
 export type ArenaSimulation = ReturnType<typeof createArena>;

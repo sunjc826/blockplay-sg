@@ -1,5 +1,13 @@
 # Blockplay: portable agent handoff
 
+## The practice range runs on the match host (2026-12-24)
+
+Live-fire training is now a solo match with no bots, so hits, armour, blasts, knives, vehicles and the Merlion are
+`arena-rules.ts` everywhere but the tutorial. How it is split, and what is left: `docs/RANGE-DRILLS.md`, "The range runs on the
+match host". The host builds no route map for a range (`environment.range`): doing it at the border was a 0.9 to 1.5 s freeze.
+Known and older than this: the AI pilot can dither at the firing point, turning between two dummies while its own gun hides one.
+Next: move the tutorial (`TutorialGame.tsx`) and delete the `!arenaRuntime` branches of `fps-engine.ts`.
+
 ## Live arena scoreboard on Tab (2026-11-08)
 
 Hold Tab during an arena match to show live standings without pausing or

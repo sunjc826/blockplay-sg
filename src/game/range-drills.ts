@@ -21,13 +21,14 @@ export type RangeTargetPhase = 'inactive' | 'appearing' | 'active' | 'falling' |
 export interface RangeTargetSlot { phase: RangeTargetPhase; activation: number; since: number; readyAt: number }
 export interface RangeDrillView { mode: RangeDrillId; active: number; spawned: number; goal: number | null; /** Lane targets down in a classic drill; every target cleared in the others. */ cleared: number; remaining: number | null; endedEarly: boolean }
 export const validRangeDrill = (value: unknown): value is RangeDrillId => typeof value === 'string' && Object.hasOwn(RANGE_DRILLS, value);
-export function rangeTargetRise(slot: RangeTargetSlot, now: number) {
+type Standing = Pick<RangeTargetSlot, 'phase' | 'since'>;
+export function rangeTargetRise(slot: Standing, now: number) {
   const t = Math.max(0, Math.min(1, (now - slot.since) / RANGE_RAISE_SECONDS)), eased = t * t * (3 - 2 * t);
   return slot.phase === 'active' ? 1 : slot.phase === 'appearing' ? eased : 0;
 }
-export function rangeTargetHeight(slot: RangeTargetSlot, now: number) { return Math.max(0, 2.08 - (1 - rangeTargetRise(slot, now)) * 2.3); }
+export function rangeTargetHeight(slot: Standing, now: number) { return Math.max(0, 2.08 - (1 - rangeTargetRise(slot, now)) * 2.3); }
 /** Quarter-turn about the dummy's feet, then hold the fallen pose. */
-export function rangeTargetDrop(slot: RangeTargetSlot, now: number) {
+export function rangeTargetDrop(slot: Standing, now: number) {
   if (slot.phase !== 'falling' || now >= slot.since + RANGE_DESPAWN_SECONDS) return null;
   return Math.min(1, Math.max(0, now - slot.since) / RANGE_DROP_SECONDS) ** 2;
 }

@@ -1,5 +1,6 @@
 import { takeAllSteps, type Steps } from './district-standby';
 import { validRangeView } from './range-host';
+import type { RangeDrillId } from './range-drills';
 import { namedBotLook } from './bot-looks';
 import { namedBot } from './bot-records';
 import { STAR_GOLD } from './bot-talent';
@@ -50,12 +51,12 @@ import { MARINA_BOUNDS } from './marina-collision';
 import { PRONE_EYE_HEIGHT } from './fps-stance';
 import { validVehicleControls, seatPoint } from './vehicle-seats';
 import { VEHICLE_COMBAT } from './vehicle-combat';
-import type { VehicleKind, VehicleState } from './vehicle-rules';
+import type { VehicleKind, VehicleSpawn, VehicleState } from './vehicle-rules';
 import { FPS_WEAPONS, validWeaponIndex } from './fps-rules';
 import { MAX_WEAPON_RANGE, weaponRange } from './weapon-range';
 import * as THREE from 'three';
 import { ARENA_DURATION, ARENA_PLAYER_RESPAWN_SECONDS, createArena, MAX_ARENA_ACTORS, MAX_ARENA_BARKS, MAX_ARENA_ROUNDS, SPAWN_SHIELD_SECONDS, type ArenaActor, type ArenaBark, type ArenaEnvironment, type ArenaFeed, type ArenaInput, type ArenaPoint, type ArenaRaiderState, type ArenaShot, type ArenaSnapshot, type ArenaVitals, type ArenaVehicleOptions, MAX_PASSES } from './arena-rules';
-import { spendRentalTime, createProfile, resolveLoadout, restoreProfile, restoreFieldProfile, type ArmoryProfile } from './armory-state';
+import { spendRentalTime, createProfile, resolveLoadout, restoreProfile, restoreFieldProfile, type ArmoryProfile, type ResolvedLoadout } from './armory-state';
 import type { LanSession } from './lan-peer';
 import { getArenaRole } from './arena-roles';
 import { MAX_COMBAT_EVENTS, validCombatEvent, type CombatPlane } from './combat-events';
@@ -796,6 +797,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   const timer = simulation ? setInterval(() => {
     const now = performance.now(); const dt = Math.min(3, (now - lastTime) / 1000); lastTime = now;
     if (disposed || !started) return;
+    // The range is the player's own: its drill waits while they are in a menu.
+    if (options.environment?.range && !lastInput?.playing) return;
     for (let remaining = dt; remaining > 0.000001; remaining -= Math.min(0.25, remaining)) simulation.step(Math.min(0.25, remaining));
     deliverHits();
     broadcastTime += dt;
@@ -1173,6 +1176,17 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     simulation.setPlayerSupplies(session.id, fieldSupplies ?? loadout.supplies);
     simulation.setPlayerLoadout(session.id, loadout.armor, loadout.absorption, loadout.weapons, loadout.carriedFamilies, loadout.insert); publish(); return true;
   }
+  /** The range only: what the player now carries, a gun off the wall included, which no saved profile holds. */
+  function wearRange(loadout: ResolvedLoadout, supplies: Record<string, number>) {
+    if (disposed || !options.environment?.range || !simulation) return;
+    simulation.setPlayerEquipmentRentals(session.id, loadout.equipmentRentals, loadout.mobilityAid); simulation.setPlayerSupplies(session.id, supplies);
+    simulation.setPlayerLoadout(session.id, loadout.armor, loadout.absorption, loadout.weapons, loadout.carriedFamilies, loadout.insert); publish();
+  }
+  /** Debug, solo only: puts the player somewhere without their walking there. */
+  function placePlayer(at: ArenaPoint) { if (!disposed && session.role === 'solo' && point(at)) { simulation?.placePlayer(session.id, at); refresh(); } }
+  function endRangeDrill() { if (!disposed) { simulation?.endRangeDrill(); refresh(); } }
+  function setRangeDrill(drill: RangeDrillId) { if (!disposed) { simulation?.setRangeDrill(drill); refresh(); } }
+  function stationVehicle(kind: VehicleKind, spawn: VehicleSpawn) { if (!disposed) { simulation?.stationVehicle(kind, spawn); refresh(); } }
   function setVitals(vitals: Partial<ArenaVitals>) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
     simulation.setPlayerVitals(session.id, vitals); publish(); return true;
@@ -1252,6 +1266,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     }
   }
   return {
+    placePlayer, wearRange, endRangeDrill, setRangeDrill, stationVehicle,
     navigationGraphStatus: () => simulation?.navigationGraphStatus() ?? null,
     /**
      * The crew that crosses with the player's vehicle, or null if they cannot cross. A hosted simulation answers

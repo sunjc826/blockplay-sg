@@ -4,7 +4,7 @@ import { spendRentalTime, createProfile, equip, purchase, resolveLoadout } from 
 import { ARMORY_CATALOG } from './armory-catalog';
 import { createArena, type ArenaSimulation } from './arena-rules';
 import { respawnEquipment } from './respawn-equipment';
-import { FPS_WEAPONS } from './fps-rules';
+import { FPS_WEAPONS, hitDamage } from './fps-rules';
 import { shootAndLand } from './arena-test-shots';
 
 const self = (arena: ArenaSimulation) => arena.snapshot().actors.find(actor => actor.id === 'p')!;
@@ -79,7 +79,8 @@ describe('respawn loadout selection', () => {
     a.setPlayerVitals('p', { health: 0 }); clock.mockReturnValue(9999999999999); advance(a, 3.2);
     const shooter = self(a), target = a.snapshot().actors.find(actor => actor.id === 'target')!;
     const dx = target.x - shooter.x, dy = target.y - .6 - shooter.y, dz = target.z - shooter.z, distance = Math.hypot(dx, dy, dz);
-    expect(shootAndLand(a, 'p', shooter, { x: dx / distance, y: dy / distance, z: dz / distance }, 0).damage).toBe(FPS_WEAPONS[0].damage);
+    const issued = hitDamage(FPS_WEAPONS[0], distance); expect(hitDamage(loadout.weapons[0], distance)).toBeGreaterThan(issued);
+    expect(shootAndLand(a, 'p', shooter, { x: dx / distance, y: dy / distance, z: dz / distance }, 0).damage).toBe(issued);
   });
 });
 

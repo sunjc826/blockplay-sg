@@ -7,9 +7,9 @@ import { FPS_WEAPONS } from './fps-rules';
 import { RANGE_DUMMY_EYE, rangeDummyTier, type RangeSetup } from './range-host';
 
 const targets = [0, 4, 8, 12, 16, 20, 24, 28].map(x => ({ x, y: 0, z: -20, yaw: 0 }));
-function stand(drill: RangeSetup['drill'] = 'classic', field: RangeSetup['targets'] = [], guns = FPS_WEAPONS) {
+function stand(drill: RangeSetup['drill'] = 'classic', field: RangeSetup['targets'] = [], guns = FPS_WEAPONS, fires = false) {
   const environment: ArenaEnvironment = { bounds: { minX: -300, maxX: 300, minZ: -300, maxZ: 300 }, spawns: [{ x: 0, z: 0 }], playerSpawn: { x: 0, z: 0 }, move: (p, dx, dz) => ({ x: p.x + dx, z: p.z + dz }), passive: true,
-    range: { drill, seed: 7, lane: targets.length, targets: [...targets, ...field] } };
+    range: { drill, seed: 7, lane: targets.length, targets: [...targets, ...field], ...(fires ? { fires } : {}) } };
   const arena = createArena([], 0, 'mixed', environment);
   arena.addPlayer('me', 'Me', 0, 0, guns, undefined, true);
   const me = () => arena.snapshot().actors.find(a => a.id === 'me')!, range = () => arena.snapshot().range!;
@@ -101,5 +101,39 @@ describe('the range on the match host', () => {
   });
   it('stops a timed drill on the dot', () => {
     const { range, pass } = stand('timed'); pass(89); expect(range().finished).toBe(false); pass(2); expect(range()).toMatchObject({ finished: true, early: false });
+  });
+  it('shoots back at where you were: standing still is hit, moving on is not', () => {
+    const still = stand('classic', [], FPS_WEAPONS, true); let warned = false;
+    for (let t = 0; t < 5; t += .05) { still.pass(.05); warned ||= still.range().fire!.aiming; }
+    expect(warned).toBe(true); expect(still.range().fire!.shots).toBe(1);
+    expect(still.arena.snapshot().actors[0]).toMatchObject({ health: 82, hurtFrom: { z: -20 } });
+    expect(validArenaSnapshot(still.arena.snapshot(), still.environment)).toBe(true);
+    const mover = stand('classic', [], FPS_WEAPONS, true);
+    for (let n = 0; n < 5; n++) mover.walk(n % 2 ? 0 : 5, 0);
+    expect(mover.range().fire!.shots).toBeGreaterThan(0); expect(mover.me().health).toBe(100);
+    const quiet = stand(); quiet.pass(6); expect(quiet.range().fire).toBeUndefined(); expect(quiet.me().health).toBe(100);
+  });
+  it('changes drill from its start, and counts every dummy put down', () => {
+    const { arena, range, shoot, pass, environment } = stand(); pass(4);
+    while (range().dummies[0].phase === 'active') shoot(0, 1.3);
+    expect(range()).toMatchObject({ down: 1, cleared: 1 });
+    arena.setRangeDrill('continuous'); arena.reset(); pass(1);
+    expect(range()).toMatchObject({ drill: 'continuous', down: 0, cleared: 0 });
+    expect(range().dummies.filter(d => d.phase === 'active')).toHaveLength(3);
+    expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
+  });
+  it('can be put somewhere outright, for the console', () => {
+    const { arena, me, hold } = stand(); hold(); arena.step(.05);
+    arena.placePlayer('me', { x: 40, y: 1.75, z: 40 }); hold(); arena.step(.05); expect(me()).toMatchObject({ x: 40, z: 40 });
+  });
+  it('parks an empty hull again but never moves one from under somebody', () => {
+    const { arena } = (() => { const kit = stand(); const made = createArena([], 0, 'mixed', kit.environment, { spawns: { car: { x: 3, z: 0, yaw: 0 }, helicopter: { x: 60, z: 60, yaw: 0 } } }); made.addPlayer('me', 'Me', 0, 0, FPS_WEAPONS, undefined, true); return { arena: made }; })();
+    const me = () => arena.snapshot().actors[0], car = () => arena.snapshot().vehicles!.find(v => v.kind === 'car')!;
+    arena.stationVehicle('car', { x: 2, z: 1, yaw: 1 }); expect(car()).toMatchObject({ x: 2, z: 1, yaw: 1 });
+    arena.setInput('me', { ...me(), playing: true }); arena.step(.05);
+    expect(arena.vehicleAction('me', 'enter', 'car')).toBe(true);
+    // Alone at the wheel is a whole crew: training's borders are crossed that way.
+    expect(arena.vehicleTravel('me', 'marina-bay')).toMatchObject({ crew: [], playerId: 'me' });
+    arena.stationVehicle('car', { x: 40, z: 40, yaw: 0 }); expect(car()).toMatchObject({ x: 2, z: 1 });
   });
 });

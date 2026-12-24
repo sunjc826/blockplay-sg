@@ -164,28 +164,23 @@ isolated Chrome with remote debugging; `FPS_APP_ORIGIN` and `FPS_CHROME_ORIGIN`
 override their usual smoke-test addresses.
 
 
-## Moving the range onto the match host
+## The range runs on the match host
 
-The range settles its own hits, blasts, grenades, conditions and vehicles in the `!arenaRuntime` branches of
-`fps-engine.ts`, so nothing added to `arena-rules.ts` reaches it. The owner wants one set of rules (2026-12-24).
-Passive bots shows the way: a solo session on `createArenaRuntime` with `passive: true`.
+The practice range is a solo match with nobody else in it (2026-12-24): one set of rules for hits, armour, blasts, grenades,
+knives, vehicles and the Merlion, wherever they are met. What is added to `arena-rules.ts` reaches the range by itself.
 
-1. **The host's half: built, not used yet.** `range-host.ts` keeps the dummies, their armour and meters, and the drill;
-   `ArenaEnvironment.range` turns it on and the snapshot carries `range`. A dummy is hit by a soldier's shapes and takes
-   exactly what a soldier takes in a match (`range-host.test.ts` compares the two).
-2. **The screen's half.** The practice range starts a solo match with no bots and draws the dummies from the snapshot. The
-   gun wall, resupply box, rewards, labels and drill clock stay the screen's. Counter-fire needs a place on the host.
-3. **Crossing a border.** Where the crossing counts on there being no host: `takeArrival`'s training branch puts the vehicle
-   back with `vehicles.restoreTravel` and sets ammunition, health, armour and supplies on the engine directly; Open World uses
-   `restoreVehicleTravel` with a crew, `initialVitals` and `checkpointPending`. `commitTravel` holds a crossing while
-   `vehicleTravel()` has no crew to give, so it must answer for a lone driver or cars stop crossing. Try it on foot and by car.
-   `rangeSupplies` is written only for the range's travel. `FpsGame.tsx` keeps a standby only without `arenaOptions` or Passive
-   bots. A standby's host is made after `takeArrival`, so whatever is made before it must run in small yielded steps while
-   another district is played: one long step is a visible freeze. Bystanders stand by `district.spawn`, not the arrival, or they
-   block the border path. No test covers the crossing in a browser; it was 0.10 to 0.17 s at its longest frame on foot.
-4. **Then the tutorial**, and the `!arenaRuntime` branches go.
+- **The host's half.** `range-host.ts` keeps the dummies, their armour and meters, the drill, and shooting back
+  (`RANGE_FIRE`). `ArenaEnvironment.range` turns it on and the snapshot carries `range`. A dummy is hit by a soldier's shapes
+  and takes exactly what a soldier takes (`range-host.test.ts` compares the two); while it stands it stops people and cars.
+  The host waits while its player is in a menu, and so do reloads.
+- **The screen's half.** `fps-engine.ts` draws the dummies from the snapshot (`updateRangeTargets`), and `syncRange` counts
+  those put down, plays the shots coming back and ends the drill. The gun wall, resupply box, rewards and labels are the
+  screen's; whatever they change in the hands is told to the host (`wearRange`, `setFieldSupplies`). Dying ends the exercise:
+  nobody gets up until it is started afresh.
+- **Crossing a border** is Open World's: `initialVitals`, `checkpointPending` and `restoreVehicleTravel`. A lone driver is a
+  whole crew. A standby's host is made after `takeArrival`, so whatever is made before it must run in small yielded steps while
+  another district is played: one long step is a visible freeze. Bystanders stand by `district.spawn`, not the arrival, or they
+  block the border path. `range-start.test.ts` holds every district's firing point and border arrival to where they were meant.
 
-**The two sets of rules had drifted apart.** Measured on 2026-12-24, for a player's own rounds: a headshot at the range is
-worth 1.6 times a body shot for the SAR 21 and 2.2 for the SCAR-H, and shots weaken with distance. In a match a headshot does
-no more than a body shot, and distance changes nothing. The CIS 50MG Bukit Timah pierces at the range only. Which way they
-are brought together is the owner's choice.
+**Still to do:** the tutorial settles its own hits in the `!arenaRuntime` branches of `fps-engine.ts`. Once it has moved too,
+those branches go.
