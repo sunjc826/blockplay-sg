@@ -96,7 +96,8 @@ export function sparseParts(geometry: THREE.BufferGeometry, matrixWorld = new TH
 }
 
 /** Excludes movable effects and small trim. Oriented boxes retain rotated walls and open gaps. */
-export function collectNightBlockers(scene: THREE.Object3D) {
+export function collectNightBlockers(scene: THREE.Object3D) { return takeAllSteps(nightBlockerSteps(scene)); }
+function* nightBlockerSteps(scene: THREE.Object3D): Steps<NightBlocker[]> {
   const blockers: NightBlocker[] = [], transform = new THREE.Matrix4(), instance = new THREE.Matrix4();
   scene.updateMatrixWorld(true);
   function visit(object: THREE.Object3D) {
@@ -152,7 +153,10 @@ export function collectNightBlockers(scene: THREE.Object3D) {
     }
     for (const child of object.children) visit(child);
   }
-  visit(scene); return blockers;
+  // The scene's own children one after another, with places to stop.
+  if (scene instanceof THREE.Mesh || !scene.visible || scene.userData.fpsEffect) visit(scene);
+  else for (const [i, child] of [...scene.children].entries()) { if (i % 40 === 39) yield 'night blockers'; visit(child); }
+  return blockers;
 }
 
 function tree(items: NightBlocker[]): Node {
@@ -380,7 +384,7 @@ export const DAY_BAKE_BUDGET_MS = 4;
 const patchTurns = new WeakMap<THREE.Material, number>();
 export function createNightExposure(...of: Parameters<typeof nightExposureSteps>) { return takeAllSteps(nightExposureSteps(...of)); }
 export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExtension, ground?: (x: number, z: number) => number) {
-  const blockers = collectNightBlockers(scene), bounds = new THREE.Box3();
+  const blockers = yield* nightBlockerSteps(scene), bounds = new THREE.Box3();
   for (const b of blockers) bounds.union(b.box);
   if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-100, 0, -100), new THREE.Vector3(100, 100, 100));
   bounds.expandByScalar(4);

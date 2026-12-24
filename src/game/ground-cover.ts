@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { RegionBounds, Obstacle } from './region-collision';
 import type { RegionWorld } from './regions';
@@ -131,7 +132,9 @@ function soilMaterial(source: THREE.Material, turf = false) {
 /** Normalize decorative street/lawn caps, never authored elevated floors or water.
  * Physics stays on the district's existing terrain. Tiny paint offsets stay below
  * rain's 2.5 cm clearance; broad opaque caps can no longer bury wheels or impacts. */
-export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionBounds): T {
+export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionBounds): T { return takeAllSteps(groundCoverSteps(world, bounds)); }
+/** `withGroundCover`, able to stop between its parts. */
+export function* groundCoverSteps<T extends RegionWorld>(world: T, bounds: RegionBounds): Steps<T> {
   const ground = bounds.groundHeight ?? (() => 0), surfaces = getWalkSurfaces(world.scene);
   const carriageway = world.scene.userData.carriageway as ((x: number, z: number) => boolean) | undefined;
   const patches: Patch[] = [], materials = new Map<THREE.Material, THREE.Material>(), geometries: THREE.BufferGeometry[] = [];
@@ -157,7 +160,9 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
     if (!material) { material = soilMaterial(source, turf); materials.set(source, material); }
     return material;
   };
+  let looked = 0;
   for (const object of [...world.scene.children]) {
+    if (++looked % 60 === 0) yield 'ground pieces';
     if (!(object instanceof THREE.Mesh) || Array.isArray(object.material) || object.material.transparent) continue;
     const material = object.material, water = isWaterObject(object), grass = !water && green(material);
     if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
@@ -239,7 +244,9 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
     if (grassParts || groundParts && material.userData.soil) object.material = detail(material);
   }
   world.scene.updateMatrixWorld(true);
+  yield 'ground matrices';
   const ownership = partitionGroundCaps(caps);
+  yield 'ground caps';
   world.scene.updateMatrixWorld(true);
   const patchesAt = index(patches), surfacesAt = index([...surfaces]), obstaclesAt = index<Obstacle>(world.obstacles);
   const footprints = new Map<THREE.Mesh, ReturnType<typeof footprint>>();
@@ -268,6 +275,7 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
   const sample = (x: number, z: number) => { const { y, grass } = sampleState(x, z); return { y, grass }; };
   // A tuft asks for its ground and then its colour at the same point: one sample answers both.
   let rooted: ReturnType<typeof sampleState> | undefined;
+  yield 'ground index';
   const grass = createGrass(world.scene, bounds, (x, z) => {
     const p = rooted = sampleState(x, z);
     // Drains and sumps laid in a lawn once the district is built (street-fixtures.ts) say where nothing grows.
@@ -287,6 +295,10 @@ export function withGroundCover<T extends RegionWorld>(world: T, bounds: RegionB
 /** How far the weather's wind (0 still to 7 squall) lays grass over: mean tip travel as a share of blade height. */
 export const grassWindLean = (wind: number) => .1 + Math.min(7, Math.max(0, wind)) * .1;
 
+/** An instanced mesh none of whose places is written yet; three itself fills every one in, which for a lawn is a visible pause. */
+function emptyInstances(geometry: THREE.BufferGeometry, material: THREE.Material, capacity: number) {
+  const mesh = new THREE.InstancedMesh(geometry, material, 0); mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16); return mesh;
+}
 export const SWARD_BLADES = 5, SWARD_CAPACITY = 32000;
 /** One clump of a mown lawn: broad, blunt blades (cow grass, Axonopus compressus) that arch outward from the
  * crown. Each blade has three joints along its length, so the wind's lean (which grows with the square of
@@ -421,7 +433,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
   // GRASS_WIDTH is a blade's mean width in metres before the instance scales it; GRASS_PIXELS the least it is drawn at.
   (material as Defined).defines = { STANDARD: '', GRASS_BLOOM: '', GRASS_WIDTH: '.03', GRASS_PIXELS: '2.0' };
   material.customProgramCacheKey = () => 'ground-grass-v8';
-  const mesh = new THREE.InstancedMesh(geometry,material,26000); mesh.name = 'Nearby grass tufts'; mesh.count = 0;
+  const mesh = emptyInstances(geometry, material, 26000); mesh.name = 'Nearby grass tufts'; mesh.count = 0;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.castShadow = false; mesh.receiveShadow = true;
   mesh.userData.noShadowCast = true; mesh.userData.fpsEffect = true; mesh.raycast = () => {};
   // Three single triangles per tuft in the distance, versus nine nearby.
@@ -451,7 +463,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
       transformed.y *= grassFade * grassLush;`);
   };
   farMaterial.customProgramCacheKey = () => 'ground-grass-far-v8';
-  const farMesh = new THREE.InstancedMesh(farGeometry, farMaterial, 26000); farMesh.name = 'Distant grass tufts'; farMesh.count = 0;
+  const farMesh = emptyInstances(farGeometry, farMaterial, 26000); farMesh.name = 'Distant grass tufts'; farMesh.count = 0;
   farMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); farMesh.receiveShadow = true;
   farMesh.userData.noShadowCast = true; farMesh.userData.fpsEffect = true; farMesh.raycast = () => {};
   // The sward: the same shader, so it leans to the same wind fronts, bodies and shots, on its own short reach.
@@ -474,7 +486,7 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
         .replace('transformed.y *= grassFade * grassLush;', 'grassSpread = min(2.2, inversesqrt(max(swardThin, .2))); transformed.xz *= smoothstep(0.0, .5, grassFade) * grassSpread; transformed.y *= grassFade * mix(1.0, grassLush, .3);');
     };
     swardMaterial.customProgramCacheKey = () => 'ground-grass-sward-v6';
-    sward = new THREE.InstancedMesh(swardGeometry(new THREE.Color().setRGB(.7, .74, .7), new THREE.Color().setRGB(1.3, 1.24, .98)), swardMaterial, SWARD_CAPACITY);
+    sward = emptyInstances(swardGeometry(new THREE.Color().setRGB(.7, .74, .7), new THREE.Color().setRGB(1.3, 1.24, .98)), swardMaterial, SWARD_CAPACITY);
     sward.geometry.setAttribute('swardPick', new THREE.InstancedBufferAttribute(new Float32Array(SWARD_CAPACITY), 1).setUsage(THREE.DynamicDrawUsage));
     sward.name = 'Lawn sward'; sward.count = 0; sward.visible = false;
     sward.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sward.receiveShadow = true;
@@ -582,6 +594,8 @@ export function createGrass(scene: THREE.Scene, bounds: RegionBounds, floor: (x:
     mesh, farMesh, sward,
     get radius() { return farReach.value; },
     get count() { return mesh.count + farMesh.count + (sward?.count ?? 0); },
+    /** Whether a layout begun by `update` is still being laid out. */
+    get laying() { return !!job; },
     /** `windSpeed` is the weather's wind, 0 (still) to 7 (squall); reduced effects hold the grass still.
      * `budget` is how many milliseconds of laying out a call may do. Each layer is laid out again when the viewer
      * crosses into another of its squares, which takes tens of milliseconds at the dense settings: with a budget

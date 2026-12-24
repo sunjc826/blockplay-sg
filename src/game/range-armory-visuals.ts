@@ -32,8 +32,9 @@ function spacedAlong(lengths: readonly number[], width: number) {
  * gun, metal and matt, with the colour carried on the vertices. Textured, see-through and glowing
  * surfaces keep a mesh each.
  */
-function bakeWeapon(model: THREE.Object3D, surfaces: Map<string, THREE.Material>, owned: { dispose(): void }[]) {
+function bakeWeapon(model: THREE.Object3D): BakedPart[] {
   model.updateMatrixWorld(true);
+  const surfaces = new Map<string, THREE.Material>();
   const groups = new Map<string, { material: THREE.Material; pieces: THREE.BufferGeometry[]; uv: boolean }>();
   model.traverseVisible(node => {
     if (!(node instanceof THREE.Mesh) || node.userData.fpsEffect) return;
@@ -51,7 +52,7 @@ function bakeWeapon(model: THREE.Object3D, surfaces: Map<string, THREE.Material>
       let material = surfaces.get(key);
       if (!material) {
         material = painted ? new THREE.MeshStandardMaterial({ vertexColors: true, side: source.side, roughness: finish === 'metal' ? .4 : .8, metalness: finish === 'metal' ? .75 : .1 }) : source.clone();
-        surfaces.set(key, material); owned.push(material);
+        surfaces.set(key, material);
       }
       group = { material, pieces: [], uv }; groups.set(key, group);
     }
@@ -66,14 +67,29 @@ function bakeWeapon(model: THREE.Object3D, surfaces: Map<string, THREE.Material>
     }
     flat.applyMatrix4(node.matrixWorld); group.pieces.push(flat);
   });
-  const baked = new THREE.Group();
-  for (const { material, pieces } of groups.values()) {
+  const baked: BakedPart[] = [];
+  for (const [key, { material, pieces }] of groups) {
     const merged = mergeGeometries(pieces, false); pieces.forEach(piece => piece.dispose());
-    if (!merged) continue;
-    owned.push(merged);
-    const mesh = new THREE.Mesh(merged, material); mesh.userData.fpsEffect = true; baked.add(mesh);
+    if (merged) baked.push({ key, material, geometry: merged });
   }
   return baked;
+}
+interface BakedPart { key: string; material: THREE.Material; geometry: THREE.BufferGeometry }
+/**
+ * Guns already baked, by catalogue id: the wall is the same at every range, and modelling its guns again for the next
+ * district while this one is played is a string of visible pauses. Never drawn themselves: each wall has its own
+ * buffers over the same numbers, so that one wall going does not take the other's from the graphics card.
+ */
+const racked = new Map<string, BakedPart[]>();
+function hangBaked(parts: readonly BakedPart[], surfaces: Map<string, THREE.Material>, owned: { dispose(): void }[]) {
+  const gun = new THREE.Group();
+  for (const { key, material, geometry } of parts) {
+    let surface = surfaces.get(key); if (!surface) { surface = material.clone(); surfaces.set(key, surface); owned.push(surface); }
+    const own = new THREE.BufferGeometry(); owned.push(own);
+    for (const [name, attribute] of Object.entries(geometry.attributes)) own.setAttribute(name, new THREE.BufferAttribute((attribute as THREE.BufferAttribute).array, attribute.itemSize, attribute.normalized));
+    const mesh = new THREE.Mesh(own, surface); mesh.userData.fpsEffect = true; gun.add(mesh);
+  }
+  return gun;
 }
 
 /** The gun's own centre and length along its barrel, before it is hung. */
@@ -158,14 +174,19 @@ export function createRangeArmory(scene: THREE.Scene, plot: RangeArmoryPlot, pla
   owned.push(highlightGeometry, highlightMaterial);
   const highlight = new THREE.Mesh(highlightGeometry, highlightMaterial); highlight.visible = false; highlight.userData.fpsEffect = true; root.add(highlight);
 
-  /** Builds one gun exactly as the Armory dresses it, then keeps only its baked shape. */
+  /** One gun exactly as the Armory dresses it, as its baked shape. */
   function buildGun(item: ShopItem, field: readonly [THREE.Group, THREE.Group], surfaces: Map<string, THREE.Material>) {
+    let baked = racked.get(item.id);
+    if (!baked) { const made = modelGun(item, field); if (!made) return null; baked = made; racked.set(item.id, baked); }
+    return hangBaked(baked, surfaces, owned);
+  }
+  function modelGun(item: ShopItem, field: readonly [THREE.Group, THREE.Group]) {
     const family = item.family!, weapon = previewLoadout(createProfile(), item, family).weapons[family];
     // Racked guns stay in service olive: a camouflage skin would need a texture per gun.
     const display = { ...weapon, equipment: { ...weapon.equipment, skin: '' } };
     const template = family < 2 ? field[family].clone(true) : buildServiceWeapon(FPS_WEAPONS[family].id);
     if (!template) return null;
-    const undress = dressWeapon(template, display), baked = bakeWeapon(template, surfaces, owned);
+    const undress = dressWeapon(template, display), baked = bakeWeapon(template);
     undress(); if (family >= 2) disposeModel(template);
     return baked;
   }

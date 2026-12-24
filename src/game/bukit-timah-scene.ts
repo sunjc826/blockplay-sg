@@ -897,7 +897,7 @@ export function* buildBukitTimahSteps() {
   yield;
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('bukit-timah', [BUKIT_TIMAH_SPAWN, ...BUKIT_TIMAH_STAMPS, ...arenaPoints('bukit-timah')]);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('bukit-timah', [BUKIT_TIMAH_SPAWN, ...BUKIT_TIMAH_STAMPS, ...arenaPoints('bukit-timah')]);
   const fits = (x: number, z: number, r: number) => onLand(x, z) && clearOfPassages('bukit-timah', x, z, r) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {

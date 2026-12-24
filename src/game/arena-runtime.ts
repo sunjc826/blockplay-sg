@@ -1,3 +1,4 @@
+import { takeAllSteps, type Steps } from './district-standby';
 import { namedBotLook } from './bot-looks';
 import { namedBot } from './bot-records';
 import { STAR_GOLD } from './bot-talent';
@@ -515,17 +516,23 @@ function createAvatar(actor: ArenaActor, figures = false): Avatar {
  * Stands one figure of each kind at `at`, for building their shaders before the
  * first real one arrives. Returns what takes them away again.
  */
-export function standInFigures(scene: THREE.Scene, at: THREE.Vector3) {
+export function standInFigures(scene: THREE.Scene, at: THREE.Vector3) { return takeAllSteps(standInFigureSteps(scene, at)); }
+/** The same a figure at a time. */
+export function* standInFigureSteps(scene: THREE.Scene, at: THREE.Vector3): Steps<() => void> {
   const actor = { name: '', x: at.x, y: at.y, z: at.z, yaw: 0, pitch: 0, health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: 0, shots: 0 };
-  const figures = [
-    ...(['armed-forces', 'mercenaries', 'freedom-force', 'collective-cops'] as const).map(faction => createAvatar({ ...actor, id: faction, bot: true, role: 'overwatch', faction }, true)),
-    createAvatar({ ...actor, id: 'player', bot: false, role: 'player', faction: PLAYER_FACTION }, true),
-  ];
-  for (const { root } of figures) {
-    root.position.copy(at); scene.add(root);
-    root.traverse(node => { if (node instanceof THREE.Mesh) node.castShadow = true; });
-  }
-  return () => { for (const { root, resources } of figures) { scene.remove(root); resources.forEach(resource => resource.dispose()); } };
+  const figures: Avatar[] = [], remove = () => { for (const { root, resources } of figures.splice(0)) { scene.remove(root); resources.forEach(resource => resource.dispose()); } };
+  let finished = false;
+  try {
+    for (const kind of ['armed-forces', 'mercenaries', 'freedom-force', 'collective-cops', 'player'] as const) {
+      const figure = kind === 'player' ? createAvatar({ ...actor, id: kind, bot: false, role: 'player', faction: PLAYER_FACTION }, true)
+        : createAvatar({ ...actor, id: kind, bot: true, role: 'overwatch', faction: kind }, true);
+      figure.root.position.copy(at); scene.add(figure.root); figures.push(figure);
+      figure.root.traverse(node => { if (node instanceof THREE.Mesh) node.castShadow = true; });
+      yield 'stand-in figure';
+    }
+    finished = true;
+  } finally { if (!finished) remove(); }
+  return remove;
 }
 /** A soft star for scope glint, shared by every sniper and never disposed with one. */
 let glintMap: THREE.DataTexture | null = null;

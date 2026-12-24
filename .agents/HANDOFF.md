@@ -22894,3 +22894,18 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
 - In a browser at the range: through a crate into two dummies, 115 then 81; a 0.4 m wall stopped it. On the match host it was
   fired at bots; two in a line and shots through cover there are covered by `piercing-rounds.test.ts`, not seen on screen.
 - Still to come, as before: the range onto the match host (branch `range-host`, docs/RANGE-DRILLS.md there).
+
+## 2026-12-24: Fewer hitches while the next district is built ahead
+
+- The owner felt more hitching. It was the district being built behind the one played: some of its steps held a frame for up to
+  0.8 s. Those are cut up (ground, kerbs, streets, water beds, night light, vehicles, the range, figures), less is given to it
+  while the player is moving, it rests after a crossing and after an overrun, and guns, decals and bounds already made are reused.
+- The driver's share: shaders were asked for with the lights counted twice and so made again, soldiers arrived after the
+  preparation, and the scope's picture had the whole district drawn for it at once, 1.6 s in one go in the open world. Each
+  shader's first draw is now waited for.
+- Measured on this Mac only (Metal, a virtual GPU), HarbourFront and Sentosa. Training: frames over 33 ms went from about 6 a
+  second to about 1 while building, the longest from 0.8 s to 0.22 s. Open world: the longest is 0.21 s. The first build takes
+  about 25 s where it took 10. **Not measured on Windows with Direct3D, where the owner plays.**
+- A builder abandoned halfway used to lose the next one's verge trees and footways; `district-standby-builds.test.ts`.
+- Run on this tree: the typecheck and 41 test files of what changed, not the full suite. Every district was compared before
+  and after, object by object: the same.

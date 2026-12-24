@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PlanPoint } from './level-plan';
 import { createRoadField } from './road-field';
-import { cutBands, cutBandSteps, drapeTriangles, flatGeometry, joinCuts, kerbFaceGeometry, meshTriangles, outlineTriangles, type FlatTriangles } from './kerbed-ground';
+import { cutBands, cutBandSteps, drapeTriangles, flatGeometry, flatGeometrySteps, joinCuts, kerbFaceSteps, meshTriangles, outlineTriangles, type FlatTriangles } from './kerbed-ground';
 import { CROSSING, crossingFrame, onLine, stations, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
@@ -233,7 +233,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
   // ownership pass leaves to the ground cover, as it does the paving laid on it.
   if (options.pavement) {
     const { greens = [], wall } = options.pavement;
-    add(remembered('concrete', () => {
+    add(yield* rememberedSteps('concrete', function* () {
       const parts: THREE.BufferGeometry[] = [];
       if (wall) {
         const shape = new THREE.Shape(); options.land.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
@@ -242,8 +242,8 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
         for (const name of ['position', 'normal'] as const) edge.setAttribute(name, new THREE.BufferAttribute((extruded.getAttribute(name).array as Float32Array).slice(sides.start * 3, (sides.start + sides.count) * 3), 3));
         extruded.dispose(); parts.push(edge);
       }
-      const open = greens.length ? cutBands(land().rest, createRoadField(greens), [0], { maxEdge: CUT, fine }).bands[1].triangles : land().rest;
-      parts.unshift(flatGeometry(drape(open), PAVE, { lift }));
+      const open = greens.length ? (yield* cutBandSteps(land().rest, createRoadField(greens), [0], { maxEdge: CUT, fine })).bands[1].triangles : land().rest;
+      parts.unshift(yield* flatGeometrySteps(drape(open), PAVE, { lift }));
       const merged = parts.length > 1 ? mergeGeometries(parts, false)! : parts[0];
       if (parts.length > 1) parts.forEach(part => part.dispose());
       return merged;
@@ -278,7 +278,8 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
     for (const outside of [before, after]) if (outside.length >= 3) pieces.push([fan(outside), false]);
     return pieces;
   };
-  if (!saved.has(`${key}:pavers`)) for (const [index, road] of list.entries()) {
+  // Both that are laid from it: a build given up between the two left only the first behind.
+  if (!saved.has(`${key}:pavers`) || !options.pavement && !saved.has(`${key}:footways`)) for (const [index, road] of list.entries()) {
     yield 'footway';
     const line = road.line, half = road.width / 2, verge = vergeOf(index), footway = footwayOf(index);
     const own = (triangles: FlatTriangles, into: (t: number[]) => void) => {
@@ -287,19 +288,19 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
         if (near === -1 || near === index) into(t);
       }
     };
-    const strips = (inner: number, outer: number) => cutBands(besideLine(line, half + inner, half + outer), field, [KERB_STONE], { maxEdge: CUT, fine }).bands[1].triangles;
+    const strips = function* (inner: number, outer: number) { return (yield* cutBandSteps(besideLine(line, half + inner, half + outer), field, [KERB_STONE], { maxEdge: CUT, fine })).bands[1].triangles; };
     const footways = road.footway === 'pavers' ? paving : options.pavement ? undefined : concrete;
     if (verge) {
       // At a crossing the verge gives way to paving, cut along the crossing's own edges so the two meet in a
       // straight line.
-      own(strips(KERB_STONE, KERB_STONE + verge), t => {
+      own(yield* strips(KERB_STONE, KERB_STONE + verge), t => {
         for (const [piece, crossed] of atCrossings(t)) {
           const x = (piece[0] + piece[2] + piece[4]) / 3, z = (piece[1] + piece[3] + piece[5]) / 3;
           if (crossed || options.water?.(x, z)) (footways ?? paving).push(...piece); else if (road.verge === 'hedge') soil.push(...piece);
         }
       });
-      if (footways) own(strips(KERB_STONE + verge, KERB_STONE + verge + footway), t => footways.push(...t));
-    } else if (footways) own(strips(KERB_STONE, KERB_STONE + footway), t => footways.push(...t));
+      if (footways) own(yield* strips(KERB_STONE + verge, KERB_STONE + verge + footway), t => footways.push(...t));
+    } else if (footways) own(yield* strips(KERB_STONE, KERB_STONE + footway), t => footways.push(...t));
   }
   yield 'footways';
 
@@ -310,10 +311,10 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
     const uv = (x: number, z: number) => { const s = painted(x, z); return s >= 0 ? [along(s, x, z) / 2, .5] as const : [.75, .5] as const; };
     const color = (_t: number, x: number, z: number) => painted(x, z) >= 0 ? [1, 1, 1] as const : COLORS.kerb;
     const m = offset(material(new THREE.MeshStandardMaterial({ vertexColors: true, map: texture(kerbPaint()), roughness: .82, side: THREE.FrontSide })), 3);
-    add(remembered('kerbs', () => {
-      const top = flatGeometry(drape(land().stones), PAVE, { lift, uv, color });
-      const face = kerbFaceGeometry(land().kerbLine, (x, z) => PAVE + lift(x, z), base ? (x, z) => ROAD + base(x, z) : ROAD, { uv, color });
-      const bed = flatGeometry(drape(soil), PAVE, { lift, uv: () => [.75, .5], color: () => COLORS.soil });
+    add(yield* rememberedSteps('kerbs', function* () {
+      const top = yield* flatGeometrySteps(drape(land().stones), PAVE, { lift, uv, color });
+      const face = yield* kerbFaceSteps(land().kerbLine, (x, z) => PAVE + lift(x, z), base ? (x, z) => ROAD + base(x, z) : ROAD, { uv, color });
+      const bed = yield* flatGeometrySteps(drape(soil), PAVE, { lift, uv: () => [.75, .5], color: () => COLORS.soil });
       // A district with no hedged verge has no soil, and an empty piece has no colours to merge with the rest.
       const merged = mergeGeometries(soil.length ? [top, face, bed] : [top, face], false)!; top.dispose(); face.dispose(); bed.dispose(); return merged;
     }), m);
@@ -322,7 +323,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
   yield 'kerbs';
   // Paint on the road: double yellow lines (left off on a crossing's approach), the centre line, zebras, zigzags,
   // tactile tiles on the crossings' landings, and gully gratings at the kerb. One piece, coloured by the corner.
-  const roadPaint = remembered('paint', () => {
+  const roadPaint = yield* rememberedSteps('paint', function* () {
     const paint: { triangles: number[]; color: readonly [number, number, number] }[] = [];
     {
       // The double yellow lines follow the kerb line out onto the road; a crossing's approach has zigzags instead.
@@ -344,6 +345,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
       }
       paint.push({ triangles: dashes, color: COLORS.white });
     }
+    yield 'road lines';
     const zebras: number[] = [], zigzags: number[] = [], tactile: number[] = [];
     for (const c of crossings) {
       const line = list.find(s => s.id === c.road)!.line;
@@ -374,7 +376,9 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
       });
       paint.push({ triangles: gratings, color: COLORS.iron });
     }
-    const parts = paint.filter(p => p.triangles.length).map(p => flatGeometry(drape(p.triangles), ROAD + .002, { color: () => p.color, lift: base }));
+    yield 'road signs';
+    const parts: THREE.BufferGeometry[] = [];
+    for (const p of paint) if (p.triangles.length) parts.push(yield* flatGeometrySteps(drape(p.triangles), ROAD + .002, { color: () => p.color, lift: base }));
     const merged = mergeGeometries(parts, false)!; parts.forEach(part => part.dispose()); return merged;
   });
   // Paint lies on the tarmac, which a shot finds; it is not looked for itself.
@@ -385,10 +389,11 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
   // cover does not take them for paving. The land's bed rides in the same piece (below).
   const placed = placedBy.get(key);
   const trees: StreetTree[] = placed?.trees ?? [], bollards: { x: number; z: number }[] = placed?.bollards ?? [];
-  const hedges = remembered('hedges', () => {
+  yield 'road paint';
+  const hedges = yield* rememberedSteps('hedges', function* () {
     const positions: number[] = [], colors: number[] = [];
-    list.forEach((road, index) => {
-      if (road.verge === 'none') return;
+    for (const [index, road] of list.entries()) {
+      if (road.verge === 'none') continue;
       const verge = vergeOf(index), mid = KERB_STONE + verge / 2;
       for (const side of [-1, 1]) {
         let run: HedgeStation[] = [];
@@ -404,9 +409,9 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
           if (road.verge === 'hedge') run.push({ x, z, tx, tz, h: .45 + hash(x, z) * .2, y: ground(x, z) });
           if (Math.round(p.at) % TREE_STEP === 6) trees.push({ x, z, species: Math.floor(hash(z, x) * 3) });
         }
-        flush();
+        flush(); yield 'hedge';
       }
-    });
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
@@ -415,7 +420,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
     // this piece; laid in with the paving it would count as paving under every lawn. On a slope it lies only under the
     // carriageway and the kerbs, following the ground; flat, under all the land.
     const bed = base
-      ? flatGeometry(drape([...land().road, ...land().stones]), ROAD - .08, { color: () => COLORS.concrete, lift: base })
+      ? yield* flatGeometrySteps(drape([...land().road, ...land().stones]), ROAD - .08, { color: () => COLORS.concrete, lift: base })
       : flatGeometry(outlineTriangles(options.land), ROAD - .08, { color: () => COLORS.concrete });
     const merged = mergeGeometries([geometry, bed], false)!;
     geometry.dispose(); bed.dispose(); return merged;
@@ -433,13 +438,15 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
     const u = dir * (CROSSING.half + CROSSING.flare + .5), v = side * (c.half + .6);
     bollards.push({ x: c.x + c.tx * u - c.tz * v, z: c.z + c.tz * u + c.tx * v });
   }
+  // With the hedges, which are kept from here on: a build given up later must not leave them without their trees.
+  placedBy.set(key, { trees, bollards });
 
   function* offRoadSteps(name: string, geometry: THREE.BufferGeometry, drapeIt = true) {
     const cut = yield* rememberedSteps(name, function* () {
       const { triangles, heights } = meshTriangles(geometry), cut = (yield* cutBandSteps(triangles, field, [0], { maxEdge: GROUND_CUT, fine, tags: heights })).bands[1];
       // Each piece keeps its own height; only the dropped kerbs lower it, and the cut is already fine there.
-      if (!drapeIt) return flatGeometry(cut.triangles, t => cut.tags[t]);
-      return flatGeometry(cut.triangles, t => cut.tags[t], { lift: streets.kerbDrop });
+      if (!drapeIt) return yield* flatGeometrySteps(cut.triangles, t => cut.tags[t]);
+      return yield* flatGeometrySteps(cut.triangles, t => cut.tags[t], { lift: streets.kerbDrop });
     });
     // Laid ground: the surface ownership pass leaves it to the ground cover, as it does the street ground's own.
     cut.userData.laidGround = true;
@@ -458,22 +465,24 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
      */
     offRoad(name: string, geometry: THREE.BufferGeometry, drapeIt = true) { return takeAllSteps(offRoadSteps(name, geometry, drapeIt)); },
     offRoadSteps,
-    finish() {
-      const pavers = paverTexture(); if (pavers) texture(pavers);
-      const m = offset(material(new THREE.MeshStandardMaterial({ color: pavers ? '#ffffff' : '#a6a7a3', map: pavers, roughness: .85 })), 2);
-      add(remembered('pavers', () => flatGeometry(drape(paving), PAVE, { lift, uv: world })), m);
-      if (!options.pavement) add(remembered('footways', () => flatGeometry(drape(concrete), PAVE, { lift })), offset(material(new THREE.MeshStandardMaterial({ color: '#b6b5af', roughness: .88 })), 1));
-      placedBy.set(key, { trees, bollards });
-      // Shots find the dense ground through a triangle broadphase, as the ground cover's own paving does: built the
-      // first time a ray comes near, so a district that is only looked at does not pay for it.
-      const undo = dense.filter(mesh => mesh.geometry.getAttribute('position').count > 300).map(mesh => {
-        const own = mesh.raycast; let built: (() => void) | undefined;
-        mesh.raycast = boundedRaycast((raycaster, hits) => { mesh.raycast = own; built = accelerateMeshRaycast(mesh); mesh.raycast(raycaster, hits); });
-        return () => built?.();
-      });
-      return { trees, bollards, dispose: () => undo.forEach(u => u()) };
-    },
+    finish() { return takeAllSteps(finishSteps()); },
+    finishSteps,
   };
+  function* finishSteps() {
+    const pavers = paverTexture(); if (pavers) texture(pavers);
+    const m = offset(material(new THREE.MeshStandardMaterial({ color: pavers ? '#ffffff' : '#a6a7a3', map: pavers, roughness: .85 })), 2);
+    yield 'pavers';
+    add(yield* rememberedSteps('pavers', () => flatGeometrySteps(drape(paving), PAVE, { lift, uv: world })), m);
+    if (!options.pavement) add(yield* rememberedSteps('footways', () => flatGeometrySteps(drape(concrete), PAVE, { lift })), offset(material(new THREE.MeshStandardMaterial({ color: '#b6b5af', roughness: .88 })), 1));
+    // Shots find the dense ground through a triangle broadphase, as the ground cover's own paving does: built the
+    // first time a ray comes near, so a district that is only looked at does not pay for it.
+    const undo = dense.filter(mesh => mesh.geometry.getAttribute('position').count > 300).map(mesh => {
+      const own = mesh.raycast; let built: (() => void) | undefined;
+      mesh.raycast = boundedRaycast((raycaster, hits) => { mesh.raycast = own; built = accelerateMeshRaycast(mesh); mesh.raycast(raycaster, hits); });
+      return () => built?.();
+    });
+    return { trees, bollards, dispose: () => undo.forEach(u => u()) };
+  }
 }
 
 interface HedgeStation { x: number; z: number; tx: number; tz: number; h: number; y: number }

@@ -163,13 +163,13 @@ import { sceneFlightObstacles } from './flight-obstacles';
 import { resolveVehicleCrossing, vehicleArrivalClear } from './vehicle-crossing';
 import type { VehicleCrewTransfer } from './arena-rules';
 import type { VehicleState } from './vehicle-rules';
-import { createFpsVehicles } from './fps-vehicles';
+import { createFpsVehicles, vehicleModelSteps } from './fps-vehicles';
 import { minimapContactRange, MINIMAP_CONTACT_RANGE, type MinimapMarker } from './minimap';
 import { MINIMAP_SIGHT_SECONDS, minimapMarkers, minimapSightings, type MinimapCloud } from './fps-minimap-contacts';
 import type { VehicleKind } from './vehicle-rules';
 import { hullShare, VEHICLE_COMBAT, vehicleBlastDamage, type VehicleDamageStage } from './vehicle-combat';
 import { dressCarriedWeapon } from './armory-visuals';
-import { createArenaRuntime, FIGURE_POSE, standInFigures, type FigurePose } from './arena-runtime';
+import { createArenaRuntime, FIGURE_POSE, standInFigures, standInFigureSteps, type FigurePose } from './arena-runtime';
 import type { ArenaActor, ArenaBark, ArenaEnvironment, ArenaHeat, ArenaSnapshot, ArenaVitals } from './arena-rules';
 import { CALLOUT_COOLDOWN, CALLOUT_PAGES, getPlayerCallout, wheelSlot } from './player-callouts';
 import { BARK_RANGE } from './npc-barks';
@@ -231,9 +231,11 @@ import { createStageView } from './levolution-stage';
 import { WADE, levolutionMarkers, stageDarkness, stageWade } from './levolution';
 import { bannerOf, threatens } from './combat-event-catalog';
 import { factionIdOf, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
+import { measureSceneSteps } from './scene-ray-index';
+import { FIGURE_MODELS, preloadFigureModels } from './character-models';
 import { characterBounds, characterPoints, createIffTracker, projectIffFrame, EMPTY_IFF_FRAME, type IffFrame, type IffSubject } from './fps-iff';
 import { rangeFigureSteps, type RangeFigures } from './range-figures';
-import { nearbyRangeSlots, rangeFieldPlan, reclaimRangeHull, RANGE_FIELD } from './range-field';
+import { nearbyRangeSlots, rangeFieldSteps, reclaimRangeHull, RANGE_FIELD } from './range-field';
 import { createRangeMotorPools } from './range-motor-pools';
 import { clearVehicleSpawn } from './world-vehicles';
 import { HEAT_CALLS } from './faction-heat';
@@ -454,6 +456,10 @@ const kitOf = ({ rentals: _rentals, credits: _credits, tokens: _tokens, xp: _xp,
 /** The same of equipment already resolved, as training holds it. */
 const NOT_WORN = new Set(['supplies', 'stowedSupplies', 'quickItem', 'quickCount', 'utilityChoices', 'equipmentRentals', 'rentalRemainingMs']);
 const wornOf = (equipment: ResolvedLoadout) => JSON.stringify(equipment, (key, value) => NOT_WORN.has(key) ? undefined : value);
+/** Shader programs that have been drawn with, by any engine: their pipelines are made. */
+const drawnPrograms = new WeakSet<object>();
+/** The same for the scope's picture. */
+const scopePrograms = new WeakSet<object>();
 /** What a waiting engine is given when the player reaches it: where they stand and all they carry, in the open world as
  * profiles and in training as the equipment itself. */
 export type FpsArrival = { spawn: ZoneSpawn; checkpoint: FpsCheckpoint } & ({ profile: ArmoryProfile; startingProfile: ArmoryProfile } | { loadout: ResolvedLoadout })
@@ -622,12 +628,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   if (options.arena?.environment && (options.arena.environment.paratroopers || options.arena.environment.proxies)) options.arena.environment.dropColumnClear = createDropColumnCheck(facilityCover);
   yield 'engine 6';
   const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const vehicles = createFpsVehicles(world.scene, world.obstacles, equipment.vehicleSkins, { enabled: !boundedMatch, spawns: fleetSpawns, bounds: world.bounds, deriveFlightObstacles: region !== 'marina-bay', reducedMotion: () => !!motionPreference?.matches, exitFloor: (x, z) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x,z)??0)+MAX_STEP_HEIGHT, .38, 1.8) });
+  const vehicleModels = yield* vehicleModelSteps(equipment.vehicleSkins);
+  const vehicles = createFpsVehicles(world.scene, world.obstacles, equipment.vehicleSkins, { models: vehicleModels, enabled: !boundedMatch, spawns: fleetSpawns, bounds: world.bounds, deriveFlightObstacles: region !== 'marina-bay', reducedMotion: () => !!motionPreference?.matches, exitFloor: (x, z) => footMovement.supportHeight(x, z, (world.bounds.groundHeight?.(x,z)??0)+MAX_STEP_HEIGHT, .38, 1.8) });
   yield 'engine 7';
   // Targets and parking for the two hulls out in the rest of the district: see range-field.
-  const rangeField = practiceRange ? (() => {
+  const rangeField = practiceRange ? yield* (() => {
     const ground = (x: number, z: number) => world.bounds.groundHeight?.(x, z) ?? 0, flight = vehicles.flightObstacles(), solid = [...world.obstacles, ...vehicles.drivingObstacles];
-    return rangeFieldPlan({ sectors: zoneSectors(region), spawn: district.spawn, lane: laneTargets, motorPool: [district.vehicles.car, district.vehicles.helicopter],
+    return rangeFieldSteps({ sectors: zoneSectors(region), spawn: district.spawn, lane: laneTargets, motorPool: [district.vehicles.car, district.vehicles.helicopter],
       keepOut: [{ ...spawn, radius: 12 }, ...WORLD_GATEWAYS.filter(g => g.from === region).map(g => ({ ...g.position, radius: g.radius + 6 })),
         ...(supplyPoint ? [{ ...supplyPoint, radius: 4 }] : []), ...(armoryPlot ? [{ x: armoryPlot.x, z: armoryPlot.z, radius: 12 }] : [])],
       canStand: (x, z) => footMovement.canOccupy(x, ground(x, z), z, .6, 2) && Math.abs((footMovement.supportHeight(x, z, ground(x, z) + .1, .5, 2) ?? 100) - ground(x, z)) < .05,
@@ -739,10 +746,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const playerBody = createFpsBody(world.scene);
   yield 'engine 11';
   // Hands and the supply in them; `apply` lands its effect at the commit point and says whether it could.
-  const supplyHands = createSupplyViewmodel(viewScene);
+  const supplyHands = createSupplyViewmodel(viewScene); yield 'supply hands';
   const mantleHands = createMantleHands(viewScene);
   const pickupHands = createPickupViewmodel(viewScene);
-  const ammoPlacementHands = createAmmoPlacementViewmodel(viewScene);
+  const ammoPlacementHands = createAmmoPlacementViewmodel(viewScene); yield 'other hands';
   const merlionVisuals = createMerlionVisuals(world.scene);
   const swimHands = createSwimHands(viewScene), swim = createSwim();
   let merlionRenderState: MerlionState | undefined;
@@ -6114,10 +6121,15 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const exposure = renderer.toneMappingExposure, shadows = renderer.shadowMap.enabled;
     return (draw: () => void) => { lightView(0); try { draw(); } finally { renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.toneMappingExposure = exposure; renderer.shadowMap.enabled = shadows; } };
   }
+  /**
+   * What `renderer.compile` is given for a part of a scene: everything in it to compile, but no lights of its own.
+   * Three counts those of the whole scene and then the part's again, and a program made for one light too many is no use.
+   */
+  const withoutItsLights = (part: THREE.Object3D) => { const shown = new THREE.Object3D(); shown.traverse = callback => part.traverse(callback); return shown; };
   function* compileAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void, asked: Set<THREE.Material>): Steps {
     for (const [scene, view, target] of places) for (const child of [...scene.children]) {
       if (!child.parent) continue;
-      lit(() => { renderer.setRenderTarget(target); renderer.compile(child, view, scene).forEach(m => asked.add(m)); });
+      lit(() => { renderer.setRenderTarget(target); renderer.compile(withoutItsLights(child), view, scene).forEach(m => asked.add(m)); });
       yield `compile ${child.name || child.type}`;
     }
     // Linked in the background where the driver can; drawing with a program before then would wait for it.
@@ -6127,14 +6139,26 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       while (performance.now() < until && !programs.every(program => program.isReady())) yield 'frame';
     }
   }
-  function* drawAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void): Steps {
+  /** With `only`, the programs already drawn for these places' kind of target, it draws what needs one not among them. */
+  function* drawAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void, only?: WeakSet<object>): Steps {
+    const drawn = only ?? drawnPrograms;
+    const programsOf = (batch: readonly THREE.Object3D[]) => batch.flatMap(object => [(object as THREE.Mesh).material].flat()).map(material => (renderer.properties.get(material) as { currentProgram?: object }).currentProgram);
     for (const [scene, view, target] of places) for (const batch of warmBatches(scene)) {
+      if (only && programsOf(batch).every(program => !program || only.has(program))) continue;
       withWarmRenderObjects(batch, () => withOnlyDrawn(scene, view, batch, () => withShadowCastersUnculled(world.scene, () => lit(() => {
-        if (scene === world.scene && sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
+        if (!only && scene === world.scene && sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
         renderer.setRenderTarget(target); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, view);
       }))));
       yield `draw ${batch.length} ${batch[0].name || batch[0].parent?.name || batch[0].type}`;
+      // The driver makes a new program's pipeline on its own time. Asking it anything before that is done is waiting for it.
+      let fresh = false;
+      for (const program of programsOf(batch)) if (program && !drawn.has(program)) { drawn.add(program); fresh = true; }
+      if (fresh) yield* settled();
     }
+  }
+  function* settled(): Steps {
+    const gl = renderer.getContext() as WebGL2RenderingContext, done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    if (done) try { for (let frames = 0; frames < 30 && gl.getSyncParameter(done, gl.SYNC_STATUS) === gl.UNSIGNALED; frames++) yield 'settle'; } finally { gl.deleteSync(done); }
   }
   /** Equipment that changed while this engine waits, put on before the player comes for it. */
   function* changeKit(profile: ArmoryProfile): Steps {
@@ -6158,17 +6182,20 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** `warmShaders` for an engine still waiting: the same programs, uploads and pipelines, a few objects at a time. */
   function* warmAhead(): Steps {
-    accelerateInstancedRaycasts(world.scene); yield 'raycasts';
+    accelerateInstancedRaycasts(world.scene); yield 'raycasts'; yield* measureSceneSteps(world.scene);
     weapons.forEach(weapon => { const sight = getWeaponSight(weapon); if (sight) scopeRenderer.prepare(sight); }); yield 'sights';
     combatVisuals.prewarm(); yield 'blasts';
     playerBody.update(0, equipment, loadout, { x: position.x, y: vertical, z: position.z, yaw, visible: false, activeFamily: hud.weapon }); yield 'body';
     const lit = litApart();
     camera.position.set(position.x, (world.bounds.groundHeight?.(position.x, position.z) ?? 0) + 1.75, position.z); camera.rotation.set(0, yaw, 0); camera.updateMatrixWorld(true);
-    // As a frame of play does it: the sky's light is part of every program lit by it.
-    lit(() => atmosphere.update(1 / 60, camera)); yield 'sky'; lit(() => {}); yield 'light';
+    // As a frame of play does it: the sky's light is part of every program lit by it. Told where the ground is, it lays
+    // the grass out there a little at a time and not all at once.
+    const grass = world.scene.userData.groundCover?.grass as { laying: boolean } | undefined;
+    for (let pass = 0; pass === 0 || grass?.laying && pass < 400; pass++) { lit(() => atmosphere.update(1 / 60, camera, Date.now(), position)); yield 'sky'; }
+    lit(() => {}); yield 'light';
     const ahead = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 6);
-    const removeFigures = standInFigures(world.scene, ahead); yield 'figures';
-    const removeDrops = markers?.standInDrops(ahead); yield 'drops';
+    const removeFigures = options.arena ? yield* standInFigureSteps(world.scene, ahead) : undefined;
+    const removeDrops = markers ? yield* markers.standInDropSteps(ahead) : undefined;
     patchMaterials(); yield 'patch';
     sunShadows.scan(); yield 'casters';
     world.scene.updateMatrixWorld(true); yield 'matrices';
@@ -6181,7 +6208,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     function* rest(): Steps {
       keepShadersLinked();
       yield* drawAhead(places, lit);
-      lit(() => scopeRenderer.warm(world.scene, camera)); yield 'scope';
+      // The scope's picture is of another kind, for which the driver makes every pipeline again. All at once that held
+      // the screen for a second and a half.
+      yield* drawAhead([[world.scene, camera, scopeRenderer.target]], lit, scopePrograms);
       lit(() => opticReflections.warm(world.scene, camera)); yield 'optics';
       lit(() => { occlusion.render(atmosphere.light.occlusion); viewOcclusion.prepare(atmosphere.light.occlusion); }); yield 'occlusion';
       keepShadersLinked(); roundIndex.refresh(); yield 'rounds';
@@ -6250,6 +6279,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   })).then(async loaded => {
     // Before any hand is built or its shaders are warmed, so the plain stand-ins are never seen in a match.
     await handsLoading;
+    // Soldiers as they will be met: models that landed after this district was warmed would be new shaders in the next one.
+    if (standby) await preloadFigureModels(options.arena ? Object.keys(FIGURE_MODELS) : [PLAYER_FACTION]);
     if (disposed) return;
     performance.mark('blockplay-load:models');
     // Before the hands dress these two: the rack copies them undressed.

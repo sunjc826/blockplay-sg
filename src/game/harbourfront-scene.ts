@@ -1019,10 +1019,12 @@ export function* buildHarbourfrontSteps() {
     for (const [x, z] of [[-236, 46], [-206, 46], [-176, 30], [-170, -2], [-240, -4], [-196, 0]] as const) shade(x, z, 11, 'rain-tree');
     for (const [n, street] of roads.entries()) {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6;
+      yield 'street trees';
       along(line, 26, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
     }
     for (const [i, slab] of HARBOURFRONT_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
     for (let gx = -246; gx < 250; gx += 18) for (let gz = -206; gz < 130; gz += 18) {
+      if (gz === -206) yield 'trees';
       const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 10, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 10;
       // The hill's foot is the thickest: young jelutong and jelawai among the tembusu.
       const foot = tx < -140 && tz < -140;
@@ -1085,7 +1087,7 @@ export function* buildHarbourfrontSteps() {
   yield;
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, ...arenaPoints('harbourfront')]);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, ...arenaPoints('harbourfront')]);
   const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const vergeSpecies = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {

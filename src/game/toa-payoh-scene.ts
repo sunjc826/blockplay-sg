@@ -841,7 +841,7 @@ export function* buildToaPayohSteps() {
   yield;
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('toa-payoh', [TOA_PAYOH_SPAWN, ...TOA_PAYOH_STAMPS, ...arenaPoints('toa-payoh')]);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('toa-payoh', [TOA_PAYOH_SPAWN, ...TOA_PAYOH_STAMPS, ...arenaPoints('toa-payoh')]);
   const fits = (x: number, z: number, r: number) => Math.abs(x) < 248 && Math.abs(z) < 204 && clearOfPassages('toa-payoh', x, z, r) && !insideToaPayohWater(x, z) && !keepClear.some(k => within(k, x, z, 1))
     && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;

@@ -1,4 +1,4 @@
-import { takeAllSteps } from './district-standby';
+import { takeAllSteps, type Steps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -21,7 +21,7 @@ import { addRailTerminals } from './rail-stations';
 import { buildBoardwalkConnection } from './boardwalk-connection';
 import { captureRainReceivers } from './rain-receivers';
 import { buildSentosaSea } from './sentosa-beach';
-import { buildSentosaGround, fortSurface, padLevel, sentosaGroundHeight, sentosaSeaRows, SENTOSA_BEACH, SENTOSA_LANES, SENTOSA_PAD_LEVELS } from './sentosa-ground';
+import { buildSentosaGround, fortSurface, padLevel, sentosaGroundHeight, sentosaSeaSteps, SENTOSA_BEACH, SENTOSA_LANES, SENTOSA_PAD_LEVELS } from './sentosa-ground';
 import { insideImbiah, insideOutline, insideSentosaWater, lineDistance, offsetRing, ringDistance, seaDistance, sentosaStraitRows, villaLot,
   SENTOSA_AREAS, SENTOSA_BATTERY, SENTOSA_BEACH_HOTEL, SENTOSA_BEACH_HOTEL_POOL, SENTOSA_BLOCKS, SENTOSA_CLUBHOUSE, SENTOSA_COASTER, SENTOSA_FIELD, SENTOSA_FORT_FOOT, SENTOSA_GARDEN_HOTEL, SENTOSA_GLOBE,
   SENTOSA_HOTEL_POOL, SENTOSA_IMBIAH_FOOT, SENTOSA_ISLETS, SENTOSA_KERBED, SENTOSA_LAND, SENTOSA_LOOKOUT, SENTOSA_MARINA, SENTOSA_NORTH_SHORE, SENTOSA_OCEANARIUM, SENTOSA_PARK_GATE, SENTOSA_PARK_LAGOON, SENTOSA_PARK_STREET,
@@ -106,7 +106,7 @@ export function* buildSentosaSteps() {
   scene.userData.navalWater = { minX: SENTOSA_BEACH.minX, maxX: SENTOSA_BEACH.maxX, minZ: Math.min(...SENTOSA_LANES.map(l => l.shore)), maxZ: SENTOSA_BEACH.maxZ };
   yield;
   // Past wading depth, in the landing craft's lanes and in the marina the sea stops a walker; so does the strait.
-  for (const row of sentosaSeaRows()) kit.obstacles.push({ ...row, maxY: .2 });
+  for (const row of yield* sentosaSeaSteps()) kit.obstacles.push({ ...row, maxY: .2 });
   for (const row of sentosaStraitRows()) kit.obstacles.push({ ...row, maxY: .2 });
   yield;
   // The sea beyond the district's south edge, which boats cross and nobody walks.
@@ -171,9 +171,10 @@ export function* buildSentosaSteps() {
   {
     const at: number[] = [], tint: number[] = [], faces: number[] = [];
     const lay = (x: number, z: number) => { const h = gy(x, z); return h + .014 + Math.min(.07, Math.max(0, h) * .5); };
-    const strip = (line: readonly PlanPoint[], width: number, color: string, extra = 0, under: (x: number, z: number) => boolean = () => false) => {
+    const strip = function* (line: readonly PlanPoint[], width: number, color: string, extra = 0, under: (x: number, z: number) => boolean = () => false): Steps {
       const c = new THREE.Color(color), across = Math.max(4, Math.ceil(width / .7)), hidden = (v: number) => under(at[v * 3], at[v * 3 + 2]);
       for (let s = 1; s < line.length; s++) {
+        if (s % 4 === 0) yield 'strip';
         const a = line[s - 1], b = line[s], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, count = Math.max(1, Math.ceil(length / .7)), nx = -(b[1] - a[1]) / length, nz = (b[0] - a[0]) / length, first = at.length / 3, before = s > 1 ? .5 : 0, after = s < line.length - 1 ? .5 : 0;
         for (let n = 0; n <= count; n++) for (let k = 0; k <= across; k++) {
           const run = -before + (length + before + after) * n / count, side = (k / across - .5) * width, x = a[0] + (b[0] - a[0]) * run / length + nx * side, z = a[1] + (b[1] - a[1]) * run / length + nz * side;
@@ -195,11 +196,11 @@ export function* buildSentosaSteps() {
     // tunnel's floor is drawn only as wide as the tunnel.
     const covers = TARMAC.map(id => ({ line: planPath(walks.find(s => s.id === id)!, 8), half: walks.find(s => s.id === id)!.width / 2 - .3 }));
     const underRoad = (x: number, z: number) => covers.some(c => lineDistance(c.line, x, z) < c.half);
-    for (const street of walks) if (climbs(street.id)) strip(planPath(street, 8).filter(([x, z]) => Math.abs(x) < 262 && Math.abs(z) < 216), street.width, colourOf(street.id), TARMAC.includes(street.id) ? .022 : EARTH.includes(street.id) ? 0 : .011, TARMAC.includes(street.id) ? undefined : underRoad);
+    for (const street of walks) if (climbs(street.id)) yield* strip(planPath(street, 8).filter(([x, z]) => Math.abs(x) < 262 && Math.abs(z) < 216), street.width, colourOf(street.id), TARMAC.includes(street.id) ? .022 : EARTH.includes(street.id) ? 0 : .011, TARMAC.includes(street.id) ? undefined : underRoad);
     disc(SENTOSA_LOOKOUT.x, SENTOSA_LOOKOUT.z, SENTOSA_LOOKOUT.clearing - 1, '#cbc4b3', .035);
     for (const pad of SENTOSA_PAD_LEVELS) disc(pad.x, pad.z, pad.r - .5, pad.hill === 'fort' ? '#b0a992' : '#cbc4b3', .035);
     // The upper battery's floor, either side of the tunnel's roof.
-    for (const side of [-1, 1]) strip([[SENTOSA_BATTERY.x - 13, SENTOSA_BATTERY.z + side * 7.75], [SENTOSA_BATTERY.x + 13, SENTOSA_BATTERY.z + side * 7.75]], 9.4, '#b0a992', .03);
+    for (const side of [-1, 1]) yield* strip([[SENTOSA_BATTERY.x - 13, SENTOSA_BATTERY.z + side * 7.75], [SENTOSA_BATTERY.x + 13, SENTOSA_BATTERY.z + side * 7.75]], 9.4, '#b0a992', .03);
     const drawn = geo(new THREE.BufferGeometry()); drawn.setIndex(faces);
     drawn.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); drawn.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); drawn.computeVertexNormals();
     const laid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }); ownMaterials.push(laid);
@@ -818,6 +819,7 @@ export function* buildSentosaSteps() {
     for (const i of SENTOSA_ISLETS) for (let k = 0; k < (i.id === 'palawan' ? 9 : 3); k++) { const a = k * 2.4 + i.x, r = i.id === 'palawan' ? .74 : .4, x = i.x + Math.cos(a) * i.rx * r, z = i.z + Math.sin(a) * i.rz * r; if (i.id === 'palawan' && (Math.abs(x) < 5 || TOWERS.some(t => Math.hypot(t - x, z - i.z) < 5.6) || Math.abs(x) < 16 && Math.abs(z - i.z) < 2.4)) continue; palm(x, z, 8 + k % 3, 'coconut', true); }
     for (let i = 2; i < SENTOSA_SOUTH_SHORE.length - 2; i++) { const [x, z] = SENTOSA_SOUTH_SHORE[i]; if (Math.abs(x) > 246 || i % 2 && hash(x, z) < .3) continue; const off = 15 + hash(z, x) * 9, [ax, az] = SENTOSA_SOUTH_SHORE[i - 1], [bx, bz] = SENTOSA_SOUTH_SHORE[i + 1], l = Math.hypot(bx - ax, bz - az) || 1, inset = x > 146 ? off * .5 : off; palm(x + (bz - az) / l * inset, z - (bx - ax) / l * inset, 9 + hash(x, z) * 4); }
     for (let gx = -250; gx < 30; gx += 6.5) for (let gz = -188; gz < 98; gz += 6.5) {
+      if (gz === -188) yield 'wood';
       const tx = gx + (hash(gx, gz) - .5) * 5, tz = gz + (hash(gz, gx) - .5) * 5, wood = insideOutline(SENTOSA_WEST_WOOD, tx, tz);
       if (!insideImbiah(tx, tz) && !insideOutline(SENTOSA_FORT_FOOT, tx, tz) && !wood) continue;
       if (wood && hash(gx + 9, gz) < .35) continue;
@@ -830,8 +832,9 @@ export function* buildSentosaSteps() {
       if (pick < 8) shade(tx, tz, pick < 3 ? tall + 3 : tall, pick < 4 ? 'jelutong-young' : pick < 7 ? 'jelawai-jaha' : 'tembusu', false, 5.5);
       else palm(tx, tz, pick === 8 ? 3 + hash(gx, gz + 1) * 2 : 1.8, pick === 8 ? 'tree-fern' : 'cycad');
     }
-    for (const [n, street] of roads.entries()) { const offset = street.width / 2 + streetPavement(street) + 2.6, beach = street.id.endsWith('beach-walk'); along(planPath(street, 3), beach ? 13 : 21, 11, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1, x = px + nx * offset * side, z = pz + nz * offset * side; if (beach) palm(x, z, 9 + k % 3); else shade(x, z, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); }); }
+    for (const [n, street] of roads.entries()) { yield 'street trees'; const offset = street.width / 2 + streetPavement(street) + 2.6, beach = street.id.endsWith('beach-walk'); along(planPath(street, 3), beach ? 13 : 21, 11, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1, x = px + nx * offset * side, z = pz + nz * offset * side; if (beach) palm(x, z, 9 + k % 3); else shade(x, z, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); }); }
     for (let gx = -248; gx < 250; gx += 16) for (let gz = -204; gz < 200; gz += 16) {
+      if (gz === -204) yield 'trees';
       const tx = gx + (hash(gx, gz) - .5) * 9, tz = gz + (hash(gz, gx) - .5) * 9; if (gy(tx, tz) > .05 && tz < 100) continue;
       if (tz > 104) palm(tx, tz, 8 + hash(gx, gz) * 4); else shade(tx, tz, 8 + Math.abs(gx + gz) % 5, (gx + gz) % 3 ? 'rain-tree' : 'yellow-rain-tree', false, 8);
     }
@@ -875,7 +878,7 @@ export function* buildSentosaSteps() {
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and
   // whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('sentosa', [SENTOSA_SPAWN, ...SENTOSA_STAMPS, ...arenaPoints('sentosa')]);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('sentosa', [SENTOSA_SPAWN, ...SENTOSA_STAMPS, ...arenaPoints('sentosa')]);
   const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   streetGround.trees.forEach((t, i) => { if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) palm(t.x, t.z, 8 + t.species, 'royal', true); });
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }

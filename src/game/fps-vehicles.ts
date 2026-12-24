@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import { animateDragonBoat } from './dragon-boat-model';
 import type { WaterBoat } from './boat-wake';
 import { namedObject } from './named-object';
@@ -22,7 +23,13 @@ import { VEHICLE_KINDS, vehicleName, paddleVehicle, createVehicle, vehicleSpeed,
 import { MARINA_BOUNDS, type Obstacle } from './marina-collision';
 import { sceneFlightObstacles } from './flight-obstacles';
 
-export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], skins: Record<MotorVehicleKind, string>, options: { enabled?: boolean; spawns?: VehicleSpawns; bounds?: VehicleWorldBounds; deriveFlightObstacles?: boolean; exitFloor?: VehicleExitFloor; reducedMotion?: () => boolean } = {}) {
+/** The vehicles' models one at a time, to hand to `createFpsVehicles`: together they are a visible pause. */
+export function* vehicleModelSteps(skins: Record<MotorVehicleKind, string>) {
+  const models = {} as Record<VehicleKind, ReturnType<typeof buildVehicleModel>>;
+  for (const kind of VEHICLE_KINDS) { models[kind] = buildVehicleModel(kind, isDragonBoat(kind) ? undefined : skins[kind]); yield 'vehicle'; }
+  return models;
+}
+export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], skins: Record<MotorVehicleKind, string>, options: { models?: Record<VehicleKind, ReturnType<typeof buildVehicleModel>>; enabled?: boolean; spawns?: VehicleSpawns; bounds?: VehicleWorldBounds; deriveFlightObstacles?: boolean; exitFloor?: VehicleExitFloor; reducedMotion?: () => boolean } = {}) {
   const spawns: VehicleSpawns = options.spawns ?? { car: VEHICLE_SPAWNS.car, helicopter: VEHICLE_SPAWNS.helicopter };
   const keyed = <T>(make: (kind: VehicleKind) => T) => Object.fromEntries(VEHICLE_KINDS.map(kind=>[kind,make(kind)])) as Record<VehicleKind,T>;
   const freshState = (kind: VehicleKind): VehicleState => ({ ...createVehicle(kind,spawns[kind]), despawned: options.enabled === false || !spawns[kind] });
@@ -39,7 +46,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
   if (waterBoats.length) scene.userData.waterBoats = waterBoats;
   for(const v of Object.values(states))if(!isDragonBoat(v.kind))v.y=(bounds.groundHeight?.(v.x,v.z)??0)+.13;
   const currentSkins = { ...skins };
-  const models = keyed(kind=>buildVehicleModel(kind, isDragonBoat(kind) ? undefined : skins[kind]));
+  const models = options.models ?? takeAllSteps(vehicleModelSteps(skins));
   root.add(...Object.values(models));
   const effects = createVehicleEffects(scene);
   const damageVisuals = keyed(kind=>vehicleDamageVisual(models[kind]));

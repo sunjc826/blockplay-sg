@@ -442,6 +442,7 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
       prepare(sight);
       return true;
     },
+    target,
     /** Draws the world into the target once while loading, so the GPU builds its pipelines for this target's format before the first aim needs them. */
     warm(world: THREE.Scene, worldCamera: THREE.Camera) {
       const previous = renderer.getRenderTarget(), shadows = renderer.shadowMap.needsUpdate;

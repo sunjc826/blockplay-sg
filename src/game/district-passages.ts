@@ -192,7 +192,7 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
       createKerbedStreets(streets, crossings.map(c => [c.road, c.x, c.z] as const)), { key: `passage:${back.id}`, land, tarmac });
     const shape = new THREE.Shape(); land.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
     const lawn = new THREE.Mesh(yield* ground.offRoadSteps('land', new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, -.02, 0)), grass); keep(lawn.geometry); lawn.receiveShadow = true; group.add(lawn);
-    keep(ground.finish());
+    keep(yield* ground.finishSteps());
     const inside: Half[] = [{ nx: 1, nz: 0, at: strip.minX }, { nx: -1, nz: 0, at: -strip.maxX }, { nx: 0, nz: 1, at: strip.minZ }, { nx: 0, nz: -1, at: -strip.maxZ }];
     const laid: THREE.Mesh[] = []; group.traverse(node => { if (node instanceof THREE.Mesh) laid.push(node); });
     for (const node of laid) { node.geometry = yield* cutSteps(node.geometry, inside, true); keep(node.geometry); }
