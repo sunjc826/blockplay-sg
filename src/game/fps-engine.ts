@@ -538,9 +538,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...options.arena.lobby}}}};
   if (sparring) {
     // The district as the open world patrols it, without its events, transports or factions.
-    const { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors } = zoneWorld.environment!;
+    // Named by what is left out, so that whatever a district gains later is here too.
+    const { endless: _endless, battlefield: _battlefield, combatEvents: _events, reinforcements: _transports, navalSites: _naval, paratroopers: _drops, heat: _heat, ...grounds } = zoneWorld.environment!;
     options = { ...options, arena: { session: createSoloSession('Trainee'), profile: copyProfile(options.armoryProfile?.() ?? createProfile()), botCount: PASSIVE_BOT_COUNT, composition: 'mixed',
-      environment: { bounds, move, spawns, playerSpawn, defaultPlayerSpawn, navigationAnchors, patrolSectors, passive: true } } };
+      environment: { ...grounds, passive: true } } };
   }
   performance.mark('blockplay-load:world');
   yield 'engine 1';

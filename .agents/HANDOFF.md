@@ -22859,3 +22859,11 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
   borders, both ways. A car crosses with its hull, gun and seat. While the far side is built there can be frames of 0.3 s, and
   one of 0.8 s on the first way back, spent in the graphics driver. Not measured on a real graphics card.
 - Run on this tree: the typecheck and the 36 test files it can affect (450 tests, all passed). Not the full suite.
+## 2026-12-24: Live props work at the range with Passive bots
+
+- Passive bots copied a list of environment fields by name and the props were not on it. It now takes the district's whole
+  environment less what it turns off (`sparring` in `fps-engine.ts`), so later additions arrive by themselves.
+- Tried in a browser at Toa Payoh's market: a cylinder hissed, blew up and killed the player beside it; a drum leaked.
+- **Next, agreed with the owner: the range runs on the match host too.** With its dummies the range has no host and settles its
+  own hits, blasts, grenades and vehicles in the `!arenaRuntime` branches of `fps-engine.ts`, so nothing added to
+  `arena-rules.ts` reaches it. It starts once the training crossing is on `main`, which is changing the same file.

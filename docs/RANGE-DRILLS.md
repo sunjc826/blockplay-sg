@@ -56,7 +56,8 @@ free-for-all for one player (`passiveBots` in `createFpsEngine`), whose
 simulation environment carries `passive: true` (`arena-rules.ts`): bots move,
 take cover, fall and return as in a match, but do not shoot, throw grenades or
 fire vehicle guns, and the match has no kill limit, clock, streaks or crate
-drop. Eliminations pay no credits or XP. There are no dummies, drills, resupply
+drop. It takes everything else the district has in Open World, the live props included ([STREET-PROPS.md](STREET-PROPS.md)).
+Eliminations pay no credits or XP. There are no dummies, drills, resupply
 box, gallery wall or district travel in this mode. A kill goes through the same
 feed, death and weapon-drop path as a match, which makes it the quick place to
 reproduce those (`data-passive-bots` and `data-arena-kills` on `.fps-game`).

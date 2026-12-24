@@ -85,7 +85,8 @@ extinguishers, and sacks of rice, flour, cement, turmeric and chilli.
 `live-prop-sites.ts` says where they stand, `live-prop-sites.test.ts` checks each is on the ground, reachable and clear of the
 spawns, and `scripts/fixtures/live-prop-places.html?region=chinatown` pictures every one in its place. Look at that page
 after moving any: the test cannot tell a stall from a parked bus. `scripts/fixtures/live-props.html` shows every state.
-In modes with no host, such as the range, they are scenery.
+At the range they work with **Passive bots** (Briefing & settings), which has a match host. With the range's dummies there is no
+host and they are scenery, until the range itself moves onto the match host.
 
 What the models rest on: the cylinder follows photographs of Esso cylinders in Singapore, without the brand, its size taken
 from similar ones elsewhere; the drum a product photograph from outside Singapore; the extinguisher a photograph of one on a
