@@ -549,7 +549,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld, !!standby) : undefined;
   running.push(() => simStarting?.dispose());
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
-    : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring });
+    : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring, ...(standby ? { farShore: 'wait' } : {}) });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...options.arena.lobby}}}};
   if (sparring || onRange) {

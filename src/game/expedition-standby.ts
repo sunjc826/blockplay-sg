@@ -3,8 +3,12 @@ import { fpsEngineSteps, type FpsEngine, type FpsEngineOptions, type FpsHud } fr
 import type { VehicleState } from './vehicle-rules';
 import { WORLD_GATEWAYS, type WorldGateway, type WorldZoneId, type ZonePosition } from './world-zones';
 
-/** How near a border, in metres, its far side starts being built, and how far off it is let go again. */
-export const STANDBY_FROM = 160, STANDBY_UNTIL = 220;
+/**
+ * How near a border, in metres, its far side starts being built, and how far off it is let go again. Far enough that a
+ * player who sprints or drives for it from the start of a range (218 to 281 m off, but for Toa Payoh's) does not get there
+ * first: from 160 m they did.
+ */
+export const STANDBY_FROM = 320, STANDBY_UNTIL = 380;
 /** How much nearer, in metres, another border has to be before its district is built in place of the one waiting. */
 const NEARER = 40;
 /** Seconds after a crossing before the way back is built: the player has just arrived, and most walk on. */
@@ -18,6 +22,9 @@ const HEAD_START = 15;
  */
 export const standbyBudget = (seconds: number, playing: boolean, frame = 1000 / 60) => !playing ? 14
   : seconds < 4 ? Math.min(9, Math.max(3, frame * .54)) : seconds < 12 ? Math.min(4, Math.max(2, frame * .24)) : Math.min(3.5, Math.max(1.2, frame * .2));
+
+/** Milliseconds of work at a time when nothing but the loading screen is to be drawn. */
+const FINISHING = 40;
 
 /** How long until a player reaches the border at the pace they are closing on it; Infinity when they are not. */
 export function createApproach() {
@@ -82,8 +89,8 @@ export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
       .catch(error => { console.warn('The next district could not be built ahead.', error); waiting.failed = true; });
   }
   return {
-    /** Once a frame, before it is drawn. */
-    frame(zone: WorldZoneId, at: ZonePosition, playing: boolean) {
+    /** Once a frame, before it is drawn. `loaded`: the district being played in is up, whether or not it has been set off into. */
+    frame(zone: WorldZoneId, at: ZonePosition, playing: boolean, loaded = playing) {
       const now = performance.now(), interval = pace(now), near = nearestBorder(zone, at), waited = current && current.gateway.from === zone ? away(current.gateway, at) : Infinity;
       if (current && (!near || waited > STANDBY_UNTIL || current.gateway !== near.gateway && near.metres < waited - NEARER)) drop();
       if (retired.length) { const start = performance.now(); while (retired.length && performance.now() - start < 4) if (retired[0].next().done) retired.shift(); return; }
@@ -91,7 +98,7 @@ export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
       const seconds = approach(near.gateway, near.metres, now);
       // A vehicle covers the last stretch faster than a district is built, so it is begun from further off.
       if (!current && near.metres > STANDBY_FROM && !(seconds < HEAD_START && near.metres < STANDBY_UNTIL)) return;
-      if (!current && playing && (now - crossedAt > SETTLE * 1000 || seconds < HEAD_START)) begin(near.gateway);
+      if (!current && loaded && (now - crossedAt > SETTLE * 1000 || seconds < HEAD_START)) begin(near.gateway);
       const waiting = current, kit = host.kit();
       if (waiting?.engine?.waiting && waiting.kit !== kit) {
         waiting.kit = kit;
@@ -102,8 +109,25 @@ export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
       const budget = standbyBudget(seconds, playing, interval);
       // A step that could not be cut short held up the last frame: the next two are the player's own.
       if (resting > 0 && playing && seconds > 4) { resting--; return; }
-      current.runner.tick(budget, !playing || seconds < 4);
+      // Never hurried under a player's feet: what is not done by the border is done there, behind the loading screen.
+      current.runner.tick(budget, !playing);
       if (performance.now() - now > budget + 8) resting = 2;
+    },
+    /**
+     * For a player at the border before the district beyond it is ready: does what is left of it at once, behind the
+     * loading screen, in place of beginning again. Settles when there is an engine to `take`, or none to be had; null when
+     * nothing was under way.
+     */
+    finish(zone: WorldZoneId): Promise<void> | null {
+      const waiting = current; if (!waiting || waiting.gateway.to !== zone || waiting.failed || waiting.engine?.waiting) return null;
+      return new Promise(resolve => {
+        const go = () => {
+          if (current !== waiting || waiting.failed || waiting.engine?.waiting) { resolve(); return; }
+          waiting.runner.tick(FINISHING, true); setTimeout(go);
+        };
+        // One frame first, for the loading screen to be seen.
+        setTimeout(go, 30);
+      });
     },
     /** The waiting engine for a crossing, now the caller's, or null when there is none ready. */
     take(zone: WorldZoneId): FpsEngine | null {

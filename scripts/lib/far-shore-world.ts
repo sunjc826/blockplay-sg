@@ -7,19 +7,31 @@ import { getRegion } from '../../src/game/regions';
 import type { RegionId } from '../../src/game/region-ids';
 import { isWaterObject } from '../../src/game/water';
 import { buildingSized } from '../../src/game/world-night-lights';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { FAR_SHORES, type FarShore, type FarShoreId } from '../../src/game/far-shores';
-import { FAR_UNIT, type FarHeader, type FarSign, type FarSurface, type FarTree } from '../../src/game/far-shore-format';
+import { FAR_COLUMNS, FAR_UNIT, type FarHeader, type FarSign, type FarSurface, type FarTree } from '../../src/game/far-shore-format';
 
-const SKIP = new Set(['district-set-pieces', 'district-passages', 'district-animals', 'world-atmosphere', 'far-shore', 'cable-cabin', 'sentosa-train']);
+/**
+ * What is not looked at: what moves, what the neighbour draws for itself, and the furniture every district shares, which is
+ * a few pixels from over the water, and would have every shore baked again whenever a bench or a lamp was redrawn.
+ */
+const SKIP = new Set(['district-set-pieces', 'district-passages', 'Singapore habitat animals', 'world-atmosphere', 'far-shore', 'cable-cabin', 'sentosa-train',
+  'District street props', 'Reactive street decorations', 'Reactive prop instances', 'Street fixtures', 'Street fixture instances', 'Live props']);
 interface Box { surface: number; matrix: THREE.Matrix4; tint: THREE.Color | null }
 interface Face { surface: number; at: number[]; tint: THREE.Color | null; sign?: FarSign }
 
+const WHITE = new THREE.Color(1, 1, 1);
 /** Fewest pixels a thing takes up in some view, of 1280 across, to be kept. */
 const LEAST = 2;
 /** And for a sign to be lettered. */
 const LEAST_SIGN = 40;
-export function bakeFarShore(id: FarShoreId) {
+/**
+ * A district as it would be stored, or nothing when that is what `had` was baked from already. Looking for what can be seen
+ * is most of the work, and is only done for a district that has changed.
+ */
+export function bakeFarShore(id: FarShoreId, had?: string) {
   const shore: FarShore = FAR_SHORES[id], world = getRegion(id as RegionId).build({ farShore: false }), { scene } = world;
   scene.updateMatrixWorld(true);
   const surfaces: FarSurface[] = [], known = new Map<string, number>(), boxes: Box[] = [], faces: Face[] = [], ground: Face[] = [];
@@ -37,6 +49,11 @@ export function bakeFarShore(id: FarShoreId) {
   const plain = (m: THREE.MeshStandardMaterial) => !m.transparent && !m.emissive?.getHex() && !['nightWindow', 'nightShopWindow', 'nightRooms'].some(k => m.userData[k]);
   const finish = (m: THREE.MeshStandardMaterial, dyed: 'tinted' | 'dyed') => listed({ color: 'ffffff', ...((m.metalness ?? 0) >= .3 ? { roughness: .35, metalness: .5 } : (m.roughness ?? 1) >= .6 ? { roughness: .88, metalness: 0 } : { roughness: .4, metalness: .1 }),
     ...(dyed === 'tinted' && m.side === THREE.DoubleSide ? { double: true } : {}), [dyed]: true });
+  /** The surface of a material's faces, worked out once: there are hundreds of thousands of them. */
+  const faced = [new Map<THREE.Material, number>(), new Map<THREE.Material, number>()];
+  const facing = (m: THREE.MeshStandardMaterial, painted: boolean) => {
+    const known = faced[+painted]; let n = known.get(m); if (n === undefined) known.set(m, n = plain(m) ? finish(m, 'tinted') : surfaceOf(m, painted)); return n;
+  };
   const counts: Record<string, number> = {}, count = (k: string, n = 1) => { counts[k] = (counts[k] ?? 0) + n; };
   const at = new THREE.Matrix4(), full = new THREE.Matrix4(), bounds = new THREE.Box3(), v = new THREE.Vector3();
   /** The district's own side of the border, less the strip of boardwalk the neighbour draws for itself. */
@@ -71,13 +88,13 @@ export function bakeFarShore(id: FarShoreId) {
         corners.length = 0; for (let i = 0; i < p.count; i++) corners.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(full));
         const flip = full.determinant() < 0;
         for (let i = 0; i < total; i += 3) {
-          const ids = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k), [a, b, c] = ids.map(k => corners[k]);
+          const ia = index ? index.getX(i) : i, ib = index ? index.getX(i + 1) : i + 1, ic = index ? index.getX(i + 2) : i + 2, a = corners[ia], b = corners[ib], c = corners[ic];
           bounds.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
           if (outside(bounds)) { count('faces beyond'); continue; }
           const hole = straddles(bounds), border = shore.holes[0], clip = !!hole && (shore.towards > 0 ? bounds.max.z > border.minZ : bounds.min.z < border.maxZ);
           if (hole && !clip && !paving) { count('faces cut out'); continue; }
           const material = materials.length === 1 ? materials[0] : materials[g.groups.find(group => i >= group.start && i < group.start + group.count)?.materialIndex ?? 0];
-          if (colors) tint.setRGB(0, 0, 0).add(new THREE.Color(colors.getX(ids[0]), colors.getY(ids[0]), colors.getZ(ids[0]))).add(new THREE.Color(colors.getX(ids[1]), colors.getY(ids[1]), colors.getZ(ids[1]))).add(new THREE.Color(colors.getX(ids[2]), colors.getY(ids[2]), colors.getZ(ids[2]))).multiplyScalar(1 / 3);
+          if (colors) tint.setRGB((colors.getX(ia) + colors.getX(ib) + colors.getX(ic)) / 3, (colors.getY(ia) + colors.getY(ib) + colors.getY(ic)) / 3, (colors.getZ(ia) + colors.getZ(ib) + colors.getZ(ic)) / 3); else tint.setRGB(1, 1, 1);
           // Cut off at the border, in as many pieces as that leaves.
           let ring = flip ? [a, c, b] : [a, b, c];
           if (clip) {
@@ -85,7 +102,8 @@ export function bakeFarShore(id: FarShoreId) {
             ring.forEach((p, k) => { const q = ring[(k + 1) % 3], dp = (at - p.z) * shore.towards, dq = (at - q.z) * shore.towards; if (dp >= 0) kept.push(p); if (dp * dq < 0) kept.push(p.clone().lerp(q, dp / (dp - dq))); });
             ring = kept;
           }
-          for (let k = 1; k + 1 < ring.length; k++) (paving ? ground : faces).push({ surface: plain(material) ? finish(material, 'tinted') : surfaceOf(material, !!colors), at: [ring[0], ring[k], ring[k + 1]].flatMap(p => p.toArray()), tint: plain(material) ? (colors ? tint.clone() : new THREE.Color(1, 1, 1)).multiply(material.color ?? new THREE.Color(1, 1, 1)) : colors ? tint.clone() : null, ...(sign ? { sign } : {}) });
+          const surface = facing(material, !!colors), own = !!surfaces[surface].tinted; if (own && plain(material)) tint.multiply(material.color ?? WHITE);
+          for (let k = 1; k + 1 < ring.length; k++) { const [p, q, r] = [ring[0], ring[k], ring[k + 1]]; (paving ? ground : faces).push({ surface, at: [p.x, p.y, p.z, q.x, q.y, q.z, r.x, r.y, r.z], tint: own ? tint.clone() : null, ...(sign ? { sign } : {}) }); }
         }
       }
     }
@@ -102,6 +120,8 @@ export function bakeFarShore(id: FarShoreId) {
       if (!outside(bounds)) trees.push({ species: object.userData.species, at: [v.x, v.y, v.z], height: roots.getW(n) });
     }
   });
+  const print = printOf(shore, surfaces, boxes, [...faces, ...ground], trees);
+  if (print === had) { world.dispose(); return null; }
   // An identity picture from each place a player looks across from: what shows in none of them is left out.
   const all = [...faces, ...ground], seen = lookAcross(shore, boxes, all, trees), signs = [...new Set(all.flatMap((f, i) => f.sign && seen.most[boxes.length + i] >= LEAST_SIGN ? [f.sign] : []))];
   const shownBoxes = boxes.filter((_, i) => seen.most[i] >= LEAST).sort((a, b) => a.surface - b.surface), shownFaces = all.filter((f, i) => seen.most[boxes.length + i] >= LEAST && !(f.sign && signs.includes(f.sign))).sort((a, b) => a.surface - b.surface);
@@ -109,7 +129,7 @@ export function bakeFarShore(id: FarShoreId) {
   // Only the surfaces still used, and each once.
   const used = [...new Set([...shownBoxes, ...shownFaces].map(thing => thing.surface))].sort((a, b) => a - b), kinds = [...new Set(shownTrees.map(t => JSON.stringify(t.species)))].sort();
   shownTrees.sort((a, b) => kinds.indexOf(JSON.stringify(a.species)) - kinds.indexOf(JSON.stringify(b.species)));
-  const header: FarHeader = { corners: [], signs, surfaces: used.map(n => surfaces[n]), boxes: used.map(n => shownBoxes.filter(b => b.surface === n).length), faces: used.map(n => shownFaces.filter(f => f.surface === n).length),
+  const header: FarHeader = { print, corners: [], signs, surfaces: used.map(n => surfaces[n]), boxes: used.map(n => shownBoxes.filter(b => b.surface === n).length), faces: used.map(n => shownFaces.filter(f => f.surface === n).length),
     trees: kinds.map(k => JSON.parse(k)), planted: kinds.map(k => shownTrees.filter(t => JSON.stringify(t.species) === k).length) };
   // The land round a district runs on for a kilometre and more: it ends here where nobody can see.
   const across = (n: number) => whole(THREE.MathUtils.clamp(n, -655, 655) / FAR_UNIT.across, -32768, 32767), up = (n: number) => whole((n - FAR_UNIT.floor) / FAR_UNIT.up, 0, 65535), side = (n: number) => whole(Math.max(n, .01) / FAR_UNIT.side, 0, 65535);
@@ -133,7 +153,19 @@ export function bakeFarShore(id: FarShoreId) {
   head.writeUInt32LE(text.length, 0); head.writeUInt32LE(numbers.length, 4);
   const tints = Buffer.from(used.flatMap(n => [...surfaces[n].dyed ? shownBoxes.filter(b => b.surface === n) : [], ...surfaces[n].tinted ? shownFaces.filter(f => f.surface === n) : []]).flatMap(thing => { const hex = thing.tint!.getHex(); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255]; }));
   const packed = gzipSync(Buffer.concat([head, text, low, high, tints]), { level: 9 }); world.dispose();
-  return { data: packed.toString('base64'), report: { boxes: `${shownBoxes.length} of ${boxes.length}`, faces: `${shownFaces.length} of ${all.length}`, trees: `${shownTrees.length} of ${trees.length}`, surfaces: used.length, signs: signs.map(s => s.lettering.text).join(', '), kilobytes: Math.round(packed.length / 1024), counts } };
+  return { file: packed, report: { boxes: `${shownBoxes.length} of ${boxes.length}`, faces: `${shownFaces.length} of ${all.length}`, trees: `${shownTrees.length} of ${trees.length}`, surfaces: used.length, signs: signs.map(s => s.lettering.text).join(', '), kilobytes: Math.round(packed.length / 1024), counts } };
+}
+/**
+ * The district's own look on its water side, as a fingerprint: everything gathered from it, to the centimetre, and how it is
+ * looked at and stored. What is behind something else counts too, since only the looking could tell.
+ */
+function printOf(shore: FarShore, surfaces: readonly FarSurface[], boxes: readonly Box[], faces: readonly Face[], trees: readonly { species: FarTree; at: readonly number[]; height: number }[]) {
+  // Not on a half, where so many whole measures lie: there the last bit of a sum would decide.
+  const cm = (n: number) => Math.round(n * 100 + .137), rows: number[] = [], words: unknown[] = [readFileSync(new URL(import.meta.url), 'utf8'), shore, FAR_UNIT, FAR_COLUMNS, surfaces];
+  for (const b of boxes) { rows.push(b.surface, b.tint?.getHex() ?? -1); for (const e of b.matrix.elements) rows.push(cm(e)); }
+  for (const f of faces) { rows.push(f.surface, f.tint?.getHex() ?? -1); for (const c of f.at) rows.push(cm(c)); if (f.sign) words.push([f.sign.lettering, cm(f.sign.w), cm(f.sign.h)]); }
+  for (const t of trees) { words.push(t.species); rows.push(...t.at.map(cm), cm(t.height)); }
+  return createHash('sha256').update(JSON.stringify(words)).update(Int32Array.from(rows)).digest('hex').slice(0, 16);
 }
 function whole(n: number, low: number, high: number) { const r = Math.round(n); if (r < low || r > high) throw new Error(`${n} does not fit what a far shore is stored in`); return r; }
 

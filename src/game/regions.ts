@@ -1,4 +1,4 @@
-import { farShoreSteps } from './far-shore';
+import { farShoreSteps, loadFarShore } from './far-shore';
 import { takeAllSteps, type Steps } from './district-standby';
 import { withStreetProps, type StreetPropSystem } from './district-street-props';
 import { withLiveProps } from './district-live-props';
@@ -97,8 +97,11 @@ export type RegionMapShape =
   | { kind: 'rect'; x: number; z: number; width: number; depth: number; fill: string; radius?: number; layer?: MapLayer; fpsFill?: string; fpsLayer?: MapLayer }
   | { kind: 'line'; from: Position2D; to: Position2D; stroke: string; width: number; layer?: MapLayer; fpsStroke?: string; fpsLayer?: MapLayer };
 
-/** `farShore` draws the neighbour across the water (far-shore.ts); left alone, wherever there is a screen to draw it on. */
-export interface RegionBuildOptions { barricades?: boolean; farShore?: boolean }
+/**
+ * `farShore` draws the neighbour across the water (far-shore.ts); left alone, wherever there is a screen to draw it on
+ * and its file has been loaded. 'wait' loads it and waits, and is only for a build taken a step at a time.
+ */
+export interface RegionBuildOptions { barricades?: boolean; farShore?: boolean | 'wait' }
 
 export interface RegionDefinition {
   readonly id: RegionId;
@@ -676,6 +679,7 @@ for (const id of REGION_IDS) {
   const authored = definitions[id] as RegionDefinition, { bounds } = authored, sections = definitions[id].steps;
   bounds.ways = waysOut(id);
   const steps = function* (options?: RegionBuildOptions): Steps<RegionWorld> {
+    if (options?.farShore === 'wait') void loadFarShore(id);
     let world: RegionWorld = yield* sections ? sections() : whole(authored.build); yield 'scenery';
     world = yield* groundCoverSteps(world, bounds); yield 'ground cover';
     world = yield* surfaceOwnershipSteps(world); yield 'surface ownership';
@@ -686,7 +690,7 @@ for (const id of REGION_IDS) {
     world = withDistrictBoundaries(id, world, bounds, options?.barricades); yield 'boundaries';
     world = yield* waterBedSteps(world); yield 'water beds'; world = withAnimals(world, authored); yield 'animals';
     world = withRoofDetail(world); yield 'roof detail';
-    if (options?.farShore ?? typeof document !== 'undefined') { world = yield* farShoreSteps(id, world); yield 'far shore'; }
+    if (options?.farShore ?? typeof document !== 'undefined') { world = yield* farShoreSteps(id, world, options?.farShore === 'wait'); yield 'far shore'; }
     return withLiveProps(id, world);
   };
   definitions[id] = { ...authored, steps, build: options => takeAllSteps(steps(options)) };

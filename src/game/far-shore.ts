@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { FAR_COLUMNS, FAR_UNIT, type FarHeader } from './far-shore-format';
 import type { FarShoreId } from './far-shores';
-import { FAR_SHORE_DATA } from './far-shore-data';
 import { createPalmKit } from './palm-models';
 import { createPlantKit } from './plant-models';
 import type { RegionId } from './region-ids';
@@ -22,14 +21,35 @@ export const FAR_SHORE_OF: Partial<Record<RegionId, FarShoreId>> = { harbourfron
 /** Marks everything of it: no cover, no obstacle to a flight, no part in what keeps out the night. */
 const APART = { farShore: true, coverMetricIgnore: true, boundaryScenery: true, coverApart: true, noShadowCast: true };
 
+/** A file for each shore, fetched when a district that looks across at it is wanted. */
+const files = () => import.meta.glob<string>('./far-shores/*.bin', { query: '?url', import: 'default', eager: true });
+const stored = new Map<FarShoreId, Uint8Array>(), asked = new Map<FarShoreId, Promise<void>>(), settled = new Set<FarShoreId>();
+/** Whether a district can be built: it looks across at nothing, or its far shore is here, or could not be had. */
+export const farShoreSettled = (id: RegionId) => { const to = FAR_SHORE_OF[id]; return !to || settled.has(to); };
+/** Fetches what a district looks across at. Without it the district is built all the same, with open water there; the next load tries again. */
+export function loadFarShore(id: RegionId): Promise<void> {
+  const to = FAR_SHORE_OF[id]; if (!to || stored.has(to)) return Promise.resolve();
+  let coming = asked.get(to);
+  if (!coming) {
+    coming = (async () => {
+      const response = await fetch(files()[`./far-shores/${to}.bin`], { signal: AbortSignal.timeout(8000) }); if (!response.ok) throw new Error(`${response.status}`);
+      storeFarShore(to, new Uint8Array(await response.arrayBuffer()));
+    })().catch(error => { console.warn(`The shore of ${to} could not be loaded.`, error); }).then(() => { asked.delete(to); settled.add(to); });
+    asked.set(to, coming);
+  }
+  return coming;
+}
+/** Puts a shore's file in place directly, as tests do. */
+export function storeFarShore(id: FarShoreId, file: Uint8Array) { stored.set(id, file); settled.add(id); opened.delete(id); }
+
 interface Opened { header: FarHeader; columns: Int16Array; tints: Uint8Array }
 const opened = new Map<FarShoreId, Opened>();
 /** The stored shore, unpacked once. */
 export function openFarShore(id: FarShoreId): Opened {
   let found = opened.get(id);
   if (!found) {
-    const packed = atob(FAR_SHORE_DATA[id]), zipped = new Uint8Array(packed.length); for (let i = 0; i < packed.length; i++) zipped[i] = packed.charCodeAt(i);
-    const bytes = gunzipSync(zipped), view = new DataView(bytes.buffer, bytes.byteOffset), length = view.getUint32(0, true), numbers = view.getUint32(4, true);
+    const file = stored.get(id); if (!file) throw new Error(`The shore of ${id} has not been loaded`);
+    const bytes = gunzipSync(file), view = new DataView(bytes.buffer, bytes.byteOffset), length = view.getUint32(0, true), numbers = view.getUint32(4, true);
     const header = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + length))) as FarHeader, start = 8 + length;
     // Low bytes and then high ones: like beside like packs smaller.
     const columns = new Int16Array(numbers); for (let i = 0; i < numbers; i++) columns[i] = bytes[start + i] | bytes[start + numbers + i] << 8;
@@ -43,8 +63,11 @@ export function farShoreOffset(id: RegionId, to: FarShoreId) {
   return { x: out.position.x - back.position.x, z: out.position.z - back.position.z };
 }
 
-export function* farShoreSteps<T extends RegionWorld>(id: RegionId, world: T): Steps<T> {
+/** Draws it, if it is here. `wait` is for a build taken a step at a time: it stands aside until the file has come. */
+export function* farShoreSteps<T extends RegionWorld>(id: RegionId, world: T, wait = false): Steps<T> {
   const to = FAR_SHORE_OF[id]; if (!to) return world;
+  while (wait && !settled.has(to)) yield 'frame';
+  if (!stored.has(to)) return world;
   const { header, columns, tints } = openFarShore(to), kept: { dispose(): void }[] = [], keep = (thing: { dispose(): void }) => { kept.push(thing); };
   yield 'far shore opened';
   const root = new THREE.Group(), offset = farShoreOffset(id, to); root.name = 'far-shore'; root.position.set(offset.x, 0, offset.z); world.scene.add(root);

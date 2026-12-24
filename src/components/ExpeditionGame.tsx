@@ -33,6 +33,7 @@ import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps
 import { resolveLoadout, type ArmoryProfile, type VendorPurchaseResult } from '../game/armory-state';
 import { createExpeditionLoot } from '../game/expedition-loot';
 import { itemById } from '../game/armory-catalog';
+import { useFarShore } from './use-far-shore';
 import { worldGatewayAction, findWorldRoute, getWorldZone, WORLD_GATEWAYS, WORLD_ZONES, type WorldZoneId, type ZoneSpawn } from '../game/world-zones';
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
 import FpsMinimap from './FpsMinimap';
@@ -101,7 +102,17 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
   const standby = useRef<ExpeditionStandby<ArmoryProfile> | null>(null), leaving = useRef<{ steps: ReturnType<FpsEngine['putAway']>; from: number } | null>(null);
   /** The district walked out of, let go once the new one has had its first moments. */
   const letGo = () => { const old = leaving.current; leaving.current = null; if (old) takeAllSteps(old.steps); };
+  // What it looks across the water at has to be here before it is built.
+  const shoreReady = useFarShore(scene.zone);
+  /** Counts the crossings finished behind the loading screen (`finish`). */
+  const [finished, setFinished] = useState(0);
   useEffect(() => {
+    if (!shoreReady) return;
+    const finishing = scene.checkpoint?.continuation && scene.spawn ? standby.current?.finish(scene.zone) : null;
+    if (finishing) {
+      let gone = false; void finishing.then(() => { if (!gone) setFinished(n => n + 1); });
+      return () => { gone = true; };
+    }
     /** An engine for a district as entered at `spawn`, whether at once or while its player is still on the way. */
     const engineOptions = (entry: Pick<ExpeditionScene, 'zone' | 'spawn' | 'checkpoint'>): FpsEngineOptions => ({
       surface: surface.current!,
@@ -128,7 +139,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
           return;
         }
         const { x, z, phase } = hudNow.current;
-        standby.current?.frame(entry.zone, { x, z }, phase === 'playing');
+        standby.current?.frame(entry.zone, { x, z }, phase === 'playing', phase !== 'loading');
       },
     });
     const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.zone) : null;
@@ -136,7 +147,8 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       engine.current = crossed;
       crossed.arrive({ spawn: scene.spawn!, checkpoint: scene.checkpoint!, profile: fieldProfileRef.current, startingProfile: nextProfileRef.current });
     } else {
-      letGo(); standby.current?.drop();
+      // Made anew below: the one there was builds with the settings it was made under.
+      letGo(); standby.current?.dispose(); standby.current = null;
       setHud({ ...initialFpsHud, inputMode: scene.checkpoint?.continuation?.inputMode ?? 'mouse' });
       try {
         if (surface.current?.renderer.getContext().isContextLost()) {
@@ -160,7 +172,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       letGo(); old.leave();
       leaving.current = { steps: old.putAway(), from: performance.now() + 1500 };
     };
-  }, [scene, loot, infrastructure, startingProfile, onVendorPurchase, onConsume]);
+  }, [scene, shoreReady, finished, loot, infrastructure, startingProfile, onVendorPurchase, onConsume]);
   useEffect(() => () => { letGo(); standby.current?.dispose(); standby.current = null; }, []);
   useEffect(() => () => { surface.current?.dispose(); surface.current = null; }, []);
   useEffect(() => { engine.current?.setPilotDestination(destination); }, [destination, scene]);

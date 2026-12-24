@@ -1,6 +1,6 @@
 /**
- * The far side of the water as it is stored: `scripts/bake-far-shores.mjs` writes it, `far-shore.ts` reads it. Columns
- * of whole numbers one after another, zipped, in base 64.
+ * The far side of the water as it is stored in `far-shores/`: `scripts/bake-far-shores.mjs` writes it, `far-shore.ts`
+ * reads it. A header, then columns of whole numbers one after another, zipped.
  */
 import type { PalmSpecies } from './palm-species';
 import type { PlantSpecies } from './plant-species';
@@ -15,7 +15,11 @@ export interface FarSurface {
 export type FarTree = { palm: PalmSpecies } | { plant: PlantSpecies };
 /** A sign: its lettering, width and height, and where it hangs as the sixteen numbers of a matrix. */
 export interface FarSign { lettering: Lettering; w: number; h: number; matrix: number[] }
-export interface FarHeader { signs: FarSign[]; surfaces: FarSurface[]; boxes: number[]; faces: number[]; corners: number[]; trees: FarTree[]; planted: number[] }
+export interface FarHeader {
+  /** Fingerprint of the district it was baked from (scripts/lib/far-shore-world.ts). */
+  print: string;
+  signs: FarSign[]; surfaces: FarSurface[]; boxes: number[]; faces: number[]; corners: number[]; trees: FarTree[]; planted: number[];
+}
 /** Centimetres and millimetres each whole number stands for: across the ground, up, a box's sides, a turn. */
 export const FAR_UNIT = { across: .02, up: .002, floor: -8, side: .01, turn: 1 / 32767 } as const;
 /**

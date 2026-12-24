@@ -22940,3 +22940,19 @@ The owner met a long pause from Sentosa to HarbourFront in training. Only the op
 - The cable car and the Sentosa Express's beam are one line drawn by both sides now (`strait-links.ts`). The train on
   Sentosa still turns back at the shore: `RAIL_ROUTES.sentosa` ends there.
 - On this Mac, looking straight at it costs about 1.5 to 2.5 ms a frame, most of it trees. Hitching is as it was without it.
+- The copies are files of their own now, fetched by the districts that need them, and `pnpm build` bakes again only those
+  whose district has changed. Shared street furniture is left out of them. Storing it by name instead, for a neighbour seen
+  close to, is written down in docs/PASSAGES.md, "By shape or by name", for when a road link gets a copy.
+
+## 2026-12-24: the loading screen between Sentosa and HarbourFront
+
+- The owner still met one. The Open World's start on Sentosa is 26 m from the border and the next district takes 10 s and
+  more to build, which began only once the player had set off; what was not done at the border was thrown away.
+- It is begun on the start screen now, and finished at the border behind the loading screen (`finish`). On this Mac, loading at the border for a player who sets off
+  after 0, 8 and 15 s on the Open World's start screen: 9, 3 and 0.1 s, where it was 8 s for all of them.
+- The owner met it in training. That starts 281 m from the border and nothing was built until 160 m from it, which a
+  sprint or a car covers sooner than a district is built. It is begun from 320 m now (`STANDBY_FROM`).
+- Tried and taken out: giving the building up to three fifths of a frame while frames kept time. It was done in 26 s in
+  place of 30, for twice as many frames over 33 ms. A third of the 30 s is waiting for the graphics card, frame by frame.
+- Counter-fire and Passive bots reach the next district: the builder kept the settings it was first made with.
+- In the Open World someone who runs straight there still waits. What would help is a quicker build, or a start further from the boardwalk.

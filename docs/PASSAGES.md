@@ -46,10 +46,23 @@ draws a still copy of the neighbour where it really lies. It stops nothing, thro
 host. Whoever and whatever is in it stands still; the cable cabins and Sentosa's train, which move, are left out.
 
 The copy is baked from the district as built, with what no lookout can see left out (`far-shores.ts` lists the lookouts and
-what is cut away). **After changing how HarbourFront or Sentosa looks on its water side, run `pnpm bake:far-shores`** and
-commit `far-shore-data.ts`; nothing does it by itself, and an old copy only looks out of date. The two sides are 100 KB and
-200 KB. Boxes and faces of one plain finish are one draw; a building keeps its own so that its windows light at night.
-Phones get a third of its trees.
+what is cut away), into a file for each side in `src/game/far-shores/`, about 100 KB and 200 KB. A district fetches the one
+it looks at before it is built, and is built without it when it cannot be had. Boxes and faces of one plain finish are one
+draw; a building keeps its own so that its windows light at night. Phones get a third of its trees.
+
+**When it is baked again.** Each file holds a fingerprint of the district it came from: its shapes to the centimetre, their
+finishes, its signs and where its trees stand, and how it is looked at and stored. `pnpm build` builds each district,
+compares, and bakes only what differs. An unchanged district takes about 2 seconds, one baked again 10 to 13. What a build
+bakes has to be committed, or every later build does it again; `pnpm bake:far-shores` does the same by hand, and `--all`
+bakes everything. A change behind another building counts too, since only the slow looking could tell that it is hidden.
+
+**By shape or by name.** Buildings and ground are stored by shape: the copy is as old as its bake. Trees are stored by name:
+which species, where and how tall, and the game plants its present model there, so that a redrawn tree needs no bake and
+shows at once. Benches, bins, lamps, posts and street signs are not stored at all. From over the water they were about one
+part in a hundred of the copy, and a common prop would otherwise have every shore baked again whenever it was redrawn. Where
+a neighbour is seen close to, as down a road, they would be missed: store them by name there, as the trees are, with the
+prop's kind, place and turn, and draw them from the kit that district uses (`createStreetPropKit`, `buildStreetFixtures`).
+The owner likes this way of keeping props up to date (2026-12-24).
 
 What spans the water belongs to neither side: `strait-links.ts` holds the cable car's line and the Sentosa Express's beam,
 and both districts draw them whole from there. Before 2026-12-24 the two beams were 70 m apart and at different heights.

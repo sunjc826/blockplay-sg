@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
-import { farShoreOffset, FAR_SHORE_OF, openFarShore } from './far-shore';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { farShoreOffset, farShoreSettled, FAR_SHORE_OF, loadFarShore, openFarShore, storeFarShore } from './far-shore';
 import { FAR_COLUMNS } from './far-shore-format';
 import { getRegion, REGIONS } from './regions';
 import { STRAIT_OFFSET, straitRail } from './strait-links';
@@ -8,7 +9,31 @@ import { STRAIT_OFFSET, straitRail } from './strait-links';
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const crossing = Object.entries(FAR_SHORE_OF) as ['harbourfront' | 'sentosa', 'harbourfront' | 'sentosa'][];
 
+const file = (id: string) => new Uint8Array(readFileSync(new URL(`./far-shores/${id}.bin`, import.meta.url)));
+
+describe('fetching it', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('lets a district be built without it when it cannot be had, and asks again', async () => {
+    const fetched = vi.fn(async () => new Response(null, { status: 503 })); vi.stubGlobal('fetch', fetched); vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(farShoreSettled('queenstown')).toBe(true); expect(farShoreSettled('sentosa')).toBe(false);
+    await Promise.all([loadFarShore('sentosa'), loadFarShore('sentosa')]); expect(fetched).toHaveBeenCalledTimes(1); expect(farShoreSettled('sentosa')).toBe(true);
+    const bare = getRegion('sentosa').build({ farShore: true }); expect(bare.scene.getObjectByName('far-shore')).toBeUndefined(); bare.dispose();
+    fetched.mockImplementation(async () => new Response(file('harbourfront'))); await loadFarShore('sentosa'); await loadFarShore('sentosa');
+    expect(fetched).toHaveBeenCalledTimes(2); expect(openFarShore('harbourfront').header.boxes.length).toBeGreaterThan(5);
+  }, 60_000);
+  it('is waited for by a build taken a step at a time', async () => {
+    let arrive = (_: Response) => {}; vi.stubGlobal('fetch', () => new Promise<Response>(resolve => { arrive = resolve; }));
+    const steps = getRegion('harbourfront').steps({ farShore: 'wait' }); let step = steps.next(), waited = 0;
+    while (!step.done && waited < 5) { if (step.value === 'frame') waited++; step = steps.next(); }
+    expect(waited).toBe(5);
+    arrive(new Response(file('sentosa'))); await vi.waitFor(() => expect(farShoreSettled('harbourfront')).toBe(true));
+    while (!step.done) step = steps.next();
+    expect(step.value.scene.getObjectByName('far-shore')).toBeDefined(); step.value.dispose();
+  }, 60_000);
+});
+
 describe('the shore across the water', () => {
+  beforeEach(() => { for (const id of ['harbourfront', 'sentosa'] as const) storeFarShore(id, file(id)); });
   it.each(crossing)('%s draws %s and is otherwise the same district', (id, to) => {
     const region = getRegion(id), without = region.build({ farShore: false }), world = region.build({ farShore: true });
     const root = world.scene.getObjectByName('far-shore')!, { header } = openFarShore(to);
