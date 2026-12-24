@@ -77,3 +77,4 @@
 .match-lineup-skip kbd{padding:1px 6px;border:1px solid #ffffff50;border-radius:4px;font:600 10px ui-monospace,monospace}
 @media(hover:none){.match-lineup-skip kbd{display:none}}
 @media(prefers-reduced-motion:reduce){.match-lineup-team,.match-lineup-card{animation:none}}
+.bot-lobby-card[data-sore] em{color:#ffb39c;font-weight:700;white-space:normal}
