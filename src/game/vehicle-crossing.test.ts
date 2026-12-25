@@ -32,7 +32,7 @@ describe('vehicle district crossing', () => {
       const { axis, direction } = gateway.border!, yaw = axis === 'z' ? direction > 0 ? Math.PI : 0 : direction > 0 ? -Math.PI / 2 : Math.PI / 2;
       const start = { x: gateway.position.x, z: gateway.position.z, [axis]: gateway.position[axis] - direction * (axis === 'z' ? 14 : 5) };
       const low = (bounds: typeof region.bounds, at: { x: number; z: number }) => (bounds.groundHeight?.(at.x, at.z) ?? 0) + .13;
-      let state = { ...createVehicle(kind, { ...start, yaw }), y: kind === 'helicopter' ? 18 : low(region.bounds, start) };
+      let state = { ...createVehicle(kind, { ...start, yaw }), y: kind === 'helicopter' ? 18 + (gateway.border!.level ?? 0) : low(region.bounds, start) };
       // The border is looked at once a frame: a slow one carries a fast hull on past it, and it must not hit the edge.
       const past = gateway.position[axis] + direction * .1, fast = { ...state, [axis]: past, speed: 19 };
       let late = fast, worst = 0;

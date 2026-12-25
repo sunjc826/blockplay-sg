@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_GATEWAYS, resolveWorldBorderCrossing } from './world-zones';
+import { WORLD_GATEWAYS, borderRise, resolveWorldBorderCrossing } from './world-zones';
 import { getRegion } from './regions';
 import { createVerticalMovement } from './vertical-movement';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
@@ -48,8 +48,8 @@ describe('physical boardwalk crossing', () => {
         const crossing = resolveWorldBorderCrossing(gateway.from, before, p, view)!;
         expect(crossing, `${gateway.id} at ${offset}`).not.toBeNull();
         expect(targetMovement.canOccupy(crossing.spawn.x, under(destination.bounds, crossing.spawn), crossing.spawn.z, .38, 1.8)).toBe(true);
-        // The ground is as high on one side as on the other, so nobody drops or trips at the border.
-        expect(under(destination.bounds, crossing.spawn)).toBeCloseTo(under(region.bounds, p), 1);
+        // The ground is as high on one side as on the other, counted from each side's own level, so nobody drops or trips at the border.
+        expect(under(destination.bounds, crossing.spawn) - under(region.bounds, p)).toBeCloseTo(borderRise(gateway.id), 1);
       }
     } finally { world.dispose(); target.dispose(); }
   });

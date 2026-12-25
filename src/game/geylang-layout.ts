@@ -108,7 +108,7 @@ export const GEYLANG_AREAS: readonly PlanArea[] = [
 ];
 
 export const GEYLANG_STREETS: readonly PlanStreet[] = [
-  { id: 'geylang-road', name: 'Geylang Road', kind: 'road', width: 12, pavement: 4, path: [[-255, 34], [-222, 30], [-180, 21], [-120, 12], [-60, 6], [0, 10], [60, 4], [110, 10], [150, 28], [185, 34.5], [210, 35.5], [226, 33.4], [239, 28.4], [245, 27], [252, 27], [259, 27], [287, 27]] },
+  { id: 'geylang-road', name: 'Geylang Road', kind: 'road', width: 12, pavement: 4, path: [[-287, 32.5], [-259, 32.5], [-252, 32.5], [-245, 32.5], [-234, 31.9], [-215, 28.6], [-180, 21], [-120, 12], [-60, 6], [0, 10], [60, 4], [110, 10], [150, 28], [185, 34.5], [210, 35.5], [226, 33.4], [239, 28.4], [245, 27], [252, 27], [259, 27], [287, 27]] },
   { id: 'sims', name: 'Sims Avenue', kind: 'road', width: 10, pavement: 3, path: [[-186, 20], [-176, -20], [-158, -62], [-120, -94], [-60, -106], [0, -102], [70, -108], [135, -100], [180, -107], [212, -108], [228, -105.4], [240, -99.4], [244.5, -98], [252, -98], [259, -98], [287, -98]] },
   { id: 'guillemard', name: 'Guillemard Road', kind: 'road', width: 10, pavement: 3, path: [[-190, 24], [-184, 56], [-162, 92], [-112, 116], [-50, 130], [20, 140], [80, 146], [134, 150]] },
   { id: 'aljunied', name: 'Aljunied Road', kind: 'road', width: 10, pavement: 3, path: [[-30, -210], [-28, -160], [-24, -105], [-28, -50], [-25, 8], [-19, 60], [-16, 110], [-12, 136]] },
@@ -144,7 +144,7 @@ export const geylangStreet = (id: string) => GEYLANG_STREETS.find(street => stre
  */
 const lorong = (width: number): PlanStreetFinish => ({ kerb: 'painted', verge: 'none', footway: 'concrete', width });
 const FINISH: Record<string, PlanStreetFinish> = {
-  'geylang-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11, outs: [roadOut('geylang-to-changi')] },
+  'geylang-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11, outs: [roadOut('geylang-to-changi'), roadOut('geylang-to-kampong-glam')] },
   sims: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 8.6, outs: [roadOut('geylang-to-tampines')] },
   guillemard: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.6 },
   aljunied: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.2 },

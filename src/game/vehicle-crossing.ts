@@ -1,4 +1,4 @@
-import { WORLD_GATEWAYS, resolveWorldBorderCrossing, type WorldZoneId, type ZoneSpawn } from './world-zones';
+import { borderRise, WORLD_GATEWAYS, resolveWorldBorderCrossing, type WorldZoneId, type ZoneSpawn } from './world-zones';
 import { canFly, vehicleBounds, type VehicleState, type VehicleWorldBounds, type FlightObstacle } from './vehicle-rules';
 import { overlapsObstacleRect } from './region-collision';
 import type { Obstacle } from './marina-collision';
@@ -14,8 +14,8 @@ export function resolveVehicleCrossing(zone: WorldZoneId, previous: VehicleState
   const hull = vehicleBounds(next), radius = next.kind === 'helicopter' ? 2.5 : (lateral === 'x' ? hull.maxX - next.x : hull.maxZ - next.z);
   if (Math.abs(next[lateral] - gateway.position[lateral]) + radius > gateway.border.halfWidth) return null;
   // Rotor clearance: flight uses the same corridor, above its shared canopy.
-  if (next.kind === 'helicopter' && next.y < 6) return null;
-  return { transition, state: { ...next, x: transition.spawn.x, z: transition.spawn.z } };
+  if (next.kind === 'helicopter' && next.y - (gateway.border.level ?? 0) < 6) return null;
+  return { transition, state: { ...next, x: transition.spawn.x, y: next.y + borderRise(gateway.id), z: transition.spawn.z } };
 }
 
 /** Validate the full arriving hull against the actual destination geometry. */

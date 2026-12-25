@@ -191,7 +191,7 @@ import { gpuCaughtUp, yieldToPaint, type PlayLoadScreen } from './play-load-stag
 import { getFpsDistrict } from './fps-districts';
 import { createExpeditionMarkers } from './expedition-visuals';
 import { createLootGround } from './expedition-ground';
-import { worldGatewayAction, findWorldGateway, resolveWorldTransition, resolveWorldBorderCrossing, getWorldZone, WORLD_GATEWAYS, type WorldZoneId, type WorldTransition, type ZoneSpawn, type ZonePosition } from './world-zones';
+import { borderRise, worldGatewayAction, findWorldGateway, resolveWorldTransition, resolveWorldBorderCrossing, getWorldZone, WORLD_GATEWAYS, type WorldZoneId, type WorldTransition, type ZoneSpawn, type ZonePosition } from './world-zones';
 import { createFpsSurface, fpsPixelRatio, type FpsSurface } from './fps-surface';
 import { beginProfiledFrame, endProfiledFrame, reportSimulationThread } from './perf-overlay';
 import { createFrameLimiter, getGraphicsSettings, SHADOW_MAP_SIZE, subscribeGraphics } from './graphics-settings';
@@ -1196,6 +1196,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const turningRotors: RotorSource[] = [], movingBodies: SlipstreamSource[] = [];
   const grassBodies: FoliageBody[] = [], grassBodyPool: FoliageBody[] = [];
   const grassBody = (slot: number, x: number, y: number, z: number, radius: number) => Object.assign(grassBodyPool[slot] ??= { x: 0, y: 0, z: 0, radius: 0 }, { x, y, z, radius });
+  /** Down on the ground, which a hillside road out of a district may lift a few metres. */
+  const onTheGround = () => vertical - Math.max(0, world.bounds.groundHeight?.(position.x, position.z) ?? 0) <= .35;
   const swimming = () => !vehicles.active && vertical<=.35 && playerMovement.isWater(position.x,position.z);
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liftCollision = () => {if(liftGeometryAt!==hud.elapsed){liftGeometryAt=hud.elapsed;liftGeometry=liftBodies(getBuildingLifts(world.scene),hud.elapsed);}return liftGeometry;};
@@ -2032,7 +2034,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (here && hud.phase === 'playing') comms.add('system', 'Location', `Entering ${here.name}.`);
     }
     const npc = alive && vertical <= .35 && !vehicles.active ? nearestNpc(npcs, position) : null;
-    const gateway = alive && !vehicles.active && vertical <= .35 ? findWorldGateway(expedition.zone, position) : null;
+    const gateway = alive && !vehicles.active && onTheGround() ? findWorldGateway(expedition.zone, position) : null;
     focusedLoot = alive && !vehicles.active ? focusLoot(hud.fieldLoot, { ...position, y: vertical }, camera.position, camera.getWorldDirection(lookDirection)) : null;
     // The pilot does not look where it walks, so it takes whatever is in reach.
     reachableLoot = alive && pilotEnabled ? hud.fieldLoot.filter(item => withinReach(item, { ...position, y: vertical }) && canTake(item))
@@ -2298,13 +2300,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     checkpoint.vehicleDepartures = structuredClone((expedition?.checkpoint ?? rangeTravel?.checkpoint)?.vehicleDepartures ?? {});
     if (physical && vehicles.mounted && !recovery) {
       const source = { ...vehicles.mounted };
-      const state = { ...source, x: transition.spawn.x, z: transition.spawn.z };
+      const state = { ...source, x: transition.spawn.x, y: source.y + borderRise(transition.gatewayId), z: transition.spawn.z };
       const crew = arenaRuntime?.vehicleTravel(region);
       // A simulation on another thread has not said yet who crosses: hold the crossing and ask again next frame.
       if (arenaRuntime && crew === undefined) { heldCrossing = transition; return; }
       heldCrossing = null;
       if (arenaRuntime && !crew) { vehicles.setNotice('The whole crew must be ready to cross.'); return; }
-      if (crew) { crew.vehicle.x = state.x; crew.vehicle.z = state.z; }
+      if (crew) { crew.vehicle.x = state.x; crew.vehicle.y = state.y; crew.vehicle.z = state.z; }
       checkpoint.vehicleTravel = { state, seat: vehicles.seat ?? 0, view: vehicleView, ...(crew ? { crew } : {}) };
       const departed = checkpoint.vehicleDepartures[region] ?? { kinds: [], crew: [] };
       checkpoint.vehicleDepartures[region] = { kinds: [...new Set([...departed.kinds, state.kind])], crew: [...new Set([...departed.crew, ...(crew?.sourceCrewIds ?? [])])] };
@@ -5470,7 +5472,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         position = next;
         vertical = next.y; velocityY = next.velocityY;
         if(swimming()){prone=false;keyboardCrouch.clear();if(!swimmingCanFire(hud.weapon,carry.length()))touchAim=actualAim=false;if(supplyUse)endSupply();if(grenadeHeld){grenadeHeld=null;grenadeFireHeld=false;grenadePicker=null;}}
-        if ((expedition || rangeTravel) && !vehicles.active && vertical <= .35 && velocityY <= 0) {
+        if ((expedition || rangeTravel) && !vehicles.active && onTheGround() && velocityY <= 0) {
           const crossing = resolveWorldBorderCrossing(region, previousPosition, position, { yaw, pitch });
           if (crossing) { commitTravel(crossing, true); return; }
         }

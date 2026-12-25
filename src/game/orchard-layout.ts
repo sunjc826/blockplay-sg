@@ -3,7 +3,8 @@
  * draws them; the plan file is the proposal and is not read by the game, so a later change to the drawing does not
  * move a built street. What the build does differently from the drawing is listed in docs/ORCHARD.md. */
 import { planPath, smoothPlanLine, streetPavement, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
-import { createKerbedStreets, type KerbedStreets, type StreetFinish } from './kerbed-streets';
+import { createKerbedStreets, type KerbedStreets, type StreetFinish, type StreetOut } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const oval = (x: number, z: number, rx: number, rz: number, n = 14): PlanPoint[] => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * rx, z + Math.sin(i / n * Math.PI * 2) * rz] as const);
@@ -23,14 +24,14 @@ export function orchardEdge(path: readonly PlanPoint[], offset: number, from: nu
 }
 const strip = (path: readonly PlanPoint[], near: number, far: number, from: number, to: number): PlanPoint[] => [...orchardEdge(path, near, from, to), ...orchardEdge(path, far, from, to).reverse()];
 
-export const ORCHARD_BOULEVARD: PlanPoint[] = [[-258, -72], [-232, -44], [-200, -18], [-168, -4], [-120, 0], [-40, 0], [40, 0], [120, 0], [150, 2], [174, 16], [190, 46], [198, 90], [204, 130], [216, 170], [232, 205]];
+export const ORCHARD_BOULEVARD: PlanPoint[] = [[-258, -56], [-253, -56], [-250, -56], [-243, -54.6], [-235, -48.4], [-226, -39.4], [-214, -28.4], [-200, -18], [-168, -4], [-120, 0], [-40, 0], [40, 0], [120, 0], [150, 2], [174, 16], [190, 46], [198, 90], [204, 130]];
 const TURN: PlanPoint[] = [[-168, -4], [-174, 48], [-178, 96], [-170, 132], [-146, 152], [-100, 160], [-40, 164], [20, 164], [80, 158], [140, 148], [180, 140], [204, 128]];
-const SCOTTS: PlanPoint[] = [[-168, -4], [-170, -48], [-178, -96], [-176, -140], [-162, -176], [-150, -205]];
+const SCOTTS: PlanPoint[] = [[-168, -4], [-170, -48], [-178, -96], [-176, -140], [-163, -174], [-153.6, -188], [-152, -195], [-152, -198], [-152, -202], [-152, -209], [-152, -237]];
 const CAIRNHILL: PlanPoint[] = [[-177, -112], [-150, -126], [-100, -134], [-40, -140], [20, -144], [70, -150], [112, -158], [152, -160], [190, -156], [226, -140], [258, -132]];
 const EMERALD: PlanPoint[] = [[126, -40], [116, -64], [114, -92], [128, -116], [148, -134], [154, -158]];
 /** Where the rain trees' grass verge runs along the boulevard, counted along its points: broken at the junctions,
  * the lanes and the station entrances. */
-export const ORCHARD_VERGES: readonly (readonly [number, number])[] = [[1.2, 2.6], [3.4, 4.6], [4.9, 5.4], [5.6, 6.15], [6.35, 7.55], [9.3, 11.8]];
+export const ORCHARD_VERGES: readonly (readonly [number, number])[] = [[5.3, 7.6], [8.4, 9.6], [9.9, 10.4], [10.6, 11.15], [11.35, 12.55], [14.3, 16.8]];
 
 export const ORCHARD_AREAS: readonly PlanArea[] = [
   { id: 'green-lawn', kind: 'planting', name: 'Dhoby Ghaut green', outline: [[198, -4], [230, 4], [256, -10], [256, -116], [236, -126], [200, -138], [184, -118], [178, -60], [184, -24]] },
@@ -51,7 +52,10 @@ export const ORCHARD_AREAS: readonly PlanArea[] = [
 ];
 
 export const ORCHARD_STREETS: readonly PlanStreet[] = [
-  { id: 'boulevard', name: 'Orchard Road', kind: 'road', width: 16, pavement: 1.5, path: ORCHARD_BOULEVARD },
+  { id: 'boulevard', name: 'Orchard Road', kind: 'road', width: 16, pavement: 1.5, path: [[-292, -56], [-264, -56], ...ORCHARD_BOULEVARD] },
+  // Orchard Road's two ways on: Bras Basah Road to Chinatown and Selegie Road to Little India.
+  { id: 'bras-basah', name: 'Bras Basah Road', kind: 'road', width: 15, path: [[203.6, 126], [206.4, 141], [212, 160], [220, 180], [226.4, 190], [228, 195], [228, 198], [228, 202], [228, 209], [228, 237]] },
+  { id: 'selegie', name: 'Selegie Road', kind: 'road', width: 10, path: [[204, 128], [220, 131], [236, 127.4], [250, 124], [253, 124], [257, 124], [264, 124], [292, 124]] },
   { id: 'turn', name: 'Orchard Turn', kind: 'road', width: 10, path: TURN },
   { id: 'scotts-street', name: 'Scotts Road', kind: 'road', width: 10, path: SCOTTS },
   { id: 'cairnhill-road', name: 'Cairnhill Road', kind: 'road', width: 8, path: CAIRNHILL },
@@ -71,10 +75,12 @@ export const orchardStreet = (id: string) => ORCHARD_STREETS.find(street => stre
  * footway runs to the grass verges and their rain trees; Scotts Road's hotels have a clipped verge and pavers; the
  * service road behind the malls and Cairnhill's back road have painted kerbs and plain concrete.
  */
-const FINISH: Record<string, StreetFinish & { vergeWidth?: number }> = {
-  boulevard: { kerb: 'plain', verge: 'none', footway: 'pavers' },
+const FINISH: Record<string, StreetFinish & { vergeWidth?: number; outs?: readonly StreetOut[] }> = {
+  boulevard: { kerb: 'plain', verge: 'none', footway: 'pavers', outs: [roadOut('orchard-to-botanic-gardens')] },
+  'bras-basah': { kerb: 'plain', verge: 'none', footway: 'pavers', outs: [roadOut('orchard-to-chinatown')] },
+  selegie: { kerb: 'plain', verge: 'none', footway: 'concrete', outs: [roadOut('orchard-to-little-india')] },
   turn: { kerb: 'painted', verge: 'none', footway: 'concrete' },
-  'scotts-street': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'scotts-street': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers', outs: [roadOut('orchard-to-toa-payoh')] },
   'cairnhill-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
 };
 /** The roads at street level: carriageways a kerb below the pavements, and the zebras where the lanes and the station

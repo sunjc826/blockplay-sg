@@ -1,7 +1,7 @@
 # Roads into the next district
 
-Most districts are joined by checkpoints: press T and you are somewhere else, often on a side that makes no sense. The
-owner asked on 2026-12-24 for links one can walk or drive through. What was decided:
+Districts used to be joined by checkpoints: press T and you were somewhere else, often on a side that made no sense. The
+owner asked on 2026-12-24 for links one can walk or drive through. Since 2026-12-25 every link but the Ubin ferry is one. What was decided:
 
 - How a link is made follows how far apart the two places are: neighbours share a road, places further apart a tunnel, a
   train or a boat. A good share of them are open to the sky.
@@ -28,7 +28,20 @@ owner asked on 2026-12-24 for links one can walk or drive through. What was deci
 | Geylang and Changi | A planted road: Geylang Road becomes Upper Changi Road and ends at the airport's cargo road |
 | Geylang and Katong | Joo Chiat Road runs on, between shophouses, with a short bank on each side |
 | Katong and Changi | A planted road: East Coast Road becomes Xilin Avenue |
-| Everything else | Still a checkpoint |
+| Little India and Kampong Glam | A planted road: Sungei Road becomes North Bridge Road |
+| Kampong Glam and Geylang | North Bridge Road becomes Geylang Road on its bridge over the Kallang River |
+| Kampong Glam and Chinatown | A planted road: Middle Road becomes Chinatown's South Bridge Road |
+| Orchard and Little India | A planted road: Selegie Road becomes Sungei Road |
+| Orchard and Chinatown | A planted road: Bras Basah Road becomes New Bridge Road |
+| Orchard and Toa Payoh | A planted road: Scotts Road's street becomes Toa Payoh Lorong 4 |
+| Orchard and Botanic Gardens | A planted road: Orchard Boulevard becomes Nassim Road and ends at Cluny Road |
+| Bukit Timah and Botanic Gardens | A planted road: Sixth Avenue becomes Adam Road and ends at Bukit Timah Road |
+| Bukit Timah and Queenstown | A planted road: Jalan Anak Bukit becomes Margaret Drive, 6 m up Queenstown's hill |
+| Jurong Lake and Queenstown | A planted road: Jurong Gateway Road becomes Commonwealth Drive, 9.6 m up the hill |
+| Queenstown and Raffles Place | A planted road: Alexandra Road becomes Chulia Street |
+| Raffles Place and Chinatown | South Bridge Road runs on |
+| Raffles Place and Marina Bay | A planted road: Marina Boulevard leaves Shenton Way past the park and ends at Marina's ring road |
+| Changi and Pulau Ubin | The bumboat, with T: it is an island |
 
 The road between Bukit Timah and Toa Payoh is authored for the game. The two districts do not touch in Singapore and no
 such road exists. The one between HarbourFront and Queenstown is authored too: Mount Faber Road and Strathmore Avenue are
@@ -59,6 +72,19 @@ the next district"). What is left is that the picture must not change at the cro
 - **Two roads out of the same side** share the view beyond it: a building or tree of a neighbour is drawn only where it is
   closer to that neighbour's border than to the other's, or it would stand on the other road.
 - The district's own ground and its edge scenery stop where the passage begins.
+
+## On a hillside
+
+A border may have a `level`: how high the ground is there in that district (`world-zones.ts`). Queenstown's two northern
+borders are 6 and 9.6 m up its hill, while the districts beyond are flat. Whoever crosses, on foot, in a car or in the
+air, is moved up or down by the difference (`borderRise`), so they stand on the same road; the banks, the sign and the far
+half are drawn at the near side's level. The hill itself is levelled for a stretch across the road (`WAYS_OUT`,
+`queenstown-terrain.ts`), or the road would tilt at the border.
+
+## Over a river
+
+Geylang's edge lies in the Kallang River, so its end has a `bridge` in place of banks: the far half then has the river's
+water and the bridge's two parapets. The shophouses and a short bank in Kampong Glam hide what lies beyond.
 
 ## The shore across the water
 
@@ -96,6 +122,7 @@ and both districts draw them whole from there. Before 2026-12-24 the two beams w
    bend of more than 4 m within its banks, and on some 30 m past the edge. Give its finish `outs: [roadOut('<gateway>')]`.
 3. In `passages.ts`, add an end for each: the street and where the banks run on each side, with a gap for a side road. Add
    the district's streets and colours to `DISTRICTS` if it is new there.
+   Where the ground is not at 0, give the border its `level`.
 4. Keep the scene's own trees and furniture off the banks with `clearOfPassages`.
 5. Give both scene builders steps (`regions.ts`, `steps`), or the game stops for a moment while the far side is made.
 6. Run `node scripts/passage-views.mjs` for what is seen over the banks, and again whenever a district changes near its road.

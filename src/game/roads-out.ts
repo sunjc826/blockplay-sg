@@ -25,6 +25,19 @@ const WIDTHS: readonly (readonly [WorldZoneId, WorldZoneId, number])[] = [
   ['geylang', 'changi', 9],
   ['geylang', 'katong-joo-chiat', 6.4],
   ['katong-joo-chiat', 'changi', 10],
+  ['little-india', 'kampong-glam', 10],
+  ['orchard', 'little-india', 10],
+  ['orchard', 'chinatown', 14],
+  ['toa-payoh', 'orchard', 10],
+  ['queenstown', 'raffles-place', 10],
+  ['raffles-place', 'chinatown', 11],
+  ['chinatown', 'kampong-glam', 11],
+  ['bukit-timah', 'queenstown', 9.4],
+  ['jurong-lake', 'queenstown', 8],
+  ['orchard', 'botanic-gardens', 12],
+  ['bukit-timah', 'botanic-gardens', 8],
+  ['kampong-glam', 'geylang', 11],
+  ['raffles-place', 'marina-bay', 9.6],
 ];
 
 /** Where a street runs out into the next district, by the gateway it leaves over. */

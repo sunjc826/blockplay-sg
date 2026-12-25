@@ -6,6 +6,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
 import type { KerbedStreets } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -28,7 +29,7 @@ export const LITTLE_INDIA_AREAS: readonly PlanArea[] = [
 export const LITTLE_INDIA_STREETS: readonly PlanStreet[] = [
   { id: 'serangoon', name: 'Serangoon Road', kind: 'road', width: 12, pavement: 4, path: [[-110, 205], [-114, 150], [-108, 96], [-92, 40], [-68, -14], [-40, -66], [-6, -116], [20, -160], [34, -205]] },
   { id: 'race-course', name: 'Race Course Road', kind: 'road', width: 8, pavement: 3, path: [[-224, 205], [-228, 150], [-224, 92], [-212, 34], [-194, -26], [-168, -84], [-138, -138], [-118, -205]] },
-  { id: 'sungei', name: 'Sungei Road', kind: 'road', width: 10, pavement: 3, path: [[-245, 178], [-170, 172], [-110, 180], [-50, 174], [30, 182], [110, 174], [190, 180], [245, 174]] },
+  { id: 'sungei', name: 'Sungei Road', kind: 'road', width: 10, pavement: 3, path: [[-272, 178], [-249, 178], [-242, 178], [-238, 178], [-235, 178], [-226, 177.4], [-205, 172], [-188, 170], [-170, 171.4], [-110, 180], [-50, 174], [30, 182], [110, 174], [180, 180.5], [204, 180.5], [222, 177.4], [235, 174], [238, 174], [242, 174], [249, 174], [272, 174]] },
   { id: 'jalan-besar', name: 'Jalan Besar', kind: 'road', width: 10, pavement: 3, path: [[172, 205], [178, 174], [186, 110], [192, 16], [204, -36], [214, -90], [222, -119], [232, -205]] },
   { id: 'syed-alwi', name: 'Syed Alwi Road', kind: 'road', width: 9, pavement: 3, path: [[-3, -120], [50, -114], [100, -124], [160, -116], [245, -122]] },
   { id: 'clive', name: 'Clive Street', kind: 'road', width: 8, pavement: 2, path: [[-14, 174], [-12, 126], [-6, 90], [6, 54], [24, 6], [48, -42], [78, -84], [100, -124]] },
@@ -58,7 +59,7 @@ export const littleIndiaStreet = (id: string) => LITTLE_INDIA_STREETS.find(stree
 const FINISH: Record<string, PlanStreetFinish> = {
   serangoon: { kerb: 'plain', verge: 'none', footway: 'pavers' },
   'race-course': { kerb: 'plain', verge: 'none', footway: 'concrete' },
-  sungei: { kerb: 'painted', verge: 'none', footway: 'concrete' },
+  sungei: { kerb: 'painted', verge: 'none', footway: 'concrete', outs: [roadOut('little-india-to-orchard'), roadOut('little-india-to-kampong-glam')] },
   'jalan-besar': { kerb: 'plain', verge: 'none', footway: 'concrete' },
   'syed-alwi': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   clive: { kerb: 'painted', verge: 'none', footway: 'concrete' },

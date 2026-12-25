@@ -19,6 +19,7 @@ import type { PlanPoint } from './level-plan';
 import { marinaPoint } from './marina-layout';
 import { MARINA_WEST_STREETS } from './marina-river';
 import { createKerbedStreets, CROSSING, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 /** The straight roads, in authored units. West of the bay the rings gave way to the two curved streets in
  * marina-river.ts, so the inner ring is three sides and the outer ring stops at the south-west and north-east. */
@@ -38,6 +39,8 @@ export const AUTHORED_ROADS = [
   { points: [{ x: 238, z: 164 }, { x: 350, z: 164 }] },
   { points: [{ x: 103, z: -218 }, { x: 103, z: -298 }] },
   { points: [{ x: 0, z: 164 }, { x: 0, z: 252 }] },
+  // In from Raffles Place, to the outer ring's west side.
+  { points: [{ x: -391, z: 219 }, { x: -310, z: 219 }] },
 ];
 
 interface Straight extends StreetFinish {
@@ -46,6 +49,7 @@ interface Straight extends StreetFinish {
   until?: readonly [road: number, piece: number];
   /** Metres added to the line's start and its end; a negative number leaves them off. */
   from?: number; to?: number;
+  /** The gateway it leaves over into the next district (roads-out.ts). */ out?: string;
 }
 /**
  * Where two streets of one width meet at a corner or a T, each would run on half its width past its end and stop
@@ -73,6 +77,7 @@ const STRAIGHT: readonly Straight[] = [
   { id: 'harbour-road-west', name: 'Harbour road', road: 7, piece: 3, width: 9.6, kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 1.5, from: SHORT, to: SHORT },
   // East of the avenue the garden road is a hand narrower, so its kerbs do not lie along the western length's where the two overlap.
   { id: 'garden-road-east', name: 'Garden road', road: 8, piece: 1, width: 9.4, kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.5, to: SHORT },
+  { id: 'boulevard-west', name: 'Marina Boulevard', road: 11, piece: 1, width: 9.6, ...GRANITE, footwayWidth: 1.8, to: SHORT, out: 'marina-to-raffles' },
   { id: 'garden-link', name: 'Garden link', road: 10, piece: 1, width: 9.6, ...GRANITE, footwayWidth: 1.5, from: SHORT, to: SHORT },
 ];
 /** A straight line stepped every 8 m, as a smoothed line is, with so many metres added to its start and its end. */
@@ -97,7 +102,7 @@ function short(line: readonly PlanPoint[], by: number): PlanPoint[] {
  * meeting it and run on. */
 const WEST: Record<string, { from?: number }> = { boulevard: { from: 4.5 }, 'raffles-quay': { from: 1.5 } };
 const streets: KerbedStreet[] = [
-  ...STRAIGHT.map(({ road, piece, until = [road, piece], from, to, ...street }): KerbedStreet => ({ ...street, line: stepped(marinaPoint(AUTHORED_ROADS[road].points[piece - 1]), marinaPoint(AUTHORED_ROADS[until[0]].points[until[1]]), from, to) })),
+  ...STRAIGHT.map(({ road, piece, until = [road, piece], from, to, out, ...street }): KerbedStreet => ({ ...street, ...(out ? { outs: [roadOut(out)] } : {}), line: stepped(marinaPoint(AUTHORED_ROADS[road].points[piece - 1]), marinaPoint(AUTHORED_ROADS[until[0]].points[until[1]]), from, to) })),
   // The west bank's streets keep the 3 m pavement of the plan, kerb stone and all, in granite.
   ...MARINA_WEST_STREETS.map((street): KerbedStreet => ({ id: street.id, name: street.name, line: short(street.path, WEST[street.id]?.from ?? 0), width: street.width, ...GRANITE, footwayWidth: street.pavement })),
 ];

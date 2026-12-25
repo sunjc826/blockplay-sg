@@ -23121,3 +23121,15 @@ a crown shows through the gaps there as it does to the eye.
   helicopter of Woodlands' practice range stands farther west. Sentosa's garden walk had failed the same two sector tests before;
   its label and one anchor are corrected too. After a new road run `zone-sectors`, `range-field` and `fps-districts`.
 - All the districts named here are built in steps, so they can be made ready during play; `planGround` has `finishSteps`.
+
+## 2026-12-25: The last checkpoints become roads
+
+- Thirteen more roads (docs/PASSAGES.md has the table): seven in the city, Queenstown's two northern ones, the Botanic Gardens' two, a
+  bridge between Kampong Glam and Geylang, and Marina Boulevard between Raffles Place and Marina Bay. Only the Pulau Ubin
+  ferry still wants T.
+- New streets: Selegie Road and Bras Basah Road (Orchard), Commonwealth Drive (Queenstown), Adam Road and Nassim Road (Botanic
+  Gardens), Marina Boulevard (Raffles Place). The gardens' two edge roads bend inwards to meet theirs.
+- A border has a `level` where the ground is not at 0, and `bridge` where it lies in a river.
+- A helicopter flying fast into Katong was turned back by the shophouses beside the road, whose height the check did not know;
+  it now counts such an obstacle as high as flight does.
+- Marina Bay, Raffles Place, Orchard, Little India, Chinatown, Kampong Glam and the Botanic Gardens are built in steps now.

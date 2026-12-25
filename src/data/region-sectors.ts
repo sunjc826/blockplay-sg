@@ -182,7 +182,7 @@ const QUEENSTOWN_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: -192, z: 74 }, { x: -162, z: 57 }, { x: -214, z: 108 }, { x: -212, z: 19 }, { x: -108, z: 19 }] },
   { id: 'commonwealth', name: 'Commonwealth gardens', cover: 'open', lootWeight: 1.5, tierBias: 1, botWeight: 1,
     bounds: { minX: -255, maxX: -130, minZ: -200, maxZ: -80 },
-    anchors: [{ x: -193, z: -135 }, { x: -138, z: -191 }, { x: -246, z: -191 }, { x: -138, z: -89 }, { x: -246, z: -89 }] },
+    anchors: [{ x: -193, z: -135 }, { x: -138, z: -191 }, { x: -246, z: -189 }, { x: -138, z: -89 }, { x: -246, z: -89 }] },
   { id: 'dawson', name: 'Dawson courtyard', cover: 'open', lootWeight: 2, tierBias: 1, botWeight: 1,
     bounds: { minX: 120, maxX: 250, minZ: 80, maxZ: 200 },
     anchors: [{ x: 182, z: 139 }, { x: 140, z: 116 }, { x: 242, z: 191 }, { x: 242, z: 89 }, { x: 128, z: 191 }] },
@@ -929,7 +929,7 @@ const TOA_PAYOH_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: -190, z: 154 }, { x: -218, z: 125.5 }, { x: -156, z: 126 }, { x: -170, z: 178 }, { x: -236, z: 180 }] },
   { id: 'lorong-1', name: 'Lorong 1 blocks', cover: 'dense', lootWeight: 1.5, botWeight: 1,
     bounds: { minX: -122, maxX: -36, minZ: 104, maxZ: 206 },
-    anchors: [{ x: -76, z: 166 }, { x: -64, z: 132 }, { x: -96, z: 134 }, { x: -70, z: 186 }, { x: -118, z: 182 }] },
+    anchors: [{ x: -76, z: 166 }, { x: -64, z: 132 }, { x: -96, z: 134 }, { x: -72, z: 186 }, { x: -118, z: 182 }] },
 ];
 
 /**

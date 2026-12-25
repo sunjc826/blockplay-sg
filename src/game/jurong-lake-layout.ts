@@ -181,7 +181,7 @@ export const JURONG_STREETS: readonly PlanStreet[] = [
   { id: 'boon-lay-way', name: 'Boon Lay Way', kind: 'road', width: 10, path: [[-302, -160], [-274, -160], [-267, -160], [-260, -160], [-252, -158.5], [-233, -152.5], [-200, -154], [-150, -160], [-100, -158], [-50, -150], [0, -148], [50, -152], [100, -158], [150, -160], [200, -154], [245, -150], [285, -150]] },
   { id: 'yuan-ching-road', name: 'Yuan Ching Road', kind: 'road', width: 8, path: [[-226, -153], [-228, -110], [-224, -60], [-230, -10], [-234, 40], [-228, 90], [-222, 140], [-226, 190], [-228, 245]] },
   { id: 'jurong-town-hall-road', name: 'Jurong Town Hall Road', kind: 'road', width: 10, path: [[52, -245], [50, -200], [48, -152], [52, -100], [58, -50], [54, 0], [48, 50], [52, 100], [58, 150], [54, 200], [52, 245]] },
-  { id: 'jurong-gateway-road', name: 'Jurong Gateway Road', kind: 'road', width: 8, path: [[56, -30], [100, -34], [150, -32], [200, -18], [245, 12], [285, 16]] },
+  { id: 'jurong-gateway-road', name: 'Jurong Gateway Road', kind: 'road', width: 8, path: [[56, -30], [100, -34], [150, -32], [200, -18], [226, 0], [243, 11.6], [254, 16], [260, 16], [263, 16], [267, 16], [274, 16], [300, 16]] },
   { id: 'jurong-east-street-21', name: 'Jurong East Street 21', kind: 'road', width: 8, path: [[55, 128], [100, 124], [150, 128], [200, 134], [245, 130], [285, 130]] },
   { id: 'lake-promenade', kind: 'walk', width: JURONG_BANK.promenade, smooth: false, path: [...promenade, promenade[0]] },
   { id: 'viaduct-walk', name: 'Park connector', kind: 'walk', width: 4, path: [[-220, -116], [-160, -114], [-100, -116], [-40, -113], [10, -114], [42, -112]] },
@@ -256,7 +256,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'boon-lay-way': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('jurong-lake-to-tuas')] },
   'yuan-ching-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'jurong-town-hall-road': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
-  'jurong-gateway-road': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'jurong-gateway-road': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers', outs: [roadOut('jurong-lake-to-queenstown')] },
   'jurong-east-street-21': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
 };
 /** The roads at street level: carriageways a kerb below the pavements, and the zebras where the stations' forecourts,

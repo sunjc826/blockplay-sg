@@ -20,7 +20,7 @@ describe('roads into the next district', () => {
   for (const gateway of borders) it(`${gateway.id}: the two roads meet`, () => {
     const here = passageOf(gateway)!, there = passageOf(reverseGateway(gateway))!, { axis, direction, halfWidth } = gateway.border!, across = axis === 'x' ? 'z' : 'x';
     expect(there, 'the way back has a road too').toBeTruthy();
-    expect(there.gateway.border).toEqual({ axis, direction: -direction, halfWidth });
+    expect(there.gateway.border).toMatchObject({ axis, direction: -direction, halfWidth });
     // One road: as wide at the border, whatever its width further in.
     const wide = (p: typeof here) => halfAt(p.street, p.gateway.position.x, p.gateway.position.z);
     expect(wide(here)).toBe(wide(there)); expect(here.street.outs).toContainEqual({ axis, direction, x: gateway.position.x, z: gateway.position.z, width: 2 * wide(here) });

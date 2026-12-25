@@ -113,6 +113,10 @@ Gate, has grey kerbs and granite pavers to the kerb, as the gate's court is
 paved. Tyersall Avenue along the west is the quiet one, with kerbs painted
 black and white, a grass verge and a concrete path.
 
+Two roads lead out of the district ([PASSAGES.md](PASSAGES.md)). Adam Road leaves Bukit Timah Road for Bukit Timah, and Nassim
+Road leaves Cluny Road for Orchard. Each of the two edge roads bends into the gardens there, so that the way out has room to
+turn between its banks.
+
 Zebras cross at Tanglin Gate and Nassim Gate, and on Cluny Road and Tyersall
 Avenue where the flank path and the Swan Lake walk come near the edge.
 

@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import * as THREE from 'three';
 import { LITTLE_INDIA_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
@@ -7,6 +8,7 @@ import { planPath, planRibbon, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
 import { LITTLE_INDIA_ARCADE, LITTLE_INDIA_AREAS, LITTLE_INDIA_CHURCH, LITTLE_INDIA_HERITAGE, LITTLE_INDIA_MOSQUE, LITTLE_INDIA_MUSTAFA, LITTLE_INDIA_ROWS, LITTLE_INDIA_STREETS, LITTLE_INDIA_TEMPLE, LITTLE_INDIA_VILLA, LITTLE_INDIA_EDGE, LITTLE_INDIA_KERBED, littleIndiaStreet, type LittleIndiaRow } from './little-india-layout';
 import { planGround } from './plan-street-ground';
+import { clearOfPassages } from './passages';
 import { quickHeight } from './plan-kerbed-streets';
 
 export { LITTLE_INDIA_MAP_ROADS } from './little-india-layout';
@@ -21,7 +23,9 @@ export const LITTLE_INDIA_BOUNDS = { ...LITTLE_INDIA_EDGE, groundHeight: quickHe
  * Kapor on its east. Researched landmark selection, schematic geometry drawn from general knowledge. No accepted
  * photo claims. Temple and mosque ornament is abstract, not a reproduction of specific religious figures.
  */
-export function buildLittleIndiaScene() {
+export function buildLittleIndiaScene() { return takeAllSteps(buildLittleIndiaSteps()); }
+/** `buildLittleIndiaScene`, able to stop between its parts. */
+export function* buildLittleIndiaSteps() {
   const k = createSceneKit({ look: 'heritage', background: '#dae2dc', fogNear: 300, fogFar: 950, shadow: { extent: 260, far: 680 } });
   const { scene, box, cylinder, solid, mat, sign, blob, geo } = k;
   const white = mat('#efe5cd'), dark = mat('#34434b'), cream = mat('#f0e5ce'), plaster = mat('#e4d8c0');
@@ -69,7 +73,7 @@ export function buildLittleIndiaScene() {
   /** The frame whose front runs from `a` to `b`: the front faces the right of travel on the map. */
   const along = (a: PlanPoint, b: PlanPoint) => ({ ...frame(a[0], a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0])), length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. */
-  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { k.plant(species, x, z, height); solid(x, z, .9, .9); };
+  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { if (!clearOfPassages('little-india', x, z, 1.5)) return; k.plant(species, x, z, height); solid(x, z, .9, .9); };
 
   // Trades a visitor expects on these streets, on a board over the five-foot way.
   const TRADES: readonly (readonly [string, string])[] = [['SRI GARLANDS', '#8a3d4e'], ['SAREE PALACE', '#7a2f6a'], ['SPICE MART', '#8a5a1f'], ['GOLD JEWELLERS', '#7a1f1a'], ['BANANA LEAF', '#2f5a3c'], ['TEXTILES', '#2b4f6e'], ['SWEETS & SAVOURIES', '#a5532a'], ['PROVISIONS', '#3a4a55'], ['HENNA & THREADING', '#6b2f5a'], ['MONEY CHANGER', '#2f4a3c'], ['TAILOR', '#4a3a6e'], ['FLOWERS', '#9c4a2f']];
@@ -226,6 +230,7 @@ export function buildLittleIndiaScene() {
     for (const y of [4, 10, 16]) box(h.minX - .7, y, cz, .5, .5, deep, white);
     sign('INDIAN HERITAGE CENTRE', h.minX - 1.05, 4.2, cz, 30, 1.8, '#3e7377').rotation.y = -Math.PI / 2;
   }
+  yield;
 
   // The arcade: two rows of shops back to back across a passage, cut through the middle by a cross passage.
   {
@@ -235,22 +240,27 @@ export function buildLittleIndiaScene() {
     terrace({ id: 'arcade-sw', depth: a.rowDepth, points: [[a.minX, a.maxZ], [gap[0], a.maxZ]], backs: [0] });
     terrace({ id: 'arcade-se', depth: a.rowDepth, points: [[gap[1], a.maxZ], [a.maxX, a.maxZ]], backs: [0] });
   }
+  yield;
 
   for (const row of LITTLE_INDIA_ROWS) terrace(row);
+  yield;
 
   furnish();
+  yield;
 
   const car = k.car(saffron, glass, white, dark), stamps = k.stampRings(LITTLE_INDIA_STAMPS, mat('#efa247'));
   scene.userData.referenceFeatures = [];
   scene.userData.districtFeatures = ['tekka-open-market', 'walkable-market-gallery', 'bent-serangoon-road', 'shophouse-five-foot-ways', 'party-wall-rows', 'back-lanes', 'campbell-pedestrian-lane', 'faceted-heritage-centre', 'colourful-villa', 'tiered-temple-gateway', 'walled-temple-court', 'roofed-arcade-passage', 'mosque-court', 'department-store-blocks', 'park-field', 'street-arches', 'garland-stalls'];
   // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
-  const undoStreets = ground.finish('little-india', [LITTLE_INDIA_SPAWN, ...LITTLE_INDIA_STAMPS], LITTLE_INDIA_EDGE, dark);
-  const world = withVerticalPlaces(k.finish({ car, stamps, animate() {} }), [{
+  const undoStreets = yield* ground.finishSteps('little-india', [LITTLE_INDIA_SPAWN, ...LITTLE_INDIA_STAMPS], LITTLE_INDIA_EDGE, dark);
+  yield;
+  const world = withVerticalPlaces(yield* k.finishSteps({ car, stamps, animate() {} }), [{
     id: 'tekka-public-gallery', name: 'Tekka-inspired market gallery', note: 'Authored market-edge gallery, not a surveyed market circulation plan.',
     floors: [{ id: 'gallery', x: -170, z: 138, y: 4.8, width: 82, depth: 8 }],
     connections: [-207, -133].map((x, i) => ({ id: `stairs-${i}`, from: { x, z: 108, y: 0 }, to: { x, z: 134, y: 4.8 }, width: 4, stairs: true })),
     fixtures: [{ x: -170, z: 139, y: 5.4, width: 6, height: 1.2, depth: 1.4, color: '#a9b882' }],
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { undoStreets(); dispose(); };
   return world;

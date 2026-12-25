@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import * as THREE from 'three';
 import { CHINATOWN_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
@@ -25,7 +26,9 @@ export { CHINATOWN_MAP_ROADS } from './chinatown-layout';
  * from two reviewed street-level previews in September 2026, and everything the
  * plan added is drawn from general knowledge. Temple facades remain simplified.
  */
-export function buildChinatownScene() {
+export function buildChinatownScene() { return takeAllSteps(buildChinatownSteps()); }
+/** `buildChinatownScene`, able to stop between its parts. */
+export function* buildChinatownSteps() {
   const kit = createSceneKit({ look: 'heritage',
     background: '#c8d8dc', fogNear: 260, fogFar: 760,
     sun: { x: 120, y: 200, z: -90 }, shadow: { extent: 250, far: 600 },
@@ -273,6 +276,7 @@ export function buildChinatownScene() {
     }
   }
   const turnedBoards = new Map<string, THREE.Mesh>();
+  yield;
   function turnedBoard(index: number, x: number, z: number, yaw: number, width: number) {
     const [text, color] = TRADES[index % TRADES.length], key = `${text}:${width.toFixed(1)}`, first = turnedBoards.get(key);
     const board = first ? first.clone() : sign(text, x, 5.05, z, width, 0.95, color, '#f0d27a');
@@ -480,13 +484,16 @@ export function buildChinatownScene() {
 
   // What stands where it did: the Hokien Street, Pagoda Street and Smith Street rows, the two lanes, Chinatown Complex.
   shophouseRow(-52, -114, 7, 1);
+  yield;
   shophouseRow(-52, -86, 7, -1);
   marketLane(-46, 22, -15, 'PAGODA STREET');
   shophouseRow(-52, -38, 7, 1, 12, true);
+  yield;
   shophouseRow(-52, 8, 7, -1, 12, true);
   marketLane(-46, 22, 80, 'SMITH STREET');
   shophouseRow(-52, 57, 7, 1);
   shophouseRow(-52, 103, 7, -1);
+  yield;
   shophouseRow(-52, 150, 6, 1, 11);
   shophouseRow(-52, -160, 6, -1, 11);
   hawkerHall(-120, -18);
@@ -496,6 +503,7 @@ export function buildChinatownScene() {
   gopuramTemple();
   reliquaryTemple(92, 146);
   stationEntrance(-151, -53);
+  yield;
 
   // New Bridge Road's far side: the old theatre and store fronts over a covered walk, then rows down to Bukit Pasoh.
   slabComplex();
@@ -507,6 +515,7 @@ export function buildChinatownScene() {
   mass([[-246, -4], [-199, -4], [-196, 44], [-246, 44]], 22, mat('#d8cdb6'));
   arcade([-196, 44], [-199, -4], [jade, lacquer], ['裕华国货 DEPARTMENT STORE', '#2f4a3c']);
   windows([-196, 44], [-199, -4], 8.6, 21, glass, 4.6, 3.4);
+  yield;
   terrace([[-188, 108], [-195, 54]], { back: 34 });
   terrace([[-246, 150], [-190, 150]], { back: 12 });
   terrace([[-192, 162], [-246, 162]], { back: 24 });
@@ -517,15 +526,18 @@ export function buildChinatownScene() {
 
   // The north edge: the market under its flats, a row on Pickering's walk, the park and its stage, China Square.
   marketFlats();
+  yield;
   terrace([[-58, -186], [9, -186]]);
   parkStage();
   terrace([[160, -188], [246, -188]]);
   terrace([[246, -174], [162, -174]]);
+  yield;
   terrace([[246, -136], [204, -134]], { depth: 13 });
 
   // Between the back lane and South Bridge Road: rows that close the east end of every lane.
   terrace([[48, -108], [132, -108]], { width: 12, back: 7 });
   terrace([[136, -93.5], [48, -93.5]], { width: 12, back: 7 });
+  yield;
   terrace([[48, 64.5], [128, 64.5]], { width: 12, back: 9, pale: true });
   terrace([[124, 95.5], [48, 95.5]], { width: 12 });
 
@@ -541,6 +553,7 @@ export function buildChinatownScene() {
 
   // The south: Kreta Ayer Road's far side, and Keong Saik Road bending away to the south-west.
   terrace([[36, 183], [-44, 183]]);
+  yield;
   terrace([[124, 194], [48, 189]], { depth: 13 });
   terrace([[-116, 150], [-104, 172], [-96, 180]], { depth: 9 });
   terrace([[-81, 165], [-91, 149], [-112, 133]], { depth: 9, pale: true });
@@ -557,6 +570,7 @@ export function buildChinatownScene() {
   for (let z = 63; z < 95; z += 7) box(-148.2, 4.2, z, 0.5, 3.4, 4.4, lacquer);
   for (const z of [60, 96]) { kit.standOn(box(-110, 0.8, z, 10, 0.24, 3.4, wood)); }
   for (const x of [-140, -104]) for (const z of [58, 98]) tree(x, z, 8, wood, leaf);
+  yield;
 
   // Stalls where a lane is wider than its walk: Trengganu Street down the west side of the rows, Temple Street and
   // Sago Street. They keep clear of every crossing, the gateway, the murals and the square's way in.
@@ -580,6 +594,7 @@ export function buildChinatownScene() {
   // The food street goes on east of the back lane to South Bridge Road: stalls along both sides and tables down the middle.
   stalls('x', 71.5, 1, [58, 84, 110]); stalls('x', 88.5, -1, [71, 97, 121]);
   for (const x of [64, 77, 90, 103, 116]) { box(x, 0.85, 80, 4.4, 0.18, 2.2, stone); cylinder(x, 0.45, 80, 0.3, 0.9, dark); solid(x, 80, 4.6, 2.4); kit.obstacles[kit.obstacles.length - 1].maxY = 1; }
+  yield;
 
   // Trees: the hill, the park, Duxton Plain, the green inside Club Street, and street trees where a road has room.
   for (const [x, z] of [[196, -92], [222, -88], [236, -58], [226, -30], [238, -6], [200, -56], [228, -72], [224, 6], [44, -190], [112, -196], [104, -166], [52, -166], [-150, 196], [-128, 204], [-116, 204], [184, 60], [192, 74], [182, 78]] as const) tree(x, z, 9, wood, leaf);
@@ -609,12 +624,15 @@ export function buildChinatownScene() {
 
   // Levolution (docs/LEVOLUTION.md): A roof over the east end of the food street, east of the market crossing.
   stageCanopy(kit, 'street-canopy', 11, 80, 14, 7);
+  yield;
   // A rain tree by the mosque's corner that comes down across Pagoda Street, and the market's shutters on Temple Street.
   stageTree(kit, 'pagoda-tree', 118, -27, 0, 13);
+  yield;
   stageShutters(kit, 'market-shutters', -155, -85, 9);
   // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
-  const undoStreets = ground.finish('chinatown', [CHINATOWN_SPAWN, ...CHINATOWN_STAMPS], CHINATOWN_EDGE, dark);
-  const world = withVerticalPlaces(kit.finish({
+  const undoStreets = yield* ground.finishSteps('chinatown', [CHINATOWN_SPAWN, ...CHINATOWN_STAMPS], CHINATOWN_EDGE, dark);
+  yield;
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -823,6 +841,7 @@ export function buildChinatownScene() {
     ]
   }
 ]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { undoStreets(); dispose(); };
   return world;
