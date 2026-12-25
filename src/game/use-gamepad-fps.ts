@@ -111,7 +111,8 @@ export function useGamepadFps(engine: FpsEngine | null, hud: FpsHud, arena = fal
       const press = use.step(down(PAD.x), frame.dt);
       if (press === 'tap') tap('KeyR');
       else if (press === 'hold') {
-        interacting = !now.interact && !now.lootPrompt && !now.npcPrompt && now.travelPrompt.startsWith('T · ') ? 'KeyT' : 'KeyE';
+        // With nothing at hand to use, it looks at whatever the alert on screen is about, for as long as it is held.
+        interacting = !now.interact && !now.lootPrompt && !now.npcPrompt && (now.travelPrompt.startsWith('T · ') || now.canLookAt) ? 'KeyT' : 'KeyE';
         key(interacting, true);
       } else if (press === 'release' && interacting) { key(interacting, false); interacting = ''; }
 

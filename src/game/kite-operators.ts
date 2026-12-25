@@ -10,6 +10,7 @@
  * it does that nobody else does. None is harder to kill than a veteran doing
  * the same job. See docs/BOT-AI-PLAN.md, "Black Kite's operators".
  */
+import { COMMANDER } from './commander-arrival';
 import type { ArmamentChoice } from './arena-roles';
 import { BOT_TALENTS, botRating, botTitle, type BotTalent } from './bot-talent';
 import { namedBot } from './bot-records';
@@ -23,6 +24,8 @@ export interface KiteOperator {
   title: string;
   /** The arena role it fights as, and the place in a side it takes: one of the two riflemen's, or the heavy gunner's. */
   role: 'assault' | 'heavy' | 'sniper'; slot: 'assault' | 'heavy';
+  /** Set on the two who command: they come in part-way through (commander-arrival), in the open world's commander's armour. */
+  commander?: KiteCommand;
   /** How well it shoots and how steady it is, in a star's own terms. The level is for its footwork; it wears no stars. */
   skill: BotTalent;
   profile: BotProfile;
@@ -37,7 +40,16 @@ export interface KiteOperator {
   /** What it does, for the gallery. */
   about: string;
 }
-const ACE = BOT_TALENTS[2];
+/** What a commander does beside fighting, and what is said about his coming and going. */
+export interface KiteCommand {
+  /** Goes after whoever is hurting Black Kite most, or stays put and gives the men near him their targets. */
+  does: 'hunts' | 'directs';
+  /** His first words, on his card; what he says when he is back; and, for one who directs, when he picks somebody out. */
+  arrives: string; returns: readonly string[]; orders?: readonly string[];
+  /** What his own side says when he lands and when he is killed, and what the forces say when they see him. */
+  welcome: readonly string[]; fallen: readonly string[]; seen: readonly string[];
+}
+const ACE = BOT_TALENTS[2], MASTER = BOT_TALENTS[3];
 const skilled = (name: string, title: string, rating: number, over: Partial<BotTalent>): BotTalent =>
   ({ ...ACE, title, rating, names: [name], prefix: { forces: title, opposition: title }, ...over });
 
@@ -114,7 +126,63 @@ export const KITE_OPERATORS: readonly KiteOperator[] = [
     about: 'Kill him and he drops an ordinary rifle. Let him kill you and he drops yours.',
   },
 ];
-export const kiteOperator = (name: string | undefined) => name === undefined ? undefined : KITE_OPERATORS.find(operator => operator.name === name);
+/**
+ * The two who command. At most one is in a match, and never from the start.
+ * Hard to bring down and no better a shot than a good soldier: they have the plates and the guns, and a sharper aim on
+ * top of those won Black Kite five matches in six (docs/BOT-AI-PLAN.md).
+ */
+export const KITE_COMMANDERS: readonly KiteOperator[] = [
+  {
+    name: 'Shrike', title: 'Commander', role: 'assault', slot: 'assault',
+    skill: { ...skilled('Shrike', 'Commander', 2100, { reaction: .9, aim: .95, moving: .7, nerve: .7 }), grade: 3 },
+    profile: { aggression: .75 },
+    armament: [{ variant: 'xm8-sovereign', weight: 1 }],
+    commander: {
+      does: 'hunts', arrives: 'Which one of you is costing me money?',
+      returns: ['Where were we.', 'That was my good shirt.', 'I keep a list. You are on it twice.'],
+      welcome: ['Shrike’s on the ground. Look busy.', 'Boss is here. Stand up straight.'],
+      fallen: ['Shrike’s down! Who’s in charge?', 'They got Shrike! What do we do?'],
+      seen: ['Commander on the field! The one in shades!', 'That’s their commander! Drop him!'],
+    },
+    lines: {
+      contact: ['There you are.', 'Found the expensive one.', 'Mine. Everybody else, carry on.'],
+      kill: ['Off the list.', 'Account closed.', 'Next name.'],
+      reloading: ['Reloading. Stay where you are.'],
+      hurt: ['That goes on the list.', 'You will pay for the vest.'],
+      retreat: ['I’ll be back for that one.', 'Remember that face.'],
+      idle: ['Give me a name.', 'Somebody out there is good. Find out who.', 'I don’t come down for small numbers.'],
+    },
+    style: { look: { skin: '#caa07e', hair: '#77777a', hairStyle: 'short', headwear: 'none', build: 1.06, plates: false, vest: '#3a4047', eyewear: '#08090a', gloves: '#0c0d10', backpack: undefined },
+      gesture: 'idle', stance: { aim: .35 }, turn: 22, tagline: 'Which one of you is costing me money?', stage: '#8a8f98' },
+    about: 'Goes after whoever has killed the most of his men. If that is you, he already knows roughly where you are.',
+  },
+  {
+    name: 'Brahminy', title: 'Director', role: 'assault', slot: 'assault',
+    skill: { ...skilled('Brahminy', 'Director', 2300, { reaction: .85, aim: .9, notice: MASTER.notice, moving: MASTER.moving, nerve: MASTER.nerve }), grade: 3 },
+    profile: { aggression: .1, style: 'holder' },
+    armament: [{ variant: 'g36-regent', weight: 1 }],
+    commander: {
+      does: 'directs', arrives: 'I was told this would be finished by lunch.',
+      returns: ['Do I have to do everything myself?', 'I have buried better plans than yours.'],
+      orders: ['That one. All of you.', 'Him first, please.', 'Everybody, on that one.'],
+      welcome: ['Is that Brahminy? In person?', 'The director is here. Nobody miss.'],
+      fallen: ['They shot Brahminy! They actually shot Brahminy!', 'Who’s signing our invoices now?'],
+      seen: ['White hair, red vest. That’s the one who runs it all!', 'Their big boss came himself! Get him!'],
+    },
+    lines: {
+      contact: ['Ah. Company.', 'I see one. Deal with it.'],
+      kill: ['Tidy.', 'I still have it.', 'And that is how it is done.'],
+      reloading: ['One moment.'],
+      hurt: ['Careful. I am the one who pays you.', 'Rude.'],
+      retreat: ['A step back. Not a retreat.'],
+      idle: ['Singapore. Lovely place. Terrible for business.', 'Report. Briefly.', 'I came all this way for this?'],
+    },
+    style: { look: { skin: '#c99c78', hair: '#ecebe6', hairStyle: 'short', headwear: 'none', build: 1.05, plates: false, vest: '#4a2313', gloves: '#1c120d', eyewear: undefined, backpack: undefined },
+      gesture: 'idle', stance: { aim: .1 }, turn: -18, tagline: 'I was told this would be finished by lunch.', stage: '#7a3a20' },
+    about: 'Rarely comes himself. He stays put and picks people out, and the men near him all shoot at the one he picked.',
+  },
+];
+export const kiteOperator = (name: string | undefined) => name === undefined ? undefined : KITE_OPERATORS.find(operator => operator.name === name) ?? KITE_COMMANDERS.find(commander => commander.name === name);
 /** The model an operator wears (scripts/characters/kites.json). */
 export const kiteFigure = (name: string) => `kite-${name.toLowerCase()}`;
 type Rated = { name: string; bot?: boolean; rank?: number; talent?: number; operator?: string };
@@ -129,6 +197,9 @@ export const isCall = (speaker: Pick<Rated, 'operator'>, text: string) => kiteOp
 export const heardFrom = (speaker: Pick<Rated, 'operator'>, text: string, usual: number) => isCall(speaker, text) ? kiteOperator(speaker.operator)!.call!.range : usual;
 /** The orange an operator's marks are drawn in, beside a star's gold. */
 export const KITE_MARK = '#ff9d4d';
+/** A commander's is gold. */
+export const COMMANDER_MARK = '#ffd24a';
+export const kiteMark = (name: string | undefined) => kiteOperator(name)?.commander ? COMMANDER_MARK : KITE_MARK;
 
 /** Always one in a match of four a side and two in one of eight, and this often one more. */
 export const KITE_CAST = { small: 1, large: 2, more: .5 } as const;
@@ -151,3 +222,6 @@ export function castKiteOperators(roll: number, teamSize: number): Map<number, K
   }
   return cast;
 }
+/** Which commander a match has, from the same roll as its cast: usually Shrike, and one time in four Brahminy. */
+export const castKiteCommander = (roll: number): KiteOperator | undefined =>
+  Number.isFinite(roll) ? KITE_COMMANDERS[(roll * 7919) % 1 < COMMANDER.rare ? 1 : 0] : undefined;

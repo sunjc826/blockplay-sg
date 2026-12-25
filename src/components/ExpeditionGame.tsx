@@ -1,3 +1,4 @@
+import CombatBanner from './CombatBanner';
 import { getRegion } from '../game/regions';
 import { StreamerDock, useStreamerActive } from './StreamerMode';
 import { CastSession } from './FpsCast';
@@ -278,7 +279,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         <MerlionHud hud={hud} engine={engine.current} />
         {hud.cloudCover && <div className={`fps-cloud-overlay ${hud.cloudCover.kind}`} style={{ opacity: cloudOpacity(hud.cloudCover.amount, hud.vision?.on === true && hud.vision.kind === 'thermal') }} aria-hidden="true" />}
         {hud.incoming && <div className="fps-incoming">INCOMING · FIND COVER</div>}
-        {hud.combatBanner && <div className={`fps-combat-banner ${hud.combatBanner.tone}`} role="status">{hud.combatBanner.text}</div>}
+        <CombatBanner hud={hud} touch={touch} />
         {hud.hit && <div className="fps-hit-label">HIT −{hud.lastDamage}</div>}
         {hud.callout && <div className="fps-kill-callout" role="status"><span>ELIMINATION CHAIN ×{hud.chain}</span><strong>{hud.callout}</strong></div>}
         {!merlionOperating && (!mounted || hud.vehiclePersonalWeapon) && <FpsWeaponSlider hud={hud} names={equipment.weapons.map(w => w.name.split(' · ')[0])} canSwitch={canFight} onSwitch={family => engine.current?.switchWeapon(family)} />}

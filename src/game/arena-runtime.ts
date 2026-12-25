@@ -3,7 +3,8 @@ import { takeAllSteps, type Steps } from './district-standby';
 import { validRangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
 import { namedBotLook } from './bot-looks';
-import { castName, heardFrom, KITE_MARK, kiteOperator } from './kite-operators';
+import { castName, heardFrom, kiteMark, kiteOperator } from './kite-operators';
+import { validCommander } from './commander-arrival';
 import { STAR_GOLD } from './bot-talent';
 import { validSecondWind } from './second-wind';
 import { isUtility, UTILITY_TIMER_LIMIT } from './utility-recharge';
@@ -210,7 +211,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   }
   if (value.streaks !== undefined && (environment?.endless || !validStreakSnapshot(value.streaks, value.actors as ArenaActor[], environment?.hardpoint ? 'hardpoint' : teamArea ? 'team-deathmatch' : 'free-for-all', value.elapsed as number))) return false;
   if (value.score !== undefined && (value.streaks === undefined || !validScoreSnapshot(value.score, value.actors as ArenaActor[], value.elapsed as number))) return false;
-  if (teamArea && ((Array.isArray(value.events) && value.events.some(e => !object(e) || !(e.kind === 'collapse-dust' && !!environment?.levolution && value.levolution !== undefined) && (e.kind !== 'drone' || !(value.streaks as import('./match-streaks').StreakSnapshot)?.effects?.some(s => s.kind === 'hunter' && s.event === e.id)))) || (Array.isArray(value.raiders) && value.raiders.some(r => !object(r) || r.kind !== 'drone')))) return false;
+  if (teamArea && ((Array.isArray(value.events) && value.events.some(e => !object(e) || !(e.kind === 'collapse-dust' && !!environment?.levolution && value.levolution !== undefined) && !(e.kind === 'commander-drop' && value.commander !== undefined) && (e.kind !== 'drone' || !(value.streaks as import('./match-streaks').StreakSnapshot)?.effects?.some(s => s.kind === 'hunter' && s.event === e.id)))) || (Array.isArray(value.raiders) && value.raiders.some(r => !object(r) || r.kind !== 'drone')))) return false;
   if (value.streaks !== undefined && (value.streaks as import('./match-streaks').StreakSnapshot).effects.some(e => e.event && (!Array.isArray(value.events) || !value.events.some(d => d.id === e.event && d.kind === 'drone')))) return false;
   if (environment?.stockTake ? !validStockSnapshot(value.stockTake, value.actors as ArenaActor[], { area: environment.stockTake.area.id, ...stockRules(environment.stockTake.area) }) : value.stockTake !== undefined) return false;
   if(environment?.hardpoint ? !validHardpointSnapshot(value.hardpoint,value.elapsed,value.actors as ArenaActor[],environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : value.hardpoint!==undefined)return false;
@@ -266,6 +267,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   } else if (value.actors.some(a => a.vehicle !== undefined || a.seat !== undefined)) return false;
   if (value.heat !== undefined && (!Array.isArray(value.heat) || value.heat.length > 64 || !value.heat.every(row => object(row) && typeof row.sector === 'string' && row.sector.length <= 64 &&
     [row['armed-forces'], row.mercenaries].every(h => finite(h) && h >= 0 && h <= 1)))) return false;
+  if (value.commander !== undefined && !(environment?.story === 'not-a-drill' && validCommander(value.commander, value.elapsed as number, name => !!kiteOperator(name)?.commander, new Set(value.actors.map(a => a.id))))) return false;
   if (value.events !== undefined) {
     if (!Array.isArray(value.events) || value.events.length > MAX_COMBAT_EVENTS) return false;
     const eventIds = new Set<string>();
@@ -466,7 +468,8 @@ export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
  * The 256×48 tag over a figure's head: its name, after one chevron per grade
  * for a ranked bot. A star has one gold star per level of talent there
  * instead, since every star holds the top grade and three chevrons would say
- * the same of all five. One of Black Kite's own has a single orange diamond.
+ * the same of all five. One of Black Kite's own has a single orange diamond,
+ * and its commander a gold one.
  */
 export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<ArenaActor, 'name' | 'bot' | 'rank' | 'talent' | 'operator'>, color: string) {
   context.fillStyle = 'rgba(10,19,25,.8)'; context.fillRect(0, 0, 256, 48); context.font = '600 22px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = color;
@@ -484,7 +487,7 @@ export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<Ar
     return;
   }
   if (own) {
-    context.fillStyle = KITE_MARK; context.beginPath();
+    context.fillStyle = kiteMark(actor.operator); context.beginPath();
     for (const [x, y] of [[6, 17], [12, 25], [6, 33], [0, 25]]) context.lineTo(left + x, y);
     context.closePath(); context.fill(); return;
   }

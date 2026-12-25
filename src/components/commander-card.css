@@ -1,0 +1,24 @@
+/* A commander's name card: a band across the top with him standing at its left end, clear of the crosshair. */
+.commander-card{--gold:#ffd24a;position:absolute;z-index:5;top:124px;left:50%;width:min(620px,calc(100% - 24px));height:112px;transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;color:#fff;
+  background:linear-gradient(90deg,#0b0d12f2 0%,#12161ee6 58%,#12161e00 100%);border-top:2px solid var(--gold);border-bottom:1px solid #ffd24a55;animation:commander-in 4.5s both cubic-bezier(.16,.9,.3,1)}
+.commander-card img{align-self:flex-end;flex:none;height:158px;width:150px;object-fit:contain;object-position:50% 100%;animation:commander-step 4.5s both cubic-bezier(.16,.9,.3,1)}
+.commander-card>div{display:grid;gap:2px;min-width:0;padding-right:16px}
+.commander-card span{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.commander-card span{white-space:nowrap}
+.commander-card span b{margin-left:12px;padding:1px 7px;border-radius:2px;background:var(--gold);color:#12161e;letter-spacing:.08em}
+.commander-card strong{font-size:46px;line-height:1;font-weight:900;letter-spacing:.03em;text-transform:uppercase;animation:commander-name .7s .12s both cubic-bezier(.16,.9,.3,1)}
+.commander-card q{font-size:14px;font-style:italic;color:#e6e9ef;quotes:'“' '”';animation:commander-name .6s .45s both ease-out}
+/* What to hold to look at it: at the end of an alert, or along the bottom of his card. */
+.fps-look-hint{display:inline-block;margin-left:12px;padding-left:12px;border-left:1px solid #ffffff40;letter-spacing:.04em;text-transform:none;white-space:nowrap}
+.fps-look-hint kbd{padding:1px 6px;border:1px solid currentColor;border-radius:3px;font:inherit;font-weight:700}
+.commander-card .fps-look-hint{position:absolute;right:10px;bottom:7px;margin:0;padding:0;border:0;text-transform:none;font-size:11px;font-weight:500;letter-spacing:.02em;color:#e6e9ef}
+@keyframes commander-in{0%{opacity:0;clip-path:inset(-60px 100% 0 0)}10%{opacity:1;clip-path:inset(-60px 0 0 0)}90%{opacity:1;clip-path:inset(-60px 0 0 0)}100%{opacity:0;clip-path:inset(-60px 0 0 0)}}
+@keyframes commander-step{0%{transform:translateX(-46px)}14%{transform:none}100%{transform:translateX(6px)}}
+@keyframes commander-name{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.commander-card{top:74px;height:78px}.commander-card img{height:104px;width:92px}.commander-card span{font-size:9px}.commander-card strong{font-size:29px}.commander-card q{font-size:11px}}
+@media(max-height:430px){.commander-card{top:44px;height:66px}.commander-card img{height:84px;width:80px}.commander-card strong{font-size:25px}}
+/* On a touch screen the score and the radio have the top, so it goes where the alerts do. */
+@container fps-hud (min-width:521px) and (min-height:561px){.fps-game[data-touch=on] .commander-card{top:206px}}
+@container fps-hud (max-height:560px){.fps-game[data-touch=on] .commander-card{top:112px;height:66px;width:min(420px,calc(100% - 24px))}.fps-game[data-touch=on] .commander-card img{height:84px;width:80px}.fps-game[data-touch=on] .commander-card strong{font-size:25px}.fps-game[data-touch=on] .commander-card span{font-size:9px;letter-spacing:.12em}.fps-game[data-touch=on] .commander-card span b{margin-left:8px;padding:0 5px}}
+@container fps-hud (max-width:520px) and (min-height:561px){.fps-game[data-touch=on] .commander-card{top:196px}}
+@media(prefers-reduced-motion:reduce){.commander-card,.commander-card img,.commander-card strong,.commander-card q{animation:none}}

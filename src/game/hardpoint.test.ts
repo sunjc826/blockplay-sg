@@ -130,3 +130,7 @@ it('tracks each occupant’s uncontested contribution without multiplying team p
  h.step(0,3,[a,b],record);h.step(3,7,[a,b,enemy],record);h.step(7,8,[b],record);
  expect(h.scores().alpha).toBe(4);expect(held.get(a)).toBe(3);expect(held.get(b)).toBe(4);expect(held.has(enemy)).toBe(false);
 });
+
+it('credits what a commander is worth, and stops at the limit',()=>{
+  const state=createHardpoint();state.credit('alpha',10);expect(state.scores()).toEqual({alpha:10,bravo:0});state.credit('alpha',1000);expect(state.scores().alpha).toBe(HARDPOINT_RULES.scoreLimit);
+});

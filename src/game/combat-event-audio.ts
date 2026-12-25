@@ -76,6 +76,31 @@ export function createCombatAudio(getContext: () => AudioContext | null, muted: 
         if (index === notes.length - 1) disconnectAfter(tone, gain, side); else disconnectAfter(tone, gain);
       });
     },
+    /**
+     * A commander's own music, no recording: `inbound` two low horn calls over a drum, `landed` the drum hit hard and a
+     * chord that swells and stops, `back` the same a good deal smaller, and `down` the horn falling away.
+     */
+    commander(moment: 'inbound' | 'landed' | 'back' | 'down') {
+      const context = ready(); if (!context) return;
+      const start = context.currentTime + .02, out = effectsOutput(context);
+      const horn = (after: number, from: number, to: number, long: number, level: number) => {
+        const at = start + after, filter = context.createBiquadFilter(), gain = context.createGain(), tones = [-6, 5].map(detune => { const tone = context.createOscillator(); tone.type = 'sawtooth'; tone.detune.value = detune; tone.frequency.setValueAtTime(from, at); tone.frequency.exponentialRampToValueAtTime(to, at + long); return tone; });
+        filter.type = 'lowpass'; filter.frequency.setValueAtTime(180, at); filter.frequency.exponentialRampToValueAtTime(900, at + long * .45); filter.frequency.exponentialRampToValueAtTime(220, at + long);
+        gain.gain.setValueAtTime(.0001, at); gain.gain.exponentialRampToValueAtTime(level, at + Math.min(.12, long * .2)); gain.gain.setValueAtTime(level, at + long * .6); gain.gain.exponentialRampToValueAtTime(.0001, at + long);
+        tones.forEach(tone => { tone.connect(filter); tone.start(at); tone.stop(at + long + .02); }); filter.connect(gain).connect(out);
+        disconnectAfter(tones[0], tones[1], filter, gain);
+      };
+      const drum = (after: number, level: number) => {
+        const at = start + after, tone = context.createOscillator(), gain = context.createGain();
+        tone.type = 'sine'; tone.frequency.setValueAtTime(120, at); tone.frequency.exponentialRampToValueAtTime(38, at + .28);
+        gain.gain.setValueAtTime(level, at); gain.gain.exponentialRampToValueAtTime(.0001, at + .7);
+        tone.connect(gain).connect(out); tone.start(at); tone.stop(at + .72); disconnectAfter(tone, gain);
+      };
+      if (moment === 'inbound') { horn(0, 73, 73, 1.1, .13); horn(1.3, 73, 110, 1.7, .15); [0, 1.3, 2.6, 3.2, 3.8].forEach(after => drum(after, .3)); }
+      else if (moment === 'landed') { drum(0, .6); drum(.16, .45); [73, 110, 147, 175].forEach(note => horn(.05, note, note, 2.4, .075)); drum(2.2, .5); }
+      else if (moment === 'back') { drum(0, .4); horn(.05, 73, 110, 1, .11); }
+      else { horn(0, 147, 73, 1.6, .11); drum(1.1, .35); }
+    },
     /** A blast `distance` away: a low thump with a crack on top when close. */
     boom(distance: number, size = 1) {
       const context = ready(); const level = distanceGain(distance) * .55 * size; if (!context || level < .002) return;

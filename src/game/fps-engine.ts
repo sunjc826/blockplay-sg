@@ -186,6 +186,8 @@ import { createArenaRuntime, FIGURE_POSE, standInFigures, standInFigureSteps, ty
 import type { ArenaActor, ArenaBark, ArenaEnvironment, ArenaHeat, ArenaSnapshot, ArenaVitals } from './arena-rules';
 import { CALLOUT_COOLDOWN, CALLOUT_PAGES, getPlayerCallout, wheelSlot } from './player-callouts';
 import { BARK_RANGE } from './npc-barks';
+import { bearingTo, createLookAt, LOOK_AT, type LookPoint } from './look-at';
+import { commanderWorth, createCommanderScene, type CommanderCard } from './commander-scene';
 import { heardFrom, isCall } from './kite-operators';
 import { ORDER_TUNING } from './squad-orders';
 import type { BattlefieldSize } from './battlefield';
@@ -435,6 +437,10 @@ export interface FpsHud {
   sectorHeat: Record<SquadFaction, number> | null;
   /** The combat event that most concerns the player right now, if any. */
   combatBanner: { text: string; tone: 'hazard' | 'notice' } | null;
+  /** The alert on screen is about somewhere, and holding the look key turns the view to it (look-at). */
+  canLookAt: boolean;
+  /** Black Kite's commander has just landed for the first time: his name card. */
+  commanderCard: CommanderCard | null;
   /** Whether this round runs combat events the debug panel can call in. */
   combatEventsAvailable: boolean;
   /** Levolution events this map can stage, for the debug panel (solo only). */
@@ -459,7 +465,7 @@ export interface FpsHud {
   /** The weapon in hand's laser (B) and light (L), and its offset dot (X cants onto it). */
   rail: { kind: RailDevice; on: boolean; laserOn?: boolean; lightOn?: boolean } | null; offsetDot: boolean; canted: boolean;
 }
-export const initialFpsHud: FpsHud = { view: null, stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
+export const initialFpsHud: FpsHud = { commanderCard: null, canLookAt: false, view: null, stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
 
 function disposeAssets(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
@@ -1445,7 +1451,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     minimapSeen = minimapSightings(camera, world.scene, hud.arenaSelf, hud.arena?.actors ?? [], combatSubjects(true), clouds, range);
     return minimapMarkers(hud.arenaSelf, hud.arena?.actors ?? [], minimapSeen);
   };
-  const clearInput = () => { pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); Object.assign(dive, createDive()); ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; knifeKeyAt = knifeLands = null; knifeOut = false; knife.stroke = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
+  const clearInput = () => { lookAt.clear(); pickupHands.cancel(); cancelCarrierTransfer(); ammoPlacements.clear(); ammoPlacement = undefined; bailoutAge = undefined; firearmShake.reset(); flinch.reset(); shoulderMotion.reset(); stopInspect(); keyboardCrouch.clear(); sprintStands = false; prone = false; keys.clear(); trigger = false; burstLeft = 0; pullBuffer = 0; triggerSpent = false; dryFireSpent = false; Object.assign(sprintBreak, createSprintBreak()); wasSprinting = stickRunning = false; Object.assign(slide, createSlide()); Object.assign(mantle, createMantle()); Object.assign(dive, createDive()); ads = false; touchAim = false; drag = null; moveStick = null; recoveryKeyAt = null; grenadeKeyAt = null; knifeKeyAt = knifeLands = null; knifeOut = false; knife.stroke = null; grenadeFireHeld = false; grenadePicker = null; recoveryPicker = null; hud.recoveryPicker = null; hud.grenadePicker = null; if (grenadeHeld?.pinned && !disposed) releaseGrenade(); else grenadeHeld = null; resetMovementMotion(bodyMotion, eyeHeight()); handling.forEach(model => model.resetBipod()); };
   function configureDebug(value: FpsDebugSettings) {
     if (!debugAvailable || disposed) return;
     const fraction = hud.health / hud.maxHealth;
@@ -1903,7 +1909,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.objectiveHints = false; hud.objectiveMarkers = [];
     capturePending = false; hud.phase = 'ready'; hud.hits = 0; hud.shots = 0; hud.landed = 0; hud.elapsed = 0; hud.message = '';
     seenGrenadeCues.clear(); grenadeVisuals.reset(); grenadeHeld = null; grenadePicker = null; conditions = {}; grenadeLastAt = -Infinity;
-    cancelStreak(); streakVisuals.reset(); combatVisuals.reset(); seenEvents.clear(); openedSupplies.clear(); eventClock = -1; shake = 0; blackout = 0; hud.combatBanner = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null;
+    cancelStreak(); streakVisuals.reset(); combatVisuals.reset(); commanderScene.reset(); hud.commanderCard = null; seenEvents.clear(); openedSupplies.clear(); eventClock = -1; shake = 0; blackout = 0; hud.combatBanner = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null;
     delete hud.secondWind;
     hud.health = hud.maxHealth; hud.armor = equipment.armor; hud.incoming = false; hud.hurt = false; hud.earned = 0; hud.earnedXp = 0; hud.lastDamage = 0; hud.callout = ''; hud.chain = 0;
     killChain = { count: 0, lastAt: -Infinity }; calloutTime = 0; stopVoice(); encik.reset(); matchAnnouncer.reset(); matchCalls.clear(); comms.clear(); hud.encikCallout = null;
@@ -2361,6 +2367,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (swimming()) return;
     if (arenaConditionModifiers(conditions).frozen) return; if (hud.phase === 'playing' && hud.arenaSelf?.alive) { canvas.focus({ preventScroll: true }); if (!vehicles.active && (slide.active || stance() === 'stand')) bufferJump(bodyMotion); } }
   function setInput(key: string, held: boolean) {
+    if (key === 'look') { if (!held) lookAt.release(); else if (hud.canLookAt && canTurnToAlert()) { ads = false; touchAim = false; lookAt.press({ yaw, pitch }); } return; }
     if (mountedHorse() && held && ['z', 'control', 'c'].includes(key)) return;
     if (held && (hud.proxyMenu || hud.mapExpanded && !mapMovementKeys.has(key))) return;
     if (hud.phase !== 'playing' || !hud.arenaSelf?.alive) return;
@@ -2387,6 +2394,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** A fresh press is a new pull, buffered until it fires or `TRIGGER_BUFFER` runs out. */
   function pullTrigger(held: boolean) {
+    // Shooting comes first: the view goes back to where the gun was.
+    if (held) lookAt.release();
     if (hud.streakPlacement) { if (held) confirmStreak(); trigger = false; burstLeft = 0; pullBuffer = 0; return; }
     if ((hud.mapExpanded || wheel || recoveryPicker || grenadePicker) && held) return;
     if (grenadeHeld) {
@@ -2775,7 +2784,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       }
     }
     else if (key === 'i') { if (!event.repeat && focusedLoot?.kind === 'armor') interactLoot('swap'); }
-    else if (key === 't') { if (!event.repeat) travelZone(); }
+    else if (key === 't') { if (!event.repeat) { if (hud.travelPrompt.startsWith('T · ')) travelZone(); else setInput('look', true); } }
     else if (key === 'r') reload();
     else if (key === 'f') { if (!event.repeat && !wheel && !grenadePicker && !recoveryPicker) recoveryKeyAt = performance.now(); }
     else if (key === 'g') { if (!event.repeat && !wheel && !grenadePicker && !recoveryPicker) grenadeKeyAt = performance.now(); }
@@ -2791,6 +2800,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const keyup = (event: KeyboardEvent) => {
     const key = fpsControlKey(event, true); if (!key) return;
     if (key === 'e') cancelCarrierTransfer();
+    if (key === 't') setInput('look', false);
     crossingKeys.delete(key);
     if (key === 'tab' && hud.scoreboardHeld) { hud.scoreboardHeld = false; publish(); }
     if (key === 'control') {
@@ -2841,9 +2851,20 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
   };
   const canLook = () => hud.phase === 'playing' && !hud.proxyMenu && !hud.mapExpanded && !arenaConditionModifiers(conditions).frozen;
+  /** Holding the look key turns the view to what the alert on screen is about. On foot only: a seat or a saddle has its own view. */
+  const lookAt = createLookAt();
+  const canTurnToAlert = () => canLook() && hud.arenaSelf?.alive === true && !vehicles.active && !mountedHorse() && !merlionOperating() && !pilotEnabled;
+  function turnToAlert(dt: number) {
+    const at = hud.canLookAt ? alertAt : null; lookAt.settle(dt, at !== null);
+    if (!lookAt.active) return;
+    if (!canTurnToAlert()) { lookAt.clear(); return; }
+    const view = lookAt.step(dt, { yaw, pitch }, at && bearingTo(camera.position, { x: at.x, y: at.y ?? (world.bounds.groundHeight?.(at.x, at.z) ?? 0) + (at.up ?? 1.2), z: at.z }));
+    if (view) { yaw = view.yaw; pitch = clampFpsPitch(view.pitch); }
+  }
   /** `assisted` marks a thumb's drag, which the aim assist may bend; the mouse and the pilot are never helped. */
   const look = (dx: number, dy: number, assisted = false) => {
-    if (!canLook()) return;
+    if (!canLook() || lookAt.holding) return;
+    if (dx || dy) lookAt.turned();
     const wasYaw = yaw, wasPitch = pitch;
     const aimingScale = merlionOperating() ? 1 : scopeZoomLookScale(specs[hud.weapon], weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon])?.magnification ?? 6 : 6, actualAim);
     dx *= aimingScale; dy *= aimingScale;
@@ -3495,6 +3516,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const view = recoilView(kick), pose = recoilPose(kick);
     camera.rotation.set(pitch + view.pitch + landingRoll.pitch + diveLook.pitch + (handsView.pitch + climb.pitch) * motionScale + stroke.pitch * swimScale + (conditions.dazed ? Math.sin(hud.elapsed * 8) * .018 : 0), yaw + view.yaw, landingRoll.bank + diveLook.roll + (handsView.roll + climb.roll) * motionScale + stroke.roll * swimScale + (bodyMotion.lean + slideWeight * .045) * motionScale * (1 - aim * .9), 'YXZ');
     camera.fov = aimWorldFov(aim * motionScale) + Math.max(Math.max(bodyMotion.sprint * 6, slideWeight * 8) * (1 - aim) * motionScale, diveLook.fov);
+    // Something looked at with the look key is brought a little nearer, and the gun dips out of its way.
+    camera.fov *= 1 - LOOK_AT.zoom * lookAt.closeness * motionScale;
     if (vehicles.mounted) updateVehicleCamera(dt);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     const sway = Math.sin(gait) * (poseStance === 'prone' ? .025 : .014) * gaitWeight * (1 - aim * .94);
@@ -3586,7 +3609,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const inspectScale = motionPreference?.matches ? .25 : 1;
     rig.position.x += inspection.x * inspectScale; rig.position.y += inspection.y * inspectScale; rig.position.z += inspection.z * inspectScale;
     rig.rotation.x += inspection.pitch * inspectScale; rig.rotation.y += inspection.yaw * inspectScale; rig.rotation.z += inspection.roll * inspectScale;
-    rig.position.y -= landingRoll.weaponDrop + mantleStow * .6 + diveLook.gunDrop; rig.position.z -= diveLook.gunPush;
+    rig.position.y -= landingRoll.weaponDrop + mantleStow * .6 + diveLook.gunDrop + lookAt.closeness * .16; rig.position.z -= diveLook.gunPush;
     rig.rotation.x -= mantleStow * .55; rig.rotation.z += (mantleWeight - mantleStow) * motionScale * .3;
     rig.rotation.x -= landingRoll.tuck * .35 + diveLook.tuck;
     // A scoped gun trails a turn about its eyepiece: the lens stays on the aim
@@ -5014,6 +5037,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const side = ahead > .7 ? 'ahead' : ahead < -.7 ? 'behind you' : right > 0 ? 'to your right' : 'to your left';
     return `${Math.round(distance / 5) * 5} m ${side}`;
   }
+  const commanderScene = createCommanderScene();
+  /** Where the alert on screen is about, while it is about anywhere. */
+  let alertAt: LookPoint | null = null;
+  /** Where the commander was last seen in the air. Once he is down it is there the look key turns to, not after him through the walls. */
+  let landingAt: LookPoint | null = null;
   /**
    * Runs the event clock between snapshots, plays what lands this frame —
    * blasts, spotting smoke, whistles, mortar thumps, door-gun fire — and keeps
@@ -5022,7 +5050,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
    */
   function updateCombatEvents(dt: number) {
     const snapshot = hud.arena, events: readonly CombatEventDescriptor[] = snapshot?.events ?? [], raiders = snapshot?.raiders ?? [];
-    if (!snapshot) { combatAudio.loop('jet', ambientJet); hud.combatBanner = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null; return; }
+    if (!snapshot) { combatAudio.loop('jet', ambientJet); hud.combatBanner = null; hud.commanderCard = null; hud.canLookAt = false; alertAt = landingAt = null; hud.mapDangers = []; hud.mapJammed = false; hud.cloudCover = null; return; }
     // Snapshots arrive at 10–20 Hz; between them the clock runs on, easing toward
     // the authority's time and never stepping backwards.
     const previous = eventClock < 0 || Math.abs(snapshot.elapsed - eventClock) > .5 ? snapshot.elapsed : eventClock;
@@ -5083,14 +5111,16 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
     let banner: FpsHud['combatBanner'] = null, rank = 0, engine: { mode: 'land' | 'air' | 'sea' | null; distance: number; effort: number } = { mode: null, distance: Infinity, effort: 0 };
     // Higher rank wins: a drone diving at you beats a barrage you stand in, which beats news.
-    const offer = (text: string, tone: 'hazard' | 'notice', priority: number) => { if (priority > rank) { rank = priority; banner = { text, tone }; } };
+    // `at` is where to look for it, on whichever alert wins.
+    let at: LookPoint | null = null;
+    const offer = (text: string, tone: 'hazard' | 'notice', priority: number, where: LookPoint | null = null) => { if (priority > rank) { rank = priority; banner = { text, tone }; at = where; } };
     let jet = Infinity, raid = Infinity, drone = Infinity, siren = false, jammed = false, cloud: FpsHud['cloudCover'] = null, lockedOn = false;
     const dangers: FpsHud['mapDangers'] = [];
     for (const event of events) {
       const plugin = getCombatEvent(event.kind); if (!plugin) continue;
       const phase = combatPhase(event, eventClock), age = eventClock - event.start, live = phase === 'warning' || phase === 'active';
       const far = Math.hypot(event.target.x - position.x, event.target.z - position.z) >= COMBAT_NEAR, threat = eventThreatens(event, plugin);
-      if (far && live && threat) offer(`${plugin.name.toUpperCase()} · ${whereFrom(event.target)}`, 'notice', 1);
+      if (far && live && threat) offer(`${plugin.name.toUpperCase()} · ${whereFrom(event.target)}`, 'notice', 1, { ...event.target, up: 12 });
       const countdown = `${Math.max(1, Math.ceil(event.start + plugin.warning - eventClock))}s`;
       if (event.kind === 'air-raid' && live) siren = true;
       for (const payload of combatTimeline(event)) {
@@ -5101,33 +5131,33 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           if (pose.visible && distance < engine.distance) engine = { mode: payload.mode, distance, effort: pose.effort };
           if (payload.mode === 'sea' && active?.visible) {
             const coast = SENTOSA_LANDING_SITES.find(s => s.id === event.landing)?.name ?? 'Coast';
-            if (!far && active.state === 'inbound') offer(`${bannerOf(event, plugin).warning} · ${coast} · ${Math.max(0, Math.ceil(event.start + NAVAL_LANDING.approach + NAVAL_LANDING.rampSeconds - eventClock))}s`, 'notice', 2);
+            if (!far && active.state === 'inbound') offer(`${bannerOf(event, plugin).warning} · ${coast} · ${Math.max(0, Math.ceil(event.start + NAVAL_LANDING.approach + NAVAL_LANDING.rampSeconds - eventClock))}s`, 'notice', 2, active);
           }
-          if (active?.state === 'landing' || active?.state === 'stopped') offer(`TRANSPORT ${active.driverAlive ? 'CRITICAL' : 'DRIVER DOWN'} · TROOPS EVACUATING · ${whereFrom(active)}`, 'notice', 2);
-          else if (active && (active.state === 'down' || active.state === 'wreck')) offer(`TRANSPORT DESTROYED · ${whereFrom(active)}`, 'notice', 1);
-          else if (!plugin.hazard && age < payload.depart) offer(`${age < payload.arrive ? bannerOf(event, plugin).warning : bannerOf(event, plugin).active} · ${whereFrom(payload.drop)}`, 'notice', 1);
+          if (active?.state === 'landing' || active?.state === 'stopped') offer(`TRANSPORT ${active.driverAlive ? 'CRITICAL' : 'DRIVER DOWN'} · TROOPS EVACUATING · ${whereFrom(active)}`, 'notice', 2, active);
+          else if (active && (active.state === 'down' || active.state === 'wreck')) offer(`TRANSPORT DESTROYED · ${whereFrom(active)}`, 'notice', 1, active);
+          else if (!plugin.hazard && age < payload.depart) offer(`${age < payload.arrive ? bannerOf(event, plugin).warning : bannerOf(event, plugin).active} · ${whereFrom(payload.drop)}`, 'notice', 1, pose.visible ? { x: pose.x, y: pose.y + 1.5, z: pose.z } : payload.drop);
         } else if (payload.type === 'flyer') {
           const pose = flyerPose(payload, age); if (pose.visible) jet = Math.min(jet, Math.hypot(pose.x - listener.x, pose.y, pose.z - listener.z));
         } else if (payload.type === 'marker' && age >= payload.from && age <= payload.until) {
           if (event.kind !== 'paratroopers') dangers.push({ id: `${event.id}/${payload.id}`, x: payload.center.x, z: payload.center.z, radius: payload.radius, kind: plugin.hazard ? 'ring' : 'crate' });
-          if (event.kind === 'paratroopers' && !far) offer(`${age < plugin.warning ? bannerOf(event, plugin).warning + ' · ' + countdown : bannerOf(event, plugin).active} · ${whereFrom(event.target)}`, 'notice', 2);
+          if (event.kind === 'paratroopers' && !far) offer(`${age < plugin.warning ? bannerOf(event, plugin).warning + ' · ' + countdown : bannerOf(event, plugin).active} · ${whereFrom(event.target)}`, 'notice', 2, { ...event.target, up: 35 });
           if (!plugin.hazard || far) continue;
           const inside = Math.hypot(position.x - payload.center.x, position.z - payload.center.z) < payload.radius + 12;
           const crew = event.kind === 'mortar' && event.origin && event.ended === undefined ? ` · crew ${whereFrom(event.origin)}` : '';
           // A hazard outranks news; a barrage you are standing in outranks one you are not.
-          if (phase === 'warning') offer(`${plugin.banner.warning} · ${countdown} · ${whereFrom(payload.center)}${crew}`, 'hazard', 3);
+          if (phase === 'warning') offer(`${plugin.banner.warning} · ${countdown} · ${whereFrom(payload.center)}${crew}`, 'hazard', 3, payload.center);
           else if (phase === 'active' && inside) offer(`${plugin.banner.active}${crew}`, 'hazard', 4);
-          else if (phase === 'active' && crew) offer(`MORTAR FIRE${crew}`, 'hazard', 2);
+          else if (phase === 'active' && crew) offer(`MORTAR FIRE${crew}`, 'hazard', 2, event.origin);
         } else if (payload.type === 'cloud' && age >= payload.from && age <= payload.until) {
           const amount = Math.max(0, 1 - Math.hypot(position.x - payload.center.x, position.z - payload.center.z) / payload.radius);
           if (amount > (cloud?.amount ?? 0) && vertical < 6) cloud = { kind: payload.dps > 0 ? 'gas' : 'smoke', amount };
-          if (!plugin.hazard) offer(`${plugin.banner.active} · ${whereFrom(payload.center)}`, 'notice', 1);
+          if (!plugin.hazard) offer(`${plugin.banner.active} · ${whereFrom(payload.center)}`, 'notice', 1, payload.center);
         } else if (payload.type === 'jam' && age >= payload.from && age <= payload.until) {
           jammed = true;
           offer(atmosphere.light.lighting.shift > .5 ? 'BLACKOUT · MAP AND RADIO DOWN' : plugin.banner.active, 'notice', 1);
         } else if (payload.type === 'crate' && event.ended === undefined) {
           const pose = cratePose(payload, age);
-          if (pose.visible) offer(`${pose.landed ? plugin.banner.active : plugin.banner.warning} · ${whereFrom(payload.at)}`, 'notice', 1);
+          if (pose.visible) offer(`${pose.landed ? plugin.banner.active : plugin.banner.warning} · ${whereFrom(payload.at)}`, 'notice', 1, { x: pose.x, z: pose.z, up: pose.y + 1 });
         }
       }
       if (!live || !['helicopter-raid', 'drone', 'sniper'].includes(event.kind)) continue;
@@ -5135,14 +5165,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       // A hunter busy across the district is news until it comes your way.
       if (Math.hypot(hunter.x - position.x, hunter.z - position.z) >= COMBAT_NEAR) continue;
       // One on your side is news, not an alarm: it is not looking for you.
-      if (!threat) { offer(`${phase === 'warning' ? bannerOf(event, plugin).warning : bannerOf(event, plugin).active} · ${whereFrom(hunter)}`, 'notice', 1); continue; }
+      if (!threat) { offer(`${phase === 'warning' ? bannerOf(event, plugin).warning : bannerOf(event, plugin).active} · ${whereFrom(hunter)}`, 'notice', 1, raider ?? { x: hunter.x, z: hunter.z, up: 12 }); continue; }
       // Hunters: their warning is a countdown; once here, where they are is what matters.
       if (phase === 'warning' && !snapshot.streaks?.effects.some(e => e.event === event.id)) { offer(`${plugin.banner.warning} · ${countdown}`, 'hazard', 3); continue; }
-      if (event.kind === 'sniper') { if (event.ended === undefined && event.origin) offer(`${plugin.banner.active} · ${whereFrom(event.origin)}`, 'hazard', 2); continue; }
+      if (event.kind === 'sniper') { if (event.ended === undefined && event.origin) offer(`${plugin.banner.active} · ${whereFrom(event.origin)}`, 'hazard', 2, { ...event.origin, y: event.altitude }); continue; }
       if (!raider || ['down', 'wreck', 'exploded', 'landing', 'landed'].includes(raider.state)) continue;
       const onMe = !!raider.aim && Math.hypot(raider.aim.x - position.x, raider.aim.z - position.z) < 2.5;
-      if (event.kind === 'drone' && onMe && (raider.state === 'lock' || raider.state === 'dive')) { lockedOn = true; offer('DRONE LOCKED ON · BREAK LINE OF SIGHT OR SHOOT IT', 'hazard', 5); }
-      else offer(`${plugin.banner.active} · ${whereFrom(raider)}`, 'hazard', event.kind === 'helicopter-raid' ? 3 : 2);
+      if (event.kind === 'drone' && onMe && (raider.state === 'lock' || raider.state === 'dive')) { lockedOn = true; offer('DRONE LOCKED ON · BREAK LINE OF SIGHT OR SHOOT IT', 'hazard', 5, raider); }
+      else offer(`${plugin.banner.active} · ${whereFrom(raider)}`, 'hazard', event.kind === 'helicopter-raid' ? 3 : 2, raider);
     }
     // An enemy sniper who has fired or shown a glint has given their position away.
     for (const actor of snapshot.actors) if (actor.role === 'overwatch' && actor.alive && (actor.aiming || actor.shots > 0) && hostile({ bot: false }, actor)) dangers.push({ id: `sniper-${actor.id}`, x: actor.x, z: actor.z, radius: 0, kind: 'raider' });
@@ -5165,7 +5195,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         dangers.push({ id: `${e.id}-${zone.x.toFixed(1)}-${zone.z.toFixed(1)}`, x: zone.x, z: zone.z, radius: BARRAGE.radius, kind: 'ring' });
         if (!friendly && Math.hypot(zone.x - listener.x, zone.z - listener.z) < BARRAGE.radius + 7) offer('ROLLING BARRAGE · MOVE OFF THE LINE OR GET UNDER A ROOF', 'hazard', 10);
       }
-      if (e.kind === 'gunship' && !friendly && flat(e) < GUNSHIP.range) offer('ENEMY GUNSHIP OVERHEAD · GET UNDER A ROOF OR SHOOT IT DOWN', 'hazard', 8);
+      if (e.kind === 'gunship' && !friendly && flat(e) < GUNSHIP.range) offer('ENEMY GUNSHIP OVERHEAD · GET UNDER A ROOF OR SHOOT IT DOWN', 'hazard', 8, e);
       if (e.kind === 'gunship') drone = Math.min(drone, listener.distanceTo(new THREE.Vector3(e.x, e.y, e.z)) * 1.5);
       if (e.kind === 'jammer' || e.kind === 'recon') drone = Math.min(drone, listener.distanceTo(new THREE.Vector3(e.x, e.y, e.z)) * 4);
     }
@@ -5176,10 +5206,27 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       for (const marker of levolutionMarkers([event], [descriptor], eventClock)) {
         dangers.push({ id: `stage-${descriptor.id}`, x: marker.center.x, z: marker.center.z, radius: marker.radius, kind: 'ring' });
         const near = Math.hypot(marker.center.x - position.x, marker.center.z - position.z) < marker.radius + 6;
-        if (left > 0) offer(`${event.binding.name.toUpperCase()} · ${event.banner} · ${Math.max(1, Math.ceil(left))}s`, near ? 'hazard' : 'notice', near ? 9 : 2);
+        if (left > 0) offer(`${event.binding.name.toUpperCase()} · ${event.banner} · ${Math.max(1, Math.ceil(left))}s`, near ? 'hazard' : 'notice', near ? 9 : 2, { ...marker.center, up: 6 });
       }
     }
-    hud.combatBanner = banner;
+    // Black Kite's commander: his coming is an event, and he is news after that.
+    const scene = commanderScene.update(arenaMatchIn(snapshot) && !snapshot.finished ? snapshot.commander : undefined, eventClock, options.arena?.session.id, whereFrom, commanderWorth(snapshot));
+    // On his way he is wherever he is under the canopy, and before that the sky over where he will land. Once he is in the fight he is to be found the usual way.
+    const boss = snapshot.commander, chief = boss && snapshot.actors.find(a => a.id === boss.actor);
+    const sight = chief?.alive && chief.parachuting ? landingAt = { x: chief.x, y: chief.y, z: chief.z } : scene.card ? landingAt : boss?.phase === 'inbound' && boss.at ? { ...boss.at, up: 14 } : null;
+    if (scene.banner) offer(scene.banner.text, scene.banner.tone, scene.banner.priority, sight);
+    if (scene.card?.name !== hud.commanderCard?.name) hud.commanderCard = scene.card;
+    if (scene.moment && hud.phase === 'playing') {
+      if (scene.moment === 'hunted') combatAudio.alert(); else combatAudio.commander(scene.moment);
+      const man = snapshot.actors.find(a => a.id === snapshot.commander!.actor);
+      if (scene.moment === 'landed' && man) {
+        const away = Math.hypot(man.x - listener.x, man.z - listener.z);
+        combatAudio.boom(away, .35); shake = Math.min(1, shake + Math.max(0, 1 - away / 40) * .5);
+        hear(`${snapshot.commander!.name} · overheard`, scene.card?.line ?? '', 'enemy');
+      }
+    }
+    hud.combatBanner = banner; alertAt = scene.card ? sight : at;
+    hud.canLookAt = !!alertAt && canTurnToAlert() && Math.hypot(alertAt.x - position.x, alertAt.z - position.z) > LOOK_AT.closest;
     hud.mapJammed = jammed; hud.mapDangers = jammed ? [] : dangers; hud.cloudCover = cloud;
     // A jammed map or a Levolution substation: either puts the city's lights out.
     blackout += (Math.max(jammed ? 1 : 0, stageDarkness(stageEvents, snapshot.levolution?.events ?? [], eventClock)) - blackout) * Math.min(1, dt * 1.5);
@@ -5527,7 +5574,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       advanceRecoil(kick, realDt * (!trigger ? specs[hud.weapon].handling?.releaseRecovery ?? 1 : 1)); applyAimPush();
       stepCarrier(realDt);
       updateCameras(Math.min(realDt, .25), moving, sprinting);
-      refreshAimAssist(realDt); trackAimAssist(realDt);
+      turnToAlert(realDt); refreshAimAssist(realDt); trackAimAssist(realDt);
       vehicleAimTimer -= realDt;
       if (vehicles.active && vehicleAimTimer <= 0) { aimVehicle(); vehicleAimTimer = .05; }
       if (supplyUse && (vehicles.active || hud.health <= 0)) endSupply();

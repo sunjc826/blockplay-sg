@@ -81,7 +81,8 @@ import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
-import { castKiteOperators, type KiteOperator } from './kite-operators';
+import { castKiteCommander, castKiteOperators, type KiteOperator } from './kite-operators';
+import { COMMANDER, type CommanderView } from './commander-arrival';
 import { botPrefix, castBotLobby, togetherLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
@@ -238,6 +239,8 @@ export interface ArenaSnapshot {
   /** The clock ran out on a level score and the match is playing on (OVERTIME). */
   overtime?: true;
   streaks?: StreakSnapshot;
+  /** Black Kite's commander, from the moment he is sent for (commander-arrival). */
+  commander?: CommanderView;
   /** Levolution events begun this match; the map's stage follows from them and `elapsed`. */
   levolution?: LevolutionSnapshot;
   /** Match score beyond eliminations, and the awards the HUD is still showing. */
@@ -478,7 +481,7 @@ interface InternalActor {
   sight?: { target: string; clear: boolean; wait: number; point: number };
   /** Reinforcements: when this fallen bot started waiting for a ride, and the seat it was given. */
   waiting?: number; ride?: { event: string; slot: number };
-  parachute?: { event: string; since: number; floor: number };
+  parachute?: { event: string; since: number; floor: number; height?: number; seconds?: number };
   proxyExit?: ProxyPoint;
   proxyUnseenSince?: number;
   navalTransit?: { site: NavalLandingSite; event: string; since: number };
@@ -721,6 +724,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const armorDrops: MatchArmorDrop[] = [];
   let centralDrop: MatchWeaponDrop | undefined;
   let incomingDrop: ArenaPoint | undefined;
+  /** Black Kite's commander: who, and once he has been sent for, whose place he has, who that was, and when he next looks round. */
+  let boss: { cast: KiteOperator; entry?: InternalActor; was?: Partial<InternalActor>; view?: CommanderView; next?: number } | undefined;
+  let shakenUntil = -Infinity;
   let nextCentralAt: number = CENTRAL_DROP.first;
   let claimStart: { x: number; y: number; z: number; shots: number; started: number; grenade?: number } | undefined;
   const contenders = new Set<string>();
@@ -2102,7 +2108,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if (attacker) streaks.kill(attacker.actor, victim.actor, defending || assaulting, fromStreak);
         if (score && attacker && attacker !== victim) {
           const due = streaks.state(victim.actor.id), next = due.loadout.find(id => !due.earned.includes(id));
-          score.kill(attacker.actor, victim.actor, { now: elapsed, fromStreak, ...(shotInFlight && !cause && !fromStreak ? shotInFlight : {}),
+          score.kill(attacker.actor, victim.actor, { now: elapsed, fromStreak, commander: victim === boss?.entry, ...(shotInFlight && !cause && !fromStreak ? shotInFlight : {}),
             ...(defending ? { objective: 'defend' as const } : assaulting ? { objective: 'assault' as const } : {}),
             carrier: !!victim.actor.carrying,
             buzzkill: !!next && due.charge > 0 && STREAKS[next].cost - due.charge <= 100,
@@ -2136,11 +2142,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         }
       }
       victim.order = undefined; victim.focus = undefined;
+      if (victim === boss?.entry) bossDown();
       warm(victim.actor, 4);
       if (environment?.teamDeathmatch && attacker && attacker!==victim && attacker.actor.team && hostile(attacker.actor,victim.actor)) {
-        teamScores[attacker.actor.team]++;
+        // Their commander is worth more than one: he is the way back into a match he has made harder.
+        teamScores[attacker.actor.team] = Math.min(sized.scoreLimit, teamScores[attacker.actor.team] + (victim === boss?.entry ? COMMANDER.worth.kills : 1));
         if(teamScores[attacker.actor.team]>=sized.scoreLimit) {finished=true;winner=teamWinner(teamScores);announce(`${winner} wins · score limit`);}
       }
+      if (hardpoint && victim === boss?.entry && attacker?.actor.team && hostile(attacker.actor, victim.actor)) hardpoint.credit(attacker.actor.team, COMMANDER.worth.held);
       if (!teamArea && attacker && !environment?.endless && !environment?.passive && attacker.actor.kills >= killLimit) { finished = true; winner = attacker.actor.name; }
     } else if (!killed && factionHeat && isSquad(victim.actor.faction) && attacker !== victim && damage > 0) {
       // Taking fire heats a side a little before anyone falls.
@@ -4021,10 +4030,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
   }
   function stepParachute(m: InternalActor) {
-    const drop = m.parachute!, k = Math.min(1, (elapsed - drop.since) / PARATROOPERS.descent);
-    m.actor.y = drop.floor + PARATROOPERS.height * (1 - k) + 1.75;
+    const drop = m.parachute!, k = Math.min(1, (elapsed - drop.since) / (drop.seconds ?? PARATROOPERS.descent));
+    m.actor.y = drop.floor + (drop.height ?? PARATROOPERS.height) * (1 - k) + 1.75;
     if (k < 1) return;
     m.parachute = undefined; delete m.actor.parachuting;
+    if (m === boss?.entry) { bossLanded(); return; }
     if (!(m.actor.proxyOperation ? proxyDropClear(m.actor) : clearDrop(m.actor)) || [...members.values()].some(other => other !== m && other.actor.alive && !other.reserve && Math.abs(other.actor.y - m.actor.y) < 2 && Math.hypot(other.actor.x - m.actor.x, other.actor.z - m.actor.z) < 1)) {
       hurtActor(m, 1000, undefined, 'Blocked parachute landing', m.actor, true, true); return;
     }
@@ -5383,7 +5393,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
       // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
       const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * mood.aim * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, onHostSide(actor) ? 'normal' : difficulty());
-      const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
+      const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed) * (elapsed < shakenUntil && entry.actor.faction === 'mercenaries' && entry !== boss?.entry ? COMMANDER.spread : 1);
       // Over a wall, the head or the body behind it, as drawn for the burst; otherwise the chest, or a star's pick of the head.
       const lift = rise > 0 ? entry.overHead ? rise : 0 : entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0;
       const chest = { x: line.x + actor.x, y: line.y + actor.y + lift, z: line.z + actor.z };
@@ -5715,7 +5725,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if (entry.temporary) { if (entry.actor.respawnIn === 0) dismiss(entry.actor.id); continue; }
         if (entry.actor.respawnIn === 0) {
           // With reinforcements, a fallen bot comes back on a transport; only one left waiting too long walks back in.
-          if (facilities && !entry.actor.bot) respawnPlayer(entry);
+          if (entry === boss?.entry) bossSpawn();
+          else if (facilities && !entry.actor.bot) respawnPlayer(entry);
           else if (!environment?.reinforcements || !entry.actor.bot) spawn(entry);
           else { entry.waiting ??= elapsed; if (!facilities && !entry.ride && elapsed - entry.waiting > REINFORCEMENT_FALLBACK) spawn(entry); }
         }
@@ -5749,6 +5760,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (finished) break;
     }
     if (!finished && !environment?.endless && !environment?.passive && elapsed < duration) stepCentralDrop(previousElapsed);
+    if (!finished) stepCommander();
     stepNavigation();
     stepBarks(dt);
     if(hardpoint && !finished) {
@@ -5773,6 +5785,108 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         announce(`${winner === 'Draw' ? 'Draw' : `${winner} wins`} · ${overtime ? 'overtime' : 'time limit'}`);
       }
     }
+  }
+  /**
+   * Black Kite's commander (commander-arrival). `boss.view` is what every screen is told, from when he is sent for;
+   * `boss.was` is the soldier whose place he took, to put back when the match starts over.
+   */
+  function sendForBoss(entry: InternalActor) {
+    const at = bossLanding(), { actor } = entry;
+    boss!.entry = entry;
+    boss!.was = { role: entry.role, healthMax: entry.healthMax, absorption: entry.absorption, armorMax: entry.armorMax, insert: entry.insert, weapons: entry.weapons, allowedWeapons: entry.allowedWeapons, callsign: entry.callsign, talent: entry.talent, matchRank: entry.matchRank, slot: entry.slot };
+    boss!.view = { name: boss!.cast.name, actor: actor.id, phase: 'inbound', since: elapsed, arrivals: 0, ...(at ? { at: { x: at.x, z: at.z }, air: true as const } : {}) };
+    actor.respawnIn = COMMANDER.warning;
+    if (at) startEvent({ kind: 'commander-drop', seed: Math.floor(random() * 0x100000000), target: at, heading: Math.floor(random() * 8) * Math.PI / 4, intensity: 1, faction: 'mercenaries' });
+    announce('A Black Kite commander is on his way');
+  }
+  /** Open ground with nothing over it, off by itself but as near the middle as that allows, so that everybody sees him come down. */
+  function bossLanding() {
+    const middle = { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 };
+    const open = (p: CombatPlane) => {
+      const floor = patrolGround(p.x, p.z);
+      return [[0, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].every(([dx, dz]) => {
+        const q = { x: p.x + dx, z: p.z + dz };
+        return worldWallDistance({ ...q, y: floor + 2 }, { x: 0, y: 1, z: 0 }, COMMANDER.height + 6) >= COMMANDER.height + 5;
+      });
+    };
+    const enemies = [...members.values()].filter(m => m.actor.alive && m.actor.team === 'alpha');
+    const room = (p: CombatPlane) => Math.min(20, ...enemies.map(m => Math.hypot(m.actor.x - p.x, m.actor.z - p.z)));
+    return [...teamArea!.patrols, ...validSpawns].filter(p => clearSpawn(p) && open(p))
+      .map(p => ({ p, worth: room(p) * 3 - Math.hypot(p.x - middle.x, p.z - middle.z) })).sort((a, b) => b.worth - a.worth)[0]?.p;
+  }
+  /** He is due on his feet: under a canopy the first time, where there is sky for one, and from the side's own ground after that. */
+  function bossSpawn() {
+    const { entry, cast, view } = boss!; if (!entry || !view) return;
+    if (!view.arrivals) {
+      // He is a rifleman in the way he fights, since that is what his skill is measured against, in the plates the open world's commander wears, and no quicker on his feet in them.
+      const { health, armor, absorption, stops, speed, medkits } = getArenaRole('elite-commander')!, role: ArenaRolePlugin = { ...getArenaRole('assault')!, health, armor, absorption, stops, speed, medkits, profile: cast.profile, armament: cast.armament };
+      Object.assign(entry, { role, healthMax: role.health, absorption: role.absorption, callsign: cast.name, operator: cast, talent: cast.skill, matchRank: undefined, slot: entry.slot ?? entry.role?.id });
+      const armed = armamentFamilies(cast);
+      entry.weapons = sanitizeWeapons(FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w)); entry.allowedWeapons = allowedIndexes(entry.weapons, undefined);
+      entry.spawnArmor = undefined; entry.spawnWeapons = undefined;
+    }
+    const at = view.arrivals ? undefined : view.at;
+    if (!at) { spawn(entry); if (entry.actor.alive) bossLanded(); return; }
+    const floor = patrolGround(at.x, at.z), middle = { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 };
+    spawn(entry, { ...at, y: floor, yaw: Math.atan2(at.x - middle.x, at.z - middle.z) });
+    entry.actor.y = floor + COMMANDER.height + 1.75; entry.actor.parachuting = true;
+    entry.parachute = { event: 'commander', since: elapsed, floor, height: COMMANDER.height, seconds: COMMANDER.descent };
+    // Nobody ends his entrance before he has made it: he is as safe as anybody just back until his boots are down.
+    entry.shieldUntil = elapsed + COMMANDER.descent + TDM_RULES.shieldSeconds / 2;
+  }
+  /** Those near him have something to say about it: his own side, or whoever of the other can see him. */
+  function aboutBoss(lines: readonly string[], team: ArenaTeam) {
+    const { entry } = boss!;
+    const speaker = [...members.values()].filter(m => m !== entry && m.actor.bot && m.actor.alive && m.actor.team === team).sort((a, b) => distance(a.actor, entry!.actor) - distance(b.actor, entry!.actor))[0];
+    if (speaker && lines.length) say(speaker.actor.id, lines[Math.floor(random() * lines.length)], 'contact');
+  }
+  function bossLanded() {
+    const { entry, cast, view } = boss!, command = cast.commander!; if (!entry || !view) return;
+    view.phase = 'here'; view.since = elapsed; view.arrivals++; delete view.at; delete view.air; boss!.next = elapsed + 1;
+    if (view.arrivals === 1) { announce(`${cast.name} has landed`); aboutBoss(command.welcome, 'bravo'); aboutBoss(command.seen, 'alpha'); }
+    else { announce(`${cast.name} is back`); say(entry.actor.id, command.returns[(view.arrivals - 2) % command.returns.length], 'contact'); }
+  }
+  function bossDown() {
+    const { entry, cast, view } = boss!; if (!entry || !view) return;
+    view.phase = 'down'; view.since = elapsed; delete view.quarry;
+    entry.actor.respawnIn = COMMANDER.back; shakenUntil = elapsed + COMMANDER.shaken;
+    aboutBoss(cast.commander!.fallen, 'bravo');
+  }
+  /** Sends for him when he is due, in the place of the next ordinary soldier to fall, and after that sees to what he does. */
+  function stepCommander() {
+    if (!boss) return;
+    const { entry, view, cast } = boss;
+    if (!entry || !view) {
+      const scores = sideScores();
+      if (elapsed < duration * COMMANDER.due && Math.max(scores.alpha, scores.bravo) < sideLimit() * COMMANDER.due || duration - elapsed < COMMANDER.latest) return;
+      const place = [...members.values()].find(m => m.actor.bot && m.actor.team === 'bravo' && !m.actor.alive && !m.operator && m.role?.id === 'assault') ?? [...members.values()].find(m => m.actor.bot && m.actor.team === 'bravo' && !m.actor.alive && !m.operator);
+      if (place) sendForBoss(place);
+      return;
+    }
+    if (view.phase !== 'here' || elapsed < (boss.next ?? 0)) return;
+    boss.next = elapsed + COMMANDER.every;
+    const command = cast.commander!;
+    if (command.does === 'hunts') {
+      const quarry = [...members.values()].filter(m => m.actor.team === 'alpha' && m.actor.alive && m.actor.kills > 0).sort((a, b) => b.actor.kills - a.actor.kills)[0];
+      if (!quarry) { delete view.quarry; return; }
+      view.quarry = quarry.actor.id;
+      // Word of where the man was seen, some seconds old by the time he gets there. In a fight he has his hands full.
+      if (!entry.target) entry.lastContact = { x: quarry.actor.x, y: quarry.actor.y, z: quarry.actor.z, time: elapsed };
+      return;
+    }
+    const target = entry.target ? members.get(entry.target) : undefined;
+    if (!target?.actor.alive || !hostile(entry.actor, target.actor)) return;
+    const near = [...members.values()].filter(m => m !== entry && m.actor.bot && m.actor.alive && m.actor.team === entry.actor.team && distance(m.actor, entry.actor) <= COMMANDER.reach);
+    if (!near.length) return;
+    for (const m of near) m.focus = { id: target.actor.id, until: elapsed + COMMANDER.every, since: elapsed + .6 };
+    const orders = command.orders ?? []; if (orders.length) say(entry.actor.id, orders[Math.floor(random() * orders.length)], 'contact');
+  }
+  /** The match starts over: the soldier has his place back, and the commander is still to come. */
+  function dismissBoss() {
+    shakenUntil = -Infinity; if (!boss) return;
+    const { entry, was } = boss;
+    if (entry && was) { Object.assign(entry, was); entry.operator = undefined; delete entry.actor.operator; entry.spawnArmor = undefined; entry.spawnWeapons = undefined; entry.parachute = undefined; delete entry.actor.parachuting; }
+    boss.entry = boss.was = boss.view = boss.next = undefined;
   }
   function dropMatchWeapon(entry: InternalActor) {
     if (environment?.endless || !entry.actor.alive) return;
@@ -5905,7 +6019,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
-    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(stock ? { stockTake: stock.snapshot() } : {}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
+    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(boss?.view ? { commander: { ...boss.view, ...(boss.view.at ? { at: { ...boss.view.at } } : {}) } } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(stock ? { stockTake: stock.snapshot() } : {}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
       ...(events.length ? { events: events.map(e => ({ ...e.descriptor, target: { ...e.descriptor.target }, ...(e.descriptor.origin ? { origin: { ...e.descriptor.origin } } : {}) })) } : {}),
       ...(transports.size ? { transports: [...transports.values()].map(({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ramp }) => ({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ...(ramp !== undefined ? { ramp } : {}) })) } : {}),
       ...(raiders.size ? { raiders: [...raiders.values()].map(({ event, kind, x, y, z, yaw, health, maxHealth, state, aim, shots, ammo }) => ({ event, kind, x, y, z, yaw, health, maxHealth, state, aim: aim ? { ...aim } : null, shots, ...(ammo !== undefined ? { ammo } : {}) })) } : {}),
@@ -5917,7 +6031,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Straight into another match: a finished one is carried on from, and one cut short never happened.
     for (const entry of members.values()) { entry.felled = undefined; if (entry.character) takeSeat(entry, (finished ? entry.sore : entry.soreBefore) ?? new Map()); }
     levolution?.reset(); liveProps?.reset(); rangeHost?.reset(Math.floor(random() * 0x100000000));
-    streaks?.reset(); score?.reset();
+    streaks?.reset(); score?.reset(); dismissBoss();
     centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; nextCentralAt = CENTRAL_DROP.first; contenders.clear();
     weaponDrops.length = 0; armorDrops.length = 0;
     hardpoint?.reset(); stock?.reset(); stockChores.clear(); stockPlannedAt = -Infinity;
@@ -5951,7 +6065,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const lobbyCast = castBotLobby(lobby, teamArea ? { friendly: sized.teamSize, enemy: story === 'not-a-drill' ? 0 : sized.teamSize } : { friendly: 0, enemy: count });
   // Whoever wants nobody out of the ordinary in a match gets nobody here either.
   const stars = story === 'not-a-drill' && teamArea && lobby ? lobby.friendly.stars * lobby.friendly.star : 0;
-  const kiteCast = castKiteOperators(stars > 0 ? lobby!.roll : NaN, sized.teamSize);
+  const kiteCast = castKiteOperators(stars > 0 ? lobby!.roll : NaN, sized.teamSize), commanding = castKiteCommander(stars > 0 ? lobby!.roll : NaN);
+  if (commanding) boss = { cast: commanding };
   /** Armed Forces bots carry issued rifles, Ultimax support weapons or FN MAGs in every mode. */
   const forcesFamily = (role: ArenaRolePlugin) => role.id === 'heavy' ? 3 : role.id === 'tank' ? 1 : 0;
   /** Fill missing roles per team, including when a departing human is replaced. */

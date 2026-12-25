@@ -19,6 +19,7 @@ export const SCORE_EVENTS = {
   shutdown: { label: 'Shutdown', points: 50 },
   comeback: { label: 'Comeback', points: 25 },
   survivor: { label: 'Survivor', points: 25 },
+  commander: { label: 'Commander down', points: 100 },
   double: { label: 'Double kill', points: 25 },
   triple: { label: 'Triple kill', points: 50 },
   fury: { label: 'Fury kill', points: 75 },
@@ -83,6 +84,8 @@ export interface ScoreKill {
   buzzkill?: boolean;
   /** Owners of recon scans that had the victim marked. */
   spotters?: readonly string[];
+  /** The victim was the other side's commander. */
+  commander?: boolean;
 }
 interface Hooks {
   actors: () => readonly ArenaActor[];
@@ -155,6 +158,7 @@ export function createMatchScore(mode: StreakMode, hooks: Hooks) {
         k.lifeKills++;
         add('bloodthirsty', k.lifeKills === 5); add('merciless', k.lifeKills === 10);
         add('stock-stop', context.carrier);
+        add('commander', context.commander);
         if (context.objective) parts.push(part(context.objective));
         firstBlood = true; k.deathsSinceKill = 0; k.killed = { id: victim.id, at: now };
         if (k.lastKiller === victim.id) k.lastKiller = undefined;
