@@ -20,12 +20,18 @@ the legacy reconstructed panorama, or the generic Joyride scene.
 These are game event windows, not public-holiday claims or real event schedules.
 Decorations hang around up to eight existing landmark/stamp anchors per district.
 They are visual only: no collision, rewards, modified loot or vendor prices.
-A district can have a Christmas light-up of its own (`christmas-lights.ts`, `CHRISTMAS_LAYOUTS`), which goes up in place of
+Every district has a Christmas of its own (`christmas-lights.ts`, `CHRISTMAS_LAYOUTS`), which goes up in place of
 those strings. Orchard Road's follows photographs of the street's 2026 light-up: vines and stars over the road, a tree of light
 on each post, fairy lights round the rain trees (read off the bark in the scene), a gold arch at the ION end and a big tree by
 Ngee Ann City. It has no colliders, so whatever stands at a player's height is open wire that nobody would take for cover. Its
 warm pools on the ground are baked into the night light map with the street lamps' (`scene.userData.festiveLamps`), and baked
 again if the celebration is changed. No sponsor, event or mall mascot is copied.
+
+Only Orchard's follows photographs. The rest are made up in the same manner: a big tree of light at the landmark and garlands
+of bulbs over a street in the city, the old town and by the sea; a tree at the town centre and residents' paper chains, stars
+and a thin tree under a few blocks in the estates; and one small tree in Tuas, Bukit Timah and on Pulau Ubin. A garland is hung
+only where both its posts can stand clear of a road, a crossing and a wall. Pass `groundHeight` to the atmosphere, or a tree on
+a slope sinks into it.
 
 Christmas does not produce snow. “No celebration” disables decorations.
 

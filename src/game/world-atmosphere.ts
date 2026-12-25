@@ -152,7 +152,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   const christmasLayout = CHRISTMAS_LAYOUTS[districtOf(scene) ?? ''];
   let christmas: ChristmasLights | null = null;
   const lightUp = (on: boolean) => {
-    if (on && !christmas) root.add((christmas = createChristmasLights(scene, christmasLayout, groundHeight)).root);
+    if (on && !christmas) root.add((christmas = createChristmasLights(scene, christmasLayout, groundHeight, obstacles)).root);
     if (christmas) { christmas.root.visible = on; scene.userData.festiveLamps = on ? christmas.lamps : undefined; }
   };
   const sparkCount = 120, sparkPositions = new Float32Array(sparkCount * 3);

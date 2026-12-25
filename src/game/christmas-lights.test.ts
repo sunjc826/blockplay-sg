@@ -11,10 +11,12 @@ describe('a district’s own Christmas light-up', () => {
     expect(REGION_IDS).toContain(id);
     const region = getRegion(id as RegionId), world = region.build(), ground = region.bounds.groundHeight ?? (() => 0);
     try {
-      const layout = CHRISTMAS_LAYOUTS[id], lights = createChristmasLights(world.scene, layout, ground), obstacles = world.obstacles.length; world.scene.add(lights.root);
-      expect(lights.counts.lights).toBeGreaterThan(300); expect(lights.counts.lights).toBeLessThan(40000); expect(lights.counts.triangles).toBeLessThan(200000);
+      const layout = CHRISTMAS_LAYOUTS[id], lights = createChristmasLights(world.scene, layout, ground, world.obstacles), obstacles = world.obstacles.length; world.scene.add(lights.root);
+      expect(lights.counts.lights).toBeGreaterThan(150); expect(lights.counts.lights).toBeLessThan(40000); expect(lights.counts.triangles).toBeLessThan(200000);
       expect(world.obstacles).toHaveLength(obstacles);
       const streets = world.scene.userData.kerbedStreets as KerbedStreets | undefined, m = new THREE.Matrix4(), p = new THREE.Vector3();
+      expect(lights.counts.strings > 0, 'every street named is a street of the district').toBe(!!layout.streets?.length);
+      for (const run of layout.streets ?? []) if (typeof run.street === 'string') expect(streets!.streets.some(s => s.id === run.street), run.street).toBe(true);
       const posts = lights.root.getObjectByName('posts') as THREE.InstancedMesh | undefined;
       if (posts && streets) for (let i = 0; i < posts.count; i++) { posts.getMatrixAt(i, m); p.setFromMatrixPosition(m); expect(streets.height(p.x, p.z), `post ${p.x.toFixed(1)},${p.z.toFixed(1)} in a road`).toBeGreaterThan(-.01); }
       // Nothing solid stands where a big tree does.

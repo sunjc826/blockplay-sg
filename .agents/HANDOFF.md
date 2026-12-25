@@ -23235,6 +23235,6 @@ a crown shows through the gaps there as it does to the eye.
 
 ## 2026-12-26: Christmas light-ups
 
-- `CHRISTMAS_LAYOUTS` (`src/game/christmas-lights.ts`; docs/WORLD-EVENTS.md) gives a district its own. The owner approved Orchard's
-  from a mockup and asked for the rest. Christmas still ends on 30 December and New Year takes over; the owner did not want them together.
+- `CHRISTMAS_LAYOUTS` (`src/game/christmas-lights.ts`; docs/WORLD-EVENTS.md) gives all 24 districts their own. The owner approved
+  Orchard's from a mockup and asked for the rest; only Orchard's follows photographs. Christmas still ends on 30 December and New Year takes over; the owner did not want them together.
 - No colliders: anything at a player's height is open wire. Keep it so, or somebody will hide behind it.
