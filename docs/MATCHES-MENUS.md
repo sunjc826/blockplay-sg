@@ -23,7 +23,7 @@ War games only, on every team arena (`src/game/stock-take.ts`). The audit is tom
 - A soldier is back 5 seconds after being hit, against 3 in the other modes, or a stolen item seldom gets anywhere.
 - Bots share the work out: some fetch, one stays by the stores, and the nearest go after whoever is carrying something of theirs (`stockErrands`).
 
-The numbers are in `STOCK_RULES`. Where each side's stores stand in each arena is in `stock-rooms.ts`; `expanded-arenas.test.ts` checks there is room round them and a way there for both sides. A new arena needs an entry.
+The numbers are in `STOCK_RULES`. Where each side's stores stand in each arena is in `stock-rooms.ts`: a short run apart, or nothing gets home. `expanded-arenas.test.ts` checks there is room round them and a way there for both sides. A new arena needs an entry.
 
 Solo setup shows the arena, rules, starting loadout and, for Free for All, bot settings. **Load arena** prepares the district and **Start match** begins play once it is ready. Solo matches use a local operator and skip room creation and player-name entry.
 

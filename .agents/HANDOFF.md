@@ -23169,6 +23169,10 @@ a crown shows through the gaps there as it does to the eye.
 - `scripts/fixtures/stock-take.html` shows the things, their carriers and the player's arms.
 - Bots alone played it once on all 85 arenas: about 28 things lifted and 6 brought home a match, 1 to 13 in most. Hardly any get
   home where sight lines are long: Yishun Town, Kampong on Ubin, Stirling, Beauty World, Chong Pang, Woodlands, Punggol Waterway.
+- 2026-12-26, at the owner's word: the stores stand closer together in the 22 quietest arenas. Bots played the same four matches in each with
+  the old and the new places: 1.5 things brought home a match before, about 8 after. Where two places were both busy the fairer was kept.
+  Stirling is still quiet (about 2). Bravo won all four at Katong East Coast with each of the four places tried, so the lean there is
+  probably the ground's and not the stores'.
 - Encik has no opening line of his own for it yet; he uses the ordinary one.
 - Fixed on the way, in every mode: a grenade bursting on a match's last step made guests refuse the final snapshot, since its clock
   and the match's differ in the last digits (`validGrenadeEvent`).
