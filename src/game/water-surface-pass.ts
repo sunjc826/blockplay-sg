@@ -1,19 +1,20 @@
 import * as THREE from 'three';
-import { primaryWaterSurface, waterSurfaceLevel, waterSurfaceMaterials } from './water';
+import { waterSurfaceMaterials } from './water';
+import { createWaterFocus, type WaterFocus } from './water-focus';
 import { createWaterCaustics } from './water-caustics';
 
 /** Ultra's opaque snapshot. Each material is drawn once; only colour/depth are
  * copied, never sampled while attached to the framebuffer being written.
  * Refraction and caustics need something under the surface, so the snapshot is
- * taken only for water over a modelled bed. A district's solid slabs get the
- * Ultra wave detail and report when they are in view, and nothing more here. */
-export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-  const bay = primaryWaterSurface(scene);
-  const material = bay?.material;
-  const caustics=createWaterCaustics(renderer,camera,material);
+ * taken only for water over a modelled bed: it is the whole picture, so every
+ * such water refracts from the one copy, and the caustics are the focused
+ * water's (water-focus). Solid slabs get the Ultra wave detail and report when
+ * they are in view, and nothing more here. */
+export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, shared?: WaterFocus) {
+  const focus = shared ?? createWaterFocus(scene, camera);
+  const caustics=createWaterCaustics(renderer,camera,focus.bodies[0]?.material);
   const surfaces = [...waterSurfaceMaterials(scene)].filter(m => m.uniforms.uUltra);
   let visible = false;
-  const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4(), eye = new THREE.Vector3();
   const opaque = new Set<THREE.Material>(), transparent = new Set<THREE.Material>();
   let snapshot: THREE.WebGLRenderTarget | undefined;
   let active = false;
@@ -21,31 +22,24 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
   function release() {
     caustics.release();
     snapshot?.depthTexture?.dispose(); snapshot?.dispose(); snapshot = undefined;
-    if (material?.uniforms.uRefractionReady) {
-      material.uniforms.uRefractionReady.value = 0;
-      material.uniforms.uSceneColor.value = null; material.uniforms.uSceneDepth.value = null;
-    }
+    for (const { uniforms } of surfaces) { uniforms.uRefractionReady.value = 0; uniforms.uSceneColor.value = null; uniforms.uSceneDepth.value = null; }
   }
   return {
     get enabled() { return rendered; },
-    /** Whether the primary surface is on screen at Ultra, with or without a snapshot. */
+    /** Whether any water worth the passes is on screen at Ultra, with or without a snapshot. */
     get visible() { return visible; },
     get caustics() { return caustics; },
     prepare(enabled: boolean) {
       active = false; rendered = false; visible = false;
-      for (const m of surfaces) m.uniforms.uUltra.value = enabled ? 1 : 0;
-      if (!bay || !material?.uniforms.uUltra) return false;
-      material.uniforms.uRefractionReady.value = 0;
-      material.uniforms.uUltra.value = enabled ? 1 : 0;
+      for (const m of surfaces) { m.uniforms.uUltra.value = enabled ? 1 : 0; m.uniforms.uRefractionReady.value = 0; }
       if (!enabled) { release(); return false; }
-      camera.getWorldPosition(eye); bay.updateWorldMatrix(true, false);
-      frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      visible = bay.visible && eye.y > waterSurfaceLevel(bay).height + .05 && frustum.intersectsObject(bay);
-      active = visible && material.transparent;
+      if (!shared) focus.update();
+      visible = !!focus.current;
+      active = visible && surfaces.some(m => m.transparent);
       return active;
     },
     render(target: THREE.WebGLRenderTarget) {
-      if (!active || !material || !bay || !target.depthTexture) {
+      if (!active || !target.depthTexture) {
         renderer.render(scene, camera); return;
       }
       if (!snapshot) snapshot = new THREE.WebGLRenderTarget(target.width, target.height, {
@@ -60,7 +54,7 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
         }
       });
       const background = scene.background, autoClear = renderer.autoClear;
-      const shadowUpdate = renderer.shadowMap.autoUpdate, depthWrite = material.depthWrite;
+      const shadowUpdate = renderer.shadowMap.autoUpdate, seenInto = surfaces.filter(m => m.transparent), depthWrites = seenInto.map(m => m.depthWrite);
       try {
         transparent.forEach(m => { m.visible = false; });
         renderer.render(scene, camera); // Resolves the multisampled opaque colour and depth.
@@ -70,6 +64,7 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
         renderer.copyTextureToTexture(target.depthTexture, snapshot.depthTexture!);
         // Copying binds read/draw framebuffers internally; explicitly restore our target.
         renderer.setRenderTarget(target);
+        caustics.follow(focus.current?.material);
         if(caustics.render(snapshot,target)) {
           // Refraction sees the same lit receivers as the above-water view.
           // r180 can leave another texture unit active when the destination
@@ -78,28 +73,28 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
           renderer.copyTextureToTexture(target.texture,snapshot.texture);
           renderer.setRenderTarget(target);
         }
-        const u = material.uniforms;
-        u.uSceneColor.value = snapshot.texture; u.uSceneDepth.value = snapshot.depthTexture;
-        u.uViewport.value.set(target.width, target.height);
-        u.uCameraRange.value.set(camera.near, camera.far);
-        u.uInverseViewProjection.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
-        u.uRefractionHeight.value = waterSurfaceLevel(bay).height;
-        u.uRefractionReady.value = 1;
+        for (const { uniforms: u } of seenInto) {
+          u.uSceneColor.value = snapshot.texture; u.uSceneDepth.value = snapshot.depthTexture;
+          u.uViewport.value.set(target.width, target.height);
+          u.uCameraRange.value.set(camera.near, camera.far);
+          u.uInverseViewProjection.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+          u.uRefractionReady.value = 1;
+        }
         opaque.forEach(m => { m.visible = false; });
         transparent.forEach(m => { m.visible = true; });
         // Retain opaque depth testing and write the water depth for subsequent world effects.
-        material.depthWrite = true;
+        for (const m of seenInto) m.depthWrite = true;
         scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
         renderer.render(scene, camera);
         rendered = true;
       } finally {
         // A later scope/optic camera must not sample this camera's screen buffers.
-        material.uniforms.uRefractionReady.value = 0;
+        for (const m of seenInto) m.uniforms.uRefractionReady.value = 0;
         opaque.forEach(m => { m.visible = true; }); transparent.forEach(m => { m.visible = true; });
         scene.background = background; renderer.autoClear = autoClear;
-        renderer.shadowMap.autoUpdate = shadowUpdate; material.depthWrite = depthWrite;
+        renderer.shadowMap.autoUpdate = shadowUpdate; seenInto.forEach((m, i) => { m.depthWrite = depthWrites[i]; });
       }
     },
-    dispose() { active = false; rendered = false; visible = false; release(); for (const m of surfaces) m.uniforms.uUltra.value = 0; if (material?.uniforms.uUltra) material.uniforms.uUltra.value = 0; },
+    dispose() { active = false; rendered = false; visible = false; release(); for (const m of surfaces) m.uniforms.uUltra.value = 0; },
   };
 }

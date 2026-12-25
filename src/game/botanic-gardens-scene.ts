@@ -62,7 +62,7 @@ export function buildBotanicGardensScene() {
   const shopGlass = mat('#6a8f9c', .24, .3); shopGlass.userData.nightShopWindow = ['souvenirs', 'cafe'];
   for (const m of [...shrubs, hedge, ...blooms]) m.userData.visualCover = true;
   // The plunge pool lies on the ground, so it is its own solid water; the lakes are seen into, over the beds cut in the terrain.
-  const lake = k.water('#5d8f86', { choppiness: .2 }), plunge = k.water('#5d8f86', { choppiness: .2 }), falls = k.water('#9fc6c2', { falls: true });
+  const lake = k.water('#5d8f86', { choppiness: .7 }), plunge = k.water('#5d8f86', { choppiness: .5 }), falls = k.water('#9fc6c2', { falls: true });
 
   // The town roads round the gardens at street level (botanic-gardens-streets.ts): carriageways a kerb below their
   // pavements, with kerbs, verges, footways and road paint, running on past the map's edge.

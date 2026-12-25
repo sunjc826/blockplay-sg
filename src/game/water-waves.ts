@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { primaryWaterSurface, waterSurfaceLevel } from './water';
+import { waterSurfaceLevel, type WaterMaterial } from './water';
+import { createWaterFocus, type WaterBody, type WaterFocus } from './water-focus';
 import { downwashes } from './airflow';
 import { createWaterCoverageMap, waterShoreShader } from './water-shore';
 import { boatWakeCoverage, boatWaveFade, createBoatWake, type WaterBoat } from './boat-wake';
@@ -69,13 +70,15 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Local, cosmetic GPU heightfield. The original bay remains the gameplay raycast
+/** Local, cosmetic GPU heightfield on the water the player is at (water-focus). The original bay remains the gameplay raycast
  * plane; the denser patch replaces only its rendered surface while Ultra is active. */
-export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-  const bay = primaryWaterSurface(scene);
-  const water = bay?.material;
+export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, shared?: WaterFocus) {
+  const focus = shared ?? createWaterFocus(scene, camera);
+  let bay: WaterBody | undefined, water: WaterMaterial | undefined;
   const eye = new THREE.Vector3(), clearColor = new THREE.Color();
-  let level = 0, mask: THREE.DataTexture | undefined;
+  let level = 0;
+  /** The outline of each water visited, kept while Ultra is on: walking back to a pond does not draw it again. */
+  const masks = new Map<WaterMaterial, { map: THREE.DataTexture; bounds: THREE.Vector4 }>();
   const origin = new THREE.Vector2(), bounds = new THREE.Vector4();
   const wake = createSwimmerWake(), pending: (WaterImpulse & { at: number })[] = [];
   const boatWakes = new Map<string, ReturnType<typeof createBoatWake>>();
@@ -83,7 +86,7 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
   let targets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | undefined;
   let solver: THREE.ShaderMaterial | undefined, quad: FullScreenQuad | undefined, patch: THREE.Mesh | undefined;
   let lastTime: number | undefined, remainder = 0, active = false, totalSteps = 0, totalImpulses = 0, boatImpulses = 0;
-  const originalHook = water?.userData.waveImpulse, originalCoverage = water?.userData.waveCoverage;
+  let originalHook: WaterMaterial['userData']['waveImpulse'], originalCoverage: WaterMaterial['userData']['waveCoverage'];
   const coverage = (x: number, z: number, radius: number) => active && x-radius>origin.x+3 && x+radius<origin.x+WATER_WAVES.span-3 && z-radius>origin.y+3 && z+radius<origin.y+WATER_WAVES.span-3;
   const impulse = (event: WaterImpulse, delay = 0) => {
     if (!active || ![event.x,event.z,event.radius,event.height].every(Number.isFinite) || event.radius <= 0) return;
@@ -121,7 +124,6 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     impulse({ x, z, radius, height: -height*.55 }, .12);
     impulse({ x, z, radius: radius*1.15, height: height*.24 }, .25);
   };
-  if (water?.uniforms.uWaveReady) { water.userData.waveImpulse = onRipple; water.userData.waveCoverage = coverage; }
   function unbind() {
     if (!water?.uniforms.uWaveReady) return;
     water.uniforms.uWaveReady.value = 0;
@@ -129,25 +131,29 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     active = false;
     for (const boat of boats()) boat.wakeBlend = 0;
   }
+  function leave() {
+    unbind();
+    if (water?.userData.waveImpulse===onRipple) water.userData.waveImpulse=originalHook;
+    if (water?.userData.waveCoverage===coverage) water.userData.waveCoverage=originalCoverage;
+    if (water?.uniforms.uWaveMap) water.uniforms.uWaveMap.value = null;
+    bay = water = undefined;
+  }
   function release() {
-    unbind(); targets?.forEach(t => t.dispose()); targets = undefined;
+    leave(); targets?.forEach(t => t.dispose()); targets = undefined;
     solver?.dispose(); solver = undefined; quad?.dispose(); quad = undefined;
     patch?.removeFromParent(); patch?.geometry.dispose(); patch = undefined;
-    if (mask && water) {
-      mask.dispose(); mask = undefined;
-      water.uniforms.uWaterDepthMap.value = null; water.uniforms.uWaterDepthReady.value = 0; water.uniforms.uWaterMask.value = 0;
-    }
-    if (water?.uniforms.uWaveMap) water.uniforms.uWaveMap.value = null;
+    for (const [{ uniforms }, { map }] of masks) { map.dispose(); uniforms.uWaterDepthMap.value = null; uniforms.uWaterDepthReady.value = 0; uniforms.uWaterMask.value = 0; }
+    masks.clear();
     pending.length = 0; lastTime = undefined; remainder = 0; wake.reset(); boatWakes.clear();
   }
-  function build() {
+  function build(water: WaterMaterial) {
     const target = () => new THREE.WebGLRenderTarget(WATER_WAVES.size,WATER_WAVES.size, {
       type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false,
     });
     targets = [target(), target()];
     solver = new THREE.ShaderMaterial({ vertexShader, fragmentShader, depthTest: false, depthWrite: false,
-      uniforms: { uWaterDepthMap: water!.uniforms.uWaterDepthMap,
-        uWaterDepthReady: water!.uniforms.uWaterDepthReady, uWaterDepthBounds: water!.uniforms.uWaterDepthBounds,
+      uniforms: { uWaterDepthMap: water.uniforms.uWaterDepthMap,
+        uWaterDepthReady: water.uniforms.uWaterDepthReady, uWaterDepthBounds: water.uniforms.uWaterDepthBounds,
         state: { value: targets[0].texture }, origin: { value: origin }, shift: { value: new THREE.Vector2() }, bounds: { value: bounds },
         dt: { value: 0 }, impulseCount: { value: 0 }, impulses: { value: Array.from({length: WATER_WAVES.maxImpulses},()=>new THREE.Vector4()) }, impulseFoam: { value: new Float32Array(WATER_WAVES.maxImpulses) } } });
     quad = new FullScreenQuad(solver);
@@ -155,14 +161,22 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     geometry.setAttribute('waterPatch',new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(1),1));
     patch = new THREE.Mesh(geometry,water); patch.name = 'water-wave-patch'; patch.rotation.x = -Math.PI/2;
     geometry.computeBoundingSphere(); geometry.boundingSphere!.radius += .35;
-    patch.renderOrder = bay!.renderOrder;
     patch.userData.fpsEffect = true; patch.userData.noShadowCast = true; patch.raycast = () => {};
     scene.add(patch);
-    const surface = waterSurfaceLevel(bay!);
-    level = surface.height; bounds.copy(surface.bounds);
+  }
+  /** Moves the simulation to another water. Its buffers, program and patch go along; its waves do not. */
+  function settle(next: WaterBody) {
+    leave(); bay = next; water = next.material;
+    if (!targets) build(water);
+    originalHook = water.userData.waveImpulse; originalCoverage = water.userData.waveCoverage;
+    water.userData.waveImpulse = onRipple; water.userData.waveCoverage = coverage;
+    patch!.material = water; patch!.renderOrder = next.meshes[0].renderOrder;
+    for (const key of ['uWaterDepthMap', 'uWaterDepthReady', 'uWaterDepthBounds']) solver!.uniforms[key] = water.uniforms[key];
+    level = next.height; bounds.copy(next.bounds);
+    const known = masks.get(water); if (known) { bounds.copy(known.bounds); return; }
     // Slab water is cut around islands, banks and bridge gaps, and one material
     // may lie at more than one height: the patch draws only over its real outline.
-    if (water!.userData.slabs && !water!.uniforms.uWaterDepthReady.value) {
+    if (water.userData.slabs && !water.uniforms.uWaterDepthReady.value) {
       const faces: number[] = [];
       scene.traverse(object => {
         if (!(object instanceof THREE.Mesh) || object.material !== water || object.userData.fpsEffect) return;
@@ -172,9 +186,9 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
           bounds.set(Math.min(bounds.x,part[i]),Math.min(bounds.y,part[i+1]),Math.max(bounds.z,part[i]),Math.max(bounds.w,part[i+1]));
         }
       });
-      mask = createWaterCoverageMap(bounds, faces);
-      const u = water!.uniforms;
-      u.uWaterDepthMap.value = mask; u.uWaterDepthBounds.value.copy(bounds); u.uWaterDepthReady.value = 1; u.uWaterMask.value = 1;
+      const map = createWaterCoverageMap(bounds, faces), u = water.uniforms;
+      masks.set(water, { map, bounds: bounds.clone() });
+      u.uWaterDepthMap.value = map; u.uWaterDepthBounds.value.copy(bounds); u.uWaterDepthReady.value = 1; u.uWaterMask.value = 1;
     }
   }
   return {
@@ -184,28 +198,30 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     get stats() { return { active, steps: totalSteps, impulses: totalImpulses, boatImpulses, boats: boatWakes.size, pending: pending.length, size: targets ? WATER_WAVES.size : 0 }; },
     impulse,
     update(enabled: boolean, visible: boolean) {
-      if (!water?.uniforms.uWaveReady || !bay) return;
-      if (!enabled) { release(); return; }
-      if (!visible) { unbind(); return; }
+      if (!enabled) { if (targets) release(); return; }
+      if (!shared) focus.update();
+      const next = focus.current;
+      if (!visible || !next) { unbind(); return; }
+      const fresh = next !== bay;
+      if (fresh) settle(next);
+      if (!water) return;
       const time = water.uniforms.uTime.value as number;
       camera.getWorldPosition(eye);
-      const next = waterWaveOrigin(eye.x,eye.z);
+      const place = waterWaveOrigin(eye.x,eye.z);
       const previousTarget = renderer.getRenderTarget(), previousAutoClear = renderer.autoClear;
       const clearAlpha = renderer.getClearAlpha(); renderer.getClearColor(clearColor);
       const scissorTest = renderer.getScissorTest(), xr = renderer.xr.enabled;
       try {
         renderer.autoClear = false; renderer.setScissorTest(false); renderer.xr.enabled = false;
-        const fresh = !targets;
-        if (fresh) build();
         const schedule = waterWaveSteps(lastTime === undefined ? 0 : time - lastTime,remainder);
-        const reset = fresh || schedule.reset || Math.abs(next.x-origin.x)>=WATER_WAVES.span || Math.abs(next.z-origin.y)>=WATER_WAVES.span;
+        const reset = fresh || schedule.reset || Math.abs(place.x-origin.x)>=WATER_WAVES.span || Math.abs(place.z-origin.y)>=WATER_WAVES.span;
         if (reset) {
           renderer.setClearColor(0,0); targets!.forEach(t=>{renderer.setRenderTarget(t);renderer.clear();});
           pending.length = 0; wake.reset(); boatWakes.clear(); remainder = 0;
         }
         const shift = solver!.uniforms.shift.value as THREE.Vector2;
-        shift.set(reset ? 0 : (next.x-origin.x)/WATER_WAVES.span, reset ? 0 : (next.z-origin.y)/WATER_WAVES.span);
-        origin.set(next.x,next.z);
+        shift.set(reset ? 0 : (place.x-origin.x)/WATER_WAVES.span, reset ? 0 : (place.z-origin.y)/WATER_WAVES.span);
+        origin.set(place.x,place.z);
         active = true;
         if (!reset) wake.update(scene.userData.waterSwimmer as WaterSwimmer | undefined,time-(lastTime ?? time),impulse);
         const sources = boats();
@@ -251,6 +267,6 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
         renderer.autoClear = previousAutoClear; renderer.setScissorTest(scissorTest); renderer.xr.enabled=xr;
       }
     },
-    dispose() { release(); if (water?.userData.waveImpulse===onRipple) water.userData.waveImpulse=originalHook; if (water?.userData.waveCoverage===coverage) water.userData.waveCoverage=originalCoverage; },
+    dispose() { release(); },
   };
 }

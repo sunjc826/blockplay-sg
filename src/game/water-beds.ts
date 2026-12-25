@@ -24,7 +24,7 @@ export const WATER_BED = {
   poolDepth: .35, poolShelf: 1.5,
   /** Surfaces within this of the ground share one floor, so a strait and the sea beyond it meet. */
   ground: .6,
-  clarity: .5,
+  clarity: .55,
   /** Ground this close under a ground-level surface means the water was drawn onto it. */
   clearance: .3,
   /** Ground within this, but deeper than that, is a basin the district modelled itself: no bed is added. */
@@ -173,7 +173,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     let sheet = sheets.get(name); if (!sheet) { sheet = { positions: [], colors: [], indices: [] }; sheets.set(name, sheet); }
     ({ positions, colors, indices } = sheet);
   };
-  const bank = new THREE.Color('#9a9278'), silt = new THREE.Color('#5d6250'), tile = new THREE.Color('#aab9b8'), color = new THREE.Color();
+  const bank = new THREE.Color('#9a9278'), silt = new THREE.Color('#3d4b43'), tile = new THREE.Color('#aab9b8'), color = new THREE.Color();
   const vertex = (x: number, y: number, z: number, depth: number, pool: boolean) => {
     if (pool) color.copy(tile).multiplyScalar(1 - depth * .25); else color.lerpColors(bank, silt, depth);
     // Broad mottling, so a flat floor is not one flat colour.

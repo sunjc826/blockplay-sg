@@ -69,7 +69,7 @@ export function buildPulauUbinScene() {
 
   // Water. The sea lies over the terrain's own bed as far as the map goes and over a bed of its own beyond; the quarries
   // and the ponds have their own colours. The land is cut out of the sea's sheet.
-  const sea = k.water('#4f8c93'), far = k.water('#4f8c93'), deep = k.water('#3f7f78', { choppiness: .2 }), pond = k.water('#6f8266', { choppiness: .15 });
+  const sea = k.water('#4f8c93'), far = k.water('#4f8c93'), deep = k.water('#3f7f78', { choppiness: .7 }), pond = k.water('#6f8266', { choppiness: .5 });
   for (const m of [sea, far, deep, pond]) m.userData.modelledBed = true;
   const outline = (line: readonly PlanPoint[]) => new THREE.Path(line.map(([x, z]) => new THREE.Vector2(x, -z)));
   const sheet = (shape: THREE.Shape, m: THREE.Material) => { const mesh = new THREE.Mesh(k.geo(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2)), m); mesh.position.y = UBIN_WATER; mesh.receiveShadow = true; scene.add(mesh); };

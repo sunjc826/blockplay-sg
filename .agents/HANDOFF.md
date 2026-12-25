@@ -23107,3 +23107,13 @@ a crown shows through the gaps there as it does to the eye.
 - The recipe got shorter (docs/PASSAGES.md, "Adding one"): widths agreed in `roads-out.ts`, dashes counted from the border, and
   what is seen over the banks read off the built districts by `scripts/passage-views.mjs`.
 - Queenstown is built in steps, so it can be made ready during play.
+
+## 2026-12-25: every map's water to Marina Bay's standard
+
+- The shader was already shared, but not the look: district water was paler, flatter and had a pale bed, and at Ultra one water per
+  map had the mirror, refraction and caustics. Now all of it takes the bay's settings (`BAY_WATER`) in its own hue, everything with a
+  bed refracts, and the mirror, waves and caustics go to the water the player is at (`water-focus.ts`; docs/PROJECT-GUIDE.md, "Water").
+- Woodlands' pond, Upper Thomson's marsh and Yishun's stadium pool had ground lying just under the surface; it is cut out now.
+  HarbourFront's harbour and Sentosa's strait and lagoon had two beds, one through the other; they keep their own.
+- Still solid, with stone or ground a few centimetres under them: falls, flood sheets, the Botanic Gardens' lily basins and plunge pool.
+- Ultra draws the mirror beside small ponds too, which it did not before. **Not timed.**

@@ -259,4 +259,4 @@ export const WOODLANDS_KERBED: KerbedStreets = heartlandStreets(WOODLANDS_STREET
   ['woodlands-avenue-7', 115, -66], ['woodlands-avenue-7', 109, 6], ['woodlands-avenue-7', 113, 66], ['woodlands-avenue-7', 113, 130],
 ]);
 /** The land the streets are cut out of: the strait is left out of it. */
-export const WOODLANDS_STREET_LAND: readonly PlanPoint[] = withoutWater(WOODLANDS_LAND, [WOODLANDS_STRAIT_WEST, WOODLANDS_STRAIT_EAST]);
+export const WOODLANDS_STREET_LAND: readonly PlanPoint[] = withoutWater(WOODLANDS_LAND, [WOODLANDS_STRAIT_WEST, WOODLANDS_STRAIT_EAST, WOODLANDS_POND_OUTLINE]);
