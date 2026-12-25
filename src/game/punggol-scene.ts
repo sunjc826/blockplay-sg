@@ -52,7 +52,7 @@ export function* buildPunggolSteps() {
   const { scene, box, cylinder, beam, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#eae8da');
-  const sea = kit.water('#4e8ba1'), canal = kit.water('#4a8794'), pond = kit.water('#5d8f86');
+  const sea = kit.water('strait'), canal = kit.water('lake'), pond = kit.water('pond');
   const concrete = mat('#adaca2'), pale = mat('#e5dfd1'), stone = mat('#b5b4ab'), dark = mat('#37444b');
   const glass = mat('#6f95a6', 0.22, 0.32), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55)), wood = mat('#7b6148'), plank = mat('#9c7c57');
   const leaf = mat('#48733f'), lawn = mat('#8ba76c'), orange = mat('#f0a044'), skin = mat('#b18c71'), teal = mat('#2f6b78'), rust = mat('#a8563a');

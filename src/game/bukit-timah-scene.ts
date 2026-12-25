@@ -62,7 +62,7 @@ export function* buildBukitTimahSteps() {
   const sign = (text: string, x: number, y: number, z: number, w?: number, h?: number, color?: string, textColor?: string) => kit.sign(text, x, y + lift, z, w, h, color, textColor);
 
   const white = mat('#e9e7d8'), pale = mat('#e6dfcd'), stone = mat('#b4b3aa'), concrete = mat('#a8a79d'), dark = mat('#36434a');
-  const quarryWater = kit.water('#3f7f86'), canalWater = kit.water('#5d8a80');
+  const quarryWater = kit.water('lake'), canalWater = kit.water('pond');
   const wood = mat('#7a6046'), plank = wood, leaf = mat('#4a7242'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const zinc = stone, steel = roundMetalBars(mat('#adb5b8', .3, .55)), glass = mat('#6d90a0', .24, .3);
   const teal = mat('#2f6b6b'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), gold = mat('#c59a34', .42, .55), brown = wood;

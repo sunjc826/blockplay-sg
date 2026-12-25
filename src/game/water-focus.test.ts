@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { createDistrictWater } from './water';
+import { createDistrictWater, type WaterLook } from './water';
 import { createWaterFocus, distanceToFaces, WATER_FOCUS } from './water-focus';
 
 const sun = new THREE.Vector3(0, 1, 0);
 function place() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(80, 1.6, .08, 900);
-  const water = (color: string, x: number, z: number, width: number, depth: number, y = 0, falls = false) => {
+  const water = (color: WaterLook, x: number, z: number, width: number, depth: number, y = 0, falls = false) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .2, depth), createDistrictWater(color, { sun, background: '#d7d9cb', falls }));
     mesh.position.set(x, y - .1, z); scene.add(mesh); mesh.updateMatrixWorld(true); return mesh;
   };

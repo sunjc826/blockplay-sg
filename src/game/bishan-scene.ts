@@ -47,7 +47,7 @@ export function* buildBishanSteps() {
   const { scene, box, cylinder, beam, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8');
-  const water = kit.water('#4b8b92'), poolWater = kit.water('#4a879c');
+  const water = kit.water('pond'), poolWater = kit.water('pool');
   const concrete = mat('#a9a89e'), pale = mat('#e6e1d3'), stone = mat('#b4b3a9'), dark = mat('#36434a');
   const glass = mat('#6f95a6', 0.22, 0.32), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55)), wood = mat('#7b6148');
   const cobble = mat('#9a978c'), leaf = mat('#44703d'), lily = mat('#5f9a58');

@@ -48,7 +48,7 @@ export function* buildWoodlandsSteps() {
   const { scene, box, cylinder, blob, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#eae8da'), pale = mat('#e5dfd1'), stone = mat('#b5b4ab'), concrete = mat('#adaca2'), dark = mat('#36434a');
-  const sea = kit.water('#46849c'), pondWater = kit.water('#5d8f86');
+  const sea = kit.water('strait'), pondWater = kit.water('pond');
   const wood = mat('#7b6148'), plank = mat('#9c7c57'), leaf = mat('#4e7444'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const teal = mat('#2f6b78'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), safety = mat('#d8a02a'), gold = mat('#c59a34', .42, .55), ballast = mat('#8d8a80');
   const glass = mat('#6f95a6', .22, .32), steel = roundMetalBars(mat('#b0b8bb', .28, .55)), busRed = mat('#b8342c'), cladding = mat('#65808a'), silver = mat('#c0c4c4', .4, .5);

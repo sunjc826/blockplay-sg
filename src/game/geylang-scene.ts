@@ -41,7 +41,7 @@ export function* buildGeylangSteps() {
   const glass = mat('#6d90a0', 0.24, 0.3), terra = mat('#b0644a'), tileDark = mat('#8a4b38');
   const jade = mat('#2f6b52'), lacquer = mat('#8c2f26'), gold = mat('#c59a34', 0.42, 0.55), teal = mat('#2f7b84');
   const leaf = mat('#48733f'), orange = mat('#f0a044'), skin = mat('#b18c71'), attap = mat('#6f5a3c', .95), timber = mat('#8d6a48');
-  const river = kit.water('#4b7f86');
+  const river = kit.water('lake');
   const facade = ['#e3d6b4', '#a9c4b8', '#dcbfa6', '#9fb4c6', '#cfa79b', '#d6cf9c'].map(color => mat(color));
   const pastel = ['#f0d9c4', '#cfe3d6', '#f2e3a6', '#d5dff0', '#eec5c0', '#d9ecc9'].map(color => mat(color));
   const shutter = ['#2f6b52', '#8c2f26', '#2b4f6e', '#2f7b84'].map(color => mat(color));

@@ -45,7 +45,7 @@ export function* buildTampinesSteps() {
   const { scene, box, cylinder, beam, blob, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8');
-  const water = kit.water('#4a8a9c'), lawn = mat('#8ca86e'), grass = mat('#7e9762');
+  const water = kit.water('lake'), lawn = mat('#8ca86e'), grass = mat('#7e9762');
   const concrete = mat('#aaa99f'), pale = mat('#e6e0d2'), dark = mat('#36434a');
   const glass = mat('#6f95a6', 0.22, 0.32), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55)), wood = mat('#7b6148');
   const terra = mat('#b0644a'), teal = mat('#2f7b84'), rust = mat('#a8563a'), safety = mat('#d8a02a');

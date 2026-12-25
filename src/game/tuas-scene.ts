@@ -47,7 +47,7 @@ export function* buildTuasSteps() {
   const { scene, box, cylinder, beam, blob, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e6e4d6'), concrete = mat('#a8a79e'), pale = mat('#dcd6c8'), stone = mat('#b0afa6'), dark = mat('#333e44');
-  const sea = kit.water('#3d7b90');
+  const sea = kit.water('strait');
   // Bare metal is all reflection: its colour is what it reflects head-on, and it takes more of the sky than the
   // fill light alone carries, or it reads as dark paint.
   const metal = (color: string, roughness: number) => { const m = mat(color, roughness, 1); m.envMapIntensity = 1.7; return m; };

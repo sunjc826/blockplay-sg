@@ -61,7 +61,7 @@ export function* buildRafflesSteps() {
   const { scene, obstacles, geo, mat, box, cylinder, beam, blob, solid } = kit;
   const stone = mat('#b8b9b5'), pale = mat('#dadbd4'), glass = mat('#54717c'), blue = mat('#72909c'), dark = mat('#38474b');
   const asphalt = mat('#575d60'), white = mat('#e9e7d8'), red = mat('#a94f49'), terra = mat('#bf8062');
-  const grass = mat('#8e9d70'), leaf = mat('#4d7243'), wood = mat('#80654d'), orange = mat('#f0a044'), water = kit.water('#598e9b');
+  const grass = mat('#8e9d70'), leaf = mat('#4d7243'), wood = mat('#80654d'), orange = mat('#f0a044'), water = kit.water('strait');
   glass.roughness=0.28;glass.metalness=0.25;blue.roughness=0.34;blue.metalness=0.18;
   const glazingLight=mat('#90a7ad'),iron=mat('#36594a'),tileDark=mat('#965d48'),silver=mat('#b8c0c0');silver.roughness=0.24;silver.metalness=0.7;silver.envMapIntensity=1.4;roundMetalBars(silver);
   // Each sign is its own draw (its own lettering); they sit together under one part of the scene.

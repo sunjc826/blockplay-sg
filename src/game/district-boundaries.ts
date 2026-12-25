@@ -178,8 +178,10 @@ export function withDistrictBoundaries<T extends RegionWorld>(id: RegionId, worl
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); g.computeVertexNormals(); extra.push(g);
     const apron = new THREE.Mesh(g, groundMaterial); apron.name = `boundary-ground-${side}`; apron.raycast = () => {}; apron.userData.fpsEffect = true; root.add(apron);
     if (waterVertices.length) {
-      let source: THREE.Material | undefined;
-      world.scene.traverse(object => { if (object instanceof THREE.Mesh && !Array.isArray(object.material) && object.material.userData.fpsWater) source ??= object.material; });
+      // The sea, where a pond or a pool was built before it.
+      let first: THREE.Material | undefined, open: THREE.Material | undefined;
+      world.scene.traverse(object => { if (object instanceof THREE.Mesh && !Array.isArray(object.material) && object.material.userData.fpsWater) { first ??= object.material; if (['strait', 'beach'].includes(object.material.userData.waterKind)) open ??= object.material; } });
+      const source = open ?? first;
       // The district's own surface carries on past the boundary: sharing it keeps the
       // waves, weather and night lighting in step, where a clone would freeze them.
       const shared = typeof source?.userData.setLighting === 'function';

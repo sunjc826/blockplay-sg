@@ -47,7 +47,7 @@ export function* buildUpperThomsonSteps() {
   const { scene, box, cylinder, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8'), pale = mat('#e6dfcd'), stone = mat('#b4b3aa'), concrete = mat('#a8a79d'), dark = mat('#36434a');
-  const lakeWater = kit.water('#4f8496'), marshWater = kit.water('#5d8a78');
+  const lakeWater = kit.water('lake'), marshWater = kit.water('pond');
   const wood = mat('#7a6046'), plank = mat('#9a7a55'), leaf = mat('#4a7242'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const zinc = mat('#9fa6a4', .34, .5), awning = mat('#c4c8c3', .85), steel = roundMetalBars(mat('#adb5b8', .3, .55)), glass = mat('#6d90a0', .24, .3);
   const teal = mat('#2f6b6b'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), gold = mat('#c59a34', .42, .55), safety = gold, brown = mat('#9d5b25');

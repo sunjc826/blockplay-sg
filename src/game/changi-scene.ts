@@ -46,7 +46,7 @@ export function* buildChangiSteps() {
   const { scene, box, cylinder, beam, blob, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#eceadc'), pale = mat('#e3ded0'), stone = mat('#b5b4ab'), concrete = mat('#b3b1a7'), dark = mat('#38444a');
-  const sea = kit.water('#4f8ea6'), basin = kit.water('#86b6c6'), falling = kit.water('#86b6c6', { falls: true });
+  const sea = kit.water('strait'), basin = kit.water('pool'), falling = kit.water('#86b6c6', { falls: true });
   const wood = mat('#7b6148'), plank = mat('#9c7c57'), leaf = mat('#41703f'), fern = mat('#5d8a4c'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const teal = mat('#2f6b78'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), safety = mat('#d8a02a'), red = mat('#b8342c'), lime = mat('#b9c43a');
   const steel = roundMetalBars(mat('#aeb6ba', .28, .55)), silver = mat('#c4c8c8', .4, .5), livery = mat('#d8d6cf'), tailBlue = mat('#2a5f7a');

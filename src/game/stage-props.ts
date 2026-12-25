@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SceneKit } from './scene-kit';
+import type { WaterLook } from './water';
 import type { Obstacle } from './region-collision';
 import { captureStagePart, captureStageState, stageFall, stageImpact, stageTip, type StageZone } from './stage-parts';
 
@@ -157,7 +158,7 @@ export function stageSubstation(kit: StageKit, id: string, x: number, z: number)
  * `STAGE_FLOOD_DEPTH` deep, where everyone on foot is slowed (`flash-flood` archetype). Dry until then.
  * Choose ground both teams have to cross, or flood both sides alike.
  */
-export function stageFlood(kit: StageKit & Pick<SceneKit, 'water'>, id: string, zones: readonly StageZone[], colour = '#6f8f8a') {
+export function stageFlood(kit: StageKit & Pick<SceneKit, 'water'>, id: string, zones: readonly StageZone[], colour: WaterLook = '#6f8f8a') {
   const water = kit.water(colour);
   kit.stage(id, { tags: ['flood', 'water'], zones }, () => {});
   kit.stageState(id, 'flooded', () => kit.freeform(() => {

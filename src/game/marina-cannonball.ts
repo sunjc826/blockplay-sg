@@ -52,7 +52,7 @@ const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 export function buildMarinaCannonball(kit: StageKit, world: World) {
   const textures: THREE.Texture[] = [];
   const own = world.geo, keep = world.keep;
-  const poolWater = keep(createDistrictWater('#58b6cc', { sun: world.sun, background: world.background, choppiness: .25 }));
+  const poolWater = keep(createDistrictWater('pool', { sun: world.sun, background: world.background, choppiness: .25 }));
   const floodWater = keep(createDistrictWater('#6f9aa0', { sun: world.sun, background: world.background, choppiness: .8 }));
   const stone = kit.mat('#d8d1bc'), tile = kit.mat('#9fd0d8', .35), wetTile = kit.mat('#7fb3bd', .2), steel = kit.mat('#b9c2c4', .35, .6), plank = kit.mat('#e9eef0', .5);
   const p = SKYPARK_POOL;

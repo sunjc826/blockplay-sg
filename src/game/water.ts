@@ -133,6 +133,8 @@ export function waterSurfaceMaterials(scene: THREE.Scene) {
 }
 
 export interface WaterOptions {
+  /** What a metre of the water takes out of red, green and blue light on its way to the bed and back (Ultra). */
+  absorb?: readonly [number, number, number];
   /** Colour of the water body seen straight down. */
   deep: string;
   /** Colour it lightens to where waves face the viewer. */
@@ -206,6 +208,7 @@ const fragmentShader = /* glsl */ `
   uniform float uReflectionHeight;
   uniform float uReflectionBand;
   uniform float uWaterMask;
+  uniform vec3 uAbsorb; uniform vec4 uMixAt[2]; uniform vec3 uMixDeep; uniform vec3 uMixShallow; uniform vec4 uMixAbsorb;
   uniform sampler2D uReflectionMap;
   uniform mat4 uReflectionMatrix;
   varying float vBaseHeight;
@@ -427,7 +430,11 @@ const fragmentShader = /* glsl */ `
     float fresnel = min(0.02 + 0.98 * pow(1.0 - facing, 5.0), mix(0.78,0.96,uUltra));
 
     vec3 reflected = reflect(-toEye, normal);
+    // Where one water runs into another, as a creek into the sea: how much of the second there is here.
+    float other = 0.0;
+    for (int i = 0; i < 2; i++) if (uMixAt[i].z > 0.0) other = max(other, 1.0 - smoothstep(.72, 1.0, length((vWorld.xz - uMixAt[i].xy) / uMixAt[i].zw)));
     vec3 sky = mix(uHorizon, uSky, smoothstep(0.0, 0.45, reflected.y));
+    sky = mix(sky, uMixShallow * uSurfaceLight, other * .6);
     if (uReflectionReady > .5 && !sheet && abs(vBaseHeight-uReflectionHeight)<uReflectionBand) {
       vec4 projected=uReflectionMatrix*vec4(vWorld,1.0);
       // Resolve the larger angular deflection of nearby interactive crests.
@@ -454,7 +461,8 @@ const fragmentShader = /* glsl */ `
     // Under a bridge or a tree the body loses the sun and keeps the sky.
     float sunlit = getShadowMask();
     float shade = mix(.58, 1.0, sunlit);
-    vec3 body = mix(uDeep, uShallow, clamp(facing * 0.6 + slope.x * 2.0, 0.0, 1.0) * 0.55) * uSurfaceLight * shade;
+    vec3 deepColour = mix(uDeep, uMixDeep, other), shallowColour = mix(uShallow, uMixShallow, other), absorb = mix(uAbsorb, uMixAbsorb.xyz, other);
+    vec3 body = mix(deepColour, shallowColour, clamp(facing * 0.6 + slope.x * 2.0, 0.0, 1.0) * 0.55) * uSurfaceLight * shade;
     vec3 contactColour=body;
     float contactCoverage=1.0;
     bool refracting=uRefractionReady>.5;
@@ -492,9 +500,9 @@ const fragmentShader = /* glsl */ `
       }
       float path=min(30.0,max(0.0,viewDepth(displacedDepth)-surfaceDepth)/max(.15,-normalize((viewMatrix*vec4(vWorld,1.0)).xyz).z));
       float depth=max(0.0,vBaseHeight-behind.y);
-      vec3 transmission=exp(-vec3(.85,.38,.29)*path);
+      vec3 transmission=exp(-absorb*path);
       if (displacedDepth>=.99999) transmission=vec3(0.0);
-      vec3 scatter=mix(uShallow,uDeep,1.0-exp(-depth*.65))*uSurfaceLight*shade;
+      vec3 scatter=mix(shallowColour,deepColour,1.0-exp(-depth*.65))*uSurfaceLight*shade;
       vec3 receiver=texture2D(uSceneColor,refractedUv).rgb;
       body=receiver*transmission+scatter*(1.0-transmission);
     }
@@ -509,7 +517,7 @@ const fragmentShader = /* glsl */ `
     colour = mix(colour, vec3(0.9, 0.96, 0.97) * uSurfaceLight, clamp(foam + sheetFoam, 0.0, 0.85));
     if(refracting)colour=mix(contactColour,colour,contactCoverage);
 
-    float alpha = clamp(mix(uClarity, 1.0, fresnel) + glint + foam, 0.0, 1.0);
+    float alpha = clamp(mix(mix(uClarity, uMixAbsorb.w, other), 1.0, fresnel) + glint + foam, 0.0, 1.0);
     // Refraction already contains the bed colour: do not alpha-blend it twice.
     gl_FragColor = vec4(colour, refracting ? 1.0 : alpha);
     #include <tonemapping_fragment>
@@ -564,6 +572,8 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
       // A bay and the pond beside it are different mirrors. A district's slabs sit
       // within a step of each other and share the one capture.
       uReflectionBand: { value: options.opaque ? .25 : .02 }, uWaterMask: { value: 0 },
+      uAbsorb: { value: new THREE.Vector3(...(options.absorb ?? BAY_WATER.absorb)) },
+      uMixAt: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uMixDeep: { value: new THREE.Color() }, uMixShallow: { value: new THREE.Color() }, uMixAbsorb: { value: new THREE.Vector4() },
       uReflectionMap: { value: null },
       uReflectionMatrix: { value: new THREE.Matrix4() },
       uChop: { value: options.choppiness ?? 1 },
@@ -628,32 +638,72 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
   return material;
 }
 
-/** Marina Bay's own water, which every other district's is held to. */
-export const BAY_WATER = { deep: '#1d4750', shallow: '#3d7c84', sky: '#8db6d4', horizon: '#557788', clarity: .55, choppiness: .9 } as const;
-/** Luminance of the bay's `shallow`: the palest a district's water body may be. */
-const BAY_LIGHT = .17;
+/** The sky every water mirrors when nothing is captured for it, and what a water without a kind of its own takes. */
+export const BAY_WATER = { sky: '#8db6d4', horizon: '#557788', clarity: .55, choppiness: .9, absorb: [.85, .38, .29] } as const;
+/** Luminance past which a water given only a colour is darkened: a pale body under a pale horizon is a sheet of milk from the bank. */
+const PALEST = .17;
+
+/**
+ * The kinds of water in the game. `absorb` is how much red, green and blue a metre of it takes away (Ultra, which sees
+ * the bed through it); `clarity` is how solid the surface is drawn over its bed below Ultra, 1 being opaque.
+ * `tint` is how much of its own colour is in the sky it mirrors where no reflection is drawn (below Ultra): the banks
+ * and trees round a still pond hide the blue.
+ * Colours follow photographs of the real places or of others like them, except the pool's (docs/PROJECT-GUIDE.md, "Water").
+ */
+export const WATER_KINDS = {
+  pool: { absorb: [.3, .06, .04], deep: '#1c7ca6', shallow: '#62c4dc', choppiness: .4, clarity: .35, tint: .15 },
+  beach: { absorb: [.8, .24, .34], deep: '#1a6350', shallow: '#5aa88c', choppiness: .6, clarity: .45, tint: .3 },
+  /** Harbours, straits and the river mouths that open into them. */
+  strait: { absorb: [1.25, .68, .8], deep: '#2a4a3f', shallow: '#54745f', choppiness: 1, clarity: .75, tint: .4 },
+  /** Reservoirs, flooded quarries and wide slow rivers. */
+  lake: { absorb: [1.5, .85, 1.25], deep: '#1b3426', shallow: '#3a5a3c', choppiness: .35, clarity: .8, tint: .65 },
+  /** Shallow and silty: streams, marshes, prawn ponds. */
+  pond: { absorb: [1.1, .75, 1.25], deep: '#3b4529', shallow: '#66704a', choppiness: .4, clarity: .7, tint: .65 },
+  /** Mangrove mud. */
+  creek: { absorb: [3.4, 3.1, 3.6], deep: '#5a5342', shallow: '#7b735e', choppiness: .35, clarity: .95, tint: .7 },
+  /** A kept garden pond, clear enough to see fish in. */
+  garden: { absorb: [1, .42, .8], deep: '#1c3a2a', shallow: '#3f6b4c', choppiness: .3, clarity: .6, tint: .6 },
+} as const satisfies Record<string, Pick<WaterOptions, 'deep' | 'shallow' | 'choppiness' | 'clarity' | 'absorb'> & { tint: number }>;
+export type WaterKind = keyof typeof WATER_KINDS;
+/** A kind of water, or a colour for the few that are none of them (falls, floods). */
+export type WaterLook = WaterKind | `#${string}`;
+
+const tinted = (sky: string, by: THREE.Color, amount: number) => `#${new THREE.Color(sky).lerp(by, amount).getHexString()}`;
+/** What a kind of water is made with, under a background if the place has one of its own. */
+export function waterOfKind(kind: WaterKind, background?: THREE.ColorRepresentation) {
+  const { tint, ...own } = WATER_KINDS[kind], body = new THREE.Color(own.shallow), sky = background === undefined ? BAY_WATER.sky : tinted(BAY_WATER.sky, new THREE.Color(background), .15);
+  return { ...own, sky: tinted(sky, body, tint * .5), horizon: tinted(BAY_WATER.horizon, body, tint) };
+}
 
 /**
  * The same surface for a district's authored water: lakes, canals, ponds and
- * straits built as slabs, with the body and reflected sky taken from the one
- * colour the district chose and the sky it sits under. Built solid; the
- * district build then lays a bed under it and makes it translucent (water-beds).
+ * straits built as slabs, with the sky it sits under in its reflections. Built
+ * solid; the district build then lays a bed under it and makes it translucent (water-beds).
  */
-export function createDistrictWater(color: string, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean; depth?: number }) {
-  const body = new THREE.Color(color), sky = new THREE.Color(options.background);
-  // The district chooses the hue. How dark the water is, and the sky it mirrors when nothing is captured for it, are Marina
-  // Bay's: a pale body under a pale horizon is a sheet of milk from the bank, whatever the waves do.
-  const light = body.r * .2126 + body.g * .7152 + body.b * .0722;
-  if (!options.falls && light > BAY_LIGHT) body.multiplyScalar(BAY_LIGHT / light);
-  const hex = (c: THREE.Color) => `#${c.getHexString()}`;
-  const material = createWaterMaterial({
-    deep: hex(body.clone().multiplyScalar(options.falls ? .5 : .32)), shallow: hex(body),
-    sky: hex(new THREE.Color(BAY_WATER.sky).lerp(sky, .15)), horizon: hex(new THREE.Color(BAY_WATER.horizon).lerp(body, .2)),
-    sun: options.sun, choppiness: options.choppiness ?? BAY_WATER.choppiness, falls: options.falls, swell: 0, opaque: true,
-  });
-  material.userData.slabs = true;
+export function createDistrictWater(look: WaterLook, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean; depth?: number }) {
+  const kind = look in WATER_KINDS ? look as WaterKind : undefined, shared = { sun: options.sun, falls: options.falls, swell: 0, opaque: true };
+  let material: WaterMaterial;
+  if (kind) { const own = waterOfKind(kind, options.background); material = createWaterMaterial({ ...own, choppiness: options.choppiness ?? own.choppiness, ...shared }); }
+  else {
+    const body = new THREE.Color(look), light = body.r * .2126 + body.g * .7152 + body.b * .0722;
+    if (!options.falls && light > PALEST) body.multiplyScalar(PALEST / light);
+    material = createWaterMaterial({
+      deep: `#${body.clone().multiplyScalar(options.falls ? .5 : .32).getHexString()}`, shallow: `#${body.getHexString()}`,
+      sky: tinted(BAY_WATER.sky, new THREE.Color(options.background), .15), horizon: tinted(BAY_WATER.horizon, body, .2),
+      choppiness: options.choppiness ?? BAY_WATER.choppiness, ...shared,
+    });
+  }
+  material.userData.slabs = true; material.userData.waterKind = kind; material.userData.clarity = kind && WATER_KINDS[kind].clarity;
   if (options.depth !== undefined) material.userData.bedDepth = options.depth;
   return material;
+}
+
+/** Turns a water into another kind within one or two ovals, fading over the outer quarter: a creek's mud running out into the sea. */
+export function mixWater(water: WaterMaterial, kind: WaterKind, ovals: readonly { x: number; z: number; rx: number; rz: number }[]) {
+  const { deep, shallow, absorb, clarity } = WATER_KINDS[kind], u = water.uniforms;
+  if (ovals.length > u.uMixAt.value.length) throw new Error('A water mixes with another in two places at most');
+  ovals.forEach(({ x, z, rx, rz }, i) => u.uMixAt.value[i].set(x, z, rx, rz));
+  u.uMixDeep.value.set(deep); u.uMixShallow.value.set(shallow); u.uMixAbsorb.value.set(...absorb, clarity);
 }
 
 /** Hands a shot's ripple to whatever water it struck, if that water can take one. */
