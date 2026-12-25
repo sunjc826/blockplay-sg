@@ -8,7 +8,7 @@ const LEAF_FACES = 64;
  * hundreds of thousands of triangles, dividing them all took a third of a second, and most are never aimed at. All
  * it keeps is the order of the faces; their bounds are read from the mesh as they are needed.
  */
-function createTriangleTree(mesh: THREE.Mesh, geometries: THREE.BufferGeometry[]) {
+function createTriangleTree(mesh: THREE.Mesh, geometries: THREE.BufferGeometry[], leaf: number) {
   const source=mesh.geometry,position=source.getAttribute('position'),index=source.index;
   const vertex=(face:number,corner:number)=>index ? index.getX(face*3+corner) : face*3+corner;
   const count=Math.floor((index?.count ?? position.count)/3),order=new Uint32Array(count);
@@ -26,7 +26,7 @@ function createTriangleTree(mesh: THREE.Mesh, geometries: THREE.BufferGeometry[]
   /** Gives a node its halves, or its triangles when they are few. */
   const open=(at:TriangleNode)=>{
     const {start,end,box}=at;
-    if(end-start<=LEAF_FACES) {
+    if(end-start<=leaf) {
       const faces=order.slice(start,end),geometry=new THREE.BufferGeometry();
       for(const [name,attribute] of Object.entries(source.attributes))geometry.setAttribute(name,attribute);
       geometry.setIndex([...faces].flatMap(f=>[vertex(f,0),vertex(f,1),vertex(f,2)]));
@@ -51,11 +51,12 @@ function createTriangleTree(mesh: THREE.Mesh, geometries: THREE.BufferGeometry[]
   };
   return {root:node(0,count),open};
 }
-/** Exact native Three hits, with a static triangle broadphase for dense ground meshes. */
-export function accelerateMeshRaycast(mesh: THREE.Mesh) {
+/** Exact native Three hits, with a static triangle broadphase for dense ground meshes. `leaf` is how few triangles are
+ * tried together: fewer for a mesh met by every look, as a building's inside is, at the cost of more to keep. */
+export function accelerateMeshRaycast(mesh: THREE.Mesh, leaf = LEAF_FACES) {
   if (Array.isArray(mesh.material)) throw new Error('Triangle broadphase requires a single material');
   const geometries:THREE.BufferGeometry[]=[];
-  const {root,open}=createTriangleTree(mesh,geometries),inverse=new THREE.Matrix4(),local=new THREE.Ray();
+  const {root,open}=createTriangleTree(mesh,geometries,leaf),inverse=new THREE.Matrix4(),local=new THREE.Ray();
   const indexedGeometry = mesh.geometry, indexedPosition = mesh.geometry.getAttribute('position');
   const indexedVersion = 'version' in indexedPosition ? indexedPosition.version : indexedPosition.data.version;
   const previous=mesh.raycast;

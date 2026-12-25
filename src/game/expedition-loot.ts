@@ -318,7 +318,7 @@ export function createExpeditionLoot(seed: string | number) {
     });
     // Relocate existing crates only, within their already selected sector. This
     // preserves district budgets, loot weights, tier bias and the content stream.
-    const upper = [...(geometry.elevatedAnchors ?? [])].filter(p => Number.isFinite(p.y) && p.y >= 2);
+    const upper = [...(geometry.elevatedAnchors ?? [])].filter(p => Number.isFinite(p.y) && Math.abs(p.y) >= 2);
     const used: typeof upper = [];
     let moved = 0;
     for (const item of shuffle([...loot])) {
@@ -331,7 +331,7 @@ export function createExpeditionLoot(seed: string | number) {
     // Each weapon crate's rounds sit beside it, wherever the crate ended up.
     for (const item of loot.filter(entry => entry.kind === 'weapon')) {
       const rounds = roundsBeside(item, WEAPON_AMMO.crate); if (!rounds) continue;
-      const turn = (hash(item.id) % 628) / 100, raised = (item.y ?? 0) > (geometry.bounds.groundHeight?.(item.x,item.z) ?? 0)+.05;
+      const turn = (hash(item.id) % 628) / 100, raised = Math.abs((item.y ?? 0) - (geometry.bounds.groundHeight?.(item.x,item.z) ?? 0)) > .05;
       const place = (angle: number, distance: number) => ({ x: Math.round((item.x + Math.cos(angle) * distance) * 100) / 100, z: Math.round((item.z + Math.sin(angle) * distance) * 100) / 100 });
       const spot = raised ? place(turn, .65) : Array.from({ length: 8 }, (_, i) => place(turn + i * Math.PI / 4, .85)).find(point => clearGround(point, geometry, geometry.bounds.groundHeight ? .65 : .25)) ?? {x:item.x,z:item.z};
       const y=!raised && geometry.bounds.groundHeight ? geometry.bounds.groundHeight(spot.x,spot.z) : item.y;

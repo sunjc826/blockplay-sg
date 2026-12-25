@@ -852,6 +852,24 @@ If pnpm is unavailable, use `npx --yes pnpm@11.22.0 install` and `npx --yes pnpm
 
 `pnpm-workspace.yaml` enforces a two-week dependency cooldown (`minimumReleaseAge: 20160`), with strict checking and no exemptions. Preserve this configuration and the lockfile.
 
+### Below the street
+
+Changi's station is the first place under the ground (2026-12-26). What a district sets, with `changi-station-layout.ts` as
+the example:
+
+- `bounds.cellars` (`region-collision.ts`): the hole's outline, its one lowest floor, the height feet must be under to
+  count as in it, and the openings where the street has no ground. Every other floor, the street's own slab over the hole
+  included, is a walk surface. `groundHeight` still answers for the street, so nothing above notices. Code that knows
+  where somebody stands asks `groundUnder(bounds, x, z, feet)`.
+- `scene.userData.storeys[arena]`: which floor a place in an arena means when nobody has said, for spawns, patrols and
+  rings. A spawn may give its own `y`.
+- `scene.userData.cellarLight` (`cellar-light.ts`): the light of its lamps, how far daylight comes in under an opening, and
+  the hall over it. Without it, everything down there is lit as if the street were not on top.
+- `openings` on the street ground (`street-ground.ts`), or its hidden underlay covers the hole.
+- Merged meshes that every look meets take `lazyRaycast(mesh, 12)`. Without it a bots' match in the station ran about
+  thirty times slower than in other places.
+- Glass to be shot through has `userData.bulletGlass` on every one of its materials.
+
 ### Optional AI companions
 
 Read [companion abuse protections](COMPANION-SECURITY.md) before exposing an AI endpoint publicly. Validation and process-local rate limits do not replace authentication or durable spending controls.

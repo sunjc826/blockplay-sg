@@ -14,7 +14,7 @@ import { getStageParts, stagePartData } from './stage-parts';
 
 export function buildTeamCombatWorld(area:TeamDeathmatchArea,rules:Pick<ArenaEnvironment,'teamDeathmatch'|'hardpoint'|'freeForAll'|'stockTake'>) {
   const region=getRegion(area.region), world=region.build();
-  const bounds={...area.bounds,groundHeight:region.bounds.groundHeight}, move=createRegionMovement(bounds).move;
+  const bounds={...area.bounds,groundHeight:region.bounds.groundHeight,...(region.bounds.cellars?{cellars:region.bounds.cellars}:{}),...world.scene.userData.storeys?.[area.id]}, move=createRegionMovement(bounds).move;
   const spawns=[...area.spawns.alpha,...area.spawns.bravo];
   const environment: ArenaEnvironment={bounds,move,spawns,navigationAnchors:[...spawns,...area.patrols],liveProps:livePropsWithin(world,bounds),...rules};
   const cover=installTeamArenaCover(world,bounds,area.cover??[]);

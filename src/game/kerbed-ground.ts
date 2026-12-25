@@ -154,10 +154,10 @@ export function drapeTriangles(source: FlatTriangles, height: (x: number, z: num
   return out;
 }
 
-/** Flat triangles of a closed outline. */
-export function outlineTriangles(outline: readonly PlanPoint[]): FlatTriangles {
-  const points = outline.map(([x, z]) => new THREE.Vector2(x, z));
-  return THREE.ShapeUtils.triangulateShape(points, []).flatMap(face => face.flatMap(i => [points[i].x, points[i].y]));
+/** Flat triangles of a closed outline, less any holes in it. */
+export function outlineTriangles(outline: readonly PlanPoint[], holes: readonly (readonly PlanPoint[])[] = []): FlatTriangles {
+  const [points, ...inner] = [outline, ...holes].map(line => line.map(([x, z]) => new THREE.Vector2(x, z))), all = [points, ...inner].flat();
+  return THREE.ShapeUtils.triangulateShape(points, inner).flatMap(face => face.flatMap(i => [all[i].x, all[i].y]));
 }
 
 /** The triangles of a flat mesh, as x, z, and the height each was laid at. */

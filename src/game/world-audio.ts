@@ -15,6 +15,8 @@ export interface WorldSoundState {
   vehicle: VehicleKind | null; speed: number;
   /** From the atmosphere: rain 0 to about .85, wind in its own units up to about 3. */
   rain: number; wind: number; sheltered: boolean;
+  /** Down in a station: the weather is a floor away, and the city only a hum. */
+  underground?: boolean;
   /** Districts on the water hear the sea under everything, the rest the city. */
   coastal: boolean;
   merlionFiring: boolean; inMovingLift: boolean; parachuting: boolean;
@@ -37,9 +39,9 @@ export function worldLoopTargets(state: WorldSoundState): Partial<Record<WorldLo
     level: state.transport.gain * .7 * ears, rate: .85 + state.transport.effort * .3,
   };
   const enclosed = state.vehicle === 'car' || state.vehicle === 'helicopter';
-  if (state.rain > .02) targets.rain = { group: 'world-rain-loop', level: Math.min(1, state.rain * .8) * (state.sheltered ? .35 : enclosed ? .5 : 1) * ears };
-  if (state.wind > .1) targets.wind = { group: 'world-wind-loop', level: Math.min(1, state.wind / 3) * (enclosed || state.sheltered ? .2 : .6) * ears };
-  targets.bed = { group: state.coastal ? 'world-coast-loop' : 'world-city-loop', level: (enclosed ? .2 : .45) * ears };
+  if (state.rain > .02 && !state.underground) targets.rain = { group: 'world-rain-loop', level: Math.min(1, state.rain * .8) * (state.sheltered ? .35 : enclosed ? .5 : 1) * ears };
+  if (state.wind > .1 && !state.underground) targets.wind = { group: 'world-wind-loop', level: Math.min(1, state.wind / 3) * (enclosed || state.sheltered ? .2 : .6) * ears };
+  targets.bed = { group: state.coastal && !state.underground ? 'world-coast-loop' : 'world-city-loop', level: (state.underground ? .1 : enclosed ? .2 : .45) * ears };
   if (state.merlionFiring) targets.merlion = { group: 'world-merlion-jet', level: .85 * ears };
   if (state.inMovingLift) targets.lift = { group: 'world-lift-motor', level: .8 * ears };
   if (state.parachuting) targets.chute = { group: 'world-chute-wind', level: .85 * ears };

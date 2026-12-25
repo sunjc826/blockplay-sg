@@ -86,6 +86,10 @@ export const LEVOLUTION_BINDINGS: readonly LevolutionBinding[] = [
     parts: { piece: 'valley-tent' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .4 }] },
   { id: 'changi-jewel-canopy', arena: 'changi-jewel', archetype: 'give-way', name: 'Court shelter', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: 'court-shelter' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .6 }] },
+  // The station's arena: the two shelters on the forecourt, between the tower's foot and the glass hall, west and then east.
+  ...([['west', .4], ['east', .6]] as const).map(([side, at]): LevolutionBinding => ({
+    id: `changi-station-${side}`, arena: 'changi-station', archetype: 'give-way', name: side === 'west' ? 'West shelter' : 'East shelter', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
+    parts: { piece: `station-shelter-${side}` }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at }] })),
   // The hill's arena: the steel shelter on Bukit Timah's summit comes down.
   { id: 'timah-hill-canopy', arena: 'timah-hill', archetype: 'give-way', name: 'Summit shelter', banner: 'ROOF COMING DOWN · GET OUT FROM UNDER IT', cause: 'Falling roof',
     parts: { piece: 'summit-shelter' }, triggers: [{ kind: 'blast', role: 'piece', health: 200 }, { kind: 'clock', at: .5 }] },

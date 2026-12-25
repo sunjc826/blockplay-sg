@@ -7,7 +7,8 @@ import { isRegionId, type RegionId } from './region-ids.ts';
 export type WorldZoneId = RegionId;
 export interface ZonePosition { readonly x: number; readonly z: number }
 /** Ground position and first-person orientation; eye height belongs to the engine. */
-export interface ZoneSpawn extends ZonePosition { readonly yaw: number; readonly pitch: number }
+/** `y` is where the feet are, for a start that is not on the ground: a station's platform. */
+export interface ZoneSpawn extends ZonePosition { readonly yaw: number; readonly pitch: number; readonly y?: number }
 export interface WorldZone {
   readonly id: WorldZoneId;
   readonly name: string;

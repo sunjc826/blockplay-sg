@@ -111,8 +111,6 @@ export const CHANGI_SKYTRAIN = { z: 52, y: 15.5, from: -180, to: 32, train: -154
 export const CHANGI_LINKS = { z: 76, wide: 6, y: 4.8 };
 /** The control tower, south of Jewel. */
 export const CHANGI_TOWER = { x: -70, z: 160 };
-/** Changi Airport station is underground between Terminals 2 and 3: a glass hall at the ground stands for it. */
-export const CHANGI_STATION = rect(-112, 182, -28, 198);
 /** Crowne Plaza, beside Terminal 3. */
 export const CHANGI_HOTEL = rect(-234, 140, -190, 170);
 /** The coach stand south of Terminal 2. */

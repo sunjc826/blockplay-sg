@@ -24,7 +24,7 @@ const distance = (a: NavigationPoint, b: NavigationPoint) => Math.hypot(a.x-b.x,
 
 /** Crates use broad floors, never stair treads or decorative meshes. */
 export function elevatedLootAnchors(surfaces: readonly WalkSurface[], movement: Movement): NavigationPoint[] {
-  return surfaces.filter(s => s.startHeight >= 2 && s.startHeight === s.endHeight && (s.maxX-s.minX)*(s.maxZ-s.minZ) >= 64).flatMap(s => {
+  return surfaces.filter(s => (s.startHeight >= 2 || s.startHeight <= -2) && s.startHeight === s.endHeight && (s.maxX-s.minX)*(s.maxZ-s.minZ) >= 64).flatMap(s => {
     const result: NavigationPoint[] = [];
     for (const tx of [.25, .5, .75]) for (const tz of [.25, .5, .75]) {
       const p = { x: s.minX+(s.maxX-s.minX)*tx, y: s.startHeight, z: s.minZ+(s.maxZ-s.minZ)*tz };
@@ -209,6 +209,8 @@ export function createVerticalNavigator(world: VerticalWorld, groundAnchors: rea
   }
   const crosses=(a:NavigationPoint,b:NavigationPoint,o:Obstacle)=>{
     if(Math.min(a.y,b.y)>=(o.maxY??Infinity))return false;
+    // Somebody walking under the street is not stopped by what stands on it.
+    if(Math.max(a.y,b.y)+1.8<=Math.min(0,o.minY??0))return false;
     let near=0,far=1;
     for(const axis of ['x','z'] as const){const delta=b[axis]-a[axis],lo=(axis==='x'?o.minX:o.minZ)-.45,hi=(axis==='x'?o.maxX:o.maxZ)+.45;
       if(Math.abs(delta)<1e-8){if(a[axis]<lo||a[axis]>hi)return false;}

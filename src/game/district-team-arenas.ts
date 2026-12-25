@@ -349,6 +349,23 @@ export const DISTRICT_TEAM_ARENAS = [
     sites:[{"x":-72,"z":98,"y":0,"id":"forest-valley","name":"Forest valley","radius":4},{"x":-72,"z":38,"y":0,"id":"north-gallery","name":"North gallery","radius":4},{"x":-73,"z":142,"y":0,"id":"tower-court","name":"Tower court","radius":4}],
   },
   {
+    // Changi Airport station (changi-station.ts), fought on its own floors: a ticket hall at each end six metres down,
+    // the bridge between them with its deck in the middle, the row of shops along the north side, and seven metres
+    // under those the platform, the train on the south track, the shut north track and the staff corridor. The glass
+    // hall and the tower's forecourt are over it on the street. One team starts at the far end of each ticket hall;
+    // the three rings are on the line half way between them, one on each level. No match-only cover.
+    id:"changi-station",
+    region:"changi",
+    name:"Changi · Airport station",
+    size:"large",
+    description:"Eight a side underground. Hold the bridge between the ticket halls, the platform beside the train, or the tower's forecourt up on the street.",
+    bounds:{"minX":-138,"maxX":-2,"minZ":146,"maxZ":212.5},
+    spawns:{"alpha":[{"x":-131,"z":176},{"x":-125,"z":176},{"x":-131,"z":180},{"x":-126,"z":180.5},{"x":-131,"z":184},{"x":-128,"z":200},{"x":-124,"z":200},{"x":-128,"z":204}],"bravo":[{"x":-9,"z":176},{"x":-15,"z":176},{"x":-9,"z":180},{"x":-14,"z":180.5},{"x":-9,"z":184},{"x":-12,"z":200},{"x":-16,"z":200},{"x":-12,"z":204}]},
+    patrols:[{"x":-70,"z":190},{"x":-85,"z":190.6},{"x":-55,"z":190.6},{"x":-70,"z":173.4},{"x":-96,"z":173.6},{"x":-44,"z":173.6},{"x":-96,"z":203},{"x":-44,"z":203},{"x":-112,"z":190},{"x":-28,"z":190},{"x":-70,"z":197},{"x":-86,"z":196.6},{"x":-54,"z":196.6},{"x":-86,"z":183.4},{"x":-54,"z":183.4},{"x":-82,"z":200},{"x":-58,"z":200},{"x":-80,"z":180},{"x":-60,"z":180}],
+    cover:[],
+    sites:[{"x":-70,"z":190,"y":-6,"id":"station-bridge","name":"Bridge","radius":4},{"x":-70,"z":192,"y":-13,"id":"station-platform","name":"Platform","radius":4},{"x":-70,"z":172.7,"y":0,"id":"station-forecourt","name":"Tower forecourt","radius":4}],
+  },
+  {
     // The eating strip (upper-thomson-scene.ts): the parking under the trees with its cars, the five-foot way under
     // the zinc awning with its tables and posts, the roofed lane between the two rows of shophouses, the back lane
     // with its bins behind them, and the coffee shop on the Venus Drive corner. The teams start at the two ends of

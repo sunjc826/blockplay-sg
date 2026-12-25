@@ -226,6 +226,18 @@ it in tests; nobody has by hand. Results are in
 [CHANGI.md](CHANGI.md#arenas). Trees are kept off the strips where the teams
 start.
 
+**Changi · Airport station** (`changi-station`, 2026-12-26): the station
+under the ground and the court over it, x -138 to -2, z 146 to 212. It is
+fought on three floors: the glass hall and the tower's forecourt on the
+street, the two ticket halls with the bridge and the gallery between them,
+and the platform with a train to walk through on one side and a shut track on
+the other ([CHANGI.md](CHANGI.md#the-station)). The two halves mirror each
+other, so each side has the same ways down. One team starts in the west
+ticket hall and the other in the east. The rings are one to a floor: on the
+bridge, on the platform under it and on the forecourt. The two shelters on
+the forecourt come down, at 40% and 60% of the match. Bots have played it in
+tests; nobody has by hand.
+
 **Upper Thomson · Thomson Plaza** (`thomson-plaza`, 2026-12-22): Thomson Plaza
 and Shunfu Mart, x 40 to 160, z -94 to 74. The plaza is four blocks of shops
 with two arcades through it at the ground that cross in an atrium under a

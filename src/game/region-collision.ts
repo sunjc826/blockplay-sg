@@ -3,7 +3,32 @@ export interface Obstacle { minX: number; maxX: number; minZ: number; maxZ: numb
 export interface Position2D { x: number; z: number }
 /** Where a road runs on over the edge into the next district: which side, where along it and how far to each side. */
 export interface WayOut { axis: 'x' | 'z'; direction: 1 | -1; at: number; halfWidth: number }
-export interface RegionBounds { minX: number; maxX: number; minZ: number; maxZ: number; groundHeight?: (x: number, z: number) => number; ways?: readonly WayOut[] }
+/**
+ * A built space under the ground, as an underground station is. `groundHeight` goes on answering for the street above, so
+ * cars, aircraft, grass and everything else outdoors know nothing of it; whoever is down there asks `groundUnder`.
+ * Plain data only: the bots' baked routes are keyed by it.
+ */
+export interface Cellar {
+  minX: number; maxX: number; minZ: number; maxZ: number;
+  /** Its lowest floor. Every floor above that is a walk surface. */
+  floor: number;
+  /** Feet below this are inside it. */
+  ceiling: number;
+  /** Where the ground above is open, so that a body at any height is over the cellar's floor: a stair well, a light well. */
+  openings: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[];
+}
+export interface RegionBounds { minX: number; maxX: number; minZ: number; maxZ: number; groundHeight?: (x: number, z: number) => number; ways?: readonly WayOut[]; cellars?: readonly Cellar[] }
+
+const inRect = (r: { minX: number; maxX: number; minZ: number; maxZ: number }, x: number, z: number) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ;
+/** The floor of the cellar a body with its feet at this height is in, or over the opening of; null outside one. */
+export function cellarFloor(bounds: Pick<RegionBounds, 'cellars'>, x: number, z: number, feet: number): number | null {
+  if (bounds.cellars) for (const c of bounds.cellars) if (inRect(c, x, z) && (feet < c.ceiling || c.openings.some(o => inRect(o, x, z)))) return c.floor;
+  return null;
+}
+/** The ground under a body: the street's, or a cellar's floor for one that is down there. */
+export const groundUnder = (bounds: Pick<RegionBounds, 'cellars' | 'groundHeight'>, x: number, z: number, feet: number) => cellarFloor(bounds, x, z, feet) ?? bounds.groundHeight?.(x, z) ?? 0;
+/** The lowest anybody can stand in a place that has cellars; 0 in one that has none. */
+export const deepestFloor = (bounds?: Pick<RegionBounds, 'cellars'>) => Math.min(0, ...(bounds?.cellars ?? []).map(c => c.floor));
 
 /** Convex authored footprints retain a bounding box for the spatial index. */
 export function insideFootprint(points: readonly Position2D[], x: number, z: number) {
