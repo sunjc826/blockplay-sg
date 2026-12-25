@@ -79,7 +79,7 @@ export function buildPulauUbinScene() {
   const inner = UBIN_SHORE.map((p, i): PlanPoint => { const a = UBIN_SHORE[(i || UBIN_SHORE.length) - 1], b = UBIN_SHORE[(i + 1) % UBIN_SHORE.length], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = p[0] - (b[1] - a[1]) / n * 2.4, z = p[1] + (b[0] - a[0]) / n * 2.4; return inland(x, z) > 0 ? [x, z] : p; });
   sheet(shape(edge, inner), sea); sheet(shape([[-R, -R], [R, -R], [R, R], [-R, R]], edge), far);
   // The sea's floor beyond the terrain, level with the terrain's own at the edge of the map: left to the shared beds, the join would be taken for a shore.
-  const deepFloor = new THREE.Mesh(k.geo(new THREE.ShapeGeometry(shape([[-R, -R], [R, -R], [R, R], [-R, R]], edge)).rotateX(-Math.PI / 2)), mat('#575c4c', .98)); deepFloor.position.y = SEA_FLOOR; deepFloor.name = 'Sea floor'; scene.add(deepFloor);
+  const deepFloor = new THREE.Mesh(k.geo(new THREE.ShapeGeometry(shape([[-R, -R], [R, -R], [R, R], [-R, R]], edge)).rotateX(-Math.PI / 2)), mat('#575c4c', .98)); deepFloor.position.y = SEA_FLOOR; deepFloor.name = 'Sea floor'; deepFloor.userData.waterBed = UBIN_WATER; scene.add(deepFloor);
   sheet(shape(UBIN_QUARRY_WATER), deep); sheet(shape(PEKAN_QUARRY_WATER), deep); for (const p of UBIN_PONDS) sheet(shape(p), pond);
   for (const row of ubinWaterRows()) obstacles.push({ ...row, maxY: .2 });
 

@@ -48,6 +48,9 @@ const offset = (path: readonly PlanPoint[], by: number): PlanPoint[] => path.map
 });
 const riverGap = (x: number, z: number) => MARINA_RIVER.centre.reduce((least, p) => Math.min(least, Math.hypot(p[0] - x, p[1] - z)), Infinity);
 
+/** Where the river's water stands, level with the bay it runs into. */
+const RIVER_SURFACE = -.24;
+
 export function buildMarinaWestBank(k: WestBankKit) {
   const { m } = k, river = MARINA_RIVER;
   const streetField = MARINA_KERBED.field();
@@ -124,7 +127,7 @@ export function buildMarinaWestBank(k: WestBankKit) {
     return new THREE.Shape([...cut(river.banks.north, river.north), ...cut(river.banks.south, river.south).reverse()].map(([x, z]) => new THREE.Vector2(x, -z)));
   });
   const water = new THREE.Mesh(k.geo(new THREE.ShapeGeometry(reaches)), k.water);
-  water.rotation.x = -Math.PI / 2; water.position.y = -.24; water.name = 'marina-river-water'; water.receiveShadow = true; k.scene.add(water);
+  water.rotation.x = -Math.PI / 2; water.position.y = RIVER_SURFACE; water.name = 'marina-river-water'; water.receiveShadow = true; k.scene.add(water);
   water.userData.fpsWater = true; water.userData.rainContact = 'water'; water.renderOrder = 1;
   // The bed is the quay walls' stone: it is seen only through the water, and so shares their surface.
   area(m.quay, river.outline, -1.8);
@@ -322,6 +325,6 @@ export function buildMarinaWestBank(k: WestBankKit) {
     // from flickering: the base paving least, and what lies on it more than the streets' own granite (street-ground), which some of it overlaps.
     const own = (material as THREE.MeshStandardMaterial).clone(), order = material === m.paving || material === m.quay ? 1 : 4;
     own.polygonOffset = true; own.polygonOffsetFactor = -order; own.polygonOffsetUnits = order === 1 ? -1 : -order * 4; k.own(own);
-    const mesh = new THREE.Mesh(geometry, own); mesh.name = 'marina-west-paving'; mesh.userData.groundPaving = true; mesh.receiveShadow = true; k.scene.add(mesh);
+    const mesh = new THREE.Mesh(geometry, own); mesh.name = 'marina-west-paving'; mesh.userData.groundPaving = true; if (material === m.quay) mesh.userData.waterBed = RIVER_SURFACE; mesh.receiveShadow = true; k.scene.add(mesh);
   }
 }

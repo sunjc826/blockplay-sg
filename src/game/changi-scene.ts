@@ -1,3 +1,4 @@
+import { faceUp } from './face-up';
 import { takeAllSteps } from './district-standby';
 import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
@@ -95,16 +96,16 @@ export function* buildChangiSteps() {
     for (let i = 0; i < n; i++) rings.forEach((ring, k) => { positions.push(ring[i][0], heights[k], ring[i][1]); colors.push(tones[k].r, tones[k].g, tones[k].b); });
     for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, c = (i + 1) % n * 3 + k; indices.push(a, a + 1, c, c, a + 1, c + 1); }
     const banks = geo(new THREE.BufferGeometry()); banks.setIndex(indices);
-    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); banks.computeVertexNormals();
+    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); faceUp(banks);
     const earth = mat('#ffffff', .96); earth.vertexColors = true; earth.side = THREE.DoubleSide;
-    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'changi-sea-banks'; slopes.receiveShadow = true; scene.add(slopes);
+    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'changi-sea-banks'; slopes.receiveShadow = true; slopes.userData.waterBed = b.surface; scene.add(slopes);
     const sheetOf = (inset: number, y: number) => geo(new THREE.ShapeGeometry(shapeOf(offsetRing(outline, -inset))).rotateX(-Math.PI / 2).translate(0, y, 0));
-    const floor = new THREE.Mesh(sheetOf(b.run + 2, b.bed - .02), mat('#6f7462', .96)); floor.name = 'changi-sea-bed'; scene.add(floor);
+    const floor = new THREE.Mesh(sheetOf(b.run + 2, b.bed - .02), mat('#6f7462', .96)); floor.name = 'changi-sea-bed'; floor.userData.waterBed = b.surface; scene.add(floor);
     // The water is a band of quads along the shore and one sheet beyond it. One sheet cut to the shore is mostly
     // slivers along it, each lying over the top of the bank, and water-beds reads the sea from a sample of its faces:
     // enough slivers and it takes the sea for water with no bed of its own.
     const inner = offsetRing(outline, -(b.run - .1)), outer = offsetRing(outline, -(b.run + 3)), band: number[] = [];
-    const flip = (inner[1][0] - inner[0][0]) * (outer[0][1] - inner[0][1]) - (inner[1][1] - inner[0][1]) * (outer[0][0] - inner[0][0]) > 0;
+    const flip = (inner[1][0] - inner[0][0]) * (outer[0][1] - inner[0][1]) - (inner[1][1] - inner[0][1]) * (outer[0][0] - inner[0][0]) < 0;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, quad = flip ? [inner[i], inner[j], outer[i], inner[j], outer[j], outer[i]] : [inner[i], outer[i], inner[j], inner[j], outer[i], outer[j]];
       for (const [x, z] of quad) band.push(x, b.surface, z);

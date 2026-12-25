@@ -1,3 +1,4 @@
+import { faceUp } from './face-up';
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -94,11 +95,11 @@ export function* buildWoodlandsSteps() {
       for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = from + i * 3 + k, c = from + (i + 1) % n * 3 + k; indices.push(a, a + 1, c, c, a + 1, c + 1); }
     }
     const banks = geo(new THREE.BufferGeometry()); banks.setIndex(indices);
-    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); banks.computeVertexNormals();
+    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); faceUp(banks);
     const earth = mat('#ffffff', .96); earth.vertexColors = true; earth.side = THREE.DoubleSide;
-    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'woodlands-strait-banks'; slopes.receiveShadow = true; scene.add(slopes);
+    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'woodlands-strait-banks'; slopes.receiveShadow = true; slopes.userData.waterBed = b.surface; scene.add(slopes);
     const sheetOf = (inset: number, y: number) => { const parts = WOODLANDS_STRAITS.map(outline => { const g = new THREE.ShapeGeometry(shapeOf(offsetRing(outline, -inset))); return g.index ? g.toNonIndexed() : g; }); const whole = mergeGeometries(parts, false)!.rotateX(-Math.PI / 2).translate(0, y, 0); parts.forEach(g => g.dispose()); return geo(whole); };
-    const floor = new THREE.Mesh(sheetOf(b.run + 2, b.bed - .02), mat('#6f7462', .96)); floor.name = 'woodlands-strait-bed'; scene.add(floor);
+    const floor = new THREE.Mesh(sheetOf(b.run + 2, b.bed - .02), mat('#6f7462', .96)); floor.name = 'woodlands-strait-bed'; floor.userData.waterBed = b.surface; scene.add(floor);
     const sheet = new THREE.Mesh(sheetOf(b.run - 1.2, b.surface), sea); sheet.name = 'woodlands-strait-water'; sheet.receiveShadow = true; sheet.userData.rainContact = 'water'; scene.add(sheet);
     // The pond's sheet is a fan from its middle, so that no face lies along the kerb.
     const fan = geo(new THREE.BufferGeometry()), rim = WOODLANDS_POND_OUTLINE;

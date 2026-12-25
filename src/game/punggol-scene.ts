@@ -101,7 +101,7 @@ export function* buildPunggolSteps() {
     const seabed = geo(new THREE.BufferGeometry()); seabed.setIndex([...indices, far, far + 1, far + 2, far, far + 2, far + 3]);
     seabed.setAttribute('position', new THREE.Float32BufferAttribute(floor, 3)); seabed.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3)); seabed.computeVertexNormals();
     const bedTone = mat('#ffffff', .96); bedTone.vertexColors = true;
-    const bed = new THREE.Mesh(seabed, bedTone); bed.name = 'punggol-strait-bed'; scene.add(bed);
+    const bed = new THREE.Mesh(seabed, bedTone); bed.name = 'punggol-strait-bed'; bed.userData.waterBed = .02; scene.add(bed);
     // The lily pond's sheet is a fan from its middle, so that no face lies along the kerb.
     const lilies = geo(new THREE.BufferGeometry()), rim = PUNGGOL_LILY_POND_OUTLINE;
     lilies.setAttribute('position', new THREE.Float32BufferAttribute([PUNGGOL_LILY_POND.x, .02, PUNGGOL_LILY_POND.z, ...rim.flatMap(([x, z]) => [x, .02, z])], 3));
@@ -159,7 +159,7 @@ export function* buildPunggolSteps() {
     // laid lower than the carriageway, or they would stand through it; the footways' decks hide where they fall.
     const banks = geo(underDecks(whole)); whole.dispose();
     const earth = mat('#ffffff', .96); earth.vertexColors = true;
-    const bank = new THREE.Mesh(banks, earth); bank.name = 'punggol-waterway-banks'; bank.receiveShadow = true; scene.add(bank);
+    const bank = new THREE.Mesh(banks, earth); bank.name = 'punggol-waterway-banks'; bank.receiveShadow = true; bank.userData.waterBed = c.surface; scene.add(bank);
     const surface = geo(new THREE.BufferGeometry()); surface.setIndex(wetIndex);
     surface.setAttribute('position', new THREE.Float32BufferAttribute(wet, 3)); surface.computeVertexNormals();
     const sheet = new THREE.Mesh(surface, canal); sheet.name = 'punggol-waterway-water'; sheet.receiveShadow = true; sheet.userData.rainContact = 'water'; scene.add(sheet);

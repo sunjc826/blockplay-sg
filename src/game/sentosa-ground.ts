@@ -157,6 +157,8 @@ export function buildSentosaGround() {
   };
   const beach = mesh(BEACH, 'sentosa-sandy-shelf', shore), quay = mesh(QUAY, 'sentosa-marina-bed', shore);
   beach.userData.terrainCover = quay.userData.terrainCover = 'sand';
+  // Pale sand shows the light on it more than a pond's floor does.
+  beach.userData.waterBed = quay.userData.waterBed = SENTOSA_BEACH.surface; beach.userData.waterBedLight = quay.userData.waterBedLight = .75;
   return { hills: [mesh(HILL, 'Imbiah hill', wood(SENTOSA_LOOKOUT.height)), mesh(FORT_GRID, 'Fort Siloso hill', wood(SENTOSA_BATTERY.height))], beach, quay,
     dispose() { undo.forEach(u => u()); geometries.forEach(g => g.dispose()); material.dispose(); } };
 }

@@ -1,3 +1,4 @@
+import { faceUp } from './face-up';
 import { buildStraitRail } from './strait-links';
 import { clearOfPassages } from './passages';
 import { takeAllSteps } from './district-standby';
@@ -99,15 +100,15 @@ export function* buildHarbourfrontSteps() {
     for (let i = 0; i < SHORE; i++) rings.forEach((ring, k) => { positions.push(ring[i][0], heights[k], ring[i][1]); colors.push(tones[k].r, tones[k].g, tones[k].b); });
     for (let i = 0; i + 1 < SHORE; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, c = (i + 1) * 3 + k; indices.push(a, a + 1, c, c, a + 1, c + 1); }
     const banks = geo(new THREE.BufferGeometry()); banks.setIndex(indices);
-    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); banks.computeVertexNormals();
+    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); faceUp(banks);
     const earth = mat('#ffffff', .96); earth.vertexColors = true; earth.side = THREE.DoubleSide;
-    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'harbourfront-harbour-banks'; slopes.receiveShadow = true; scene.add(slopes);
+    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'harbourfront-harbour-banks'; slopes.receiveShadow = true; slopes.userData.waterBed = b.surface; scene.add(slopes);
     // Beyond the district's south edge the sheet runs on under the land's edge, so no gap shows between them.
     const sheetOf = (inset: number, y: number) => {
       const ring = [...offsetRing(HARBOURFRONT_HARBOUR, -inset).slice(0, SHORE), ...HARBOURFRONT_HARBOUR.slice(SHORE).map(([x, z]) => [x, z < 300 ? z - 4 : z] as const)];
       return geo(new THREE.ShapeGeometry(shapeOf(ring)).rotateX(-Math.PI / 2).translate(0, y, 0));
     };
-    const floor = new THREE.Mesh(sheetOf(b.run + 2, b.bed - .02), mat('#6f7462', .96)); floor.name = 'harbourfront-harbour-bed'; scene.add(floor);
+    const floor = new THREE.Mesh(sheetOf(b.run + 2, b.bed - .02), mat('#6f7462', .96)); floor.name = 'harbourfront-harbour-bed'; floor.userData.waterBed = b.surface; scene.add(floor);
     const sheet = new THREE.Mesh(sheetOf(b.run - 1.2, b.surface), sea); sheet.name = 'harbourfront-harbour-water'; sheet.receiveShadow = true; sheet.userData.rainContact = 'water'; scene.add(sheet);
   }
   for (const row of harbourfrontWaterRows()) kit.obstacles.push({ ...row, maxY: .2 });
