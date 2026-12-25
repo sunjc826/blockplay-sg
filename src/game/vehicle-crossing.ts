@@ -20,7 +20,9 @@ export function resolveVehicleCrossing(zone: WorldZoneId, previous: VehicleState
 
 /** Validate the full arriving hull against the actual destination geometry. */
 export function vehicleArrivalClear(v: VehicleState, obstacles: readonly Obstacle[], flight: readonly FlightObstacle[], bounds: VehicleWorldBounds) {
-  if (v.kind === 'helicopter') return canFly(v.x, v.y, v.z, [...flight, ...obstacles.map(o => ({ ...o, minY: o.minY ?? 0, maxY: o.maxY ?? Infinity }))], bounds);
+  // An obstacle that does not say how high it is stops a helicopter as far up as it does in flight (fps-vehicles.ts): a
+  // building's true height is in `flight`, and a fast one may cross over the shophouses beside a road.
+  if (v.kind === 'helicopter') return canFly(v.x, v.y, v.z, [...flight, ...obstacles.map(o => ({ ...o, minY: o.minY ?? 0, maxY: o.maxY ?? 2.5 }))], bounds);
   const b = vehicleBounds(v), ground = bounds.groundHeight?.(v.x, v.z) ?? 0;
   return Math.abs(v.y - ground - .13) < .2 && b.minX >= bounds.minX && b.maxX <= bounds.maxX && b.minZ >= bounds.minZ && b.maxZ <= bounds.maxZ &&
     !obstacles.some(o => v.y < (o.maxY ?? Infinity) && v.y + 2.57 > (o.minY ?? 0) && overlapsObstacleRect(o, v.x, v.z, (b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2));
