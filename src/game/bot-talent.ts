@@ -13,7 +13,7 @@
  * cool head under fire, sharp ears. See docs/BOT-AI-PLAN.md, "Talent".
  */
 import type { ArenaSide } from './arena-factions';
-import { BOT_LOBBY_LIMITS, normalizeBotLobby, type BotLobbySettings } from './bot-lobby-setting';
+import { BOT_LOBBY_LIMITS, normalizeBotLobby, type BotLobbySettings, type BotSideSettings } from './bot-lobby-setting';
 
 export interface BotTalent {
   /** 0 for a dud, 1 to 5 for a star. */
@@ -76,6 +76,21 @@ export const BOT_LOBBY = {
  * and how much, 0 to 1, by name (bot-memory).
  */
 export interface BotLobby extends BotLobbySettings { roll: number; sore?: { by: string; bots: Readonly<Record<string, number>> } }
+
+/**
+ * The settings for a match whose named bots are all on the player's side: those the other side was to have come over,
+ * so as many are looked for as both sides were asked for together, each as likely as before, at the levels asked for
+ * wherever stars were. With nobody asked for on either, nobody comes.
+ */
+export function togetherLobby(settings: BotLobbySettings): BotLobbySettings {
+  const { enemy, friendly } = normalizeBotLobby(settings), sides = [friendly, enemy];
+  const starred = sides.filter(s => s.stars > 0 && s.star > 0), ranged = starred.length ? starred : sides;
+  const places = (most: 'stars' | 'duds') => sides.reduce((sum, s) => sum + s[most], 0);
+  const chance = (most: 'stars' | 'duds', of: 'star' | 'dud') => sides.reduce((sum, s) => sum + s[most] * s[of], 0) / Math.max(1, places(most));
+  const both: BotSideSettings = { stars: places('stars'), star: chance('stars', 'star'), duds: places('duds'), dud: chance('duds', 'dud'),
+    from: Math.min(...ranged.map(s => s.from)), to: Math.max(...ranged.map(s => s.to)) };
+  return { friendly: both, enemy };
+}
 
 export interface BotCasting { name: string; talent: BotTalent }
 /**

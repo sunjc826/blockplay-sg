@@ -1,6 +1,15 @@
 # Matches menus
 
-**Play** opens a choice between **Single Player** and **Multiplayer**. Single Player contains Open World, Training and matches against bots. Open World and the live-fire range use the district picker, while Training also contains the tutorial. Team Deathmatch uses the same arena picker in both branches. Hardpoint and Free for All each have one arena, so they open setup directly.
+**Play** opens a choice between **Single Player** and **Multiplayer**. Single Player contains **War games**, **Not a Drill** and Training; Multiplayer contains Find a Room, War games and Not a Drill. Open World and the live-fire range use the district picker, while Training also contains the tutorial. Team Deathmatch uses the same arena picker in both branches. Hardpoint and Free for All each have one arena, so they open setup directly.
+
+## War games and Not a Drill
+
+What a match is about is its *story* (`src/game/match-stories.ts`), kept apart from its mode:
+
+- **War games** is an exercise, the Armed Forces against themselves: Team Deathmatch, Hardpoint and Free for All. Both teams wear the forces' uniform and carry what the forces issue. They are told apart by a ribbon round the helmet and armbands, blue for Alpha and yellow for Bravo, the colours the scoreboard and the control rings already had. Named bots may be on either side. Players are shared between the teams.
+- **Not a Drill** is the real thing, the Armed Forces against Black Kite: Open World, Team Deathmatch and Hardpoint. Every player is on Alpha, up to four in a room, with every named bot, and nobody holds a grudge against somebody beside them. As many named bots come as in a War games match, all to the one side.
+
+`match.story` is `'not-a-drill'` or absent; absent means War games, so old links, rooms and saved matches are War games. The addresses of War games are the ones the modes always had (`/play/team-deathmatch/…`), and Not a Drill's have its name in them (`/play/not-a-drill/team-deathmatch/…`, `/play/multiplayer/not-a-drill/hardpoint/…`). The host simulation takes the story as `environment.story`; without one, as in the old Solo arena and the range, everything is as it was before. An actor in a War games team match has `exercise`, which the uniform, the kill card and the HUD read. Whether two soldiers look out for each other is `alongside` in `arena-factions.ts`: the uniform alone no longer says so.
 
 Solo setup shows the arena, rules, starting loadout and, for Free for All, bot settings. **Load arena** prepares the district and **Start match** begins play once it is ready. Solo matches use a local operator and skip room creation and player-name entry.
 
@@ -49,6 +58,7 @@ Ready and pause panels use the Open World layout across Training, Tutorial and m
 - `room-presence.test.ts`: host relay, sender validation, departure cleanup and non-disconnecting presence updates.
 - `ArenaScoreboard.test.tsx`: team grouping, own-team indicator, objective-first ordering and legacy FFA standings.
 - `map-vote.test.ts`, `match-accolades.test.ts`, `PostMatch.test.tsx`, `arena-match-session.test.ts`: the draw, the count and its tie-breaks, a solo vote and a host with two guests over a fake relay (forged and invalid packets ignored), honours, the summary markup, and a guest following the room to a new arena.
+- `match-stories.test.ts`: who is on which side in each story, uniforms and colours, named bots, and that a snapshot of one story is refused in the other.
 - `hardpoint.test.ts`: hold contribution for multiple teammates, contest and departure without multiplying team score.
 - Existing TDM/Hardpoint multiplayer smokes retain gameplay and rematch coverage; full unit suite and typecheck cover expedition and other modes.
 

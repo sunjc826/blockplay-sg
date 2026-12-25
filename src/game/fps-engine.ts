@@ -35,7 +35,7 @@ import { buildHardpointWorld } from './hardpoint-world';
 import { hardpointArena } from './hardpoint';
 import { buildFreeForAllWorld } from './free-for-all-world';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
-import { ffaArea, tdmArea, type ArenaMatch } from './arena-match';
+import { ffaArea, matchStory, tdmArea, type ArenaMatch } from './arena-match';
 import { rangeDamageDps, createRangeDamageMeter, type RangeArmorTier, type RangeDamageMeter } from './range-damage';
 import { createRangeDamageLabel } from './range-damage-label';
 import { cloneRangeDummy, createRangeDummyModel, RANGE_DUMMY_BASE_DEPTH, RANGE_DUMMY_HIPS } from './range-dummy';
@@ -560,7 +560,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
     : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring, ...(standby ? { farShore: 'wait' } : {}) });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
-  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,lobby:{roll:Math.random(),...getBotLobbySettings(),...soreLobby(options.arena.session.id),...options.arena.lobby}}}};
+  if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,story:matchStory(options.arena.match!),lobby:{roll:Math.random(),...getBotLobbySettings(),...soreLobby(options.arena.session.id),...options.arena.lobby}}}};
   if (sparring || onRange) {
     // The district as the open world patrols it, without its events, transports or factions. The range has nobody in it but the player.
     // Named by what is left out, so that whatever a district gains later is here too.

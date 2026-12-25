@@ -56,7 +56,7 @@ try {
     await click('.store-settings', true); await click('.context-back', true);
     await back('/', true);
     await go('/play/multiplayer/team-deathmatch/smith-street', '.public-lobby');
-    await back('/play/multiplayer/team-deathmatch'); await back('/play/multiplayer');
+    await back('/play/multiplayer/team-deathmatch'); await back('/play/multiplayer/war-games'); await back('/play/multiplayer');
     if (design === 'classic') await back('/play');
     await back('/'); await back('/', true);
     console.log(`PASS native Back hierarchy: ${design}, equipment detours, direct launch/reload, training and multiplayer, mixed Back controls, title.`);

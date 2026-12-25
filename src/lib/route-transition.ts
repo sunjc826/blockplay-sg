@@ -19,9 +19,9 @@ export const LEAVE_MS = 80;
 export const ENTER_MS = 170;
 
 /** Where each screen sits, left to right. Every pair of screens gets opposite directions from this. */
-const ORDER = Object.keys(ROUTE_PATHS) as Route[];
+const ORDER = new Map((Object.keys(ROUTE_PATHS) as Route[]).map((route, index) => [route, index]));
 
-export const directionBetween = (from: Route, to: Route): ShiftDirection => ORDER.indexOf(to) < ORDER.indexOf(from) ? 'back' : 'forward';
+export const directionBetween = (from: Route, to: Route): ShiftDirection => ORDER.get(to)! < ORDER.get(from)! ? 'back' : 'forward';
 
 let current: Shift | null = null;
 let serial = 0;

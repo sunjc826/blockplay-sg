@@ -12,7 +12,7 @@ import { BARRAGE, GUNSHIP, barrageDamage, barragePoints, createMatchStreaks, isS
 import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
-import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
 import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
@@ -62,7 +62,7 @@ import { DRONE, DRONE_BLAST, MORTAR, OVERWATCH, RAID, SUPPLY } from './combat-ev
 import { combatPhase, combatTimeline, getCombatEvent, orbitPose, transportPose, MAX_COMBAT_EVENTS, MAX_TROOPS, type CloudPayload, type CombatEventDescriptor, type CombatOutcome, type CombatPlane, type CratePayload, type MunitionPayload, type OrbitPayload, type TransportPayload } from './combat-events';
 import { createCombatDirector, planTransport, type CombatRisk } from './combat-director';
 import { OVERHEAD_SHELTER, resolveBlast, type BlastTarget } from './combat-blast';
-import { DEFAULT_BOT_FACTION, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
+import { alongside, DEFAULT_BOT_FACTION, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
 import { BARK_RANGE, BARK_TUNING, createBarkDirector, type BarkEvent } from './npc-barks';
 import { CALLOUT_COOLDOWN, getPlayerCallout, type CalloutChat } from './player-callouts';
 import { answerTo, GENTLEMEN, GESTURE, GESTURE_SECONDS, type ActorGesture, type GestureId } from './gestures';
@@ -80,7 +80,7 @@ import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
-import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
+import { botPrefix, castBotLobby, togetherLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
 import { BOT_HOLD, holdStep, leavesForNext, runsToStation } from './bot-hold';
@@ -118,6 +118,8 @@ export interface ArenaActor {
   armorPickup?: MatchArmorPickup;
   team?: ArenaTeam;
   freeForAll?: true;
+  /** In an exercise, both sides of which wear the one uniform: this one has its team's colours tied on. */
+  exercise?: true;
   /** Host-carried passenger in an authored building lift. */
   lift?: string;
   /** Match time of a surviving moving bailout, for a synchronized landing roll. */
@@ -299,6 +301,12 @@ export interface ArenaEnvironment {
   levolution?: { events: readonly ResolvedLevolution[] };
   teamDeathmatch?: TeamDeathmatchArea;
   freeForAll?: FreeForAllArea;
+  /**
+   * What the match is about (arena-match). War games: everybody is the Armed Forces, the two sides apart by their
+   * colours. Not a Drill: every player and every named bot is on Alpha, against Black Kite. Left out, players are
+   * shared between the sides, Bravo is Black Kite and named bots may be on either.
+   */
+  story?: MatchStory;
   /** Solo expedition only; shared campaign object retains favor and pacing across travel. */
   proxies?: ProxyCampaign;
   battlefield?: { size: BattlefieldSize };
@@ -701,6 +709,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const contenders = new Set<string>();
   let dropSerial = 0, pickupSerial = 0;
   const teamArea = environment?.teamDeathmatch ?? environment?.hardpoint?.area;
+  const story = environment?.story, exercise = teamArea && story === 'war-games' ? true as const : undefined;
+  /** On the side of whoever hosts this: their own bots play the same whatever difficulty they set for the others. In an exercise both sides are the Armed Forces, and in a Free for All of them nobody is on it. */
+  const onHostSide = (actor: ArenaActor) => actor.faction === PLAYER_FACTION && (story !== 'war-games' || !!teamArea && actor.team === 'alpha');
+  /** Armed Forces bots carry what they are issued. Alone, in a Free for All, each brings what it likes. */
+  const issuedWeapon = (faction?: string) => faction === PLAYER_FACTION && !(environment?.freeForAll && story);
   const hardpoint = environment?.hardpoint ? createHardpoint(environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : undefined;
   const teamScores: Record<ArenaTeam, number> = {alpha:0,bravo:0};
   const sized = matchRules(teamArea ?? environment?.freeForAll), killLimit = environment?.freeForAll ? sized.ffaKillLimit : ARENA_KILL_LIMIT;
@@ -1337,7 +1350,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       entry.actor.weapon = entry.allowedWeapons[0]; entry.spawnWeapons = undefined;
     }
     delete entry.actor.centralAward;
-    if (entry.role && entry.actor.faction === PLAYER_FACTION) {
+    if (entry.role && issuedWeapon(entry.actor.faction)) {
       // Heavy gunners carry the issued FN MAG; other support troops use the Ultimax.
       entry.actor.weapon = forcesFamily(entry.role); delete entry.actor.variant;
       entry.spec = entry.role.id === 'heavy' ? FPS_WEAPONS[entry.actor.weapon] : undefined;
@@ -1367,7 +1380,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
     entry.grenadeSupplies ??= {}; entry.lastContact = undefined;
-    if (entry.actor.bot && (teamArea || entry.actor.faction === 'mercenaries') && ['assault', 'tank'].includes(entry.role?.id ?? '')) { entry.actor.grenade = entry.role?.id === 'tank' ? 'grenade-smoke' : 'grenade-frag'; entry.grenadeSupplies[entry.actor.grenade] = 1; } else delete entry.actor.grenade;
+    if (entry.actor.bot && (teamArea || environment?.freeForAll || entry.actor.faction === 'mercenaries') && ['assault', 'tank'].includes(entry.role?.id ?? '')) { entry.actor.grenade = entry.role?.id === 'tank' ? 'grenade-smoke' : 'grenade-frag'; entry.grenadeSupplies[entry.actor.grenade] = 1; } else delete entry.actor.grenade;
     entry.velocity = undefined; entry.speed = 0; entry.lastAt = undefined; entry.aimFocus = undefined; entry.turn = undefined;
     entry.spotting = undefined; entry.shotFlash = undefined;
     // Only in a match. Out in a district a squad has ground to take and a boat to catch, and goes the short way.
@@ -1409,7 +1422,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   };
   function addPlayer(id: string, name: string, armor = 0, absorption = 0, weapons: readonly ArenaWeapon[] = FPS_WEAPONS, initialVitals?: Partial<ArenaVitals>, usePlayerSpawn = false, allowed?: readonly number[], insert?: Partial<InsertTraits>) {
     if (teamArea && !members.has(id) && [...members.values()].filter(m=>!m.actor.bot).length>=4) return;
-    const team=teamArea ? ARENA_TEAMS.reduce((best,t)=>[...members.values()].filter(m=>!m.actor.bot&&m.actor.team===t).length < [...members.values()].filter(m=>!m.actor.bot&&m.actor.team===best).length?t:best) : undefined;
+    // The real thing is fought together: every player is on the one side.
+    const team=teamArea ? story === 'not-a-drill' ? 'alpha' : ARENA_TEAMS.reduce((best,t)=>[...members.values()].filter(m=>!m.actor.bot&&m.actor.team===t).length < [...members.values()].filter(m=>!m.actor.bot&&m.actor.team===best).length?t:best) : undefined;
     // Replace a bot before spawning the human so its occupied point is available.
     if (team && !members.has(id)) {
       const bots=[...members.values()].filter(m=>m.actor.bot&&m.actor.team===team);
@@ -1428,7 +1442,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const safeWeapons = sanitizeWeapons(weapons), allowedWeapons = allowedIndexes(safeWeapons, allowed);
     const entry: InternalActor = {
       actor: { id, name: name.trim().slice(0, 24) || 'Player', bot: false, x: 0, y: 1.75, z: 0, yaw: 0, pitch: 0,
-        health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: allowedWeapons[0], prone: false, shots: 0, role: 'player', faction: team ? teamFaction(team) : PLAYER_FACTION, ...(team?{team}:{}), ...(environment?.freeForAll?{freeForAll:true as const}:{}) },
+        health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: allowedWeapons[0], prone: false, shots: 0, role: 'player', faction: team ? teamFaction(team, story) : PLAYER_FACTION, ...(team?{team}:{}), ...(exercise?{exercise}:{}), ...(environment?.freeForAll?{freeForAll:true as const}:{}) },
       healthMax: 100, armorMax: Number.isFinite(armor) ? clamp(armor, 0, 150) : 0, absorption: Number.isFinite(absorption) ? clamp(absorption, 0, 0.9) : 0,
       insert: insertTraits(insert), weapons: safeWeapons, allowedWeapons, ammo: [], playing: true, movementBudget: 2, wasReloading: false, usePlayerSpawn,
       reaction: 1, target: '', strafe: random() < 0.5 ? -1 : 1, patrol: validSpawns[0], patrolTime: 0,
@@ -2055,7 +2069,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       announce((cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`) + (tag ? ` · ${tag}` : ''), attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'), overkill);
       if (attacker && attacker !== victim) { bark(attacker, 'kill'); settleScore(attacker, victim); }
       // The nearest of their own side who saw it go down says so.
-      const witness = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= 30)
+      const witness = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && alongside(m.actor, victim.actor) && distance(m.actor, victim.actor) <= 30)
         .sort((a, b) => distance(a.actor, victim.actor) - distance(b.actor, victim.actor))[0];
       if (witness) bark(witness, 'man-down');
       if (victim.actor.transport) {
@@ -2174,7 +2188,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const a = entry.actor, feet = Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75);
     const spots = coverField.near(a.x, a.z, reach);
     for (const spot of spots) if (spot.owner && !members.get(spot.owner)?.actor.alive) spot.owner = undefined;
-    const friends = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && m.actor.faction === a.faction).map(m => m.actor);
+    const friends = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && alongside(m.actor, a)).map(m => m.actor);
     for (const spot of rankBotCover(spots, { id: a.id, x: a.x, z: a.z, y: feet, prefers: entry.role?.profile?.style === 'marksman' ? 'far' : entry.role?.profile?.style === 'rusher' ? 'near' : undefined }, source, friends, reach, tacticRandom)) {
       if (shelterQueries >= 12) return undefined;
       const body = { x: spot.x, y: spot.y + (spot.low ? BOT_COVER.hidden : 1.13), z: spot.z }, length = distance(body, source);
@@ -2232,7 +2246,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (victim.actor.bot && victim.actor.alive && !victim.reserve && hostile(victim.actor, attacker.actor)) suppressBot(tacticsOf(victim), victim.talent?.nerve);
     if (victim.footing && victim.talent && victim.actor.alive) flinchBotFooting(victim.footing, tacticRandom, botJiggle(victim.talent.level));
     if (!reportThreat(victim, attacker, source, true)) return;
-    const mates = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && m.actor.faction === victim.actor.faction && distance(m.actor, victim.actor) <= BOT_THREAT.squadRadius)
+    const mates = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && alongside(m.actor, victim.actor) && distance(m.actor, victim.actor) <= BOT_THREAT.squadRadius)
       .sort((a, b) => distance(a.actor, victim.actor) - distance(b.actor, victim.actor)).slice(0, BOT_THREAT.squadmates);
     for (const mate of mates) reportThreat(mate, attacker, source, false);
   }
@@ -4887,11 +4901,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!environment?.passive && !riding && (tactics.decideIn <= 0 || exposed || engaged && !tactics.engaged)) {
       let allies = 0, foes = 0;
       for (const m of members.values()) if (m !== entry && m.actor.alive && !m.reserve && distance(m.actor, actor) <= BOT_TACTICS.nearby) {
-        if (hostile(actor, m.actor)) foes++; else if (m.actor.faction === actor.faction) allies++;
+        if (hostile(actor, m.actor)) foes++; else if (alongside(m.actor, actor)) allies++;
       }
       decideBotTactic(tactics, { visible: engaged, trail: !visible && !!searching, wounded: wounded === 'retreat',
         magazine: gun && capacity > 0 ? gun.magazine / capacity : 1, reloading, targetWeak, allies, foes, distance: horizontal,
-        flankers: [...members.values()].filter(m => m !== entry && m.actor.alive && m.actor.faction === actor.faction && m.tactics?.tactic === 'flank').length }, tacticRandom);
+        flankers: [...members.values()].filter(m => m !== entry && m.actor.alive && alongside(m.actor, actor) && m.tactics?.tactic === 'flank').length }, tacticRandom);
       // Somewhere near that breaks the line to whoever it is falling back from, when there is one.
       const from = enemy?.actor ?? searching;
       // The best fight from a corner when one is at hand, out for a burst and back, without being pressed to it (botPeek).
@@ -5074,7 +5088,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if(navigator && (!entry.navigation || !entry.navigation.pending && entry.navigation.retry<=0 && (!entry.navigation.path.length && distance(feet,goal)>.7 || distance(entry.navigation.target,goal)>4))) {
         // In a match the whole side is company (bot-routes); out in a district only other squads are, since a squad walks together.
         const company=teamArea?BOT_ROUTES.company:12,near=teamArea?BOT_ROUTES.near:8;
-        const traffic=[...members.values()].filter(m=>m!==entry && m.actor.alive && (teamArea ? !!actor.team && m.actor.team===actor.team : m.actor.faction===actor.faction && m.actor.squad!==actor.squad))
+        const traffic=[...members.values()].filter(m=>m!==entry && m.actor.alive && (teamArea ? !!actor.team && m.actor.team===actor.team : alongside(m.actor,actor) && m.actor.squad!==actor.squad))
           .flatMap(m=>m.navigation?.path.filter((_,i)=>i%3===0) ?? []);
         const blockers=botVehicleObstacles().navigation;
         entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan(feet,goal,p=>traffic.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<near)?company:0,blockers,elapsed>=(entry.noClimbUntil??0),entry.way===undefined?undefined:routeLeaning(entry.way))};
@@ -5108,7 +5122,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     if (mission && !ordered && !escaping && !evading && !entry.navigation?.pending) {
       const step = spacedObjectiveStep(actor, {dx:dxStep,dz:dzStep}, [...members.values()]
-        .filter(m=>m!==entry && m.actor.alive && !m.reserve && !m.actor.vehicle && m.actor.faction===actor.faction).map(m=>m.actor),
+        .filter(m=>m!==entry && m.actor.alive && !m.reserve && !m.actor.vehicle && alongside(m.actor, actor)).map(m=>m.actor),
         role.speed*(sprinting?pace:1)*dt, Math.min(Math.hypot(destination.x-actor.x,destination.z-actor.z),
           entry.navigation?.path[0] ? Math.hypot(entry.navigation.path[0].x-actor.x,entry.navigation.path[0].z-actor.z) : Infinity));
       dxStep=step.dx; dzStep=step.dz;
@@ -5259,7 +5273,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       // The role's aim error, steadier with rank, wide on first sight and against a mover; recoil opens it through a burst.
       // A star's is smaller, settles sooner, and its next burst follows sooner; a dud's the other way.
-      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * mood.aim * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, actor.faction === PLAYER_FACTION ? 'normal' : difficulty());
+      const base = (Number.isFinite(intent.spread) ? clamp(intent.spread, 0.005, 0.2) : 0.05) * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * mood.aim * botAimScale((entry.aimFocus?.exposure ?? 0) / (entry.talent?.aim ?? 1), botTransverseSpeed(direction, aircraft?.velocity ?? enemy?.velocity), stride * (entry.talent?.moving ?? 1), horizontal, onHostSide(actor) ? 'normal' : difficulty());
       const spread = (entry.spec ? botShotSpread(base, kick !== 1 ? { ...entry.spec, recoil: entry.spec.recoil * kick } : entry.spec, entry.burstFired) : base) * botFlinchSpread(entry.flinch, elapsed);
       // Over a wall, the head or the body behind it, as drawn for the burst; otherwise the chest, or a star's pick of the head.
       const lift = rise > 0 ? entry.overHead ? rise : 0 : entry.headAim && !aircraft && !enemy?.actor.prone ? BOT_HEAD_ABOVE_CHEST : 0;
@@ -5822,7 +5836,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const fixedPopulation = environment?.reinforcements && Number.isFinite(environment.population) ? Math.floor(clamp(environment.population!, count, regularLimit)) : count;
   let enlisted = 0, friendly = 0;
   // The first human, the host, joins the first team, whose bots are signed up first: that side is the friendly one.
-  const lobbyCast = castBotLobby(environment?.lobby, teamArea ? { friendly: sized.teamSize, enemy: sized.teamSize } : { friendly: 0, enemy: count });
+  // In the real thing nobody with a name is on the other side, so nobody from a match before is there to settle it.
+  const lobby = environment?.lobby && story === 'not-a-drill' ? { ...togetherLobby(environment.lobby), roll: environment.lobby.roll } : environment?.lobby;
+  const lobbyCast = castBotLobby(lobby, teamArea ? { friendly: sized.teamSize, enemy: story === 'not-a-drill' ? 0 : sized.teamSize } : { friendly: 0, enemy: count });
   /** Armed Forces bots carry issued rifles, Ultimax support weapons or FN MAGs in every mode. */
   const forcesFamily = (role: ArenaRolePlugin) => role.id === 'heavy' ? 3 : role.id === 'tank' ? 1 : 0;
   /** Fill missing roles per team, including when a departing human is replaced. */
@@ -5842,18 +5858,20 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * held in reserve, dead and waiting, until the transport that booked it
    * sets it down.
    */
-  function enlist(recruit = false, faction: SquadFaction = 'mercenaries', team?: ArenaTeam) {
+  function enlist(recruit = false, faction: SquadFaction = story ? PLAYER_FACTION : 'mercenaries', team?: ArenaTeam) {
     const i = enlisted++, id = `bot-${i + 1}`;
     const roleId = recruit && factionHeat && (composition === 'mixed' || faction === PLAYER_FACTION) ? heatedRole(faction)
-      : teamArea && team ? teamBotRole(team) : faction === PLAYER_FACTION ? 'assault' : composition === 'mixed' ? ['assault', 'heavy', 'sniper', 'tank'][i % 4] : composition;
+      : teamArea && team ? teamBotRole(team) : issuedWeapon(faction) ? 'assault' : composition === 'mixed' ? ['assault', 'heavy', 'sniper', 'tank'][i % 4] : composition;
     const role = getArenaRole(roleId) ?? getArenaRole('assault')!;
-    const armed = faction === PLAYER_FACTION ? [forcesFamily(role)] : armamentFamilies(role), weapons = FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w);
+    const armed = issuedWeapon(faction) ? [forcesFamily(role)] : armamentFamilies(role), weapons = FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w);
     // Each spawn puts their rank's title before this. The match's star or dud, if it has one, goes by its own name.
     const cast = recruit ? undefined : lobbyCast.get(i);
+    const taken = new Set([...members.values()].map(m => m.plain));
+    if (faction === PLAYER_FACTION) for (let tries = 1; tries < FORCES_NAMES.length && taken.has(FORCES_NAMES[friendly % FORCES_NAMES.length]); tries++) friendly++;
     const name = faction === PLAYER_FACTION ? FORCES_NAMES[friendly++ % FORCES_NAMES.length] : CALLSIGNS[i % CALLSIGNS.length];
     // Recruits arrive unannounced: the transport's banner is their entrance.
     if (team) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role, team); else if (recruit) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role); else addPlayer(id, name, role.armor, role.absorption, weapons, undefined, false, undefined, role);
-    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.plain = name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = environment?.lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
+    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.plain = name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
     Object.assign(entry.actor, { bot: true, role: role.id, faction });
     if (facilities || sectorPatrols?.areas.length) { const sameSide = [...members.values()].filter(m => m !== entry && m.actor.bot && !m.temporary && m.actor.faction === faction).length; entry.actor.squad = `${faction}-${Math.floor(sameSide / 4) + 1}`; }
     spawn(entry);
@@ -5870,7 +5888,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function fillTeams() {
     if(!teamArea) return;
-    for(const team of ARENA_TEAMS) while([...members.values()].filter(m=>m.actor.team===team).length<sized.teamSize) enlist(false,teamFaction(team),team);
+    for(const team of ARENA_TEAMS) while([...members.values()].filter(m=>m.actor.team===team).length<sized.teamSize) enlist(false,teamFaction(team,story),team);
   }
   fillTeams();
   for (let i = 0; i < count; i++) enlist();

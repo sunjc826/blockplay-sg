@@ -17,9 +17,8 @@ describe('directionBetween', () => {
   });
 
   it('gives every pair of screens opposite directions', () => {
-    for (const from of ROUTES) for (const to of ROUTES) {
-      if (from !== to) expect(directionBetween(from, to)).not.toBe(directionBetween(to, from));
-    }
+    // Some hundreds of thousands of pairs: collected, and looked at once.
+    expect(ROUTES.flatMap(from => ROUTES.filter(to => from !== to && directionBetween(from, to) === directionBetween(to, from)).map(to => `${from} ${to}`))).toEqual([]);
   });
 });
 

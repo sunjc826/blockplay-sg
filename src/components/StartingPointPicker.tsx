@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crosshair, MapPin } from 'lucide-react';
 import { locations, type Location } from '../data/locations';
 import { hardpointArena } from '../game/hardpoint';
-import { TDM_AREAS, matchRules, type TeamDeathmatchArea } from '../game/arena-match';
+import { STORY_NAMES, TDM_AREAS, matchRules, type MatchStory, type TeamDeathmatchArea } from '../game/arena-match';
 import type { ZoneSector } from '../game/zone-sectors';
 import { getWorldZone, type WorldZoneId } from '../game/world-zones';
 import { playMenuSound, prepareMenuAudio, stopMenuHover } from '../lib/menu-audio';
@@ -64,6 +64,8 @@ const DEPLOY_MS = 300;
 
 type Props = {
   mode: 'training' | 'world' | 'team-deathmatch' | 'hardpoint' | 'free-for-all';
+  /** Whose match it is, in the arena modes. */
+  story?: MatchStory;
   initial: WorldZoneId;
   options: readonly Location[];
   /** The arena to open on, in the arena modes: the one played last. */
@@ -111,7 +113,7 @@ function DistrictArenas({ district, areas, sectors, chosen, onChoose }: { distri
   </svg>;
 }
 
-export default function StartingPointPicker({ mode, initial, initialArea, options, back, onDeploy }: Props) {
+export default function StartingPointPicker({ mode, story, initial, initialArea, options, back, onDeploy }: Props) {
   const [selected, setSelected] = useState(initial);
   /** Arena modes choose in two steps: a district on the island, then one of that district's arenas on its own map. */
   const [stage, setStage] = useState<'island' | 'district'>('island');
@@ -122,7 +124,7 @@ export default function StartingPointPicker({ mode, initial, initialArea, option
   const matches = options.filter(option => `${option.name} ${option.district}`.toLowerCase().includes(query.toLowerCase().trim()));
   const clip = useId();
   const arenas = mode === 'team-deathmatch' || mode === 'hardpoint' || mode === 'free-for-all';
-  const modeLabel = mode === 'hardpoint' ? 'HARDPOINT' : mode === 'free-for-all' ? 'FREE FOR ALL' : 'TEAM DEATHMATCH';
+  const modeLabel = (story ? `${STORY_NAMES[story].toUpperCase()} · ` : '') + (mode === 'hardpoint' ? 'HARDPOINT' : mode === 'free-for-all' ? 'FREE FOR ALL' : 'TEAM DEATHMATCH');
   const streaming = useStreamerActive();
   const view = streaming ? 'list' : arenas ? 'map' : districtView;
   const mapRegions = arenas ? locations : options;
@@ -199,7 +201,7 @@ export default function StartingPointPicker({ mode, initial, initialArea, option
     viewport.current?.querySelector<SVGGElement>(`[data-start-region="${options[next].id}"]`)?.focus({ preventScroll: true });
   };
 
-  return <div data-ai-screen={mode+"-districts"} data-ai-title={mode+" districts"} className={`game-screen starting-picker${deploying ? ' is-deploying' : ''}`} data-mode={mode} onPointerOver={hover} onFocus={focus} onClickCapture={click}>
+  return <div data-ai-screen={(story==='not-a-drill'?'not-a-drill-':'')+mode+"-districts"} data-ai-title={mode+" districts"} className={`game-screen starting-picker${deploying ? ' is-deploying' : ''}`} data-mode={mode} onPointerOver={hover} onFocus={focus} onClickCapture={click}>
     <header className="starting-header">{back}<span>{arenas ? modeLabel : training ? 'TRAINING' : 'OPEN WORLD'} <i>/</i> {arenas && stage === 'district' ? 'SELECT ARENA' : 'SELECT DISTRICT'}</span><span className="starting-step">{arenas ? stage === 'district' ? '02 — ARENA' : '01 — DISTRICT' : '01 — STARTING POINT'}</span></header>
     <main className="starting-main" ref={main} aria-busy={deploying}>
       <div className="starting-title"><span className="starting-eyebrow">{arenas ? modeLabel : 'THE ISLAND IS YOURS'}</span><h1>{arenas && stage === 'district' ? 'Choose an arena' : 'Choose a district'}</h1><p>{arenas ? stage === 'district' ? `${place.name} has ${districtArenas.length === 1 ? 'one arena' : `${districtArenas.length} arenas`}. Choose one on its map.` : 'Choose a district on the map, then one of its arenas. Grey regions are currently unavailable.' : training ? 'Choose where to set up your live-fire range.' : 'Choose where your open world journey begins.'}</p></div>

@@ -17,6 +17,11 @@ The two local factions use fixed sides. Independent proxy cells use explicit enc
 | On the soldier models ([character models](CHARACTER-MODELS.md)) | A round, brimmed, camouflage-covered combat helmet; boonie for marksmen | Naval special-operations kit: a high-cut helmet with side rails and a night-vision mount for heavies and veterans, a comms headset under every helmet, cap and boonie, knee pads, and a slim plate carrier |
 | Band accent | Leaf green; lime mortar crew, yellow overwatch | Amber, red (tank), lavender (sniper), orange (mortar crew), yellow (overwatch) |
 
+In [War games](MATCHES-MENUS.md) both sides are the Armed Forces, and a ribbon
+and armbands in the team's colour (`CharacterLook.team`, `EXERCISE_COLORS`) tell
+them apart. Enemies there share a faction, so ask `hostile` or `alongside`,
+never whether two factions are equal.
+
 There is no separate militia. The crew roles (`mortar-crew`, `overwatch`)
 belong to whichever side owns the event: the side opposing the soldier
 nearest the event's target. So a mortar on a player is a mercenary crew, and

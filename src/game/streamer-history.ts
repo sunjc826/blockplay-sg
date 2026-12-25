@@ -1,3 +1,4 @@
+export { STORY_NAMES } from './match-stories.ts';
 import arenaCatalog from './arena-catalog.json' with { type:'json' };
 import { only, record } from './cast-contract.ts';
 import { isRegionId, type RegionId } from './region-ids.ts';
@@ -10,7 +11,8 @@ export const MODE_NAMES = {
 export type SoloMode = keyof typeof MODE_NAMES;
 export type ArenaId = keyof typeof arenaCatalog;
 export type Result = 'won' | 'lost' | 'draw' | 'completed';
-export interface GameLocation { mode:SoloMode; region:RegionId; arena?:ArenaId }
+/** `story`: a team match of the real thing, against Black Kite. Without it, an exercise. */
+export interface GameLocation { mode:SoloMode; region:RegionId; arena?:ArenaId; story?:'not-a-drill' }
 export interface GameStats { result?:Result; kills?:number; deaths?:number; reached?:RegionId; crossings?:number }
 export type PlayedGame = GameLocation & GameStats & { started:number; seconds:number };
 export const arenaMode = (mode:SoloMode) => mode !== 'world' && mode !== 'training';
@@ -19,6 +21,7 @@ export const count = (v:unknown, max=Number.MAX_SAFE_INTEGER):v is number =>
 
 export function validLocation(v:Record<string,unknown>) {
   if (typeof v.mode !== 'string' || !Object.hasOwn(MODE_NAMES,v.mode) || !isRegionId(v.region)) return false;
+  if ('story' in v && (v.story !== 'not-a-drill' || v.mode !== 'team-deathmatch' && v.mode !== 'hardpoint')) return false;
   if (!arenaMode(v.mode as SoloMode)) return !('arena' in v);
   return typeof v.arena === 'string' && Object.hasOwn(arenaCatalog,v.arena) &&
     arenaCatalog[v.arena as ArenaId].region === v.region;
@@ -30,7 +33,7 @@ export function validStats(v:Record<string,unknown>) {
     (!('crossings' in v) || v.mode === 'world' && count(v.crossings,1000000));
 }
 const validGame = (v:unknown):v is PlayedGame => record(v) &&
-  only(v,['mode','region','arena','started','seconds','result','kills','deaths','reached','crossings']) &&
+  only(v,['mode','region','arena','story','started','seconds','result','kills','deaths','reached','crossings']) &&
   validLocation(v) && validStats(v) && count(v.started) && count(v.seconds);
 
 export function readHistory(raw:string|null):PlayedGame[] {

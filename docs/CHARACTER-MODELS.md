@@ -46,7 +46,8 @@ mid-back half on spine and half on chest), and the measurements the rig needs.
 - sews the badges and identification marks (`sew`) onto the model's own cloth: `figure-sewing.ts` casts rays onto
   the vest and sleeve triangles, drapes each badge over what they hit and gives it that cloth's skin weights, so it
   lies on the arm and bends with it. Over a plate or a pack it lies flat on that instead (`wornFace`). They are one
-  skinned mesh, `<name>-sewn`. The helmet's own band strip takes the role accent, and Black Kite's helmet gets its
+  skinned mesh, `<name>-sewn`. In War games a ribbon round the headwear, two armbands and the chest and back
+  panels take the team's colour (`look.team`; `scripts/fixtures/exercise-bands.html` shows them). The helmet's own band strip takes the role accent, and Black Kite's helmet gets its
   ridge along the measured crest; Black Kite, kitted like naval special operators, wear comms headsets
   (modelled with the figure) and knee pads (fitted at the measured knee);
 - tints hair and brows to the look's hair, paints gloves over the hands (where the skin follows a hand
