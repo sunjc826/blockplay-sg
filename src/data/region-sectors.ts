@@ -376,7 +376,7 @@ const CHANGI_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: -208, z: 60 }, { x: -224, z: 38 }, { x: -172, z: 34 }, { x: -224, z: 110 }, { x: -172, z: 114 }] },
   { id: 'control-tower', name: 'Control tower and the station', cover: 'broken', lootWeight: 1.5, tierBias: 1, botWeight: 1,
     bounds: { minX: -112, maxX: -28, minZ: 138, maxZ: 202 },
-    anchors: [{ x: -70, z: 146 }, { x: -98, z: 150 }, { x: -42, z: 150 }, { x: -92, z: 176 }, { x: -48, z: 176 }] },
+    anchors: [{ x: -70, z: 146 }, { x: -98, z: 150 }, { x: -42, z: 150 }, { x: -88, z: 176 }, { x: -52, z: 176 }] },
   { id: 'hotel-court', name: 'Crowne Plaza', cover: 'dense', lootWeight: 2, botWeight: 1.5,
     bounds: { minX: -240, maxX: -160, minZ: 138, maxZ: 180 },
     anchors: [{ x: -184, z: 158 }, { x: -238, z: 164 }, { x: -174, z: 146 }, { x: -226, z: 176 }, { x: -184, z: 172 }] },

@@ -45,7 +45,7 @@ import { WORLD_VEHICLES, clearVehicleSpawn } from './world-vehicles';
 import { verticalVehicleObstacles } from './vertical-vehicle-obstacles';
 import { createVerticalNavigator, type NavigationPoint } from './vertical-navigation';
 import { createVerticalMovement, MAX_STEP_HEIGHT, type VerticalWorld } from './vertical-movement';
-import { type RegionBounds, footprintRayInterval, overlapsObstacle, overlapsObstacleRect } from './region-collision';
+import { type RegionBounds, cellarFloor, groundUnder, footprintRayInterval, overlapsObstacle, overlapsObstacleRect } from './region-collision';
 import { surfaceContains } from './vertical-routes';
 import { validVehicleControls, createSharedVehicle, seatOf, seatPoint, gunnerId, vehicleGunRay, vehicleRayDistance, type SharedVehicle, type VehicleControls } from './vehicle-seats';
 import { VEHICLE_KINDS, paddleVehicle, vehicleName, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, type VehicleSpawns, type VehicleKind, type VehicleSpawn, type FlightObstacle } from './vehicle-rules';
@@ -351,7 +351,7 @@ export interface ArenaEnvironment {
    * first drew. Without one every bot is ordinary and draws a rank each life.
    */
   lobby?: BotLobby;
-  playerSpawn?: { x: number; z: number; yaw?: number; pitch?: number };
+  playerSpawn?: { x: number; z: number; yaw?: number; pitch?: number; y?: number };
   /** This side's permanent district entry, independent of gateway arrivals. */
   defaultPlayerSpawn?: { x: number; z: number; yaw?: number; pitch?: number };
   /** Random combat events scheduled by a director, paced by district risk. */
@@ -758,7 +758,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const regularLimit = environment?.battlefield?.size ?? 20;
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liveLiftBodies=()=>{if(liftGeometryAt!==elapsed){liftGeometryAt=elapsed;liftGeometry=liftBodies(traversalWorld?.lifts??[],elapsed);}return liftGeometry;};
-  const floorAt = (point: ArenaPoint) => traversal?.supportHeight(point.x, point.z, point.y - .5, .35, .6,traversalWorld?.lifts?.some(l=>insideLift(l,point,-.5))?liveLiftBodies():[]) ?? 0;
+  const floorAt = (point: ArenaPoint) => traversal?.supportHeight(point.x, point.z, point.y - .5, .35, .6,traversalWorld?.lifts?.some(l=>insideLift(l,point,-.5))?liveLiftBodies():[]) ?? cellarFloor(bounds, point.x, point.z, point.y - 1.75) ?? 0;
+  /** Where somebody's feet are, never under the ground they are on: the street, or the floor of a cellar for one down there. */
+  const feetOf = (at: ArenaPoint) => Math.max(groundUnder(bounds, at.x, at.z, at.y - 1.75), at.y - 1.75);
   const move = environment?.move ?? moveInMarina;
   const coverObstacles = [...obstacles.filter(o=>!o.water), ...(traversalWorld?.traversalObstacles ?? [])];
   const worldWallDistance = (origin: ArenaPoint, ray: ArenaPoint, range = 240) => {
@@ -1270,15 +1272,20 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (feed.length > 8) feed.shift();
   };
   const groundObstacles = obstacles.filter(o => (o.maxY ?? 200) > 0.15);
-  const patrolGround = (x:number,z:number) => {
-    const floor=bounds.groundHeight?.(x,z)??0;
-    return traversal?.supportHeight(x,z,floor+.35,.4,1.8)??floor;
+  /** The ground at a point: the street's, or with somebody's feet given and those feet in a cellar, the floor they are on. */
+  const patrolGround = (x:number,z:number,feet?:number) => {
+    const below=feet===undefined?null:cellarFloor(bounds,x,z,feet), floor=below??bounds.groundHeight?.(x,z)??0;
+    return traversal?.supportHeight(x,z,(feet===undefined?floor:Math.max(floor,feet))+.35,.4,1.8)??floor;
   };
-  const clearSpawn = (p: { x: number; z: number }) => {
-    const floor=patrolGround(p.x,p.z);
+  /** Which floor somebody is on, for the two around this, in a place with floors over one another; nowhere else does it matter. */
+  const storeyOf = (at: ArenaPoint) => bounds.cellars ? feetOf(at) : undefined;
+  const clearSpawn = (p: { x: number; z: number }, feet?: number) => {
+    const floor=patrolGround(p.x,p.z,feet);
+    // Under the street the walls are all the traversal's, and what stands on the street is not in the way.
+    if (floor < -2 && traversal && !traversal.canOccupy(p.x, floor, p.z, .4, 1.8)) return false;
     return Number.isFinite(p.x) && Number.isFinite(p.z) &&
     p.x - 0.5 >= bounds.minX && p.x + 0.5 <= bounds.maxX && p.z - 0.5 >= bounds.minZ && p.z + 0.5 <= bounds.maxZ &&
-    !vehicles.some(v => { if (v.despawned) return false; const b = vehicleBounds(v); return v.y < 2 && p.x + .5 > b.minX && p.x - .5 < b.maxX && p.z + .5 > b.minZ && p.z - .5 < b.maxZ; }) &&
+    !vehicles.some(v => { if (v.despawned) return false; const b = vehicleBounds(v); return floor > -2 && v.y < 2 && p.x + .5 > b.minX && p.x - .5 < b.maxX && p.z + .5 > b.minZ && p.z - .5 < b.maxZ; }) &&
     !groundObstacles.some(o => (o.minY??0)<floor+1.8 && (o.maxY??Infinity)>floor && p.x + 0.5 > o.minX && p.x - 0.5 < o.maxX && p.z + 0.5 > o.minZ && p.z - 0.5 < o.maxZ);
   };
   const clearSitePoint = (p: {x:number;z:number}, site: FacilitySite) => {
@@ -1357,7 +1364,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Smith Street spawn lanes run north/south; face along the open lane, not into shop walls.
       destination.yaw=Math.abs(site.z-destination.z)>4 ? (site.z>destination.z?Math.PI:0) : Math.atan2(destination.x-site.x,0);
     }
-    const preferred = entry.usePlayerSpawn && environment?.playerSpawn && clearSpawn(environment.playerSpawn) ? environment.playerSpawn : undefined;
+    const preferred = entry.usePlayerSpawn && environment?.playerSpawn && clearSpawn(environment.playerSpawn, environment.playerSpawn.y) ? environment.playerSpawn : undefined;
     const post = facilities?.sites.find(s => s.kind === 'command' && facilityOperational(s, entry.actor.faction));
     const postPoints = post ? deploymentPoints(post) : [];
     const factionPoint = postPoints.find(p => clearSpawn(p) && others.every(m => Math.hypot(m.actor.x - p.x, m.actor.z - p.z) > (m.actor.faction === entry.actor.faction ? 1.5 : 16)));
@@ -1378,7 +1385,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     delete entry.actor.armorPickup;
     delete entry.actor.bailoutAt; delete entry.actor.overkill;
-    Object.assign(entry.actor, { x: p.x, z: p.z }, { y: 1.75 + (destination?.y ?? bounds.groundHeight?.(p.x,p.z) ?? 0), health: entry.healthMax, armor: entry.armorMax, alive: true, prone: false, respawnIn: 0,
+    Object.assign(entry.actor, { x: p.x, z: p.z }, { y: 1.75 + (destination?.y ?? (p === preferred ? preferred.y : undefined) ?? bounds.groundHeight?.(p.x,p.z) ?? 0), health: entry.healthMax, armor: entry.armorMax, alive: true, prone: false, respawnIn: 0,
       yaw: destination?.yaw ?? (Number.isFinite(preferred?.yaw) ? preferred!.yaw! : 0), pitch: Number.isFinite(preferred?.pitch) ? clamp(preferred!.pitch!, -1.5, 1.5) : 0 });
     if (entry.spawnWeapons) {
       entry.weapons = entry.spawnWeapons.weapons; entry.allowedWeapons = entry.spawnWeapons.allowed;
@@ -1739,7 +1746,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const riding=traversalWorld?.lifts?.find(l=>l.id===actor.lift && insideLift(l,actor));
     delete actor.swimming;entry.lastSwimInput=undefined;
-    const target = { x: clamp(input.x, bounds.minX + 0.5, bounds.maxX - 0.5), y: clamp(input.y, Math.min(0, bounds.groundHeight?.(input.x, input.z) ?? 0) + (input.prone === true ? PRONE_EYE_HEIGHT : 1), 90), z: clamp(input.z, bounds.minZ + 0.5, bounds.maxZ - 0.5) };
+    const target = { x: clamp(input.x, bounds.minX + 0.5, bounds.maxX - 0.5), y: clamp(input.y, Math.min(0, groundUnder(bounds, input.x, input.z, input.y - 1.75)) + (input.prone === true ? PRONE_EYE_HEIGHT : 1), 90), z: clamp(input.z, bounds.minZ + 0.5, bounds.maxZ - 0.5) };
     if(riding){
       const car=liftSample(riding,elapsed);
       target.y=car.y+clamp(Number.isFinite(input.liftOffset)?input.liftOffset!:actor.y-car.y,.55,2.65);
@@ -1764,7 +1771,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const leaned = typeof input.against === 'string' ? members.get(input.against) : undefined;
     if (leaned && distance(leaned.actor, actor) < 1.2) pressAgainst(leaned, entry, input.yaw);
     let position = move(actor, free.dx, free.dz, radius, solids);
-    if (traversal && !traversal.canOccupy(position.x, Math.max(bounds.groundHeight?.(position.x, position.z) ?? 0, feet), position.z, radius, bodyHeight,liveLiftBodies())) position = { x: actor.x, z: actor.z };
+    if (traversal && !traversal.canOccupy(position.x, Math.max(groundUnder(bounds, position.x, position.z, feet), feet), position.z, radius, bodyHeight,liveLiftBodies())) position = { x: actor.x, z: actor.z };
     entry.movementBudget = Math.max(0, entry.movementBudget - Math.hypot(position.x - actor.x, y - actor.y, position.z - actor.z));
     Object.assign(actor, position, { y, yaw: input.yaw % (Math.PI * 2), pitch: clamp(input.pitch, -1.5, 1.5) });
   }
@@ -1790,7 +1797,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (inDoor) { entry.doorUntil = 0; chat(entry, 'manners', by, { pool: DOORWAY.says[entry.callsign ?? ''] ?? [], answer: true }); }
     else if (p.time < BODY.patience) return;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), left = (a.x - by.actor.x) * fz - (a.z - by.actor.z) * fx >= 0 ? 1 : -1;
-    const people = solidPeople(entry), feet = { x: a.x, y: Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75), z: a.z };
+    const people = solidPeople(entry), feet = { x: a.x, y: feetOf(a), z: a.z };
     let best = { room: 0, x: fx, z: fz };
     // To the side it is already on, to the other, or on ahead of whoever is coming.
     for (const [x, z] of [[fz * left, -fx * left], [-fz * left, fx * left], [fx, fz]]) {
@@ -2187,6 +2194,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const felt = strength * (victim.talent?.nerve ?? 1);
     victim.flinch = addBotFlinch(victim.flinch, felt, elapsed); victim.reaction = Math.max(victim.reaction, BOT_FLINCH.delay * felt);
   }
+  /** How far under the street a place in a match below it is (`stationStorey`); 0 everywhere else. */
+  const storeyAt = (p: CombatPlane) => bounds.cellars ? Math.min(0, bounds.groundHeight?.(p.x, p.z) ?? 0) : 0;
   function wound(victim: InternalActor, origin: ArenaPoint, ray: ArenaPoint, distance: number, damage: number, attacker?: InternalActor, cause?: string, from?: ArenaPoint, calibre = 5.56) {
     const before = victim.actor.health;
     const result = hurtActor(victim, damage, attacker, cause, from, false, false, calibre);
@@ -2207,7 +2216,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const radius of [4, 7]) for (let i = 0; i < 8; i++) {
       const angle = i * Math.PI / 4;
       const point = { x: entry.actor.x + Math.cos(angle) * radius, y: entry.actor.y, z: entry.actor.z + Math.sin(angle) * radius };
-      if (!clearSpawn(point)) continue;
+      if (!clearSpawn(point, storeyOf(entry.actor))) continue;
       // A squad reacting together shares a small mesh-ray budget; others evade.
       if (threatCoverQueries >= 8) return best;
       threatCoverQueries++;
@@ -2225,7 +2234,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * go before something stops it or the ground falls away. For looking before a sidestep or a step back.
    */
   function botRoom(entry: InternalActor, ux: number, uz: number, reach: number = BOT_MOVES.probe) {
-    const a = entry.actor, feet = Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75);
+    const a = entry.actor, feet = feetOf(a);
     if (!traversal) { const p = move(a, ux * reach, uz * reach, .4, groundObstacles); return Math.hypot(p.x - a.x, p.z - a.z); }
     let state = { x: a.x, y: feet, z: a.z, velocityY: 0 }, gone = 0;
     for (let i = 0; i < 3; i++) {
@@ -2237,7 +2246,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     return gone;
   }
-  const coverField = createBotCoverField(() => coverObstacles, (x, z) => bounds.groundHeight?.(x, z) ?? 0, (x, z) => clearSpawn({ x, z }));
+  const coverField = createBotCoverField(() => coverObstacles, (x, z, feet) => feet === undefined ? bounds.groundHeight?.(x, z) ?? 0 : patrolGround(x, z, feet), (x, z, feet) => clearSpawn({ x, z }, feet));
   function releaseCover(entry: InternalActor) {
     if (entry.cover?.spot.owner === entry.actor.id) entry.cover.spot.owner = undefined;
     entry.cover = undefined;
@@ -2247,8 +2256,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * from where the bot stands is straight and clear. Claims nothing.
    */
   function findCover(entry: InternalActor, source: ArenaPoint, reach: number): BotCoverSpot | undefined {
-    const a = entry.actor, feet = Math.max(bounds.groundHeight?.(a.x, a.z) ?? 0, a.y - 1.75);
-    const spots = coverField.near(a.x, a.z, reach);
+    const a = entry.actor, feet = feetOf(a);
+    const spots = coverField.near(a.x, a.z, reach, storeyOf(a));
     for (const spot of spots) if (spot.owner && !members.get(spot.owner)?.actor.alive) spot.owner = undefined;
     const friends = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && alongside(m.actor, a)).map(m => m.actor);
     for (const spot of rankBotCover(spots, { id: a.id, x: a.x, z: a.z, y: feet, prefers: profileOf(entry)?.style === 'marksman' ? 'far' : profileOf(entry)?.style === 'rusher' ? 'near' : undefined }, source, friends, reach, tacticRandom)) {
@@ -2272,7 +2281,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const radius of [4, 7]) for (let i = 0; i < 8; i++) {
       const angle = i * Math.PI / 4;
       const point = { x: from.x + Math.cos(angle) * radius, y: from.y, z: from.z + Math.sin(angle) * radius };
-      if (!clearSpawn(point)) continue;
+      if (!clearSpawn(point, storeyOf(from))) continue;
       // Several bots falling back at once share a small mesh-ray budget; the rest back away this time.
       if (shelterQueries >= 12) return undefined;
       point.y = floorAt(point) + 1.75;
@@ -2467,7 +2476,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (vehicleSpeed(v) > 2) return false;
     const solids = [...obstacles, ...vehicles.filter(other => !other.despawned && other !== v && other.y < 2).map(vehicleBounds)];
     const crew = v.occupants.slice(keepPilot ? 1 : 0).filter((id): id is string => !!id);
-    for (const member of members.values()) if (member.actor.alive && !crew.includes(member.actor.id) && member.actor.y < 3) {
+    for (const member of members.values()) if (member.actor.alive && !crew.includes(member.actor.id) && member.actor.y < 3 && member.actor.y > 0) {
       solids.push({ minX: member.actor.x - .4, maxX: member.actor.x + .4, minZ: member.actor.z - .4, maxZ: member.actor.z + .4 });
     }
     const exits: { id: string; point: { x: number; y: number; z: number } }[] = [];
@@ -2547,7 +2556,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const meshHit = grenadeCoverTrace?.(from, to); if (meshHit) return meshHit;
     const d = distance(from, to); if (d < 1e-8) return null;
     const ray = { x: (to.x - from.x) / d, y: (to.y - from.y) / d, z: (to.z - from.z) / d };
-    const ground = traversal?.supportHeight(to.x, to.z, from.y + .05, .05, .05) ?? 0;
+    const ground = traversal?.supportHeight(to.x, to.z, from.y + .05, .05, .05) ?? cellarFloor(bounds, to.x, to.z, from.y) ?? 0;
     let hit = worldWallDistance(from, ray, d);
     let floor = false;
     if (ray.y < 0 && to.y <= ground + .08) { const t = Math.max(0, (ground + .08 - from.y) / ray.y); if (t <= hit) { hit = t; floor = true; } }
@@ -4205,7 +4214,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function crewCandidates(driver: InternalActor, v: SharedVehicle) {
     return [...members.values()].filter(m => m !== driver && m.actor.bot && m.actor.alive && m.actor.faction === driver.actor.faction &&
       !m.anchor && !m.temporary && !m.heal && !(m.order && m.order.until > elapsed) && !seatOf(vehicles, m.actor.id) &&
-      m.actor.y < 2.1 && m.actor.health >= m.healthMax * .5 && elapsed >= (m.vehicleBoardAfter ?? 0) &&
+      m.actor.y < 2.1 && m.actor.y > 0 && m.actor.health >= m.healthMax * .5 && elapsed >= (m.vehicleBoardAfter ?? 0) &&
       distance(m.actor, v) <= WORLD_VEHICLES.crewRange && !dangerExit(m.actor))
       .sort((a, b) => distance(a.actor, v) - distance(b.actor, v));
   }
@@ -4305,12 +4314,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const a=entry.actor,target={...goal,y:0};
     if(entry.navigation)entry.navigation.retry-=dt;
     if(navigator&&(!entry.navigation||Math.hypot(entry.navigation.target.x-goal.x,entry.navigation.target.z-goal.z)>.6||!entry.navigation.pending&&!entry.navigation.path.length&&entry.navigation.retry<=0))
-      entry.navigation={path:[],target,retry:1.5,pending:navigator.plan({x:a.x,y:Math.max(bounds.groundHeight?.(a.x,a.z)??0,a.y-1.75),z:a.z},target)};
+      entry.navigation={path:[],target,retry:1.5,pending:navigator.plan({x:a.x,y:feetOf(a),z:a.z},target)};
     while(entry.navigation?.path.length&&Math.hypot(entry.navigation.path[0].x-a.x,entry.navigation.path[0].z-a.z)<.3)entry.navigation.path.shift();
     const next=entry.navigation?.path[0]??goal,dx=next.x-a.x,dz=next.z-a.z,d=Math.hypot(dx,dz),stride=Math.min(d,entry.role!.speed*dt);
     if(d<.01)return;
     const solids=vehicles.filter(v=>!v.despawned&&v.y<2).map(vehicleBounds);
-    if(traversal){const p=traversal.move({x:a.x,y:Math.max(bounds.groundHeight?.(a.x,a.z)??0,a.y-1.75),z:a.z,velocityY:entry.velocityY??0},dx/d*stride,dz/d*stride,dt,.4,1.8,solids);Object.assign(a,{x:p.x,y:p.y+1.75,z:p.z});entry.velocityY=p.velocityY;}
+    if(traversal){const p=traversal.move({x:a.x,y:feetOf(a),z:a.z,velocityY:entry.velocityY??0},dx/d*stride,dz/d*stride,dt,.4,1.8,solids);Object.assign(a,{x:p.x,y:p.y+1.75,z:p.z});entry.velocityY=p.velocityY;}
     else Object.assign(a,move(a,dx/d*stride,dz/d*stride,.4,[...groundObstacles,...solids]));
     a.yaw=Math.atan2(-dx,-dz);a.prone=false;
   }
@@ -4474,7 +4483,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const dx = (v.x - entry.actor.x) / Math.max(.01, d) * stride, dz = (v.z - entry.actor.z) / Math.max(.01, d) * stride;
     const solids = vehicles.filter(other => !other.despawned && other.y < 2).map(vehicleBounds);
     if (traversal) {
-      const next = traversal.move({ x: entry.actor.x, y: Math.max(bounds.groundHeight?.(entry.actor.x,entry.actor.z)??0,entry.actor.y-1.75), z: entry.actor.z, velocityY: entry.velocityY ?? 0 }, dx, dz, dt, .4, 1.8, solids);
+      const next = traversal.move({ x: entry.actor.x, y: feetOf(entry.actor), z: entry.actor.z, velocityY: entry.velocityY ?? 0 }, dx, dz, dt, .4, 1.8, solids);
       Object.assign(entry.actor, { x: next.x, y: next.y + 1.75, z: next.z }); entry.velocityY = next.velocityY;
     } else Object.assign(entry.actor, move(entry.actor, dx, dz, .4, [...groundObstacles, ...solids]));
     entry.actor.yaw = Math.atan2(-dx, -dz); return true;
@@ -4752,11 +4761,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if(!nearMerlion(a,'console')){
       const goal={...MERLION.console,y:0};
       if(entry.navigation)entry.navigation.retry-=dt;
-      if(navigator&&(!entry.navigation||entry.navigation.target.x!==goal.x||entry.navigation.target.z!==goal.z||!entry.navigation.pending&&!entry.navigation.path.length&&entry.navigation.retry<=0))entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan({x:a.x,y:Math.max(bounds.groundHeight?.(a.x,a.z)??0,a.y-1.75),z:a.z},goal)};
+      if(navigator&&(!entry.navigation||entry.navigation.target.x!==goal.x||entry.navigation.target.z!==goal.z||!entry.navigation.pending&&!entry.navigation.path.length&&entry.navigation.retry<=0))entry.navigation={path:[],target:goal,retry:1.5,pending:navigator.plan({x:a.x,y:feetOf(a),z:a.z},goal)};
       while(entry.navigation?.path.length&&Math.hypot(entry.navigation.path[0].x-a.x,entry.navigation.path[0].z-a.z)<.35)entry.navigation.path.shift();
       const next=entry.navigation?.path[0]??goal;
       const dx=next.x-a.x,dz=next.z-a.z,d=Math.hypot(dx,dz),step=Math.min(d,entry.role!.speed*dt);
-      if(traversal){const p=traversal.move({x:a.x,y:Math.max(bounds.groundHeight?.(a.x,a.z)??0,a.y-1.75),z:a.z,velocityY:0},dx/d*step,dz/d*step,dt,.4,1.8);Object.assign(a,{x:p.x,y:p.y+1.75,z:p.z});}
+      if(traversal){const p=traversal.move({x:a.x,y:feetOf(a),z:a.z,velocityY:0},dx/d*step,dz/d*step,dt,.4,1.8);Object.assign(a,{x:p.x,y:p.y+1.75,z:p.z});}
       else Object.assign(a,move(a,dx/d*step,dz/d*step,.4,obstacles));
       return true;
     }
@@ -4784,7 +4793,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** The control station a bot should be at: this one, or the next when it is time to go. */
   function stationFor(entry: InternalActor) {
     const { actor } = entry, peers = [...members.values()].filter(m => m.actor.bot && m.actor.team === actor.team).sort((a, b) => a.actor.id.localeCompare(b.actor.id));
-    const { site, next, remaining } = controlAt(elapsed, environment!.hardpoint!.sites), far = (m: InternalActor, to: ControlSite) => Math.hypot(m.actor.x - to.x, m.actor.z - to.z);
+    const { site, next, remaining } = controlAt(elapsed, environment!.hardpoint!.sites), far = (m: InternalActor, to: ControlSite) => Math.hypot(m.actor.x - to.x, m.actor.z - to.z) + Math.max(0, Math.abs(m.actor.y - 1.75 - to.y) - 3) * 2;
     const on = inControlSite(actor, site), holders = [...members.values()].filter(m => m.actor.team === actor.team && inControlSite(m.actor, site)).sort((a, b) => far(a, site) - far(b, site) || a.actor.id.localeCompare(b.actor.id));
     // Once on its way to the next one it does not turn back.
     const rotate = next.id !== site.id && (actor.objective === next.id && remaining <= BOT_HOLD.ahead && !on || leavesForNext({ remaining, preview: HARDPOINT_RULES.previewSeconds, toSite: far(entry, site), toNext: far(entry, next), on, holding: holders.length, rank: holders.indexOf(entry) }));
@@ -4937,7 +4946,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!environment?.passive && !environment?.hardpoint && !stock && !entry.mission && !entry.order && !entry.anchor && !entry.home && !actor.patrolSector && !riding && elapsed - (entry.heard?.checked ?? -Infinity) >= BOT_TACTICS.hearing.every) {
       const shooter = enemies.filter(m => m.shotFlash && elapsed - m.shotFlash.at <= BOT_TACTICS.hearing.fresh).sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       const guess = shooter && botHearsShot(actor, shooter.actor, shooter.shotFlash!.flare, tacticRandom);
-      const allowed = guess && clearSpawn(guess);
+      const allowed = guess && clearSpawn(guess, storeyOf(actor));
       // One place at a time: more shots from the same fight keep it worth the walk, and shots elsewhere wait until it is forgotten.
       // Forgotten on arrival; otherwise remembered for as long as the walk there takes, so a slow soldier still gets there.
       const going = entry.heard?.point && entry.heard.until > elapsed && Math.hypot(entry.heard.point.x - actor.x, entry.heard.point.z - actor.z) > BOT_TACTICS.hearing.arrive ? entry.heard.point : undefined;
@@ -4954,7 +4963,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       ? { x: entry.lastContact.x, y: entry.lastContact.y, z: entry.lastContact.z } : undefined;
     // Sitting on a lead, a side goes looking for nobody.
     const searching = threat?.point ?? (sitting && actor.team === sitting ? undefined : spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? chased ?? heard);
-    const target: ArenaPoint = aircraft?.point ?? enemy?.actor ?? (searching ?? { ...(entry.mission ?? entry.patrol), y: 1.75 });
+    const target: ArenaPoint = aircraft?.point ?? enemy?.actor ?? (searching ?? { ...(entry.mission ?? entry.patrol), y: 1.75 + storeyAt(entry.mission ?? entry.patrol) });
     const dx = target.x - actor.x; const dz = target.z - actor.z; const horizontal = Math.hypot(dx, dz);
     const direction = { x: dx / Math.max(horizontal, 0.01), y: 0, z: dz / Math.max(horizontal, 0.01) };
     const line = { x: target.x - actor.x, y: (aircraft ? target.y : enemy?.actor.prone ? target.y - PRONE_EYE_HEIGHT + .35 : target.y - .65) - actor.y, z: target.z - actor.z };
@@ -4973,7 +4982,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const patrolling=actor.patrolSector&&(actor.duty==='patrol'||actor.duty==='investigate')&&!entry.order;
     if(patrolling&&sectorPatrols) {
       const before=entry.investigation,clue=enemy?.actor??searching;
-      entry.investigation=advancePatrolInvestigation(before,clue,actor,elapsed,p=>sectorPatrols.contains(actor.patrolSector!,p,SECTOR_PATROL.pursuitMargin)&&clearSpawn(p));
+      entry.investigation=advancePatrolInvestigation(before,clue,actor,elapsed,p=>sectorPatrols.contains(actor.patrolSector!,p,SECTOR_PATROL.pursuitMargin)&&clearSpawn(p,storeyOf(actor)));
       const active=entry.investigation&&elapsed<entry.investigation.until;
       if(!!active!==(!!before&&elapsed-dt<before.until))entry.navigation=undefined;
       actor.duty=active?'investigate':'patrol';
@@ -4982,7 +4991,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     let approach = Number.isFinite(intent.approach) ? clamp(intent.approach, -1, 1) : 0;
     const wounded = botWantsHeal({ health: actor.health, healthMax: entry.healthMax, medkits: entry.medkits, sinceHurt: elapsed - entry.lastHurt, visible, danger: !!dangerExit(actor) });
     if (!riding && wounded === 'heal') {
-      const feet = Math.max(bounds.groundHeight?.(actor.x,actor.z)??0,actor.y-1.75);
+      const feet = feetOf(actor);
       entry.aimFocus = undefined;
       entry.heal = { time: 0, feet, started: elapsed }; actor.healing = 0; actor.y = feet + BOT_HEAL.kneelEye; entry.burst = 0; entry.target = '';
       bark(entry, 'healing');
@@ -5042,7 +5051,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       let goal: ArenaPoint | undefined;
       if (searching && !committed && !entry.anchor && !actor.patrolSector) for (const p of botFlankPoints(actor, searching, tacticRandom)) {
         if (shelterQueries >= 12) break;
-        if (!clearSpawn(p)) continue;
+        if (!clearSpawn(p, storeyOf(searching))) continue;
         const point = { x: p.x, y: floorAt({ ...p, y: searching.y }) + 1.75, z: p.z }, length = distance(point, searching);
         if (Math.abs(point.y - searching.y) > 1.5 || length < .01) continue;
         shelterQueries++;
@@ -5060,7 +5069,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       else if (gaze === undefined && !tactics.goal) {
         let next: ArenaPoint | undefined;
         for (const p of botSearchPoints(tactics, actor, entry.lostRun, tacticRandom)) {
-          if (!clearSpawn(p)) continue;
+          if (!clearSpawn(p, storeyOf(tactics.search.centre))) continue;
           const point = { x: p.x, y: floorAt({ ...p, y: tactics.search.centre.y }) + 1.75, z: p.z }, length = distance(actor, point);
           if (Math.abs(point.y - tactics.search.centre.y) > 1.6 || length < .01) continue;
           next ??= point;
@@ -5170,7 +5179,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (!centralDrop.claim) beginCentralClaim(entry, centralDrop);
       if (centralDrop.claim?.by === actor.id) return;
     }
-    const mission = errand ? undefined : objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z)+1.75}:assignment?.via??entry.mission);
+    const mission = errand ? undefined : objective ?? pursueDrop ?? (investigation?{...investigation,y:patrolGround(investigation.x,investigation.z,storeyOf(actor))+1.75}:assignment?.via??entry.mission);
     // Standing orders and objectives outrank a tactic's shelter; a dash from fresh fire outranks both.
     const ownShelter = !evading?.cover && !mission && !committed && !entry.anchor ? tactics.shelter : undefined;
     // A flank's far point, a search's next place, or standing still for the look round.
@@ -5197,7 +5206,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const routeNeeded = !!mission || !visible && !!searching || !!shelter || rerouting || !aircraft && Math.abs(target.y - actor.y) > .6 || !!entry.navigation?.pending || !!entry.navigation?.path.length;
     if (!routeNeeded) entry.navigation = undefined;
     if(!riding && !entry.anchor && (!evading || !!shelter) && ((navigator && routeNeeded) || entry.navigation?.path.length)) {
-      const feet={x:actor.x,y:Math.max(bounds.groundHeight?.(actor.x,actor.z)??0,actor.y-1.75),z:actor.z};
+      const feet={x:actor.x,y:feetOf(actor),z:actor.z};
       const goal={x:destination.x,y:!objective && pursueDrop ? pursueDrop.y : floorAt(destination),z:destination.z};
       if(entry.navigation) entry.navigation.retry-=dt;
       if(navigator && (!entry.navigation || !entry.navigation.pending && entry.navigation.retry<=0 && (!entry.navigation.path.length && distance(feet,goal)>.7 || distance(entry.navigation.target,goal)>4))) {
@@ -5298,7 +5307,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (riding) { dxStep=0; dzStep=0; }
     else if (entry.anchor) Object.assign(actor, { x: entry.anchor.x, z: entry.anchor.z });
     else if (traversal) {
-      const step = traversal.move({ x: actor.x, y: Math.max(bounds.groundHeight?.(actor.x,actor.z)??0,actor.y-1.75), z: actor.z, velocityY: entry.velocityY ?? 0 }, dxStep, dzStep, dt, .4, 1.8, vehicleSolids);
+      const step = traversal.move({ x: actor.x, y: feetOf(actor), z: actor.z, velocityY: entry.velocityY ?? 0 }, dxStep, dzStep, dt, .4, 1.8, vehicleSolids);
       Object.assign(actor, { x: step.x, z: step.z, y: step.y + 1.75 }); entry.velocityY = step.velocityY;
     } else Object.assign(actor, move(actor, dxStep, dzStep, .4, [...groundObstacles, ...vehicleSolids]));
     if (navigator && !visible && !riding && !entry.anchor && !ordered && !committed && !mission && !entry.navigation?.path.length && !entry.navigation?.pending) {

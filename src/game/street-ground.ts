@@ -132,6 +132,8 @@ export interface StreetGroundOptions {
   /** The land the streets are cut out of: every street lies within it. */
   land: readonly PlanPoint[];
   tarmac: THREE.Material;
+  /** Holes in the ground off the streets, as an underground station's stairs are: nothing is laid over them. */
+  openings?: readonly (readonly PlanPoint[])[];
   /** The pavement's level; the carriageway lies the streets' drop below it. */
   pave?: number;
   /** The ground's own height off the streets, for a district that is not flat; the streets are laid on it. */
@@ -434,7 +436,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
     // carriageway and the kerbs, following the ground; flat, under all the land.
     const bed = base
       ? yield* flatGeometrySteps(drape([...land().road, ...land().stones]), ROAD - .08, { color: () => COLORS.concrete, lift: base })
-      : flatGeometry(outlineTriangles(options.land), ROAD - .08, { color: () => COLORS.concrete });
+      : flatGeometry(outlineTriangles(options.land, options.openings), ROAD - .08, { color: () => COLORS.concrete });
     const merged = mergeGeometries([geometry, bed], false)!;
     geometry.dispose(); bed.dispose(); return merged;
   });

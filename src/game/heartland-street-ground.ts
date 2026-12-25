@@ -14,9 +14,9 @@ import { boundedRaycast } from './ray-bounds-tree';
  * dense ground does: a district's grass or paving cut back to the kerb is tens of thousands of triangles, and a ray
  * tried against each of them in turn is what made a build slow. Gives the undo, for the world's dispose.
  */
-export function lazyRaycast(mesh: THREE.Mesh) {
+export function lazyRaycast(mesh: THREE.Mesh, leaf?: number) {
   const own = mesh.raycast; let built: (() => void) | undefined;
-  mesh.raycast = boundedRaycast((raycaster, hits) => { mesh.raycast = own; built = accelerateMeshRaycast(mesh); mesh.raycast(raycaster, hits); });
+  mesh.raycast = boundedRaycast((raycaster, hits) => { mesh.raycast = own; built = accelerateMeshRaycast(mesh, leaf); mesh.raycast(raycaster, hits); });
   return () => built?.();
 }
 

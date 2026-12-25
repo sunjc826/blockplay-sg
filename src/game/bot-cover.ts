@@ -81,8 +81,9 @@ const around = (obstacles: readonly Obstacle[], x: number, z: number, radius: nu
   obstacles.filter(o => o.maxX >= x - radius && o.minX <= x + radius && o.maxZ >= z - radius && o.minZ <= z + radius);
 
 export interface BotCoverField {
-  /** Every cover spot within `radius` of the point, working out cells not looked at before. */
-  near(x: number, z: number, radius: number): BotCoverSpot[];
+  /** Every cover spot within `radius` of the point, working out cells not looked at before. `feet` is given where floors
+   * lie over one another, and says which is meant: each has its own spots. */
+  near(x: number, z: number, radius: number, feet?: number): BotCoverSpot[];
   /** Forget everything: the boxes have changed. */
   reset(): void;
 }
@@ -91,21 +92,21 @@ export interface BotCoverField {
  * Spots sit on a chequerboard so two bots do not pick neighbouring metres of
  * the same wall.
  */
-export function createBotCoverField(obstacles: () => readonly Obstacle[], ground: (x: number, z: number) => number, standable: (x: number, z: number) => boolean): BotCoverField {
+export function createBotCoverField(obstacles: () => readonly Obstacle[], ground: (x: number, z: number, feet?: number) => number, standable: (x: number, z: number, feet?: number) => boolean): BotCoverField {
   const cells = new Map<string, BotCoverSpot | null>(), size = BOT_COVER.grid;
   return {
-    near(x, z, radius) {
+    near(x, z, radius, feet) {
       const found: BotCoverSpot[] = [];
       // Only the boxes round here are worth testing, and only if some cell has not been looked at yet.
       let nearby: Obstacle[] | undefined;
       for (let cx = Math.floor((x - radius) / size); cx <= Math.floor((x + radius) / size); cx++)
         for (let cz = Math.floor((z - radius) / size); cz <= Math.floor((z + radius) / size); cz++) {
           if ((cx + cz) & 1) continue;
-          const key = `${cx},${cz}`;
+          const key = feet === undefined ? `${cx},${cz}` : `${cx},${cz},${Math.round(feet)}`;
           let spot = cells.get(key);
           if (spot === undefined) {
             const px = (cx + .5) * size, pz = (cz + .5) * size;
-            spot = standable(px, pz) ? coverSpotAt(px, pz, ground(px, pz), nearby ??= around(obstacles(), x, z, radius + size + BOT_COVER.reach)) ?? null : null;
+            spot = standable(px, pz, feet) ? coverSpotAt(px, pz, ground(px, pz, feet), nearby ??= around(obstacles(), x, z, radius + size + BOT_COVER.reach)) ?? null : null;
             cells.set(key, spot);
           }
           if (spot && Math.hypot(spot.x - x, spot.z - z) <= radius) found.push(spot);

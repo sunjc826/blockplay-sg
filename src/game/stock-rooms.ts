@@ -35,6 +35,7 @@ export const STOCK_ROOMS = {
   'changi-arrival': [91, 0, 43.5, 31, 0, 103],
   'changi-village': [-61.5, 0, -177.5, -63, 0, -141],
   'changi-jewel': [-111.5, 0, 75, -26.5, 0, 75],
+  'changi-station': [-104, -6, 178, -36, -6, 178],
   'thomson-crossing': [-21, 0, -72, -21, 0, -22.5],
   'thomson-windsor': [-140.5, 0, 35, -180.5, 0, 26],
   'thomson-plaza': [66.5, 0, -23.5, 133.5, 0, -23.5],

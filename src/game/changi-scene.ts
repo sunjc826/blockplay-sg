@@ -1,5 +1,7 @@
 import { faceUp } from './face-up';
 import { takeAllSteps } from './district-standby';
+import { buildChangiStation, STATION_LIGHT } from './changi-station';
+import { STATION_CELLAR, STATION_GLASS_HALL, stationOpenings, withoutRects, stationStorey } from './changi-station-layout';
 import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -16,12 +18,12 @@ import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
-import { changiWaterRows, deckRect, insideChangiWater, offsetRing, shoreDistance, CHANGI_AIRCRAFT, CHANGI_APRON, CHANGI_AREAS, CHANGI_BANK, CHANGI_BEACH, CHANGI_BOAT_YARD, CHANGI_BUS_TERMINAL, CHANGI_CARGO, CHANGI_CAR_PARK, CHANGI_COACH_STAND, CHANGI_DECKS, CHANGI_FENCE, CHANGI_FERRY_TERMINAL, CHANGI_FIELD, CHANGI_FIRE_STATION, CHANGI_HAWKER, CHANGI_HOTEL, CHANGI_JEWEL, CHANGI_JEWEL_DECKS, CHANGI_KERBED, CHANGI_LAND, CHANGI_LINKS, CHANGI_PARK_BLOCK, CHANGI_PLAY, CHANGI_SAILING_CLUB, CHANGI_SEA, CHANGI_SHOP_ROWS, CHANGI_SKYTRAIN, CHANGI_STATION, CHANGI_STREETS, CHANGI_STREET_LAND, CHANGI_TERMINALS, CHANGI_TERMINAL_HEIGHT, CHANGI_TOWER, CHANGI_VIADUCT, CHANGI_VILLAGE_HOTEL, type ChangiAircraft, type ChangiTerminal, type Rect } from './changi-layout';
+import { changiWaterRows, deckRect, insideChangiWater, offsetRing, shoreDistance, CHANGI_AIRCRAFT, CHANGI_APRON, CHANGI_AREAS, CHANGI_BANK, CHANGI_BEACH, CHANGI_BOAT_YARD, CHANGI_BUS_TERMINAL, CHANGI_CARGO, CHANGI_CAR_PARK, CHANGI_COACH_STAND, CHANGI_DECKS, CHANGI_FENCE, CHANGI_FERRY_TERMINAL, CHANGI_FIELD, CHANGI_FIRE_STATION, CHANGI_HAWKER, CHANGI_HOTEL, CHANGI_JEWEL, CHANGI_JEWEL_DECKS, CHANGI_KERBED, CHANGI_LAND, CHANGI_LINKS, CHANGI_PARK_BLOCK, CHANGI_PLAY, CHANGI_SAILING_CLUB, CHANGI_SEA, CHANGI_SHOP_ROWS, CHANGI_SKYTRAIN, CHANGI_STREETS, CHANGI_STREET_LAND, CHANGI_TERMINALS, CHANGI_TERMINAL_HEIGHT, CHANGI_TOWER, CHANGI_VIADUCT, CHANGI_VILLAGE_HOTEL, type ChangiAircraft, type ChangiTerminal, type Rect } from './changi-layout';
 export { CHANGI_KERBED, CHANGI_MAP_ROADS } from './changi-layout';
 
 // Inside Jewel, on the east approach, looking west down a clear radial at the Rain Vortex.
 export const CHANGI_SPAWN = { x: -36, z: 74, yaw: Math.PI / 2 };
-export const CHANGI_BOUNDS = { minX: -260, maxX: 260, minZ: -225, maxZ: 225, groundHeight: CHANGI_KERBED.height };
+export const CHANGI_BOUNDS = { minX: -260, maxX: 260, minZ: -225, maxZ: 225, groundHeight: CHANGI_KERBED.height, cellars: [STATION_CELLAR] };
 export { CHANGI_STAMPS } from '../data/region-stamps.ts';
 
 /**
@@ -31,7 +33,7 @@ export { CHANGI_STAMPS } from '../data/region-stamps.ts';
  * Point Ferry Terminal with the bumboats' jetty, Changi Creek beside it under a footbridge, the Coastal Boardwalk to
  * the west and Changi Beach Park to the east. The airport fills the middle and the south: Jewel's glass dome over
  * the Rain Vortex, the three terminal halls round it with Airport Boulevard looping between them under the departure
- * viaduct, the Skytrain and two link bridges, the control tower, the station, and the apron behind its fence with
+ * viaduct, the Skytrain and two link bridges, the control tower, the station under its glass hall (changi-station.ts), and the apron behind its fence with
  * aircraft at their jet bridges. The ground is data in changi-layout.ts. Jewel's triangular glazing and the tower's
  * pale fluted shaft, blue strip and radome are the reviewed features. Everything else is drawn from general
  * knowledge (docs/CHANGI.md).
@@ -68,19 +70,25 @@ export function* buildChangiSteps() {
   // few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
+  const rectOutline = (r: Rect): PlanPoint[] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
+  // Where the ground is open over the station: its stairs, and the well in the glass hall's floor.
+  const wells = stationOpenings('street');
   const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, CHANGI_KERBED, {
-    key: 'changi', land: CHANGI_STREET_LAND, tarmac: mat('#575d60', .9), water: insideChangiWater,
+    key: 'changi', land: CHANGI_STREET_LAND, openings: wells.map(rectOutline), tarmac: mat('#575d60', .9), water: insideChangiWater,
     within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 228,
   });
   const layer = (color: string, order: number) => { const material = mat(color, .9); material.polygonOffset = true; material.polygonOffsetFactor = -order; material.polygonOffsetUnits = -order * 4; return material; };
   const turf = layer('#9db476', 1), sand = layer('#d8cda6', 1), apron = layer('#a4a6a0', 2), square = layer('#c6bfae', 2), lane = layer('#d8cfb6', 4), rubber = layer('#b06a4a', 4), hallFloor = layer('#d7d3c7', 3), tarmac = layer('#575d61', 5), yellow = layer('#d9b93a', 6), paint = layer('#e8e6da', 6);
-  const shapeOf = (outline: readonly PlanPoint[]) => { const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath(); return shape; };
-  const rectOutline = (r: Rect): PlanPoint[] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
+  const shapeOf = (outline: readonly PlanPoint[], holes: readonly Rect[] = []) => {
+    const shape = new THREE.Shape(); outline.forEach((q, i) => i ? shape.lineTo(q[0], -q[1]) : shape.moveTo(q[0], -q[1])); shape.closePath();
+    for (const r of holes) shape.holes.push(new THREE.Path(rectOutline(r).map(q => new THREE.Vector2(q[0], -q[1]))));
+    return shape;
+  };
   const centre = (r: Rect) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, w: r.maxX - r.minX, d: r.maxZ - r.minZ });
   const inPolygon = (outline: readonly PlanPoint[], x: number, z: number) => { let hit = false; for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const a = outline[i], b = outline[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; } return hit; };
   // The land is one sheet with the sea left out of it.
   {
-    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(shapeOf(CHANGI_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7c9560'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(shapeOf(CHANGI_LAND, wells)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7c9560'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -120,8 +128,8 @@ export function* buildChangiSteps() {
 
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
+  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number, holes?: readonly Rect[]) {
+    const part = new THREE.ShapeGeometry(shapeOf(outline, holes)).rotateX(-Math.PI / 2).translate(0, y, 0);
     pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
   }
   const around = (x: number, z: number, r: number): Rect => ({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
@@ -137,7 +145,9 @@ export function* buildChangiSteps() {
   // The park's fitness corner, on a rubber pad.
   flat(rectOutline(around(160, -138, 5)), rubber, .014);
   flat(CHANGI_APRON, apron, .004);
-  for (const area of CHANGI_AREAS) flat(planOutline(area), square, .004);
+  for (const area of CHANGI_AREAS) if (area.id !== 'tower-court') flat(planOutline(area), square, .004);
+  // The tower's court runs up to and under the station's hall, round the openings in its floor.
+  { flat(rectOutline({ minX: -112, maxX: -28, minZ: 144, maxZ: STATION_GLASS_HALL.minZ }), square, .004); for (const r of withoutRects(STATION_GLASS_HALL, wells)) flat(rectOutline(r), hallFloor, .008); }
   // Each terminal hall's floor is pale terrazzo from wall to wall.
   for (const t of CHANGI_TERMINALS) flat(rectOutline(t.lot), hallFloor, .008);
   for (const street of CHANGI_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, .012);
@@ -249,7 +259,7 @@ export function* buildChangiSteps() {
     { minX: -108, maxX: -8, minZ: -190, maxZ: -181 }, { minX: -108, maxX: -10, minZ: -134, maxZ: -129.5 },
     // The large arena: the plazas outside Jewel's west and east doors.
     { minX: -141, maxX: -135, minZ: 28, maxZ: 112 }, { minX: -5, maxX: 1, minZ: 28, maxZ: 112 },
-    ...([[26, 74], [70, 74], [106, 70], [-88, -158], [-40, -164], [-16, -162], [-72, 38], [-72, 98], [-73, 142]] as const).map(([x, z]) => around(x, z, 6))];
+    ...([[26, 74], [70, 74], [106, 70], [-88, -158], [-40, -164], [-16, -162], [-72, 38], [-72, 98], [-73, 142], [-70, 172.7]] as const).map(([x, z]) => around(x, z, 6))];
   const inApron = (x: number, z: number, margin = 0) => inPolygon(CHANGI_APRON, x, z) || (margin > 0 && [[margin, 0], [-margin, 0], [0, margin], [0, -margin]].some(([dx, dz]) => inPolygon(CHANGI_APRON, x + dx, z + dz)));
   /** Ground a tree must keep off: the paved squares, the field, the play sand, the gateways and where a player arrives. */
   const keepClear: readonly Rect[] = [...CHANGI_AREAS.map(area => boundsOf(area.outline)), CHANGI_FIELD, around(CHANGI_PLAY.x, CHANGI_PLAY.z, 9),
@@ -551,15 +561,15 @@ export function* buildChangiSteps() {
     seatWall(x - 12, z + 13, 8, 'x', .6); seatWall(x + 12, z + 13, 8, 'x', .6); lamp(x - 22, z - 10); lamp(x + 22, z - 10);
     for (const dx of [-30, -26, 26, 30]) { cylinder(x + dx, 5, z + 14, .12, 10, steel); box(x + dx + .9, 9, z + 14, 1.6, 1, .06, dx % 4 ? red : white); solid(x + dx, z + 14, .3, .3); }
   }
-  // Changi Airport station is under the ground between Terminals 2 and 3; a long glass hall with a vault stands
-  // for it, with a door and a canopy at each end and racks of bicycles outside.
+  // Changi Airport station, under the ground between Terminals 2 and 3 with its glass hall over it (changi-station.ts).
   {
-    const s = CHANGI_STATION, sc = centre(s);
-    wall(s, 6, hallGlass); for (let x = s.minX + 6; x < s.maxX; x += 12) box(x, 3, sc.z, .5, 6.2, sc.d + .4, steel);
-    pitched(s, 6, 3, 'x', steel, .8);
-    for (const side of [-1, 1]) { const ex = side < 0 ? s.minX - 4 : s.maxX + 4; box(ex, 3.6, sc.z, 8, .3, 10, steel, scene, true); for (const dz of [-4.4, 4.4]) post(ex + side * 3.4, sc.z + dz, 3.5, steel, .18); box(ex - side * 3.9, 1.3, sc.z, .2, 2.6, 3, dark); }
-    sign('CG2  CHANGI AIRPORT', sc.x, 7.4, s.minZ - .3, 22, 1.6, '#1f7a4c').rotation.y = Math.PI;
-    rack(s.minX + 10, s.minZ - 3); rack(s.maxX - 10, s.minZ - 3); planter(sc.x - 20, s.maxZ + 2.4, 10, 1.4); planter(sc.x + 20, s.maxZ + 2.4, 10, 1.4); bench(sc.x, s.minZ - 3);
+    const station = buildChangiStation(kit), h = STATION_GLASS_HALL;
+    scene.userData.walkSurfaces = [...scene.userData.walkSurfaces ?? [], ...station.surfaces];
+    scene.userData.traversalObstacles = [...scene.userData.traversalObstacles ?? [], ...station.obstacles];
+    scene.userData.cellarLight = STATION_LIGHT; ownRaycasts.push(station.dispose);
+    rack(h.minX + 20, h.minZ - 2.6); rack(h.maxX - 20, h.minZ - 2.6);
+    // A match in the station is fought on its own floors, not the street over them (team-combat-world).
+    scene.userData.storeys = { ...scene.userData.storeys, 'changi-station': { groundHeight: stationStorey } };
   }
   /** A slab of hotel rooms: a window to every room down both long faces, a roof slab and a canopy at the door. */
   function hotelBlock(r: Rect, height: number, name: string, front: 1 | -1) {
@@ -874,6 +884,8 @@ export function* buildChangiSteps() {
   stageCanopy(kit, 'lane-awning', -76, -160.6, 8, 3.6);
   stageCanopy(kit, 'valley-tent', J.x + 9, J.z - 48, 8, 5);
   stageCanopy(kit, 'court-shelter', J.x - 20, CHANGI_TOWER.z - 14, 8, 5);
+  // And the two shelters between the tower's foot and the station's hall (the station's arena).
+  stageCanopy(kit, 'station-shelter-west', -91, 172.6, 7, 4); stageCanopy(kit, 'station-shelter-east', -49, 172.6, 7, 4);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('changi', [CHANGI_SPAWN, ...CHANGI_STAMPS, ...arenaPoints('changi')]);

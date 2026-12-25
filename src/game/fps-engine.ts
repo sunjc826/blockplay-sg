@@ -1,3 +1,4 @@
+import { cellarHallLightAt, cellarLightAt } from './cellar-light';
 import { getBotLobbySettings } from './bot-lobby-setting';
 import { getBotChatMode } from './bot-chat-setting';
 import { observeBotHabits } from './bot-habits';
@@ -24,7 +25,7 @@ import { PRECISION_STRIKE, precisionStrikePlacement } from './precision-strike';
 import { markSimWorkerFailed, simThreadForMatch } from './sim-thread-setting';
 import { prepareWorkerSimulation } from './sim-remote';
 import { addPropCover } from './prop-cover';
-import type { Obstacle } from './region-collision';
+import { cellarFloor, groundUnder, type Obstacle } from './region-collision';
 import { matchArmorLoot, matchArmorCard, type MatchArmorPickup } from './match-recovery';
 import { BARRAGE, GUNSHIP, STREAKS, barragePoints, type StreakId } from './match-streaks';
 import { guardianPlacement } from './guardian-placement';
@@ -851,7 +852,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     playerMovement = createSwimmingMovement({ bounds:world.bounds,obstacles:world.obstacles,surfaces:getPhysicalWalkSurfaces(world.scene),traversalObstacles:getTraversalObstacles(world.scene) });
     if (vehicles.active || footMovement.canOccupy(position.x, vertical, position.z, .38, 1.2)) return;
     for (let r = 1; r <= 16; r++) for (let k = 0; k < 12; k++) {
-      const x = position.x + Math.cos(k * Math.PI / 6) * r, z = position.z + Math.sin(k * Math.PI / 6) * r, y = world.bounds.groundHeight?.(x, z) ?? 0;
+      const x = position.x + Math.cos(k * Math.PI / 6) * r, z = position.z + Math.sin(k * Math.PI / 6) * r, y = groundUnder(world.bounds, x, z, vertical);
       if (footMovement.canOccupy(x, y, z, .38, 1.8) && Math.abs((footMovement.supportHeight(x, z, y + .1, .38, 1.8) ?? 100) - y) < .1) { position = { x, z }; vertical = y; velocityY = 0; return; }
     }
   }
@@ -970,7 +971,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (equipment.carriedFamilies.includes(carried.weapon)) hud.weapon = carried.weapon;
   }
   if (rangeTravel?.checkpoint) carryCondition(rangeTravel.checkpoint);
-  let yaw: number = spawn.yaw, pitch: number = spawn.pitch, vertical = 0, velocityY = 0;
+  let yaw: number = spawn.yaw, pitch: number = spawn.pitch, vertical = spawn.y ?? 0, velocityY = 0;
   const ammoPlacements = createAmmoPlacementQueue();
   let ammoPlacement: AmmoPlacement | undefined, ammoPlacementSource: AmmoPlacementSource = 'pickup';
   let reserveTransferHeld = false, reserveTransferProgress = 0, reserveTransferWeapon = -1;
@@ -1219,9 +1220,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const turningRotors: RotorSource[] = [], movingBodies: SlipstreamSource[] = [];
   const grassBodies: FoliageBody[] = [], grassBodyPool: FoliageBody[] = [];
   const grassBody = (slot: number, x: number, y: number, z: number, radius: number) => Object.assign(grassBodyPool[slot] ??= { x: 0, y: 0, z: 0, radius: 0 }, { x, y, z, radius });
-  /** Down on the ground, which a hillside road out of a district may lift a few metres. */
-  const onTheGround = () => vertical - Math.max(0, world.bounds.groundHeight?.(position.x, position.z) ?? 0) <= .35;
-  const swimming = () => !vehicles.active && vertical<=.35 && playerMovement.isWater(position.x,position.z);
+  /** Where a body's feet are with its eyes at a height, never under the ground it is on: the street, or a cellar's floor. */
+  const feetAt = (at: { x: number; y: number; z: number }, eye: number) => Math.max(groundUnder(world.bounds, at.x, at.z, at.y - eye), at.y - eye);
+  /** Down in a cellar, as an underground station is: out of the weather, and away from everything on the street. */
+  const underground = () => vertical < -1.5 && cellarFloor(world.bounds, position.x, position.z, vertical) !== null;
+  /** Down on the ground, which a hillside road out of a district may lift a few metres. Not under it. */
+  const onTheGround = () => vertical - Math.max(0, world.bounds.groundHeight?.(position.x, position.z) ?? 0) <= .35 && !underground();
+  const atStreetLevel = () => vertical <= .35 && !underground();
+  const swimming = () => !vehicles.active && atStreetLevel() && playerMovement.isWater(position.x,position.z);
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liftCollision = () => {if(liftGeometryAt!==hud.elapsed){liftGeometryAt=hud.elapsed;liftGeometry=liftBodies(getBuildingLifts(world.scene),hud.elapsed);}return liftGeometry;};
   const grounded = () => !swimming() && velocityY <= 0 && Math.abs(vertical - (footMovement.supportHeight(position.x, position.z, vertical + .02, .38, .6,liftCollision()) ?? -100)) < .025;
@@ -1930,7 +1936,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function interactVehicle() {
     if (interactHorse() || mountedHorse()) return;
     if (grenadeHeld || merlionOperating()) return;
-    if (hud.phase !== 'playing' || hud.arenaSelf?.alive === false || (!vehicles.active && vertical > .35)) return;
+    if (hud.phase !== 'playing' || hud.arenaSelf?.alive === false || (!vehicles.active && !atStreetLevel())) return;
     arenaRuntime?.vehicleAction(vehicles.active ? 'exit' : 'enter', vehicles.active ?? vehicles.nearest(position));
     // Shared boarding can be rejected or delayed; reset input only when the
     // authoritative vehicle/seat transition is adopted in updateArena.
@@ -2074,7 +2080,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       hud.sector = here?.name ?? '';
       if (here && hud.phase === 'playing') comms.add('system', 'Location', `Entering ${here.name}.`);
     }
-    const npc = alive && vertical <= .35 && !vehicles.active ? nearestNpc(npcs, position) : null;
+    const npc = alive && atStreetLevel() && !vehicles.active ? nearestNpc(npcs, position) : null;
     const gateway = alive && !vehicles.active && onTheGround() ? findWorldGateway(expedition.zone, position) : null;
     focusedLoot = alive && !vehicles.active ? focusLoot(hud.fieldLoot, { ...position, y: vertical }, camera.position, camera.getWorldDirection(lookDirection)) : null;
     // The pilot does not look where it walks, so it takes whatever is in reach.
@@ -2275,7 +2281,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     updateExpeditionPrompts();
   }
   function interactNpc() {
-    if (!expedition || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || !arenaRuntime || travelPending || vertical > .35) return;
+    if (!expedition || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || !arenaRuntime || travelPending || !atStreetLevel()) return;
     const npc = nearestNpc(npcs, position); if (!npc) return;
     if (npc.interaction.kind === 'dialogue') {
       if (!npc.interaction.lines.length) return;
@@ -2308,7 +2314,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     updateExpeditionPrompts(); canvas.focus({ preventScroll: true }); publish();
   }
   function travelZone() {
-    if (!expedition || travelPending || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || vertical > .35) return;
+    if (!expedition || travelPending || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || !atStreetLevel()) return;
     const gateway = findWorldGateway(expedition.zone, position); if (!gateway) return;
     if (gateway.border) return; // Walk through the boundary; T cannot shortcut it.
     const transition = resolveWorldTransition(expedition.zone, gateway.id, position); if (!transition) return;
@@ -2701,7 +2707,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (focusedRack) { takeRangeWeapon(); return; }
     if (canResupply()) { resupplyRange(); return; }
     if (!vehicles.active && hud.facilityPrompt && !focusedLoot) { interactFacility(); return; }
-    const npc = !!expedition && !vehicles.active && vertical <= .35 && !!nearestNpc(npcs, position);
+    const npc = !!expedition && !vehicles.active && atStreetLevel() && !!nearestNpc(npcs, position);
     const target = fpsInteractionTarget(!!vehicles.active, (!!expedition || matchDrops) && !!focusedLoot, npc);
     if (target === 'loot') interactLoot();
     else if (target === 'npc') interactNpc();
@@ -3025,7 +3031,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       sectors:options.tutorial ? [] : zoneSectors(region),
       height:() => playerFeet().y,
       placePoint:place => placeTravelPoint(place,world.bounds,(p,y) => {
-        const at = y ?? world.bounds.groundHeight?.(p.x,p.z) ?? 0;
+        const at = y ?? groundUnder(world.bounds, p.x, p.z, playerFeet().y);
         const floor = footMovement.supportHeight(p.x,p.z,at+.4,.38,1.8);
         return floor !== null && footMovement.canOccupy(p.x,floor,p.z,.38,1.8,vehicles.footObstacles().slice(world.obstacles.length)) ? floor : null;
       }),
@@ -3143,7 +3149,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (gateway) waypoints.push({ id: gateway.id, ...gateway.position, kind: 'checkpoint' });
     }
     return { time, alive: hud.arenaSelf?.alive !== false, health: hud.health, maxHealth: hud.maxHealth, armor: hud.armor,
-      ...(vertical > .35 && !vehicles.active ? { vehiclePrompt: '' } : {}), magazine: roundReady(state, specs[hud.weapon]) ? state.magazine : 0, reserve: state.reserve, reloading: state.reloadRemaining > 0, aiming: actualAim, weapon: hud.weapon, availableWeapons: equipment.carriedFamilies.filter(index => loadout[index].magazine > 0 || loadout[index].reserve > 0 || !!loadout[index].pendingMagazine),
+      ...(Math.abs(vertical) > .35 && !vehicles.active ? { vehiclePrompt: '' } : {}), magazine: roundReady(state, specs[hud.weapon]) ? state.magazine : 0, reserve: state.reserve, reloading: state.reloadRemaining > 0, aiming: actualAim, weapon: hud.weapon, availableWeapons: equipment.carriedFamilies.filter(index => loadout[index].magazine > 0 || loadout[index].reserve > 0 || !!loadout[index].pendingMagazine),
       position: { x: position.x, z: position.z }, yaw, pitch,
       contacts: visiblePilotContacts(camera, world.scene, subjects, screenBlocked, covered), waypoints, ballistics: specs[hud.weapon].ballistics,
       supplies: PILOT_HEALING_KINDS.flatMap(kind => {
@@ -3777,7 +3783,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Three negates these Euler angles when uploading the sampling matrix.
     viewScene.environmentRotation.copy(camera.rotation);
     viewScene.environmentRotation.x *= -1; viewScene.environmentRotation.y *= -1; viewScene.environmentRotation.z *= -1;
-    wetView.update(dt, atmosphere.air.sheltered ? 0 : atmosphere.air.rain); setWeaponRain(getEnvironmentSettings().reducedEffects ? 0 : wetView.wetness, hud.elapsed);
+    wetView.update(dt, atmosphere.air.sheltered || underground() ? 0 : atmosphere.air.rain); setWeaponRain(getEnvironmentSettings().reducedEffects ? 0 : wetView.wetness, hud.elapsed);
     canvas.dataset.wetSurfaces = wetView.wetness.toFixed(3);
     viewSky.intensity = 2.1 * Math.min(1.25, ambient / .58) * atmosphere.light.skyVisibility;
     viewSky.color.copy(VIEW_SKY).lerp(viewTint.set(lighting.skyFill), lighting.shift);
@@ -3787,8 +3793,15 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     weaponLight.intensity = 2.5 * Math.min(1.25, key / 1.12) * atmosphere.light.moonVisibility * sunlit;
     weaponLight.color.copy(VIEW_KEY).lerp(viewTint.set(lighting.keyColor), lighting.shift);
     weaponLight.position.set(lighting.key.x, lighting.key.y, lighting.key.z).applyQuaternion(viewQuaternion.copy(camera.quaternion).invert());
-    lampLight.intensity = 3.2 * nightLights.lightAt(camera.position);
+    lampLight.intensity = 3.2 * nightLights.lightAt(camera.position) + 1.5 * cellarHallLightAt(world.scene.userData.cellarLight, camera.position.x, camera.position.y, camera.position.z);
     lampLight.position.copy(UP).applyQuaternion(viewQuaternion);
+    // Underground the gun is lit by what lights everything else there.
+    const below = cellarLightAt(world.scene.userData.cellarLight, camera.position.x, camera.position.y, camera.position.z);
+    if (below) {
+      if (!below.well) weaponLight.intensity = 0;
+      viewSky.intensity = below.level * .72; viewSky.color.set(below.color); viewSky.groundColor.copy(VIEW_GROUND); viewScene.environmentIntensity *= .35;
+      lampLight.intensity = below.level * .55; lampLight.color.set(below.color);
+    } else lampLight.color.set('#ffd9a6');
     canvas.dataset.sunShadows = String(sunShadows.enabled); canvas.dataset.shadowCasters = String(sunShadows.casters); canvas.dataset.timeOfDay = lighting.elevation.toFixed(1);
     canvas.dataset.shadowMapSize = String(sunShadows.mapSize);
     canvas.dataset.weaponSunlit = sunlit.toFixed(2);
@@ -4522,7 +4535,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const nowOperating=!!frame.self?.alive && frame.snapshot?.merlion?.operator===frame.self?.id;
     if(wasOperating!==nowOperating){
       clearInput();velocityY=0;prone=false;keyboardCrouch.clear();
-      if(frame.self){position={x:frame.self.x,z:frame.self.z};vertical=Math.max(world.bounds.groundHeight?.(frame.self.x,frame.self.z)??0,frame.self.y-1.75);}
+      if(frame.self){position={x:frame.self.x,z:frame.self.z};vertical=feetAt(frame.self, 1.75);}
       if(nowOperating&&frame.snapshot?.merlion){yaw=frame.snapshot.merlion.yaw;pitch=frame.snapshot.merlion.pitch;}
     }
     const receipt=frame.self?.merlionSupply;
@@ -4560,7 +4573,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         // Arriving in the seat one crossed in is not boarding: what is held stays held.
         const boarding = !(restoreVehicleLook && vehicles.mounted); if (vehicles.mounted) restoreVehicleLook = false;
         velocityY = 0;
-        vertical = !vehicles.active && frame.self ? Math.max(world.bounds.groundHeight?.(frame.self.x, frame.self.z) ?? 0, frame.self.y - 1.75) : 0;
+        vertical = !vehicles.active && frame.self ? feetAt(frame.self, 1.75) : 0;
         if (frame.self) position = { x: frame.self.x, z: frame.self.z };
         if (boarding) clearInput();
       }
@@ -4665,7 +4678,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         ads = touchAim = false;
         briefing.clear();
         if (respawnDescent) { respawnDescent = false; deploymentIntro.skip(); hud.phase = 'playing'; }
-        const recap = deathTracker.die(frame.self, deathFrame), body = { x: frame.self.x, z: frame.self.z }, feet = arenaRuntime.ownCorpseFeet() ?? Math.max(world.bounds.groundHeight?.(frame.self.x, frame.self.z) ?? 0, frame.self.y - 1.75);
+        const recap = deathTracker.die(frame.self, deathFrame), body = { x: frame.self.x, z: frame.self.z }, feet = arenaRuntime.ownCorpseFeet() ?? feetAt(frame.self, 1.75);
         const killer = recap.killer && frame.snapshot?.actors.find(actor => actor.id === recap.killer!.id);
         const killerAt = killer ? { x: killer.x, y: killer.y, z: killer.z } : null;
         deathScene = { recap, age: 0, feet, body, look: null, killerAt,
@@ -4701,7 +4714,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         }
         if (!onRange && previousSelf && !previousSelf.alive) radioCall('respawn');
         pilot.reset(); strategicPlanner?.reset();
-        position = { x: frame.self.x, z: frame.self.z }; vertical = Math.max(world.bounds.groundHeight?.(frame.self.x, frame.self.z) ?? 0, frame.self.y - 1.75); velocityY = 0;
+        position = { x: frame.self.x, z: frame.self.z }; vertical = feetAt(frame.self, 1.75); velocityY = 0;
         yaw = frame.self.yaw; pitch = frame.self.pitch; loadout = createPooledLoadout(specs, equipment.carriedFamilies); supplyUse = null;
         // Told late by a simulation on a worker, an arrival still in play keeps the keys held across the border.
         if (!checkpointPending || hud.phase !== 'playing') clearInput();
@@ -4718,7 +4731,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         updateCameras(0, false, false);
       } else if (frame.correction && !vehicles.active) {
         position = { x: frame.correction.x, z: frame.correction.z };
-        if(!localLift || !insideLift(localLift,position))vertical = Math.max(world.bounds.groundHeight?.(frame.correction.x, frame.correction.z) ?? 0, frame.correction.y - eyeHeight());
+        if(!localLift || !insideLift(localLift,position))vertical = feetAt(frame.correction, eyeHeight());
         if (frame.hardCorrection) { velocityY = 0; resetMovementMotion(bodyMotion, eyeHeight()); carry.set(0, 0, 0); }
         updateCameras(0, false, false);
       }
@@ -4804,7 +4817,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (!expedition || !markers || was !== true || actor.alive) continue;
       const side = getArenaFaction(factionIdOf(actor))?.side ?? 'opposition';
       const fell = expedition.loot.fallen(expedition.zone, { key: `${actor.id}:${actor.deaths}`, side, rank: actor.rank, grenade: actor.grenade, variant: actor.variant, family: actor.weapon },
-        { x: actor.x, z: actor.z, y: actor.ground ?? Math.max(world.bounds.groundHeight?.(actor.x, actor.z) ?? 0, actor.y - (actor.prone ? PRONE_EYE_HEIGHT : 1.75)) }, lootGround);
+        { x: actor.x, z: actor.z, y: actor.ground ?? feetAt(actor, actor.prone ? PRONE_EYE_HEIGHT : 1.75) }, lootGround);
       if (!fell.loot.length) continue;
       for (const id of fell.evicted) markers.remove(id);
       for (const item of fell.loot) markers.addDrop(item);
@@ -5627,7 +5640,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (effects.style.id !== canvas.dataset.fxStyle) canvas.dataset.fxStyle = effects.style.id;
     const mountedSpeed = Math.abs(vehicles.mounted?.speed || 0), clockNow = performance.now() / 1000;
     worldLoops.update(worldLoopTargets({ playing: hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false || hud.phase === 'playing' && !!hud.arenaSelf?.parachuting, deafened: !!conditions.deafened,
-      vehicle: vehicles.active ?? null, speed: mountedSpeed, rain: atmosphere.air.rain, wind: atmosphere.air.wind * atmosphere.air.gust, sheltered: atmosphere.air.sheltered, coastal: !!COASTAL_SEA[region ?? ''],
+      vehicle: vehicles.active ?? null, speed: mountedSpeed, rain: atmosphere.air.rain, wind: atmosphere.air.wind * atmosphere.air.gust, sheltered: atmosphere.air.sheltered, underground: underground(), coastal: !!COASTAL_SEA[region ?? ''],
       merlionFiring: merlionOperating() && trigger, inMovingLift: wasInMovingLift, parachuting: wasParachuting, transport: transportNear }), hud.muted);
     if (hud.phase === 'playing' && !hud.muted) {
       if ((vehicles.active ?? null) !== lastVehicle && (vehicles.active || lastVehicle)) boarding = { cues: boardingCues((vehicles.active ?? lastVehicle)!, !!vehicles.active), elapsed: 0 };
@@ -5645,7 +5658,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       // Thunder follows its bolt by the distance to the cell, and is quieter from further off.
       if (atmosphere.air.storm && stormClock >= 0 && crossedLightning(stormClock, stormNow)) { thunderFrom = lightningStrike(strikeClock(stormNow).index).distance; thunderAt = clockNow + thunderFrom / 343; }
       stormClock = stormNow;
-      if (thunderAt && clockNow >= thunderAt) { playTake('world-thunder', 1 - .45 * Math.min(1, thunderFrom / 2000), { pan: Math.random() * .8 - .4 }); thunderAt = 0; }
+      if (thunderAt && clockNow >= thunderAt) { playTake('world-thunder', (underground() ? .3 : 1) * (1 - .45 * Math.min(1, thunderFrom / 2000)), { pan: Math.random() * .8 - .4 }); thunderAt = 0; }
     }
     lastVehicle = vehicles.active ?? null; lastSeat = vehicles.seat ?? null; lastVehicleSpeed = mountedSpeed;
     if (motor && motorGain && audio) {
@@ -5789,7 +5802,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (peripheralStrength > 0 && sight) frameBlur.presentScope(peripheralStrength, viewCamera, sight.lens, sight.radius);
       const { lighting } = atmosphere.light, air = atmosphere.air;
       if (getGraphicsSettings().lensEffects) lens.present({ camera, dt: realDt, time: now / 1000, sun: lighting.key, elevation: lighting.elevation, sunColor: lighting.keyColor, dusk: lighting.shift,
-        sunlight: air.sunlight, haze: air.haze, rain: air.rain, wind: air.wind * air.gust, sheltered: air.sheltered,
+        sunlight: air.sunlight, haze: underground() ? 0 : air.haze, rain: underground() ? 0 : air.rain, wind: air.wind * air.gust, sheltered: air.sheltered || underground(),
         swimming: hud.phase==='playing'&&swimming(), swimSpeed:carry.length(),
         sky: atmosphere.lensSky(occlusion.gradeApplied) ?? (world.scene.background instanceof THREE.Color ? world.scene.background : null), thermal: vision.thermal,
         sunRayOverlay: occlusion.sunRayOverlay,

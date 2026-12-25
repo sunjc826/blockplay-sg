@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Direction } from './world-lighting';
 import { answerFor, createMarks, districtOf, type StoredShade } from './baked-answers';
 import { DAY_SKY_RAYS } from './district-look';
+import { CELLAR_GLSL, cellarUniforms, type CellarLight } from './cellar-light';
 
 /** Static geometry visibility, independent of the optional GPU shadow/AO passes. */
 export const EXPOSURE_HEIGHTS = [-3.5, .5, 2.5, 5.5, 11.5, 23.5, 47.5, 95.5, 191.5] as const;
@@ -423,6 +424,7 @@ export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExte
   const uniforms = { nightExposureMap: { value: texture }, nightExposureBounds: { value: new THREE.Vector4(bounds.min.x, bounds.min.z, 1/(bounds.max.x-bounds.min.x), 1/(bounds.max.z-bounds.min.z)) },
     nightExposureSize: { value: new THREE.Vector2(field.width, field.depth) }, nightExposureAmount: { value: 0 }, nightExposureDay: { value: 0 },
     nightExposureGroundRange: { value: ground ? GROUND_RANGE : 0 } };
+  const cellar: CellarLight | undefined = scene.userData.cellarLight, cellarLight = cellar && cellarUniforms(cellar);
   const dayBake = extension && !field.whole ? field.prepareDay() : null;
   let dayReady = !dayBake, dayFade = field.whole ? 1 : 0, dayTarget = 0, dayBakeMs = 0;
   const patched = new Map<THREE.Material, { compile: THREE.Material['onBeforeCompile']; key: THREE.Material['customProgramCacheKey'] }>();
@@ -439,8 +441,8 @@ export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExte
         if (!water && !(m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshPhongMaterial)) continue;
         const compile = m.onBeforeCompile, key = m.customProgramCacheKey; patched.set(m, { compile, key });
         m.onBeforeCompile = function(shader: Parameters<THREE.Material['onBeforeCompile']>[0], renderer: THREE.WebGLRenderer) {
-          compile.call(this, shader, renderer); Object.assign(shader.uniforms, uniforms, extension?.uniforms);
-          shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${figure ? '#define LOOK_FIGURE\n' : ''}${DECLARATIONS}${water ? '' : (figure ? extension?.figureDeclarations ?? extension?.declarations : extension?.declarations) ?? ''}`);
+          compile.call(this, shader, renderer); Object.assign(shader.uniforms, uniforms, extension?.uniforms, water ? undefined : cellarLight);
+          shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${figure ? '#define LOOK_FIGURE\n' : ''}${DECLARATIONS}${cellar && !water ? CELLAR_GLSL : ''}${water ? '' : (figure ? extension?.figureDeclarations ?? extension?.declarations : extension?.declarations) ?? ''}`);
           if (water) {
             shader.fragmentShader = shader.fragmentShader.replace('vec3 colour = mix(body, sky, fresnel);', `
               vec3 naturalVisibility = nightExposureAt(vWorld + normal * 0.35);
@@ -462,16 +464,21 @@ export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExte
             if (surface?.normal) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${surface.normal}`);
             if (surface?.roughness) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${surface.roughness}`);
             shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vExposureWorld;\nvarying vec3 vExposureNormal;')
-              .replace('#include <lights_fragment_begin>', `vec3 naturalVisibility = nightExposureAt(vExposureWorld + normalize(vExposureNormal) * 0.35);\n${THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= nightMoonFactor(naturalVisibility.g);')}`)
+              .replace('#include <lights_fragment_begin>', `vec3 naturalVisibility = nightExposureAt(vExposureWorld + normalize(vExposureNormal) * 0.35);\n${THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= nightMoonFactor(naturalVisibility.g);' + (cellar ? '\n directLight.color *= cellarDaylight(vExposureWorld);' : ''))}`)
               .replace('#include <lights_fragment_end>', `
                 #if defined(RE_IndirectDiffuse)
                   irradiance *= nightSkyFactor(naturalVisibility.r);
                   iblIrradiance *= nightSkyFactor(naturalVisibility.r);
                   ${extension?.indirect ?? ''}
+                  ${cellar ? `// Underground the lamps take the sky's place, and under the well a little of the sky comes too.
+                  float cellarHere = cellarShare(vExposureWorld);
+                  irradiance = mix(irradiance, cellarLamps(vExposureWorld, normalize(vExposureNormal)) + irradiance * 0.5 * cellarDaylight(vExposureWorld), cellarHere) + cellarHallLamps(vExposureWorld, normalize(vExposureNormal)); iblIrradiance *= 1.0 - cellarHere;` : ''}
                 #endif
                 #if defined(RE_IndirectSpecular)
                   radiance *= nightSkyFactor(naturalVisibility.r); clearcoatRadiance *= nightSkyFactor(naturalVisibility.r);
                   ${extension?.specular ?? ''}
+                  ${cellar ? `float cellarShine = cellarShare(vExposureWorld); vec3 cellarGlow = cellarLamps(vExposureWorld, vec3(0.0, 1.0, 0.0)) * 0.16;
+                  radiance = mix(radiance, cellarGlow, cellarShine); clearcoatRadiance = mix(clearcoatRadiance, cellarGlow, cellarShine);` : ''}
                 #endif
                 #include <lights_fragment_end>`);
             if (extension) shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', '')
@@ -484,7 +491,7 @@ export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExte
         // which leaves their key the same from one game to the next, and the program they link is found again.
         const turn = (patchTurns.get(m) ?? 0) + 1; patchTurns.set(m, turn);
         // A person's program differs from a wall's with the same parameters: the key says which it is.
-        m.customProgramCacheKey = function() { return key.call(this) + '|natural-night-exposure:' + turn + (figure ? '|figure' : ''); }; m.needsUpdate = true;
+        m.customProgramCacheKey = function() { return key.call(this) + '|natural-night-exposure:' + turn + (figure ? '|figure' : '') + (cellar ? '|cellar' : ''); }; m.needsUpdate = true;
       }
       object.children.forEach(visit);
     }

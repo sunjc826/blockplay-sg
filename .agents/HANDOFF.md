@@ -1,5 +1,16 @@
 # Blockplay: portable agent handoff
 
+## Changi Airport station, under the ground (2026-12-26)
+
+The owner asked for a real underground station that can be fought in, then a train from it. The station and its arena
+(`changi-station`, 8 v 8) are built: `docs/CHANGI.md`, "The station", and `docs/PROJECT-GUIDE.md`, "Below the street". Drawn
+from general knowledge; no pictures were captured. Still to do: the train ride and a platform at the other end (planned:
+Raffles Place, not yet confirmed by the owner), expedition loot and props down there, and how the map shows who is on
+which floor.
+
+`vertical-movement.ts` now looks up walls in 4 m squares instead of 16 m: planning routes in a crowded place takes about a
+third of the time.
+
 ## Sea water on Sentosa's beach road, Ultra only (2026-12-25)
 
 The owner saw a sheet of water over the junction at Beach View. Ultra's square of detailed waves was clipped to the

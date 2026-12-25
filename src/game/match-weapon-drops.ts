@@ -8,6 +8,8 @@ import type { FieldLoot } from './expedition-loot';
 
 export const MATCH_DROP_LIFETIME = 45;
 export const MAX_MATCH_DROPS = 24;
+/** The lowest a drop may lie: the track bed of an underground station, with a metre to spare. */
+export const DEEPEST_DROP = -16;
 export const CENTRAL_DROP = { first: 20, interval: 60, warning: 10, secure: 3, contestRadius: 5 } as const;
 export const isCentralDrop = (id: string) => id.startsWith('central-drop-');
 const centralWeapons: readonly string[] = Object.values(PROXY_REWARDS).flat();
@@ -43,9 +45,9 @@ export function validMatchDrop(v: unknown, elapsed: number, matchDuration: numbe
     && (v.claim === undefined || isCentralDrop(v.id) && record(v.claim) && typeof v.claim.by === 'string' && v.claim.by.length <= 100
       && typeof v.claim.until === 'number' && Number.isFinite(v.claim.until) && v.claim.until >= elapsed && v.claim.until <= elapsed + CENTRAL_DROP.secure + .001)
     && ['x','y','z','expires'].every(k => typeof v[k] === 'number' && Number.isFinite(v[k]))
-    // A drop lies at its owner's feet, and feet go a little below the town's level where the ground is graded down to
-    // water: Sentosa's shallows, Bishan's river bed.
-    && (v.y as number) >= -1 && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= (isCentralDrop(v.id) ? matchDuration : elapsed + MATCH_DROP_LIFETIME);
+    // A drop lies at its owner's feet, and feet go below the town's level where the ground is graded down to water
+    // (Sentosa's shallows, Bishan's river bed) and in an underground station.
+    && (v.y as number) >= DEEPEST_DROP && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= (isCentralDrop(v.id) ? matchDuration : elapsed + MATCH_DROP_LIFETIME);
 }
 export function validMatchPickup(v: unknown): v is MatchWeaponPickup {
   if (!record(v) || !Number.isSafeInteger(v.serial) || (v.serial as number) <= 0 || !matchWeaponItem(v.catalogId)

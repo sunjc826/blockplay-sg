@@ -139,6 +139,11 @@
     "region": "changi",
     "hardpoint": true
   },
+  "changi-station": {
+    "name": "Changi \u00b7 Airport station",
+    "region": "changi",
+    "hardpoint": true
+  },
   "thomson-crossing": {
     "name": "Upper Thomson \u00b7 Eating strip",
     "region": "upper-thomson",

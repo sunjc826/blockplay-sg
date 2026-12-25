@@ -59,8 +59,8 @@ loops round Jewel in front of all three terminals and goes out again.
   Terminals 2 and 3, with a stair down into each hall.
 - **The control tower** is south of Jewel on its own court: the pale fluted
   shaft, the blue strip, the flared cab and the radome. South of it is
-  **Changi Airport station**, a long glass hall over the station under the
-  ground. **Crowne Plaza** is beside Terminal 3 and the **coach stand** beside
+  **Changi Airport station**: a long glass hall on the street, and the
+  station itself under it ([below](#the-station)). **Crowne Plaza** is beside Terminal 3 and the **coach stand** beside
   Terminal 2.
 - **The apron** wraps the north and the east of the airport behind a
   chain-link fence with five gates: north of Terminal 1, where two aircraft
@@ -152,10 +152,10 @@ Where the build departs from the drawing, or stops short of it:
   they were.
 - The runways are not drawn. The apron stands for the airfield, and the
   taxiway is a yellow line.
-- Changi Airport station's hall is shut; the station is under the ground and
-  is not modelled.
+- The station's train stands with its doors open and goes nowhere, and the
+  tunnels end at a shut gate.
 - The offices at the ends of each hall, the upper floors of the shop rows,
-  both hotels, the ferry terminal, the station hall, the airfreight sheds and
+  both hotels, the ferry terminal, the airfreight sheds and
   the fire station are solid.
 - The village is two rows of shops, the hawker centre and the bus terminal.
   The real one has five blocks, a temple and a second hotel.
@@ -165,6 +165,24 @@ Where the build departs from the drawing, or stops short of it:
   and the fire tenders stand still. The bumboat at the jetty's end bobs.
 - The airport and the village are a few hundred metres apart. The real ones
   are three kilometres apart, with the airfield and an air base between.
+
+## The station
+
+Built on 2026-12-26, the first place in the game below the street. The plan is data in `changi-station-layout.ts`, built by
+`changi-station.ts`. It is drawn from general knowledge and compressed: only the long bridge across an open platform hall
+between two ticket halls is taken from the real station. No picture was looked at for it, so it adds no reference feature.
+
+- **Street.** The glass hall, open in the middle of its floor so that daylight falls to the platform, with an escalator
+  down at each end. A fire stair comes up on the lawn at each corner to the south.
+- **Ticket halls**, 6 m down, one at each end, with gates, machines, shops and planters. The **bridge** joins them
+  through the open hall and widens to a deck in the middle; the **gallery** of shops joins them along the north side.
+- **Platform**, 13 m down: an island with glass screens along both edges. Escalators and stairs come down on either side
+  of the bridge and at each end.
+- **Tracks.** The north line is shut and can be walked, through the screen doors that have been forced. The train on the
+  south line can be walked through from end to end. A **staff corridor** runs behind the north track, with its own stair up
+  to each hall.
+
+How floors below the street work, for the next one, is in [PROJECT-GUIDE.md](PROJECT-GUIDE.md), "Below the street".
 
 ## Street level
 
@@ -224,7 +242,7 @@ rocks. The legacy box-and-blob trees are gone.
 
 ## Arenas
 
-Three. All are fought through the place with no match-only cover (LEVEL-DESIGN
+Four. All are fought through the place with no match-only cover (LEVEL-DESIGN
 principle 33).
 
 - **Terminal 2** (`changi-arrival`, 4 v 4). The same id as before, redrawn
@@ -250,6 +268,9 @@ principle 33).
 - **Jewel** (`changi-jewel`, 8 v 8). The dome, its forest valley and
   galleries, the plazas outside its west and east doors and the control
   tower's court. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
+
+- **Airport station** (`changi-station`, 8 v 8). The station under the ground
+  and the court over it. See [LARGE-MATCHES.md](LARGE-MATCHES.md).
 
 ### What the bots' matches showed
 

@@ -1,3 +1,4 @@
+import { cellarFloor, deepestFloor } from './region-collision';
 import { isBotHabit } from './bot-manners';
 import { takeAllSteps, type Steps } from './district-standby';
 import { validRangeView } from './range-host';
@@ -205,7 +206,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.jolt !== undefined && !(object(actor.jolt) && finite(actor.jolt.x) && finite(actor.jolt.z) && finite(actor.jolt.serial) && finite(actor.jolt.strength) && actor.jolt.strength > 0 && actor.jolt.strength <= 1)) ||
       (actor.hurtFrom !== undefined && !(object(actor.hurtFrom) && finite(actor.hurtFrom.x) && finite(actor.hurtFrom.z) && finite(actor.hurtFrom.serial) && (actor.hurtFrom.blast === undefined || actor.hurtFrom.blast === true) && (actor.hurtFrom.by === undefined || typeof actor.hurtFrom.by === 'string' && actor.hurtFrom.by.length <= 100) && (actor.hurtFrom.cause === undefined || typeof actor.hurtFrom.cause === 'string' && actor.hurtFrom.cause.length <= 80))) || (actor.variant !== undefined && (typeof actor.variant !== 'string' || actor.variant.length > 40)) || !validWeaponIndex(actor.weapon) || typeof actor.alive !== 'boolean' || typeof actor.bot !== 'boolean' || typeof actor.faction !== 'string' || !getArenaFaction(actor.faction) || typeof actor.role !== 'string' || actor.role.length > 32 ||
       (actor.x as number) < (actor.transport ? -5000 : environment?.bounds.minX ?? -500) || (actor.x as number) > (actor.transport ? 5000 : environment?.bounds.maxX ?? 500) ||
-      (actor.z as number) < (actor.transport ? -5000 : environment?.bounds.minZ ?? -500) || (actor.z as number) > (actor.transport ? 5000 : environment?.bounds.maxZ ?? 500) || (actor.y as number) < 0 || (actor.y as number) > (actor.transport ? 405 : 124) ||
+      (actor.z as number) < (actor.transport ? -5000 : environment?.bounds.minZ ?? -500) || (actor.z as number) > (actor.transport ? 5000 : environment?.bounds.maxZ ?? 500) || (actor.y as number) < deepestFloor(environment?.bounds) || (actor.y as number) > (actor.transport ? 405 : 124) ||
       (actor.health as number) < 0 || (actor.health as number) > 300 || (actor.armor as number) < 0 || (actor.armor as number) > 150) return false;
     ids.add(actor.id);
   }
@@ -840,7 +841,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   let footing: ReturnType<typeof createVerticalMovement> | null = null;
   function groundBelow(x: number, z: number, eye: number) {
     footing ??= createVerticalMovement({ bounds: options.environment?.bounds ?? MARINA_BOUNDS, obstacles: options.obstacles, surfaces: getWalkSurfaces(scene), traversalObstacles: getTraversalObstacles(scene) });
-    return footing.supportHeight(x, z, eye - .5, .35, .6) ?? 0;
+    return footing.supportHeight(x, z, eye - .5, .35, .6) ?? cellarFloor(options.environment?.bounds ?? MARINA_BOUNDS, x, z, eye - 1.75) ?? 0;
   }
   const destination = new THREE.Vector3(), local = { x: 0, z: 0 };
   const overkillEffects = createOverkillEffects(scene, { ground: (x, z, y) => groundBelow(x, z, y + 1.1) });
