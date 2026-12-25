@@ -1,5 +1,12 @@
 # Blockplay: portable agent handoff
 
+## Sea water on Sentosa's beach road, Ultra only (2026-12-25)
+
+The owner saw a sheet of water over the junction at Beach View. Ultra's square of detailed waves was clipped to the
+rectangle round Sentosa's sea, which takes in the beach road; High never showed it. It is now clipped to the real outline,
+as slab water already was. Marina Bay's garden lake and pond had the same fault. `water-outline.test.ts` covers it.
+`sentosa-beach-smoke.mjs` still stops at "Underwater disables screen-space refraction", as it did before this.
+
 ## Sunlight patterns on the water beds, High and Ultra (2026-12-25)
 
 `src/game/bed-light.ts`, approved from a mockup. How it works and what a new district must set is in `docs/PROJECT-GUIDE.md`
