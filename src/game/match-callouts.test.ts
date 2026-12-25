@@ -73,6 +73,14 @@ describe('createMatchAnnouncer', () => {
     a.update(tdm(1, { alpha: 0, bravo: 0 }), 'me');
     expect(a.update(over(2), 'me')).toContain('overtime');
   });
+  it('calls Black Kite’s commander the first time he is on his way, and not when he comes back or for somebody who joins late', () => {
+    const a = createMatchAnnouncer(), sent = (tick: number, phase: 'inbound' | 'here' | 'down', arrivals: number) => ({ ...tdm(tick, { alpha: 4, bravo: 4 }), commander: { name: 'Shrike', actor: 'foe', phase, since: tick, arrivals } }) as ArenaSnapshot;
+    a.update(tdm(1, { alpha: 4, bravo: 4 }), 'me');
+    expect(a.update(sent(2, 'inbound', 0), 'me')).toEqual(['commander-inbound']);
+    for (const later of [sent(3, 'inbound', 0), sent(4, 'here', 1), sent(5, 'down', 1), sent(6, 'here', 2)]) expect(a.update(later, 'me')).toEqual([]);
+    a.update(tdm(1, { alpha: 0, bravo: 0 }), 'me'); expect(a.update(sent(2, 'inbound', 0), 'me')).toContain('commander-inbound');
+    const late = createMatchAnnouncer(); late.update(sent(9, 'inbound', 0), 'me'); expect(late.update(sent(10, 'inbound', 0), 'me')).toEqual([]);
+  });
   it('speaks from the listener’s own team', () => {
     const a = createMatchAnnouncer(), foe = 'foe';
     a.update(tdm(1, { alpha: 0, bravo: 0 }), foe);

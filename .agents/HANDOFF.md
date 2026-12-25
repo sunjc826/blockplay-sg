@@ -23218,4 +23218,4 @@ a crown shows through the gaps there as it does to the eye.
   he keeps coming back, slowly, his entrance is an event, and killing him is worth three points (ten in Hardpoint). `snapshot.commander` is the host's, and a build from before it refuses the snapshot.
 - **Hold T** turns the view to what the banner is about, for every alert with a place (docs/PROJECT-GUIDE.md, "Looking at an alert").
 - Portraits (`public/commanders`) are the real models, from `scripts/fixtures/commander-portrait.html`; render them again if a model changes.
-- Open: Encik has no recorded line for the arrival, only the horns.
+- Encik announces him the first time (`commander-inbound`, three takes recorded 2026-12-26, not yet confirmed by ear).
