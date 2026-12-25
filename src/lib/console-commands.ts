@@ -183,7 +183,7 @@ function buildCommands(): ConsoleCommand[] {
     const district = findDistrict(word);
     if (typeof district !== 'string') { context.print(district.length ? `"${word}" could be: ${district.join(', ')}` : `No district called "${word}". Type maps for the list.`, 'error'); return; }
     if (!isMatchMode(mode)) {
-      if (host) { context.print(`${name} takes tdm, hardpoint or ffa. ${MODE_NAMES[mode]} is played alone.`, 'error'); return; }
+      if (host) { context.print(`${name} takes ${MATCH_MODES.join(', ')}. ${MODE_NAMES[mode]} is played alone.`, 'error'); return; }
       if (zoneWord !== undefined) { context.print(`${MODE_NAMES[mode]} loads the whole district: ${name} ${mode} ${district}`, 'error'); return; }
       context.print(`Loading ${districtName(district)} · ${MODE_NAMES[mode]}`, 'ok');
       go(mode, context, () => { districtRequest = { mode, id: district }; districtListeners.forEach(listener => listener()); });

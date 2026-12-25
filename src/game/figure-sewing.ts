@@ -19,7 +19,7 @@ export type SewingSpot =
 const JOINTS = FIGURE_JOINTS.length, CHEST = FIGURE_JOINTS.indexOf('chest');
 const GRID = 9;
 /** A sleeve's badge bends round the arm; this is the arm's radius the badge's width is laid along. */
-const ARM_RADIUS = .055;
+export const SLEEVE_RADIUS = .055;
 
 interface Cloth { points: Float32Array; weights: Float32Array; count: number }
 const cloths = new WeakMap<FigureTemplate, Map<string, Cloth>>();
@@ -101,7 +101,7 @@ function layOut(figure: FigureTemplate, spot: SewingSpot, width: number, height:
   // Rays come in from outside: along z onto the trunk, or towards the arm's middle all the way round it.
   const sleeve = spot.on === 'sleeve', out = sleeve ? spot.side : spot.on === 'front' ? -1 : 1;
   const from = cloth(figure, !sleeve ? 'trunk' : spot.side < 0 ? 'upperArmL' : 'upperArmR');
-  const direction = (u: number, target: THREE.Vector3) => sleeve ? target.set(out * Math.cos(u / ARM_RADIUS), 0, Math.sin(u / ARM_RADIUS)) : target.set(0, 0, out);
+  const direction = (u: number, target: THREE.Vector3) => sleeve ? target.set(out * Math.cos(u / SLEEVE_RADIUS), 0, Math.sin(u / SLEEVE_RADIUS)) : target.set(0, 0, out);
   const middle = (u: number, v: number, target: THREE.Vector3) => sleeve ? target.set(spot.side * FIGURE_REST.shoulderX, spot.y + v, 0) : target.set(spot.x + u, spot.y + v, 0);
   const flat = sleeve ? figure.fit.sleeve : Math.abs(spot.on === 'front' ? figure.fit.chestFront : figure.fit.chestBack), REACH = .5;
   const raw = new Float32Array(GRID * GRID).fill(NaN), cloths: (Float32Array | undefined)[] = [], way = new THREE.Vector3(), origin = new THREE.Vector3(), back = new THREE.Vector3();

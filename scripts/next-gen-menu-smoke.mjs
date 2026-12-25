@@ -84,6 +84,8 @@ async function modeArtworkFits() {
     '/play/single-player':'open-world', '/play/multiplayer':'find-room',
     '/play/training':'training', '/world':'open-world', '/multiplayer':'find-room',
     '/training':'training', '/tutorial':'tutorial',
+    '/play/war-games':'team-deathmatch', '/play/multiplayer/war-games':'team-deathmatch', '/play/not-a-drill':'open-world', '/play/multiplayer/not-a-drill':'hardpoint',
+    '/play/not-a-drill/team-deathmatch':'team-deathmatch', '/play/not-a-drill/hardpoint':'hardpoint', '/play/multiplayer/not-a-drill/team-deathmatch':'team-deathmatch', '/play/multiplayer/not-a-drill/hardpoint':'hardpoint',
     ...Object.fromEntries(['team-deathmatch','hardpoint','free-for-all'].flatMap(mode=>[
       [`/play/${mode}`,mode],[`/play/multiplayer/${mode}`,mode],
     ])),
@@ -218,7 +220,7 @@ try {
   await key('Enter'); await wait(`location.pathname==='/play/single-player'`); await delay(600);
   await fits(); await modeArtworkFits(); await shot('desktop-single-player');
   await modeExpansionWorks();
-  assert.equal(await evaluate(`document.querySelectorAll('.activity-card').length`), 5);
+  assert.equal(await evaluate(`document.querySelectorAll('.activity-card').length`), 3);
   assert.equal(await evaluate(`document.querySelector('.activity-navigation a').getAttribute('href')`), '/');
   await click('.activity-navigation a'); await wait(`location.pathname==='/' && !!document.querySelector('.next-gen-main')`);
   await wait(`document.activeElement.getAttribute('href') === '/play/single-player'`);
@@ -236,10 +238,12 @@ try {
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/training','/tutorial']);
   await modeArtworkFits(); await shot('desktop-training');
   await click('.activity-navigation a'); await wait(`location.pathname==='/play/single-player'`);
+  await click('.activity-card[href="/play/war-games"]'); await wait(`location.pathname==='/play/war-games'`);
   await click('.activity-card[href="/play/hardpoint"]'); await wait(`location.pathname==='/play/hardpoint' && !!document.querySelector('.starting-picker')`);
   await go('/play/multiplayer', '.next-gen-panels');
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/multiplayer','/play/multiplayer/team-deathmatch','/play/multiplayer/hardpoint','/play/multiplayer/free-for-all']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/multiplayer','/play/multiplayer/war-games','/play/multiplayer/not-a-drill']);
   await modeArtworkFits(); await shot('desktop-multiplayer');
+  await click('.activity-card[href="/play/multiplayer/war-games"]'); await wait(`location.pathname==='/play/multiplayer/war-games'`);
   await click('.activity-card[href="/play/multiplayer/team-deathmatch"]'); await wait(`!!document.querySelector('.starting-picker')`);
   await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await home();
@@ -287,6 +291,7 @@ try {
     }
     await evaluate(`document.querySelector('.activity-card:last-child').scrollIntoView({block:'end'})`);
     await shot(`solo-last-${width}`);
+    await click('.activity-card[href="/play/war-games"]',mobile); await wait(`location.pathname==='/play/war-games'`);
     await click('.activity-card[href="/play/free-for-all"]',mobile); await wait(`location.pathname==='/play/free-for-all' && !!document.querySelector('.starting-picker')`);
     await go('/play/multiplayer', '.next-gen-panels'); await fits(); await modeArtworkFits(); await shot(`multiplayer-${width}`);
   }

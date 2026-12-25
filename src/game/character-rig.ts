@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
 import { FIGURE_GRIPS, FIGURE_REST, figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
-import { clothFront, sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
+import { SLEEVE_RADIUS, clothFront, sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
 import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
 
 /**
@@ -57,6 +57,8 @@ export interface CharacterLook {
   apron?: string; lanyard?: string; towel?: string;
   /** Team or role colour on the sleeves and helmet band. */
   accent?: string;
+  /** An exercise's coloured cloth, round the helmet and both sleeves: which side a soldier is on when both wear one uniform. */
+  team?: string;
   /** Printed camouflage on the uniform: shirt and sleeves, trousers too unless `on` is 'top', and the hat when `headwear` is set. */
   camo?: { pattern: CamoPattern; on: 'all' | 'top'; headwear: boolean };
   /** Sewn badges: one on the outside of each upper arm, one on the left breast. */
@@ -418,7 +420,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     if (part.kind === 'vest') printFigure(material, 'vest', { top: look.vest ?? look.top, bottom: look.vest ?? look.top }, .2);
     if (part.kind === 'helmet') printFigure(material, 'helmet', { top: hat, bottom: hat }, .14, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
     if (part.kind === 'shoes') printFigure(material, 'shoes', { top: look.shoes, bottom: look.shoes }, .12);
-    if (part.kind === 'band') { material.color.set(look.accent ?? hat); material.roughness = .7; material.side = THREE.DoubleSide; }
+    if (part.kind === 'band') { material.color.set(look.team ? hat : look.accent ?? hat); material.roughness = .7; material.side = THREE.DoubleSide; }
     if (part.kind === 'hat') printFigure(material, 'hat', { top: hat, bottom: hat }, .3, look.camo?.headwear ? { pattern: look.camo.pattern, on: 'all' } : undefined);
     if (part.kind === 'hair' || part.kind === 'brows') printFigure(material, part.kind, { top: look.hair, bottom: look.hair }, part.kind === 'hair' ? .22 : .3);
     if (part.kind === 'glasses') { material.color.set(look.eyewear ?? '#141516'); material.roughness = .25; material.metalness = .5; }
@@ -459,7 +461,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
   }
   // The role band round the helmet shell.
   const band = figure.fit.band;
-  if (band && look.accent && figure.parts.some(part => part.kind === 'helmet') && !figure.parts.some(part => part.kind === 'band')) {
+  if (band && look.accent && !look.team && figure.parts.some(part => part.kind === 'helmet') && !figure.parts.some(part => part.kind === 'band')) {
     const geometry = new THREE.CylinderGeometry(1, 1.04, .024, 40, 1, true);
     geometry.scale(band.rx * 1.025, 1, band.rz * 1.025);
     const material = new THREE.MeshStandardMaterial({ color: look.accent, roughness: .7, side: THREE.DoubleSide });
@@ -467,6 +469,16 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     const ring = new THREE.Mesh(geometry, material);
     ring.position.set(band.x, band.y, band.z); ring.name = `${name}-figure-band`; ring.raycast = noRaycast; ring.userData.figureSkin = true;
     head.add(ring);
+  }
+  // The exercise's ribbon, in place of the role band. A cap's peak is in the way of one, and a bare head has nothing to tie it to.
+  const tied = look.team && (look.headwear === 'helmet' || look.headwear === 'boonie') ? figure.fit.ribbon : null;
+  if (tied) {
+    const around = 40, positions: number[] = [], index: number[] = [];
+    for (let i = 0; i <= around; i++) for (const edge of [tied.over, tied.under]) { const a = i / around * Math.PI * 2; positions.push(edge.x + Math.cos(a) * (edge.rx + .006), edge.y, edge.z + Math.sin(a) * (edge.rz + .006)); }
+    for (let i = 0; i < around; i++) { const k = i * 2; index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setIndex(index); geometry.computeVertexNormals();
+    const material = new THREE.MeshStandardMaterial({ color: look.team, roughness: .8, side: THREE.DoubleSide }); resources.push(geometry, material);
+    const ring = new THREE.Mesh(geometry, material); ring.name = `${name}-figure-ribbon`; ring.raycast = noRaycast; ring.userData.figureSkin = true; head.add(ring);
   }
   addFigureKit(figure, look, name, chest, head, [jointList[12], jointList[15]], resources);
 }
@@ -844,7 +856,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   // Field troops have open webbing and a broad bedroll; contractors have a
   // hard raised collar, clipped shoulder armour and a covered lower face.
   const contractor = look.uniform === 'contractor', field = look.uniform === 'field';
-  const kit = look.vest ?? belt, idField = '#202723', idMark = '#e8e2cc';
+  const kit = look.vest ?? belt, idField = look.team ?? '#202723', idMark = look.team ? '#1b211d' : '#e8e2cc';
   if (field) {
     const front = look.plates ? -.199 : -.151;
     for (const side of [-1, 1]) {
@@ -1003,7 +1015,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       ? [{ y: .02, halfWidth: .116, front: .035, back: .138 }, { y: .152, halfWidth: .121, front: .035, back: .143 }]
       : [{ y: .07, halfWidth: .124, front: -.005, back: .142 }, { y: .152, halfWidth: .13, front: -.005, back: .149 }], 8, angular ? .5 : .8), hat, false, hatFabric);
     const band = angular ? { halfWidth: .124, front: .131, back: .146 } : { halfWidth: .133, front: .139, back: .152 };
-    add(head, loft([{ y: .152, ...band }, { y: .174, ...band }], 10, angular ? .5 : .8), look.accent ?? shade(hat, .8));
+    add(head, loft([{ y: .152, ...band }, { y: look.team ? .19 : .174, ...band }], 10, angular ? .5 : .8), look.team ?? look.accent ?? shade(hat, .8));
     if (angular) add(head, place(taper({ x: .012, z: .15 }, { x: .034, z: .23 }, .05), 0, .278, .012), shade(hat, 1.5));
     else add(head, loft([{ y: .146, halfWidth: .15, front: .168, back: .162 }, { y: .156, halfWidth: .146, front: .162, back: .158 }], 10, .8), shade(hat, .82), false, hatFabric);
     add(head, place(box(.07, .035, .03), 0, .205, angular ? -.118 : -.125, 1, 1, 1, -.35), '#1e2426');
@@ -1012,7 +1024,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   if (headwear === 'boonie') {
     add(head, place(faceted(cylinder(.205, .215, .012, 12)), 0, .2, 0), hat, false, hatFabric);
     add(head, place(faceted(cylinder(.108, .122, .09, 12)), 0, .245, 0), hat, false, hatFabric);
-    add(head, place(faceted(cylinder(.125, .125, .02, 12)), 0, .215, 0), look.accent ?? shade(hat, .8));
+    add(head, place(faceted(cylinder(.125, .125, look.team ? .04 : .02, 12)), 0, look.team ? .225 : .215, 0), look.team ?? look.accent ?? shade(hat, .8));
   }
   if (headwear === 'cap') {
     add(head, loft(CAP_RINGS, 10, .6), hat);
@@ -1037,7 +1049,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       const radius = look.roleKit === 'gunner' ? .10 : .087;
       add(upper, place(cylinder(radius, radius * .85, .12, 5), 0, -.035, 0), kit);
     }
-    if (field || contractor) {
+    if ((field || contractor) && !look.team) {
       const x = -side * (contractor || look.roleKit === 'gunner' ? .094 : .071);
       sew(upper, { design: contractor ? 'diamond' : 'bars', field: idField, mark: idMark }, x, -.035, 0, side < 0 ? 1 : -1, .09, .085);
     }
@@ -1047,6 +1059,15 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const badge = side < 0 ? look.patches?.left : look.patches?.right;
     if (badge) sew(upper, badge, -side * .062, look.uniform ? -.155 : -.085, 0, side < 0 ? 1 : -1, .062, .07);
     else if (combat && look.accent) add(upper, place(cylinder(.068, .066, .045), 0, -.1, 0), sleeve);
+    if (look.team) {
+      // The exercise's armband: a strip of cloth all the way round, in place of the bars and above the badge.
+      const at = -.07, deep = .07;
+      add(upper, place(new THREE.CylinderGeometry(.071, .069, deep, 14), 0, at, 0), look.team);
+      if (figure) {
+        const round = 2 * Math.PI * SLEEVE_RADIUS;
+        sewn.push(sewnPiece(sewingPlace(figure, { on: 'sleeve', side: side < 0 ? -1 : 1, y: FIGURE_REST.shoulderY + at }, round, deep), 0, 0, round, deep, 0, .008, look.team));
+      }
+    }
     const sleeved = look.sleeves !== 'short';
     add(fore, place(sphere(.053), 0, 0, 0), sleeved ? look.top : look.skin, false, sleeved && topFabric);
     limb(fore, D.forearm, .052, .04, sleeved ? look.top : look.skin, 0, sleeved ? .2 : D.forearm, sleeved && topFabric);

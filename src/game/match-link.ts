@@ -11,7 +11,7 @@
  * weakest and strongest level a star may be. A value left out of a link is the
  * player's own.
  */
-import { matchRules, tdmArea, type ArenaMatch } from './arena-match';
+import { matchRules, matchStory, tdmArea, type ArenaMatch } from './arena-match';
 import { normalizeBotDifficulty, type BotDifficulty } from './bot-difficulty';
 import { normalizeBotSide, type BotLobbySettings, type BotSideSettings } from './bot-lobby-setting';
 import { BOT_CHAT_MODES, type BotChatMode } from './bot-chat-setting';
@@ -35,7 +35,7 @@ export type FullMatchLink = Required<Omit<MatchLinkSettings, 'lobby'>> & { lobby
 /** The route path a solo match is played at. */
 export function soloMatchPath(match: ArenaMatch): string | undefined {
   if (!match.area) return undefined;
-  return `/play/${match.mode}/${match.area}`;
+  return `/play/${matchStory(match) === 'not-a-drill' ? 'not-a-drill/' : ''}${match.mode}/${match.area}`;
 }
 
 /** Most bots a solo Free for All on this arena may start with. */

@@ -23133,3 +23133,12 @@ a crown shows through the gaps there as it does to the eye.
 - A helicopter flying fast into Katong was turned back by the shophouses beside the road, whose height the check did not know;
   it now counts such an obstacle as high as flight does.
 - Marina Bay, Raffles Place, Orchard, Little India, Chinatown, Kampong Glam and the Botanic Gardens are built in steps now.
+
+## 2026-12-25: War games and Not a Drill
+
+- Matches have a story as well as a mode (docs/MATCHES-MENUS.md): War games is the Armed Forces against themselves, in blue and
+  yellow ribbons and armbands; Not a Drill is every player and named bot together against Black Kite. Open World sits under Not a
+  Drill in the menu. Old links and rooms are War games.
+- Two enemies can now share a faction. Use `hostile`, or `alongside` for who warns and covers whom; never compare factions.
+- In War games both teams carry the forces' issue, so the pickups they drop vary less than before. Free for All keeps its mix.
+- Next: Stock take, in War games only (docs/TROPES.md, "Two kinds of match").

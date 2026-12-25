@@ -45,8 +45,9 @@ export function lineupRows(snapshot: ArenaSnapshot, selfId: string): LineupRow[]
   };
   if (!snapshot.teamDeathmatch && !snapshot.hardpoint) return snapshot.actors.length ? [row('all', 'The lobby', 'all', snapshot.actors)] : [];
   const own = self?.team ?? 'alpha', other = own === 'alpha' ? 'bravo' : 'alpha';
+  const kite = snapshot.actors.some(actor => actor.team === other && actor.faction === 'mercenaries');
   return [row(own, `${TEAM_NAMES[own]} · your team`, 'own', snapshot.actors.filter(actor => actor.team === own)),
-    row(other, `${TEAM_NAMES[other]} · the opposition`, 'enemy', snapshot.actors.filter(actor => actor.team === other))].filter(entry => entry.members.length);
+    row(other, `${TEAM_NAMES[other]} · ${kite ? 'Black Kite' : 'the opposition'}`, 'enemy', snapshot.actors.filter(actor => actor.team === other))].filter(entry => entry.members.length);
 }
 
 export function lineupScript(snapshot: ArenaSnapshot, selfId: string): LineupScript | undefined {

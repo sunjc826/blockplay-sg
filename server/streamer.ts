@@ -1,5 +1,5 @@
 import { destinationLabel } from '../src/game/streamer-variety.ts';
-import { MODE_NAMES } from '../src/game/streamer-history.ts';
+import { MODE_NAMES, STORY_NAMES } from '../src/game/streamer-history.ts';
 import arenaCatalog from '../src/game/arena-catalog.json' with {type:'json'};
 import { learnedMap } from './learned-map.ts';
 import { mapBrief } from './cast-map-brief.ts';
@@ -20,14 +20,14 @@ export function menuAdvice(turn:MenuTurn) {
   const lines:string[] = [];
   if (history) {
     const [last,prior] = history.recent;
-    const repeated = last && prior && last.mode === prior.mode && last.region === prior.region && last.arena === prior.arena && last.result === prior.result;
+    const repeated = last && prior && last.mode === prior.mode && last.region === prior.region && last.arena === prior.arena && last.story === prior.story && last.result === prior.result;
     const recent = (repeated ? [last] : history.recent).map(g => {
       const place = g.arena ? arenaCatalog[g.arena].name : REGION_NAMES[g.region];
       const result = repeated && g.result ? (g.result === 'draw' ? 'drew' : g.result)+' both' : g.result;
       const detail = [repeated ? 'twice' : undefined,result,
         g.kills !== undefined ? (repeated ? 'latest ' : '')+g.kills+' K'+(g.deaths === undefined ? '' : '/'+g.deaths+' D') : undefined,
         g.reached ? 'reached '+REGION_NAMES[g.reached] : undefined].filter(Boolean).join(', ');
-      return MODE_NAMES[g.mode]+' at '+place+(detail ? ' ('+detail+')' : '');
+      return (g.story ? STORY_NAMES[g.story]+' ' : '')+MODE_NAMES[g.mode]+' at '+place+(detail ? ' ('+detail+')' : '');
     });
     lines.push(recent.length ? 'Recently: '+recent.join('; ')+'.' : 'No games played yet.');
     if (history.most) lines.push('Most played here: '+label(history.most.id)+' ('+history.most.count+').');

@@ -1,7 +1,7 @@
 import arenaCatalog from './arena-catalog.json' with {type:'json'};
 import { only, record } from './cast-contract.ts';
 import { REGION_NAMES, isRegionId } from './region-ids.ts';
-import { MODE_NAMES, GAME_LIMIT, arenaMode, count, validLocation, validStats,
+import { MODE_NAMES, STORY_NAMES, GAME_LIMIT, arenaMode, count, validLocation, validStats,
   type PlayedGame, type GameLocation, type GameStats, type SoloMode } from './streamer-history.ts';
 import type { MenuAction, MenuScreen } from './streamer-contract.ts';
 
@@ -15,16 +15,22 @@ export const POLL_VOTE_SECONDS = 5;
 export const VIEWER_VOTE_POINTS = 25;
 
 const arenaRegions = new Map(Object.values(arenaCatalog).map(area => [area.region,area]));
+const DRILL = 'not-a-drill-';
 function pickerMode(screenId:string):SoloMode|undefined {
   if (!screenId.endsWith('-districts')) return;
-  const mode = screenId.slice(0,-'-districts'.length);
+  const mode = screenId.slice(screenId.startsWith(DRILL) ? DRILL.length : 0,-'-districts'.length);
   if (Object.hasOwn(MODE_NAMES,mode)) return mode as SoloMode;
 }
 export function destinationLabel(screenId:string,id:string):string|undefined {
   if (screenId === 'training-menu') return id === 'training' ? 'Live-fire range' : undefined;
   if (screenId === 'single-player') {
     if (id === 'training-menu') return MODE_NAMES.training;
-    return id !== 'training' && Object.hasOwn(MODE_NAMES,id) ? MODE_NAMES[id as SoloMode] : undefined;
+    return id === 'war-games' || id === 'not-a-drill' ? STORY_NAMES[id] : undefined;
+  }
+  if (screenId === 'war-games') return Object.hasOwn(MODE_NAMES,id) && arenaMode(id as SoloMode) ? MODE_NAMES[id as SoloMode] : undefined;
+  if (screenId === 'not-a-drill') {
+    const mode = id.startsWith(DRILL) ? id.slice(DRILL.length) : '';
+    return id === 'world' ? MODE_NAMES.world : mode === 'team-deathmatch' || mode === 'hardpoint' ? MODE_NAMES[mode] : undefined;
   }
   const mode = pickerMode(screenId);
   if (!mode || !id.startsWith('district-')) return;
@@ -40,7 +46,10 @@ function destinations(screen:MenuScreen) {
 function destinationId(screenId:string,game:PlayedGame) {
   const mode = pickerMode(screenId);
   if (mode) return arenaMode(mode) && !game.arena ? undefined : 'district-'+game.region;
-  return game.mode === 'training' && screenId === 'single-player' ? 'training-menu' : game.mode;
+  if (screenId === 'single-player') return game.mode === 'training' ? 'training-menu' : game.mode === 'world' ? 'not-a-drill' : game.story ?? 'war-games';
+  // The other menu's games are not this one's.
+  if (screenId === 'not-a-drill') return game.story ? DRILL+game.mode : game.mode === 'world' ? 'world' : undefined;
+  return game.story ? undefined : game.mode;
 }
 function playedCounts(screen:MenuScreen,games:readonly PlayedGame[]) {
   const counts = new Map<string,number>();
@@ -148,7 +157,7 @@ export function validAdvice(screen:MenuScreen,summary:unknown,poll:unknown,viewe
   if (summary !== undefined) {
     if (!ids.length || !record(summary) || !only(summary,['recent','most','unseen','more']) ||
       !Array.isArray(summary.recent) || summary.recent.length > 2 || !summary.recent.every(g => record(g) &&
-        only(g,['mode','region','arena','result','kills','deaths','reached','crossings']) && validLocation(g) && validStats(g)) ||
+        only(g,['mode','region','arena','story','result','kills','deaths','reached','crossings']) && validLocation(g) && validStats(g)) ||
       !Array.isArray(summary.unseen) || summary.unseen.length > 3 || !summary.unseen.every(allowed) ||
       new Set(summary.unseen).size !== summary.unseen.length || !count(summary.more,ids.length-summary.unseen.length)) return false;
     const most = summary.most;

@@ -54,8 +54,9 @@ it('rolls only real enabled destinations on the solo mode, range, district and a
     expect(rollPoll(picker,[],random)).toEqual([{id:'district-tuas',share:100}]);
   }
   expect(rollPoll(screen('training-menu',['training','tutorial']),[],random)).toEqual([{id:'training',share:100}]);
-  const solo = screen('single-player',['world','training-menu','hardpoint','team-deathmatch','free-for-all','back','tutorial','multiplayer']);
-  for (const s of [solo,districts,screen('single-player',['world','training-menu'])]) {
+  const solo = screen('single-player',['war-games','not-a-drill','training-menu','back','tutorial','multiplayer']);
+  const exercise = screen('war-games',['team-deathmatch','hardpoint','free-for-all','back']), real = screen('not-a-drill',['world','not-a-drill-team-deathmatch','not-a-drill-hardpoint','back']);
+  for (const s of [solo,exercise,real,districts,screen('single-player',['war-games','training-menu'])]) {
     for (let n=0;n<200;n++) {
       const poll = rollPoll(s,[],random);
       expect(poll).toHaveLength(Math.min(s.actions.length,3));

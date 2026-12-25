@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, RotateCcw, Timer } from 'lucide-react';
 import Scoreboard, { holdTime } from './ArenaScoreboard';
 import type { ArenaSnapshot } from '../game/arena-rules';
-import { TEAM_NAMES, tdmArea, type ArenaAreaId, type ArenaMatch } from '../game/arena-match';
+import { EXERCISE_HUD_COLORS, TEAM_NAMES, matchStory, tdmArea, type ArenaAreaId, type ArenaMatch, type MatchStory } from '../game/arena-match';
 import { hardpointArena } from '../game/hardpoint';
 import { getRegion } from '../game/regions';
 import { minimapColor } from '../game/minimap-presentation';
@@ -21,7 +21,7 @@ const HEADLINE = { victory: 'Victory', defeat: 'Defeat', draw: 'Draw' } as const
 const PLAN_ASPECT = 2.6;
 
 /** The district's own schematic map around the arena, with the playable area lit and where each side starts. */
-function ArenaPlan({ area, mode }: { area: ArenaAreaId; mode: ArenaMatch['mode'] }) {
+function ArenaPlan({ area, mode, story }: { area: ArenaAreaId; mode: ArenaMatch['mode']; story: MatchStory }) {
   const arena = tdmArea(area)!, district = getRegion(arena.region), { minX, maxX, minZ, maxZ } = arena.bounds;
   const width = maxX - minX, depth = maxZ - minZ, viewDepth = Math.max(depth * 1.18, width * 1.1 / PLAN_ASPECT), viewWidth = viewDepth * PLAN_ASPECT;
   const left = (minX + maxX) / 2 - viewWidth / 2, top = (minZ + maxZ) / 2 - viewDepth / 2, unit = viewDepth / 100;
@@ -40,7 +40,7 @@ function ArenaPlan({ area, mode }: { area: ArenaAreaId; mode: ArenaMatch['mode']
     {arena.cover?.map((block, index) => <rect key={index} x={block.x - block.width / 2} y={block.z - block.depth / 2} width={block.width} height={block.depth} fill="#c9c4a8" opacity=".85" />)}
     {arena.patrols.map((point, index) => <circle key={index} cx={point.x} cy={point.z} r={1.1 * unit} fill="#f0eedf" opacity=".28" />)}
     {sites.map(site => <circle key={site.id} cx={site.x} cy={site.z} r={4.5 * unit} fill="#f0ce8c40" stroke="#f0ce8c" strokeWidth={1.2 * unit} />)}
-    {mode !== 'free-for-all' && (['alpha', 'bravo'] as const).map(team => arena.spawns[team].map((spawn, index) => <circle key={`${team}${index}`} cx={spawn.x} cy={spawn.z} r={2.4 * unit} fill={team === 'alpha' ? '#9fd58a' : '#8fb4ea'} />))}
+    {mode !== 'free-for-all' && (['alpha', 'bravo'] as const).map(team => arena.spawns[team].map((spawn, index) => <circle key={`${team}${index}`} cx={spawn.x} cy={spawn.z} r={2.4 * unit} fill={story === 'war-games' ? EXERCISE_HUD_COLORS[team] : team === 'alpha' ? '#9fd58a' : '#8fb4ea'} />))}
   </svg>;
 }
 
@@ -77,7 +77,7 @@ export function MapVotePanel({ state, match, session, names, onVote }: { state?:
           return <button key={option} type="button" data-ai-action={`vote-${option}`} data-ai-kind="select" data-vote-option={option} aria-pressed={mine === option}
             className={`map-vote-card${replay ? ' is-replay' : ''}${mine === option ? ' is-mine' : ''}${state!.winner === option ? ' is-winner' : ''}`}
             disabled={!!state!.winner} onClick={() => onVote(option)}>
-            <span className="map-vote-art"><ArenaPlan area={option} mode={match.mode} />{replay && <b><RotateCcw size={12} /> PLAY AGAIN</b>}</span>
+            <span className="map-vote-art"><ArenaPlan area={option} mode={match.mode} story={matchStory(match)} />{replay && <b><RotateCcw size={12} /> PLAY AGAIN</b>}</span>
             <span className="map-vote-name"><small>{districtName}</small><strong>{title ?? districtName}</strong></span>
             <span className="map-vote-tally" aria-label={`${humans.length} player ${humans.length === 1 ? 'vote' : 'votes'}, ${squad} bot ${squad === 1 ? 'vote' : 'votes'}`}>
               {humans.map(([id]) => <i key={id} className={id === selfId ? 'is-self' : ''} title={id === selfId ? 'You' : names.get(id)}>{id === selfId ? <Check size={11} /> : (names.get(id) ?? '?').slice(0, 1).toUpperCase()}</i>)}
@@ -134,7 +134,7 @@ export default function PostMatch({ damage, snapshot, session, match, accuracy, 
     <div className="post-match-scroll">
       <div className="post-match-nav">{navigation}</div>
       <header className="post-match-result">
-        <span className="eyebrow">MATCH COMPLETE · {info.name.toUpperCase()} · {info.map.toUpperCase()}</span>
+        <span className="eyebrow">MATCH COMPLETE · {info.story.toUpperCase()} · {info.name.toUpperCase()} · {info.map.toUpperCase()}</span>
         <h2>{headline}</h2>
         <p><strong>{scoreline}</strong>{place && <span>You finished {place}</span>}</p>
       </header>

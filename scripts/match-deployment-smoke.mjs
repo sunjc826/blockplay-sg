@@ -32,7 +32,7 @@ try {
  const p = await page();
  const modes = ['hardpoint', 'team-deathmatch', 'free-for-all'].filter(mode => !process.env.DEPLOYMENT_MODES || process.env.DEPLOYMENT_MODES.split(',').includes(mode));
  for (const mode of modes) {
-   await p.send('Page.navigate', {url: origin + '/play/single-player'});
+   await p.send('Page.navigate', {url: origin + '/play/war-games'});
    await p.wait(`document.querySelector('.activity-card[href="/play/${mode}"]')`);
    await choose(p, '/play/' + mode);
    if (mode === 'team-deathmatch') { await p.wait(`document.querySelector('.starting-deploy')`); await p.click('Load arena'); }

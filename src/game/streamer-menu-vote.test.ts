@@ -5,7 +5,7 @@ import { applyViewerVote, POLL_VOTE_SECONDS } from './streamer-variety';
 import type { MenuScreen } from './streamer-contract';
 
 const picker:MenuScreen = {screenId:'single-player',title:'Solo',
-  actions:['world','hardpoint','training-menu'].map(id => ({id,kind:'select',label:id}))};
+  actions:['war-games','not-a-drill','training-menu'].map(id => ({id,kind:'select',label:id}))};
 
 function fixture(screen = picker) {
   vi.useFakeTimers();

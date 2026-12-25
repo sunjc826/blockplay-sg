@@ -87,6 +87,8 @@ export function hostile(a: FactionActor, b: FactionActor) {
   }
   return sideOf(a) !== sideOf(b) || (!a.bot && !b.bot);
 }
+/** Of one uniform and on one side. In an exercise the other team wears the same uniform, and in a Free for All of the Armed Forces everybody does. */
+export const alongside = (a: FactionActor, b: FactionActor) => a.faction === b.faction && !(a.team && b.team && a.team !== b.team) && !(a.freeForAll && b.freeForAll);
 
 registerArenaFaction({
   id: 'armed-forces', name: 'Armed forces', short: 'FORCES', side: 'forces',

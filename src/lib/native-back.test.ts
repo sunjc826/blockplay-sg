@@ -117,6 +117,7 @@ it('migrates old history metadata on a deep-link reload', async () => {
   stack[0].state = { blockplayNavigation: { index: 12 } };
   const { getMenuPage } = await boot('/play/multiplayer/team-deathmatch/smith-street');
   window.history.back(); expect(location.pathname).toBe('/play/multiplayer/team-deathmatch');
+  window.history.back(); expect(location.pathname).toBe('/play/multiplayer/war-games');
   window.history.back(); expect(location.pathname).toBe('/play/multiplayer');
   window.history.back(); expect(location.pathname).toBe('/');
   window.history.back(); expect(getMenuPage()).toBe('title'); expect(position).toBe(0);

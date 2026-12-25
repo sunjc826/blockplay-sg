@@ -164,7 +164,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (environment?.freeForAll ? actor.freeForAll!==true : actor.freeForAll!==undefined) ||
       (actor.utilityReadyAt !== undefined && (!object(actor.utilityReadyAt) || Object.entries(actor.utilityReadyAt).some(([key, at]) => !isUtility(key) || !finite(at) || at < 0 || at > Number(value.elapsed) + UTILITY_TIMER_LIMIT + 1))) ||
       (actor.controlSeconds!==undefined && (!environment?.hardpoint || !finite(actor.controlSeconds) || actor.controlSeconds<0 || actor.controlSeconds>HARDPOINT_RULES.duration)) ||
-      (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo') : actor.team!==undefined) ||
+      (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo',environment?.story) : actor.team!==undefined) || actor.exercise!==(teamArea && environment?.story==='war-games' ? true : undefined) ||
       (isProxyFaction(String(actor.faction)) && (actor.proxyOperation === undefined || actor.proxyTargets === undefined)) ||
       (actor.proxyOperation !== undefined && (!environment?.proxies || !actor.bot || !['freedom-force','collective-cops'].includes(String(actor.faction)) || typeof actor.proxyOperation !== 'string' || actor.proxyOperation !== (value.proxies as import('./proxy-operations').ProxySnapshot)?.operation?.id)) ||
       (actor.proxyTargets !== undefined && (actor.proxyOperation === undefined || !Array.isArray(actor.proxyTargets) || actor.proxyTargets.length > 64 || !actor.proxyTargets.every(id => typeof id === 'string' && id.length <= 100))) ||
@@ -440,12 +440,12 @@ const figureIds = new Map<string, string>();
 /** The soldier model this actor would wear, when models are on and it has loaded (starting it loading if not): a change rebuilds the figure. */
 function readyFigure(actor: ArenaActor, figures: boolean) {
   if (!figures) return '';
-  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}`;
+  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}`;
   let id = figureIds.get(key);
   if (id === undefined) { id = namedBotLook(namedBot(actor), arenaCharacterLook(actor)).figure ?? ''; figureIds.set(key, id); }
   return id && figureTemplateOrLoad(id) ? id : '';
 }
-const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}|${readyFigure(actor, figures)}`;
+const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}|${readyFigure(actor, figures)}`;
 const noRaycast = () => {};
 /** Several rounds landing in one step read as one marker: the last thing hit, a kill if any was, the damage summed. */
 export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
@@ -574,6 +574,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   if (!options.reducedEffects?.()) void preloadFigureModels();
   const matchArea=(options.environment?.teamDeathmatch??options.environment?.hardpoint?.area??options.environment?.freeForAll)?.id;
   const matchMode=options.environment?.hardpoint?'hardpoint':options.environment?.teamDeathmatch?'team-deathmatch':options.environment?.freeForAll?'free-for-all':undefined;
+  const matchTale=options.environment?.story;
   let profile = options.session.role === 'solo' && options.environment?.proxies ? restoreFieldProfile(options.profile ?? createProfile(), { deferRentalExpiry: true }) : restoreProfile(JSON.stringify(options.profile ?? createProfile()));
   const inventory = profile;
   const peerInventories = new Map<string, ArmoryProfile>();
@@ -687,7 +688,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed || !object(payload)) return;
     if (simulation) {
       const peer = session.getPeers().find(candidate => candidate.id === from); if (!peer) return;
-      if (payload.type === 'arena-hello' && payload.area === matchArea && (payload.mode??(options.environment?.teamDeathmatch?'team-deathmatch':undefined)) === matchMode && !registered.has(from)) {
+      if (payload.type === 'arena-hello' && payload.area === matchArea && (payload.mode??(options.environment?.teamDeathmatch?'team-deathmatch':undefined)) === matchMode && payload.story === matchTale && !registered.has(from)) {
         let raw: string;
         try { raw = JSON.stringify(payload.profile); } catch { return; }
         if (typeof raw !== 'string' || raw.length > 16_000) return;
@@ -959,7 +960,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       else if (!started && snapshot !== had) publish();
     }
     let self = snapshot?.actors.find(actor => actor.id === session.id) ?? null;
-    if (!authority && !self && connected && helloTime >= 1) { helloTime = 0; session.send({ type: 'arena-hello', profile, area:matchArea,mode:matchMode }); }
+    if (!authority && !self && connected && helloTime >= 1) { helloTime = 0; session.send({ type: 'arena-hello', profile, area:matchArea,mode:matchMode,...(matchTale?{story:matchTale}:{}) }); }
     self = snapshot?.actors.find(actor => actor.id === session.id) ?? null;
     if (validArenaInput(input)) lastInput = { ...input };
     if (simulation && input.playing && !started) { started = true; lastTime = performance.now(); remote?.setRunning(true); publish(); }
