@@ -1,3 +1,5 @@
+import { districtOf } from './baked-answers';
+import { CHRISTMAS_LAYOUTS, createChristmasLights, type ChristmasLights } from './christmas-lights';
 import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
 import { setNearLeaves, setTreeWeather, treeWindTime } from './tree-wind';
@@ -146,6 +148,13 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   }
   bulbs.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
   cordGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3)); celebrationRoot.add(new THREE.LineSegments(cordGeometry, cordMaterial));
+  /** A district with a light-up of its own puts it up the first time it is Christmas, in place of the strings above. */
+  const christmasLayout = CHRISTMAS_LAYOUTS[districtOf(scene) ?? ''];
+  let christmas: ChristmasLights | null = null;
+  const lightUp = (on: boolean) => {
+    if (on && !christmas) root.add((christmas = createChristmasLights(scene, christmasLayout, groundHeight)).root);
+    if (christmas) { christmas.root.visible = on; scene.userData.festiveLamps = on ? christmas.lamps : undefined; }
+  };
   const sparkCount = 120, sparkPositions = new Float32Array(sparkCount * 3);
   const sparkGeometry = new THREE.BufferGeometry(); sparkGeometry.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3).setUsage(THREE.DynamicDrawUsage));
   const sparkMaterial = new THREE.PointsMaterial({ color: '#ffd66b', size: .55, transparent: true, depthWrite: false });
@@ -156,6 +165,8 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   let previousEvent: CelebrationId | undefined, lastCheck = -Infinity, lastNow = -Infinity;
   const courseSettings = (settings: ReturnType<typeof getEnvironmentSettings>) => tutorialDaylight ? { ...settings, timeOfDay: 'noon' as const, weather: 'sunny' as const, celebration: 'none' as const } : settings;
   let active = resolveEnvironment(courseSettings(getEnvironmentSettings())), lastSettings = getEnvironmentSettings();
+  // Up before the first frame, so the night lights bake its pools with their own.
+  if (christmasLayout && (multiplayer ? resolveEnvironment(DEFAULT_ENVIRONMENT) : active).celebration === 'christmas') lightUp(true);
   const targetColor = new THREE.Color();
   let wetness = 0, wind = 0, haze = 0, sunlight = 1, disposed = false, started = false;
   const sky = { x: 0, y: 0, z: 0 };
@@ -257,7 +268,9 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
         previousEvent = active.celebration;
         const event = CELEBRATIONS[active.celebration];
         materials.forEach((material, i) => material.color.set(event.colors[i]));
-        celebrationRoot.visible = active.celebration !== 'none';
+        const lit = active.celebration === 'christmas' && !!christmasLayout;
+        lightUp(lit);
+        celebrationRoot.visible = active.celebration !== 'none' && !lit;
         festivalObjects.forEach(({ lantern, star }) => { lantern.visible = active.celebration === 'lunar-new-year'; star.visible = !lantern.visible; });
         sparkMaterial.color.set(event.colors[0]);
       }
@@ -277,6 +290,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       ripples.update(camera,getGraphicsSettings().waterDetail,reduced,wetness);root.userData.waterRipples=ripples.mesh.count;root.userData.airflow={...airflow.counts,...airCounts(scene)};
       wetGround.wetness = wetSurfaces.wetness; wetGround.time = time; wetGround.rain = reduced ? 0 : wetness;
       root.userData.rain = { ...rainEffects.counts, radius: rainEffects.radius, spray: rainEffects.sprayCount, lampStreaks: rainEffects.lampStreaks, gust: air.gust, lightning: root.userData.lightning ?? 0 };
+      if (christmas?.root.visible) christmas.update(time, night, reduced, fog);
       sparks.visible = !reduced && CELEBRATIONS[active.celebration].fireworks && places.length > 0;
       if (sparks.visible) {
         const burst = Math.floor(time / 5), age = time % 5, anchor = places[burst % places.length];
@@ -294,7 +308,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       if (disposed) return; disposed = true;
       drift?.dispose();
       if (originalSunRays === undefined) delete scene.userData.sunRays; else scene.userData.sunRays = originalSunRays;
-      bulbs.forEach(mesh => mesh.dispose());
+      bulbs.forEach(mesh => mesh.dispose()); christmas?.dispose(); delete scene.userData.festiveLamps;
       bolts.dispose(); airflow.dispose(); rainEffects.dispose(); ripples.dispose(); vehicleRain.dispose(); wetSurfaces.dispose(); leafWetness.value = 0; delete scene.userData.wetGround;
       skyLight?.dispose(); if (skyFill) skyFill.visible = true;
       look?.dispose(); bounce?.dispose(); delete scene.userData.colorGrade;

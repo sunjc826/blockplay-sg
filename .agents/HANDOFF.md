@@ -23232,3 +23232,9 @@ a crown shows through the gaps there as it does to the eye.
 - **Hold T** turns the view to what the banner is about, for every alert with a place (docs/PROJECT-GUIDE.md, "Looking at an alert").
 - Portraits (`public/commanders`) are the real models, from `scripts/fixtures/commander-portrait.html`; render them again if a model changes.
 - Encik announces him the first time (`commander-inbound`, two lines recorded 2026-12-26, approved by the owner).
+
+## 2026-12-26: Christmas light-ups
+
+- `CHRISTMAS_LAYOUTS` (`src/game/christmas-lights.ts`; docs/WORLD-EVENTS.md) gives a district its own. The owner approved Orchard's
+  from a mockup and asked for the rest. Christmas still ends on 30 December and New Year takes over; the owner did not want them together.
+- No colliders: anything at a player's height is open wire. Keep it so, or somebody will hide behind it.

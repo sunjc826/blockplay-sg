@@ -37,6 +37,8 @@ export interface StreetLamp {
   /** Unit vector from the pole towards the road, along the arm; zero for a path lamp, which has none. */
   dx: number; dz: number;
   height: number; reach: number;
+  /** How bright its pool is beside a street lamp's; 1 where nothing is said. */
+  power?: number;
 }
 
 /** 0 by day, 1 once the sun is a couple of degrees under: streetlamps in Singapore come on a little before sunset. */
@@ -156,9 +158,9 @@ export function bakeLampMap(lamps: readonly StreetLamp[], bounds: RegionBounds, 
       if (d >= 1) continue;
       if (blockers.some(o => blocksLamp(o, cx, headY, cz, x, lamp.y + .05, z))) continue;
       // A soft pool with a brighter hot spot under the head.
-      const k = j * width + i, value = (1 - d * d) ** 2 * .75 + Math.exp(-d * d * 18) * .25;
-      if (value > light[k] * .5) ground[k] = lamp.y;
-      light[k] += value;
+      const k = j * width + i, value = (1 - d * d) ** 2 * .75 + Math.exp(-d * d * 18) * .25, lit = value * (lamp.power ?? 1);
+      if (lit > light[k] * .5) ground[k] = lamp.y;
+      light[k] += lit;
     }
   }
   const data = new Uint8Array(width * height * 4);
@@ -695,7 +697,9 @@ export function createNightLights(scene: THREE.Scene, options: { roads: readonly
   };
   const streets = placeStreetLamps(options.roads, options.roadWidth, options.obstacles, bounds, { ground, keepClear: (x, z) => !!(scene.userData.kerbedStreets as KerbedStreets | undefined)?.crossingAt(x, z, .3) || !!(scene.userData.bareGround as ((x: number, z: number) => boolean) | undefined)?.(x, z) });
   const lamps = [...streets, ...placePathLamps(streets, options.roads, options.roadWidth, options.obstacles, bounds, { ground })];
-  const baked = bakeLampMap(lamps, bounds, [...options.obstacles, ...getTraversalObstacles(scene)]);
+  // A light-up's pools (christmas-lights.ts) are baked with the lamps', and again if it goes up or comes down meanwhile.
+  const blockers = [...options.obstacles, ...getTraversalObstacles(scene)], bake = () => bakeLampMap(festive ? [...lamps, ...festive] : lamps, bounds, blockers);
+  let festive = scene.userData.festiveLamps as readonly StreetLamp[] | undefined, baked = bake();
   const map = new THREE.DataTexture(baked.data, baked.width, baked.height, THREE.RGBAFormat);
   map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearFilter; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.needsUpdate = true;
   const uniforms = {
@@ -2327,6 +2331,7 @@ ${SHOP_SIGN_GLSL}
     /** `lighting` is the hour's light; `blackout` 0–1 puts the city out (the sky stays). */
     update(lighting: Pick<LightingState, 'elevation' | 'key'> & Partial<Pick<LightingState, 'keyColor'>>, blackout: number, dt: number, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, sky?: NightSky | null) {
       if (disposed) return;
+      if (scene.userData.festiveLamps !== festive) { festive = scene.userData.festiveLamps; baked = bake(); map.image.data.set(baked.data); map.needsUpdate = true; }
       uniforms.nightClock.value = (uniforms.nightClock.value + (Number.isFinite(dt) ? Math.max(0, Math.min(dt, .25)) : 0)) % 6000;
       uniforms.nightMotion.value = reducedMotion?.matches ? 0 : 1;
       const elevation = lighting.elevation; dark = nightLevel(elevation);
