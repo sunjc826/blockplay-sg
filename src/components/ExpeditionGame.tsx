@@ -46,6 +46,8 @@ import FpsPilotPanel from './FpsPilotPanel';
 import FpsCommsLog from './FpsCommsLog';
 import { FpsRadioVoice } from './FpsRadio';
 import FpsHudLayout from './FpsHudLayout';
+import FpsVehicleReticle from './FpsVehicleReticle';
+import ObjectiveMarkers from './ObjectiveMarkers';
 import FpsCalloutWheel from './FpsCalloutWheel';
 import FpsUtilityPicker from './FpsUtilityPicker';
 import TouchControls from './TouchControls';
@@ -268,9 +270,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
       {hud.pilotEnabled && playing && (!streaming || hud.pilotStatus.startsWith('Heading to ')) && <div className="fps-pilot-indicator">AI PILOT · {hud.pilotStatus}<span className="fps-hud-hint"> · ESC TO STOP</span></div>}
       {hudUp && <div className="fps-hud-set" data-warming={hudWarming || undefined} inert={hudWarming}>
         {alive && <button type="button" className="expedition-objective-toggle" aria-pressed={hud.objectiveHints} onClick={() => engine.current?.toggleObjectiveHints()}>{!touch && <kbd>H</kbd>} {hud.objectiveHints ? 'Hide objectives' : 'Show objectives'}</button>}
-        {alive && hud.objectiveHints && !hud.mapExpanded && <div className="expedition-objective-markers" aria-label="Enemy facility directions">{hud.objectiveMarkers.map(marker => <div key={marker.id} className="expedition-objective-marker" data-objective-id={marker.id} data-edge={marker.edge} style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>
-          <span className="expedition-objective-arrow" style={marker.edge ? { transform: `rotate(${marker.bearing}deg)` } : undefined}>{marker.edge ? '↑' : '◆'}</span><strong>{marker.name}</strong><small>{marker.distance}m · CAPTURE / DESTROY</small>
-        </div>)}</div>}
+        {alive && hud.objectiveHints && !hud.mapExpanded && <ObjectiveMarkers hud={hud} />}
         {!touch && <span className="fps-capture-state fps-input-status" aria-label="Mouse capture status">{hud.pilotEnabled ? 'AI PILOT' : hud.locked ? 'MOUSE LOCKED' : 'DRAG TO LOOK'}</span>}
         <FpsVisionChip hud={hud} touch={touch} />
         {hud.hurt && <div className="fps-damage-overlay" aria-hidden="true" />}
@@ -288,7 +288,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         <FpsActionPrompt hud={hud} canFight={canFight} touch={touch} />
         {hud.interact && <div className="fps-interact-prompt">{showHints ? hud.interact : hud.interact.replace(/^E · /, '')}</div>}
         {hud.vehicleNotice && <div className="fps-vehicle-notice" role="status">{hud.vehicleNotice}</div>}
-        {mounted && hud.vehicleCanFire && hud.vehicleAimVisible && <div className="fps-vehicle-reticle" aria-label="Vehicle gun impact point" style={{ left: `${hud.vehicleAimX}%`, top: `${hud.vehicleAimY}%` }}>⊕</div>}
+        {mounted && hud.vehicleCanFire && hud.vehicleAimVisible && <FpsVehicleReticle hud={hud} />}
         <div className={`fps-objective${mounted ? ' fps-hud-hint' : ''}`}>{displayedObjective}<small>{mounted ? hud.vehicle === 'car' ? 'Brake for a safe exit · Crew waits for a stop after driver bailout' : 'Driver dismounts with the crew · Land before exiting' : 'E near a cabinet to capture · Stay close with infantry advantage · H objectives · M control map'}</small></div>
         <FpsLootCard hud={hud} touch={touch} actions={touch && playing && alive && !hud.pilotEnabled && !mounted && !merlionOperating ? { take: () => engine.current?.interactLoot(), swap: hud.lootCard?.swap ? () => engine.current?.interactLoot('swap') : undefined } : undefined} />
         <div className="expedition-prompts" role="status">{hud.npcPrompt && <strong>{showHints ? hud.npcPrompt : hud.npcPrompt.replace(/^E · /, '')}</strong>}{hud.travelPrompt && <strong>{showHints ? hud.travelPrompt : hud.travelPrompt.replace(/^T · /, '')}</strong>}{hud.lootNotice && <span>{hud.lootNotice}</span>}</div>

@@ -1,6 +1,7 @@
 import type { FpsHud } from '../game/fps-engine';
 import { EXERCISE_HUD_COLORS, type ArenaTeam } from '../game/arena-match';
-import { stockList, stockTask } from '../game/stock-signs';
+import { spreadSigns, STOCK_SIGN_ABOVE, stockList, stockTask } from '../game/stock-signs';
+import { useWorldSigns } from './view-frame';
 import type { StockSnapshot } from '../game/stock-take';
 import './stock-take-hud.css';
 
@@ -18,8 +19,9 @@ export function StockStatus({ state, self, overtime }: { state: StockSnapshot; s
     {overtime && <small>Overtime · {overtime}</small>}
   </div>;
 }
-export function StockSigns({ signs }: { signs: FpsHud['stockSigns'] }) {
-  return <div className="stock-signs" aria-hidden="true">{signs.map(sign => <div key={sign.id} className="stock-sign" data-tone={sign.tone} data-edge={sign.edge} style={{ left: `${sign.x}%`, top: `${sign.y}%` }}>
-    <span style={sign.edge ? { transform: `rotate(${sign.bearing}deg)` } : undefined}>{sign.edge ? '↑' : '◆'}</span><strong>{sign.name}</strong><small>{sign.distance} m · {sign.note}</small>
-  </div>)}</div>;
+export function StockSigns({ signs, view }: { signs: FpsHud['stockSigns']; view: FpsHud['view'] }) {
+  const root = useWorldSigns(view, signs, STOCK_SIGN_ABOVE, spreadSigns);
+  return <div ref={root} className="stock-signs world-signs" aria-hidden="true">{signs.map(sign => <div key={sign.id}><div className="stock-sign" data-tone={sign.tone}>
+    <span className="world-sign-arrow">↑</span><span className="world-sign-dot">◆</span><strong>{sign.name}</strong><small>{sign.distance} m · {sign.note}</small>
+  </div></div>)}</div>;
 }

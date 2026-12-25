@@ -83,6 +83,7 @@ import { useDistrictFiles } from './use-district-files';
 import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
 import FpsHeading from './FpsHeading';
+import FpsVehicleReticle from './FpsVehicleReticle';
 import FpsActionPrompt from './FpsActionPrompt';
 import './arena-hud.css';
 import './arena-player.css';
@@ -351,14 +352,14 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
         {hud.combatBanner && <div className={`fps-combat-banner ${hud.combatBanner.tone}`} role="status">{hud.combatBanner.text}</div>}
         {hud.hit && <div className="fps-hit-label" aria-hidden="true">{hud.headshot ? 'HEADSHOT' : 'HIT'} −{hud.lastDamage}</div>}
         {hud.callout && <div key={`${hud.hits}-${hud.callout}`} className="fps-kill-callout" role="status"><span>ELIMINATION CHAIN ×{hud.chain}</span><strong>{hud.callout}</strong>{!isArena && !passiveBots && <small>+25 XP</small>}</div>}
-        <FpsHeading yaw={hud.yaw} />
+        <FpsHeading yaw={hud.yaw} view={hud.view} />
         <FpsActionPrompt hud={hud} canFight={canFight} touch={touch} />
         {hud.swimming && <div className="fps-swim-status" role="status">SWIMMING · {hud.swimCanFire ? 'SIDEARM READY · AIM TO STEADY' : 'STOP TO USE SIDEARM'} · CLIMB OUT AT GOLD LADDERS</div>}
-        {mounted && hud.vehicleCanFire && hud.vehicleAimVisible && <div className="fps-vehicle-reticle" aria-label="Vehicle gun impact point" style={{ left: `${hud.vehicleAimX}%`, top: `${hud.vehicleAimY}%` }}>⊕</div>}
+        {mounted && hud.vehicleCanFire && hud.vehicleAimVisible && <FpsVehicleReticle hud={hud} />}
         {!merlionOperating && (!mounted || hud.vehiclePersonalWeapon) && <FpsWeaponSlider hud={hud} names={equipment.weapons.map(w => w.name.split(' · ')[0])} canSwitch={canFight} onSwitch={family => engine.current?.switchWeapon(family)} />}
         {!merlionOperating && (!mounted || hud.vehiclePersonalWeapon) && <FpsWeaponHud hud={hud} weapon={weapon} canFight={canFight} onUtility={kind => engine.current?.useSelectedUtility(kind)} onPickRecovery={() => engine.current?.toggleRecoveryPicker()} onPickGrenade={() => engine.current?.toggleGrenadePicker()} onInspect={() => engine.current?.inspectWeapon()} onScopeZoom={direction => engine.current?.adjustScopeZoom(direction)} onToggleMode={() => engine.current?.toggleWeaponMode()} touch={touch} />}
         {hp && control && <div className="hardpoint-status" aria-label="Hardpoint objective"><strong><span className="hardpoint-site">{activeSite?.name}</span><b>{overtime ? `OT ${arenaClock}` : `${Math.ceil(control.remaining)}s`}</b></strong><span>{control.contested?'CONTESTED':control.owner?`${TEAM_NAMES[control.owner]} CONTROL`:'NEUTRAL'}<span className="hardpoint-detail">{control.contested?' · Scoring paused':control.owner?' · +1 / sec':' · Enter the marked zone'}</span></span>{nextSite && <small>Next: {nextSite.name}</small>}{overtime && <small>Overtime · {overtimeGoal}</small>}</div>}
-        {stock && playing && hud.arena?.stockTake && hud.arenaSelf && !hud.mapExpanded && <><StockStatus state={hud.arena.stockTake} self={hud.arenaSelf} overtime={overtime ? overtimeGoal : undefined} /><StockSigns signs={hud.stockSigns} /></>}
+        {stock && playing && hud.arena?.stockTake && hud.arenaSelf && !hud.mapExpanded && <><StockStatus state={hud.arena.stockTake} self={hud.arenaSelf} overtime={overtime ? overtimeGoal : undefined} /><StockSigns signs={hud.stockSigns} view={hud.view} /></>}
         {!hp && !stock && overtime && !hud.arena?.finished && <div className="hardpoint-status match-overtime" role="status"><strong><span className="hardpoint-site">OVERTIME</span><b>{arenaClock}</b></strong><span>{overtimeGoal}</span></div>}
         {teamMode && <div className="tdm-score" aria-label="Team score"><strong>ALPHA {teamScore?.scores.alpha??0} : {teamScore?.scores.bravo??0} BRAVO</strong><span>{hud.arenaSelf?.team ? <>You are {TEAM_NAMES[hud.arenaSelf.team]}<small className="tdm-uniform"> · {hud.arenaSelf.exercise ? hud.arenaSelf.team==='alpha'?'blue armbands':'yellow armbands' : hud.arenaSelf.team==='alpha'?'green field uniforms':'navy contractor uniforms'}</small></> : 'Assigning team'}{(hp || stock) && <b className="hardpoint-match-clock">{arenaClock}</b>}</span></div>}
         <div className={`fps-objective${mounted ? ' fps-hud-hint' : ''}`}>{displayedObjective}<small>{hud.locked ? isArena ? 'ESC opens menu · Match keeps running' : 'ESC pauses and releases the mouse' : touch ? 'Left stick moves · Drag the scene to look · Hold FIRE and slide to aim' : 'Drag to look · On-screen controls available'}</small></div>

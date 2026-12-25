@@ -1,3 +1,9 @@
+/* Signs over places in the world (view-frame): each layer is the size of the screen and is moved in percent of itself. */
+.world-signs,.world-signs>div{position:absolute;inset:0;pointer-events:none}
+.world-signs>div>*{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:max-content}
+.world-signs .world-sign-arrow{display:none;transform:rotate(var(--sign-bearing,0deg))}
+.world-signs>div[data-edge=true] .world-sign-arrow{display:block}
+.world-signs>div[data-edge=true] .world-sign-dot{display:none}
 /* Two rows reserve real height for speech, including wrapped lines. The map,
    sector and scrollable history occupy the remaining space above it. */
 .fps-hud-layout{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:108px 18px 155px;pointer-events:none}
