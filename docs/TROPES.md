@@ -484,7 +484,8 @@ Each one goes live by itself, so that it can be played before the next begins.
    second and third habits in the table above are there too, except camping, which is no more than how Garuda, Helang and
    Naga already choose where to stand. Badang's and Kancil's are for a life at a time, and so are most of the others:
    some lives they have none. Faces and habits seen are on The Pros (`src/game/bot-habits.ts`).
-9. **Bots that go to a place and hold it.** Hardpoint needs it now.
+9. **Bots that go to a place and hold it.** Done for Hardpoint: `src/game/bot-hold.ts`, and the figures are in
+   [the bot plan](BOT-AI-PLAN.md#hardpoint-bots-seldom-reach-the-station-found-on-the-way).
 
 Weapon sites were tenth. The owner has put them off until the game's design has been overhauled, and carrying guns out goes
 with them.

@@ -1,5 +1,11 @@
 # Blockplay: portable agent handoff
 
+## Hardpoint bots get to the station and stay (2026-12-25)
+
+`src/game/bot-hold.ts`, asked by `stationFor` in `arena-rules.ts`: run there, leave for the next in time, dodge inside the circle.
+Before, "has an objective" meant fighting pace the whole way, and `spacedObjectiveStep` capped it a second time. Figures in
+`docs/BOT-AI-PLAN.md`. The station has a height limit, so anybody in the air is off it: Kancil does not hop on one.
+
 ## The rest of the named bots' habits, and The Pros page (2026-12-25)
 
 How a bot is for one life is a quirk (`QUIRKS` in `bot-manners.ts`, `drawQuirk` in `arena-rules.ts`), drawn as it comes back:
