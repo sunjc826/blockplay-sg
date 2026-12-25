@@ -23243,5 +23243,7 @@ a crown shows through the gaps there as it does to the eye.
 
 - Four weapon skins and two vehicle wraps (`festive-patterns.ts`; docs/ARMORY.md). The owner asked for looks only: skins and stats
   stay separate, nothing about how equipment is owned or rented changed, and there is no season to the shop, so they stay on sale.
-- Each of the four gun skins has its own muzzle flash (`festive-flash.ts`), asked for by the owner. Seen in first person only.
+- The owner found the muzzle flash ugly (flat sprites that only changed size), so every gun's is now particles (`muzzle-particles.ts`).
+  A skin can add its own shapes, spent case, tracer and magazine rounds; each is optional, at the owner's wish. First person only: other
+  players' flash in `arena-runtime` is still a plain glowing box.
 - A new skin or wrap needs its pictures in `public/images/armory` (`scripts/armory-thumbnails.mjs --items=...`), one for each gun or vehicle.

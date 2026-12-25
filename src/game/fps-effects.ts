@@ -7,8 +7,9 @@ import { advanceMuzzle, createMuzzle, igniteMuzzle, muzzleShape, resetMuzzle } f
 import { MAX_ROUNDS_IN_FLIGHT } from './fps-projectiles';
 import { advanceSplashes, clearSplashField, createSplashField, dropletScale, MAX_DROPLETS, MAX_SPLASHES, recordSplash, splashColumn, splashFoam, splashRings } from './fps-splashes';
 import type { ImpactProfile } from './fps-impact-profile';
-import { ISSUED_STYLE, type EffectStyle, type FlareShape } from './fps-effect-styles';
-import { FLASH_SPINS, flashPixels } from './festive-flash';
+import { ISSUED_STYLE, type CaseShape, type EffectStyle } from './fps-effect-styles';
+import { createMuzzleParticles } from './muzzle-particles';
+import { createFestiveCasings } from './festive-casings';
 import { disturbFoliage } from './foliage-disturbance';
 import { advanceShotSmoke, MAX_SHOT_SMOKE, recordShotSmoke, shotSmokeOpacity, type ShotSmoke } from './fps-shot-smoke';
 
@@ -149,22 +150,13 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   // flags the material changed for each, rebuilding its shader key twice a
   // frame. Additive light and flat quads look the same in one pass: `forceSinglePass`.
   const additive = (color: string, map?: THREE.Texture) => hold(new THREE.MeshBasicMaterial({ color, ...(map ? { map } : {}), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
-  const flashCore = additive('#ffe6b4'), flashStar = additive('#ffd489', soft), flashCone = additive('#ffbf6a');
+  const flashCore = additive('#ffe6b4'), flashStar = additive('#ffd489', soft);
   const core = new THREE.Mesh(keep(new THREE.SphereGeometry(.026, 8, 6)), flashCore); core.position.z = -.02; flare.add(core);
   const star = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), flashStar); star.position.z = -.03; flare.add(star);
-  const petalGeometry = keep(new THREE.PlaneGeometry(1, .16));
-  const petals = [0, Math.PI / 2, Math.PI / 4].map(angle => {
-    const petal = new THREE.Mesh(petalGeometry, flashStar); petal.position.z = -.035; petal.rotation.z = angle; flare.add(petal); return petal;
-  });
-  // A short cone down the bore, so the flare has a direction as well as a size.
-  const cone = new THREE.Mesh(keep(new THREE.ConeGeometry(.04, .17, 7, 1, true)), flashCone);
-  cone.rotation.x = -Math.PI / 2; cone.position.z = -.09; flare.add(cone);
-  // A skin's own flash is a picture over the glow, in its own colours, so it is laid on rather than added: red added to a bright sky is white.
-  const picture = new THREE.Mesh(star.geometry, hold(new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false, fog: false })));
-  picture.name = 'fps-muzzle-picture'; picture.position.z = -.01; picture.visible = false; flare.add(picture);
-  const pictures = new Map<FlareShape, THREE.Texture>();
-  // Drawn when a loadout names it, not on the first shot.
-  const pictureOf = (shape: FlareShape) => { let texture = pictures.get(shape); if (!texture) pictures.set(shape, texture = paint(finishTexture(flashPixels(shape), 128))); return texture; };
+  // The fire itself: what the shot throws out, moving (muzzle-particles.ts). The two above are only its first bright instant.
+  const burst = createMuzzleParticles(view);
+  /** The round that has left but not yet been drawn: it burns where the muzzle is once the gun has been posed for the frame. */
+  let lit: { x: number; y: number; z: number } | null = null;
   // The viewmodel scene holds the weapon and two hands and nothing else, so a
   // light in it is nearly free and lights exactly what a real flash would.
   const viewLight = new THREE.PointLight('#ffca7a', 0, 2.2, 2); view.add(viewLight);
@@ -182,6 +174,10 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   const casingMesh = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(.47, .5, 1, 8)), casingMaterial, MAX_CASINGS);
   casingMesh.name = 'fps-brass';
   casingMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); casingMesh.frustumCulled = false; casingMesh.userData.fpsEffect = true; root.add(casingMesh);
+
+  // A skin's own cases, one more draw each and only once a loadout names them.
+  const festive = new Map<CaseShape, ReturnType<typeof createFestiveCasings>>();
+  const stock = (style: EffectStyle) => { const shape = style.brass.shape; if (shape && !festive.has(shape)) { const made = createFestiveCasings(shape, MAX_CASINGS); festive.set(shape, made); root.add(made.mesh); } };
 
   // --- impacts ------------------------------------------------------------
   const field = createImpactField();
@@ -265,11 +261,19 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   sparkMesh.frustumCulled = false; sparkMesh.userData.fpsEffect = true; root.add(sparkMesh);
 
   // --- tracers ------------------------------------------------------------
-  const tracerMaterial = hold(new THREE.LineBasicMaterial({ color: '#ffe8b0', transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  const beamGeometry = keep(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]));
-  const beam = new THREE.Line(beamGeometry, tracerMaterial); beam.frustumCulled = false; beam.visible = false; beam.userData.fpsEffect = true; root.add(beam);
-  const trailGeometry = keep(new THREE.BufferGeometry());
-  trailGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_ROUNDS_IN_FLIGHT * 6), 3));
+  const tracerMaterial = hold(new THREE.LineBasicMaterial({ color: '#ffe8b0', vertexColors: true, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  // A plain streak is one stretch of line; a striped one is laid in bands of its two colours.
+  const BEAM_BANDS = 60, TRAIL_BANDS = 8;
+  const streaks = (count: number) => { const g = keep(new THREE.BufferGeometry()); for (const name of ['position', 'color']) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * 6), 3).setUsage(THREE.DynamicDrawUsage)); return g; };
+  const stripe = new THREE.Color(1, 1, 1);
+  const streak = (g: THREE.BufferGeometry, at: number, bands: number, x: number, y: number, z: number, dx: number, dy: number, dz: number) => {
+    const p = g.getAttribute('position'), c = g.getAttribute('color'), n = current.tracer.stripe ? bands : 1;
+    for (let i = 0; i < n; i++) for (const end of [0, 1]) { const k = (at + i) * 2 + end, t = (i + end) / n; p.setXYZ(k, x + dx * t, y + dy * t, z + dz * t); if (i % 2) c.setXYZ(k, stripe.r, stripe.g, stripe.b); else c.setXYZ(k, 1, 1, 1); }
+    p.needsUpdate = c.needsUpdate = true; return at + n;
+  };
+  const beamGeometry = streaks(BEAM_BANDS);
+  const beam = new THREE.LineSegments(beamGeometry, tracerMaterial); beam.frustumCulled = false; beam.visible = false; beam.userData.fpsEffect = true; root.add(beam);
+  const trailGeometry = streaks(MAX_ROUNDS_IN_FLIGHT * TRAIL_BANDS);
   trailGeometry.setDrawRange(0, 0);
   // One batched draw for every round in the air, rather than a line object each.
   const trails = new THREE.LineSegments(trailGeometry, tracerMaterial);
@@ -307,11 +311,11 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
    */
   function applyStyle(style: EffectStyle) {
     current = style; known.set(style.id, style);
-    flashCore.color.set(style.flare.core); flashStar.color.set(style.flare.star); flashCone.color.set(style.flare.cone);
+    flashCore.color.set(style.flare.core); flashStar.color.set(style.flare.star); burst.paint(style);
     viewLight.color.set(style.flare.light);
-    picture.visible = !!style.flare.shape; petals.forEach(petal => { petal.visible = !style.flare.shape; });
-    if (style.flare.shape) picture.material.map = pictureOf(style.flare.shape);
-    tracerMaterial.color.set(style.tracer.colour); tracerMaterial.opacity = style.tracer.opacity;
+    // With a stripe the vertices carry both colours, since a line can only be darkened from its material's.
+    tracerMaterial.color.set(style.tracer.colour); tracerMaterial.opacity = style.tracer.opacity; stock(style);
+    if (style.tracer.stripe) { const a = tracerMaterial.color, b = stripe.set(style.tracer.stripe); stripe.setRGB(b.r / Math.max(.004, a.r), b.g / Math.max(.004, a.g), b.b / Math.max(.004, a.b)); }
     casingMaterial.metalness = style.brass.metalness; casingMaterial.roughness = style.brass.roughness;
     if (worldLight) { worldLight.color.set(style.flare.light); worldLight.distance = 13 * style.flare.reach; }
   }
@@ -344,7 +348,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
      * left lying in the world.
      */
     setStyles(styles: readonly EffectStyle[], active = 0) {
-      styles.forEach(style => { known.set(style.id, style); if (style.flare.shape) pictureOf(style.flare.shape); });
+      styles.forEach(style => { known.set(style.id, style); stock(style); });
       applyStyle(styles[active] ?? styles[0] ?? current);
     },
     /**
@@ -352,13 +356,12 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
      * the weapon's own axes, and the barrel takes on a little heat.
      */
     fire(shot: { recoil: number; eject?: THREE.Object3D | null; camera: THREE.Camera; carry?: THREE.Vector3 }) {
-      igniteMuzzle(muzzle, shot.recoil);
+      igniteMuzzle(muzzle, shot.recoil); lit = shot.carry ?? { x: 0, y: 0, z: 0 };
       eject(shot);
     },
     /** The streak a hitscan round leaves between the muzzle and where it stopped. */
     beam(from: THREE.Vector3, to: THREE.Vector3) {
-      const attribute = beamGeometry.getAttribute('position');
-      attribute.setXYZ(0, from.x, from.y, from.z); attribute.setXYZ(1, to.x, to.y, to.z); attribute.needsUpdate = true;
+      beamGeometry.setDrawRange(0, streak(beamGeometry, 0, BEAM_BANDS, from.x, from.y, from.z, to.x - from.x, to.y - from.y, to.z - from.z) * 2);
       beamTime = .055;
       recordShotSmoke(shotSmoke, from, to, from.distanceTo(to));
     },
@@ -368,14 +371,12 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     },
     /** A short streak behind each round still in the air, so a slow shot reads as travelling. */
     trails(rounds: readonly { position: { x: number; y: number; z: number }; direction: { x: number; y: number; z: number }; travelled: number }[]) {
-      const attribute = trailGeometry.getAttribute('position');
-      const count = Math.min(rounds.length, MAX_ROUNDS_IN_FLIGHT);
+      const count = Math.min(rounds.length, MAX_ROUNDS_IN_FLIGHT); let laid = 0;
       for (let i = 0; i < count; i++) {
         const round = rounds[i], tail = Math.min(round.travelled, 2.5);
-        attribute.setXYZ(i * 2, round.position.x - round.direction.x * tail, round.position.y - round.direction.y * tail, round.position.z - round.direction.z * tail);
-        attribute.setXYZ(i * 2 + 1, round.position.x, round.position.y, round.position.z);
+        laid = streak(trailGeometry, laid, TRAIL_BANDS, round.position.x - round.direction.x * tail, round.position.y - round.direction.y * tail, round.position.z - round.direction.z * tail, round.direction.x * tail, round.direction.y * tail, round.direction.z * tail);
       }
-      attribute.needsUpdate = true; trailGeometry.setDrawRange(0, count * 2); trails.visible = count > 0;
+      trailGeometry.setDrawRange(0, laid * 2); trails.visible = count > 0;
     },
     /**
      * `style` names the look of the weapon that fired the round, which for one
@@ -425,23 +426,25 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       }
       beamTime = Math.max(0, beamTime - dt); beam.visible = beamTime > 0;
 
+      burst.update(dt, camera);
+      if (lit && flare.parent) {
+        flare.getWorldPosition(position); flare.parent.getWorldQuaternion(quaternion);
+        // From the hip the gun is held to one side; aimed, its muzzle comes to the middle of the view.
+        const aimed = 1 - THREE.MathUtils.smoothstep(Math.abs(position.x), .04, .16);
+        quaternion.premultiply(camera.quaternion); camera.localToWorld(position);
+        right.set(1, 0, 0).applyQuaternion(quaternion); up.set(0, 1, 0).applyQuaternion(quaternion); back.set(0, 0, -1).applyQuaternion(quaternion);
+        burst.emit({ at: position, right, up, ahead: back, carry: lit, power: muzzle.power, size: current.flare.size, shape: current.flare.shape, aimed, reduced: !!options.reduced?.() });
+        burst.update(.004, camera);
+      }
+      lit = null;
       const shape = muzzleShape(muzzle);
       flare.visible = shape.live;
       if (shape.live) {
         const size = current.flare.size;
         flare.rotation.z = shape.roll;
         core.scale.set(shape.core * size, shape.core * size, shape.core * 2.6 * size);
-        star.scale.setScalar((.10 + shape.core * .26) * size);
-        petals.forEach((petal, i) => petal.scale.set((.16 + shape.petal * (i === 2 ? .34 : .52)) * size, size, 1));
-        if (current.flare.shape) {
-          // No wider than the petals it stands in for, and gone with the glow. An upright one leans a little, shot to shot.
-          picture.scale.setScalar(Math.min(star.scale.x * 1.4, petals[0].scale.x)); picture.material.opacity = Math.min(.92, shape.glow);
-          // Aimed, the muzzle comes to the middle of the view and a solid picture would hide what is being shot at: it thins to a ghost there.
-          flare.getWorldPosition(position); picture.material.opacity *= THREE.MathUtils.lerp(.25, 1, THREE.MathUtils.smoothstep(Math.abs(position.x), .04, .16));
-          picture.rotation.z = FLASH_SPINS[current.flare.shape] ? 0 : Math.sin(shape.roll * 3) * .3 - shape.roll;
-        }
-        cone.scale.set(shape.core * size, (shape.petal * 1.2 + .2) * size, shape.core * size);
-        flashCore.opacity = Math.min(1, shape.core); flashStar.opacity = Math.min(1, shape.glow * .9); flashCone.opacity = Math.min(1, shape.glow * .7);
+        star.scale.setScalar((.08 + shape.core * .24) * size);
+        flashCore.opacity = Math.min(1, shape.core * .7); flashStar.opacity = Math.min(1, shape.light * .55);
         flare.getWorldPosition(position);
         viewLight.position.copy(position); viewLight.intensity = shape.light * 5.5 * current.flare.reach;
         if (worldLight) { camera.localToWorld(position); worldLight.position.copy(position); worldLight.intensity = shape.light * 26 * current.flare.reach; }
@@ -449,15 +452,21 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
       }
 
+      festive.forEach(own => { own.mesh.count = 0; });
       for (let i = 0; i < MAX_CASINGS; i++) {
         const casing = casings[i];
         if (!casing) { casingMesh.setMatrixAt(i, hidden); continue; }
-        const fade = casingFade(casing);
+        const fade = casingFade(casing), look = styleOf(casing.style).brass.shape, own = look && festive.get(look);
         quaternion.setFromAxisAngle(axis.set(casing.ax, casing.ay, casing.az), casing.angle);
+        if (own) {
+          own.size(casing, scale); position.set(casing.x, casing.y + (look === 'candy' ? casing.diameter : scale.x * .8) / 2, casing.z);
+          own.mesh.setMatrixAt(own.mesh.count++, matrix.compose(position, quaternion, scale.multiplyScalar(fade))); casingMesh.setMatrixAt(i, hidden); continue;
+        }
         casingMesh.setColorAt(i, colour.set(styleOf(casing.style).brass.colour));
         casingMesh.setMatrixAt(i, matrix.compose(position.set(casing.x, casing.y + casing.diameter / 2, casing.z), quaternion, scale.set(casing.diameter * fade, casing.length * fade, casing.diameter * fade)));
       }
       casingMesh.instanceMatrix.needsUpdate = true; casingMesh.instanceColor!.needsUpdate = true;
+      festive.forEach(own => { own.mesh.instanceMatrix.needsUpdate = true; });
 
       for (let i = 0; i < MAX_IMPACTS; i++) {
         const impact = field.impacts[i];
@@ -603,9 +612,9 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       sparkMesh.visible = field.sparks.length > 0;
     },
     reset() {
-      casings.length = 0; smoke.length = 0; shotSmoke.length = 0; wakeMesh.count = 0; clearImpactField(field); clearSplashField(splashField); resetMuzzle(muzzle);
+      festive.forEach(own => { own.mesh.count = 0; }); casings.length = 0; smoke.length = 0; shotSmoke.length = 0; wakeMesh.count = 0; clearImpactField(field); clearSplashField(splashField); resetMuzzle(muzzle);
       beamTime = 0; beam.visible = trails.visible = flare.visible = sparkMesh.visible = false;
-      viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
+      burst.reset(); lit = null; viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
       trailGeometry.setDrawRange(0, 0); sparkGeometry.setDrawRange(0, 0);
       pools.forEach(mesh => {
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);
@@ -618,7 +627,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     },
     dispose() {
       flare.removeFromParent(); viewLight.removeFromParent(); root.removeFromParent();
-      pools.forEach(mesh => mesh.dispose());
+      pools.forEach(mesh => mesh.dispose()); burst.dispose(); festive.forEach(own => own.dispose());
       wakeMesh.dispose();
       geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
     },

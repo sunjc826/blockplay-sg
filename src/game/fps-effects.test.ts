@@ -169,16 +169,30 @@ it('keeps smoke after the tracer passes, fades end-on views and clears it on res
   effects.dispose();
 });
 
-it("draws a Christmas skin's picture in place of the petals, no wider than they were, and thins it when aimed", () => {
-  const plain = resolveEffectStyle({ variant: 'sar-issued', skin: 'skin-issued' }), bow = resolveEffectStyle({ variant: 'sar-issued', skin: 'skin-giftwrap' });
-  const { effects, view, camera } = rig(plain), socket = new THREE.Object3D(); view.add(socket); effects.attachMuzzle(socket);
-  const picture = effects.flare.getObjectByName('fps-muzzle-picture') as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  const petals = effects.flare.children.filter(o => o instanceof THREE.Mesh && o.position.z === -.035);
-  const shoot = (x: number) => { socket.position.set(x, 0, -1); view.updateMatrixWorld(true); effects.fire({ recoil: .02, camera }); effects.update(.014, camera); };
-  shoot(.2); expect(picture.visible).toBe(false); expect(petals.every(p => p.visible)).toBe(true);
-  effects.setStyles([plain, bow], 1);
-  for (let i = 0; i < 40; i++) { shoot(.2); expect(picture.visible).toBe(true); expect(petals.some(p => p.visible)).toBe(false); expect(picture.scale.x).toBeLessThanOrEqual(petals[0].scale.x); }
-  const hip = picture.material.opacity; shoot(0); expect(picture.material.opacity).toBeLessThan(hip * .3);
-  // Back to the plain gun, the petals return.
-  effects.setStyles([plain, bow], 0); expect(picture.visible).toBe(false); expect(petals.every(p => p.visible)).toBe(true);
+const burstRig = (skin: string, others: string[] = []) => {
+  const styles = [skin, ...others].map(id => resolveEffectStyle({ variant: 'sar-issued', skin: id })), made = rig(styles[0]), socket = new THREE.Object3D(); made.view.add(socket); made.effects.attachMuzzle(socket); made.effects.setStyles(styles, 0);
+  const fire = (x = .2) => { socket.position.set(x, 0, -1); made.view.updateMatrixWorld(true); made.effects.fire({ recoil: .02, camera: made.camera, eject: made.port }); made.effects.update(1 / 60, made.camera); };
+  const particles = made.view.getObjectByName('fps-muzzle-particles') as THREE.Mesh<THREE.InstancedBufferGeometry>;
+  return { ...made, styles, fire, particles };
+};
+it('throws moving fire out of the muzzle that burns away, and leaves nothing drawn after it', () => {
+  const { effects, camera, fire, particles } = burstRig('skin-issued'), centre = particles.geometry.getAttribute('centre') as THREE.InstancedBufferAttribute, look = particles.geometry.getAttribute('look');
+  // One quad of no size before the first shot, so its shader is ready.
+  expect(particles.geometry.instanceCount).toBe(1); expect(particles.visible).toBe(true);
+  fire(); const count = particles.geometry.instanceCount; expect(count).toBeGreaterThan(8);
+  const before = Array.from(centre.array.slice(0, 3)); effects.update(1 / 60, camera); expect(Array.from(centre.array.slice(0, 3))).not.toEqual(before);
+  for (let i = 0; i < count; i++) expect(look.getX(i)).toBeLessThan(3);
+  for (let t = 0; t < 1.2; t += 1 / 60) effects.update(1 / 60, camera); expect(particles.visible).toBe(false);
+});
+it('lets a skin change its case and its tracer, and leaves whatever it does not name', () => {
+  const { effects, camera, fire, styles, mesh } = burstRig('skin-candy', ['skin-jumper']), candy = mesh('fps-casing-candy'), brass = mesh('fps-brass'), shown = (m: THREE.InstancedMesh, i: number) => { const a = new THREE.Matrix4(); m.getMatrixAt(i, a); return a.determinant() !== 0; };
+  fire(); expect(candy.count).toBe(1); expect(shown(brass, 0)).toBe(false);
+  const lines = effects.root.children.filter((o): o is THREE.LineSegments => o instanceof THREE.LineSegments && !!(o.material as THREE.LineBasicMaterial).vertexColors && o.geometry.getAttribute('position').count === 120)[0];
+  effects.beam(new THREE.Vector3(), new THREE.Vector3(0, 0, -60)); expect(lines.geometry.drawRange.count).toBe(120);
+  const colour = lines.geometry.getAttribute('color'), base = (lines.material as THREE.LineBasicMaterial).color, white = new THREE.Color(styles[0].tracer.stripe!);
+  expect(colour.getX(0)).toBe(1); expect(colour.getY(2) * base.g).toBeCloseTo(white.g, 4);
+  // The jumper keeps its brass and has a plain streak; the stick already thrown stays a stick.
+  effects.setStyles(styles, 1); fire(); expect(candy.count).toBe(1); expect(shown(brass, 1)).toBe(true);
+  effects.beam(new THREE.Vector3(), new THREE.Vector3(0, 0, -60)); expect(lines.geometry.drawRange.count).toBe(2);
+  effects.reset(); expect(candy.count).toBe(0); effects.update(1 / 60, camera); expect(candy.count).toBe(0);
 });

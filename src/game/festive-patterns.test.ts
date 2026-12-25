@@ -34,7 +34,7 @@ describe('the Christmas skins’ flashes', () => {
     for (const item of printed.filter(i => i.category === 'skin')) for (const variant of ['sar-issued', 'sar-vanguard', 'p30-silent']) {
       const plain = resolveEffectStyle({ variant, skin: 'skin-issued' }), worn = resolveEffectStyle({ variant, skin: item.id });
       expect(worn.flare.shape, item.id).toBeDefined(); shapes.add(worn.flare.shape!); expect([worn.flare.size, worn.flare.reach]).toEqual([plain.flare.size, plain.flare.reach]);
-      expect(worn.impact).toEqual(plain.impact); expect(worn.tracer).toEqual(plain.tracer);
+      expect(worn.impact).toEqual(plain.impact); expect(worn.casing).toEqual(plain.casing); expect(worn.tracer.opacity).toBe(plain.tracer.opacity);
     }
     expect(shapes.size).toBe(4);
   });

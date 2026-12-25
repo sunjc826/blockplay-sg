@@ -47,9 +47,6 @@ const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
     return over(mix(GOLD, [255, 252, 238], Math.max(big, small * .7, lit * .7)), Math.max(big, small, lit, halo * clamp((1 - r) * 6)));
   },
 };
-/** Whether the picture may land any way up, or only leans a little either side of upright. */
-export const FLASH_SPINS: Readonly<Record<FlareShape, boolean>> = { snowflake: true, peppermint: true, bow: false, star: false };
-
 export function flashPixels(shape: FlareShape, size = 128) {
   const data = new Uint8Array(size * size * 4), at = SHAPES[shape];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {

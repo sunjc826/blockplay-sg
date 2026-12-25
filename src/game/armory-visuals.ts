@@ -10,6 +10,7 @@ import { fitWeaponAccessories } from './weapon-accessory-models';
 import { buildWeaponBipod } from './weapon-bipod';
 import { applyEnemyWeaponConfig } from './enemy-weapon-models';
 import { fitMagazineAmmo } from './magazine-ammo';
+import { effectStyleForWeapon } from './fps-effect-styles';
 import { applyWeaponSurface } from './weapon-surface';
 import { festiveTexture, FESTIVE_PATTERNS, printedGeometry } from './festive-patterns';
 
@@ -72,7 +73,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   // Its muzzle device, rail device and brace, each with something the engine drives.
   const removeAccessories = fitWeaponAccessories(root, weapon);
   const removeFinish = fitEditionFinish(root, weapon);
-  const removeMagazineAmmo = fitMagazineAmmo(root, weapon.id, weapon.capacity);
+  const removeMagazineAmmo = fitMagazineAmmo(root, weapon.id, weapon.capacity, effectStyleForWeapon(weapon).rounds);
   if (weapon.equipment.attachments.magazine) addBand(.036, .07, .13, '#b8a17a');
   if (weapon.equipment.attachments.handling) addBand(0, .07, -.20, '#555b5e');
   return () => {

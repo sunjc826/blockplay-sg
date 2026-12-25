@@ -26,7 +26,7 @@ import type { EquippedWeapon } from './armory-state';
  * Nothing here imports three.js: colours are strings and the numbers are plain
  * multipliers, so the whole resolution is testable without a renderer.
  */
-/** A picture the flash makes in place of its petals (festive-flash.ts). */
+/** Small shapes the flash throws out with its fire (festive-flash.ts, muzzle-particles.ts). */
 export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
@@ -39,8 +39,13 @@ export interface FlareStyle {
 }
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
-export interface BrassStyle { colour: string; metalness: number; roughness: number }
-export interface TracerStyle { colour: string; opacity: number }
+/** What leaves the port in place of a brass case (festive-casings.ts). */
+export type CaseShape = 'candy' | 'gift' | 'bulb';
+export interface BrassStyle { colour: string; metalness: number; roughness: number; shape?: CaseShape }
+/** `stripe` is a second colour the streak is banded with. */
+export interface TracerStyle { colour: string; opacity: number; stripe?: string }
+/** The rounds seen in a clear magazine: colours of the cases and the tips, taken in turn from the bottom of the stack. */
+export interface RoundsStyle { cases: readonly string[]; tips: readonly string[] }
 
 export interface EffectStyle {
   /** Stable, derived from the loadout that resolved it; effects tag spawns with it. */
@@ -56,6 +61,7 @@ export interface EffectStyle {
   /** Darkness of the crater material; .7 is the neutral authored texture. */
   scorch: number;
   impact: ImpactProfile;
+  rounds?: RoundsStyle;
   /** The spent case this weapon throws, sized by its cartridge. */
   casing: CaseSize;
 }
@@ -65,7 +71,7 @@ export type EffectStylePatch = {
   impact?: Partial<ImpactProfile>;
   flare?: Partial<FlareStyle>; tracer?: Partial<TracerStyle>; spark?: Partial<SparkStyle>;
   ring?: Partial<RingStyle>; brass?: Partial<BrassStyle>;
-  dust?: string; dustScale?: number; smoke?: string; scorch?: number;
+  dust?: string; dustScale?: number; smoke?: string; scorch?: number; rounds?: RoundsStyle;
 };
 
 /** Issued kit: the look every weapon had before styles existed. */
@@ -180,18 +186,21 @@ export function patchStyle(style: EffectStyle, patch?: EffectStylePatch): Effect
     ring: { ...style.ring, ...patch.ring },
     brass: { ...style.brass, ...patch.brass },
     dust: patch.dust ?? style.dust, dustScale: patch.dustScale ?? style.dustScale,
-    smoke: patch.smoke ?? style.smoke, scorch: patch.scorch ?? style.scorch,
+    smoke: patch.smoke ?? style.smoke, scorch: patch.scorch ?? style.scorch, ...(patch.rounds ?? style.rounds ? { rounds: patch.rounds ?? style.rounds } : {}),
   };
 }
 
-/** The Christmas skins' own flashes. Colours and a picture only: size and reach stay the weapon's, so no skin flashes more or less than another. */
-const FESTIVE_FLASHES: Record<string, EffectStylePatch> = {
-  'skin-jumper': { flare: { shape: 'snowflake', core: '#f4fbff', star: '#a9dcff', cone: '#8fd0ff', light: '#cfeaff' } },
-  'skin-candy': { flare: { shape: 'peppermint', core: '#fff2f0', star: '#ff9a94', cone: '#ff6a68', light: '#ffc2b8' } },
-  'skin-giftwrap': { flare: { shape: 'bow', core: '#fff3d2', star: '#ffcf70', cone: '#ffb63e', light: '#ffd08a' } },
-  'skin-lightup': { flare: { shape: 'star', core: '#fff8e6', star: '#ffd070', cone: '#ffb84a', light: '#ffd48c' } },
+/**
+ * What the Christmas skins change about a shot. A skin says only what it wants its own way, and the rest stays the weapon's:
+ * the jumper keeps its brass, the gift wrap its tracer. Looks only: no flash is larger, no tracer more solid, no case falls differently.
+ */
+const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
+  'skin-jumper': { flare: { shape: 'snowflake', core: '#f4fbff', star: '#a9dcff', cone: '#8fd0ff', light: '#cfeaff' }, tracer: { colour: '#a9dcff' } },
+  'skin-candy': { flare: { shape: 'peppermint', core: '#fff2f0', star: '#ff9a94', cone: '#ff6a68', light: '#ffc2b8' }, tracer: { colour: '#ff3a44', stripe: '#fff4ec' }, brass: { shape: 'candy' }, rounds: { cases: ['#c8202e', '#f8f1e6'], tips: ['#f8f1e6', '#c8202e'] } },
+  'skin-giftwrap': { flare: { shape: 'bow', core: '#fff3d2', star: '#ffcf70', cone: '#ffb63e', light: '#ffd08a' }, brass: { shape: 'gift' } },
+  'skin-lightup': { flare: { shape: 'star', core: '#fff8e6', star: '#ffd070', cone: '#ffb84a', light: '#ffd48c' }, tracer: { colour: '#ffc85a', stripe: '#5a3a10' }, brass: { shape: 'bulb' }, rounds: { cases: ['#24305c'], tips: ['#ffd36e'] } },
 };
-const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_FLASHES));
+const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_SHOTS));
 /**
  * Registers a patch against a catalog id — a weapon variant or a skin. It is
  * laid over whatever the tier and accent resolved, so a caller that only wants

@@ -1345,9 +1345,12 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
 - `src/game/festive-patterns.ts`: the Christmas skins' and wraps' prints. An item with a `pattern` wears that print in its palette's
   colours; a `palette` alone is digital camouflage. A print is laid on at its true size (`printedGeometry`), since the models' own
   mapping stretches a square over each face. They are looks only and are on sale all year.
-- `src/game/festive-flash.ts`: the picture each Christmas skin's muzzle flash makes (snowflake, peppermint, bow, star), named by
-  `flare.shape` in `fps-effect-styles`. It stands in for the flash's petals, is never wider than they are, and thins to a ghost when
-  aimed so it does not hide the target. Only the shooter sees it: other players' figures do not wear skins.
+- `src/game/muzzle-particles.ts`: what every shot throws out of the muzzle: tongues of flame that billow and burn away, sparks, a
+  breath of smoke, and a Christmas skin's own small shapes (drawn in `festive-flash.ts`). They move in the world and are drawn with the
+  gun in one call. Colours are the style's `flare`; a muzzle device scales how much there is. Aimed, there is less of it and it is thinner.
+- What a skin may change about a shot is all optional (`FESTIVE_SHOTS` in `fps-effect-styles`): the flash's colours and `flare.shape`, the
+  tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present or bulb, from `festive-casings.ts`), and the `rounds`
+  seen in a clear magazine. What it does not name stays the weapon's. Only the shooter sees any of it: other players' figures do not wear skins.
 - `src/game/armory-visuals.ts`: shared procedural skins, accents, markers and rig/insert models. Preview resources are disposed on selection changes.
 - `src/game/weapon-hardware.ts`, `weapon-fittings.ts`: what a variant's parts put on the model, and the geometry that puts it there. Both the shop preview and the viewmodel dress through `dressWeapon`, so they agree.
 - `src/components/ArmoryShop.tsx`, `ArmoryPreview.tsx`: catalog, comparisons, preview and saved loadout.
