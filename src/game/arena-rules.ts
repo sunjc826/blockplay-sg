@@ -1374,7 +1374,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.role && issuedWeapon(entry.actor.faction) && !forcesDraw) {
       // Heavy gunners carry the issued FN MAG; other support troops use the Ultimax.
       entry.actor.weapon = forcesFamily(entry.role); delete entry.actor.variant;
-      entry.spec = entry.role.id === 'heavy' ? FPS_WEAPONS[entry.actor.weapon] : undefined;
+      // Whoever fires in bursts needs the gun's own figures to fire them at its pace; a marksman's single rounds are the role's.
+      entry.spec = (entry.role.burst?.[1] ?? 1) > 1 ? FPS_WEAPONS[entry.actor.weapon] : undefined;
       if (entry.spec) entry.weapons[entry.actor.weapon] = sanitizeWeapons([entry.spec])[0];
       entry.medkits = (entry.role.medkits ?? 1) + (entry.rank?.medkits ?? 0);
     } else if (entry.role) {

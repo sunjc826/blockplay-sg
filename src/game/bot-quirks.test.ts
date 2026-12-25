@@ -61,7 +61,8 @@ describe('Naga under another name', () => {
 describe('what they say to a player', () => {
   it('has Mahaguru tell a teammate what went wrong, one death in a while', () => {
     let told = false;
-    for (let i = 0; i < 6 && !told; i++) { const m = match('Mahaguru', true, i / 6); m.step(240, () => told = Object.values(COACH.says).some(lines => typed(m.said, lines))); if (told) expect(m.arena.snapshot().actors.find(a => a.name.endsWith('Mahaguru'))!.habit).toBe('coach'); }
+    // About one match in eight: it takes a teammate's death, and nobody else talking.
+    for (let i = 0; i < 60 && !told; i++) { const m = match('Mahaguru', true, i * .618 % 1); m.step(240, () => told = Object.values(COACH.says).some(lines => typed(m.said, lines))); if (told) expect(m.arena.snapshot().actors.find(a => a.name.endsWith('Mahaguru'))!.habit).toBe('coach'); }
     expect(told).toBe(true);
   }, 120000);
   it('has Buaya be very kind about killing you', () => {

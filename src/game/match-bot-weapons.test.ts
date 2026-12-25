@@ -67,6 +67,20 @@ it.each(['tdm','hardpoint'] as const)('%s assigns faction weapons on first spawn
     check();fullRoster();
   }
 });
+it('has soldiers with the plain issue fire bursts at the gun’s own pace, as the other side does',()=>{
+  const {environment}=setup('tdm'),area=environment.teamDeathmatch!,near={...area,spawns:{alpha:area.spawns.alpha.map(p=>({...p,x:-10})),bravo:area.spawns.bravo.map(p=>({...p,x:10}))}};
+  const arena=createArena([],0,'mixed',{...environment,spawns:[...near.spawns.alpha,...near.spawns.bravo],teamDeathmatch:near},undefined,undefined,()=>Infinity);
+  const quick=new Map<string,number>(),last=new Map<string,{shots:number;at:number}>();
+  for(let t=0;t<40;t+=.05) {
+    arena.step(.05);
+    for(const bot of arena.snapshot().actors) {
+      const was=last.get(bot.id);if(!was||bot.shots<was.shots){last.set(bot.id,{shots:bot.shots,at:-9});continue;}
+      if(bot.shots===was.shots)continue;
+      const kind=`${bot.team} ${bot.role}`;if(t-was.at<.35)quick.set(kind,(quick.get(kind)??0)+1);last.set(bot.id,{shots:bot.shots,at:t});
+    }
+  }
+  for(const team of ['alpha','bravo'])for(const role of ['assault','tank','heavy'])expect(quick.get(`${team} ${role}`)??0,`${team} ${role}`).toBeGreaterThan(3);
+});
 it('gives both sides of a War games match the forces’ own weapons, better ones for a higher rank',()=>{
   const {environment}=setup('tdm'),story={...environment,story:'war-games' as const},seen=new Map<number,{plain:number;all:number}>(),kinds=new Set<string>();
   const arena=createArena([],0,'mixed',story,undefined,undefined,()=>0);

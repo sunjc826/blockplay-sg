@@ -23165,9 +23165,11 @@ a crown shows through the gaps there as it does to the eye.
   On it now: Stock take's signs, the open world's objective signs, the vehicle gun's mark, grenade arrows, the heading strip, the
   crosshair and the helicopter's compass and ladder.
 - War games soldiers draw better versions of the forces' weapons by rank, on both sides.
-- **Known, not changed:** elsewhere a soldier with a rifle or Ultimax has no `entry.spec`, so he waits the role's whole pause after
-  every round instead of firing a burst. Bots alone in Not a Drill, 13 arenas: Black Kite get about 1.8 kills to the soldiers’ one and
-  won 38 of 39. With bursts and the plain guns it is even; with the better guns as well the soldiers win about three in four.
+- **Soldiers fire bursts everywhere now.** Outside War games a soldier with a rifle or Ultimax had no `entry.spec`, so he waited the
+  role's whole pause after every round. Bots alone in Not a Drill, 13 arenas, 39 matches a set-up, soldiers' kills to Black Kite's:
+  before 20 to 36 (won 1), bursts with plain guns 31 to 31 (won 21). Not measured in the open world, where soldiers hit harder too.
+- **Open, the owner undecided:** better guns for soldiers outside War games. With all of them 35 to 28 (won 30); with only the rifles
+  34 to 28 (won 27), only the machine guns 32 to 29 (won 25, within the noise). Black Kite's riflemen have no Elite in their list.
 
 ## 2026-12-25: every map's water to Marina Bay's standard
 

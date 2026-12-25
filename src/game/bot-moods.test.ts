@@ -49,9 +49,9 @@ describe('in a match', () => {
     return { arena, see, him, environment: environment(0), step: () => { arena.setInput('me', { ...see('me'), weapon: 0, playing: true }); arena.step(.05); } };
   }
   /** Runs matches until `wanted` is seen, or gives up. */
-  function until(who: string, sore: number, wanted: (f: ReturnType<typeof field>) => boolean, matches = 8) {
+  function until(who: string, sore: number, wanted: (f: ReturnType<typeof field>) => boolean, matches = 24) {
     for (let match = 0; match < matches; match++) {
-      const f = field(who, sore, match / 11);
+      const f = field(who, sore, match * .618 % 1);
       for (let n = 0; n < 2400 && !f.arena.snapshot().finished; n++) { f.step(); if (wanted(f)) return true; }
     }
     return false;
