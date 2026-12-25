@@ -43,7 +43,8 @@ tudung over the head and neck, see below; `"helmet": "round" | "slab"` models a 
 helmet with its role band, see below; `"shorts": <metres>` cuts the trousers off at that height;
 `"vest": "load"` models the forces' load-bearing vest, see below; `"mask": "goggles" | "visor"` covers the
 face, and `"optics": true` folds twin night-vision tubes on a high-cut helmet's mount). `proxies.json` is
-the two proxy cells' models.
+the two proxy cells' models. `kites.json` is Black Kite's own people, the four operators and the two commanders to come;
+`scripts/fixtures/kite-cast.html` stands them side by side.
 
 Helmets are modelled here, not downloaded: an ellipsoid sized from the cranium with room for padding,
 widest at the ears, its rim on the helmet's line (over the brows, over the ears, down to the nape) with a

@@ -444,6 +444,28 @@ a contact exactly as every bot does.
 Not done: nothing announces that a match has a star; the name, the rating and the mark on the scoreboard are how the
 player finds out. The open world has none.
 
+### Black Kite's operators
+
+`src/game/kite-operators.ts`. In Not a Drill every named bot fights for the Armed Forces, so Black Kite had nobody. Now it has four
+field operators, who are contractors and not players: no chat, no moods, no grudges, only radio lines about the contract. Each takes an
+ordinary soldier's place, shoots with a named bot's kind of skill, carries a better gun, and has the health and armour of a veteran in
+the same job. What makes each one worth learning is the one thing it does:
+
+- **Nightjar**, breacher: nearly always goes round when he loses sight of somebody (`profile.flank`).
+- **Koel**, marksman: whistles like the bird before he opens up on somebody new, heard to 90 m where talk carries 35 (`call`,
+  `combatAudio.birdcall`), and then waits .7 s.
+- **Hornbill**, machine gunner: picks a spot and holds it (`BotStyle` `'holder'`): no charging, following or going round.
+- **Drongo**, rifleman: goes and gets the gun of a player he has killed, once nobody is shooting, and uses it until he dies and drops it
+  (`takes`, the `'loot'` errand). He leaves other bots' guns alone.
+
+The cast is drawn from the match's roll (`castKiteOperators`), settled before the match and kept through a rematch. `actor.operator`
+carries the name in the snapshot. Bots alone, small matches with the default settings, soldiers' kills to Black Kite's: without them
+22 to 19 (48 matches, soldiers won 28); with them shooting about as well as an Ace 19 to 24 (won 17 of 48); toned down as they are now
+21 to 22 (won 22 of 48). Large
+matches lean to Black Kite with or without them, by about 53 to 41 (four matches each way), so that is not theirs to mend.
+
+Next, agreed but not built: two commanders, Shrike and Brahminy, whose models are ready to be built from `scripts/characters/kites.json`.
+
 ### Footwork and peeks by talent
 
 Added 2026-12-18. Before it a star moved its feet exactly as everybody else did. Two tables, each indexed by talent

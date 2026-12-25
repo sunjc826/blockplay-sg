@@ -9,8 +9,8 @@ import type { ArenaActor, ArenaSnapshot } from './arena-rules';
 import { TEAM_NAMES } from './arena-match';
 import { sidesOf } from './match-sides';
 import { talentOf } from './bot-intro';
-import { BOT_STYLES } from './bot-looks';
-import { namedBot } from './bot-records';
+import { styleOf } from './bot-looks';
+import { castName, kiteOperator } from './kite-operators';
 import type { CharacterCarry, CharacterDrive, CharacterGesture } from './character-rig';
 
 /** The camera in front of a row: metres along it, up and back from it, and the point on the row it looks at. */
@@ -23,7 +23,7 @@ export interface LineupShot {
   /** The member the camera has stopped on, for an individual shot. */
   focus?: number;
 }
-export interface LineupCard { name: string; title: string; rating: number; tagline: string; star: boolean; side: 'On your side' | 'Against you' }
+export interface LineupCard { name: string; title: string; rating: number; tagline: string; star: boolean; /** One of Black Kite's own. */ operator?: true; side: 'On your side' | 'Against you' }
 export interface LineupScript { seconds: number; rows: readonly LineupRow[]; shots: readonly LineupShot[] }
 
 export const LINEUP = {
@@ -40,9 +40,9 @@ export function lineupRows(snapshot: ArenaSnapshot, selfId: string): LineupRow[]
   const self = snapshot.actors.find(actor => actor.id === selfId);
   const row = (key: string, title: string, kind: LineupRow['kind'], actors: ArenaActor[]): LineupRow => {
     // The named stand in the middle of their row, where the camera's eye rests.
-    const named = actors.filter(actor => namedBot(actor)), rest = actors.filter(actor => !namedBot(actor)).slice(0, LINEUP.longest - named.length);
+    const named = actors.filter(actor => castName(actor)), rest = actors.filter(actor => !castName(actor)).slice(0, LINEUP.longest - named.length);
     const order = [...rest.slice(0, Math.ceil(rest.length / 2)), ...named, ...rest.slice(Math.ceil(rest.length / 2))];
-    return { key, title, kind, members: order.map((actor, index) => ({ id: actor.id, name: actor.name, actor, named: namedBot(actor), self: actor.id === selfId, x: (index - (order.length - 1) / 2) * LINEUP.spacing })) };
+    return { key, title, kind, members: order.map((actor, index) => ({ id: actor.id, name: actor.name, actor, named: castName(actor), self: actor.id === selfId, x: (index - (order.length - 1) / 2) * LINEUP.spacing })) };
   };
   if (!sidesOf(snapshot)) return snapshot.actors.length ? [row('all', 'The lobby', 'all', snapshot.actors)] : [];
   const own = self?.team ?? 'alpha', other = own === 'alpha' ? 'bravo' : 'alpha';
@@ -78,9 +78,9 @@ export function lineupScript(snapshot: ArenaSnapshot, selfId: string): LineupScr
 
 /** The name card of the member a shot has stopped on. */
 export function lineupCard(row: LineupRow, member: LineupMember): LineupCard | undefined {
-  const talent = member.named ? talentOf(member.named) : undefined;
+  const operator = member.named ? kiteOperator(member.named) : undefined, talent = operator?.skill ?? (member.named ? talentOf(member.named) : undefined);
   if (!member.named || !talent) return undefined;
-  return { name: member.named, title: talent.title, rating: talent.rating, star: talent.level > 0, tagline: BOT_STYLES[member.named]?.tagline ?? '', side: row.kind === 'own' ? 'On your side' : 'Against you' };
+  return { name: member.named, title: talent.title, rating: talent.rating, star: !operator && talent.level > 0, ...(operator ? { operator: true as const } : {}), tagline: styleOf(member.named)?.tagline ?? '', side: row.kind === 'own' ? 'On your side' : 'Against you' };
 }
 
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -97,7 +97,7 @@ export function lineupFrame(script: LineupScript, time: number) {
 
 /** What a soldier in the row is doing: at ease, or its signature pose while the camera is on it. */
 export function lineupDrive(member: LineupMember, focused: boolean): CharacterDrive {
-  const style = member.named ? BOT_STYLES[member.named] : undefined, stand = lineupStand(member);
+  const style = styleOf(member.named), stand = lineupStand(member);
   return focused && style ? { aim: 0, carry: stand.carry, gesture: style.gesture, ...style.stance } : { aim: 0, carry: stand.carry, gesture: stand.offHand };
 }
 
@@ -115,7 +115,7 @@ const STANDS: readonly { carry: CharacterCarry; offHand?: CharacterGesture }[] =
 export function lineupStand(member: LineupMember): { carry: CharacterCarry; offHand?: CharacterGesture; turn: number; age: number } {
   let seed = 0;
   for (const letter of member.id) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
-  const style = member.named ? BOT_STYLES[member.named] : undefined, stand = STANDS[seed % STANDS.length];
+  const style = styleOf(member.named), stand = STANDS[seed % STANDS.length];
   // Turned a little towards the middle of the row, as a team photograph is, and then each its own way.
   const inward = Math.max(-18, Math.min(18, member.x * 9));
   return style ? { carry: style.stance?.aim ? 'low' : 'sling', offHand: 'hip', turn: style.turn / 2 + inward / 2, age: (seed >>> 8) % 90 / 10 }

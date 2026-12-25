@@ -186,6 +186,7 @@ import { createArenaRuntime, FIGURE_POSE, standInFigures, standInFigureSteps, ty
 import type { ArenaActor, ArenaBark, ArenaEnvironment, ArenaHeat, ArenaSnapshot, ArenaVitals } from './arena-rules';
 import { CALLOUT_COOLDOWN, CALLOUT_PAGES, getPlayerCallout, wheelSlot } from './player-callouts';
 import { BARK_RANGE } from './npc-barks';
+import { heardFrom, isCall } from './kite-operators';
 import { ORDER_TUNING } from './squad-orders';
 import type { BattlefieldSize } from './battlefield';
 import { createSoloSession, type LanSession } from './lan-peer';
@@ -4995,8 +4996,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (conditions.deafened) return;
     const speaker = actors.find(actor => actor.id === said.actor); if (!speaker) return;
     const own = speaker.id === options.arena?.session.id, enemy = !own && hostile(hud.arenaSelf ?? { bot: false, faction: PLAYER_FACTION }, speaker);
-    const range = own || !speaker.bot ? Infinity : enemy ? BARK_RANGE.overheard : BARK_RANGE.radio;
-    if (Math.hypot(speaker.x - position.x, speaker.z - position.z) > range) return;
+    const range = own || !speaker.bot ? Infinity : enemy ? heardFrom(speaker, said.text, BARK_RANGE.overheard) : BARK_RANGE.radio;
+    const away = Math.hypot(speaker.x - position.x, speaker.z - position.z);
+    if (away > range) return;
+    if (isCall(speaker, said.text)) combatAudio.birdcall(away, Math.max(-1, Math.min(1, (Math.cos(yaw) * (speaker.x - position.x) - Math.sin(yaw) * (speaker.z - position.z)) / Math.max(1, away))));
     // An order says how many took it; one that went nowhere says why.
     const order = said.order, took = order?.allies ? ` · ${order.allies} ${order.allies === 1 ? 'ally' : 'allies'}` : '';
     const text = said.text + (said.at ? ` · ${whereFrom(said.at)}` : '') + took;

@@ -235,7 +235,8 @@ to the server.
 The owner's point: soldiers with NS ranks who sulk and hold grudges do not fit a war between the Armed Forces
 and Black Kite. So matches are split in two. **War games** is an exercise between two sides of the Armed Forces,
 and is where the comedy lives. **Not a Drill** is the Armed Forces against Black Kite, played together
-(docs/MATCHES-MENUS.md, "War games and Not a Drill"). "Not a Drill" is a working name; Open Mobilisation and
+(docs/MATCHES-MENUS.md, "War games and Not a Drill"), whose own operators each have a name and a way of working
+(docs/BOT-AI-PLAN.md, "Black Kite's operators"). "Not a Drill" is a working name; Open Mobilisation and
 Stand To were the others.
 
 **Stock take** is in, in War games only (docs/MATCHES-MENUS.md, "Stock take"). Each side's stores hold two or three things

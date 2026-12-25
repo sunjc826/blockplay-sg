@@ -23187,3 +23187,14 @@ a crown shows through the gaps there as it does to the eye.
   down each side of the screen, and the wave solver uses eight neighbours in place of four, so rings are round.
 - Looked at and left: Yuksel and Keyser's caustics (flat floors only; ours cost some .2 ms and light walls and slopes as well).
   Open, not started: a stored caustic pattern for High, which has none, and a sheet of water on big splashes.
+
+## 2026-12-25: Black Kite's own operators in Not a Drill
+
+- Nightjar, Koel, Hornbill and Drongo (`src/game/kite-operators.ts`; docs/BOT-AI-PLAN.md, "Black Kite's operators"). The owner approved
+  the cast and the looks from a mockup. In the lineup, the lobby cards, the label, the scoreboard, the recap and Debug › Bot gallery.
+- They are not in `BOT_TALENTS`, so records, moods, habits and The Pros know nothing of them. Use `castName`, `styleOf`, `actorTitle` and
+  `actorRating` where either kind may turn up; `namedBot` is only the twelve.
+- **Next: the two commanders** (Shrike, Brahminy). Recipes in `kites.json`, looks in `kite-cast.html`; the models are not in the repo until
+  used. Each would take a soldier's place too, since a side must be exactly full. The owner's pick (2026-12-25): he
+  keeps coming back, slowly, and his entrance, the first above all, is to be an event.
+- Seen and left: large Not a Drill matches of bots alone lean to Black Kite, about 53 kills to 41, with or without the operators.

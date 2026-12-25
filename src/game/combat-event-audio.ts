@@ -64,6 +64,18 @@ export function createCombatAudio(getContext: () => AudioContext | null, muted: 
       gain.gain.setValueAtTime(.0001, at); gain.gain.exponentialRampToValueAtTime(level, at + lead * .85); gain.gain.exponentialRampToValueAtTime(.0001, at + lead);
       tone.connect(gain).connect(effectsOutput(context)); tone.start(at); tone.stop(at + lead + .02); disconnectAfter(tone, gain);
     },
+    /** The koel's two rising notes, twice, the second pair higher: `pan` from -1 on the left to 1 on the right. */
+    birdcall(distance: number, pan: number) {
+      const context = ready(); const level = Math.min(1, distanceGain(distance) * 2.2) * .12; if (!context || level < .002) return;
+      const side = context.createStereoPanner(), start = context.currentTime + soundDelay(distance); side.pan.value = Math.max(-1, Math.min(1, pan)); side.connect(effectsOutput(context));
+      [[0, 760, 900, .13], [.17, 980, 1420, .3], [.62, 860, 1010, .13], [.79, 1090, 1600, .34]].forEach(([after, from, to, long], index, notes) => {
+        const tone = context.createOscillator(), gain = context.createGain(), at = start + after;
+        tone.type = 'sine'; tone.frequency.setValueAtTime(from, at); tone.frequency.exponentialRampToValueAtTime(to, at + long);
+        gain.gain.setValueAtTime(.0001, at); gain.gain.exponentialRampToValueAtTime(level, at + long * .3); gain.gain.setValueAtTime(level, at + long * .7); gain.gain.exponentialRampToValueAtTime(.0001, at + long);
+        tone.connect(gain).connect(side); tone.start(at); tone.stop(at + long + .02);
+        if (index === notes.length - 1) disconnectAfter(tone, gain, side); else disconnectAfter(tone, gain);
+      });
+    },
     /** A blast `distance` away: a low thump with a crack on top when close. */
     boom(distance: number, size = 1) {
       const context = ready(); const level = distanceGain(distance) * .55 * size; if (!context || level < .002) return;

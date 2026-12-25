@@ -6,7 +6,7 @@ import { lineupFrame, lineupScript, type LineupCard } from '../game/match-lineup
 import './bot-intro.css';
 
 /** What says who is in a match, so the lineup plays once for each cast and not again when a score changes. */
-export const lineupKey = (snapshot: ArenaSnapshot) => snapshot.actors.map(actor => `${actor.id}:${actor.team ?? ''}:${actor.talent ?? ''}`).join('|');
+export const lineupKey = (snapshot: ArenaSnapshot) => snapshot.actors.map(actor => `${actor.id}:${actor.team ?? ''}:${actor.talent ?? actor.operator ?? ''}`).join('|');
 
 /**
  * The lineup before a match (match-lineup), over the ready screen: each side in a row with the camera travelling
@@ -51,7 +51,7 @@ export default function MatchLineup({ snapshot, selfId, onDone }: { snapshot: Ar
   return <div className="match-lineup" ref={host} data-match-lineup data-shot={view?.shot} aria-label="Match lineup">
     {view && !view.card && <p key={`row${view.shot}`} className="match-lineup-team" data-kind={view.kind}>{view.title.split(' · ').map((part, index) => <span key={index}>{part}</span>)}</p>}
     {view?.card && <div key={`card${view.shot}`} className="match-lineup-card" data-side={view.card.side === 'On your side' ? 'friendly' : 'enemy'} data-lineup-card={view.card.name}>
-      <small>{view.card.side}</small><strong>{view.card.name}</strong><span>{view.card.star ? '★ ' : ''}{view.card.title} · {view.card.rating}</span><em>{view.card.tagline}</em>
+      <small>{view.card.side}</small><strong>{view.card.name}</strong><span>{view.card.star ? '★ ' : view.card.operator ? '◆ ' : ''}{view.card.title} · {view.card.rating}</span><em>{view.card.tagline}</em>
     </div>}
     <button type="button" className="match-lineup-skip" onClick={() => done.current()}>Skip <kbd>Space</kbd></button>
   </div>;

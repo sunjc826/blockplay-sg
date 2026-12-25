@@ -81,6 +81,7 @@ import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
+import { castKiteOperators, type KiteOperator } from './kite-operators';
 import { botPrefix, castBotLobby, togetherLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
@@ -163,6 +164,8 @@ export interface ArenaActor {
   rank?: number;
   /** The odd bot in a match: 0 a dud, 1 to 5 a star's level (bot-talent). Unset for everyone else. */
   talent?: number;
+  /** One of Black Kite's own, by name (kite-operators), in Not a Drill. */
+  operator?: string;
   /** A named bot that has quit in a rage: on the list, not on the field, and back before long (bot-manners). */
   away?: true;
   /** The gesture they are making (gestures.ts). */
@@ -525,6 +528,11 @@ interface InternalActor {
   /** The odd bot that is a star or a dud, all match; everyone else has none (bot-talent). */
   talent?: BotTalent; matchRank?: BotRank;
   /**
+   * One of Black Kite's own (kite-operators), the place in the side it fills, when it last called before firing, and
+   * the player's gun it has in mind to go and get: where it fell, and until when.
+   */
+  operator?: KiteOperator; slot?: string; calledAt?: number; spoils?: { x: number; z: number; until: number };
+  /**
    * A named bot's character (bot-characters): how sore it is, 0 to 1; who last killed it, how many times running
    * and from where; its kills this life; and the aggression it drew before its character was added.
    */
@@ -844,9 +852,10 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   let mannerSeed = Math.imul(Math.floor((environment?.lobby?.roll ?? 0) * 4294967295) ^ 0x5bd1e995, 2654435761) >>> 0;
   const mannerRandom = () => { mannerSeed = (Math.imul(mannerSeed, 1664525) + 1013904223) >>> 0; return mannerSeed / 4294967296; };
   for (let i = 0; i < 4; i++) mannerRandom();
+  const profileOf = (entry: InternalActor) => entry.operator?.profile ?? entry.role?.profile;
   const tacticsOf = (entry: InternalActor) => {
     if (!entry.tactics) {
-      entry.tactics = createBotTactics(tacticRandom, entry.role?.profile);
+      entry.tactics = createBotTactics(tacticRandom, profileOf(entry));
       // A named bot is bolder by its character, and bolder still when it is sore.
       if (entry.character) { entry.boldness = entry.tactics.aggression; retemper(entry); }
     }
@@ -1047,7 +1056,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (name === stabBody.name && soreAt >= stabBody.sore && far <= stabBody.within) setOff(entry, victim, 'stab-body');
     else if (dance.names.includes(name as never) && actor.proud && far <= dance.within && mannerRandom() < dance.chance) setOff(entry, victim, 'dance');
   }
-  function setOff(entry: InternalActor, whom: InternalActor, kind: BotErrand['kind']) {
+  function setOff(entry: InternalActor, whom: InternalActor, kind: Exclude<BotErrand['kind'], 'loot'>) {
     entry.errand = { kind, at: { x: whom.actor.x, y: whom.actor.y, z: whom.actor.z }, id: whom.actor.id, life: whom.actor.deaths, since: elapsed, until: elapsed + (kind === 'block' ? BLOCKING.longest : kind === 'nudge' ? NUDGE.longest : BOT_ERRANDS.longest), done: 0, next: 0 };
     entry.navigation = undefined; entry.burst = 0; caught(entry, kind);
   }
@@ -1247,7 +1256,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function bark(entry: InternalActor, event: BarkEvent) {
     const actor = entry.actor;
     if (!actor.bot || !actor.alive || entry.reserve || isProxyFaction(actor.faction)) return;
-    const text = barker.offer(actor.id, { faction: actor.faction, side: getArenaFaction(actor.faction)?.side, role: actor.role, rank: actor.rank }, event, elapsed);
+    const text = barker.offer(actor.id, { faction: actor.faction, side: getArenaFaction(actor.faction)?.side, role: actor.role, rank: actor.rank, operator: actor.operator }, event, elapsed);
     if (text) say(actor.id, text, event);
   }
   const announce = (text: string, killerId?: string, victimId?: string, bounty?: RaiderBounty, cause?: string, overkill?: number) => {
@@ -1310,7 +1319,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** What it is called on every screen, and whether as somebody out of the ordinary. */
   const nameActor = (entry: InternalActor) => {
     if (entry.callsign && entry.rank) entry.actor.name = `${botPrefix(entry.rank, entry.alias ? undefined : entry.talent, getArenaFaction(entry.actor.faction)?.side ?? 'opposition')} ${entry.alias ?? entry.callsign}`;
-    if (entry.alias) delete entry.actor.talent; else if (entry.talent) entry.actor.talent = entry.talent.level;
+    if (entry.alias) delete entry.actor.talent; else if (entry.operator) entry.actor.operator = entry.operator.name; else if (entry.talent) entry.actor.talent = entry.talent.level;
   };
   const spawn = (entry: InternalActor, destination?: { x: number; z: number; y: number; yaw: number }) => {
     releaseSeat(entry.actor.id);
@@ -1379,7 +1388,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (entry.spec) entry.weapons[entry.actor.weapon] = sanitizeWeapons([entry.spec])[0];
       entry.medkits = (entry.role.medkits ?? 1) + (entry.rank?.medkits ?? 0);
     } else if (entry.role) {
-      const issued = chooseArmament(issuedWeapon(entry.actor.faction) && forcesDraw ? { armament: forcesDraw } : entry.role, armamentRandom, entry.rank?.kit); entry.actor.weapon = issued.family; entry.actor.variant = issued.id;
+      const issued = chooseArmament(issuedWeapon(entry.actor.faction) && forcesDraw ? { armament: forcesDraw } : entry.operator ?? entry.role, armamentRandom, entry.rank?.kit); entry.actor.weapon = issued.family; entry.actor.variant = issued.id;
       // What they carry is what they fire: the variant's damage, falloff, cycle, magazine and reload.
       entry.spec = fittedVariantSpec(issued) ?? undefined;
       if (entry.spec) entry.weapons[issued.family] = sanitizeWeapons([{ ...entry.spec, equipment: { variant: issued.id } }])[0];
@@ -1410,7 +1419,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.parachute = undefined; delete entry.actor.parachuting; delete entry.actor.lift; entry.navigation = undefined; entry.assignment = undefined; entry.guardPatrol = undefined; entry.investigation = undefined; sectorPatrols?.release(entry.actor.id); entry.mission = undefined; delete entry.actor.objective; delete entry.actor.duty; delete entry.actor.patrolSector; entry.navalTransit = undefined; delete entry.actor.ground; entry.evacuating = undefined; entry.vehicleBoardAfter = undefined; entry.boatIslandUntil=undefined; entry.boatGuard=undefined; entry.velocityY = 0; entry.waiting = undefined; entry.ride = undefined; entry.reserve = false;
     delete entry.actor.swimming;entry.swimBudget=.08;entry.lastSwimInput=undefined;entry.swimmingUntil=undefined;
     entry.movementBudget = 2; entry.reaction = 1; entry.target = ''; entry.wasReloading = false; entry.threat = undefined; entry.tactics = undefined; entry.heard = undefined; entry.blocked = undefined; releaseCover(entry); entry.mantle = undefined; entry.noClimbUntil = undefined; entry.lowered = 0; entry.stance = undefined; entry.stanceNext = undefined; entry.motion = undefined; entry.footing = undefined; entry.noticed = undefined; entry.glance = undefined; entry.rest = undefined; entry.startleUntil = undefined; entry.grudge = undefined;
-    entry.bait = undefined; entry.doorUntil = undefined; entry.hopAt = undefined; drawQuirk(entry);
+    entry.bait = undefined; entry.doorUntil = undefined; entry.hopAt = undefined; entry.calledAt = undefined; entry.spoils = undefined; if (entry.errand?.kind === 'loot') endErrand(entry); drawQuirk(entry);
     if (entry.character && entry.callsign === TOILET.name && entry.actor.deaths === 0 && elapsed < 1 && mannerRandom() < TOILET.chance) entry.toilet = TOILET.away[0] + mannerRandom() * (TOILET.away[1] - TOILET.away[0]);
     // Sore at somebody, it goes straight back to where they got it from.
     if (entry.tilt && entry.feud?.from && members.get(entry.feud.id)?.actor.alive) entry.lastContact = { ...entry.feud.from, time: elapsed };
@@ -1908,9 +1917,27 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.errandFor = life;
     if (mannerRandom() < way.chance) setOff(entry, enemy, 'knife');
   }
+  /** Goes for the gun of the player it has just killed, if it is still lying there, once nobody is shooting. */
+  function considerSpoils(entry: InternalActor) {
+    const spoils = entry.spoils!, drop = elapsed < spoils.until ? weaponDrops.find(d => d.expires > elapsed && Math.hypot(d.x - spoils.x, d.z - spoils.z) < 1.5) : undefined;
+    if (!drop) { entry.spoils = undefined; return; }
+    if (elapsed - entry.lastHurt < 1.5 || wantsOut(entry)) return;
+    entry.errand = { kind: 'loot', at: { x: drop.x, y: drop.y, z: drop.z }, id: drop.id, life: 0, since: elapsed, until: spoils.until, done: 0, next: 0 };
+    entry.navigation = undefined; entry.burst = 0;
+  }
+  const wantsOut = (entry: InternalActor) => !canKnife(entry) || !!entry.order || !!dangerExit(entry.actor);
   /** One step of what it has set off to do: where to, how fast, and whether it is down on one knee. */
   function stepErrand(entry: InternalActor, engaged: boolean, dt: number): { to: ArenaPoint; pace: number; low?: boolean; face?: ArenaPoint } | undefined {
     const errand = entry.errand!, { actor } = entry, whom = members.get(errand.id), here = { x: actor.x, y: actor.y, z: actor.z };
+    if (errand.kind === 'loot') {
+      const drop = weaponDrops.find(d => d.id === errand.id);
+      // Somebody turned up, or got there first. It still has it in mind until `spoils` runs out.
+      if (!drop || drop.expires <= elapsed || engaged || elapsed > errand.until || wantsOut(entry)) { endErrand(entry); return undefined; }
+      if (Math.hypot(drop.x - actor.x, drop.z - actor.z) > BOT_ERRANDS.arrive) return { to: errand.at, pace: BOT_PACE.sprint };
+      weaponDrops.splice(weaponDrops.indexOf(drop), 1); equipMatchWeapon(entry, drop); entry.spoils = undefined; endErrand(entry);
+      const says = entry.operator?.takes?.says ?? []; if (says.length) say(actor.id, says[Math.floor(mannerRandom() * says.length)], 'kill');
+      return undefined;
+    }
     const after = errand.kind === 'knife', way = after ? BOT_ERRANDS.knife[entry.callsign ?? ''] : undefined;
     const over = elapsed > errand.until || !canKnife(entry) || !!entry.order || !!dangerExit(actor)
       || after && (!whom || !whom.actor.alive || whom.actor.deaths !== errand.life || distance(actor, whom.actor) > (way?.within ?? 0) * 1.6
@@ -2088,6 +2115,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       victim.parachute = undefined; delete victim.actor.parachuting; victim.actor.alive = false; victim.actor.deaths++; victim.actor.respawnIn = stock ? STOCK_RULES.respawn : victim.actor.bot ? ARENA_RESPAWN_SECONDS : playerRespawnSeconds; releaseSeat(victim.actor.id);
       victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; delete victim.actor.carrying; victim.meals = undefined; delete victim.actor.food;
       if (attacker && attacker !== victim) attacker.actor.kills++;
+      const takes = attacker?.operator?.takes;
+      if (takes && !victim.actor.bot && distance(attacker!.actor, victim.actor) <= takes.within) attacker!.spoils = { x: victim.actor.x, z: victim.actor.z, until: elapsed + takes.for };
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
       const tag = OVERKILL_TAGS[overkillTier(overkill)];
       announce((cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`) + (tag ? ` · ${tag}` : ''), attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'), overkill);
@@ -2213,7 +2242,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const spots = coverField.near(a.x, a.z, reach);
     for (const spot of spots) if (spot.owner && !members.get(spot.owner)?.actor.alive) spot.owner = undefined;
     const friends = [...members.values()].filter(m => m !== entry && m.actor.alive && !m.reserve && alongside(m.actor, a)).map(m => m.actor);
-    for (const spot of rankBotCover(spots, { id: a.id, x: a.x, z: a.z, y: feet, prefers: entry.role?.profile?.style === 'marksman' ? 'far' : entry.role?.profile?.style === 'rusher' ? 'near' : undefined }, source, friends, reach, tacticRandom)) {
+    for (const spot of rankBotCover(spots, { id: a.id, x: a.x, z: a.z, y: feet, prefers: profileOf(entry)?.style === 'marksman' ? 'far' : profileOf(entry)?.style === 'rusher' ? 'near' : undefined }, source, friends, reach, tacticRandom)) {
       if (shelterQueries >= 12) return undefined;
       const body = { x: spot.x, y: spot.y + (spot.low ? BOT_COVER.hidden : 1.13), z: spot.z }, length = distance(body, source);
       const start = { x: a.x, y: feet + .6, z: a.z }, end = { x: spot.x, y: spot.y + .6, z: spot.z }, walk = distance(start, end);
@@ -5075,6 +5104,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       rusher: tactics.style === 'rusher', comfort: botComfortRange(role), tacticPace: bent.pace });
     // The knife for somebody nearly dead, thought of once for each life of theirs.
     if (engaged && !committed && !entry.anchor && !riding && !entry.errand && entry.character) considerKnife(entry, enemy, horizontal);
+    if (entry.spoils && !engaged && !entry.errand && !entry.anchor && !riding && !actor.carrying) considerSpoils(entry);
     const errand = entry.errand && !riding && !entry.anchor ? stepErrand(entry, engaged, dt) : undefined;
     const strolling = laden || !!mood.stroll && gait.sprinting && !dangerExit(actor);
     const pace = entry.anchor || riding ? 1 : errand ? errand.pace : laden ? BOT_PACE.walk * STOCK_RULES.heavyPace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding;
@@ -5322,6 +5352,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.target !== targetId) {
       const prepared = !aircraft && enemy && (confirmed?.actor.id === enemy.actor.id || informed(enemy.actor.id, enemy.actor));
       entry.target = targetId!; entry.reaction = Math.max(.1, (reaction + random() * .3) * (prepared ? BOT_INTEL.reactionScale : 1) * (aircraft ? 1 : botCloseReaction(horizontal))); entry.burst = 0;
+      const call = entry.operator?.call;
+      if (call && enemy && elapsed - (entry.calledAt ?? -Infinity) >= call.again) { entry.calledAt = elapsed; entry.reaction += call.hold; say(actor.id, call.line, 'contact'); }
     }
     entry.reaction -= dt;
     if (entry.reaction <= 0 && aligned) {
@@ -5917,13 +5949,16 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   // In the real thing nobody with a name is on the other side, so nobody from a match before is there to settle it.
   const lobby = environment?.lobby && story === 'not-a-drill' ? { ...togetherLobby(environment.lobby), roll: environment.lobby.roll } : environment?.lobby;
   const lobbyCast = castBotLobby(lobby, teamArea ? { friendly: sized.teamSize, enemy: story === 'not-a-drill' ? 0 : sized.teamSize } : { friendly: 0, enemy: count });
+  // Whoever wants nobody out of the ordinary in a match gets nobody here either.
+  const stars = story === 'not-a-drill' && teamArea && lobby ? lobby.friendly.stars * lobby.friendly.star : 0;
+  const kiteCast = castKiteOperators(stars > 0 ? lobby!.roll : NaN, sized.teamSize);
   /** Armed Forces bots carry issued rifles, Ultimax support weapons or FN MAGs in every mode. */
   const forcesFamily = (role: ArenaRolePlugin) => role.id === 'heavy' ? 3 : role.id === 'tank' ? 1 : 0;
   /** Fill missing roles per team, including when a departing human is replaced. */
   function teamBotRole(team: ArenaTeam) {
     const bots = [...members.values()].filter(m => m.actor.bot && m.actor.team === team);
     const roster = [['assault', 2], ['tank', 1], ['heavy', 1]] as const;
-    return roster.find(([role, slots]) => bots.filter(m => m.role?.id === role).length < slots)?.[0] ?? 'assault';
+    return roster.find(([role, slots]) => bots.filter(m => (m.slot ?? m.role?.id) === role).length < slots)?.[0] ?? 'assault';
   }
   /** A recruit's role under heat: the hotter the side, the more support gunners and marksmen in the mix. */
   function heatedRole(faction: SquadFaction) {
@@ -5938,10 +5973,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    */
   function enlist(recruit = false, faction: SquadFaction = story ? PLAYER_FACTION : 'mercenaries', team?: ArenaTeam) {
     const i = enlisted++, id = `bot-${i + 1}`;
-    const roleId = recruit && factionHeat && (composition === 'mixed' || faction === PLAYER_FACTION) ? heatedRole(faction)
+    // Black Kite's side is signed up second.
+    const operator = team === 'bravo' ? kiteCast.get(i - sized.teamSize) : undefined;
+    const slot = recruit && factionHeat && (composition === 'mixed' || faction === PLAYER_FACTION) ? heatedRole(faction)
       : teamArea && team ? teamBotRole(team) : issuedWeapon(faction) ? 'assault' : composition === 'mixed' ? ['assault', 'heavy', 'sniper', 'tank'][i % 4] : composition;
-    const role = getArenaRole(roleId) ?? getArenaRole('assault')!;
-    const armed = issuedWeapon(faction) ? [forcesFamily(role)] : armamentFamilies(role), weapons = FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w);
+    const role = getArenaRole(operator?.role ?? slot) ?? getArenaRole('assault')!;
+    const armed = operator ? armamentFamilies(operator) : issuedWeapon(faction) ? [forcesFamily(role)] : armamentFamilies(role), weapons = FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w);
     // Each spawn puts their rank's title before this. The match's star or dud, if it has one, goes by its own name.
     const cast = recruit ? undefined : lobbyCast.get(i);
     const taken = new Set([...members.values()].map(m => m.plain));
@@ -5949,7 +5986,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const name = faction === PLAYER_FACTION ? FORCES_NAMES[friendly++ % FORCES_NAMES.length] : CALLSIGNS[i % CALLSIGNS.length];
     // Recruits arrive unannounced: the transport's banner is their entrance.
     if (team) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role, team); else if (recruit) addMember(id, name, role.armor, role.absorption, weapons, false, undefined, role); else addPlayer(id, name, role.armor, role.absorption, weapons, undefined, false, undefined, role);
-    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = cast?.name ?? name; entry.plain = name; entry.talent = cast?.talent; if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
+    const entry = members.get(id)!; entry.role = role; entry.healthMax = role.health; entry.callsign = operator?.name ?? cast?.name ?? name; entry.plain = name; entry.talent = operator?.skill ?? cast?.talent; if (operator) { entry.operator = operator; entry.slot = slot; } if (cast) { entry.actor.talent = cast.talent.level; entry.character = BOT_CHARACTERS[cast.name]; const sore = lobby?.sore, level = Math.min(1, sore?.bots[cast.name] ?? 0); takeSeat(entry, new Map(sore && level > 0 ? [[sore.by, level]] : [])); }
     Object.assign(entry.actor, { bot: true, role: role.id, faction });
     if (facilities || sectorPatrols?.areas.length) { const sameSide = [...members.values()].filter(m => m !== entry && m.actor.bot && !m.temporary && m.actor.faction === faction).length; entry.actor.squad = `${faction}-${Math.floor(sameSide / 4) + 1}`; }
     spawn(entry);

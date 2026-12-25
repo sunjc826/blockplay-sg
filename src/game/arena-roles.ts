@@ -77,7 +77,7 @@ export function registerArenaRole(plugin: ArenaRolePlugin) {
     (plugin.burst && !(Number.isInteger(plugin.burst[0]) && Number.isInteger(plugin.burst[1]) && plugin.burst[0] >= 1 && plugin.burst[1] >= plugin.burst[0] && plugin.burst[1] <= 12)) ||
     (plugin.medkits !== undefined && !(Number.isInteger(plugin.medkits) && plugin.medkits >= 0 && plugin.medkits <= 4)) ||
     (plugin.stops !== undefined && !THREAT_CLASSES.includes(plugin.stops)) ||
-    (plugin.profile !== undefined && !(Number.isFinite(plugin.profile.aggression) && plugin.profile.aggression >= 0 && plugin.profile.aggression <= 1 && [undefined, 'marksman', 'rusher'].includes(plugin.profile.style)))) throw new Error('Role stats are outside arcade limits.');
+    (plugin.profile !== undefined && !(Number.isFinite(plugin.profile.aggression) && plugin.profile.aggression >= 0 && plugin.profile.aggression <= 1 && [undefined, 'marksman', 'rusher', 'holder'].includes(plugin.profile.style)))) throw new Error('Role stats are outside arcade limits.');
   registry.set(plugin.id, Object.freeze({ ...plugin, ...(plugin.profile ? { profile: Object.freeze({ ...plugin.profile }) } : {}), ...(plugin.burst ? { burst: Object.freeze([plugin.burst[0], plugin.burst[1]] as const) } : {}), armament: Object.freeze(plugin.armament.map(choice => Object.freeze({ ...choice }))), weapon: Object.freeze({ ...plugin.weapon }) }));
 }
 export const getArenaRole = (id: string) => registry.get(id);

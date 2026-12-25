@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Black Kite's named cast</title><style>body{margin:0;background:#1b222b}canvas{display:block}</style></head><body><script type="module">
+/* Black Kite's own characters, one per column. ?view=body|head  ?yaw=radians (0 front, 1.57 side)  ?only=Name,Name */
+import * as THREE from 'three';
+import { createCharacterRig } from '/src/game/character-rig.ts';
+import { arenaCharacterLook } from '/src/game/character-looks.ts';
+import { loadFigureModel } from '/src/game/character-models.ts';
+const q=new URLSearchParams(location.search),view=q.get('view')??'body',yaw=Number(q.get('yaw')??.35);
+const CAST={
+  Nightjar:{role:'elite-breacher',look:{skin:'#d9ad86',headwear:'helmet',headwearColor:'#15181d',build:.96,mask:'#17191c',gloves:'#0e0f12',plates:false,accent:'#33405a',eyewear:undefined,backpack:undefined}},
+  Koel:{role:'sniper',look:{skin:'#b98a64',plates:false,headwear:'boonie',headwearColor:'#0e1014',top:'#15171c',bottom:'#101216',vest:'#0d0f13',camo:undefined,build:.94,eyewear:'#b3161b',gloves:'#0c0d10',backpack:undefined}},
+  Hornbill:{role:'elite-gunner',look:{skin:'#6f4a34',headwear:'helmet',headwearColor:'#14171c',accent:'#f0b429',build:1.2,gloves:'#f0b429',plates:false,eyewear:undefined}},
+  Drongo:{role:'assault',look:{skin:'#b8875f',hair:'#0f0e0e',hairStyle:'short',headwear:'none',build:.97,gloves:'#2c3322',plates:false,vest:'#2f3a26',backpack:'#2f3a26',eyewear:undefined}},
+  Shrike:{role:'assault',look:{skin:'#caa07e',hair:'#77777a',hairStyle:'short',headwear:'none',build:1.06,plates:false,vest:'#3a4047',eyewear:'#08090a',gloves:'#0c0d10',backpack:undefined}},
+  Brahminy:{role:'assault',look:{skin:'#c99c78',hair:'#ecebe6',hairStyle:'short',headwear:'none',build:1.05,plates:false,vest:'#4a2313',gloves:'#1c120d',eyewear:undefined,backpack:undefined}},
+};
+const names=(q.get('only')??Object.keys(CAST).join(',')).split(','),W=innerWidth/names.length,H=innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,H);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setClearColor('#1b222b');document.body.append(renderer.domElement);renderer.setScissorTest(true);
+await Promise.all(names.map(n=>loadFigureModel(`kite-${n.toLowerCase()}`)));
+names.forEach((name,i)=>{
+  const {role,look}=CAST[name],base=arenaCharacterLook({bot:true,role,id:`stage-${name}`,faction:'mercenaries',rank:3});
+  const rig=createCharacterRig({...base,...look,figure:`kite-${name.toLowerCase()}`,figureSkin:true},name,{skinned:true}),scene=new THREE.Scene();scene.add(rig.root);
+  scene.add(new THREE.HemisphereLight('#eef3ff','#4a4840',1.7));const key=new THREE.DirectionalLight('#fff1dd',2.7);key.position.set(-2.4,3.6,-4);scene.add(key);const rim=new THREE.DirectionalLight('#9fc0ff',3);rim.position.set(2.5,2.6,3.5);scene.add(rim);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(.75,48),new THREE.MeshStandardMaterial({color:'#39434e',roughness:.9}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+  for(let t=0;t<1.3;t+=1/60)rig.update(1/60,{aim:0,carry:view==='head'?'sling':['low','low','low','sling','low','sling'][i%6]});
+  rig.root.updateMatrixWorld(true);const head=rig.joints.head.getWorldPosition(new THREE.Vector3());
+  const camera=new THREE.PerspectiveCamera(view==='head'?22:27,W/H,.05,60),focus=view==='head'?head.add(new THREE.Vector3(0,.07,0)):new THREE.Vector3(0,.94,0),d=view==='head'?1.25:4.6;
+  camera.position.set(focus.x-Math.sin(yaw)*d,focus.y+(view==='head'?.02:.25),focus.z-Math.cos(yaw)*d);camera.lookAt(focus);
+  renderer.setViewport(i*W,0,W,H);renderer.setScissor(i*W,0,W,H);renderer.render(scene,camera);
+});
+window.ready=true;
+</script></body></html>

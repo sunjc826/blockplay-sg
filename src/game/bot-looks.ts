@@ -8,6 +8,7 @@
  */
 import type { CharacterDrive, CharacterGesture, CharacterLook } from './character-rig';
 import { namedFigure } from './character-models';
+import { kiteFigure, kiteOperator } from './kite-operators';
 
 export interface BotStyle {
   /** Laid over the look its role, rank and side give it. */
@@ -49,12 +50,16 @@ export const BOT_STYLES: Readonly<Record<string, BotStyle>> = {
     gesture: 'talk', turn: 14, tagline: 'Team diff.', stage: '#6a3ab0' },
 };
 
-/** A named bot's own look over the one its role, rank and side give it; anybody else's look unchanged. */
+/** The look and the pose of anybody with a name of its own: a named bot, or one of Black Kite's operators. */
+export const styleOf = (name: string | undefined): BotStyle | undefined => name ? BOT_STYLES[name] ?? kiteOperator(name)?.style : undefined;
+
+/** A named bot's or an operator's own look over the one its role, rank and side give it; anybody else's look unchanged. */
 export function namedBotLook(name: string | undefined, base: CharacterLook): CharacterLook {
-  const style = name ? BOT_STYLES[name] : undefined;
+  const style = styleOf(name);
   if (!style) return base;
+  const model = BOT_STYLES[name!] ? namedFigure(name!) : kiteFigure(name!);
   // A named bot's own model, once it has one; until then the soldier model its side gives it.
-  const look = { ...base, ...style.look, figure: namedFigure(name!) ?? base.figure, figureSkin: !!namedFigure(name!) };
+  const look = { ...base, ...style.look, figure: model ?? base.figure, figureSkin: !!model };
   // Camouflage printed on a hat only fits the hat it was cut for.
   if (style.look.headwear && base.camo) look.camo = { ...base.camo, headwear: style.look.headwear === 'boonie' && !style.look.headwearColor };
   return look;

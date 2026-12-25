@@ -18,7 +18,8 @@
 import { useSyncExternalStore } from 'react';
 import type { ArenaSnapshot } from './arena-rules';
 import { TEAM_NAMES } from './arena-match';
-import { BOT_RATING, BOT_TALENTS, botRating } from './bot-talent';
+import { BOT_RATING, BOT_TALENTS } from './bot-talent';
+import { actorRating } from './kite-operators';
 import { scoreboardActors } from './scoreboard-standing';
 
 export const PLAYER_RATING = {
@@ -64,7 +65,7 @@ const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + 
 export function ratingChange(current: Pick<PlayerRating, 'rating' | 'matches'>, snapshot: Pick<ArenaSnapshot, 'actors' | 'winner' | 'finished' | 'hardpoint' | 'teamDeathmatch' | 'score'>, selfId: string): RatingChange | undefined {
   const self = snapshot.actors.find(actor => actor.id === selfId);
   if (!snapshot.finished || !self || self.bot) return undefined;
-  const rated = (actor: ArenaSnapshot['actors'][number]) => botRating(actor.rank, actor.talent);
+  const rated = (actor: ArenaSnapshot['actors'][number]) => actorRating(actor);
   const bots = snapshot.actors.filter(actor => actor.bot);
   let score: number, expected: number, opposition: number;
   if (self.team) {
