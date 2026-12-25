@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createFpsEffects } from './fps-effects';
-import { ISSUED_STYLE, patchStyle, type EffectStyle } from './fps-effect-styles';
+import { ISSUED_STYLE, patchStyle, resolveEffectStyle, type EffectStyle } from './fps-effect-styles';
 
 /**
  * The effects layer builds scene objects; only drawing them needs a GPU, so
@@ -167,4 +167,18 @@ it('keeps smoke after the tracer passes, fades end-on views and clears it on res
   expect(wake.count).toBeGreaterThan(0);
   effects.update(2, camera); expect(wake.count).toBe(0);
   effects.dispose();
+});
+
+it("draws a Christmas skin's picture in place of the petals, no wider than they were, and thins it when aimed", () => {
+  const plain = resolveEffectStyle({ variant: 'sar-issued', skin: 'skin-issued' }), bow = resolveEffectStyle({ variant: 'sar-issued', skin: 'skin-giftwrap' });
+  const { effects, view, camera } = rig(plain), socket = new THREE.Object3D(); view.add(socket); effects.attachMuzzle(socket);
+  const picture = effects.flare.getObjectByName('fps-muzzle-picture') as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  const petals = effects.flare.children.filter(o => o instanceof THREE.Mesh && o.position.z === -.035);
+  const shoot = (x: number) => { socket.position.set(x, 0, -1); view.updateMatrixWorld(true); effects.fire({ recoil: .02, camera }); effects.update(.014, camera); };
+  shoot(.2); expect(picture.visible).toBe(false); expect(petals.every(p => p.visible)).toBe(true);
+  effects.setStyles([plain, bow], 1);
+  for (let i = 0; i < 40; i++) { shoot(.2); expect(picture.visible).toBe(true); expect(petals.some(p => p.visible)).toBe(false); expect(picture.scale.x).toBeLessThanOrEqual(petals[0].scale.x); }
+  const hip = picture.material.opacity; shoot(0); expect(picture.material.opacity).toBeLessThan(hip * .3);
+  // Back to the plain gun, the petals return.
+  effects.setStyles([plain, bow], 0); expect(picture.visible).toBe(false); expect(petals.every(p => p.visible)).toBe(true);
 });

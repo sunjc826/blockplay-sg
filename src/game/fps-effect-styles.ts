@@ -26,6 +26,8 @@ import type { EquippedWeapon } from './armory-state';
  * Nothing here imports three.js: colours are strings and the numbers are plain
  * multipliers, so the whole resolution is testable without a renderer.
  */
+/** A picture the flash makes in place of its petals (festive-flash.ts). */
+export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
   core: string; star: string; cone: string;
@@ -33,6 +35,7 @@ export interface FlareStyle {
   light: string;
   /** Multipliers on the flare's size and on how far its light reaches. */
   size: number; reach: number;
+  shape?: FlareShape;
 }
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
@@ -181,7 +184,14 @@ export function patchStyle(style: EffectStyle, patch?: EffectStylePatch): Effect
   };
 }
 
-const registry = new Map<string, EffectStylePatch>();
+/** The Christmas skins' own flashes. Colours and a picture only: size and reach stay the weapon's, so no skin flashes more or less than another. */
+const FESTIVE_FLASHES: Record<string, EffectStylePatch> = {
+  'skin-jumper': { flare: { shape: 'snowflake', core: '#f4fbff', star: '#a9dcff', cone: '#8fd0ff', light: '#cfeaff' } },
+  'skin-candy': { flare: { shape: 'peppermint', core: '#fff2f0', star: '#ff9a94', cone: '#ff6a68', light: '#ffc2b8' } },
+  'skin-giftwrap': { flare: { shape: 'bow', core: '#fff3d2', star: '#ffcf70', cone: '#ffb63e', light: '#ffd08a' } },
+  'skin-lightup': { flare: { shape: 'star', core: '#fff8e6', star: '#ffd070', cone: '#ffb84a', light: '#ffd48c' } },
+};
+const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_FLASHES));
 /**
  * Registers a patch against a catalog id — a weapon variant or a skin. It is
  * laid over whatever the tier and accent resolved, so a caller that only wants

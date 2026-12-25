@@ -7,7 +7,8 @@ import { advanceMuzzle, createMuzzle, igniteMuzzle, muzzleShape, resetMuzzle } f
 import { MAX_ROUNDS_IN_FLIGHT } from './fps-projectiles';
 import { advanceSplashes, clearSplashField, createSplashField, dropletScale, MAX_DROPLETS, MAX_SPLASHES, recordSplash, splashColumn, splashFoam, splashRings } from './fps-splashes';
 import type { ImpactProfile } from './fps-impact-profile';
-import { ISSUED_STYLE, type EffectStyle } from './fps-effect-styles';
+import { ISSUED_STYLE, type EffectStyle, type FlareShape } from './fps-effect-styles';
+import { FLASH_SPINS, flashPixels } from './festive-flash';
 import { disturbFoliage } from './foliage-disturbance';
 import { advanceShotSmoke, MAX_SHOT_SMOKE, recordShotSmoke, shotSmokeOpacity, type ShotSmoke } from './fps-shot-smoke';
 
@@ -158,6 +159,12 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   // A short cone down the bore, so the flare has a direction as well as a size.
   const cone = new THREE.Mesh(keep(new THREE.ConeGeometry(.04, .17, 7, 1, true)), flashCone);
   cone.rotation.x = -Math.PI / 2; cone.position.z = -.09; flare.add(cone);
+  // A skin's own flash is a picture over the glow, in its own colours, so it is laid on rather than added: red added to a bright sky is white.
+  const picture = new THREE.Mesh(star.geometry, hold(new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false, fog: false })));
+  picture.name = 'fps-muzzle-picture'; picture.position.z = -.01; picture.visible = false; flare.add(picture);
+  const pictures = new Map<FlareShape, THREE.Texture>();
+  // Drawn when a loadout names it, not on the first shot.
+  const pictureOf = (shape: FlareShape) => { let texture = pictures.get(shape); if (!texture) pictures.set(shape, texture = paint(finishTexture(flashPixels(shape), 128))); return texture; };
   // The viewmodel scene holds the weapon and two hands and nothing else, so a
   // light in it is nearly free and lights exactly what a real flash would.
   const viewLight = new THREE.PointLight('#ffca7a', 0, 2.2, 2); view.add(viewLight);
@@ -302,6 +309,8 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     current = style; known.set(style.id, style);
     flashCore.color.set(style.flare.core); flashStar.color.set(style.flare.star); flashCone.color.set(style.flare.cone);
     viewLight.color.set(style.flare.light);
+    picture.visible = !!style.flare.shape; petals.forEach(petal => { petal.visible = !style.flare.shape; });
+    if (style.flare.shape) picture.material.map = pictureOf(style.flare.shape);
     tracerMaterial.color.set(style.tracer.colour); tracerMaterial.opacity = style.tracer.opacity;
     casingMaterial.metalness = style.brass.metalness; casingMaterial.roughness = style.brass.roughness;
     if (worldLight) { worldLight.color.set(style.flare.light); worldLight.distance = 13 * style.flare.reach; }
@@ -335,7 +344,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
      * left lying in the world.
      */
     setStyles(styles: readonly EffectStyle[], active = 0) {
-      styles.forEach(style => known.set(style.id, style));
+      styles.forEach(style => { known.set(style.id, style); if (style.flare.shape) pictureOf(style.flare.shape); });
       applyStyle(styles[active] ?? styles[0] ?? current);
     },
     /**
@@ -424,6 +433,13 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         core.scale.set(shape.core * size, shape.core * size, shape.core * 2.6 * size);
         star.scale.setScalar((.10 + shape.core * .26) * size);
         petals.forEach((petal, i) => petal.scale.set((.16 + shape.petal * (i === 2 ? .34 : .52)) * size, size, 1));
+        if (current.flare.shape) {
+          // No wider than the petals it stands in for, and gone with the glow. An upright one leans a little, shot to shot.
+          picture.scale.setScalar(Math.min(star.scale.x * 1.4, petals[0].scale.x)); picture.material.opacity = Math.min(.92, shape.glow);
+          // Aimed, the muzzle comes to the middle of the view and a solid picture would hide what is being shot at: it thins to a ghost there.
+          flare.getWorldPosition(position); picture.material.opacity *= THREE.MathUtils.lerp(.25, 1, THREE.MathUtils.smoothstep(Math.abs(position.x), .04, .16));
+          picture.rotation.z = FLASH_SPINS[current.flare.shape] ? 0 : Math.sin(shape.roll * 3) * .3 - shape.roll;
+        }
         cone.scale.set(shape.core * size, (shape.petal * 1.2 + .2) * size, shape.core * size);
         flashCore.opacity = Math.min(1, shape.core); flashStar.opacity = Math.min(1, shape.glow * .9); flashCone.opacity = Math.min(1, shape.glow * .7);
         flare.getWorldPosition(position);
