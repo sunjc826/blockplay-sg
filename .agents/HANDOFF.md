@@ -23180,3 +23180,10 @@ a crown shows through the gaps there as it does to the eye.
   HarbourFront's harbour and Sentosa's strait and lagoon had two beds, one through the other; they keep their own.
 - Still solid, with stone or ground a few centimetres under them: falls, flood sheets, the Botanic Gardens' lily basins and plunge pool.
 - Ultra draws the mirror beside small ponds too, which it did not before. **Not timed.**
+
+## 2026-12-25: reflections to the screen's edge, and round rings
+
+- Ultra only, both after ideas in github.com/dxu/wobble-fx (no code copied). The water's reflection no longer fades out in a strip
+  down each side of the screen, and the wave solver uses eight neighbours in place of four, so rings are round.
+- Looked at and left: Yuksel and Keyser's caustics (flat floors only; ours cost some .2 ms and light walls and slopes as well).
+  Open, not started: a stored caustic pattern for High, which has none, and a sheet of water on big splashes.

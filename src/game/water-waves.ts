@@ -45,8 +45,13 @@ const fragmentShader = /* glsl */ `
     if (!inBay(p) || depth<=.015) { gl_FragColor=vec4(0.0); return; }
     vec3 current=sampleState(uv);
     float h=current.x, velocity=current.y;
-    vec3 lap=neighbor(vec2(1,0),p,uv,current)+neighbor(vec2(-1,0),p,uv,current)
-      +neighbor(vec2(0,1),p,uv,current)+neighbor(vec2(0,-1),p,uv,current)-4.0*current;
+    // All eight neighbours, the sides at four times the weight of the corners. From the four sides alone a wave
+    // travels at another speed along the grid than across it, and a ring grows square.
+    vec3 sides=neighbor(vec2(1,0),p,uv,current)+neighbor(vec2(-1,0),p,uv,current)
+      +neighbor(vec2(0,1),p,uv,current)+neighbor(vec2(0,-1),p,uv,current);
+    vec3 corners=neighbor(vec2(1,1),p,uv,current)+neighbor(vec2(-1,1),p,uv,current)
+      +neighbor(vec2(1,-1),p,uv,current)+neighbor(vec2(-1,-1),p,uv,current);
+    vec3 lap=(4.0*sides+corners-20.0*current)/6.0;
     velocity += ${WATER_WAVES.speed ** 2}*dt*lap.x/(dx*dx);
     float edge=min(min(vUv.x,vUv.y),min(1.0-vUv.x,1.0-vUv.y))*span;
     // Absorbing outer band keeps the finite moving window from sending echoes back.
