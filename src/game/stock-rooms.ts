@@ -3,7 +3,8 @@ import type { ArenaAreaId } from './arena-match';
 /**
  * Where each side keeps its stores in Stock take: Alpha's feet position and then Bravo's. Each is a flat piece of open
  * ground a short run from where that side starts, on the way to the other, with something solid close by. The two are as far from
- * their own side's start as each other, and from the enemy's, to within a few paces of walking.
+ * their own side's start as each other, and from the enemy's, to within a few paces of walking. On a slope the height is
+ * rounded up, never down: a spot a millimetre under the ground is inside it, and no route starts there.
  */
 export const STOCK_ROOMS = {
   'dragon-courtyard': [41, 0, -73.5, 40, 0, -26.5],
@@ -85,9 +86,9 @@ export const STOCK_ROOMS = {
   'woodlands-marsiling': [-141, 0, -1, -89, 0, 11.5],
   'woodlands-centre': [60, 0, 32, 59, 0, 99],
   'ubin-village': [-42.5, 0, 108.5, 38.5, 0, 101],
-  'ubin-quarry': [-156, 3.9, -21.5, -94.5, 4.53, -4],
-  'ubin-chek-jawa': [148.5, .9, 38, 203, .57, 22],
-  'ubin-kampong': [-50.5, 2.64, 26, 55, 2.1, 49.5],
+  'ubin-quarry': [-156, 3.9, -21.5, -94.5, 4.54, -4],
+  'ubin-chek-jawa': [148.5, .91, 38, 203, .58, 22],
+  'ubin-kampong': [-50.5, 2.64, 26, 55, 2.11, 49.5],
   'gardens-cool-house': [-162.5, 0, -184.5, -92.5, 0, -188],
   'gardens-tanglin-gate': [28.5, 0, 198, 120.5, 0, 180],
   'gardens-palm-valley': [16.5, 5.8, -12, 24, 2.8, -82.5],
