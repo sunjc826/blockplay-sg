@@ -46,12 +46,22 @@ const armedWith = (choice: ArmamentChoice) => {
 };
 /** Weighted draw of what one spawn carries; `kit`, when given, reweights each choice by its variant's tier (a rank's issue, see arena-ranks). */
 export function chooseArmament(role: Pick<ArenaRolePlugin, 'armament'>, random: () => number, kit?: Readonly<Partial<Record<ShopItem['tier'], number>>>): ShopItem & { family: number } {
-  const weight = (choice: ArmamentChoice) => choice.weight * (kit ? kit[armedWith(choice)!.tier] ?? 1 : 1);
+  const weight = (choice: ArmamentChoice) => choice.weight * (kit ? kit[itemById(choice.variant)!.tier] ?? 1 : 1);
   const total = role.armament.reduce((sum, choice) => sum + weight(choice), 0);
   let roll = random() * total;
-  for (const choice of role.armament) { roll -= weight(choice); if (roll <= 0) return armedWith(choice) as ShopItem & { family: number }; }
-  return armedWith(role.armament[role.armament.length - 1]) as ShopItem & { family: number };
+  for (const choice of role.armament) { roll -= weight(choice); if (roll <= 0) return itemById(choice.variant) as ShopItem & { family: number }; }
+  return itemById(role.armament[role.armament.length - 1].variant) as ShopItem & { family: number };
 }
+/**
+ * What the Armed Forces hand out for a War games match, by role: their own weapons and the versions of them the exchange
+ * sells, drawn by rank as the contractors' are. The rarer tiers stay the players' own. The support gunner keeps the
+ * Ultimax and the heavy gunner the FN MAG, whichever version it is.
+ */
+export const FORCES_ARMAMENT: Readonly<Partial<Record<string, readonly ArmamentChoice[]>>> = {
+  assault: [{ variant: 'sar-issued', weight: 5 }, { variant: 'sar-ranger', weight: 3 }, { variant: 'm16-service', weight: 2 }, { variant: 'sar-vanguard', weight: 1 }, { variant: 'sar-marksman', weight: .5 }],
+  tank: [{ variant: 'ult-issued', weight: 5 }, { variant: 'ult-patrol', weight: 2.5 }, { variant: 'ult-jalan', weight: 1.5 }, { variant: 'ult-centurion', weight: 1 }, { variant: 'ult-kongsi', weight: .5 }],
+  heavy: [{ variant: 'mag-issued', weight: 5 }, { variant: 'mag-chope', weight: 2 }, { variant: 'mag-tumpang', weight: 2 }, { variant: 'mag-jaga', weight: 1 }, { variant: 'mag-lepak', weight: .5 }],
+};
 /** Every family a role can be holding, so its loadout has the role's stats in each. */
 export const armamentFamilies = (role: Pick<ArenaRolePlugin, 'armament'>) => [...new Set(role.armament.map(choice => armedWith(choice)!.family!))];
 /** Local, statically imported extensions only: no downloaded scripts or eval. */

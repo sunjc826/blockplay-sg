@@ -20,7 +20,9 @@ The two local factions use fixed sides. Independent proxy cells use explicit enc
 In [War games](MATCHES-MENUS.md) both sides are the Armed Forces, and a ribbon
 and armbands in the team's colour (`CharacterLook.team`, `EXERCISE_COLORS`) tell
 them apart. Enemies there share a faction, so ask `hostile` or `alongside`,
-never whether two factions are equal.
+never whether two factions are equal. Soldiers in those team matches draw a version
+of their weapon by rank (`FORCES_ARMAMENT`), as contractors do everywhere;
+elsewhere they carry the plain one.
 
 There is no separate militia. The crew roles (`mortar-crew`, `overwatch`)
 belong to whichever side owns the event: the side opposing the soldier

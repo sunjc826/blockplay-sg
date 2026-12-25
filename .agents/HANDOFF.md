@@ -23157,6 +23157,18 @@ a crown shows through the gaps there as it does to the eye.
 - Fixed on the way, in every mode: a grenade bursting on a match's last step made guests refuse the final snapshot, since its clock
   and the match's differ in the last digits (`validGrenadeEvent`).
 
+## 2026-12-26: signs that keep to their places, and the weapons of War games
+
+- The HUD goes to React ten times a second. Anything on screen that must stay with the view takes its place from `hud.view`
+  instead, which speaks on every frame drawn (`src/game/view-frame.ts`, `useViewFrame` and `useWorldSigns` in
+  `src/components/view-frame.ts`). Use it for any new sign over a place in the world; never put a screen position in the HUD's style.
+  On it now: Stock take's signs, the open world's objective signs, the vehicle gun's mark, grenade arrows, the heading strip, the
+  crosshair and the helicopter's compass and ladder.
+- War games soldiers draw better versions of the forces' weapons by rank, on both sides.
+- **Known, not changed:** elsewhere a soldier with a rifle or Ultimax has no `entry.spec`, so he waits the role's whole pause after
+  every round instead of firing a burst. Bots alone in Not a Drill, 13 arenas: Black Kite get about 1.8 kills to the soldiers’ one and
+  won 38 of 39. With bursts and the plain guns it is even; with the better guns as well the soldiers win about three in four.
+
 ## 2026-12-25: every map's water to Marina Bay's standard
 
 - The shader was already shared, but not the look: district water was paler, flatter and had a pale bed, and at Ultra one water per

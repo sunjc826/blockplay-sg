@@ -56,7 +56,7 @@ import { insertTraits, sightRangeAgainst, smokeHides, type InsertTraits } from '
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage } from './fps-stance';
 import { MARINA_BOUNDS, moveInMarina, type Obstacle } from './marina-collision';
 import { advanceWeapon, beginReload, createLoadout, DEFAULT_VARIANTS, findTrait, FPS_WEAPONS, fireWeapon, hitDamage, interruptReload, LIMB_DAMAGE, reloadCommit, reloadProgress, roundReady, type WeaponSpec, type WeaponTrait, type WeaponState } from './fps-rules';
-import { armamentFamilies, chooseArmament, getArenaRole, type ArenaRolePlugin } from './arena-roles';
+import { armamentFamilies, chooseArmament, FORCES_ARMAMENT, getArenaRole, type ArenaRolePlugin } from './arena-roles';
 import { fittedVariantSpec } from './armory-state';
 import { BOT_AIM, BOT_FLINCH, BOT_HEAL, BOT_TURN, addBotFlinch, advanceBotAimFocus, botAimScale, botAligned, botTurn, botBurstEase, botBurstRounds, botHoses, BOT_HOSE, botFireCadence, botFlinchSpread, botFlinchStrength, botShotSpread, botTransverseSpeed, botWantsHeal, type BotAimFocus, type BotFlinch } from './arena-bot-combat';
 import { DRONE, DRONE_BLAST, MORTAR, OVERWATCH, RAID, SUPPLY } from './combat-event-catalog';
@@ -721,7 +721,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const story = environment?.story, exercise = teamArea && story === 'war-games' ? true as const : undefined;
   /** On the side of whoever hosts this: their own bots play the same whatever difficulty they set for the others. In an exercise both sides are the Armed Forces, and in a Free for All of them nobody is on it. */
   const onHostSide = (actor: ArenaActor) => actor.faction === PLAYER_FACTION && (story !== 'war-games' || !!teamArea && actor.team === 'alpha');
-  /** Armed Forces bots carry what they are issued. Alone, in a Free for All, each brings what it likes. */
+  /** Armed Forces bots carry what they are issued: the plain weapon, or in an exercise a version of it by rank (FORCES_ARMAMENT). Alone, in a Free for All, each brings what it likes. */
   const issuedWeapon = (faction?: string) => faction === PLAYER_FACTION && !(environment?.freeForAll && story);
   const hardpoint = environment?.hardpoint ? createHardpoint(environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : undefined;
   const teamScores: Record<ArenaTeam, number> = {alpha:0,bravo:0};
@@ -1370,14 +1370,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       entry.actor.weapon = entry.allowedWeapons[0]; entry.spawnWeapons = undefined;
     }
     delete entry.actor.centralAward;
-    if (entry.role && issuedWeapon(entry.actor.faction)) {
+    const forcesDraw = exercise ? FORCES_ARMAMENT[entry.role?.id ?? ''] : undefined;
+    if (entry.role && issuedWeapon(entry.actor.faction) && !forcesDraw) {
       // Heavy gunners carry the issued FN MAG; other support troops use the Ultimax.
       entry.actor.weapon = forcesFamily(entry.role); delete entry.actor.variant;
       entry.spec = entry.role.id === 'heavy' ? FPS_WEAPONS[entry.actor.weapon] : undefined;
       if (entry.spec) entry.weapons[entry.actor.weapon] = sanitizeWeapons([entry.spec])[0];
       entry.medkits = (entry.role.medkits ?? 1) + (entry.rank?.medkits ?? 0);
     } else if (entry.role) {
-      const issued = chooseArmament(entry.role, armamentRandom, entry.rank?.kit); entry.actor.weapon = issued.family; entry.actor.variant = issued.id;
+      const issued = chooseArmament(issuedWeapon(entry.actor.faction) && forcesDraw ? { armament: forcesDraw } : entry.role, armamentRandom, entry.rank?.kit); entry.actor.weapon = issued.family; entry.actor.variant = issued.id;
       // What they carry is what they fire: the variant's damage, falloff, cycle, magazine and reload.
       entry.spec = fittedVariantSpec(issued) ?? undefined;
       if (entry.spec) entry.weapons[issued.family] = sanitizeWeapons([{ ...entry.spec, equipment: { variant: issued.id } }])[0];
