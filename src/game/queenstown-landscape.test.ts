@@ -67,7 +67,7 @@ it('keeps roads continuous with drivable gradients and grounds the car uphill an
     }
   }
   for(const [from,to] of [[4,-170],[-170,4]]) {
-    let car=createVehicle('car',{x:-150,z:from,yaw:to<from?0:Math.PI});car.y=ground(car.x,car.z)+.13;
+    let car=createVehicle('car',{x:-151,z:from,yaw:to<from?0:Math.PI});car.y=ground(car.x,car.z)+.13;
     for(let i=0;i<1400&&Math.abs(car.z-to)>.7;i++) {
       const result=driveVehicle(car,1,0,false,.02,obstacles,QUEENSTOWN_BOUNDS);expect(result.blocked,`car at ${car.x},${car.z}`).toBe(false);car=result.state;
       // On the ground, a kerb down where it is on a carriageway (queenstown-roads.ts, QUEENSTOWN_KERBED).

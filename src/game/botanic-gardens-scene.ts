@@ -104,10 +104,10 @@ export function* buildBotanicGardensSteps() {
   const terrain = buildBotanicGround(ribbons, BOTANIC_KERBED); scene.add(terrain.mesh, terrain.kerbside!, terrain.paths);
 
   // Water. The drawn lake is an ellipse; its collision is rows of rectangles parted around the land in it.
-  const oval = k.geo(new THREE.CylinderGeometry(1, 1, 1, 48));
   yield;
   for (const body of [SWAN_LAKE, SYMPHONY_LAKE]) {
-    const mesh = new THREE.Mesh(oval, lake); mesh.position.set(body.cx, .04, body.cz); mesh.scale.set(body.rx, .08, body.rz); mesh.receiveShadow = true; scene.add(mesh);
+    // Each its own shape, with its outline kept: the box round Symphony Lake takes in a stretch of Bukit Timah Road.
+    const mesh = new THREE.Mesh(k.geo(new THREE.CylinderGeometry(1, 1, 1, 48).scale(body.rx, .08, body.rz)), lake); mesh.position.set(body.cx, .04, body.cz); mesh.receiveShadow = true; mesh.userData.exactFootprint = true; scene.add(mesh);
     for (const span of lakeSpans(body)) k.obstacles.push({ ...span, maxY: .2 });
     yield;
   }

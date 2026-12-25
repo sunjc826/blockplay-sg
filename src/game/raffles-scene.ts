@@ -19,7 +19,7 @@ import { getWorldZone, WORLD_GATEWAYS } from './world-zones';
 
 export const RAFFLES_SPAWN = { x: 0, z: 52, yaw: 0 };
 export { RAFFLES_STAMPS } from '../data/region-stamps.ts';
-const roadPoints=(road:typeof RAFFLES_ROADS[number])=>rafflesRoadLine(road,3).map(([x,z])=>({x:Math.round(Math.max(-286,Math.min(286,x))*10)/10,z:Math.round(z*10)/10}));
+const roadPoints=(road:typeof RAFFLES_ROADS[number])=>rafflesRoadLine(road,3).map(([x,z])=>({x:Math.round(Math.max(-286,Math.min(286,x))*10)/10,z:Math.round(Math.min(261,z)*10)/10})).filter((p,i,all)=>!i||p.x!==all[i-1].x||p.z!==all[i-1].z);
 /** Every street is a bent ribbon from the built layout; nothing of the old grid is left. */
 export const RAFFLES_MAP_ROADS = RAFFLES_ROADS.map(road=>({points:roadPoints(road)}));
 

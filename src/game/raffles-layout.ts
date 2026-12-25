@@ -160,7 +160,7 @@ export const RAFFLES_ROADS: readonly RafflesRoad[] = [
   { id: 'raffles-quay', name: 'Raffles Quay', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110]] },
   { id: 'fullerton-road', name: 'Fullerton Road', width: 10, kerb: 'painted', verge: false, footway: 'concrete', path: [[170, -57], [200, -56], [230, -58]] },
   // The streets round the square, and on south past the market to Cross Street.
-  { id: 'chulia', name: 'Chulia Street', width: 11, kerb: 'painted', verge: false, footway: 'pavers', outs: [roadOut('raffles-to-queenstown')], path: [[-318, 45], [-294, 45], [-287, 45], [-283, 45], [-280, 45], [-267, 43], [-248, 37.4], [-228, 34.6], [-205, 34.6], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
+  { id: 'chulia', name: 'Chulia Street', width: 11, kerb: 'painted', verge: false, footway: 'pavers', outs: [roadOut('raffles-to-queenstown')], path: [[-318, 45], [-300, 45], [-292, 45], [-287, 45], [-283, 45], [-278, 44.9], [-272, 44.1], [-262, 41.6], [-248, 37.4], [-228, 34.6], [-205, 34.6], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
   { id: 'cecil', name: 'Cecil Street', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-73, 134], [-71, 170], [-64, 226]] },
   { id: 'battery', name: 'Battery Road', width: 11, kerb: 'painted', verge: false, footway: 'pavers', path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [76, 134], [78, 170], [66, 226]] },
   { id: 'market-street', name: 'Market Street', width: 11, kerb: 'plain', verge: false, footway: 'pavers', path: [[-72, 46], [0, 50], [78, 46]] },

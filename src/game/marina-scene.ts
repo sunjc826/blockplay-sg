@@ -60,7 +60,8 @@ const AUTHORED_BAY = { minX: -80, maxX: 80, minZ: -90, maxZ: 50, surface: -0.4, 
 const SOUTH_SHADE_TREES = [-77, -7, 63];
 export const MARINA_LANDMARKS = { towerHeight:108*S, skyParkLength:183.6*S, skyParkWidth:20.52*S, museumHeight:museumHeight() };
 export const MARINA_BAY = { ...marinaBounds(AUTHORED_BAY), surface:AUTHORED_BAY.surface*S, bed:AUTHORED_BAY.bed*S };
-export const MARINA_MAP_ROADS = [...AUTHORED_ROADS.map(r => ({ points:r.points.map(marinaPoint) })), ...MARINA_WEST_ROADS];
+/** The road out to Raffles Place runs on past the edge; the map's line stops where a car can still stand. */
+export const MARINA_MAP_ROADS = [...AUTHORED_ROADS.map(r => ({ points:r.points.map(marinaPoint).map(p => ({ ...p, x:Math.max(-199, p.x) })) })), ...MARINA_WEST_ROADS];
 export { MARINA_STAMPS } from '../data/region-stamps.ts';
 
 /** Authored, compressed game map. Photos inform the promenade; geometry is not surveyed. */

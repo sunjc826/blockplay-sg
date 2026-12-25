@@ -24,9 +24,9 @@ export function orchardEdge(path: readonly PlanPoint[], offset: number, from: nu
 }
 const strip = (path: readonly PlanPoint[], near: number, far: number, from: number, to: number): PlanPoint[] => [...orchardEdge(path, near, from, to), ...orchardEdge(path, far, from, to).reverse()];
 
-export const ORCHARD_BOULEVARD: PlanPoint[] = [[-258, -56], [-253, -56], [-250, -56], [-243, -54.6], [-235, -48.4], [-226, -39.4], [-214, -28.4], [-200, -18], [-168, -4], [-120, 0], [-40, 0], [40, 0], [120, 0], [150, 2], [174, 16], [190, 46], [198, 90], [204, 130]];
+export const ORCHARD_BOULEVARD: PlanPoint[] = [[-257, -56], [-253, -56], [-249, -55.8], [-243, -53.8], [-235, -48.4], [-226, -39.4], [-214, -28.4], [-200, -18], [-168, -4], [-120, 0], [-40, 0], [40, 0], [120, 0], [150, 2], [174, 16], [190, 46], [198, 90], [204, 130]];
 const TURN: PlanPoint[] = [[-168, -4], [-174, 48], [-178, 96], [-170, 132], [-146, 152], [-100, 160], [-40, 164], [20, 164], [80, 158], [140, 148], [180, 140], [204, 128]];
-const SCOTTS: PlanPoint[] = [[-168, -4], [-170, -48], [-178, -96], [-176, -140], [-163, -174], [-153.6, -188], [-152, -195], [-152, -198], [-152, -202], [-152, -209], [-152, -237]];
+const SCOTTS: PlanPoint[] = [[-168, -4], [-170, -48], [-178, -96], [-176, -140], [-163, -174], [-157, -184.6], [-153.4, -192.4], [-152.1, -197.6], [-152, -202], [-152, -207], [-152, -215], [-152, -237]];
 const CAIRNHILL: PlanPoint[] = [[-177, -112], [-150, -126], [-100, -134], [-40, -140], [20, -144], [70, -150], [112, -158], [152, -160], [190, -156], [226, -140], [258, -132]];
 const EMERALD: PlanPoint[] = [[126, -40], [116, -64], [114, -92], [128, -116], [148, -134], [154, -158]];
 /** Where the rain trees' grass verge runs along the boulevard, counted along its points: broken at the junctions,
@@ -52,10 +52,10 @@ export const ORCHARD_AREAS: readonly PlanArea[] = [
 ];
 
 export const ORCHARD_STREETS: readonly PlanStreet[] = [
-  { id: 'boulevard', name: 'Orchard Road', kind: 'road', width: 16, pavement: 1.5, path: [[-292, -56], [-264, -56], ...ORCHARD_BOULEVARD] },
+  { id: 'boulevard', name: 'Orchard Road', kind: 'road', width: 16, pavement: 1.5, path: [[-292, -56], [-272, -56], [-262, -56], ...ORCHARD_BOULEVARD] },
   // Orchard Road's two ways on: Bras Basah Road to Chinatown and Selegie Road to Little India.
-  { id: 'bras-basah', name: 'Bras Basah Road', kind: 'road', width: 15, path: [[203.6, 126], [206.4, 141], [212, 160], [220, 180], [226.4, 190], [228, 195], [228, 198], [228, 202], [228, 209], [228, 237]] },
-  { id: 'selegie', name: 'Selegie Road', kind: 'road', width: 10, path: [[204, 128], [220, 131], [236, 127.4], [250, 124], [253, 124], [257, 124], [264, 124], [292, 124]] },
+  { id: 'bras-basah', name: 'Bras Basah Road', kind: 'road', width: 15, path: [[203.6, 126], [206.4, 141], [212, 160], [219.6, 178], [225, 188.6], [227.4, 194.6], [228, 198.5], [228, 202], [228, 207], [228, 215], [228, 237]] },
+  { id: 'selegie', name: 'Selegie Road', kind: 'road', width: 10, path: [[204, 128], [218, 130.8], [230, 129], [241, 125.8], [248, 124.3], [253, 124], [257, 124], [262, 124], [270, 124], [292, 124]] },
   { id: 'turn', name: 'Orchard Turn', kind: 'road', width: 10, path: TURN },
   { id: 'scotts-street', name: 'Scotts Road', kind: 'road', width: 10, path: SCOTTS },
   { id: 'cairnhill-road', name: 'Cairnhill Road', kind: 'road', width: 8, path: CAIRNHILL },

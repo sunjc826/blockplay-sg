@@ -193,7 +193,7 @@ export const CHANGI_AREAS: readonly PlanArea[] = [
 export const CHANGI_STREETS: readonly PlanStreet[] = [
   { id: 'loyang-avenue', name: 'Loyang Avenue', kind: 'road', width: 10, path: [[-292, -112], [-264, -112], [-257, -112], [-250, -112], [-241, -110.5], [-223, -103.8], [-205, -102.5], [-190, -106], [-150, -117], [-110, -122]] },
   // The roads from Punggol, Geylang and Katong.
-  { id: 'loyang-way', name: 'Loyang Way', kind: 'road', width: 8, path: [[-292, -152], [-264, -152], [-257, -152], [-247, -152], [-241, -150.6], [-225, -138], [-213, -120], [-206, -103]] },
+  { id: 'loyang-way', name: 'Loyang Way', kind: 'road', width: 8, path: [[-292, -152], [-270, -152], [-262, -152], [-257, -152], [-252.5, -152], [-248, -151.8], [-241.5, -150], [-233.5, -145.4], [-225, -138], [-213, -120], [-206, -103]] },
   { id: 'upper-changi', name: 'Upper Changi Road', kind: 'road', width: 8, path: [[-292, -14], [-264, -14], [-257, -14], [-250, -14], [-241, -15.3], [-222, -22], [-206, -26], [-194, -29]] },
   { id: 'xilin', name: 'Xilin Avenue', kind: 'road', width: 8, path: [[-292, 190], [-264, 190], [-257, 190], [-250, 190], [-241, 188.5], [-223, 181.5], [-200, 180.5], [-175, 182], [-154, 184]] },
   { id: 'changi-village-road', name: 'Changi Village Road', kind: 'road', width: 8, path: [[-110, -122], [-60, -124], [-20, -121], [18, -117]] },

@@ -33,8 +33,8 @@ export const QUEENSTOWN_ROADS: readonly QueenstownRoad[] = [
   { id: 'stirling-road', name: 'Stirling Road', width: 7, pavement: 2.5, line: bend([[-161, -106], [-136, -109], [-90, -111], [-40, -106], [-13, -103]]) },
   { id: 'queens-crescent', name: 'Queen’s Crescent', width: 9, pavement: 2.5, line: bend([[-10, -133], [30, -128], [72, -126], [114, -128], [134, -106], [140, -60], [146, -16], [137, 10]]) },
   { id: 'strathmore-avenue', name: 'Strathmore Avenue', width: 9, pavement: 2.5, line: bend([[136, 34], [130, 58], [136, 98], [130, 132], [138, 160], [122, 184], [70, 194], [20, 193], [-15, 189.4], [-33, 189], [-43.5, 194], [-47.6, 202], [-48, 209], [-48, 211]]) },
-  { id: 'commonwealth-drive', name: 'Commonwealth Drive', width: 8, pavement: 2.5, line: bend([[-258, -184], [-253, -184], [-250, -184], [-236, -182.4], [-216, -177.4], [-198, -175.4], [-180, -176], [-168, -173.4], [-157.4, -169.4]]) },
-  { id: 'alexandra-road', name: 'Alexandra Road', width: 9, pavement: 2.5, line: bend([[228, 34], [228, 50], [230, 67], [237, 80], [244, 87.8], [250, 90], [253, 90], [258, 90]]) },
+  { id: 'commonwealth-drive', name: 'Commonwealth Drive', width: 8, pavement: 2.5, line: bend([[-258, -184], [-253, -184], [-248, -183.9], [-242, -183.3], [-231, -181], [-216, -177.4], [-198, -175.4], [-180, -176], [-168, -173.4], [-157.4, -169.4]]) },
+  { id: 'alexandra-road', name: 'Alexandra Road', width: 9, pavement: 2.5, line: bend([[228, 34], [228, 50], [230, 66], [235.4, 78], [242, 85.8], [248, 89.3], [253, 90], [258, 90]]) },
   { id: 'tanglin-halt-road', name: 'Tanglin Halt Road', width: 9, pavement: 2.5, line: bend([[-151, 34], [-143, 48], [-134, 78], [-126, 100], [-100, 115], [-50, 115], [-15, 112]]) },
 ];
 
@@ -58,7 +58,7 @@ export function queenstownRoadEdge(x: number, z: number, except?: string) {
 export const onQueenstownRoad = (x: number, z: number, margin = 0, except?: string) => queenstownRoadEdge(x, z, except) <= margin;
 /** The map's roads: the same lines, thinned so the map and the navigation anchors do not carry every sample,
  * and stopped short of the edge, where no car can stand. */
-export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x, z: Math.min(z, 206) })).filter((p, i, all) => !i || p.x !== all[i - 1].x || p.z !== all[i - 1].z) }));
+export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x: Math.max(-256, Math.min(256, x)), z: Math.max(-206, Math.min(206, z)) })).filter((p, i, all) => !i || p.x !== all[i - 1].x || p.z !== all[i - 1].z) }));
 
 /**
  * The roads at street level (kerbed-streets, docs/STREET-LEVEL.md): carriageways a kerb below their pavements, laid

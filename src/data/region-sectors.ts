@@ -1113,7 +1113,7 @@ const ORCHARD_SECTORS: readonly ZoneSector[] = [
     anchors: [{ x: 128, z: -30 }, { x: 128, z: -22 }, { x: 142, z: -66 }, { x: 162, z: -100 }, { x: 172, z: -130 }] },
   { id: 'scotts-junction', name: 'Scotts junction and the Tanglin end', cover: 'dense', lootWeight: 1.5, botWeight: 1.5,
     bounds: { minX: -258, maxX: -160, minZ: -100, maxZ: 28 },
-    anchors: [{ x: -168, z: -4 }, { x: -236, z: -88 }, { x: -200, z: -18 }, { x: -182, z: 10 }, { x: -206, z: -44 }] },
+    anchors: [{ x: -168, z: -4 }, { x: -236, z: -88 }, { x: -200, z: -18 }, { x: -182, z: 10 }, { x: -205, z: -44 }] },
   { id: 'orchard-underpass', name: 'Orchard Turn and the service yards', cover: 'dense', lootWeight: 1.5, tierBias: 1, botWeight: 1.5,
     bounds: { minX: -160, maxX: 182, minZ: 110, maxZ: 190 },
     anchors: [{ x: 20, z: 164 }, { x: -100, z: 160 }, { x: 80, z: 158 }, { x: -58, z: 128 }, { x: 60, z: 128 }] },
