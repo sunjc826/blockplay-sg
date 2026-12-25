@@ -2,6 +2,7 @@ import { PARATROOPERS } from './paratroopers';
 import { NAVAL } from './naval-landings';
 import { PLAYER_FACTION } from './arena-factions';
 import { ELITE_SQUAD } from './elite-squads';
+import { COMMANDER } from './commander-arrival';
 import { combatRandom, descentAlong, registerCombatEvent, MAX_TROOPS, type BlastSpec, type CombatEventDescriptor, type CombatPayload, type CombatPlane } from './combat-events';
 
 /**
@@ -164,6 +165,21 @@ registerCombatEvent({
       { type: 'marker', id: 0, center: event.target, radius: 9, from: 0, until: 28, colour: event.faction === PLAYER_FACTION ? '#69c3dd' : '#e58a56' },
       { type: 'flyer', id: 1, model: 'cargo', from: { x: event.target.x, z: event.target.z + 650 }, to: { x: event.target.x, z: event.target.z - 650 }, height: 85, enter: 2, leave: 22 },
       { type: 'presence', id: 2, until: 28 },
+    ];
+  },
+});
+
+/** A commander's way into a match (commander-arrival): the ground marked in orange, and the aircraft he jumps from right over it. */
+registerCombatEvent({
+  id: 'commander-drop', name: 'Commander', description: 'Orange smoke marks the ground and an aircraft crosses it: one of Black Kite’s commanders is on his way down.',
+  warning: COMMANDER.warning, duration: COMMANDER.warning + COMMANDER.descent + 4, hazard: false,
+  banner: { warning: 'BLACK KITE COMMANDER INBOUND', active: 'BLACK KITE COMMANDER COMING DOWN' },
+  timeline(event) {
+    const offset = frame(event), reach = 560, down = COMMANDER.warning + COMMANDER.descent;
+    return [
+      { type: 'marker', id: 0, center: { ...event.target }, radius: 5, from: 0, until: down, colour: '#ff8a2a' },
+      { type: 'munition', id: 1, kind: 'canister', impact: offset(0, 1.5), time: 1.6, flight: 1.4, descent: descentAlong(event.heading, 1.2), blast: null, smoke: '#ff8a2a' },
+      { type: 'flyer', id: 2, model: 'cargo', from: offset(-reach, 0), to: offset(reach, 0), height: 78, enter: 0, leave: COMMANDER.warning * 2 },
     ];
   },
 });

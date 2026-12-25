@@ -444,6 +444,57 @@ a contact exactly as every bot does.
 Not done: nothing announces that a match has a star; the name, the rating and the mark on the scoreboard are how the
 player finds out. The open world has none.
 
+### Black Kite's operators
+
+`src/game/kite-operators.ts`. In Not a Drill every named bot fights for the Armed Forces, so Black Kite had nobody. Now it has four
+field operators, who are contractors and not players: no chat, no moods, no grudges, only radio lines about the contract. Each takes an
+ordinary soldier's place, shoots with a named bot's kind of skill, carries a better gun, and has the health and armour of a veteran in
+the same job. What makes each one worth learning is the one thing it does:
+
+- **Nightjar**, breacher: nearly always goes round when he loses sight of somebody (`profile.flank`).
+- **Koel**, marksman: whistles like the bird before he opens up on somebody new, heard to 90 m where talk carries 35 (`call`,
+  `combatAudio.birdcall`), and then waits .7 s.
+- **Hornbill**, machine gunner: picks a spot and holds it (`BotStyle` `'holder'`): no charging, following or going round.
+- **Drongo**, rifleman: goes and gets the gun of a player he has killed, once nobody is shooting, and uses it until he dies and drops it
+  (`takes`, the `'loot'` errand). He leaves other bots' guns alone.
+
+The cast is drawn from the match's roll (`castKiteOperators`), settled before the match and kept through a rematch. `actor.operator`
+carries the name in the snapshot. Bots alone, small matches with the default settings, soldiers' kills to Black Kite's: without them
+22 to 19 (48 matches, soldiers won 28); with them shooting about as well as an Ace 19 to 24 (won 17 of 48); toned down as they are now
+21 to 22 (won 22 of 48). Large
+matches lean to Black Kite with or without them, by about 53 to 41 (four matches each way), so that is not theirs to mend.
+
+### Black Kite's commanders
+
+`KITE_COMMANDERS` in `kite-operators.ts`, `commander-arrival.ts` (when and how), `stepCommander` in `arena-rules.ts` (the host) and
+`commander-scene.ts` (what every screen makes of it). At most one is in a Not a Drill match, three times in four Shrike:
+
+- **Shrike**, Commander: goes after whoever has killed the most of his men, and is told roughly where they are every five seconds.
+- **Brahminy**, Director: keeps back in cover and calls a target for everybody within 35 m of him.
+
+He is not there at the start. A third of the way through the clock or the score, the next ordinary soldier to be killed does not come
+back: the commander has his place, his row and his score, so it stays four against four. **The first time is an event**: a warning
+with a count and horns, orange smoke where he will land, an aircraft over it, then him under a canopy, and a name card with his
+portrait when his boots are down. He cannot be hurt until then. On a map with a roof over everything he walks in. Killed, he drops
+a Legendary gun, Black Kite's aim is off for ten seconds, and he is back in thirty, on foot and without the ceremony, each time
+(the owner's pick, 2026-12-25). He is gold on the label and the scoreboard, where an operator is orange.
+
+He is hard to bring down, shoots about as well as a good soldier, and **killing him is worth more** (the owner's pick, 2026-12-25;
+`COMMANDER.worth`): three points in Team Deathmatch, ten in Hardpoint, and 100 of the killer's own score. His card and the line when he
+falls say so. The numbers are bots alone, the same 48 small Team Deathmatch matches each time, soldiers' points to Black Kite's:
+
+| | Points | Soldiers won |
+|---|---|---|
+| No commander | 20.7 : 21.9 | 22 |
+| Shrike, a kill like any other | 17.9 : 23.9 | 15 |
+| Shrike in lighter armour, a kill like any other | 19.1 : 22.9 | 17 |
+| **Shrike, worth three** | 19.6 : 23.6 | 21 |
+| **Brahminy, worth three** | 19.8 : 22.0 | 19 |
+
+With an Ace's aim as well as the armour he won Black Kite 20 of the first 24. The lean to Black Kite that is left is meant: players are
+always on the other side here, and the owner expects one to try harder than a bot. Large matches and Hardpoint are not measured. Twelve or
+even thirty-two matches were not enough to tell: several of these looked level at that point and were not.
+
 ### Footwork and peeks by talent
 
 Added 2026-12-18. Before it a star moved its feet exactly as everybody else did. Two tables, each indexed by talent

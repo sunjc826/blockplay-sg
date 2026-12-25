@@ -48,6 +48,7 @@ export const MATCH_LINES = {
   'streak-enemy-strike': ['Enemy strike incoming! Get under a roof!', 'Strike coming in! Move, move, move!'],
   'streak-enemy-sentry': ['Enemy sentry turret! Smoke it or flank it.', 'Turret up on their side! Don’t walk into its arc.'],
   'streak-destroyed': ['Your kit is down! Enemy took it out.', 'They destroyed it! You’re on your own now.', 'Lost your streak! Next time, place it better.'],
+  'commander-inbound': ['Black Kite commander inbound! Get to cover, then go and find him!', 'Wah, their big boss coming down personally! Go and welcome him properly!', 'Their commander is on the way! Drop him, that one counts for more!'],
   'streak-killed': ['Enemy kit destroyed! Good shooting.', 'Their streak is down! Carry on.', 'Took out their gear! Nice one.'],
 } as const satisfies Record<string, readonly string[]>;
 export type MatchCallEvent = keyof typeof MATCH_LINES;

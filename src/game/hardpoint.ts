@@ -57,7 +57,7 @@ export function controlOccupancy(site:ControlSite,actors:readonly ControlActor[]
   const owner:ArenaTeam|null=contested?null:occupants.alpha?'alpha':occupants.bravo?'bravo':null;
   return {occupants,contested,owner};
 }
-/** Authority accumulates uncontested occupation time, never kills or head count. */
+/** Authority accumulates uncontested occupation time, never kills or head count, but for what an enemy commander is worth (`credit`). */
 export function createHardpoint(sites:readonly ControlSite[]=SMITH_CONTROL_SITES,area:HardpointAreaId='smith-street') {
   const held={alpha:0,bravo:0};let extra=0;
   const scores=()=>({alpha:Math.min(HARDPOINT_RULES.scoreLimit,Math.floor(held.alpha+1e-7)),bravo:Math.min(HARDPOINT_RULES.scoreLimit,Math.floor(held.bravo+1e-7))});
@@ -77,6 +77,7 @@ export function createHardpoint(sites:readonly ControlSite[]=SMITH_CONTROL_SITES
       return {area,active:site.id,next:remaining<=HARDPOINT_RULES.previewSeconds&&elapsed<HARDPOINT_RULES.duration?next.id:null,remaining:Math.round(remaining*100)/100,...controlOccupancy(site,actors),scores:scores()};
     },
     scores,
+    credit(team:ArenaTeam,seconds:number){held[team]=Math.min(HARDPOINT_RULES.scoreLimit,held[team]+seconds);},
     /** The clock ran out on level points: the last station stays live, and both start their next point from nothing. */
     overtime(seconds:number){extra=seconds;held.alpha=Math.floor(held.alpha+1e-7);held.bravo=Math.floor(held.bravo+1e-7);},
     reset(){held.alpha=held.bravo=extra=0;},

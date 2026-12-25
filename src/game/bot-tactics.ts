@@ -13,19 +13,23 @@ export type BotTactic = 'patrol' | 'fight' | 'push' | 'fallback' | 'hunt' | 'fla
 /**
  * How a role tends to fight, beyond the range it stands at. A marksman keeps its distance: it picks cover well back
  * and often, stays in it longer, and neither closes in nor goes round. A rusher closes in more readily and takes
- * cover near the enemy.
+ * cover near the enemy. A holder finds itself a spot and stays about there: it neither closes in, nor follows, nor goes
+ * round.
  */
-export type BotStyle = 'marksman' | 'rusher';
+export type BotStyle = 'marksman' | 'rusher' | 'holder';
 export interface BotProfile {
   /** Where the role's temperament centres, 0 timid to 1 bold; each life varies a little round it. */
   aggression: number;
   style?: BotStyle;
+  /** Chance of going round once a contact is lost, in place of what its boldness gives it. */
+  flank?: number;
 }
 export const BOT_STYLES = {
   /** How far a life's temperament strays from its role's. */
   spread: .15,
   marksman: { position: .45, stay: 5 },
   rusher: { push: .2 },
+  holder: { stay: 6 },
 } as const;
 
 export const BOT_TACTICS = {
@@ -90,7 +94,7 @@ export interface BotTacticState {
   decideIn: number; since: number; rested: number;
   suppression: number; fear: number;
   /** This life's temperament, 0 timid to 1 bold, and its role's style. */
-  aggression: number; style?: BotStyle;
+  aggression: number; style?: BotStyle; flank?: number;
   /** Whether it had an enemy in view at the last tick, so a fresh sighting decides at once. */
   engaged: boolean;
   /** The contact it lost was hurt or reloading: worth pressing. */
@@ -134,7 +138,7 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 const finite = (value: number, fallback: number) => Number.isFinite(value) ? value : fallback;
 
 export function createBotTactics(random: () => number, profile?: Readonly<BotProfile>): BotTacticState {
-  return { tactic: 'patrol', decideIn: 0, since: 0, rested: BOT_TACTICS.rest, suppression: 0, fear: 0, style: profile?.style,
+  return { tactic: 'patrol', decideIn: 0, since: 0, rested: BOT_TACTICS.rest, suppression: 0, fear: 0, style: profile?.style, flank: profile?.flank,
     // A role with a profile varies a little round it; one without draws from the whole middle of the range.
     aggression: profile ? clamp(finite(profile.aggression, .5) + (random() - .5) * 2 * BOT_STYLES.spread, .05, .95) : clamp(.5 + (random() - .5) * .6, .05, .95), engaged: false, lostWeak: false, positioning: false, lost: Infinity, flankTried: false, searched: false };
 }
@@ -182,7 +186,7 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
     }
     return tactic;
   };
-  const { suppression, fear } = BOT_TACTICS, bold = state.aggression, marksman = state.style === 'marksman', rusher = state.style === 'rusher';
+  const { suppression, fear } = BOT_TACTICS, bold = state.aggression, marksman = state.style === 'marksman', rusher = state.style === 'rusher', holder = state.style === 'holder';
   const pressed = context.wounded || context.reloading || context.magazine <= BOT_TACTICS.lowMagazine;
   const chasing = state.lost < BOT_TACTICS.chase;
   if (context.visible) { state.flankTried = false; state.searched = false; }
@@ -190,7 +194,7 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
   if (!context.visible && !pressed && chasing && (state.tactic === 'search' && state.search || state.tactic === 'flank' && state.goal)) return state.tactic;
   if (!context.visible && !context.trail) return set('patrol');
   if (state.tactic === 'fallback' && state.since < BOT_TACTICS.longest && !(context.visible && context.targetWeak && !pressed)) {
-    const stay = BOT_TACTICS.stay[0] + (BOT_TACTICS.stay[1] - BOT_TACTICS.stay[0]) * bold + (marksman ? BOT_STYLES.marksman.stay : 0);
+    const stay = BOT_TACTICS.stay[0] + (BOT_TACTICS.stay[1] - BOT_TACTICS.stay[0]) * bold + (marksman ? BOT_STYLES.marksman.stay : holder ? BOT_STYLES.holder.stay : 0);
     if (pressed || state.suppression > suppression.held || state.since < stay) return 'fallback';
   }
   if (context.visible) {
@@ -205,14 +209,16 @@ export function decideBotTactic(state: BotTacticState, context: Readonly<BotTact
       set('fallback'); state.positioning = true; return 'fallback';
     }
     // A weak target is an invitation the bold take more often than the timid; a side that all charged at every reload ran away with the match.
-    if (marksman) return set('fight');
+    if (marksman || holder) return set('fight');
     return set(context.targetWeak && random() < .4 + bold * .5 || random() < bold * .35 + (rusher ? BOT_STYLES.rusher.push : 0) ? 'push' : 'fight');
   }
   if (pressed) return set('fallback');
+  // They know where to find it.
+  if (holder) { set('fallback'); state.positioning = true; return 'fallback'; }
   // Once per lost contact, some go round to where they can see the place it hid, the bold more often.
   if (!marksman && !state.flankTried && chasing && state.lost > BOT_TACTICS.flank.after) {
     state.flankTried = true;
-    if ((context.flankers ?? 0) < BOT_TACTICS.flank.most && random() < .3 + bold * .35) return set('flank');
+    if ((context.flankers ?? 0) < BOT_TACTICS.flank.most && random() < (state.flank ?? .3 + bold * .35)) return set('flank');
   }
   if (state.tactic === 'push' || state.tactic === 'hunt') return state.tactic;
   return set(!marksman && random() < bold + (state.lostWeak ? .35 : 0) ? 'push' : 'hunt');

@@ -96,7 +96,7 @@ export function moodPlay(name: string | undefined, sore: number, proud: number):
  * and meant to be one.
  */
 /** Or, to one of its own side: stand in the way (`block`), or put a round into their back (`nudge`, `answer` when it is in return). */
-export interface BotErrand { kind: 'stab-body' | 'dance' | 'knife' | 'block' | 'nudge'; answer?: true; at: { x: number; y: number; z: number }; id: string; life: number; since: number; until: number; done: number; next: number }
+export interface BotErrand { kind: 'stab-body' | 'dance' | 'knife' | 'block' | 'nudge' | 'loot'; answer?: true; at: { x: number; y: number; z: number }; id: string; life: number; since: number; until: number; done: number; next: number }
 export const BOT_ERRANDS = {
   /** Who does what, and how readily. A body is only for somebody it is sore at. */
   stabBody: { name: 'Harimau', chance: 1, sore: .2, within: 40, jabs: 2 },

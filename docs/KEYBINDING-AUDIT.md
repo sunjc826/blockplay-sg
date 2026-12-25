@@ -55,6 +55,7 @@ Current behavior comes from `fps-engine.ts`, `utility-belt.ts` and
 | Alternate armor pickup | I | Retain I initially; later offer an alternate-use binding | Keep the comparison card and explicit swap choice. Avoid making a normal pickup silently replace worn inserts. |
 | Inspect | K | Keep K | User decision: reserve N for night vision and keep prime movement keys available. |
 | Callouts / orders | Hold Y; wheel numbers select, Tab/scroll change pages | MMB tap Contact, hold for wheel; retain Y as secondary | A proposed convenience, not a claim that all games use identical order wheels. It requires handling the tap/hold distinction. |
+| Look at the alert | None | Hold T on foot | Implemented 2026-12-25, after Crysis 2. T still travels where there is a checkpoint to travel from. On a pad, hold X with nothing to use; on a touchscreen, a button that comes up with the alert. |
 | Map | M | Keep | Familiar. |
 | Scoreboard | Available in the arena pause menu; Tab is swallowed outside callouts | Hold Tab for arena scores | Keep Tab/Shift+Tab paging while the callout wheel is open. No inventory exists, so don't label Tab as inventory. |
 | Vision / palette | H / J | N / J | Implemented: N for night vision / thermal, J for palette. State remains visible with hints off. |

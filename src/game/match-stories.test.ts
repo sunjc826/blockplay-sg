@@ -103,7 +103,8 @@ describe('Not a Drill', () => {
 it('refuses a snapshot of one story in a match of the other', () => {
   const games = match('war-games'), real = match('not-a-drill'), old = match(undefined);
   for (const a of [games, real, old]) for (const b of [games, real, old]) {
-    const same = a === b || a !== games && b !== games;
+    // Black Kite's operators are in Not a Drill and nowhere else, so a match of no story will not have them either.
+    const same = a === b || a === old && b === real;
     expect(validArenaSnapshot(a.arena.snapshot(), b.environment)).toBe(same);
   }
 });

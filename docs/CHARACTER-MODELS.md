@@ -30,7 +30,8 @@ side and loaded the first time one turns up: built to their `BOT_STYLES` with Ma
 hair and complexion, their caps, boonies, short sleeves, or a headscarf (`scripts/characters/headscarf.py`: a sheet of
 cloth pinned round the face, let fall and tucked in under the vest; Rajawali's a square one with a peak, Kancil's a
 close sports one). Those two are women, on women's bodies. `namedBotLook` sets `figureSkin`, so their skin is tinted towards the look's complexion from
-the texture's median colour stored at export.
+the texture's median colour stored at export. Black Kite's operators (docs/BOT-AI-PLAN.md) have theirs the same way:
+`kite-<name>`, `kiteFigure`, with the look in `kite-operators.ts`.
 
 ## How it is drawn
 

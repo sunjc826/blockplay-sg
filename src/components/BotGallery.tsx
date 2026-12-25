@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { BOT_TALENTS, botRating, type BotTalent } from '../game/bot-talent';
 import { BOT_CHARACTERS, BOT_RIVALRIES, CHAT_EVENTS, CHAT_LADDERS, isCrudeChat, type BotCharacter } from '../game/bot-characters';
 import { BOT_RANKS } from '../game/arena-ranks';
+import { KITE_COMMANDERS, KITE_OPERATORS, type KiteOperator } from '../game/kite-operators';
+import { itemById } from '../game/armory-catalog';
 import { CALLSIGNS, FORCES_NAMES } from '../game/bot-names';
 import './bot-gallery.css';
 
-type Filter = 'all' | 'stars' | 'duds' | 'ordinary';
-const FILTERS: readonly (readonly [Filter, string])[] = [['all', 'Everyone'], ['stars', 'Stars'], ['duds', 'Duds'], ['ordinary', 'Ordinary']];
+type Filter = 'all' | 'stars' | 'duds' | 'kite' | 'ordinary';
+const FILTERS: readonly (readonly [Filter, string])[] = [['all', 'Everyone'], ['stars', 'Stars'], ['duds', 'Duds'], ['kite', 'Black Kite'], ['ordinary', 'Ordinary']];
 const NAMED = BOT_TALENTS.flatMap(talent => talent.names.map(name => ({ name, talent, character: BOT_CHARACTERS[name] }))).sort((a, b) => b.talent.rating - a.talent.rating);
 const rivalOf = (name: string) => BOT_RIVALRIES.map(r => r.pair[0] === name ? r.pair[1] : r.pair[1] === name ? r.pair[0] : undefined).find(Boolean);
 const rivalry = (name: string) => BOT_RIVALRIES.find(r => r.pair.includes(name))?.lines[name];
@@ -59,6 +61,27 @@ function NamedBot({ name, talent, character }: typeof NAMED[number]) {
   </article>;
 }
 
+const CALLS: Readonly<Record<string, string>> = { contact: 'Seeing somebody', reloading: 'Reloading', hurt: 'Hit', kill: 'A kill', retreat: 'Falling back', idle: 'Nothing going on' };
+function Operator({ operator }: { operator: KiteOperator }) {
+  const { name, title, skill: talent, about, lines, style, armament, call, takes, commander } = operator;
+  return <article className="bot-card" data-operator={name}>
+    <header>
+      <span className="bot-face" aria-hidden="true">{name[0]}</span>
+      <div><h3>{name}</h3><p>◆ {title} · {armament.map(choice => itemById(choice.variant)?.name).join(', ')}</p></div>
+      <strong className="bot-rating" title="Shown beside its name on the scoreboard">{talent.rating}</strong>
+    </header>
+    <p className="bot-quote">“{style.tagline}”</p>
+    <p>{about}</p>
+    <dl className="bot-skill">{skill(talent).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <details className="bot-words"><summary>Everything {name} says</summary>
+      {call && <section><h4>Before opening fire</h4><Lines lines={[call.line]} /></section>}
+      {commander && <><section><h4>First landing</h4><Lines lines={[commander.arrives]} /></section><section><h4>Coming back</h4><Lines lines={commander.returns} /></section>{commander.orders && <section><h4>Picking somebody out</h4><Lines lines={commander.orders} /></section>}</>}
+      {takes && <section><h4>Taking a player’s gun</h4><Lines lines={takes.says} /></section>}
+      {Object.entries(lines).map(([event, pool]) => pool?.length ? <section key={event}><h4>{CALLS[event] ?? event}</h4><Lines lines={pool} /></section> : null)}
+    </details>
+  </article>;
+}
+
 /** Debug › Bot gallery: every named bot with its skill, character and lines, and what the ordinary ones are. */
 export default function BotGallery() {
   const [filter, setFilter] = useState<Filter>('all');
@@ -69,6 +92,14 @@ export default function BotGallery() {
       <div role="group" aria-label="Show">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>
     </header>
     {named.length > 0 && <div className="bot-cards">{named.map(bot => <NamedBot key={bot.name} {...bot} />)}</div>}
+    {(filter === 'all' || filter === 'kite') && <section className="bot-ordinary" aria-label="Black Kite’s operators">
+      <h3>Black Kite’s operators</h3>
+      <p>Who the Armed Forces meet in Not a Drill: one or two of them in a small match, two or three in a large one, each in an ordinary soldier’s place. They talk on the radio and never type in the chat.</p>
+      <div className="bot-cards">{KITE_OPERATORS.map(operator => <Operator key={operator.name} operator={operator} />)}</div>
+      <h3>Black Kite’s commanders</h3>
+      <p>One of them comes into every Not a Drill match about a third of the way through, usually Shrike. He takes the place of a soldier who has just been killed, and when he is killed himself he is back half a minute later. For ten seconds after that Black Kite’s aim is off.</p>
+      <div className="bot-cards">{KITE_COMMANDERS.map(operator => <Operator key={operator.name} operator={operator} />)}</div>
+    </section>}
     {(filter === 'all' || filter === 'ordinary') && <section className="bot-ordinary" aria-label="Ordinary bots">
       <h3>Ordinary bots</h3>
       <p>Everybody else. They have a rank, which sets their rating and their aim, and a callsign with the rank's title in front. They shout in a fight but never type in the chat, and none has a character of its own.</p>

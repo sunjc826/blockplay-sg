@@ -1,7 +1,7 @@
 import { itemById } from './armory-catalog';
 import { getArenaFaction, hostile } from './arena-factions';
 import { getBotRank } from './arena-ranks';
-import { botTitle } from './bot-talent';
+import { actorTitle } from './kite-operators';
 import type { ArenaActor, ArenaFeed, ArenaShot } from './arena-rules';
 import { FPS_WEAPONS } from './fps-rules';
 
@@ -128,7 +128,7 @@ export function createDeathRecapTracker() {
       const seconds = Math.max(0, frame.elapsed - lifeStart), kills = self.kills - startKills, shots = self.shots - startShots;
       const named = killerId && !selfInflicted ? body?.name ?? taken.get(killerId)?.name ?? fatal?.text.replace(/ eliminated .*$/, '') : undefined;
       const killer: DeathRecapKiller | null = killerId && !selfInflicted && named ? {
-        id: killerId, name: named, rank: (body?.talent ? botTitle(body.talent) : undefined) ?? (body?.rank ? rankLabel(body.rank) : null),
+        id: killerId, name: named, rank: (body?.talent || body?.operator ? actorTitle(body) : undefined) ?? (body?.rank ? rankLabel(body.rank) : null),
         faction: body ? getArenaFaction(body.faction)?.name ?? '' : '',
         weapon: fatal?.cause ?? (body ? actorWeaponName(body) : 'Unknown weapon'),
         range: lastStruck && lastStruck.by === killerId ? Math.hypot(lastStruck.x - self.x, lastStruck.z - self.z) : body ? Math.hypot(body.x - self.x, body.z - self.z) : null,

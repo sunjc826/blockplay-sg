@@ -23211,3 +23211,19 @@ a crown shows through the gaps there as it does to the eye.
   down each side of the screen, and the wave solver uses eight neighbours in place of four, so rings are round.
 - Looked at and left: Yuksel and Keyser's caustics (flat floors only; ours cost some .2 ms and light walls and slopes as well).
   Open, not started: a stored caustic pattern for High, which has none, and a sheet of water on big splashes.
+
+## 2026-12-25: Black Kite's own operators in Not a Drill
+
+- Nightjar, Koel, Hornbill and Drongo (`src/game/kite-operators.ts`; docs/BOT-AI-PLAN.md, "Black Kite's operators"). The owner approved
+  the cast and the looks from a mockup. In the lineup, the lobby cards, the label, the scoreboard, the recap and Debug › Bot gallery.
+- They are not in `BOT_TALENTS`, so records, moods, habits and The Pros know nothing of them. Use `castName`, `styleOf`, `actorTitle` and
+  `actorRating` where either kind may turn up; `namedBot` is only the twelve.
+- Seen and left: large Not a Drill matches of bots alone lean to Black Kite, about 53 kills to 41, with or without the operators.
+
+## 2026-12-25: Black Kite's commanders, and a key to look at the alert
+
+- Shrike and Brahminy drop in part-way through a Not a Drill match (docs/BOT-AI-PLAN.md, "Black Kite's commanders"). The owner's picks:
+  he keeps coming back, slowly, his entrance is an event, and killing him is worth three points (ten in Hardpoint). `snapshot.commander` is the host's, and a build from before it refuses the snapshot.
+- **Hold T** turns the view to what the banner is about, for every alert with a place (docs/PROJECT-GUIDE.md, "Looking at an alert").
+- Portraits (`public/commanders`) are the real models, from `scripts/fixtures/commander-portrait.html`; render them again if a model changes.
+- Encik announces him the first time (`commander-inbound`, three takes recorded 2026-12-26, not yet confirmed by ear).

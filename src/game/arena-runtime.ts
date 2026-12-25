@@ -3,7 +3,8 @@ import { takeAllSteps, type Steps } from './district-standby';
 import { validRangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
 import { namedBotLook } from './bot-looks';
-import { namedBot } from './bot-records';
+import { castName, heardFrom, kiteMark, kiteOperator } from './kite-operators';
+import { validCommander } from './commander-arrival';
 import { STAR_GOLD } from './bot-talent';
 import { validSecondWind } from './second-wind';
 import { isUtility, UTILITY_TIMER_LIMIT } from './utility-recharge';
@@ -194,6 +195,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.conditions !== undefined && !validGrenadeConditions(actor.conditions)) || (actor.grenade !== undefined && !['grenade-frag', 'grenade-smoke'].includes(String(actor.grenade))) || (actor.markedBy !== undefined && (!Array.isArray(actor.markedBy) || actor.markedBy.length > 8 || !actor.markedBy.every(id => typeof id === 'string' && id.length <= 100))) || (actor.food !== undefined && !validMeals(actor.food)) || (actor.ahMaSaves !== undefined && !(Number.isInteger(actor.ahMaSaves) && (actor.ahMaSaves as number) >= 0)) ||
       (actor.rank !== undefined && !(Number.isInteger(actor.rank) && (actor.rank as number) >= 1 && (actor.rank as number) <= 3)) ||
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
+      (actor.operator !== undefined && !(actor.bot && actor.talent === undefined && actor.faction === 'mercenaries' && environment?.story === 'not-a-drill' && typeof actor.operator === 'string' && kiteOperator(actor.operator))) ||
       (actor.proud !== undefined && !(finite(actor.proud) && actor.proud > 0 && actor.proud <= 1)) ||
       (actor.away !== undefined && (actor.away !== true || !actor.bot || actor.alive === true)) || (actor.habit !== undefined && !(actor.bot && isBotHabit(actor.habit))) || (actor.carrying !== undefined && !(environment?.stockTake && isStockKind(actor.carrying) && actor.alive === true)) || (actor.gesture !== undefined && !validGesture(actor.gesture, Number(value.elapsed))) ||
       (actor.sore !== undefined && !(object(actor.sore) && typeof actor.sore.id === 'string' && actor.sore.id.length <= 100 && finite(actor.sore.level) && actor.sore.level >= 0 && actor.sore.level <= 1)) ||
@@ -209,7 +211,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   }
   if (value.streaks !== undefined && (environment?.endless || !validStreakSnapshot(value.streaks, value.actors as ArenaActor[], environment?.hardpoint ? 'hardpoint' : teamArea ? 'team-deathmatch' : 'free-for-all', value.elapsed as number))) return false;
   if (value.score !== undefined && (value.streaks === undefined || !validScoreSnapshot(value.score, value.actors as ArenaActor[], value.elapsed as number))) return false;
-  if (teamArea && ((Array.isArray(value.events) && value.events.some(e => !object(e) || !(e.kind === 'collapse-dust' && !!environment?.levolution && value.levolution !== undefined) && (e.kind !== 'drone' || !(value.streaks as import('./match-streaks').StreakSnapshot)?.effects?.some(s => s.kind === 'hunter' && s.event === e.id)))) || (Array.isArray(value.raiders) && value.raiders.some(r => !object(r) || r.kind !== 'drone')))) return false;
+  if (teamArea && ((Array.isArray(value.events) && value.events.some(e => !object(e) || !(e.kind === 'collapse-dust' && !!environment?.levolution && value.levolution !== undefined) && !(e.kind === 'commander-drop' && value.commander !== undefined) && (e.kind !== 'drone' || !(value.streaks as import('./match-streaks').StreakSnapshot)?.effects?.some(s => s.kind === 'hunter' && s.event === e.id)))) || (Array.isArray(value.raiders) && value.raiders.some(r => !object(r) || r.kind !== 'drone')))) return false;
   if (value.streaks !== undefined && (value.streaks as import('./match-streaks').StreakSnapshot).effects.some(e => e.event && (!Array.isArray(value.events) || !value.events.some(d => d.id === e.event && d.kind === 'drone')))) return false;
   if (environment?.stockTake ? !validStockSnapshot(value.stockTake, value.actors as ArenaActor[], { area: environment.stockTake.area.id, ...stockRules(environment.stockTake.area) }) : value.stockTake !== undefined) return false;
   if(environment?.hardpoint ? !validHardpointSnapshot(value.hardpoint,value.elapsed,value.actors as ArenaActor[],environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : value.hardpoint!==undefined)return false;
@@ -265,6 +267,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   } else if (value.actors.some(a => a.vehicle !== undefined || a.seat !== undefined)) return false;
   if (value.heat !== undefined && (!Array.isArray(value.heat) || value.heat.length > 64 || !value.heat.every(row => object(row) && typeof row.sector === 'string' && row.sector.length <= 64 &&
     [row['armed-forces'], row.mercenaries].every(h => finite(h) && h >= 0 && h <= 1)))) return false;
+  if (value.commander !== undefined && !(environment?.story === 'not-a-drill' && validCommander(value.commander, value.elapsed as number, name => !!kiteOperator(name)?.commander, new Set(value.actors.map(a => a.id))))) return false;
   if (value.events !== undefined) {
     if (!Array.isArray(value.events) || value.events.length > MAX_COMBAT_EVENTS) return false;
     const eventIds = new Set<string>();
@@ -448,12 +451,12 @@ const figureIds = new Map<string, string>();
 /** The soldier model this actor would wear, when models are on and it has loaded (starting it loading if not): a change rebuilds the figure. */
 function readyFigure(actor: ArenaActor, figures: boolean) {
   if (!figures) return '';
-  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}`;
+  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? actor.operator ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}`;
   let id = figureIds.get(key);
-  if (id === undefined) { id = namedBotLook(namedBot(actor), arenaCharacterLook(actor)).figure ?? ''; figureIds.set(key, id); }
+  if (id === undefined) { id = namedBotLook(castName(actor), arenaCharacterLook(actor)).figure ?? ''; figureIds.set(key, id); }
   return id && figureTemplateOrLoad(id) ? id : '';
 }
-const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}|${readyFigure(actor, figures)}`;
+const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? actor.operator ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}|${readyFigure(actor, figures)}`;
 const noRaycast = () => {};
 /** Several rounds landing in one step read as one marker: the last thing hit, a kill if any was, the damage summed. */
 export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
@@ -465,11 +468,12 @@ export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
  * The 256×48 tag over a figure's head: its name, after one chevron per grade
  * for a ranked bot. A star has one gold star per level of talent there
  * instead, since every star holds the top grade and three chevrons would say
- * the same of all five.
+ * the same of all five. One of Black Kite's own has a single orange diamond,
+ * and its commander a gold one.
  */
-export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<ArenaActor, 'name' | 'bot' | 'rank' | 'talent'>, color: string) {
+export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<ArenaActor, 'name' | 'bot' | 'rank' | 'talent' | 'operator'>, color: string) {
   context.fillStyle = 'rgba(10,19,25,.8)'; context.fillRect(0, 0, 256, 48); context.font = '600 22px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = color;
-  const name = actor.name.slice(0, 20), stars = actor.bot && actor.talent ? actor.talent : 0, marks = stars || (actor.bot && actor.rank ? actor.rank : 0);
+  const name = actor.name.slice(0, 20), stars = actor.bot && actor.talent ? actor.talent : 0, own = !!actor.bot && !!actor.operator, marks = stars || (own ? 1 : actor.bot && actor.rank ? actor.rank : 0);
   // The marks and the name are centred together, and a long name gives way to them.
   const width = Math.min(context.measureText(name).width, 244 - marks * 14 - (marks ? 6 : 0)), left = 128 - (width + marks * 14 + (marks ? 6 : 0)) / 2;
   context.fillText(name, left + marks * 14 + (marks ? 6 : 0) + width / 2, 25, width);
@@ -482,6 +486,11 @@ export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<Ar
     }
     return;
   }
+  if (own) {
+    context.fillStyle = kiteMark(actor.operator); context.beginPath();
+    for (const [x, y] of [[6, 17], [12, 25], [6, 33], [0, 25]]) context.lineTo(left + x, y);
+    context.closePath(); context.fill(); return;
+  }
   context.strokeStyle = color; context.lineWidth = 3; context.lineJoin = 'miter';
   for (let i = 0; i < marks; i++) { const x = left + i * 14; context.beginPath(); context.moveTo(x, 31); context.lineTo(x + 6, 19); context.lineTo(x + 12, 31); context.stroke(); }
 }
@@ -489,7 +498,7 @@ export function paintNameLabel(context: CanvasRenderingContext2D, actor: Pick<Ar
 let avatarSlot = 0;
 function createAvatar(actor: ArenaActor, figures = false): Avatar {
   // One skinned mesh per body: a fight puts twenty-odd figures in view, and per-joint meshes made them half the frame's draw calls.
-  const named = namedBotLook(namedBot(actor), arenaCharacterLook(actor));
+  const named = namedBotLook(castName(actor), arenaCharacterLook(actor));
   // A soldier model only once it has loaded, and not on reduced effects: until then the built figure.
   const look = readyFigure(actor, figures) ? named : { ...named, figure: undefined }, rig = createCharacterRig(look, `arena-${actor.id}`, { skinned: true });
   const root = rig.root; root.userData.arenaActorId = actor.id;
@@ -1042,7 +1051,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       const speaker = snapshot?.actors.find(actor => actor.id === said.actor), avatar = avatars.get(said.actor);
       if (!speaker || !avatar || !speaker.alive || !listener || self?.conditions?.deafened) continue;
       // Over a friendly head anywhere in sight; an enemy's only when near enough to overhear.
-      const range = said.kind !== 'callout' && hostile(listener, speaker) ? BARK_RANGE.overheard : BARK_RANGE.bubble;
+      const range = said.kind !== 'callout' && hostile(listener, speaker) ? heardFrom(speaker, said.text, BARK_RANGE.overheard) : BARK_RANGE.bubble;
       if (Math.hypot(speaker.x - listener.x, speaker.z - listener.z) <= range) showBubble(avatar, said.text, arenaRoleColor(speaker));
     }
     for (const avatar of avatars.values()) if (avatar.bubble?.sprite.visible && (self?.conditions?.deafened || now > avatar.bubble.until || !avatar.alive)) avatar.bubble.sprite.visible = false;

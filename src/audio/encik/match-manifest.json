@@ -5,6 +5,33 @@
   "voice": "Encik — Round 4 Candidate 3",
   "clips": [
     {
+      "id": "match-commander-inbound-1-630d1f3c",
+      "event": "commander-inbound",
+      "index": 0,
+      "text": "Black Kite commander inbound! Get to cover, then go and find him!",
+      "file": "match-commander-inbound-1-630d1f3c-79f2ab48b5.mp3",
+      "bytes": 69006,
+      "sha256": "79f2ab48b5d203850b21e4170855734dfe83461269882b2a669fa39f5445a292"
+    },
+    {
+      "id": "match-commander-inbound-2-0c8b6883",
+      "event": "commander-inbound",
+      "index": 1,
+      "text": "Wah, their big boss coming down personally! Go and welcome him properly!",
+      "file": "match-commander-inbound-2-0c8b6883-6a294f23a2.mp3",
+      "bytes": 91994,
+      "sha256": "6a294f23a2e63fb06f4256bf6459f4389a63595cd8dd581bbe06685990c35fe3"
+    },
+    {
+      "id": "match-commander-inbound-3-adc2d33c",
+      "event": "commander-inbound",
+      "index": 2,
+      "text": "Their commander is on the way! Drop him, that one counts for more!",
+      "file": "match-commander-inbound-3-adc2d33c-e3b9941340.mp3",
+      "bytes": 80291,
+      "sha256": "e3b99413404dda2f98275671515cac1ea3b8f3527e4c378b17d14d37de94770b"
+    },
+    {
       "id": "match-draw-1-803897e0",
       "event": "draw",
       "index": 0,

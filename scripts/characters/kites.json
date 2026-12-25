@@ -1,0 +1,161 @@
+[
+ {
+  "name": "kite-nightjar",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.42,
+   "muscle": 0.62,
+   "weight": 0.36,
+   "height": 0.5,
+   "race": {
+    "asian": 0.5,
+    "caucasian": 0.4,
+    "african": 0.1
+   }
+  },
+  "skin": "young_caucasian_male.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow001.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "helmet": "highcut",
+  "mask": "goggles",
+  "headset": true,
+  "optics": true
+ },
+ {
+  "name": "kite-koel",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.72,
+   "muscle": 0.5,
+   "weight": 0.36,
+   "height": 0.56,
+   "race": {
+    "asian": 0.85,
+    "caucasian": 0.1,
+    "african": 0.05
+   }
+  },
+  "skin": "middleage_asian_male.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow002.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo",
+   "mindfront_fishing_hat_01.mhclo"
+  ],
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "headset": true
+ },
+ {
+  "name": "kite-hornbill",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.62,
+   "muscle": 0.84,
+   "weight": 0.56,
+   "height": 0.7,
+   "race": {
+    "asian": 0.15,
+    "caucasian": 0.25,
+    "african": 0.6
+   }
+  },
+  "skin": "mindfront_skin_male_african_middleage.mhmat",
+  "hair": "",
+  "eyebrows": "eyebrow002.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "helmet": "highcut"
+ },
+ {
+  "name": "kite-drongo",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.52,
+   "muscle": 0.68,
+   "weight": 0.46,
+   "height": 0.54,
+   "race": {
+    "asian": 0.6,
+    "caucasian": 0.25,
+    "african": 0.15
+   }
+  },
+  "skin": "middleage_asian_male.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow002.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "headset": true
+ },
+ {
+  "name": "kite-shrike",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.6,
+   "muscle": 0.78,
+   "weight": 0.5,
+   "height": 0.62,
+   "race": {
+    "asian": 0.3,
+    "caucasian": 0.65,
+    "african": 0.05
+   }
+  },
+  "skin": "onlytheghosts_old_eurasian_male.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow006.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "headset": true
+ },
+ {
+  "name": "kite-brahminy",
+  "phenotype": {
+   "gender": 1,
+   "age": 0.86,
+   "muscle": 0.6,
+   "weight": 0.58,
+   "height": 0.58,
+   "race": {
+    "asian": 0.55,
+    "caucasian": 0.4,
+    "african": 0.05
+   }
+  },
+  "skin": "old_caucasian_male.mhmat",
+  "hair": "short01.mhclo",
+  "eyebrows": "eyebrow003.mhclo",
+  "clothes": [
+   "male_casualsuit01.mhclo",
+   "shoes04.mhclo",
+   "mindfront_tactical_vest_male.mhclo"
+  ],
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo"
+ }
+]

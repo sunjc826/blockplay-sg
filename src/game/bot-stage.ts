@@ -6,7 +6,8 @@
  */
 import * as THREE from 'three';
 import { PLAYER_FACTION } from './arena-factions';
-import { BOT_STYLES, namedBotLook } from './bot-looks';
+import { namedBotLook, styleOf } from './bot-looks';
+import { kiteOperator } from './kite-operators';
 import type { StageSet } from './bot-sets';
 import { KEYED_MOTIONS } from './motion-poses';
 import { HOUSE_LIGHT, introFrame, talentOf, type BotIntroScript, type IntroCamera, type IntroLit, type IntroWall } from './bot-intro';
@@ -21,9 +22,10 @@ import { lineupDepth, lineupDrive, lineupFrame, lineupStand, type LineupRow, typ
 const STAGE_ROLE: Readonly<Record<string, string>> = { Helang: 'sniper', Naga: 'sniper', Badang: 'tank' };
 /** The look a named bot has on the stage: its own side's uniform at its own rank. */
 export function stageLook(name: string) {
-  const look = namedBotLook(name, arenaCharacterLook({ bot: true, role: STAGE_ROLE[name] ?? 'assault', id: `stage-${name}`, faction: PLAYER_FACTION, rank: talentOf(name)?.grade ?? 2 }));
+  const operator = kiteOperator(name);
+  const look = namedBotLook(name, arenaCharacterLook({ bot: true, role: operator?.role ?? STAGE_ROLE[name] ?? 'assault', id: `stage-${name}`, faction: operator ? 'mercenaries' : PLAYER_FACTION, rank: operator?.skill.grade ?? talentOf(name)?.grade ?? 2 }));
   // A wave or a pointed finger needs the hands: the ones whose pose is a gesture leave the weapon in the armoury.
-  return BOT_STYLES[name] && BOT_STYLES[name].gesture !== 'idle' ? { ...look, weapon: null } : look;
+  return (styleOf(name)?.gesture ?? 'idle') !== 'idle' ? { ...look, weapon: null } : look;
 }
 
 /**
@@ -151,7 +153,7 @@ export function createBotStage(renderer: THREE.WebGLRenderer, options: { cinemat
       if (rig) { scene.remove(rig.root); rig.dispose(); }
       rig = createCharacterRig(stageLook(name), `stage-${name}`); scene.add(rig.root);
       if (cinematic) rig.root.traverse(part => { if ((part as THREE.Mesh).isMesh) part.castShadow = true; });
-      colour.set(BOT_STYLES[name]?.stage ?? '#5a6a60'); walled = ''; playing = name;
+      colour.set(styleOf(name)?.stage ?? '#5a6a60'); walled = ''; playing = name;
       strike();
       scene.background = colour.clone().multiplyScalar(.1); scene.fog = new THREE.Fog(scene.background as THREE.Color, 7, 16);
       floorMaterial.color.copy(colour).multiplyScalar(.34); markMaterial.color.copy(colour); rim.color.copy(colour).lerp(new THREE.Color('#ffffff'), .35);
@@ -257,7 +259,7 @@ export function renderBotCards(names: readonly string[], kind: BotCardKind, widt
     if (renderer) {
       const stage = createBotStage(renderer); stage.resize(width, height);
       for (const name of want) {
-        const style = BOT_STYLES[name];
+        const style = styleOf(name);
         stage.show(name);
         const drive: CharacterDrive = kind === 'pose' ? { gesture: style?.gesture, ...style?.stance } : { aim: .2 };
         // Long enough for the pose to settle, and to stop on the same beat of a moving gesture every time.

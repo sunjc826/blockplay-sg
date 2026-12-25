@@ -1,5 +1,6 @@
 import type { ArenaSide } from './arena-factions';
 import type { BotRankId } from './arena-ranks';
+import { kiteOperator } from './kite-operators';
 
 /**
  * What soldiers shout in a fight, by who they are. The faction sets the voice
@@ -146,17 +147,21 @@ const VOICES: Readonly<Record<string, BarkVoice>> = { 'armed-forces': FORCES, me
 const SIDE_VOICE: Readonly<Record<ArenaSide, BarkVoice>> = { forces: FORCES, opposition: MERCENARIES };
 export const RANK_IDS: readonly BotRankId[] = ['recruit', 'regular', 'veteran'];
 
-export interface BarkSpeaker { faction: string; side?: ArenaSide; role: string; rank?: number }
+export interface BarkSpeaker { faction: string; side?: ArenaSide; role: string; rank?: number; /** One of Black Kite's own (kite-operators). */ operator?: string }
 const voiceOf = (speaker: BarkSpeaker) => VOICES[speaker.faction] ?? SIDE_VOICE[speaker.side ?? 'opposition'];
 const rankOf = (rank?: number): BotRankId => RANK_IDS[Math.max(0, Math.min(2, (rank ?? 2) - 1))];
 
-/** Everything this speaker might say for an event: their role's lines, then their rank's. */
+/** Everything this speaker might say for an event: an operator's own lines where he has any, else his role's, then his rank's. */
 export function barkLines(speaker: BarkSpeaker, event: BarkEvent): readonly string[] {
+  const own = kiteOperator(speaker.operator)?.lines[event];
+  if (own) return own;
   const voice = voiceOf(speaker);
   return [...voice.roles[speaker.role]?.[event] ?? [], ...voice.ranks[rankOf(speaker.rank)][event]];
 }
 /** A stable name for a line, for a recording to be found by. */
 export function barkKey(speaker: BarkSpeaker, event: BarkEvent, text: string) {
+  const own = kiteOperator(speaker.operator)?.lines[event];
+  if (own) return own.includes(text) ? `${speaker.operator!.toLowerCase()}.${event}.${own.indexOf(text)}` : null;
   const voice = voiceOf(speaker), faction = VOICES[speaker.faction] ? speaker.faction : speaker.side === 'forces' ? 'armed-forces' : 'mercenaries';
   const role = voice.roles[speaker.role]?.[event]?.indexOf(text) ?? -1;
   if (role >= 0) return `${faction}.${speaker.role}.${event}.${role}`;

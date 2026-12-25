@@ -4,10 +4,10 @@ import { RotateCcw, X } from 'lucide-react';
 import { botIntroScript, introClips, introFrame, type IntroCaption } from '../game/bot-intro';
 import { loadMotionClip } from '../game/motion-library';
 import { createBotStage, renderBotCards, type BotCardKind } from '../game/bot-stage';
-import { BOT_STYLES } from '../game/bot-looks';
+import { BOT_STYLES, styleOf } from '../game/bot-looks';
+import { castName, kiteOperator } from '../game/kite-operators';
 import MoodFace from './MoodFace';
 import { talentOf } from '../game/bot-intro';
-import { namedBot } from '../game/bot-records';
 import { BOT_GRUDGES } from '../game/bot-memory';
 import type { ArenaSnapshot } from '../game/arena-rules';
 import './bot-intro.css';
@@ -87,16 +87,16 @@ export default function BotIntro({ name, onClose, at }: { name: string; onClose:
  */
 export function BotLobbyCards({ snapshot, selfId }: { snapshot: ArenaSnapshot; selfId: string }) {
   const self = snapshot.actors.find(actor => actor.id === selfId);
-  const named = snapshot.actors.flatMap(actor => { const name = namedBot(actor); return name ? [{ name, actor }] : []; });
+  const named = snapshot.actors.flatMap(actor => { const name = castName(actor); return name ? [{ name, actor }] : []; });
   const pictures = useBotCards(named.map(entry => entry.name), 'pose', 320);
   if (!named.length) return null;
   return <section className="bot-lobby-cards" aria-label="Named players in this match">
     <h3>In this lobby</h3>
     <div>{named.map(({ name, actor }) => {
-      const talent = talentOf(name), side = !actor.team || !self?.team ? 'Against you' : actor.team === self.team ? 'On your side' : 'Against you';
-      return <article key={actor.id} className="bot-lobby-card" data-lobby-bot={name} data-sore={actor.sore?.id === selfId || undefined} data-side={side === 'On your side' ? 'friendly' : 'enemy'} style={{ '--stage': BOT_STYLES[name]?.stage } as React.CSSProperties}>
+      const operator = kiteOperator(name), talent = operator?.skill ?? talentOf(name), side = !actor.team || !self?.team ? 'Against you' : actor.team === self.team ? 'On your side' : 'Against you';
+      return <article key={actor.id} className="bot-lobby-card" data-lobby-bot={name} data-sore={actor.sore?.id === selfId || undefined} data-side={side === 'On your side' ? 'friendly' : 'enemy'} style={{ '--stage': styleOf(name)?.stage } as React.CSSProperties}>
         <BotFace name={name} picture={pictures[name]} />
-        <div><small>{side}</small><strong>{name}</strong><span>{talent?.level ? '★ ' : ''}{talent?.title} · {talent?.rating}</span><em>{actor.sore?.id === selfId && <MoodFace name={name} sore={actor.sore.level} size={18} />}{actor.sore?.id === selfId ? `${BOT_GRUDGES[name].mood}, from last time` : BOT_STYLES[name]?.tagline}</em></div>
+        <div><small>{side}</small><strong>{name}</strong><span>{operator ? '◆ ' : talent?.level ? '★ ' : ''}{talent?.title} · {talent?.rating}</span><em>{actor.sore?.id === selfId && <MoodFace name={name} sore={actor.sore.level} size={18} />}{actor.sore?.id === selfId ? `${BOT_GRUDGES[name].mood}, from last time` : styleOf(name)?.tagline}</em></div>
       </article>;
     })}</div>
   </section>;

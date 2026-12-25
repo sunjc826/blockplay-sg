@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>A commander's picture for his name card</title><style>body{margin:0;background:transparent}canvas{display:block}</style></head><body><script type="module">
+/* One commander from the chest up on nothing, for CommanderCard. ?who=Shrike. Saved at 450 by 474 to public/commanders/<name>.webp. */
+import * as THREE from 'three';
+import { createCharacterRig } from '/src/game/character-rig.ts';
+import { loadFigureModel } from '/src/game/character-models.ts';
+import { stageLook } from '/src/game/bot-stage.ts';
+import { kiteFigure, kiteOperator } from '/src/game/kite-operators.ts';
+const who=new URLSearchParams(location.search).get('who')??'Shrike',{style}=kiteOperator(who);
+await loadFigureModel(kiteFigure(who));
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setClearColor(0,0);document.body.append(renderer.domElement);
+const rig=createCharacterRig({...stageLook(who),weapon:null,figure:kiteFigure(who),figureSkin:true},who,{skinned:true}),scene=new THREE.Scene();scene.add(rig.root);
+scene.add(new THREE.HemisphereLight('#dfe8ff','#3a3630',1.25));
+const light=(colour,power,x,y,z)=>{const l=new THREE.DirectionalLight(colour,power);l.position.set(x,y,z);scene.add(l);};
+light('#fff0da',3,-2.4,3,-4);light('#ffb35a',4.5,3,2.4,2.6);light('#8fb4ff',2.4,-3,2.2,3);
+for(let t=0;t<1.4;t+=1/60)rig.update(1/60,{aim:0});
+rig.root.updateMatrixWorld(true);const head=rig.joints.head.getWorldPosition(new THREE.Vector3()),yaw=(style.turn??20)*Math.PI/180;
+const camera=new THREE.PerspectiveCamera(20,innerWidth/innerHeight,.05,40),focus=new THREE.Vector3(head.x,head.y-.17,head.z),d=2.35;
+camera.position.set(focus.x-Math.sin(yaw)*d,focus.y-.02,focus.z-Math.cos(yaw)*d);camera.lookAt(focus);renderer.render(scene,camera);window.ready=true;
+</script></body></html>
