@@ -9,11 +9,13 @@
 import { ARENA_DURATION, ARENA_KILL_LIMIT, type ArenaActor, type ArenaSnapshot } from './arena-rules';
 import { TDM_RULES, TEAM_NAMES, matchRules, tdmArea, type ArenaTeam } from './arena-match';
 import { HARDPOINT_RULES, SMITH_CONTROL_SITES } from './hardpoint';
+import { stockRules, STOCK_RULES } from './stock-take';
+import { sidesOf } from './match-sides';
 import { STREAKS, type StreakId } from './match-streaks';
 import { MATCH_LINES, type MatchCallEvent } from './match-callout-lines';
 
 export { MATCH_LINES, type MatchCallEvent };
-export type MatchMode = 'tdm' | 'ffa' | 'hardpoint';
+export type MatchMode = 'tdm' | 'ffa' | 'hardpoint' | 'stock-take';
 
 const PRIORITY: Partial<Record<MatchCallEvent, number>> = {
   'win': 10, 'loss': 10, 'draw': 10, 'ffa-win': 10, 'ffa-podium': 10, 'ffa-loss': 10,
@@ -33,16 +35,17 @@ const COOLDOWN: Partial<Record<MatchCallEvent, number>> = {
 };
 const matchCooldown = (event: MatchCallEvent) => COOLDOWN[event] ?? (event.startsWith('streak-enemy') ? 10 : 0);
 
-export function matchMode(snapshot: Pick<ArenaSnapshot, 'hardpoint' | 'teamDeathmatch' | 'streaks'> | null | undefined): MatchMode | null {
+export function matchMode(snapshot: Pick<ArenaSnapshot, 'hardpoint' | 'teamDeathmatch' | 'stockTake' | 'streaks'> | null | undefined): MatchMode | null {
   if (!snapshot) return null;
-  return snapshot.hardpoint ? 'hardpoint' : snapshot.teamDeathmatch ? 'tdm' : snapshot.streaks ? 'ffa' : null;
+  return snapshot.hardpoint ? 'hardpoint' : snapshot.teamDeathmatch ? 'tdm' : snapshot.stockTake ? 'stock-take' : snapshot.streaks ? 'ffa' : null;
 }
-export const matchStartEvent = (mode: MatchMode): MatchCallEvent => mode === 'tdm' ? 'tdm-start' : mode === 'ffa' ? 'ffa-start' : 'hp-start';
+/** Stock take has no opening line of its own yet, so Encik opens it as he does any other day. */
+export const matchStartEvent = (mode: MatchMode): MatchCallEvent | null => mode === 'tdm' ? 'tdm-start' : mode === 'ffa' ? 'ffa-start' : mode === 'hardpoint' ? 'hp-start' : null;
 
-const MATCH_DURATION: Record<MatchMode, number> = { tdm: TDM_RULES.duration, ffa: ARENA_DURATION, hardpoint: HARDPOINT_RULES.duration };
-const MATCH_LIMIT: Record<MatchMode, number> = { tdm: TDM_RULES.scoreLimit, ffa: ARENA_KILL_LIMIT, hardpoint: HARDPOINT_RULES.scoreLimit };
-/** How close to the limit counts as "nearly there": a few kills, or 25 seconds of control. */
-const NEAR: Record<MatchMode, number> = { tdm: 5, ffa: 3, hardpoint: 25 };
+const MATCH_DURATION: Record<MatchMode, number> = { tdm: TDM_RULES.duration, ffa: ARENA_DURATION, hardpoint: HARDPOINT_RULES.duration, 'stock-take': STOCK_RULES.duration };
+const MATCH_LIMIT: Record<MatchMode, number> = { tdm: TDM_RULES.scoreLimit, ffa: ARENA_KILL_LIMIT, hardpoint: HARDPOINT_RULES.scoreLimit, 'stock-take': STOCK_RULES.scoreLimit };
+/** How close to the limit counts as "nearly there": a few kills, 25 seconds of control, or one heavy item. */
+const NEAR: Record<MatchMode, number> = { tdm: 5, ffa: 3, hardpoint: 25, 'stock-take': 2 };
 const DESTRUCTIBLE = new Set<StreakId>(['recon', 'jammer', 'interceptor', 'sentry', 'gunship']);
 const SITE_IDS = new Set(SMITH_CONTROL_SITES.map(site => site.id));
 const other = (team: ArenaTeam): ArenaTeam => team === 'alpha' ? 'bravo' : 'alpha';
@@ -98,7 +101,7 @@ export function createMatchAnnouncer() {
       if (mode === 'ffa') {
         ours = self.kills; theirs = Math.max(0, ...snapshot.actors.filter(a => a.id !== selfId).map(a => a.kills));
       } else {
-        const scores = mode === 'tdm' ? snapshot.teamDeathmatch!.scores : snapshot.hardpoint!.scores;
+        const { scores } = sidesOf(snapshot)!;
         ours = scores[self.team!]; theirs = scores[other(self.team!)];
       }
       const now: Lead = ours > theirs ? 'us' : theirs > ours ? 'them' : 'tied';
@@ -108,7 +111,7 @@ export function createMatchAnnouncer() {
         lead = now;
       }
       const sized = matchRules(tdmArea(snapshot.teamDeathmatch?.area ?? snapshot.freeForAll?.area ?? ''));
-      const limit = mode === 'tdm' ? sized.scoreLimit : mode === 'ffa' && snapshot.freeForAll ? sized.ffaKillLimit : MATCH_LIMIT[mode];
+      const limit = mode === 'tdm' ? sized.scoreLimit : mode === 'ffa' && snapshot.freeForAll ? sized.ffaKillLimit : snapshot.stockTake ? stockRules(tdmArea(snapshot.stockTake.area)).scoreLimit : MATCH_LIMIT[mode];
       if (!nearWin && ours >= limit - NEAR[mode]) { nearWin = true; say('near-win'); }
       if (!nearLoss && theirs >= limit - NEAR[mode] && theirs > ours) { nearLoss = true; say('near-loss'); }
       if (!oneMinute && (mode === 'tdm' ? sized.duration : mode === 'ffa' && snapshot.freeForAll ? sized.ffaDuration : MATCH_DURATION[mode]) - snapshot.elapsed <= 60) { oneMinute = true; say('one-minute'); }

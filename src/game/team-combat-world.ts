@@ -12,7 +12,7 @@ import { LEVOLUTION_BINDINGS } from './levolution-bindings';
 import { livePropsWithin } from './district-live-props';
 import { getStageParts, stagePartData } from './stage-parts';
 
-export function buildTeamCombatWorld(area:TeamDeathmatchArea,rules:Pick<ArenaEnvironment,'teamDeathmatch'|'hardpoint'|'freeForAll'>) {
+export function buildTeamCombatWorld(area:TeamDeathmatchArea,rules:Pick<ArenaEnvironment,'teamDeathmatch'|'hardpoint'|'freeForAll'|'stockTake'>) {
   const region=getRegion(area.region), world=region.build();
   const bounds={...area.bounds,groundHeight:region.bounds.groundHeight}, move=createRegionMovement(bounds).move;
   const spawns=[...area.spawns.alpha,...area.spawns.bravo];

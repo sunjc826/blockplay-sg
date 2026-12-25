@@ -23116,3 +23116,17 @@ a crown shows through the gaps there as it does to the eye.
 - Two enemies can now share a faction. Use `hostile`, or `alongside` for who warns and covers whom; never compare factions.
 - In War games both teams carry the forces' issue, so the pickups they drop vary less than before. Free for All keeps its mix.
 - Next: Stock take, in War games only (docs/TROPES.md, "Two kinds of match").
+
+## 2026-12-25: Stock take
+
+- A capture mode for War games on every team arena (docs/MATCHES-MENUS.md, "Stock take"). Rules and who goes where are in
+  `stock-take.ts`, the host's side of it in `arena-rules.ts` (`stepStock`), the four things in `stock-models.ts`, the player's own
+  arms in `carry-viewmodel.ts`, the signs and the task line in `stock-signs.ts`.
+- For "is this a team match, and what is the score", use `sidesOf` and `arenaMatchIn` (`match-sides.ts`) rather than asking for
+  Team Deathmatch and Hardpoint by name.
+- `scripts/fixtures/stock-take.html` shows the things, their carriers and the player's arms.
+- Bots alone played it once on all 85 arenas: about 28 things lifted and 6 brought home a match, 1 to 13 in most. Hardly any get
+  home where sight lines are long: Yishun Town, Kampong on Ubin, Stirling, Beauty World, Chong Pang, Woodlands, Punggol Waterway.
+- Encik has no opening line of his own for it yet; he uses the ordinary one.
+- Fixed on the way, in every mode: a grenade bursting on a match's last step made guests refuse the final snapshot, since its clock
+  and the match's differ in the last digits (`validGrenadeEvent`).

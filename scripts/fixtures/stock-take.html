@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Stock take</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- The four things a side signs for: each by itself, on a soldier, and in the player's own arms, drawn by the game's own code. ?role= -->
+<script type="module">
+import * as THREE from 'three';
+import { createCharacterRig } from '/src/game/character-rig.ts';
+import { arenaCharacterLook } from '/src/game/character-looks.ts';
+import { loadFigureModel } from '/src/game/character-models.ts';
+import { loadHandModel } from '/src/game/hand-model.ts';
+import { createStockModels } from '/src/game/stock-models.ts';
+import { createCarryViewmodel } from '/src/game/carry-viewmodel.ts';
+import { loadUp } from '/src/game/arena-runtime.ts';
+import { STOCK_KINDS, STOCK_ITEMS, isHeavy } from '/src/game/stock-take.ts';
+async function draw() {
+const q = new URLSearchParams(location.search), W = 300, H = 330, stock = createStockModels();
+const look = { ...arenaCharacterLook({ bot: true, role: q.get('role') ?? 'rifle', faction: 'armed-forces', id: q.get('id') ?? 'a', exercise: true, team: 'alpha' }) }; if (look.figure) await loadFigureModel(look.figure); await loadHandModel();
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * 8, H * 4); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const stage = () => { const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb1ae'); scene.add(new THREE.HemisphereLight('#e4efff', '#576350', 2.1)); const sun = new THREE.DirectionalLight('#fff4dd', 2.5); sun.position.set(-2, 4, -3); scene.add(sun); return scene; };
+const rows = STOCK_KINDS.map(kind => {
+  const thing = stage(); thing.add(stock.create(kind));
+  const scene = stage(); scene.add(new THREE.Mesh(new THREE.CircleGeometry(1.4, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7f8a80' })));
+  const rig = createCharacterRig(look, kind, { skinned: true }); scene.add(rig.root); loadUp(rig, look, stock, kind);
+  const drive = isHeavy(kind) ? { aim: 0, gesture: 'carry', handsFree: true, velocity: { x: 0, z: -3.4 } } : { aim: 1, velocity: { x: 0, z: 0 } };
+  for (let t = 0; t < 1.6; t += 1 / 60) rig.update(1 / 60, drive);
+  const own = stage(), view = createCarryViewmodel(own, stock); view.update({ kind, up: 1 }, .6, 1, 16 / 9); return { kind, thing, scene, own };
+});
+await new Promise(done => setTimeout(done, 2000));
+const cams = [['front', .5, 1, 4.2], ['side', -Math.PI / 2, 1, 4.2], ['back', Math.PI - .5, 1, 4.2], ['close', -.4, 1.15, 2.1]];
+rows.forEach(({ kind, thing, scene, own }, j) => { const put = (i, w, what, cam, words) => { const y = (3 - j) * H; r.setViewport(i * W, y, W * w, H); r.setScissor(i * W, y, W * w, H); r.render(what, cam);
+    const tag = document.createElement('div'); tag.textContent = `${STOCK_ITEMS[kind].name}, ${words}`; tag.style.cssText = `position:absolute;left:${i * W + 8}px;top:${j * H + 6}px;font:14px sans-serif;color:#fff;text-shadow:0 0 4px #000`; document.body.append(tag); };
+  const tall = kind === 'signal-set'; [['front', .5], ['behind', Math.PI - .6]].forEach(([words, yaw], i) => { const cam = new THREE.PerspectiveCamera(30, W / H, .05, 30), far = tall ? 3.1 : 1.9; cam.position.set(-Math.sin(yaw) * far, 1, -Math.cos(yaw) * far); cam.lookAt(0, tall ? .7 : .22, 0); put(i, 1, thing, cam, words); });
+  cams.forEach(([words, yaw, high, far], i) => { const cam = new THREE.PerspectiveCamera(30, W / H, .05, 30); cam.position.set(-Math.sin(yaw) * far, high + .3, -Math.cos(yaw) * far); cam.lookAt(0, high, 0); put(i + 2, 1, scene, cam, words); });
+  if (isHeavy(kind)) put(6, 2, own, new THREE.PerspectiveCamera(65, 2 * W / H, .01, 10), 'own arms'); });
+document.title = 'ready';
+}
+void draw();
+</script>

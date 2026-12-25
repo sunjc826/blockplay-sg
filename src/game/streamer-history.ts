@@ -6,7 +6,7 @@ import { isRegionId, type RegionId } from './region-ids.ts';
 export const GAME_LIMIT = 20;
 export const MODE_NAMES = {
   training:'Training', world:'Open World', 'team-deathmatch':'Team Deathmatch',
-  hardpoint:'Hardpoint', 'free-for-all':'Free-for-all',
+  hardpoint:'Hardpoint', 'stock-take':'Stock take', 'free-for-all':'Free-for-all',
 } as const;
 export type SoloMode = keyof typeof MODE_NAMES;
 export type ArenaId = keyof typeof arenaCatalog;

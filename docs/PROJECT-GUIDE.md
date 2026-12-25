@@ -206,8 +206,8 @@ A setting typed alone prints its value and what it accepts. The settings are
 the same saved ones the Settings page edits, so a change in either shows in the
 other.
 
-`play` starts a game. The modes are `world`, `training`, `tdm`, `hardpoint` and
-`ffa`. Open World and Training load a whole district (`play world bishan`); a
+`play` starts a game. The modes are `world`, `training`, `tdm`, `hardpoint`,
+`stock-take`, `ffa`, `drill-tdm` and `drill-hardpoint`. Open World and Training load a whole district (`play world bishan`); a
 match is played in a zone, a fought-over part of a district, and takes the
 district's first unless one is named (`play tdm bishan`,
 `play tdm bishan/shelter-court`). `host` opens the online room for a match the
@@ -240,7 +240,7 @@ by the route the named command takes, cheat gate included.
 | `/game` | The game on screen; empty at the menus. `mode`, `phase`, `district` (writing a district loads it), `player/`, `sky/`, and where the mode has them `actors/`, `events/`, `levolution/` |
 | `/home` (`~`) | Your own files, kept in this browser (64 KB). Starts with `readme.txt` and `autoexec.cfg` |
 | `/maps/<district>` | `cat` describes it; typing its path loads it in the current mode |
-| `/modes/<mode>` | Where each mode is played. `world` and `training` hold a file per district; `tdm`, `hardpoint` and `ffa` hold `rules` (read-only: limits and timings) and a directory per district with a file per zone. Typing a path starts it: `/modes/tdm/bishan/shelter-court` |
+| `/modes/<mode>` | Where each mode is played. `world` and `training` hold a file per district; the matches hold `rules` (read-only: limits and timings) and a directory per district with a file per zone. Typing a path starts it: `/modes/tdm/bishan/shelter-court` |
 | `/proc` | `fps`, `frametime`, `renderer` (these three need `showfps` on and a game being drawn), `meminfo`, `uptime` |
 | `/var/log/killfeed` | The match's feed, gathered each time the file is read |
 

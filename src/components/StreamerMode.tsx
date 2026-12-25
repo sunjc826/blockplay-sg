@@ -154,7 +154,7 @@ export function StreamerGame({hud,engine,mode,presentation}:{presentation:()=>Hu
         phase:'play',personaId:s.settings.personaId,clean:s.settings.clean,aimbot:s.settings.aimbot,wallhacks:read?.state,memory:s.memory.read(),regionId:e.castRegion,
         mode,hud:hudReadout(latest.current.hud,{...latest.current.presentation(),mode,region:e.castRegion,weapons:e.getLoadout().weapons,seconds:(Date.now()-s.started)/1000}),
         familiarity:s.levels(e.castRegion),destinationSector,destinationPlace:target?.id,
-        arenaArea:mode === 'arena' ? arena?.hardpoint?.area ?? arena?.teamDeathmatch?.area ?? arena?.freeForAll?.area : undefined,
+        arenaArea:mode === 'arena' ? arena?.hardpoint?.area ?? arena?.teamDeathmatch?.area ?? arena?.stockTake?.area ?? arena?.freeForAll?.area : undefined,
         notes:s.notes.read(Date.now(),e.castRegion),events:s.takeEvents(),observation,frame:read?.state === 'watching' ? undefined : frame || undefined,
       },signal,s.account,fetch,() => read && !read.canSpeak() ? undefined : s.speechPermission()).catch(error => {
         if (!signal.aborted && error instanceof CastFailure && !error.transient && (error.status === 429 || error.status === 503)) s.stop(error.message);

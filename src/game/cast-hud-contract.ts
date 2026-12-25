@@ -38,7 +38,7 @@ export const validHudReadout = object({
   effects:optional(list(8,name)), throwable:optional(line), vision:optional(object({name,kind:choice('nvg','thermal','iff'),state:line})),
   vehicle:choice('on-foot','car','helicopter','dragon-boat-red','dragon-boat-gold'), crew:optional(line), instruments:optional(line),
   seconds:count, score:count, streak:count, contacts:optional(count), clock:optional(name),
-  match:optional(object({mode:choice('free-for-all','team-deathmatch','hardpoint'),rank:count,hold:optional(count),awards:optional(list(3,line)),placement:optional(name),kills:count,deaths:count,assists:count,team:optional(team),alpha:optional(count),bravo:optional(count),hill:optional(line),rewards:optional(list(3,name)),winner:optional(name)})),
+  match:optional(object({mode:choice('free-for-all','team-deathmatch','hardpoint','stock-take'),rank:count,hold:optional(count),awards:optional(list(3,line)),placement:optional(name),kills:count,deaths:count,assists:count,team:optional(team),alpha:optional(count),bravo:optional(count),hill:optional(line),stores:optional(line),rewards:optional(list(3,name)),winner:optional(name)})),
   map:optional(object({jammed:flag,sight:optional(integer(1000)),recon:optional(flag),markers:list(6,object({...relative,kind:mapKind,label:name,side:optional(side),active:optional(flag),inactive:optional(flag),loot:optional(choice('weapon','ammo','medical','armor','food','resupply')),site:optional(choice('command','garage','helipad','supply'))})),
     dangers:optional(list(3,object({...relative,kind:choice('crate','ring','raider'),radius:integer(1000)}))),
     control:optional(list(16,object({sector:name,owner:choice('ally','enemy','neutral','contested')})))})),

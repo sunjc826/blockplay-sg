@@ -35,12 +35,12 @@ export { STORY_NAMES, type MatchStory };
 export const EXERCISE_COLORS = { alpha: '#2f7fe0', bravo: '#f2c230' } as const satisfies Record<ArenaTeam, string>;
 /** The same colours where they are words and marks on a dark screen, lighter so that they can be read. */
 export const EXERCISE_HUD_COLORS = { alpha: '#8cc4ff', bravo: '#ffd27a' } as const satisfies Record<ArenaTeam, string>;
-/** A match with no story of its own is War games. Free for All is always that: nobody is on a side in it. */
-export type ArenaMatch = { mode: 'free-for-all'; area?: ArenaAreaId } | { mode: 'team-deathmatch'; area: ArenaAreaId; story?: 'not-a-drill' } | {mode:'hardpoint';area:HardpointAreaId;story?:'not-a-drill'};
+/** A match with no story of its own is War games. Free for All is always that, since nobody is on a side in it, and so is Stock take: it is the Armed Forces' own stores that are short. */
+export type ArenaMatch = { mode: 'free-for-all'; area?: ArenaAreaId } | { mode: 'team-deathmatch'; area: ArenaAreaId; story?: 'not-a-drill' } | {mode:'hardpoint';area:HardpointAreaId;story?:'not-a-drill'} | { mode: 'stock-take'; area: ArenaAreaId; story?: undefined };
 export const matchStory = (match: ArenaMatch): MatchStory => match.mode !== 'free-for-all' && match.story || 'war-games';
 /** Another arena or mode in the same story, where that mode has it. */
 export const inStory = <T extends ArenaMatch>(match: T, story: MatchStory): T => {
-  if (match.mode === 'free-for-all') return match;
+  if (match.mode === 'free-for-all' || match.mode === 'stock-take') return match;
   const { story: _was, ...rest } = match;
   return { ...rest, ...(story === 'not-a-drill' ? { story } : {}) } as T;
 };
@@ -123,12 +123,13 @@ export const ffaArea = (id:string) => FFA_AREAS.find(area=>area.id===id);
 export function validArenaMatch(value: unknown): value is ArenaMatch {
   if (!value || typeof value !== 'object') return false;
   const m=value as Record<string,unknown>;
-  if (m.story!==undefined && (m.story!=='not-a-drill' || m.mode==='free-for-all')) return false;
+  if (m.story!==undefined && (m.story!=='not-a-drill' || m.mode==='free-for-all' || m.mode==='stock-take')) return false;
+  if (m.mode==='stock-take') return typeof m.area==='string' && !!tdmArea(m.area);
   return m.mode==='hardpoint' && typeof m.area==='string' && !!tdmArea(m.area) && ARENA_CATALOG[m.area as ArenaAreaId].hardpoint || m.mode==='free-for-all' && (m.area===undefined || typeof m.area==='string' && !!ffaArea(m.area)) || m.mode==='team-deathmatch' && typeof m.area==='string' && !!tdmArea(m.area);
 }
 export const sameArenaMatch = (a: ArenaMatch, b: ArenaMatch) => a.mode===b.mode && a.area===b.area && matchStory(a)===matchStory(b);
 /** Whose uniform a team wears: both the Armed Forces in an exercise. */
 export const teamFaction = (team: ArenaTeam, story?: MatchStory) => team === 'alpha' || story === 'war-games' ? 'armed-forces' : 'mercenaries';
 /** What settles overtime, in a few words for the feed and the HUD. */
-export const overtimeRule = (mode: ArenaMatch['mode']) => mode === 'hardpoint' ? 'Next point wins' : mode === 'team-deathmatch' ? 'Next kill wins' : 'Break the tie to win';
+export const overtimeRule = (mode: ArenaMatch['mode']) => mode === 'hardpoint' ? 'Next point wins' : mode === 'stock-take' ? 'Next item home wins' : mode === 'team-deathmatch' ? 'Next kill wins' : 'Break the tie to win';
 export function teamWinner(scores: Record<ArenaTeam,number>) { return scores.alpha===scores.bravo ? 'Draw' : TEAM_NAMES[scores.alpha>scores.bravo?'alpha':'bravo']; }

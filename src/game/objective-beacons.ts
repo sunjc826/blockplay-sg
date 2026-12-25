@@ -5,8 +5,8 @@ import { captureObjectives } from './expedition-objectives';
 export interface ObjectiveHint { id: string; name: string; distance: number; x: number; y: number; edge: boolean; bearing: number }
 
 /** A bearing stays useful when the objective is behind the camera or outside its frustum. */
-export function objectiveHint(site: FacilityState, camera: THREE.PerspectiveCamera, player: { x: number; z: number }): ObjectiveHint {
-  const at = new THREE.Vector3(site.x, site.y + 7, site.z);
+export function objectiveHint(site: Pick<FacilityState, 'id' | 'name' | 'x' | 'y' | 'z'>, camera: THREE.PerspectiveCamera, player: { x: number; z: number }, above = 7): ObjectiveHint {
+  const at = new THREE.Vector3(site.x, site.y + above, site.z);
   const local = at.clone().applyMatrix4(camera.matrixWorldInverse), projected = at.project(camera);
   const bearing = Math.atan2(local.x, -local.z);
   const edge = local.z >= 0 || Math.abs(projected.x) > .8 || Math.abs(projected.y) > .6;

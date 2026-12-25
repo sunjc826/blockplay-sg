@@ -27,6 +27,10 @@ export const SCORE_EVENTS = {
   defend: { label: 'Zone defence', points: 25 },
   assault: { label: 'Zone assault', points: 25 },
   hold: { label: 'Zone held', points: 50 },
+  'stock-taken': { label: 'Item lifted', points: 25 },
+  'stock-home': { label: 'Item brought home', points: 200 },
+  'stock-back': { label: 'Item returned', points: 50 },
+  'stock-stop': { label: 'Carrier stopped', points: 50 },
   assist: { label: 'Assist', points: 75 },
   'recon-assist': { label: 'Recon assist', points: 20 },
   destroy: { label: 'Equipment destroyed', points: 50 },
@@ -73,6 +77,8 @@ export interface ScoreKill {
   range?: number;
   /** Hardpoint: the killer stood in the active zone, or the victim did. */
   objective?: 'defend' | 'assault';
+  /** Stock take: the victim had one of the killer's side's items on them. */
+  carrier?: boolean;
   /** The victim was within one kill of a streak reward. */
   buzzkill?: boolean;
   /** Owners of recon scans that had the victim marked. */
@@ -148,6 +154,7 @@ export function createMatchScore(mode: StreakMode, hooks: Hooks) {
         add(k.chain === 2 ? 'double' : k.chain === 3 ? 'triple' : 'fury', k.chain >= 2);
         k.lifeKills++;
         add('bloodthirsty', k.lifeKills === 5); add('merciless', k.lifeKills === 10);
+        add('stock-stop', context.carrier);
         if (context.objective) parts.push(part(context.objective));
         firstBlood = true; k.deathsSinceKill = 0; k.killed = { id: victim.id, at: now };
         if (k.lastKiller === victim.id) k.lastKiller = undefined;
@@ -176,6 +183,8 @@ export function createMatchScore(mode: StreakMode, hooks: Hooks) {
       const p = state(id); p.held += seconds;
       while (p.held >= SCORE_RULES.holdSeconds) { p.held -= SCORE_RULES.holdSeconds; award(id, now, [part('hold')]); }
     },
+    /** Stock take. A light item brought home pays half of what a heavy one does. */
+    stock(id: string, kind: 'stock-taken' | 'stock-home' | 'stock-back', now: number, share = 1) { const points = Math.round(SCORE_EVENTS[kind].points * share); award(id, now, [[kind, points]], points); },
     destroy(id: string, now: number) { award(id, now, [part('destroy')], SCORE_EVENTS.destroy.points); },
     intercept(id: string, now: number) { award(id, now, [part('intercept')], SCORE_EVENTS.intercept.points); },
     removePlayer(id: string) {

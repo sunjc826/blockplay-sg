@@ -10,6 +10,7 @@ export const MODE_ARTWORK: Partial<Record<Route, string>> = {
   'not-a-drill-team-deathmatch': 'mode-team-deathmatch', 'host-not-a-drill-team-deathmatch': 'mode-team-deathmatch',
   'not-a-drill-hardpoint': 'mode-hardpoint', 'host-not-a-drill-hardpoint': 'mode-hardpoint',
   hardpoint: 'mode-hardpoint', 'host-hardpoint': 'mode-hardpoint',
+  'stock-take': 'mode-stock-take', 'host-stock-take': 'mode-stock-take',
   'free-for-all': 'mode-free-for-all', 'host-free-for-all': 'mode-free-for-all',
 };
 

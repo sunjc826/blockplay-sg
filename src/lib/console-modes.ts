@@ -8,15 +8,16 @@
  */
 import { locations } from '../data/locations';
 import ARENA_CATALOG from '../game/arena-catalog.json';
+import { stockRules, STOCK_RULES } from '../game/stock-take';
 import { FFA_RULES, ffaArea, STORY_NAMES, TDM_RULES, tdmArea, type ArenaAreaId } from '../game/arena-match';
 import { HARDPOINT_RULES, hardpointArena } from '../game/hardpoint';
 import type { WorldZoneId } from '../game/world-zones';
 import type { Route } from './routes';
 
-export const PLAY_MODES = ['world', 'training', 'tdm', 'hardpoint', 'ffa', 'drill-tdm', 'drill-hardpoint'] as const;
+export const PLAY_MODES = ['world', 'training', 'tdm', 'hardpoint', 'stock-take', 'ffa', 'drill-tdm', 'drill-hardpoint'] as const;
 export type PlayMode = typeof PLAY_MODES[number];
 export type MatchMode = Exclude<PlayMode, 'world' | 'training'>;
-export const MODE_NAMES: Record<PlayMode, string> = { world: 'Open World', training: 'Training', tdm: 'Team Deathmatch', hardpoint: 'Hardpoint', ffa: 'Free-for-all', 'drill-tdm': `${STORY_NAMES['not-a-drill']} · Team Deathmatch`, 'drill-hardpoint': `${STORY_NAMES['not-a-drill']} · Hardpoint` };
+export const MODE_NAMES: Record<PlayMode, string> = { world: 'Open World', training: 'Training', tdm: 'Team Deathmatch', hardpoint: 'Hardpoint', 'stock-take': 'Stock take', ffa: 'Free-for-all', 'drill-tdm': `${STORY_NAMES['not-a-drill']} · Team Deathmatch`, 'drill-hardpoint': `${STORY_NAMES['not-a-drill']} · Hardpoint` };
 const ALIASES: Record<string, PlayMode> = { 'open-world': 'world', 'team-deathmatch': 'tdm', 'free-for-all': 'ffa', 'not-a-drill': 'drill-tdm', 'not-a-drill-team-deathmatch': 'drill-tdm', 'not-a-drill-hardpoint': 'drill-hardpoint' };
 export const findMode = (word: string | undefined): PlayMode | null => {
   const wanted = word?.toLowerCase() ?? '';
@@ -44,14 +45,14 @@ const ZONES: readonly Zone[] = (Object.entries(ARENA_CATALOG) as [ArenaAreaId, {
   const own = name.split(' · ')[1] ?? name;
   return { id, district: region as WorldZoneId, slug: slug(own), name: own };
 });
-const HAS_LAYOUT: Record<MatchMode, (id: string) => boolean> = { tdm: id => !!tdmArea(id), hardpoint: id => !!hardpointArena(id), ffa: id => !!ffaArea(id), 'drill-tdm': id => !!tdmArea(id), 'drill-hardpoint': id => !!hardpointArena(id) };
+const HAS_LAYOUT: Record<MatchMode, (id: string) => boolean> = { tdm: id => !!tdmArea(id), hardpoint: id => !!hardpointArena(id), 'stock-take': id => !!tdmArea(id), ffa: id => !!ffaArea(id), 'drill-tdm': id => !!tdmArea(id), 'drill-hardpoint': id => !!hardpointArena(id) };
 /** The zones a mode can be played in, in one district or in all of them. */
 export const zonesOf = (mode: MatchMode, district?: string) => ZONES.filter(zone => (!district || zone.district === district) && HAS_LAYOUT[mode](zone.id));
 /** The districts a mode has a zone in, in the menu's order. */
 export const zoneDistricts = (mode: MatchMode) => DISTRICTS.filter(id => zonesOf(mode, id).length);
 export const findZone = (zones: readonly Zone[], word: string) => pick(zones, word, zone => [zone.slug, zone.name]);
 
-const PREFIX: Record<MatchMode, string> = { tdm: '', hardpoint: 'hardpoint-', ffa: 'free-for-all-', 'drill-tdm': 'not-a-drill-', 'drill-hardpoint': 'not-a-drill-hardpoint-' };
+const PREFIX: Record<MatchMode, string> = { tdm: '', hardpoint: 'hardpoint-', 'stock-take': 'stock-take-', ffa: 'free-for-all-', 'drill-tdm': 'not-a-drill-', 'drill-hardpoint': 'not-a-drill-hardpoint-' };
 /** The screen that plays a zone, alone against bots or as the host of an online room. */
 export const matchRoute = (mode: MatchMode, zone: Zone, host = false) => `${host ? 'host-' : ''}${PREFIX[mode]}${zone.id}` as Route;
 /** The mode a screen is playing, where it is one a player can stay in while changing place. Hosted rooms are not. */
@@ -59,10 +60,10 @@ export function modeOfRoute(route: Route): PlayMode | null {
   if (route === 'world' || route === 'training') return route;
   const known = (id: string) => Object.hasOwn(ARENA_CATALOG, id);
   if (known(route)) return 'tdm';
-  return (['hardpoint', 'ffa', 'drill-hardpoint', 'drill-tdm'] as const).find(mode => route.startsWith(PREFIX[mode]) && known(route.slice(PREFIX[mode].length))) ?? null;
+  return (['hardpoint', 'stock-take', 'ffa', 'drill-hardpoint', 'drill-tdm'] as const).find(mode => route.startsWith(PREFIX[mode]) && known(route.slice(PREFIX[mode].length))) ?? null;
 }
 /** Screens `goto` still opens by their old names without listing them: a zone has `play` and `host` now. */
-export const isZoneRoute = (route: string) => Object.hasOwn(ARENA_CATALOG, route.replace(/^(host-)?(not-a-drill-)?(hardpoint-|free-for-all-)?/, ''));
+export const isZoneRoute = (route: string) => Object.hasOwn(ARENA_CATALOG, route.replace(/^(host-)?(not-a-drill-)?(hardpoint-|free-for-all-|stock-take-)?/, ''));
 
 const seconds = (value: number) => `${value} s`;
 const table = (rows: [string, string][]) => rows.map(([name, value]) => `${name.padEnd(12)} ${value}`).join('\n');
@@ -70,5 +71,6 @@ const table = (rows: [string, string][]) => rows.map(([name, value]) => `${name.
 export function modeRules(mode: MatchMode): string {
   if (mode === 'tdm' || mode === 'drill-tdm') return table([['teams', `2 of ${TDM_RULES.teamSize}`], ['score_limit', `${TDM_RULES.scoreLimit} kills`], ['duration', seconds(TDM_RULES.duration)], ['respawn', seconds(TDM_RULES.respawnSeconds)], ['shield', seconds(TDM_RULES.shieldSeconds)]]);
   if (mode === 'hardpoint' || mode === 'drill-hardpoint') return table([['teams', `2 of ${TDM_RULES.teamSize}`], ['score_limit', `${HARDPOINT_RULES.scoreLimit} seconds held`], ['duration', seconds(HARDPOINT_RULES.duration)], ['rotation', seconds(HARDPOINT_RULES.rotationSeconds)], ['preview', seconds(HARDPOINT_RULES.previewSeconds)]]);
+  if (mode === 'stock-take') return table([['teams', `2 of ${TDM_RULES.teamSize}`], ['score_limit', `${stockRules().scoreLimit} points`], ['duration', seconds(stockRules().duration)], ['respawn', seconds(STOCK_RULES.respawn)], ['restock', seconds(STOCK_RULES.restock)]]);
   return table([['teams', 'none'], ['score_limit', `${FFA_RULES.killLimit} kills`], ['duration', seconds(FFA_RULES.duration)]]);
 }
