@@ -23108,12 +23108,16 @@ a crown shows through the gaps there as it does to the eye.
   what is seen over the banks read off the built districts by `scripts/passage-views.mjs`.
 - Queenstown is built in steps, so it can be made ready during play.
 
-## 2026-12-26: Eight roads in the north and west
+## 2026-12-25: Fourteen more roads between districts
 
-- Toa Payoh–Bishan, Upper Thomson–Bishan, –Yishun, –Woodlands and –Punggol, Woodlands–Yishun, Punggol–Woodlands and Jurong
-  Lake–Tuas are roads now, not checkpoints. New streets: Toa Payoh Rise in Bishan and Gambas Avenue in Yishun, each ending at a
-  street across it. Three bus stops in Upper Thomson moved off the banks. 20 links are left as checkpoints.
+- North and west: Toa Payoh–Bishan, Upper Thomson–Bishan, –Yishun, –Woodlands and –Punggol, Woodlands–Yishun,
+  Punggol–Woodlands, Jurong Lake–Tuas. East: Punggol–Changi, Tampines–Changi, Geylang–Tampines, –Changi and –Katong,
+  Katong–Changi. All were checkpoints. 14 links are left as checkpoints.
+- New streets: Toa Payoh Rise in Bishan, Gambas Avenue in Yishun, and Loyang Way, Upper Changi Road and Xilin Avenue in Changi,
+  whose hotel car park moved east to make room. Three bus stops in Upper Thomson moved off the banks.
 - `scripts/passage-views.mjs`: a neighbour's buildings stood on the next road out of the same side (Upper Thomson, Woodlands),
-  and wide towers were drawn as a roof in the air, since their underside was read off the middle of the roof. Both fixed.
-- Upper Thomson, Yishun, Woodlands, Bishan, Punggol, Jurong Lake and Tuas are built in steps, so they can be made ready
-  during play.
+  wide towers were drawn as a roof in the air, and shophouse rows reached into the road. All fixed.
+- The banks cover ground that supplies and practice vehicles used: some sector anchors moved, four cover labels changed and the
+  helicopter of Woodlands' practice range stands farther west. Sentosa's garden walk had failed the same two sector tests before;
+  its label and one anchor are corrected too. After a new road run `zone-sectors`, `range-field` and `fps-districts`.
+- All the districts named here are built in steps, so they can be made ready during play; `planGround` has `finishSteps`.

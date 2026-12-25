@@ -6,6 +6,7 @@
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const ring = (x: number, z: number, radius: number, sides = 24): PlanPoint[] => Array.from({ length: sides }, (_, i) => [Math.round((x + Math.cos(i / sides * Math.PI * 2) * radius) * 10) / 10, Math.round((z + Math.sin(i / sides * Math.PI * 2) * radius) * 10) / 10] as const);
@@ -59,7 +60,7 @@ export const TAMPINES_QUARRY_BANK: readonly PlanPoint[] = [[140, -170], [154, -2
 
 export const TAMPINES_STREETS: readonly PlanStreet[] = [
   { id: 'avenue-5', name: 'Tampines Avenue 5', kind: 'road', width: 10, path: [[-260, 44], [-215, 38], [-170, 30], [-125, 28], [-80, 30], [-35, 26], [10, 22], [55, 23], [105, 22], [150, 14], [195, 8], [235, 10], [260, 14]] },
-  { id: 'street-82', name: 'Tampines Street 82', kind: 'road', width: 8, path: [[-260, -100], [-235, -100], [-215, -104], [-170, -98], [-125, -94], [-80, -96], [-35, -102], [10, -106], [55, -108], [105, -104], [150, -96], [190, -80], [223, -62], [235, -60], [260, -58]] },
+  { id: 'street-82', name: 'Tampines Street 82', kind: 'road', width: 8, path: [[-292, -92], [-264, -92], [-257, -92], [-250, -92], [-241, -93.5], [-221, -102.5], [-205, -103.5], [-170, -98], [-125, -94], [-80, -96], [-35, -102], [10, -106], [55, -108], [105, -104], [150, -96], [190, -80], [223, -62], [240, -58.6], [250, -58], [257, -58], [264, -58], [292, -58]] },
   { id: 'avenue-4', name: 'Tampines Avenue 4', kind: 'road', width: 10, path: [[-30, -220], [-28, -170], [-20, -130], [-18, -100], [-17, -60], [-17, -20], [-16, 10], [-18, 26], [-24, 60], [-34, 100], [-36, 140], [-30, 180], [-28, 220]] },
   { id: 'street-83', name: 'Tampines Street 83', kind: 'road', width: 8, path: [[124, -220], [122, -170], [116, -130], [114, -104], [113, -60], [114, -20], [112, 21]] },
   { id: 'central-1', name: 'Tampines Central 1', kind: 'road', width: 8, path: [[-35, 148], [0, 166], [50, 172], [100, 170], [150, 166], [184, 150], [196, 110], [198, 70], [196, 30], [195, 8]] },
@@ -127,7 +128,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'avenue-5': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
   'central-1': { kerb: 'painted', verge: 'none', footway: 'pavers' },
   'avenue-4': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'street-82': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'street-82': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('tampines-to-geylang'), roadOut('tampines-to-changi')] },
   'street-83': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'street-11': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
 };

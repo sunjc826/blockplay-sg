@@ -22,6 +22,12 @@ owner asked on 2026-12-24 for links one can walk or drive through. What was deci
 | Woodlands and Yishun | A planted road: Woodlands Avenue 3 becomes Gambas Avenue and ends at Yishun's ring road |
 | Punggol and Woodlands | A planted road: Punggol Central becomes Woodlands Avenue 5 |
 | Jurong Lake and Tuas | A planted road: Boon Lay Way becomes Pioneer Road |
+| Punggol and Changi | A planted road: Punggol Central becomes Loyang Way, which joins Loyang Avenue |
+| Tampines and Changi | A planted road: Tampines Street 82 becomes Loyang Avenue |
+| Geylang and Tampines | A planted road: Sims Avenue becomes Tampines Street 82 |
+| Geylang and Changi | A planted road: Geylang Road becomes Upper Changi Road and ends at the airport's cargo road |
+| Geylang and Katong | Joo Chiat Road runs on, between shophouses, with a short bank on each side |
+| Katong and Changi | A planted road: East Coast Road becomes Xilin Avenue |
 | Everything else | Still a checkpoint |
 
 The road between Bukit Timah and Toa Payoh is authored for the game. The two districts do not touch in Singapore and no
@@ -95,6 +101,8 @@ and both districts draw them whole from there. Before 2026-12-24 the two beams w
 6. Run `node scripts/passage-views.mjs` for what is seen over the banks, and again whenever a district changes near its road.
 7. Look from the border both ways, from both districts, and compare. `passages.test.ts`, `world-border.test.ts` and
    `vehicle-crossing.test.ts` cover every border by themselves.
+8. The banks may cover a supply spot, a parking place or the practice helicopter: run `zone-sectors.test.ts`,
+   `range-field.test.ts` and `fps-districts.test.ts`, move what they name, then `node scripts/cast-map-index.mjs`.
 
 What does not match yet: lamps and small street furniture past the border appear only once it is crossed, and the far
 blocks are plain shapes.

@@ -12,6 +12,10 @@ import { BUKIT_TIMAH_KERBED } from './bukit-timah-layout';
 import { TOA_PAYOH_KERBED } from './toa-payoh-layout';
 import { HARBOURFRONT_KERBED } from './harbourfront-layout';
 import { QUEENSTOWN_KERBED } from './queenstown-roads';
+import { KATONG_KERBED } from './katong-joo-chiat-layout';
+import { GEYLANG_KERBED } from './geylang-layout';
+import { TAMPINES_KERBED } from './tampines-layout';
+import { CHANGI_KERBED } from './changi-layout';
 import { TUAS_KERBED } from './tuas-layout';
 import { JURONG_LAKE_KERBED } from './jurong-lake-layout';
 import { PUNGGOL_KERBED } from './punggol-layout';
@@ -57,6 +61,18 @@ const ENDS: Readonly<Record<string, PassageEnd>> = {
   'woodlands-to-punggol': { road: 'woodlands-avenue-5', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 26 }] },
   'jurong-lake-to-tuas': { road: 'boon-lay-way', banks: [{ side: -1, from: -3, to: 44 }, { side: 1, from: -3, to: 30 }] },
   'tuas-to-jurong-lake': { road: 'pioneer-road', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 22 }] },
+  'punggol-to-changi': { road: 'punggol-central', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 36 }] },
+  'changi-to-punggol': { road: 'loyang-way', banks: [{ side: -1, from: -3, to: 13 }, { side: 1, from: -3, to: 18 }] },
+  'tampines-to-changi': { road: 'street-82', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 26 }] },
+  'changi-to-tampines': { road: 'loyang-avenue', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 34 }] },
+  'geylang-to-tampines': { road: 'sims', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 11 }] },
+  'tampines-to-geylang': { road: 'street-82', banks: [{ side: -1, from: -3, to: 38 }, { side: 1, from: -3, to: 38 }] },
+  'geylang-to-changi': { road: 'geylang-road', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 9 }] },
+  'changi-to-geylang': { road: 'upper-changi', banks: [{ side: -1, from: -3, to: 20 }, { side: 1, from: -3, to: 38 }] },
+  'geylang-to-katong-joo-chiat': { road: 'joo-chiat', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 14 }] },
+  'katong-joo-chiat-to-geylang': { road: 'joo-chiat', banks: [{ side: -1, from: -3, to: 14 }, { side: 1, from: -3, to: 3 }] },
+  'katong-joo-chiat-to-changi': { road: 'east-coast', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 34 }] },
+  'changi-to-katong-joo-chiat': { road: 'xilin', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 34 }] },
 };
 /** Each district's streets and the colours of its road and its grass, for the district next door to draw. */
 const DISTRICTS: Partial<Record<WorldZoneId, { streets: KerbedStreets; tarmac: string; grass: string }>> = {
@@ -71,6 +87,10 @@ const DISTRICTS: Partial<Record<WorldZoneId, { streets: KerbedStreets; tarmac: s
   punggol: { streets: PUNGGOL_KERBED, tarmac: '#575d61', grass: '#7d9761' },
   'jurong-lake': { streets: JURONG_LAKE_KERBED, tarmac: '#575d61', grass: '#7d9761' },
   tuas: { streets: TUAS_KERBED, tarmac: '#4f5558', grass: '#829767' },
+  changi: { streets: CHANGI_KERBED, tarmac: '#575d60', grass: '#7c9560' },
+  tampines: { streets: TAMPINES_KERBED, tarmac: '#565c5f', grass: '#7e9762' },
+  geylang: { streets: GEYLANG_KERBED, tarmac: '#565c5f', grass: '#8aa06c' },
+  'katong-joo-chiat': { streets: KATONG_KERBED, tarmac: '#565c5f', grass: '#8aa06c' },
 };
 
 /** How far past the border the next district's road is drawn, and half the width of ground drawn with it. */

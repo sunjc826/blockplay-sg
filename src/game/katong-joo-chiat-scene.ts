@@ -1,3 +1,5 @@
+import { takeAllSteps } from './district-standby';
+import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { KATONG_JOO_CHIAT_STAMPS } from '../data/region-stamps';
@@ -22,7 +24,9 @@ export const KATONG_JOO_CHIAT_BOUNDS = { ...KATONG_EDGE, groundHeight: quickHeig
  * Dunman Road crosses the middle, and East Coast Road bows along the south. Drawn from general knowledge and
  * compressed; no reference image informed any of it, and the temples, the mosque and the church are generic.
  */
-export function buildKatongJooChiatScene() {
+export function buildKatongJooChiatScene() { return takeAllSteps(buildKatongJooChiatSteps()); }
+/** `buildKatongJooChiatScene`, able to stop between its parts. */
+export function* buildKatongJooChiatSteps() {
   const kit = createSceneKit({ look: 'heritage',
     background: '#d6dfdc', fogNear: 300, fogFar: 900,
     sun: { x: 120, y: 200, z: 130 }, shadow: { extent: 270, far: 680 },
@@ -77,7 +81,7 @@ export function buildKatongJooChiatScene() {
   /** The frame whose front runs from `a` to `b`: the front faces the right of travel on the map. */
   const along = (a: PlanPoint, b: PlanPoint) => ({ ...frame(a[0], a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0])), length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. */
-  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { kit.plant(species, x, z, height); solid(x, z, .9, .9); };
+  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { if (!clearOfPassages('katong-joo-chiat', x, z, 1.5)) return; kit.plant(species, x, z, height); solid(x, z, .9, .9); };
   /** A low thing to crouch behind: it stops a walker and a low shot, and is seen and shot over. */
   const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
   const stoolRed = mat('#c23a2e'), stoolBlue = mat('#2f6b9c');
@@ -516,8 +520,11 @@ export function buildKatongJooChiatScene() {
   }
 
   landmarks();
+  yield;
   for (const row of KATONG_ROWS) terrace(row);
+  yield;
   furnish();
+  yield;
 
   // Levolution (docs/LEVOLUTION.md): a burst main floods Koon Seng Road between the two pastel rows.
   stageFlood(kit, 'street-flood', [{ minX: -30, maxX: 26, minZ: -60, maxZ: -49 }]);
@@ -525,6 +532,7 @@ export function buildKatongJooChiatScene() {
   // laksa corner; and a rain tree on East Coast Road's south pavement falls across the road.
   stageCanopy(kit, 'dunman-awning', -196.5, -25.4, 12, 3.6);
   stageCanopy(kit, 'laksa-awning', -106, 100.2, 12, 2.6);
+  yield;
   stageTree(kit, 'east-coast-tree', -68, 114.6, Math.PI, 12);
 
   const pedestrians = ['#e9e7d8', '#6d90a0', '#b0644a', '#5b8a4c'].map(color => mat(color))
@@ -534,10 +542,11 @@ export function buildKatongJooChiatScene() {
   scene.userData.districtFeatures = ['bent-street-grid', 'pastel-ornate-terraces', 'front-garden-walls', 'continuous-five-foot-ways', 'rear-service-lanes', 'back-lane-yard', 'red-house-corner', 'open-sided-kopitiam', 'two-floor-food-centre', 'stepped-gate-tower', 'raised-bungalow-verandahs', 'police-station-verandah', 'mall-passage'];
   scene.userData.referenceFeatures = [];
   // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
-  const undoStreets = ground.finish('katong-joo-chiat', [KATONG_JOO_CHIAT_SPAWN, ...KATONG_JOO_CHIAT_STAMPS], KATONG_EDGE, dark);
+  const undoStreets = yield* ground.finishSteps('katong-joo-chiat', [KATONG_JOO_CHIAT_SPAWN, ...KATONG_JOO_CHIAT_STAMPS], KATONG_EDGE, dark);
 
   const hall = mid(KATONG_FOOD_CENTRE), floorColor = '#c8bdaa';
-  const world = withVerticalPlaces(kit.finish({
+  yield;
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -567,6 +576,7 @@ export function buildKatongJooChiatScene() {
     floors: [{ id: 'verandah', x: x - 9, z, y: 1.7, width: 4, depth: 14, color: '#8d6a48' }],
     connections: [{ id: 'steps', from: { x: x - 15.6, z, y: 0 }, to: { x: x - 11, z, y: 1.7 }, width: 3, stairs: true }],
   }))]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { undoStreets(); dispose(); };
   return world;
@@ -677,13 +687,13 @@ export function buildKatongJooChiatScene() {
     {
       const others = (id: string) => KATONG_STREETS.filter(street => street.id !== id).map(street => planPath(street, 4));
       const nearLine = (lines: readonly (readonly PlanPoint[])[], x: number, z: number, d: number) => lines.some(line => line.some(q => Math.hypot(q[0] - x, q[1] - z) < d));
-      // The zebras' approaches too.
+      // The zebras' approaches too, and the road out to Changi, which draws in towards the border.
       const keepOut: readonly (readonly [number, number, number])[] = [...KATONG_KERBED.crossings.map(c => [c.x, c.z, 18] as const), [-38, -53, 16], [-2, -56.8, 34], [-54, 122, 16], [-7, 119, 12], [-129, 128, 12], [-189, 2, 40], [-30, 105.4, 10], [80, 109.4, 10], [-225.6, 116.2, 10], [-84, 103, 13], [4, 115, 14], [-52, 146, 10]];
       let n = 0;
       for (const [id, step, off] of [['joo-chiat', 38, 2.95], ['east-coast', 46, 4.9], ['dunman', 52, 3.4], ['still', 56, 3.9]] as const) {
         const cross = others(id);
         stationsOf(id, step).forEach((p, i) => {
-          if (!i || Math.abs(p.x) > 250 || Math.abs(p.z) > 198 || nearLine(cross, p.x, p.z, 15) || keepOut.some(([x, z, d]) => Math.hypot(p.x - x, p.z - z) < d)) return;
+          if (!i || Math.abs(p.x) > 250 || id === 'east-coast' && p.x > 215 || Math.abs(p.z) > 198 || nearLine(cross, p.x, p.z, 15) || keepOut.some(([x, z, d]) => Math.hypot(p.x - x, p.z - z) < d)) return;
           const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), side = i % 2 ? 1 : -1, y = roadY(...f.at(0, side * off)); n++;
           f.b(0, y + .75, side * off, 4.2, 1, 1.8, [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], true); f.b(-.2, y + 1.5, side * off, 2.3, .6, 1.6, glass); f.s(0, side * off, 4.2, 1.8, 1.8);
         });
@@ -751,6 +761,6 @@ export function buildKatongJooChiatScene() {
     // A sign over each road out: to Geylang Serai and Joo Chiat Complex at the north end of Joo Chiat Road, and to
     // Changi at the east end of East Coast Road.
     { const a = sign('GEYLANG SERAI · JOO CHIAT COMPLEX', -50.4, 6.2, -206, 14, 1.2, '#2f5a3c'); for (const dx of [-7.4, 7.4]) { box(-50.4 + dx, 3.4, -206, .4, 6.8, .4, steel); solid(-50.4 + dx, -206, .5, .5); } a.position.z = -205.7; }
-    { const a = sign('SIGLAP · BEDOK · CHANGI', 261, 6.2, 113.7, 14, 1.2, '#2f5a3c'); a.rotation.y = -Math.PI / 2; for (const dz of [-10.4, 10.4]) { box(261.3, 3.4, 113.7 + dz, .4, 6.8, .4, steel); solid(261.3, 113.7 + dz, .5, .5); } }
+    { const a = sign('SIGLAP · BEDOK · CHANGI', 261, 6.2, 103, 14, 1.2, '#2f5a3c'); a.rotation.y = -Math.PI / 2; for (const dz of [-7.4, 7.4]) { box(261.3, 3.4, 103 + dz, .4, 6.8, .4, steel); solid(261.3, 103 + dz, .5, .5); } }
   }
 }

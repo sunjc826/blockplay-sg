@@ -10,6 +10,7 @@
 import { planPath, smoothPlanLine, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
 import type { KerbedStreets } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const round = (v: number) => Math.round(v * 10) / 10;
@@ -107,12 +108,12 @@ export const GEYLANG_AREAS: readonly PlanArea[] = [
 ];
 
 export const GEYLANG_STREETS: readonly PlanStreet[] = [
-  { id: 'geylang-road', name: 'Geylang Road', kind: 'road', width: 12, pavement: 4, path: [[-255, 34], [-222, 30], [-180, 21], [-120, 12], [-60, 6], [0, 10], [60, 4], [110, 10], [150, 28], [210, 36], [255, 34]] },
-  { id: 'sims', name: 'Sims Avenue', kind: 'road', width: 10, pavement: 3, path: [[-186, 20], [-176, -20], [-158, -62], [-120, -94], [-60, -106], [0, -102], [70, -108], [135, -100], [200, -108], [255, -102]] },
+  { id: 'geylang-road', name: 'Geylang Road', kind: 'road', width: 12, pavement: 4, path: [[-255, 34], [-222, 30], [-180, 21], [-120, 12], [-60, 6], [0, 10], [60, 4], [110, 10], [150, 28], [185, 34.5], [210, 35.5], [226, 33.4], [239, 28.4], [245, 27], [252, 27], [259, 27], [287, 27]] },
+  { id: 'sims', name: 'Sims Avenue', kind: 'road', width: 10, pavement: 3, path: [[-186, 20], [-176, -20], [-158, -62], [-120, -94], [-60, -106], [0, -102], [70, -108], [135, -100], [180, -107], [212, -108], [228, -105.4], [240, -99.4], [244.5, -98], [252, -98], [259, -98], [287, -98]] },
   { id: 'guillemard', name: 'Guillemard Road', kind: 'road', width: 10, pavement: 3, path: [[-190, 24], [-184, 56], [-162, 92], [-112, 116], [-50, 130], [20, 140], [80, 146], [134, 150]] },
   { id: 'aljunied', name: 'Aljunied Road', kind: 'road', width: 10, pavement: 3, path: [[-30, -210], [-28, -160], [-24, -105], [-28, -50], [-25, 8], [-19, 60], [-16, 110], [-12, 136]] },
   { id: 'paya-lebar', name: 'Paya Lebar Road', kind: 'road', width: 12, pavement: 4, path: [[140, -210], [137, -150], [134, -100], [138, -40], [134, 16], [138, 80], [134, 140], [138, 210]] },
-  { id: 'joo-chiat', name: 'Joo Chiat Road', kind: 'road', width: 7, pavement: 2, path: [[214, 38], [209, 84], [215, 132], [209, 178], [213, 210]] },
+  { id: 'joo-chiat', name: 'Joo Chiat Road', kind: 'road', width: 7, pavement: 2, path: [[214, 38], [209, 84], [215, 132], [211.5, 165], [207, 188], [204.4, 199], [204, 207], [204, 214], [204, 242]] },
   { id: 'lor3', name: 'Lorong 3', kind: 'road', width: 6, pavement: 2, path: [[-150, 14], [-153, -20], [-149, -50], [-150, -72]] },
   { id: 'lor9', name: 'Lorong 9', kind: 'road', width: 6, pavement: 2, path: [[-106, 10], [-109, -30], [-105, -66], [-107, -97]] },
   { id: 'lor15', name: 'Lorong 15', kind: 'road', width: 6, pavement: 2, path: [[-64, 6], [-67, -30], [-63, -70], [-66, -105]] },
@@ -143,12 +144,12 @@ export const geylangStreet = (id: string) => GEYLANG_STREETS.find(street => stre
  */
 const lorong = (width: number): PlanStreetFinish => ({ kerb: 'painted', verge: 'none', footway: 'concrete', width });
 const FINISH: Record<string, PlanStreetFinish> = {
-  'geylang-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11 },
-  sims: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 8.6 },
+  'geylang-road': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11, outs: [roadOut('geylang-to-changi')] },
+  sims: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 8.6, outs: [roadOut('geylang-to-tampines')] },
   guillemard: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.6 },
   aljunied: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.2 },
   'paya-lebar': { kerb: 'plain', verge: 'none', footway: 'concrete', width: 11.8 },
-  'joo-chiat': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 5.4 },
+  'joo-chiat': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 5.4, outs: [roadOut('geylang-to-katong-joo-chiat')] },
   lor3: lorong(6), lor9: lorong(4), lor15: lorong(4.8), lor25: lorong(4.8), lor29: lorong(5), lor35: lorong(4.8),
   lor8: lorong(5.2), lor14: lorong(4.4), lor22: lorong(5.8), lor24a: lorong(5.6),
 };

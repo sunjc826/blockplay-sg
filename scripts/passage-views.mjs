@@ -9,7 +9,7 @@ import * as THREE from 'three';
 const only = process.argv.slice(2), FILE = new URL('../src/game/passage-views.ts', import.meta.url);
 const server = await createServer({ configFile: false, cacheDir: '.cache/baked-maps', optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error' });
 const load = path => server.ssrLoadModule(path);
-const { getRegion } = await load('/src/game/regions.ts'), { passagesOf, passageStations, reverseGateway } = await load('/src/game/passages.ts'), { REGION_IDS } = await load('/src/game/region-ids.ts');
+const { getRegion } = await load('/src/game/regions.ts'), { passagesOf, passageStations, reverseGateway } = await load('/src/game/passages.ts'), { REGION_IDS } = await load('/src/game/region-ids.ts'), { onLine } = await load('/src/game/kerbed-streets.ts');
 const before = await load('/src/game/passage-views.ts').then(m => m.PASSAGE_VIEWS, () => ({}));
 const views = { ...before };
 /** Metres a cell of the plan is across, how far off a building may stand, and how tall one has to be. */
@@ -65,6 +65,12 @@ for (const zone of REGION_IDS) {
       }
     }
   });
+  // One that stands on the ground keeps off the streets and their footways: the upper floor of a shophouse lies over its
+  // covered walk, and a rectangle round a bent row reaches into the road.
+  const roadside = (x, z, room) => passages[0].streets.streets.some(street => onLine(street.line, x, z).d < street.width / 2 + room);
+  for (const [key, cell] of cells) if (feet.get(key) < 6 && roadside(cell.i * CELL, cell.j * CELL, 3)) cells.delete(key);
+  const intrudes = q => { const c = Math.cos(q.turn * Math.PI / 180), k = Math.sin(q.turn * Math.PI / 180), n = Math.ceil(q.w / 3), m = Math.ceil(q.d / 3);
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const u = (i / n - .5) * q.w, v = (j / m - .5) * q.d; if (roadside(q.x + u * c - v * k, q.z + u * k + v * c, 1.6)) return true; } return false; };
   // Cells side by side and about as high belong to one building; a shape its rectangle fits badly is halved.
   const blocks = [], done = new Set();
   for (const start of cells.values()) {
@@ -74,12 +80,12 @@ for (const zone of REGION_IDS) {
     }
     const fit = (part, depth) => {
       if (part.length * CELL * CELL < 45) return;
-      const r = around(part.map(q => [q.i * CELL, q.j * CELL]));
-      if (part.length * CELL * CELL < r.w * r.d * .68 && depth < 4) { fit(part.filter(q => r.split(q.i * CELL, q.j * CELL)), depth + 1); fit(part.filter(q => !r.split(q.i * CELL, q.j * CELL)), depth + 1); return; }
+      const r = around(part.map(q => [q.i * CELL, q.j * CELL])), lows = part.map(q => feet.get(`${q.i},${q.j}`)).filter(low => low !== undefined).sort((x, y) => x - y), low = lows[Math.floor(lows.length * .3)] ?? 0;
+      if (part.length * CELL * CELL < r.w * r.d * .68 && depth < 4 || low < 6 && depth < 6 && intrudes(r)) { fit(part.filter(q => r.split(q.i * CELL, q.j * CELL)), depth + 1); fit(part.filter(q => !r.split(q.i * CELL, q.j * CELL)), depth + 1); return; }
       // How high it stands is read off its walls: the middle of a wide roof has nothing under it.
-      const tops = part.map(q => q.top).sort((x, y) => x - y), lows = part.map(q => feet.get(`${q.i},${q.j}`)).filter(low => low !== undefined).sort((x, y) => x - y), sum = [0, 0, 0, 0];
+      const tops = part.map(q => q.top).sort((x, y) => x - y), sum = [0, 0, 0, 0];
       for (const q of part) for (const [x, y, z, area] of q.colors) { sum[0] += x * area; sum[1] += y * area; sum[2] += z * area; sum[3] += area; }
-      blocks.push({ ...r, top: tops[Math.floor(tops.length * .7)], low: lows[Math.floor(lows.length * .3)] ?? 0, color: sum[3] ? `#${new THREE.Color(sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]).getHexString()}` : '#c8c4b8' });
+      blocks.push({ ...r, top: tops[Math.floor(tops.length * .7)], low, color: sum[3] ? `#${new THREE.Color(sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]).getHexString()}` : '#c8c4b8' });
     };
     fit(group, 0);
   }
@@ -88,7 +94,7 @@ for (const zone of REGION_IDS) {
     const inwards = q => (axis === 'x' ? gx - q.x : gz - q.z) * direction, aside = q => Math.abs(axis === 'x' ? q.z - gz : q.x - gx), distance = q => Math.hypot(q.x - gx, q.z - gz);
     const [seam] = passageStations(passage, 0, 1, 1, 1), ground = getRegion(zone).bounds.groundHeight?.(seam.x + seam.nx * (seam.edge - .5), seam.z + seam.nz * (seam.edge - .5)) ?? 0;
     // A crown on its own is no building, nor is a hut up on a hill or the top of a mast.
-    const solid = q => Math.max(q.w, q.d) >= 15 || q.low - ground < 6 && ![...trees.values()].some(t => Math.hypot(t.x - q.x, t.z - q.z) < 5);
+    const solid = q => (q.low > 6 || !intrudes(q)) && (Math.max(q.w, q.d) >= 15 || q.low - ground < 6 && ![...trees.values()].some(t => Math.hypot(t.x - q.x, t.z - q.z) < 5));
     // Where that district has another road out nearby, each keeps to its own part of the view: what stands closer to the
     // other's border would be on that road. A roof slab high on a tower is left out, or it would hang there.
     const back = reverseGateway(gateway), others = passagesOf(gateway.to).map(p => p.gateway).filter(g => g !== back).map(g => ({ x: g.position.x - back.position.x + gx, z: g.position.z - back.position.z + gz }));

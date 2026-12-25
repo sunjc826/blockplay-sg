@@ -10,7 +10,7 @@ import { MARINA_CAMP_DECKS } from './marina-water';
 import { MARINA_LAYOUT_SCALE as MARINA_SCALE } from './marina-layout';
 import { buildLittleIndiaScene, LITTLE_INDIA_BOUNDS, LITTLE_INDIA_MAP_ROADS, LITTLE_INDIA_SPAWN } from './little-india-scene';
 import { LITTLE_INDIA_STAMPS } from '../data/region-stamps';
-import { buildKatongJooChiatScene, KATONG_JOO_CHIAT_BOUNDS, KATONG_JOO_CHIAT_MAP_ROADS, KATONG_JOO_CHIAT_SPAWN } from './katong-joo-chiat-scene';
+import { buildKatongJooChiatScene, buildKatongJooChiatSteps, KATONG_JOO_CHIAT_BOUNDS, KATONG_JOO_CHIAT_MAP_ROADS, KATONG_JOO_CHIAT_SPAWN } from './katong-joo-chiat-scene';
 import { KATONG_JOO_CHIAT_STAMPS } from '../data/region-stamps';
 import { buildPulauUbinScene, PULAU_UBIN_BOUNDS, PULAU_UBIN_MAP_ROADS, PULAU_UBIN_SPAWN } from './pulau-ubin-scene';
 import { PULAU_UBIN_STAMPS } from '../data/region-stamps';
@@ -44,7 +44,7 @@ import { buildChinatownScene, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_S
 import { buildKampongGlamScene, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAMPONG_GLAM_SPAWN } from './kampong-glam-scene';
 import { buildJurongLakeScene, buildJurongLakeSteps, JURONG_LAKE_BOUNDS, JURONG_LAKE_MAP_ROADS, JURONG_LAKE_SPAWN } from './jurong-lake-scene';
 import { jurongLakeBands, JURONG_BRIDGES, JURONG_ISLANDS, JURONG_LAKE_OUTLINE } from './jurong-lake-layout';
-import { buildChangiScene, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
+import { buildChangiScene, buildChangiSteps, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
 import { changiWaterBands, CHANGI_DECKS, CHANGI_FIELD, CHANGI_JEWEL, CHANGI_SKYTRAIN, CHANGI_TERMINALS, CHANGI_VIADUCT } from './changi-layout';
 import { buildUpperThomsonScene, buildUpperThomsonSteps, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
 import { upperThomsonWaterBands, UPPER_THOMSON_DECKS, UPPER_THOMSON_FIELD, UPPER_THOMSON_FOREST, UPPER_THOMSON_HAWKER, UPPER_THOMSON_LAKE, UPPER_THOMSON_MARSH_OUTLINE, UPPER_THOMSON_PLAZA } from './upper-thomson-layout';
@@ -54,12 +54,12 @@ import { cableX, harbourfrontWaterBands, HARBOURFRONT_DECKS, HARBOURFRONT_FIELD,
 import { buildSentosaScene, buildSentosaSteps, SENTOSA_BOUNDS, SENTOSA_SPAWN } from './sentosa-scene';
 import { RAIL_ROUTES } from './rail-routes';
 import { sentosaBands, SENTOSA_BLOCKS, SENTOSA_FIELD, SENTOSA_FORT_FOOT, SENTOSA_IMBIAH_FOOT, SENTOSA_ISLETS, SENTOSA_MAP_ROADS, SENTOSA_PARK_LAGOON, SENTOSA_SEA, SENTOSA_SKYWALK, SENTOSA_SOUTH_SHORE, SENTOSA_STRAIT, SENTOSA_STREETS, SENTOSA_WEST_WOOD } from './sentosa-layout';
-import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
+import { buildGeylangScene, buildGeylangSteps, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
 import { buildTuasScene, buildTuasSteps, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
 import { tuasWaterBands, TUAS_BLOCKS, TUAS_DECKS, TUAS_DOCK, TUAS_HULL, TUAS_LAYDOWN, TUAS_LORRY_PARK, TUAS_SHIP, TUAS_TANKS, TUAS_VIADUCT_LINE, TUAS_YARD } from './tuas-layout';
 import { buildWoodlandsScene, buildWoodlandsSteps, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
 import { woodlandsWaterBands, WOODLANDS_CAUSEWAY, WOODLANDS_DECKS, WOODLANDS_POND, WOODLANDS_STRAITS, WOODLANDS_VIADUCT } from './woodlands-layout';
-import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
+import { buildTampinesScene, buildTampinesSteps, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
 import { buildToaPayohScene, buildToaPayohSteps, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
 import { buildBukitTimahScene, buildBukitTimahSteps, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
 import { bukitTimahBands, deckRect as bukitTimahDeckRect, BUKIT_TIMAH_BEAUTY_WORLD, BUKIT_TIMAH_CANAL, BUKIT_TIMAH_DECKS, BUKIT_TIMAH_FIELD, BUKIT_TIMAH_FOOD_CENTRE, BUKIT_TIMAH_FOREST, BUKIT_TIMAH_PLAZA, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_RAILWAY_STATION, BUKIT_TIMAH_STREETS, BUKIT_TIMAH_TRUSS } from './bukit-timah-layout';
@@ -231,7 +231,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 24, z: -203, width: 40, depth: 14, fill: '#c08a78', layer: 'over' },
       { kind: 'rect', x: -92, z: -198, width: 22, depth: 28, fill: '#cfd6cc', layer: 'over' },
     ],
-    hasGuide: false, build: buildKatongJooChiatScene, move: katong_joo_chiatMovement.move, canOccupy: katong_joo_chiatMovement.canOccupy,
+    hasGuide: false, build: buildKatongJooChiatScene, steps: buildKatongJooChiatSteps, move: katong_joo_chiatMovement.move, canOccupy: katong_joo_chiatMovement.canOccupy,
   },
   'little-india': {
     id: 'little-india', name: REGION_NAMES['little-india'], shortName: 'Little India', modeName: 'Little India 3D', modeSubtitle: 'Market mornings and painted lanes',
@@ -414,7 +414,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: CHANGI_SKYTRAIN.from, z: CHANGI_SKYTRAIN.z }, to: { x: CHANGI_SKYTRAIN.to, z: CHANGI_SKYTRAIN.z }, stroke: '#c0ccd2', width: 2, layer: 'over' },
       ...CHANGI_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: b.kind === 'jetty' ? '#cdc6b4' : '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
-    hasGuide: false, build: buildChangiScene, move: changiMovement.move, canOccupy: changiMovement.canOccupy,
+    hasGuide: false, build: buildChangiScene, steps: buildChangiSteps, move: changiMovement.move, canOccupy: changiMovement.canOccupy,
   },
   'upper-thomson': {
     id: 'upper-thomson', name: REGION_NAMES['upper-thomson'], shortName: 'Thomson', modeName: 'Thomson 3D', modeSubtitle: 'The road and the reservoir',
@@ -525,7 +525,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: -46, z: 165, width: 82, depth: 39, radius: 4, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
       { kind: 'line', from: { x: -204, z: -192 }, to: { x: 255, z: -192 }, stroke: '#b9b5aa', width: 6, layer: 'over' },
     ],
-    hasGuide: false, build: buildGeylangScene, move: geylangMovement.move, canOccupy: geylangMovement.canOccupy,
+    hasGuide: false, build: buildGeylangScene, steps: buildGeylangSteps, move: geylangMovement.move, canOccupy: geylangMovement.canOccupy,
   },
   tuas: {
     id: 'tuas', name: REGION_NAMES['tuas'], shortName: 'Tuas', modeName: 'Tuas 3D', modeSubtitle: 'The port, the shipyard and the seawall',
@@ -590,7 +590,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 26, z: -61.5, width: 58, depth: 43, radius: 20, fill: '#8fae7a', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
       { kind: 'line', from: { x: -258, z: 100 }, to: { x: 258, z: 100 }, stroke: '#b6b6ac', width: 5, layer: 'over' },
     ],
-    hasGuide: false, build: buildTampinesScene, move: tampinesMovement.move, canOccupy: tampinesMovement.canOccupy,
+    hasGuide: false, build: buildTampinesScene, steps: buildTampinesSteps, move: tampinesMovement.move, canOccupy: tampinesMovement.canOccupy,
   },
   'toa-payoh': {
     id: 'toa-payoh', name: REGION_NAMES['toa-payoh'], shortName: 'Toa Payoh', modeName: 'Toa Payoh 3D', modeSubtitle: 'The dragon, the town park and Toa Payoh Central',

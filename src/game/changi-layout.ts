@@ -7,6 +7,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 import { waterRows } from './yishun-layout';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
@@ -163,7 +164,7 @@ export const CHANGI_FIELD = rect(64, -184, 146, -140);
 export const CHANGI_RANGE = { x: 107, z: -145 };
 /** The airport's fire station, south of the apron, and the car park south of the hotel. */
 export const CHANGI_FIRE_STATION = rect(96, 200, 144, 216);
-export const CHANGI_CAR_PARK = rect(-252, 184, -220, 218);
+export const CHANGI_CAR_PARK = rect(-216, 190, -184, 222);
 /** The park's playground on sand, and its toilet block. */
 export const CHANGI_PLAY = { x: 54, z: -150 };
 export const CHANGI_PARK_BLOCK = rect(170, -156, 184, -146);
@@ -185,12 +186,16 @@ export const CHANGI_AREAS: readonly PlanArea[] = [
   { id: 'hotel-forecourt', kind: 'plaza', name: 'Village Hotel Changi', smooth: false, outline: box(-154, -176, -118, -132) },
   { id: 'boat-yard', kind: 'plaza', name: 'Changi Sailing Club', smooth: false, outline: box(-214, -176, -156, -146) },
   { id: 'fire-station-yard', kind: 'plaza', name: 'Airport fire station', smooth: false, outline: box(92, 190, 148, 218) },
-  { id: 'car-park', kind: 'plaza', name: 'Car park', smooth: false, outline: box(-252, 184, -220, 218) },
+  { id: 'car-park', kind: 'plaza', name: 'Car park', smooth: false, outline: box(-216, 190, -184, 222) },
   { id: 'park-gate', kind: 'plaza', name: 'Changi Beach Park', smooth: false, outline: box(36, -176, 56, -160) },
 ];
 
 export const CHANGI_STREETS: readonly PlanStreet[] = [
-  { id: 'loyang-avenue', name: 'Loyang Avenue', kind: 'road', width: 10, path: [[-300, -88], [-240, -94], [-190, -106], [-150, -117], [-110, -122]] },
+  { id: 'loyang-avenue', name: 'Loyang Avenue', kind: 'road', width: 10, path: [[-292, -112], [-264, -112], [-257, -112], [-250, -112], [-241, -110.5], [-223, -103.8], [-205, -102.5], [-190, -106], [-150, -117], [-110, -122]] },
+  // The roads from Punggol, Geylang and Katong.
+  { id: 'loyang-way', name: 'Loyang Way', kind: 'road', width: 8, path: [[-292, -152], [-264, -152], [-257, -152], [-247, -152], [-241, -150.6], [-225, -138], [-213, -120], [-206, -103]] },
+  { id: 'upper-changi', name: 'Upper Changi Road', kind: 'road', width: 8, path: [[-292, -14], [-264, -14], [-257, -14], [-250, -14], [-241, -15.3], [-222, -22], [-206, -26], [-194, -29]] },
+  { id: 'xilin', name: 'Xilin Avenue', kind: 'road', width: 8, path: [[-292, 190], [-264, 190], [-257, 190], [-250, 190], [-241, 188.5], [-223, 181.5], [-200, 180.5], [-175, 182], [-154, 184]] },
   { id: 'changi-village-road', name: 'Changi Village Road', kind: 'road', width: 8, path: [[-110, -122], [-60, -124], [-20, -121], [18, -117]] },
   { id: 'nicoll-drive', name: 'Nicoll Drive', kind: 'road', width: 8, path: [[18, -117], [60, -121], [110, -127], [160, -124], [192, -110], [208, -84]] },
   { id: 'changi-coast-road', name: 'Changi Coast Road', kind: 'road', width: 8, path: [[208, -84], [212, -40], [214, 10], [211, 60], [213, 110], [210, 160], [212, 205], [214, 262]] },
@@ -200,17 +205,16 @@ export const CHANGI_STREETS: readonly PlanStreet[] = [
   // The Changi Point Coastal Boardwalk: along the shore west of the ferry terminal, over the bay on its deck, and on
   // to the district's west edge.
   { id: 'coastal-walk', name: 'Changi Point Coastal Boardwalk', kind: 'walk', width: 3, path: [[-46, -194], [-70, -198], [-100, -195], [-122, -194]] },
-  { id: 'coastal-walk-west', name: 'Changi Point Coastal Boardwalk', kind: 'walk', width: 3, path: [[-218, -194], [-228, -186], [-234, -168], [-232, -150], [-226, -134], [-228, -108]] },
+  { id: 'coastal-walk-west', name: 'Changi Point Coastal Boardwalk', kind: 'walk', width: 3, path: [[-218, -194], [-228, -186], [-234, -168], [-231, -154], [-231, -134], [-228, -112]] },
   // The village: the lane between the shop rows, and the way from it past the hawker centre to the ferry terminal.
   { id: 'village-lane', name: 'Village lane', kind: 'walk', width: 5, smooth: false, path: [[-118, -158], [-62, -158]] },
   { id: 'creek-walk', name: 'Creek walk', kind: 'walk', width: 3, path: [[6, -168], [4, -180], [-2, -190]] },
   // Changi Beach Park: from the footbridge along the back of the beach, round the corner and down the east coast.
   { id: 'beach-walk', name: 'Changi Beach park connector', kind: 'walk', width: 4, path: [[34, -168], [50, -180], [84, -190], [120, -190], [152, -184], [180, -170], [199, -152], [212, -130], [219, -104], [222, -64], [224, -14], [223, 36], [225, 86], [224, 136], [226, 172], [224, 186], [221.5, 196]] },
   { id: 'park-walk', kind: 'walk', width: 3, path: [[47, -133], [42, -148], [42, -164]] },
-  // The airport's own walks: from the cargo road to the Geylang checkpoint, and round the tower's court.
-  { id: 'cargo-walk', kind: 'walk', width: 3, path: [[-204, -30], [-220, -28], [-236, -30]] },
+  // The airport's own walks.
   { id: 'south-walk', name: 'Park connector', kind: 'walk', width: 3, path: [[24, 186], [70, 187], [120, 185], [170, 187], [202.5, 195]] },
-  { id: 'hotel-walk', kind: 'walk', width: 3, path: [[-205, 178], [-206, 190], [-200, 202]] },
+  { id: 'hotel-walk', kind: 'walk', width: 3, path: [[-205, 172], [-205, 192]] },
 ];
 
 /** The roads a map, the lamps and the cars follow. A car cannot stand on the district's edge, so lines stop short of it. */
@@ -229,7 +233,10 @@ export const CHANGI_MAP_ROADS = CHANGI_STREETS.filter(street => street.kind === 
  * painted kerbs and a concrete path with no verge, as the apron's service road had.
  */
 const FINISH: Record<string, HeartlandFinish> = {
-  'loyang-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'loyang-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('changi-to-tampines')] },
+  'loyang-way': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('changi-to-punggol')] },
+  'upper-changi': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('changi-to-geylang')] },
+  xilin: { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('changi-to-katong-joo-chiat')] },
   'changi-village-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'nicoll-drive': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'changi-coast-road': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
@@ -240,13 +247,13 @@ const FINISH: Record<string, HeartlandFinish> = {
 /** The roads at street level: carriageways a kerb below the pavements, and the zebras where the walks, the squares
  * and the terminals' doors meet a road. */
 export const CHANGI_KERBED: KerbedStreets = heartlandStreets(CHANGI_STREETS, FINISH, [
-  ['loyang-avenue', -228, -96], ['loyang-avenue', -168, -112], ['loyang-avenue', -128, -120],
+  ['loyang-avenue', -228, -105], ['loyang-way', -231, -143], ['xilin', -205, 180.5], ['loyang-avenue', -168, -112], ['loyang-avenue', -128, -120],
   ['changi-village-road', -84, -123], ['changi-village-road', -28, -122], ['changi-village-road', 6, -118],
   ['nicoll-drive', 48, -120], ['nicoll-drive', 152, -125], ['nicoll-drive', 201, -96],
   ['changi-coast-road', 213, -10], ['changi-coast-road', 212, 59], ['changi-coast-road', 211, 150], ['changi-coast-road', 212, 194],
-  ['airport-boulevard', -154, 186], ['airport-boulevard', -152, 126], ['airport-boulevard', -150, 74], ['airport-boulevard', -108, 2], ['airport-boulevard', -58, 2], ['airport-boulevard', -30, 2],
+  ['airport-boulevard', -151, 164], ['airport-boulevard', -152, 126], ['airport-boulevard', -150, 74], ['airport-boulevard', -108, 2], ['airport-boulevard', -58, 2], ['airport-boulevard', -30, 2],
   ['airport-boulevard', 11, 74], ['airport-boulevard', 11, 126], ['airport-boulevard', 11, 188],
-  ['airport-cargo-road', -196, -52], ['airport-cargo-road', -197, -30],
+  ['airport-cargo-road', -196, -52],
   ['lorong-bekukong', -3, -162],
 ]);
 /** The land the streets are cut out of: the sea is left out of it. */

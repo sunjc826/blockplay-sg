@@ -1,3 +1,5 @@
+import { takeAllSteps } from './district-standby';
+import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { GEYLANG_STAMPS } from '../data/region-stamps.ts';
@@ -24,7 +26,9 @@ export { GEYLANG_STAMPS } from '../data/region-stamps.ts';
  * clay roofs behind a parapet and their window air-conditioners and small awnings are informed by it. Everything
  * else, the street layout included, is drawn from general knowledge and compressed.
  */
-export function buildGeylangScene() {
+export function buildGeylangScene() { return takeAllSteps(buildGeylangSteps()); }
+/** `buildGeylangScene`, able to stop between its parts. */
+export function* buildGeylangSteps() {
   const kit = createSceneKit({ look: 'heritage',
     background: '#cfd9dc', fogNear: 280, fogFar: 840,
     sun: { x: 120, y: 200, z: 130 }, shadow: { extent: 255, far: 650 },
@@ -79,7 +83,7 @@ export function buildGeylangScene() {
   /** The frame whose front runs from `a` to `b`: the front faces the right of travel on the map. */
   const along = (a: PlanPoint, b: PlanPoint) => ({ ...frame(a[0], a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0])), length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. */
-  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { kit.plant(species, x, z, height); solid(x, z, .9, .9); };
+  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { if (!clearOfPassages('geylang', x, z, 1.5)) return; kit.plant(species, x, z, height); solid(x, z, .9, .9); };
   /** A low thing to crouch behind: it stops a walker and a low shot, and is seen and shot over. */
   const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
   const stoolRed = mat('#c23a2e'), stoolBlue = mat('#2f6b9c'), durian = mat('#8a8f3a');
@@ -101,6 +105,7 @@ export function buildGeylangScene() {
   // What a visitor reads on these streets, on a board over the five-foot way.
   const TRADES: readonly (readonly [string, string])[] = [['FROG PORRIDGE', '#7a1f1a'], ['DURIAN', '#3d6b24'], ['BEEF HOR FUN', '#8a5a1f'], ['KOPI & TOAST', '#5a3a22'], ['DIM SUM 24 HRS', '#a5332a'], ['CLAYPOT RICE', '#6b4a1f'], ['LIGHTING', '#3a4a55'], ['PROVISIONS', '#2f5a3c'], ['HOKKIEN MEE', '#9c4a2f'], ['NASI PADANG', '#2f5a7a'], ['FRUIT SHOP', '#4f7a2a'], ['HOTEL', '#4a3a6e']];
   const boards = new Map<number, THREE.Mesh>();
+  yield;
   /** Boards of one trade share a panel, so a district of names costs a dozen textures. */
   function board(index: number, x: number, z: number, yaw: number, y = 4.95) {
     const key = ((index % TRADES.length) + TRADES.length) % TRADES.length, [text, color] = TRADES[key], first = boards.get(key);
@@ -485,15 +490,20 @@ export function buildGeylangScene() {
 
   // Rain trees in the riverside park, and a clipped hedge where it meets Guillemard Road.
   for (const [x, z] of [[-196, 70], [-184, 104], [-166, 128], [-146, 172], [-160, 150]] as const) shade('rain-tree', x, z, 12);
+  yield;
   box(-160, .5, 112.5, 9, 1, 1.2, leaf); low(-160, 112.5, 9, 1.2, 1);
 
   mosque(GEYLANG_MOSQUE.x, GEYLANG_MOSQUE.z);
   temple(GEYLANG_TEMPLE.x, GEYLANG_TEMPLE.z);
   marketHall(GEYLANG_MARKET.x, GEYLANG_MARKET.z);
   kopitiam();
+  yield;
   landmarks();
+  yield;
   for (const row of GEYLANG_ROWS) terrace(row);
+  yield;
   furnish();
+  yield;
 
   // Levolution (docs/LEVOLUTION.md): the lorongs' substation, in the corner of the yard where Lorong Bachok crosses
   // between Lorong 9 and Lorong 15.
@@ -506,10 +516,10 @@ export function buildGeylangScene() {
   scene.userData.districtFeatures = ['lorong-comb', 'bowed-main-road', 'party-wall-terraces', 'five-foot-way-piers', 'vented-parapets', 'back-lanes', 'ribbed-dome-drum', 'swallowtail-ridge', 'open-sided-kopitiam', 'upswept-gable-ends', 'tiered-malay-roof', 'stilt-houses', 'river-bank-walk', 'railway-viaduct', 'curved-hall-roof'];
   scene.userData.referenceFeatures = ['lorong24a-clay-pitched-terrace-roofs', 'lorong24a-window-air-conditioners-awnings'];
   // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
-  const undoStreets = ground.finish('geylang', [GEYLANG_SPAWN, ...GEYLANG_STAMPS], GEYLANG_EDGE, dark);
+  const undoStreets = yield* ground.finishSteps('geylang', [GEYLANG_SPAWN, ...GEYLANG_STAMPS], GEYLANG_EDGE, dark);
 
   const hall = GEYLANG_MARKET, floorColor = '#c8bdaa';
-  const world = withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -532,6 +542,7 @@ export function buildGeylangScene() {
     ],
     fixtures: [-14, 14].flatMap(dz => [-25, -10, 10, 25].map(dx => ({ x: hall.x + dx, z: hall.z + dz, y: 5.45, width: 3, height: 1.3, depth: 2.5, color: '#2f7b84', solid: true }))),
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { undoStreets(); dispose(); };
   return world;
