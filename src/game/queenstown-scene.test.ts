@@ -37,6 +37,7 @@ it('keeps every road and the sheltered waiting areas open while furniture is sol
     // The avenue has the viaduct's piers down its middle, so its two carriageways are checked; every other road by its centre line.
     for (let x = -250; x <= 250; x += 4) for (const z of [17, 28]) expect(canOccupy(x,z,1.35,world.obstacles), `avenue ${x},${z}`).toBe(true);
     for (const road of QUEENSTOWN_ROADS.slice(1)) for (const [x,z] of road.line) {
+      if (z > 208) continue; // Over the border into HarbourFront, where a car changes district.
       expect(canOccupy(x,z,1.35,world.obstacles), `${road.id} ${x},${z}`).toBe(true);
       expect(queenstownRoadEdge(x,z), road.id).toBeLessThan(0);
     }

@@ -1,4 +1,5 @@
 import { buildStraitRail } from './strait-links';
+import { clearOfPassages } from './passages';
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -289,7 +290,7 @@ export function* buildHarbourfrontSteps() {
   const OPEN_SKY = [{ x: 198, z: 30, r: 40 }, { x: -182, z: 30, r: 13 }] as const;
   yield;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && clearOfPassages('harbourfront', x, z, room) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !HARBOURFRONT_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
   type Tree = 'rain-tree' | 'yellow-rain-tree' | 'tembusu' | 'jelutong-young' | 'jelawai-jaha';
@@ -1051,8 +1052,9 @@ export function* buildHarbourfrontSteps() {
     };
     const range = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
     const px = cableX(C.peak.z), pz = C.peak.z;
-    const faber = (x: number, z: number) => Math.min(1, Math.max(0, (-224 - z) / 50)) * (C.peak.y - 2) * Math.exp(-(((x - px) / 190) ** 2 + ((z - pz) / 95) ** 2)) * (1 + .06 * Math.sin(x * .09) * Math.cos(z * .12)) - .2;
-    far('mount-faber-far', range(-640, 80, 24), range(-500, -224, 23), faber, ['#4c7343', '#6a8d55']);
+    // It is down to the flat before the road to Queenstown, past whose bend that district stands.
+    const faber = (x: number, z: number) => Math.min(1, Math.max(0, (-224 - z) / 50)) * Math.min(1, Math.max(0, (-62 - x) / 90)) * (C.peak.y - 2) * Math.exp(-(((x - px) / 190) ** 2 + ((z - pz) / 95) ** 2)) * (1 + .06 * Math.sin(x * .09) * Math.cos(z * .12)) - .2;
+    far('mount-faber-far', range(-640, -40, 24), range(-500, -224, 23), faber, ['#4c7343', '#6a8d55']);
     box(px, C.peak.y + 1.4, pz, 16, 6, 12, white); box(px, C.peak.y + 4.8, pz, 19, .6, 15, navy); box(px, C.peak.y + 1.4, pz + 6.1, 10, 3, .3, dark);
   }
 
@@ -1083,7 +1085,7 @@ export function* buildHarbourfrontSteps() {
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
   const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('harbourfront', [HARBOURFRONT_SPAWN, ...HARBOURFRONT_STAMPS, ...arenaPoints('harbourfront')]);
-  const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const fits = (x: number, z: number, r: number) => onLand(x, z) && clearOfPassages('harbourfront', x, z, r) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const vergeSpecies = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, vergeSpecies[t.species], true);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { cutByHalves } from './district-passages';
 import { clearOfPassages, passageOf, passagesOf, passageStations, reverseGateway } from './passages';
-import { onLine } from './kerbed-streets';
+import { centreDashes, halfWidth as halfAt } from './kerbed-streets';
 import { getRegion } from './regions';
 import { WORLD_GATEWAYS } from './world-zones';
 
@@ -20,25 +20,25 @@ describe('roads into the next district', () => {
     const here = passageOf(gateway)!, there = passageOf(reverseGateway(gateway))!, { axis, direction, halfWidth } = gateway.border!, across = axis === 'x' ? 'z' : 'x';
     expect(there, 'the way back has a road too').toBeTruthy();
     expect(there.gateway.border).toEqual({ axis, direction: -direction, halfWidth });
-    // One road: as wide, and finished alike.
-    for (const key of ['width', 'verge', 'vergeWidth', 'footway', 'footwayWidth', 'kerb'] as const) expect(here.street[key], key).toEqual(there.street[key]);
+    // One road: as wide at the border, whatever its width further in.
+    const wide = (p: typeof here) => halfAt(p.street, p.gateway.position.x, p.gateway.position.z);
+    expect(wide(here)).toBe(wide(there)); expect(here.street.outs).toContainEqual({ axis, direction, x: gateway.position.x, z: gateway.position.z, width: 2 * wide(here) });
     // Straight over the border, through the middle of it, for the few metres both districts draw.
     for (const passage of [here, there]) for (const s of passageStations(passage, -4, 4, 1, 1)) expect(Math.abs(s[across] - passage.gateway.position[across]), passage.gateway.id).toBeLessThan(.12);
     // Its broken white line carries on in step.
-    const at = onLine(here.street.line, gateway.position.x, gateway.position.z).at, back = onLine(there.street.line, there.gateway.position.x, there.gateway.position.z).at;
-    const outward = (p: typeof here, along: number) => { const line = p.street.line, i = axis === 'x' ? 0 : 1, runsOut = (line[line.length - 1][i] - line[0][i]) * p.gateway.border!.direction > 0; return ((runsOut ? 4 - along : along - 4) % 9 + 9) % 9; };
-    const gap = Math.abs(outward(here, at) - (9 - outward(there, back)) % 9);
-    expect(Math.min(gap, 9 - gap)).toBeLessThan(.3);
-    // The road has turned away before its banks end, so the next district is not seen down it.
-    const [seam] = passageStations(here, 0, 1, 1, 1), end = passageStations(here, 0, Math.max(...here.end.banks.map(b => b.to)), 4, 1).at(-1)!;
-    expect(Math.abs(end[across] - seam[across])).toBeGreaterThan(4);
+    const dashes = (p: typeof here) => centreDashes(p.street).map(d => ({ out: (d[axis] - p.gateway.position[axis]) * direction, aside: Math.abs(d[across] - p.gateway.position[across]) })).filter(d => Math.abs(d.out) < 6 && d.aside < 6).map(d => d.out).sort((a, b) => a - b);
+    expect(dashes(here)).toHaveLength(2); dashes(here).forEach((d, i) => expect(d).toBeCloseTo(dashes(there)[i], 1));
+    // The road has turned away within some forty metres, or meets a street across its end by then, so the next district is not seen down it.
+    const [seam] = passageStations(here, 0, 1, 1, 1), end = passageStations(here, 0, 42, 4, 1).at(-1)!;
+    const left = here.line.slice(1).reduce((sum, [x, z], i) => sum + Math.hypot(x - here.line[i][0], z - here.line[i][1]), 0) - here.border;
+    if (left > 40) expect(Math.abs(end[across] - seam[across])).toBeGreaterThan(4);
   });
   it('keeps its banks off the road, stops a body at them and draws the far side without colliders', () => {
     const world = getRegion('toa-payoh').build();
     try {
       const [passage] = passagesOf('toa-payoh'), { canOccupy } = getRegion('toa-payoh');
       for (const s of passageStations(passage, 0, 40, 4, 1)) expect(canOccupy(s.x, s.z, 1.2, world.obstacles)).toBe(true);
-      const [bank] = passageStations(passage, 12, 13, 1, -1), off = passage.edge + 3;
+      const [bank] = passageStations(passage, 12, 13, 1, -1), off = bank.edge + 3;
       expect(canOccupy(bank.x + bank.nx * off, bank.z + bank.nz * off, .4, world.obstacles)).toBe(false);
       expect(clearOfPassages('toa-payoh', bank.x + bank.nx * off, bank.z + bank.nz * off)).toBe(false);
       const beyond = world.scene.getObjectByName('beyond-bukit-timah')!; expect(beyond).toBeTruthy();

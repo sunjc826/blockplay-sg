@@ -1,0 +1,21 @@
+/**
+ * How wide the road is where two districts' streets meet at the border (docs/PASSAGES.md). Each street keeps its own
+ * width inside its district and comes to this one over the last thirty metres or so (`halfWidth`, kerbed-streets.ts).
+ *
+ * Plain data (no three.js), and apart from `passages.ts` so that the districts' own layouts can read it.
+ */
+import type { StreetOut } from './kerbed-streets';
+import { WORLD_GATEWAYS, type WorldZoneId } from './world-zones';
+
+/** By the two districts, kerb to kerb in metres. */
+const WIDTHS: readonly (readonly [WorldZoneId, WorldZoneId, number])[] = [
+  ['bukit-timah', 'toa-payoh', 10],
+  ['harbourfront', 'queenstown', 8.4],
+];
+
+/** Where a street runs out into the next district, by the gateway it leaves over. */
+export function roadOut(gatewayId: string): StreetOut {
+  const gateway = WORLD_GATEWAYS.find(g => g.id === gatewayId), width = gateway && WIDTHS.find(([a, b]) => a === gateway.from && b === gateway.to || b === gateway.from && a === gateway.to)?.[2];
+  if (!gateway?.border || !width) throw new Error(`No road leaves over ${gatewayId}`);
+  return { axis: gateway.border.axis, direction: gateway.border.direction, x: gateway.position.x, z: gateway.position.z, width };
+}

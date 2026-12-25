@@ -5,6 +5,7 @@
  * "The harbour plan, as built". North is -z: Mount Faber is to the north and the harbour, with Sentosa beyond it, to
  * the south. Mount Faber's shoulder itself, with its stair and its contour path, is in harbourfront-sentosa-ground.ts
  * and did not move. */
+import { roadOut } from './roads-out';
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, type HeartlandFinish } from './heartland-streets';
@@ -180,7 +181,7 @@ export const HARBOURFRONT_STREETS: readonly PlanStreet[] = [
   { id: 'telok-blangah-heights', name: 'Telok Blangah Heights', kind: 'road', width: 8, path: [[-285, -176], [-222, -172], [-164, -164], [-110, -166], [-56, -174], [0, -164]] },
   { id: 'telok-blangah-drive', name: 'Telok Blangah Drive', kind: 'road', width: 8, path: [[-80, -17], [-84, -52], [-98, -96], [-104, -136], [-110, -166]] },
   { id: 'seah-im-road', name: 'Seah Im Road', kind: 'road', width: 8, path: [[50, -11], [46, -50], [54, -92], [86, -120], [140, -128], [196, -118], [244, -124], [285, -126]] },
-  { id: 'mount-faber-road', name: 'Mount Faber Road', kind: 'road', width: 8, path: [[54, -92], [30, -126], [0, -164], [-8, -200], [-10, -240]] },
+  { id: 'mount-faber-road', name: 'Mount Faber Road', kind: 'road', width: 8, path: [[54, -92], [30, -126], [0, -164], [-9, -184], [-15.5, -197], [-17, -204.5], [-17, -212], [-17, -219], [-17, -245]] },
   { id: 'harbourfront-place', name: 'HarbourFront Place', kind: 'road', width: 8, path: [[-10, -15], [-12, 22], [-18, 58], [-14, 96]] },
   { id: 'harbourfront-avenue', name: 'HarbourFront Avenue', kind: 'road', width: 8, path: [[-150, -14], [-156, 20], [-172, 48], [-204, 64], [-244, 70], [-285, 72]] },
   { id: 'sentosa-gateway', name: 'Sentosa Gateway', kind: 'road', width: 8, path: [[130, -14], [134, 26], [130, 68], [132, 110]] },
@@ -193,7 +194,7 @@ export const HARBOURFRONT_STREETS: readonly PlanStreet[] = [
   { id: 'green-walk', kind: 'walk', width: 3, path: [[-176, -4], [-186, 20], [-194, 42], [-198, 54]] },
   { id: 'seah-im-walk', kind: 'walk', width: 4, smooth: false, path: [[26, -20], [26, -38]] },
   { id: 'gateway-walk', kind: 'walk', width: 4, path: [[139, 62], [170, 64], [210, 62], [252, 64]] },
-  { id: 'faber-gate-walk', kind: 'walk', width: 3, path: [[-1, -196], [4, -197]] },
+  { id: 'faber-gate-walk', kind: 'walk', width: 3, path: [[-8, -196], [4, -197]] },
   // The precincts' covered walks.
   { id: 'linkway-drive', kind: 'walk', width: 3, path: [[-33, -25], [-31, -44], [-30, -54]] },
   { id: 'linkway-heights', kind: 'walk', width: 3, path: [[-107, -173], [-108, -186]] },
@@ -236,7 +237,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'telok-blangah-heights': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'telok-blangah-drive': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'seah-im-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
-  'mount-faber-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'mount-faber-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('harbourfront-to-queenstown')] },
   'harbourfront-place': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
   'harbourfront-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'sentosa-gateway': { kerb: 'painted', verge: 'none', footway: 'pavers' },

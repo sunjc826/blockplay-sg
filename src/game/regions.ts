@@ -39,7 +39,7 @@ import { MARINA_RIVER } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
 import { buildRafflesScene, RAFFLES_MAP_ROADS, RAFFLES_SPAWN } from './raffles-scene';
 import { rafflesWaterRows } from './raffles-layout';
-import { buildQueenstownScene, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN } from './queenstown-scene';
+import { buildQueenstownScene, buildQueenstownSteps, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN } from './queenstown-scene';
 import { buildChinatownScene, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_SPAWN } from './chinatown-scene';
 import { buildKampongGlamScene, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAMPONG_GLAM_SPAWN } from './kampong-glam-scene';
 import { buildJurongLakeScene, JURONG_LAKE_BOUNDS, JURONG_LAKE_MAP_ROADS, JURONG_LAKE_SPAWN } from './jurong-lake-scene';
@@ -320,7 +320,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: -130, z: 172 }, to: { x: -108, z: 194 }, stroke: '#5d9b57', width: 5, layer: 'over' },
       { kind: 'line', from: { x: -108, z: 194 }, to: { x: -78, z: 212 }, stroke: '#5d9b57', width: 5, layer: 'over' },
     ],
-    hasGuide: true, build: buildQueenstownScene, move: moveInQueenstown, canOccupy: canOccupyQueenstown,
+    hasGuide: true, build: buildQueenstownScene, steps: buildQueenstownSteps, move: moveInQueenstown, canOccupy: canOccupyQueenstown,
   },
   chinatown: {
     id: 'chinatown', name: REGION_NAMES['chinatown'], shortName: 'Chinatown', modeName: 'Chinatown 3D', modeSubtitle: 'Shophouse streets and temples',

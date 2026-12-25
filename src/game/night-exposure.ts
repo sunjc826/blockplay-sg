@@ -74,10 +74,17 @@ export function sparseParts(geometry: THREE.BufferGeometry, matrixWorld = new TH
   const parent = new Int32Array(position.count).map((_, i) => i);
   const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   const join = (a: number, b: number) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
-  const seen = new Map<string, number>();
+  // By cells of 2 mm, and the next cell too for a corner near the side of its own: a stored map's corners are a fraction
+  // of a millimetre off its code's, and a piece must not come apart in one of the two and not in the other.
+  const seen = new Map<string, number>(), next = (at: number, cell: number) => { const off = at - cell; return off > .3 ? 1 : off < -.3 ? -1 : 0; };
   for (let i = 0; i < position.count; i++) {
-    const key = `${position.getX(i).toFixed(3)},${position.getY(i).toFixed(3)},${position.getZ(i).toFixed(3)}`;
-    const first = seen.get(key); if (first === undefined) seen.set(key, i); else join(i, first);
+    const x = position.getX(i) * 500, y = position.getY(i) * 500, z = position.getZ(i) * 500, cx = Math.round(x), cy = Math.round(y), cz = Math.round(z);
+    const own = `${cx},${cy},${cz}`, first = seen.get(own); if (first === undefined) seen.set(own, i); else join(i, first);
+    const nx = next(x, cx), ny = next(y, cy), nz = next(z, cz);
+    for (let k = 1; k < 8; k++) {
+      if (k & 1 && !nx || k & 2 && !ny || k & 4 && !nz) continue;
+      const beside = seen.get(`${k & 1 ? cx + nx : cx},${k & 2 ? cy + ny : cy},${k & 4 ? cz + nz : cz}`); if (beside !== undefined) join(i, beside);
+    }
   }
   const index = geometry.index, count = index ? index.count : position.count;
   for (let i = 0; i + 2 < count; i += 3) {

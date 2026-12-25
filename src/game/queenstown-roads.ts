@@ -2,6 +2,7 @@
  * six roads that bend. They replaced two square ring roads in December 2026 (docs/QUEENSTOWN-LANDSCAPE.md,
  * "Bent roads"). Authored lines, not surveyed streets; the names are real Queenstown names placed loosely.
  * The terrain grades to these lines, the scene paves them and the map draws them, so there is one road shape. */
+import { roadOut } from './roads-out';
 import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish } from './kerbed-streets';
 import type { PlanPoint } from './level-plan';
 
@@ -31,7 +32,7 @@ export const QUEENSTOWN_ROADS: readonly QueenstownRoad[] = [
   { id: 'commonwealth-crescent', name: 'Commonwealth Crescent', width: 9, pavement: 2.5, line: bend([[1, -178], [-50, -183], [-112, -187], [-150, -177], [-162, -146], [-158, -116], [-166, -88], [-174, -56], [-170, -22], [-158, 2], [-152, 10]]) },
   { id: 'stirling-road', name: 'Stirling Road', width: 7, pavement: 2.5, line: bend([[-161, -106], [-136, -109], [-90, -111], [-40, -106], [-13, -103]]) },
   { id: 'queens-crescent', name: 'Queen’s Crescent', width: 9, pavement: 2.5, line: bend([[-10, -133], [30, -128], [72, -126], [114, -128], [134, -106], [140, -60], [146, -16], [137, 10]]) },
-  { id: 'strathmore-avenue', name: 'Strathmore Avenue', width: 9, pavement: 2.5, line: bend([[136, 34], [130, 58], [136, 98], [130, 132], [138, 160], [122, 184], [70, 194], [20, 193], [-15, 188]]) },
+  { id: 'strathmore-avenue', name: 'Strathmore Avenue', width: 9, pavement: 2.5, line: bend([[136, 34], [130, 58], [136, 98], [130, 132], [138, 160], [122, 184], [70, 194], [20, 193], [-15, 189.4], [-33, 189], [-43.5, 194], [-47.6, 202], [-48, 209], [-48, 211]]) },
   { id: 'tanglin-halt-road', name: 'Tanglin Halt Road', width: 9, pavement: 2.5, line: bend([[-151, 34], [-143, 48], [-134, 78], [-126, 100], [-100, 115], [-50, 115], [-15, 112]]) },
 ];
 
@@ -53,8 +54,9 @@ export function queenstownRoadEdge(x: number, z: number, except?: string) {
   return best;
 }
 export const onQueenstownRoad = (x: number, z: number, margin = 0, except?: string) => queenstownRoadEdge(x, z, except) <= margin;
-/** The map's roads: the same lines, thinned so the map and the navigation anchors do not carry every sample. */
-export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x, z })) }));
+/** The map's roads: the same lines, thinned so the map and the navigation anchors do not carry every sample,
+ * and stopped short of the edge, where no car can stand. */
+export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x, z: Math.min(z, 206) })).filter((p, i, all) => !i || p.x !== all[i - 1].x || p.z !== all[i - 1].z) }));
 
 /**
  * The roads at street level (kerbed-streets, docs/STREET-LEVEL.md): carriageways a kerb below their pavements, laid
@@ -88,7 +90,7 @@ export const QUEENSTOWN_KERBED_STREETS: readonly KerbedStreet[] = [
   { id: 'commonwealth-crescent', line: runOn(roadLine('commonwealth-crescent'), 'end', AVENUE.south), width: 9, ...estate, kerb: 'painted' },
   { id: 'stirling-road', line: roadLine('stirling-road'), width: 7, ...lane },
   { id: 'queens-crescent', line: runOn(roadLine('queens-crescent'), 'end', AVENUE.south), width: 9, ...estate },
-  { id: 'strathmore-avenue', line: runOn(roadLine('strathmore-avenue'), 'start', AVENUE.north), width: 9, ...estate },
+  { id: 'strathmore-avenue', line: runOn(runOn(roadLine('strathmore-avenue'), 'end', 240), 'start', AVENUE.north), width: 9, ...estate, outs: [roadOut('queenstown-to-harbourfront')] },
   { id: 'tanglin-halt-road', line: runOn(roadLine('tanglin-halt-road'), 'start', AVENUE.north), width: 9, ...lane },
 ];
 /** The land the street ground is cut out of: the terrain's own extent, past the bounds, so the avenue's tarmac runs

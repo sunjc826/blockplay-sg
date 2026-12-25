@@ -3,6 +3,7 @@
  * 2026-12-19). The scene lays these out and the map draws them; the plan file is the proposal and is not read by the
  * game, so a later change to the drawing does not move a built street. Where the build departs from the drawing is
  * listed in docs/TOA-PAYOH.md, "The town plan, as built". */
+import { roadOut } from './roads-out';
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
@@ -145,7 +146,7 @@ export const insideToaPayohWater = (x: number, z: number) => insideOutline(TOA_P
  */
 const FINISH: Record<string, HeartlandFinish> = {
   'lorong-6': { kerb: 'painted', verge: 'none', footway: 'pavers' },
-  'jalan-toa-payoh': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  'jalan-toa-payoh': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('toa-payoh-to-bukit-timah')] },
   'lorong-4': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'lorong-2': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'lorong-8': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },

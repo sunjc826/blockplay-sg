@@ -15,7 +15,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { PlanPoint } from './level-plan';
 import { createRoadField } from './road-field';
 import { cutBands, cutBandSteps, drapeTriangles, flatGeometry, flatGeometrySteps, joinCuts, kerbFaceSteps, meshTriangles, outlineTriangles, type FlatTriangles } from './kerbed-ground';
-import { CROSSING, crossingFrame, onLine, stations, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
+import { centreDashes, CROSSING, crossingFrame, halfWidth, onLine, stations, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
 import { unpackPieceSteps, type Ground, type GroundAttributes, type GroundPlaces, type PackedPiece } from './map-pack';
@@ -38,16 +38,16 @@ const COLORS = {
 };
 const hash = (x: number, z: number) => { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); };
 
-/** Triangles of the two strips running beside a line, from `inner` to `outer` metres out on each side: a quad for
+/** Triangles of the two strips running beside a street, from `inner` to `outer` metres out from its kerb on each side: a quad for
  * each step of the line, so they are already short where they are cut. */
-function besideLine(line: readonly PlanPoint[], inner: number, outer: number): FlatTriangles {
+function besideLine(line: readonly PlanPoint[], half: (p: PlanPoint) => number, inner: number, outer: number): FlatTriangles {
   const normal = line.map((_, i) => {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
     return [-dz / l, dx / l] as const;
   });
   const out: FlatTriangles = [];
   for (const side of [1, -1]) for (let i = 1; i < line.length; i++) {
-    const at = (j: number, w: number) => [line[j][0] + normal[j][0] * side * w, line[j][1] + normal[j][1] * side * w];
+    const at = (j: number, off: number) => { const w = half(line[j]) + off; return [line[j][0] + normal[j][0] * side * w, line[j][1] + normal[j][1] * side * w]; };
     const a = at(i - 1, inner), b = at(i, inner), c = at(i, outer), d = at(i - 1, outer);
     out.push(...a, ...b, ...c, ...a, ...c, ...d);
   }
@@ -294,14 +294,14 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
   // Both that are laid from it: a build given up between the two left only the first behind.
   if (!saved.has(`${key}:pavers`) || !options.pavement && !saved.has(`${key}:footways`)) for (const [index, road] of list.entries()) {
     yield 'footway';
-    const line = road.line, half = road.width / 2, verge = vergeOf(index), footway = footwayOf(index);
+    const line = road.line, half = (p: PlanPoint) => halfWidth(road, p[0], p[1]), verge = vergeOf(index), footway = footwayOf(index);
     const own = (triangles: FlatTriangles, into: (t: number[]) => void) => {
       for (let o = 0; o < triangles.length; o += 6) {
         const t = triangles.slice(o, o + 6), x = (t[0] + t[2] + t[4]) / 3, z = (t[1] + t[3] + t[5]) / 3, near = street(x, z);
         if (near === -1 || near === index) into(t);
       }
     };
-    const strips = function* (inner: number, outer: number) { return (yield* cutBandSteps(besideLine(line, half + inner, half + outer), field, [KERB_STONE], { maxEdge: CUT, fine })).bands[1].triangles; };
+    const strips = function* (inner: number, outer: number) { return (yield* cutBandSteps(besideLine(line, half, inner, outer), field, [KERB_STONE], { maxEdge: CUT, fine })).bands[1].triangles; };
     const footways = road.footway === 'pavers' ? paving : options.pavement ? undefined : concrete;
     if (verge) {
       // At a crossing the verge gives way to paving, cut along the crossing's own edges so the two meet in a
@@ -352,7 +352,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
     }
     {
       const dashes: number[] = [];
-      for (const road of list) if (road.centre ?? road.width >= 7) for (const p of stations(road.line, 9, 4)) {
+      for (const road of list) if (road.centre ?? road.width >= 7) for (const p of centreDashes(road)) {
         if (approach(p.x, p.z) && crossings.some(c => Math.hypot(c.x - p.x, c.z - p.z) < CROSSING.half + 2)) continue;
         quad(dashes, p.x, p.z, Math.cos(p.yaw), -Math.sin(p.yaw), 1.7, .08);
       }
@@ -381,7 +381,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
       const gratings: number[] = [];
       list.forEach((road, index) => {
         for (const p of stations(road.line, GRATING_STEP, 6)) for (const side of [-1, 1]) {
-          const tx = Math.cos(p.yaw), tz = -Math.sin(p.yaw), x = p.x - tz * side * (road.width / 2 - .22), z = p.z + tx * side * (road.width / 2 - .22);
+          const tx = Math.cos(p.yaw), tz = -Math.sin(p.yaw), edge = halfWidth(road, p.x, p.z) - .22, x = p.x - tz * side * edge, z = p.z + tx * side * edge;
           // Only along a straight run of its own kerb: not in a junction, not on a crossing's approach.
           if (street(x, z) !== index || Math.abs(field.signed(x, z) + .22) > .06 || approach(x, z)) continue;
           quad(gratings, x, z, tx, tz, .45, .2);
@@ -415,7 +415,7 @@ export function* streetGroundSteps(kit: StreetGroundKit, streets: KerbedStreets,
           run = [];
         };
         for (const p of stations(road.line, 1)) {
-          const tx = Math.cos(p.yaw), tz = -Math.sin(p.yaw), x = p.x - tz * side * (road.width / 2 + mid), z = p.z + tx * side * (road.width / 2 + mid);
+          const tx = Math.cos(p.yaw), tz = -Math.sin(p.yaw), off = halfWidth(road, p.x, p.z) + mid, x = p.x - tz * side * off, z = p.z + tx * side * off;
           const ok = street(x, z) === index && Math.abs(field.signed(x, z) - mid) < .2 && !streets.crossingAt(x, z, 1) && !options.water?.(x, z)
             && (options.within?.(x, z) ?? true);
           if (!ok) { flush(); continue; }

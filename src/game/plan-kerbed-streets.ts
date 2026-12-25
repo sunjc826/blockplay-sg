@@ -6,7 +6,7 @@
  * Plain geometry only (no three.js).
  */
 import { planPath, streetPavement, type PlanPoint, type PlanStreet } from './level-plan';
-import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish } from './kerbed-streets';
+import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish, type StreetOut } from './kerbed-streets';
 
 /**
  * A street's finish, the verge's width where it has one (taken out of the plan's pavement), whether it has a centre
@@ -14,7 +14,7 @@ import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type Kerbed
  * plan's: where the five-foot ways of the rows either side come out to the kerb, the carriageway is what is left
  * between them, and the plan's width given up goes to the pavement.
  */
-export type PlanStreetFinish = StreetFinish & { vergeWidth?: number; centre?: boolean; width?: number };
+export type PlanStreetFinish = StreetFinish & { /** Where it runs out into the next district (roads-out.ts). */ outs?: readonly StreetOut[]; vergeWidth?: number; centre?: boolean; width?: number };
 interface Edge { minX: number; maxX: number; minZ: number; maxZ: number }
 
 /**

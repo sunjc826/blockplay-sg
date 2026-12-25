@@ -15,7 +15,17 @@ import { createRoadField, type RoadField } from './road-field';
  * granite pavers or plain concrete.
  */
 export interface StreetFinish { kerb: 'painted' | 'plain'; verge: 'hedge' | 'grass' | 'none'; footway: 'pavers' | 'concrete' }
+/**
+ * A place where a street leaves the district and becomes a street of the next (passages.ts): the axis it goes out along
+ * and which way, the middle of the road on the border, and the width kerb to kerb that both districts give it there.
+ */
+export interface StreetOut { axis: 'x' | 'z'; direction: 1 | -1; x: number; z: number; width: number }
+/** How far in from the border a road has the agreed width, and from where on in it has its own. */
+const AGREED = 10, OWN = 34;
+
 export interface KerbedStreet extends StreetFinish {
+  /** Where it runs out into the next district. */
+  outs?: readonly StreetOut[];
   id: string;
   /** Its name, for its plate at the corners. */
   name?: string;
@@ -49,6 +59,32 @@ export function onLine(line: readonly PlanPoint[], px: number, pz: number) {
     walked += l;
   }
   return best;
+}
+
+/** Half a street's width, kerb to kerb, at a point on its line: its own, drawn in or let out to the width agreed with
+ * the next district where it runs out into one. */
+export function halfWidth(street: Pick<KerbedStreet, 'width' | 'outs'>, x: number, z: number) {
+  for (const out of street.outs ?? []) {
+    const inwards = (out.axis === 'x' ? out.x - x : out.z - z) * out.direction, aside = Math.abs(out.axis === 'x' ? z - out.z : x - out.x);
+    if (inwards >= OWN || aside >= OWN) continue;
+    const t = Math.max(0, Math.min(1, (Math.max(inwards, aside) - AGREED) / (OWN - AGREED)));
+    return (out.width + (street.width - out.width) * t) / 2;
+  }
+  return street.width / 2;
+}
+
+/**
+ * Where a street's centre line has its dashes, nine metres apart. Where it runs out into the next district they are
+ * counted from the border, which falls midway between two of them, so that the next street's carry on in step.
+ */
+export function centreDashes(street: Pick<KerbedStreet, 'line' | 'outs'>) {
+  const step = 9; if (!street.outs?.length) return stations(street.line, step, 4);
+  const borders = street.outs.map(out => onLine(street.line, out.x, out.z).at);
+  return borders.flatMap((border, i) => stations(street.line, step, (border + step / 2) % step).filter(p => {
+    const far = Math.abs(p.at - border);
+    // A road that leaves at both ends changes over in its middle, with a dash left out where two would meet.
+    return borders.every((other, j) => j === i || far < Math.abs(p.at - other) - (j < i ? step : 0));
+  }));
 }
 
 /** Points every `step` metres down a line from `from`, with the line's heading there and how far along each is. */
@@ -97,7 +133,10 @@ export function createKerbedStreets(streets: readonly KerbedStreet[], crossingPo
     };
     if (meets(line[0])) line.unshift(extend(line[0], line[1]));
     if (meets(line[line.length - 1])) line.push(extend(line[line.length - 1], line[line.length - 2]));
-    return planRibbon(line, street.width);
+    if (!street.outs?.length) return planRibbon(line, street.width);
+    // Points often enough for its width to change along it.
+    const fine = line.flatMap((p, i): PlanPoint[] => { const q = line[i + 1]; if (!q) return [p]; const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6)); return Array.from({ length: n }, (_, k) => [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
+    return planRibbon(fine, p => halfWidth(street, p[0], p[1]) * 2);
   };
   let built: RoadField | undefined;
   const field = () => built ??= createRoadField(streets.map((_, i) => carriageway(i)));
@@ -105,7 +144,7 @@ export function createKerbedStreets(streets: readonly KerbedStreet[], crossingPo
     const street = streets.find(s => s.id === id);
     if (!street) throw new Error(`No street ${id} for a crossing`);
     const at = onLine(street.line, px, pz);
-    return { road: id, x: at.x, z: at.z, tx: at.tx, tz: at.tz, half: street.width / 2 };
+    return { road: id, x: at.x, z: at.z, tx: at.tx, tz: at.tz, half: halfWidth(street, at.x, at.z) };
   });
   const crossingAt = (x: number, z: number, margin = 0) => crossings.find(c => {
     const { along, across } = crossingFrame(c, x, z);

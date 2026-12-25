@@ -23084,3 +23084,12 @@ a crown shows through the gaps there as it does to the eye.
   there, when it is out of view, and also when the map is jammed. The next exit of a planned route has a gold ring. Open World shows
   all of them; Training shows the ones it can use, which are the borders one walks or drives through (its checkpoints do nothing).
   `exit` is a marker kind of its own (`minimap.ts`: `exitMarker`, `exitHeading`, `exitLabels`), apart from objectives.
+
+## 2026-12-25: A road between HarbourFront and Queenstown
+
+- Mount Faber Road leaves HarbourFront's north edge and becomes Strathmore Avenue, which now bends south past the foot of Mei
+  Ling Street. On foot, by car or by helicopter, in the Open World and in Training, where only borders work as exits: Sentosa
+  had been the only way out of HarbourFront there. 28 links are left as checkpoints.
+- The recipe got shorter (docs/PASSAGES.md, "Adding one"): widths agreed in `roads-out.ts`, dashes counted from the border, and
+  what is seen over the banks read off the built districts by `scripts/passage-views.mjs`.
+- Queenstown is built in steps, so it can be made ready during play.

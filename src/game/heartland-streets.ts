@@ -6,7 +6,7 @@
  * Plain geometry and data only (no three.js).
  */
 import { planPath, streetPavement, type PlanPoint, type PlanStreet } from './level-plan';
-import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish } from './kerbed-streets';
+import { createKerbedStreets, type CrossingPoint, type KerbedStreet, type KerbedStreets, type StreetFinish, type StreetOut } from './kerbed-streets';
 import { ARENA_TEAMS, TDM_AREAS } from './arena-match';
 import type { WorldZoneId } from './world-zones';
 
@@ -14,7 +14,7 @@ import type { WorldZoneId } from './world-zones';
 const KERB_STONE_WIDTH = .3;
 
 /** A street's finish, and its widths when the plan's pavement does not give them. */
-export type HeartlandFinish = StreetFinish & { vergeWidth?: number; footwayWidth?: number; centre?: boolean };
+export type HeartlandFinish = StreetFinish & { /** Where it runs out into the next district (roads-out.ts). */ outs?: readonly StreetOut[]; vergeWidth?: number; footwayWidth?: number; centre?: boolean };
 
 /**
  * The roads of a plan as kerbed streets: each with its finish, its footway out to the edge of the pavement the plan

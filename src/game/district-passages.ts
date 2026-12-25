@@ -16,6 +16,7 @@ import type { PlanPoint } from './level-plan';
 import { takeAllSteps, type Steps } from './district-standby';
 import { batchTrees } from './tree-wind';
 import { getWorldZone } from './world-zones';
+import { PASSAGE_VIEWS } from './passage-views';
 import { PASSAGE, passageOf, passagesOf, passageStations, reverseGateway, type Passage } from './passages';
 
 const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -77,10 +78,10 @@ function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, 
   const positions: number[] = [], colors: number[] = [];
   const corner = (p: readonly number[], c: THREE.Color) => { positions.push(p[0], p[1], p[2]); colors.push(c.r, c.g, c.b); };
   for (const bank of passage.end.banks) {
-    const list = passageStations(passage, bank.from, bank.to, 1.6, bank.side), base = passage.edge + PASSAGE.gap;
+    const list = passageStations(passage, bank.from, bank.to, 1.6, bank.side);
     const rings = list.map((s, i) => SECTION.map(([off, y], k) => {
       const shrub = k > 1 && k < SECTION.length - 1, end = i === 0 || i === list.length - 1;
-      const x = s.x + s.nx * (base + off), z = s.z + s.nz * (base + off), jitter = shrub ? hash(x + k * 3.7, z) - .5 : 0;
+      const base = s.edge + PASSAGE.gap, x = s.x + s.nx * (base + off), z = s.z + s.nz * (base + off), jitter = shrub ? hash(x + k * 3.7, z) - .5 : 0;
       return [x + s.nx * jitter * .5, end ? Math.min(y, .4) : y * (1 + jitter * .3), z + s.nz * jitter * .5] as const;
     }));
     for (let i = 1; i < rings.length; i++) for (let k = 1; k < SECTION.length; k++) {
@@ -92,13 +93,13 @@ function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, 
       if (flip) { face(a[k - 1], b[k], b[k - 1]); face(a[k - 1], a[k], b[k]); } else { face(a[k - 1], b[k - 1], b[k]); face(a[k - 1], b[k], a[k]); }
     }
     if (obstacles) for (let i = 0; i + 1 < list.length; i += 3) {
-      const a = list[i], b = list[Math.min(list.length - 1, i + 3)], near = base + .5, far = base + PASSAGE.bank - .5;
-      const footprint = [[a, near], [b, near], [b, far], [a, far]].map(([s, o]) => { const p = s as typeof a, off = o as number; return { x: p.x + p.nx * off, z: p.z + p.nz * off }; });
+      const a = list[i], b = list[Math.min(list.length - 1, i + 3)], near = PASSAGE.gap + .5, far = PASSAGE.gap + PASSAGE.bank - .5;
+      const footprint = [[a, near], [b, near], [b, far], [a, far]].map(([s, o]) => { const p = s as typeof a, off = p.edge + (o as number); return { x: p.x + p.nx * off, z: p.z + p.nz * off }; });
       obstacles.push({ minX: Math.min(...footprint.map(p => p.x)), maxX: Math.max(...footprint.map(p => p.x)), minZ: Math.min(...footprint.map(p => p.z)), maxZ: Math.max(...footprint.map(p => p.z)), footprint, minY: 0, maxY: 3 });
     }
     // From past the few metres both districts have, so that neither draws a tree the other does not.
     for (const s of passageStations(passage, Math.max(bank.from, OVERLAP) + 1.5, bank.to - 2, 6.5, bank.side)) {
-      const o = base + 2.2 + hash(s.x, s.z) * .9, x = s.x + s.nx * o, z = s.z + s.nz * o, pick = hash(z, x);
+      const o = s.edge + PASSAGE.gap + 2.2 + hash(s.x, s.z) * .9, x = s.x + s.nx * o, z = s.z + s.nz * o, pick = hash(z, x);
       plants.place(pick < .5 ? 'rain-tree' : pick < .8 ? 'tembusu' : 'yellow-rain-tree', parent, x, .6, z, 9.5 + hash(x, z) * 3.5);
     }
   }
@@ -108,9 +109,9 @@ function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, 
 
 /** The road sign for the district a road leads to, on its left as one drives out: white on green, as Singapore's are. */
 function buildSign(passage: Passage, parent: THREE.Object3D, keep: (thing: { dispose(): void }) => void, obstacles?: Obstacle[]) {
-  const { gateway, edge } = passage, { axis, direction } = gateway.border!;
+  const { gateway } = passage, { axis, direction } = gateway.border!;
   // Driving out along +x the left is -z; along +z it is +x.
-  const left = (axis === 'x' ? -direction : direction) as 1 | -1, [s] = passageStations(passage, 20, 24, 4, left), o = edge - .25, x = s.x + s.nx * o, z = s.z + s.nz * o;
+  const left = (axis === 'x' ? -direction : direction) as 1 | -1, [s] = passageStations(passage, 20, 24, 4, left), o = s.edge - .25, x = s.x + s.nx * o, z = s.z + s.nz * o;
   const group = new THREE.Group(); group.name = 'Passage sign'; group.position.set(x, 0, z);
   // Its face, which looks along +z, turned towards whoever is driving out.
   group.rotation.y = Math.atan2(axis === 'x' ? -direction : 0, axis === 'z' ? -direction : 0);
@@ -171,7 +172,7 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
       if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
       box.copy(node.geometry.boundingBox!).applyMatrix4(node.matrixWorld);
       const reach = axis === 'x' ? direction > 0 ? box.max.x - edge : edge - box.min.x : direction > 0 ? box.max.z - edge : edge - box.min.z;
-      if (reach < .02 || box.max.y > 1.2 && box.max.y - box.min.y > 6 || !LEVEL.every(i => Math.abs(node.matrixWorld.elements[i] - IDENTITY.elements[i]) < 1e-6)) return;
+      if (reach < .02 || !node.userData.groundSurface && box.max.y > 1.2 && box.max.y - box.min.y > 6 || !LEVEL.every(i => Math.abs(node.matrixWorld.elements[i] - IDENTITY.elements[i]) < 1e-6)) return;
       const lo = axis === 'x' ? box.min.z : box.min.x, hi = axis === 'x' ? box.max.z : box.max.x;
       if (lo > lateral + PASSAGE.half || hi < lateral - PASSAGE.half) return;
       reaching.push(node);
@@ -185,7 +186,7 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
     const strip = axis === 'x' ? { minX: Math.min(start, end), maxX: Math.max(start, end), minZ: there - PASSAGE.half, maxZ: there + PASSAGE.half }
       : { minX: there - PASSAGE.half, maxX: there + PASSAGE.half, minZ: Math.min(start, end), maxZ: Math.max(start, end) };
     const land: PlanPoint[] = [[strip.minX, strip.minZ], [strip.maxX, strip.minZ], [strip.maxX, strip.maxZ], [strip.minX, strip.maxZ]];
-    const streets = far.streets.streets.map((s): KerbedStreet => ({ ...s, line: within(s.line, strip, s.width) })).filter(s => s.line.length > 1);
+    const streets = far.streets.streets.map((s): KerbedStreet => ({ ...s, line: within(s.line, strip, s.width), outs: s.outs?.filter(o => o.x > strip.minX - 8 && o.x < strip.maxX + 8 && o.z > strip.minZ - 8 && o.z < strip.maxZ + 8) })).filter(s => s.line.length > 1);
     const crossings = far.streets.crossings.filter(c => streets.some(s => s.id === c.road) && c.x > strip.minX - 4 && c.x < strip.maxX + 4 && c.z > strip.minZ - 4 && c.z < strip.maxZ + 4);
     const tarmac = new THREE.MeshStandardMaterial({ color: far.tarmac, roughness: .9 }), grass = new THREE.MeshStandardMaterial({ color: far.grass, roughness: .9 }); keep(tarmac); keep(grass);
     const ground = yield* streetGroundSteps({ scene: group as unknown as THREE.Scene, geo: g => { keep(g); return g; }, material: keep, texture: keep },
@@ -199,20 +200,22 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
     yield 'passage road';
     const planting = buildBanks({ ...far, end: { ...far.end, banks: far.end.banks.map(b => ({ ...b, from: b.from < 0 ? Math.abs(start - (axis === 'x' ? back.position.x : back.position.z)) : b.from })) } }, group, plants, material, keep);
     planting.name = 'Passage banks beyond';
-    for (const [x, z, height, yellow] of far.end.trees ?? []) plants.place(yellow ? 'yellow-rain-tree' : 'rain-tree', group, x, 0, z, height);
+    const view = PASSAGE_VIEWS[back.id];
+    for (const [x, z, height, species, y] of view?.trees ?? []) plants.place(species, group, x, y, z, height);
     buildSign(far, group, keep); yield 'passage planting';
-    if (far.end.masses?.length) {
-      const parts = far.end.masses.flatMap(m => {
-        const part = (g: THREE.BufferGeometry, y: number, color: string) => {
-          const flat = g.index ? g.toNonIndexed() : g, c = new THREE.Color(color); flat.deleteAttribute('uv');
-          flat.rotateY(-(m.turn ?? 0) * Math.PI / 180).translate(m.x, y, m.z);
-          flat.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3)); return flat;
-        };
-        if (m.kind === 'wood') return [part(new THREE.IcosahedronGeometry(1, 2).scale(m.w / 2, m.h * .62, m.d / 2), m.h * .42, m.color)];
-        if (m.kind === 'house') return [part(new THREE.BoxGeometry(m.w * .86, m.h * .6, m.d * .82), m.h * .3, '#e6dfcd'), part(new THREE.CylinderGeometry(.3, .72, 1, 4).rotateY(Math.PI / 4).scale(m.w, m.h * .4, m.d), m.h * .8, m.color)];
+    if (view?.blocks.length || far.end.masses?.length) {
+      const part = (g: THREE.BufferGeometry, x: number, y: number, z: number, turn: number, color: string) => {
+        const flat = g.index ? g.toNonIndexed() : g, c = new THREE.Color(color); flat.deleteAttribute('uv');
+        flat.rotateY(-turn * Math.PI / 180).translate(x, y, z);
+        flat.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3)); return flat;
+      };
+      const parts = [
+        ...(far.end.masses ?? []).map(m => part(new THREE.IcosahedronGeometry(1, 2).scale(m.w / 2, m.h * .62, m.d / 2), m.x, m.h * .42, m.z, 0, m.color)),
         // A floor of windows every three metres, a little proud of the wall.
-        return [part(new THREE.BoxGeometry(m.w, m.h, m.d), m.h / 2, m.color), ...Array.from({ length: Math.floor((m.h - 4) / 3) }, (_, i) => [part(new THREE.BoxGeometry(m.w * .86, 1.2, m.d + .2), 5 + i * 3, '#6f95a6'), part(new THREE.BoxGeometry(m.w + .2, 1.2, m.d * .7), 5 + i * 3, '#6f95a6')]).flat()];
-      });
+        ...(view?.blocks ?? []).flatMap(([x, z, w, d, h, turn, color, low]) => [part(new THREE.BoxGeometry(w, h - low, d), x, (h + low) / 2, z, turn, color), ...Array.from({ length: Math.max(0, Math.floor((h - Math.max(low, 1) - 3) / 3)) }, (_, i) => {
+          const y = Math.max(low, 1) + 3.2 + i * 3; return [part(new THREE.BoxGeometry(w * .86, 1.2, d + .2), x, y, z, turn, '#6f95a6'), part(new THREE.BoxGeometry(w + .2, 1.2, d * .7), x, y, z, turn, '#6f95a6')];
+        }).flat()]),
+      ];
       const merged = mergeGeometries(parts, false)!; parts.forEach(p => p.dispose()); keep(merged); const mesh = new THREE.Mesh(merged, material); mesh.name = 'Passage far blocks'; group.add(mesh);
     }
     // Nobody can go there: it takes no part in rays, cover or flight.

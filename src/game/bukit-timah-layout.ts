@@ -6,6 +6,7 @@
  * north-west to the Beauty World junction, the Rail Corridor runs beside it at the foot of the hill and on over
  * Bukit Timah Road to the old station, and the hill and its reserve fill the north. The ground's heights are in
  * bukit-timah-ground.ts. */
+import { roadOut } from './roads-out';
 import { planOutline, planPath, streetPavement, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
@@ -392,7 +393,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'jalan-jurong-kechil': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'jalan-anak-bukit': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
   'hindhede-drive': { kerb: 'plain', verge: 'none', footway: 'concrete' },
-  'rifle-range-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  'rifle-range-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('bukit-timah-to-toa-payoh')] },
   'cheong-chin-nam-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'toh-yi-drive': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'chun-tin-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },

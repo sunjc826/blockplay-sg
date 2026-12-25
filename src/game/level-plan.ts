@@ -93,9 +93,10 @@ export const planCentre = (outline: readonly PlanPoint[]): PlanPoint => [outline
 export const svgPlanPath = (line: readonly PlanPoint[], closed: boolean) => line.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + (closed ? 'Z' : '');
 
 /** A line widened to a closed strip, for a street surface. Mitred at bends; a sampled curve keeps the mitres short. */
-export function planRibbon(line: readonly PlanPoint[], width: number): PlanPoint[] {
-  const left: PlanPoint[] = [], right: PlanPoint[] = [], half = width / 2;
+export function planRibbon(line: readonly PlanPoint[], width: number | ((p: PlanPoint) => number)): PlanPoint[] {
+  const left: PlanPoint[] = [], right: PlanPoint[] = [];
   line.forEach((p, i) => {
+    const half = (typeof width === 'number' ? width : width(p)) / 2;
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz) || 1, nx = -dz / length, nz = dx / length;
     left.push([p[0] + nx * half, p[1] + nz * half]); right.push([p[0] - nx * half, p[1] - nz * half]);

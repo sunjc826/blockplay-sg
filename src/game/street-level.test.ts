@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getRegion } from './regions';
 import type { RegionId } from './region-ids';
-import { CROSSING, type KerbedStreets } from './kerbed-streets';
+import { CROSSING, halfWidth, type KerbedStreets } from './kerbed-streets';
 import { createVerticalMovement } from './vertical-movement';
 import { getTraversalObstacles, getWalkSurfaces, surfaceContains, surfaceHeight } from './vertical-routes';
 import type { RegionBounds } from './region-collision';
@@ -95,7 +95,7 @@ for (const d of DISTRICTS) describe(`${d.region} streets a kerb below their pave
   const across = function* (offsets: (width: number) => number[]) {
     for (const street of d.streets.streets) for (let i = 2; i < street.line.length - 2; i += 2) {
       const [x0, z0] = street.line[i], [x1, z1] = street.line[i + 1], l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l, nz = (x1 - x0) / l;
-      for (const off of offsets(street.width)) {
+      for (const off of offsets(2 * halfWidth(street, x0, z0))) {
         const x = x0 + nx * off, z = z0 + nz * off;
         if (x < minX + 2 || x > maxX - 2 || z < minZ + 2 || z > maxZ - 2) continue;
         yield { road: street.id, x, z, off };
