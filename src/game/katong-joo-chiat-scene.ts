@@ -758,9 +758,8 @@ export function* buildKatongJooChiatSteps() {
       });
     }
 
-    // A sign over each road out: to Geylang Serai and Joo Chiat Complex at the north end of Joo Chiat Road, and to
-    // Changi at the east end of East Coast Road.
+    // A sign over the road out to Geylang Serai and Joo Chiat Complex, at the north end of Joo Chiat Road. The road to
+    // Changi has the sign every road into the next district has (district-passages.ts).
     { const a = sign('GEYLANG SERAI · JOO CHIAT COMPLEX', -50.4, 6.2, -206, 14, 1.2, '#2f5a3c'); for (const dx of [-7.4, 7.4]) { box(-50.4 + dx, 3.4, -206, .4, 6.8, .4, steel); solid(-50.4 + dx, -206, .5, .5); } a.position.z = -205.7; }
-    { const a = sign('SIGLAP · BEDOK · CHANGI', 261, 6.2, 103, 14, 1.2, '#2f5a3c'); a.rotation.y = -Math.PI / 2; for (const dz of [-7.4, 7.4]) { box(261.3, 3.4, 103 + dz, .4, 6.8, .4, steel); solid(261.3, 103 + dz, .5, .5); } }
   }
 }
