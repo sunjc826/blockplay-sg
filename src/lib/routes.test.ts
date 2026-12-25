@@ -43,16 +43,23 @@ describe('routes', () => {
 });
 
 it('keeps solo and hosted arena deep links under their mode picker',async()=>{
-  const {TDM_AREAS}=await import('../game/arena-match');
+  const {inStory,TDM_AREAS}=await import('../game/arena-match');
   const {HARDPOINT_ARENAS}=await import('../game/hardpoint');
-  const {parentRoute}=await import('./routes');
+  const {matchRoute,parentRoute}=await import('./routes');
   const {directionBetween}=await import('./route-transition');
-  for(const hosted of [false,true])for(const mode of ['team-deathmatch','hardpoint','free-for-all'] as const) {
-    const areas=mode==='hardpoint'?HARDPOINT_ARENAS.map(config=>config.area):TDM_AREAS;
+  for(const [picker,above] of [['team-deathmatch','war-games'],['hardpoint','war-games'],['free-for-all','war-games'],['not-a-drill-team-deathmatch','not-a-drill'],['not-a-drill-hardpoint','not-a-drill'],['world','not-a-drill']] as const) {
+    expect(parentRoute(picker)).toBe(above); expect(directionBetween(above,picker)).toBe('forward');
+    if(picker!=='world') expect(parentRoute(`host-${picker}`)).toBe(`host-${above}`);
+  }
+  for(const above of ['war-games','not-a-drill'] as const) { expect(parentRoute(above)).toBe('single-player'); expect(parentRoute(`host-${above}`)).toBe('multiplayer-menu'); }
+  for(const hosted of [false,true])for(const mode of ['team-deathmatch','hardpoint','free-for-all','not-a-drill/team-deathmatch','not-a-drill/hardpoint'] as const) {
+    const areas=mode.endsWith('hardpoint')?HARDPOINT_ARENAS.map(config=>config.area):TDM_AREAS;
     for(const area of areas){
       const route=routeFromPath(`/play/${hosted?'multiplayer/':''}${mode}/${area.id}`);
       expect(route).not.toBe('menu');
-      expect(parentRoute(route)).toBe(`${hosted?'host-':''}${mode}`);
+      expect(parentRoute(route)).toBe(`${hosted?'host-':''}${mode.replace('/','-')}`);
+      const [story,played]=mode.startsWith('not-a-drill/')?['not-a-drill',mode.slice('not-a-drill/'.length)]:['war-games',mode];
+      expect(matchRoute(inStory({mode:played,area:area.id} as never,story as never),hosted)).toBe(route);
       expect(directionBetween(parentRoute(route),route)).toBe('forward');
       expect(directionBetween(route,parentRoute(route))).toBe('back');
     }

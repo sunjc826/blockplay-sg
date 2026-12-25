@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Exercise bands</title><style>body{margin:0;background:#222}canvas{display:block}b{position:absolute;font:15px sans-serif;color:#fff;text-shadow:0 0 4px #000}</style>
+<!-- Two sides of the Armed Forces in an exercise, told apart by the cloth round the helmet and sleeves. ?a= &b= (colours, no #)  ?view=close|far|named|heads -->
+<script type="module">
+import * as THREE from 'three';
+import { createCharacterRig } from '/src/game/character-rig.ts';
+import { arenaCharacterLook } from '/src/game/character-looks.ts';
+import { loadFigureModel } from '/src/game/character-models.ts';
+import { BOT_STYLES, namedBotLook } from '/src/game/bot-looks.ts';
+async function draw() {
+const q = new URLSearchParams(location.search), sides = ['#' + (q.get('a') ?? 'f2c230'), '#' + (q.get('b') ?? '2f7fe0')], view = q.get('view') ?? 'close', W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(devicePixelRatio); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const near = view === 'named' || view === 'heads';
+const names = view === 'named' ? Object.keys(BOT_STYLES) : [undefined], roles = ['assault', 'tank', 'heavy', 'sniper'];
+const figures = view === 'named' ? names.map((name, i) => ({ name, role: 'assault', team: i % 2 })) : [0, 1].flatMap(team => roles.map(role => ({ role, team })));
+const cells = await Promise.all(figures.map(async f => {
+  const look = { ...namedBotLook(f.name, arenaCharacterLook({ bot: true, role: f.role, faction: 'armed-forces', id: `s${f.role}`, rank: 2 })), team: sides[f.team] }; if (look.figure) await loadFigureModel(look.figure);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb1ae'); scene.add(new THREE.HemisphereLight('#e4efff', '#576350', 2.1)); const sun = new THREE.DirectionalLight('#fff4dd', 2.5); sun.position.set(-2, 4, -3); scene.add(sun);
+  const rig = createCharacterRig(look, 'f', { skinned: true }); scene.add(rig.root); for (let t = 0; t < 1.2; t += 1 / 60) rig.update(1 / 60, { aim: .5 }); return { ...f, rig, scene }; }));
+if (view === 'far') {
+  // One street, both sides mixed, at 15, 30 and 50 m, through a zoom of about four.
+  const rows = [15, 30, 50];
+  rows.forEach((far, j) => { const scene = new THREE.Scene(); scene.background = new THREE.Color('#a9b8b6'); scene.add(new THREE.HemisphereLight('#e4efff', '#576350', 2.1)); const sun = new THREE.DirectionalLight('#fff4dd', 2.5); sun.position.set(-2, 4, -3); scene.add(sun);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#75806f' })); scene.add(floor);
+    [0, 5, 2, 4, 3, 6].forEach((n, i) => { const { rig } = cells[n], g = rig.root; g.position.set((i - 2.5) * far * .16, 0, 0); g.rotation.y = i % 3 === 1 ? 1.2 : i % 3 === 2 ? Math.PI : 0; scene.add(g); });
+    const cam = new THREE.PerspectiveCamera(18, W / (H / 3), .05, 300); cam.position.set(0, 1.7, -far); cam.lookAt(0, 1.1, 0); scene.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+    r.setViewport(0, (2 - j) * H / 3, W, H / 3); r.setScissor(0, (2 - j) * H / 3, W, H / 3); r.render(scene, cam); tag(`${far} m`, 10, j * H / 3 + 8); });
+} else {
+  const cols = view === 'named' ? 6 : 8, rows = Math.ceil(cells.length / cols) * (view === 'named' ? 1 : 2), w = W / cols, h = H / rows;
+  cells.forEach((c, i) => [.45, view === 'named' ? null : 2.5].forEach((yaw, back) => { if (yaw === null) return; const x = i % cols * w, row = Math.floor(i / cols) + back; const cam = new THREE.PerspectiveCamera(24, w / h, .05, 30), d = view === 'heads' ? 1.5 : near ? 2.6 : 4.8, y = view === 'heads' ? 1.68 : near ? 1.45 : .95; cam.position.set(-Math.sin(yaw) * d, y + .15, -Math.cos(yaw) * d); cam.lookAt(0, y, 0);
+    r.setViewport(x, H - (row + 1) * h, w, h); r.setScissor(x, H - (row + 1) * h, w, h); r.render(c.scene, cam); tag(c.name ?? '', x + 8, row * h + 6); }));
+}
+function tag(text, x, y) { const b = document.createElement('b'); b.textContent = text; b.style.left = x + 'px'; b.style.top = y + 'px'; document.body.append(b); }
+document.title = 'ready';
+}
+void draw();
+</script>

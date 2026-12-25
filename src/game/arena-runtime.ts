@@ -15,6 +15,7 @@ import { MAX_MATCH_ARMOR_DROPS, validMatchArmorDrop, validMatchArmorPickup } fro
 import { validScoreSnapshot } from './match-score';
 import { isStreakId, validStreakSnapshot, type StreakId } from './match-streaks';
 import { isCentralWeapon, MAX_MATCH_DROPS, validMatchDrop, validMatchPickup } from './match-weapon-drops';
+import { STOCK_RULES, isHeavy, isStockKind, stockRules, validStockSnapshot, type StockKind } from './stock-take';
 import { HARDPOINT_RULES, validHardpointSnapshot } from './hardpoint';
 import { OVERTIME, TDM_RULES, matchRules, teamFaction, type HardpointAreaId } from './arena-match';
 import { looksLikeSlide } from './fps-slide';
@@ -42,6 +43,7 @@ import { MAX_GRENADES, MAX_GRENADE_EVENTS, validLiveGrenade, validGrenadeEvent, 
 import { validLiveProps } from './live-props';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
+import { STOCK_SIZE, type StockModels } from './stock-models';
 import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
 import { arenaCharacterLook, arenaRoleColor } from './character-looks';
 import { figureTemplateOrLoad, preloadFigureModels } from './character-models';
@@ -91,6 +93,8 @@ export interface ArenaRuntimeOptions {
    * run). Without it, every figure is posed every frame.
    */
   figureDetail?: (at: THREE.Vector3) => FigurePose;
+  /** What there is to carry in Stock take, for the figures carrying it. */
+  stock?: StockModels;
   scene: THREE.Scene; obstacles: readonly Obstacle[]; session: LanSession;
   profile?: ArmoryProfile; botCount: number; composition?: string;
   /** A match link's difficulty for a solo match, in place of the saved setting. */
@@ -121,6 +125,7 @@ export function validArenaInput(value: unknown): value is ArenaInput {
     (value.prone === undefined || typeof value.prone === 'boolean') &&
     (value.aiming === undefined || typeof value.aiming === 'boolean') &&
     (value.knife === undefined || typeof value.knife === 'boolean') &&
+    (value.letGo === undefined || value.letGo === true) &&
     (value.supply === undefined || finite(value.supply) && value.supply >= 0 && value.supply <= 1) &&
     (value.vehicleControls === undefined || validVehicleControls(value.vehicleControls));
 }
@@ -130,11 +135,11 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (object(value) && value.merlion !== undefined && !validMerlionState(value.merlion)) return false;
   if (object(value) && value.levolution !== undefined && (!environment?.levolution || !finite(value.elapsed) || !validLevolutionSnapshot(value.levolution, environment.levolution.events, value.elapsed))) return false;
   if (object(value) && value.facilities !== undefined && !validFacilitySnapshot(value.facilities)) return false;
-  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (value.overtime === true ? OVERTIME.seconds : 0) + (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
+  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (value.overtime === true ? OVERTIME.seconds : 0) + (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.stockTake ? stockRules(environment.stockTake.area).duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
     typeof value.finished !== 'boolean' || typeof value.winner !== 'string' || value.winner.length > 80 || !Array.isArray(value.actors) || value.actors.length > MAX_ARENA_ACTORS || !Array.isArray(value.feed) || value.feed.length > 8) return false;
   if (object(value) && value.range !== undefined && !validRangeView(value.range, environment?.range)) return false;
   if (object(value) && value.props !== undefined && !validLiveProps(value.props, environment?.liveProps ?? [], value.elapsed as number)) return false;
-  const tdm=environment?.teamDeathmatch, teamArea=tdm??environment?.hardpoint?.area;
+  const tdm=environment?.teamDeathmatch, teamArea=tdm??environment?.hardpoint?.area??environment?.stockTake?.area;
   if (environment?.freeForAll ? !object(value.freeForAll) || value.freeForAll.area!==environment.freeForAll.id : value.freeForAll!==undefined) return false;
   if(environment?.freeForAll && (value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)) return false;
   if(tdm) {
@@ -145,7 +150,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     if(value.actors.length!==matchRules(teamArea).teamSize*2 || value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)return false;
     for(const team of ['alpha','bravo'])if(value.actors.filter(a=>object(a)&&a.team===team).length!==matchRules(teamArea).teamSize)return false;
   }
-  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : tdm ? matchRules(tdm).duration : environment?.freeForAll ? matchRules(environment.freeForAll).ffaDuration : ARENA_DURATION;
+  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.stockTake ? stockRules(environment.stockTake.area).duration : tdm ? matchRules(tdm).duration : environment?.freeForAll ? matchRules(environment.freeForAll).ffaDuration : ARENA_DURATION;
   if (value.overtime !== undefined && (value.overtime !== true || environment?.endless || environment?.passive || value.elapsed < matchDuration - 1e-6)) return false;
   if (value.weaponDrops !== undefined && (environment?.endless || !Array.isArray(value.weaponDrops) || value.weaponDrops.length > MAX_MATCH_DROPS
     || !value.weaponDrops.every(d => validMatchDrop(d, value.elapsed as number, matchDuration)
@@ -164,7 +169,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (environment?.freeForAll ? actor.freeForAll!==true : actor.freeForAll!==undefined) ||
       (actor.utilityReadyAt !== undefined && (!object(actor.utilityReadyAt) || Object.entries(actor.utilityReadyAt).some(([key, at]) => !isUtility(key) || !finite(at) || at < 0 || at > Number(value.elapsed) + UTILITY_TIMER_LIMIT + 1))) ||
       (actor.controlSeconds!==undefined && (!environment?.hardpoint || !finite(actor.controlSeconds) || actor.controlSeconds<0 || actor.controlSeconds>HARDPOINT_RULES.duration)) ||
-      (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo') : actor.team!==undefined) ||
+      (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo',environment?.story) : actor.team!==undefined) || actor.exercise!==(teamArea && environment?.story==='war-games' ? true : undefined) ||
       (isProxyFaction(String(actor.faction)) && (actor.proxyOperation === undefined || actor.proxyTargets === undefined)) ||
       (actor.proxyOperation !== undefined && (!environment?.proxies || !actor.bot || !['freedom-force','collective-cops'].includes(String(actor.faction)) || typeof actor.proxyOperation !== 'string' || actor.proxyOperation !== (value.proxies as import('./proxy-operations').ProxySnapshot)?.operation?.id)) ||
       (actor.proxyTargets !== undefined && (actor.proxyOperation === undefined || !Array.isArray(actor.proxyTargets) || actor.proxyTargets.length > 64 || !actor.proxyTargets.every(id => typeof id === 'string' && id.length <= 100))) ||
@@ -190,7 +195,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.rank !== undefined && !(Number.isInteger(actor.rank) && (actor.rank as number) >= 1 && (actor.rank as number) <= 3)) ||
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
       (actor.proud !== undefined && !(finite(actor.proud) && actor.proud > 0 && actor.proud <= 1)) ||
-      (actor.away !== undefined && (actor.away !== true || !actor.bot || actor.alive === true)) || (actor.habit !== undefined && !(actor.bot && isBotHabit(actor.habit))) || (actor.gesture !== undefined && !validGesture(actor.gesture, Number(value.elapsed))) ||
+      (actor.away !== undefined && (actor.away !== true || !actor.bot || actor.alive === true)) || (actor.habit !== undefined && !(actor.bot && isBotHabit(actor.habit))) || (actor.carrying !== undefined && !(environment?.stockTake && isStockKind(actor.carrying) && actor.alive === true)) || (actor.gesture !== undefined && !validGesture(actor.gesture, Number(value.elapsed))) ||
       (actor.sore !== undefined && !(object(actor.sore) && typeof actor.sore.id === 'string' && actor.sore.id.length <= 100 && finite(actor.sore.level) && actor.sore.level >= 0 && actor.sore.level <= 1)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||
@@ -206,6 +211,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (value.score !== undefined && (value.streaks === undefined || !validScoreSnapshot(value.score, value.actors as ArenaActor[], value.elapsed as number))) return false;
   if (teamArea && ((Array.isArray(value.events) && value.events.some(e => !object(e) || !(e.kind === 'collapse-dust' && !!environment?.levolution && value.levolution !== undefined) && (e.kind !== 'drone' || !(value.streaks as import('./match-streaks').StreakSnapshot)?.effects?.some(s => s.kind === 'hunter' && s.event === e.id)))) || (Array.isArray(value.raiders) && value.raiders.some(r => !object(r) || r.kind !== 'drone')))) return false;
   if (value.streaks !== undefined && (value.streaks as import('./match-streaks').StreakSnapshot).effects.some(e => e.event && (!Array.isArray(value.events) || !value.events.some(d => d.id === e.event && d.kind === 'drone')))) return false;
+  if (environment?.stockTake ? !validStockSnapshot(value.stockTake, value.actors as ArenaActor[], { area: environment.stockTake.area.id, ...stockRules(environment.stockTake.area) }) : value.stockTake !== undefined) return false;
   if(environment?.hardpoint ? !validHardpointSnapshot(value.hardpoint,value.elapsed,value.actors as ArenaActor[],environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : value.hardpoint!==undefined)return false;
   if (value.proxies !== undefined) {
     const op=(value.proxies as import('./proxy-operations').ProxySnapshot).operation;
@@ -342,6 +348,8 @@ interface Avatar {
   halo: { mesh: THREE.Mesh; material: THREE.ShaderMaterial; time: number } | null;
   parachute: THREE.Group;
   reveal: THREE.Mesh;
+  /** What it is carrying off from the other side's stores. */
+  load: { kind: StockKind; mesh: THREE.Mesh } | null;
   shots: number; stabs: number; flash: number; maxHealth: number; resources: { dispose(): void }[];
   alive: boolean; lastHealth: number; lastHurt: number; lastJolt: number; yaw: number; pitch: number; fireTimer: number; ground: number; groundTimer: number;
   /** Seconds since it last fired, was hit or had somebody in its sights, and the carry its weapon comes down to once that is long enough. */
@@ -440,12 +448,12 @@ const figureIds = new Map<string, string>();
 /** The soldier model this actor would wear, when models are on and it has loaded (starting it loading if not): a change rebuilds the figure. */
 function readyFigure(actor: ArenaActor, figures: boolean) {
   if (!figures) return '';
-  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}`;
+  const key = `${actor.id}|${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}`;
   let id = figureIds.get(key);
   if (id === undefined) { id = namedBotLook(namedBot(actor), arenaCharacterLook(actor)).figure ?? ''; figureIds.set(key, id); }
   return id && figureTemplateOrLoad(id) ? id : '';
 }
-const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}|${readyFigure(actor, figures)}`;
+const avatarKey = (actor: ArenaActor, figures = false) => `${actor.faction}|${actor.role}|${actor.rank ?? 0}|${actor.talent ?? ''}|${actor.name}${actor.exercise ? `|${actor.team}` : ''}|${readyFigure(actor, figures)}`;
 const noRaycast = () => {};
 /** Several rounds landing in one step read as one marker: the last thing hit, a kill if any was, the damage summed. */
 export function mergeHits(hits: readonly ArenaShot[]): ArenaShot | null {
@@ -519,8 +527,15 @@ function createAvatar(actor: ArenaActor, figures = false): Avatar {
   const reveal = new THREE.Mesh(revealGeo, revealMat); reveal.position.y = 1; reveal.visible = false; reveal.raycast = noRaycast; reveal.renderOrder = 10; root.add(reveal); resources.push(revealGeo, revealMat);
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
-  return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, shots: actor.shots, stabs: actor.stabs?.count ?? 0, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
+  return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, load: null, shots: actor.shots, stabs: actor.stabs?.count ?? 0, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
     alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, lastJolt: actor.jolt?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
+}
+/** Puts something on a figure: a light thing on its back, a heavy one in front of it between its hands. */
+export function loadUp(rig: CharacterRig, look: CharacterLook, stock: StockModels, kind: StockKind) {
+  const mesh = stock.create(kind), [, height, depth] = STOCK_SIZE[kind];
+  if (isHeavy(kind)) { mesh.position.set(0, 1.19 - height * .65, -(.17 + depth / 2)); rig.body.add(mesh); }
+  else { mesh.rotation.y = Math.PI; mesh.position.set(0, .16 - height / 2, .1 + depth / 2 + (look.backpack ? .15 : 0)); rig.joints.chest.add(mesh); }
+  return mesh;
 }
 /**
  * Stands one figure of each kind at `at`, for building their shaders before the
@@ -572,8 +587,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   const { scene, session } = options;
   // Soldier models: loaded in the background, worn by each figure once they land (built figures on reduced effects).
   if (!options.reducedEffects?.()) void preloadFigureModels();
-  const matchArea=(options.environment?.teamDeathmatch??options.environment?.hardpoint?.area??options.environment?.freeForAll)?.id;
-  const matchMode=options.environment?.hardpoint?'hardpoint':options.environment?.teamDeathmatch?'team-deathmatch':options.environment?.freeForAll?'free-for-all':undefined;
+  const matchArea=(options.environment?.teamDeathmatch??options.environment?.hardpoint?.area??options.environment?.stockTake?.area??options.environment?.freeForAll)?.id;
+  const matchMode=options.environment?.hardpoint?'hardpoint':options.environment?.stockTake?'stock-take':options.environment?.teamDeathmatch?'team-deathmatch':options.environment?.freeForAll?'free-for-all':undefined;
+  const matchTale=options.environment?.story;
   let profile = options.session.role === 'solo' && options.environment?.proxies ? restoreFieldProfile(options.profile ?? createProfile(), { deferRentalExpiry: true }) : restoreProfile(JSON.stringify(options.profile ?? createProfile()));
   const inventory = profile;
   const peerInventories = new Map<string, ArmoryProfile>();
@@ -639,7 +655,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (!point(origin) || !point(direction)) return 0;
     return sceneCover.distance(origin, direction, finite(supplied) ? Math.max(0, Math.min(MAX_WEAPON_RANGE, supplied)) : MAX_WEAPON_RANGE);
   }
-  simulation?.setPlayerRespawnSeconds((options.environment?.teamDeathmatch || options.environment?.hardpoint) ? TDM_RULES.respawnSeconds : ARENA_PLAYER_RESPAWN_SECONDS);
+  simulation?.setPlayerRespawnSeconds(options.environment?.stockTake ? STOCK_RULES.respawn : (options.environment?.teamDeathmatch || options.environment?.hardpoint) ? TDM_RULES.respawnSeconds : ARENA_PLAYER_RESPAWN_SECONDS);
   if (simulation) { simulation.addPlayer(session.id, session.name, initial.armor, initial.absorption, initial.weapons, options.initialVitals, session.role === 'solo', initial.carriedFamilies, initial.insert); simulation.setPlayerEquipmentRentals(session.id, initial.equipmentRentals, initial.mobilityAid); simulation.setPlayerSupplies(session.id, initial.supplies); registered.add(session.id); }
   function accept(next: ArenaSnapshot) {
     if (next.tick < lastTick) { for (const body of bodies.splice(0)) putBack(body); seenFeed.clear(); seenBarks.clear(); localAdopted = false; }
@@ -687,7 +703,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed || !object(payload)) return;
     if (simulation) {
       const peer = session.getPeers().find(candidate => candidate.id === from); if (!peer) return;
-      if (payload.type === 'arena-hello' && payload.area === matchArea && (payload.mode??(options.environment?.teamDeathmatch?'team-deathmatch':undefined)) === matchMode && !registered.has(from)) {
+      if (payload.type === 'arena-hello' && payload.area === matchArea && (payload.mode??(options.environment?.teamDeathmatch?'team-deathmatch':undefined)) === matchMode && payload.story === matchTale && !registered.has(from)) {
         let raw: string;
         try { raw = JSON.stringify(payload.profile); } catch { return; }
         if (typeof raw !== 'string' || raw.length > 16_000) return;
@@ -908,6 +924,11 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       } else avatar.halo.time = 0;
     }
     if (rig.weapon) rig.weapon.visible = actor.aircrew !== 'pilot' && (!actor.swimming || actor.weapon===2 && speed<.12);
+    if (avatar.load?.kind !== actor.carrying) {
+      avatar.load?.mesh.removeFromParent();
+      avatar.load = actor.carrying && options.stock ? { kind: actor.carrying, mesh: loadUp(rig, avatar.look, options.stock, actor.carrying) } : null;
+    }
+    const laden = isHeavy(actor.carrying);
     // Off screen, or far enough to be a few pixels tall, the pose is skipped or halved. The root still moves every frame.
     const detail = options.figureDetail?.(root.position) ?? FIGURE_POSE.full;
     avatar.unposed += dt;
@@ -923,9 +944,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         crouch: posing === 'sit' ? 0 : crouch, prone: !!actor.prone, slide: !actor.bot && !seated && looksLikeSlide(crouch, speed) ? 1 : 0, seated, driving: seated && (actor.seat === 0 || !!actor.transport && !rifleSeat(actor.aircrew)),
         // A diving figure keeps its flat pose along the ground rather than crawling at a sprint.
         airborne: airborne || !actor.bot && looksLikeDive(!!actor.prone, speed),
-        aim: posing || actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
+        aim: posing || laden || actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
         ...(atEase ? { carry: avatar.carry } : {}),
-        ...(posing === 'sit' ? { sitting: true } : posing ? { gesture: posing, handsFree: true } : {}),
+        ...(laden ? { gesture: 'carry' as const, handsFree: true } : posing === 'sit' ? { sitting: true } : posing ? { gesture: posing, handsFree: true } : {}),
         ...(actor.healing !== undefined ? { healing: actor.healing } : {}), ...(actor.knife ? { knife: true } : {}),
         bailoutAge: actor.bailoutAt === undefined ? undefined : Math.min(BAILOUT_ROLL_SECONDS, (snapshot?.elapsed ?? 0) - actor.bailoutAt + (performance.now() - snapshotAt) / 1000),
       };
@@ -959,7 +980,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       else if (!started && snapshot !== had) publish();
     }
     let self = snapshot?.actors.find(actor => actor.id === session.id) ?? null;
-    if (!authority && !self && connected && helloTime >= 1) { helloTime = 0; session.send({ type: 'arena-hello', profile, area:matchArea,mode:matchMode }); }
+    if (!authority && !self && connected && helloTime >= 1) { helloTime = 0; session.send({ type: 'arena-hello', profile, area:matchArea,mode:matchMode,...(matchTale?{story:matchTale}:{}) }); }
     self = snapshot?.actors.find(actor => actor.id === session.id) ?? null;
     if (validArenaInput(input)) lastInput = { ...input };
     if (simulation && input.playing && !started) { started = true; lastTime = performance.now(); remote?.setRunning(true); publish(); }

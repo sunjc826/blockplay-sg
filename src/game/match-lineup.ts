@@ -7,6 +7,7 @@
  */
 import type { ArenaActor, ArenaSnapshot } from './arena-rules';
 import { TEAM_NAMES } from './arena-match';
+import { sidesOf } from './match-sides';
 import { talentOf } from './bot-intro';
 import { BOT_STYLES } from './bot-looks';
 import { namedBot } from './bot-records';
@@ -43,10 +44,11 @@ export function lineupRows(snapshot: ArenaSnapshot, selfId: string): LineupRow[]
     const order = [...rest.slice(0, Math.ceil(rest.length / 2)), ...named, ...rest.slice(Math.ceil(rest.length / 2))];
     return { key, title, kind, members: order.map((actor, index) => ({ id: actor.id, name: actor.name, actor, named: namedBot(actor), self: actor.id === selfId, x: (index - (order.length - 1) / 2) * LINEUP.spacing })) };
   };
-  if (!snapshot.teamDeathmatch && !snapshot.hardpoint) return snapshot.actors.length ? [row('all', 'The lobby', 'all', snapshot.actors)] : [];
+  if (!sidesOf(snapshot)) return snapshot.actors.length ? [row('all', 'The lobby', 'all', snapshot.actors)] : [];
   const own = self?.team ?? 'alpha', other = own === 'alpha' ? 'bravo' : 'alpha';
+  const kite = snapshot.actors.some(actor => actor.team === other && actor.faction === 'mercenaries');
   return [row(own, `${TEAM_NAMES[own]} · your team`, 'own', snapshot.actors.filter(actor => actor.team === own)),
-    row(other, `${TEAM_NAMES[other]} · the opposition`, 'enemy', snapshot.actors.filter(actor => actor.team === other))].filter(entry => entry.members.length);
+    row(other, `${TEAM_NAMES[other]} · ${kite ? 'Black Kite' : 'the opposition'}`, 'enemy', snapshot.actors.filter(actor => actor.team === other))].filter(entry => entry.members.length);
 }
 
 export function lineupScript(snapshot: ArenaSnapshot, selfId: string): LineupScript | undefined {

@@ -1,5 +1,5 @@
 import ARENA_CATALOG from '../game/arena-catalog.json';
-import type { ArenaAreaId } from '../game/arena-match';
+import { matchStory, STORY_NAMES, type ArenaAreaId, type ArenaMatch } from '../game/arena-match';
 import { isEquipmentRoute } from './equipment-navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { hasNavigationGuard, requestLeave } from './navigation-guard';
@@ -10,25 +10,42 @@ import { getMenuDesign } from './menu-design';
  * so `/debug` is a URL worth sharing; the Cloudflare asset server and the
  * service worker both answer any extensionless navigation with the app shell.
  */
-type ArenaRoute = ArenaAreaId | `host-${ArenaAreaId}` | `hardpoint-${ArenaAreaId}` | `host-hardpoint-${ArenaAreaId}` | `free-for-all-${ArenaAreaId}` | `host-free-for-all-${ArenaAreaId}`;
+type SoloArenaRoute = ArenaAreaId | `hardpoint-${ArenaAreaId}` | `free-for-all-${ArenaAreaId}` | `stock-take-${ArenaAreaId}` | `not-a-drill-${ArenaAreaId}` | `not-a-drill-hardpoint-${ArenaAreaId}`;
+type ArenaRoute = SoloArenaRoute | `host-${SoloArenaRoute}`;
+/**
+ * How each kind of match begins its routes, and the menu it is picked from. The longest beginnings come first, so
+ * the first that fits a route is its own. War games has the short addresses, which are older than Not a Drill.
+ */
+const ARENA_ROUTES = [
+  { prefix: 'not-a-drill-hardpoint-', picker: 'not-a-drill-hardpoint', path: 'not-a-drill/hardpoint' },
+  { prefix: 'not-a-drill-', picker: 'not-a-drill-team-deathmatch', path: 'not-a-drill/team-deathmatch' },
+  { prefix: 'free-for-all-', picker: 'free-for-all', path: 'free-for-all' },
+  { prefix: 'hardpoint-', picker: 'hardpoint', path: 'hardpoint' },
+  { prefix: 'stock-take-', picker: 'stock-take', path: 'stock-take' },
+  { prefix: '', picker: 'team-deathmatch', path: 'team-deathmatch' },
+] as const;
 const arenaRoutes = Object.fromEntries(Object.keys(ARENA_CATALOG).flatMap(id => [
-  [id, `/play/team-deathmatch/${id}`], [`host-${id}`, `/play/multiplayer/team-deathmatch/${id}`],
-  [`free-for-all-${id}`, `/play/free-for-all/${id}`], [`host-free-for-all-${id}`, `/play/multiplayer/free-for-all/${id}`],
-  [`hardpoint-${id}`, `/play/hardpoint/${id}`], [`host-hardpoint-${id}`, `/play/multiplayer/hardpoint/${id}`],
+  ...ARENA_ROUTES.flatMap(({ prefix, path }) => [[`${prefix}${id}`, `/play/${path}/${id}`], [`host-${prefix}${id}`, `/play/multiplayer/${path}/${id}`]]),
 ])) as Record<ArenaRoute, string>;
 const arenaLabels = Object.fromEntries(Object.entries(ARENA_CATALOG).flatMap(([id, {name}]) =>
-  [id, `host-${id}`, `hardpoint-${id}`, `host-hardpoint-${id}`, `free-for-all-${id}`, `host-free-for-all-${id}`].map(route => [route, name.split(' · ')[1]]),
+  ARENA_ROUTES.flatMap(({ prefix }) => [`${prefix}${id}`, `host-${prefix}${id}`]).map(route => [route, name.split(' · ')[1]]),
 )) as Record<ArenaRoute, string>;
 
 export const ROUTE_PATHS = {
   menu: '/', play: '/play', 'single-player': '/play/single-player', 'training-menu': '/play/training',
+  // Before the screens they lead to, Open World among them.
+  'war-games': '/play/war-games', 'not-a-drill': '/play/not-a-drill',
   tutorial: '/tutorial', training: '/training', world: '/world',
   'team-deathmatch': '/play/team-deathmatch',
-  hardpoint: '/play/hardpoint', 'free-for-all': '/play/free-for-all',
+  hardpoint: '/play/hardpoint', 'stock-take': '/play/stock-take', 'free-for-all': '/play/free-for-all',
+  'not-a-drill-team-deathmatch': '/play/not-a-drill/team-deathmatch', 'not-a-drill-hardpoint': '/play/not-a-drill/hardpoint',
   'multiplayer-menu': '/play/multiplayer',
+  'host-war-games': '/play/multiplayer/war-games', 'host-not-a-drill': '/play/multiplayer/not-a-drill',
   'host-team-deathmatch': '/play/multiplayer/team-deathmatch',
   'host-hardpoint': '/play/multiplayer/hardpoint',
+  'host-stock-take': '/play/multiplayer/stock-take',
   'host-free-for-all': '/play/multiplayer/free-for-all',
+  'host-not-a-drill-team-deathmatch': '/play/multiplayer/not-a-drill/team-deathmatch', 'host-not-a-drill-hardpoint': '/play/multiplayer/not-a-drill/hardpoint',
   // Keep child arenas after their pickers: route order also drives transition direction.
   ...arenaRoutes,
   multiplayer: '/multiplayer',
@@ -39,25 +56,33 @@ export const ROUTE_PATHS = {
 export type Route = keyof typeof ROUTE_PATHS;
 
 const streamerMenus = new Set<Route>(['menu','play','single-player','training-menu','training','world','team-deathmatch',
-  'hardpoint','free-for-all','store','inventory']);
+  'hardpoint','stock-take','free-for-all','war-games','not-a-drill','not-a-drill-team-deathmatch','not-a-drill-hardpoint','store','inventory']);
 export function isStreamerRoute(route: Route) {
   return streamerMenus.has(route) || Object.hasOwn(arenaRoutes,route) && !route.startsWith('host-');
+}
+
+/** The screen a match is played on, alone or as the host of a room. */
+export function matchRoute(match: ArenaMatch & { area: ArenaAreaId }, host = false): Route {
+  const mode = match.mode === 'team-deathmatch' ? '' : `${match.mode}-` as const;
+  return `${host ? 'host-' : ''}${matchStory(match) === 'not-a-drill' ? 'not-a-drill-' : ''}${mode}${match.area}` as Route;
 }
 
 /** Shared hierarchy for on-screen links and native/browser Back. */
 export function parentRoute(route: Route): Route {
   if (Object.hasOwn(arenaRoutes, route)) {
-    if (route.startsWith('host-free-for-all-')) return 'host-free-for-all';
-    if (route.startsWith('free-for-all-')) return 'free-for-all';
-    if (route.startsWith('host-hardpoint-')) return 'host-hardpoint';
-    if (route.startsWith('hardpoint-')) return 'hardpoint';
-    return route.startsWith('host-') ? 'host-team-deathmatch' : 'team-deathmatch';
+    const hosted = route.startsWith('host-'), solo = hosted ? route.slice('host-'.length) : route;
+    const { picker } = ARENA_ROUTES.find(kind => solo.startsWith(kind.prefix) && Object.hasOwn(ARENA_CATALOG, solo.slice(kind.prefix.length)))!;
+    return hosted ? `host-${picker}` : picker;
   }
   switch (route) {
     case 'single-player': case 'multiplayer-menu': return getMenuDesign() === 'classic' ? 'play' : 'menu';
-    case 'training-menu': case 'world': case 'team-deathmatch': case 'hardpoint': case 'free-for-all': return 'single-player';
+    case 'training-menu': case 'war-games': case 'not-a-drill': return 'single-player';
+    case 'team-deathmatch': case 'hardpoint': case 'stock-take': case 'free-for-all': return 'war-games';
+    case 'world': case 'not-a-drill-team-deathmatch': case 'not-a-drill-hardpoint': return 'not-a-drill';
     case 'training': case 'tutorial': return 'training-menu';
-    case 'multiplayer': case 'host-team-deathmatch': case 'host-hardpoint': case 'host-free-for-all': return 'multiplayer-menu';
+    case 'multiplayer': case 'host-war-games': case 'host-not-a-drill': return 'multiplayer-menu';
+    case 'host-team-deathmatch': case 'host-hardpoint': case 'host-stock-take': case 'host-free-for-all': return 'host-war-games';
+    case 'host-not-a-drill-team-deathmatch': case 'host-not-a-drill-hardpoint': return 'host-not-a-drill';
     default: return 'menu';
   }
 }
@@ -114,9 +139,11 @@ export const routeLabel = (route: Route) => ({
   menu: 'Main menu', play: 'Play', 'single-player': 'Single Player', 'multiplayer-menu': 'Multiplayer',
   'training-menu': 'Training', training: 'Live-fire range', tutorial: 'Tutorial',
   world: 'Open World', 'team-deathmatch': 'Team Deathmatch',
-  hardpoint: 'Hardpoint', 'free-for-all': 'Free for All', multiplayer: 'Find a Room',
+  hardpoint: 'Hardpoint', 'stock-take': 'Stock take', 'host-stock-take': 'Stock take', 'free-for-all': 'Free for All', multiplayer: 'Find a Room',
   'host-team-deathmatch': 'Team Deathmatch',
   'host-hardpoint': 'Hardpoint', 'host-free-for-all': 'Free for All',
+  'war-games': STORY_NAMES['war-games'], 'host-war-games': STORY_NAMES['war-games'], 'not-a-drill': STORY_NAMES['not-a-drill'], 'host-not-a-drill': STORY_NAMES['not-a-drill'],
+  'not-a-drill-team-deathmatch': 'Team Deathmatch', 'host-not-a-drill-team-deathmatch': 'Team Deathmatch', 'not-a-drill-hardpoint': 'Hardpoint', 'host-not-a-drill-hardpoint': 'Hardpoint',
   store: 'Store', inventory: 'Inventory', settings: 'Settings', account: 'Account', roster: 'The Pros', debug: 'Debug', 'faction-designs': 'Faction designs', 'prop-designs': 'Street props',
 })[route];
 

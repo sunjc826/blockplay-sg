@@ -230,6 +230,19 @@ out is part of the game. Once you have seen a habit, its line is filled in on th
 device, in the browser, beside the records, with a button to clear it. In a hosted match it is the host's. It is not sent
 to the server.
 
+## Two kinds of match (2026-12-25)
+
+The owner's point: soldiers with NS ranks who sulk and hold grudges do not fit a war between the Armed Forces
+and Black Kite. So matches are split in two. **War games** is an exercise between two sides of the Armed Forces,
+and is where the comedy lives. **Not a Drill** is the Armed Forces against Black Kite, played together
+(docs/MATCHES-MENUS.md, "War games and Not a Drill"). "Not a Drill" is a working name; Open Mobilisation and
+Stand To were the others.
+
+**Stock take** is in, in War games only (docs/MATCHES-MENUS.md, "Stock take"). Each side's stores hold two or three things
+(a signal set, a generator, the cookhouse's rice cooker, a crate of durians), and several can be out at once. A light one
+can be run with; a heavy one has to be walked home, under cover. The owner's changes: no rounds, a thing taken is made up
+by a different one; and the heavy ones are worth twice the light ones.
+
 ## Weapons worth crossing the map for
 
 **Put off by the owner** until the game's design has been overhauled. Kept here for then.

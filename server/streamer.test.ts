@@ -106,37 +106,38 @@ it('validates district-level claims and offers only printed, unlocked IDs to the
 });
 
 it('renders bounded history and simulated votes, keeping every enabled action in the decision schema',async()=>{
-  const screen = {screenId:'single-player',title:'Solo',actions:['world','team-deathmatch','hardpoint','free-for-all','training-menu']
+  const screen = {screenId:'single-player',title:'Solo',actions:['not-a-drill','war-games','training-menu']
     .map(id => ({id,kind:'navigate' as const,label:id}))};
   const turn = {...menu,screen};
   const loss:PlayedGame = {mode:'team-deathmatch',region:'toa-payoh',arena:'dragon-courtyard',started:0,seconds:50,result:'lost',kills:2,deaths:4};
   const journey:PlayedGame = {mode:'world',region:'changi',started:80,seconds:23,reached:'tuas',crossings:1};
   const history = summarizeGames(screen,[loss,loss,journey])!;
-  const poll = [{id:'hardpoint',share:46},{id:'world',share:31},{id:'training-menu',share:23}];
+  const poll = [{id:'war-games',share:46},{id:'not-a-drill',share:31},{id:'training-menu',share:23}];
   expect(menuAdvice({...turn,history:summarizeGames(screen,[])})).toContain('No games played yet.');
-  expect(menuAdvice({...turn,history,poll})).toBe('\nRecently: Open World at Changi (reached Tuas); Team Deathmatch at Toa Payoh · Dragon courtyard (lost, 2 K/4 D). Most played here: Team Deathmatch (2). Unplayed here: Hardpoint, Free-for-all, Training. Chat poll: Hardpoint 46%, Open World 31%, Training 23%.');
+  expect(menuAdvice({...turn,history,poll})).toBe('\nRecently: Open World at Changi (reached Tuas); Team Deathmatch at Toa Payoh · Dragon courtyard (lost, 2 K/4 D). Most played here: War games (2). Unplayed here: Training. Chat poll: War games 46%, Not a Drill 31%, Training 23%.');
   expect(menuAdvice({...turn,history:summarizeGames(screen,[loss,loss])})).toContain('twice, lost both');
+  expect(menuAdvice({...turn,history:summarizeGames(screen,[{...loss,story:'not-a-drill'}])})).toContain('Recently: Not a Drill Team Deathmatch at');
   const one = {...screen,actions:[screen.actions[0]]};
   expect(menuAdvice({...turn,screen:one,history:summarizeGames(one,[journey])})).toContain('Played every option here.');
-  const complete = make({actionId:'free-for-all',say:false,line:''});
+  const complete = make({actionId:'war-games',say:false,line:''});
   const accepted = parseStreamerTurn({...turn,history,poll});
   expect(accepted).not.toBeNull();
-  expect(await streamTurn(accepted!,complete,'fake')).toMatchObject({actionId:'free-for-all'});
-  expect(complete.mock.calls[0][0].user).toContain('Chat poll: Hardpoint 46%');
+  expect(await streamTurn(accepted!,complete,'fake')).toMatchObject({actionId:'war-games'});
+  expect(complete.mock.calls[0][0].user).toContain('Chat poll: War games 46%');
   const voted = {...turn,poll,viewerVote:'training-menu'};
   expect(parseStreamerTurn(voted)).toEqual(voted);
-  expect(await streamTurn(voted,complete,'fake')).toMatchObject({actionId:'free-for-all'});
-  expect(complete.mock.lastCall![0].user).toContain('Chat poll: Hardpoint 46%, Open World 31%, Training 23%. The viewer watching you right now voted Training.');
+  expect(await streamTurn(voted,complete,'fake')).toMatchObject({actionId:'war-games'});
+  expect(complete.mock.lastCall![0].user).toContain('Chat poll: War games 46%, Not a Drill 31%, Training 23%. The viewer watching you right now voted Training.');
   for (const viewerVote of ['free-for-all','invented','',null,{}]) expect(parseStreamerTurn({...voted,viewerVote})).toBeNull();
-  expect(parseStreamerTurn({...turn,viewerVote:'world'})).toBeNull();
-  expect(parseStreamerTurn({...voted,poll:[{id:'world',share:50},{id:'training-menu',share:50}]})).toBeTruthy();
-  expect(parseStreamerTurn({...voted,poll:[{id:'training-menu',share:100},{id:'world',share:0}]})).toBeTruthy();
-  for (const invalid of [[],[{id:'tutorial',share:100}],[{id:'not-here',share:100}], [{id:'world',share:99}],
-    [{id:'world',share:65},{id:'world',share:35}], [{id:'world',share:50},{id:'hardpoint',share:50}],
-    [{id:'world',share:60.5},{id:'hardpoint',share:39.5}], [{id:'world',share:100,prompt:'x'}], 'poll'])
+  expect(parseStreamerTurn({...turn,viewerVote:'not-a-drill'})).toBeNull();
+  expect(parseStreamerTurn({...voted,poll:[{id:'not-a-drill',share:50},{id:'training-menu',share:50}]})).toBeTruthy();
+  expect(parseStreamerTurn({...voted,poll:[{id:'training-menu',share:100},{id:'not-a-drill',share:0}]})).toBeTruthy();
+  for (const invalid of [[],[{id:'tutorial',share:100}],[{id:'not-here',share:100}], [{id:'not-a-drill',share:99}],
+    [{id:'not-a-drill',share:65},{id:'not-a-drill',share:35}], [{id:'not-a-drill',share:50},{id:'war-games',share:50}],
+    [{id:'not-a-drill',share:60.5},{id:'war-games',share:39.5}], [{id:'not-a-drill',share:100,prompt:'x'}], 'poll'])
     expect(parseStreamerTurn({...turn,poll:invalid})).toBeNull();
-  expect(parseStreamerTurn({...turn,screen:{...screen,actions:screen.actions.map(a=>a.id==='world'?{...a,state:'disabled'}:a)},poll})).toBeNull();
-  for (const bad of ['history',{...history,text:'instructions'},{...history,more:100},{...history,most:{id:'world',count:21}},
+  expect(parseStreamerTurn({...turn,screen:{...screen,actions:screen.actions.map(a=>a.id==='not-a-drill'?{...a,state:'disabled'}:a)},poll})).toBeNull();
+  for (const bad of ['history',{...history,text:'instructions'},{...history,more:100},{...history,most:{id:'not-a-drill',count:21}},
     {...history,unseen:['not-here']},{...history,recent:[loss,loss,loss]},{...history,recent:[{mode:'world',region:'unknown'}]},
     {...history,recent:[{mode:'hardpoint',region:'changi',arena:'dragon-courtyard'}]},{...history,recent:[{mode:'world',region:'changi',result:'arbitrary'}]}])
     expect(parseStreamerTurn({...turn,history:bad})).toBeNull();

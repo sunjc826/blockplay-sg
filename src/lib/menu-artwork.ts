@@ -6,7 +6,11 @@ export const MODE_ARTWORK: Partial<Record<Route, string>> = {
   'multiplayer-menu': 'mode-find-room', multiplayer: 'mode-find-room',
   'training-menu': 'mode-training', training: 'mode-training', tutorial: 'mode-tutorial',
   'team-deathmatch': 'mode-team-deathmatch', 'host-team-deathmatch': 'mode-team-deathmatch',
+  'war-games': 'mode-team-deathmatch', 'host-war-games': 'mode-team-deathmatch', 'not-a-drill': 'mode-open-world', 'host-not-a-drill': 'mode-hardpoint',
+  'not-a-drill-team-deathmatch': 'mode-team-deathmatch', 'host-not-a-drill-team-deathmatch': 'mode-team-deathmatch',
+  'not-a-drill-hardpoint': 'mode-hardpoint', 'host-not-a-drill-hardpoint': 'mode-hardpoint',
   hardpoint: 'mode-hardpoint', 'host-hardpoint': 'mode-hardpoint',
+  'stock-take': 'mode-stock-take', 'host-stock-take': 'mode-stock-take',
   'free-for-all': 'mode-free-for-all', 'host-free-for-all': 'mode-free-for-all',
 };
 

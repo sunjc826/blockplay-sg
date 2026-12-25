@@ -71,6 +71,8 @@ export function partKind(name: string): FigurePartKind {
 }
 
 export interface FigurePart { kind: FigurePartKind; geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial }
+/** An oval round the head, level with the ground. */
+export interface Girth { x: number; y: number; z: number; rx: number; rz: number }
 export interface FigureFit {
   /** Chest-joint frame: the vest's front (negative z) at the badge's height, and its back. */
   chestFront: number; chestBack: number;
@@ -85,7 +87,9 @@ export interface FigureFit {
   /** Head-joint frame: points along the top of the helmet from front to back, for a ridge. */
   crest: [number, number, number][];
   /** Head-joint frame: centre of the role band round the helmet shell, and its half-widths. */
-  band: { x: number; y: number; z: number; rx: number; rz: number } | null;
+  band: Girth | null;
+  /** Head-joint frame: the upper and lower edges of the coloured ribbon an exercise puts round a helmet or soft hat. */
+  ribbon: { over: Girth; under: Girth } | null;
 }
 export interface FigureTemplate {
   id: string; parts: FigurePart[]; fit: FigureFit;
@@ -216,6 +220,32 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
     each('helmet', (x, yy, z) => { if (Math.abs(yy - y) < .006) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
     if (x1 > x0) band = { x: (x0 + x1) / 2, y: y - HEAD_Y, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 };
   }
+  // Where an exercise's ribbon goes round a helmet or a soft hat: wide enough for the widest cloth from its lower edge to its upper.
+  let crown = -Infinity; each('hat', (_x, y) => { crown = Math.max(crown, y); });
+  const slice = (kind: FigurePartKind, at: number): Girth | null => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    each(kind, (x, y, z) => { if (Math.abs(y - at) < .007) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
+    return x1 > x0 ? { x: (x0 + x1) / 2, y: at - HEAD_Y, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 } : null;
+  };
+  let ribbon: FigureFit['ribbon'] = null;
+  if (Number.isFinite(top)) {
+    const over = slice('helmet', top - .041), under = slice('helmet', top - .071);
+    if (over && under) ribbon = { over, under };
+  } else if (Number.isFinite(crown)) {
+    // A soft hat sits tilted and its brim turns up past the foot of its crown. The crown is the innermost cloth in each
+    // direction from the middle of the head, so that is what the ribbon goes round.
+    const near = new Float32Array(16).fill(Infinity), z = .01, y = crown - .045;
+    each('hat', (px, py, pz) => {
+      if (Math.abs(py - y) > .014) return;
+      const k = Math.floor((Math.atan2(pz - z, px) / (Math.PI * 2) + 1) * near.length) % near.length; near[k] = Math.min(near[k], Math.hypot(px, pz - z));
+    });
+    const reach = (x: number, forward: number) => { let most = 0; near.forEach((r, k) => { const a = (k + .5) / near.length * Math.PI * 2; if (Number.isFinite(r) && Math.cos(a) * x + Math.sin(a) * forward > .9) most = Math.max(most, r); }); return most; };
+    const [right, left, back, ahead] = [reach(1, 0), reach(-1, 0), reach(0, 1), reach(0, -1)];
+    if (right && left && back && ahead) {
+      const wall = { x: (right - left) / 2, z: z + (back - ahead) / 2, rx: (right + left) / 2, rz: (back + ahead) / 2 };
+      ribbon = { over: { ...wall, y: y + .014 - HEAD_Y }, under: { ...wall, y: y - .016 - HEAD_Y } };
+    }
+  }
   // The neck's base, just above the shoulders: lanyards and towels hang from it. A headscarf hides it, and they hang
   // from where that is drawn in under the chin.
   const girth = (kind: FigurePartKind, height: number) => {
@@ -235,7 +265,7 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
   let knee = -.06;
   each('suit', (x, y, z) => { if (Math.abs(Math.abs(x) - HIP_X) < .07 && Math.abs(y - KNEE_Y) < .035) knee = Math.min(knee, z); });
   if (!Number.isFinite(front)) front = -.14; if (!Number.isFinite(back)) back = .14; if (!Number.isFinite(sleeve)) sleeve = .06;
-  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, knee, crest, band };
+  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, knee, crest, band, ribbon };
 }
 
 /**

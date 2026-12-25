@@ -17,9 +17,10 @@ export function gameRecorder(sample:(run:object,location:GameLocation,seconds:nu
     const stats:GameStats = {};
     let location:GameLocation;
     if (mode === 'arena') {
-      const a = hud.arena, area = a?.hardpoint?.area ?? a?.teamDeathmatch?.area ?? a?.freeForAll?.area;
+      const a = hud.arena, area = a?.hardpoint?.area ?? a?.teamDeathmatch?.area ?? a?.stockTake?.area ?? a?.freeForAll?.area;
       if (!a || !area || !Object.hasOwn(arenaCatalog,area) || arenaCatalog[area as ArenaId].region !== region) return;
-      location = {mode:a.hardpoint ? 'hardpoint' : a.teamDeathmatch ? 'team-deathmatch' : 'free-for-all',arena:area as ArenaId,region};
+      location = {mode:a.hardpoint ? 'hardpoint' : a.teamDeathmatch ? 'team-deathmatch' : a.stockTake ? 'stock-take' : 'free-for-all',arena:area as ArenaId,region};
+      if (!a.freeForAll && a.actors.some(actor => actor.faction === 'mercenaries')) location.story = 'not-a-drill';
       if (hud.arenaSelf) {
         const result = matchResultEvent(a,hud.arenaSelf.id);
         if (result) stats.result = result === 'draw' ? 'draw' : result === 'win' || result === 'ffa-win' ? 'won' : 'lost';

@@ -5,7 +5,7 @@ import { StreamerEntry, useStreamer, useStreamerActive } from './StreamerMode';
 import { requestLeave } from '../lib/navigation-guard';
 import TutorialGame from './TutorialGame';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, SquarePlus, Terminal, Trophy, Users, Wrench, X } from 'lucide-react';
+import { AppWindow, Backpack, ArrowLeft, ChevronRight, Crosshair, Download, GraduationCap, LogOut, Map as MapIcon, MapPin, Play, RefreshCw, Settings, Share, ShoppingBag, Siren, SquarePlus, Swords, Terminal, Trophy, Users, Wrench, X } from 'lucide-react';
 import MatchGame from './MatchGame';
 import FpsGame from './FpsGame';
 import ExpeditionGame from './ExpeditionGame';
@@ -25,12 +25,12 @@ import { useArmory } from '../game/use-armory';
 import { hasRegionGame } from '../game/region-selection';
 import { REGIONS } from '../game/regions';
 import { HARDPOINT_ARENAS } from '../game/hardpoint';
-import { FFA_AREAS, TDM_AREAS, DEFAULT_FFA_AREA, type ArenaMatch } from '../game/arena-match';
-import { MATCH_MODES, readMatchPreference, saveMatchPreference } from '../game/match-menu';
+import { FFA_AREAS, TDM_AREAS, DEFAULT_FFA_AREA, inStory, type ArenaMatch, type MatchStory } from '../game/arena-match';
+import { MATCH_STORIES, readMatchPreference, saveMatchPreference, storyModes } from '../game/match-menu';
 import type { WorldZoneId } from '../game/world-zones';
 import { locations } from '../data/locations';
 import { subscribeDistrictRequests, takeDistrictRequest } from '../lib/console-commands';
-import { enterMainMenu, getMenuPage, initializeMenuHistory, navigate, parentRoute, useBackAction, returnToTitleScreen, ROUTE_PATHS, routeLabel, type Route } from '../lib/routes';
+import { enterMainMenu, getMenuPage, initializeMenuHistory, matchRoute, navigate, parentRoute, useBackAction, returnToTitleScreen, ROUTE_PATHS, routeLabel, type Route } from '../lib/routes';
 import { returnToParent, transitionTo, useShift } from '../lib/route-transition';
 import { DebugMode } from '../lib/debug-mode';
 import { pwa, usePwa, type PwaState } from '../lib/pwa';
@@ -97,13 +97,17 @@ function BackLink({ to, className = 'play-nav-back' }: { to: Route; className?: 
   }}><ArrowLeft size={16} /><span>{routeLabel(to)}</span></a>;
 }
 
-type ActivityScreen = 'play' | 'single-player' | 'multiplayer-menu' | 'training-menu';
-const SOLO_ACTIVITIES = [
+type ActivityScreen = 'play' | 'single-player' | 'multiplayer-menu' | 'training-menu' | 'war-games' | 'not-a-drill' | 'host-war-games' | 'host-not-a-drill';
+const isActivityScreen = (screen: Screen): screen is ActivityScreen => Object.hasOwn(ACTIVITY_MENUS, screen);
+const storyCards = (story: MatchStory, host = false) => storyModes(story).map(mode => ({ route: pickerRoute(story, mode.mode, host), title: mode.name, detail: mode.description, format: mode.format, icon: Crosshair }));
+const pickerRoute = (story: MatchStory, mode: ArenaMatch['mode'], host = false) => `${host ? 'host-' : ''}${story === 'not-a-drill' ? 'not-a-drill-' : ''}${mode}` as Route;
+interface Activity { route: Route; title: string; detail: string; format?: string; icon: typeof Play }
+const SOLO_ACTIVITIES: Activity[] = [
   { route: 'training-menu', title: 'Training', detail: 'Practise at the range or take the tutorial.', icon: GraduationCap },
-  { route: 'world', title: 'Open World', detail: `Explore ${REGIONS.length} districts with patrols and supplies.`, icon: MapIcon },
-  ...MATCH_MODES.map(mode => ({ route: mode.mode, title: mode.name, detail: mode.description, format: mode.format, icon: Crosshair })),
-] as const;
-const ACTIVITY_MENUS = {
+  { route: 'war-games', title: MATCH_STORIES['war-games'].name, detail: MATCH_STORIES['war-games'].description, icon: Swords },
+  { route: 'not-a-drill', title: MATCH_STORIES['not-a-drill'].name, detail: MATCH_STORIES['not-a-drill'].description, icon: Siren },
+];
+const ACTIVITY_MENUS: Record<ActivityScreen, { title: string; activities: Activity[]; about?: string }> = {
   play: { title: 'Choose how to play', activities: [
     { route: 'single-player', title: 'Single Player', detail: 'Explore Singapore, train, or play matches with bots.', icon: Play },
     { route: 'multiplayer-menu', title: 'Multiplayer', detail: 'Host a match or join an online room.', icon: Users },
@@ -111,13 +115,21 @@ const ACTIVITY_MENUS = {
   'single-player': { title: 'Single Player', activities: SOLO_ACTIVITIES },
   'multiplayer-menu': { title: 'Multiplayer', activities: [
     { route: 'multiplayer', title: 'Find a Room', detail: 'Browse online rooms or enter a room code.', icon: Users },
-    ...MATCH_MODES.map(mode => ({ route: `host-${mode.mode}` as const, title: mode.name, detail: mode.description, format: mode.format, icon: Crosshair })),
+    { route: 'host-war-games', title: MATCH_STORIES['war-games'].name, detail: MATCH_STORIES['war-games'].hosted, icon: Swords },
+    { route: 'host-not-a-drill', title: MATCH_STORIES['not-a-drill'].name, detail: MATCH_STORIES['not-a-drill'].hosted, icon: Siren },
   ] },
+  'war-games': { title: MATCH_STORIES['war-games'].name, about: MATCH_STORIES['war-games'].description, activities: storyCards('war-games') },
+  'not-a-drill': { title: MATCH_STORIES['not-a-drill'].name, about: MATCH_STORIES['not-a-drill'].description, activities: [
+    { route: 'world', title: 'Open World', detail: `Explore ${REGIONS.length} districts with patrols and supplies.`, icon: MapIcon },
+    ...storyCards('not-a-drill'),
+  ] },
+  'host-war-games': { title: MATCH_STORIES['war-games'].name, about: MATCH_STORIES['war-games'].hosted, activities: storyCards('war-games', true) },
+  'host-not-a-drill': { title: MATCH_STORIES['not-a-drill'].name, about: MATCH_STORIES['not-a-drill'].hosted, activities: storyCards('not-a-drill', true) },
   'training-menu': { title: 'Training', activities: [
     { route: 'training', title: 'Live-fire range', detail: 'Practise with your equipped loadout in any district.', icon: Crosshair },
     { route: 'tutorial', title: 'Tutorial', detail: 'Learn movement and weapon controls in a guided course.', icon: GraduationCap },
   ] },
-} as const;
+};
 
 // On touch, preview the card nearest the centre of the native scroll strip.
 // Intersection changes cover swipes and resizes without a per-frame scroll handler.
@@ -147,9 +159,9 @@ function useTouchModePreview(enabled: boolean, screen: ActivityScreen) {
 }
 
 function ActivityMenu({ screen, profile }: { screen: ActivityScreen; profile: React.ReactNode }) {
-  const { title, activities } = ACTIVITY_MENUS[screen];
+  const { title, activities, about } = ACTIVITY_MENUS[screen], hosting = screen === 'multiplayer-menu' || screen.startsWith('host-');
   const nextGen = useMenuDesign() === 'next-gen';
-  const modeMotion = nextGen && (screen === 'single-player' || screen === 'multiplayer-menu');
+  const modeMotion = nextGen && screen !== 'play' && screen !== 'training-menu';
   const touchStrip = useMediaQuery('(hover:none) and (max-width:900px) and (prefers-reduced-motion:no-preference)');
   const { strip, preview } = useTouchModePreview(modeMotion && touchStrip, screen);
   const [pressed, setPressed] = useState<string>();
@@ -160,20 +172,20 @@ function ActivityMenu({ screen, profile }: { screen: ActivityScreen; profile: Re
   const parent = parentRoute(screen);
   // A selector opened directly still has the next one's pictures to fetch.
   useEffect(() => { if (nextGen) preloadModeArtwork(); }, [nextGen]);
-  return <div data-ai-screen={screen === "multiplayer-menu" ? undefined : screen} data-ai-title={title} className={`game-screen activity-screen${nextGen ? ' next-gen-activity' : ''}`} {...plainScreenSounds}>
+  return <div data-ai-screen={hosting ? undefined : screen} data-ai-title={title} className={`game-screen activity-screen${nextGen ? ' next-gen-activity' : ''}`} {...plainScreenSounds}>
     <MenuHeader className="activity-navigation" profile={profile} action={nextGen && <a className="menu-header-settings next-gen-mode-settings" {...link('settings')} aria-label="Settings" title="Settings"><Settings size={20} aria-hidden="true" /></a>}>
       <BackLink to={parent} />{nextGen && <span className="next-gen-mode-title" aria-hidden="true">{title}</span>}
     </MenuHeader>
     <main className="activity-main">
-      <header><span className="starting-eyebrow">{nextGen ? 'SINGAPORE / OPERATIONS' : 'PLAY'}</span><h1>{title}</h1>{screen === 'multiplayer-menu' && <p>Join a room, or choose a game mode to host.</p>}{nextGen && screen === 'play' && <p>Your city. Your rules. Choose your next move.</p>}</header>
+      <header><span className="starting-eyebrow">{nextGen ? 'SINGAPORE / OPERATIONS' : 'PLAY'}</span><h1>{title}</h1>{screen === 'multiplayer-menu' && <p>Join a room, or choose what to host.</p>}{about && <p>{about}</p>}{nextGen && screen === 'play' && <p>Your city. Your rules. Choose your next move.</p>}</header>
       <nav ref={strip} className={`activity-grid${nextGen ? ' next-gen-panels' : ''}${modeMotion ? ' mode-selector' : ''}`} aria-label={title} onKeyDown={nextGen ? panelKeys : undefined}
         onPointerDown={modeMotion ? pressMode : undefined} onPointerUp={() => setPressed(undefined)} onPointerCancel={() => setPressed(undefined)}>
-        {activities.map(({ route, title, detail, icon: Icon, ...info }, index) => <a data-ai-action={['single-player','training-menu','world','team-deathmatch','hardpoint','free-for-all','training'].includes(route) ? route : undefined} data-ai-kind="navigate" aria-label={title} key={route}
+        {activities.map(({ route, title, detail, icon: Icon, ...info }, index) => <a data-ai-action={['single-player','training-menu','war-games','not-a-drill','world','team-deathmatch','hardpoint','stock-take','free-for-all','not-a-drill-team-deathmatch','not-a-drill-hardpoint','training'].includes(route) ? route : undefined} data-ai-kind="navigate" aria-label={title} key={route}
           data-mode-art={modeMotion ? MODE_ARTWORK[route] : undefined} data-preview={preview === ROUTE_PATHS[route] || undefined} data-pressed={pressed === ROUTE_PATHS[route] || undefined}
           className={`activity-card${nextGen ? ' next-gen-panel' : ''}`} data-scene={panelScene(route)} {...link(route)}>
           {nextGen && <PanelArtwork route={route} index={index} modeMotion={modeMotion} />}
           <Icon size={21} aria-hidden="true" />
-          <span className="activity-copy"><strong>{title}</strong><small>{detail}</small>{'format' in info && <small className="activity-format">{info.format}</small>}{nextGen && <span className="next-gen-enter" aria-hidden="true">{screen === 'play' ? 'SELECT MODE' : 'CONTINUE'} <ChevronRight size={16} /></span>}</span>
+          <span className="activity-copy"><strong>{title}</strong><small>{detail}</small>{info.format && <small className="activity-format">{info.format}</small>}{nextGen && <span className="next-gen-enter" aria-hidden="true">{screen === 'play' ? 'SELECT MODE' : 'CONTINUE'} <ChevronRight size={16} /></span>}</span>
           <ChevronRight size={17} aria-hidden="true" />
         </a>)}
       </nav>
@@ -199,7 +211,7 @@ function panelScene(route: Route) {
   if (route.includes('training') || route === 'tutorial') return 'training';
   if (['inventory', 'store', 'settings'].includes(route)) return route;
   if (route === 'account') return 'settings';
-  return route.includes('hardpoint') ? 'objective' : route.includes('free-for-all') ? 'solo' : 'squad';
+  return route.includes('hardpoint') || route.includes('stock-take') ? 'objective' : route.includes('free-for-all') ? 'solo' : 'squad';
 }
 
 function PanelArtwork({ route, index, shared = false, modeMotion = false }: { route: Route; index: number; shared?: boolean; modeMotion?: boolean }) {
@@ -215,27 +227,30 @@ function PanelArtwork({ route, index, shared = false, modeMotion = false }: { ro
   </span>;
 }
 
-function MatchDistrictPicker({ online, mode }: { online: boolean; mode:ArenaMatch['mode'] }) {
+function MatchDistrictPicker({ online, mode, story }: { online: boolean; mode:ArenaMatch['mode']; story: MatchStory }) {
   const sandbox = useStreamerActive();
   const [preferred] = useState(() => sandbox ? null : readMatchPreference());
   const areas = mode === 'hardpoint' ? HARDPOINT_ARENAS.map(config=>config.area) : mode === 'free-for-all' ? FFA_AREAS : TDM_AREAS;
   const districts = locations.filter(place=>areas.some(area=>area.region===place.id));
   const initial = preferred?.mode === mode ? areas.find(area => area.id === preferred.area)?.region : undefined;
-  return <StartingPointPicker mode={mode} initial={initial ?? (mode==='free-for-all' ? TDM_AREAS.find(a=>a.id===DEFAULT_FFA_AREA)!.region : areas[0].region)} initialArea={preferred?.mode === mode ? preferred.area : undefined} options={districts} back={<BackLink to={online ? 'multiplayer-menu' : 'single-player'} />}
+  return <StartingPointPicker mode={mode} story={story} initial={initial ?? (mode==='free-for-all' ? TDM_AREAS.find(a=>a.id===DEFAULT_FFA_AREA)!.region : areas[0].region)} initialArea={preferred?.mode === mode ? preferred.area : undefined} options={districts} back={<BackLink to={`${online ? 'host-' : ''}${story}`} />}
     onDeploy={(id, chosen) => {
       const area = areas.find(area => chosen ? area.id === chosen : area.region === id);
       if (!area) return;
-      const match: ArenaMatch = mode === 'hardpoint' ? {mode,area:area.id as import('../game/arena-match').HardpointAreaId} : mode === 'free-for-all' ? {mode,area:area.id} : {mode,area:area.id};
+      const match = inStory<ArenaMatch>(mode === 'hardpoint' ? {mode,area:area.id as import('../game/arena-match').HardpointAreaId} : mode === 'free-for-all' ? {mode,area:area.id} : mode === 'stock-take' ? {mode,area:area.id} : {mode,area:area.id},story);
       if (!sandbox) saveMatchPreference(match);
-      navigate(`${online ? 'host-' : ''}${mode === 'team-deathmatch' ? '' : `${mode}-`}${area.id}` as Route);
+      navigate(matchRoute({...match,area:area.id}, online));
     }} />;
 }
 
-const SOLO_MATCH_BY_SCREEN: Partial<Record<Screen, ArenaMatch>> = {
-  ...Object.fromEntries(TDM_AREAS.map(area=>[area.id,{mode:'team-deathmatch',area:area.id} satisfies ArenaMatch])),
-  ...Object.fromEntries(HARDPOINT_ARENAS.map(({area})=>[`hardpoint-${area.id}`,{mode:'hardpoint',area:area.id} satisfies ArenaMatch])),
-  ...Object.fromEntries(FFA_AREAS.map(area=>[`free-for-all-${area.id}`,{mode:'free-for-all',area:area.id} satisfies ArenaMatch])),
-};
+const TEAM_MATCHES: Exclude<ArenaMatch, { mode: 'free-for-all' | 'stock-take' }>[] = [...TDM_AREAS.map(area => ({ mode: 'team-deathmatch' as const, area: area.id })), ...HARDPOINT_ARENAS.map(({ area }) => ({ mode: 'hardpoint' as const, area: area.id }))];
+const SOLO_MATCH_BY_SCREEN: Partial<Record<Screen, ArenaMatch>> = Object.fromEntries(
+  [...TEAM_MATCHES, ...TEAM_MATCHES.map(match => inStory(match, 'not-a-drill')), ...TDM_AREAS.map(area => ({ mode: 'stock-take' as const, area: area.id })), ...FFA_AREAS.map(area => ({ mode: 'free-for-all' as const, area: area.id }))].map(match => [matchRoute(match), match]),
+);
+/** The screens a match's arena is chosen on. */
+const PICKERS: Partial<Record<Screen, { mode: ArenaMatch['mode']; story: MatchStory; online: boolean }>> = Object.fromEntries(
+  (['war-games', 'not-a-drill'] as const).flatMap(story => storyModes(story).flatMap(({ mode }) => [false, true].map(online => [pickerRoute(story, mode, online), { mode, story, online }]))),
+);
 const HOST_MATCH_BY_SCREEN: Partial<Record<Screen, ArenaMatch>> = Object.fromEntries(
   Object.entries(SOLO_MATCH_BY_SCREEN).map(([route,match])=>[`host-${route}`,match]),
 );
@@ -320,7 +335,7 @@ function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<ty
   // Play screens set their own cues below; their effects run first, so this only speaks for the rest.
   useEffect(() => {
     if (hasMenuTheme(screen)) setMusicCue('menu');
-    else if (screen === 'team-deathmatch' || screen === 'host-team-deathmatch') setMusicCue('map');
+    else if (PICKERS[screen]?.mode === 'team-deathmatch') setMusicCue('map');
     else if (screen === 'tutorial') setMusicCue(null);
   }, [screen]);
   useEffect(() => () => setMusicCue(null), []);
@@ -336,11 +351,9 @@ function MenuScreens({screen,armory,sandbox}:{screen:Screen;armory:ReturnType<ty
     </main></div>
   </SettingsStoreContext.Provider>;
 
-  if (screen === 'play' || screen === 'single-player' || screen === 'multiplayer-menu' || screen === 'training-menu') return <ActivityMenu screen={screen} profile={profile} />;
-  if (screen === 'team-deathmatch' || screen === 'host-team-deathmatch') return <MatchDistrictPicker key={screen} mode="team-deathmatch" online={screen === 'host-team-deathmatch'} />;
-  if (screen === 'hardpoint' || screen === 'host-hardpoint') return <MatchDistrictPicker key={screen} mode="hardpoint" online={screen === 'host-hardpoint'} />;
-
-  if (screen === 'free-for-all' || screen === 'host-free-for-all') return <MatchDistrictPicker key={screen} mode="free-for-all" online={screen === 'host-free-for-all'} />;
+  if (isActivityScreen(screen)) return <ActivityMenu screen={screen} profile={profile} />;
+  const picker = PICKERS[screen];
+  if (picker) return <MatchDistrictPicker key={screen} {...picker} />;
 
   const solo = SOLO_MATCH_BY_SCREEN[screen];
   const hosted = HOST_MATCH_BY_SCREEN[screen];

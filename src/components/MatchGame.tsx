@@ -10,7 +10,7 @@ import { setMusicCue } from '../lib/music';
 import type { RoomPresence } from '../game/room-presence';
 import { saveMatchPreference } from '../game/match-menu';
 import { useStreamerActive } from './StreamerMode';
-import type { Route } from '../lib/routes';
+import { matchRoute } from '../lib/routes';
 import { readMatchLink, type MatchLinkSettings } from '../game/match-link';
 import type { FpsArenaOptions } from '../game/fps-engine';
 
@@ -77,7 +77,7 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
     if (kind === 'solo') {
       soloCarry = bots && { ...bots, area: next.area };
       voted = true;
-      transitionTo(`${next.mode === 'team-deathmatch' ? '' : `${next.mode}-`}${next.area}` as Route, true);
+      if (next.area) transitionTo(matchRoute({ ...next, area: next.area }), true);
     } else { setPhase('loading'); setArena(current => current && { ...current, ...bots, match: next }); }
   };
   const setup = { active: !inMatch, hasMatch: !!arena, onBack, backLabel };

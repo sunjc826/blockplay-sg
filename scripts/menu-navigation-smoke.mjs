@@ -186,6 +186,7 @@ try {
     await shot(`play-branches-${width}`);
     await click('.activity-card[href="/play/single-player"]', mobile);
     assert(await evaluate(`!document.querySelector('.activity-card[href="/multiplayer"]')`));
+    await click('.activity-card[href="/play/war-games"]', mobile);
     await click('.activity-card[href="/play/team-deathmatch"]', mobile);
     await wait(`document.querySelector('.starting-picker')?.dataset.mode==='team-deathmatch'`);
     assert(await evaluate(`!document.querySelector('.starting-view,.starting-list')`), 'Arena selection is map-only');
@@ -208,7 +209,7 @@ try {
   }
   await size(1440,900);
   for (const [mode, venue] of [['hardpoint','Smith Street'], ['free-for-all','Marina Bay']]) {
-    await go('/play/single-player', '.activity-grid');
+    await go('/play/war-games', '.activity-grid');
     await click(`.activity-card[href="/play/${mode}"]`);
     await wait(`document.querySelector('.fps-game')?.dataset.phase==='ready'`);
     assert(await evaluate(`!document.querySelector('.starting-picker, .solo-setup input[autocomplete="nickname"], .public-lobby')`));
@@ -247,7 +248,8 @@ try {
   assert.deepEqual(roomRequests, [], 'Single-player flows never contact the rooms API');
   await go('/play', '.activity-grid');
   await click('.activity-card[href="/play/multiplayer"]');
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/multiplayer','/play/multiplayer/team-deathmatch','/play/multiplayer/hardpoint','/play/multiplayer/free-for-all']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.activity-card')].map(a=>a.getAttribute('href'))`), ['/multiplayer','/play/multiplayer/war-games','/play/multiplayer/not-a-drill']);
+  await click('.activity-card[href="/play/multiplayer/war-games"]');
   await click('.activity-card[href="/play/multiplayer/team-deathmatch"]');
   await wait(`document.querySelector('.starting-picker')?.dataset.mode==='team-deathmatch'`);
   await click('.starting-deploy');
@@ -256,6 +258,8 @@ try {
   await click('.lobby-navigation button');
   await wait(`document.querySelector('.starting-place h2')?.textContent==='Smith Street'`);
   await click('.starting-header a');
+  await wait(`location.pathname==='/play/multiplayer/war-games'`);
+  await click('.activity-navigation a');
   await wait(`location.pathname==='/play/multiplayer'`);
   await click('.activity-card[href="/multiplayer"]');
   await wait(`document.querySelector('.public-lobby h1')?.textContent==='Find a Room'`);
@@ -263,7 +267,7 @@ try {
   await go('/multiplayer?room=ABC123', '.lan-code-input');
   assert.equal(await evaluate(`document.querySelector('.lan-code-input').value`), 'ABC123');
   if (process.env.MENU_TEST_ROOMS === '1') {
-    await go('/play/multiplayer', '.activity-grid');
+    await go('/play/multiplayer/war-games', '.activity-grid');
     await click('.activity-card[href="/play/multiplayer/hardpoint"]'); await wait(`!!document.querySelector('.public-lobby')`);
     await click('.lan-deploy');
     await wait(`!!document.querySelector('.public-lobby.has-room')`);

@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import FpsGame from './FpsGame';
 import PlayLoading from './PlayLoading';
-import { DEFAULT_ARENA_MATCH, tdmArea, type ArenaMatch } from '../game/arena-match';
+import { DEFAULT_ARENA_MATCH, matchStory, tdmArea, type ArenaMatch } from '../game/arena-match';
 import { connectArenaMatch } from '../game/arena-match-session';
 import { matchSummary } from '../game/match-menu';
 
@@ -21,7 +21,7 @@ export default function ArenaMatchGame(props: ComponentProps<typeof FpsGame> & {
   const back = props.onReturnRoom ?? props.onLeaveArena;
   const backLabel = props.onReturnRoom ? solo ? 'Setup' : 'Room' : 'Leave match';
   // Keyed by arena: a room that votes for another one builds a fresh scene and engine on the same session.
-  return <PlayLoading key={`${match.mode}:${match.area ?? ''}`} mode="arena" district={info.map} heading={`${solo ? 'SINGLE PLAYER' : 'MULTIPLAYER'} · ${info.name.toUpperCase()}`}
+  return <PlayLoading key={`${matchStory(match)}:${match.mode}:${match.area ?? ''}`} mode="arena" district={info.map} heading={`${solo ? info.story.toUpperCase() : `MULTIPLAYER · ${info.story.toUpperCase()}`} · ${info.name.toUpperCase()}`}
     back={back && <button className="play-nav-back" onClick={back}><ArrowLeft size={16} /> {backLabel}</button>}>
     {(onLoaded, loadScreen) => <FpsGame {...props} arena={{ ...arena, match }} region={match.area ? tdmArea(match.area)!.region : 'marina-bay'}
       onLoaded={onLoaded} loadScreen={loadScreen} />}

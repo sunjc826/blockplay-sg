@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crosshair, MapPin } from 'lucide-react';
 import { locations, type Location } from '../data/locations';
 import { hardpointArena } from '../game/hardpoint';
-import { TDM_AREAS, matchRules, type TeamDeathmatchArea } from '../game/arena-match';
+import { STORY_NAMES, TDM_AREAS, matchRules, type MatchStory, type TeamDeathmatchArea } from '../game/arena-match';
 import type { ZoneSector } from '../game/zone-sectors';
 import { getWorldZone, type WorldZoneId } from '../game/world-zones';
 import { playMenuSound, prepareMenuAudio, stopMenuHover } from '../lib/menu-audio';
@@ -63,7 +63,9 @@ const LABELS: Partial<Record<WorldZoneId, string[]>> = {
 const DEPLOY_MS = 300;
 
 type Props = {
-  mode: 'training' | 'world' | 'team-deathmatch' | 'hardpoint' | 'free-for-all';
+  mode: 'training' | 'world' | 'team-deathmatch' | 'hardpoint' | 'stock-take' | 'free-for-all';
+  /** Whose match it is, in the arena modes. */
+  story?: MatchStory;
   initial: WorldZoneId;
   options: readonly Location[];
   /** The arena to open on, in the arena modes: the one played last. */
@@ -111,7 +113,7 @@ function DistrictArenas({ district, areas, sectors, chosen, onChoose }: { distri
   </svg>;
 }
 
-export default function StartingPointPicker({ mode, initial, initialArea, options, back, onDeploy }: Props) {
+export default function StartingPointPicker({ mode, story, initial, initialArea, options, back, onDeploy }: Props) {
   const [selected, setSelected] = useState(initial);
   /** Arena modes choose in two steps: a district on the island, then one of that district's arenas on its own map. */
   const [stage, setStage] = useState<'island' | 'district'>('island');
@@ -121,8 +123,8 @@ export default function StartingPointPicker({ mode, initial, initialArea, option
   const [query, setQuery] = useState('');
   const matches = options.filter(option => `${option.name} ${option.district}`.toLowerCase().includes(query.toLowerCase().trim()));
   const clip = useId();
-  const arenas = mode === 'team-deathmatch' || mode === 'hardpoint' || mode === 'free-for-all';
-  const modeLabel = mode === 'hardpoint' ? 'HARDPOINT' : mode === 'free-for-all' ? 'FREE FOR ALL' : 'TEAM DEATHMATCH';
+  const arenas = mode !== 'training' && mode !== 'world';
+  const modeLabel = (story ? `${STORY_NAMES[story].toUpperCase()} · ` : '') + (mode === 'hardpoint' ? 'HARDPOINT' : mode === 'free-for-all' ? 'FREE FOR ALL' : mode === 'stock-take' ? 'STOCK TAKE' : 'TEAM DEATHMATCH');
   const streaming = useStreamerActive();
   const view = streaming ? 'list' : arenas ? 'map' : districtView;
   const mapRegions = arenas ? locations : options;
@@ -199,7 +201,7 @@ export default function StartingPointPicker({ mode, initial, initialArea, option
     viewport.current?.querySelector<SVGGElement>(`[data-start-region="${options[next].id}"]`)?.focus({ preventScroll: true });
   };
 
-  return <div data-ai-screen={mode+"-districts"} data-ai-title={mode+" districts"} className={`game-screen starting-picker${deploying ? ' is-deploying' : ''}`} data-mode={mode} onPointerOver={hover} onFocus={focus} onClickCapture={click}>
+  return <div data-ai-screen={(story==='not-a-drill'?'not-a-drill-':'')+mode+"-districts"} data-ai-title={mode+" districts"} className={`game-screen starting-picker${deploying ? ' is-deploying' : ''}`} data-mode={mode} onPointerOver={hover} onFocus={focus} onClickCapture={click}>
     <header className="starting-header">{back}<span>{arenas ? modeLabel : training ? 'TRAINING' : 'OPEN WORLD'} <i>/</i> {arenas && stage === 'district' ? 'SELECT ARENA' : 'SELECT DISTRICT'}</span><span className="starting-step">{arenas ? stage === 'district' ? '02 — ARENA' : '01 — DISTRICT' : '01 — STARTING POINT'}</span></header>
     <main className="starting-main" ref={main} aria-busy={deploying}>
       <div className="starting-title"><span className="starting-eyebrow">{arenas ? modeLabel : 'THE ISLAND IS YOURS'}</span><h1>{arenas && stage === 'district' ? 'Choose an arena' : 'Choose a district'}</h1><p>{arenas ? stage === 'district' ? `${place.name} has ${districtArenas.length === 1 ? 'one arena' : `${districtArenas.length} arenas`}. Choose one on its map.` : 'Choose a district on the map, then one of its arenas. Grey regions are currently unavailable.' : training ? 'Choose where to set up your live-fire range.' : 'Choose where your open world journey begins.'}</p></div>
@@ -240,7 +242,7 @@ export default function StartingPointPicker({ mode, initial, initialArea, option
           <div className="starting-detail-top"><span className="starting-detail-label"><MapPin size={16} />{arenas ? 'ARENA' : 'STARTING POINT'}</span><nav className="starting-browse" aria-label={arenas ? "Browse available arenas" : "Browse starting districts"}><button data-ai-action="previous-district" data-ai-kind="select" aria-label={arenas ? "Previous arena" : "Previous district"} onClick={() => step(-1)}><ChevronLeft size={18} /></button><span>{stage === 'district' && arena ? `${String(districtArenas.indexOf(arena) + 1).padStart(2, '0')} / ${String(districtArenas.length).padStart(2, '0')}` : `${String(index + 1).padStart(2, '0')} / ${String(options.length).padStart(2, '0')}`}</span><button data-ai-action="next-district" data-ai-kind="select" aria-label={arenas ? "Next arena" : "Next district"} onClick={() => step(1)}><ChevronRight size={18} /></button></nav></div>
           <div className="starting-place" aria-live="polite" aria-atomic="true"><span className="starting-eyebrow">{arenas ? place.name : place.district}</span><h2>{arenas ? ready && arena ? short(arena) : `${districtArenas.length} arenas` : place.name}</h2>{!arenas && <p className="starting-subtitle">{place.subtitle}</p>}</div>
           {districtArenas.length > 1 && <div className="starting-arena-choice" role="group" aria-label={`Arenas in ${place.name}`}>{districtArenas.map(area => <button key={area.id} data-ai-action={"arena-"+area.id} data-ai-kind="select" aria-pressed={ready && area.id === arena?.id} onClick={() => setArenaId(area.id)}>{short(area)}{area.size === 'large' && <small> 8 v 8</small>}</button>)}</div>}
-          {arena && <div className="starting-brief"><span><Crosshair size={16} />{mode === 'free-for-all' ? 'EVERY OPERATOR FOR THEMSELVES' : `${matchRules(arena).teamSize} VS ${matchRules(arena).teamSize} · ${mode === 'hardpoint' ? 'ROTATING OBJECTIVES' : 'TEAM ELIMINATIONS'}`}</span><p>{arena.description}</p>{mode === 'free-for-all' && <p>{arena.size === 'large' ? `${matchRules(arena).ffaBots + 1} players · ` : ''}Individual eliminations · {matchRules(arena).ffaDuration / 60} minutes · Shared spawn pockets</p>}{controls && <p>Rotation: {controls.map((site,i)=>`${i+1}. ${site.name}`).join(' → ')}</p>}</div>}
+          {arena && <div className="starting-brief"><span><Crosshair size={16} />{mode === 'free-for-all' ? 'EVERY OPERATOR FOR THEMSELVES' : `${matchRules(arena).teamSize} VS ${matchRules(arena).teamSize} · ${mode === 'hardpoint' ? 'ROTATING OBJECTIVES' : mode === 'stock-take' ? 'BRING THEIR STORES HOME' : 'TEAM ELIMINATIONS'}`}</span><p>{arena.description}</p>{mode === 'free-for-all' && <p>{arena.size === 'large' ? `${matchRules(arena).ffaBots + 1} players · ` : ''}Individual eliminations · {matchRules(arena).ffaDuration / 60} minutes · Shared spawn pockets</p>}{controls && <p>Rotation: {controls.map((site,i)=>`${i+1}. ${site.name}`).join(' → ')}</p>}</div>}
           {!arenas && <>
             <div className="starting-tags">{place.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
             <div className="starting-brief"><span>{training ? <Crosshair size={16} /> : <MapPin size={16} />}{training ? 'LIVE-FIRE RANGE' : `${zone.risk.toUpperCase()} THREAT`}</span><p>{training ? 'Practice with your equipped loadout. Targets, drills and vehicles will be ready when you arrive.' : zone.description}</p></div>

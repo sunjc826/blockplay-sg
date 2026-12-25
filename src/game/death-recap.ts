@@ -1,5 +1,5 @@
 import { itemById } from './armory-catalog';
-import { getArenaFaction } from './arena-factions';
+import { getArenaFaction, hostile } from './arena-factions';
 import { getBotRank } from './arena-ranks';
 import { botTitle } from './bot-talent';
 import type { ArenaActor, ArenaFeed, ArenaShot } from './arena-rules';
@@ -133,7 +133,7 @@ export function createDeathRecapTracker() {
         weapon: fatal?.cause ?? (body ? actorWeaponName(body) : 'Unknown weapon'),
         range: lastStruck && lastStruck.by === killerId ? Math.hypot(lastStruck.x - self.x, lastStruck.z - self.z) : body ? Math.hypot(body.x - self.x, body.z - self.z) : null,
         health: body?.health ?? 0, armor: body?.armor ?? 0, alive: !!body?.alive,
-        friendly: !!body && body.faction === self.faction,
+        friendly: !!body && !hostile(self, body),
       } : null;
       const cause = fatal?.cause ?? lastStruck?.cause ?? (selfInflicted ? 'Your own hand' : 'Unknown causes');
       const dealtToKiller = (killer && dealt.get(killer.id)) || { damage: 0, hits: 0 };

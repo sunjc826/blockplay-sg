@@ -9,6 +9,8 @@ import { REGION_STAMPS } from '../data/region-stamps';
 import { minimapHeading, outsideMapBounds, markerAtMapEdge, type MapBounds, type MinimapMarker } from './minimap';
 import { sectorFacilityControl } from './expedition-objectives';
 import { scoreboardActors } from './scoreboard-standing';
+import { stockList, stockTask } from './stock-signs';
+import { sidesOf } from './match-sides';
 import { SCORE_EVENTS, SCORE_RULES } from './match-score';
 import { STREAKS } from './match-streaks';
 import { hudActionPrompt } from './hud-action-prompt';
@@ -50,16 +52,18 @@ function mapReadout(h:FpsHud,c:Context):HudReadout['map'] {
 function matchReadout(h:FpsHud,c:Context):HudReadout['match'] {
   const a = h.arena, self = h.arenaSelf;
   if (!a || !self) return;
-  const hill = a.hardpoint, teams = hill ?? a.teamDeathmatch;
+  const hill = a.hardpoint, stock = a.stockTake, teams = sidesOf(a);
+  const listed = (side:'alpha'|'bravo') => stockList(stock!,side).map(i => i.name+(i.state === 'in' ? '' : ' '+i.state)).join(', ') || 'none';
   const ranked = scoreboardActors(a).filter(actor => !teams || actor.team === self.team);
   const streaks = a.streaks?.players[self.id];
   const awards = !h.mapExpanded && !h.scoreboardHeld && h.phase === 'playing'
     ? a.score?.events.filter(e => e.actor === self.id && a.elapsed-e.at <= SCORE_RULES.popupSeconds).slice(-3)
       .map(e => e.parts.map(([kind,points]) => SCORE_EVENTS[kind].label+' +'+points).join(' · ')) : undefined;
-  return {awards:lines(awards ?? [],3),placement:h.streakPlacement ? STREAKS[h.streakPlacement].name : undefined,mode:hill ? 'hardpoint' : teams ? 'team-deathmatch' : 'free-for-all',rank:ranked.findIndex(p => p.id === self.id)+1,
+  return {awards:lines(awards ?? [],3),placement:h.streakPlacement ? STREAKS[h.streakPlacement].name : undefined,mode:hill ? 'hardpoint' : stock ? 'stock-take' : teams ? 'team-deathmatch' : 'free-for-all',rank:ranked.findIndex(p => p.id === self.id)+1,
     hold:hill ? n(self.controlSeconds ?? 0) : undefined,kills:self.kills,deaths:self.deaths,assists:a.score?.players[self.id]?.assists ?? 0,team:self.team,
     alpha:teams?.scores.alpha,bravo:teams?.scores.bravo,winner:a.finished && a.winner ? name(a.winner) : undefined,
     hill:hill ? hudText([c.activeSite ?? hill.active,hill.contested ? 'contested' : hill.owner ?? 'unclaimed',Math.ceil(hill.remaining)+'s',hill.next && 'next '+(c.nextSite ?? hill.next)].filter(Boolean).join(' · ')) : undefined,
+    stores:stock && self.team ? hudText(stockTask(stock,self).title+' · ours: '+listed(self.team)+' · theirs: '+listed(self.team === 'alpha' ? 'bravo' : 'alpha')) : undefined,
     rewards:streaks?.loadout.slice(0,3).map(id => {
       const active = a.streaks?.effects.find(e => e.kind === id && streakFriendly(a.actors.find(actor => actor.id === e.owner),self));
       const status = active ? Math.max(0,Math.ceil(active.until-a.elapsed))+'s active' : streaks.ready.includes(id) ? 'ready' : streaks.earned.includes(id) ? 'used' : Math.floor(streaks.charge)+'/'+STREAKS[id].cost;

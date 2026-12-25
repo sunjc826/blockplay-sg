@@ -6,6 +6,7 @@ import { getArenaRole } from './arena-roles';
 import { isEliteRole } from './elite-squads';
 import { STAR_GOLD } from './bot-talent';
 import { figureModelFor } from './character-models';
+import { EXERCISE_COLORS, EXERCISE_HUD_COLORS, type ArenaTeam } from './arena-match';
 
 const SKIN = ['#f1c9a5', '#e0ac82', '#c68b62', '#a86f4c', '#8a5638', '#6b402a'] as const;
 const HAIR = ['#141110', '#231a14', '#3a2a1e', '#5b5048', '#8c8a86'] as const;
@@ -18,8 +19,9 @@ export function arenaFaction(actor: { bot: boolean; role: string; faction?: stri
   return getArenaFaction(id) ?? getArenaFaction(DEFAULT_BOT_FACTION)!;
 }
 
-/** The band on the helmet, also the name label and health bar: role within faction. */
-export function arenaRoleColor(actor: { bot: boolean; role: string; faction?: string }) {
+/** The band on the helmet, also the name label and health bar: role within faction, or the team in an exercise, where one uniform is on both sides. */
+export function arenaRoleColor(actor: { bot: boolean; role: string; faction?: string; team?: ArenaTeam; exercise?: true }) {
+  if (actor.exercise && actor.team) return EXERCISE_HUD_COLORS[actor.team];
   if (actor.bot && isEliteRole(actor.role)) return actor.role === 'elite-commander' ? '#d4ad58' : '#8ba7ed';
   const faction = arenaFaction(actor);
   return faction.roleAccents[actor.role] ?? faction.accent;
@@ -35,7 +37,7 @@ export function arenaRoleColor(actor: { bot: boolean; role: string; faction?: st
  * in a faded uniform without plates, pack or shades, a veteran in plates, a
  * pack and shades, and a contractor veteran in a helmet rather than a cap.
  */
-export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: string; faction?: string; rank?: number; talent?: number }): CharacterLook {
+export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: string; faction?: string; rank?: number; talent?: number; team?: ArenaTeam; exercise?: true }): CharacterLook {
   if (actor.faction === 'freedom-force') return proxyCharacterLook(actor.faction, actor.role === 'sniper' ? 'wayfinder' : 'lancer', actor.id);
   if (actor.faction === 'collective-cops') return proxyCharacterLook(actor.faction, actor.role === 'tank' ? 'bastion' : 'conductor', actor.id);
   const faction = arenaFaction(actor), { palette } = faction, seed = hashString(actor.id ?? actor.role);
@@ -61,6 +63,7 @@ export function arenaCharacterLook(actor: { bot: boolean; role: string; id?: str
     backpack: heavy || veteran || !recruit && seed % 3 === 0 ? palette.backpack : undefined,
     accent: arenaRoleColor(actor), weapon: heavy ? 'lmg' : sniper ? 'marksman' : 'rifle',
     figure: figureModelFor(faction.id, seed, headwear),
+    ...(actor.exercise && actor.team ? { team: EXERCISE_COLORS[actor.team] } : {}),
   };
 }
 
