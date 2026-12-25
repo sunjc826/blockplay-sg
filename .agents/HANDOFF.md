@@ -1,5 +1,14 @@
 # Blockplay: portable agent handoff
 
+## Sunlight patterns on the water beds, High and Ultra (2026-12-25)
+
+`src/game/bed-light.ts`, approved from a mockup. How it works and what a new district must set is in `docs/PROJECT-GUIDE.md`
+("The net of sunlight on the bed"). Off on Low and with reduced effects. Not timed on Windows.
+
+Found on the way: Changi, Upper Thomson, Tuas and Bukit Timah had a strip of water along the shore that faced down and was
+never drawn, and the banks of five districts were lit from below. Both fixed (`face-up.ts`) and tested for. Every bed now
+receives shadows. Still open from the water list: a sheet of water thrown up by big splashes.
+
 ## The damage bill on the end screen (2026-12-25)
 
 `src/game/damage-bill.ts` has the prices and the counting, `fps-engine.ts` feeds it (`countDamage`, `updateLiveProps`, the end of

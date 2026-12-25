@@ -1,3 +1,4 @@
+import { faceUp } from './face-up';
 import { buildStraitRail, SENTOSA_STRAIT_CABLE } from './strait-links';
 import { takeAllSteps, type Steps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
@@ -124,12 +125,12 @@ export function* buildSentosaSteps() {
     for (let i = 0; i < n; i++) rings.forEach((line, k) => { positions.push(line[i][0], heights[k], line[i][1]); colors.push(shades[k].r, shades[k].g, shades[k].b); });
     for (let i = 0; i < (open === null ? n : n - 1); i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, c = (i + 1) % n * 3 + k; indices.push(a, a + 1, c, c, a + 1, c + 1); }
     const banks = geo(new THREE.BufferGeometry()); banks.setIndex(indices);
-    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); banks.computeVertexNormals();
+    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); faceUp(banks);
     const earth = mat('#ffffff', .96); earth.vertexColors = true; earth.side = THREE.DoubleSide;
-    const slopes = new THREE.Mesh(banks, earth); slopes.name = `sentosa-${name}-banks`; slopes.receiveShadow = true; scene.add(slopes);
+    const slopes = new THREE.Mesh(banks, earth); slopes.name = `sentosa-${name}-banks`; slopes.receiveShadow = true; slopes.userData.waterBed = b.surface; scene.add(slopes);
     // An open water's far edge stays where it is: only its shore is set in.
     const sheet = (inset: number, y: number) => geo(new THREE.ShapeGeometry(shapeOf([...ring(inset).slice(0, n), ...outline.slice(n)])).rotateX(-Math.PI / 2).translate(0, y, 0));
-    const floor = new THREE.Mesh(sheet(b.run + 2, b.bed - .02), mat(tones[2], .96)); floor.name = `sentosa-${name}-bed`; scene.add(floor);
+    const floor = new THREE.Mesh(sheet(b.run + 2, b.bed - .02), mat(tones[2], .96)); floor.name = `sentosa-${name}-bed`; floor.userData.waterBed = b.surface; scene.add(floor);
     const top = new THREE.Mesh(sheet(b.run - 1.2, b.surface), water); top.name = `sentosa-${name}-water`; top.receiveShadow = true; top.userData.rainContact = 'water'; scene.add(top);
   }
   basin('strait', SENTOSA_STRAIT, SHORE, SENTOSA_STRAIT_BANK, ['#86a25c', '#8f8a72', '#6f7462'], straitWater);

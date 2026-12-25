@@ -13,6 +13,7 @@ import { CELEBRATIONS, DEFAULT_ENVIRONMENT, WEATHER, resolveEnvironment, type Ce
 import { dayLighting, nightExposureAmount, singaporeDayOfYear, type LightingState } from './world-lighting';
 import { createSkyLight, type Rgb } from './world-sky-light';
 import type { WaterMaterial } from './water';
+import { setBedLight } from './bed-light';
 import { nightExposureSteps, skyVisibility } from './night-exposure';
 import { createRainEffects, createRainSurface } from './rain-effects';
 import { createWetSurfaces } from './wet-surfaces';
@@ -270,6 +271,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       rainEffects.setLight(1 - .6 * night, scene.userData.lampLight);
       rainEffects.update(step, exposurePoint, wetness, wind, reduced, getGraphicsSettings().rainDetail, gustClock, fog.color);
       const { waterDetail, grassDetail } = getGraphicsSettings();
+      if (water.size) void setBedLight(waterDetail !== 'low' && !active.reducedEffects);
       airflow.update(step, { reduced, water: waterDetail, plants: grassDetail, mobile: driftWeather.mobile, tint: fog.color });
       wetSurfaces.update(step, wetness); leafWetness.value = wetSurfaces.wetness;
       ripples.update(camera,getGraphicsSettings().waterDetail,reduced,wetness);root.userData.waterRipples=ripples.mesh.count;root.userData.airflow={...airflow.counts,...airCounts(scene)};

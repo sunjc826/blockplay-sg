@@ -604,9 +604,17 @@ alpha-blended over its bed. Ultra softens the last 12 cm of water contact and
 reduces refraction over thin water and stair-height discontinuities, keeping
 foreground geometry out of the distorted sample.
 
+The net of sunlight on the bed (`bed-light.ts`, High and Ultra) is a stored loop, not worked out live:
+`scripts/bake-water-pattern.mjs` traces light through a tile of small waves into `water-pattern.bin` (32 pictures,
+4.2 m, 5 s, 440 KB, fetched when first wanted). The bed's own material looks it up and brightens the sun's part of its
+light, so shade, rain and night take it away. A bed is a mesh with `userData.waterBed`, the height of the water over
+it; the generated beds have it, and a district that models its own bed must set it (`userData.terrain` as well where
+the mesh goes on as dry ground). `bed-light.test.ts` fails for a district that forgets, and for a shore whose water or
+bank faces down: use `faceUp` for a bank. Left out: the Rain Vortex's stepped basin, a hand deep under a waterfall.
+
 Ultra caustics (`water-caustics.ts`) are generated from the same ambient slopes,
 swell and simulated interaction heights used by the water (`water-surface-field.ts`).
-There is no cellular caustic pattern. A 256² grid projects refracted sunlight
+They are added to the stored loop and are what answers shots and boats. A 256² grid projects refracted sunlight
 below the water and reflected sunlight above it. The ratio of source area to
 projected area gives light concentration; folded triangles accumulate additively.
 Six horizontal slices (-0.25, -1, -2.5, +0.35, +1.25, +3 m) occupy a 1024×1536

@@ -2,6 +2,7 @@ import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { RegionWorld } from './regions';
 import { isWaterObject, type WaterMaterial } from './water';
+import { BED_DEPTH } from './bed-light';
 
 /**
  * Marina Bay's water is translucent over a modelled bed, which is what lets
@@ -167,23 +168,23 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     return Math.sqrt(best);
   };
 
-  const sheets = new Map<string, { positions: number[]; colors: number[]; indices: number[] }>();
-  let positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  const draw = (name: string) => {
-    let sheet = sheets.get(name); if (!sheet) { sheet = { positions: [], colors: [], indices: [] }; sheets.set(name, sheet); }
-    ({ positions, colors, indices } = sheet);
+  const sheets = new Map<string, { positions: number[]; colors: number[]; depths: number[]; indices: number[]; surface: number }>();
+  let positions: number[] = [], colors: number[] = [], depths: number[] = [], indices: number[] = [], surface = 0;
+  const draw = (name: string, height: number) => {
+    let sheet = sheets.get(name); if (!sheet) { sheet = { positions: [], colors: [], depths: [], indices: [], surface: height }; sheets.set(name, sheet); }
+    ({ positions, colors, depths, indices } = sheet); surface = height;
   };
   const bank = new THREE.Color('#9a9278'), silt = new THREE.Color('#3d4b43'), tile = new THREE.Color('#aab9b8'), color = new THREE.Color();
   const vertex = (x: number, y: number, z: number, depth: number, pool: boolean) => {
     if (pool) color.copy(tile).multiplyScalar(1 - depth * .25); else color.lerpColors(bank, silt, depth);
     // Broad mottling, so a flat floor is not one flat colour.
     color.multiplyScalar(.94 + .06 * Math.sin(x * .31 + z * .17) * Math.sin(z * .23 - x * .11));
-    positions.push(x, y, z); colors.push(color.r, color.g, color.b);
+    positions.push(x, y, z); colors.push(color.r, color.g, color.b); depths.push(surface - y);
     return positions.length / 3 - 1;
   };
   const shared = new Map<string, number>(); let pieces = 0;
   for (const face of beds) {
-    draw(face.sheet);
+    draw(face.sheet, face.y);
     const pool = raised(face.y), reach = pool ? WATER_BED.poolShelf : WATER_BED.shelf;
     // A district may ask for shallow water (`depth`): a mangrove pool its trees stand in.
     const shallow = face.material.userData.bedDepth;
@@ -225,7 +226,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   // surface to below both the bed's edge and the slab, so neither the rim nor a
   // low view across the water shows the space under the ground.
   for (const s of outline) {
-    draw(s.sheet);
+    draw(s.sheet, s.y);
     const pool = raised(s.y), top = s.y - .006, bottom = Math.min(s.bottom, s.y - WATER_BED.edge) - .05;
     const ax = s.ax + s.nx * .01, az = s.az + s.nz * .01, bx = s.bx + s.nx * .01, bz = s.bz + s.nz * .01;
     const first = vertex(ax, top, az, 0, pool); vertex(bx, top, bz, 0, pool); vertex(bx, bottom, bz, .3, pool); vertex(ax, bottom, az, .3, pool);
@@ -236,10 +237,10 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   for (const sheet of sheets.values()) {
     const geometry = new THREE.BufferGeometry(); geometry.setIndex(sheet.indices);
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(sheet.positions, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(sheet.colors, 3)); geometry.computeVertexNormals();
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(sheet.colors, 3)); geometry.setAttribute(BED_DEPTH, new THREE.Float32BufferAttribute(sheet.depths, 1)); geometry.computeVertexNormals();
     const bed = new THREE.Mesh(geometry, material); bed.name = 'water-bed'; bed.receiveShadow = true;
     // Scenery to look at through the water: a round stops at the surface above it.
-    bed.raycast = THREE.Object3D.prototype.raycast; bed.userData.noShadowCast = true;
+    bed.raycast = THREE.Object3D.prototype.raycast; bed.userData.noShadowCast = true; bed.userData.waterBed = sheet.surface;
     world.scene.add(bed); built.push(bed);
   }
 

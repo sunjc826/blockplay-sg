@@ -17,7 +17,7 @@ import { lazyRaycast } from './heartland-street-ground';
 import { PALM_SPECS } from './palm-species';
 import type { PlanPoint } from './level-plan';
 import {
-  BOTANIC_EDGE, insideBotanicEdge, BOTANIC_EXTENT, BOTANIC_PADS, BOTANIC_RING, STAGE_ISLET, SWAN_ISLAND, SWAN_LAKE, SYMPHONY_LAKE, WATERFALL_TOP,
+  BOTANIC_EDGE, insideBotanicEdge, BOTANIC_EXTENT, BOTANIC_PADS, BOTANIC_RING, STAGE_ISLET, SWAN_ISLAND, SWAN_LAKE, SYMPHONY_LAKE, LAKE_SURFACE, WATERFALL_TOP,
   botanicGroundHeight as ground, buildBotanicGround, distanceToRing, inLake, lakeSpans, type GroundRibbon,
 } from './botanic-gardens-ground';
 import {
@@ -107,7 +107,7 @@ export function* buildBotanicGardensSteps() {
   yield;
   for (const body of [SWAN_LAKE, SYMPHONY_LAKE]) {
     // Each its own shape, with its outline kept: the box round Symphony Lake takes in a stretch of Bukit Timah Road.
-    const mesh = new THREE.Mesh(k.geo(new THREE.CylinderGeometry(1, 1, 1, 48).scale(body.rx, .08, body.rz)), lake); mesh.position.set(body.cx, .04, body.cz); mesh.receiveShadow = true; mesh.userData.exactFootprint = true; scene.add(mesh);
+    const mesh = new THREE.Mesh(k.geo(new THREE.CylinderGeometry(1, 1, 1, 48).scale(body.rx, LAKE_SURFACE, body.rz)), lake); mesh.position.set(body.cx, LAKE_SURFACE / 2, body.cz); mesh.receiveShadow = true; mesh.userData.exactFootprint = true; scene.add(mesh);
     for (const span of lakeSpans(body)) k.obstacles.push({ ...span, maxY: .2 });
     yield;
   }

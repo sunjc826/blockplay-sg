@@ -129,7 +129,7 @@ export function buildBishanGround(kit: SceneKit, water: THREE.Material, streets?
   const geometry = kit.geo(streets ? offStreets(grid, streets) : grid);
   if (streets) grid.dispose();
   const turf = kit.mat('#ffffff', .96); turf.vertexColors = true;
-  const ground = new THREE.Mesh(geometry, turf); ground.name = 'bishan-river-park-ground'; ground.receiveShadow = true;
+  const ground = new THREE.Mesh(geometry, turf); ground.name = 'bishan-river-park-ground'; ground.userData.waterBed = BISHAN_VALLEY.water; ground.receiveShadow = true;
   ground.userData.groundSurface = ground.userData.terrain = true; kit.scene.add(ground);
   const disposeRaycast = streets ? lazyRaycast(ground) : accelerateTerrainRaycast(ground, COLUMNS, ROWS);
   const sheetGeometry = kit.geo(new THREE.BufferGeometry());

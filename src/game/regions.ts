@@ -23,6 +23,7 @@ import { withSetPieces, type SetPieceCue } from './district-set-pieces';
 import { withDistrictBoundaries } from './district-boundaries';
 import { groundCoverSteps } from './ground-cover';
 import { waterBedSteps } from './water-beds';
+import { bedLightSteps } from './bed-light';
 import { surfaceOwnershipSteps } from './surface-ownership';
 import { withRoofDetail } from './roof-detail';
 import { streetFixtureSteps } from './street-fixtures';
@@ -692,7 +693,7 @@ for (const id of REGION_IDS) {
     world = yield* streetFixtureSteps(world, authored); yield 'street fixtures';
     world = withSetPieces(id, world); yield 'set pieces';
     world = withDistrictBoundaries(id, world, bounds, options?.barricades); yield 'boundaries';
-    world = yield* waterBedSteps(world); yield 'water beds'; world = withAnimals(world, authored); yield 'animals';
+    world = yield* waterBedSteps(world); yield 'water beds'; world = yield* bedLightSteps(world); world = withAnimals(world, authored); yield 'animals';
     world = withRoofDetail(world); yield 'roof detail';
     if (options?.farShore ?? typeof document !== 'undefined') { world = yield* farShoreSteps(id, world, options?.farShore === 'wait'); yield 'far shore'; }
     return withLiveProps(id, world);

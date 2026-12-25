@@ -157,7 +157,7 @@ export function* buildMarinaSteps(options: { batchFlyer?: boolean } = {}) {
   const quay = mat('#8d8a80'), silt = mat('#3d4b43');
   // The bed and the water are one sheet each under the whole bay; round the bowl the apron's paving hides what lies beyond the rim.
   const basin = MARINA_BASIN.bounds, basinX = (basin.minX + basin.maxX) / 2 / S, basinZ = (basin.minZ + basin.maxZ) / 2 / S, basinW = (basin.maxX - basin.minX) / S, basinD = (basin.maxZ - basin.minZ) / S;
-  box(basinX, bay.bed - 0.25, basinZ, basinW, 0.5, basinD, silt);
+  box(basinX, bay.bed - 0.25, basinZ, basinW, 0.5, basinD, silt).userData.waterBed = MARINA_BAY.surface;
   // The west wall is in two lengths: the river comes out between them.
   const mouth = { north: MARINA_RIVER.mouth.north / S, south: MARINA_RIVER.mouth.south / S };
   // The straight walls are the square north end only; the bowl's wall follows its rim (marina-bay-edge).

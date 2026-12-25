@@ -1,3 +1,4 @@
+import { faceUp } from './face-up';
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -97,14 +98,14 @@ export function* buildJurongLakeSteps() {
     };
     bank(JURONG_LAKE_OUTLINE, -1); for (const island of JURONG_ISLANDS) bank(island, 1);
     const banks = geo(new THREE.BufferGeometry()); banks.setIndex(indices);
-    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); banks.computeVertexNormals();
+    banks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); banks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); faceUp(banks);
     const earth = mat('#ffffff', .96); earth.vertexColors = true; earth.side = THREE.DoubleSide;
-    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'jurong-lake-banks'; slopes.receiveShadow = true; scene.add(slopes);
+    const slopes = new THREE.Mesh(banks, earth); slopes.name = 'jurong-lake-banks'; slopes.receiveShadow = true; slopes.userData.waterBed = b.surface; scene.add(slopes);
     // The bed lies under the open water only, from the foot of one bank to the foot of the next: under an island there
     // is nothing, so the koi pond has no floor of the lake's below it.
     const deep = shapeOf(offsetRing(JURONG_LAKE_OUTLINE, -(b.run + 2))); for (const island of JURONG_ISLANDS) deep.holes.push(shapeOf(offsetRing(island, b.run + 2)));
     const floor = new THREE.Mesh(geo(new THREE.ShapeGeometry(deep).rotateX(-Math.PI / 2).translate(0, b.bed - .02, 0)), mat('#6f7462', .96));
-    floor.name = 'jurong-lake-bed'; scene.add(floor);
+    floor.name = 'jurong-lake-bed'; floor.userData.waterBed = b.surface; scene.add(floor);
     const wet = shapeOf(offsetRing(JURONG_LAKE_OUTLINE, -(b.run - 1.2))); for (const island of JURONG_ISLANDS) wet.holes.push(shapeOf(offsetRing(island, b.run - 1.2)));
     const sheet = new THREE.Mesh(geo(new THREE.ShapeGeometry(wet).rotateX(-Math.PI / 2).translate(0, b.surface, 0)), lake);
     sheet.name = 'jurong-lake-water'; sheet.receiveShadow = true; sheet.userData.rainContact = 'water'; scene.add(sheet);

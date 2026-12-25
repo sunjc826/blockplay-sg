@@ -7,6 +7,7 @@ import {createWorldAtmosphere} from '/src/game/world-atmosphere.ts';
 import {setEnvironmentSettings} from '/src/game/environment-settings.ts';
 import {DEFAULT_ENVIRONMENT} from '/src/game/world-events.ts';
 import {isWaterObject,primaryWaterSurface,waterSurfaceLevel} from '/src/game/water.ts';
+import {setBedLight} from '/src/game/bed-light.ts';
 import {createWorldOcclusion} from '/src/game/world-occlusion.ts';
 import {setGraphicsSettings} from '/src/game/graphics-settings.ts';
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;document.body.append(renderer.domElement);
@@ -20,6 +21,7 @@ window.show=(id,eye=[0,30,0],target=[0,0,-60],{time=8,timeOfDay='afternoon',weat
  for(let i=0;i<90;i++)atmosphere.update(.25,camera);
  // The game's own post chain, so Ultra's water passes run as they do in play.
  setGraphicsSettings({waterDetail:detail,waterReflections:reflections,rainDetail:'low',grassDetail:'low',smaa:false,godRays:'off',bloom:false,rainReflections:false});
+ void setBedLight(detail!=='low');
  occlusion??=createWorldOcclusion(renderer,world.scene,camera);
  const primary=primaryWaterSurface(world.scene);let calls=0;
  for(let i=0;i<frames;i++){
@@ -36,5 +38,6 @@ window.waterReport=()=>{const rows=[];world.scene.traverse(o=>{if(!(o instanceof
  rows.push({name:o.name||o.type,count:o.count??1,shader:m.type,surface:typeof m.userData.setLighting==='function',time:m.uniforms?.uTime?.value,box:[...b.min.toArray(),...b.max.toArray()].map(Math.round)});});return rows;};
 window.debugWater=()=>{const rows=[];world.scene.traverse(o=>{if(o instanceof THREE.Mesh&&isWaterObject(o))rows.push({name:o.name,receive:o.receiveShadow,cast:o.castShadow});});const sun=world.scene.children.find(o=>o.isDirectionalLight);return {rows,sun:sun&&{cast:sun.castShadow,pos:sun.position.toArray().map(Math.round),map:!!sun.shadow.map,cam:[sun.shadow.camera.left,sun.shadow.camera.right,sun.shadow.camera.far]}};};
 window.world=()=>world;renderer.info.autoReset=false;
+await setBedLight(true); // Here before the first picture, as it is not in a game's first moments.
 window.ready=true;
 </script></body></html>

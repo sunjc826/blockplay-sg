@@ -73,6 +73,14 @@ High is under the cliff with little room. Ultra is still over it in three headin
 - A new `onBeforeCompile` patch is one more program for every combination of defines it meets (instanced or not,
   flat, double-sided, transparent). Count before and after.
 
+- A two-sided material splits the shadow pass's program in two unless its `shadowSide` is what a one-sided one casts.
+
+## Since then
+
+Counted again on 2026-12-25 at the same spot on High: 95 or 96, so Marina Bay has no room left. The light on the water
+beds (`bed-light.ts`) added one, after its beds were made one kind of material; its first version added three to five and
+cost 5 to 8% of the frame rate there.
+
 ## What is left
 
 Where the scene's programs come from at Marina Bay (High, 61 pipelines on the scene target):

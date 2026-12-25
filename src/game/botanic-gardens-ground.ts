@@ -69,6 +69,8 @@ export const BOTANIC_FOLDS: readonly { x: number; z: number; rx: number; rz: num
   { x: -72, z: -198, rx: 10, rz: 9, h: 1.7 }, { x: -96, z: -224, rx: 11, rz: 12, h: 1.6 }, { x: -62, z: -124, rx: 8, rz: 9, h: 1.2 }, { x: -84, z: -128, rx: 8, rz: 12, h: 1.5 },
   { x: 128, z: -152, rx: 13, rz: 9, h: 1.7 }, { x: 172, z: -140, rx: 9, rz: 9, h: 1.4 }, { x: 88, z: -138, rx: 12, rz: 8, h: 1.5 },
 ];
+/** Where the water of both lakes stands. */
+export const LAKE_SURFACE = .08;
 /** The mound behind the Ginger Garden's waterfall: up from the ring road, level at the top, and cut off behind the rock face. */
 export const WATERFALL_TOP = { x: -152, z: 65, half: 10, y: 5.5, back: 56, crest: 58.4 } as const;
 
@@ -212,7 +214,7 @@ export function buildBotanicGround(ribbons: readonly GroundRibbon[], streets?: K
     const mesh = new THREE.Mesh(geometry, material); mesh.name = name;
     mesh.receiveShadow = true; mesh.userData.groundSurface = mesh.userData.terrain = true; return mesh;
   };
-  const mesh = ground(geometry, 'Botanic Gardens ground');
+  const mesh = ground(geometry, 'Botanic Gardens ground'); mesh.userData.waterBed = LAKE_SURFACE;
   const disposeRaycast = accelerateTerrainRaycast(mesh, COLUMNS, ROWS);
   // Ground cut back to the kerb: laid ground, which the surface ownership pass leaves alone (map-surface-audit.ts).
   if (cut) cut.pieces.userData.laidGround = true;

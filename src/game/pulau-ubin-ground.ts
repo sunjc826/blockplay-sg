@@ -129,7 +129,7 @@ export function buildUbinGround(ribbons: readonly UbinRibbon[], shade: (x: numbe
   }
   const geometry = new THREE.BufferGeometry(); geometry.setIndex(indices); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97 }), mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'Pulau Ubin ground'; mesh.receiveShadow = true; mesh.userData.groundSurface = mesh.userData.terrain = true;
+  mesh.name = 'Pulau Ubin ground'; mesh.userData.waterBed = UBIN_WATER; mesh.receiveShadow = true; mesh.userData.groundSurface = mesh.userData.terrain = true;
   const disposeRaycast = accelerateTerrainRaycast(mesh, COLUMNS, ROWS);
 
   // Lanes are draped a hand's width over the ground, a row of points every metre, so that they follow it and bend without a notch.
