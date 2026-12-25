@@ -85,7 +85,7 @@ export const TOA_PAYOH_MONASTERY_GARDEN = rect(136, 160, 166, 200);
 export const TOA_PAYOH_STREETS: readonly PlanStreet[] = [
   { id: 'lorong-6', name: 'Toa Payoh Lorong 6', kind: 'road', width: 10, path: [[-262, -106], [-225, -108], [-185, -105], [-140, -107], [-95, -114], [-50, -124], [-12, -130], [30, -134], [65, -134], [100, -129], [128, -114], [144, -88], [148, -50], [146, -14], [148, 19]] },
   { id: 'jalan-toa-payoh', name: 'Jalan Toa Payoh', kind: 'road', width: 10, path: [[-279.26, -18], [-262, -18], [-255, -18], [-249, -18], [-242, -17], [-232, -12], [-216, -1], [-200, 3], [-170, 6], [-135, 12], [-100, 10], [-60, 14], [-30, 20], [10, 27], [55, 31], [100, 27], [140, 20], [180, 12], [210, 5], [230, 1], [262, -1]] },
-  { id: 'lorong-4', name: 'Toa Payoh Lorong 4', kind: 'road', width: 10, path: [[0, -222], [0, -180], [-3, -155], [-10, -131], [-18, -100], [-22, -60], [-21, -20], [-26, 18], [-25, 60], [-30, 100], [-46, 140], [-58, 172], [-60, 222]] },
+  { id: 'lorong-4', name: 'Toa Payoh Lorong 4', kind: 'road', width: 10, path: [[-14, -245], [-14, -214], [-14, -207], [-14, -200], [-12.5, -191], [-5, -172], [-3, -155], [-10, -131], [-18, -100], [-22, -60], [-21, -20], [-26, 18], [-25, 60], [-30, 100], [-46, 140], [-58, 172], [-60, 222]] },
   { id: 'lorong-2', name: 'Toa Payoh Lorong 2', kind: 'road', width: 8, path: [[-228, -222], [-226, -180], [-230, -145], [-227, -107]] },
   { id: 'lorong-8', name: 'Toa Payoh Lorong 8', kind: 'road', width: 8, path: [[118, -222], [120, -185], [126, -150], [128, -114]] },
   { id: 'kim-keat-avenue', name: 'Kim Keat Avenue', kind: 'road', width: 8, path: [[104, 27], [108, 62], [114, 100], [110, 140], [102, 180], [100, 222]] },
@@ -147,7 +147,7 @@ export const insideToaPayohWater = (x: number, z: number) => insideOutline(TOA_P
 const FINISH: Record<string, HeartlandFinish> = {
   'lorong-6': { kerb: 'painted', verge: 'none', footway: 'pavers' },
   'jalan-toa-payoh': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('toa-payoh-to-bukit-timah')] },
-  'lorong-4': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'lorong-4': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('toa-payoh-to-bishan')] },
   'lorong-2': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'lorong-8': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'kim-keat-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },

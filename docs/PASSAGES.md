@@ -14,6 +14,14 @@ owner asked on 2026-12-24 for links one can walk or drive through. What was deci
 | HarbourFront and Sentosa | The boardwalk, on foot, by car or by helicopter |
 | Bukit Timah and Toa Payoh | A planted road with a bend on each side of the border: Rifle Range Road becomes Jalan Toa Payoh |
 | HarbourFront and Queenstown | A planted road: Mount Faber Road runs north over the hill's shoulder and becomes Strathmore Avenue, past Mei Ling Street |
+| Toa Payoh and Bishan | A planted road: Toa Payoh Lorong 4 becomes Toa Payoh Rise and ends at Braddell Road |
+| Upper Thomson and Bishan | A planted road: Bright Hill Drive becomes Sin Ming Avenue |
+| Upper Thomson and Yishun | A planted road: Upper Thomson Road becomes Khatib's road |
+| Upper Thomson and Woodlands | A planted road: Old Upper Thomson Road becomes Woodlands Square |
+| Upper Thomson and Punggol | A planted road: Sin Ming Avenue becomes Edgefield Plains |
+| Woodlands and Yishun | A planted road: Woodlands Avenue 3 becomes Gambas Avenue and ends at Yishun's ring road |
+| Punggol and Woodlands | A planted road: Punggol Central becomes Woodlands Avenue 5 |
+| Jurong Lake and Tuas | A planted road: Boon Lay Way becomes Pioneer Road |
 | Everything else | Still a checkpoint |
 
 The road between Bukit Timah and Toa Payoh is authored for the game. The two districts do not touch in Singapore and no
@@ -35,13 +43,15 @@ the next district"). What is left is that the picture must not change at the cro
   Each comes from its own width to the agreed one between 34 and 10 m from the border (`roads-out.ts`, `halfWidth`). Their
   broken white lines are counted from the border, so they are in step (`centreDashes`). The kerb's paint, the verge and the
   footway may change there, as they do in life where one road becomes another.
-- **A bend on each side**, between planted banks with trees on them, so that neither district is seen from inside the
-  other.
+- **A bend on each side**, or a street across the road's end, between planted banks with trees on them, so that neither
+  district is seen from inside the other.
 - **Each side draws the other.** Past its edge a district draws the first 72 m of the neighbour's real road, from the
   neighbour's own street data, with its banks, its sign, its trees near the road where they stand and plain blocks for its
   tall buildings. The trees and blocks are read off the built district into `passage-views.ts` by
   `node scripts/passage-views.mjs`. `src/game/district-passages.ts` makes both halves with the same code, so they agree. Nobody can walk on the far
   half before crossing, and it takes no part in shots or cover.
+- **Two roads out of the same side** share the view beyond it: a building or tree of a neighbour is drawn only where it is
+  closer to that neighbour's border than to the other's, or it would stand on the other road.
 - The district's own ground and its edge scenery stop where the passage begins.
 
 ## The shore across the water

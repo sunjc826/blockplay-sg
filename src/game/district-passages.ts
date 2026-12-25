@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { boundaryFrame, BOUNDARY_SIDES } from './district-boundaries';
 import { streetGroundSteps } from './street-ground';
-import { createKerbedStreets, type KerbedStreet } from './kerbed-streets';
+import { onLine, createKerbedStreets, type KerbedStreet } from './kerbed-streets';
 import { createPlantKit, type PlantKit } from './plant-models';
 import type { RegionBounds, Obstacle } from './region-collision';
 import type { RegionId } from './region-ids';
@@ -212,6 +212,12 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
       const parts = [
         ...(far.end.masses ?? []).map(m => part(new THREE.IcosahedronGeometry(1, 2).scale(m.w / 2, m.h * .62, m.d / 2), m.x, m.h * .42, m.z, 0, m.color)),
         // A floor of windows every three metres, a little proud of the wall.
+        // A deck or a wide roof stands on columns, or it would hang there; none of them in a road.
+        ...(view?.blocks ?? []).filter(([, , , , h, , , low]) => low > 4 && h - low < 7).flatMap(([x, z, w, d, , turn, color, low]) => {
+          const long = Math.max(w, d), n = Math.max(2, Math.round(long / 22)), c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180);
+          return Array.from({ length: n }, (_, i) => ((i + .5) / n - .5) * long).map(at => [x + (w >= d ? at * c : -at * s), z + (w >= d ? at * s : at * c)])
+            .filter(([px, pz]) => far.streets.streets.every(street => onLine(street.line, px, pz).d > street.width / 2 + 1.5)).map(([px, pz]) => part(new THREE.BoxGeometry(1.8, low, 1.8), px, low / 2, pz, turn, color));
+        }),
         ...(view?.blocks ?? []).flatMap(([x, z, w, d, h, turn, color, low]) => [part(new THREE.BoxGeometry(w, h - low, d), x, (h + low) / 2, z, turn, color), ...Array.from({ length: Math.max(0, Math.floor((h - Math.max(low, 1) - 3) / 3)) }, (_, i) => {
           const y = Math.max(low, 1) + 3.2 + i * 3; return [part(new THREE.BoxGeometry(w * .86, 1.2, d + .2), x, y, z, turn, '#6f95a6'), part(new THREE.BoxGeometry(w + .2, 1.2, d * .7), x, y, z, turn, '#6f95a6')];
         }).flat()]),

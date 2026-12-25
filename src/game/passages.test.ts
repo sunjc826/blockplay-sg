@@ -5,6 +5,7 @@ import { clearOfPassages, passageOf, passagesOf, passageStations, reverseGateway
 import { centreDashes, halfWidth as halfAt } from './kerbed-streets';
 import { getRegion } from './regions';
 import { WORLD_GATEWAYS } from './world-zones';
+import { PASSAGE_VIEWS } from './passage-views';
 
 const borders = WORLD_GATEWAYS.filter(g => passageOf(g));
 describe('roads into the next district', () => {
@@ -46,5 +47,18 @@ describe('roads into the next district', () => {
       const { minX } = getRegion('toa-payoh').bounds; world.scene.updateMatrixWorld(true);
       expect(new THREE.Box3().setFromObject(beyond.getObjectByName('Passage banks beyond')!).max.x).toBeLessThan(minX + 2);
     } finally { world.dispose(); }
+  });
+  it('keeps the buildings seen beyond one road off the next road out of the same district', () => {
+    for (const gateway of borders) {
+      const back = reverseGateway(gateway), view = PASSAGE_VIEWS[back.id]; expect(view, back.id).toBeTruthy();
+      const dx = gateway.position.x - back.position.x, dz = gateway.position.z - back.position.z;
+      for (const other of passagesOf(gateway.from)) if (other.gateway !== gateway) for (const [x, z, w, d, , turn] of view.blocks) {
+        const there = passageOf(reverseGateway(other.gateway))!, ox = other.gateway.position.x - there.gateway.position.x, oz = other.gateway.position.z - there.gateway.position.z, a = turn * Math.PI / 180;
+        for (const s of passageStations(there, 0, 40, 4, 1)) {
+          const px = s.x + ox - (x + dx), pz = s.z + oz - (z + dz), u = px * Math.cos(a) + pz * Math.sin(a), v = -px * Math.sin(a) + pz * Math.cos(a);
+          expect(Math.abs(u) < w / 2 && Math.abs(v) < d / 2, `${back.id}: a block at ${x},${z} on the road of ${other.gateway.id}`).toBe(false);
+        }
+      }
+    }
   });
 });

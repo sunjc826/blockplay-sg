@@ -5,6 +5,7 @@
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -31,8 +32,9 @@ export const YISHUN_STREETS: readonly PlanStreet[] = [
   { id: 'dam-road', name: 'Yishun Dam', kind: 'road', width: YISHUN_DAM.width, pavement: YISHUN_DAM.footway, smooth: false, path: [YISHUN_DAM.from, YISHUN_DAM.to] },
   { id: 'ring-south', name: 'Yishun Ring Road', kind: 'road', width: 10, path: [[150, 170], [142, 180], [114, 187], [70, 188], [24, 186], [-10, 180], [-60, 162], [-110, 156], [-170, 156], [-212, 146], [-234, 112], [-240, 60], [-242, 10], [-240, -30]] },
   { id: 'avenue-2', name: 'Yishun Avenue 2', kind: 'road', width: 10, path: [[-4, -220], [-4, -170], [-6, -120], [-8, -80], [-12, -48]] },
-  { id: 'khatib-road', kind: 'road', width: 10, path: [[0, 220], [-2, 200], [-8, 182]] },
+  { id: 'khatib-road', kind: 'road', width: 10, path: [[0, 255], [0, 224], [0, 217], [0, 210], [-0.5, 205], [-2.6, 197], [-8, 182]] },
   { id: 'avenue-1', name: 'Yishun Avenue 1', kind: 'road', width: 8, path: [[260, 10], [240, 10], [200, 14], [160, 22], [120, 30], [80, 24], [48, 6], [23, -4], [0, -2], [-36, 6], [-58, 6]] },
+  { id: 'gambas', name: 'Gambas Avenue', kind: 'road', width: 8, path: [[-292, 30], [-264, 30], [-257, 30], [-250, 30], [-241, 30]] },
   { id: 'central-street', name: 'Yishun Central', kind: 'road', width: 8, path: [[-56, -40], [-46, -18], [-58, 6], [-50, 28]] },
   { id: 'pond-walk', kind: 'walk', width: 4, path: [[44, 90], [60, 70], [90, 66], [118, 78], [126, 106], [116, 132], [98, 148], [72, 150], [50, 140], [40, 112], [44, 90]] },
   { id: 'park-track', kind: 'walk', width: 3, path: [[168, -100], [184, -120], [176, -146], [200, -162], [222, -142], [210, -114], [228, -96]] },
@@ -123,10 +125,11 @@ export const YISHUN_INTERCHANGE = { minX: 40, maxX: 88, minZ: -102, maxZ: -70 };
 const FINISH: Record<string, HeartlandFinish> = {
   'ring-north': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8 },
   'ring-south': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8 },
-  'khatib-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8 },
+  'khatib-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8, outs: [roadOut('yishun-to-upper-thomson')] },
   'dam-road': { kerb: 'plain', verge: 'none', footway: 'concrete', footwayWidth: 2.7 },
   'avenue-2': { kerb: 'painted', verge: 'none', footway: 'pavers', footwayWidth: 3 },
   'avenue-1': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', footwayWidth: 1.8 },
+  gambas: { kerb: 'plain', verge: 'grass', vergeWidth: 1.5, footway: 'concrete', footwayWidth: 1.8, outs: [roadOut('yishun-to-woodlands')] },
   'central-street': { kerb: 'painted', verge: 'none', footway: 'pavers', footwayWidth: 3 },
 };
 /** A straight line (the dam) in steps of about ten metres, as the curved ones are. */

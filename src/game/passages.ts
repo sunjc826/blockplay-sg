@@ -12,6 +12,13 @@ import { BUKIT_TIMAH_KERBED } from './bukit-timah-layout';
 import { TOA_PAYOH_KERBED } from './toa-payoh-layout';
 import { HARBOURFRONT_KERBED } from './harbourfront-layout';
 import { QUEENSTOWN_KERBED } from './queenstown-roads';
+import { TUAS_KERBED } from './tuas-layout';
+import { JURONG_LAKE_KERBED } from './jurong-lake-layout';
+import { PUNGGOL_KERBED } from './punggol-layout';
+import { WOODLANDS_KERBED } from './woodlands-layout';
+import { YISHUN_KERBED } from './yishun-layout';
+import { UPPER_THOMSON_KERBED } from './upper-thomson-layout';
+import { BISHAN_KERBED } from './bishan-layout';
 
 /** A planted bank beside the road: the side it is on (towards the greater or the lesser x or z at the border), and
  * where along the road it starts and ends, in metres in from the border. */
@@ -34,6 +41,22 @@ const ENDS: Readonly<Record<string, PassageEnd>> = {
   },
   'harbourfront-to-queenstown': { road: 'mount-faber-road', banks: [{ side: -1, from: -3, to: 33 }, { side: 1, from: -3, to: 10 }, { side: 1, from: 21, to: 40 }] },
   'queenstown-to-harbourfront': { road: 'strathmore-avenue', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 44 }] },
+  'toa-payoh-to-bishan': { road: 'lorong-4', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'bishan-to-toa-payoh': { road: 'toa-payoh-rise', banks: [{ side: -1, from: -3, to: 7 }, { side: 1, from: -3, to: 7 }] },
+  'upper-thomson-to-yishun': { road: 'upper-thomson-road', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'yishun-to-upper-thomson': { road: 'khatib-road', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 22 }] },
+  'upper-thomson-to-woodlands': { road: 'old-upper-thomson-road', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 36 }] },
+  'woodlands-to-upper-thomson': { road: 'woodlands-square', banks: [{ side: -1, from: -3, to: 18 }, { side: 1, from: -3, to: 18 }] },
+  'upper-thomson-to-bishan': { road: 'bright-hill-drive', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'bishan-to-upper-thomson': { road: 'sin-ming-avenue', banks: [{ side: -1, from: -3, to: 19 }, { side: 1, from: -3, to: 29 }] },
+  'upper-thomson-to-punggol': { road: 'sin-ming-avenue', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'punggol-to-upper-thomson': { road: 'edgefield-plains', banks: [{ side: -1, from: -3, to: 29 }, { side: 1, from: -3, to: 34 }] },
+  'woodlands-to-yishun': { road: 'woodlands-avenue-3', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 40 }] },
+  'yishun-to-woodlands': { road: 'gambas', banks: [{ side: -1, from: -3, to: 7 }, { side: 1, from: -3, to: 7 }] },
+  'punggol-to-woodlands': { road: 'punggol-central', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 36 }] },
+  'woodlands-to-punggol': { road: 'woodlands-avenue-5', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 26 }] },
+  'jurong-lake-to-tuas': { road: 'boon-lay-way', banks: [{ side: -1, from: -3, to: 44 }, { side: 1, from: -3, to: 30 }] },
+  'tuas-to-jurong-lake': { road: 'pioneer-road', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 22 }] },
 };
 /** Each district's streets and the colours of its road and its grass, for the district next door to draw. */
 const DISTRICTS: Partial<Record<WorldZoneId, { streets: KerbedStreets; tarmac: string; grass: string }>> = {
@@ -41,6 +64,13 @@ const DISTRICTS: Partial<Record<WorldZoneId, { streets: KerbedStreets; tarmac: s
   'toa-payoh': { streets: TOA_PAYOH_KERBED, tarmac: '#565c5f', grass: '#7d9661' },
   harbourfront: { streets: HARBOURFRONT_KERBED, tarmac: '#565d61', grass: '#7b9560' },
   queenstown: { streets: QUEENSTOWN_KERBED, tarmac: '#555957', grass: '#8b9e70' },
+  bishan: { streets: BISHAN_KERBED, tarmac: '#565c5f', grass: '#7d9661' },
+  'upper-thomson': { streets: UPPER_THOMSON_KERBED, tarmac: '#575d5f', grass: '#87a06c' },
+  yishun: { streets: YISHUN_KERBED, tarmac: '#555b5b', grass: '#91a66e' },
+  woodlands: { streets: WOODLANDS_KERBED, tarmac: '#575d60', grass: '#7c9560' },
+  punggol: { streets: PUNGGOL_KERBED, tarmac: '#575d61', grass: '#7d9761' },
+  'jurong-lake': { streets: JURONG_LAKE_KERBED, tarmac: '#575d61', grass: '#7d9761' },
+  tuas: { streets: TUAS_KERBED, tarmac: '#4f5558', grass: '#829767' },
 };
 
 /** How far past the border the next district's road is drawn, and half the width of ground drawn with it. */

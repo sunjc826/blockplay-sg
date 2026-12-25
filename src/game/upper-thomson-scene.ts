@@ -1,5 +1,7 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { clearOfPassages } from './passages';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { UPPER_THOMSON_STAMPS } from '../data/region-stamps.ts';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
@@ -10,7 +12,7 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -33,7 +35,9 @@ export { UPPER_THOMSON_STAMPS } from '../data/region-stamps.ts';
  * upper-thomson-layout.ts. The shophouses' pitched roofs and long awning and the plaza's white front with its blue
  * squares are the reviewed features. Everything else is drawn from general knowledge (docs/UPPER-THOMSON.md).
  */
-export function buildUpperThomsonScene() {
+export function buildUpperThomsonScene() { return takeAllSteps(buildUpperThomsonSteps()); }
+/** `buildUpperThomsonScene`, able to stop between its parts. */
+export function* buildUpperThomsonSteps() {
   const kit = createSceneKit({ look: 'nature',
     background: '#c7dae0', fogNear: 290, fogFar: 880,
     sun: { x: 150, y: 210, z: -120 }, shadow: { extent: 260, far: 660 },
@@ -59,7 +63,7 @@ export function buildUpperThomsonScene() {
   // Flat layers a few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, UPPER_THOMSON_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, UPPER_THOMSON_KERBED, {
     key: 'upper-thomson', land: UPPER_THOMSON_STREET_LAND, tarmac: mat('#575d5f', .9), water: insideUpperThomsonWater,
     within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 218,
   });
@@ -71,7 +75,7 @@ export function buildUpperThomsonScene() {
   // The land is one sheet with the reservoir and the marsh's pool cut out of it.
   {
     const land = shapeOf(UPPER_THOMSON_LAND); land.holes.push(shapeOf(UPPER_THOMSON_LAKE), shapeOf(UPPER_THOMSON_MARSH_OUTLINE));
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#87a06c'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#87a06c'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -262,7 +266,7 @@ export function buildUpperThomsonScene() {
    * and a helicopter can be parked and lift off (range-field.ts). */
   const OPEN_SKY = [{ x: 120, z: 168, r: 44 }, { x: -113, z: -196, r: 14 }, { x: -200, z: -8, r: 13 }, { x: 110, z: -158, r: 13 }] as const;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && clearOfPassages('upper-thomson', x, z, room) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !UPPER_THOMSON_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
   type Tree = 'rain-tree' | 'yellow-rain-tree' | 'tembusu' | 'jelutong-young' | 'jelawai-jaha';
@@ -293,6 +297,7 @@ export function buildUpperThomsonScene() {
       turned(mx, 1.05, mz, length + .15, .12, .12, yaw, wood); turned(mx, .6, mz, length + .15, .1, .1, yaw, wood); box(ax, .58, az, .18, 1.16, .18, wood);
       turnedSolid(mx, mz, length + .2, .3, yaw, 1.15);
       if (i % 2) { const [sx, sz] = slope[i]; kit.plant(i % 3 ? 'heliconia' : 'torch-ginger', sx, sz, i % 3 ? 1.6 : 2.2, -.4); }
+      yield;
     }
   }
   // The jetty and the boardwalk's bay. A level deck is a slab on piles with a rail down each side and across its end;
@@ -510,6 +515,7 @@ export function buildUpperThomsonScene() {
     for (const dx of [-22, -18, -14]) { cylinder(qc.x + dx, 5, q.minZ - 3, .14, 10, steel); box(qc.x + dx + 1.2, 8.8, q.minZ - 3, 2.2, 1.4, .12, dx === -18 ? busRed : white); solid(qc.x + dx, q.minZ - 3, .4, .4); }
     rack(q.maxX + 1.6, qc.z, 'z'); planter(q.minX - 1.8, qc.z, 1.4, 12);
   }
+  yield;
 
   // Flats. Sin Ming's and Shunfu's blocks are slabs of the 1980s: a void deck you can walk through under twelve or so
   // floors, an access corridor down one long face, cream walls with a band of blue or brick, a stair tower at each
@@ -585,6 +591,7 @@ export function buildUpperThomsonScene() {
   }
   UPPER_THOMSON_SLABS.forEach(flats);
   UPPER_THOMSON_COURTS.forEach(([x, z], i) => playCourt(x, z, i));
+  yield;
   for (const id of ['sin-ming-linkway', 'shunfu-linkway']) linkway(id);
 
   // Landed houses. Two storeys under a pitched tile roof, a car porch over the drive on one side of the front garden,
@@ -680,6 +687,7 @@ export function buildUpperThomsonScene() {
         if (dx === 0) box(x + dx, 1.45, bz, .9, .4, length * .6, [rust, gold, busRed][i]);
       }
     }
+    yield;
     hut(q.maxX - 6, q.maxZ - 5, 8, 5, 3, pale, greenTile); box(q.maxX - 10.2, 1.1, q.maxZ - 5, .5, 1.1, 3.6, wood);
     for (const [i, dx] of [-28, -20, -12, -4, 4, 12].entries()) { const x = qc.x + dx, z = q.maxZ - 4; cylinder(x, .35, z, .7, .7, terracotta); low(x, z, 1.5, 1.5, .7); if (i % 3 === 0) kit.palm('tree-fern', x, z, 2.6, .5); else if (i % 3 === 1) kit.palm('cycad', x, z, 1.6, .5); else kit.plant('heliconia', x, z, 1.8, .5); }
     for (const [x, z] of [[q.minX + 2, q.minZ + 3], [q.minX + 2, q.maxZ - 2], [qc.x + 12, q.minZ + 3]] as const) { box(x, .7, z, 1.8, 1.4, 1.8, terracotta); low(x, z, 1.8, 1.8, 1.4); }
@@ -707,9 +715,9 @@ export function buildUpperThomsonScene() {
       const alongX = Math.abs(best.tx) > Math.abs(best.tz), reach = road.half + 1.4;
       if (alongX) busStop(Math.round(best.x), Math.round((best.z + side * reach) * 10) / 10, side, 'x'); else busStop(Math.round((best.x + side * reach) * 10) / 10, Math.round(best.z), side, 'z');
     };
-    stop('upper-thomson-road', 30, -64, 1); stop('upper-thomson-road', 24, 80, -1); stop('upper-thomson-road', 40, -180, 1); stop('upper-thomson-road', 34, 174, 1);
-    stop('sin-ming-avenue', 96, -103, -1); stop('sin-ming-avenue', 232, -98, 1);
-    stop('bright-hill-drive', 60, 5, 1); stop('bright-hill-drive', 236, 5, -1); stop('shunfu-road', 100, 98, 1); stop('lornie-road', -30, 151, -1);
+    stop('upper-thomson-road', 30, -64, 1); stop('upper-thomson-road', 24, 80, -1); stop('upper-thomson-road', 38, -168, 1); stop('upper-thomson-road', 34, 174, 1);
+    stop('sin-ming-avenue', 96, -103, -1); stop('sin-ming-avenue', 206, -99, 1);
+    stop('bright-hill-drive', 60, 5, 1); stop('bright-hill-drive', 206, 3, -1); stop('shunfu-road', 100, 98, 1); stop('lornie-road', -30, 151, -1);
   }
 
   // Trees. The forest is thick with jelutong, jelawai and kapur over tree ferns and cycads, off the trails and the
@@ -723,12 +731,14 @@ export function buildUpperThomsonScene() {
       const pick = Math.floor(hash(gx + 3, gz - 7) * 10), tall = 11 + hash(gx - 1, gz + 5) * 8;
       if (pick < 8) shade(tx, tz, pick < 3 ? tall + 3 : tall, pick < 4 ? 'jelutong-young' : pick < 7 ? 'jelawai-jaha' : 'tembusu', false, 5.5);
       else palm(tx, tz, pick === 8 ? 3 + hash(gx, gz + 1) * 2 : 1.8, pick === 8 ? 'tree-fern' : 'cycad');
+      yield;
     }
     // The far bank: a close row of tall trees between the water and the district's edge.
     { const far = offsetRing(UPPER_THOMSON_LAKE, 4.6); far.forEach(([x, z], i) => { if ((x < -238 || z < -202) && Math.abs(x) < 256 && Math.abs(z) < 216) shade(x, z, 14 + i % 4, i % 2 ? 'jelutong-young' : 'jelawai-jaha', false, 4.5); }); }
     for (const [n, street] of roads.entries()) {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6;
       along(line, 24, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
+      yield;
     }
     for (const [i, slab] of UPPER_THOMSON_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
     for (const dx of [-32, -22, 22, 32]) palm(A.x + dx, P.maxZ + 13, 9, 'royal');
@@ -736,6 +746,7 @@ export function buildUpperThomsonScene() {
       const tx = gx + (hash(gx, gz) - .5) * 9, tz = gz + (hash(gz, gx) - .5) * 9;
       if (insideUpperThomsonForest(tx, tz)) continue;
       shade(tx, tz, 8 + Math.abs(gx + gz) % 5, (gx + gz) % 3 ? (gx + gz) % 2 ? 'tembusu' : 'rain-tree' : 'yellow-rain-tree', false, 8);
+      yield;
     }
   }
 
@@ -758,16 +769,17 @@ export function buildUpperThomsonScene() {
   stageTree(kit, 'door-tree', 124, -8, Math.PI, 11);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('upper-thomson', [UPPER_THOMSON_SPAWN, ...UPPER_THOMSON_STAMPS, ...arenaPoints('upper-thomson')]);
-  const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('upper-thomson', [UPPER_THOMSON_SPAWN, ...UPPER_THOMSON_STAMPS, ...arenaPoints('upper-thomson')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('upper-thomson', x, z, r) && onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
 
   const t = UPPER_THOMSON_TOWER;
-  const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
+  const world = withVerticalPlaces(withVerticalRoutes(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -781,6 +793,7 @@ export function buildUpperThomsonScene() {
     floors: [{ id: 'deck', x: t.x, z: t.z, y: t.deck, width: t.size, depth: t.size, color: '#9a7a55' }],
     connections: [{ id: 'stair', from: { x: t.stairFromX, z: t.z, y: 0 }, to: { x: t.x + t.size / 2, z: t.z, y: t.deck }, width: 2.6, stairs: true, color: '#9a7a55' }],
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(tx => tx.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

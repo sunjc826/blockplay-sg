@@ -6,6 +6,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -96,7 +97,8 @@ export const BISHAN_STREETS: readonly PlanStreet[] = [
   { id: 'bishan-road', name: 'Bishan Road', kind: 'road', width: 10, path: [[140, -222], [138, -180], [134, -140], [132, -108], [136, -76], [134, -48], [138, -16], [142, 22], [146, 62], [144, 100], [140, 140], [136, 194], [134, 222]] },
   { id: 'bishan-street-22', name: 'Bishan Street 22', kind: 'road', width: 8, path: [[-134, 14], [-100, 22], [-60, 27], [-20, 24], [20, 19], [60, 19], [100, 22], [142, 22], [175, 18], [215, 20], [262, 16]] },
   { id: 'braddell-road', name: 'Braddell Road', kind: 'road', width: 10, path: [[-262, 186], [-200, 189], [-128, 190], [-60, 188], [0, 192], [60, 196], [136, 194], [200, 196], [262, 192]] },
-  { id: 'sin-ming-avenue', name: 'Sin Ming Avenue', kind: 'road', width: 8, path: [[-262, 104], [-215, 108], [-175, 104], [-136, 100]] },
+  { id: 'toa-payoh-rise', name: 'Toa Payoh Rise', kind: 'road', width: 8, path: [[-95, 189], [-95, 200], [-95, 207], [-95, 214], [-95, 245]] },
+  { id: 'sin-ming-avenue', name: 'Sin Ming Avenue', kind: 'road', width: 8, path: [[-287, 98], [-259, 98], [-252, 98], [-245, 98], [-236, 99.5], [-215, 107], [-175, 104], [-136, 100]] },
   { id: 'north-bank-path', name: 'Park connector', kind: 'walk', width: 4, path: [[-256, -74], [-228, -72], [-200, -62], [-172, -64], [-150, -78], [-134, -84], [-112, -80], [-84, -74], [-34, -74], [-20, -82], [-6, -94], [18, -98], [48, -89], [67, -65], [84, -50], [104, -50], [118, -64], [134, -82], [152, -78], [170, -71], [188, -62], [212, -52], [238, -50], [256, -52]] },
   { id: 'south-bank-path', name: 'River path', kind: 'walk', width: 3, path: [[-256, -20], [-232, -18], [-205, -8], [-176, -10], [-152, -26], [-131, -32], [-112, -23], [-96, -8], [-66, 0], [-38, -8], [-14, -32], [6, -47], [26, -47], [33, -36], [50, -14], [72, 1], [100, 1], [120, -12], [137, -26], [160, -26], [184, -13], [206, -6], [240, -6], [256, -8]] },
   { id: 'pond-loop', kind: 'walk', width: 3, path: [[-190, -64], [-176, -76], [-176, -94], [-188, -108], [-208, -108], [-220, -96], [-220, -80], [-210, -68]] },
@@ -154,7 +156,8 @@ const FINISH: Record<string, HeartlandFinish> = {
   'braddell-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
   'marymount-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'bishan-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'sin-ming-avenue': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'toa-payoh-rise': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('bishan-to-toa-payoh')] },
+  'sin-ming-avenue': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('bishan-to-upper-thomson')] },
   'amk-avenue-1': { kerb: 'plain', verge: 'none', footway: 'concrete' },
 };
 /** The roads at street level: carriageways a kerb below the pavements, on over the park's causeways, and the zebras

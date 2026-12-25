@@ -11,6 +11,14 @@ import { WORLD_GATEWAYS, type WorldZoneId } from './world-zones';
 const WIDTHS: readonly (readonly [WorldZoneId, WorldZoneId, number])[] = [
   ['bukit-timah', 'toa-payoh', 10],
   ['harbourfront', 'queenstown', 8.4],
+  ['toa-payoh', 'bishan', 9],
+  ['upper-thomson', 'yishun', 10],
+  ['upper-thomson', 'woodlands', 7.4],
+  ['upper-thomson', 'bishan', 8],
+  ['upper-thomson', 'punggol', 9],
+  ['woodlands', 'yishun', 9],
+  ['punggol', 'woodlands', 9],
+  ['jurong-lake', 'tuas', 10],
 ];
 
 /** Where a street runs out into the next district, by the gateway it leaves over. */

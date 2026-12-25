@@ -23107,3 +23107,13 @@ a crown shows through the gaps there as it does to the eye.
 - The recipe got shorter (docs/PASSAGES.md, "Adding one"): widths agreed in `roads-out.ts`, dashes counted from the border, and
   what is seen over the banks read off the built districts by `scripts/passage-views.mjs`.
 - Queenstown is built in steps, so it can be made ready during play.
+
+## 2026-12-26: Eight roads in the north and west
+
+- Toa Payoh–Bishan, Upper Thomson–Bishan, –Yishun, –Woodlands and –Punggol, Woodlands–Yishun, Punggol–Woodlands and Jurong
+  Lake–Tuas are roads now, not checkpoints. New streets: Toa Payoh Rise in Bishan and Gambas Avenue in Yishun, each ending at a
+  street across it. Three bus stops in Upper Thomson moved off the banks. 20 links are left as checkpoints.
+- `scripts/passage-views.mjs`: a neighbour's buildings stood on the next road out of the same side (Upper Thomson, Woodlands),
+  and wide towers were drawn as a roof in the air, since their underside was read off the middle of the roof. Both fixed.
+- Upper Thomson, Yishun, Woodlands, Bishan, Punggol, Jurong Lake and Tuas are built in steps, so they can be made ready
+  during play.
