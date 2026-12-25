@@ -1,6 +1,7 @@
 import { getBotLobbySettings } from './bot-lobby-setting';
 import { getBotChatMode } from './bot-chat-setting';
 import { observeBotHabits } from './bot-habits';
+import { createDamageCount, type DamageItem } from './damage-bill';
 import { saveMatchMemory, soreLobby } from './bot-memory';
 import { createBotRecorder, reportBotMatch, saveBotMatch } from './bot-records';
 import { applyRatingChange, createRatingRecorder, getPlayerRating, savePlayerRating, type RatingChange } from './player-rating';
@@ -402,6 +403,8 @@ export interface FpsHud {
   pitch: number; mapMarkers: MinimapMarker[]; mapContactRange: number;
   /** Which control scheme the round is running under; 'touch' skips pointer capture. */
   inputMode: FpsInputMode;
+  /** What this screen saw broken in the match just finished, for the bill. */
+  damage?: readonly DamageItem[];
   arena: ArenaSnapshot | null; arenaSelf: ArenaActor | null; arenaConnected: boolean; arenaStarted: boolean;
   merlion?: { state: MerlionState; operating: boolean; consoleNear: boolean; cacheNear: boolean; blocked: string; guide: boolean; waterStrength: number };
   respawn: PlayerRespawnView | null;
@@ -1855,7 +1858,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     expedition?.onEquipment(copyProfile(fieldProfile)); options.onLoadout?.(equipment);
   }
   function reset() {
-    world.streetProps?.reset(); world.liveProps?.reset(); propStates.clear(); propHeard.clear();
+    world.streetProps?.reset(); world.liveProps?.reset(); propStates.clear(); propHeard.clear(); damage.reset(); hud.damage = undefined;
     weaponSwitch = null; rig.scale.set(1, 1, 1);
     mapReturnStance = null; mapCaptureUntil = 0;
     gunshotSpaces.clear();
@@ -3734,6 +3737,15 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     impactSound(hit.point, material ?? 'metal', energy, profile);
     if (material === 'flesh') bloodSpatter(hit.point, direction, energy);
   }
+  /** For the bill: what this round marked, unless it was somebody or the ground. */
+  function countDamage(hit: THREE.Intersection, direction: THREE.Vector3) {
+    if (!arenaRuntime || impactKind(hit) !== 'surface') return;
+    for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) if (node.userData.arenaActorId) return;
+    const fixture = world.streetProps?.fixtureAt(hit.point);
+    if (fixture) { damage.fixture(fixture.kind, fixture.index); return; }
+    const normal = surfaceNormal(hit, direction);
+    if (Math.abs(normal.y) < .7) damage.mark(hitSurface(hit, normal.y), hit.point);
+  }
   function bloodSpatter(point: THREE.Vector3, direction: THREE.Vector3, energy: number) {
     splatRay.set(point, direction); splatRay.near = .05; splatRay.far = 2.4;
     const behind = visibleHits(splatRay, gameplayCandidates(), 8).find(next => !isWaterHit(next) && impactKind(next) === 'surface' && hitSurface(next) !== 'flesh');
@@ -4200,14 +4212,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         const lastHit = segmentHits[segmentHits.length - 1];
         const stopped = path ? path.stopped : segmentHits.length > 0;
         const stop = stopped ? lastHit : undefined;
-        world.streetProps?.shoot(step.from, stop?.point ?? step.to);
+        for (const kind of world.streetProps?.shoot(step.from, stop?.point ?? step.to) ?? []) damage.knocked(kind);
         shotPassed(world.scene, round.id, step.from, stop?.point ?? step.to, round.ballistics.velocity, airOfRound(roundCalibre(round), round.ballistics.velocity));
         hearRoundPass(round, step.from, stop?.point ?? step.to);
         effects.smokeTrail(step.from, stop?.point ?? step.to, round.travelled - step.distance + (stop?.distance ?? step.distance));
         if (segmentHits.length) {
           // The host has the real round: this one only shows where it went.
           const look = round.style ?? weaponStyles[round.weapon]?.id;
-          for (const hit of segmentHits) if (isWaterHit(hit)) meetWater(hit, roundDirection, 1, round.weapon, round.style ? publishedStyles.get(round.style)?.impact : undefined); else strike(hit, roundDirection, 1, look);
+          for (const hit of segmentHits) if (isWaterHit(hit)) meetWater(hit, roundDirection, 1, round.weapon, round.style ? publishedStyles.get(round.style)?.impact : undefined); else { strike(hit, roundDirection, 1, look); countDamage(hit, roundDirection); }
           if (stopped) { rounds.splice(i, 1); continue; }
           round.pierced -= segmentHits.length;
         }
@@ -4365,6 +4377,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** The street props this match's host keeps, and what has become of them. */
   const propSites = options.arena?.environment?.liveProps ?? [], propHeard = new Set<string>();
   let propStates = new Map<number, LivePropState>();
+  const damage = createDamageCount();
   // Dust is drawn unlit, so it is told how bright the sky and the sun or moon are here: their strength and how pale they are.
   const dustTint = new THREE.Color(), paleness = (hex: string) => { dustTint.set(hex); return dustTint.r * .21 + dustTint.g * .72 + dustTint.b * .07; };
   world.liveProps?.lightBy(at => {
@@ -4376,7 +4389,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     propStates = new Map((hud.arena?.props ?? []).map(s => [s.i, s]));
     world.liveProps.update(propSites, propStates, now);
     for (const s of propStates.values()) {
-      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`; if (!site || propHeard.has(key)) continue; propHeard.add(key);
+      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`; if (site && s.phase === 'gone') damage.live(site.kind, s.i, s.at);
+      if (!site || propHeard.has(key)) continue; propHeard.add(key);
       // A cylinder hisses from the first hole; clouds make their own sound as they burst.
       if (site.kind === 'gas' && s.phase === 'leak' && now - s.at < 1) worldSound('combat-smoke-hiss', livePropPoint(site, s, now), 1, 40);
     }
@@ -4429,6 +4443,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (newRound) {
       roundId = randomRoundId(); readyAt = {}; clearedHostTimers = {}; pendingUtility.clear(); grenadeLastAt = -Infinity;
       deploymentIntro.reset(); briefing.clear(); overviewZoom = 1; overviewPan = { x: 0, z: 0 };
+      damage.reset(); hud.damage = undefined;
       hud.phase = 'ready'; hud.shots = hud.landed = hud.earned = hud.earnedXp = hud.chain = 0;
       hud.callout = ''; hud.message = ''; calloutTime = 0; killChain = { count: 0, lastAt: -Infinity };
       clearInput(); vehicles.reset(); stopVoice(); encik.reset(); matchAnnouncer.reset(); matchCalls.clear(); comms.clear(); hud.encikCallout = null; loadout = createPooledLoadout(specs, equipment.carriedFamilies);
@@ -4664,6 +4679,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
     if (frame.snapshot?.finished && hud.phase !== 'complete') {
       hud.phase = 'complete'; clearInput(); hud.incoming = false; matchCalls.clear();
+      for (const d of frame.snapshot.levolution?.events ?? []) {
+        const event = options.arena!.environment?.levolution?.events.find(e => e.binding.id === d.binding);
+        if (event && frame.snapshot.elapsed - d.start >= event.warning) damage.event(d.id, event.binding.archetype, event.binding.name);
+      }
+      hud.damage = damage.items();
       const result = matchResultEvent(frame.snapshot, options.arena!.session.id);
       if (result) matchCall(result); else radioCall('complete');
       if (document.pointerLockElement === canvas) document.exitPointerLock();

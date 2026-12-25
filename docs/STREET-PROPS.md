@@ -100,3 +100,14 @@ The library includes ten plant variants covering seven Singapore species.
 [Vegetation research and placement](SINGAPORE-VEGETATION.md) records native status,
 visual references, inferred habitats and accepted-site rules. Ground ferns and
 new foliage are non-solid; tree wood and concrete troughs are fixed.
+
+## The damage bill
+
+After a match the end screen lists what was broken and what it would cost (`src/game/damage-bill.ts`, drawn by `PostMatch.tsx`).
+It is only for show. The dearest five are named and the rest are added up in one line.
+
+Most arenas have nothing in them that falls over, so it also counts holes in walls and woodwork, dents, panes of glass, bolted-down
+furniture that was hit (once each) and the map's own events. Hits on people and on the ground are left out. Live props and map
+events come from the host; everything else is what this screen saw, so two players' totals can differ a little, and somebody who
+joins late has a shorter bill. A new prop that falls over, a new live prop or a new kind of map event needs a price there;
+`damage-bill.test.ts` fails without one.

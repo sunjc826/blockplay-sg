@@ -1,5 +1,11 @@
 # Blockplay: portable agent handoff
 
+## The damage bill on the end screen (2026-12-25)
+
+`src/game/damage-bill.ts` has the prices and the counting, `fps-engine.ts` feeds it (`countDamage`, `updateLiveProps`, the end of
+the match) and hands it over as `hud.damage`. See `docs/STREET-PROPS.md`, "The damage bill". `streetProps.shoot` now says which
+props went over for the first time, and `fixtureAt` which bolted-down one a point is on.
+
 ## Hardpoint bots get to the station and stay (2026-12-25)
 
 `src/game/bot-hold.ts`, asked by `stationFor` in `arena-rules.ts`: run there, leave for the next in time, dodge inside the circle.

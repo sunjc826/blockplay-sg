@@ -324,7 +324,7 @@ the host's movement first.
 | Alarm | **Car alarms.** Shoot a parked car and it wails, so bots come to look, and the noise covers footsteps. | Bots already investigate sounds | Medium |
 | Tactical Door Use | **Roller shutters** you can drop to close a shopfront and shoot through once they are thin. | The shutters in the map events | Large |
 | Conspicuous Electric Obstacle | A broken **junction box** beside flood water makes the puddle live for a while. | The substation event | Medium |
-| Die Chair Die, Rewarding Vandalism | A **damage bill** after a match: "47 stools, 3 tables, 1 fish tank. Total $1,284." | Counting what already falls over | Small |
+| Die Chair Die, Rewarding Vandalism | A **damage bill** after a match. **Built, 2026-12-25** (`src/game/damage-bill.ts`, [Street props](STREET-PROPS.md#the-damage-bill)). | Counting what already falls over | Small |
 | Improvised Weapon | A **durian pile** that hurts whoever is under it. Later, one you can throw. | Falling props | Medium |
 | Seasonal hazard | A **fireworks crate** at Lunar New Year that goes off in all directions. | Holiday mode, celebration fireworks | Medium |
 | Falling hazards | An **air-con unit** or bamboo laundry poles that come down from a flat when shot. | The map events' way of dropping things | Medium |

@@ -100,8 +100,10 @@ export function streetPropPlacements(region:DressingRegion,world:RegionWorld) {
 }
 
 export interface StreetPropSystem {
-  /** Visual interaction only: rounds still use the authoritative cover trace. */
-  shoot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
+  /** Visual interaction only: rounds still use the authoritative cover trace. Says which props went over for the first time. */
+  shoot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):readonly StreetPropKind[];
+  /** The bolted-down one this point is on, by its place in the district's list. */
+  fixtureAt(at:{x:number;y:number;z:number}):{kind:StreetPropKind;index:number}|undefined;
   reset():void;
 }
 
@@ -112,7 +114,8 @@ const walkableFixtures = new Set<StreetPropKind>([
 export function withStreetProps<T extends RegionWorld>(world:T,region:DressingRegion):T {
   const kit=createStreetPropKit(), root=new THREE.Group();root.name='District street props';
   const dynamicRoot=new THREE.Group();dynamicRoot.name='Reactive street decorations';dynamicRoot.userData.fpsEffect=true;
-  const moving:PropMotion[]=[],placements=streetPropPlacements(region,world);
+  const moving:PropMotion[]=[],kinds:StreetPropKind[]=[],down=new Set<number>(),none:readonly StreetPropKind[]=[],placements=streetPropPlacements(region,world);
+  const fixtures=placements.flatMap((p,index)=>{const s=streetPropSpec(p.kind);return s.behavior==='fixed'?[{kind:p.kind,index,x:p.x,y:p.y,z:p.z,reach:Math.max(s.width,s.depth)/2+.1,height:s.height}]:[];});
   for(const p of placements){
     const spec=streetPropSpec(p.kind),model=kit.create(p.kind);model.position.set(p.x,p.y,p.z);model.rotation.y=p.yaw;root.add(model);
     if(spec.behavior==='fixed'){
@@ -125,7 +128,7 @@ export function withStreetProps<T extends RegionWorld>(world:T,region:DressingRe
     } else {
       dynamicRoot.add(model);
       model.userData.fpsEffect=true; // visual only, never authority cover or a navigation obstacle
-      moving.push(createPropMotion(model,p.kind));
+      moving.push(createPropMotion(model,p.kind));kinds.push(p.kind);
     }
   }
   const fixedBatches=batchStreetProps(root.children as THREE.Group[],'Street fixture instances');
@@ -135,17 +138,23 @@ export function withStreetProps<T extends RegionWorld>(world:T,region:DressingRe
   world.streetProps={
     shoot(from,to){
       start.set(from.x,from.y,from.z);direction.set(to.x-from.x,to.y-from.y,to.z-from.z);const distance=direction.length();
-      if(!Number.isFinite(distance)||distance<1e-6)return;ray.set(start,direction.normalize());ray.far=distance;
-      for(const motion of moving){
+      if(!Number.isFinite(distance)||distance<1e-6)return none;ray.set(start,direction.normalize());ray.far=distance;
+      let fresh:StreetPropKind[]|undefined;
+      for(const [index,motion] of moving.entries()){
         if(motion.broken||motion.active)continue;
         // Broad phase avoids triangles for distant decorations.
         if(start.distanceToSquared(motion.root.position)>(distance+2.5)**2)continue;
         motion.root.updateMatrixWorld(true);bounds.setFromObject(motion.root);
         if(!ray.ray.intersectBox(bounds,point)||point.distanceTo(start)>distance)continue;
-        if(ray.intersectObject(motion.root,true).length)motion.hit(direction);
+        if(ray.intersectObject(motion.root,true).length&&motion.hit(direction)&&!down.has(index)){down.add(index);(fresh??=[]).push(kinds[index]);}
       }
+      return fresh??none;
     },
-    reset(){moving.forEach(m=>m.reset());reactiveBatches.sync(moving.map(m=>m.root));},
+    fixtureAt(at){
+      for(const f of fixtures)if(Math.abs(at.x-f.x)<=f.reach&&Math.abs(at.z-f.z)<=f.reach&&at.y>=f.y-.05&&at.y<=f.y+f.height+.1)return f;
+      return undefined;
+    },
+    reset(){down.clear();moving.forEach(m=>m.reset());reactiveBatches.sync(moving.map(m=>m.root));},
   };
   const animate=world.animate,dispose=world.dispose;let last:number|undefined;
   world.animate=time=>{animate(time);if(last!==undefined&&time<last)world.streetProps?.reset();const dt=last===undefined?0:Math.min(.05,Math.max(0,time-last));last=time;const changed=moving.filter(m=>m.active);changed.forEach(m=>m.update(dt));reactiveBatches.sync(changed.map(m=>m.root));};

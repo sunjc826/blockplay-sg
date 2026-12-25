@@ -10,6 +10,7 @@ import { matchAccolades, matchStanding } from '../game/match-accolades';
 import { connectMapVote, MAP_VOTE, notePlayedArena, recentArenas, votableMatch, type MapVoteState } from '../game/map-vote';
 import { matchSummary } from '../game/match-menu';
 import type { LanSession } from '../game/lan-peer';
+import { damageBill, dollars, type DamageItem } from '../game/damage-bill';
 import { ratingTitle, type RatingChange } from '../game/player-rating';
 import './post-match.css';
 
@@ -95,9 +96,20 @@ export function MapVotePanel({ state, match, session, names, onVote }: { state?:
  * solo player or the room's host) acts on the vote through `onNextMatch` and
  * `onRematch`; a guest follows the host.
  */
-export default function PostMatch({ snapshot, session, match, accuracy, earned, rating, promotion, navigation, onRematch, onNextMatch }: {
+/** What it would cost to put the place back. */
+function Bill({ items }: { items: readonly DamageItem[] }) {
+  const bill = useMemo(() => damageBill(items), [items]); if (!bill) return null;
+  return <section className="post-match-bill" aria-label="Damage bill">
+    <h3>Damage bill</h3>
+    <table><tbody>{bill.lines.map(line => <tr key={line.id} data-bill={line.id}><td>{line.count > 0 && `${line.count.toLocaleString('en-SG')} `}{line.name}</td><td>{dollars(line.cost)}</td></tr>)}</tbody>
+      <tfoot><tr><th scope="row">Total</th><td>{dollars(bill.total)}</td></tr></tfoot></table>
+    <p>Charged to Encik.</p>
+  </section>;
+}
+
+export default function PostMatch({ damage, snapshot, session, match, accuracy, earned, rating, promotion, navigation, onRematch, onNextMatch }: {
   snapshot: ArenaSnapshot; session: LanSession; match: ArenaMatch; accuracy: number;
-  earned: { credits: number; xp: number }; rating?: RatingChange; promotion?: string; navigation: ReactNode;
+  damage?: readonly DamageItem[]; earned: { credits: number; xp: number }; rating?: RatingChange; promotion?: string; navigation: ReactNode;
   onRematch: () => void; onNextMatch?: (match: ArenaMatch) => void;
 }) {
   const guest = session.role === 'guest', selfId = session.id, info = matchSummary(match);
@@ -143,6 +155,7 @@ export default function PostMatch({ snapshot, session, match, accuracy, earned, 
               <span>{accolade.title}</span><strong>{accolade.name}{accolade.actor === selfId && <small>YOU</small>}{accolade.bot && <small>BOT</small>}</strong><em>{accolade.detail}</em>
             </li>)}</ul>
           </section>}
+          {damage && <Bill items={damage} />}
         </div>
         <Scoreboard snapshot={snapshot} selfId={selfId} />
       </div>
