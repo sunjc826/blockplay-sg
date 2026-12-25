@@ -51,7 +51,7 @@ is as small as the joke needs.
 ## Match announcer (TDM, FFA, Hardpoint, killstreaks)
 
 In shared matches Encik also calls the match itself. `src/game/match-callout-lines.ts`
-holds **114 recorded lines** over 45 events: a start line per mode, lead taken/lost
+holds **113 recorded lines** over 45 events: a start line per mode, lead taken/lost
 (team or personal), one minute left, overtime, Black Kite's commander on his way (the first time only), nearly at the limit (yours or theirs), the result
 (win/loss/draw, or FFA first/top three/out), Hardpoint preview per site, rotation,
 capture, contest and loss, and for each of the six streaks: earned, deployed by you,
@@ -89,9 +89,9 @@ originals. The new TDM takes have not been confirmed by ear.
 Three overtime lines were added on **2026-12-23** (135 characters; the account reading did not change).
 They decode and are not silent, but have not been confirmed by ear. They hold for every mode, so there is one set.
 
-Three lines for Black Kite's commander were added on **2026-12-26** (203 characters; the account went from 83 to 134 of 45,007).
-They say neither smoke, since he walks in where there is a roof, nor what he is worth, since that differs by mode. They decode and
-are as loud as the rest, but have not been confirmed by ear.
+Two lines for Black Kite's commander were added on **2026-12-26**; the owner listened and approved both. A third was recorded and
+dropped (203 characters in all; the account went from 83 to 159 of 45,007). They do not mention smoke, since he walks in where there
+is a roof.
 
 ## Game playback
 

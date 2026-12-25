@@ -23,15 +23,6 @@
       "sha256": "6a294f23a2e63fb06f4256bf6459f4389a63595cd8dd581bbe06685990c35fe3"
     },
     {
-      "id": "match-commander-inbound-3-adc2d33c",
-      "event": "commander-inbound",
-      "index": 2,
-      "text": "Their commander is on the way! Drop him, that one counts for more!",
-      "file": "match-commander-inbound-3-adc2d33c-e3b9941340.mp3",
-      "bytes": 80291,
-      "sha256": "e3b99413404dda2f98275671515cac1ea3b8f3527e4c378b17d14d37de94770b"
-    },
-    {
       "id": "match-draw-1-803897e0",
       "event": "draw",
       "index": 0,
