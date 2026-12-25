@@ -24,7 +24,7 @@ const count = integer(1000000), name = words(80), line = words(160);
 export const bearings = ['N','NE','E','SE','S','SW','W','NW'] as const;
 const bearing = choice(...bearings);
 const relative = { bearing, metres:integer(10000) };
-const mapKind = choice('control','landmark','parachute','boat','facility','target','car','helicopter','hunter','loot','npc','checkpoint','scent','ally','enemy');
+const mapKind = choice('control','landmark','parachute','boat','facility','target','car','helicopter','hunter','loot','npc','checkpoint','exit','scent','ally','enemy');
 const team = choice('alpha','bravo'), side = choice('ally','enemy','neutral');
 const beltKind = choice('food','bandage','first-aid','plates','ammo','grenade');
 export const validHudReadout = object({

@@ -49,7 +49,8 @@ import { getBotLobbySettings } from '../game/bot-lobby-setting';
 import { getBotChatMode } from '../game/bot-chat-setting';
 import { createFpsSurface, FpsGraphicsError, type FpsSurface } from '../game/fps-surface';
 import { getFpsDistrict } from '../game/fps-districts';
-import { getWorldZone, type WorldZoneId, type ZoneSpawn } from '../game/world-zones';
+import { WORLD_GATEWAYS, getWorldZone, type WorldZoneId, type ZoneSpawn } from '../game/world-zones';
+import { exitMarker } from '../game/minimap';
 import { useFpsFullscreen } from '../game/use-fps-fullscreen';
 import { ELIMINATION_CREDITS, progression } from '../game/progression';
 import { rankInsignia } from '../game/rank-insignia';
@@ -275,6 +276,8 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
   const arenaClock = `${Math.floor(remaining / 60)}:${(remaining % 60).toString().padStart(2, '0')}`;
   const accuracy = hud.shots ? Math.min(100, Math.round(hud.landed / hud.shots * 100)) : 0;
   const rangeClock = drill === 'timed' ? `${Math.max(0, Math.ceil(RANGE_DURATION - hud.elapsed))}s left` : `${hud.elapsed.toFixed(1)}s`;
+  // The ways out that training may take: those one walks or drives through (fps-engine, rangeTravel).
+  const exits = isArena || passiveBots ? [] : WORLD_GATEWAYS.filter(gateway => gateway.from === region && gateway.border).map(gateway => exitMarker(gateway, getWorldZone(gateway.to).name));
   const rangeObjective = passiveBots ? `${PASSIVE_BOT_COUNT} soldiers walk the ${district.setting} and hold their fire. They come back after they fall.` : drill === 'classic' ? `Clear the ${district.targets.length} dummies around the ${district.setting}.` : drill === 'timed' ? 'Clear as many targets as you can in 90 seconds.' : 'Keep practising. Targets will return; end the drill from the pause menu.';
   const touch = useTouchControls(hud.inputMode);
   useGamepadFps(engine.current, hud, isArena);
@@ -322,7 +325,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       {isArena && playing && <><div className="arena-kill-feed" aria-label="Elimination feed">{hud.arena?.feed.slice(-4).map(event => <p key={event.id} className={event.killerId === arenaOptions.session.id ? 'own-kill' : event.victimId === arenaOptions.session.id ? 'own-death' : ''}>{event.text}</p>)}</div>{hud.arenaSelf && !hud.arenaSelf.alive && hud.deathRecap && <DeathRecap recap={hud.deathRecap} respawnIn={hud.arenaSelf.respawnIn} touch={touch} onLoadout={openLoadout} />}{hud.arenaSelf && !hud.arenaSelf.alive && !hud.deathRecap && <div className="arena-respawn" role="status"><span>ELIMINATED</span><strong>Back in {Math.ceil(hud.arenaSelf.respawnIn)}s</strong><small>{teamMode || arenaOptions.match?.area ? 'Armor and ammo replenish · Protection ends when firing.' : 'Infantry armor/ammo replenish on respawn · Vehicle ammo resets with the match.'}</small><button type="button" data-ai-action="choose-loadout" data-ai-kind="navigate" className="respawn-loadout-trigger" onClick={openLoadout}>Choose next respawn loadout</button></div>}{!hud.arenaStarted && !disconnected && <div className="arena-waiting" role="status">Waiting for the host to start the match.</div>}</>}
       {!debug && playing && !hud.pilotEnabled && (!touch || hud.arenaSelf?.alive === false) && <PlayMenuButton compact={touch} onMenu={() => engine.current?.pause()} />}
       <FpsHudLayout hud={hud} history={debug && fullscreen.immersive} warming={hudWarming}>
-        {hudUp && <FpsMinimap matchBounds={matchBounds} zone={region} player={hud} markers={hud.mapMarkers} contactRange={hud.mapContactRange} mode={isArena || passiveBots ? 'arena' : 'practice'} expanded={hud.mapExpanded} dangers={hud.mapDangers} jammed={hud.mapJammed} reconPulse={reconPulse()} onToggle={() => engine.current?.toggleMap()} />}
+        {hudUp && <FpsMinimap matchBounds={matchBounds} zone={region} player={hud} markers={[...hud.mapMarkers, ...exits]} contactRange={hud.mapContactRange} mode={isArena || passiveBots ? 'arena' : 'practice'} expanded={hud.mapExpanded} dangers={hud.mapDangers} jammed={hud.mapJammed} reconPulse={reconPulse()} onToggle={() => engine.current?.toggleMap()} />}
       </FpsHudLayout>
       <FpsCalloutWheel hud={hud} engine={engine.current} />
       {isArena && playing && !disconnected && hud.arena && hud.scoreboardHeld &&

@@ -1,7 +1,7 @@
 import type { MinimapMarker } from '../game/minimap';
 
 /** Shapes stay distinct without relying on color, including at minimap size. */
-export default function FpsMapMarker({ marker, outside }: { marker: MinimapMarker; outside: boolean }) {
+export default function FpsMapMarker({ marker, outside, heading = 0 }: { marker: MinimapMarker; outside: boolean; /** Which way an exit's arrow points, in degrees clockwise from north. */ heading?: number }) {
   if (marker.kind === 'hunter') return <g data-hunter-side={marker.side} fill="#173447" stroke={marker.side === 'enemy' ? '#ff675c' : '#70cfff'} strokeWidth="1.5">
     {outside && <circle r="8" fill="#13231d" strokeDasharray="2 2" />}
     <path d="M-4 -4L4 4M-4 4L4 -4" />
@@ -29,6 +29,9 @@ export default function FpsMapMarker({ marker, outside }: { marker: MinimapMarke
   if (marker.kind === 'parachute') return <path d="M-6 0 A6 5 0 0 1 6 0 Z M-6 0 L0 7 L6 0 M0 0 L0 7" fill={marker.side === 'ally' ? '#70cfff' : '#ff8870'} stroke="#e9e4cb" strokeWidth="1.2" />;
   if (marker.kind === 'boat') return <path d="M-5 -4 L5 -4 L4 3 L0 6 L-4 3 Z M-2 -6 L2 -6 L2 -4 L-2 -4 Z" fill={marker.side === 'ally' ? '#70cfff' : '#ff675c'} stroke="#172820" strokeWidth="1.3" />;
   if (marker.kind === 'checkpoint') return <path d="M0 -6 L6 0 L0 6 L-6 0 Z" fill={outside ? '#26362c' : '#efd077'} stroke="#efd077" strokeWidth="2" />;
+  // White on green, as the road signs to the next district are.
+  if (marker.kind === 'exit') return <g data-exit-heading={Math.round(heading)}><circle r="6.5" fill="#0f6b43" stroke={marker.active ? '#efd077' : '#ffffff'} strokeWidth="1.3" />
+    <path d="M0 4V-3.4M-3 -.6L0 -3.8L3 -.6" transform={`rotate(${heading})`} fill="none" stroke="#ffffff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></g>;
   if (marker.kind === 'npc') return <><circle r="5" fill="#9bdcf0" stroke="#263f49" /><text y="3" textAnchor="middle" fill="#18303a" fontSize="7" fontWeight="800">N</text></>;
   if (marker.kind === 'target') return <circle r="3" fill="#ee967c" stroke="#401e18" />;
   if (marker.kind === 'ally') return <circle r="4" fill="#70cfff" stroke="#163a50" strokeWidth="1.5" />;

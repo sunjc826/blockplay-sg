@@ -51,7 +51,7 @@ try {
   assert(await evaluate('!!document.pointerLockElement'),'Entry captures pointer');
   assert.equal(await evaluate(`document.querySelector('.fps-minimap').dataset.mapZone`),'marina-bay');
   assert(await evaluate(`!!document.querySelector('[data-marker-kind=loot]')`));
-  assert(await evaluate(`!!document.querySelector('[data-marker-kind=checkpoint][data-active=true]')`));
+  assert(await evaluate(`!!document.querySelector('[data-marker-kind=exit][data-active=true]')`));
   const before = await evaluate(`({...document.querySelector('.expedition-game').dataset})`);
   await key('w','KeyW',500);
   const after = await evaluate(`({...document.querySelector('.expedition-game').dataset})`);

@@ -57,7 +57,7 @@ import { cheatsWithholdRewards, useConsoleGame } from '../lib/console-commands';
 import { useTouchControls } from '../game/use-touch-controls';
 import { useGamepadFps } from '../game/use-gamepad-fps';
 import { useHudHints } from '../game/hud-hints-setting';
-import type { MinimapMarker } from '../game/minimap';
+import { exitMarker, type MinimapMarker } from '../game/minimap';
 import { captureObjectives } from '../game/expedition-objectives';
 import './expedition.css';
 import './fps-hit-direction.css';
@@ -219,7 +219,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
     ...hud.mapMarkers,
     ...(hud.fieldLoot ?? []).map(item => ({ id: item.id, x: item.x, z: item.z, kind: 'loot' as const, lootType: item.catalogId && itemById(item.catalogId)?.supplyType === 'food' ? 'food' as const : item.kind, label: `${item.name} (${item.tier})${(item.y ?? 0) > 0 ? ` · upper level +${Math.round(item.y!)}m` : ''}` })),
     ...(hud.npcs ?? []).map(npc => ({ id: npc.id, x: npc.x, z: npc.z, kind: 'npc' as const, label: `${npc.name} · ${npc.role}` })),
-    ...gateways.map(gateway => ({ id: gateway.id, ...gateway.position, kind: 'checkpoint' as const, label: gateway.name, active: gateway.id === nextCheckpoint?.id })),
+    ...gateways.map(gateway => exitMarker(gateway, getWorldZone(gateway.to).name, gateway.id === nextCheckpoint?.id)),
   ];
   const objectives = captureObjectives(hud.arena?.facilities?.sites ?? [], hud);
   const nextObjective = objectives[0];

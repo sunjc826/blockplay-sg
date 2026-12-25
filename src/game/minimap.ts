@@ -30,7 +30,7 @@ export interface MinimapMarker {
   /** `scent`: an opponent revealed by their inserts even without visual contact. */
   side?: 'ally' | 'enemy' | 'neutral'; inactive?: boolean;
   number?:number;
-  kind: 'control' | 'landmark' | 'parachute' | 'boat' | 'facility' | 'target' | 'car' | 'helicopter' | 'hunter' | 'loot' | 'npc' | 'checkpoint' | 'scent' | 'ally' | 'enemy';
+  kind: 'control' | 'landmark' | 'parachute' | 'boat' | 'facility' | 'target' | 'car' | 'helicopter' | 'hunter' | 'loot' | 'npc' | 'checkpoint' | 'exit' | 'scent' | 'ally' | 'enemy';
   lootType?: 'weapon' | 'ammo' | 'medical' | 'armor' | 'food' | 'resupply';
   facilityType?: 'command' | 'garage' | 'helipad' | 'supply';
   active?: boolean;
@@ -46,10 +46,32 @@ export function minimapProjection(bounds: MapBounds, width = 200, height = 160, 
   return { scale, offsetX, offsetY, x: (x: number) => offsetX + x * scale, y: (z: number) => offsetY + z * scale, transform: `translate(${offsetX} ${offsetY}) scale(${scale})` };
 }
 
-const EDGE_KINDS = new Set<MinimapMarker['kind']>(['control','checkpoint', 'parachute', 'boat', 'facility']);
+const EDGE_KINDS = new Set<MinimapMarker['kind']>(['control','checkpoint', 'exit', 'parachute', 'boat', 'facility']);
 
 export function markerAtMapEdge(marker:MinimapMarker) {
   return EDGE_KINDS.has(marker.kind) || marker.kind === 'hunter' && marker.side === 'ally';
+}
+/** A way into another district, on the map wherever the player is: out of view it stays on the rim, on the side it lies. */
+export const exitMarker = (gateway: { id: string; position: { x: number; z: number } }, district: string, active = false): MinimapMarker => ({ id: gateway.id, ...gateway.position, kind: 'exit', label: district, active });
+
+/** Which way an exit's arrow points, in degrees clockwise from north: at the exit when it is out of view, and out over
+ * the district's edge when it is on the map. */
+export function exitHeading(exit: { x: number; z: number }, player: { x: number; z: number }, bounds: MapBounds, outside: boolean) {
+  if (outside) return Math.atan2(exit.x - player.x, player.z - exit.z) * 180 / Math.PI;
+  const sides = [exit.z - bounds.minZ, bounds.maxX - exit.x, bounds.maxZ - exit.z, exit.x - bounds.minX];
+  return sides.indexOf(Math.min(...sides)) * 90;
+}
+
+/** Where the small map writes each exit's district: inwards of its arrow, and clear of one another. */
+export function exitLabels(exits: readonly { id: string; label: string; x: number; y: number }[], width: number, height: number) {
+  const placed: { id: string; x: number; y: number; anchor: 'start' | 'end'; from: number; to: number }[] = [];
+  for (const { id, label, x, y } of [...exits].sort((a, b) => a.y - b.y)) {
+    const w = label.length * 4.9, right = x < width / 2, at = right ? Math.min(x + 10, width - 4 - w) : Math.max(x - 10, 4 + w), from = right ? at : at - w, to = right ? at + w : at;
+    const beside = Math.max(14, Math.min(height - 8, y + 3)), clear = (line: number) => line >= 14 && line <= height - 8 && placed.every(other => from >= other.to || to <= other.from || Math.abs(line - other.y) >= 10);
+    const line = [0, 10, -10, 20, -20, 30, -30].map(by => beside + by).find(clear) ?? beside;
+    placed.push({ id, x: at, y: line, anchor: right ? 'start' : 'end', from, to });
+  }
+  return new Map(placed.map(label => [label.id, label]));
 }
 export function outsideMapBounds(p:{x:number;z:number}, bounds:MapBounds) {
   return p.x < bounds.minX || p.x > bounds.maxX || p.z < bounds.minZ || p.z > bounds.maxZ;

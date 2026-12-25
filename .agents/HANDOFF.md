@@ -23077,3 +23077,10 @@ a crown shows through the gaps there as it does to the eye.
   30 leaf clumps there and on Pulau Ubin are turned another way in Chrome than in Node: their angle comes from `sin(x) * 43758`,
   whose last digits browsers do not agree on. So players in different browsers see them turned differently. Harmless so far.
 - Not baked: water beds (.07 to .15 s) and Sentosa's terrain (.1 s). Both would need more than storing a list.
+
+## 2026-12-25: The minimap names the ways out
+
+- Every way into another district is a green arrow with the district's name, on the small map at all times: on its rim, pointing
+  there, when it is out of view, and also when the map is jammed. The next exit of a planned route has a gold ring. Open World shows
+  all of them; Training shows the ones it can use, which are the borders one walks or drives through (its checkpoints do nothing).
+  `exit` is a marker kind of its own (`minimap.ts`: `exitMarker`, `exitHeading`, `exitLabels`), apart from objectives.

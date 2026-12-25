@@ -14,7 +14,7 @@ export function minimapMarkerCategory(marker: MinimapMarker) {
   if (marker.kind === 'loot') return marker.lootType ? LOOT_NAMES[marker.lootType] : 'Supplies';
   if (marker.kind === 'facility') return marker.facilityType ? FACILITY_NAMES[marker.facilityType] : 'Facility';
   return { hunter: 'Hunter drone', control:'Control station', landmark: 'Landmark', parachute: 'Paratroopers', boat: 'Landing craft', target: 'Practice target',
-    car: 'Car', helicopter: 'Helicopter', npc: 'NPC', checkpoint: 'Checkpoint / objective', scent: 'Scent reveal', ally: 'Allied contact', enemy: 'Enemy contact' }[marker.kind];
+    car: 'Car', helicopter: 'Helicopter', npc: 'NPC', checkpoint: 'Checkpoint / objective', exit: 'Way to another district', scent: 'Scent reveal', ally: 'Allied contact', enemy: 'Enemy contact' }[marker.kind];
 }
 
 export interface MapLabel { id: string; name: string; x: number; y: number; priority: number; lines?: number }

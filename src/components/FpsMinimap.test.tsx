@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import FpsMinimap from './FpsMinimap';
-import { WORLD_ZONES } from '../game/world-zones';
-import { REGIONS } from '../game/regions';
+import { getWorldZone, WORLD_GATEWAYS, WORLD_ZONES } from '../game/world-zones';
+import { exitHeading, exitLabels, exitMarker } from '../game/minimap';
+import { getRegion, REGIONS } from '../game/regions';
 import { sectorAt, zoneSectors } from '../game/zone-sectors';
 
 it('keeps announced offshore landing craft visible at the map edge, with their faction and sector', () => {
@@ -213,4 +214,29 @@ it('shows blue friendly Hunters, keeps distant friendly telemetry at the edge, a
     const jammed=renderToStaticMarkup(<FpsMinimap {...props} jammed/>);
     expect(jammed).not.toContain('data-minimap-marker="hunter-own"');expect(jammed).not.toContain('data-map-danger="raider"');
   }
+});
+
+it('keeps every way out of a district on the small map, named, wherever the player stands', () => {
+  for (const zone of WORLD_ZONES) {
+    const exits = WORLD_GATEWAYS.filter(g => g.from === zone.id), { bounds } = getRegion(zone.id);
+    for (const player of [zone.spawn, { x: bounds.minX + 5, z: bounds.minZ + 5 }, { x: bounds.maxX - 5, z: bounds.maxZ - 5 }]) {
+      const html = renderToStaticMarkup(<FpsMinimap zone={zone.id} player={{ yaw: 0, ...player }} mode="expedition" jammed markers={exits.map(g => exitMarker(g, getWorldZone(g.to).name))} />);
+      for (const g of exits) { expect(html).toContain(`data-minimap-marker="${g.id}" data-marker-kind="exit"`); expect(html).toContain(`>${getWorldZone(g.to).name}</text>`); }
+    }
+  }
+});
+
+it('points an exit out of view towards it, and one on the map out over the edge', () => {
+  const bounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 }, west = { x: -97, z: 20 };
+  expect(exitHeading(west, { x: 50, z: 20 }, bounds, true)).toBe(-90);
+  expect(exitHeading(west, { x: -97, z: 60 }, bounds, true)).toBeCloseTo(0);
+  expect(exitHeading(west, { x: -80, z: 90 }, bounds, false)).toBe(270);
+});
+
+it('writes the names of exits on one side clear of one another and inside the map', () => {
+  const at = [{ id: 'a', label: 'Botanic Gardens', x: 14, y: 80 }, { id: 'b', label: 'Queenstown', x: 14, y: 82 }, { id: 'c', label: 'Toa Payoh', x: 186, y: 81 }], labels = exitLabels(at, 200, 160);
+  expect(Math.abs(labels.get('a')!.y - labels.get('b')!.y)).toBeGreaterThanOrEqual(10);
+  expect(labels.get('c')).toMatchObject({ y: 84, anchor: 'end' });
+  const corner = [...exitLabels(['Changi', 'Tampines', 'Geylang'].map(label => ({ id: label, label, x: 186, y: 146 })), 200, 160).values()].map(l => l.y);
+  expect(Math.max(...corner)).toBeLessThanOrEqual(152); expect(new Set(corner).size).toBe(3);
 });

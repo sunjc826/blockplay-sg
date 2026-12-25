@@ -1,7 +1,7 @@
 import type { RegionBounds } from '../game/region-collision';
 import { useEffect, useId, useRef, useState } from 'react';
 import { getRegion, type RegionMapShape } from '../game/regions';
-import { markerAtMapEdge, outsideMapBounds, localMinimapBounds, minimapHeading, minimapProjection, MINIMAP_CONTACT_RANGE, type MinimapMarker } from '../game/minimap';
+import { exitHeading, exitLabels, markerAtMapEdge, outsideMapBounds, localMinimapBounds, minimapHeading, minimapProjection, MINIMAP_CONTACT_RANGE, type MinimapMarker } from '../game/minimap';
 import { minimapColor, minimapLabels, minimapMarkerCategory, type MapLabel } from '../game/minimap-presentation';
 import { getWorldZone, type WorldZoneId } from '../game/world-zones';
 import { sectorAt, zoneSectors } from '../game/zone-sectors';
@@ -24,7 +24,7 @@ const SYMBOLS: { label: string; marker: MinimapMarker }[] = [
   { label: 'Friendly Hunter', marker: { id: 'hunter', kind: 'hunter', side: 'ally', label: 'Friendly Hunter Drone', x: 0, z: 0 } },
   ...(['command', 'garage', 'helipad', 'supply'] as const).map(facilityType => ({ label: { command: 'Command', garage: 'Garage', helipad: 'Helipad', supply: 'Depot' }[facilityType], marker: { id: facilityType, kind: 'facility' as const, facilityType, label: '', x: 0, z: 0 } })),
   ...(['weapon', 'ammo', 'medical', 'armor', 'food'] as const).map(lootType => ({ label: { weapon: 'Weapon', ammo: 'Ammo', medical: 'Medical / resupply', armor: 'Armor', food: 'Food' }[lootType], marker: { id: lootType, kind: 'loot' as const, lootType, label: '', x: 0, z: 0 } })),
-  ...(['landmark', 'checkpoint', 'parachute', 'boat', 'scent', 'npc', 'car', 'helicopter'] as const).map(kind => ({ label: { landmark: 'Landmark', checkpoint: 'Exit / objective', parachute: 'Paratroopers', boat: 'Landing craft', scent: 'Scent', npc: 'NPC', car: 'Car', helicopter: 'Helicopter' }[kind], marker: { id: kind, kind, label: '', x: 0, z: 0 } })),
+  ...(['landmark', 'exit', 'checkpoint', 'parachute', 'boat', 'scent', 'npc', 'car', 'helicopter'] as const).map(kind => ({ label: { landmark: 'Landmark', exit: 'Way to another district', checkpoint: 'Objective', parachute: 'Paratroopers', boat: 'Landing craft', scent: 'Scent', npc: 'NPC', car: 'Car', helicopter: 'Helicopter' }[kind], marker: { id: kind, kind, label: '', x: 0, z: 0 } })),
 ];
 
 function ReconSweep({ x, y, radius, age }: { x: number; y: number; radius: number; age: number }) {
@@ -61,7 +61,7 @@ export default function FpsMinimap({ zone, player, markers = [], mode, expanded:
   const sectors = zoneSectors(zone), here = sectorAt(zone, player.x, player.z);
   const controls = new Map(sectors.map(sector => [sector.id, sectorFacilityControl(sector, facilities)]));
   const landmarks: MinimapMarker[] = district.stamps.map((stamp, i) => ({ id: `landmark-${i}`, kind: 'landmark', label: stamp.name, x: stamp.x, z: stamp.z }));
-  const visible = [...landmarks, ...(!jammed ? markers : [])].flatMap(marker => {
+  const visible = [...landmarks, ...(!jammed ? markers : markers.filter(marker => marker.kind === 'exit'))].flatMap(marker => {
     const x = map.x(marker.x), y = map.y(marker.z);
     const outside = expanded
       ? outsideMapBounds(marker, bounds)
@@ -100,6 +100,8 @@ export default function FpsMinimap({ zone, player, markers = [], mode, expanded:
     ...visible.filter(({ marker }) => !['loot', 'target', 'ally', 'enemy', 'scent'].includes(marker.kind)).map(({ marker, x, y }) => ({ id: marker.id, name: marker.label.split(' · ')[0], x, y: y - 13, priority: marker.id === selected?.marker.id ? 120 : marker.active ? 100 : marker.kind === 'landmark' ? 20 : 60 })),
   ] : [];
   const labels = minimapLabels(labelCandidates, width, height);
+  // The small map names nothing but the ways out: they are what one looks for from the far side of a district.
+  const exits = expanded ? new Map<string, never>() : exitLabels(visible.filter(({ marker }) => marker.kind === 'exit').map(({ marker, x, y }) => ({ id: marker.id, label: marker.label, x, y })), width, height);
   const bar = expanded ? 100 : 25;
   const legend = mode !== 'practice' ? `▲ You · ● Ally · ◆ Enemy · ${contactRange}m sight` : '▲ You · ● Targets · C/H Vehicles';
   return <div ref={panel} className={`fps-minimap ${expanded ? 'is-expanded' : ''} ${closing ? 'is-closing' : ''}`} inert={closing} data-map-zone={zone} data-map-expanded={open || undefined} data-map-contact-range={mode !== 'practice' ? contactRange : undefined}
@@ -140,7 +142,7 @@ export default function FpsMinimap({ zone, player, markers = [], mode, expanded:
           ? <g key={danger.id} data-map-danger={danger.kind} transform={`translate(${map.x(danger.x)} ${map.y(danger.z)})`}><path d="M0 -5 L5 4 L-5 4 Z" fill="#ff5a45" stroke="#2a0d0a" strokeWidth="1" /></g>
           : <circle key={danger.id} data-map-danger={danger.kind} cx={map.x(danger.x)} cy={map.y(danger.z)} r={Math.max(3, danger.radius * map.scale)} fill={danger.kind === 'crate' ? '#5fe08a22' : '#ff4a3a22'} stroke={danger.kind === 'crate' ? '#5fe08a' : '#ff5a45'} strokeWidth="1.5" strokeDasharray={danger.kind === 'crate' ? '3 2' : undefined} />)}
         {visible.map(({ marker, outside, x, y }) => {
-          const label = labels.get(marker.id), distance = Math.round(Math.hypot(marker.x - player.x, marker.z - player.z));
+          const label = labels.get(marker.id), exit = exits.get(marker.id), distance = Math.round(Math.hypot(marker.x - player.x, marker.z - player.z));
           const select = () => choose(marker.id);
           return <g key={marker.id} data-minimap-marker={marker.id} data-marker-kind={marker.kind} data-edge={outside} data-active={!!marker.active} data-selected={expanded && selected?.marker.id === marker.id}
             className={expanded ? 'fps-map-marker' : undefined} role={expanded ? 'button' : undefined} tabIndex={expanded ? 0 : undefined} aria-label={expanded ? `${marker.label} · ${distance}m` : undefined} aria-pressed={expanded ? selected?.marker.id === marker.id : undefined}
@@ -150,8 +152,9 @@ export default function FpsMinimap({ zone, player, markers = [], mode, expanded:
               {expanded && <circle r="11" fill="transparent" />}
               {marker.active && <circle r="9" fill="#efd07733" stroke="#efd077" strokeWidth="1" />}
               {expanded && selected?.marker.id === marker.id && <circle r="10" fill="none" stroke="#fff9db" strokeWidth="1.5" />}
-              <FpsMapMarker marker={marker} outside={outside} />
+              <FpsMapMarker marker={marker} outside={outside} heading={marker.kind === 'exit' ? exitHeading(marker, player, district.bounds, outside) : undefined} />
             </g>
+            {exit && <text className="fps-map-exit" x={exit.x} y={exit.y} textAnchor={exit.anchor}>{marker.label}</text>}
             {label && <text className="fps-map-label" x={label.x} y={label.y} textAnchor="middle">{marker.label.split(' · ')[0]}</text>}
           </g>;
         })}
