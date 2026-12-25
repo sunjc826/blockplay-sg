@@ -1,3 +1,5 @@
+import { takeAllSteps } from './district-standby';
+import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -8,7 +10,7 @@ import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -32,7 +34,9 @@ export { CHANGI_STAMPS } from '../data/region-stamps.ts';
  * pale fluted shaft, blue strip and radome are the reviewed features. Everything else is drawn from general
  * knowledge (docs/CHANGI.md).
  */
-export function buildChangiScene() {
+export function buildChangiScene() { return takeAllSteps(buildChangiSteps()); }
+/** `buildChangiScene`, able to stop between its parts. */
+export function* buildChangiSteps() {
   const kit = createSceneKit({ look: 'coast',
     background: '#cfe0e8', fogNear: 320, fogFar: 950,
     sun: { x: -140, y: 220, z: 150 }, shadow: { extent: 270, far: 700 },
@@ -62,7 +66,7 @@ export function buildChangiScene() {
   // few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, CHANGI_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, CHANGI_KERBED, {
     key: 'changi', land: CHANGI_STREET_LAND, tarmac: mat('#575d60', .9), water: insideChangiWater,
     within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 228,
   });
@@ -74,10 +78,11 @@ export function buildChangiScene() {
   const inPolygon = (outline: readonly PlanPoint[], x: number, z: number) => { let hit = false; for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const a = outline[i], b = outline[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; } return hit; };
   // The land is one sheet with the sea left out of it.
   {
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(shapeOf(CHANGI_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7c9560'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(shapeOf(CHANGI_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7c9560'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
+  yield;
   // The sea: banks that fall from the top of the shore to the water, a flat bed under it and the water itself, out
   // past the horizon to the north and the east. With a bed of its own the sea is water over a basin the district
   // carved (water-beds), so none is generated for it; the Rain Vortex's basin is a different water, and gets the
@@ -146,6 +151,7 @@ export function buildChangiScene() {
     if (ns) { stripe([[a.x, -98], [a.x, a.z + reach]], .4, yellow); stripe([[a.x - 6, a.z + reach], [a.x + 6, a.z + reach]], .5, paint); }
     else { stripe([[184, a.z], [a.x - reach, a.z]], .4, yellow); stripe([[a.x - reach, a.z - 6], [a.x - reach, a.z + 6]], .5, paint); }
   }
+  yield;
   [...pieces].forEach(([material, parts], i) => {
     const sheet = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
     // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone.
@@ -261,7 +267,7 @@ export function buildChangiScene() {
    * (range-field.ts). */
   const OPEN_SKY = [{ x: 105, z: -162, r: 42 }, { x: 60, z: 206, r: 14 }, { x: -226, z: 2, r: 14 }] as const;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !inApron(x, z, 2) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && clearOfPassages('changi', x, z, room) && !inApron(x, z, 2) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !(scene.userData.traversalObstacles ?? []).some((o: Rect) => within(o, x, z, 2))
     && !CHANGI_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
@@ -316,7 +322,7 @@ export function buildChangiScene() {
     }
     // Planting on the rocks' slope, every few metres.
     const slope = offsetRing(outline, -1.9);
-    for (let i = 1; i < n; i += 3) { const [x, z] = slope[i]; if (open(x, z) || Math.abs(x) > 256 || Math.abs(z) > 221 || x > -50) continue; kit.plant(i % 2 ? 'heliconia' : 'torch-ginger', x, z, i % 2 ? 1.7 : 2.4, -.4); }
+    for (let i = 1; i < n; i += 3) { const [x, z] = slope[i]; if (open(x, z) || Math.abs(x) > 256 || Math.abs(z) > 221 || x > -50) continue; kit.plant(i % 2 ? 'heliconia' : 'torch-ginger', x, z, i % 2 ? 1.7 : 2.4, -.4); yield; }
     const rocks = geo(new THREE.BufferGeometry()); rocks.setIndex(indices);
     rocks.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); rocks.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); rocks.computeVertexNormals();
     const rock = mat('#ffffff', .95); rock.vertexColors = true; rock.flatShading = true; rock.side = THREE.DoubleSide;
@@ -391,6 +397,7 @@ export function buildChangiScene() {
         const panel = box(mid.x, mid.y, mid.z, a.distanceTo(b), .3, (r0 + r1) * Math.PI / segments * 1.05, i % 4 === 3 ? deepGlass : glass);
         panel.rotation.y = -angle; panel.rotation.z = -Math.atan2(y1 - y0, r0 - r1);
       }
+      yield;
     }
     for (const [r, y] of profile) for (let i = 0; i < segments; i += 2) {
       const angle = i * Math.PI * 2 / segments;
@@ -402,7 +409,7 @@ export function buildChangiScene() {
     for (let i = 0; i < segments; i += 2) { const angle = i * Math.PI * 2 / segments; cylinder(J.x + Math.cos(angle) * rim, 24.4, J.z + Math.sin(angle) * rim, .4, 1.6, steel); }
     for (let ring = 0; ring < 5; ring++) { const drop = cylinder(J.x, 13 + ring * .2, J.z, 4.6 + ring * .65, 23 - ring * 1.4, falling); drop.userData.phase = ring; fall.push(drop); }
     // Terraced basin: stepped stone rings under a low mist of planting.
-    for (let step = 0; step < 4; step++) { cylinder(J.x, .4 + step * .5, J.z, 13 - step * 2.2, 1 + step * .4, step % 2 ? concrete : pale); cylinder(J.x, 1 + step * .5, J.z, 11.8 - step * 2.2, .5, basin); }
+    for (let step = 0; step < 4; step++) { cylinder(J.x, .4 + step * .5, J.z, 13 - step * 2.2, 1 + step * .4, step % 2 ? concrete : pale); cylinder(J.x, 1 + step * .5, J.z, 11.8 - step * 2.2, .5, basin); yield; }
     footprint(Array.from({ length: 8 }, (_, i) => [J.x + Math.cos(i * Math.PI / 4 + Math.PI / 8) * 13.6, J.z + Math.sin(i * Math.PI / 4 + Math.PI / 8) * 13.6] as const));
     // The forest valley: a planted terrace in each quarter, stepping up away from the falls, with tree ferns, palms
     // and gingers in it; the four approaches between them are clear.
@@ -412,6 +419,7 @@ export function buildChangiScene() {
       box(px + sx * 2.5, 1.5, pz + sz * 2, 4, 1.2, 4, stone, scene, true); box(px + sx * 2.5, 2.25, pz + sz * 2, 3.5, .4, 3.5, fern); low(px + sx * 2.5, pz + sz * 2, 4, 4, 2.5);
       kit.palm('tree-fern', px - sx * 2.6, pz - sz * 2.2, 3.2, 1.2); kit.palm('sealing-wax', px - sx * 2.4, pz + sz * 2.4, 3.6, 1.2); kit.plant('torch-ginger', px + sx * 2.6, pz - sz * 2.4, 2.2, 1.2);
       kit.palm('footstool', px + sx * 2.5, pz + sz * 2, 6.5, 2.4);
+      yield;
     }
     // Kiosks either side of each entrance, a bench by each, and the name over every door.
     for (const [i, angle] of [0, Math.PI / 2, Math.PI, Math.PI * 1.5].entries()) {
@@ -513,6 +521,7 @@ export function buildChangiScene() {
     for (const [from, to] of [[-192, J.x - G.reach], [J.x + G.reach, 44]] as const) {
       box((from + to) / 2, K.y + 3.5, K.z, to - from, .3, K.wide + 1, steel, scene, true);
       for (let x = from + 6; x < to - 2; x += 11) if (kerbDistance(x, K.z) > 1.4 && Math.hypot(x - J.x, 0) > J.radius + 2 || Math.abs(x - J.x) < J.radius - 6) for (const side of [-1, 1]) { const pz = K.z + side * (K.wide / 2 + .2); if (Math.abs(x - J.x) < J.radius - 6 || kerbDistance(x, pz) > 1.4) { box(x, K.y / 2 - .2, pz, .4, K.y - .4, .4, steel); kit.obstacles.push({ minX: x - .25, maxX: x + .25, minZ: pz - .25, maxZ: pz + .25, minY: 0, maxY: K.y - .3 }); } }
+      yield;
     }
   }
 
@@ -802,10 +811,11 @@ export function buildChangiScene() {
     stop('loyang-avenue', -206, -102, 1); stop('nicoll-drive', 90, -124, -1); stop('changi-coast-road', 213, 100, 1); stop('changi-coast-road', 212, -30, 1);
     stop('airport-boulevard', -155, 212, -1); stop('airport-boulevard', 9, 214, 1); stop('airport-cargo-road', -197, -76, -1);
   }
+  yield;
 
   // Along the Coastal Boardwalk's shore walk, the beach's park connector and the airport's own walks: a lamp to one
   // side and, every other time, a bench on the other; racks of bicycles now and then on the park connector.
-  for (const id of ['coastal-walk', 'coastal-walk-west', 'beach-walk', 'south-walk', 'park-walk', 'hotel-walk', 'cargo-walk']) {
+  for (const id of ['coastal-walk', 'coastal-walk-west', 'beach-walk', 'south-walk', 'park-walk', 'hotel-walk']) {
     const walk = CHANGI_STREETS.find(s => s.id === id)!;
     along(planPath(walk, 2), 26, 10, (px, pz, nx, nz, yaw, n) => {
       const out = shoreDistance(px + nx * 3, pz + nz * 3) > shoreDistance(px - nx * 3, pz - nz * 3) ? 1 : -1;
@@ -815,6 +825,8 @@ export function buildChangiScene() {
       const rx = Math.round(px + nx * out * (walk.width / 2 + 2.2) - Math.cos(yaw) * 9), rz = Math.round(pz + nz * out * (walk.width / 2 + 2.2) + Math.sin(yaw) * 9);
       if (id === 'beach-walk' && n % 4 === 2 && free(rx, rz, 3, 0, id)) rack(rx, rz, Math.abs(nz) > Math.abs(nx) ? 'x' : 'z');
     });
+    yield;
+    yield;
   }
 
   // Trees. Coconut palms along the back of the beach and behind the Coastal Boardwalk; royal palms down Airport
@@ -824,16 +836,19 @@ export function buildChangiScene() {
     for (const id of ['beach-walk', 'coastal-walk', 'coastal-walk-west']) {
       const walk = CHANGI_STREETS.find(s => s.id === id)!;
       along(planPath(walk, 1), 15, 5, (px, pz, nx, nz, _yaw, k) => { const out = shoreDistance(px + nx * 3, pz + nz * 3) > shoreDistance(px - nx * 3, pz - nz * 3) ? 1 : -1; palm(px + nx * (4.5 + k % 2 * 2) * out, pz + nz * (4.5 + k % 2 * 2) * out, 9 + k % 3, 'coconut'); if (k % 2) palm(px - nx * 4.2 * out, pz - nz * 4.2 * out, 8 + k % 3, 'coconut'); });
+      yield;
     }
     for (const [n, street] of roads.entries()) {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6, boulevard = street.id === 'airport-boulevard';
       along(line, boulevard ? 18 : 26, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; if (boulevard) palm(px + nx * offset * side, pz + nz * offset * side, 11, 'royal'); else shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
+      yield;
     }
     // Behind Terminal 3, along the district's west edge, and between the cargo road and the hall.
     for (let z = 14; z < 136; z += 13) shade(-249, z, 10 + z % 3, z % 2 ? 'tembusu' : 'rain-tree', false, 8);
     for (let gx = -250; gx < 254; gx += 15) for (let gz = -214; gz < 220; gz += 15) {
       const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 10, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 10;
       shade(tx, tz, 9 + Math.abs(gx + gz) % 5, (gx + gz) % 3 ? (gx + gz) % 2 ? 'tembusu' : 'rain-tree' : 'yellow-rain-tree', false, 8);
+      yield;
     }
   }
 
@@ -855,17 +870,18 @@ export function buildChangiScene() {
   stageCanopy(kit, 'court-shelter', J.x - 20, CHANGI_TOWER.z - 14, 8, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('changi', [CHANGI_SPAWN, ...CHANGI_STAMPS, ...arenaPoints('changi')]);
-  const fits = (x: number, z: number, r: number) => onLand(x, z) && !inApron(x, z, 2) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r)
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('changi', [CHANGI_SPAWN, ...CHANGI_STAMPS, ...arenaPoints('changi')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('changi', x, z, r) && onLand(x, z) && !inApron(x, z, 2) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r)
     && !(scene.userData.traversalObstacles ?? []).some((o: Rect) => within(o, x, z, 2));
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
 
   const K = CHANGI_LINKS, [g1, g2] = G.levels, deckColour = '#c8bdaa';
-  const world = withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       ubinFerry.animate(time);
@@ -898,6 +914,7 @@ export function buildChangiScene() {
     ],
     fixtures: G.levels.flatMap(y => [-1, 1].flatMap(side => [-30, 0, 30].map(dz => ({ x: J.x + side * (G.out + 1), z: J.z + dz, y: y + .65, width: 4, height: 1.3, depth: 2, color: '#56734b', solid: true })))),
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

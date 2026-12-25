@@ -133,7 +133,7 @@ export const BUKIT_TIMAH_STREETS: readonly PlanStreet[] = [
   { id: 'upper-bukit-timah-road', name: 'Upper Bukit Timah Road', kind: 'road', width: 14, path: [[-196, -250], [-188, -196], [-168, -140], [-140, -90], [-108, -44], [-74, -4], [-40, 34], [-14, 62], [0, 84]] },
   { id: 'bukit-timah-road', name: 'Bukit Timah Road', kind: 'road', width: 14, path: [[0, 84], [34, 98], [74, 104], [112, 100], [156, 104], [200, 112], [285, 118]] },
   { id: 'jalan-jurong-kechil', name: 'Jalan Jurong Kechil', kind: 'road', width: 8, path: [[0, 84], [-36, 92], [-80, 84], [-124, 92], [-170, 84], [-216, 90], [-285, 88]] },
-  { id: 'jalan-anak-bukit', name: 'Jalan Anak Bukit', kind: 'road', width: 10, path: [[0, 84], [6, 120], [-4, 160], [-20, 196], [-24, 250]] },
+  { id: 'jalan-anak-bukit', name: 'Jalan Anak Bukit', kind: 'road', width: 10, path: [[0, 84], [6, 120], [-3, 158], [-14.5, 180], [-20, 194], [-20, 200], [-20, 203], [-20, 207], [-20, 214], [-20, 240]] },
   { id: 'hindhede-drive', name: 'Hindhede Drive', kind: 'road', width: 7, path: [[-108, -44], [-86, -58], [-66, -74], [-58, -84], [-56, -92]] },
   { id: 'rifle-range-road', name: 'Rifle Range Road', kind: 'road', width: 10, path: [[156, 104], [150, 60], [150, 14], [164, -26], [188, -49], [210, -56], [230, -50], [242, -44.7], [249, -44], [255, -44], [262, -44], [285, -44]] },
   { id: 'cheong-chin-nam-road', name: 'Cheong Chin Nam Road', kind: 'road', width: 7, path: [[-74, -4], [-100, 8], [-150, 22]] },
@@ -141,7 +141,7 @@ export const BUKIT_TIMAH_STREETS: readonly PlanStreet[] = [
   { id: 'chun-tin-road', name: 'Chun Tin Road', kind: 'road', width: 6, path: [[-80, 84], [-90, 118], [-104, 150], [-124, 180], [-130, 250]] },
   { id: 'yuk-tong-avenue', name: 'Yuk Tong Avenue', kind: 'road', width: 6, path: [[-170, 84], [-176, 120], [-166, 156], [-124, 180]] },
   { id: 'jalan-kampong-chantek', name: 'Jalan Kampong Chantek', kind: 'road', width: 6, path: [[150, 14], [118, 8], [86, 14], [62, 8]] },
-  { id: 'sixth-avenue', name: 'Sixth Avenue', kind: 'road', width: 7, path: [[60, 102], [52, 140], [56, 176], [54, 250]] },
+  { id: 'sixth-avenue', name: 'Sixth Avenue', kind: 'road', width: 7, path: [[60, 102], [52, 140], [55, 168], [61, 184], [66.4, 194], [68, 200], [68, 203], [68, 207], [68, 214], [68, 250]] },
   // The Rail Corridor: a gravel path on the old line. It is cut where Hindhede Drive crosses it, climbs the bank to
   // the truss and comes down past the station.
   { id: 'rail-corridor-north', name: 'Rail Corridor', kind: 'walk', width: 5, path: [[-150, -250], [-144, -200], [-130, -162], [-103, -113], [-80, -79]] },
@@ -349,7 +349,7 @@ export const BUKIT_TIMAH_HOUSES: readonly BukitTimahHouse[] = (taken => [
   ...houses(taken, 'chun-tin-road', 1, [-84, 100], [-130, 204]), ...houses(taken, 'chun-tin-road', -1, [-84, 100], [-130, 204]),
   ...houses(taken, 'yuk-tong-avenue', 1, [-174, 100], [-134, 176]), ...houses(taken, 'yuk-tong-avenue', -1, [-174, 100], [-134, 176]),
   // Sixth Avenue, south of Bukit Timah Road.
-  ...houses(taken, 'sixth-avenue', 1, [58, 116], [54, 204]), ...houses(taken, 'sixth-avenue', -1, [58, 116], [54, 204]),
+  ...houses(taken, 'sixth-avenue', 1, [58, 116], [60, 181]), ...houses(taken, 'sixth-avenue', -1, [58, 116], [60, 181]),
   // Jalan Jurong Kechil's north side, west of Toh Yi Drive, and Toh Yi Drive's own west side.
   ...houses(taken, 'jalan-jurong-kechil', 1, [-204, 88], [-250, 88]),
 ])(KEEP_OUT.map(o => [...o]));
@@ -391,7 +391,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'upper-bukit-timah-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', centre: false },
   'bukit-timah-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', centre: false },
   'jalan-jurong-kechil': { kerb: 'painted', verge: 'none', footway: 'concrete' },
-  'jalan-anak-bukit': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
+  'jalan-anak-bukit': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('bukit-timah-to-queenstown')] },
   'hindhede-drive': { kerb: 'plain', verge: 'none', footway: 'concrete' },
   'rifle-range-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('bukit-timah-to-toa-payoh')] },
   'cheong-chin-nam-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
@@ -399,7 +399,7 @@ const FINISH: Record<string, HeartlandFinish> = {
   'chun-tin-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'yuk-tong-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'jalan-kampong-chantek': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'sixth-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'sixth-avenue': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('bukit-timah-to-botanic-gardens')] },
 };
 /** The roads at street level: carriageways a kerb below the pavements, and the zebras where the corridor, the lanes,
  * the station's entrances, the market, the trails and the estates' walks meet a road. */
@@ -408,7 +408,7 @@ export const BUKIT_TIMAH_KERBED: KerbedStreets = heartlandStreets(BUKIT_TIMAH_ST
   ['upper-bukit-timah-road', -27, 48], ['upper-bukit-timah-road', -90, -24], ['upper-bukit-timah-road', -152, -112], ['upper-bukit-timah-road', -192, -180],
   ['bukit-timah-road', 126, 101], ['bukit-timah-road', 196, 111], ['bukit-timah-road', 38, 99],
   ['jalan-jurong-kechil', -40, 92], ['jalan-jurong-kechil', -101, 87], ['jalan-jurong-kechil', -196, 88],
-  ['jalan-anak-bukit', 4, 132], ['jalan-anak-bukit', -9, 172],
+  ['jalan-anak-bukit', 4, 132], ['jalan-anak-bukit', -10, 172],
   ['rifle-range-road', 150, 40], ['rifle-range-road', 204, -52],
   ['cheong-chin-nam-road', -113, 10], ['toh-yi-drive', -182, -34], ['toh-yi-drive', -142, 42],
   ['chun-tin-road', -96, 134], ['yuk-tong-avenue', -176, 114], ['jalan-kampong-chantek', 72, 12], ['sixth-avenue', 55, 169],

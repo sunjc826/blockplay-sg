@@ -28,11 +28,13 @@ const straight = (a: Point, b: Point, step = 12): Point[] => { const n = Math.ce
 export const QUEENSTOWN_ROADS: readonly QueenstownRoad[] = [
   { id: 'commonwealth-avenue', name: 'Commonwealth Avenue', width: 24, pavement: 3, line: straight([-258, 22], [258, 22]) },
   { id: 'mei-ling-street', name: 'Mei Ling Street', width: 12, pavement: 0, line: straight([-15, 34], [-15, 190]) },
-  { id: 'margaret-drive', name: 'Margaret Drive', width: 9, pavement: 2.5, line: bend([[0, -210], [2, -166], [-10, -134], [-14, -100], [-11, -64], [-14, -30], [-6, -4], [-2, 10]]) },
-  { id: 'commonwealth-crescent', name: 'Commonwealth Crescent', width: 9, pavement: 2.5, line: bend([[1, -178], [-50, -183], [-112, -187], [-150, -177], [-162, -146], [-158, -116], [-166, -88], [-174, -56], [-170, -22], [-158, 2], [-152, 10]]) },
+  { id: 'margaret-drive', name: 'Margaret Drive', width: 9, pavement: 2.5, line: bend([[14, -211], [14, -205], [14, -201], [12.6, -194], [6, -181], [2, -166], [-10, -134], [-14, -100], [-11, -64], [-14, -30], [-6, -4], [-2, 10]]) },
+  { id: 'commonwealth-crescent', name: 'Commonwealth Crescent', width: 9, pavement: 2.5, line: bend([[5, -179], [-50, -183], [-112, -187], [-150, -177], [-162, -146], [-158, -116], [-166, -88], [-174, -56], [-170, -22], [-158, 2], [-152, 10]]) },
   { id: 'stirling-road', name: 'Stirling Road', width: 7, pavement: 2.5, line: bend([[-161, -106], [-136, -109], [-90, -111], [-40, -106], [-13, -103]]) },
   { id: 'queens-crescent', name: 'Queen’s Crescent', width: 9, pavement: 2.5, line: bend([[-10, -133], [30, -128], [72, -126], [114, -128], [134, -106], [140, -60], [146, -16], [137, 10]]) },
   { id: 'strathmore-avenue', name: 'Strathmore Avenue', width: 9, pavement: 2.5, line: bend([[136, 34], [130, 58], [136, 98], [130, 132], [138, 160], [122, 184], [70, 194], [20, 193], [-15, 189.4], [-33, 189], [-43.5, 194], [-47.6, 202], [-48, 209], [-48, 211]]) },
+  { id: 'commonwealth-drive', name: 'Commonwealth Drive', width: 8, pavement: 2.5, line: bend([[-258, -184], [-253, -184], [-248, -183.9], [-242, -183.3], [-231, -181], [-216, -177.4], [-198, -175.4], [-180, -176], [-168, -173.4], [-157.4, -169.4]]) },
+  { id: 'alexandra-road', name: 'Alexandra Road', width: 9, pavement: 2.5, line: bend([[228, 34], [228, 50], [230, 66], [235.4, 78], [242, 85.8], [248, 89.3], [253, 90], [258, 90]]) },
   { id: 'tanglin-halt-road', name: 'Tanglin Halt Road', width: 9, pavement: 2.5, line: bend([[-151, 34], [-143, 48], [-134, 78], [-126, 100], [-100, 115], [-50, 115], [-15, 112]]) },
 ];
 
@@ -56,7 +58,7 @@ export function queenstownRoadEdge(x: number, z: number, except?: string) {
 export const onQueenstownRoad = (x: number, z: number, margin = 0, except?: string) => queenstownRoadEdge(x, z, except) <= margin;
 /** The map's roads: the same lines, thinned so the map and the navigation anchors do not carry every sample,
  * and stopped short of the edge, where no car can stand. */
-export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x, z: Math.min(z, 206) })).filter((p, i, all) => !i || p.x !== all[i - 1].x || p.z !== all[i - 1].z) }));
+export const QUEENSTOWN_ROAD_MAP = QUEENSTOWN_ROADS.map(road => ({ points: road.line.filter((_, i) => i % 2 === 0 || i === road.line.length - 1).map(([x, z]) => ({ x: Math.max(-256, Math.min(256, x)), z: Math.max(-206, Math.min(206, z)) })).filter((p, i, all) => !i || p.x !== all[i - 1].x || p.z !== all[i - 1].z) }));
 
 /**
  * The roads at street level (kerbed-streets, docs/STREET-LEVEL.md): carriageways a kerb below their pavements, laid
@@ -86,11 +88,13 @@ export const QUEENSTOWN_KERBED_STREETS: readonly KerbedStreet[] = [
   gap('commonwealth-gap-west', -151.5, 12), gap('commonwealth-gap-centre', -8, 22), gap('commonwealth-gap-east', 136.5, 12),
   // A little inside the old asphalt's edge, so its kerbs do not lie on the whole metres round the spawn that the ground's checks walk.
   { id: 'mei-ling-street', line: runOn(roadLine('mei-ling-street'), 'start', AVENUE.north), width: 11.6, ...lane },
-  { id: 'margaret-drive', line: runOn(runOn(roadLine('margaret-drive'), 'end', AVENUE.south), 'start', -224), width: 9, ...estate },
+  { id: 'margaret-drive', line: [[14, -241], ...runOn(roadLine('margaret-drive'), 'end', AVENUE.south)], width: 9, ...estate, outs: [roadOut('queenstown-to-bukit-timah')] },
   { id: 'commonwealth-crescent', line: runOn(roadLine('commonwealth-crescent'), 'end', AVENUE.south), width: 9, ...estate, kerb: 'painted' },
   { id: 'stirling-road', line: roadLine('stirling-road'), width: 7, ...lane },
   { id: 'queens-crescent', line: runOn(roadLine('queens-crescent'), 'end', AVENUE.south), width: 9, ...estate },
   { id: 'strathmore-avenue', line: runOn(runOn(roadLine('strathmore-avenue'), 'end', 240), 'start', AVENUE.north), width: 9, ...estate, outs: [roadOut('queenstown-to-harbourfront')] },
+  { id: 'commonwealth-drive', line: [[-290, -184], ...roadLine('commonwealth-drive')], width: 8, ...estate, outs: [roadOut('queenstown-to-jurong-lake')] },
+  { id: 'alexandra-road', line: [...runOn(roadLine('alexandra-road'), 'start', AVENUE.north), [264, 90], [292, 90]], width: 9, ...estate, outs: [roadOut('queenstown-to-raffles')] },
   { id: 'tanglin-halt-road', line: runOn(roadLine('tanglin-halt-road'), 'start', AVENUE.north), width: 9, ...lane },
 ];
 /** The land the street ground is cut out of: the terrain's own extent, past the bounds, so the avenue's tarmac runs

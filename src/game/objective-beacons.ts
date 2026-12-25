@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { FacilitySite, FacilityState } from './facilities';
 import { captureObjectives } from './expedition-objectives';
 
-export interface ObjectiveHint { id: string; name: string; distance: number; x: number; y: number; edge: boolean; bearing: number }
+export interface ObjectiveHint { id: string; name: string; distance: number; x: number; y: number; edge: boolean; bearing: number;
+  /** The place itself, for a sign that keeps to it between two HUDs (view-frame). */
+  at?: { x: number; y: number; z: number } }
 
 /** A bearing stays useful when the objective is behind the camera or outside its frustum. */
 export function objectiveHint(site: Pick<FacilityState, 'id' | 'name' | 'x' | 'y' | 'z'>, camera: THREE.PerspectiveCamera, player: { x: number; z: number }, above = 7): ObjectiveHint {
@@ -10,7 +12,7 @@ export function objectiveHint(site: Pick<FacilityState, 'id' | 'name' | 'x' | 'y
   const local = at.clone().applyMatrix4(camera.matrixWorldInverse), projected = at.project(camera);
   const bearing = Math.atan2(local.x, -local.z);
   const edge = local.z >= 0 || Math.abs(projected.x) > .8 || Math.abs(projected.y) > .6;
-  return { id: site.id, name: site.name, distance: Math.round(Math.hypot(site.x - player.x, site.z - player.z)), edge,
+  return { id: site.id, name: site.name, at: { x: site.x, y: site.y, z: site.z }, distance: Math.round(Math.hypot(site.x - player.x, site.z - player.z)), edge,
     x: edge ? 50 + Math.sin(bearing) * 38 : 50 + projected.x * 50,
     y: edge ? 46 - Math.cos(bearing) * 16 : Math.max(22, Math.min(80, 50 - projected.y * 50)), bearing: bearing * 180 / Math.PI };
 }

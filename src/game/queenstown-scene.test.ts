@@ -37,15 +37,15 @@ it('keeps every road and the sheltered waiting areas open while furniture is sol
     // The avenue has the viaduct's piers down its middle, so its two carriageways are checked; every other road by its centre line.
     for (let x = -250; x <= 250; x += 4) for (const z of [17, 28]) expect(canOccupy(x,z,1.35,world.obstacles), `avenue ${x},${z}`).toBe(true);
     for (const road of QUEENSTOWN_ROADS.slice(1)) for (const [x,z] of road.line) {
-      if (z > 208) continue; // Over the border into HarbourFront, where a car changes district.
+      if (Math.abs(z) > 208 || Math.abs(x) > 256) continue; // Over a border, where a car changes district.
       expect(canOccupy(x,z,1.35,world.obstacles), `${road.id} ${x},${z}`).toBe(true);
       expect(queenstownRoadEdge(x,z), road.id).toBeLessThan(0);
     }
     expect(canOccupy(-88,4.5,0.65,world.obstacles)).toBe(true);
     expect(canOccupy(-99,97,0.65,world.obstacles)).toBe(false);
     expect(world.scene.userData.detailFeatures).toContain('bus-shelters');
-    // The two ring roads are gone: nothing is paved where their corners were.
-    for (const [x,z] of [[-235,-185],[235,185],[60,116],[-140,-60]]) expect(queenstownRoadEdge(x,z), `old ring ${x},${z}`).toBeGreaterThan(10);
+    // The two ring roads are gone: nothing is paved where their corners were, but for the road to Jurong Lake at one.
+    for (const [x,z] of [[235,185],[60,116],[-140,-60]]) expect(queenstownRoadEdge(x,z), `old ring ${x},${z}`).toBeGreaterThan(10);
   } finally { world.dispose(); }
 });
 
@@ -77,9 +77,9 @@ it('lays every road strip just clear of the graded hillside, and maps the same l
   const world = buildQueenstownScene();
   try {
     expect(QUEENSTOWN_MAP_ROADS).toHaveLength(QUEENSTOWN_ROADS.length);
-    // Only the avenue and the estate lane are straight.
+    // Only the avenue, the estate lane and the short road to Jurong Lake are straight, or nearly.
     const bends = QUEENSTOWN_ROADS.filter(road => { const [a, b] = [road.line[0], road.line.at(-1)!]; return road.line.some(p => Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]) > 4); });
-    expect(bends.map(road => road.id)).toEqual(QUEENSTOWN_ROADS.slice(2).map(road => road.id));
+    expect(bends.map(road => road.id)).toEqual(QUEENSTOWN_ROADS.slice(2).filter(road => road.id !== 'commonwealth-drive').map(road => road.id));
     // The roads themselves are the street ground (street-ground.ts, QUEENSTOWN_KERBED), a kerb below their
     // pavements; the graded paving stops behind the kerb, never on a carriageway.
     const paving = world.scene.children.filter(child => child.name === 'Queenstown graded paving') as THREE.Mesh[], field = QUEENSTOWN_KERBED.field();

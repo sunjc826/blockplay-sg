@@ -37,7 +37,8 @@ import { buildFreeForAllWorld } from './free-for-all-world';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
 import { buildStockTakeWorld } from './stock-take-world';
 import { isHeavy, stockRooms, STOCK_RULES } from './stock-take';
-import { spreadSigns, stockSigns, type StockSign } from './stock-signs';
+import { STOCK_SIGN_ABOVE, stockSigns, type StockSign } from './stock-signs';
+import { createViewFeed, type ViewFeed } from './view-frame';
 import { advanceCarry, createCarryHold, createCarryViewmodel } from './carry-viewmodel';
 import { arenaMatchIn } from './match-sides';
 import { ffaArea, matchStory, tdmArea, type ArenaMatch } from './arena-match';
@@ -196,7 +197,7 @@ import { gpuCaughtUp, yieldToPaint, type PlayLoadScreen } from './play-load-stag
 import { getFpsDistrict } from './fps-districts';
 import { createExpeditionMarkers } from './expedition-visuals';
 import { createLootGround } from './expedition-ground';
-import { worldGatewayAction, findWorldGateway, resolveWorldTransition, resolveWorldBorderCrossing, getWorldZone, WORLD_GATEWAYS, type WorldZoneId, type WorldTransition, type ZoneSpawn, type ZonePosition } from './world-zones';
+import { borderRise, worldGatewayAction, findWorldGateway, resolveWorldTransition, resolveWorldBorderCrossing, getWorldZone, WORLD_GATEWAYS, type WorldZoneId, type WorldTransition, type ZoneSpawn, type ZonePosition } from './world-zones';
 import { createFpsSurface, fpsPixelRatio, type FpsSurface } from './fps-surface';
 import { beginProfiledFrame, endProfiledFrame, reportSimulationThread } from './perf-overlay';
 import { createFrameLimiter, getGraphicsSettings, SHADOW_MAP_SIZE, subscribeGraphics } from './graphics-settings';
@@ -448,6 +449,8 @@ export interface FpsHud {
   objectiveHints: boolean; objectiveMarkers: ObjectiveHint[];
   /** Stock take: where the stores are, and what is on its way somewhere. */
   stockSigns: (ObjectiveHint & Pick<StockSign, 'note' | 'tone'>)[];
+  /** Where the view is on every frame, for whatever on screen has to stay with it. */
+  view: ViewFeed | null;
   /** The worn night-vision or thermal device, if any, and what it is doing. */
   vision: { name: string; kind: VisionKind; generation: number; iff: boolean; iffOnly: boolean; on: boolean; palette: ThermalPalette | ''; palettes: number; warm: number; calibrating: boolean; overload: boolean; tripped: boolean } | null;
   /** Selected variable-scope power; fixed optics have no adjustment controls. */
@@ -455,7 +458,7 @@ export interface FpsHud {
   /** The weapon in hand's laser (B) and light (L), and its offset dot (X cants onto it). */
   rail: { kind: RailDevice; on: boolean; laserOn?: boolean; lightOn?: boolean } | null; offsetDot: boolean; canted: boolean;
 }
-export const initialFpsHud: FpsHud = { stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
+export const initialFpsHud: FpsHud = { view: null, stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
 
 function disposeAssets(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
@@ -651,6 +654,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   yield 'engine 5';
   const proxyVisuals = createProxyOperationVisuals(world.scene);
   const facilityVisuals = expeditionDistrict?.structureVisuals ?? null;
+  const viewFeed = createViewFeed();
   const objectiveBeacons = expedition ? createObjectiveBeacons(world.scene, facilitySites) : null;
   const facilityCover = createSceneCover(world.scene);
   if (options.arena?.environment && (options.arena.environment.paratroopers || options.arena.environment.proxies)) options.arena.environment.dropColumnClear = createDropColumnCheck(facilityCover);
@@ -891,7 +895,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let eventClock = -1, shake = 0, lockBeep = 0, blackout = 0;
   const debugAvailable = !options.arena || options.arena.session.role === 'solo';
   let debug = debugAvailable ? readFpsDebug() : { ...DEFAULT_FPS_DEBUG };
-  const keys = new Set<string>(); const hud: FpsHud = { ...initialFpsHud, weapon: equipment.carriedFamilies[0], carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), debug, debugAvailable, quickItem: equipment.quickItem?.name || '', quickType: equipment.quickItem ? equipment.quickItem.supplyType === 'food' ? 'FOOD' : 'UTILITY' : '', quickCount: equipment.quickCount, health: 100 * debug.healthMultiplier, maxHealth: 100 * debug.healthMultiplier, armor: equipment.armor, expeditionZone: expedition?.zone ?? null,
+  const keys = new Set<string>(); const hud: FpsHud = { ...initialFpsHud, view: viewFeed, weapon: equipment.carriedFamilies[0], carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), debug, debugAvailable, quickItem: equipment.quickItem?.name || '', quickType: equipment.quickItem ? equipment.quickItem.supplyType === 'food' ? 'FOOD' : 'UTILITY' : '', quickCount: equipment.quickCount, health: 100 * debug.healthMultiplier, maxHealth: 100 * debug.healthMultiplier, armor: equipment.armor, expeditionZone: expedition?.zone ?? null,
     credits: fieldProfile.credits, tokens: fieldProfile.tokens };
   yield 'engine 15';
   hud.npcs = npcs.map(npc => ({ ...npc }));
@@ -1208,6 +1212,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const turningRotors: RotorSource[] = [], movingBodies: SlipstreamSource[] = [];
   const grassBodies: FoliageBody[] = [], grassBodyPool: FoliageBody[] = [];
   const grassBody = (slot: number, x: number, y: number, z: number, radius: number) => Object.assign(grassBodyPool[slot] ??= { x: 0, y: 0, z: 0, radius: 0 }, { x, y, z, radius });
+  /** Down on the ground, which a hillside road out of a district may lift a few metres. */
+  const onTheGround = () => vertical - Math.max(0, world.bounds.groundHeight?.(position.x, position.z) ?? 0) <= .35;
   const swimming = () => !vehicles.active && vertical<=.35 && playerMovement.isWater(position.x,position.z);
   let liftGeometryAt=-Infinity,liftGeometry:ReturnType<typeof liftBodies>=[];
   const liftCollision = () => {if(liftGeometryAt!==hud.elapsed){liftGeometryAt=hud.elapsed;liftGeometry=liftBodies(getBuildingLifts(world.scene),hud.elapsed);}return liftGeometry;};
@@ -1344,8 +1350,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.deathRecap = deathScene ? { ...deathScene.recap, windowLeft: expedition ? Math.max(0, DEATH_WINDOW_SECONDS - deathScene.age) : null } : null;
     if (hud.respawn) hud.respawn = { ...hud.respawn, markers: respawnOverviewActive() ? deploymentMarkers(respawnPoints(), camera) : [], zoom: overviewZoom };
     hud.objectiveMarkers = expedition && hud.objectiveHints && hud.phase === 'playing' && hud.arenaSelf?.alive !== false ? captureObjectives(hud.arena?.facilities?.sites ?? [], position).map(site => objectiveHint(site, camera, position)) : [];
-    hud.stockSigns = stockTake && hud.arena?.stockTake && hud.arenaSelf?.alive && hud.phase === 'playing' ? spreadSigns(stockSigns(hud.arena.stockTake, stockRooms(stockTake.area)!, hud.arenaSelf, id => hud.arena?.actors.find(a => a.id === id)?.name)
-      .map(sign => ({ ...objectiveHint(sign, camera, position, 2.3), note: sign.note, tone: sign.tone })), renderer.getSize(hudSize).x, hudSize.y) : [];
+    hud.stockSigns = stockTake && hud.arena?.stockTake && hud.arenaSelf?.alive && hud.phase === 'playing' ? stockSigns(hud.arena.stockTake, stockRooms(stockTake.area)!, hud.arenaSelf, id => hud.arena?.actors.find(a => a.id === id)?.name)
+      .map(sign => ({ ...objectiveHint(sign, camera, position, STOCK_SIGN_ABOVE), note: sign.note, tone: sign.tone })) : [];
     const initialPoints = initialOverviewActive() ? arenaRuntime?.getDeployments() ?? deploymentPoints.map(p => ({ ...p, available: false })) : hud.deployment?.points ?? [];
     hud.deployment = deploymentPoints.length ? { points: initialPoints, choice: deploymentChoice, resolved: resolvedDeployment, canChoose: hud.phase === 'ready' && !deploymentResolved && !hud.arenaStarted, markers: initialOverviewActive() ? deploymentMarkers(initialPoints, camera) : [], zoom: overviewZoom } : null;
     const nearby = !vehicles.active && hud.arenaSelf?.alive ? hud.arena?.facilities?.sites.filter(s => Math.abs(s.y - vertical) < 2 && Math.hypot(s.x - position.x, s.z - position.z) <= 18).sort((a, b) => Math.hypot(a.x - position.x, a.z - position.z) - Math.hypot(b.x - position.x, b.z - position.z))[0] : null;
@@ -2062,7 +2068,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (here && hud.phase === 'playing') comms.add('system', 'Location', `Entering ${here.name}.`);
     }
     const npc = alive && vertical <= .35 && !vehicles.active ? nearestNpc(npcs, position) : null;
-    const gateway = alive && !vehicles.active && vertical <= .35 ? findWorldGateway(expedition.zone, position) : null;
+    const gateway = alive && !vehicles.active && onTheGround() ? findWorldGateway(expedition.zone, position) : null;
     focusedLoot = alive && !vehicles.active ? focusLoot(hud.fieldLoot, { ...position, y: vertical }, camera.position, camera.getWorldDirection(lookDirection)) : null;
     // The pilot does not look where it walks, so it takes whatever is in reach.
     reachableLoot = alive && pilotEnabled ? hud.fieldLoot.filter(item => withinReach(item, { ...position, y: vertical }) && canTake(item))
@@ -2328,13 +2334,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     checkpoint.vehicleDepartures = structuredClone((expedition?.checkpoint ?? rangeTravel?.checkpoint)?.vehicleDepartures ?? {});
     if (physical && vehicles.mounted && !recovery) {
       const source = { ...vehicles.mounted };
-      const state = { ...source, x: transition.spawn.x, z: transition.spawn.z };
+      const state = { ...source, x: transition.spawn.x, y: source.y + borderRise(transition.gatewayId), z: transition.spawn.z };
       const crew = arenaRuntime?.vehicleTravel(region);
       // A simulation on another thread has not said yet who crosses: hold the crossing and ask again next frame.
       if (arenaRuntime && crew === undefined) { heldCrossing = transition; return; }
       heldCrossing = null;
       if (arenaRuntime && !crew) { vehicles.setNotice('The whole crew must be ready to cross.'); return; }
-      if (crew) { crew.vehicle.x = state.x; crew.vehicle.z = state.z; }
+      if (crew) { crew.vehicle.x = state.x; crew.vehicle.y = state.y; crew.vehicle.z = state.z; }
       checkpoint.vehicleTravel = { state, seat: vehicles.seat ?? 0, view: vehicleView, ...(crew ? { crew } : {}) };
       const departed = checkpoint.vehicleDepartures[region] ?? { kinds: [], crew: [] };
       checkpoint.vehicleDepartures[region] = { kinds: [...new Set([...departed.kinds, state.kind])], crew: [...new Set([...departed.crew, ...(crew?.sourceCrewIds ?? [])])] };
@@ -5504,7 +5510,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         position = next;
         vertical = next.y; velocityY = next.velocityY;
         if(swimming()){prone=false;keyboardCrouch.clear();if(!swimmingCanFire(hud.weapon,carry.length()))touchAim=actualAim=false;if(supplyUse)endSupply();if(grenadeHeld){grenadeHeld=null;grenadeFireHeld=false;grenadePicker=null;}}
-        if ((expedition || rangeTravel) && !vehicles.active && vertical <= .35 && velocityY <= 0) {
+        if ((expedition || rangeTravel) && !vehicles.active && onTheGround() && velocityY <= 0) {
           const crossing = resolveWorldBorderCrossing(region, previousPosition, position, { yaw, pitch });
           if (crossing) { commitTravel(crossing, true); return; }
         }
@@ -5766,6 +5772,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (drawWorld && pendingCapture) pendingCapture();
     if (aerialFog) { aerialFog.near = fogNear; aerialFog.far = fogFar; }
     if (roundsAfterDraw) advanceRounds(realDt, true);
+    viewFeed.send(() => {
+      camera.updateMatrixWorld(); renderer.getSize(hudSize); const flown = vehicles.active;
+      return { dt: realDt, width: hudSize.x, height: hudSize.y, yaw, spread: hud.crosshairSpread, aim: aimProgress, grenades: hud.grenadeWarnings,
+        sign: (at, above) => objectiveHint({ ...at, id: '', name: '' }, camera, position, above),
+        vehicleAim: { x: hud.vehicleAimX, y: hud.vehicleAimY, visible: hud.vehicleAimVisible }, flight: { heading: flown ? vehicles.states[flown].yaw : 0, pitch: vehicles.models.helicopter.rotation.x } };
+    });
     if (now - lastReport > 100) { publish(); lastReport = now; }
     endProfiledFrame(renderer);
     frame = requestAnimationFrame(renderFrame);

@@ -7,6 +7,7 @@
 import { planOutline, planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 import { waterRows } from './yishun-layout';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
@@ -153,10 +154,10 @@ export const UPPER_THOMSON_AREAS: readonly PlanArea[] = [
 ];
 
 export const UPPER_THOMSON_STREETS: readonly PlanStreet[] = [
-  { id: 'upper-thomson-road', name: 'Upper Thomson Road', kind: 'road', width: 12, path: [[46, -250], [42, -196], [34, -150], [26, -100], [22, -50], [24, 0], [30, 50], [36, 100], [34, 150], [26, 196], [22, 250]] },
-  { id: 'old-upper-thomson-road', name: 'Old Upper Thomson Road', kind: 'road', width: 7, path: [[34, -150], [0, -158], [-40, -160], [-72, -172], [-86, -194], [-90, -218], [-92, -250]] },
-  { id: 'sin-ming-avenue', name: 'Sin Ming Avenue', kind: 'road', width: 10, path: [[26, -100], [70, -106], [120, -100], [170, -104], [220, -98], [285, -96]] },
-  { id: 'bright-hill-drive', name: 'Bright Hill Drive', kind: 'road', width: 8, path: [[24, 0], [70, 6], [120, 2], [170, 8], [220, 4], [285, 6]] },
+  { id: 'upper-thomson-road', name: 'Upper Thomson Road', kind: 'road', width: 12, path: [[50, -255], [50, -224], [50, -217], [50, -210], [48.5, -201], [41, -176], [34, -150], [26, -100], [22, -50], [24, 0], [30, 50], [36, 100], [34, 150], [26, 196], [22, 250]] },
+  { id: 'old-upper-thomson-road', name: 'Old Upper Thomson Road', kind: 'road', width: 7, path: [[34, -150], [0, -158], [-40, -160], [-72, -172], [-84, -188], [-89.5, -202], [-91, -210], [-91, -217], [-91, -224], [-91, -255]] },
+  { id: 'sin-ming-avenue', name: 'Sin Ming Avenue', kind: 'road', width: 10, path: [[26, -100], [70, -106], [120, -100], [170, -104], [200, -99], [227, -99], [242, -105.3], [250, -107], [257, -107], [264, -107], [292, -107]] },
+  { id: 'bright-hill-drive', name: 'Bright Hill Drive', kind: 'road', width: 8, path: [[24, 0], [70, 6], [120, 2], [170, 8], [205, 3], [230, 5], [242, 10.5], [250, 12], [257, 12], [264, 12], [292, 12]] },
   { id: 'shunfu-road', name: 'Shunfu Road', kind: 'road', width: 7, path: [[36, 100], [80, 96], [130, 102], [180, 98], [230, 102], [285, 100]] },
   { id: 'sin-ming-road', name: 'Sin Ming Road', kind: 'road', width: 7, path: [[170, -104], [164, -60], [168, -24], [170, 8], [176, 50], [180, 98]] },
   { id: 'lornie-road', name: 'Lornie Road', kind: 'road', width: 10, path: [[34, 150], [-6, 150], [-48, 152], [-88, 168], [-112, 196], [-120, 250]] },
@@ -260,10 +261,10 @@ export const UPPER_THOMSON_BLOCKS: readonly { id: string; name: string; lot: Rec
  * grey kerbs, a grass verge and a concrete path.
  */
 const FINISH: Record<string, HeartlandFinish> = {
-  'upper-thomson-road': { kerb: 'painted', verge: 'none', footway: 'concrete' },
-  'old-upper-thomson-road': { kerb: 'plain', verge: 'none', footway: 'concrete' },
-  'sin-ming-avenue': { kerb: 'painted', verge: 'none', footway: 'concrete' },
-  'bright-hill-drive': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'upper-thomson-road': { kerb: 'painted', verge: 'none', footway: 'concrete', outs: [roadOut('upper-thomson-to-yishun')] },
+  'old-upper-thomson-road': { kerb: 'plain', verge: 'none', footway: 'concrete', outs: [roadOut('upper-thomson-to-woodlands')] },
+  'sin-ming-avenue': { kerb: 'painted', verge: 'none', footway: 'concrete', outs: [roadOut('upper-thomson-to-punggol')] },
+  'bright-hill-drive': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers', outs: [roadOut('upper-thomson-to-bishan')] },
   'shunfu-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'sin-ming-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'lornie-road': { kerb: 'plain', verge: 'none', footway: 'concrete' },

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { boundaryFrame, BOUNDARY_SIDES } from './district-boundaries';
 import { streetGroundSteps } from './street-ground';
-import { createKerbedStreets, type KerbedStreet } from './kerbed-streets';
+import { onLine, createKerbedStreets, type KerbedStreet } from './kerbed-streets';
 import { createPlantKit, type PlantKit } from './plant-models';
 import type { RegionBounds, Obstacle } from './region-collision';
 import type { RegionId } from './region-ids';
@@ -17,7 +17,7 @@ import { takeAllSteps, type Steps } from './district-standby';
 import { batchTrees } from './tree-wind';
 import { getWorldZone } from './world-zones';
 import { PASSAGE_VIEWS } from './passage-views';
-import { PASSAGE, passageOf, passagesOf, passageStations, reverseGateway, type Passage } from './passages';
+import { PASSAGE, passageOf, passagesOf, passageStations, reverseGateway, type Passage, type PassageBridge } from './passages';
 
 const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 /** A half of the ground: the points where `x * nx + z * nz >= at`. */
@@ -74,7 +74,7 @@ const SHRUBS = ['#4c6f3c', '#567a41', '#426437', '#5f8246'].map(c => new THREE.C
 const OVERLAP = 4;
 
 /** The banks of one end in its own district's metres: one piece of planting, the trees on it, and what stops a body. */
-function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, material: THREE.Material, keep: (g: THREE.BufferGeometry) => void, obstacles?: Obstacle[]) {
+function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, material: THREE.Material, keep: (g: THREE.BufferGeometry) => void, obstacles?: Obstacle[], level = 0) {
   const positions: number[] = [], colors: number[] = [];
   const corner = (p: readonly number[], c: THREE.Color) => { positions.push(p[0], p[1], p[2]); colors.push(c.r, c.g, c.b); };
   for (const bank of passage.end.banks) {
@@ -95,7 +95,7 @@ function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, 
     if (obstacles) for (let i = 0; i + 1 < list.length; i += 3) {
       const a = list[i], b = list[Math.min(list.length - 1, i + 3)], near = PASSAGE.gap + .5, far = PASSAGE.gap + PASSAGE.bank - .5;
       const footprint = [[a, near], [b, near], [b, far], [a, far]].map(([s, o]) => { const p = s as typeof a, off = p.edge + (o as number); return { x: p.x + p.nx * off, z: p.z + p.nz * off }; });
-      obstacles.push({ minX: Math.min(...footprint.map(p => p.x)), maxX: Math.max(...footprint.map(p => p.x)), minZ: Math.min(...footprint.map(p => p.z)), maxZ: Math.max(...footprint.map(p => p.z)), footprint, minY: 0, maxY: 3 });
+      obstacles.push({ minX: Math.min(...footprint.map(p => p.x)), maxX: Math.max(...footprint.map(p => p.x)), minZ: Math.min(...footprint.map(p => p.z)), maxZ: Math.max(...footprint.map(p => p.z)), footprint, minY: level, maxY: level + 3 });
     }
     // From past the few metres both districts have, so that neither draws a tree the other does not.
     for (const s of passageStations(passage, Math.max(bank.from, OVERLAP) + 1.5, bank.to - 2, 6.5, bank.side)) {
@@ -108,7 +108,7 @@ function buildBanks(passage: Passage, parent: THREE.Object3D, plants: PlantKit, 
 }
 
 /** The road sign for the district a road leads to, on its left as one drives out: white on green, as Singapore's are. */
-function buildSign(passage: Passage, parent: THREE.Object3D, keep: (thing: { dispose(): void }) => void, obstacles?: Obstacle[]) {
+function buildSign(passage: Passage, parent: THREE.Object3D, keep: (thing: { dispose(): void }) => void, obstacles?: Obstacle[], level = 0) {
   const { gateway } = passage, { axis, direction } = gateway.border!;
   // Driving out along +x the left is -z; along +z it is +x.
   const left = (axis === 'x' ? -direction : direction) as 1 | -1, [s] = passageStations(passage, 20, 24, 4, left), o = s.edge - .25, x = s.x + s.nx * o, z = s.z + s.nz * o;
@@ -127,7 +127,24 @@ function buildSign(passage: Passage, parent: THREE.Object3D, keep: (thing: { dis
   const box = (px: number, y: number, pz: number, w: number, h: number, d: number) => { const m = new THREE.Mesh(unit, steel); m.position.set(px, y, pz); m.scale.set(w, h, d); m.castShadow = true; group.add(m); };
   box(0, 1.55, -.08, .1, 3.1, .1); box(0, 3.05, -.03, 2.7, 1.16, .05);
   const panel = new THREE.Mesh(plate, face); panel.position.set(0, 3.05, .002); group.add(panel);
-  parent.add(group); if (obstacles) obstacles.push({ minX: x - .12, maxX: x + .12, minZ: z - .12, maxZ: z + .12, minY: 0, maxY: 3.6 });
+  parent.add(group); if (obstacles) obstacles.push({ minX: x - .12, maxX: x + .12, minZ: z - .12, maxZ: z + .12, minY: level, maxY: level + 3.6 });
+}
+
+/** A river inside the next district's border and the bridge over it, as geylang-scene.ts draws them: the water, and
+ * the parapets from the border to the bank. */
+function buildBridge(bridge: PassageBridge, border: number, parent: THREE.Object3D, keep: (thing: { dispose(): void }) => void) {
+  const finish = (color: string, roughness = .9) => { const m = new THREE.MeshStandardMaterial({ color, roughness }); keep(m); return m; };
+  const water = finish('#4b7f86', .25), stone = finish('#b6b4ab'), concrete = finish('#a9a89e');
+  for (const outline of bridge.waters) {
+    const shape = new THREE.Shape(); outline.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
+    const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, .13, 0), water); keep(sheet.geometry); sheet.receiveShadow = true; parent.add(sheet);
+  }
+  const box = (x0: number, x1: number, y: number, z: number, h: number, d: number, m: THREE.Material) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, d).translate((x0 + x1) / 2, y, z), m); keep(mesh.geometry); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
+  };
+  for (const z of [bridge.minZ, bridge.maxZ]) {
+    const end = bridge.bank(z) + 1; box(border, end, .45, z, 1.7, .8, stone); box(border, end, 1.4, z, .16, 1, concrete);
+  }
 }
 
 /**
@@ -156,8 +173,10 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
   for (const passage of own) {
     const { gateway } = passage, { axis, direction } = gateway.border!, back = reverseGateway(gateway), far = passageOf(back);
     if (!far) throw new Error(`${gateway.id} has no road on the far side`);
-    const banks = buildBanks(passage, root, plants, material, keep, world.obstacles);
-    banks.userData.passageBank = true; buildSign(passage, root, keep, world.obstacles); yield 'passage banks';
+    // On a hillside the banks, the sign and all that lies beyond stand as high as the road does at the border.
+    const level = gateway.border!.level ?? 0, near = level ? new THREE.Group() : root; if (level) { near.position.y = level; root.add(near); }
+    const banks = buildBanks(passage, near, plants, material, keep, world.obstacles, level);
+    banks.userData.passageBank = true; buildSign(passage, near, keep, world.obstacles, level); yield 'passage banks';
 
     // The district's own ground stops at its edge across the passage's width: the next district's lies there.
     const side = BOUNDARY_SIDES.find(s => { const f = boundaryFrame(bounds, s); return f.axis === axis && f.direction === direction; })!, edge = boundaryFrame(bounds, side).fixed;
@@ -181,7 +200,7 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
 
     // The next district's half, built where it stands in that district and moved across.
     const group = new THREE.Group(); group.name = `beyond-${gateway.to}`; root.add(group);
-    group.position.set(gateway.position.x - back.position.x, 0, gateway.position.z - back.position.z);
+    group.position.set(gateway.position.x - back.position.x, level, gateway.position.z - back.position.z);
     const start = edge - (axis === 'x' ? group.position.x : group.position.z), there = axis === 'x' ? back.position.z : back.position.x, end = start + direction * PASSAGE.reach;
     const strip = axis === 'x' ? { minX: Math.min(start, end), maxX: Math.max(start, end), minZ: there - PASSAGE.half, maxZ: there + PASSAGE.half }
       : { minX: there - PASSAGE.half, maxX: there + PASSAGE.half, minZ: Math.min(start, end), maxZ: Math.max(start, end) };
@@ -194,6 +213,7 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
     const shape = new THREE.Shape(); land.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
     const lawn = new THREE.Mesh(yield* ground.offRoadSteps('land', new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, -.02, 0)), grass); keep(lawn.geometry); lawn.receiveShadow = true; group.add(lawn);
     keep(yield* ground.finishSteps());
+    if (far.end.bridge) buildBridge(far.end.bridge, start, group, keep);
     const inside: Half[] = [{ nx: 1, nz: 0, at: strip.minX }, { nx: -1, nz: 0, at: -strip.maxX }, { nx: 0, nz: 1, at: strip.minZ }, { nx: 0, nz: -1, at: -strip.maxZ }];
     const laid: THREE.Mesh[] = []; group.traverse(node => { if (node instanceof THREE.Mesh) laid.push(node); });
     for (const node of laid) { node.geometry = yield* cutSteps(node.geometry, inside, true); keep(node.geometry); }
@@ -212,6 +232,12 @@ export function* passageSteps<T extends RegionWorld>(id: RegionId, world: T, bou
       const parts = [
         ...(far.end.masses ?? []).map(m => part(new THREE.IcosahedronGeometry(1, 2).scale(m.w / 2, m.h * .62, m.d / 2), m.x, m.h * .42, m.z, 0, m.color)),
         // A floor of windows every three metres, a little proud of the wall.
+        // A deck or a wide roof stands on columns, or it would hang there; none of them in a road.
+        ...(view?.blocks ?? []).filter(([, , , , h, , , low]) => low > 4 && h - low < 7).flatMap(([x, z, w, d, , turn, color, low]) => {
+          const long = Math.max(w, d), n = Math.max(2, Math.round(long / 22)), c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180);
+          return Array.from({ length: n }, (_, i) => ((i + .5) / n - .5) * long).map(at => [x + (w >= d ? at * c : -at * s), z + (w >= d ? at * s : at * c)])
+            .filter(([px, pz]) => far.streets.streets.every(street => onLine(street.line, px, pz).d > street.width / 2 + 1.5)).map(([px, pz]) => part(new THREE.BoxGeometry(1.8, low, 1.8), px, low / 2, pz, turn, color));
+        }),
         ...(view?.blocks ?? []).flatMap(([x, z, w, d, h, turn, color, low]) => [part(new THREE.BoxGeometry(w, h - low, d), x, (h + low) / 2, z, turn, color), ...Array.from({ length: Math.max(0, Math.floor((h - Math.max(low, 1) - 3) / 3)) }, (_, i) => {
           const y = Math.max(low, 1) + 3.2 + i * 3; return [part(new THREE.BoxGeometry(w * .86, 1.2, d + .2), x, y, z, turn, '#6f95a6'), part(new THREE.BoxGeometry(w + .2, 1.2, d * .7), x, y, z, turn, '#6f95a6')];
         }).flat()]),

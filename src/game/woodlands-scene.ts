@@ -1,5 +1,7 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { clearOfPassages } from './passages';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RAIL_ROUTES } from './rail-routes';
 import { addRailTerminals } from './rail-stations';
@@ -12,7 +14,7 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -34,7 +36,9 @@ export { WOODLANDS_STAMPS } from '../data/region-stamps.ts';
  * woodlands-layout.ts. Causeway Point's silver-clad arcade over a stone-tiled edge and a stainless rail is the one
  * reviewed feature. Everything else is drawn from general knowledge (docs/WOODLANDS.md).
  */
-export function buildWoodlandsScene() {
+export function buildWoodlandsScene() { return takeAllSteps(buildWoodlandsSteps()); }
+/** `buildWoodlandsScene`, able to stop between its parts. */
+export function* buildWoodlandsSteps() {
   const kit = createSceneKit({ look: 'heartland',
     background: '#cbdae1', fogNear: 300, fogFar: 940,
     sun: { x: 140, y: 210, z: 120 }, shadow: { extent: 270, far: 700 },
@@ -59,7 +63,7 @@ export function buildWoodlandsScene() {
   // from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, WOODLANDS_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, WOODLANDS_KERBED, {
     key: 'woodlands', land: WOODLANDS_STREET_LAND, tarmac: mat('#575d60', .9), water: insideWoodlandsWater,
     within: (x, z) => Math.abs(x) < 258 && z < 168 && z > -228,
   });
@@ -72,7 +76,7 @@ export function buildWoodlandsScene() {
   // the two, and the far shore the land beyond them.
   {
     const land = shapeOf(WOODLANDS_LAND); land.holes.push(...WOODLANDS_STRAITS.map(shapeOf), shapeOf(WOODLANDS_POND_OUTLINE));
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7c9560'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7c9560'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -205,6 +209,7 @@ export function buildWoodlandsScene() {
       travelled -= length;
     }
   };
+  yield;
   /** How far a point is from the nearest carriageway's kerb: negative on a road or its pavement. */
   const roadLines = roads.map(street => ({ id: street.id, half: street.width / 2 + streetPavement(street), line: planPath(street, 4) }));
   const lineDistance = (line: readonly PlanPoint[], x: number, z: number) => {
@@ -241,7 +246,7 @@ export function buildWoodlandsScene() {
    * and a helicopter can be parked and lift off (range-field.ts). */
   const OPEN_SKY = [{ x: 194, z: 66, r: 38 }, { x: 85, z: -134, r: 17 }, { x: -146, z: 54, r: 13 }, { x: -194, z: -66, r: 13 }] as const;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && clearOfPassages('woodlands', x, z, room) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !WOODLANDS_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
   type Tree = 'rain-tree' | 'yellow-rain-tree' | 'tembusu' | 'jelutong-young' | 'jelawai-jaha';
@@ -291,6 +296,7 @@ export function buildWoodlandsScene() {
       for (let i = 1; i < n; i += 2) {
         const [x, z] = slope[i]; if (open(x, z) || Math.abs(x) > 256 || z < -205 || (x > C.west - 3 && x < C.east + 3) || railed(x)) continue;
         if (x > 144 && x < 210 && z > -140) kit.palm('nibong', x, z, 4 + i % 3, -.4); else kit.plant(i % 3 ? 'heliconia' : 'torch-ginger', x, z, i % 3 ? 1.7 : 2.4, -.4);
+        yield;
       }
     }
     const rocks = geo(new THREE.BufferGeometry()); rocks.setIndex(indices);
@@ -657,6 +663,7 @@ export function buildWoodlandsScene() {
     sign('888 PLAZA', qc.x, 7.4, q.minZ - 1.2, 10, 1.4, '#8a2a24').rotation.y = Math.PI;
     rack(q.minX - 2, qc.z, 'z'); planter(q.maxX + 1.6, qc.z, 1.4, 10);
   }
+  yield;
 
   // Flats. Woodlands' blocks are slabs of the 1980s and 1990s: a void deck you can walk through under twelve or so
   // floors, an access corridor down one long face, cream walls with a band of green or maroon, a stair tower at each
@@ -732,6 +739,7 @@ export function buildWoodlandsScene() {
   }
   WOODLANDS_SLABS.forEach(flats);
   WOODLANDS_COURTS.forEach(([x, z], i) => playCourt(x, z, i));
+  yield;
   for (const street of WOODLANDS_STREETS) if (street.id.startsWith('linkway-') || street.id === 'south-station-walk') linkway(street.id);
 
   // Bus stops with their backs to the lawn: a stop is set back from the kerb of the road it serves.
@@ -772,6 +780,7 @@ export function buildWoodlandsScene() {
       });
     }
   }
+  yield;
 
   // Trees. Coconut palms behind the promenade and rain trees over the waterfront's lawns; tembusu and palms round
   // Marsiling Park's pond; the roads' own trees behind their pavements; one each side of every block; and the lawns
@@ -779,10 +788,11 @@ export function buildWoodlandsScene() {
   {
     const promenadeLine = planPath(WOODLANDS_STREETS.find(s => s.id === 'promenade')!, 1);
     along(promenadeLine, 17, 5, (px, pz, nx, nz, _yaw, k) => { const out = shoreDistance(px + nx * 3, pz + nz * 3) > shoreDistance(px - nx * 3, pz - nz * 3) ? 1 : -1; if (k % 3) palm(px + nx * 7 * out, pz + nz * 7 * out, 9 + k % 3, 'coconut'); else shade(px + nx * 8 * out, pz + nz * 8 * out, 10, 'yellow-rain-tree'); });
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = WOODLANDS_POND.x + Math.cos(a) * (WOODLANDS_POND.rx + 12), z = WOODLANDS_POND.z + Math.sin(a) * (WOODLANDS_POND.rz + 12); if (i % 3) shade(x, z, 9 + i % 3, 'tembusu', false, 7); else palm(x, z, 5, 'sealing-wax'); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = WOODLANDS_POND.x + Math.cos(a) * (WOODLANDS_POND.rx + 12), z = WOODLANDS_POND.z + Math.sin(a) * (WOODLANDS_POND.rz + 12); if (i % 3) shade(x, z, 9 + i % 3, 'tembusu', false, 7); else palm(x, z, 5, 'sealing-wax'); yield; }
     for (const [n, street] of roads.entries()) {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6;
       along(line, 26, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
+      yield;
     }
     for (const [i, slab] of WOODLANDS_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
     for (let gx = -250; gx < 254; gx += 18) for (let gz = -146; gz < 166; gz += 18) {
@@ -790,6 +800,7 @@ export function buildWoodlandsScene() {
       // Admiralty Park is the thickest: young jelutong and jelawai among the rain trees.
       const admiralty = tx > 118 && tz < -96;
       shade(tx, tz, 9 + Math.abs(gx + gz) % 5, admiralty ? (gx + gz) % 2 ? 'jelutong-young' : 'jelawai-jaha' : (gx + gz) % 3 ? (gx + gz) % 2 ? 'tembusu' : 'rain-tree' : 'yellow-rain-tree', false, admiralty ? 7 : 9);
+      yield;
     }
     for (let gx = 122; gx < 254; gx += 9) for (let gz = -148; gz < -98; gz += 9) { const jitter = Math.sin(gx * 7.13 + gz * 3.71) * 9631.77, tx = gx + (jitter - Math.floor(jitter) - .5) * 5, tz = gz + ((jitter * 2.3) - Math.floor(jitter * 2.3) - .5) * 5; shade(tx, tz, 7 + Math.abs(gx + gz) % 4, (gx + gz) % 2 ? 'jelutong-young' : 'jelawai-jaha', false, 6.5); }
   }
@@ -797,6 +808,7 @@ export function buildWoodlandsScene() {
   const pedestrians = ['#eae8da', '#6f95a6', '#a8563a', '#8fb6ae'].map(color => mat(color))
     .flatMap((shirt, index) => [walker(-60 + index * 22, -158, shirt, skin, dark), walker(14 - 3 + index * 2, 70, shirt, skin, dark)]);
   const car = kit.car(mat('#7f9aa8'), glass, mat('#dad5c5'), dark);
+  yield;
   const stamps = stampRings(WOODLANDS_STAMPS, orange);
   scene.userData.districtFeatures = ['curved-strait-shore', 'causeway-embankment', 'rail-alongside-road', 'checkpoint-booth-rows', 'overhead-lane-gantries', 'train-checkpoint-platform', 'blue-domed-mosque', 'concrete-waterfront-jetty', 'railed-sea-wall', 'waterfront-promenade', 'ship-playground', 'mangrove-boardwalk', 'slide-towers', 'far-shore-read', 'elevated-viaduct', 'station-concourse-under-tracks', 'mall-galleries-round-a-court', 'link-bridge-over-plaza', 'bus-interchange-hall', 'civic-flag-row', 'twin-office-towers', 'hawker-hall', 'kerbed-pond', 'lookout-tower', 'stadium-grandstand', 'void-deck-columns', 'covered-linkways', 'bent-roads'];
   scene.userData.referenceFeatures = ['causeway-point-outdoor02-0:silver-clad-arcade-stone-edge-and-rail-only'];
@@ -810,17 +822,18 @@ export function buildWoodlandsScene() {
   stageCanopy(kit, 'plaza-tent', 14, 53, 8, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('woodlands', [WOODLANDS_SPAWN, ...WOODLANDS_STAMPS, ...arenaPoints('woodlands')]);
-  const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('woodlands', [WOODLANDS_SPAWN, ...WOODLANDS_STAMPS, ...arenaPoints('woodlands')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('woodlands', x, z, r) && onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
 
   const v = WOODLANDS_VIADUCT, sx = WOODLANDS_STATION.x, plaza = WOODLANDS_STATION_PLAZA, m = WOODLANDS_MALL;
   const { c } = mallParts(m), mc = centre(m), cc = centre(c), [g1, g2] = WOODLANDS_MALL_FLOORS;
-  const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
+  const world = withVerticalPlaces(withVerticalRoutes(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -854,6 +867,7 @@ export function buildWoodlandsScene() {
       { x: sx - 8, y: g1 + 1.2, z: v.z + 6, width: 4, height: 2.4, depth: 3, color: '#2f6b78' },
     ],
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

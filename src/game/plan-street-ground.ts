@@ -10,7 +10,9 @@ import { planOutline, planPath, planRibbon, type PlanArea, type PlanPoint, type 
 import type { KerbedStreets } from './kerbed-streets';
 import type { SceneKit } from './scene-kit';
 import type { RegionId } from './region-ids';
-import { buildStreetGround, type StreetGroundOptions } from './street-ground';
+import { streetGroundSteps, type StreetGroundOptions } from './street-ground';
+import { takeAllSteps } from './district-standby';
+import { clearOfPassages } from './passages';
 import { streetKeepClear } from './street-furniture';
 import { getFpsDistrict } from './fps-districts';
 import { zoneSectors } from './zone-sectors';
@@ -65,39 +67,42 @@ export function planGround(kit: SceneKit, kerbed: KerbedStreets, options: PlanGr
      * are clear of what already stands, of the edge and of the places someone is put down (`own`, and the zone's).
      * Call it once everything else stands; returns the undo to call when the world is disposed.
      */
-    finish(region: RegionId, own: readonly { x: number; z: number }[], edge: { minX: number; maxX: number; minZ: number; maxZ: number }, bollard: THREE.Material) {
-      const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, kerbed, {
-        key: options.key, land: options.land, tarmac: mat(options.tarmac, 0.9), pave: -0.018,
-        // Concrete wall to wall, but not under the lawns or over the water.
-        pavement: { greens: [...greens, ...waters] },
-        ...(waters.length ? { water: (x: number, z: number) => waters.some(w => inside(w, x, z)) } : {}),
-        markings: options.markings,
-      });
-      // The lawns are one piece, cut back to the kerb where a road runs along one: ground cover grows grass inside
-      // its own triangles (`exactFootprint`).
-      const lawns = greens.map(outline => flatPart(outline, -0.07));
-      const lawn = new THREE.Mesh(geo(streets.offRoad('lawns', mergeGeometries(lawns, false)!)), options.lawn);
-      lawn.receiveShadow = true; lawn.userData.exactFootprint = true; scene.add(lawn); lawns.forEach(part => part.dispose());
-      // Squares, the walking streets and the rest are draped paving: ground cover keeps grass off exactly where they
-      // lie and leaves their height alone. Each stops at the kerb; a walk that meets a road goes over on a zebra.
-      [...layers].forEach(([material, parts], i) => {
-        const mesh = new THREE.Mesh(geo(streets.offRoad(`layer-${i}`, mergeGeometries(parts, false)!)), material);
-        mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
-      });
-      // The practice range's start, targets and vehicles too (a tree by the helicopter would stop it taking off), the
-      // sectors' anchors, and the arenas' starts, patrols and control points with their stations.
-      const range = getFpsDistrict(region as WorldZoneId), vehicles = Object.values(range.vehicles);
-      const arenas = DISTRICT_TEAM_ARENAS.filter(a => a.region === region);
-      const marks: { x: number; z: number }[] = [range.spawn, ...range.targets,
-        ...zoneSectors(region as WorldZoneId).flatMap(s => [...s.anchors, ...s.foodAnchors ?? []]),
-        ...arenas.flatMap(a => [...Object.values(a.spawns).flat(), ...a.patrols, ...(a.sites ?? []).flatMap(s => [s, { x: s.x, z: s.z - 5.5 }])])];
-      const ground = streets.finish(), kept = streetKeepClear(region, own);
-      const unclaimed = (x: number, z: number, room: number) => kept(x, z, room) && marks.every(p => Math.hypot(p.x - x, p.z - z) > room + 1.5) && vehicles.every(v => Math.hypot(v.x - x, v.z - z) > room + 6);
-      const fits = (x: number, z: number, r: number) => x > edge.minX + 4 && x < edge.maxX - 4 && z > edge.minZ + 4 && z < edge.maxZ - 4
-        && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
-      for (const t of ground.trees) if (fits(t.x, t.z, 1.5) && unclaimed(t.x, t.z, 4)) { kit.plant((['yellow-rain-tree', 'tembusu', 'rain-tree'] as const)[t.species], t.x, t.z, 8); kit.solid(t.x, t.z, 1.2, 1.2); }
-      for (const b of ground.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { kit.cylinder(b.x, 0.45, b.z, 0.1, 0.9, bollard); kit.solid(b.x, b.z, 0.25, 0.25); }
-      return () => { ground.dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); };
-    },
+    finish(...of: Parameters<typeof finishSteps>) { return takeAllSteps(finishSteps(...of)); },
+    finishSteps,
   };
+  /** `finish`, able to stop between its parts. */
+  function* finishSteps(region: RegionId, own: readonly { x: number; z: number }[], edge: { minX: number; maxX: number; minZ: number; maxZ: number }, bollard: THREE.Material) {
+    const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, kerbed, {
+      key: options.key, land: options.land, tarmac: mat(options.tarmac, 0.9), pave: -0.018,
+      // Concrete wall to wall, but not under the lawns or over the water.
+      pavement: { greens: [...greens, ...waters] },
+      ...(waters.length ? { water: (x: number, z: number) => waters.some(w => inside(w, x, z)) } : {}),
+      markings: options.markings,
+    });
+    // The lawns are one piece, cut back to the kerb where a road runs along one: ground cover grows grass inside
+    // its own triangles (`exactFootprint`).
+    const lawns = greens.map(outline => flatPart(outline, -0.07));
+    const lawn = new THREE.Mesh(geo(yield* streets.offRoadSteps('lawns', mergeGeometries(lawns, false)!)), options.lawn);
+    lawn.receiveShadow = true; lawn.userData.exactFootprint = true; scene.add(lawn); lawns.forEach(part => part.dispose());
+    // Squares, the walking streets and the rest are draped paving: ground cover keeps grass off exactly where they
+    // lie and leaves their height alone. Each stops at the kerb; a walk that meets a road goes over on a zebra.
+    for (const [i, [material, parts]] of [...layers].entries()) {
+      const mesh = new THREE.Mesh(geo(yield* streets.offRoadSteps(`layer-${i}`, mergeGeometries(parts, false)!)), material);
+      mesh.userData.groundPaving = true; mesh.receiveShadow = true; scene.add(mesh); parts.forEach(part => part.dispose());
+    }
+    // The practice range's start, targets and vehicles too (a tree by the helicopter would stop it taking off), the
+    // sectors' anchors, and the arenas' starts, patrols and control points with their stations.
+    const range = getFpsDistrict(region as WorldZoneId), vehicles = Object.values(range.vehicles);
+    const arenas = DISTRICT_TEAM_ARENAS.filter(a => a.region === region);
+    const marks: { x: number; z: number }[] = [range.spawn, ...range.targets,
+      ...zoneSectors(region as WorldZoneId).flatMap(s => [...s.anchors, ...s.foodAnchors ?? []]),
+      ...arenas.flatMap(a => [...Object.values(a.spawns).flat(), ...a.patrols, ...(a.sites ?? []).flatMap(s => [s, { x: s.x, z: s.z - 5.5 }])])];
+    const ground = yield* streets.finishSteps(), kept = streetKeepClear(region, own);
+    const unclaimed = (x: number, z: number, room: number) => kept(x, z, room) && marks.every(p => Math.hypot(p.x - x, p.z - z) > room + 1.5) && vehicles.every(v => Math.hypot(v.x - x, v.z - z) > room + 6);
+    const fits = (x: number, z: number, r: number) => x > edge.minX + 4 && x < edge.maxX - 4 && z > edge.minZ + 4 && z < edge.maxZ - 4 && clearOfPassages(region as WorldZoneId, x, z, r)
+      && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+    for (const t of ground.trees) if (fits(t.x, t.z, 1.5) && unclaimed(t.x, t.z, 4)) { kit.plant((['yellow-rain-tree', 'tembusu', 'rain-tree'] as const)[t.species], t.x, t.z, 8); kit.solid(t.x, t.z, 1.2, 1.2); }
+    for (const b of ground.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { kit.cylinder(b.x, 0.45, b.z, 0.1, 0.9, bollard); kit.solid(b.x, b.z, 0.25, 0.25); }
+    return () => { ground.dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); };
+  }
 }

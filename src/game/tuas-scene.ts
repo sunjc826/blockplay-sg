@@ -1,5 +1,7 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { clearOfPassages } from './passages';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TUAS_STAMPS } from '../data/region-stamps.ts';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
@@ -8,7 +10,7 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageFall, stageImpact, stageTip } from './stage-parts';
 import { stageCanopy } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -33,7 +35,9 @@ export { TUAS_STAMPS } from '../data/region-stamps.ts';
  * pale concrete beams, and the avenue's tall roadside trees over their verge, are the reviewed features. Everything
  * else is drawn from general knowledge (docs/TUAS.md).
  */
-export function buildTuasScene() {
+export function buildTuasScene() { return takeAllSteps(buildTuasSteps()); }
+/** `buildTuasScene`, able to stop between its parts. */
+export function* buildTuasSteps() {
   const kit = createSceneKit({ look: 'industrial',
     background: '#c6ced3', fogNear: 300, fogFar: 940,
     sun: { x: 160, y: 205, z: -90 }, shadow: { extent: 290, far: 700 },
@@ -62,7 +66,7 @@ export function buildTuasScene() {
   // the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TUAS_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TUAS_KERBED, {
     key: 'tuas', land: TUAS_LAND, tarmac: mat('#4f5558', .9), water: insideTuasWater,
     within: (x, z) => x > -278 && x < 258 && Math.abs(z) < 218,
   });
@@ -73,7 +77,7 @@ export function buildTuasScene() {
   const centre = (r: Rect) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, w: r.maxX - r.minX, d: r.maxZ - r.minZ });
   // The land is one sheet with the sea left out of it.
   {
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(shapeOf(TUAS_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#829767'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(shapeOf(TUAS_LAND)).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#829767'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -106,6 +110,7 @@ export function buildTuasScene() {
     const whole = geo(mergeGeometries([strip, far], false)!); strip.dispose(); far.dispose();
     const water = new THREE.Mesh(whole, sea); water.name = 'tuas-sea-water'; water.receiveShadow = true; water.userData.rainContact = 'water'; scene.add(water);
   }
+  yield;
   for (const row of tuasWaterRows()) kit.obstacles.push({ ...row, maxY: .2 });
 
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the yards.
@@ -306,7 +311,7 @@ export function buildTuasScene() {
    * parachute has a clear column down (paratrooper-districts.test.ts) and a helicopter can be parked and lift off. */
   const OPEN_SKY = [{ x: 160, z: -34, r: 34 }, { x: -196, z: 112, r: 15 }] as const;
   /** Whether something may stand here: on land, off every road, walk, yard, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && clearOfPassages('tuas', x, z, room) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !(scene.userData.traversalObstacles ?? []).some((o: Rect) => within(o, x, z, 2)) && lineDistance(TUAS_VIADUCT_LINE, x, z) > TUAS_VIADUCT.half + 3.4
     && !TUAS_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
@@ -457,7 +462,7 @@ export function buildTuasScene() {
       const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax), mx = (ax + bx) / 2, mz = (az + bz) / 2, nx = -(bz - az) / length, nz = (bx - ax) / length;
       turned(mx, v.deck - .7, mz, length + 1.4, 1.4, v.half * 2 - 2, yaw, concrete, true); turned(mx, v.deck - .1, mz, length + 1.4, .3, v.half * 2, yaw, pale);
       const inside = mz < -86;
-      for (const side of [-1, 1]) { if (!inside) turned(mx + nx * side * (v.half - .15), v.deck + .55, mz + nz * side * (v.half - .15), length + 1, 1.1, .3, yaw, pale); for (const g of [-.7, .7]) turned(mx + nx * (side * 2.1 + g), v.deck + .16, mz + nz * (side * 2.1 + g), length + .2, .16, .14, yaw, steel); }
+      for (const side of [-1, 1]) { if (!inside) turned(mx + nx * side * (v.half - .15), v.deck + .55, mz + nz * side * (v.half - .15), length + 1, 1.1, .3, yaw, pale); for (const g of [-.7, .7]) turned(mx + nx * (side * 2.1 + g), v.deck + .16, mz + nz * (side * 2.1 + g), length + .2, .16, .14, yaw, steel); yield; }
       const half = inside ? 3.2 : v.half; (scene.userData.traversalObstacles ??= []).push({ ...boundsOf([[ax + nx * half, az + nz * half], [ax - nx * half, az - nz * half], [bx + nx * half, bz + nz * half], [bx - nx * half, bz - nz * half]]), minY: v.deck - 1.4, maxY: inside ? v.deck : v.deck + 1.1 });
     }
     along(line, 1, 0, (() => { let last = -99, travelled = 0; return (x: number, z: number, _nx: number, _nz: number, yaw: number) => {
@@ -847,7 +852,7 @@ export function buildTuasScene() {
     lathe(16, -51.4); lathe(16, -68.6); lathe(30, -51.4); lathe(30, -68.6); press(12, -39.4); press(34, -60); press(12, -57); press(34, -80); pallets(23, -47, 1.3, 0); pallets(23, -75, 1.3, 1); drums(35.4, -42, 4, 0); pallets(20, -38.6, 1.6, 3); platePile(29, -39.6, 2.6, 1.8, .9);
     plateRack(74, -55, 'z', 7); plateRack(94, -65, 'z', 7); plateRack(74, -80, 'z', 6); pallets(96.4, -36.6, 2, 1); platePile(84, -46, 3, 2, 1); platePile(84, -74, 3, 2, 1);
     for (const [x, z] of [[72.4, -41], [96, -79]] as const) { for (const s of [-1, 1]) box(x, 1.1, z + s * 2, 3.4, 2.2, .1, tarp, scene, true); box(x, .5, z, 2, 1, 1.2, dark, scene, true); low(x, z, 2, 1.2, 1); for (const s of [-1, 1]) kit.obstacles.push({ minX: x - 1.7, maxX: x + 1.7, minZ: z + s * 2 - .1, maxZ: z + s * 2 + .1, minY: 0, maxY: 2.2 }); }
-    { const [x, z] = [80, -63.4]; for (const dz of [-3, 0, 3]) { for (const dx of [-1.2, 1.2]) box(x + dx - 3.4, 1.3, z + dz + 2.8, .3, 2.6, .3, rust, scene, true); } box(x - 3.4, 2.5, z + 2.8, 2.7, .3, 6.4, rust, scene, true); for (const dx of [-1.2, 1.2]) solid(x - 3.4 + dx, z + 2.8, .4, 6.4); }
+    { const [x, z] = [80, -63.4]; for (const dz of [-3, 0, 3]) { for (const dx of [-1.2, 1.2]) box(x + dx - 3.4, 1.3, z + dz + 2.8, .3, 2.6, .3, rust, scene, true); yield; } box(x - 3.4, 2.5, z + 2.8, 2.7, .3, 6.4, rust, scene, true); for (const dx of [-1.2, 1.2]) solid(x - 3.4 + dx, z + 2.8, .4, 6.4); }
     bottles(98, -56, 'z'); drums(70.6, -68, 4, 2); genset(97.4, -47, 'z');
     // The yard between.
     lorry(43.4, -66, 'z', 1, 'box', 3); lorry(62.4, -49, 'z', -1, 'flat', 0); cargo(62.6, -80.6, 'z', 1, 1, 0, 6.1); cargo(43.6, -40.6, 'z', 1, 4, 0, 6.1); pallets(53, -51, 1.5, 0); pallets(53, -53, 1.2, 2); pallets(53, -68, 1.5, 1); pallets(55, -68, 1.1, 0); forklift(57, -72, 'x', -1); skip(50, -82, 'x', 2); drums(47, -77, 4, 1); reel(59, -40, 'x'); reel(56, -40, 'x'); lamp(41, -53); lamp(65, -62.6); barrier(48, -46.6, 'x'); barrier(57.4, -61.4 + 14, 'x');
@@ -889,6 +894,7 @@ export function buildTuasScene() {
     { const [x, z] = [198, -36]; for (const dx of [-1.8, 1.8]) box(x + dx, .6, z, 1.1, 1.2, 6.4, dark, scene, true); box(x, 2.3, z + .6, 3.4, 2.2, 5.2, safety, scene, true); box(x - 1.1, 2.6, z - 2.6, 1.3, 1.9, 1.4, glass); box(x, 2.2, z + 3.8, 3.4, 1.8, 1.2, dark); for (const dx of [-.6, .6]) beam(new THREE.Vector3(x + dx, 2.6, z - 2), new THREE.Vector3(x + dx, 22, z - 13), .14, hazard); for (let t = .06; t < 1; t += .1) box(x, 2.6 + 19.4 * t, z - 2 - 11 * t, 1.3, .12, .12, hazard); beam(new THREE.Vector3(x, 22, z - 13), new THREE.Vector3(x, 4, z + 3.4), .05, dark); beam(new THREE.Vector3(x, 22, z - 13), new THREE.Vector3(x, 5, z - 13), .05, dark); box(x, 4.6, z - 13, .5, .8, .4, safety); solid(x, z + .4, 4.8, 7.6); }
     gatehouse(L.minX + .5, -92.6 + 16, 'x', 5); lamp(133, -20); lamp(192, -22); lamp(133, -84.6 + 4); fence(130, 11, 146, 11); fence(174, 11, 200, 11); hut(202, 2, 3, 3, 2.7, white, blue); lorry(196, -8, 'z', -1, 'flat', 2);
   }
+  yield;
   // Pylons down the district's east side, in the lawn behind the warehouse yard and the shipyard.
   // The container port. Four blocks of boxes under two rail gantries are stage parts: a Levolution event brings a gantry
   // down through the pair of blocks under it (levolution-bindings.ts). The west gantry goes south and the east one
@@ -901,6 +907,7 @@ export function buildTuasScene() {
         const id = `container-stack-${'abcd'[i]}`, sx = Y.stacks[i];
         kit.stage(id, { tags: ['container-stack'] }, () => containerStack(sx, Y.z, Y.rows, Y.tall));
         kit.stageState(id, 'toppled', () => toppledStack(sx, Y.z, half.toward, half.flip));
+        yield;
       }
       const id = `stacking-crane-${half.crane}`;
       kit.stage(id, { tags: ['crane', 'overhead'] }, () => stackingCrane(half.x, Y.z));
@@ -1020,7 +1027,7 @@ export function buildTuasScene() {
     const section = (x: number, z: number, side: 1 | -1) => { box(x, .8, z, 6, 1.2, 7, rust, scene, true); box(x + side * 2.8, 3.8, z, .4, 5, 7, rust, scene, true); for (const dz of [-3, -1, 1, 3]) { box(x + side * 2.3, 3.8, z + dz, .7, 5, .24, boot); box(x, 1.7, z + dz, 5.6, .6, .24, boot); } top(x, z, 6, 7, 1.4); solid(x + side * 2.8, z, .5, 7); };
     section(212, 126, -1); section(226, 134, 1); section(226, 107, 1); section(212, 153, -1); platePile(219, 118, 4, 2.4, 1); platePile(219, 142, 4, 2.4, 1); bottles(208, 137, 'z'); bottles(230, 121, 'z'); genset(230, 150.6, 'z'); genset(208, 104, 'z'); drums(219, 151, 4, 2); pallets(219, 104, 1.5, 0);
     wall(o, 12, pale); box(oc.x, 12.3, oc.z, 27, .6, 13, stone); for (const y of [2, 5.4, 8.8]) box(oc.x, y, o.maxZ + .1, 22, 1.7, .24, glass); box(oc.x, 3.6, o.maxZ + 1.5, 7, .3, 3, blue, scene, true); sign('SHIPYARD OFFICE', oc.x, 10.9, o.maxZ + .3, 14, 1, '#2c4450');
-    wall(p, 8, works); pitched(p, 8, 2, 'x', sheet, .8); for (const dx of [-11, 0, 11]) { box(pc.x + dx, 2.6, p.maxZ + .1, 6, 5, .24, dx ? galv : dark); if (dx) for (let y = .6; y < 5; y += .55) box(pc.x + dx, y, p.maxZ + .26, 5.8, .08, .1, steel); box(pc.x + dx, 6.4, p.maxZ + .1, 5, 1.2, .24, glass); } box(pc.x, 5.4, p.maxZ + 1.6, 33, .3, 3.2, blue, scene, true); sign('PIPE SHOP', pc.x, 7.4, p.maxZ + .4, 9, .9, '#3b555d');
+    wall(p, 8, works); pitched(p, 8, 2, 'x', sheet, .8); for (const dx of [-11, 0, 11]) { box(pc.x + dx, 2.6, p.maxZ + .1, 6, 5, .24, dx ? galv : dark); if (dx) for (let y = .6; y < 5; y += .55) box(pc.x + dx, y, p.maxZ + .26, 5.8, .08, .1, steel); box(pc.x + dx, 6.4, p.maxZ + .1, 5, 1.2, .24, glass); yield; } box(pc.x, 5.4, p.maxZ + 1.6, 33, .3, 3.2, blue, scene, true); sign('PIPE SHOP', pc.x, 7.4, p.maxZ + .4, 9, .9, '#3b555d');
     // The yard north of the dock: racks of plate, pipe and spools in rows with lanes between.
     for (const [x, z, a] of [[130, 66, 'x'], [200, 66, 'x'], [122, 80, 'z'], [208, 86, 'z']] as const) plateRack(x, z, a, 7);
     for (const [x, z, a] of [[146, 70, 'z'], [184, 70, 'z'], [134, 90, 'x'], [220, 88, 'x']] as const) pipeStack(x, z, a, 8, x > 165 ? rust : pipe);
@@ -1051,6 +1058,7 @@ export function buildTuasScene() {
     };
     stop('pioneer-road', 124, 22, -1); stop('pioneer-road', 206, 26, -1); stop('tuas-avenue-12', 119, -128, -1); stop('tuas-avenue-12', 116, -30, 1); stop('tuas-south-boulevard', -184, -66, 1);
   }
+  yield;
 
   // Trees: tall ones down the avenues behind their pavements, tallest along Tuas Avenue 12, coconut palms by the marina
   // and the seawall, and rain trees, yellow rain trees and tembusu over the lawns the plan left bare.
@@ -1058,14 +1066,17 @@ export function buildTuasScene() {
     for (const id of ['marina-walk', 'seawall-walk', 'point-walk']) {
       const walk = TUAS_STREETS.find(s => s.id === id)!;
       along(planPath(walk, 1), 17, 6, (px, pz, nx, nz, _yaw, k) => { const away = shoreDistance(px + nx * 3, pz + nz * 3) > shoreDistance(px - nx * 3, pz - nz * 3) ? 1 : -1; palm(px + nx * (5 + k % 2 * 2) * away, pz + nz * (5 + k % 2 * 2) * away, 9 + k % 3, 'coconut'); });
+      yield;
     }
     for (const street of roads) {
       const offset = street.width / 2 + streetPavement(street) + 2.6, avenue = street.id === 'tuas-avenue-12';
       along(planPath(street, 3), avenue ? 15 : 22, 11, (px, pz, nx, nz, _yaw, k) => { for (const side of avenue ? [1, -1] : [k % 2 ? 1 : -1]) shade(px + nx * offset * side, pz + nz * offset * side, (avenue ? 13 : 10) + k % 3, k % 7 === 3 ? 'yellow-rain-tree' : 'rain-tree'); });
+      yield;
     }
     for (let gx = -250; gx < 256; gx += 15) for (let gz = -212; gz < 214; gz += 15) {
       const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 10, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 10;
       shade(tx, tz, 9 + Math.abs(gx + gz) % 5, (['rain-tree', 'tembusu', 'rain-tree', 'tembusu', 'yellow-rain-tree'] as const)[Math.floor((jitter - Math.floor(jitter)) * 5)], false, 8);
+      yield;
     }
   }
 
@@ -1080,19 +1091,21 @@ export function buildTuasScene() {
 
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('tuas', [TUAS_SPAWN, ...TUAS_STAMPS, ...arenaPoints('tuas')]);
-  const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r)
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('tuas', [TUAS_SPAWN, ...TUAS_STAMPS, ...arenaPoints('tuas')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('tuas', x, z, r) && onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r)
     && !(scene.userData.traversalObstacles ?? []).some((o: Rect) => within(o, x, z, 2));
   const species = ['rain-tree', 'tembusu', 'rain-tree'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 9 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
 
   const plate = '#929c9c', bund = '#b3aea2', dockside = '#aaa79d', deckRed = '#8f5a48', platformColour = '#c9c4b6';
   const b = B.lot, w = B.wide, north = b.minZ + w / 2, south = b.maxZ - w / 2, west = b.minX + w / 2, east = b.maxX - w / 2, cz = B.cross + 1, cx = -147;
   const L = D.level, dockWest = D.x - D.half - D.side / 2, dockEast = D.x + D.half + D.side / 2, portal = D.portal, crane = 5;
-  const world = withVerticalPlaces(kit.finish({
+  yield;
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     // A material some of whose boxes cast a shadow has all of them cast one, so that it is one draw and not two.
     beforeBatch() {
@@ -1196,6 +1209,7 @@ export function buildTuasScene() {
       ],
     },
   ]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

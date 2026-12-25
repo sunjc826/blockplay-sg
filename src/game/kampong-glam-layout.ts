@@ -10,6 +10,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
 import type { KerbedStreets } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -33,7 +34,8 @@ export const KAMPONG_GLAM_AREAS: readonly PlanArea[] = [
 
 export const KAMPONG_GLAM_STREETS: readonly PlanStreet[] = [
   { id: 'beach', name: 'Beach Road', kind: 'road', width: 12, pavement: 4, path: [[-230, -152], [-160, -160], [-90, -170], [-20, -176], [40, -180], [110, -176], [170, -181], [230, -178]] },
-  { id: 'north-bridge', name: 'North Bridge Road', kind: 'road', width: 12, pavement: 4, path: [[-230, 118], [-160, 106], [-90, 94], [-20, 82], [50, 78], [120, 70], [180, 72], [230, 64]] },
+  { id: 'middle', name: 'Middle Road', kind: 'road', width: 10, pavement: 3, path: [[-30, -175], [-30, -186], [-30, -197], [-30, -204], [-30, -227]] },
+  { id: 'north-bridge', name: 'North Bridge Road', kind: 'road', width: 12, pavement: 4, path: [[-257, 118], [-240, 118], [-232, 118], [-227, 118], [-223, 118], [-219, 117.9], [-213, 117.3], [-202, 115], [-185, 110.4], [-160, 106], [-90, 94], [-20, 82], [50, 78], [120, 70], [180, 72], [197, 70.4], [209, 66.4], [219, 64], [223, 64], [227, 64], [231, 64], [235, 64], [241, 64], [262, 64]] },
   { id: 'victoria', name: 'Victoria Street', kind: 'road', width: 12, pavement: 4, path: [[-230, 184], [-150, 180], [-70, 176], [10, 170], [90, 168], [160, 161], [230, 160]] },
   { id: 'ophir', name: 'Ophir Road', kind: 'road', width: 10, pavement: 3, path: [[190, -200], [188, -140], [182, -80], [176, -20], [172, 40], [172, 100], [171, 160], [172, 200]] },
   { id: 'jalan-sultan', name: 'Jalan Sultan', kind: 'road', width: 10, pavement: 3, path: [[-170, -200], [-178, -150], [-192, -90], [-198, -20], [-194, 40], [-184, 110], [-178, 160], [-176, 200]] },
@@ -66,7 +68,8 @@ export const kampongGlamStreet = (id: string) => KAMPONG_GLAM_STREETS.find(stree
  */
 const FINISH: Record<string, PlanStreetFinish> = {
   beach: { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
-  'north-bridge': { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  middle: { kerb: 'plain', verge: 'none', footway: 'concrete', outs: [roadOut('kampong-glam-to-chinatown')] },
+  'north-bridge': { kerb: 'plain', verge: 'none', footway: 'pavers', outs: [roadOut('kampong-glam-to-little-india'), roadOut('kampong-glam-to-geylang')] },
   victoria: { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'concrete' },
   ophir: { kerb: 'plain', verge: 'none', footway: 'concrete' },
   'jalan-sultan': { kerb: 'painted', verge: 'none', footway: 'concrete' },

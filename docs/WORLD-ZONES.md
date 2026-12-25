@@ -1,13 +1,13 @@
 # Connected Singapore districts
 
-Every playable district is an expedition zone; [districts](DISTRICTS.md) lists them and how a new one is added. The Marina Bay, Raffles Place and Queenstown scenes established that these worlds can support an open-world loop built from connected areas. Each district uses its own local coordinates and collision geometry. Load one district at a time and cross an explicit checkpoint to load the next. This keeps rendering and memory costs close to the existing single-scene game on the VM.
+Every playable district is an expedition zone; [districts](DISTRICTS.md) lists them and how a new one is added. The Marina Bay, Raffles Place and Queenstown scenes established that these worlds can support an open-world loop built from connected areas. Each district uses its own local coordinates and collision geometry. Load one district at a time and cross its border to load the next. This keeps rendering and memory costs close to the existing single-scene game on the VM.
 
 The design borrows the connected-area structure of survival shooters. Singapore locations, equipment and world content remain the project's own. The links compress travel distances; they are not a surveyed route between real streets.
 
 ## Crossings one walks through
 
-Two links are crossed without pressing T: HarbourFront and Sentosa, described here, and since 2026-12-24 the road between
-Bukit Timah and Toa Payoh, which behaves the same. How such roads are made is in [PASSAGES.md](PASSAGES.md).
+Every link but the Pulau Ubin ferry is crossed without pressing T. HarbourFront and Sentosa, described here, was the first;
+the others are roads that behave the same. How they are made and where each one runs is in [PASSAGES.md](PASSAGES.md).
 
 In Open world or Training, follow the Sentosa Boardwalk from the HarbourFront quay to its
 southern playable edge, or follow the boardwalk north from Sentosa. Walk through
@@ -30,8 +30,7 @@ load releases mouse capture and offers the existing retry/menu path.
 The boundary is directional: standing near it does nothing, continuing into the
 destination does not bounce back, and deliberately walking back crosses again.
 Cars and helicopters cross with whoever is in them; enemies and squads on foot do
-not follow. Other district links retain their explicit
-checkpoint interactions; ferry behavior remains unchanged. Public transport as
+not follow. The ferry keeps its T interaction. Public transport as
 a general fast-travel system is undecided and is not introduced by this pilot.
 
 Training keeps its selected drill and Practice/Counter-fire setting and starts
@@ -186,22 +185,11 @@ Village in the north of the rebuilt Changi map ([CHANGI.md](CHANGI.md)); the
 airport is south of it, compressed to a few hundred metres away. The district selector still allows starting directly
 on Ubin. [Island layout, research and travel scope](PULAU-UBIN.md).
 
-## Checkpoints
+## Borders
 
-| Route | Departure x,z | Destination arrival x,z |
-| --- | --- | --- |
-| Marina → Raffles | -190, 98 | 266, 34 |
-| Raffles → Marina | 276, 34 | -178, 98 |
-| Raffles → Queenstown | -258, 45 | 223, 22 |
-| Queenstown → Raffles | 235, 22 | -246, 45 |
-| Raffles → Chinatown | 0, 238 | 100, -168 |
-| Chinatown → Raffles | 100, -180 | 0, 226 |
-| Chinatown → Kampong Glam | 155, 200 | 11, -166 |
-| Kampong Glam → Chinatown | 9, -187 | 150, 188 |
-| Queenstown → Jurong Lake | -235, 22 | 233, 20 |
-| Jurong Lake → Queenstown | 245, 20 | -223, 22 |
-
-These positions lie on the authored Marina inner road, Raffles Market road and Queenstown Commonwealth road. Each trigger has a four-metre radius. Arrival is twelve metres inside the destination's reverse checkpoint and faces into the district, preventing immediate return travel. Marina's checkpoint is roughly 65 metres from its default spawn; crossing the CBD between checkpoints is a longer exposed journey.
+Every way out is in `WORLD_GATEWAYS` (`src/game/world-zones.ts`), with its place, its border and where one arrives; the table of
+which road joins which districts is in [PASSAGES.md](PASSAGES.md). The Ubin ferry is the one that still waits for T, within
+four metres of its marker.
 
 Call `findWorldGateway(zone, playerPosition)` to show an interaction prompt. On a deliberate travel input, call `resolveWorldTransition(zone, gatewayId, playerPosition)` again. It returns `{gatewayId,from,to,spawn}` or `null` for an invalid, remote or wrong-zone request. The caller must also require a living on-foot player, stop held fire/movement during loading and prevent overlapping transitions. Proximity does not automatically teleport the player.
 

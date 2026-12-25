@@ -1,16 +1,18 @@
+import { takeAllSteps } from './district-standby';
 import { leafShape } from './tree-wind';
 import { roundMetalBars } from './metal-bar';
 import { batchRigidMeshes } from './rigid-batches';
 import { RAIL_ROUTES, railState } from './rail-routes';
 import { addRailTerminals } from './rail-stations';
 import * as THREE from 'three';
+import { clearOfPassages } from './passages';
 import { YISHUN_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageSubstation, stageTree } from './stage-props';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { insideYishunWater, slabPoint, SLAB_FOOT, waterRows, YISHUN_AREAS, YISHUN_DAM, YISHUN_GRANDSTAND, YISHUN_INTERCHANGE, YISHUN_LOOKOUT, YISHUN_PAVILION, YISHUN_PITCH, YISHUN_SLABS, YISHUN_BAY, YISHUN_KERBED, YISHUN_LAND, YISHUN_POND, YISHUN_POOL, YISHUN_POOL_OUTLINE, YISHUN_STREET_LAND, YISHUN_STREETS, YISHUN_WATERS, type YishunSlab } from './yishun-layout';
@@ -22,7 +24,9 @@ export const YISHUN_BOUNDS = { minX: -260, maxX: 260, minZ: -220, maxZ: 220, gro
  * Landmark selection is researched; geometry is schematic, with no accepted
  * photograph claims or paid captures. See docs/YISHUN.md for sources and scope.
  */
-export function buildYishunScene() {
+export function buildYishunScene() { return takeAllSteps(buildYishunSteps()); }
+/** `buildYishunScene`, able to stop between its parts. */
+export function* buildYishunSteps() {
   const kit = createSceneKit({ look: 'heartland', background: '#d7d9cb', fogNear: 320, fogFar: 1050,
     sun: { x: -130, y: 210, z: 100 }, shadow: { extent: 280, far: 750 } });
   const { scene, box, cylinder, solid, sign, blob, mat } = kit;
@@ -37,7 +41,7 @@ export function buildYishunScene() {
   // carriageways a kerb down, with kerbs, verges, footways and road paint. Every square and walk of the town plan is
   // laid flat on the grass and, like the grass, stops at the kerb (yishun-layout.ts). Nothing here collides.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, YISHUN_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, YISHUN_KERBED, {
     key: 'yishun', land: YISHUN_STREET_LAND, tarmac: mat(`#${asphalt.color.getHexString()}`, .9), water: insideYishunWater,
     within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 218,
   });
@@ -49,7 +53,7 @@ export function buildYishunScene() {
   // gets a modelled bed (water-beds.ts). A box under everything would leave the water a film over grass.
   {
     const land = shapeOf(YISHUN_LAND); land.holes.push(shapeOf(YISHUN_POND), shapeOf(YISHUN_BAY), shapeOf(YISHUN_POOL_OUTLINE));
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -162,6 +166,7 @@ export function buildYishunScene() {
     box(x, .45, -104, 2.2, .9, 2.2, ochre);
     kit.obstacles.push({ minX: x - 1.1, maxX: x + 1.1, minZ: -105.1, maxZ: -102.9, minY: 0, maxY: .9 });
   }
+  yield;
 
   // Flats. Each block still stands on a void deck you can walk through, but a shop fills one end of its foot and a
   // lift lobby the middle, so a block hides a person standing behind it. Upper volumes do not wall off the ground.
@@ -195,6 +200,7 @@ export function buildYishunScene() {
     sign(String(slab.number), sx, slab.height + 3, sz, 5, 2.6, '#526457').rotation.y = yaw;
   }
   YISHUN_SLABS.forEach(flats);
+  yield;
 
   // The four courts: a playground on rubber, a hedge down two sides for cover, and shade trees on the lawn.
   for (const [x, z] of [[-186, -26], [132, -28], [-172, 108]] as const) {
@@ -206,6 +212,7 @@ export function buildYishunScene() {
       box(x, .6, z + side * 12, 22, 1.2, 1.2, leaf);
       kit.obstacles.push({ minX: x - 11, maxX: x + 11, minZ: z + side * 12 - .6, maxZ: z + side * 12 + .6, minY: 0, maxY: 1.2 });
     }
+    yield;
     for (const [dx, dz] of [[-17, -9], [17, 9], [-16, 10]] as const) shade(x + dx, z + dz, 10);
   }
 
@@ -425,7 +432,7 @@ export function buildYishunScene() {
       const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az);
       for (; travelled < length; travelled += 46) {
         const side = Math.round(ax + az) % 2 ? 1 : -1, x = ax + (bx - ax) * travelled / length - (bz - az) / length * offset * side, z = az + (bz - az) * travelled / length + (bx - ax) / length * offset * side;
-        const free = Math.abs(x) < 250 && Math.abs(z) < 210 && !insideYishunWater(x, z) && !kit.obstacles.some(o => x > o.minX - 3 && x < o.maxX + 3 && z > o.minZ - 3 && z < o.maxZ + 3)
+        const free = Math.abs(x) < 250 && Math.abs(z) < 210 && !insideYishunWater(x, z) && clearOfPassages('yishun', x, z, 3) && !kit.obstacles.some(o => x > o.minX - 3 && x < o.maxX + 3 && z > o.minZ - 3 && z < o.maxZ + 3)
           && YISHUN_STREETS.every(other => planPath(other, 2).every(([px, pz]) => Math.hypot(px - x, pz - z) > other.width / 2 + 3.5));
         if (free) shade(Math.round(x * 10) / 10, Math.round(z * 10) / 10, 9);
       }
@@ -448,11 +455,11 @@ export function buildYishunScene() {
   stageTree(kit, 'avenue-tree', 1.5, -57.5, -Math.PI / 2, 13);
   // The verges' rain trees, one in two of the places the street ground offers, and the crossings' bollards: each
   // stops a bullet and a body, and stands clear of the spawn, the stamps and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('yishun', [YISHUN_SPAWN, ...YISHUN_STAMPS]);
-  const fits = (x: number, z: number, r: number) => Math.abs(x) < 254 && Math.abs(z) < 214 && !insideYishunWater(x, z) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('yishun', [YISHUN_SPAWN, ...YISHUN_STAMPS]);
+  const fits = (x: number, z: number, r: number) => Math.abs(x) < 254 && Math.abs(z) < 214 && !insideYishunWater(x, z) && clearOfPassages('yishun', x, z, r) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   streetGround.trees.forEach((t, i) => { if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4)) shade(Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10, 8 + t.species); });
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
-  const world = withVerticalPlaces(kit.finish({ car, stamps, animate(time) {
+  const world = withVerticalPlaces(yield* kit.finishSteps({ car, stamps, animate(time) {
     train.position.z = railState(railRoute, time).position;
     train.visible = true;
   } }), [{
@@ -476,6 +483,7 @@ export function buildYishunScene() {
     connections: [-1, 1].map(side => ({ id: side < 0 ? 'west-stair' : 'east-stair', from: { x: YISHUN_GRANDSTAND.x + side * (YISHUN_GRANDSTAND.width / 2 + 24), z: YISHUN_GRANDSTAND.z, y: 0 }, to: { x: YISHUN_GRANDSTAND.x + side * (YISHUN_GRANDSTAND.width / 2 - 2), z: YISHUN_GRANDSTAND.z, y: YISHUN_GRANDSTAND.deck }, width: 4, stairs: true })),
     fixtures: [-22, 0, 22].map(dx => ({ x: YISHUN_GRANDSTAND.x + dx, z: YISHUN_GRANDSTAND.z - 2.5, y: YISHUN_GRANDSTAND.deck + .5, width: 16, height: .9, depth: 1.4, color: '#a64234' })),
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

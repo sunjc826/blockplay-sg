@@ -1,3 +1,5 @@
+import { takeAllSteps } from './district-standby';
+import { clearOfPassages } from './passages';
 import { leafShape } from './tree-wind';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -7,15 +9,15 @@ import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { BOTANIC_GARDENS_STAMPS } from '../data/region-stamps';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
-import { BOTANIC_KERBED, BOTANIC_STREET_LAND, BOTANIC_STREET_RUN } from './botanic-gardens-streets';
-import { buildStreetGround } from './street-ground';
+import { BOTANIC_STREETS, BOTANIC_KERBED, BOTANIC_STREET_LAND, BOTANIC_STREET_RUN } from './botanic-gardens-streets';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { arenaPoints } from './heartland-streets';
 import { lazyRaycast } from './heartland-street-ground';
 import { PALM_SPECS } from './palm-species';
 import type { PlanPoint } from './level-plan';
 import {
-  BOTANIC_EDGE, BOTANIC_EXTENT, BOTANIC_PADS, BOTANIC_RING, STAGE_ISLET, SWAN_ISLAND, SWAN_LAKE, SYMPHONY_LAKE, WATERFALL_TOP,
+  BOTANIC_EDGE, insideBotanicEdge, BOTANIC_EXTENT, BOTANIC_PADS, BOTANIC_RING, STAGE_ISLET, SWAN_ISLAND, SWAN_LAKE, SYMPHONY_LAKE, WATERFALL_TOP,
   botanicGroundHeight as ground, buildBotanicGround, distanceToRing, inLake, lakeSpans, type GroundRibbon,
 } from './botanic-gardens-ground';
 import {
@@ -28,11 +30,12 @@ export const BOTANIC_GARDENS_SPAWN = { x: 56, z: 244, yaw: 0 };
 /** The ground's height: the gardens' own, with the town roads round them a kerb below their pavements. */
 export const BOTANIC_GARDENS_BOUNDS = { ...BOTANIC_EXTENT, groundHeight: (x: number, z: number) => ground(x, z) + BOTANIC_KERBED.height(x, z) };
 const E = BOTANIC_EDGE;
+const mapLine = (id: string) => BOTANIC_STREETS.find(s => s.id === id)!.line.filter(([x, z]) => x > BOTANIC_EXTENT.minX && x < BOTANIC_EXTENT.maxX && z > BOTANIC_EXTENT.minZ && z < BOTANIC_EXTENT.maxZ).map(([x, z]) => ({ x, z }));
 export const BOTANIC_GARDENS_MAP_ROADS = [
-  { points: [{ x: E.x, z: -E.z }, { x: E.x, z: E.z }] },
+  { points: mapLine('cluny-road') },
   { points: [{ x: -E.x, z: E.z }, { x: E.x, z: E.z }] },
   { points: [{ x: -E.x, z: E.z }, { x: -E.x, z: -E.z }] },
-  { points: [{ x: -E.x, z: -E.z }, { x: E.x, z: -E.z }] },
+  { points: mapLine('bukit-timah-road') }, { points: mapLine('adam-road') }, { points: mapLine('nassim-road') },
   { points: BOTANIC_RING },
 ];
 const hash = (x: number, z: number, salt = 0) => { const n = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453; return n - Math.floor(n); };
@@ -49,7 +52,9 @@ type Openings = { n?: readonly Opening[]; s?: readonly Opening[]; e?: readonly O
  * Trees, palms and herbs are the modelled species (plant-species.ts, palm-species.ts). Named places are stylised
  * counterparts, not surveys (docs/BOTANIC-GARDENS.md).
  */
-export function buildBotanicGardensScene() {
+export function buildBotanicGardensScene() { return takeAllSteps(buildBotanicGardensSteps()); }
+/** `buildBotanicGardensScene`, able to stop between its parts. */
+export function* buildBotanicGardensSteps() {
   const k = createSceneKit({ look: 'nature', background: '#cfe0d6', fogNear: 300, fogFar: 1050, shadow: { extent: 290, far: 760 }, module: true });
   const { scene, box, cylinder, blob, solid, mat, sign, plant } = k;
   const grass = mat('#7f9c5c'), asphalt = mat('#5b5d5c', .9), white = mat('#efe9da'), cream = mat('#e3d8bd'), ceiling = mat('#f3efe4');
@@ -67,7 +72,7 @@ export function buildBotanicGardensScene() {
   // The town roads round the gardens at street level (botanic-gardens-streets.ts): carriageways a kerb below their
   // pavements, with kerbs, verges, footways and road paint, running on past the map's edge.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
-  const streets = buildStreetGround({ scene, geo: k.geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, BOTANIC_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo: k.geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, BOTANIC_KERBED, {
     key: 'botanic-gardens', land: BOTANIC_STREET_LAND, tarmac: asphalt, base: ground,
   });
   // The plain beyond the graded ground, as a frame round it: nothing lies under the terrain, or the lake beds would stop at it.
@@ -75,7 +80,7 @@ export function buildBotanicGardensScene() {
   {
     const R = BOTANIC_STREET_RUN, X = BOTANIC_EXTENT, rect = (x0: number, z0: number, x1: number, z1: number) => { const p = new THREE.Path(); p.moveTo(x0, -z0); p.lineTo(x1, -z0); p.lineTo(x1, -z1); p.lineTo(x0, -z1); p.closePath(); return p; };
     const shape = new THREE.Shape(rect(-R.x - 1, -R.z - 1, R.x + 1, R.z + 1).getPoints()); shape.holes.push(rect(X.minX, X.minZ, X.maxX, X.maxZ));
-    const frame = new THREE.Mesh(k.geo(streets.offRoad('frame', new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, -.02, 0), false)), grass);
+    const frame = new THREE.Mesh(k.geo(yield* streets.offRoadSteps('frame', new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, -.02, 0), false)), grass);
     // Its outline, with the carriageways out of it, is where grass grows.
     frame.userData.exactFootprint = true; frame.receiveShadow = true; scene.add(frame); ownRaycasts.push(lazyRaycast(frame));
     const [ox, oz] = [R.x + 1, R.z + 1];
@@ -95,13 +100,16 @@ export function buildBotanicGardensScene() {
     floor(plaza), floor(B.botanyCentre), floor(B.botanyNorth), floor(B.holttum), floor(B.gallery, .6), floor(B.burkill, 2.5), floor(B.corner, 2.5), floor(B.coolHouse), floor(B.visitorCentre, 1), floor({ ...B.stage, z: B.stage.z + 2, d: B.stage.d + 4 }),
     floor({ ...B.bandstand, w: 12.4, d: 12.4 }), floor({ ...B.gazebo, w: 8, d: 8 }), floor({ x: 56, z: 243, w: 100, d: 12 }), floor(B.gingerCafe, 1), floor(B.orchidGate, 1), floor({ x: -62, z: -42, w: 16, d: 14 }), floor(B.mistHouse, .6),
     floor({ x: 172, z: 224, w: 34, d: 30 }, 0, '#b8b3a4'), floor({ x: 78, z: 191, w: 40, d: 21 }), ...BOTANIC_SHELTERS.map(f => floor(f, .3))].filter(r => r.width > .5);
+  yield;
   const terrain = buildBotanicGround(ribbons, BOTANIC_KERBED); scene.add(terrain.mesh, terrain.kerbside!, terrain.paths);
 
   // Water. The drawn lake is an ellipse; its collision is rows of rectangles parted around the land in it.
-  const oval = k.geo(new THREE.CylinderGeometry(1, 1, 1, 48));
+  yield;
   for (const body of [SWAN_LAKE, SYMPHONY_LAKE]) {
-    const mesh = new THREE.Mesh(oval, lake); mesh.position.set(body.cx, .04, body.cz); mesh.scale.set(body.rx, .08, body.rz); mesh.receiveShadow = true; scene.add(mesh);
+    // Each its own shape, with its outline kept: the box round Symphony Lake takes in a stretch of Bukit Timah Road.
+    const mesh = new THREE.Mesh(k.geo(new THREE.CylinderGeometry(1, 1, 1, 48).scale(body.rx, .08, body.rz)), lake); mesh.position.set(body.cx, .04, body.cz); mesh.receiveShadow = true; mesh.userData.exactFootprint = true; scene.add(mesh);
     for (const span of lakeSpans(body)) k.obstacles.push({ ...span, maxY: .2 });
+    yield;
   }
 
   // What everything is built from. Heights are the world's, so a piece on the hill says how high its foot is.
@@ -241,7 +249,7 @@ export function buildBotanicGardensScene() {
 
   // Tanglin Gate: the piers and the name over the way in, a map, bicycle racks and planters round the court.
   for (const x of [38, 74]) { piece(x, 1.6, 250, 1.2, 3.2, 1.2, cream, 0, true); stop(x, 250, 1.2, 1.2, 0, 3.2, 0, false, false); }
-  for (const [x, z] of [[20, 240.5], [28, 252], [84, 240.5], [92, 252]] as const) { k.palm('footstool', x, z, 6 + hash(x, z) * 2); stop(x, z, .5, .5, 0, 6, 0, false, false); }
+  for (const [x, z] of [[20, 240.5], [28, 252], [84, 240.5], [92, 252]] as const) { k.palm('footstool', x, z, 6 + hash(x, z) * 2); stop(x, z, .5, .5, 0, 6, 0, false, false); yield; }
   signs('SINGAPORE BOTANIC GARDENS · TANGLIN GATE', 56, 4.4, 250.7, 34, 2); board(70, 239.6); board(16, 236, .5);
   for (const [x, w] of [[24, 6], [44, 5], [68, 5], [88, 6]] as const) trough(x, 246.4, w, 1.2);
   rack(-12, 244, 0); rack(114, 243, 0); bench(34, 238.4, Math.PI); bench(78, 238, Math.PI); bin(37, 238.4); tap(81, 238);
@@ -336,6 +344,7 @@ export function buildBotanicGardensScene() {
     for (const [bx, bz, yaw] of [[-12, 80, .8], [11, 100, -2.3], [-10, 101, 2.4], [10, 79, -.8]] as const) bench(bx, bz, yaw); label(13, 86);
   }
   for (const [x, z, yaw] of [[-110, 236.4, Math.PI], [-90, 236.4, Math.PI], [-120, 142.6, 0], [-90, 141.4, 0], [-164, 166, Math.PI / 2], [-40.6, 172, -Math.PI / 2]] as const) bench(x, z, yaw);
+  yield;
 
   // The two black-and-white houses: rooms below, rooms above inside an open verandah, and one stair outside.
   function villa(id: string, name: string, f: Rect & { y: number }, stairX: number) {
@@ -362,7 +371,7 @@ export function buildBotanicGardensScene() {
   // Orchid Plaza: the paved saddle at the head of Palm Valley, with its clock tower, fountain and garden shop, and the
   // Orchid Garden's ticket hall at the west end.
   {
-    const y = plaza.y; post(26, 8, y, 9, 1.6, cream); piece(26, y + 9.4, 8, 2.2, .8, 2.2, slate, 0, true); for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const [fx, fz] = spot(26, 8, yaw, 0, .83); const dial = round(fx, y + 7.8, fz, .55, .06, white); dial.rotation.order = 'YXZ'; dial.rotation.set(Math.PI / 2, yaw, 0); }
+    const y = plaza.y; post(26, 8, y, 9, 1.6, cream); piece(26, y + 9.4, 8, 2.2, .8, 2.2, slate, 0, true); for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const [fx, fz] = spot(26, 8, yaw, 0, .83); const dial = round(fx, y + 7.8, fz, .55, .06, white); dial.rotation.order = 'YXZ'; dial.rotation.set(Math.PI / 2, yaw, 0); yield; }
     round(-10, y + .3, 20, 3, .6, stone); k.freeform(() => { const pool = cylinder(-10, y + .62, 20, 2.6, .06, lake); pool.castShadow = false; }); round(-10, y + .9, 20, .5, 1.6, stone); round(-10, y + 1.7, 20, 1.1, .16, stone); stop(-10, 20, 5.6, 5.6, y - .3, y + .66); stop(-10, 20, .9, .9, y, y + 1.75, 0, false, false);
     const S = B.gardenShop; room(S, y, 3.4, cream, { s: [[37.4, 3.4, 'glass'], [42, 3, 'door'], [46.6, 3.4, 'glass']], w: [[7.5, 2.8, 'door']], n: [[38, 3, 'glass'], [44, 2.4, 'door']] }); piece(S.x, y + 3.55, S.z, S.w + 2.4, .3, S.d + 2.4, slate, 0, true); shade(S, y + 3.4, y + 3.8, 1.2);
     crate(47.6, 7, .9, 1.05, 4, timber); crate(40, 6.4, 2.6, 1.2, .8, timber); crate(40, 9.4, 2.6, 1.2, .8, timber); crate(44.4, 9.6, .8, 1.7, 2.6, timber); signs('GARDEN SHOP', 42, y + 3.1, 12.1, 6, .7);
@@ -384,12 +393,14 @@ export function buildBotanicGardensScene() {
       // Every so often a bay is left open, so that a slope can be climbed between the paths.
       line.forEach((p, i) => { if (i % 13 > 10 || skip(p[0], p[1]) || inRect(B.mistHouse, p[0], p[1], 2) || inRect({ x: -62, z: -42, w: 17, d: 15 }, p[0], p[1], 1)) flush(); else part.push(p); }); flush();
     };
+    yield;
     const near = (x: number, z: number) => Math.abs(x + 125) < 34 && Math.abs(z + 50) < 30;
     crest(.585, line => parapet(line, .95, true)); crest(.845, line => edging(line, .85, true), (x, z) => x < -182 || z > 8); crest(.315, line => edging(line, .8, true), (x, z) => near(x, z) && z > -40 && x > -125);
     // Trellis screens hung with orchids stand on the two lower terraces.
     const hung = (cx: number, cz: number, length: number, yaw: number, y: number) => { piece(cx, y + 1.05, cz, length, 2.3, .14, timber, yaw, true); stop(cx, cz, length, .4, y - .3, y + 2.2, yaw, false, false); for (let u = -length / 2 + .4; u < length / 2; u += .8) for (const h of [.6, 1.25, 1.85]) for (const side of [-.22, .22]) if (hash(cx + u, h, side * 9) < .6) { const [bx, bz] = spot(cx, cz, yaw, u, side); leafShape(k.freeform(() => blob(bx, y + h, bz, .34, .28, .2, blooms[Math.floor(hash(cx + u, h) * 3)]))); } };
     for (const [r, count, phase] of [[.505, 7, .2], [.785, 11, .5]] as const) for (let i = 0; i < count; i++) {
       const a = phase + i / count * Math.PI * 2, half = 4.4 / (75 * r); run(ring(-125, -50, 78 * r, 72 * r, a - half, a + half, 2), (x, z, len, yaw, y) => { if (inRect(B.mistHouse, x, z, 2.5) || inRect({ x: -62, z: -42, w: 17, d: 15 }, x, z, 2) || x < -186 || !open(x, z, .5)) return; hung(x, z, len - .2, yaw, y); }, 1.6, 4.6);
+      yield;
     }
     for (const id of ['lane-hill', 'orchid', 'mist-walk'] as const) {
       const points = BOTANIC_GARDENS_PATHS.find(p => p.id === id)!.points, half = BOTANIC_GARDENS_PATHS.find(p => p.id === id)!.width / 2; let walked = 0, n = 0;
@@ -406,7 +417,7 @@ export function buildBotanicGardensScene() {
       }
     }
     // The court: orchids on a wall each side, a pool with a crane fountain at the back, benches.
-    for (const z of [-48.6, -35.4]) { for (const x of [-68.4, -56]) { crate(x, z, 3.4, 2.1, .4, timber); for (let u = -1.4; u <= 1.5; u += .7) for (const y of [.6, 1.3, 1.9]) leafShape(k.freeform(() => blob(x + u, 4.2 + y, z + (z < -42 ? .3 : -.3), .3, .26, .22, blooms[Math.floor(hash(x + u, y) * 4)]))); } }
+    for (const z of [-48.6, -35.4]) { for (const x of [-68.4, -56]) { crate(x, z, 3.4, 2.1, .4, timber); for (let u = -1.4; u <= 1.5; u += .7) for (const y of [.6, 1.3, 1.9]) leafShape(k.freeform(() => blob(x + u, 4.2 + y, z + (z < -42 ? .3 : -.3), .3, .26, .22, blooms[Math.floor(hash(x + u, y) * 4)]))); } yield; }
     hung(-52.2, -42, 6, Math.PI / 2, ground(-52.2, -42)); bench(-62, -47.6, 0); label(-58, -36.4); lamp(-70, -47.8); lamp(-55.4, -35.4);
     // Mist House: a small glasshouse with water in the air and a bed down the middle.
     const M = B.mistHouse, y = M.x && ground(M.x, M.z); room(M, y, .9, stone, { n: [[M.x, 2.6, 'door']], s: [[M.x, 2.6, 'door']], e: [[M.z, 2.6, 'door']] });
@@ -422,7 +433,7 @@ export function buildBotanicGardensScene() {
     room(cool, y, .9, stone, { w: [[cool.z, 4, 'door']], e: [[cool.z, 4, 'door']], n: [[-114, 3, 'door']], s: [[-136, 3.4, 'door']] });
     const pane2 = (a: number, b: number, z: number) => { if (b - a > .1) piece((a + b) / 2, y + 3.9, z, b - a, 6, .08, glass); };
     for (const [z, c, w] of [[z0 + .15, -114, 3], [z1 - .15, -136, 3.4]] as const) { pane2(x0, c - w / 2, z); pane2(c + w / 2, x1, z); piece(c, y + 4.7, z, w, 4.4, .08, glass); }
-    for (const x of [x0 + .15, x1 - .15]) { for (const side of [-1, 1]) piece(x, y + 3.9, cool.z + side * 6, .08, 6, 8, glass); piece(x, y + 4.7, cool.z, .08, 4.4, 4, glass); }
+    for (const x of [x0 + .15, x1 - .15]) { for (const side of [-1, 1]) piece(x, y + 3.9, cool.z + side * 6, .08, 6, 8, glass); piece(x, y + 4.7, cool.z, .08, 4.4, 4, glass); yield; }
     for (let i = 0; i <= 8; i++) for (const z of [z0, z1]) post(x0 + cool.w * i / 8, z, y, 7, .22, white); for (const x of [x0, x1]) for (const z of [-174, -170, -166, -162]) post(x, z, y, 7, .22, white);
     pitched(cool, y + 6.9, glass, 2.8, .3); shade(cool, y + 6.8, y + 7.1);
     // The bank under the deck's back, its foot shut and its front open.
@@ -458,6 +469,7 @@ export function buildBotanicGardensScene() {
     for (let i = 0; i < 13; i++) { const x = -34 + hash(i, 61) * 66, z = -120 - hash(i, 62) * 28; if (distanceToPaths(x, z) < 1.6 || inRect(S, x, z, 2)) continue; const m = piece(x, ground(x, z) + .05, z, 2, .03, 1.7, pick([terracotta, teal, canvas], i), hash(i, 63) * 3); m.castShadow = false; crate(x + .5, z + .3, .5, .36, .4, timber, ground(x + .5, z + .3)); }
     for (const x of [-30, -20, 4, 16]) bench(x, -160.6 + (x > 0 ? 0 : -1), 0);
   }
+  yield;
 
   // Nassim Gate: a long roof over an open concourse, with the visitor desk on one side of the way in and a café on the other.
   {
@@ -540,15 +552,17 @@ export function buildBotanicGardensScene() {
     for (const [x, z, r, h] of [[-149.4, 100.4, 1.5, 1.4], [-134.8, 95.4, 1.6, 1.5], [-128, 106, 1.8, 1.6], [-158, 92, 1.7, 1.5], [-152, 108, 1.6, 1.3], [-120, 108, 1.4, 1.2], [-116, 92.6, 1.5, 1.3]] as const) rockAt(x, z, r, h);
     bench(-148, 80.6, Math.PI); bench(-168, 93, Math.PI / 2); bench(-126, 115.4, 0); for (const [x, z] of [[-131, 81], [-170, 103], [-118, 102.4], [-146, 114.6]] as const) label(x, z);
   }
+  yield;
 
   // The Sundial Garden: a hedged square with a sundial where its two walks cross, two lily ponds and two beds.
   {
     const R = BOTANIC_ROOMS.sundial; hedgeRow(outline(R));
     round(R.x, .2, R.z, 1.5, .4, stone); round(R.x, .7, R.z, .5, 1, stone); round(R.x, 1.25, R.z, .75, .12, cream); const blade = piece(R.x, 1.55, R.z, .06, .5, .7, steel); blade.rotation.x = .5; stop(R.x, R.z, 2.6, 2.6, 0, .4); stop(R.x, R.z, 1.3, 1.3, 0, 1.32);
-    for (const [sx, sz] of [[-1, -1], [1, 1]]) { const [x, z] = [R.x + sx * 9.6, R.z + sz * 8.2]; crate(x, z, 9, .5, 6, stone); k.freeform(() => { const pool = box(x, .5, z, 8.2, .06, 5.2, plunge); pool.castShadow = false; }); for (let i = 0; i < 6; i++) { const pad = round(x + (hash(i, sx, 73) - .5) * 7, .55, z + (hash(i, sz, 74) - .5) * 4, .45, .04, shrubs[i % 3]); pad.castShadow = false; } }
+    for (const [sx, sz] of [[-1, -1], [1, 1]]) { const [x, z] = [R.x + sx * 9.6, R.z + sz * 8.2]; crate(x, z, 9, .5, 6, stone); k.freeform(() => { const pool = box(x, .5, z, 8.2, .06, 5.2, plunge); pool.castShadow = false; }); for (let i = 0; i < 6; i++) { const pad = round(x + (hash(i, sx, 73) - .5) * 7, .55, z + (hash(i, sz, 74) - .5) * 4, .45, .04, shrubs[i % 3]); pad.castShadow = false; } yield; }
     for (const [sx, sz] of [[1, -1], [-1, 1]]) { const [x, z] = [R.x + sx * 9.6, R.z + sz * 8.2]; edging(outline({ x, z, w: 9.4, d: 6.6 }), .75); trough(x, z, 5.4, 1.4, 0, .9); round(x - 3.6, .8, z, .5, 1.6, terracotta); round(x + 3.6, .8, z, .5, 1.6, terracotta); for (const dx of [-3.6, 3.6]) { stop(x + dx, z, 1, 1, 0, 1.6); shrub(x + dx, z, .6, 1.2); } }
     bench(-73.6, 95, Math.PI / 2); bench(-46.4, 101, -Math.PI / 2); bench(-63, 85.6, 0); bench(-57, 110.4, Math.PI); board(-43, 94.6, Math.PI / 2); bin(-74, 101);
   }
+  yield;
   // The Healing Garden: a hedged room with a bed of herbs in each corner and a trellis walk to the west.
   {
     const R = BOTANIC_ROOMS.healing; hedgeRow(outline(R));
@@ -556,19 +570,23 @@ export function buildBotanicGardensScene() {
     for (const x of [-171, -168, -165]) { for (const z of [-138.2, -133.8]) post(x, z, 0, 2.7, .2, timber); piece(x, 2.8, -136, .16, .2, 5.4, timber); } for (const z of [-138.2, -136.7, -135.3, -133.8]) piece(-168, 2.98, z, 7, .12, .16, timber); for (let i = 0; i < 9; i++) leafShape(k.freeform(() => blob(-171 + (i % 3) * 3, 3.05, -137.8 + Math.floor(i / 3) * 1.9, 1.1, .3, .9, pick([blooms[0], shrubs[0], shrubs[1]], i))));
     bench(-161, -126.4, Math.PI); bench(-151, -126.4, Math.PI); bench(-160.6, -146.4, 0); board(-140.4, -132.6, -Math.PI / 2); label(-150, -128); label(-162, -144); bin(-147.6, -146.6);
   }
+  yield;
   // Clipped hedges close the Cool House's lawn off from the two ways on to it.
   for (const [x, a, b] of [[-179, -204, -176], [-89, -212, -186], [-83, -201, -187], [-168, -176, -166]] as const) hedgeRow([[x, a], [x, b]]);
+  yield;
   // The Fragrant Garden near Nassim Gate: the same idea with a well-head in the middle.
   {
     const R = BOTANIC_ROOMS.fragrant; hedgeRow(outline(R)); round(R.x, .45, R.z, 1.3, .9, stone); round(R.x, .9, R.z, 1, .06, plunge); stop(R.x, R.z, 2.4, 2.4, 0, .9); for (const dx of [-1.2, 1.2]) post(R.x + dx, R.z, 0, 2.6, .16, timber); piece(R.x, 2.7, R.z, 3.2, .16, 1.6, slate);
     for (const [x, z, w, d] of [[168, -178, 5, 1.4], [184, -178, 5, 1.4], [168, -158, 5, 1.4], [184, -158, 5, 1.4], [184.6, -168, 1.4, 5], [170, -173.6, 1.3, 3], [182, -162.4, 1.3, 3]] as const) trough(x, z, w, d, 0, .9); bench(176, -154, Math.PI); bench(186, -173, -Math.PI / 2); label(173, -160);
   }
+  yield;
   // The Sun Rockery: boulders and columns of cactus on gravel, below the forest ridge.
   {
     const R = SUN_ROCKERY; for (const [x, z, r, h] of [[56, 95, 2.4, 2.1], [59.4, 92, 1.7, 1.3], [66, 95.6, 2.2, 1.7], [63.4, 98.4, 1.4, 1], [58, 104, 1.6, 1.2], [70, 101, 1.8, 2], [80, 96, 2.3, 2.3], [79.6, 101.4, 1.5, 1.2], [70, 86.6, 1.7, 1.4], [62, 84.4, 2, 1.8], [77.6, 107, 2, 1.7], [56, 111, 1.8, 1.4], [52.6, 101, 1.5, 1.2], [81, 87, 1.8, 1.5]] as const) rockAt(x, z, r, h);
     for (let i = 0; i < 46; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / 46), x = R.x + Math.cos(a) * q * 17, z = R.z + Math.sin(a) * q * 15; if (distanceToPaths(x, z) < 1 || !open(x, z, .6)) continue;
       const y = ground(x, z), tall = hash(i, 75); if (tall < .45) { const h = 1.6 + tall * 4; round(x, y + h / 2, z, .24, h, cactus); k.freeform(() => blob(x, y + h, z, .24, .2, .24, cactus)); if (tall > .2) { round(x + .5, y + h * .62, z, .15, h * .45, cactus); piece(x + .27, y + h * .45, z, .4, .2, .2, cactus); } stop(x, z, .55, .55, y - .2, y + h, 0, false, false); }
-      else if (tall < .75) { k.freeform(() => blob(x, y + .3, z, .5, .45, .5, cactus)); stop(x, z, .8, .8, y - .2, y + .68); } else k.palm('cycad', x, z, .9 + tall * .5, y); }
+      else if (tall < .75) { k.freeform(() => blob(x, y + .3, z, .5, .45, .5, cactus)); stop(x, z, .8, .8, y - .2, y + .68); } else k.palm('cycad', x, z, .9 + tall * .5, y);
+      yield; }
     bench(48.6, 107, .6); board(46, 111, 2.8); label(61, 107.6); label(73.4, 97);
   }
 
@@ -595,7 +613,7 @@ export function buildBotanicGardensScene() {
   const W = CANOPY_WALK, decks: readonly Rect[] = [{ ...W.lookout }, { x: 116, z: W.west.z, w: 54, d: 3 }, { x: W.link.x, z: -21, w: 3, d: 20 }, { x: 156, z: W.east.z, w: 34, d: 3 }, { x: 75, z: W.lookout.z, w: 14, d: 3 }, { x: 112, z: -9, w: 3, d: 10 }, { x: 171.6, z: -23, w: 3, d: 12 }];
   const lawnRings: readonly Rect[] = [BOTANIC_PADS.orchidCourt, BOTANIC_PADS.valleyLawn, BOTANIC_PADS.forestLawn, BOTANIC_PADS.forestClearing, { x: -128, z: -194, w: 18, d: 14 }, { x: -92, z: -152, w: 16, d: 14 }];
   function clear(x: number, z: number, margin = 0) {
-    if (Math.abs(x) > E.x - 11 - margin || Math.abs(z) > E.z - 11 - margin || distanceToRing(x, z) < 9 + margin || distanceToPaths(x, z) < 1.6 + margin) return false;
+    if (insideBotanicEdge(x, z) < 11 + margin || !clearOfPassages('botanic-gardens', x, z, 1 + margin) || distanceToRing(x, z) < 9 + margin || distanceToPaths(x, z) < 1.6 + margin) return false;
     if (inLake(SWAN_LAKE, x, z, 3 + margin) || inLake(SYMPHONY_LAKE, x, z, 3 + margin) || Math.hypot(x - STAGE_ISLET.x, z - STAGE_ISLET.z) < 17) return false;
     if (x > BOTANIC_RANGE.minX && x < BOTANIC_RANGE.maxX && z > BOTANIC_RANGE.minZ && z < BOTANIC_RANGE.maxZ) return false;
     if (footprints.some(f => inRect(f, x, z, 2.6 + margin)) || decks.some(f => inRect(f, x, z, 2.2 + margin)) || lawnRings.some(f => inRect(f, x, z, 1))) return false;
@@ -636,9 +654,10 @@ export function buildBotanicGardensScene() {
     if (hash(x, z, 2) > .83 && clear(px, pz, 2.4)) { const giant = plant('jelawai-jaha', px, pz, 25 + hash(x, z, 3) * 6, ground(px, pz)); solid(px, pz, giant.model.footing * giant.scale * 1.1, giant.model.footing * giant.scale * 1.1); continue; }
     // Jelutong for the rest: a few grown ones with the lofty domed crown, most in the tiered young form.
     if (hash(x, z, 2) > .68) tree('jelutong', px, pz, 20 + hash(x, z, 3) * 7); else tree('jelutong-young', px, pz, 11 + hash(x, z, 3) * 7);
+    yield;
   }
   for (let i = 0; i < 34; i++) { const x = 92 + hash(i, 81) * 98, z = -100 + hash(i, 82) * 200, yaw = hash(i, 83) * Math.PI; if (!clear(x, z, 1.4) || !open(x, z, 2.4)) continue; if (i % 2) rockAt(x, z, 1.3 + hash(i, 84) * 1.1, 1.1 + hash(i, 85) * 1); else if ([-3, 3].every(u => { const [px, pz] = spot(x, z, yaw, u, 0); return clear(px, pz, .4) && open(px, pz, .7); })) log(x, z, 6, yaw); }
-  for (let x = 89; x <= 195; x += 4.6) for (let z = -106; z <= 106; z += 4.6) { const px = x + (hash(x, z, 53) - .5) * 3.4, pz = z + (hash(x, z, 54) - .5) * 3.4; if (hash(x, z, 55) < .52 && clear(px, pz, -.5) && open(px, pz, .5)) under(px, pz, true); }
+  for (let x = 89; x <= 195; x += 4.6) for (let z = -106; z <= 106; z += 4.6) { const px = x + (hash(x, z, 53) - .5) * 3.4, pz = z + (hash(x, z, 54) - .5) * 3.4; if (hash(x, z, 55) < .52 && clear(px, pz, -.5) && open(px, pz, .5)) under(px, pz, true); yield; }
 
   // Woods on the lawns: trees a few metres apart with undergrowth between them, and a rock or a fallen trunk in each.
   for (const g of BOTANIC_GROVES) {
@@ -646,9 +665,10 @@ export function buildBotanicGardensScene() {
     for (let x = g.x - g.rx; x <= g.x + g.rx; x += 7) for (let z = g.z - g.rz; z <= g.z + g.rz; z += 7) {
       const px = x + (hash(x, z, 5) - .5) * 4, pz = z + (hash(x, z, 6) - .5) * 4; if (!inside(px, pz) || !clear(px, pz, .4)) continue;
       const kind = pick(g.trees, n++); tree(kind, px, pz, (kind === 'rain-tree' ? 9 : kind === 'kapur' ? 14 : 11) + hash(x, z, 8) * 5);
+      yield;
     }
     const yaw = hash(g.x, g.z, 7) * Math.PI; for (const [u, big] of [[-.45, true], [.5, false]] as const) { const x = g.x + u * g.rx, z = g.z - u * g.rz * .6; if (clear(x, z, 1.4) && open(x, z, 1.9)) { if (big) rockAt(x, z, 1.7, 1.5); else log(x, z, 5.4, yaw); } }
-    for (let x = g.x - g.rx; x <= g.x + g.rx; x += 3.6) for (let z = g.z - g.rz; z <= g.z + g.rz; z += 3.6) { const px = x + (hash(x, z, 56) - .5) * 2.6, pz = z + (hash(x, z, 57) - .5) * 2.6; if (inside(px, pz) && hash(x, z, 58) < .5 && clear(px, pz, -.6) && open(px, pz, .5)) under(px, pz); }
+    for (let x = g.x - g.rx; x <= g.x + g.rx; x += 3.6) for (let z = g.z - g.rz; z <= g.z + g.rz; z += 3.6) { const px = x + (hash(x, z, 56) - .5) * 2.6, pz = z + (hash(x, z, 57) - .5) * 2.6; if (inside(px, pz) && hash(x, z, 58) < .5 && clear(px, pz, -.6) && open(px, pz, .5)) under(px, pz); yield; }
   }
   // The ring road: an avenue of trees, a buggy stop with its shelter, and the Gardens' own buggies drawn up beside it.
   for (let i = 1; i < BOTANIC_RING.length; i++) {
@@ -670,7 +690,7 @@ export function buildBotanicGardensScene() {
   // Outcrops of rock on the open lawns, with ferns and ginger at their feet.
   for (const [x, z] of BOTANIC_OUTCROPS) {
     if (!clear(x, z, .4) || !open(x, z, 1.6)) continue; const turn = hash(x, z, 93) * 6.28; rockAt(x, z, 2 + hash(x, z, 94) * .8, 2 + hash(x, z, 95) * .7);
-    for (let i = 0; i < 6; i++) { const a = turn + i * 1.05, r = i < 2 ? 3 : 3.3 + hash(x, i, 96) * 1.4, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!clear(px, pz, -.6) || !open(px, pz, .5)) continue; if (i < 2) rockAt(px, pz, 1.2 + hash(px, pz) * .6, .9 + hash(pz, px) * .7); else under(px, pz); }
+    for (let i = 0; i < 6; i++) { const a = turn + i * 1.05, r = i < 2 ? 3 : 3.3 + hash(x, i, 96) * 1.4, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!clear(px, pz, -.6) || !open(px, pz, .5)) continue; if (i < 2) rockAt(px, pz, 1.2 + hash(px, pz) * .6, .9 + hash(pz, px) * .7); else under(px, pz); yield; }
   }
   // Single trees over the rest of the lawns.
   for (let x = -190; x <= 190; x += 19) for (let z = -236; z <= 236; z += 19) {
@@ -678,8 +698,10 @@ export function buildBotanicGardensScene() {
     if (hash(x, z, 7) < (valley ? .8 : .3) || inForest(px, pz) || !clear(px, pz, 1.4) || !open(px, pz, 3) || Math.hypot(px + 1, pz - 89) < 24 || Math.hypot(px + 8, pz - 168) < 20) continue;
     // Half the lawn trees are Tembusu, half rain trees under their wide umbrella crowns.
     if (hash(x, z, 9) < .5) tree('tembusu', px, pz, 11 + hash(x, z, 8) * 6); else tree('rain-tree', px, pz, 9 + hash(x, z, 8) * 5);
+    yield;
   }
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .2, x = -1 + Math.cos(a) * 16, z = 89 + Math.sin(a) * 15; if (clear(x, z)) tree('yellow-rain-tree', x, z, 9 + hash(x, z, 20) * 1.5); }
+  yield;
   // Kapur: the Gardens list heritage trees near the Bandstand (18 m) and near Swan Lake.
   tree('kapur', 30, 102, 18); tree('kapur', -43, 194, 16);
   // The heritage Tembusu on Lawn E: 20 m tall, 5 m in girth, with its long low limb (Heritage Tree register HT 2001-26),
@@ -699,17 +721,20 @@ export function buildBotanicGardensScene() {
     }
   }
   run(ring(tembusu.x, tembusu.z, 6.4, 6.4, 0, Math.PI * 2, 20), (x, z, len, yaw, y) => { piece(x, y + .5, z, len, .08, .08, timber, yaw); piece(x, y + .3, z, .12, .7, .12, timber, yaw); }, .4, 2.4);
+  yield;
   bench(-2, 176.4, -2.5); bench(-16.4, 162, .9); label(-1.2, 170);
 
   // Palm Valley: island beds of palms on the open lawn, one mix of species to a bed, with a low wall along the step in it.
   for (const line of [[[-42, -59.4], [-20, -59.4]], [[-14, -59.4], [31, -59.4]], [[37, -59.4], [70, -59.4]]] as const) parapet(line, .75);
+  yield;
   for (const { x, z, mix } of PALM_PLOTS) {
     // The bed is edged in stone, knee to waist high, with a way in every third of the round.
-    for (let i = 0; i < 3; i++) { const a = hash(x, z, 92) * 6.28 + i * 2.094; edgingStone(ring(x, z, 6.6, 6.2, a, a + 1.45, 5)); }
+    for (let i = 0; i < 3; i++) { const a = hash(x, z, 92) * 6.28 + i * 2.094; edgingStone(ring(x, z, 6.6, 6.2, a, a + 1.45, 5)); yield; }
     for (let i = 0; i < 9; i++) {
       const a = i / 8 * Math.PI * 2 + hash(x, z), r = i ? 3 + hash(x, z, i) * 2.6 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, species = mix[i % mix.length];
       palm(species, px, pz, PALM_SPECS[species].height * (.78 + hash(px, pz) * .4), species === 'sealing-wax' ? 1.2 : .5);
       const [ux, uz] = [x + Math.cos(a + .45) * 4.8, z + Math.sin(a + .45) * 4.8]; if (hash(ux, uz) < .85 && open(ux, uz, .4)) under(ux, uz);
+      yield;
     }
     const [rx, rz] = [x + 1.9 * Math.cos(hash(x, z) + 3.6), z + 1.9 * Math.sin(hash(x, z) + 3.6)]; rockAt(rx, rz, 1.4, 1.35);
   }
@@ -719,7 +744,9 @@ export function buildBotanicGardensScene() {
   for (const [x, z] of [[40, -168], [62, -168], [-29, 22], [-29, 4], [-62, 144], [-140, 148.6]] as const) if (open(x, z, .8)) palm('sealing-wax', x, z, 5 + hash(x, z) * 1.6, 1.2);
   // Nibong, the native clustering palm with spined trunks, on Swan Lake's island and at its shore.
   const island = SWAN_ISLAND;
+  yield;
   for (const [x, z, h] of [[island.x, island.z, 12], [island.x + 4, island.z - 3, 9.5], [-168, 224, 10.5], [-46, 224, 10]] as const) palm('nibong', x, z, h, x === island.x + 4 ? 0 : 2);
+  yield;
   // Rocks and waterside plants along the lakes' shores, so that neither edge is a clean curve.
   for (const [i, lakeBody] of [SWAN_LAKE, SYMPHONY_LAKE].entries()) for (let n = 0; n < 40; n++) {
     const a = n / 40 * Math.PI * 2, reach = 1.6 + hash(n, i, 86) * 1.4, x = lakeBody.cx + Math.cos(a) * (lakeBody.rx + reach), z = lakeBody.cz + Math.sin(a) * (lakeBody.rz + reach);
@@ -732,6 +759,7 @@ export function buildBotanicGardensScene() {
     const px = x + (hash(x, z, 11) - .5) * 3, pz = z + (hash(x, z, 12) - .5) * 3;
     if (hash(x, z, 13) < .2 || distanceToPaths(px, pz) < 1 || !clear(px, pz, -1.4) || !open(px, pz, .5)) continue;
     if (hash(x, z, 14) < .6) plant('torch-ginger', px, pz, 2.4 + hash(x, z, 15) * 1.3, ground(px, pz)); else if (hash(x, z, 14) < .8) plant('heliconia', px, pz, 1.5 + hash(x, z, 15) * .5, ground(px, pz)); else shrub(px, pz, 1.3, 1.9);
+    yield;
   }
   // The Heliwalk: hanging heliconias in drifts along the east rim of Palm Valley.
   for (let z = -4; z >= -140; z -= 4.4) for (const line of [0, 1]) {
@@ -746,6 +774,7 @@ export function buildBotanicGardensScene() {
     if (i % 3 === 0) { const h = 2 + hash(i, 4) * 2.4, y = ground(x, z); round(x, y + h / 2, z, .5, h, rock); stop(x, z, .95, .95, y, y + h, 0, false, false); }
     else if (i % 3 === 1) palm('cycad', x, z, 1.1 + hash(x, z, 21) * .9, .7); else palm('tree-fern', x, z, 2.2 + hash(x, z, 21) * 1.4, .4);
   }
+  yield;
   signs('EVOLUTION GARDEN', 172, 1.6, -228.4, 5, .8); piece(172, .8, -228.5, 5.2, 2.4, .12, timber); stop(172, -228.5, 5.2, .3, 0, 2, 0, false, false);
   signs('RAIN FOREST', 133, ground(133, 50) + 2.5, 49.6, 7, 1); for (const x of [129.8, 136.2]) if (distanceToPaths(x, 49.4) > .1) post(x, 49.4, ground(x, 49.4), 3, .2, timber);
 
@@ -755,7 +784,7 @@ export function buildBotanicGardensScene() {
     if (path.kind === 'forest') return; let walked = 6 + index * 3 % 9, n = index;
     for (let i = 1; i < path.points.length; i++) {
       const a = path.points[i - 1], b = path.points[i], length = Math.hypot(b.x - a.x, b.z - a.z); walked += length; if (walked < 9.5) continue; walked = 0; n++;
-      const yaw = Math.atan2(-(b.z - a.z), b.x - a.x), side = n % 2 ? 1 : -1, free = (x: number, z: number, r: number) => distanceToPaths(x, z) > .35 && distanceToRing(x, z) > 6.6 && Math.abs(x) < 193 && Math.abs(z) < 247 && open(x, z, r) && !kept.some(p => Math.hypot(p.x - x, p.z - z) < 3) && !lawnRings.some(f => inRect(f, x, z, 0));
+      const yaw = Math.atan2(-(b.z - a.z), b.x - a.x), side = n % 2 ? 1 : -1, free = (x: number, z: number, r: number) => distanceToPaths(x, z) > .35 && distanceToRing(x, z) > 6.6 && Math.abs(x) < 193 && insideBotanicEdge(x, z) > 11 && open(x, z, r) && !kept.some(p => Math.hypot(p.x - x, p.z - z) < 3) && !lawnRings.some(f => inRect(f, x, z, 0));
       const at = (u: number, v: number) => spot(b.x, b.z, yaw, u, side * (path.width / 2 + v));
       if (n % 3 === 0) { const [x, z] = at(0, .9); if (free(x, z, .4)) lamp(x, z); }
       else if (n % 3 === 1) { const [x, z] = at(0, 1.2); if (free(x, z, 1.1)) { bench(x, z, side > 0 ? yaw + Math.PI : yaw); const [cx, cz] = at(1.7, 1.2); if (n % 2 && free(cx, cz, .4)) bin(cx, cz); else if (free(cx, cz, .4)) label(cx, cz, yaw); } }
@@ -763,20 +792,23 @@ export function buildBotanicGardensScene() {
       for (let j = 0; j < 5; j++) { const [x, z] = spot(b.x, b.z, yaw, 3 + j * 1.3, -side * (path.width / 2 + 1.7 + hash(n, j, 90) * 2.2)); if (hash(index, n, 91) < .55 && free(x, z, .5) && clear(x, z, -1.1)) under(x, z); }
     }
   });
+  yield;
 
   // Levolution (docs/LEVOLUTION.md): the tree on the lawn north of the Cool House comes down across the open ground there,
   // and so do the awning in the gallery court and the shelter on Palm Valley's east lawn.
   stageTree(k, 'lawn-tree', -146, -190, Math.PI * .62, 12);
   stageCanopy(k, 'court-awning', COURT_AWNING.x, COURT_AWNING.z, COURT_AWNING.w, COURT_AWNING.d);
+  yield;
   stageCanopy(k, 'valley-shelter', VALLEY_SHELTER.x, VALLEY_SHELTER.z, VALLEY_SHELTER.w, VALLEY_SHELTER.d, ground(VALLEY_SHELTER.x, VALLEY_SHELTER.z));
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arena's starts and patrols, and what is there.
-  const laid = streets.finish(), unclaimed = streetKeepClear('botanic-gardens', [BOTANIC_GARDENS_SPAWN, ...BOTANIC_GARDENS_STAMPS, ...arenaPoints('botanic-gardens')]);
-  const fits = (x: number, z: number, r: number) => x > BOTANIC_EXTENT.minX + 1 && x < BOTANIC_EXTENT.maxX - 1 && z > BOTANIC_EXTENT.minZ + 1 && z < BOTANIC_EXTENT.maxZ - 1
+  const laid = yield* streets.finishSteps(), unclaimed = streetKeepClear('botanic-gardens', [BOTANIC_GARDENS_SPAWN, ...BOTANIC_GARDENS_STAMPS, ...arenaPoints('botanic-gardens')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('botanic-gardens', x, z, r) && x > BOTANIC_EXTENT.minX + 1 && x < BOTANIC_EXTENT.maxX - 1 && z > BOTANIC_EXTENT.minZ + 1 && z < BOTANIC_EXTENT.maxZ - 1
     && !k.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const roadside = ['rain-tree', 'tembusu', 'rain-tree'] as const;
   // None in the ring road's mouth.
   laid.trees.forEach((t, i) => { if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && distanceToRing(t.x, t.z) > 9) { plant(roadside[t.species], t.x, t.z, 11 + t.species * 2, ground(t.x, t.z)); solid(t.x, t.z, .9, .9); } });
+  yield;
   // Where the ring road comes out on Cluny Road and Tyersall Avenue, its mouth is paved in concrete across the footway
   // and the verge to the kerb, as a park gate's is.
   {
@@ -796,7 +828,7 @@ export function buildBotanicGardensScene() {
   // No reviewed photograph informed this geometry: positions come from the official visitor map and NParks pages, heights are authored.
   scene.userData.referenceFeatures = [];
   scene.userData.districtFeatures = ['graded-hills-and-valley', 'swan-lake', 'symphony-lake-stage', 'bandstand', 'palm-valley-species-beds', 'rain-forest-ridge', 'orchid-terraces', 'ginger-garden-waterfall', 'black-and-white-verandahs', 'cool-house'];
-  const world = withVerticalPlaces(k.finish({ car, stamps, beforeBatch() {
+  const world = withVerticalPlaces(yield* k.finishSteps({ car, stamps, beforeBatch() {
     // One draw casts or does not, whichever piece of it is asked; and two materials' boxes on one floor share the plane of
     // their undersides, which the surface pass would cut up: each material's go into the ground by a different hair.
     const casting = new Set<string>(), size = new THREE.Box3(), order = new Map<string, number>();
@@ -808,6 +840,7 @@ export function buildBotanicGardensScene() {
     for (const mesh of plain) if (Math.abs(mesh.rotation.x) + Math.abs(mesh.rotation.z) < 1e-6) { size.setFromObject(mesh); if (size.max.y > .24 && size.max.y <= .61) mesh.rotation.z = 2e-4; }
     for (const mesh of plain) if (casting.has(key(mesh))) mesh.castShadow = true;
   }, animate: () => stamps.forEach(stamp => { stamp.position.y += stamp.userData.baseY; }) }), places);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { laid.dispose(); disposeStoneDetail(); terrain.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

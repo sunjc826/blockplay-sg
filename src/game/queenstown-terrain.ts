@@ -1,3 +1,4 @@
+import { WORLD_GATEWAYS } from './world-zones';
 import { QUEENSTOWN_DECK_FOOTPRINTS, onQueenstownDeck } from './queenstown-housing-layout';
 import * as THREE from 'three';
 import { queenstownRoadEdge } from './queenstown-roads';
@@ -49,7 +50,20 @@ const profile = (n: number, points: readonly (readonly [number, number])[]) => {
 /** Ground this close to a carriageway keeps the street's own gradient: the road, its pavement, and a cell of the
  * terrain grid beyond, so a paved strip laid on the slope never has a bank rising through it. */
 export const QUEENSTOWN_ROAD_GRADE = 9;
+/** Where a road leaves over the hillside, the ground lies level across it from its banks out, at the height the slope
+ * had on its middle line: the next district draws that ground flat (docs/PASSAGES.md, "On a hillside"). */
+const WAYS_OUT = (['queenstown-to-bukit-timah', 'queenstown-to-jurong-lake'] as const).map(id => {
+  const { position, border } = WORLD_GATEWAYS.find(g => g.id === id)!; return { x: position.x, z: position.z, axis: border!.axis, y: border!.level! };
+});
 function authoredHeight(x: number, z: number) {
+  let y = hillHeight(x, z);
+  for (const out of WAYS_OUT) {
+    const along = Math.abs(out.axis === 'x' ? x - out.x : z - out.z) - 16, across = Math.abs(out.axis === 'x' ? z - out.z : x - out.x) - 15, off = Math.hypot(Math.max(0, along), Math.max(0, across));
+    if (off < 14) { const t = 1 - off / 14; y += (out.y - y) * t * t * (3 - 2 * t); }
+  }
+  return y;
+}
+function hillHeight(x: number, z: number) {
   // One long west shoulder and a gentler eastern slope share the low station edge.
   const rise = profile(z, [[-224, 11], [-165, 10.6], [-110, 8.5], [-70, 5.6], [-30, 2.5], [10, 0], [224, 0]]);
   const shoulder = profile(x, [[-272,.88],[-150,1],[-65,1],[-5,.55],[100,.58],[240,.68],[272,.62]]);

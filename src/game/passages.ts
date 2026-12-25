@@ -12,6 +12,24 @@ import { BUKIT_TIMAH_KERBED } from './bukit-timah-layout';
 import { TOA_PAYOH_KERBED } from './toa-payoh-layout';
 import { HARBOURFRONT_KERBED } from './harbourfront-layout';
 import { QUEENSTOWN_KERBED } from './queenstown-roads';
+import { MARINA_KERBED } from './marina-streets';
+import { BOTANIC_KERBED } from './botanic-gardens-streets';
+import { RAFFLES_STREETS } from './raffles-layout';
+import { KAMPONG_GLAM_KERBED } from './kampong-glam-layout';
+import { CHINATOWN_KERBED } from './chinatown-layout';
+import { LITTLE_INDIA_KERBED } from './little-india-layout';
+import { ORCHARD_KERBED } from './orchard-layout';
+import { KATONG_KERBED } from './katong-joo-chiat-layout';
+import { geylangBankX, GEYLANG_BRIDGE, GEYLANG_KERBED, GEYLANG_WATERS } from './geylang-layout';
+import { TAMPINES_KERBED } from './tampines-layout';
+import { CHANGI_KERBED } from './changi-layout';
+import { TUAS_KERBED } from './tuas-layout';
+import { JURONG_LAKE_KERBED } from './jurong-lake-layout';
+import { PUNGGOL_KERBED } from './punggol-layout';
+import { WOODLANDS_KERBED } from './woodlands-layout';
+import { YISHUN_KERBED } from './yishun-layout';
+import { UPPER_THOMSON_KERBED } from './upper-thomson-layout';
+import { BISHAN_KERBED } from './bishan-layout';
 
 /** A planted bank beside the road: the side it is on (towards the greater or the lesser x or z at the border), and
  * where along the road it starts and ends, in metres in from the border. */
@@ -20,7 +38,9 @@ export interface PassageBank { side: 1 | -1; from: number; to: number }
  * by the road are read off the district as built (passage-views.ts). */
 export interface PassageMass { x: number; z: number; w: number; d: number; h: number; color: string }
 /** One district's end of a passage, by the id of the gateway that leaves over it. */
-export interface PassageEnd { road: string; banks: readonly PassageBank[]; masses?: readonly PassageMass[] }
+export interface PassageEnd { road: string; banks: readonly PassageBank[]; masses?: readonly PassageMass[]; bridge?: PassageBridge }
+/** A river the road crosses just inside the border: its sheets of water, and the bridge's two sides, from the border to the river's bank. */
+export interface PassageBridge { waters: readonly (readonly PlanPoint[])[]; minZ: number; maxZ: number; bank(z: number): number }
 
 const wood = (x: number, z: number, w: number, d: number, h: number): PassageMass => ({ x, z, w, d, h, color: '#3e633b' });
 
@@ -34,6 +54,61 @@ const ENDS: Readonly<Record<string, PassageEnd>> = {
   },
   'harbourfront-to-queenstown': { road: 'mount-faber-road', banks: [{ side: -1, from: -3, to: 33 }, { side: 1, from: -3, to: 10 }, { side: 1, from: 21, to: 40 }] },
   'queenstown-to-harbourfront': { road: 'strathmore-avenue', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 44 }] },
+  'toa-payoh-to-bishan': { road: 'lorong-4', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'bishan-to-toa-payoh': { road: 'toa-payoh-rise', banks: [{ side: -1, from: -3, to: 7 }, { side: 1, from: -3, to: 7 }] },
+  'upper-thomson-to-yishun': { road: 'upper-thomson-road', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'yishun-to-upper-thomson': { road: 'khatib-road', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 22 }] },
+  'upper-thomson-to-woodlands': { road: 'old-upper-thomson-road', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 36 }] },
+  'woodlands-to-upper-thomson': { road: 'woodlands-square', banks: [{ side: -1, from: -3, to: 18 }, { side: 1, from: -3, to: 18 }] },
+  'upper-thomson-to-bishan': { road: 'bright-hill-drive', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'bishan-to-upper-thomson': { road: 'sin-ming-avenue', banks: [{ side: -1, from: -3, to: 19 }, { side: 1, from: -3, to: 29 }] },
+  'upper-thomson-to-punggol': { road: 'sin-ming-avenue', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 42 }] },
+  'punggol-to-upper-thomson': { road: 'edgefield-plains', banks: [{ side: -1, from: -3, to: 29 }, { side: 1, from: -3, to: 34 }] },
+  'woodlands-to-yishun': { road: 'woodlands-avenue-3', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 40 }] },
+  'yishun-to-woodlands': { road: 'gambas', banks: [{ side: -1, from: -3, to: 7 }, { side: 1, from: -3, to: 7 }] },
+  'punggol-to-woodlands': { road: 'punggol-central', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 36 }] },
+  'woodlands-to-punggol': { road: 'woodlands-avenue-5', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 26 }] },
+  'jurong-lake-to-tuas': { road: 'boon-lay-way', banks: [{ side: -1, from: -3, to: 44 }, { side: 1, from: -3, to: 30 }] },
+  'tuas-to-jurong-lake': { road: 'pioneer-road', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 22 }] },
+  'punggol-to-changi': { road: 'punggol-central', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 36 }] },
+  'changi-to-punggol': { road: 'loyang-way', banks: [{ side: -1, from: -3, to: 13 }, { side: 1, from: -3, to: 18 }] },
+  'tampines-to-changi': { road: 'street-82', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 26 }] },
+  'changi-to-tampines': { road: 'loyang-avenue', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 34 }] },
+  'geylang-to-tampines': { road: 'sims', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 11 }] },
+  'tampines-to-geylang': { road: 'street-82', banks: [{ side: -1, from: -3, to: 38 }, { side: 1, from: -3, to: 38 }] },
+  'geylang-to-changi': { road: 'geylang-road', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 9 }] },
+  'changi-to-geylang': { road: 'upper-changi', banks: [{ side: -1, from: -3, to: 20 }, { side: 1, from: -3, to: 38 }] },
+  'geylang-to-katong-joo-chiat': { road: 'joo-chiat', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 14 }] },
+  'katong-joo-chiat-to-geylang': { road: 'joo-chiat', banks: [{ side: -1, from: -3, to: 14 }, { side: 1, from: -3, to: 3 }] },
+  'katong-joo-chiat-to-changi': { road: 'east-coast', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 34 }] },
+  'changi-to-katong-joo-chiat': { road: 'xilin', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 34 }] },
+  'little-india-to-kampong-glam': { road: 'sungei', banks: [{ side: -1, from: -3, to: 1 }, { side: 1, from: -3, to: 36 }] },
+  'kampong-glam-to-little-india': { road: 'north-bridge', banks: [{ side: -1, from: -3, to: 26 }, { side: 1, from: -3, to: 2 }] },
+  'orchard-to-little-india': { road: 'selegie', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 30 }] },
+  'little-india-to-orchard': { road: 'sungei', banks: [{ side: -1, from: -3, to: 6 }, { side: 1, from: -3, to: 6 }, { side: -1, from: 27, to: 50 }, { side: 1, from: 27, to: 50 }] },
+  'orchard-to-chinatown': { road: 'bras-basah', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 20 }] },
+  'chinatown-to-orchard': { road: 'new-bridge-road', banks: [{ side: -1, from: -3, to: 34 }, { side: 1, from: -3, to: 1 }, { side: 1, from: 34, to: 41 }] },
+  'toa-payoh-to-orchard': { road: 'lorong-4', banks: [{ side: -1, from: -3, to: 28 }, { side: 1, from: -3, to: 36 }] },
+  'orchard-to-toa-payoh': { road: 'scotts-street', banks: [{ side: -1, from: -3, to: 2 }, { side: 1, from: -3, to: 30 }] },
+  'queenstown-to-raffles': { road: 'alexandra-road', banks: [{ side: -1, from: -3, to: 30 }, { side: 1, from: -3, to: 20 }] },
+  'raffles-to-queenstown': { road: 'chulia', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 28 }] },
+  'raffles-to-chinatown': { road: 'south-bridge-road', banks: [{ side: -1, from: -3, to: 16 }, { side: 1, from: -3, to: 16 }] },
+  'chinatown-to-raffles': { road: 'south-bridge-road', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 18 }] },
+  'chinatown-to-kampong-glam': { road: 'south-bridge-road', banks: [{ side: -1, from: -3, to: 36 }, { side: 1, from: -3, to: 14 }] },
+  'kampong-glam-to-chinatown': { road: 'middle', banks: [{ side: -1, from: -3, to: 8 }, { side: 1, from: -3, to: 8 }] },
+  'bukit-timah-to-queenstown': { road: 'jalan-anak-bukit', banks: [{ side: -1, from: -3, to: 9 }, { side: 1, from: -3, to: 36 }] },
+  'queenstown-to-bukit-timah': { road: 'margaret-drive', banks: [{ side: -1, from: -3, to: 17 }, { side: 1, from: -3, to: 36 }] },
+  'jurong-lake-to-queenstown': { road: 'jurong-gateway-road', banks: [{ side: -1, from: -3, to: 42 }, { side: 1, from: -3, to: 24 }] },
+  'queenstown-to-jurong-lake': { road: 'commonwealth-drive', banks: [{ side: -1, from: -3, to: 70 }, { side: 1, from: -3, to: 34 }] },
+  'orchard-to-botanic-gardens': { road: 'boulevard', banks: [{ side: -1, from: -3, to: 22 }, { side: 1, from: -3, to: 24 }] },
+  'botanic-gardens-to-orchard': { road: 'nassim-road', banks: [{ side: -1, from: -3, to: 9 }, { side: 1, from: -3, to: 9 }] },
+  'bukit-timah-to-botanic-gardens': { road: 'sixth-avenue', banks: [{ side: -1, from: -3, to: 24 }, { side: 1, from: -3, to: 34 }] },
+  'botanic-gardens-to-bukit-timah': { road: 'adam-road', banks: [{ side: -1, from: -3, to: 7 }, { side: 1, from: -3, to: 7 }] },
+  // Over the Kallang River: a bridge, so no banks on Geylang's side.
+  'kampong-glam-to-geylang': { road: 'north-bridge', banks: [{ side: -1, from: -3, to: 1 }, { side: 1, from: -3, to: 24 }] },
+  'geylang-to-kampong-glam': { road: 'geylang-road', banks: [], bridge: { waters: GEYLANG_WATERS, minZ: GEYLANG_BRIDGE.minZ, maxZ: GEYLANG_BRIDGE.maxZ, bank: geylangBankX } },
+  'raffles-to-marina': { road: 'marina-boulevard', banks: [{ side: -1, from: -3, to: 40 }, { side: 1, from: -3, to: 40 }] },
+  'marina-to-raffles': { road: 'boulevard-west', banks: [{ side: -1, from: -3, to: 5 }, { side: 1, from: -3, to: 5 }] },
 };
 /** Each district's streets and the colours of its road and its grass, for the district next door to draw. */
 const DISTRICTS: Partial<Record<WorldZoneId, { streets: KerbedStreets; tarmac: string; grass: string }>> = {
@@ -41,6 +116,24 @@ const DISTRICTS: Partial<Record<WorldZoneId, { streets: KerbedStreets; tarmac: s
   'toa-payoh': { streets: TOA_PAYOH_KERBED, tarmac: '#565c5f', grass: '#7d9661' },
   harbourfront: { streets: HARBOURFRONT_KERBED, tarmac: '#565d61', grass: '#7b9560' },
   queenstown: { streets: QUEENSTOWN_KERBED, tarmac: '#555957', grass: '#8b9e70' },
+  bishan: { streets: BISHAN_KERBED, tarmac: '#565c5f', grass: '#7d9661' },
+  'upper-thomson': { streets: UPPER_THOMSON_KERBED, tarmac: '#575d5f', grass: '#87a06c' },
+  yishun: { streets: YISHUN_KERBED, tarmac: '#555b5b', grass: '#91a66e' },
+  woodlands: { streets: WOODLANDS_KERBED, tarmac: '#575d60', grass: '#7c9560' },
+  punggol: { streets: PUNGGOL_KERBED, tarmac: '#575d61', grass: '#7d9761' },
+  'jurong-lake': { streets: JURONG_LAKE_KERBED, tarmac: '#575d61', grass: '#7d9761' },
+  tuas: { streets: TUAS_KERBED, tarmac: '#4f5558', grass: '#829767' },
+  changi: { streets: CHANGI_KERBED, tarmac: '#575d60', grass: '#7c9560' },
+  tampines: { streets: TAMPINES_KERBED, tarmac: '#565c5f', grass: '#7e9762' },
+  geylang: { streets: GEYLANG_KERBED, tarmac: '#565c5f', grass: '#8aa06c' },
+  'katong-joo-chiat': { streets: KATONG_KERBED, tarmac: '#565c5f', grass: '#8aa06c' },
+  orchard: { streets: ORCHARD_KERBED, tarmac: '#565c60', grass: '#8ea86d' },
+  'little-india': { streets: LITTLE_INDIA_KERBED, tarmac: '#5c6060', grass: '#8ea070' },
+  chinatown: { streets: CHINATOWN_KERBED, tarmac: '#575d60', grass: '#7f9466' },
+  'kampong-glam': { streets: KAMPONG_GLAM_KERBED, tarmac: '#5b6164', grass: '#8ea070' },
+  'raffles-place': { streets: RAFFLES_STREETS, tarmac: '#575d60', grass: '#8a9a78' },
+  'botanic-gardens': { streets: BOTANIC_KERBED, tarmac: '#5b5d5c', grass: '#7f9c5c' },
+  'marina-bay': { streets: MARINA_KERBED, tarmac: '#50565a', grass: '#7d9661' },
 };
 
 /** How far past the border the next district's road is drawn, and half the width of ground drawn with it. */

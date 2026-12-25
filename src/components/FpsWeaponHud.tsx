@@ -12,6 +12,7 @@ import { SHORT_SCREEN, useMediaQuery } from '../game/use-media-query';
 import type { UtilityGroup } from '../game/utility-wheel';
 import FpsUtilityBelt from './FpsUtilityBelt';
 import FpsVitals from './FpsVitals';
+import { useViewFrame } from './view-frame';
 import './fps-weapon-hud.css';
 
 export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickRecovery, onPickGrenade, onInspect, onToggleMode, onScopeZoom, touch = false }: { hud: FpsHud; weapon: WeaponSpec & { equipment?: { variant: string } }; canFight: boolean; onUtility?: (kind: UtilityGroup) => void; onPickRecovery?: () => void; onPickGrenade?: () => void; onInspect?: () => void; onToggleMode?: () => void; onScopeZoom?: (direction: number) => void; touch?: boolean }) {
@@ -59,14 +60,23 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
     : hud.magazine === 0 ? <>EMPTY{hint(' · PRESS R')}</>
     : !hud.roundReady ? <>{hud.magazineOut ? 'NO MAGAZINE' : 'CHAMBER EMPTY'}{hint(' · PRESS R')}</>
     : null;
-  return <div className="fps-weapon-hud" data-sight={magnified ? 'scope' : 'reflex'} data-aiming={hud.aiming} data-reloading={reloading}
+  // What turns or opens with the view goes by the frame, not by the HUD.
+  const root = useRef<HTMLDivElement>(null), shown = useRef({ aim: '', spread: '' });
+  useViewFrame(hud.view, frame => {
+    const node = root.current; if (!node) return;
+    const aim = frame.aim.toFixed(3), spread = `${frame.spread.toFixed(1)}px`;
+    if (aim !== shown.current.aim) node.style.setProperty('--fps-aim', shown.current.aim = aim);
+    if (spread !== shown.current.spread) node.style.setProperty('--fps-spread', shown.current.spread = spread);
+    if (frame.grenades.length) node.querySelectorAll<HTMLElement>('.fps-grenade-warning').forEach(arrow => { const live = frame.grenades.find(g => String(g.serial) === arrow.dataset.serial); if (live) arrow.style.transform = `rotate(${live.angle}rad)`; });
+  });
+  return <div ref={root} className="fps-weapon-hud" data-sight={magnified ? 'scope' : 'reflex'} data-aiming={hud.aiming} data-reloading={reloading}
     style={{ '--fps-aim': hud.aimProgress, '--fps-spread': `${hud.crosshairSpread}px` } as CSSProperties}>
     {canFight && hud.aimProgress > .02 && <div className="fps-scope fps-sight-vignette" aria-hidden="true" />}
     {/* The lens owns the ADS reticle. Unmount the hip crosshair before the
         lens fades in; legacy global ADS styles must not resurrect its bars. */}
     {canFight && !hud.aiming && hud.aimProgress <= .12 && <div className={`fps-crosshair fps-tactical-crosshair${hud.aimAssistLocked ? ' assist' : ''}`} aria-hidden="true"><i /><i /><i /><i /><b /></div>}
     {canFight && grenade && <div className="fps-grenade-cook" role="progressbar" aria-label="Grenade fuse" aria-valuemin={0} aria-valuemax={grenade.fuse} aria-valuenow={grenade.cooked} style={{ '--cook': `${grenade.cooked / grenade.fuse * 100}%` } as CSSProperties}><span>{grenade.pinned ? `${Math.max(0, grenade.fuse - grenade.cooked).toFixed(1)}s` : '9'}</span></div>}
-    {canFight && hud.grenadeWarnings.map(g => <div key={g.serial} className="fps-grenade-warning" style={{ transform: `rotate(${g.angle}rad)` }} aria-label="Live grenade nearby"><b>▼</b></div>)}
+    {canFight && hud.grenadeWarnings.map(g => <div key={g.serial} className="fps-grenade-warning" data-serial={g.serial} style={{ transform: `rotate(${g.angle}rad)` }} aria-label="Live grenade nearby"><b>▼</b></div>)}
     {canFight && hud.conditions.some(c => c.kind === 'at-attention') && <div className="fps-attention-overlay" role="alert">STAND BY</div>}
     {canFight && hud.hit && <div key={`${hud.shots}-${hud.hits}`} className={`fps-impact-marker ${hud.hitKind === 'kill' ? 'is-kill' : ''}`} aria-hidden="true"><i /><i /><i /><i /></div>}
     {canFight && using && <div className="fps-reload-cue fps-supply-cue" data-supply-style={using.style} role="status"><span>{using.verb} · {using.name}</span><div><i style={{ width: `${using.progress * 100}%` }} /></div></div>}

@@ -41,6 +41,8 @@ export const stockList = (state: StockSnapshot, side: ArenaTeam): StockLine[] =>
   .map(i => ({ id: i.id, name: title(shortName(i.kind)), state: i.at === 'stores' ? 'in' as const : i.at === 'carried' ? 'taken' as const : 'down' as const, points: STOCK_ITEMS[i.kind].points }));
 
 /** Signs that would sit on one another, or on the panel at the top, moved down until each can be read. Those first in the list keep their place. In percent of the screen, as they come. */
+/** How far over a thing its sign stands, in metres. */
+export const STOCK_SIGN_ABOVE = 2.3;
 export function spreadSigns<T extends { x: number; y: number }>(signs: readonly T[], width: number, height: number): T[] {
   const wide = 124, tall = 42, small = height <= 560, panel = small ? { half: 100, bottom: 104 } : { half: 135, bottom: 200 }, placed: { x: number; y: number }[] = [];
   return signs.map(sign => {

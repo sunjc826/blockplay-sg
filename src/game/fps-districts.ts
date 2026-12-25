@@ -132,7 +132,7 @@ const districts: Record<WorldZoneId, FpsDistrict> = {
     // The range is on the stadium's field, shooting west from its east end.
     label: 'Woodlands FPS', setting: 'stadium field', spawn: { x: 226, z: 66, yaw: Math.PI / 2, pitch: -.03 },
     targets: [{ x: 196, z: 66 }, { x: 197, z: 72 }, { x: 197, z: 60 }, { x: 202, z: 78 }, { x: 202, z: 54 }, { x: 210, z: 80 }, { x: 210, z: 52 }, { x: 186, z: 66 }],
-    vehicles: { car: { x: 230, z: 54, yaw: -Math.PI / 2 }, helicopter: { x: 218, z: 89, yaw: 0 } },
+    vehicles: { car: { x: 230, z: 54, yaw: -Math.PI / 2 }, helicopter: { x: 210, z: 91, yaw: 0 } },
     props: [[3, 232, 68, .77, .52], [4, 229, 72, 1.87, .41], [5, 233, 67, .37, .37], [5, 233, 69, .37, .37]],
   },
   tampines: {

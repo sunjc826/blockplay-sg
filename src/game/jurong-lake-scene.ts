@@ -1,5 +1,7 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { clearOfPassages } from './passages';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { JURONG_LAKE_STAMPS } from '../data/region-stamps.ts';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
@@ -10,7 +12,7 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -33,7 +35,9 @@ export { JURONG_LAKE_STAMPS } from '../data/region-stamps.ts';
  * over recessed glazing with a planted ledge, are the two reviewed features. Everything else is drawn from general
  * knowledge (docs/JURONG-LAKE.md); pagoda imagery remains unverified.
  */
-export function buildJurongLakeScene() {
+export function buildJurongLakeScene() { return takeAllSteps(buildJurongLakeSteps()); }
+/** `buildJurongLakeScene`, able to stop between its parts. */
+export function* buildJurongLakeSteps() {
   const kit = createSceneKit({ look: 'nature',
     background: '#c6d9e2', fogNear: 300, fogFar: 900,
     sun: { x: 140, y: 210, z: 120 }, shadow: { extent: 270, far: 700 },
@@ -57,7 +61,7 @@ export function buildJurongLakeScene() {
   // from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
   const within = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, JURONG_LAKE_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, JURONG_LAKE_KERBED, {
     key: 'jurong-lake', land: JURONG_STREET_LAND, tarmac: mat('#575d61', .9), water: insideJurongWater,
     within: (x, z) => Math.abs(x) < 268 && Math.abs(z) < 228,
   });
@@ -73,7 +77,7 @@ export function buildJurongLakeScene() {
     const japanese = shapeOf(JURONG_JAPANESE_ISLAND); japanese.holes.push(shapeOf(JURONG_KOI_POND_OUTLINE));
     const sheets = [land, shapeOf(JURONG_CHINESE_ISLAND), japanese].map(shape => { const g = new THREE.ShapeGeometry(shape); return g.index ? g.toNonIndexed() : g; });
     const whole = mergeGeometries(sheets, false)!.rotateX(-Math.PI / 2).translate(0, -.02, 0); sheets.forEach(g => g.dispose());
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', whole)), mat('#7d9761'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', whole)), mat('#7d9761'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -128,6 +132,7 @@ export function buildJurongLakeScene() {
   for (const block of JURONG_SLABS) flat(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => slabPoint(block, a * (block.long / 2 + 1), b * (block.deep / 2 + (b > 0 ? 2.4 : 1)))), pavement, .006);
   // The Chinese Garden's main walk is plain asphalt (a reviewed feature); the rest are pale garden paths.
   const asphaltWalks = new Set(['chinese-spine', 'chinese-arch-walk', 'chinese-main']);
+  yield;
   for (const street of JURONG_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), asphaltWalks.has(street.id) ? asphalt : lane, .012);
   // The bus bays are tarmac.
   flat(rectOutline({ ...JURONG_INTERCHANGE, minZ: JURONG_INTERCHANGE.minZ - 3, maxZ: JURONG_INTERCHANGE.maxZ - 9 }), tarmac, .016);
@@ -238,7 +243,7 @@ export function buildJurongLakeScene() {
   const offWalks = (x: number, z: number, r: number, own?: string) => !walkLines.some(({ id, half, line }) => id !== own && lineDistance(line, x, z) < (own ? half + 1.6 : r));
   const onLand = (x: number, z: number, shore = 2.6) => Math.abs(x) < 264 && Math.abs(z) < 224 && !insideJurongWater(x, z) && shoreDistance(x, z) > shore && Math.hypot(x - JURONG_KOI_POND.x, z - JURONG_KOI_POND.z) > JURONG_KOI_POND.radius + 1.5;
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => onLand(x, z) && kerbDistance(x, z) > 1.5 && clearOfPassages('jurong-lake', x, z, room) && !OPEN_SKY.some(c => Math.hypot(c.x - x, c.z - z) < c.r)
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !JURONG_LAKE_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
   /** Open sky kept over the grassland beside the Lone Tree and over the south lawn: nothing tall stands there, so that
@@ -309,6 +314,7 @@ export function buildJurongLakeScene() {
       for (const side of [-1, 1]) part(mid, rise - .65, side * (b.width / 2 - .1), length, .7, .25, white);
       continue;
     }
+    yield;
     const deck = b.kind === 'stone' ? pale : plank, rail = b.kind === 'stone' ? white : b.kind === 'timber' ? lacquer : wood;
     part(mid, -.22, 0, length, .5, b.width + .3, deck, true);
     for (let a = b.from + 4; a < b.to - 2; a += 7) if (wet(a)) for (const side of [-1, 1]) part(a, (bed - .4) / 2, side * (b.width / 2 - .6), .7, -bed + .1, .7, b.kind === 'stone' ? concrete : wood);
@@ -589,7 +595,7 @@ export function buildJurongLakeScene() {
     // The station's plaza between them: trees in round planters, benches, bicycle racks and a kiosk, with the link
     // bridge and the concourse's stair overhead.
     const p = JURONG_STATION_PLAZA, px = (p.minX + p.maxX) / 2;
-    for (const z of [-55, -45.5]) { cylinder(px, .4, z, 2, .8, concrete); low(px, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', px, z, 9); solid(px, z, .9, .9); treeSpots.push([px, z]); }
+    for (const z of [-55, -45.5]) { cylinder(px, .4, z, 2, .8, concrete); low(px, z, 3.8, 3.8, .8); kit.plant('yellow-rain-tree', px, z, 9); solid(px, z, .9, .9); treeSpots.push([px, z]); yield; }
     hut(px - 7, -71, 3.4, 3.4, 2.7, white, teal); bench(px + 7, -71, 'z'); rack(px + 8.4, -54, 'z'); rack(px - 8.4, -54, 'z');
     planter(px, -108, 9, 1.4);
   }
@@ -741,6 +747,7 @@ export function buildJurongLakeScene() {
     else { box(x, 1.2, z, .3, 2.4, 8, glass); solid(x, z, .3, 8); box(x - away * 1.1, 2.6, z, 2.6, .2, 8.6, teal); box(x - away * .8, .45, z, .5, .1, 6, wood); }
   }
   JURONG_SLABS.forEach(flats);
+  yield;
   JURONG_COURTS.forEach(([x, z], i) => playCourt(x, z, i));
   for (const street of JURONG_STREETS) if (street.id.startsWith('linkway-') || street.id === 'j-walk') linkway(street.id);
 
@@ -787,9 +794,9 @@ export function buildJurongLakeScene() {
   // ferns and young jelutong in the Japanese. Then the lake's shore behind the promenade, the lawns beside the flats
   // and the lawns the plan left bare.
   {
-    for (let i = 0; i < JURONG_CHINESE_ISLAND.length; i += 4) { const [x, z] = offsetRing(JURONG_CHINESE_ISLAND, -6.5)[i]; if (i % 8) palm(x, z, 5 + i % 3, i % 3 ? 'footstool' : 'sealing-wax'); else shade(x, z, 10 + i % 4, 'tembusu'); }
+    for (let i = 0; i < JURONG_CHINESE_ISLAND.length; i += 4) { const [x, z] = offsetRing(JURONG_CHINESE_ISLAND, -6.5)[i]; if (i % 8) palm(x, z, 5 + i % 3, i % 3 ? 'footstool' : 'sealing-wax'); else shade(x, z, 10 + i % 4, 'tembusu'); yield; }
     for (const [x, z] of [[-112, -28], [-90, -8], [-106, -34], [-84, 28], [-110, 28], [-72, -8]] as const) shade(x, z, 9, 'jelawai-jaha');
-    for (let i = 0; i < JURONG_JAPANESE_ISLAND.length; i += 3) { const [x, z] = offsetRing(JURONG_JAPANESE_ISLAND, -6)[i]; if (i % 2) palm(x, z, 2.4 + i % 3, i % 4 === 1 ? 'cycad' : 'tree-fern'); else shade(x, z, 8 + i % 3, 'jelutong-young'); }
+    for (let i = 0; i < JURONG_JAPANESE_ISLAND.length; i += 3) { const [x, z] = offsetRing(JURONG_JAPANESE_ISLAND, -6)[i]; if (i % 2) palm(x, z, 2.4 + i % 3, i % 4 === 1 ? 'cycad' : 'tree-fern'); else shade(x, z, 8 + i % 3, 'jelutong-young'); yield; }
     for (const [x, z] of [[-112, 96], [-84, 92], [-92, 124], [-118, 126]] as const) palm(x, z, 2.6, 'cycad');
     // A garden is thick with plants: a second, closer planting inside each island, and clipped shrubs beside the walks.
     for (const [island, kinds] of [[JURONG_CHINESE_ISLAND, ['tembusu', 'jelawai-jaha', 'yellow-rain-tree']], [JURONG_JAPANESE_ISLAND, ['jelutong-young', 'jelawai-jaha', 'tembusu']]] as const) {
@@ -797,6 +804,7 @@ export function buildJurongLakeScene() {
       for (let gx = box.minX + 5; gx < box.maxX; gx += 9) for (let gz = box.minZ + 5; gz < box.maxZ; gz += 9) {
         const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 5, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 5, n = Math.abs(Math.round(gx + gz));
         if (n % 3 === 0) palm(tx, tz, 3 + n % 3, island === JURONG_CHINESE_ISLAND ? 'footstool' : 'tree-fern'); else shade(tx, tz, 7 + n % 4, kinds[n % 3], false, 6.5);
+        yield;
       }
     }
     // Gingers and heliconias in clumps over each island's lawns, off the walks and the courts: they stop nothing.
@@ -806,6 +814,7 @@ export function buildJurongLakeScene() {
         const jitter = Math.sin(gx * 7.13 + gz * 3.71) * 9631.77, hx = gx + (jitter - Math.floor(jitter) - .5) * 4, hz = gz + ((jitter * 2.3) - Math.floor(jitter * 2.3) - .5) * 4, n = Math.abs(Math.round(gx * 3 + gz));
         if (!free(hx, hz, .8, 2.6) || treeSpots.some(([tx, tz]) => Math.hypot(tx - hx, tz - hz) < 2.2)) continue;
         kit.plant(n % 3 ? 'heliconia' : 'torch-ginger', hx, hz, 1.5 + n % 3 * .4);
+        yield;
       }
     }
     for (const id of ['chinese-spine', 'chinese-west', 'chinese-east', 'japanese-spine', 'japanese-loop']) {
@@ -817,11 +826,13 @@ export function buildJurongLakeScene() {
         turned(hx, .55, hz, 3.4, 1.1, 1.3, yaw, leaf); if (n % 3 === 0) turned(hx, 1.16, hz, 3, .14, 1, yaw, n % 2 ? rust : gold); turnedSolid(hx, hz, 3.4, 1.3, yaw, 1.1);
       });
     }
+    yield;
     const promenadeLine = planPath(JURONG_STREETS.find(s => s.id === 'lake-promenade')!, 1);
     along(promenadeLine, 21, 4, (px, pz, nx, nz, _yaw, k) => { const out = shoreDistance(px + nx * 3, pz + nz * 3) > shoreDistance(px - nx * 3, pz - nz * 3) ? 1 : -1; shade(px + nx * 7.5 * out, pz + nz * 7.5 * out, 9 + k % 4, k % 3 ? 'tembusu' : 'yellow-rain-tree'); });
     for (const [n, street] of roads.entries()) {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6;
       along(line, 26, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
+      yield;
     }
     for (const [i, slab] of JURONG_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
     for (let gx = -258; gx < 262; gx += 19) for (let gz = -218; gz < 222; gz += 19) {
@@ -829,6 +840,7 @@ export function buildJurongLakeScene() {
       // The grassland round the Lone Tree stays open, as the real one does.
       if (Math.hypot(tx - JURONG_LONE_TREE.x, tz - JURONG_LONE_TREE.z) < 26) continue;
       shade(tx, tz, 9 + Math.abs(gx + gz) % 5, (gx + gz) % 3 ? (gx + gz) % 2 ? 'tembusu' : 'rain-tree' : 'jelutong-young');
+      yield;
     }
   }
 
@@ -850,12 +862,13 @@ export function buildJurongLakeScene() {
   stageCanopy(kit, 'plaza-tent', 134, -66, 8, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('jurong-lake', [JURONG_LAKE_SPAWN, ...JURONG_LAKE_STAMPS, ...arenaPoints('jurong-lake')]);
-  const fits = (x: number, z: number, r: number) => onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('jurong-lake', [JURONG_LAKE_SPAWN, ...JURONG_LAKE_STAMPS, ...arenaPoints('jurong-lake')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('jurong-lake', x, z, r) && onLand(x, z) && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
 
   const v = JURONG_VIADUCT, sx = JURONG_EAST_STATION.x, plaza = JURONG_STATION_PLAZA;
@@ -875,7 +888,7 @@ export function buildJurongLakeScene() {
       fixtures: JURONG_MALL_FLOORS.flatMap(y => [(m.minX + c.minX) / 2, (c.maxX + m.maxX) / 2].map((x, i) => ({ x, y: y + 1.4, z: cc.z + (i ? 9 : -9), width: 5, height: 2.8, depth: 8, color: '#65808a' }))),
     };
   });
-  const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
+  const world = withVerticalPlaces(withVerticalRoutes(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -900,6 +913,7 @@ export function buildJurongLakeScene() {
     ],
     fixtures: [...galleries.flatMap(g => g.fixtures), { x: sx - 8, y: JURONG_MALL_FLOORS[0] + 1.2, z: v.z + 6, width: 4, height: 2.4, depth: 3, color: '#2f6b78' }],
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

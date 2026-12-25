@@ -1,3 +1,4 @@
+import { FORCES_ARMAMENT } from './arena-roles';
 import { describe, expect, it } from 'vitest';
 import { createArena, type ArenaEnvironment } from './arena-rules';
 import { ARENA_TEAMS, EXERCISE_COLORS, FFA_AREAS, inStory, matchStory, sameArenaMatch, TDM_AREAS, validArenaMatch, type ArenaMatch, type MatchStory } from './arena-match';
@@ -49,8 +50,8 @@ describe('War games', () => {
     const alpha = actors.filter(a => a.team === 'alpha'), bravo = actors.filter(a => a.team === 'bravo');
     expect(alpha.every(a => bravo.every(b => hostile(a, b) && !alongside(a, b)))).toBe(true);
     expect(alpha.every(a => alpha.every(b => a === b || !hostile(a, b) && alongside(a, b)))).toBe(true);
-    // Issued weapons for all, and no two of one name.
-    expect(actors.every(a => !a.variant)).toBe(true);
+    // The forces' own weapons for all, in whichever version, and no two of one name.
+    expect(actors.filter(a => a.bot).every(a => FORCES_ARMAMENT[a.role!]!.some(c => c.variant === a.variant))).toBe(true);
     expect(new Set(actors.map(a => a.name)).size).toBe(actors.length);
     arena.removePlayer('two');
     const after = arena.snapshot(); expect(validArenaSnapshot(after, environment)).toBe(true); expect(new Set(after.actors.map(a => a.name)).size).toBe(after.actors.length);

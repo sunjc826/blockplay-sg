@@ -6,8 +6,8 @@
 .stock-lists p>span{color:#dfe8e2}
 .stock-lists [data-stock=taken],.stock-lists [data-stock=down]{color:#ffd9a8}
 .stock-lists em{margin-left:4px;font-style:normal;font-weight:700;font-size:9px;letter-spacing:.04em}
-.stock-signs{position:absolute;inset:0;pointer-events:none;z-index:2}
-.stock-sign{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;text-align:center;gap:1px;max-width:170px;color:#9fe3b0;font:10px sans-serif;text-shadow:0 1px 3px #000,0 0 2px #000}
+.stock-signs{z-index:2}
+.stock-sign{display:grid;justify-items:center;text-align:center;gap:1px;max-width:170px;color:#9fe3b0;font:10px sans-serif;text-shadow:0 1px 3px #000,0 0 2px #000}
 .stock-sign span{font-size:15px;line-height:1}
 .stock-sign strong{font-size:11px;font-weight:700}
 .stock-sign small{font-size:9px;opacity:.9;white-space:nowrap}

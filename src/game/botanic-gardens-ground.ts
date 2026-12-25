@@ -14,6 +14,12 @@ import type { KerbedStreets } from './kerbed-streets';
 export const BOTANIC_EXTENT = { minX: -215, maxX: 215, minZ: -265, maxZ: 265 };
 /** Perimeter road centrelines; the ground is level from 8 m inside them outward. */
 export const BOTANIC_EDGE = { x: 205, z: 258 };
+/** Two of the edge roads bend into the gardens where another road joins them from outside (docs/PASSAGES.md): Bukit Timah
+ * Road at Adam Road and Cluny Road at Nassim Road. Where each one's middle line runs, by x and by z. */
+export const bukitTimahRoadZ = (x: number) => profile(x, [[14, -BOTANIC_EDGE.z], [66, -243], [94, -243], [146, -BOTANIC_EDGE.z]]);
+export const clunyRoadX = (z: number) => profile(z, [[112, BOTANIC_EDGE.x], [158, 191], [178, 191], [224, BOTANIC_EDGE.x]]);
+/** How far inside the four edge roads' middle lines a point lies, or less than nothing beyond them. */
+export const insideBotanicEdge = (x: number, z: number) => Math.min(BOTANIC_EDGE.x + x, clunyRoadX(z) - x, z - bukitTimahRoadZ(x), BOTANIC_EDGE.z - z);
 export const BOTANIC_RING = [{ x: -205, z: 34 }, { x: -70, z: 30 }, { x: 0, z: 36 }, { x: 70, z: 40 }, { x: 205, z: 36 }];
 
 export interface Lake { cx: number; cz: number; rx: number; rz: number }
@@ -117,7 +123,7 @@ function authored(x: number, z: number) {
   for (const disc of ISLETS) h = Math.max(h, disc.y * (1 - smooth((Math.hypot(x - disc.x, z - disc.z) - disc.r + 3) / 3)));
   // A bank slopes evenly into the water, so that its edge is a line and not the steps of the grid.
   for (const disc of BANKS) h = Math.max(h, Math.min(disc.y, (disc.r - .3 - Math.hypot(x - disc.x, z - disc.z)) * .09));
-  return h * smooth((Math.min(BOTANIC_EDGE.x - Math.abs(x), BOTANIC_EDGE.z - Math.abs(z)) - 8) / 16);
+  return h * smooth((insideBotanicEdge(x, z) - 8) / 16);
 }
 /** How deep the lakes are cut, and how far in from a shore or an islet the bed stays level before it falls away. */
 export const LAKE_BASIN = { depth: 1.5, margin: 3.2, slope: 5 };

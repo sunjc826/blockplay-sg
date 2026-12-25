@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import * as THREE from 'three';
 import { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
@@ -7,6 +8,7 @@ import { planPath, planRibbon, type PlanPoint } from './level-plan';
 import type { PlantSpecies } from './plant-species';
 import { kampongGlamStreet, KAMPONG_GLAM_AREAS, KAMPONG_GLAM_BUGIS_JUNCTION, KAMPONG_GLAM_GEDUNG_KUNING, KAMPONG_GLAM_GOLDEN_LANDMARK, KAMPONG_GLAM_HAJJAH_FATIMAH, KAMPONG_GLAM_ISTANA, KAMPONG_GLAM_MALABAR, KAMPONG_GLAM_MALL, KAMPONG_GLAM_MOSQUE, KAMPONG_GLAM_PARKVIEW, KAMPONG_GLAM_ROWS, KAMPONG_GLAM_STREETS, KAMPONG_GLAM_EDGE, KAMPONG_GLAM_KERBED, type KampongGlamRow } from './kampong-glam-layout';
 import { planGround } from './plan-street-ground';
+import { clearOfPassages } from './passages';
 import { quickHeight } from './plan-kerbed-streets';
 
 export { KAMPONG_GLAM_MAP_ROADS } from './kampong-glam-layout';
@@ -23,7 +25,9 @@ export { KAMPONG_GLAM_STAMPS } from '../data/region-stamps.ts';
  * the palace railing are informed by them. Everything else, the street layout included, is drawn from general
  * knowledge and compressed; the map is turned from the compass so the mosque keeps its place.
  */
-export function buildKampongGlamScene() {
+export function buildKampongGlamScene() { return takeAllSteps(buildKampongGlamSteps()); }
+/** `buildKampongGlamScene`, able to stop between its parts. */
+export function* buildKampongGlamSteps() {
   const kit = createSceneKit({ look: 'heritage',
     background: '#cfdce0', fogNear: 250, fogFar: 740,
     sun: { x: -90, y: 200, z: -120 }, shadow: { extent: 240, far: 600 },
@@ -53,6 +57,7 @@ export function buildKampongGlamScene() {
     key: 'kampong-glam', land: [[-260, -230], [260, -230], [260, 230], [-260, 230]], areas: KAMPONG_GLAM_AREAS, streets: KAMPONG_GLAM_STREETS,
     tarmac: '#5b6164', lawn, square, lane: layer('#b5a892', 4),
   });
+  yield;
   const flat = ground.flat;
 
   /** A local frame: +x along the frontage, +z out of the front, turned by `yaw`. Boxes placed through it are still
@@ -76,7 +81,7 @@ export function buildKampongGlamScene() {
   /** The frame whose front runs from `a` to `b`: the front faces the right of travel on the map. */
   const along = (a: PlanPoint, b: PlanPoint) => ({ ...frame(a[0], a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0])), length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. */
-  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { kit.plant(species, x, z, height); solid(x, z, .9, .9); };
+  const shade = (species: PlantSpecies, x: number, z: number, height: number) => { if (!clearOfPassages('kampong-glam', x, z, 1.5)) return; kit.plant(species, x, z, height); solid(x, z, .9, .9); };
   /** A low thing to crouch behind: it stops a walker and a low shot, and is seen and shot over. */
   const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
 
@@ -301,7 +306,9 @@ export function buildKampongGlamScene() {
   }
 
   mosque(KAMPONG_GLAM_MOSQUE.x, KAMPONG_GLAM_MOSQUE.z);
+  yield;
   palmMall(KAMPONG_GLAM_MALL.x, KAMPONG_GLAM_MALL.fromZ, KAMPONG_GLAM_MALL.toZ);
+  yield;
   // Bussorah's reviewed view is a close, shop-lined pedestrian corridor.
   // Low cream terraces frame the mosque rather than leaving an empty lawn.
   for (const side of [-1, 1]) for (let z = -108; z <= -48; z += 12) {
@@ -321,10 +328,14 @@ export function buildKampongGlamScene() {
     awning.rotation.z = side * 0.18;
   }
   heritageVilla();
+  yield;
   mallBlock(KAMPONG_GLAM_GOLDEN_LANDMARK.x, KAMPONG_GLAM_GOLDEN_LANDMARK.z);
   landmarks();
+  yield;
   for (const row of KAMPONG_GLAM_ROWS) terrace(row);
+  yield;
   furnish();
+  yield;
 
   // Levolution (docs/LEVOLUTION.md): a steel awning over the cafe tables on Bali Lane's lawn.
   stageCanopy(kit, 'court-awning', 158.5, 24, 7, 12);
@@ -336,10 +347,11 @@ export function buildKampongGlamScene() {
   scene.userData.districtFeatures = ['ribbed-onion-dome', 'corner-minarets', 'horseshoe-arcade', 'palm-lined-mall', 'walled-mosque-court', 'bent-streets', 'shophouse-five-foot-ways', 'party-wall-rows', 'back-lanes', 'painted-lane-murals', 'limas-hipped-roof', 'louvred-shutters', 'walled-palace-grounds', 'yellow-mansion', 'leaning-minaret', 'blue-tiled-mosque', 'glass-roofed-mall-street', 'stepped-stone-tower', 'banded-paving'];
   scene.userData.referenceFeatures = ['bussorah-axial-gold-dome', 'bussorah-close-cream-frontages', 'bussorah-palms-and-awnings'];
   // The ground, then the verges' trees and the crossings' bollards, clear of what already stands, the spawn and the stamps.
-  const undoStreets = ground.finish('kampong-glam', [KAMPONG_GLAM_SPAWN, ...KAMPONG_GLAM_STAMPS], KAMPONG_GLAM_EDGE, dark);
+  const undoStreets = yield* ground.finishSteps('kampong-glam', [KAMPONG_GLAM_SPAWN, ...KAMPONG_GLAM_STAMPS], KAMPONG_GLAM_EDGE, dark);
+  yield;
 
   const atrium = KAMPONG_GLAM_GOLDEN_LANDMARK, floorColor = '#c8bdaa';
-  const world = withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -364,6 +376,7 @@ export function buildKampongGlamScene() {
     ],
     fixtures: [.65, 5.45, 10.25].flatMap(y => [-34, 34].flatMap(dx => [-22, 0, 22].map(dz => ({ x: atrium.x + dx, z: atrium.z + dz, y, width: 5, height: 1.3, depth: 2, color: '#2c7a74', solid: true })))),
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { undoStreets(); dispose(); };
   return world;

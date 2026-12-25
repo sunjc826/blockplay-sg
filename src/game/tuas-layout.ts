@@ -6,6 +6,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 import { waterRows } from './yishun-layout';
 
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -96,7 +97,7 @@ export const TUAS_STREETS: readonly PlanStreet[] = [
   // The expressway along the north, into the checkpoint and on over the strait.
   { id: 'expressway', name: 'Ayer Rajah Expressway', kind: 'road', width: 14, path: [[320, -178], [250, -181], [190, -187], [120, -190], [50, -188], [-20, -181], [-80, -172], [-130, -164], [-164, -160]] },
   { id: 'tuas-west-road', name: 'Tuas West Road', kind: 'road', width: 10, path: [[-20, -181], [-24, -150], [-25, -110], [-24, -74], [-17, -42], [0, -14], [27, 8], [62, 20]] },
-  { id: 'pioneer-road', name: 'Pioneer Road', kind: 'road', width: 10, path: [[62, 20], [100, 24], [150, 23], [200, 26], [250, 28], [320, 30]] },
+  { id: 'pioneer-road', name: 'Pioneer Road', kind: 'road', width: 10, path: [[62, 20], [100, 24], [150, 23], [200, 26], [226, 26], [242, 19.7], [250, 18], [257, 18], [264, 18], [274, 18], [292, 18], [320, 18]] },
   { id: 'tuas-avenue-12', name: 'Tuas Avenue 12', kind: 'road', width: 10, path: [[116, 24], [113, -10], [117, -50], [115, -96], [119, -140], [120, -190]] },
   { id: 'tuas-crescent', name: 'Tuas Crescent', kind: 'road', width: 8, path: [[-25, -102], [14, -104], [58, -100], [115, -99], [166, -101], [202, -88], [218, -58], [221, -20], [216, 26]] },
   { id: 'tuas-south-boulevard', name: 'Tuas South Boulevard', kind: 'road', width: 8, path: [[-140, -163], [-152, -138], [-170, -112], [-182, -82], [-188, -48], [-200, -14], [-211, 18], [-211, 50], [-194, 72], [-160, 80], [-110, 78], [-50, 81], [4, 77], [40, 64], [66, 42], [72, 21]] },
@@ -216,7 +217,7 @@ export const TUAS_MAP_ROADS = TUAS_STREETS.filter(s => s.kind === 'road')
 const FINISH: Record<string, HeartlandFinish> = {
   expressway: { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'tuas-west-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'pioneer-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'pioneer-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('tuas-to-jurong-lake')] },
   'tuas-avenue-12': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'tuas-crescent': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'tuas-south-boulevard': { kerb: 'plain', verge: 'none', footway: 'concrete' },
@@ -227,7 +228,7 @@ const FINISH: Record<string, HeartlandFinish> = {
 export const TUAS_KERBED: KerbedStreets = heartlandStreets(TUAS_STREETS, FINISH, [
   ['expressway', 206, -185], ['expressway', -60, -175],
   ['tuas-west-road', -25, -128], ['tuas-west-road', -23, -76], ['tuas-west-road', 12, -4],
-  ['pioneer-road', 92, 23], ['pioneer-road', 166, 24], ['pioneer-road', 238, 28],
+  ['pioneer-road', 92, 23], ['pioneer-road', 166, 24], ['pioneer-road', 230, 25],
   ['tuas-avenue-12', 119, -144], ['tuas-avenue-12', 117, -56], ['tuas-avenue-12', 113, -6],
   ['tuas-crescent', 22, -103], ['tuas-crescent', 86, -99], ['tuas-crescent', 150, -101], ['tuas-crescent', 220, -34],
   ['tuas-south-boulevard', -170, -112], ['tuas-south-boulevard', -204, -2], ['tuas-south-boulevard', -211, 40], ['tuas-south-boulevard', -130, 78], ['tuas-south-boulevard', 14, 74],

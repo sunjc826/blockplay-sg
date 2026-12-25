@@ -4,6 +4,7 @@ import { TDM_AREAS } from './arena-match';
 import { SMITH_CONTROL_SITES } from './hardpoint';
 import { FPS_WEAPONS } from './fps-rules';
 import { itemById, isEnemyIssue } from './armory-catalog';
+import { FORCES_ARMAMENT } from './arena-roles';
 import { validArenaSnapshot } from './arena-runtime';
 import { shootAndLand } from './arena-test-shots';
 
@@ -65,6 +66,21 @@ it.each(['tdm','hardpoint'] as const)('%s assigns faction weapons on first spawn
     for(const id of ['one','two','three','four'])arena.removePlayer(id);
     check();fullRoster();
   }
+});
+it('gives both sides of a War games match the forces’ own weapons, better ones for a higher rank',()=>{
+  const {environment}=setup('tdm'),story={...environment,story:'war-games' as const},seen=new Map<number,{plain:number;all:number}>(),kinds=new Set<string>();
+  const arena=createArena([],0,'mixed',story,undefined,undefined,()=>0);
+  for(let round=0;round<80;round++,arena.reset()) {
+    const snap=arena.snapshot(), bots=snap.actors.filter(a=>a.bot);
+    expect(bots).toHaveLength(8);if(round<4)expect(validArenaSnapshot(snap,story)).toBe(true);
+    for(const bot of bots) {
+      const item=itemById(bot.variant!)!;
+      expect(FORCES_ARMAMENT[bot.role!]!.map(c=>c.variant)).toContain(item.id);expect(isEnemyIssue(item)).toBe(false);expect(item.family).toBe(bot.weapon);
+      const of=seen.get(bot.rank!)??{plain:0,all:0};of.all++;if(item.tier==='Issued')of.plain++;seen.set(bot.rank!,of);kinds.add(item.id);
+    }
+  }
+  const plain=(rank:number)=>seen.get(rank)!.plain/seen.get(rank)!.all;
+  expect(plain(1)).toBeGreaterThan(plain(2));expect(plain(2)).toBeGreaterThan(plain(3));expect(kinds.size).toBeGreaterThan(10);
 });
 it.each((['tdm','hardpoint'] as const).flatMap(mode=>(['assault','tank','heavy'] as const).map(role=>({mode,role}))))('$mode $role drops each faction’s actual weapon and preserves it through pickup and bot respawn',({mode,role})=>{
   const {arena,actor,step,kill,pickup,walk,environment}=setup(mode);

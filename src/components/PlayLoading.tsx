@@ -24,7 +24,7 @@ const TIPS: Record<PlayLoadMode | 'any', readonly string[]> = {
   world: [
     'Weapons and their rounds drop apart. Pick up both.',
     'Local contacts in the field sell supplies. Find one and talk to trade.',
-    'Cross a marked checkpoint to travel to the next district.',
+    'The green arrows on the small map point to the roads into the next districts.',
   ],
   tutorial: [
     'Follow the current lesson on screen to find the next station.',

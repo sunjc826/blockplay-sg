@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_GATEWAYS, resolveWorldBorderCrossing } from './world-zones';
+import { WORLD_GATEWAYS, borderRise, resolveWorldBorderCrossing } from './world-zones';
 import { getRegion } from './regions';
 import { createVerticalMovement } from './vertical-movement';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
@@ -39,7 +39,8 @@ describe('physical boardwalk crossing', () => {
       expect(Math.abs(gateway.position[axis] - edges[direction > 0 ? 1 : 0])).toBeLessThanOrEqual(5);
       const movement = createVerticalMovement({ bounds: region.bounds, obstacles: world.obstacles, surfaces: getWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
       const targetMovement = createVerticalMovement({ bounds: destination.bounds, obstacles: target.obstacles, surfaces: getWalkSurfaces(target.scene), traversalObstacles: getTraversalObstacles(target.scene) });
-      const wide = Math.min(gateway.border!.halfWidth, 7.4);
+      // Five centimetres in from the edge: some roads' kerbs run exactly along it, and there rounding alone decides which side of the kerb is read.
+      const wide = Math.min(gateway.border!.halfWidth, 7.4) - .05;
       for (const offset of [-wide, 0, wide]) {
         const at = { x: 0, z: 0, [axis]: gateway.position[axis] - direction * 2, [across]: gateway.position[across] + offset };
         const under = (bounds: typeof region.bounds, q: { x: number; z: number }) => bounds.groundHeight?.(q.x, q.z) ?? 0;
@@ -48,8 +49,8 @@ describe('physical boardwalk crossing', () => {
         const crossing = resolveWorldBorderCrossing(gateway.from, before, p, view)!;
         expect(crossing, `${gateway.id} at ${offset}`).not.toBeNull();
         expect(targetMovement.canOccupy(crossing.spawn.x, under(destination.bounds, crossing.spawn), crossing.spawn.z, .38, 1.8)).toBe(true);
-        // The ground is as high on one side as on the other, so nobody drops or trips at the border.
-        expect(under(destination.bounds, crossing.spawn)).toBeCloseTo(under(region.bounds, p), 1);
+        // The ground is as high on one side as on the other, counted from each side's own level, so nobody drops or trips at the border.
+        expect(under(destination.bounds, crossing.spawn) - under(region.bounds, p)).toBeCloseTo(borderRise(gateway.id), 1);
       }
     } finally { world.dispose(); target.dispose(); }
   });

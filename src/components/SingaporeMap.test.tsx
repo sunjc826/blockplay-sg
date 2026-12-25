@@ -15,7 +15,7 @@ it('keeps location selection in exploration and distinguishes route targets from
   expect(expedition).toContain('Marina Bay → Raffles Place → Queenstown');
   // One drawn link per reversible checkpoint pair.
   expect(expedition.match(/data-map-link=/g)).toHaveLength(WORLD_GATEWAYS.length / 2);
-  expect(expedition).toContain('Press T within 4m');
+  expect(expedition).toContain('Next: Raffles Place, at X -199.8, Z 131.4. Follow the road out.');
   expect(expedition).toContain('Queenstown · low threat · Loot tier 1');
 });
 
@@ -24,6 +24,6 @@ it('updates the route from the arrived district without offering remote travel',
   const html = renderToStaticMarkup(<SingaporeMap selected={cbd} onSelect={() => {}} expedition destination="queenstown" />);
   expect(html).toContain('data-map-active="raffles-place"');
   expect(html).toContain('Raffles Place → Queenstown');
-  expect(html).toContain('X -258, Z 45');
+  expect(html).toContain('X -287, Z 45');
   expect(html).not.toContain('Marina Bay → Raffles Place → Queenstown');
 });

@@ -7,6 +7,7 @@ import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './leve
 import { waterRows } from './yishun-layout';
 import type { KerbedStreets } from './kerbed-streets';
 import { clipBetweenX, heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -159,11 +160,11 @@ export const PUNGGOL_AREAS: readonly PlanArea[] = [
 
 const promenade = (side: 1 | -1) => waterwayOffset(x => side * (PUNGGOL_CHANNEL.top + punggolBasin(x) + PUNGGOL_CHANNEL.promenade / 2 + .5), planPath({ path: PUNGGOL_WATERWAY }, 2)).filter(([x]) => Math.abs(x) <= 256);
 export const PUNGGOL_STREETS: readonly PlanStreet[] = [
-  { id: 'punggol-central', name: 'Punggol Central', kind: 'road', width: 10, path: [[-262, 29], [-245, 28], [-215, 30], [-180, 40], [-140, 52], [-100, 58], [-60, 60], [-20, 62], [20, 63], [60, 62], [100, 58], [140, 50], [180, 40], [215, 30], [245, 28], [262, 29]] },
+  { id: 'punggol-central', name: 'Punggol Central', kind: 'road', width: 10, path: [[-287, 38], [-259, 38], [-252, 38], [-245, 38], [-237, 36.5], [-218, 30.5], [-200, 33], [-180, 40], [-140, 52], [-100, 58], [-60, 60], [-20, 62], [20, 63], [60, 62], [100, 58], [140, 50], [180, 40], [200, 33], [218, 30.5], [237, 36.5], [245, 38], [252, 38], [259, 38], [287, 38]] },
   { id: 'punggol-road', name: 'Punggol Road', kind: 'road', width: 10, path: [[-112, 222], [-112, 198], [-108, 160], [-102, 124], [-104, 84], [-100, 58], [-106, 20], [-112, -8], [-112, -22], [-112, -58], [-110, -76], [-104, -96]] },
   { id: 'punggol-way', name: 'Punggol Way', kind: 'road', width: 10, path: [[150, 222], [150, 198], [146, 160], [142, 124], [146, 84], [140, 50], [146, 14], [152, -20], [152, -48], [152, -84], [150, -104]] },
   { id: 'punggol-field', name: 'Punggol Field', kind: 'road', width: 10, path: [[-262, 186], [-190, 192], [-112, 198], [-40, 199], [20, 197], [80, 199], [150, 198], [210, 192], [262, 188]] },
-  { id: 'edgefield-plains', name: 'Edgefield Plains', kind: 'road', width: 8, path: [[-262, 126], [-200, 132], [-150, 128], [-102, 124], [-60, 130], [0, 136], [60, 132], [110, 126], [142, 124], [190, 130], [262, 126]] },
+  { id: 'edgefield-plains', name: 'Edgefield Plains', kind: 'road', width: 8, path: [[-287, 137], [-259, 137], [-252, 137], [-245, 137], [-237, 135.5], [-217, 129], [-195, 130], [-150, 128], [-102, 124], [-60, 130], [0, 136], [60, 132], [110, 126], [142, 124], [190, 130], [262, 126]] },
   { id: 'sentul-crescent', name: 'Sentul Crescent', kind: 'road', width: 8, path: [[-104, -96], [-70, -112], [-30, -124], [20, -130], [60, -128], [100, -118], [128, -108], [150, -104]] },
   { id: 'northshore-drive', name: 'Northshore Drive', kind: 'road', width: 8, path: [[-104, -96], [-140, -104], [-180, -110], [-220, -116], [-262, -114]] },
   { id: 'seventeenth-avenue', name: 'Punggol Seventeenth Avenue', kind: 'road', width: 8, path: [[150, -104], [185, -119], [220, -124], [262, -120]] },
@@ -229,11 +230,11 @@ export const PUNGGOL_SLAB_FOOT = { deck: 3.4, shopFrom: 8, lobby: [-1.5, 3.5] as
  * kerb and nothing planted. Old Punggol Road and Punggol Point Road are lanes in the park and keep no kerb.
  */
 const FINISH: Record<string, HeartlandFinish> = {
-  'punggol-central': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'punggol-central': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers', outs: [roadOut('punggol-to-woodlands'), roadOut('punggol-to-changi')] },
   'punggol-road': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'punggol-way': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'punggol-field': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'edgefield-plains': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
+  'edgefield-plains': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('punggol-to-upper-thomson')] },
   'sentul-crescent': { kerb: 'painted', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
   'northshore-drive': { kerb: 'plain', verge: 'none', footway: 'concrete' },
   'seventeenth-avenue': { kerb: 'plain', verge: 'none', footway: 'concrete' },

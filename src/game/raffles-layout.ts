@@ -4,7 +4,8 @@
  * built street. Where the build departs from the drawing is listed in docs/RAFFLES-PLACE.md. Data and plain geometry
  * only. Points are world metres, [x, z], north is -z. */
 import { smoothPlanLine, type PlanPoint } from './level-plan';
-import { CROSSING, createKerbedStreets, crossingFrame, stations, type CrossingPoint, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
+import { CROSSING, createKerbedStreets, crossingFrame, stations, type CrossingPoint, type KerbedStreets, type StreetCrossing, type StreetOut } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 /** The shore: the river's south bank from the west, round the Fullerton point, and down the bay's west side. Past
  * the district's edge at both ends. Land is always on the right hand of someone walking it in this order. */
@@ -93,7 +94,7 @@ export interface RafflesGreen { id: string; name?: string; outline: readonly Pla
 export const RAFFLES_GREENS: readonly RafflesGreen[] = [
   { id: 'green', name: 'Telok Ayer Green', outline: [[-146, 152], [-92, 150], [-86, 200], [-140, 204]], trees: [[-126, 184, 'tembusu', 9], [-104, 168, 'yellow-rain-tree', 9]] },
   { id: 'telok-park', name: 'Telok Ayer Park', outline: [[-288, 182], [-240, 176], [-216, 204], [-192, 240], [-202, 263], [-288, 263]], trees: [[-270, 196, 'rain-tree', 11], [-248, 206, 'tembusu', 9], [-272, 228, 'rain-tree', 11], [-244, 246, 'jelutong-young', 10], [-222, 228, 'tembusu', 9], [-262, 254, 'yellow-rain-tree', 9], [-214, 252, 'rain-tree', 10]] },
-  { id: 'corner-park', name: 'Shenton park', outline: [[238, 152], [262, 146], [287, 166], [287, 252], [200, 254], [178, 236], [206, 198]], trees: [[252, 166, 'rain-tree', 11], [272, 190, 'tembusu', 9], [236, 196, 'yellow-rain-tree', 9], [262, 222, 'rain-tree', 11], [226, 222, 'tembusu', 9], [206, 240, 'jelutong-young', 10], [276, 244, 'yellow-rain-tree', 9]] },
+  { id: 'corner-park', name: 'Shenton park', outline: [[238, 152], [262, 146], [287, 166], [287, 252], [200, 254], [178, 236], [206, 198]], trees: [[252, 166, 'rain-tree', 11], [272, 180, 'tembusu', 9], [234, 200, 'yellow-rain-tree', 9], [262, 222, 'rain-tree', 11], [226, 222, 'tembusu', 9], [206, 240, 'jelutong-young', 10], [276, 244, 'yellow-rain-tree', 9]] },
   { id: 'river-verge', outline: [[86, -108], [140, -108], [140, -104.5], [86, -104.5]], trees: [] },
 ];
 /** The temple on Telok Ayer Street: a hall in a walled court, with a gate on the lane to the street and a gap in the
@@ -154,12 +155,12 @@ export const onRafflesDeck = (x: number, z: number, margin = 0) => RAFFLES_DECKS
  * a footway of granite pavers or plain concrete.
  */
 export interface RafflesStreetFinish { kerb: 'painted' | 'plain'; verge: boolean; footway: 'pavers' | 'concrete' }
-export interface RafflesRoad extends RafflesStreetFinish { id: string; name: string; width: number; path: readonly PlanPoint[] }
+export interface RafflesRoad extends RafflesStreetFinish { id: string; name: string; width: number; path: readonly PlanPoint[]; /** Where it runs out into the next district (roads-out.ts). */ outs?: readonly StreetOut[] }
 export const RAFFLES_ROADS: readonly RafflesRoad[] = [
   { id: 'raffles-quay', name: 'Raffles Quay', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[230, -58], [238, -14], [240, 40], [238, 84], [244, 110]] },
   { id: 'fullerton-road', name: 'Fullerton Road', width: 10, kerb: 'painted', verge: false, footway: 'concrete', path: [[170, -57], [200, -56], [230, -58]] },
   // The streets round the square, and on south past the market to Cross Street.
-  { id: 'chulia', name: 'Chulia Street', width: 11, kerb: 'painted', verge: false, footway: 'pavers', path: [[-290, 45], [-246, 45], [-205, 38], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
+  { id: 'chulia', name: 'Chulia Street', width: 11, kerb: 'painted', verge: false, footway: 'pavers', outs: [roadOut('raffles-to-queenstown')], path: [[-318, 45], [-300, 45], [-292, 45], [-287, 45], [-283, 45], [-278, 44.9], [-272, 44.1], [-262, 41.6], [-248, 37.4], [-228, 34.6], [-205, 34.6], [-164, 26], [-118, 20], [-86, 28], [-72, 46]] },
   { id: 'cecil', name: 'Cecil Street', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[-70, -84], [-73, -40], [-70, 4], [-72, 46], [-70, 92], [-73, 134], [-71, 170], [-64, 226]] },
   { id: 'battery', name: 'Battery Road', width: 11, kerb: 'painted', verge: false, footway: 'pavers', path: [[76, -92], [79, -40], [76, 4], [78, 46], [73, 92], [76, 134], [78, 170], [66, 226]] },
   { id: 'market-street', name: 'Market Street', width: 11, kerb: 'plain', verge: false, footway: 'pavers', path: [[-72, 46], [0, 50], [78, 46]] },
@@ -167,19 +168,23 @@ export const RAFFLES_ROADS: readonly RafflesRoad[] = [
   // The south. Telok Ayer Street follows the old shore; Robinson Road and Shenton Way run on the slant.
   { id: 'telok-ayer', name: 'Telok Ayer Street', width: 10, kerb: 'painted', verge: false, footway: 'concrete', path: [[-164, 26], [-168, 66], [-176, 112], [-186, 156], [-170, 196], [-126, 220], [-64, 226]] },
   { id: 'cross-street', name: 'Cross Street', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[-64, 226], [0, 232], [66, 226]] },
+  // On across Cross Street, into Chinatown.
+  { id: 'south-bridge-road', name: 'South Bridge Road', width: 11, kerb: 'plain', verge: false, footway: 'pavers', outs: [roadOut('raffles-to-chinatown')], path: [[0, 232], [0, 244], [0, 255], [0, 262], [0, 269], [0, 290]] },
   { id: 'robinson-road', name: 'Robinson Road', width: 11, kerb: 'painted', verge: true, footway: 'pavers', path: [[238, 84], [212, 92], [184, 110], [156, 144], [122, 184], [94, 214], [66, 226]] },
+  // On past the park to the bay's south side, into Marina Bay.
+  { id: 'marina-boulevard', name: 'Marina Boulevard', width: 10, kerb: 'plain', verge: false, footway: 'pavers', outs: [roadOut('raffles-to-marina')], path: [[216, 170.6], [226, 176], [240, 185.6], [252, 193.4], [264, 198.6], [274, 200], [280, 200], [287, 200], [294, 200], [322, 200]] },
   { id: 'shenton-way', name: 'Shenton Way', width: 11, kerb: 'plain', verge: true, footway: 'pavers', path: [[244, 110], [228, 146], [200, 188], [168, 222], [124, 238], [66, 226]] },
 ];
 export const rafflesRoadLine = (road: RafflesRoad, steps = 6) => smoothPlanLine(road.path, false, steps);
 /** Where a walk or the square meets a street, a zebra crossing: a point near the street's line, snapped onto it. */
 const CROSSING_POINTS: readonly CrossingPoint[] = [
   ['market-street', 0, 50], ['cecil', -72, -25], ['battery', 78, -25], ['battery', 77, 30], ['raffles-quay', 240, 32],
-  ['cross-street', -10, 232], ['telok-ayer', -176, 112], ['robinson-road', 160, 140], ['shenton-way', 200, 188], ['chulia', -240, 45],
+  ['cross-street', -20, 231], ['telok-ayer', -176, 112], ['robinson-road', 160, 140], ['shenton-way', 200, 188], ['chulia', -240, 35.6],
   ['cecil', -71, 110],
 ];
 /** The streets at street level (kerbed-streets): carriageways a kerb below the pavements, and the crossings. */
 export const RAFFLES_STREETS: KerbedStreets = createKerbedStreets(RAFFLES_ROADS.map(road => ({
-  id: road.id, name: road.name, line: rafflesRoadLine(road), width: road.width, kerb: road.kerb, verge: road.verge ? 'hedge' : 'none', footway: road.footway,
+  id: road.id, name: road.name, line: rafflesRoadLine(road), width: road.width, kerb: road.kerb, verge: road.verge ? 'hedge' : 'none', footway: road.footway, outs: road.outs,
 })), CROSSING_POINTS);
 /** Each street's carriageway, kerb to kerb, run on past an end that meets another street. */
 export const rafflesCarriageway = (road: RafflesRoad) => RAFFLES_STREETS.carriageway(RAFFLES_ROADS.indexOf(road));

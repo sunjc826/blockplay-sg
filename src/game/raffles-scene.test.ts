@@ -7,8 +7,9 @@ it('builds detailed, batched expanded Raffles Place with eleven drive-reachable 
   const world=buildRafflesScene();
   try {
     expect(world.scene.userData.authoredMeshCount).toBeGreaterThan(2900);
-    // Three staged trees stand in the scene, one for each arena's event, and each is a piece of its own.
-    expect(world.scene.children.length).toBeLessThan(124);
+    // Three staged trees stand in the scene, one for each arena's event, and each is a piece of its own, as is the
+    // one that holds the lettered signs.
+    expect(world.scene.children.length).toBeLessThan(125);
     expect(world.stamps).toHaveLength(11);
     expect((RAFFLES_BOUNDS.maxX-RAFFLES_BOUNDS.minX)*(RAFFLES_BOUNDS.maxZ-RAFFLES_BOUNDS.minZ)/(420*294)).toBeGreaterThan(1.8);
     expect(canOccupy(RAFFLES_SPAWN.x,RAFFLES_SPAWN.z,1.35,world.obstacles)).toBe(true);
@@ -67,7 +68,8 @@ it('retains reference-derived quality geometry and distinct glass/stone material
     expect(world.scene.userData.authoredMeshCount).toBeGreaterThan(4000);
     expect(world.scene.userData.materialContrast.glassRoughness).toBeLessThan(world.scene.userData.materialContrast.stoneRoughness);
     expect(world.scene.userData.materialContrast.silverMetalness).toBeGreaterThan(0.4);
-    // Three staged trees stand in the scene, one for each arena's event, and each is a piece of its own.
-    expect(world.scene.children.length).toBeLessThan(124);
+    // Three staged trees stand in the scene, one for each arena's event, and each is a piece of its own, as is the
+    // one that holds the lettered signs.
+    expect(world.scene.children.length).toBeLessThan(125);
   }finally{world.dispose();}
 });

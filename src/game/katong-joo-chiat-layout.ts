@@ -11,6 +11,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
 import type { KerbedStreets } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -82,9 +83,9 @@ export const KATONG_AREAS: readonly PlanArea[] = [
 ];
 
 export const KATONG_STREETS: readonly PlanStreet[] = [
-  { id: 'east-coast', name: 'East Coast Road', kind: 'road', width: 12, pavement: 4, path: [[-265, 126], [-200, 120], [-130, 110], [-56, 106], [10, 112], [80, 107], [150, 115], [215, 110], [265, 114]] },
+  { id: 'east-coast', name: 'East Coast Road', kind: 'road', width: 12, pavement: 4, path: [[-265, 126], [-200, 120], [-130, 110], [-56, 106], [10, 112], [80, 107], [150, 115], [188, 112], [215, 111], [233, 109.6], [248, 104.4], [255, 103], [262, 103], [269, 103], [297, 103]] },
   { id: 'koon-seng', name: 'Koon Seng Road', kind: 'road', width: 7, pavement: 2.5, path: [[-54, -52], [-8, -57], [42, -51], [80, -56], [118, -50], [155, -55], [187, -50]] },
-  { id: 'joo-chiat', name: 'Joo Chiat Road', kind: 'road', width: 8, pavement: 3, path: [[-50, -210], [-57, -160], [-47, -108], [-58, -52], [-48, 2], [-59, 56], [-56, 106], [-51, 150], [-56, 210]] },
+  { id: 'joo-chiat', name: 'Joo Chiat Road', kind: 'road', width: 8, pavement: 3, path: [[-51.2, -242], [-51.2, -220], [-51.2, -212], [-51.2, -207], [-51.2, -203], [-51.4, -199.5], [-52.2, -194], [-54, -183], [-56.2, -172], [-57, -160], [-55.5, -150], [-52.7, -138], [-49.9, -126], [-47, -108], [-49.4, -92], [-58, -52], [-48, 2], [-59, 56], [-56, 106], [-51, 150], [-56, 210]] },
   { id: 'still', name: 'Still Road', kind: 'road', width: 10, pavement: 3, path: [[184, -210], [189, -155], [184, -100], [190, -45], [185, 10], [191, 62], [188, 112], [192, 160], [188, 210]] },
   { id: 'dunman', name: 'Dunman Road', kind: 'road', width: 9, pavement: 3, path: [[-265, 48], [-205, 40], [-150, 44], [-100, 36], [-54, 38], [0, 31], [42, 35], [110, 27], [150, 31], [187, 26]] },
   { id: 'tembeling', name: 'Tembeling Road', kind: 'road', width: 7, pavement: 2.5, path: [[44, -170], [39, -110], [44, -52], [39, -8], [43, 34], [38, 72], [42, 109]] },
@@ -118,8 +119,8 @@ export const katongStreet = (id: string) => KATONG_STREETS.find(street => street
  */
 const SIDE: PlanStreetFinish = { kerb: 'painted', verge: 'none', footway: 'concrete' };
 const FINISH: Record<string, PlanStreetFinish> = {
-  'east-coast': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11.6 },
-  'joo-chiat': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 7.4, centre: true },
+  'east-coast': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 11.6, outs: [roadOut('katong-joo-chiat-to-changi')] },
+  'joo-chiat': { kerb: 'plain', verge: 'none', footway: 'pavers', width: 7.4, centre: true, outs: [roadOut('katong-joo-chiat-to-geylang')] },
   dunman: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 8.4 },
   still: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 9.8 },
   onan: { kerb: 'plain', verge: 'none', footway: 'concrete', width: 6.4 },

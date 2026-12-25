@@ -5,6 +5,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import { planKerbedStreets, type PlanStreetFinish } from './plan-kerbed-streets';
 import type { KerbedStreets } from './kerbed-streets';
+import { roadOut } from './roads-out';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -23,8 +24,8 @@ export const CHINATOWN_AREAS: readonly PlanArea[] = [
 ];
 
 export const CHINATOWN_STREETS: readonly PlanStreet[] = [
-  { id: 'new-bridge-road', name: 'New Bridge Road', kind: 'road', width: 14, pavement: 4, path: [[-150, -210], [-168, -150], [-180, -80], [-184, -10], [-180, 60], [-170, 120], [-176, 170], [-190, 210]] },
-  { id: 'south-bridge-road', name: 'South Bridge Road', kind: 'road', width: 12, pavement: 4, path: [[138, -210], [146, -150], [152, -80], [150, -10], [142, 60], [138, 130], [146, 180], [160, 210]] },
+  { id: 'new-bridge-road', name: 'New Bridge Road', kind: 'road', width: 14, pavement: 4, path: [[-152, -237], [-152, -220], [-152, -212], [-152, -207], [-152, -203], [-152.1, -199.5], [-153, -194], [-155.6, -185], [-161, -168], [-167.4, -150], [-180, -80], [-184, -10], [-180, 60], [-170, 120], [-176, 170], [-190, 210]] },
+  { id: 'south-bridge-road', name: 'South Bridge Road', kind: 'road', width: 12, pavement: 4, path: [[140, -237], [140, -220], [140, -212], [140, -207], [140, -203], [140.1, -199.5], [140.9, -194], [142.8, -185], [145.6, -170], [147, -150], [152, -80], [150, -10], [142, 60], [138, 130], [141, 158], [148, 178], [152.6, 188], [156.4, 195.4], [157.8, 200], [158, 203.5], [158, 207], [158, 212], [158, 220], [158, 237]] },
   { id: 'upper-cross', name: 'Upper Cross Street', kind: 'road', width: 9, path: [[-250, -158], [-168, -150], [-100, -141], [0, -137], [80, -141], [146, -148], [196, -146], [250, -150]] },
   { id: 'mosque-st', name: 'Mosque Street', kind: 'road', width: 7, path: [[-179, -64], [-120, -60], [-70, -60], [40, -60], [150, -58]] },
   { id: 'kreta-ayer-road', name: 'Kreta Ayer Road', kind: 'road', width: 8, path: [[-170, 120], [-120, 124], [-84, 138], [-72, 158], [-52, 171], [20, 172], [90, 180], [138, 174]] },
@@ -65,8 +66,8 @@ export const chinatownStreet = (id: string) => CHINATOWN_STREETS.find(street => 
  * left between them: a single lane on the one-way ones (Keong Saik, Ann Siang and Teck Lim) and on Bukit Pasoh.
  */
 const FINISH: Record<string, PlanStreetFinish> = {
-  'new-bridge-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
-  'south-bridge-road': { kerb: 'plain', verge: 'none', footway: 'pavers' },
+  'new-bridge-road': { kerb: 'plain', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers', outs: [roadOut('chinatown-to-orchard')] },
+  'south-bridge-road': { kerb: 'plain', verge: 'none', footway: 'pavers', outs: [roadOut('chinatown-to-raffles'), roadOut('chinatown-to-kampong-glam')] },
   'upper-cross': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.1, footway: 'concrete' },
   'mosque-st': { kerb: 'painted', verge: 'none', footway: 'concrete' },
   'kreta-ayer-road': { kerb: 'painted', verge: 'none', footway: 'concrete', width: 6.4, centre: true },

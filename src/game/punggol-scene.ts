@@ -1,5 +1,7 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { clearOfPassages } from './passages';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RAIL_ROUTES } from './rail-routes';
 import { addRailTerminals } from './rail-stations';
@@ -12,7 +14,7 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageFlood, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -38,7 +40,9 @@ const FLOOD_ZONES = [{ minX: -200, maxX: -132, minZ: -32, maxZ: -6 }];
  * and the mall its louvred street front and screened flats above, the two reviewed features. Everything else is drawn
  * from general knowledge (docs/PUNGGOL.md).
  */
-export function buildPunggolScene() {
+export function buildPunggolScene() { return takeAllSteps(buildPunggolSteps()); }
+/** `buildPunggolScene`, able to stop between its parts. */
+export function* buildPunggolSteps() {
   const kit = createSceneKit({ look: 'heartland',
     background: '#c8dce6', fogNear: 300, fogFar: 920,
     sun: { x: -150, y: 215, z: 130 }, shadow: { extent: 270, far: 700 },
@@ -66,7 +70,7 @@ export function buildPunggolScene() {
   // and walk of the plan is laid flat on the grass and, like the grass, stops at the kerb (punggol-layout.ts). Flat
   // layers a few centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, PUNGGOL_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, PUNGGOL_KERBED, {
     key: 'punggol', land: PUNGGOL_STREET_LAND, tarmac: mat('#575d61', .9), water: insidePunggolWater,
     within: (x, z) => Math.abs(x) < 253 && z < 213 && z > -228,
   });
@@ -77,7 +81,7 @@ export function buildPunggolScene() {
   // The land is one sheet with the waterway and the lily pond cut out of it. The strait lies beyond its north edge.
   {
     const land = shapeOf(PUNGGOL_LAND); land.holes.push(shapeOf(PUNGGOL_WATERWAY_OUTLINE), shapeOf(PUNGGOL_LILY_POND_OUTLINE));
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7d9761'));
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), mat('#7d9761'));
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
     // The strait and the bed under it, both following the shore: sand that shelves from under the rocks to silt nine
@@ -148,6 +152,7 @@ export function buildPunggolScene() {
         wetIndex.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
       }
     });
+    yield;
     const whole = new THREE.BufferGeometry(); whole.setIndex(indices);
     whole.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); whole.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); whole.computeVertexNormals();
     // Under the two road bridges, where the street runs over the water a kerb below its footways, the banks' tops are
@@ -159,6 +164,7 @@ export function buildPunggolScene() {
     surface.setAttribute('position', new THREE.Float32BufferAttribute(wet, 3)); surface.computeVertexNormals();
     const sheet = new THREE.Mesh(surface, canal); sheet.name = 'punggol-waterway-water'; sheet.receiveShadow = true; sheet.userData.rainContact = 'water'; scene.add(sheet);
   }
+  yield;
   for (const row of punggolWaterRows()) kit.obstacles.push({ ...row, maxY: .2 });
 
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
@@ -284,7 +290,7 @@ export function buildPunggolScene() {
   const walkLines = PUNGGOL_STREETS.filter(street => street.kind === 'walk').map(street => ({ id: street.id, half: street.width / 2, line: planPath(street, 3) }));
   const offWalks = (x: number, z: number, r: number, own?: string) => !walkLines.some(({ id, half, line }) => id !== own && lineDistance(line, x, z) < (own ? half + 1.6 : r));
   /** Whether something may stand here: on land, off every road, walk, stamp, anchor and arrival, and clear of what is built. */
-  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => Math.abs(x) < 250 && z < 208 && z > shoreAt(x) + 3 && distanceToWaterway(x, z) > PUNGGOL_CHANNEL.top + punggolBasin(x) + 1 && !insidePunggolWater(x, z) && kerbDistance(x, z) > 1.5
+  const free = (x: number, z: number, room = 1.5, walk = 3.2, own?: string) => Math.abs(x) < 250 && z < 208 && z > shoreAt(x) + 3 && distanceToWaterway(x, z) > PUNGGOL_CHANNEL.top + punggolBasin(x) + 1 && !insidePunggolWater(x, z) && clearOfPassages('punggol', x, z, room) && kerbDistance(x, z) > 1.5
     && !keepClear.some(r => within(r, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - room && x < o.maxX + room && z > o.minZ - room && z < o.maxZ + room)
     && !PUNGGOL_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) && !nearAnchor(x, z) && offWalks(x, z, walk, own);
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. Refused where it would stand
@@ -314,6 +320,7 @@ export function buildPunggolScene() {
         if (open) continue;
         const yaw = Math.atan2(-(bz - az), bx - ax);
         turned(mx, 1.05, mz, length + .1, .08, .08, yaw, steel); turned(mx, .55, mz, length + .1, .05, .05, yaw, steel); box(ax, .55, az, .1, 1.1, .1, steel);
+        yield;
       }
       const slope = waterwayOffset(x => side * (c.water + punggolBasin(x) + 2.4));
       for (let i = 4; i < slope.length - 4; i += 3) {
@@ -581,6 +588,7 @@ export function buildPunggolScene() {
       kit.freeform(() => { cylinder(x, (12.1 + base) / 2, at, 1.1, 12.1 - base, concrete); box(x, 11.6, at, 7, 1, 2.2, concrete); });
       if (!wet) solid(x, at, 2.2, 2.2);
     }
+    yield;
     addRailTerminals({ box, sign }, railRoute, { platform: pale, roof: steel, warning: wood, dark }, ['RIVIERA', 'PUNGGOL']);
     // Punggol station: stairs and a lift up to the platform on the viaduct's west side, a roof over both tracks, and
     // the way down to the North East Line in the plaza. The park connector passes under the platform.
@@ -648,6 +656,7 @@ export function buildPunggolScene() {
     for (const z of [f.minZ + 2, f.maxZ - 2]) { for (const dx of [-3.6, 3.6]) { box((f.minX + f.maxX) / 2 - 12 + dx, 1.2, z, .14, 2.4, .14, white); solid((f.minX + f.maxX) / 2 - 12 + dx, z, .3, .3); } box((f.minX + f.maxX) / 2 - 12, 2.4, z, 7.4, .14, .14, white); }
     for (const z of [f.minZ + 10, f.maxZ - 10]) bench(f.minX - 2, z, 'z');
   }
+  yield;
 
   // Flats. Punggol's blocks are newer and taller than the old towns': a void deck you can walk through under sixteen
   // or so floors, an access corridor down one long face, olive and white bands (the reviewed feature), a stair tower
@@ -747,6 +756,7 @@ export function buildPunggolScene() {
     else { box(x, 1.2, z, .3, 2.4, 8, glass); solid(x, z, .3, 8); box(x - away * 1.1, 2.6, z, 2.6, .2, 8.6, teal); box(x - away * .8, .45, z, .5, .1, 6, wood); }
   }
   PUNGGOL_SLABS.forEach(flats);
+  yield;
   PUNGGOL_COURTS.forEach(([x, z], i) => playCourt(x, z, i));
   PUNGGOL_CARPARKS.forEach(r => carPark(r));
   for (const street of PUNGGOL_STREETS) if (street.id.startsWith('linkway-')) linkway(street.id);
@@ -785,14 +795,17 @@ export function buildPunggolScene() {
       if (n % 5 === 2 && free(rx, rz, 3.4, 0, id)) { for (const du of [-2, 2]) for (const dv of [-1.2, 1.2]) post(rx + du, rz + dv, 2.8, coast ? wood : steel, .14); box(rx, 2.95, rz, 5.4, .25, 3.6, coast ? rust : teal, scene, true); box(rx, .25, rz, 3, .5, .7, wood); low(rx, rz, 3, .7, .5); }
       else if (n % 5 === 4 && free(rx, rz, 3, 0, id)) rack(rx, rz, 'x');
     });
+    yield;
   }
   // Old Punggol Road: the lane to the jetty under its old rain trees, with a bench and a heritage board now and then.
   along(planPath(PUNGGOL_STREETS.find(s => s.id === 'old-punggol-road')!, 3), 15, 8, (px, pz, nx, nz, yaw, n) => {
     for (const side of [-1, 1]) if ((n + (side > 0 ? 1 : 0)) % 2 === 0) shade(px + nx * 5.4 * side, pz + nz * 5.4 * side, 14, 'rain-tree');
     if (n % 4 === 1) { const bx = px + nx * 4.2, bz = pz + nz * 4.2; if (free(bx, bz, 1.5, 0, 'old-punggol-road')) { turned(bx, 1.1, bz, 2.2, 1.4, .16, yaw, rust); turned(bx, .3, bz, .16, .6, .16, yaw, dark); turnedSolid(bx, bz, 2.2, .2, yaw, 1.8); } }
   });
+  yield;
   // Coconut palms and nibong along the strait, behind the promenade.
   along(planPath(PUNGGOL_STREETS.find(s => s.id === 'coast-promenade')!, 1), 17, 5, (px, pz, nx, nz, _yaw, n) => { palm(px + nx * 5.5, pz + nz * 5.5 + (n % 3), 8 + n % 3 * 1.5, n % 4 === 3 ? 'nibong' : 'coconut'); });
+  yield;
 
   // Trees. The verge of every road; the outer side of the two promenades; the lawns beside the flats; the lawns
   // the plan left bare.
@@ -801,11 +814,13 @@ export function buildPunggolScene() {
       const line = planPath(street, 3), offset = street.width / 2 + streetPavement(street) + 2.6;
       along(line, 26, 13, (px, pz, nx, nz, _yaw, k) => { const side = k % 2 ? 1 : -1; shade(px + nx * offset * side, pz + nz * offset * side, 9 + k % 3, n % 2 ? 'yellow-rain-tree' : 'rain-tree'); });
     }
+    yield;
     for (const [id, out] of [['north-promenade', -1], ['south-promenade', 1]] as const) along(planPath(PUNGGOL_STREETS.find(s => s.id === id)!, 1), 22, 16, (px, pz, nx, nz, _yaw, k) => { const side = out * (nz > 0 ? 1 : -1); shade(px + nx * 7.5 * side, pz + nz * 7.5 * side, 9 + k % 4, k % 3 ? 'tembusu' : 'yellow-rain-tree'); });
-    for (const [i, slab] of PUNGGOL_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); }
+    for (const [i, slab] of PUNGGOL_SLABS.entries()) for (const [u, v] of [[-slab.long / 4, -slab.deep / 2 - 7], [slab.long / 4, slab.deep / 2 + 8]] as const) { const [tx, tz] = slabPoint(slab, u, v); shade(tx, tz, 9 + i % 3, i % 3 ? 'rain-tree' : 'tembusu'); yield; }
     for (let gx = -244; gx < 250; gx += 19) for (let gz = -160; gz < 206; gz += 19) {
       const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 10, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 10;
       shade(tx, tz, 9 + Math.abs(gx + gz) % 5, (gx + gz) % 3 ? (gx + gz) % 2 ? 'tembusu' : 'rain-tree' : 'jelutong-young');
+      yield;
     }
   }
 
@@ -829,8 +844,8 @@ export function buildPunggolScene() {
   stageCanopy(kit, 'court-tent', 10, -8.5, 10, 5);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols, the anchors and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('punggol', [PUNGGOL_SPAWN, ...PUNGGOL_STAMPS, ...arenaPoints('punggol')]);
-  const fits = (x: number, z: number, r: number) => Math.abs(x) < 250 && z < 208 && z > shoreAt(x) + 3 && !insidePunggolWater(x, z) && distanceToWaterway(x, z) > PUNGGOL_CHANNEL.top + punggolBasin(x) + 1
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('punggol', [PUNGGOL_SPAWN, ...PUNGGOL_STAMPS, ...arenaPoints('punggol')]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('punggol', x, z, r) && Math.abs(x) < 250 && z < 208 && z > shoreAt(x) + 3 && !insidePunggolWater(x, z) && distanceToWaterway(x, z) > PUNGGOL_CHANNEL.top + punggolBasin(x) + 1
     && !keepClear.some(k => within(k, x, z, 1)) && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   // The range's helicopter sets down on the open road by the east bank and in the south-east precinct (range-field.ts
@@ -839,9 +854,10 @@ export function buildPunggolScene() {
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && !nearAnchor(t.x, t.z) && !landings.some(r => within(r, t.x, t.z, 0)) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5) && !nearAnchor(b.x, b.z, 2)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
   const m = PUNGGOL_MALL, c = PUNGGOL_MALL_COURT;
-  const world = withVerticalPlaces(withVerticalRoutes(kit.finish({
+  const world = withVerticalPlaces(withVerticalRoutes(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -873,6 +889,7 @@ export function buildPunggolScene() {
     ],
     fixtures: PUNGGOL_MALL_FLOORS.flatMap(y => [(m.minX + c.minX) / 2, (c.maxX + m.maxX) / 2].map(x => ({ x, y: y + 1.4, z: (c.minZ + c.maxZ) / 2 + (x < 10 ? -6 : 6), width: 5, height: 2.8, depth: 9, color: '#65808a' }))),
   }]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

@@ -26,7 +26,7 @@ export const STOCK_ROOMS = {
   'chinatown-complex': [-147, 0, -11, -90, 0, -13],
   'chinatown-temple': [61.5, 0, 10, 116.5, 0, -7],
   'chinatown-lanes': [-31.5, 0, 43.5, 104.5, 0, 30.5],
-  'kampong-courts': [76, -.2, 38, 144, 0, 62],
+  'kampong-courts': [76, -.2, 38, 143.5, 0, 61.5],
   'kampong-istana': [-105.5, 0, 19, -146, 0, 19],
   'kampong-bazaar': [148.5, 0, -143, 148.5, 0, -52.5],
   'kampong-mosque': [-29.5, 0, -38.5, 51, 0, -32.5],

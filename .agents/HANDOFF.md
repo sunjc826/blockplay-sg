@@ -23108,6 +23108,32 @@ a crown shows through the gaps there as it does to the eye.
   what is seen over the banks read off the built districts by `scripts/passage-views.mjs`.
 - Queenstown is built in steps, so it can be made ready during play.
 
+## 2026-12-25: Fourteen more roads between districts
+
+- North and west: Toa Payoh–Bishan, Upper Thomson–Bishan, –Yishun, –Woodlands and –Punggol, Woodlands–Yishun,
+  Punggol–Woodlands, Jurong Lake–Tuas. East: Punggol–Changi, Tampines–Changi, Geylang–Tampines, –Changi and –Katong,
+  Katong–Changi. All were checkpoints. 14 links are left as checkpoints.
+- New streets: Toa Payoh Rise in Bishan, Gambas Avenue in Yishun, and Loyang Way, Upper Changi Road and Xilin Avenue in Changi,
+  whose hotel car park moved east to make room. Three bus stops in Upper Thomson moved off the banks.
+- `scripts/passage-views.mjs`: a neighbour's buildings stood on the next road out of the same side (Upper Thomson, Woodlands),
+  wide towers were drawn as a roof in the air, and shophouse rows reached into the road. All fixed.
+- The banks cover ground that supplies and practice vehicles used: some sector anchors moved, four cover labels changed and the
+  helicopter of Woodlands' practice range stands farther west. Sentosa's garden walk had failed the same two sector tests before;
+  its label and one anchor are corrected too. After a new road run `zone-sectors`, `range-field` and `fps-districts`.
+- All the districts named here are built in steps, so they can be made ready during play; `planGround` has `finishSteps`.
+
+## 2026-12-25: The last checkpoints become roads
+
+- Thirteen more roads (docs/PASSAGES.md has the table): seven in the city, Queenstown's two northern ones, the Botanic Gardens' two, a
+  bridge between Kampong Glam and Geylang, and Marina Boulevard between Raffles Place and Marina Bay. Only the Pulau Ubin
+  ferry still wants T.
+- New streets: Selegie Road and Bras Basah Road (Orchard), Commonwealth Drive (Queenstown), Adam Road and Nassim Road (Botanic
+  Gardens), Marina Boulevard (Raffles Place). The gardens' two edge roads bend inwards to meet theirs.
+- A border has a `level` where the ground is not at 0, and `bridge` where it lies in a river.
+- A helicopter flying fast into Katong was turned back by the shophouses beside the road, whose height the check did not know;
+  it now counts such an obstacle as high as flight does.
+- Marina Bay, Raffles Place, Orchard, Little India, Chinatown, Kampong Glam and the Botanic Gardens are built in steps now.
+
 ## 2026-12-25: War games and Not a Drill
 
 - Matches have a story as well as a mode (docs/MATCHES-MENUS.md): War games is the Armed Forces against themselves, in blue and
@@ -23130,6 +23156,18 @@ a crown shows through the gaps there as it does to the eye.
 - Encik has no opening line of his own for it yet; he uses the ordinary one.
 - Fixed on the way, in every mode: a grenade bursting on a match's last step made guests refuse the final snapshot, since its clock
   and the match's differ in the last digits (`validGrenadeEvent`).
+
+## 2026-12-26: signs that keep to their places, and the weapons of War games
+
+- The HUD goes to React ten times a second. Anything on screen that must stay with the view takes its place from `hud.view`
+  instead, which speaks on every frame drawn (`src/game/view-frame.ts`, `useViewFrame` and `useWorldSigns` in
+  `src/components/view-frame.ts`). Use it for any new sign over a place in the world; never put a screen position in the HUD's style.
+  On it now: Stock take's signs, the open world's objective signs, the vehicle gun's mark, grenade arrows, the heading strip, the
+  crosshair and the helicopter's compass and ladder.
+- War games soldiers draw better versions of the forces' weapons by rank, on both sides.
+- **Known, not changed:** elsewhere a soldier with a rifle or Ultimax has no `entry.spec`, so he waits the role's whole pause after
+  every round instead of firing a burst. Bots alone in Not a Drill, 13 arenas: Black Kite get about 1.8 kills to the soldiers’ one and
+  won 38 of 39. With bursts and the plain guns it is even; with the better guns as well the soldiers win about three in four.
 
 ## 2026-12-25: every map's water to Marina Bay's standard
 

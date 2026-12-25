@@ -8,13 +8,13 @@ import type { LivePropVisuals } from './live-prop-visuals';
 import { withAnimals } from './district-animals';
 import { MARINA_CAMP_DECKS } from './marina-water';
 import { MARINA_LAYOUT_SCALE as MARINA_SCALE } from './marina-layout';
-import { buildLittleIndiaScene, LITTLE_INDIA_BOUNDS, LITTLE_INDIA_MAP_ROADS, LITTLE_INDIA_SPAWN } from './little-india-scene';
+import { buildLittleIndiaScene, buildLittleIndiaSteps, LITTLE_INDIA_BOUNDS, LITTLE_INDIA_MAP_ROADS, LITTLE_INDIA_SPAWN } from './little-india-scene';
 import { LITTLE_INDIA_STAMPS } from '../data/region-stamps';
-import { buildKatongJooChiatScene, KATONG_JOO_CHIAT_BOUNDS, KATONG_JOO_CHIAT_MAP_ROADS, KATONG_JOO_CHIAT_SPAWN } from './katong-joo-chiat-scene';
+import { buildKatongJooChiatScene, buildKatongJooChiatSteps, KATONG_JOO_CHIAT_BOUNDS, KATONG_JOO_CHIAT_MAP_ROADS, KATONG_JOO_CHIAT_SPAWN } from './katong-joo-chiat-scene';
 import { KATONG_JOO_CHIAT_STAMPS } from '../data/region-stamps';
 import { buildPulauUbinScene, PULAU_UBIN_BOUNDS, PULAU_UBIN_MAP_ROADS, PULAU_UBIN_SPAWN } from './pulau-ubin-scene';
 import { PULAU_UBIN_STAMPS } from '../data/region-stamps';
-import { buildBotanicGardensScene, BOTANIC_GARDENS_BOUNDS, BOTANIC_GARDENS_BUILDINGS, BOTANIC_GARDENS_MAP_ROADS, BOTANIC_GARDENS_PATHS, BOTANIC_GARDENS_SPAWN } from './botanic-gardens-scene';
+import { buildBotanicGardensScene, buildBotanicGardensSteps, BOTANIC_GARDENS_BOUNDS, BOTANIC_GARDENS_BUILDINGS, BOTANIC_GARDENS_MAP_ROADS, BOTANIC_GARDENS_PATHS, BOTANIC_GARDENS_SPAWN } from './botanic-gardens-scene';
 import { SWAN_LAKE, SYMPHONY_LAKE } from './botanic-gardens-ground';
 import { PEKAN_QUARRY, PEKAN_QUARRY_WATER, UBIN_BUILDINGS, UBIN_DECKS, UBIN_HOUSES, UBIN_LANES, UBIN_PLATFORMS, UBIN_PONDS, UBIN_QUARRY, UBIN_QUARRY_WATER, UBIN_SHORE, outlineBands } from './pulau-ubin-layout';
 import { BOTANIC_GROVES } from './botanic-gardens-layout';
@@ -34,40 +34,40 @@ import { createRegionMovement, type Obstacle, type Position2D, type RegionBounds
 import { MARINA_BOUNDS, moveInMarina, canOccupy as canOccupyMarina } from './marina-collision';
 import { RAFFLES_BOUNDS, moveInRaffles, canOccupy as canOccupyRaffles } from './raffles-collision';
 import { QUEENSTOWN_BOUNDS, moveInQueenstown, canOccupy as canOccupyQueenstown } from './queenstown-collision';
-import { buildMarinaScene, MARINA_MAP_ROADS, MARINA_SPAWN } from './marina-scene';
+import { buildMarinaScene, buildMarinaSteps, MARINA_MAP_ROADS, MARINA_SPAWN } from './marina-scene';
 import { MARINA_RIVER } from './marina-river';
 import { MARINA_BASIN } from './marina-basin';
-import { buildRafflesScene, RAFFLES_MAP_ROADS, RAFFLES_SPAWN } from './raffles-scene';
+import { buildRafflesScene, buildRafflesSteps, RAFFLES_MAP_ROADS, RAFFLES_SPAWN } from './raffles-scene';
 import { rafflesWaterRows } from './raffles-layout';
 import { buildQueenstownScene, buildQueenstownSteps, QUEENSTOWN_MAP_ROADS, QUEENSTOWN_SPAWN } from './queenstown-scene';
-import { buildChinatownScene, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_SPAWN } from './chinatown-scene';
-import { buildKampongGlamScene, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAMPONG_GLAM_SPAWN } from './kampong-glam-scene';
-import { buildJurongLakeScene, JURONG_LAKE_BOUNDS, JURONG_LAKE_MAP_ROADS, JURONG_LAKE_SPAWN } from './jurong-lake-scene';
+import { buildChinatownScene, buildChinatownSteps, CHINATOWN_BOUNDS, CHINATOWN_MAP_ROADS, CHINATOWN_SPAWN } from './chinatown-scene';
+import { buildKampongGlamScene, buildKampongGlamSteps, KAMPONG_GLAM_BOUNDS, KAMPONG_GLAM_MAP_ROADS, KAMPONG_GLAM_SPAWN } from './kampong-glam-scene';
+import { buildJurongLakeScene, buildJurongLakeSteps, JURONG_LAKE_BOUNDS, JURONG_LAKE_MAP_ROADS, JURONG_LAKE_SPAWN } from './jurong-lake-scene';
 import { jurongLakeBands, JURONG_BRIDGES, JURONG_ISLANDS, JURONG_LAKE_OUTLINE } from './jurong-lake-layout';
-import { buildChangiScene, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
+import { buildChangiScene, buildChangiSteps, CHANGI_BOUNDS, CHANGI_MAP_ROADS, CHANGI_SPAWN } from './changi-scene';
 import { changiWaterBands, CHANGI_DECKS, CHANGI_FIELD, CHANGI_JEWEL, CHANGI_SKYTRAIN, CHANGI_TERMINALS, CHANGI_VIADUCT } from './changi-layout';
-import { buildUpperThomsonScene, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
+import { buildUpperThomsonScene, buildUpperThomsonSteps, UPPER_THOMSON_BOUNDS, UPPER_THOMSON_MAP_ROADS, UPPER_THOMSON_SPAWN } from './upper-thomson-scene';
 import { upperThomsonWaterBands, UPPER_THOMSON_DECKS, UPPER_THOMSON_FIELD, UPPER_THOMSON_FOREST, UPPER_THOMSON_HAWKER, UPPER_THOMSON_LAKE, UPPER_THOMSON_MARSH_OUTLINE, UPPER_THOMSON_PLAZA } from './upper-thomson-layout';
-import { buildPunggolScene, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
+import { buildPunggolScene, buildPunggolSteps, PUNGGOL_BOUNDS, PUNGGOL_MAP_ROADS, PUNGGOL_SPAWN } from './punggol-scene';
 import { buildHarbourfrontScene, buildHarbourfrontSteps, HARBOURFRONT_BOUNDS, HARBOURFRONT_MAP_ROADS, HARBOURFRONT_SPAWN } from './harbourfront-scene';
 import { cableX, harbourfrontWaterBands, HARBOURFRONT_DECKS, HARBOURFRONT_FIELD, HARBOURFRONT_GREEN, HARBOURFRONT_VIADUCT } from './harbourfront-layout';
 import { buildSentosaScene, buildSentosaSteps, SENTOSA_BOUNDS, SENTOSA_SPAWN } from './sentosa-scene';
 import { RAIL_ROUTES } from './rail-routes';
 import { sentosaBands, SENTOSA_BLOCKS, SENTOSA_FIELD, SENTOSA_FORT_FOOT, SENTOSA_IMBIAH_FOOT, SENTOSA_ISLETS, SENTOSA_MAP_ROADS, SENTOSA_PARK_LAGOON, SENTOSA_SEA, SENTOSA_SKYWALK, SENTOSA_SOUTH_SHORE, SENTOSA_STRAIT, SENTOSA_STREETS, SENTOSA_WEST_WOOD } from './sentosa-layout';
-import { buildGeylangScene, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
-import { buildTuasScene, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
+import { buildGeylangScene, buildGeylangSteps, GEYLANG_BOUNDS, GEYLANG_MAP_ROADS, GEYLANG_SPAWN } from './geylang-scene';
+import { buildTuasScene, buildTuasSteps, TUAS_BOUNDS, TUAS_MAP_ROADS, TUAS_SPAWN } from './tuas-scene';
 import { tuasWaterBands, TUAS_BLOCKS, TUAS_DECKS, TUAS_DOCK, TUAS_HULL, TUAS_LAYDOWN, TUAS_LORRY_PARK, TUAS_SHIP, TUAS_TANKS, TUAS_VIADUCT_LINE, TUAS_YARD } from './tuas-layout';
-import { buildWoodlandsScene, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
+import { buildWoodlandsScene, buildWoodlandsSteps, WOODLANDS_BOUNDS, WOODLANDS_MAP_ROADS, WOODLANDS_SPAWN } from './woodlands-scene';
 import { woodlandsWaterBands, WOODLANDS_CAUSEWAY, WOODLANDS_DECKS, WOODLANDS_POND, WOODLANDS_STRAITS, WOODLANDS_VIADUCT } from './woodlands-layout';
-import { buildTampinesScene, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
+import { buildTampinesScene, buildTampinesSteps, TAMPINES_BOUNDS, TAMPINES_MAP_ROADS, TAMPINES_SPAWN } from './tampines-scene';
 import { buildToaPayohScene, buildToaPayohSteps, TOA_PAYOH_BOUNDS, TOA_PAYOH_MAP_ROADS, TOA_PAYOH_SPAWN } from './toa-payoh-scene';
 import { buildBukitTimahScene, buildBukitTimahSteps, BUKIT_TIMAH_BOUNDS, BUKIT_TIMAH_MAP_ROADS, BUKIT_TIMAH_SPAWN } from './bukit-timah-scene';
 import { bukitTimahBands, deckRect as bukitTimahDeckRect, BUKIT_TIMAH_BEAUTY_WORLD, BUKIT_TIMAH_CANAL, BUKIT_TIMAH_DECKS, BUKIT_TIMAH_FIELD, BUKIT_TIMAH_FOOD_CENTRE, BUKIT_TIMAH_FOREST, BUKIT_TIMAH_PLAZA, BUKIT_TIMAH_QUARRY, BUKIT_TIMAH_RAILWAY_STATION, BUKIT_TIMAH_STREETS, BUKIT_TIMAH_TRUSS } from './bukit-timah-layout';
-import { buildBishanScene, BISHAN_BOUNDS, BISHAN_MAP_ROADS, BISHAN_SPAWN } from './bishan-scene';
+import { buildBishanScene, buildBishanSteps, BISHAN_BOUNDS, BISHAN_MAP_ROADS, BISHAN_SPAWN } from './bishan-scene';
 import { BISHAN_RIVER } from './bishan-layout';
 import { PUNGGOL_SHORE, PUNGGOL_WATERWAY } from './punggol-layout';
-import { buildOrchardScene, ORCHARD_BOUNDS, ORCHARD_MAP_ROADS, ORCHARD_SPAWN } from './orchard-scene';
-import { buildYishunScene, YISHUN_BOUNDS, YISHUN_MAP_ROADS, YISHUN_SPAWN } from './yishun-scene';
+import { buildOrchardScene, buildOrchardSteps, ORCHARD_BOUNDS, ORCHARD_MAP_ROADS, ORCHARD_SPAWN } from './orchard-scene';
+import { buildYishunScene, buildYishunSteps, YISHUN_BOUNDS, YISHUN_MAP_ROADS, YISHUN_SPAWN } from './yishun-scene';
 import { YISHUN_STAMPS, BISHAN_STAMPS, BUKIT_TIMAH_STAMPS, CHANGI_STAMPS, CHINATOWN_STAMPS, GEYLANG_STAMPS, HARBOURFRONT_STAMPS, JURONG_LAKE_STAMPS, KAMPONG_GLAM_STAMPS, MARINA_STAMPS, ORCHARD_STAMPS, PUNGGOL_STAMPS, QUEENSTOWN_STAMPS, RAFFLES_STAMPS, SENTOSA_STAMPS, TAMPINES_STAMPS, TOA_PAYOH_STAMPS, TUAS_STAMPS, UPPER_THOMSON_STAMPS, WOODLANDS_STAMPS } from '../data/region-stamps.ts';
 
 export { REGION_IDS, isRegionId };
@@ -184,7 +184,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       ...BOTANIC_GARDENS_PATHS.flatMap(path => path.points.slice(1).map((to, i): RegionMapShape => ({ kind: 'line', from: path.points[i], to, stroke: '#ded3b6', width: path.width, layer: 'under' }))),
       ...Object.values(BOTANIC_GARDENS_BUILDINGS).map((f): RegionMapShape => ({ kind: 'rect', x: f.x - f.w / 2, z: f.z - f.d / 2, width: f.w, depth: f.d, fill: '#d8cfb8', layer: 'over' })),
     ],
-    hasGuide: false, build: buildBotanicGardensScene, move: botanicGardensMovement.move, canOccupy: botanicGardensMovement.canOccupy,
+    hasGuide: false, build: buildBotanicGardensScene, steps: buildBotanicGardensSteps, move: botanicGardensMovement.move, canOccupy: botanicGardensMovement.canOccupy,
   },
   'pulau-ubin': {
     id: 'pulau-ubin', name: REGION_NAMES['pulau-ubin'], shortName: 'Ubin', modeName: 'Pulau Ubin 3D', modeSubtitle: 'A bumboat away',
@@ -231,7 +231,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 24, z: -203, width: 40, depth: 14, fill: '#c08a78', layer: 'over' },
       { kind: 'rect', x: -92, z: -198, width: 22, depth: 28, fill: '#cfd6cc', layer: 'over' },
     ],
-    hasGuide: false, build: buildKatongJooChiatScene, move: katong_joo_chiatMovement.move, canOccupy: katong_joo_chiatMovement.canOccupy,
+    hasGuide: false, build: buildKatongJooChiatScene, steps: buildKatongJooChiatSteps, move: katong_joo_chiatMovement.move, canOccupy: katong_joo_chiatMovement.canOccupy,
   },
   'little-india': {
     id: 'little-india', name: REGION_NAMES['little-india'], shortName: 'Little India', modeName: 'Little India 3D', modeSubtitle: 'Market mornings and painted lanes',
@@ -252,7 +252,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: -245, z: -205, width: 70, depth: 150, radius: 20, fill: '#a9bb8c', layer: 'under' },
       { kind: 'rect', x: 76, z: 48, width: 100, depth: 72, radius: 18, fill: '#a9bb8c', layer: 'under' },
     ],
-    hasGuide: false, build: buildLittleIndiaScene, move: little_indiaMovement.move, canOccupy: little_indiaMovement.canOccupy,
+    hasGuide: false, build: buildLittleIndiaScene, steps: buildLittleIndiaSteps, move: little_indiaMovement.move, canOccupy: little_indiaMovement.canOccupy,
   },
   yishun: {
     id: 'yishun', name: REGION_NAMES['yishun'], shortName: 'Yishun', modeName: 'Yishun 3D', modeSubtitle: 'Final boss of the heartlands',
@@ -268,7 +268,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 49, z: 77, width: 66, depth: 64, fill: '#4c8d89', layer: 'over' },
       { kind: 'line', from: { x: 23, z: -195 }, to: { x: 23, z: 195 }, stroke: '#b6b6ac', width: 5, layer: 'over' },
     ],
-    hasGuide: false, build: buildYishunScene, move: yishunMovement.move, canOccupy: yishunMovement.canOccupy,
+    hasGuide: false, build: buildYishunScene, steps: buildYishunSteps, move: yishunMovement.move, canOccupy: yishunMovement.canOccupy,
   },
   'marina-bay': {
     id: 'marina-bay', name: REGION_NAMES['marina-bay'], shortName: 'Marina', modeName: 'Marina 3D', modeSubtitle: 'Explore the waterfront circuit',
@@ -283,7 +283,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       ...[-65, -15, 35].map((z): RegionMapShape => ({ kind: 'rect', x: 139, z: z - 15, width: 24, depth: 30, fill: '#eee7ce', layer: 'over' })),
       { kind: 'rect', x: 141, z: -107, width: 20, depth: 184, radius: 4, fill: '#819872', layer: 'over' },
     ] as RegionMapShape[]).map(s => s.kind === 'rect' ? {...s,x:s.x*MARINA_SCALE,z:s.z*MARINA_SCALE,width:s.width*MARINA_SCALE,depth:s.depth*MARINA_SCALE} : s).concat(MARINA_BOWL_MAP).concat(MARINA_RIVER_MAP).concat(MARINA_CAMP_DECKS.map(d=>({kind:'rect' as const,x:d.minX,z:d.minZ,width:d.maxX-d.minX,depth:d.maxZ-d.minZ,fill:'#bba17b',layer:'over' as const,fpsFill:'#c4ad83',fpsLayer:'over' as const}))),
-    hasGuide: false, build: () => buildMarinaScene(), move: moveInMarina, canOccupy: canOccupyMarina,
+    hasGuide: false, build: () => buildMarinaScene(), steps: () => buildMarinaSteps(), move: moveInMarina, canOccupy: canOccupyMarina,
   },
   'raffles-place': {
     id: 'raffles-place', name: REGION_NAMES['raffles-place'], shortName: 'Raffles', modeName: 'Raffles 3D', modeSubtitle: 'Explore the city core',
@@ -297,7 +297,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       ...rafflesWaterRows({ minX: -290, maxX: 290, minZ: -168, maxZ: -80 }, 4).map((row): RegionMapShape => ({ kind: 'rect', x: row.minX, z: row.minZ, width: row.maxX - row.minX, depth: 4.2, fill: '#76a8b1', layer: 'under' })),
       { kind: 'rect', x: -42, z: -65, width: 92, depth: 78, fill: '#98ab78', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
     ],
-    hasGuide: true, build: buildRafflesScene, move: moveInRaffles, canOccupy: canOccupyRaffles,
+    hasGuide: true, build: buildRafflesScene, steps: buildRafflesSteps, move: moveInRaffles, canOccupy: canOccupyRaffles,
   },
   queenstown: {
     id: 'queenstown', name: REGION_NAMES['queenstown'], shortName: 'Queenstown', modeName: 'Queenstown 3D', modeSubtitle: 'Walk and drive the estate',
@@ -338,7 +338,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: -46, z: -15 }, to: { x: 22, z: -15 }, stroke: '#b8342c', width: 7, layer: 'over' },
       { kind: 'line', from: { x: -46, z: 80 }, to: { x: 22, z: 80 }, stroke: '#b8342c', width: 7, layer: 'over' },
     ],
-    hasGuide: false, build: buildChinatownScene, move: chinatownMovement.move, canOccupy: chinatownMovement.canOccupy,
+    hasGuide: false, build: buildChinatownScene, steps: buildChinatownSteps, move: chinatownMovement.move, canOccupy: chinatownMovement.canOccupy,
   },
   'kampong-glam': {
     id: 'kampong-glam', name: REGION_NAMES['kampong-glam'], shortName: 'Kampong Glam', modeName: 'Kampong Glam 3D', modeSubtitle: 'Mosque, shophouse streets and painted lanes',
@@ -369,7 +369,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: 118, z: 36 }, to: { x: 114, z: 70 }, stroke: '#c9bfa6', width: 4, layer: 'over' },
       { kind: 'line', from: { x: 152, z: -10 }, to: { x: 149, z: 30 }, stroke: '#c9bfa6', width: 4, layer: 'over' },
       { kind: 'line', from: { x: 149, z: 30 }, to: { x: 151, z: 70 }, stroke: '#c9bfa6', width: 4, layer: 'over' },
-    ],    hasGuide: false, build: buildKampongGlamScene, move: kampongGlamMovement.move, canOccupy: kampongGlamMovement.canOccupy,
+    ],    hasGuide: false, build: buildKampongGlamScene, steps: buildKampongGlamSteps, move: kampongGlamMovement.move, canOccupy: kampongGlamMovement.canOccupy,
   },
   'jurong-lake': {
     id: 'jurong-lake', name: REGION_NAMES['jurong-lake'], shortName: 'Jurong', modeName: 'Jurong 3D', modeSubtitle: 'The lake, the gardens and the town',
@@ -390,7 +390,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: -262, z: -128 }, to: { x: 262, z: -128 }, stroke: '#b9b2a2', width: 6, layer: 'over' },
       ...JURONG_BRIDGES.filter(b => b.kind !== 'jetty').map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: '#cdc6b4', width: b.width, layer: 'over' as const })),
     ],
-    hasGuide: false, build: buildJurongLakeScene, move: jurongLakeMovement.move, canOccupy: jurongLakeMovement.canOccupy,
+    hasGuide: false, build: buildJurongLakeScene, steps: buildJurongLakeSteps, move: jurongLakeMovement.move, canOccupy: jurongLakeMovement.canOccupy,
   },
   changi: {
     id: 'changi', name: REGION_NAMES['changi'], shortName: 'Changi', modeName: 'Changi 3D', modeSubtitle: 'The airport and the point',
@@ -414,7 +414,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: CHANGI_SKYTRAIN.from, z: CHANGI_SKYTRAIN.z }, to: { x: CHANGI_SKYTRAIN.to, z: CHANGI_SKYTRAIN.z }, stroke: '#c0ccd2', width: 2, layer: 'over' },
       ...CHANGI_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: b.kind === 'jetty' ? '#cdc6b4' : '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
-    hasGuide: false, build: buildChangiScene, move: changiMovement.move, canOccupy: changiMovement.canOccupy,
+    hasGuide: false, build: buildChangiScene, steps: buildChangiSteps, move: changiMovement.move, canOccupy: changiMovement.canOccupy,
   },
   'upper-thomson': {
     id: 'upper-thomson', name: REGION_NAMES['upper-thomson'], shortName: 'Thomson', modeName: 'Thomson 3D', modeSubtitle: 'The road and the reservoir',
@@ -432,7 +432,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       ...[UPPER_THOMSON_PLAZA, UPPER_THOMSON_HAWKER].map(lot => ({ kind: 'rect' as const, x: lot.minX, z: lot.minZ, width: lot.maxX - lot.minX, depth: lot.maxZ - lot.minZ, fill: '#c3bcab', layer: 'over' as const })),
       ...UPPER_THOMSON_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: '#b08a5c', width: b.width, layer: 'over' as const })),
     ],
-    hasGuide: false, build: buildUpperThomsonScene, move: upperThomsonMovement.move, canOccupy: upperThomsonMovement.canOccupy,
+    hasGuide: false, build: buildUpperThomsonScene, steps: buildUpperThomsonSteps, move: upperThomsonMovement.move, canOccupy: upperThomsonMovement.canOccupy,
   },
   punggol: {
     id: 'punggol', name: REGION_NAMES['punggol'], shortName: 'Punggol', modeName: 'Punggol 3D', modeSubtitle: 'The waterway, the town and the Point',
@@ -454,7 +454,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: 86, z: -128 }, to: { x: 86, z: 60 }, stroke: '#c9c2b0', width: 5, layer: 'over' },
       { kind: 'line', from: { x: 64, z: -226 }, to: { x: 64, z: -196 }, stroke: '#b08a5c', width: 5, layer: 'over' },
     ],
-    hasGuide: false, build: buildPunggolScene, move: punggolMovement.move, canOccupy: punggolMovement.canOccupy,
+    hasGuide: false, build: buildPunggolScene, steps: buildPunggolSteps, move: punggolMovement.move, canOccupy: punggolMovement.canOccupy,
   },
   harbourfront: {
     id: 'harbourfront', name: REGION_NAMES['harbourfront'], shortName: 'HarbourFront', modeName: 'HarbourFront 3D', modeSubtitle: 'The harbour under Mount Faber',
@@ -525,7 +525,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: -46, z: 165, width: 82, depth: 39, radius: 4, fill: '#9fb37c', layer: 'under', fpsFill: '#3d5840', fpsLayer: 'under' },
       { kind: 'line', from: { x: -204, z: -192 }, to: { x: 255, z: -192 }, stroke: '#b9b5aa', width: 6, layer: 'over' },
     ],
-    hasGuide: false, build: buildGeylangScene, move: geylangMovement.move, canOccupy: geylangMovement.canOccupy,
+    hasGuide: false, build: buildGeylangScene, steps: buildGeylangSteps, move: geylangMovement.move, canOccupy: geylangMovement.canOccupy,
   },
   tuas: {
     id: 'tuas', name: REGION_NAMES['tuas'], shortName: 'Tuas', modeName: 'Tuas 3D', modeSubtitle: 'The port, the shipyard and the seawall',
@@ -548,7 +548,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: TUAS_SHIP.x - TUAS_SHIP.long / 2, z: TUAS_SHIP.z - TUAS_SHIP.wide / 2, width: TUAS_SHIP.long, depth: TUAS_SHIP.wide, radius: 6, fill: '#4d6470', layer: 'over' },
       { kind: 'rect', x: TUAS_HULL.x - TUAS_HULL.half, z: TUAS_HULL.minZ, width: TUAS_HULL.half * 2, depth: TUAS_HULL.maxZ - TUAS_HULL.minZ, radius: 5, fill: '#4d6470', layer: 'over' },
     ],
-    hasGuide: false, build: buildTuasScene, move: tuasMovement.move, canOccupy: tuasMovement.canOccupy,
+    hasGuide: false, build: buildTuasScene, steps: buildTuasSteps, move: tuasMovement.move, canOccupy: tuasMovement.canOccupy,
   },
   woodlands: {
     id: 'woodlands', name: REGION_NAMES['woodlands'], shortName: 'Woodlands', modeName: 'Woodlands 3D', modeSubtitle: 'The Causeway, the waterfront and the town',
@@ -572,7 +572,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'line', from: { x: WOODLANDS_CAUSEWAY.rail, z: -84 }, to: { x: WOODLANDS_CAUSEWAY.rail, z: -222 }, stroke: '#9aa2a4', width: 3, layer: 'over' },
       ...WOODLANDS_DECKS.map(b => ({ kind: 'line' as const, from: b.axis === 'z' ? { x: b.at, z: b.from } : { x: b.from, z: b.at }, to: b.axis === 'z' ? { x: b.at, z: b.to } : { x: b.to, z: b.at }, stroke: '#cdc6b4', width: b.width, layer: 'over' as const })),
     ],
-    hasGuide: false, build: buildWoodlandsScene, move: woodlandsMovement.move, canOccupy: woodlandsMovement.canOccupy,
+    hasGuide: false, build: buildWoodlandsScene, steps: buildWoodlandsSteps, move: woodlandsMovement.move, canOccupy: woodlandsMovement.canOccupy,
   },
   tampines: {
     id: 'tampines', name: REGION_NAMES['tampines'], shortName: 'Tampines', modeName: 'Tampines 3D', modeSubtitle: 'Round market, community hub and malls',
@@ -590,7 +590,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 26, z: -61.5, width: 58, depth: 43, radius: 20, fill: '#8fae7a', layer: 'over', fpsFill: '#3d5840', fpsLayer: 'over' },
       { kind: 'line', from: { x: -258, z: 100 }, to: { x: 258, z: 100 }, stroke: '#b6b6ac', width: 5, layer: 'over' },
     ],
-    hasGuide: false, build: buildTampinesScene, move: tampinesMovement.move, canOccupy: tampinesMovement.canOccupy,
+    hasGuide: false, build: buildTampinesScene, steps: buildTampinesSteps, move: tampinesMovement.move, canOccupy: tampinesMovement.canOccupy,
   },
   'toa-payoh': {
     id: 'toa-payoh', name: REGION_NAMES['toa-payoh'], shortName: 'Toa Payoh', modeName: 'Toa Payoh 3D', modeSubtitle: 'The dragon, the town park and Toa Payoh Central',
@@ -655,7 +655,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 44, z: 154, width: 44, depth: 16, fill: '#5f97ac', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
       { kind: 'rect', x: 96, z: 154, width: 20, depth: 14, fill: '#5f97ac', layer: 'over', fpsFill: '#2f5a63', fpsLayer: 'over' },
     ],
-    hasGuide: false, build: buildBishanScene, move: bishanMovement.move, canOccupy: bishanMovement.canOccupy,
+    hasGuide: false, build: buildBishanScene, steps: buildBishanSteps, move: bishanMovement.move, canOccupy: bishanMovement.canOccupy,
   },
   orchard: {
     id: 'orchard', name: REGION_NAMES['orchard'], shortName: 'Orchard', modeName: 'Orchard 3D', modeSubtitle: 'Walk the shopping belt',
@@ -672,7 +672,7 @@ const definitions: Record<RegionId, Omit<RegionDefinition, 'steps'> & Partial<Pi
       { kind: 'rect', x: 77, z: 25, width: 80, depth: 80, fill: '#9d655a', layer: 'over' },
       { kind: 'rect', x: -37, z: -111, width: 74, depth: 82, fill: '#c6bfae', layer: 'over' },
     ],
-    hasGuide: false, build: buildOrchardScene, move: orchardMovement.move, canOccupy: orchardMovement.canOccupy,
+    hasGuide: false, build: buildOrchardScene, steps: buildOrchardSteps, move: orchardMovement.move, canOccupy: orchardMovement.canOccupy,
   },
 };
 

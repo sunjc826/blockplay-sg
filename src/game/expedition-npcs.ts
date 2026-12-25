@@ -78,7 +78,7 @@ const NPC_CONFIGS: readonly NpcConfig[] = [
   { zoneId: 'orchard', sectorId: 'somerset-plaza', name: 'Somerset café attendant', role: 'Café vendor', anchor: 'food', interaction: { kind: 'vendor', catalogId: 'food-kaya-toast' } },
 
   { zoneId: 'marina-bay', sectorId: 'civic-district', name: 'Bay route marshal', role: 'Route guide', anchor: 'sector', anchorIndex: 0,
-    interaction: { kind: 'dialogue', lines: ['Checkpoint diamonds lead to connected districts.', 'Supply crates are random each expedition, but collected crates stay gone.', 'Vendors and local guides remain at their usual neighbourhood spots.'] } },
+    interaction: { kind: 'dialogue', lines: ['The green arrows on your small map are the roads to other districts.', 'Supply crates are random each expedition, but collected crates stay gone.', 'Vendors and local guides remain at their usual neighbourhood spots.'] } },
   { zoneId: 'queenstown', sectorId: 'community-court', name: 'Community volunteer', role: 'Neighbourhood guide', anchor: 'sector', anchorIndex: 0,
     interaction: { kind: 'dialogue', lines: ['The station, void decks and community court are the easiest landmarks to follow.', 'Low-threat districts have modest loot, but the random supply count is still guaranteed.', 'If you are heading east, follow the checkpoint marker rather than the road edge.'] } },
   { zoneId: 'toa-payoh', sectorId: 'dragon-playground', name: 'Playground regular', role: 'Resident', anchor: 'sector', anchorIndex: 0,

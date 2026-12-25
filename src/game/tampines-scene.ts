@@ -1,3 +1,5 @@
+import { takeAllSteps } from './district-standby';
+import { clearOfPassages } from './passages';
 import { leafShape } from './tree-wind';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
@@ -11,7 +13,7 @@ import { addTampinesSocialDetails } from './tampines-social-details';
 import { stageCanopy, stageShutters, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint, waterRows } from './yishun-layout';
-import { buildStreetGround } from './street-ground';
+import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
 import { arenaPoints } from './heartland-streets';
@@ -31,7 +33,9 @@ export { TAMPINES_STAMPS } from '../data/region-stamps.ts';
  * precincts, the quarry lake and the Eco Green. The ground is data in tampines-layout.ts. The Hub stands exactly as it
  * did: its two reviewed features are on it. Everything else is drawn from general knowledge (docs/TAMPINES.md).
  */
-export function buildTampinesScene() {
+export function buildTampinesScene() { return takeAllSteps(buildTampinesSteps()); }
+/** `buildTampinesScene`, able to stop between its parts. */
+export function* buildTampinesSteps() {
   const kit = createSceneKit({ look: 'heartland',
     background: '#cdd9dd', fogNear: 290, fogFar: 900,
     sun: { x: -130, y: 205, z: 130 }, shadow: { extent: 265, far: 680 },
@@ -56,7 +60,7 @@ export function buildTampinesScene() {
   // grass and, like the grass, stops at the kerb (tampines-layout.ts). Nothing here collides. Flat layers a few
   // centimetres apart flicker from across the district, so each is also pulled towards the camera.
   const ownMaterials: THREE.Material[] = [], ownTextures: THREE.Texture[] = [], ownRaycasts: (() => void)[] = [];
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TAMPINES_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, TAMPINES_KERBED, {
     key: 'tampines', land: TAMPINES_STREET_LAND, tarmac: mat('#565c5f', .9), water: insideTampinesLake,
     within: (x, z) => Math.abs(x) < 258 && Math.abs(z) < 213,
   });
@@ -67,7 +71,7 @@ export function buildTampinesScene() {
   // The land is one sheet with the lake cut out of it, so nothing lies under the water and it gets a modelled bed.
   {
     const land = shapeOf(TAMPINES_LAND); land.holes.push(shapeOf(TAMPINES_LAKE));
-    const ground = new THREE.Mesh(geo(streets.offRoad('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
+    const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
@@ -85,7 +89,9 @@ export function buildTampinesScene() {
   flat(tampinesRing(TAMPINES_PLAYGROUND.x, TAMPINES_PLAYGROUND.z, TAMPINES_PLAYGROUND.radius, 20), sand, .004);
   for (const area of TAMPINES_AREAS) flat(planOutline(area), square, .004);
   for (const [x, z] of TAMPINES_COURTS) flat([[x - 9, z - 7], [x + 9, z - 7], [x + 9, z + 7], [x - 9, z + 7]], rubber, .014);
+  yield;
   for (const street of TAMPINES_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), street.id === 'park-connector' ? cycle : lane, .012);
+  yield;
   // The bus bays' apron and the market's car park are tarmac.
   flat([[64, 30], [124, 30], [124, 52], [64, 52]], tarmac, .016);
   flat(rectOutline(TAMPINES_CAR_PARK_LOT), tarmac, .016);
@@ -141,7 +147,7 @@ export function buildTampinesScene() {
    * on a road, in the water, against a building, on a stamp or within reach of another tree. */
   const shade = (x: number, z: number, height: number, species: 'rain-tree' | 'yellow-rain-tree' | 'tembusu' = 'rain-tree', force = false) => {
     x = Math.round(x * 10) / 10; z = Math.round(z * 10) / 10;
-    if (!force && (Math.abs(x) > 252 || Math.abs(z) > 208 || kerbDistance(x, z) < 1.5 || insideTampinesLake(x, z) || keepClear.some(r => within(r, x, z, 1))
+    if (!force && (!clearOfPassages('tampines', x, z, 2.5) || Math.abs(x) > 252 || Math.abs(z) > 208 || kerbDistance(x, z) < 1.5 || insideTampinesLake(x, z) || keepClear.some(r => within(r, x, z, 1))
       || kit.obstacles.some(o => x > o.minX - 2.5 && x < o.maxX + 2.5 && z > o.minZ - 2.5 && z < o.maxZ + 2.5) || Math.abs(z - TAMPINES_VIADUCT.z) < 9
       || TAMPINES_STAMPS.some(stamp => Math.hypot(stamp.x - x, stamp.z - z) < 6) || treeSpots.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 9)
       || TAMPINES_STREETS.some(street => street.kind === 'walk' && planPath(street, 3).some(([px, pz]) => Math.hypot(px - x, pz - z) < 3.2)))) return false;
@@ -391,6 +397,7 @@ export function buildTampinesScene() {
 
   // Landmarks keep their authored shapes off the module (docs/SHAPE-LANGUAGE.md).
   kit.freeform(() => roundMarket(TAMPINES_MARKET.x, TAMPINES_MARKET.z));
+  yield;
   kit.freeform(() => stadium(TAMPINES_HUB.x, TAMPINES_HUB.z));
   // Graded ground carries the Hub's authored walking heights; it stays as authored.
   const disposeGround = kit.freeform(() => addTampinesGround(kit));
@@ -420,8 +427,10 @@ export function buildTampinesScene() {
     for (const [x, z, n] of [[-91, -8.6, 2], [-70, -8.6, 1], [-110, -47, 1], [-50.6, -33, 2]] as const) for (let i = 0; i < n; i++) { box(x + i * 1.3, .6, z, 1.2, 1.2, 1.2, i ? safety : wood); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
     for (let x = lot.minX + 4; x < lot.maxX; x += 4) box(x, .04, lot.minZ + 3.2, .12, .02, 5, white);
   }
+  yield;
 
   TAMPINES_SLABS.forEach(flats);
+  yield;
   TAMPINES_COURTS.forEach(([x, z], i) => court(x, z, i));
   for (const street of TAMPINES_STREETS) if (street.id.startsWith('linkway-') || street.id === 'market-walk-west' || street.id === 'town-spine') linkway(street.id);
 
@@ -434,6 +443,7 @@ export function buildTampinesScene() {
       if (kerbDistance(x, z) < 4 || within(TAMPINES_STATION, x, z, 6)) continue;
       box(x, (deck - .7) / 2, z, 2.8, deck - .7, 2.8, concrete, scene, true); solid(x, z, 2.8, 2.8);
       box(x, deck - 1.1, z, 2.8, .8, width - 2, concrete);
+      yield;
     }
   }
   // The station: the platforms' twin roofs over the viaduct, and at the ground a concourse between two stair halls
@@ -576,8 +586,10 @@ export function buildTampinesScene() {
           slice.rotation.y = yaw; slice.position.set(x + dx, 0, z + dz); slice.castShadow = true; scene.add(slice);
         }
       });
+      yield;
       const c = Math.cos(yaw), s = Math.sin(yaw);
       footprint(([[-.7, -3.6], [.7, -3.6], [.7, 3.6], [-.7, 3.6]] as const).map(([u, v]) => [x + dx + u * c + v * s, z + dz - u * s + v * c] as const), 3.2);
+      yield;
     }
     // Mangosteens: round purple shells with a green cap, big enough to stand behind.
     const shell = geo(new THREE.SphereGeometry(1, 14, 10));
@@ -595,6 +607,7 @@ export function buildTampinesScene() {
     for (let gx = -6; gx < 110; gx += 15) for (let gz = -208; gz < -118; gz += 15) {
       const jitter = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453, tx = gx + (jitter - Math.floor(jitter) - .5) * 9, tz = gz + ((jitter * 1.7) - Math.floor(jitter * 1.7) - .5) * 9;
       if (inside(park, tx, tz) && Math.hypot(tx - x, tz - z) > TAMPINES_PLAYGROUND.radius + 3 && !within({ minX: p.x - 11, maxX: p.x + 11, minZ: p.z - 8, maxZ: p.z + 8 }, tx, tz)) shade(tx, tz, 9 + Math.abs(gx + gz) % 5, (gx + gz) % 2 ? 'tembusu' : 'rain-tree');
+      yield;
     }
     for (const [hx, hz] of [[30, -124], [72, -126], [100, -170], [8, -180], [36, -200]] as const) kit.plant('heliconia', hx, hz, 2.2);
     sign('TAMPINES CENTRAL PARK', 72, 3.4, -121.5, 24, 1.8, '#315d50');
@@ -645,6 +658,7 @@ export function buildTampinesScene() {
         shade(ax + (bx - ax) * travelled / length - (bz - az) / length * offset * side, az + (bz - az) * travelled / length + (bx - ax) / length * offset * side, 9, n % 2 ? 'yellow-rain-tree' : 'rain-tree');
       }
       travelled -= length;
+      yield;
     }
   }
   // And on the lawns between the flats, where a block's long side faces open grass.
@@ -662,19 +676,22 @@ export function buildTampinesScene() {
   // The awning over the tables at the market's north-east corner, the event tent on the town square, and a rain tree
   // by Tampines Mall's door that comes down across the square.
   stageCanopy(kit, 'market-awning', -53, -66, 12, 6);
+  yield;
   stageCanopy(kit, 'square-tent', 111, 79.6, 12, 6);
   stageTree(kit, 'square-tree', 128, 68.6, -Math.PI / 2, 12);
   // The verges' trees, one in two of the places the street ground offers, and the crossings' bollards: each stops a
   // bullet and a body, and stands clear of the spawn, the stamps, the arenas' starts and patrols and whatever is there already.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('tampines', [TAMPINES_SPAWN, ...TAMPINES_STAMPS, ...arenaPoints('tampines')]);
-  const fits = (x: number, z: number, r: number) => Math.abs(x) < 252 && Math.abs(z) < 208 && !insideTampinesLake(x, z) && !keepClear.some(k => within(k, x, z, 1))
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('tampines', [TAMPINES_SPAWN, ...TAMPINES_STAMPS, ...arenaPoints('tampines')]);
+  yield;
+  const fits = (x: number, z: number, r: number) => clearOfPassages('tampines', x, z, r) && Math.abs(x) < 252 && Math.abs(z) < 208 && !insideTampinesLake(x, z) && !keepClear.some(k => within(k, x, z, 1))
     && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   const species = ['rain-tree', 'yellow-rain-tree', 'tembusu'] as const;
   streetGround.trees.forEach((t, i) => {
     if (i % 2 === 0 && fits(t.x, t.z, 2.5) && unclaimed(t.x, t.z, 4) && treeSpots.every(([x, z]) => Math.hypot(x - t.x, z - t.z) > 7)) shade(t.x, t.z, 8 + t.species, species[t.species], true);
   });
+  yield;
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { cylinder(b.x, .45, b.z, .1, .9, dark); solid(b.x, b.z, .25, .25); }
-  const world = withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -947,6 +964,7 @@ export function buildTampinesScene() {
     ]
   }
 ]);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); disposeGround(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); ownRaycasts.forEach(undo => undo()); };
   return world;

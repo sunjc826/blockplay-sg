@@ -6,6 +6,7 @@
 import { planPath, type PlanArea, type PlanPoint, type PlanStreet } from './level-plan';
 import type { KerbedStreets } from './kerbed-streets';
 import { heartlandStreets, withoutWater, type HeartlandFinish } from './heartland-streets';
+import { roadOut } from './roads-out';
 import { waterRows } from './yishun-layout';
 
 const box = (x0: number, z0: number, x1: number, z1: number): PlanPoint[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
@@ -173,9 +174,9 @@ const pondWalk: PlanPoint[] = Array.from({ length: 21 }, (_, i) => [r1(WOODLANDS
 export const WOODLANDS_STREETS: readonly PlanStreet[] = [
   { id: 'woodlands-centre-road', name: 'Woodlands Centre Road and the Causeway', kind: 'road', width: 10, path: [[-206, 210], [-200, 150], [-191, 98], [-182, 56], [-172, 10], [-166, -30], [-158, -66], [-153, -90], [-150, -112], [-150, -150], [-150, -190], [-150, -240]] },
   { id: 'admiralty-road-west', name: 'Admiralty Road West', kind: 'road', width: 8, path: [[-158, -66], [-120, -76], [-76, -92], [-30, -104], [20, -108], [70, -102], [112, -94], [150, -86], [196, -86], [240, -92], [285, -94]] },
-  { id: 'woodlands-avenue-3', name: 'Woodlands Avenue 3', kind: 'road', width: 10, path: [[-285, -28], [-240, -32], [-200, -28], [-166, -30], [-112, -36], [-60, -40], [-10, -36], [40, -32], [90, -36], [114, -38], [150, -40], [200, -34], [245, -26], [285, -24]] },
-  { id: 'woodlands-avenue-5', name: 'Woodlands Avenue 5', kind: 'road', width: 8, path: [[-191, 98], [-150, 104], [-100, 110], [-60, 108], [-32, 106], [20, 104], [70, 108], [114, 110], [160, 114], [210, 108], [250, 104], [285, 104]] },
-  { id: 'woodlands-square', name: 'Woodlands Square', kind: 'road', width: 8, path: [[-60, -40], [-64, -8], [-62, 24], [-58, 56], [-46, 88], [-32, 106], [-18, 122], [-11, 136], [-11, 152], [-12, 210]] },
+  { id: 'woodlands-avenue-3', name: 'Woodlands Avenue 3', kind: 'road', width: 10, path: [[-285, -28], [-240, -32], [-200, -28], [-166, -30], [-112, -36], [-60, -40], [-10, -36], [40, -32], [90, -36], [114, -38], [150, -40], [195, -35], [226, -30], [242, -22.7], [250, -21], [257, -21], [264, -21], [292, -21]] },
+  { id: 'woodlands-avenue-5', name: 'Woodlands Avenue 5', kind: 'road', width: 8, path: [[-191, 98], [-150, 104], [-100, 110], [-60, 108], [-32, 106], [20, 104], [70, 108], [114, 110], [160, 114], [200, 110.5], [228, 110], [242, 103.6], [250, 102], [257, 102], [264, 102], [292, 102]] },
+  { id: 'woodlands-square', name: 'Woodlands Square', kind: 'road', width: 8, path: [[-60, -40], [-64, -8], [-62, 24], [-58, 56], [-46, 88], [-32, 106], [-20, 122], [-13.5, 138], [-10.3, 151], [-9, 160], [-9, 167], [-9, 174], [-9, 205]] },
   { id: 'woodlands-avenue-7', name: 'Woodlands Avenue 7', kind: 'road', width: 8, path: [[112, -94], [116, -64], [114, -38], [110, -4], [108, 22], [112, 60], [116, 90], [114, 110], [112, 140], [114, 210]] },
   // Woodlands Waterfront Park: the promenade along the sea wall, and the walks down to it from Admiralty Road West.
   { id: 'promenade', name: 'Waterfront promenade', kind: 'walk', width: 5, path: [[-120, -143], [-96, -147], [-60, -155], [-22, -161], [16, -163], [50, -159], [84, -151], [116, -143], [138, -135], [146, -129]] },
@@ -243,9 +244,9 @@ export const WOODLANDS_SLAB_FOOT = { deck: 3.4, shopFrom: 8, lobby: [-1.5, 3.5] 
 const FINISH: Record<string, HeartlandFinish> = {
   'woodlands-centre-road': { kerb: 'plain', verge: 'none', footway: 'concrete' },
   'admiralty-road-west': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'woodlands-avenue-3': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'woodlands-avenue-5': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete' },
-  'woodlands-square': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers' },
+  'woodlands-avenue-3': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('woodlands-to-yishun')] },
+  'woodlands-avenue-5': { kerb: 'plain', verge: 'grass', vergeWidth: 1.2, footway: 'concrete', outs: [roadOut('woodlands-to-punggol')] },
+  'woodlands-square': { kerb: 'painted', verge: 'hedge', vergeWidth: 1.2, footway: 'pavers', outs: [roadOut('woodlands-to-upper-thomson')] },
   'woodlands-avenue-7': { kerb: 'painted', verge: 'none', footway: 'concrete' },
 };
 /** The roads at street level: carriageways a kerb below the pavements, and the zebras where the parks' walks, the
@@ -254,7 +255,7 @@ export const WOODLANDS_KERBED: KerbedStreets = heartlandStreets(WOODLANDS_STREET
   ['woodlands-centre-road', -177, 32], ['woodlands-centre-road', -196, 128],
   ['admiralty-road-west', -76, -92], ['admiralty-road-west', 18, -108], ['admiralty-road-west', 86, -100], ['admiralty-road-west', 130, -90], ['admiralty-road-west', 204, -87],
   ['woodlands-avenue-3', -224, -30], ['woodlands-avenue-3', -112, -36], ['woodlands-avenue-3', -22, -37], ['woodlands-avenue-3', 36, -32], ['woodlands-avenue-3', 172, -38],
-  ['woodlands-avenue-5', -78, 109], ['woodlands-avenue-5', 14, 104], ['woodlands-avenue-5', 62, 107], ['woodlands-avenue-5', 150, 113], ['woodlands-avenue-5', 232, 106],
+  ['woodlands-avenue-5', -78, 109], ['woodlands-avenue-5', 14, 104], ['woodlands-avenue-5', 62, 107], ['woodlands-avenue-5', 150, 113], ['woodlands-avenue-5', 216, 110],
   ['woodlands-square', -63, 8], ['woodlands-square', -57, 60], ['woodlands-square', -11, 144],
   ['woodlands-avenue-7', 115, -66], ['woodlands-avenue-7', 109, 6], ['woodlands-avenue-7', 113, 66], ['woodlands-avenue-7', 113, 130],
 ]);

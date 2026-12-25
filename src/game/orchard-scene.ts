@@ -1,3 +1,4 @@
+import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
 import { type VerticalRoute } from './vertical-routes';
@@ -6,9 +7,10 @@ import { ORCHARD_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { stageFlood, stageTree } from './stage-props';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clearOfPassages } from './passages';
 import { ORCHARD_AREAS, ORCHARD_BOULEVARD, ORCHARD_CAIRNHILL_TOWERS, ORCHARD_KERBED, ORCHARD_ROWS, ORCHARD_STREETS, ORCHARD_VERGES, orchardEdge, orchardStreet, type OrchardRow } from './orchard-layout';
 import { planOutline, planPath, planRibbon, type PlanPoint } from './level-plan';
-import { buildStreetGround, quad } from './street-ground';
+import { streetGroundSteps, quad } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 
 // On the one-way shopping boulevard, looking along the belt.
@@ -72,7 +74,9 @@ export const ORCHARD_VERTICAL_PLACES: VerticalPlace[] = [{
   ],
 }];
 
-export function buildOrchardScene() {
+export function buildOrchardScene() { return takeAllSteps(buildOrchardSteps()); }
+/** `buildOrchardScene`, able to stop between its parts. */
+export function* buildOrchardSteps() {
   const kit = createSceneKit({ look: 'city',
     background: '#cddbe4', fogNear: 280, fogFar: 840,
     sun: { x: -140, y: 205, z: -110 }, shadow: { extent: 250, far: 640 },
@@ -111,7 +115,7 @@ export function buildOrchardScene() {
     const [x, z] = f.at(0, 0); quad(markings, x, z, Math.cos(f.yaw), -Math.sin(f.yaw), 4.5, 0.175);
   });
   for (const offset of [-2.7, 2.7]) walkLine(orchardEdge(orchardStreet('boulevard').path, offset, 0, orchardStreet('boulevard').path.length - 1), 9, 2, f => { const [x, z] = f.at(0, 0); quad(markings, x, z, Math.cos(f.yaw), -Math.sin(f.yaw), 1.7, 0.08); });
-  const streets = buildStreetGround({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, ORCHARD_KERBED, {
+  const streets = yield* streetGroundSteps({ scene, geo, material: m => ownMaterials.push(m), texture: t => ownTextures.push(t) }, ORCHARD_KERBED, {
     key: 'orchard', land: [[-300, -250], [300, -250], [300, 250], [-300, 250]], tarmac: mat('#565c60', 0.9), pave: -0.018,
     pavement: { greens: ORCHARD_AREAS.filter(area => area.kind === 'planting').map(area => planOutline(area)) },
     markings: [{ triangles: markings, color: 'white' }],
@@ -133,6 +137,7 @@ export function buildOrchardScene() {
     mesh.receiveShadow = true; scene.add(mesh);
   }
   for (const area of ORCHARD_AREAS) if (area.kind !== 'planting') flat(planOutline(area), area.kind === 'pavement' ? yard : square, 0.002);
+  yield;
   for (const street of ORCHARD_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, 0.006);
   // Draped paving: ground cover keeps grass off exactly where it lies and leaves its height alone. Each piece stops
   // at the kerb.
@@ -181,14 +186,16 @@ export function buildOrchardScene() {
   const streetLines = ORCHARD_STREETS.map(street => ({ line: planPath(street), half: street.width / 2 }));
   const nearLine = (x: number, z: number, line: readonly PlanPoint[]) => { let best = Infinity; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return best; };
   /** Whether a thing of this radius can stand here: off every street and clear of everything built so far. */
-  const clear = (x: number, z: number, r = 2) => Math.abs(x) < 256 && Math.abs(z) < 201 && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r) && streetLines.every(({ line, half }) => nearLine(x, z, line) > half + r);
+  const clear = (x: number, z: number, r = 2) => clearOfPassages('orchard', x, z, r) && Math.abs(x) < 256 && Math.abs(z) < 201 && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r) && streetLines.every(({ line, half }) => nearLine(x, z, line) > half + r);
   /** A tree of the island's own species, with a trunk that stops a bullet and a view. */
-  const shade = (species: 'rain-tree' | 'yellow-rain-tree' | 'tembusu', x: number, z: number, height: number) => { kit.plant(species, x, z, height); solid(x, z, 1.2, 1.2); };
+  const shade = (species: 'rain-tree' | 'yellow-rain-tree' | 'tembusu', x: number, z: number, height: number) => { if (!clearOfPassages('orchard', x, z, 1.5)) return; kit.plant(species, x, z, height); solid(x, z, 1.2, 1.2); };
   const turn = (mesh: THREE.Object3D, facing: 1 | -1) => { if (facing === -1) mesh.rotation.y = Math.PI; return mesh; };
+  yield;
 
 
   // Rain trees stand in the grass verge down both footways, broken at the junctions, lanes and station entrances.
   for (const [from, to] of ORCHARD_VERGES) for (const side of [-1, 1]) walkLine(orchardEdge(ORCHARD_BOULEVARD, side * 11.5, from, to), 18, 5, f => { const [x, z] = f.at(0, 0); shade('rain-tree', x, z, 13); });
+  yield;
 
   /** Faceted glass shell over a retail podium, twisted a little at each ring. */
   function crystalMall(x: number, z: number, facing: 1 | -1) {
@@ -469,6 +476,7 @@ export function buildOrchardScene() {
   // The south side: ION on the Paterson Road corner, Wisma Atria, then Ngee Ann City behind its square.
   crystalMall(-115, 65, -1);
   terraceMall(0, 65, -1);
+  yield;
   civicTwins(117, 65, -1);
   mrtEntrance(-33, 16, 'NS22 / TE14  ORCHARD', -1);
   mrtEntrance(147, 16, 'NS23  SOMERSET', -1);
@@ -481,8 +489,10 @@ export function buildOrchardScene() {
     box(-112 + side * 15.2, y, -76, 0.4, 1.8, 26, glass);
   }
   const hotelRoof = new THREE.Mesh(geo(new THREE.ConeGeometry(21, 17, 8)), tileGreen);
+  yield;
   hotelRoof.position.set(-112, 97, -76); scene.add(hotelRoof);
   youthPlaza(0, -70, 1);
+  yield;
   covered(-98, -72, -17); covered(-60, -24, -17);
   for (const [name, front] of [['cuppage-south', [[-54, -68], [-54, -34]]], ['cuppage-north', [[-54, -104], [-54, -72]]]] as const) terrace({ id: name, kind: 'shophouse', front: front.map(p => [p[0], p[1]] as const), depth: 14, height: 12 }, { shops: true });
   sign('CUPPAGE TERRACE', -57.6, 6.3, -51, 12, 1.1, '#5a3b2c').rotation.y = -Math.PI / 2;
@@ -507,6 +517,8 @@ export function buildOrchardScene() {
     if (row.kind === 'terrace') terrace(row, { porch: row.id.startsWith('emerald') ? 1.1 : 2.4 });
     else if (row.kind === 'shophouse') terrace(row, { shops: true });
     else slab(row);
+    yield;
+    yield;
   }
   for (const line of ORCHARD_CAIRNHILL_TOWERS) {
     const f = along(line[0], line[line.length - 1]);
@@ -561,24 +573,28 @@ export function buildOrchardScene() {
   const planter = (x: number, z: number, yaw: number) => { const f = frame(x, z, yaw); f.b(0, 0.5, 0, 6, 1, 2, concrete); f.s(0, 0, 6, 2, 1); for (const dx of [-1.8, 1.8]) { const [px, pz] = f.at(dx, 0); kit.palm('sealing-wax', px, pz, 4.5, 1); } };
   const van = (x: number, z: number, yaw: number, paint: THREE.Material) => { const f = frame(x, z, yaw); f.b(0, 1.25, 0, 5.4, 2.1, 2.2, paint, true); f.b(1.9, 1.7, 0, 1.3, 0.8, 2.24, glass); f.b(0, 0.25, 0, 4.6, 0.5, 2.1, dark); f.s(0, 0, 5.4, 2.2, 2.4); };
   const crates = (x: number, z: number, yaw: number) => { const f = frame(x, z, yaw); f.b(0, 0.6, 0, 2.4, 1.2, 1.6, wood); f.b(2.5, 0.6, 0.2, 2.4, 1.2, 1.6, sand); f.b(1.2, 1.7, 0.1, 2.2, 1, 1.5, wood); f.s(1.25, 0.1, 5, 1.9, 1.2); };
+  yield;
   kiosk(-71, 40, Math.PI / 2, 'KOPI'); kiosk(-45, 78, -Math.PI / 2, 'NEWS'); kiosk(45, 46, -Math.PI / 2, 'KOPI'); kiosk(68, 82, Math.PI / 2, 'NEWS');
   for (const [x, z, yaw] of [[-66, 64, 1.5], [-49, 52, 1.6], [-68, 94, 1.45], [64, 60, 1.6], [47, 72, 1.5], [66, 104, 1.6]] as const) planter(x, z, yaw);
+  yield;
   van(-46, 114, 1.4, white); van(66, 118, 1.7, teal); van(-100, 124, 0.1, teal); van(8, 126, -0.1, white); van(100, 114, 0.15, white);
   crates(-70, 118, 0.3); crates(46, 122, -0.4); crates(-128, 118, 0); crates(36, 114, 1.2); crates(140, 112, 0.2);
 
   // Bus shelters and banner poles down both footways, wherever the footway is clear.
-  walkLine(orchardEdge(ORCHARD_BOULEVARD, 20, 0.6, 12.6), 34, 12, f => { for (const side of [0, -40]) {
+  walkLine(orchardEdge(ORCHARD_BOULEVARD, 20, 3, 17), 34, 12, f => { for (const side of [0, -40]) {
     const [x, z] = f.at(0, side); if (!clear(x, z, 5)) continue;
     const g = frame(x, z, side ? f.yaw + Math.PI : f.yaw);
     g.b(0, 2.9, 0, 9, 0.3, 4.4, awning, true);
     for (const dx of [-4, 4]) { g.c(dx, 1.45, -1.6, 0.16, 2.9, steel); g.s(dx, -1.6, 0.5, 0.5); }
     g.b(-4.6, 1.6, 0, 0.3, 3.2, 4.2, deepGlass); g.s(-4.6, 0.4, 0.5, 3.4);
   } });
-  walkLine(orchardEdge(ORCHARD_BOULEVARD, 15.5, 0.6, 12.6), 50, 30, f => { for (const side of [0, -31]) {
+  yield;
+  walkLine(orchardEdge(ORCHARD_BOULEVARD, 15.5, 3, 17), 50, 30, f => { for (const side of [0, -31]) {
     const [x, z] = f.at(0, side); if (!clear(x, z, 1.5)) continue;
     cylinder(x, 5.4, z, 0.2, 10.8, dark); solid(x, z, 0.6, 0.6);
     for (const dy of [-1.4, 1.6]) frame(x, z, f.yaw).b(1.6, 8.4 + dy, 0, 2.8, 1.4, 0.12, banner);
   } });
+  yield;
 
   // Levolution: an old tree in the Emerald Hill gardens comes down across the hill steps (the Emerald Hill arena).
   stageTree(kit, 'hill-tree', 150, -110, 0, 12);
@@ -587,8 +603,11 @@ export function buildOrchardScene() {
   const range = (x: number, z: number) => x > 216 && z > -96 && z < -4;
   const scatter = (species: 'rain-tree' | 'yellow-rain-tree' | 'tembusu', spots: readonly (readonly [number, number])[], height: number) => { for (const [x, z] of spots) if (clear(x, z, 2.5) && !range(x, z)) shade(species, x, z, height); };
   scatter('rain-tree', [[194, -22], [190, -50], [192, -78], [196, -104], [212, -118], [232, -112], [250, -108], [206, -66], [210, -36]], 12);
+  yield;
   scatter('tembusu', [[152, -92], [166, -100], [164, -118], [58, -118], [80, -114], [90, -130], [54, -128], [164, 60], [168, 82], [166, 96]], 11);
+  yield;
   scatter('yellow-rain-tree', [[-244, 44], [-236, 68], [-246, 92], [-240, 128], [-244, 160], [-236, 186], [-222, 178], [-240, -168], [-226, -186], [-246, -190], [-212, -192]], 11);
+  yield;
   walkLine(orchardEdge(orchardStreet('cairnhill-road').path, 10, 0.6, 5.4), 22, 6, f => { const [x, z] = f.at(0, 0); if (clear(x, z, 2)) shade('tembusu', x, z, 9); });
   for (const [x, z] of [[-232, 36], [-226, 98], [-250, 118], [-232, -160], [148, -106], [172, -90], [70, -124]] as const) if (clear(x, z, 1.5)) kit.plant((x + z) % 2 ? 'heliconia' : 'torch-ginger', x, z);
 
@@ -598,15 +617,16 @@ export function buildOrchardScene() {
   const stamps = stampRings(ORCHARD_STAMPS, orange);
   scene.userData.districtFeatures = ['one-way-boulevard', 'rain-tree-crowns', 'faceted-glass-shell', 'granite-twin-towers', 'steep-pitched-tile-roof', 'tangs-layered-eaves', 'wisma-blue-glass', 'peranakan-shutters', 'covered-footway', 'bent-boulevard', 'back-streets'];
   scene.userData.referenceFeatures = ['orchard-one-way-carriageway', 'ion-scalloped-diagrid', 'tangs-green-eaves-hotel-tower', 'ngee-ann-red-granite-square', 'emerald-pale-arcades', 'gateway-glass-link'];
+  yield;
 
   // Levolution (docs/LEVOLUTION.md): The middle of the boulevard floods; the canopies and mall edges either side stay dry.
   stageFlood(kit, 'boulevard-flood', [{ minX: -62, maxX: 38, minZ: -12, maxZ: 2 }]);
   // The verges' trees and the crossings' bollards, which stop a bullet and a body; clear of the spawn and the stamps.
-  const streetGround = streets.finish(), unclaimed = streetKeepClear('orchard', [ORCHARD_SPAWN, ...ORCHARD_STAMPS]);
-  const fits = (x: number, z: number, r: number) => Math.abs(x) < 256 && Math.abs(z) < 201 && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
+  const streetGround = yield* streets.finishSteps(), unclaimed = streetKeepClear('orchard', [ORCHARD_SPAWN, ...ORCHARD_STAMPS]);
+  const fits = (x: number, z: number, r: number) => clearOfPassages('orchard', x, z, r) && Math.abs(x) < 256 && Math.abs(z) < 201 && !kit.obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r);
   for (const t of streetGround.trees) if (fits(t.x, t.z, 1.5) && unclaimed(t.x, t.z, 4)) shade((['yellow-rain-tree', 'tembusu', 'rain-tree'] as const)[t.species], t.x, t.z, 8);
   for (const b of streetGround.bollards) if (fits(b.x, b.z, .3) && unclaimed(b.x, b.z, 2.5)) { cylinder(b.x, 0.45, b.z, 0.1, 0.9, dark); solid(b.x, b.z, 0.25, 0.25); }
-  const world = withVerticalPlaces(kit.finish({
+  const world = withVerticalPlaces(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
       pedestrians.forEach((person, index) => {
@@ -617,6 +637,7 @@ export function buildOrchardScene() {
       });
     },
   }), ORCHARD_VERTICAL_PLACES);
+  yield;
   const dispose = world.dispose;
   world.dispose = () => { streetGround.dispose(); dispose(); ownMaterials.forEach(m => m.dispose()); ownTextures.forEach(t => t.dispose()); };
   return world;
