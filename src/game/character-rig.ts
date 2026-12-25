@@ -21,13 +21,22 @@ export type CharacterHeadwear = 'helmet' | 'boonie' | 'cap' | 'headscarf' | 'non
 export type CharacterWeapon = 'rifle' | 'marksman' | 'lmg';
 export type CharacterCarry = 'low' | 'port' | 'sling' | 'shoulder';
 /** Where each carry puts the weapon in the chest's frame, and how it is turned (pitch, yaw, roll). */
+/**
+ * How the right hand is turned in a gesture that needs it, in the chest's frame. Hanging at rest its fingers point down
+ * (-y), its thumb ahead (-z) and its palm in (-x); `fingers` and `palm` say where those two point instead.
+ */
+const handTurn = (fingers: [number, number, number], palm: [number, number, number]) => {
+  const y = new THREE.Vector3(...fingers).normalize().negate(), x = new THREE.Vector3(...palm).negate(); x.addScaledVector(y, -x.dot(y)).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+};
+const HAND_TURN: Partial<Record<CharacterGesture, THREE.Quaternion>> = { thumbs: handTurn([-.25, .1, -1], [-1, 0, .2]), salute: handTurn([-.86, .3, -.12], [-.1, -1, -.45]) };
 const CARRY: Record<CharacterCarry, { at: [number, number, number]; turn: [number, number, number] }> = {
   low: { at: [.09, -.04, -.25], turn: [-.8, .52, .2] },
   port: { at: [.02, .08, -.26], turn: [.72, .62, -.1] },
   sling: { at: [.17, -.12, -.08], turn: [-1.25, .2, .15] },
   shoulder: { at: [.17, .15, -.07], turn: [1.95, .12, -.1] },
 };
-export type CharacterGesture = 'idle' | 'clasp' | 'behind' | 'wipe' | 'wave' | 'talk' | 'point' | 'offer' | 'hip';
+export type CharacterGesture = 'idle' | 'clasp' | 'behind' | 'wipe' | 'wave' | 'talk' | 'point' | 'offer' | 'hip' | 'thumbs' | 'salute';
 
 export interface CharacterLook {
   skin: string; hair: string; top: string; bottom: string; shoes: string;
@@ -95,6 +104,10 @@ export interface CharacterDrive {
   /** Body-local point to look at. */
   lookAt?: THREE.Vector3 | null;
   gesture?: CharacterGesture;
+  /** Both hands are off the gun, which hangs on its sling: for a gesture made by somebody armed. */
+  handsFree?: boolean;
+  /** Sat on the ground, knees up, the gun across the lap. `seated` is for a seat. */
+  sitting?: boolean;
   /**
    * Progress through applying a field dressing, 0 to 1, or absent: the weapon
    * hangs on its sling while the right hand winds a dressing round the left
@@ -178,6 +191,8 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (current: number, target: number, rate: number, dt: number) => current + (target - current) * (1 - Math.exp(-rate * dt));
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+/** Sat on the ground: how high the hips are, and where the heels go. */
+const SIT = { hips: .15, heels: -.5, spread: .13 } as const;
 /**
  * The body's flinch: thrown in `peak` seconds, held a moment at the hit's
  * end of the swing, then recovered by `seconds`. Long enough to read at range,
@@ -1168,12 +1183,12 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
 
   // Animation state.
   let time = hashString(name) % 1000 / 37, phase = 0, moveWeight = 0, speedSmoothed = 0, stepSpeed = 0, shapeSpeed = 0, runWeight = 0;
-  let crouch = 0, prone = 0, seated = 0, slide = 0, air = 0, aim = 1, driving = 0, kick = 0, flinch = 0, flinchSide = 1;
+  let sit = 0, crouch = 0, prone = 0, seated = 0, slide = 0, air = 0, aim = 1, driving = 0, kick = 0, flinch = 0, flinchSide = 1;
   // The flinch in flight: seconds since the hit, its size, and the body-local way it throws the trunk (+z is backwards).
   let flinchAge: number = RIG_FLINCH.seconds, flinchSize = 0, flinchX = 0, flinchZ = 1;
   let heal = 0, healTime = 0;
   // The knife: how far it is up, and the stroke under way. Built the first time it is drawn, since most never do.
-  let knifeUp = 0, stabAge = Infinity, stabBack = false, blade: ReturnType<typeof buildKnifeModel> | null = null;
+  let knifeUp = 0, stabAge = Infinity, stabBack = false, blade: ReturnType<typeof buildKnifeModel> | null = null, thumbUp: THREE.Mesh | null = null;
   const busy = () => Math.max(heal, knifeUp);
   let waterBlind = 0, waterMist = 0, waterTime = 0;
   let lastWater: CharacterDrive['water'];
@@ -1228,6 +1243,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       if (side > 0 && t < STAB.end) pose.lerp(stabBack ? tmpA.set(.22, hipY + .86, -.12) : tmpA.set(.27, hipY + .3, -.08), wound * (1 - drive)).lerp(stabBack ? tmpA.set(.02, hipY + .34, -.6) : tmpA.set(.03, hipY + .42, -.68), drive);
       return rest.lerp(pose, knifeUp);
     }
+    // Sat down, the forearms rest on the knees.
+    if (sit > .001) rest.lerp(tmpD.set(side * .15, hipY + .33, -.36), sit);
     const blend = gestureBlend, t = gestureTime;
     if (blend <= .001) return rest;
     const pose = tmpC;
@@ -1240,6 +1257,10 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       case 'wave': pose.copy(side > 0 ? tmpD.set(.36 + Math.sin(t * 9) * .07, hipY + .82, -.08) : rest); break;
       case 'talk': pose.set(side * (.17 + Math.sin(t * 3.1 + side) * .05), hipY + .28 + Math.sin(t * 4.3 + side * 2) * .06, -.32); break;
       case 'point': pose.copy(side > 0 ? tmpD.set(.26, hipY + .55, -.55) : rest); break;
+      // A fist held out in front of the shoulder, the thumb up.
+      case 'thumbs': pose.copy(side > 0 ? tmpD.set(.21, hipY + .5 + Math.max(0, .06 - t * .12), -.4) : rest); break;
+      // Fingertips to the brim by the temple, the elbow out.
+      case 'salute': pose.copy(side > 0 ? tmpD.set(.27, hipY + .76, -.11) : rest); break;
       case 'offer': pose.copy(side > 0 ? tmpD.set(.1, hipY + .3, -.48) : tmpD.set(-.04, hipY + .28, -.42)); break;
       default: pose.copy(rest);
     }
@@ -1285,6 +1306,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     else if (turnSpeed > .05) turnTowards(0, 1 - Math.exp(-6 * dt));
     crouch = smooth(crouch, down ? Math.min(1, downTime * 4) : clamp01(drive.crouch ?? 0), 10, dt);
     prone = smooth(prone, drive.prone && !down ? 1 : 0, 6, dt);
+    sit = smooth(sit, drive.sitting && !down && !drive.seated && !drive.prone ? 1 : 0, 7, dt);
     slide = smooth(slide, down ? 0 : clamp01(drive.slide ?? 0), 14, dt);
     seated = smooth(seated, drive.seated && !down ? 1 : 0, 10, dt);
     driving = smooth(driving, drive.driving ? 1 : 0, 10, dt);
@@ -1323,6 +1345,14 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     gestureTime += dt;
     gestureBlend = smooth(gestureBlend, gesturing ? 1 : 0, 7, dt);
     if (!gesturing && gestureBlend < .02) gesture = 'idle';
+    // The hand only closes as a whole, thumb and all, so the one held up is a piece of its own. Built the first time it is wanted.
+    const thumbing = gesture === 'thumbs' && gestureBlend > .45;
+    if (thumbing && !thumbUp) {
+      const shape = new THREE.CapsuleGeometry(.0125, .05, 4, 10).rotateX(Math.PI / 2 + .12), paint = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, roughness: .85 });
+      thumbUp = new THREE.Mesh(shape, paint); thumbUp.name = 'thumb'; thumbUp.position.set(-.012, -.062, -.056); thumbUp.userData.figureSkin = true; thumbUp.raycast = () => {};
+      resources.push(shape, paint); handR.add(thumbUp);
+    }
+    if (thumbUp) thumbUp.visible = thumbing;
     // The last frame played stays in hand while the recording fades out.
     const recorded = drive.motion && !down ? drive.motion : null;
     if (recorded) {
@@ -1330,7 +1360,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       motionX = motionFrame[CLIP.hips]; motionZ = motionFrame[CLIP.hips + 2];
     }
     motionWeight = down ? 0 : smooth(motionWeight, recorded ? 1 : 0, 7, dt);
-    motionHands = down ? 0 : smooth(motionHands, recorded?.hands ? 1 : 0, 9, dt);
+    motionHands = down ? 0 : smooth(motionHands, recorded?.hands || drive.handsFree ? 1 : 0, 9, dt);
     const motion = motionWeight > .999 ? 1 : motionWeight < .001 ? 0 : motionWeight;
 
     const walking = speedSmoothed * (1 - seated) * (1 - air) * (1 - slide);
@@ -1399,7 +1429,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const weight = idleWeight(time) * standing;
     const sway = weight * .03;
     const crouchDrop = crouch * (.4 - seated * .4);
-    const hipHeight = seated > .01 ? THREE.MathUtils.lerp(D.standingHips, D.seatedHips, seated) : D.standingHips;
+    const hipHeight = seated > .01 ? THREE.MathUtils.lerp(D.standingHips, D.seatedHips, seated) : THREE.MathUtils.lerp(D.standingHips, SIT.hips, sit);
     // Leaning into a stop or start dips the hips a little as the legs take it.
     const settle = Math.abs(leanSpring.value) * .12 + Math.abs(rollSpring.value) * .08;
     hips.position.set(sway + support.shift * (.022 - gait.blend * .012) * stepping - rollSpring.value * .2, hipHeight - crouchDrop - bob - settle + air * .06 - slide * .16, crouch * .08 * (1 - seated) + seated * .02 + slide * .1);
@@ -1478,6 +1508,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
           weapon.position.lerp(tmpD.set(pose.at[0], pose.at[1], pose.at[2]), carryEase);
           r.set(r.x + (pose.turn[0] - r.x) * carryEase, r.y + (pose.turn[1] - r.y) * carryEase, r.z + (pose.turn[2] - r.z) * carryEase, 'YXZ');
         }
+        // Sat down, it lies across the lap.
+        if (sit > .001) {
+          const r = weapon.rotation; weapon.position.lerp(tmpD.set(.12, -.13, -.17), sit);
+          r.set(r.x * (1 - sit), r.y + (1.45 - r.y) * sit, r.z * (1 - sit), 'YXZ');
+        }
         // A pose made with empty hands lets it hang on its sling.
         if (motionHands > .001) {
           const pose = CARRY.sling, r = weapon.rotation;
@@ -1522,6 +1557,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       target.z += crouch * (1 - seated) * (side > 0 ? .16 : -.12);
       target.y += air * (side > 0 ? .3 : .2) + crouch * (1 - seated) * (side > 0 ? .06 : 0);
       if (seated > .01) target.lerp(tmpB.set(side * .14, D.ankle, -.42), seated);
+      if (sit > .01) target.lerp(tmpB.set(side * SIT.spread, D.ankle, SIT.heels), sit);
       if (prone > .01) {
         const crawl = Math.max(0, Math.sin(phase + index * Math.PI)) * proneCrawl;
         target.lerp(tmpB.set(side * (.15 + crawl * .14), hips.position.y - D.thigh - D.shin + .02 + crawl * .3, .05 - crawl * .04), prone);
@@ -1529,7 +1565,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       // Lying on the back, body-space +z is down: keep the heels on the ground.
       if (fall > .01) target.lerp(tmpB.set(side * .19, hips.position.y - D.thigh - D.shin + .01 + (side > 0 ? .14 : 0), .03), fall);
       if (slide > .01) target.lerp(tmpB.set(side * .15, D.ankle, side < 0 ? -.68 : -.14), slide);
-      pole.set(side * (.15 + prone * .9 + slide * .5), 0, -1).normalize();
+      pole.set(side * (.15 + prone * .9 + slide * .5 + sit * .1), sit * 1.6, -1).normalize();
       // The pole is a direction in the thigh parent's frame (hips).
       if (motion) {
         const at = side < 0 ? CLIP.footL : CLIP.footR;
@@ -1554,7 +1590,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       // A slung weapon leaves the left hand free, and the right as well while it gestures.
       const offHand = gesture === 'hip' || gesture === 'behind';
       const free = (carryKind === 'sling' || carryKind === 'shoulder') && carryEase > .5 && (side < 0 || carryKind === 'sling' && gestureBlend > .05 && !offHand);
-      const held = armed && !free && motionHands < .5;
+      const held = armed && !free && motionHands < .5 && sit < .5;
       if (held && grip && fore) {
         const anchor = side > 0 ? grip : fore;
         goal = upper.parent!.worldToLocal(anchor.getWorldPosition(world));
@@ -1562,7 +1598,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
         pole.set(side * .8, -1 + prone * .8, (side > 0 ? .5 : .1) - prone * 1.4).normalize();
       } else {
         goal = toParent(handTarget(side, target), upper);
-        const raised = gesture === 'wave' && side > 0 ? gestureBlend : 0;
+        const raised = (gesture === 'wave' || gesture === 'salute') && side > 0 ? gestureBlend : 0;
         const akimbo = gesture === 'hip' ? gestureBlend : 0;
         pole.set(side * (.35 + raised + akimbo * .9), -.2 * (1 - raised), 1 - raised * .6).normalize();
         if (motion) {
@@ -1590,6 +1626,11 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       } else {
         // Turned back from the arm's half turn, so the thumb points ahead and the palm to the thigh.
         hand.rotation.set(gesture === 'wave' && side > 0 ? .2 * gestureBlend : -.05, 0, side * -.08); hand.quaternion.multiply(HALF_TURN_QUATERNION);
+        if (side > 0 && gestureBlend > .001 && HAND_TURN[gesture]) {
+          upper.updateMatrixWorld(true);
+          lower.getWorldQuaternion(tmpQuat2).invert(); chest.getWorldQuaternion(tmpQuat).multiply(HAND_TURN[gesture]!);
+          hand.quaternion.slerp(tmpQuat2.multiply(tmpQuat), gestureBlend);
+        }
         const turn = side < 0 ? CLIP.handTurnL : CLIP.handTurnR;
         // A clip that says how the hand is turned says it in the chest's frame; most say nothing.
         if (motion && Math.abs(motionFrame[turn]) + Math.abs(motionFrame[turn + 1]) + Math.abs(motionFrame[turn + 2]) + Math.abs(motionFrame[turn + 3]) > .5) {
@@ -1600,8 +1641,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       }
       if (closing.length) {
         // Closed on the weapon, open in a gesture, half curled at rest.
-        const index = side < 0 ? FIGURE_GRIPS.L : FIGURE_GRIPS.R, open = gestureBlend > .5 && !offHand || shield > .5;
-        const want = held || side > 0 && knifeUp > .5 ? side > 0 ? 1 : .8 : open || motionHands > .5 ? .12 : .42;
+        const index = side < 0 ? FIGURE_GRIPS.L : FIGURE_GRIPS.R, open = gestureBlend > .5 && !offHand && gesture !== 'thumbs' || shield > .5, fist = gesture === 'thumbs' && side > 0 && gestureBlend > .5;
+        const want = fist ? 1 : held || side > 0 && knifeUp > .5 ? side > 0 ? 1 : .8 : open || motionHands > .5 ? .12 : .42;
         closed[index] = dt > 0 ? smooth(closed[index], want, 10, dt) : want;
         for (const mesh of closing) mesh.morphTargetInfluences![index] = closed[index];
       }

@@ -168,7 +168,9 @@ export class HandModel extends THREE.Group {
     // `close` is how far it has come in towards the fingers; its shares were solved so a pinch brings the thumb's
     // pad onto the first finger's (hand-model.test.ts).
     const fold = -thumb.rotation.x, close = Math.max(0, .55 - Math.abs(thumb.rotation.z)), bend = -thumbTip.rotation.x;
-    step.setFromEuler(euler.set(-fold * .5 + close * 2, -close * 1.04, close * 3.2));
+    // Swung out further than an open or a reloading hand's, it stands square to the palm: a thumbs up.
+    const out = Math.max(0, Math.abs(thumb.rotation.z) - .95);
+    step.setFromEuler(euler.set(-fold * .5 + close * 2, -close * 1.04, close * 3.2 - out * .79));
     joints.thumb_1.quaternion.copy(step).multiply(this.thumbRest[0]);
     joints.thumb_2.quaternion.copy(this.thumbRest[1]).multiply(step.setFromEuler(euler.set(-fold * .35 - close * .3, 0, 0)));
     joints.thumb_3.quaternion.copy(this.thumbRest[2]).multiply(step.setFromEuler(euler.set(-bend * .8 + close * 2.36, 0, 0)));

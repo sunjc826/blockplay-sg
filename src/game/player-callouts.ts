@@ -1,4 +1,5 @@
 import type { OrderKind } from './squad-orders';
+import type { GestureId } from './gestures';
 
 /**
  * What a player can say from the callout wheel, a page at a time, one slot per
@@ -31,6 +32,8 @@ export interface PlayerCallout {
   /** Allies act on it. */
   order?: OrderKind;
   chat?: CalloutChat;
+  /** Done, not said: it has no lines (gestures.ts). */
+  gesture?: GestureId;
 }
 export interface CalloutPage { id: string; name: string; callouts: readonly PlayerCallout[] }
 
@@ -81,6 +84,12 @@ export const CALLOUT_PAGES: readonly CalloutPage[] = [
     { id: 'your-mother', label: 'Your mother', chat: 'taunt', reply: 'taunt', lines: ['Your mother lah!', 'Go home ask your mother!', 'Your mother teach you to play like that?'] },
     { id: 'talk-lah', label: 'Talk lah', chat: 'talk', lines: ['Okay okay, talk lah.', 'So quiet for what? Talk lah!', 'Eh, say something!'] },
     { id: 'noob-team', label: 'Noob team', chat: 'blame', lines: ['Wah, my team all noob!', 'Team, can wake up or not?!', 'I carry alone is it?!'] },
+  ] },
+  { id: 'gestures', name: 'Gestures', callouts: [
+    { id: 'wave', label: 'Wave', gesture: 'wave', lines: [] },
+    { id: 'thumbs-up', label: 'Thumbs up', gesture: 'thumbs', lines: [] },
+    { id: 'salute', label: 'Salute', gesture: 'salute', lines: [] },
+    { id: 'sit-down', label: 'Sit down', gesture: 'sit', lines: [] },
   ] },
 ];
 const BY_ID = new Map(CALLOUT_PAGES.flatMap(page => page.callouts.map(callout => [callout.id, callout] as const)));

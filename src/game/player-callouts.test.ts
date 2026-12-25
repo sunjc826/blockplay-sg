@@ -9,7 +9,8 @@ describe('player callouts', () => {
       expect(page.callouts.length).toBeGreaterThan(3); expect(page.callouts.length).toBeLessThanOrEqual(WHEEL_SLOTS);
       for (const callout of page.callouts) {
         expect(callout.label.length).toBeLessThanOrEqual(14);
-        expect(callout.lines.length).toBeGreaterThan(0);
+        // A gesture is done, not said.
+        if (callout.gesture) expect(callout.lines).toEqual([]); else expect(callout.lines.length).toBeGreaterThan(0);
         for (const line of callout.lines) expect(line.length).toBeLessThanOrEqual(100);
       }
     }

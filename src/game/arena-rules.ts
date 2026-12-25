@@ -65,6 +65,7 @@ import { OVERHEAD_SHELTER, resolveBlast, type BlastTarget } from './combat-blast
 import { DEFAULT_BOT_FACTION, getArenaFaction, hostile, isProxyFaction, PLAYER_FACTION, SQUAD_FACTIONS, type SquadFaction } from './arena-factions';
 import { BARK_RANGE, BARK_TUNING, createBarkDirector, type BarkEvent } from './npc-barks';
 import { CALLOUT_COOLDOWN, getPlayerCallout, type CalloutChat } from './player-callouts';
+import { answerTo, GENTLEMEN, GESTURE, GESTURE_SECONDS, type ActorGesture, type GestureId } from './gestures';
 import { ORDER_ACKS, ORDER_TUNING, orderGoal, orderStep, standingOrder, type OrderKind, type StandingOrder } from './squad-orders';
 import { RANK_IDS } from './npc-barks';
 import { TRANSPORT_DROP_RANGE } from './combat-director';
@@ -161,6 +162,8 @@ export interface ArenaActor {
   talent?: number;
   /** A named bot that has quit in a rage: on the list, not on the field, and back before long (bot-manners). */
   away?: true;
+  /** The gesture they are making (gestures.ts). */
+  gesture?: ActorGesture;
   /** What a named bot has just been caught doing (bot-manners). */
   habit?: BotHabit;
   /** A named bot that is full of itself, and how much, 0 to 1 (bot-moods). */
@@ -580,6 +583,12 @@ interface InternalActor {
   barkReload?: boolean; barkFleeing?: boolean;
   /** Personal-weapon passenger burst timing, independent of the mounted gun. */
   airNext?: number; airBurst?: number;
+  /** The gesture under way: shots fired when it began, where, and how high the eye was once sat down. */
+  posing?: { shots: number; x: number; z: number; low?: number };
+  /** Bots: a gesture to make in answer, and the life in which a gentleman last waved to an enemy. */
+  gestureDue?: { id: GestureId; at: number }; greeted?: number;
+  /** Bots: whom it is answering, to look at them; `hold` keeps a gentleman off the trigger until it is done or somebody hurts it. */
+  greeting?: { id: string; since: number; until: number; hold?: true };
   /** Players: when they last used the callout wheel. */
   lastCallout?: number;
   /** Bots: a player's standing order (squad-orders), when it was given, and the enemy a player told them to focus on. */
@@ -1018,6 +1027,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** A named bot comes into a match as sore as it is, and a hot head already out for whoever did it. */
   function takeSeat(entry: InternalActor, sore: ReadonlyMap<string, number>) {
     entry.sore = new Map(sore); entry.soreBefore = new Map(sore); entry.duels = undefined; entry.soreLook = undefined; entry.feud = undefined; entry.prey = undefined; entry.run = 0; entry.pride = undefined; entry.moodCheck = undefined; delete entry.actor.proud; endErrand(entry); entry.errandFor = undefined;
+    delete entry.actor.gesture; entry.posing = undefined; entry.gestureDue = entry.greeting = undefined; entry.greeted = undefined;
     entry.away = undefined; delete entry.actor.away; delete entry.actor.habit; entry.losing = 0; entry.manners = undefined; entry.lastHit = undefined; entry.robbed = undefined; entry.owed = undefined;
     entry.quirk = undefined; entry.lastQuirk = undefined; entry.bait = undefined; entry.doorUntil = undefined; entry.doorNext = undefined; entry.complainAt = undefined; entry.accused = undefined; entry.toilet = undefined;
     const most = sorest(entry); entry.tilt = most ? most.level * (entry.character?.temper ?? 0) : 0;
@@ -1352,6 +1362,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
     delete entry.actor.secondWind;
+    delete entry.actor.gesture; entry.posing = undefined; entry.gestureDue = entry.greeting = undefined;
     entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.pressed = undefined; entry.joltedAt = undefined; entry.stabbedAt = undefined; delete entry.actor.jolt; delete entry.actor.knife; delete entry.actor.stabs; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
@@ -5195,6 +5206,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         .sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       entry.noticed = stepping ? { x: stepping.actor.x, z: stepping.actor.z, until: elapsed + BOT_SENSES.steps.look, checked: elapsed } : { x: entry.noticed?.x ?? 0, z: entry.noticed?.z ?? 0, until: entry.noticed?.until ?? 0, checked: elapsed };
     }
+    // Whoever waved, until the answer is done.
+    if (entry.greeting && (elapsed >= entry.greeting.until || entry.lastHurt > entry.greeting.since)) entry.greeting = undefined;
+    const greeted = entry.greeting && (!visible || entry.greeting.hold) ? members.get(entry.greeting.id)?.actor : undefined;
     const noticed = !visible && entry.noticed && entry.noticed.until > elapsed ? entry.noticed : undefined;
     // Walking, a look to one side now and then; standing, a slow look about. Otherwise it would only ever see ahead.
     const walking = stride > .25, ahead = walking ? Math.atan2(-dxStep, -dzStep) : (entry.rest ??= actor.yaw);
@@ -5202,6 +5216,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const idle = walking ? sprinting ? 0 : advanceBotGlance(entry.glance ??= createBotGlance(tacticRandom), dt, tacticRandom) : Math.sin(elapsed * BOT_SENSES.watch.rate + actor.id.length + actor.id.charCodeAt(actor.id.length - 1)) * BOT_SENSES.watch.turn;
     const wanted = errand?.face ? { yaw: Math.atan2(actor.x - errand.face.x, actor.z - errand.face.z), pitch: Math.atan2(errand.face.y - actor.y, Math.max(.75, Math.hypot(errand.face.x - actor.x, errand.face.z - actor.z))) } : escaping && !exit || errand && entry.errand?.kind !== 'knife' ? { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 }
       : !visible && elapsed < (entry.startleUntil ?? 0) ? { yaw: actor.yaw, pitch: actor.pitch }
+      : greeted?.alive ? { yaw: Math.atan2(actor.x - greeted.x, actor.z - greeted.z), pitch: 0 }
       : noticed ? { yaw: Math.atan2(-(noticed.x - actor.x), -(noticed.z - actor.z)), pitch: 0 }
       : gaze !== undefined && !visible ? { yaw: gaze, pitch: 0 }
       : visible || searching && horizontal >= BOT_TURN.arrive && tactics.tactic !== 'search' ? bearing
@@ -5210,7 +5225,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
     const reaction = Math.max(.1, (role.reaction + (entry.rank?.reaction ?? 0)) * (entry.talent?.reaction ?? 1) * mood.reaction);
-    if (environment?.passive || escaping || errand || tooFar || !visible || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
+    if (environment?.passive || escaping || errand || tooFar || !visible || entry.greeting?.hold || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
     if (entry.target !== targetId) {
@@ -5302,9 +5317,46 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!held && [...members.values()].filter(m => m !== entry && m.actor.alive && m.turn?.target === id && m.turn.until > elapsed).length >= BOT_AIM.shooters) return false;
     entry.turn = { target: id, until: elapsed + BOT_AIM.shooterHold }; return true;
   }
+  /** Lets go of the gun and does it. Nobody can in water, in a vehicle, lying down, or with the knife out. */
+  function pose(entry: InternalActor, id: GestureId) {
+    const { actor } = entry; if (!canKnife(entry) || actor.prone || actor.knife || entry.away !== undefined) return false;
+    if (!actor.bot) stopReload(entry, actor.weapon);
+    actor.gesture = { id, at: elapsed }; entry.posing = { shots: actor.shots, x: actor.x, z: actor.z }; return true;
+  }
+  function stepGestures() {
+    for (const entry of members.values()) {
+      const { actor } = entry, g = actor.gesture, posing = entry.posing, due = entry.gestureDue;
+      if (g) {
+        const age = elapsed - g.at;
+        if (posing && g.id === 'sit' && posing.low === undefined && age >= GESTURE.settle) posing.low = actor.y;
+        if (!posing || !canKnife(entry) || actor.prone || actor.knife || actor.shots !== posing.shots || entry.lastHurt > g.at || age >= GESTURE_SECONDS[g.id]
+          || g.id === 'sit' && (Math.hypot(actor.x - posing.x, actor.z - posing.z) > GESTURE.stray || posing.low !== undefined && actor.y > posing.low + GESTURE.rise)) { delete actor.gesture; entry.posing = undefined; }
+      }
+      if (due && elapsed >= due.at) { entry.gestureDue = undefined; if (actor.gesture || ducking(entry) || !pose(entry, due.id)) entry.greeting = undefined; }
+    }
+  }
+  /** What the bots who see a player's gesture make of it: a teammate does it back, and an enemy takes a wave as cheek. */
+  function answerGesture(caller: InternalActor, id: GestureId) {
+    const due = (m: InternalActor, back: GestureId, hold?: true) => {
+      const at = elapsed + GESTURE.after + barkRandom() * GESTURE.more;
+      m.gestureDue = { id: back, at }; m.greeting = { id: caller.actor.id, since: elapsed, until: at + GESTURE_SECONDS[back], ...(hold ? { hold } : {}) };
+    };
+    const near = (m: InternalActor) => distance(m.actor, caller.actor);
+    // Facing them if anybody is: a salute to somebody's back is no answer.
+    const away = (m: InternalActor) => { const d = near(m) || 1; return (-(caller.actor.x - m.actor.x) * Math.sin(m.actor.yaw) - (caller.actor.z - m.actor.z) * Math.cos(m.actor.yaw)) / d > .2 ? 0 : 1; };
+    const bots = [...members.values()].filter(m => m.actor.bot && m.actor.alive && !m.reserve && m.away === undefined && clearTo(m.actor, caller.actor));
+    const mate = bots.filter(m => !hostile(caller.actor, m.actor) && near(m) <= GESTURE.mate && !m.errand && !m.heal && !m.gestureDue && !m.actor.gesture && canKnife(m) && elapsed - (m.lastFight ?? -Infinity) > MANNERS.calm)
+      .sort((a, b) => away(a) - away(b) || near(a) - near(b))[0];
+    if (mate) due(mate, answerTo(id));
+    const foes = bots.filter(m => hostile(caller.actor, m.actor) && near(m) <= GESTURE.foe);
+    if (id === 'wave' && foes.length) {
+      const polite = foes.find(m => GENTLEMEN.includes(m.callsign ?? '') && m.greeted !== m.actor.deaths && !ducking(m) && canKnife(m));
+      if (polite) { polite.greeted = polite.actor.deaths; due(polite, 'wave', true); } else answerCallout(caller, 'taunt');
+    } else if (id === 'thumbs' || id === 'salute') answerCallout(caller, 'praise');
+  }
   /** Answers owed to players' callouts, and now and then a quiet soldier near a player passing the time. */
   function stepBarks(dt: number) {
-    stepChat(dt); stepBobbing(); stepMoods();
+    stepChat(dt); stepBobbing(); stepMoods(); stepGestures();
     for (let i = replies.length - 1; i >= 0; i--) {
       if (replies[i].at > elapsed) continue;
       const [reply] = replies.splice(i, 1), entry = members.get(reply.id);
@@ -5318,15 +5370,19 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (calm) bark(calm, 'idle');
   }
   /**
-   * A player's callout from the wheel, by id. Returns what was said, or null
+   * A player's callout from the wheel, by id. Returns what was said (no words, for a gesture), or null
    * when the id is unknown or the player is speaking too soon. The fallen may
    * speak (that is when most people say "Knn"), but point at nothing. A
    * callout that asks for a reply gets one from the nearest bot that would
    * give it: a friendly for an order, an enemy within earshot for a taunt.
    */
-  function callout(id: string, calloutId: string, at?: ArenaPoint) {
+  function callout(id: string, calloutId: string, at?: ArenaPoint): ArenaBark | null {
     const entry = members.get(id), spoken = getPlayerCallout(calloutId);
     if (!entry || entry.actor.bot || !spoken || elapsed - (entry.lastCallout ?? -Infinity) < CALLOUT_COOLDOWN) return null;
+    if (spoken.gesture) {
+      if (!pose(entry, spoken.gesture)) return null;
+      entry.lastCallout = elapsed; answerGesture(entry, spoken.gesture); return { id: '', actor: id, text: '', kind: 'callout', callout: spoken.id };
+    }
     entry.lastCallout = elapsed;
     const text = spoken.lines[Math.min(spoken.lines.length - 1, Math.floor(barkRandom() * spoken.lines.length))];
     const mark = spoken.ping && entry.actor.alive && at && finitePoint(at) ? { x: clamp(at.x, bounds.minX, bounds.maxX), y: clamp(at.y, 0, 124), z: clamp(at.z, bounds.minZ, bounds.maxZ) } : undefined;

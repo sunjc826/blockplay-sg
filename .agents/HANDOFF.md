@@ -23091,6 +23091,14 @@ a crown shows through the gaps there as it does to the eye.
   all of them; Training shows the ones it can use, which are the borders one walks or drives through (its checkpoints do nothing).
   `exit` is a marker kind of its own (`minimap.ts`: `exitMarker`, `exitHeading`, `exitLabels`), apart from objectives.
 
+## 2026-12-25: gestures
+
+- Wave, thumbs up, salute and sit down, on a page of their own in the callout wheel (docs/CALLOUTS.md, "Gestures"). The host owns
+  them (`actor.gesture`), the rig draws them (`gesture`, `handsFree`, `sitting`), and the player sees their own hand
+  (`gesture-viewmodel.ts`). A calm teammate turns round and answers; Rajawali waves back across the line and holds his fire.
+- The figure's hand closes thumb and all, so a thumbs up adds a small thumb of its own. The first-person glove has a real one,
+  swung out by `setGrip`'s third argument.
+
 ## 2026-12-25: A road between HarbourFront and Queenstown
 
 - Mount Faber Road leaves HarbourFront's north edge and becomes Strathmore Avenue, which now bends south past the foot of Mei

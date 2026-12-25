@@ -115,13 +115,15 @@ export function createViewmodelHand(left: boolean, { glove, pad, sleeve, mesh }:
   const model = new HandModel(left, { fingers: fingers.map(({ base, mid, tip }) => ({ knuckle: [base], mid, tip })), thumb, thumbTip, arm, plain });
   group.add(model); palm.geometry.addEventListener('dispose', () => model.dispose());
   /** 0 open and flat, 1 a closed fist; `pinch` brings the first finger and thumb together on top of that. */
-  const setGrip = (closed: number, pinch = 0) => {
+  const setGrip = (closed: number, pinch = 0, thumbOut = 0) => {
     fingers.forEach(({ base, mid, tip }, i) => {
       const curl = i === 0 ? closed + (.62 - closed) * pinch : closed;
       base.rotation.x = -.06 - curl * 1.2; mid.rotation.x = -.08 - curl * 1.3; tip.rotation.x = -.05 - curl * .75;
     });
     thumb.rotation.set(-.28 - closed * .55 - pinch * .3, 0, -side * (.62 - closed * .36 - pinch * .3));
     thumbTip.rotation.x = -.2 - closed * .5 - pinch * .25;
+    // Held straight out from a closed fist.
+    if (thumbOut) { thumb.rotation.set(thumb.rotation.x * (1 - thumbOut), 0, thumb.rotation.z + (-side * 1.95 - thumb.rotation.z) * thumbOut); thumbTip.rotation.x *= 1 - thumbOut; }
   };
   setGrip(.8);
   return { group, arm, setGrip };

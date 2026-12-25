@@ -49,9 +49,9 @@ or edit lines once they're voiced. Every faction × rank must have every event.
 
 ## Player callouts (`src/game/player-callouts.ts`)
 
-Four pages. **Orders** comes first, and is the only page that changes what
+Six pages. **Orders** comes first, and is the only page that changes what
 bots do. Its slots are drawn apart (teal, square-cornered, with a status line)
-and the hub reads "Allies act on these · 3 in range". Every other page says
+and the hub reads "Allies act on these · 3 in range". Every page of talk says
 "Talk only · nobody acts on it", and no bot acknowledges talk, so nothing that
 does nothing sounds as if it did.
 
@@ -61,6 +61,8 @@ does nothing sounds as if it did.
 | **Tactical** | Contact!, Need ammo, Medic!, Cover me, Reloading, Enemy down, Area clear, Sniper! |
 | **Singlish** | Knn, Walao eh, Steady lah, Shiok, Paiseh, Bo jio, Sian, Abuden |
 | **Banter** | Own time, Don't play, Can or not?, Lag sia, Kiasu, Thanks boss, Book out, Chope |
+| **Lobby** | What people type at each other; named bots answer |
+| **Gestures** | Wave, Thumbs up, Salute, Sit down (below) |
 
 - **Mouse:** hold **Y**, push the mouse toward a slot, release Y (or click).
   Tab or the scroll wheel turns the page; a number key says that slot at once;
@@ -71,6 +73,23 @@ A callout has several lines and the host picks one. `ping` callouts (Contact!,
 Sniper!, Move there, Focus fire) carry the point under the crosshair, and
 listeners read it as "· 40 m to your left". Taunts (Knn, Don't play, Kiasu)
 get a retort from the nearest enemy within 35 m. That is words only.
+
+## Gestures (`src/game/gestures.ts`)
+
+The last page is done, not said: **wave**, **thumbs up**, **salute** and **sit down**. No words, no subtitle; everybody
+near sees the figure do it, on a LAN too (`actor.gesture`).
+
+- Whoever makes one lets go of the gun, which hangs on its sling. On their own screen the gun goes down and a hand comes
+  up. Firing, aiming, being hurt, reloading or taking anything else in hand ends it.
+- A wave, a thumbs up and a salute last about two seconds. Sitting lasts until they move off, stand up or fire. It is as
+  low as a crouch, and no harder to hit.
+- Not in a vehicle, on a horse, in water, on their belly, or with the knife out.
+- **A teammate** within 18 m who sees it, with no fight on, turns round and does the same back (a thumbs up for sitting
+  down). One of them, whoever is facing the right way first. Named ones may also type something, as they do for praise.
+- **An enemy** within 40 m who sees a wave takes it as a taunt. Rajawali has manners: he waves back once a life, and holds his
+  fire until he has finished or somebody hurts him. Nobody answers while rounds are going past them.
+
+`scripts/fixtures/gesture-figure.html` and `gesture-hand.html` draw every gesture, from outside and from the player's eye.
 
 ## Orders (`src/game/squad-orders.ts`)
 
