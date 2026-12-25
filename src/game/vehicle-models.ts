@@ -10,9 +10,12 @@ import { isDragonBoat } from './marina-water';
 import { addShadowProxies } from './shadow-proxy';
 import { batchVehicleParts } from './vehicle-batches';
 import { VEHICLE_MOVING_PARTS } from './vehicle-moving-parts';
+import { festiveTexture, FESTIVE_PATTERNS, printedGeometry, VEHICLE_PATTERN_SCALE } from './festive-patterns';
 
 export function vehiclePaint(id: string) {
-  const item = itemById(id), canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+  const item = itemById(id);
+  if (item?.pattern && item.palette) return new THREE.MeshStandardMaterial({ name: 'Vehicle paint', map: festiveTexture(item.pattern, item.palette), roughness: FESTIVE_PATTERNS[item.pattern].roughness, metalness: FESTIVE_PATTERNS[item.pattern].metalness });
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d')!, colors = item?.palette || ['#45513a', '#45513a', '#45513a', '#45513a'];
   ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, 256, 256);
   let seed = 2111;
@@ -132,6 +135,11 @@ export function buildVehicleModel(kind: VehicleKind, skin = 'paint-issued', opti
   flash.raycast = () => {}; turret.add(flash);
   tagRainReceivers(root);
   // One sun-shadow caster per rigid piece instead of one per part (about 120 a vehicle).
+  const print = itemById(skin)?.pattern;
+  if (print) {
+    root.updateMatrixWorld(true);
+    root.traverse(part => { if (part instanceof THREE.Mesh && part.material === paint) part.geometry = printedGeometry(part.geometry, part.matrixWorld, FESTIVE_PATTERNS[print].tile * VEHICLE_PATTERN_SCALE); });
+  }
   addShadowProxies(root, VEHICLE_MOVING_PARTS);
   // The unbatched option supports authored-part tests and like-for-like benchmarks.
   if (options.batchParts !== false) batchVehicleParts(root, VEHICLE_MOVING_PARTS);

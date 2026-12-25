@@ -1,6 +1,6 @@
 # Field exchange, progression and FPS equipment
 
-The Armory sidebar offers twenty-six fixed weapon variants across five platforms, five cosmetic finishes, seven carrying rigs, eleven insert choices (including no inserts), five vehicle wraps, rechargeable food and field utilities, and a token-priced level skip. Weapon performance changes only by buying and equipping a complete variant. Optics, magazines, ammunition, handling hardware and [accessories](#accessories) cannot be bought or swapped separately. All prices and stats are original arcade balancing. The prototype starts with 1,600 credits and 300 tokens. The explicit +250 demo-token and +1,000 demo-credit buttons do not charge money. All paid shop equipment is rental-only; free issued equipment is always available. There is no checkout or random purchase. Three further platforms are carried only by the enemy and taken in the field; see [enemy-issue weapons](#enemy-issue-weapons).
+The Armory sidebar offers twenty-six fixed weapon variants across five platforms, nine cosmetic finishes, seven carrying rigs, eleven insert choices (including no inserts), seven vehicle wraps, rechargeable food and field utilities, and a token-priced level skip. Weapon performance changes only by buying and equipping a complete variant. Optics, magazines, ammunition, handling hardware and [accessories](#accessories) cannot be bought or swapped separately. All prices and stats are original arcade balancing. The prototype starts with 1,600 credits and 300 tokens. The explicit +250 demo-token and +1,000 demo-credit buttons do not charge money. All paid shop equipment is rental-only; free issued equipment is always available. There is no checkout or random purchase. Three further platforms are carried only by the enemy and taken in the field; see [enemy-issue weapons](#enemy-issue-weapons).
 
 The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine exchange rentals, four Black Kite recoveries and two faction Ultimates with their drop odds.
 
@@ -15,9 +15,9 @@ The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine excha
 | Level | Newly purchasable equipment |
 | --- | --- |
 | 1 | Issued weapons/finish/rig, no inserts, soft armor |
-| 2 | Steady Lah, Route March, jungle/urban skins, enhanced LBS, ceramic plates |
-| 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold skin |
-| 4 | Orchid skin, Sentinel rig, Aegis ceramic inserts |
+| 2 | Steady Lah, Route March, jungle/urban/Ugly jumper/Candy cane skins, enhanced LBS, ceramic plates |
+| 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold and Gift wrap skins |
+| 4 | Orchid and Orchard light-up skins, Sentinel rig, Aegis ceramic inserts |
 | 5 | Encik’s Favourite, SAR 21 Sharpshooter |
 | 6 | Own Time, Own Target, Ultimax Kongsi |
 | 7 | Fort Siloso |
@@ -1342,6 +1342,9 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
 - `src/game/progression.ts`: XP thresholds, level pricing and timed elimination chains.
 - `src/game/rank-insignia.ts`: the rank sets and their bands; `RankBadge.tsx` draws them.
 - `src/game/encik-registers.ts`: what the Encik says, and how it changes with your rank.
+- `src/game/festive-patterns.ts`: the Christmas skins' and wraps' prints. An item with a `pattern` wears that print in its palette's
+  colours; a `palette` alone is digital camouflage. A print is laid on at its true size (`printedGeometry`), since the models' own
+  mapping stretches a square over each face. They are looks only and are on sale all year.
 - `src/game/armory-visuals.ts`: shared procedural skins, accents, markers and rig/insert models. Preview resources are disposed on selection changes.
 - `src/game/weapon-hardware.ts`, `weapon-fittings.ts`: what a variant's parts put on the model, and the geometry that puts it there. Both the shop preview and the viewmodel dress through `dressWeapon`, so they agree.
 - `src/components/ArmoryShop.tsx`, `ArmoryPreview.tsx`: catalog, comparisons, preview and saved loadout.
@@ -1357,7 +1360,7 @@ Utility 01 is a driveable 4×4 at the starting promenade. Falcon 01 is a flyable
 
 - **Car:** W/S accelerates or reverses, A/D steers, Space brakes. Maximum forward speed is 72 game km/h. The wheel takes a moment to wind on and centre, the car turns tightly at a crawl and wider at speed, and it keeps its momentum through a corner, so a hard turn runs a little wide and costs speed. Pulling S while rolling forward is the foot brake; lifting off lets it roll on. The body leans out of corners and dips under braking. Collision uses the rotating vehicle footprint with small movement steps. Brake below 2 game m/s to dismount.
 - **Helicopter:** W/S cruises, A/D yaws, Space climbs, C/Ctrl descends, Shift boosts. It swings its nose quickly in the hover and makes a wider banked turn at speed, with the flight path trailing the nose; the nose drops to gather speed and the airframe rolls into the turn. Releasing lift stabilizes hover. Land on clear ground and slow down before dismounting. Altitude is capped at 120 game meters. Flight uses simplified obstacle volumes and a body clearance radius; roof interiors, rotor strikes and crash damage are not simulated. Water supports overflight but cannot be used as a landing zone.
-- **Wraps:** Motor pool olive, Jungle patrol, Desert convoy, Arctic expedition and Black gold. Unlock once, then equip separately on the car and helicopter. They are cosmetic and use the same XP/level/purchase rules as other shop items.
+- **Wraps:** Motor pool olive, Jungle patrol, Desert convoy, Arctic expedition, Black gold, Candy cane convoy and Santa’s sleigh. Unlock once, then equip separately on the car and helicopter. They are cosmetic and use the same XP/level/purchase rules as other shop items.
 - **Scope:** vehicles are transport inside the existing target exercise. There is no vehicle combat, fuel system, passenger networking or full flight simulator. Character damage in counter-fire continues to use the player's position rather than the chase camera.
 
 `vehicle-rules.ts` owns movement, clearance and safe exit rules. `vehicle-models.ts` supplies original reusable models and wraps. `fps-vehicles.ts` owns the vehicle instances, pad, labels and transitions. `pnpm test:vehicles` covers shop wraps and the full car/helicopter entry, movement, pause, landing and dismount loop in isolated local Chrome.
