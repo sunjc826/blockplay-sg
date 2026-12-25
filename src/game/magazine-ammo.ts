@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { RoundsStyle } from './fps-effect-styles';
 
 interface Stack {
   group: THREE.Group;
@@ -6,7 +7,7 @@ interface Stack {
   tips: THREE.InstancedMesh;
   follower: THREE.Mesh;
   top: number; travel: number; z: number; curve: number; spread: number;
-  rounds: number; capacity: number;
+  rounds: number; capacity: number; look?: RoundsStyle;
 }
 const stacks = new WeakMap<THREE.Object3D, Stack[]>();
 /** Witness holes down the back of a magazine that stands out of the grip: brass shows while a round sits behind one. */
@@ -17,7 +18,8 @@ const PISTOL_FEED_TOP = .108;
 const MAX_ROUNDS = 200;
 
 /** Two instanced draws for all cartridges, plus one follower. No per-round physics. */
-export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: number) {
+/** `look` is a skin's own colours for the rounds (fps-effect-styles). */
+export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: number, look?: RoundsStyle) {
   if (id === 'p30-inspired') return fitWitnessHoles(root, id, capacity);
   if (!['sar21-inspired', 'xm8-inspired', 'g36-inspired'].includes(id)) return () => {};
   const magazine = root.getObjectByName(`${id}__magazine`);
@@ -27,6 +29,8 @@ export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: num
   const resources: (THREE.BufferGeometry | THREE.Material | THREE.InstancedMesh)[] = [];
   const brass = new THREE.MeshStandardMaterial({ name: 'Cartridge brass', color: '#c5a25b', roughness: .4, metalness: .65 });
   const copper = new THREE.MeshStandardMaterial({ name: 'Cartridge copper', color: '#a86e47', roughness: .45, metalness: .6 });
+  // Painted rounds take their colours one by one, over plain enamel.
+  if (look) for (const material of [brass, copper]) { material.color.set('#ffffff'); material.metalness = .1; material.roughness = .35; }
   const polymer = new THREE.MeshStandardMaterial({ name: 'Magazine follower', color: '#7e8758', roughness: .75 });
   const caseGeometry = new THREE.CylinderGeometry(.0035, .0038, .032, 8);
   const tipGeometry = new THREE.CylinderGeometry(.0008, .0035, .012, 8);
@@ -43,7 +47,7 @@ export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: num
     for (const mesh of [cases, tips]) { mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); resources.push(mesh); }
     const follower = new THREE.Mesh(followerGeometry, polymer); follower.name = 'magazine-follower';
     group.add(cases, tips, follower);
-    owned.push({ group, cases, tips, follower, top, travel, z, curve, spread, rounds: -1, capacity });
+    owned.push({ group, cases, tips, follower, top, travel, z, curve, spread, rounds: -1, capacity, look });
   }
   function smoke(mesh: THREE.Mesh, match: (material: THREE.Material) => boolean) {
     const original = mesh.material;
@@ -136,13 +140,15 @@ function fitWitnessHoles(root: THREE.Object3D, id: string, capacity?: number) {
   };
 }
 
-const transform = new THREE.Object3D();
+const transform = new THREE.Object3D(), tint = new THREE.Color();
 function updateStack(stack: Stack, rounds: number, capacity: number) {
   capacity = Math.max(1, Math.min(MAX_ROUNDS, Math.floor(capacity)));
   rounds = Math.max(0, Math.min(capacity, Math.floor(rounds)));
   if (stack.rounds === rounds && stack.capacity === capacity) return;
   stack.rounds = rounds; stack.capacity = capacity;
   const pitch = stack.travel / Math.ceil(capacity / 2);
+  // Counted from the bottom, so a round keeps its colour as those above it are fired.
+  if (stack.look) for (const [mesh, colours] of [[stack.cases, stack.look.cases], [stack.tips, stack.look.tips]] as const) { for (let i = 0; i < rounds; i++) mesh.setColorAt(i, tint.set(colours[(rounds - i) % colours.length])); if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
   for (let i = 0; i < rounds; i++) {
     // Staggered columns feed alternately. The top stays at the feed lips as
     // the bottom rises, rather than leaving a gap above the remaining rounds.

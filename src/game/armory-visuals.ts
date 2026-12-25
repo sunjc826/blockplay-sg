@@ -10,7 +10,9 @@ import { fitWeaponAccessories } from './weapon-accessory-models';
 import { buildWeaponBipod } from './weapon-bipod';
 import { applyEnemyWeaponConfig } from './enemy-weapon-models';
 import { fitMagazineAmmo } from './magazine-ammo';
+import { effectStyleForWeapon } from './fps-effect-styles';
 import { applyWeaponSurface } from './weapon-surface';
+import { festiveTexture, FESTIVE_PATTERNS, printedGeometry } from './festive-patterns';
 
 /** Each preview owns its materials. Restore originals before disposing the source GLB. */
 export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
@@ -18,7 +20,9 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   const skin = itemById(weapon.equipment.skin), originals: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
   const materials: THREE.Material[] = [], copies = new Map<THREE.Material, THREE.Material>();
   let texture: THREE.CanvasTexture | undefined;
-  if (skin?.palette) {
+  const print = skin?.pattern && FESTIVE_PATTERNS[skin.pattern], printed: [THREE.Mesh, THREE.BufferGeometry][] = [];
+  if (skin?.palette && skin.pattern) texture = festiveTexture(skin.pattern, skin.palette);
+  else if (skin?.palette) {
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = skin.palette[0]; ctx.fillRect(0, 0, 256, 256);
@@ -31,6 +35,8 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
     texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.magFilter = THREE.NearestFilter;
   }
+  const toModel = new THREE.Matrix4(); if (print) root.updateMatrixWorld(true);
+  const fromWorld = root.matrixWorld.clone().invert();
   root.traverse(object => {
     // Not the hands holding it: they are nobody's to dress, and a copy of their sleeve comes without its camouflage.
     if (!(object instanceof THREE.Mesh) || object.userData.sharedAsset) return;
@@ -39,12 +45,13 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
       // One dressed copy per authored material, so parts that shared a material still do.
       const shared = copies.get(source); if (shared) return shared;
       const m = source.clone() as THREE.MeshStandardMaterial; materials.push(m); copies.set(source, m);
-      if (/olive|polymer/i.test(source.name) && texture) { m.map = texture; m.color.set('#ffffff'); m.roughness = skin?.id === 'skin-gold' ? .32 : .72; m.metalness = skin?.id === 'skin-gold' ? .65 : .08; }
+      if (/olive|polymer/i.test(source.name) && texture) { m.map = texture; m.color.set('#ffffff'); m.roughness = print?.roughness ?? (skin?.id === 'skin-gold' ? .32 : .72); m.metalness = print?.metalness ?? (skin?.id === 'skin-gold' ? .65 : .08); }
       if (!texture && weapon.equipment.variant === 'xm8-standard-bearer' && /polymer/i.test(source.name)) m.color.set('#b8bcb6');
       if (/machined|raised/i.test(source.name) && weapon.accent) { m.color.set(weapon.accent); m.metalness = .55; }
       return m;
     });
     object.material = Array.isArray(object.material) ? dressed : dressed[0];
+    if (print && dressed.some(m => 'map' in m && m.map === texture)) { printed.push([object, object.geometry]); object.geometry = printedGeometry(object.geometry, toModel.multiplyMatrices(fromWorld, object.matrixWorld), print.tile); }
   });
   const accessories = new THREE.Group(); root.add(accessories);
   const addBand = (x: number, y: number, z: number, color: string) => {
@@ -66,7 +73,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   // Its muzzle device, rail device and brace, each with something the engine drives.
   const removeAccessories = fitWeaponAccessories(root, weapon);
   const removeFinish = fitEditionFinish(root, weapon);
-  const removeMagazineAmmo = fitMagazineAmmo(root, weapon.id, weapon.capacity);
+  const removeMagazineAmmo = fitMagazineAmmo(root, weapon.id, weapon.capacity, effectStyleForWeapon(weapon).rounds);
   if (weapon.equipment.attachments.magazine) addBand(.036, .07, .13, '#b8a17a');
   if (weapon.equipment.attachments.handling) addBand(0, .07, -.20, '#555b5e');
   return () => {
@@ -75,6 +82,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
     if (bipod) { bipod.removeFromParent(); disposeModel(bipod); }
     if (originalBipod && bipodParent) bipodParent.add(originalBipod);
     originals.forEach(([object, material]) => object.material = material);
+    printed.forEach(([object, geometry]) => { object.geometry.dispose(); object.geometry = geometry; });
     materials.forEach(m => m.dispose()); texture?.dispose(); accessories.removeFromParent(); disposeModel(accessories);
   };
 }
